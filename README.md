@@ -192,19 +192,7 @@ Aquilum installs for the current user and does not require administrator rights.
 
 ### macOS (Apple Silicon and Intel)
 
-Download the `.dmg` from the [latest release](https://github.com/Freaction/Aquilum/releases/latest), or install it from Terminal:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Freaction/Aquilum/main/scripts/install.sh | bash
-```
-
-To remove the app:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Freaction/Aquilum/main/scripts/uninstall.sh | bash
-```
-
-The uninstall script removes `Aquilum.app` from `~/Applications`. Vault folders, Markdown files, and app settings remain untouched.
+Download the `.dmg` from the latest Milly release (available after the first release).
 
 ### Android (8.0 or later, arm64)
 

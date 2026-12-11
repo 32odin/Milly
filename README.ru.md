@@ -192,19 +192,7 @@ Aquilum устанавливается для текущего пользова�
 
 ### macOS (Apple Silicon и Intel)
 
-Скачайте `.dmg` из [последнего релиза](https://github.com/Freaction/Aquilum/releases/latest) или установите приложение одной командой в Терминале:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Freaction/Aquilum/main/scripts/install.sh | bash
-```
-
-Удалить приложение можно так:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Freaction/Aquilum/main/scripts/uninstall.sh | bash
-```
-
-Скрипт удаления убирает `Aquilum.app` из `~/Applications`. Папки баз, Markdown-файлы и настройки приложения остаются нетронутыми.
+Скачайте `.dmg` из последнего релиза Milly (появится после первого выпуска).
 
 ### Android (8.0 и новее, arm64)
 

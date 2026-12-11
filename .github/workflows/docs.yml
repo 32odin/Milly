@@ -1,4 +1,4 @@
-name: Docs and installer checks
+name: Docs checks
 
 on:
   push:
@@ -6,17 +6,11 @@ on:
       - "*.md"
       - "**/*.md"
       - "docs/assets/screenshots/**"
-      - "scripts/install.sh"
-      - "scripts/uninstall.sh"
-      - "scripts/test-install-scripts.sh"
   pull_request:
     paths:
       - "*.md"
       - "**/*.md"
       - "docs/assets/screenshots/**"
-      - "scripts/install.sh"
-      - "scripts/uninstall.sh"
-      - "scripts/test-install-scripts.sh"
 
 permissions:
   contents: read
@@ -41,8 +35,3 @@ jobs:
           else
             git diff --check "$BEFORE_SHA" "$GITHUB_SHA"
           fi
-
-      - name: Check macOS installer scripts
-        run: |
-          bash -n scripts/install.sh scripts/uninstall.sh scripts/test-install-scripts.sh
-          bash scripts/test-install-scripts.sh
