@@ -38,7 +38,7 @@ fn run(app: AndroidApp) -> Result<(), String> {
     if let Some(home) = app.external_data_path() {
         let _ = VAULTS.set(home);
     }
-    if first_run && let Some(vault) = vaults_home().map(|dir| dir.join("Aquilum")) {
+    if first_run && let Some(vault) = vaults_home().map(|dir| dir.join("Milly")) {
         std::fs::create_dir_all(&vault).map_err(|e| format!("{}: {e}", vault.display()))?;
         args.vault = Some(vault);
     }

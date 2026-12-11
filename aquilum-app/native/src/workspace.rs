@@ -9,7 +9,7 @@ use std::sync::mpsc::{Receiver, channel};
 
 use aquilum_core::{Core, CoreEvent, EventSink};
 
-pub const APP_ID: &str = "com.dmitriy.aquilum-app";
+pub const APP_ID: &str = "dev.milly.app";
 
 pub struct Workspace {
     pub core: Arc<Core>,

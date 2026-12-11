@@ -17,8 +17,8 @@ use crate::app_core::Core;
 
 
 pub const INSTRUCTIONS: &str = concat!(
-    "Aquilum — локальная база знаний из markdown-файлов. ",
-    "Заметки адресуются относительным путём от корня базы (например «Проекты/Aquilum.md») ",
+    "Milly — локальная база знаний из markdown-файлов. ",
+    "Заметки адресуются относительным путём от корня базы (например «Проекты/Milly.md») ",
     "или точным названием. Абсолютные пути не нужны. ",
     "Если пользователь говорит «текущая заметка» или «эта заметка», сначала вызовите ",
     "get_workspace и возьмите путь из поля activeNote. ",
@@ -115,7 +115,7 @@ pub fn require_write(core: &Core) -> Result<(), String> {
     if core.settings.get_config().mcp.allow_write {
         return Ok(());
     }
-    Err("Изменение заметок запрещено в настройках Aquilum".to_owned())
+    Err("Изменение заметок запрещено в настройках Milly".to_owned())
 }
 
 #[cfg(test)]

@@ -46,7 +46,7 @@ fn forward(message: &str, app_identifier: &str) -> Option<String> {
         }
         Err(error) => transport_error(
             message,
-            &format!("приложение Aquilum не запущено или MCP выключен ({error})"),
+            &format!("приложение Milly не запущено или MCP выключен ({error})"),
         ),
     }
 }
@@ -60,7 +60,7 @@ fn transport_error(message: &str, reason: &str) -> Option<String> {
         serde_json::json!({
             "jsonrpc": "2.0",
             "id": id,
-            "error": { "code": -32000, "message": format!("Aquilum MCP: {reason}") },
+            "error": { "code": -32000, "message": format!("Milly MCP: {reason}") },
         })
         .to_string(),
     )

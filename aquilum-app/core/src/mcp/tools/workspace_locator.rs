@@ -82,7 +82,7 @@ fn workspace_by_tail(known: &[PathBuf], input: &str) -> Result<PathBuf, String> 
 }
 
 fn unknown_workspace(input: &str) -> String {
-    format!("База знаний «{input}» не открывалась в Aquilum — доступные базы покажет list_workspaces")
+    format!("База знаний «{input}» не открывалась в Milly — доступные базы покажет list_workspaces")
 }
 
 #[cfg(test)]

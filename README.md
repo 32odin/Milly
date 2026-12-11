@@ -1,8 +1,13 @@
+> **Milly** is a fork of [Aquilum](https://github.com/Freaction/Aquilum) by
+> Dmitriy Chaplinskiy, reworked toward a modular core with a plugin system.
+> Licensed under AGPL-3.0-only. The name "Aquilum" and its logo identify the
+> original project and are not licensed for modified versions.
+
 <p align="center">
-  <img src="Aquilum-logo.png" alt="Aquilum" width="120">
+  <img src="Milly-logo.png" alt="Milly" width="120">
 </p>
 
-<h1 align="center">Aquilum</h1>
+<h1 align="center">Milly</h1>
 
 <p align="center">
   A fast, local-first knowledge base for Windows, macOS, Linux and Android.<br>
@@ -22,7 +27,7 @@
 </p>
 
 <p align="center">
-  If Aquilum is useful to you, please <b>⭐ star the repository</b> — it helps other people find the project.
+  If Milly is useful to you, please <b>⭐ star the repository</b> — it helps other people find the project.
 </p>
 
 ---

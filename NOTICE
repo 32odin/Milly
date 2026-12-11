@@ -1,0 +1,14 @@
+Milly
+=====
+
+Milly is a fork of Aquilum (https://github.com/Freaction/Aquilum),
+Copyright (C) 2026 Dmitriy Chaplinskiy.
+
+Aquilum is free software licensed under the GNU Affero General Public
+License v3.0 only (AGPL-3.0-only). Milly is distributed under the same
+license; see the LICENSE file.
+
+Milly is a MODIFIED version of Aquilum. The internal architecture is being
+reworked toward a modular core with a plugin system. The name "Aquilum" and
+its logo identify the original project and are NOT licensed for use by
+modified versions; Milly uses its own name and branding.

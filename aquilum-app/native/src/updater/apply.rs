@@ -8,11 +8,11 @@ pub fn apply(payload: &[u8], before_exit: impl FnOnce()) -> Result<(), String> {
     let dir = std::env::temp_dir().join(UPDATE_DIR);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let installer = dir.join("Aquilum-setup.exe");
+    let installer = dir.join("Milly-setup.exe");
     std::fs::write(&installer, payload).map_err(|e| e.to_string())?;
     let bat = dir.join("update.bat");
     let image = std::env::current_exe().ok().and_then(|exe| exe.file_name().map(|name| name.to_string_lossy().into_owned())).unwrap_or_else(|| "aquilum-app.exe".into());
-    let script = format!("@echo off\r\ncd /d \"%~dp0\"\r\nset n=0\r\n:wait\r\n(timeout /t 1 /nobreak >nul 2>&1 || ping 127.0.0.1 -n 2 >nul)\r\nset /a n+=1\r\ntaskkill /f /t /im \"{image}\" >nul 2>&1 && if %n% lss 10 goto wait\r\n\"Aquilum-setup.exe\" /S /R\r\n");
+    let script = format!("@echo off\r\ncd /d \"%~dp0\"\r\nset n=0\r\n:wait\r\n(timeout /t 1 /nobreak >nul 2>&1 || ping 127.0.0.1 -n 2 >nul)\r\nset /a n+=1\r\ntaskkill /f /t /im \"{image}\" >nul 2>&1 && if %n% lss 10 goto wait\r\n\"Milly-setup.exe\" /S /R\r\n");
     std::fs::write(&bat, script).map_err(|e| e.to_string())?;
     let verb = if needs_elevation() { w!("runas") } else { w!("open") };
     before_exit();

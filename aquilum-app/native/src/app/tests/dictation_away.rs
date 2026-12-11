@@ -112,7 +112,7 @@ fn the_window_title_shows_that_dictation_is_running() {
     start(&mut h, a);
     assert!(h.app.title().starts_with("● Диктовка · a"), "{}", h.app.title());
     stop(&mut h);
-    assert_eq!(h.app.title(), "a — Aquilum");
+    assert_eq!(h.app.title(), "a — Milly");
 }
 
 #[test]

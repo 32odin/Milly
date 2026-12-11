@@ -1,7 +1,7 @@
 [package]
 name = "aquilum-health"
 version = "0.1.0"
-description = "Source checks for Aquilum: dead code, duplicates, single gateways"
+description = "Source checks for Milly: dead code, duplicates, single gateways"
 license = "AGPL-3.0-only"
 edition = "2024"
 publish = false

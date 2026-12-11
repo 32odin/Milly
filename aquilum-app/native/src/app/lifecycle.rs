@@ -4,8 +4,8 @@ impl App {
     /// Заголовок окна; пока идёт диктовка — с отметкой: её видно на панели задач, даже когда открыта не заметка.
     pub fn title(&self) -> String {
         let title = match &self.note {
-            Some(note) => format!("{} — Aquilum", note.path.file_stem().unwrap_or_default().to_string_lossy()),
-            None => "Aquilum".to_owned(),
+            Some(note) => format!("{} — Milly", note.path.file_stem().unwrap_or_default().to_string_lossy()),
+            None => "Milly".to_owned(),
         };
         if self.spoken.active() { crate::i18n::t_with("dictation.title", &[("title", &title)]) } else { title }
     }

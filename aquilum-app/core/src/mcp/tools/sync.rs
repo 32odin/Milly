@@ -11,7 +11,7 @@ pub fn definitions() -> Vec<Value> {
     vec![
         tool(
             "sync_status",
-            "Состояние облачной синхронизации текущей базы Aquilum в основном облаке: выключена, вход, готова, идёт проход, офлайн, ошибки. Смотрите state и при необходимости lastSyncMs.",
+            "Состояние облачной синхронизации текущей базы Milly в основном облаке: выключена, вход, готова, идёт проход, офлайн, ошибки. Смотрите state и при необходимости lastSyncMs.",
             json!({}),
             &[],
         ),
@@ -43,13 +43,13 @@ fn sync_now(core: &Core, arguments: &Value) -> Result<Value, String> {
     let sync = main(core);
     if !sync.vault_enabled() {
         return Err(
-            "Синхронизация для текущей базы не включена — откройте базу в Aquilum и включите синхронизацию в настройках"
+            "Синхронизация для текущей базы не включена — откройте базу в Milly и включите синхронизацию в настройках"
                 .into(),
         );
     }
     match sync.status() {
         SyncStatus::Off(_) => {
-            return Err("Нет входа в облако — подключите облако в настройках синхронизации Aquilum".into());
+            return Err("Нет входа в облако — подключите облако в настройках синхронизации Milly".into());
         }
         SyncStatus::Login => {
             return Err("Сейчас идёт вход в облако — дождитесь окончания и повторите".into());
@@ -71,7 +71,7 @@ fn sync_now(core: &Core, arguments: &Value) -> Result<Value, String> {
         SyncStatus::Offline => Err("Синхронизация не завершилась: нет сети или облако недоступно".into()),
         SyncStatus::Unsynced { files, first } => Err(format!("Синхронизация завершилась частично: не удалось обработать файлов — {files}. Пример: {first}")),
         SyncStatus::Deletions { planned, synced } => Err(format!(
-            "Синхронизация остановилась: запланировано удалений {planned} при {synced} уже синхронизированных файлах. Подтвердить удаления может только пользователь в Aquilum"
+            "Синхронизация остановилась: запланировано удалений {planned} при {synced} уже синхронизированных файлах. Подтвердить удаления может только пользователь в Milly"
         )),
         _ => Ok(json!({ "finished": true, "status": snapshot(core) })),
     }

@@ -1,5 +1,5 @@
 #[cfg(not(target_os = "android"))]
-const NAME: &str = "Aquilum";
+const NAME: &str = "Milly";
 
 pub fn available() -> bool {
     crate::system::DESKTOP && cfg!(feature = "installed")

@@ -1,15 +1,15 @@
 [package]
 name = "aquilum-native"
 version = "0.3.44"
-description = "Aquilum native UI (Masonry on winit + vello_cpu), no WebView"
+description = "Milly native UI (Masonry on winit + vello_cpu), no WebView"
 authors = ["Dmitriy Chaplinskiy"]
 license = "AGPL-3.0-only"
 edition = "2024"
 workspace = ".."
 
 [package.metadata.packager]
-productName = "Aquilum"
-identifier = "com.dmitriy.aquilum-app"
+productName = "Milly"
+identifier = "dev.milly.app"
 description = "Fast local-first Markdown knowledge base"
 homepage = "https://github.com/Freaction/Aquilum"
 binaries = [{ path = "aquilum-app", main = true }]

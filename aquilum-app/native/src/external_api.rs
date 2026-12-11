@@ -103,7 +103,7 @@ fn invoke(data_dir: &Path, method: &str, arguments: &str) -> Result<Value, Strin
 
 fn run(core: &Core, method: &str, arguments: &Value) -> Result<Value, String> {
     if !core.settings.get_config().mcp.apps {
-        return Err("Доступ для приложений выключен: включите его в настройках Aquilum, раздел MCP".into());
+        return Err("Доступ для приложений выключен: включите его в настройках Milly, раздел MCP".into());
     }
     core.settle();
     aquilum_core::mcp::invoke(core, method, arguments)

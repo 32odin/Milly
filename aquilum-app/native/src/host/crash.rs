@@ -23,9 +23,9 @@ pub(super) fn install_crash_log(file: std::path::PathBuf) {
 
         let copied = crate::clipboard::copy(entry.clone());
         let prompt = if copied {
-            "В приложении произошла непредвиденная ошибка.\nОтчёт об ошибке скопирован в буфер обмена.\n\nПерезапустить Aquilum?"
+            "В приложении произошла непредвиденная ошибка.\nОтчёт об ошибке скопирован в буфер обмена.\n\nПерезапустить Milly?"
         } else {
-            "В приложении произошла непредвиденная ошибка.\n\nПерезапустить Aquilum?"
+            "В приложении произошла непредвиденная ошибка.\n\nПерезапустить Milly?"
         };
 
         if crate::native_dialog::confirm("Упс, приложение упало!", prompt) {

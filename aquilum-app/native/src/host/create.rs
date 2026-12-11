@@ -3,7 +3,7 @@ use super::*;
 impl Host {
     pub(super) fn create_window(&mut self, event_loop: &dyn ActiveEventLoop) {
         let attributes = WindowAttributes::default()
-            .with_title("Aquilum")
+            .with_title("Milly")
             .with_decorations(!ui::titlebar::OWN_CONTROLS)
             .with_visible(false)
             .with_window_icon(window_icon());

@@ -32,7 +32,7 @@ fn answer(stream: &TcpStream, state: &str) -> Result<Option<String>, RemoteError
     let message = match &outcome {
         Ok(Some(_)) => "Вход выполнен, вкладку можно закрыть.",
         Ok(None) => "",
-        Err(_) => "Вход не удался, вернитесь в Aquilum.",
+        Err(_) => "Вход не удался, вернитесь в Milly.",
     };
     connection.send(&Response::text(200, message), false)?;
     connection.hang_up();

@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     version="1.1" viewBox="0 0 920 710" width="920" height="710"
+     font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif">
+  <defs>
+    <!-- Градиенты -->
+    <linearGradient id="gSunset" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C4DFF"/>
+      <stop offset=".5" stop-color="#F0438F"/>
+      <stop offset="1" stop-color="#FF9F45"/>
+    </linearGradient>
+    <linearGradient id="gAurora" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2EE6A8"/>
+      <stop offset=".5" stop-color="#12B5E5"/>
+      <stop offset="1" stop-color="#3D5AFE"/>
+    </linearGradient>
+    <linearGradient id="gNight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2B2542"/>
+      <stop offset="1" stop-color="#12101C"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".32"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-40%" y="-40%" width="180%" height="190%" filterUnits="objectBoundingBox">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="blur"/>
+      <feOffset in="blur" dx="0" dy="9" result="off"/>
+      <feFlood flood-color="#1B1730" flood-opacity=".26" result="col"/>
+      <feComposite in="col" in2="off" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Базовые формы (сетка 128×128) -->
+    <path id="shape" d="M28 0H94Q98 0 100.8 2.8L125.2 27.2Q128 30 128 34V100A28 28 0 0 1 100 128H28A28 28 0 0 1 0 100V28A28 28 0 0 1 28 0Z"/>
+    <path id="flap" d="M98 0V20A10 10 0 0 0 108 30H128Z"/>
+    <path id="glyph" d="M27 92V40L57 72L87 40V92M73 78L87 92L101 78"
+          fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <clipPath id="clipBody"><use href="#shape" xlink:href="#shape"/></clipPath>
+
+    <!-- Цветные иконки приложения -->
+    <g id="appSunset">
+      <use href="#shape" xlink:href="#shape" fill="url(#gSunset)"/>
+      <use href="#shape" xlink:href="#shape" fill="url(#gloss)"/>
+      <use href="#flap" xlink:href="#flap" fill="#fff" fill-opacity=".38" clip-path="url(#clipBody)"/>
+      <use href="#glyph" xlink:href="#glyph" stroke="#000" stroke-opacity=".16" transform="translate(0,2.5)"/>
+      <use href="#glyph" xlink:href="#glyph" stroke="#fff"/>
+    </g>
+    <g id="appAurora">
+      <use href="#shape" xlink:href="#shape" fill="url(#gAurora)"/>
+      <use href="#shape" xlink:href="#shape" fill="url(#gloss)"/>
+      <use href="#flap" xlink:href="#flap" fill="#fff" fill-opacity=".38" clip-path="url(#clipBody)"/>
+      <use href="#glyph" xlink:href="#glyph" stroke="#000" stroke-opacity=".16" transform="translate(0,2.5)"/>
+      <use href="#glyph" xlink:href="#glyph" stroke="#fff"/>
+    </g>
+    <g id="appNight">
+      <use href="#shape" xlink:href="#shape" fill="url(#gNight)"/>
+      <use href="#flap" xlink:href="#flap" fill="url(#gSunset)" clip-path="url(#clipBody)"/>
+      <use href="#glyph" xlink:href="#glyph" stroke="url(#gSunset)"/>
+    </g>
+    <g id="appPaper">
+      <use href="#shape" xlink:href="#shape" fill="#fff" stroke="#E2DEEE" stroke-width="1.5"/>
+      <use href="#flap" xlink:href="#flap" fill="url(#gSunset)" clip-path="url(#clipBody)"/>
+      <use href="#glyph" xlink:href="#glyph" stroke="url(#gSunset)"/>
+    </g>
+
+    <!-- Монохром: один цвет через currentColor -->
+    <mask id="knock" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <use href="#shape" xlink:href="#shape" fill="#fff"/>
+      <use href="#glyph" xlink:href="#glyph" stroke="#000"/>
+      <path d="M98 0V20A10 10 0 0 0 108 30H128" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
+    </mask>
+    <g id="appMono">
+      <rect width="128" height="128" fill="currentColor" mask="url(#knock)"/>
+    </g>
+  </defs>
+
+  <!-- Фон -->
+  <rect width="920" height="710" fill="#F6F4FB"/>
+
+  <!-- Шапка -->
+  <text x="76" y="92" font-size="36" font-weight="700" fill="#1B1730">Milly Icons</text>
+  <text x="76" y="124" font-size="15" fill="#6F6885">5 вариантов иконки · сетка 128 × 128 px · SVG</text>
+
+  <!-- Витрина: базовые варианты -->
+  <g filter="url(#sh)">
+    <use href="#appSunset" xlink:href="#appSunset" x="76"  y="168"/>
+    <use href="#appAurora" xlink:href="#appAurora" x="236" y="168"/>
+    <use href="#appNight"  xlink:href="#appNight"  x="396" y="168"/>
+    <use href="#appPaper"  xlink:href="#appPaper"  x="556" y="168"/>
+    <use href="#appMono"   xlink:href="#appMono"   x="716" y="168" style="color:#7C4DFF"/>
+  </g>
+  <g font-size="14" fill="#4A4460" text-anchor="middle">
+    <text x="140" y="336">Sunset</text>
+    <text x="300" y="336">Aurora</text>
+    <text x="460" y="336">Night</text>
+    <text x="620" y="336">Paper</text>
+    <text x="780" y="336">Mono</text>
+  </g>
+
+  <!-- Разделитель -->
+  <line x1="76" y1="376" x2="844" y2="376" stroke="#E4E0EF" stroke-width="1"/>
+
+  <!-- Проверка масштабирования -->
+  <text x="76" y="416" font-size="12" letter-spacing="1.6" fill="#8A83A0">МАСШТАБИРОВАНИЕ</text>
+  <g>
+    <use href="#appSunset" xlink:href="#appSunset" transform="translate(76,450) scale(0.5)"/>
+    <use href="#appSunset" xlink:href="#appSunset" transform="translate(164,466) scale(0.375)"/>
+    <use href="#appSunset" xlink:href="#appSunset" transform="translate(236,482) scale(0.25)"/>
+    <use href="#appSunset" xlink:href="#appSunset" transform="translate(292,490) scale(0.1875)"/>
+    <use href="#appSunset" xlink:href="#appSunset" transform="translate(340,498) scale(0.125)"/>
+  </g>
+  <g font-size="11" fill="#8A83A0" text-anchor="middle">
+    <text x="108" y="540">64</text>
+    <text x="188" y="540">48</text>
+    <text x="252" y="540">32</text>
+    <text x="304" y="540">24</text>
+    <text x="348" y="540">16</text>
+  </g>
+
+  <!-- Монохром крупно -->
+  <use href="#appMono" xlink:href="#appMono" x="700" y="450" style="color:#7C4DFF"/>
+  <text x="764" y="606" font-size="12" fill="#8A83A0" text-anchor="middle">Mono · currentColor</text>
+</svg>
