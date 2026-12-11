@@ -50,3 +50,6 @@ coverage/
 .trash/
 
 __pycache__/
+
+# Временные файлы предпросмотра Markdown (создаются просмотрщиком)
+_mdview_*.html

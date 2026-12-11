@@ -827,7 +827,10 @@ flowchart LR
 - [x] Ребрендинг: имя, логотип, `com.*` → `dev.milly.app`, каталог данных, `Cargo.toml`.
 - [x] `rust-toolchain.toml`, `AGENTS.md`, `docs/adr/ADR-0001-architecture.md`, `CONTRIBUTING.md`, `THIRD_PARTY_NOTICES.md`.
 - [ ] `[workspace.dependencies]`, `[workspace.lints]`.
-- [ ] CI-гейты: fmt, clippy, test, snapshot-diff, bench, cargo-deny, 3 ОС.
+- [~] CI-гейты: `cargo-deny` (лицензии) — добавлено (`deny.toml` + `.github/workflows/deny.yml`); `test` — уже есть.
+  ⏸ `fmt`/`clippy -D warnings` — отложены: текущий код Aquilum не rustfmt/clippy-чистый (~8000 хунков).
+  Включение сейчас = массовое переформатирование, что противоречит «no mass moves». Вводим для НОВОГО кода
+  (`milly-api`, `milly-kernel`, `milly-editor`, плагины) отдельно.
 - [x] Зафиксировать правило «no mass moves» и «не патчить vendor» (в AGENTS.md и ADR-0001).
 - [ ] W1: открыть `.md` из любой папки, отредактировать, сохранить.
 - [ ] W2: поиск/замена в файле и папке, Goto Anything, outline, word count.
@@ -854,6 +857,7 @@ flowchart LR
 | 2026-12-11 | Всё AGPL-3.0-only; сторонние зависимости — AGPL-совместимые (их лицензии сохраняются) | запрет закрытого использования |
 | 2026-12-11 | Крейты `aquilum-*` НЕ переименовываем; `milly-kernel`/`milly-editor` — новые крейты | правило «no mass moves», cherry-pick |
 | 2026-12-11 | Фаза 0 выполнена: форк `32odin/Milly`, брендинг, AGENTS/ADR/CONTRIBUTING | старт реализации |
+| 2026-12-11 | Гейты W0: включён `cargo-deny` (лицензии); `fmt`/`clippy` отложены | исходный код не отформатирован; массовый reformat нарушает «no mass moves» |
 
 ---
 
