@@ -97,7 +97,7 @@ fn collapse_all_closes_folders_and_remembers_it() {
     let [.., collapse] = h.app.tree.toolbar_ids().unwrap();
     press(&mut h, collapse);
     assert_eq!(h.app.tree.names(), ["Проекты", "a"]);
-    let reopened = FileTree::new(Some(h.vault.path().to_path_buf()), h._data.path(), std::sync::Arc::new(|| {}));
+    let reopened = FileTree::new(crate::workspace::Root::vault_opt(Some(h.vault.path().to_path_buf())), h._data.path(), std::sync::Arc::new(|| {}));
     assert_eq!(reopened.names(), ["Проекты", "a"], "свёрнутое дерево не запомнилось");
     press(&mut h, collapse);
     assert!(h.app.tree.names().contains(&"план".to_owned()), "повторное нажатие не раскрыло папки обратно");
@@ -132,7 +132,7 @@ fn sort_menu_reorders_the_tree_and_remembers_the_choice() {
     h.app.on_action(&mut h.root, layer, choice);
     assert!(h.app.popup.is_none(), "меню не закрылось после выбора");
     assert_eq!(h.app.tree.names(), ["c", "b", "a"]);
-    let reopened = FileTree::new(Some(vault), h._data.path(), std::sync::Arc::new(|| {}));
+    let reopened = FileTree::new(crate::workspace::Root::vault_opt(Some(vault)), h._data.path(), std::sync::Arc::new(|| {}));
     assert_eq!(reopened.sort(), Sort::ModifiedNew, "выбор сортировки не запомнился");
     press(&mut h, sort);
     assert!(matches!(h.app.popup, Some(Popup::SortMenu { .. })));

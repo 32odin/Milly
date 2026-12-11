@@ -85,7 +85,7 @@ mod tests {
         for i in 0..400 {
             std::fs::write(vault.path().join(format!("{i:04}.md")), "").unwrap();
         }
-        let mut tree = FileTree::new(Some(vault.path().to_path_buf()), data.path(), Arc::new(|| {}));
+        let mut tree = FileTree::new(crate::workspace::Root::vault_opt(Some(vault.path().to_path_buf())), data.path(), Arc::new(|| {}));
         if let Some(counting) = tree.counting.take() {
             let _ = counting.recv();
         }

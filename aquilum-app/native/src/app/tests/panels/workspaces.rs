@@ -94,8 +94,8 @@ fn workspace_dialog_switches_vaults() {
     h.escape();
     assert!(h.app.popup.is_none());
     h.app.switch_workspace(&mut h.root, second.path().join(".").join("..").join(second.path().file_name().unwrap()));
-    let reopened = Workspace::open(h._data.path(), None, std::sync::Arc::new(|| {})).unwrap();
-    assert!(same_path(reopened.root.as_deref().unwrap(), second.path()));
+    let reopened = Workspace::open(h._data.path(), None, None, std::sync::Arc::new(|| {})).unwrap();
+    assert!(same_path(reopened.root.folder().unwrap(), second.path()));
     let known = h.app.workspace.core.ui_state.list_workspaces().unwrap();
     assert_eq!(known.iter().filter(|w| same_path(Path::new(&w.path), second.path())).count(), 1);
 }

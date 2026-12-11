@@ -24,6 +24,7 @@ use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::scroll::ScrollArea;
 use crate::ui::tokens::size;
+use crate::workspace::Root;
 
 use drag::Drag;
 use model::{Counts, Lists, TreeModel};
@@ -68,12 +69,13 @@ fn step() -> f64 {
 }
 
 impl FileTree {
-    pub fn new(root: Option<PathBuf>, data_dir: &Path, wake: std::sync::Arc<dyn Fn() + Send + Sync>) -> Self {
+    pub fn new(root: Root, data_dir: &Path, wake: std::sync::Arc<dyn Fn() + Send + Sync>) -> Self {
         let store = ExpandedStore::load(data_dir);
-        let expanded = root.as_deref().map(|r| store.get(r)).unwrap_or_default();
-        let sort = root.as_deref().map(|r| store.sort(r)).unwrap_or_default();
-        let offset = root.as_deref().map_or(0.0, |r| store.offset(r));
-        let mut model = TreeModel::new(root, expanded);
+        let folder = root.folder();
+        let expanded = folder.map(|r| store.get(r)).unwrap_or_default();
+        let sort = folder.map(|r| store.sort(r)).unwrap_or_default();
+        let offset = folder.map_or(0.0, |r| store.offset(r));
+        let mut model = TreeModel::new(folder.map(Path::to_path_buf), expanded);
         model.set_sort(sort);
         for decor in Decor::ALL {
             let entries = model.root().map(|r| store.decor(r, decor)).unwrap_or_default();

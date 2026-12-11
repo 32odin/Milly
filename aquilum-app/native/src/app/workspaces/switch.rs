@@ -40,12 +40,15 @@ impl App {
         if let Some(session) = &mut self.session {
             session.save(&self.workspace.core, &mut self.tabs);
         }
-        self.workspace.root = path.clone();
+        self.workspace.root = match &path {
+            Some(path) => crate::workspace::Root::Vault(path.clone()),
+            None => crate::workspace::Root::Empty,
+        };
         self.files_undo = crate::file_ops::Journal::default();
         self.tree.keep_offset();
-        self.tree = FileTree::new(path.clone(), &self.workspace.data_dir, std::sync::Arc::clone(&self.workspace.wake));
-        self.navigation = crate::navigation::Navigation::load(&self.workspace.data_dir, path.as_deref());
-        (self.session, self.tabs) = match path.as_deref().and_then(|path| Session::open(&self.workspace.core, path)) {
+        self.tree = FileTree::new(self.workspace.root.clone(), &self.workspace.data_dir, std::sync::Arc::clone(&self.workspace.wake));
+        self.navigation = crate::navigation::Navigation::load(&self.workspace.data_dir, self.workspace.root.folder());
+        (self.session, self.tabs) = match self.workspace.root.folder().and_then(|path| Session::open(&self.workspace.core, path)) {
             Some((session, tabs)) => (Some(session), tabs),
             None => (None, Tabs::default()),
         };

@@ -4,7 +4,7 @@ impl App {
     pub(super) fn refresh_home(&mut self) {
         self.home_generation += 1;
         let generation = self.home_generation;
-        let Some(root) = self.workspace.root.clone() else {
+        let Some(root) = self.workspace.root.folder().map(std::path::Path::to_path_buf) else {
             let _ = self.home_tx.send((generation, None));
             return;
         };

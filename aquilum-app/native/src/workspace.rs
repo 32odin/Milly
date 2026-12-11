@@ -11,18 +11,67 @@ use aquilum_core::{Core, CoreEvent, EventSink};
 
 pub const APP_ID: &str = "dev.milly.app";
 
+/// Чем является текущий workspace: папкой-хранилищем, отдельным файлом или ничем.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Root {
+    /// Workspace не выбран.
+    #[default]
+    Empty,
+    /// Хранилище (папка с индексом, поиском, историей, корзиной).
+    Vault(PathBuf),
+    /// Отдельный `.md` файл без хранилища; scope — его папка.
+    SingleFile(PathBuf),
+}
+
+impl Root {
+    /// Папка, задающая область (корень хранилища или папка одиночного файла).
+    pub fn folder(&self) -> Option<&Path> {
+        match self {
+            Root::Vault(path) => Some(path),
+            Root::SingleFile(file) => file.parent(),
+            Root::Empty => None,
+        }
+    }
+
+    /// Открытый одиночный файл, если это SingleFile-workspace.
+    pub fn single_file(&self) -> Option<&Path> {
+        match self {
+            Root::SingleFile(file) => Some(file),
+            _ => None,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        matches!(self, Root::Empty)
+    }
+
+    pub fn is_vault(&self) -> bool {
+        matches!(self, Root::Vault(_))
+    }
+
+    /// Хранилище из необязательного пути к папке (`None` → `Empty`).
+    pub fn vault_opt(path: Option<PathBuf>) -> Self {
+        match path {
+            Some(path) => Root::Vault(path),
+            None => Root::Empty,
+        }
+    }
+}
+
 pub struct Workspace {
     pub core: Arc<Core>,
     pub data_dir: PathBuf,
-    /// Корень базы знаний; `None` — база не выбрана.
-    pub root: Option<PathBuf>,
+    /// Чем является workspace: хранилищем, одиночным файлом или ничем.
+    pub root: Root,
     pub wake: Arc<dyn Fn() + Send + Sync>,
     events: Receiver<CoreEvent>,
 }
 
 impl Workspace {
-    /// Открывает ядро в `data_dir` и выбирает базу: `vault`, иначе последнюю открытую в этом каталоге данных.
-    pub fn open(data_dir: &Path, vault: Option<&Path>, wake: Arc<dyn Fn() + Send + Sync>) -> Result<Self, String> {
+    /// Открывает ядро в `data_dir` и выбирает workspace по приоритету:
+    /// `vault` → хранилище, иначе `open_file` → одиночный файл,
+    /// иначе последнее открытое хранилище в этом каталоге данных.
+    pub fn open(data_dir: &Path, vault: Option<&Path>, open_file: Option<&Path>, wake: Arc<dyn Fn() + Send + Sync>) -> Result<Self, String> {
         std::fs::create_dir_all(data_dir).map_err(|e| format!("{}: {e}", data_dir.display()))?;
         if data_dir.ends_with(APP_ID) {
             aquilum_core::migration::migrate_legacy_data(data_dir);
@@ -44,13 +93,19 @@ impl Workspace {
         #[cfg(target_os = "android")]
         crate::external_api::register(&core);
 
-        let root = match vault {
-            Some(vault) => Some(aquilum_core::search::paths::canonical_path(vault)),
-            None => core.ui_state.list_workspaces().ok().and_then(|known| known.into_iter().map(|w| PathBuf::from(w.path)).find(|path| crate::system::readable(path))),
+        let root = if let Some(vault) = vault {
+            Root::Vault(aquilum_core::search::paths::canonical_path(vault))
+        } else if let Some(file) = open_file {
+            Root::SingleFile(aquilum_core::search::paths::canonical_path(file))
+        } else {
+            match core.ui_state.list_workspaces().ok().and_then(|known| known.into_iter().map(|w| PathBuf::from(w.path)).find(|path| crate::system::readable(path))) {
+                Some(path) => Root::Vault(path),
+                None => Root::Empty,
+            }
         };
-        if let Some(root) = &root {
-            if let Err(e) = core.ui_state.resolve_workspace(&root.to_string_lossy(), crate::dates::now_ms()) {
-                report!("база {} не запомнена: {e:?}", root.display());
+        if let Root::Vault(vault) = &root {
+            if let Err(e) = core.ui_state.resolve_workspace(&vault.to_string_lossy(), crate::dates::now_ms()) {
+                report!("база {} не запомнена: {e:?}", vault.display());
             }
         }
         Ok(Workspace { core, data_dir: data_dir.to_path_buf(), root, wake, events })

@@ -18,13 +18,13 @@ use crate::ui::widgets::{IconButton, ItemAction, Pressed, Slot};
 impl App {
     pub(in crate::app) fn bind_sync(&self) {
         let core = &self.workspace.core;
-        let vault = self.workspace.root.clone().and_then(|root| core.ui_state.workspace(&root).map(|known| (root, known.sync)));
+        let vault = self.workspace.root.folder().map(std::path::Path::to_path_buf).and_then(|root| core.ui_state.workspace(&root).map(|known| (root, known.sync)));
         core.sync.set_vault(vault, crate::dates::offset_seconds());
     }
 
     pub(super) fn start_index(&mut self) {
         self.bind_sync();
-        let Some(root) = self.workspace.root.clone() else { return };
+        let Some(root) = self.workspace.root.folder().map(std::path::Path::to_path_buf) else { return };
         let core = Arc::clone(&self.workspace.core);
         self.own(jobs::detach("индекс базы", move || {
             let canonical = aquilum_core::search::paths::canonical_path(&root);
