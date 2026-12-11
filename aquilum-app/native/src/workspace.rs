@@ -1,7 +1,7 @@
-//! Связь окна с ядром `aquilum-core`: каталог данных, база знаний и события ядра.
+//! The window's link to the `aquilum-core` kernel: data directory, workspace and core events.
 //!
-//! События приходят из потоков ядра: `EventSink` кладёт их в канал и будит цикл winit,
-//! хост вычитывает канал целиком в `proxy_wake_up` (пробуждения склеиваются).
+//! Events come from core threads: `EventSink` pushes them into a channel and wakes the
+//! winit loop; the host drains the channel in `proxy_wake_up` (wake-ups are coalesced).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -11,15 +11,15 @@ use aquilum_core::{Core, CoreEvent, EventSink};
 
 pub const APP_ID: &str = "dev.milly.app";
 
-/// Чем является текущий workspace: папкой-хранилищем, отдельным файлом или ничем.
+/// What the current workspace is rooted at.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Root {
-    /// Workspace не выбран.
+    /// No workspace selected.
     #[default]
     Empty,
-    /// Хранилище (папка с индексом, поиском, историей, корзиной).
+    /// A vault (a folder with index, search, history and trash).
     Vault(PathBuf),
-    /// Отдельный `.md` файл без хранилища; scope — его папка.
+    /// A single `.md` file opened without a vault; its folder scopes the workspace.
     SingleFile(PathBuf),
 }
 
@@ -27,7 +27,7 @@ pub enum Root {
 // SingleFile / transfer UI, not by the current code paths yet.
 #[allow(dead_code)]
 impl Root {
-    /// Папка, задающая область (корень хранилища или папка одиночного файла).
+    /// The folder that scopes the workspace: the vault root or the single file's parent.
     pub fn folder(&self) -> Option<&Path> {
         match self {
             Root::Vault(path) => Some(path),
@@ -36,7 +36,7 @@ impl Root {
         }
     }
 
-    /// Открытый одиночный файл, если это SingleFile-workspace.
+    /// The open single file, if this is a SingleFile workspace.
     pub fn single_file(&self) -> Option<&Path> {
         match self {
             Root::SingleFile(file) => Some(file),
@@ -52,7 +52,7 @@ impl Root {
         matches!(self, Root::Vault(_))
     }
 
-    /// Хранилище из необязательного пути к папке (`None` → `Empty`).
+    /// A vault workspace from an optional folder path (`None` → `Empty`).
     pub fn vault_opt(path: Option<PathBuf>) -> Self {
         match path {
             Some(path) => Root::Vault(path),
@@ -64,16 +64,16 @@ impl Root {
 pub struct Workspace {
     pub core: Arc<Core>,
     pub data_dir: PathBuf,
-    /// Чем является workspace: хранилищем, одиночным файлом или ничем.
+    /// What the workspace is: a vault, a single file, or nothing.
     pub root: Root,
     pub wake: Arc<dyn Fn() + Send + Sync>,
     events: Receiver<CoreEvent>,
 }
 
 impl Workspace {
-    /// Открывает ядро в `data_dir` и выбирает workspace по приоритету:
-    /// `vault` → хранилище, иначе `open_file` → одиночный файл,
-    /// иначе последнее открытое хранилище в этом каталоге данных.
+    /// Opens the kernel in `data_dir` and picks the workspace by priority:
+    /// `vault` → a vault, otherwise `open_file` → a single file, otherwise the
+    /// last opened vault recorded in this data directory.
     pub fn open(data_dir: &Path, vault: Option<&Path>, open_file: Option<&Path>, wake: Arc<dyn Fn() + Send + Sync>) -> Result<Self, String> {
         std::fs::create_dir_all(data_dir).map_err(|e| format!("{}: {e}", data_dir.display()))?;
         if data_dir.ends_with(APP_ID) {
@@ -85,7 +85,7 @@ impl Workspace {
         let (sender, events) = channel();
         let waker = Arc::clone(&wake);
         let sink: Arc<dyn EventSink> = Arc::new(move |event: CoreEvent| {
-            // Окно закрыто — событие некому показывать.
+            // Window closed — no one to show the event to.
             if sender.send(event).is_ok() {
                 waker();
             }
@@ -114,7 +114,7 @@ impl Workspace {
         Ok(Workspace { core, data_dir: data_dir.to_path_buf(), root, wake, events })
     }
 
-    /// Все накопившиеся события ядра.
+    /// All buffered core events.
     pub fn drain_events(&self) -> Vec<CoreEvent> {
         self.events.try_iter().collect()
     }
