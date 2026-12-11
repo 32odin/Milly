@@ -23,6 +23,9 @@ pub enum Root {
     SingleFile(PathBuf),
 }
 
+// Some helpers below are part of Root's public API and are used by the upcoming
+// SingleFile / transfer UI, not by the current code paths yet.
+#[allow(dead_code)]
 impl Root {
     /// Папка, задающая область (корень хранилища или папка одиночного файла).
     pub fn folder(&self) -> Option<&Path> {

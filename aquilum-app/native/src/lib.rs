@@ -19,6 +19,7 @@ mod dates;
 mod dictation;
 mod disk;
 mod file_ops;
+mod transfer;
 mod fling;
 mod frontmatter;
 mod i18n;
