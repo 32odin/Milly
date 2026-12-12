@@ -6,7 +6,8 @@
 ## Where we are
 
 - **Slice:** W1 (single file) — W1.1 "Transfer to vault…", W1.2 shared
-  transfer planning and W1.3 source mode done; next is the Reading view.
+  transfer planning, W1.3 source mode and W1.4 reading view done; next is
+  "Open file…".
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -31,6 +32,11 @@
   editable text and undo history. Inline code moved to `Ctrl+Shift+E`.
   The mode is remembered per tab in memory; a new tab starts from
   `editor.mode` (`"live"` or `"source"`, default `"live"`).
+- **W1.4:** read-only reading view on `Ctrl+Shift+R` (and the note actions
+  menu): rendered Markdown, frontmatter hidden, slightly airier type, no caret,
+  no typing/paste, but selection, links and media stay live. `Ctrl+E` returns
+  to live editing. The mode is remembered per tab; `editor.mode` also accepts
+  `"reading"` for new tabs.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -42,8 +48,8 @@
 
 ## Next steps (in order)
 
-1. **Reading view** for a note: read-only render, reading typography, no caret.
-2. "Open file…" command (dialog) so a loose `.md` can be opened without `--open`.
+1. "Open file…" command (dialog) so a loose `.md` can be opened without `--open`.
+2. Word count and outline for the single-file scope.
 
 ## How to continue (from any machine)
 

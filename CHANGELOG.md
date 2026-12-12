@@ -35,6 +35,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   Markdown, including frontmatter, while the text stays editable. The mode is
   remembered per tab; `editor.mode` in settings (`"live"` / `"source"`) picks the
   starting mode for new tabs. Inline code moved to `Ctrl+Shift+E`.
+- Reading view for note tabs: `Ctrl+Shift+R` renders the note read-only with
+  hidden frontmatter and no caret; typing and paste are ignored while selection,
+  links and media still work. `Ctrl+E` returns to editing, and `editor.mode`
+  also accepts `"reading"`.
 
 ### Deferred (planned, not yet done)
 
