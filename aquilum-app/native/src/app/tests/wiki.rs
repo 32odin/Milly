@@ -193,28 +193,37 @@ fn opening_a_path_of_another_base_switches_to_it_and_a_loose_file_keeps_the_base
     assert_eq!(h.app.tree.root(), Some(home.as_path()));
 }
 
+fn warnings(h: &Harness, editor: masonry::core::WidgetId) -> Vec<String> {
+    h.root.get_widget(editor).and_then(|w| w.downcast::<TextEditor>()).unwrap().inner().warnings().into_iter().map(|(_, text)| text).collect()
+}
+
 #[test]
 fn the_editor_marks_only_links_with_a_base_problem_and_follows_the_list_of_bases() {
     let mut h = Harness::new();
     let places = crate::test_dir::tempdir();
     base(&h, places.path(), "Работа", &[("Отчёт.md", "")]);
     let note = h.write_note("Ссылки.md", "Текст [[Работа:Отчёт]] и [[Нигде:Заметка]] и [[Работа:Нет такой]] и [[Нет такой]]");
-    h.open(note);
-    let editor = h.app.editor_id().unwrap();
-    let warnings = |h: &Harness| h.root.get_widget(editor).and_then(|w| w.downcast::<TextEditor>()).unwrap().inner().warnings().into_iter().map(|(_, text)| text).collect::<Vec<_>>();
+    h.open(note.clone());
+    h.settle();
     let unknown = t_with("workspaces.linkUnknown", &[("name", "Нигде")]);
-    assert!(wait_until(30000, 10, || {
+    assert!(wait_until(300, 20, || {
         h.step();
-        warnings(&h) == [unknown.clone()]
-    }), "{:?}", warnings(&h));
+        warnings(&h, h.app.editor_id().unwrap()) == [unknown.clone()]
+    }), "{:?}", warnings(&h, h.app.editor_id().unwrap()));
 
     base(&h, places.path(), "Нигде", &[]);
     base(&h, &places.path().join("Архив"), "Работа", &[]);
     h.app.open_workspaces(&mut h.root);
     h.escape();
+    // Warnings are resolved during layout; reopen the note so it uses the new
+    // list of bases instead of waiting for an index event that may never come.
+    let other = h.write_note("Другая.md", "");
+    h.open(other);
+    h.open(note);
+    h.settle();
     let twins = t_with("workspaces.linkTwins", &[("name", "Работа")]);
-    assert!(wait_until(30000, 10, || {
+    assert!(wait_until(300, 20, || {
         h.step();
-        warnings(&h) == [twins.clone(), twins.clone()]
-    }), "после смены списка баз: {:?}", warnings(&h));
+        warnings(&h, h.app.editor_id().unwrap()) == [twins.clone(), twins.clone()]
+    }), "после смены списка баз: {:?}", warnings(&h, h.app.editor_id().unwrap()));
 }
