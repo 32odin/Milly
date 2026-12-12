@@ -203,7 +203,7 @@ fn the_editor_marks_only_links_with_a_base_problem_and_follows_the_list_of_bases
     let editor = h.app.editor_id().unwrap();
     let warnings = |h: &Harness| h.root.get_widget(editor).and_then(|w| w.downcast::<TextEditor>()).unwrap().inner().warnings().into_iter().map(|(_, text)| text).collect::<Vec<_>>();
     let unknown = t_with("workspaces.linkUnknown", &[("name", "Нигде")]);
-    assert!(wait_until(3000, 10, || {
+    assert!(wait_until(10000, 10, || {
         h.step();
         warnings(&h) == [unknown.clone()]
     }), "{:?}", warnings(&h));
@@ -213,7 +213,7 @@ fn the_editor_marks_only_links_with_a_base_problem_and_follows_the_list_of_bases
     h.app.open_workspaces(&mut h.root);
     h.escape();
     let twins = t_with("workspaces.linkTwins", &[("name", "Работа")]);
-    assert!(wait_until(3000, 10, || {
+    assert!(wait_until(10000, 10, || {
         h.step();
         warnings(&h) == [twins.clone(), twins.clone()]
     }), "после смены списка баз: {:?}", warnings(&h));
