@@ -29,6 +29,7 @@ pub struct NoteView<'a> {
     pub compact: bool,
     pub wide: bool,
     pub source: bool,
+    pub reading: bool,
     pub hero: crate::ui::book::HeroView,
     pub resolver: Option<std::sync::Arc<dyn crate::ui::editor::resolve::Resolver>>,
     pub smart: crate::ui::editor::Smart,
@@ -129,7 +130,9 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let error_slot = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let error_slot_handle = Handle::of(&error_slot);
 
-    let title_area = NewWidget::new(TextEditor::single_line(view.title).wrapping().styled(style::editor_title)).with_class(style::EDITOR_TEXT);
+    let title_editor = TextEditor::single_line(view.title).wrapping().styled(style::editor_title);
+    let title_editor = if view.reading { title_editor.readonly() } else { title_editor };
+    let title_area = NewWidget::new(title_editor).with_class(style::EDITOR_TEXT);
     let title = Handle::of(&title_area);
     let title_field = TitleField::new(title_area, view.title.is_empty());
     let title_box = Handle::of(&title_field);
@@ -138,14 +141,20 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let metadata_handle = Handle::of(&metadata);
 
     let body_area = crate::ui::editor::TextEditor::windowed(view.body)
-        .styled(style::editor_text)
+        .styled(if view.reading { style::reading_text } else { style::editor_text })
         .markdown()
         .report_edits()
         .past_end(size::EDITOR_PADDING_Y + size::EDITOR_SCROLL_PAST_END)
         .with_resolver(view.resolver.clone())
         .with_wake(std::sync::Arc::clone(&view.wake))
         .with_smart(view.smart);
-    let body_area = if view.source { body_area.source() } else { body_area };
+    let body_area = if view.source {
+        body_area.source()
+    } else if view.reading {
+        body_area.readonly()
+    } else {
+        body_area
+    };
     let body_area = NewWidget::new(body_area).with_class(style::EDITOR_TEXT);
     let body = Handle::of(&body_area);
 

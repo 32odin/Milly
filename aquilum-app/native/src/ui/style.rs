@@ -33,6 +33,17 @@ pub fn editor_title() -> Vec<StyleProperty> {
     ]
 }
 
+/// A slightly larger, airier variant of the editor text for the reading view.
+pub fn reading_text() -> Vec<StyleProperty> {
+    let font = theme::editor_font_settings();
+    vec![
+        StyleProperty::FontFamily(theme::editor_font(&font.family)),
+        StyleProperty::FontSize(font.size + 1.0),
+        StyleProperty::FontWeight(FontWeight::new(font.weight)),
+        StyleProperty::LineHeight(LineHeight::FontSizeRelative(font.line_height + 0.2)),
+    ]
+}
+
 pub fn tab_text() -> Vec<StyleProperty> {
     let font = theme::ui_font_settings();
     vec![

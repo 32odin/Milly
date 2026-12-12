@@ -85,7 +85,7 @@ pub struct EditorSettings {
     pub paste_formatting: bool,
     pub link_suggest: bool,
     pub link_suggest_min_chars: u32,
-    /// Default editor mode for a new note tab: `live` or `source`.
+    /// Default editor mode for a new note tab: `live`, `source` or `reading`.
     pub mode: String,
     #[serde(flatten)]
     pub font: FontSettings,

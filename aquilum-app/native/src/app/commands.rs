@@ -56,6 +56,10 @@ impl App {
                 self.toggle_source_mode(root);
                 done
             }
+            Command::ToggleReading => {
+                self.toggle_reading_mode(root);
+                done
+            }
             Command::ZoomIn => Outcome { rescale: self.zoom(true), ..done },
             Command::ZoomOut => Outcome { rescale: self.zoom(false), ..done },
             Command::ZoomReset => Outcome { rescale: self.interface.set_scale(1.0), ..done },

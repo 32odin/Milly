@@ -24,20 +24,21 @@ pub use widget::{Search, Smart, Status, TextEditor};
 #[cfg(any(target_os = "android", test))]
 pub use widget::is_bare_url;
 
-/// How the note is drawn: live preview or raw Markdown.
+/// How the note is drawn: live preview, raw Markdown or a read-only render.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mode {
     #[default]
     Live,
     Source,
+    Reading,
 }
 
 impl Mode {
     pub fn from_setting(value: &str) -> Self {
-        if value.trim().eq_ignore_ascii_case("source") {
-            Mode::Source
-        } else {
-            Mode::Live
+        match value.trim().to_ascii_lowercase().as_str() {
+            "source" => Mode::Source,
+            "reading" => Mode::Reading,
+            _ => Mode::Live,
         }
     }
 
@@ -45,6 +46,7 @@ impl Mode {
         match self {
             Mode::Live => Mode::Source,
             Mode::Source => Mode::Live,
+            Mode::Reading => Mode::Live,
         }
     }
 }

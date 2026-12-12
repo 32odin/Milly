@@ -22,7 +22,7 @@ use crate::ui::widgets::{Caption, Slot};
 
 impl App {
     pub(in crate::app) fn metadata_state(&self) -> Option<bool> {
-        if self.editor_mode() == crate::ui::editor::Mode::Source {
+        if self.editor_mode() != crate::ui::editor::Mode::Live {
             return None;
         }
         frontmatter::bounds_of(&crate::rope::Text(&self.text))?;
@@ -30,12 +30,13 @@ impl App {
     }
 
     pub(in crate::app) fn hidden_len(&self) -> usize {
-        if self.editor_mode() == crate::ui::editor::Mode::Source {
-            return 0;
-        }
-        match self.metadata_state() {
-            Some(false) => frontmatter::bounds_of(&crate::rope::Text(&self.text)).map_or(0, |found| found.body),
-            _ => 0,
+        match self.editor_mode() {
+            crate::ui::editor::Mode::Source => 0,
+            crate::ui::editor::Mode::Reading => frontmatter::bounds_of(&crate::rope::Text(&self.text)).map_or(0, |found| found.body),
+            crate::ui::editor::Mode::Live => match self.metadata_state() {
+                Some(false) => frontmatter::bounds_of(&crate::rope::Text(&self.text)).map_or(0, |found| found.body),
+                _ => 0,
+            },
         }
     }
 
@@ -57,6 +58,7 @@ impl App {
             compact: self.compact(),
             wide: self.interface.wide(),
             source: self.editor_mode() == crate::ui::editor::Mode::Source,
+            reading: self.editor_mode() == crate::ui::editor::Mode::Reading,
             hero: self.hero_view(),
             smart: crate::ui::editor::Smart::from_config(&self.workspace.core.settings.get_config()),
             wake: std::sync::Arc::clone(&self.workspace.wake),

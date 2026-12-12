@@ -15,6 +15,7 @@ pub(in crate::app) enum NoteCommand {
     Redo,
     Wide,
     Source,
+    ReadingMode,
     Reading,
     BookNote,
     ExportPdf,
@@ -27,11 +28,12 @@ pub(in crate::app) enum NoteCommand {
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 12] = [
+const NOTE_COMMANDS: [NoteCommand; 13] = [
     NoteCommand::Undo,
     NoteCommand::Redo,
     NoteCommand::Wide,
     NoteCommand::Source,
+    NoteCommand::ReadingMode,
     NoteCommand::ExportPdf,
     NoteCommand::Reveal,
     NoteCommand::CopyPath,
@@ -43,12 +45,13 @@ const NOTE_COMMANDS: [NoteCommand; 12] = [
 ];
 
 impl NoteCommand {
-    fn entry(self, wide: bool, noted: bool, source: bool) -> (String, icons::Icon) {
+    fn entry(self, wide: bool, noted: bool, mode: Mode) -> (String, icons::Icon) {
         match self {
             NoteCommand::Undo => (t("settings.shortcuts.undo"), icons::UNDO),
             NoteCommand::Redo => (t("settings.shortcuts.redo"), icons::REDO),
             NoteCommand::Wide => (t(if wide { "editor.normalWidth" } else { "editor.wideMode" }), icons::MOVE_HORIZONTAL),
-            NoteCommand::Source => (t(if source { "editor.liveMode" } else { "editor.sourceMode" }), icons::CODE_XML),
+            NoteCommand::Source => (t(if mode == Mode::Source { "editor.liveMode" } else { "editor.sourceMode" }), icons::CODE_XML),
+            NoteCommand::ReadingMode => (t(if mode == Mode::Reading { "editor.editMode" } else { "editor.readingMode" }), if mode == Mode::Reading { icons::PENCIL } else { icons::BOOK_OPEN }),
             NoteCommand::Reading => (t("reader.settings"), icons::SETTINGS_2),
             NoteCommand::BookNote => (t(if noted { "reader.openNote" } else { "reader.createNote" }), icons::FILE_TEXT),
             NoteCommand::ExportPdf => (t("editor.exportPdf"), icons::FILE_TEXT),
@@ -76,14 +79,14 @@ impl App {
         let body = self.note_ids.as_ref().and_then(|ids| ids.body.get(root));
         let can = |redo: bool| body.as_ref().is_some_and(|editor| editor.inner().can_undo(redo));
         let wide = self.interface.wide();
-        let source = self.editor_mode() == Mode::Source;
+        let mode = self.editor_mode();
         let notes = NOTE_COMMANDS.into_iter().filter(|&command| shown(command)).map(|command| {
             let disabled = match command {
                 NoteCommand::Undo => !can(false),
                 NoteCommand::Redo => !can(true),
                 _ => false,
             };
-            (MenuCommand::Note(command), command.entry(wide, false, source), disabled)
+            (MenuCommand::Note(command), command.entry(wide, false, mode), disabled)
         });
         let items: Vec<(MenuCommand, (String, icons::Icon), bool)> = covers.into_iter().map(|action| (MenuCommand::Cover(action), action.entry(), false)).chain(notes).collect();
         let divided = |index: usize| index > 0 && matches!((items[index - 1].0, items[index].0), (MenuCommand::Note(NoteCommand::Redo), _) | (MenuCommand::Cover(_), MenuCommand::Note(_)));
@@ -96,7 +99,7 @@ impl App {
     pub(in crate::app) fn open_reader_menu(&mut self, root: &mut RenderRoot, trigger: Rect) {
         let (wide, noted) = (self.interface.wide(), self.reader_has_note());
         let commands: Vec<NoteCommand> = [NoteCommand::BookNote, NoteCommand::Wide, NoteCommand::Reading].into_iter().filter(|&command| !(self.compact() && command == NoteCommand::Wide)).collect();
-        let labels: Vec<_> = commands.iter().map(|command| command.entry(wide, noted, false)).collect();
+        let labels: Vec<_> = commands.iter().map(|command| command.entry(wide, noted, Mode::Live)).collect();
         let entries: Vec<Entry<'_>> = labels.iter().enumerate().map(|(index, (label, icon))| Entry { label, icon: Some(*icon), disabled: false, divided: index == 1 }).collect();
         let menu = Menu::entries(&t("reader.actions"), &entries);
         let commands = commands.into_iter().map(MenuCommand::Note).collect();
@@ -112,7 +115,8 @@ impl App {
                 }
             }
             (NoteCommand::Wide, _) => self.toggle_wide_mode(root),
-            (NoteCommand::Source, _) => self.toggle_source_mode(root),
+            (NoteCommand::Source, _) => self.show_source_mode(root),
+            (NoteCommand::ReadingMode, _) => self.toggle_reading_mode(root),
             (NoteCommand::Reading, _) => self.show_settings(root, crate::ui::settings::schema::Section::Reader),
             (NoteCommand::BookNote, _) => return self.open_book_note(root),
             (NoteCommand::ExportPdf, _) => self.export_pdf(root),

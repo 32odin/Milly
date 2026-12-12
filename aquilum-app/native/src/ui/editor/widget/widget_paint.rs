@@ -69,7 +69,7 @@ impl TextEditor {
         if !(ctx.is_focus_target() && ctx.is_window_focused() && self.laid_out()) {
             return;
         }
-        if self.table_active() {
+        if self.readonly || self.table_active() {
             return;
         }
         if !self.caret_visible {

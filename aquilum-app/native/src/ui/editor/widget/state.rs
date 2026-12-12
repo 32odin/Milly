@@ -14,6 +14,7 @@ pub struct TextEditor {
     pub(super) width: f64,
     pub(super) past_end: f64,
     pub(super) caret_visible: bool,
+    pub(super) readonly: bool,
     pub(super) follow_caret: bool,
     pub(super) follow_speech: bool,
     pub(super) view: (f64, f64),

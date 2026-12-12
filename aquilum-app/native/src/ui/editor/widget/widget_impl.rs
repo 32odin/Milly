@@ -20,7 +20,7 @@ impl Widget for TextEditor {
     }
 
     fn accepts_text_input(&self) -> bool {
-        true
+        !self.readonly
     }
 
     fn register_children(&mut self, ctx: &mut RegisterCtx<'_>) {

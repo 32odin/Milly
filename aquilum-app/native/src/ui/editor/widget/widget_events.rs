@@ -80,15 +80,22 @@ impl TextEditor {
             PointerEvent::Down(PointerButtonEvent { button, state, pointer: device }) if pointer::press(*button) => {
                 let point = ctx.local_position(state.position);
                 let new_tab = pointer::new_tab(state.modifiers);
-                if self.grab_grip(ctx, point)
-                    || self.table_press(ctx, point, crate::ui::keymap::extend(state.modifiers), new_tab, state.count)
-                    || self.media_press(ctx, point, state.count, pointer::reach(device.pointer_type))
-                    || self.copy_press(ctx, point)
-                    || self.bar_press(ctx, point)
-                    || self.card_click(ctx, point, new_tab)
-                    || self.toggle_task(ctx, point)
-                    || self.open_link(ctx, point, new_tab)
-                {
+                let interacted = if self.readonly {
+                    self.media_press(ctx, point, state.count, pointer::reach(device.pointer_type))
+                        || self.copy_press(ctx, point)
+                        || self.card_click(ctx, point, new_tab)
+                        || self.open_link(ctx, point, new_tab)
+                } else {
+                    self.grab_grip(ctx, point)
+                        || self.table_press(ctx, point, crate::ui::keymap::extend(state.modifiers), new_tab, state.count)
+                        || self.media_press(ctx, point, state.count, pointer::reach(device.pointer_type))
+                        || self.copy_press(ctx, point)
+                        || self.bar_press(ctx, point)
+                        || self.card_click(ctx, point, new_tab)
+                        || self.toggle_task(ctx, point)
+                        || self.open_link(ctx, point, new_tab)
+                };
+                if interacted {
                     return;
                 }
                 if pointer::add_cursor(state.modifiers) {
@@ -101,7 +108,7 @@ impl TextEditor {
                         self.hold_pressed(point);
                     }
                     self.select_at(point, state.count, extend);
-                    self.menu = super::menu::Menu::Pressed(state.count);
+                    self.menu = if self.readonly { super::menu::Menu::Closed } else { super::menu::Menu::Pressed(state.count) };
                 }
                 ctx.request_focus();
                 ctx.capture_pointer();
@@ -123,7 +130,9 @@ impl TextEditor {
                 }
             }
             PointerEvent::Down(PointerButtonEvent { button, state, pointer: device }) if pointer::context(*button) => {
-                self.context_press(ctx, ctx.local_position(state.position), pointer::reach(device.pointer_type));
+                if !self.readonly {
+                    self.context_press(ctx, ctx.local_position(state.position), pointer::reach(device.pointer_type));
+                }
             }
             PointerEvent::Up(_) | PointerEvent::Cancel(_) => {
                 self.drag_at = None;
@@ -157,6 +166,10 @@ impl TextEditor {
         }
         self.restart_blink(ctx);
         if self.menu_text(ctx, event) {
+            return;
+        }
+        if self.readonly && !matches!(event, TextEvent::Keyboard(_) | TextEvent::WindowFocusChange(_)) {
+            ctx.set_handled();
             return;
         }
         if !matches!(event, TextEvent::WindowFocusChange(_)) {

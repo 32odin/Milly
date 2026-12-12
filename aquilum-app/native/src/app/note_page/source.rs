@@ -19,17 +19,51 @@ impl App {
 
     /// Flip the active note between live preview and raw Markdown.
     ///
-    /// The editor keeps its text and undo history; only rendering, frontmatter
-    /// collapsing and embeds change.
+    /// From the reading view Ctrl+E goes back to live editing. The editor keeps
+    /// its text and undo history; only rendering, frontmatter collapsing and
+    /// embeds change.
     pub(in crate::app) fn toggle_source_mode(&mut self, root: &mut RenderRoot) {
         if self.tabs.active().path().is_none() {
             return;
         }
-        let mode = self.editor_mode().toggled();
+        self.apply_mode(root, self.editor_mode().toggled());
+    }
+
+    /// Show Source from any mode, or go back to Live when already in Source.
+    ///
+    /// The menu uses this, so "Source mode" from the reading view opens the raw
+    /// text instead of bouncing through Live.
+    pub(in crate::app) fn show_source_mode(&mut self, root: &mut RenderRoot) {
+        if self.tabs.active().path().is_none() {
+            return;
+        }
+        let mode = match self.editor_mode() {
+            Mode::Source => Mode::Live,
+            _ => Mode::Source,
+        };
+        self.apply_mode(root, mode);
+    }
+
+    /// Toggle the read-only reading view for the active note.
+    pub(in crate::app) fn toggle_reading_mode(&mut self, root: &mut RenderRoot) {
+        if self.tabs.active().path().is_none() {
+            return;
+        }
+        let mode = match self.editor_mode() {
+            Mode::Reading => Mode::Live,
+            _ => Mode::Reading,
+        };
+        self.apply_mode(root, mode);
+    }
+
+    fn apply_mode(&mut self, root: &mut RenderRoot, mode: Mode) {
         self.modes.insert(self.tabs.active_id(), mode);
         if let Some(ids) = &self.note_ids {
             ids.body
                 .edit(root, |mut body| TextEditor::set_mode(&mut body, mode));
+            ids.title.edit(root, |mut title| {
+                TextEditor::set_readonly(&mut title, mode == Mode::Reading)
+            });
         }
         self.sync_body(root);
     }

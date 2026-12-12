@@ -30,6 +30,7 @@ impl TextEditor {
             width: 0.0,
             past_end: 0.0,
             caret_visible: true,
+            readonly: false,
             follow_caret: false,
             follow_speech: false,
             view: (0.0, 0.0),
@@ -107,6 +108,12 @@ impl TextEditor {
     /// Start in Source mode: the same editable text, drawn without Markdown.
     pub fn source(mut self) -> Self {
         self.doc.set_plain(true);
+        self
+    }
+
+    /// Draw the note as a read-only render: no caret, no edits, selection still works.
+    pub fn readonly(mut self) -> Self {
+        self.readonly = true;
         self
     }
 

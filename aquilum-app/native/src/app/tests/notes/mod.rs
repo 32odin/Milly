@@ -17,6 +17,7 @@ mod suggest;
 mod title;
 mod transfer;
 mod reading_undo;
+mod reading_view;
 mod videos;
 
 fn editing(text: &str, moves: &[NamedKey]) -> Harness {

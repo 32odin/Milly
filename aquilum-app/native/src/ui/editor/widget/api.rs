@@ -61,18 +61,34 @@ impl TextEditor {
     }
 
     pub fn mode(&self) -> crate::ui::editor::Mode {
-        if self.doc.is_plain() { crate::ui::editor::Mode::Source } else { crate::ui::editor::Mode::Live }
+        use crate::ui::editor::Mode;
+        if self.readonly {
+            Mode::Reading
+        } else if self.doc.is_plain() {
+            Mode::Source
+        } else {
+            Mode::Live
+        }
     }
 
-    /// Switch live preview ↔ source without touching the text, caret or history.
+    /// Switch live preview ↔ source ↔ reading without touching the text or history.
     pub fn set_mode(this: &mut WidgetMut<'_, Self>, mode: crate::ui::editor::Mode) {
+        use crate::ui::editor::Mode;
         if this.widget.mode() == mode {
             return;
         }
-        this.widget.doc.set_plain(mode == crate::ui::editor::Mode::Source);
+        this.widget.doc.set_plain(mode == Mode::Source);
+        this.widget.readonly = mode == Mode::Reading;
         this.widget.close_suggest();
         this.widget.table = None;
         Self::repaint(this);
+    }
+
+    pub fn set_readonly(this: &mut WidgetMut<'_, Self>, readonly: bool) {
+        if this.widget.readonly != readonly {
+            this.widget.readonly = readonly;
+            Self::repaint(this);
+        }
     }
 
     pub fn can_undo(&self, redo: bool) -> bool {

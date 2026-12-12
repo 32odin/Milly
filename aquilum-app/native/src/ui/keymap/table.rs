@@ -42,6 +42,7 @@ pub const BINDINGS: &[Binding] = &[
     bind(Scope::Global, FocusMode, "focusMode", &[letter('f').action().shift()]),
     bind(Scope::Global, WideMode, "wideMode", &[letter('l').action().shift()]),
     bind(Scope::Global, ToggleSource, "toggleSource", &[letter('e').action()]),
+    bind(Scope::Global, ToggleReading, "toggleReading", &[letter('r').action().shift()]),
     bind(Scope::Global, Dictate, "dictate", &[letter('d').action().shift()]),
     bind(Scope::Global, ZoomIn, "zoomIn", &[letter('+').action().any_shift()]).hidden(&[letter('=').action().any_shift()]),
     #[cfg(not(feature = "installed"))]

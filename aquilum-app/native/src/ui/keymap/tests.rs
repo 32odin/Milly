@@ -66,6 +66,8 @@ fn ctrl_e_switches_between_live_and_source_and_ctrl_shift_e_keeps_inline_code() 
         command(&[Scope::Text, Scope::Editor, Scope::Navigation, Scope::Caret], &e, action | Modifiers::SHIFT),
         Some(Command::Code)
     );
+    let r = Key::Character("r".into());
+    assert_eq!(command(&[Scope::Global], &r, action | Modifiers::SHIFT), Some(Command::ToggleReading));
 }
 
 #[test]

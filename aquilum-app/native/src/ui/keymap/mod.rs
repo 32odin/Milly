@@ -84,6 +84,7 @@ pub enum Command {
     FocusMode,
     WideMode,
     ToggleSource,
+    ToggleReading,
     Dictate,
     DeleteFiles,
     UndoFiles,

@@ -27,18 +27,19 @@ impl TextEditor {
             return;
         }
         let rich = !self.single_line && self.doc.markdown.is_some();
-        let typing = typed && (matches!(&event.key, Key::Character(_)) && command.is_none() || matches!(command, Some(Command::DeleteBackward | Command::DeleteForward)));
+        let typing = typed && !self.readonly && (matches!(&event.key, Key::Character(_)) && command.is_none() || matches!(command, Some(Command::DeleteBackward | Command::DeleteForward)));
         let mut edited = false;
         match (command, &event.key) {
             (Some(clip @ (Command::Cut | Command::Copy)), _) => {
-                if let Some(text) = self.clip(clip == Command::Cut) {
+                let cut = clip == Command::Cut && !self.readonly;
+                if let Some(text) = self.clip(cut) {
                     ctx.set_clipboard(text);
-                    edited = clip == Command::Cut;
+                    edited = cut;
                 }
             }
-            (Some(Command::Undo | Command::Redo), _) if self.relay.is_none() => edited = self.rewind(command == Some(Command::Redo)),
+            (Some(Command::Undo | Command::Redo), _) if !self.readonly && self.relay.is_none() => edited = self.rewind(command == Some(Command::Redo)),
             (Some(Command::SelectAll), _) => self.select_all(),
-            (Some(Command::Bold | Command::Italic | Command::Strike | Command::Code), _) if rich => {
+            (Some(Command::Bold | Command::Italic | Command::Strike | Command::Code), _) if rich && !self.readonly => {
                 let mark = match command {
                     Some(Command::Bold) => Mark::Bold,
                     Some(Command::Italic) => Mark::Italic,
@@ -47,7 +48,7 @@ impl TextEditor {
                 };
                 edited = self.toggle_mark(mark);
             }
-            (Some(Command::Indent | Command::Outdent), _) if rich && self.indents() => edited = self.indent(command == Some(Command::Indent)),
+            (Some(Command::Indent | Command::Outdent), _) if rich && !self.readonly && self.indents() => edited = self.indent(command == Some(Command::Indent)),
             (Some(Command::PageUp | Command::PageDown), _) if !self.single_line => {
                 ctx.submit_action::<TextAction>(TextAction::Page { down: command == Some(Command::PageDown), extend });
                 ctx.set_handled();
@@ -86,30 +87,30 @@ impl TextEditor {
                 };
                 self.move_to(target, extend);
             }
-            (Some(delete @ (Command::DeleteBackward | Command::DeleteWord)), _) => {
+            (Some(delete @ (Command::DeleteBackward | Command::DeleteWord)), _) if !self.readonly => {
                 let word = delete == Command::DeleteWord;
                 if !self.apply_multicursor_delete(false, word) && !self.handle_pair_backspace() {
                     self.delete(false, word);
                 }
                 edited = true;
             }
-            (Some(Command::LineDeleteBackward), _) => {
+            (Some(Command::LineDeleteBackward), _) if !self.readonly => {
                 if !self.apply_multicursor_delete(false, false) {
                     self.delete_to_line_start();
                 }
                 edited = true;
             }
-            (Some(delete @ (Command::DeleteForward | Command::DeleteWordForward)), _) => {
+            (Some(delete @ (Command::DeleteForward | Command::DeleteWordForward)), _) if !self.readonly => {
                 let word = delete == Command::DeleteWordForward;
                 if !self.apply_multicursor_delete(true, word) {
                     self.delete(true, word);
                 }
                 edited = true;
             }
-            (Some(Command::NewLine | Command::LineBreak), _) if self.single_line => {
+            (Some(Command::NewLine | Command::LineBreak), _) if self.single_line && !self.readonly => {
                 ctx.submit_action::<TextAction>(TextAction::Entered(self.doc.whole()));
             }
-            (Some(newline @ (Command::NewLine | Command::LineBreak)), _) => {
+            (Some(newline @ (Command::NewLine | Command::LineBreak)), _) if !self.readonly => {
                 if self.doc.markdown.is_none() || !self.newline(newline == Command::LineBreak) {
                     self.insert("\n", Kind::Other);
                 }
@@ -130,7 +131,7 @@ impl TextEditor {
                     return;
                 }
             }
-            (_, Key::Character(text)) if typed => {
+            (_, Key::Character(text)) if typing => {
                 if !self.apply_multicursor_typing(text) && !self.handle_pair_typing(text) && !self.smart_dash(text) {
                     self.insert(text, Kind::Typing);
                 }
