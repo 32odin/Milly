@@ -55,6 +55,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Replace across the folder on `Ctrl+H`: a preview lists matching notes with
   counts, Enter applies. The open note uses the editor's undo; other files are
   written through the file gate and restored by the file-undo journal.
+- The links panel now scopes a loose note to its own folder: opening a note from
+  outside the vault shows backlinks/outgoing from that folder instead of an
+  empty panel.
 
 ### Deferred (planned, not yet done)
 

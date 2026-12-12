@@ -6,8 +6,8 @@
 ## Where we are
 
 - **Slice:** W2 (folder) — W2.1 word count + outline, W2.2 Goto Anything +
-  folder search, W2.3 replace in note, W2.4 replace across the folder done; next
-  are backlinks for the single-file scope.
+  folder search, W2.3 replace in note, W2.4 replace across the folder, W2.5
+  backlinks for a single/loose note done; next is polish for large folders.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -57,6 +57,10 @@
   applies. The open note is replaced through the editor (normal undo); the rest
   are written through `gate::edit` and journaled, so the file undo restores
   them.
+- **W2.5:** the links panel follows the note's own folder. Inside a vault that
+  stays the scope; a loose note opened as a tab uses its parent folder instead,
+  so backlinks/outgoing no longer come back empty because the note sits outside
+  the vault root.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -68,8 +72,8 @@
 
 ## Next steps (in order)
 
-1. Backlinks for the single-file folder scope.
-2. Word count/outline polish for large folders.
+1. Word count/outline polish for large folders.
+2. Recent loose files and a scope indicator in the search panel.
 
 ## How to continue (from any machine)
 
@@ -94,6 +98,9 @@ Git. See `DEVELOPMENT.md`.
 - The wiki base-link test waits up to 10 s for the workspace list refresh. The
   old 3 s wait expired under a loaded workspace run; it is a test timing issue,
   not a product bug.
+- A loose note opened inside a vault session scopes backlinks/outgoing to its
+  own folder, but the file watcher stays on the vault, so changes made to other
+  notes of that folder refresh the panel only on the next request.
 - On a machine with a fresh stable toolchain, `cargo fmt --check` and
   `cargo clippy -D warnings` report pre-existing upstream code (the checkout is
   not rustfmt-clean, and newer clippy adds lints the upstream never had). Fixing
