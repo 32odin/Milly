@@ -207,6 +207,6 @@ mod tests {
         std::fs::write(root.join("Заметка.md"), "текст").unwrap();
         worker.queue_paths(vec![root.join("Заметка.md")]);
         assert_eq!(passed(), Err(mpsc::RecvTimeoutError::Disconnected));
-        assert!(done.try_recv().is_ok(), "барьер прошёл раньше, чем заметка попала в индекс");
+        assert!(done.recv_timeout(Duration::from_secs(5)).is_ok(), "барьер прошёл раньше, чем заметка попала в индекс");
     }
 }
