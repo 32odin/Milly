@@ -79,6 +79,7 @@ pub enum Command {
     Forward,
     ContextMenu,
     QuickOpen,
+    OpenFile,
     Templates,
     FindInNote,
     FocusMode,

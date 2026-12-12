@@ -10,6 +10,7 @@ use crate::vault_files::{self, Source};
 
 pub(in crate::app) enum Picked {
     Workspace(PathBuf),
+    OpenFile(PathBuf),
     NewVault(Result<PathBuf, String>),
     CloudVault(PathBuf),
     PageCover(PathBuf, PathBuf),
@@ -90,6 +91,13 @@ impl App {
         let current = |note: &PathBuf| self.shows(note);
         match picked {
             Picked::Workspace(path) => return self.switch_workspace(root, path).title,
+            Picked::OpenFile(path) => {
+                let opened = self.open_picked_file(root, path.clone());
+                if !opened {
+                    report!("файл не открыт: {}", path.display());
+                }
+                return opened;
+            }
             Picked::NewVault(made) => return self.vault_made(root, made),
             Picked::CloudVault(path) => return self.join_cloud(root, path).title,
             Picked::PageCover(note, file) if current(&note) => {

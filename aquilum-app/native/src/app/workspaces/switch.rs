@@ -35,15 +35,25 @@ impl App {
     }
 
     pub(in crate::app) fn load_vault(&mut self, root: &mut RenderRoot, path: Option<PathBuf>) {
+        let scope = match path {
+            Some(path) => crate::workspace::Root::Vault(path),
+            None => crate::workspace::Root::Empty,
+        };
+        self.load_scope(root, scope);
+        self.show_active(root);
+    }
+
+    /// Replace the workspace scope and rebuild everything that depends on it.
+    ///
+    /// Callers decide what to show next: `load_vault` shows the active tab,
+    /// while "Open file…" opens the picked note.
+    pub(in crate::app) fn load_scope(&mut self, root: &mut RenderRoot, scope: crate::workspace::Root) {
         self.close_reader(root);
         self.leave_note(root);
         if let Some(session) = &mut self.session {
             session.save(&self.workspace.core, &mut self.tabs);
         }
-        self.workspace.root = match &path {
-            Some(path) => crate::workspace::Root::Vault(path.clone()),
-            None => crate::workspace::Root::Empty,
-        };
+        self.workspace.root = scope;
         self.files_undo = crate::file_ops::Journal::default();
         self.tree.keep_offset();
         self.tree = FileTree::new(self.workspace.root.clone(), &self.workspace.data_dir, std::sync::Arc::clone(&self.workspace.wake));
@@ -61,6 +71,5 @@ impl App {
         self.refresh_home();
         self.cleanup_retention();
         self.replace_root(root);
-        self.show_active(root);
     }
 }

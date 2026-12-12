@@ -20,6 +20,7 @@ pub(crate) mod jobs;
 mod lifecycle;
 mod media;
 mod note_page;
+mod open_file;
 mod panel;
 #[cfg(feature = "memory-probe")]
 mod probe;

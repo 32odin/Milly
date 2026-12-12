@@ -23,6 +23,10 @@ impl App {
                 self.open_search(root);
                 done
             }
+            Command::OpenFile => {
+                self.open_file_dialog();
+                done
+            }
             Command::Templates => {
                 self.open_templates(root);
                 done

@@ -78,7 +78,7 @@ impl App {
                 return Outcome { title, ..Outcome::default() };
             }
             if id == chrome.open_file {
-                self.open_search(root);
+                self.open_file_dialog();
                 return Outcome::default();
             }
             if id == chrome.workspaces {

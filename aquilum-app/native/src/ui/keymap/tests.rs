@@ -71,6 +71,17 @@ fn ctrl_e_switches_between_live_and_source_and_ctrl_shift_e_keeps_inline_code() 
 }
 
 #[test]
+fn ctrl_shift_o_opens_a_file_and_ctrl_o_searches_the_base() {
+    let action = crate::test_dir::command();
+    let o = Key::Character("o".into());
+    assert_eq!(command(&[Scope::Global], &o, action), Some(Command::QuickOpen));
+    assert_eq!(
+        command(&[Scope::Global], &o, action | Modifiers::SHIFT),
+        Some(Command::OpenFile)
+    );
+}
+
+#[test]
 fn latin_layout_shortcuts_use_the_letter_in_every_scope() {
     for scopes in [&[Scope::Global][..]].iter().chain(WIDGETS) {
         for binding in BINDINGS.iter().filter(|b| scopes.contains(&b.scope)) {
