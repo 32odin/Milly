@@ -1,0 +1,162 @@
+//! Declarative plugin manifest (`plugin.toml`), readable without running code.
+
+use serde::{Deserialize, Serialize};
+
+use super::{API_VERSION, Error};
+
+/// A plugin manifest. Unknown keys are ignored so a newer manifest still loads
+/// on an older host; the `api_version` check protects the contract instead.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct Manifest {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub api_version: u32,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default = "default_entry")]
+    pub entry: String,
+    #[serde(default)]
+    pub permissions: Permissions,
+    #[serde(default)]
+    pub commands: Vec<CommandSpec>,
+    #[serde(default)]
+    pub keybindings: Vec<KeybindingSpec>,
+    #[serde(default)]
+    pub views: Vec<ViewSpec>,
+}
+
+fn default_entry() -> String {
+    "native".to_owned()
+}
+
+impl Manifest {
+    pub fn parse(text: &str) -> Result<Self, Error> {
+        toml::from_str(text).map_err(|error| Error::Manifest(error.to_string()))
+    }
+
+    pub fn load(path: &std::path::Path) -> Result<Self, Error> {
+        let text = std::fs::read_to_string(path)
+            .map_err(|error| Error::Manifest(format!("{}: {error}", path.display())))?;
+        Manifest::parse(&text)
+    }
+
+    pub fn check(&self, expected: u32) -> Result<(), Error> {
+        if self.api_version == expected {
+            return Ok(());
+        }
+        Err(Error::ApiVersion {
+            found: self.api_version,
+            expected,
+        })
+    }
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+pub struct Permissions {
+    #[serde(default)]
+    pub vault_read: bool,
+    #[serde(default)]
+    pub vault_write: bool,
+    #[serde(default)]
+    pub network: bool,
+    #[serde(default)]
+    pub filesystem: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct CommandSpec {
+    pub id: String,
+    pub title: String,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct KeybindingSpec {
+    pub command: String,
+    pub key: String,
+    #[serde(default)]
+    pub when: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct ViewSpec {
+    pub id: String,
+    pub kind: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAMPLE: &str = r#"
+id = "milly.bases"
+name = "Bases"
+version = "0.1.0"
+api_version = 0
+entry = "native"
+description = "Таблицы Obsidian Bases"
+
+[permissions]
+vault_read = true
+vault_write = false
+
+[[commands]]
+id = "bases.open"
+title = "Bases: открыть"
+
+[[keybindings]]
+command = "bases.open"
+key = "Ctrl+Shift+B"
+when = "editor && !reading"
+
+[[views]]
+id = "bases.table"
+kind = "table"
+"#;
+
+    #[test]
+    fn a_manifest_reads_commands_keybindings_and_views() {
+        let manifest = Manifest::parse(SAMPLE).unwrap();
+        assert_eq!(manifest.id, "milly.bases");
+        assert_eq!(manifest.api_version, API_VERSION);
+        assert!(manifest.permissions.vault_read);
+        assert!(!manifest.permissions.vault_write);
+        assert_eq!(manifest.commands[0].id, "bases.open");
+        assert_eq!(
+            manifest.keybindings[0].when.as_deref(),
+            Some("editor && !reading")
+        );
+        assert_eq!(manifest.views[0].kind, "table");
+        manifest.check(API_VERSION).unwrap();
+    }
+
+    #[test]
+    fn defaults_keep_a_minimal_manifest_valid() {
+        let manifest =
+            Manifest::parse("id = \"x\"\nname = \"X\"\nversion = \"0.1\"\napi_version = 0\n")
+                .unwrap();
+        assert_eq!(manifest.entry, "native");
+        assert_eq!(manifest.permissions, Permissions::default());
+        assert!(manifest.commands.is_empty());
+    }
+
+    #[test]
+    fn a_foreign_api_version_is_rejected_with_both_numbers() {
+        let mut manifest = Manifest::parse(SAMPLE).unwrap();
+        manifest.api_version = 4;
+        let error = manifest.check(API_VERSION).unwrap_err();
+        assert!(matches!(
+            error,
+            Error::ApiVersion {
+                found: 4,
+                expected: 0
+            }
+        ));
+        assert!(error.to_string().contains('4') && error.to_string().contains('0'));
+    }
+
+    #[test]
+    fn broken_toml_is_a_manifest_error() {
+        assert!(matches!(Manifest::parse("id = "), Err(Error::Manifest(_))));
+    }
+}

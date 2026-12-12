@@ -88,6 +88,11 @@ fn every_named_item_is_used_outside_its_definition() {
     let everywhere = mentions(sources.iter());
     let mut findings = Vec::new();
     for source in source::production(&sources) {
+        // `api` is a contract crate: its public items are consumed by plugins,
+        // not by code inside this workspace yet.
+        if source.path.starts_with("api/") {
+            continue;
+        }
         let mut definitions = Definitions { source, found: Vec::new(), in_trait_impl: false };
         definitions.visit_file(&source.file);
         for (path, line, name) in definitions.found {

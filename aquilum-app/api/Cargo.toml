@@ -1,0 +1,14 @@
+[package]
+name = "milly-api"
+version = "0.1.0"
+description = "Milly plugin contracts (v0): Plugin, Host, manifest, Scene"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+toml = "1"
