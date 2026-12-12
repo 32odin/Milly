@@ -50,6 +50,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   (folder or vault) that opens the picked file (Enter) or in a new tab
   (`Ctrl+Enter`). The `Ctrl+O` search is now confirmed to index and search a
   loose note's folder scope.
+- Replace in the note: the find bar now has a "Replace with…" field and
+  "Replace" / "Replace all" buttons. "Replace all" is one undoable edit.
 
 ### Deferred (planned, not yet done)
 
