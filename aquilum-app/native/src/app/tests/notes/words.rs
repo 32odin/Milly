@@ -22,6 +22,9 @@ fn the_word_count_skips_frontmatter_and_markdown_markers() {
     );
 
     h.replace_body("# Заголовок\n\nодно\n");
+    assert_eq!(words(&h), t_with("editor.wordCount", &[("count", "3")]), "пересчёт отложен на время ввода");
+    assert!(h.app.deadline().is_some());
 
+    h.app.tick(&mut h.root, std::time::Instant::now() + std::time::Duration::from_millis(200));
     assert_eq!(words(&h), t_with("editor.wordCount", &[("count", "2")]));
 }

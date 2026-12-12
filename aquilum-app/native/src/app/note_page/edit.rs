@@ -4,6 +4,8 @@ use super::super::App;
 use crate::file_ops;
 use crate::ui::widgets::Slot;
 
+const LIVE_DELAY: std::time::Duration = std::time::Duration::from_millis(120);
+
 impl App {
     pub(super) fn body_edited(&mut self, root: &mut RenderRoot, edits: &[crate::ui::editor::Edit]) {
         let could_affect_frontmatter = self.hidden == 0 && edits.iter().any(|edit| edit.head);
@@ -15,8 +17,7 @@ impl App {
         }
         self.adopt_body(root);
         self.queue_save();
-        self.refresh_words(root);
-        self.refresh_outline();
+        self.live_due = Some(std::time::Instant::now() + LIVE_DELAY);
         if could_affect_frontmatter {
             self.refresh_hero(root);
             self.metadata_changed(root, had);

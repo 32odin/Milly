@@ -164,6 +164,7 @@ pub struct App {
     hidden: usize,
     view: Option<(usize, f64)>,
     view_due: Option<Instant>,
+    live_due: Option<Instant>,
     restore: Option<(usize, f64)>,
     embeds: Option<embeds::Embeds>,
     navigation: crate::navigation::Navigation,

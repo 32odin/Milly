@@ -65,6 +65,7 @@ impl App {
             hidden: 0,
             view: None,
             view_due: None,
+            live_due: None,
             restore: None,
             embeds: None,
             navigation,

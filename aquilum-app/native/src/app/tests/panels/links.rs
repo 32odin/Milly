@@ -4,6 +4,7 @@ use crate::ui::widgets::{ItemAction, Pressed};
 impl Harness {
     pub(super) fn wait_listing(&mut self) -> crate::links::Listing {
         let ready = wait_until(250, 20, || {
+            self.app.tick(&mut self.root, std::time::Instant::now() + std::time::Duration::from_millis(200));
             self.app.on_core_events(&mut self.root);
             self.app.listing.as_ref().is_some_and(|l| l.generation == self.app.panel_generation)
         });
