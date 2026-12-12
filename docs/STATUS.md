@@ -5,8 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W1 (single file) — W1.1 "Transfer to vault…" and W1.2 shared
-  transfer planning done; next is source mode.
+- **Slice:** W1 (single file) — W1.1 "Transfer to vault…", W1.2 shared
+  transfer planning and W1.3 source mode done; next is the Reading view.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -26,6 +26,11 @@
   Execution stays separate: the app writes files directly, MCP goes through
   `gate`. This removed the duplicated discovery in `mcp/tools/notes/transfer.rs`
   and made "Move/Copy to vault…" carry a book named in the frontmatter.
+- **W1.3:** live preview ↔ source mode. `Ctrl+E` (and the note actions menu)
+  shows raw Markdown — frontmatter, markers and all — while keeping the same
+  editable text and undo history. Inline code moved to `Ctrl+Shift+E`.
+  The mode is remembered per tab in memory; a new tab starts from
+  `editor.mode` (`"live"` or `"source"`, default `"live"`).
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -37,7 +42,7 @@
 
 ## Next steps (in order)
 
-1. **Source mode** (Live ↔ Source toggle, `Ctrl+E`) plus a Reading view.
+1. **Reading view** for a note: read-only render, reading typography, no caret.
 2. "Open file…" command (dialog) so a loose `.md` can be opened without `--open`.
 
 ## How to continue (from any machine)

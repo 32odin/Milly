@@ -31,6 +31,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - One shared transfer plan in `core/src/files/transfer.rs` for the app and the
   MCP `move_note` tool: the same rules decide which files a note references
   (body embeds and text frontmatter fields) and how their links are rewritten.
+- Source mode for note tabs: `Ctrl+E` (or the note actions menu) shows the raw
+  Markdown, including frontmatter, while the text stays editable. The mode is
+  remembered per tab; `editor.mode` in settings (`"live"` / `"source"`) picks the
+  starting mode for new tabs. Inline code moved to `Ctrl+Shift+E`.
 
 ### Deferred (planned, not yet done)
 
