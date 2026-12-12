@@ -1,14 +1,11 @@
 use super::*;
 use super::moves::free;
 use crate::bases::links::{after, qualified};
-use crate::files::attachments::resolve_attachments_impl;
 use crate::files::rename::unchanged;
+use crate::files::transfer;
 use crate::search::wiki::LinkRewrite;
 use crate::progress;
-use crate::search::fields::note_fields;
-use crate::search::fields::value::FieldKind;
-use crate::search::paths::{is_note, relative_slash_path, slash_path, strip_root};
-use crate::search::wiki::parser::attachments;
+use crate::search::paths::{relative_slash_path, slash_path, strip_root};
 use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 
@@ -66,16 +63,12 @@ fn embedded(vault: &Vault, notes: &[PathBuf]) -> BTreeSet<String> {
         .iter()
         .flat_map(|note| {
             let text = std::fs::read_to_string(note).unwrap_or_default();
-            let names = attachments(&text);
-            let found = resolve_attachments_impl(&vault.root, note.parent().unwrap_or(&vault.root), names.clone());
-            let embeds = names.into_iter().zip(found).filter_map(|(name, found)| found.or_else(|| vault.root.join(&name).is_file().then(|| name.replace('\\', "/"))));
-            let fields = note_fields(&text)
+            let scope = note.parent().unwrap_or(&vault.root);
+            transfer::referenced_attachments(&vault.root, scope, &text)
                 .into_iter()
-                .filter(|field| field.kind == FieldKind::Text)
-                .map(|field| vault.root.join(field.text.trim()))
-                .filter(|path| path.is_file() && !is_note(path))
-                .filter_map(|path| strip_root(&vault.root, &path).map(slash_path));
-            embeds.chain(fields).collect::<Vec<_>>()
+                .chain(transfer::frontmatter_files(&vault.root, &text))
+                .filter_map(|found| strip_root(&vault.root, &found.path).map(slash_path))
+                .collect::<Vec<_>>()
         })
         .collect()
 }

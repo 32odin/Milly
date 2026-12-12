@@ -9,6 +9,7 @@ pub mod models;
 mod references;
 pub mod rename;
 pub mod relocate;
+pub mod transfer;
 pub mod trash;
 pub mod watcher;
 pub mod workspace;
