@@ -71,8 +71,9 @@ Git. See `DEVELOPMENT.md`.
 
 ## Known notes
 
-- Test `wiki::the_editor_marks_only_links…` occasionally fails on the `wait_until(3000)`
-  timeout under load (flaky, not a regression).
+- The wiki base-link test waits up to 10 s for the workspace list refresh. The
+  old 3 s wait expired under a loaded workspace run; it is a test timing issue,
+  not a product bug.
 - On a machine with a fresh stable toolchain, `cargo fmt --check` and
   `cargo clippy -D warnings` report pre-existing upstream code (the checkout is
   not rustfmt-clean, and newer clippy adds lints the upstream never had). Fixing
