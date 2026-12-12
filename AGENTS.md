@@ -33,12 +33,22 @@ Milly — форк Aquilum (локальный редактор Markdown на Ru
 
 ## Гейты (должны проходить до merge)
 
+Обязательно в CI (см. `.github/workflows/`):
+
 ```bash
-cargo fmt --check
-cargo clippy --workspace -- -D warnings
 cargo test --workspace --locked
 cargo deny check
 ```
+
+Для **нового** кода (`milly-*`, новые модули) дополнительно:
+
+```bash
+cargo fmt --check
+cargo clippy --workspace -- -D warnings
+```
+
+Унаследованный код Aquilum не rustfmt/clippy-чистый; массовый reformat противоречит
+правилу «no mass moves» и запрещён (см. `docs/STATUS.md`, `docs/ROADMAP.md` §16).
 
 ## Полезные файлы
 
