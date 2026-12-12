@@ -122,6 +122,11 @@
       "other": "{{count}} matches"
     }
   },
+  "gotoAnything": {
+    "title": "Goto Anything",
+    "placeholder": "Jump to a file…",
+    "noResults": "No files match"
+  },
   "backlinks": {
     "panelTitle": "Document links",
     "modeLabel": "Link display mode",
@@ -531,6 +536,7 @@
       "contextMenu": "Context menu",
       "globalSearch": "Search the knowledge base",
       "openFile": "Open a note from disk",
+      "gotoAnything": "Jump to a file by name",
       "newFromTemplate": "New note from template",
       "pageSearch": "Find in note",
       "focusMode": "Focus mode",

@@ -164,8 +164,12 @@ pub fn menu_box(hint: String) -> FindBox {
 }
 
 pub fn search_box(query: &str) -> SearchBox {
+    search_box_with(query, t("search.title"))
+}
+
+pub fn search_box_with(query: &str, hint: String) -> SearchBox {
     let clear = NewWidget::new(IconButton::new(icons::X, t("search.clear")));
     let clear_handle = Handle::of(&clear);
-    let FindBox { widget, field, placeholder } = row(query, t("search.title"), Some(clear), (size::SEARCH_BOX_HEIGHT, size::SPACE_16), false);
+    let FindBox { widget, field, placeholder } = row(query, hint, Some(clear), (size::SEARCH_BOX_HEIGHT, size::SPACE_16), false);
     SearchBox { widget, field, placeholder, clear: clear_handle }
 }

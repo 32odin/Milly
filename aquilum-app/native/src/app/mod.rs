@@ -10,6 +10,7 @@ mod core_events;
 mod dictation;
 mod embeds;
 mod file_menu;
+mod files;
 mod find;
 mod editor_requests;
 mod graph_page;
@@ -80,6 +81,7 @@ pub(in crate::app) enum Popup {
     TabsMenu { layer: WidgetId, button: WidgetId },
     Viewer { layer: WidgetId },
     Search(search::SearchState),
+    Files(files::FilesState),
     Templates(templates::TemplatesState),
     Workspaces(workspaces::WorkspacesState),
     Confirm(DialogIds, confirm::Confirmed),

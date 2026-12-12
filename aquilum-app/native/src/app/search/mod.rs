@@ -23,6 +23,7 @@ use crate::ui::search::{self, CardKind, Placeholder, ResultCard};
 use crate::ui::widgets::Slot;
 
 pub(super) use worker::Found;
+pub(in crate::app) use input::{card_pick, lookup_field_action, picker_command, CardPick, PickerCommand};
 
 pub(super) struct SearchState {
     pub(super) layer: WidgetId,
@@ -93,6 +94,14 @@ pub(super) fn show_layer(root: &mut RenderRoot, card: NewWidget<Flex>, title: &s
     id
 }
 
+pub(super) fn lookup_shell(root: &mut RenderRoot, widget: NewWidget<Flex>, focus: WidgetId, footer: NewWidget<Flex>, title: &str) -> (WidgetId, Handle<Slot>) {
+    let body = Slot::new(NewWidget::new(Flex::column()).erased());
+    let body_handle = Handle::of(&body);
+    let card = dialog::card(widget, body, footer);
+    let layer = show_layer(root, card, title, CardSize::Window(search::card_size), focus);
+    (layer, body_handle)
+}
+
 impl App {
     pub fn open_search(&mut self, root: &mut RenderRoot) {
         if matches!(self.popup, Some(Popup::Search(_))) {
@@ -100,17 +109,14 @@ impl App {
         }
         self.commit_note();
         let search_box = search::search_box("");
-        let body = Slot::new(NewWidget::new(Flex::column()).erased());
-        let body_handle = Handle::of(&body);
-        let card = dialog::card(search_box.widget, body, search::footer());
-        let layer = show_layer(root, card, &t("search.title"), CardSize::Window(search::card_size), search_box.field.id());
+        let (layer, body) = lookup_shell(root, search_box.widget, search_box.field.id(), search::footer(), &t("search.title"));
         let status = self.tree.root().map(|w| self.workspace.core.search.status(Some(&w.to_string_lossy())));
         self.popup = Some(Popup::Search(SearchState {
             layer,
             field: search_box.field,
             placeholder: search_box.placeholder,
             clear: search_box.clear,
-            body: body_handle,
+            body,
             list: None,
             query: String::new(),
             worker: worker::Worker::spawn(Arc::clone(&self.workspace.core), self.search_tx.clone(), Arc::clone(&self.workspace.wake)),
@@ -128,6 +134,7 @@ impl App {
     pub(super) fn lookup_layer(&self) -> Option<WidgetId> {
         match &self.popup {
             Some(Popup::Search(state)) => Some(state.layer),
+            Some(Popup::Files(state)) => Some(state.layer),
             Some(Popup::Templates(state)) => Some(state.layer),
             _ => None,
         }

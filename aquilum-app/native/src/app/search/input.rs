@@ -9,6 +9,7 @@ use super::{App, Popup, select_card};
 use crate::app::Outcome;
 use crate::app::tabs::open::Reveal;
 use crate::ui::editor::{TextAction, TextEditor};
+use crate::ui::handle::Handle;
 use crate::ui::search::CardAction;
 use crate::ui::widgets::Pressed;
 
@@ -41,49 +42,91 @@ impl App {
 
     pub fn search_key(&mut self, root: &mut RenderRoot, key: &Key, modifiers: Modifiers) -> Option<Outcome> {
         let Some(Popup::Search(state)) = &self.popup else { return None };
-        let count = state.cards.len();
-        let selected = state.selected;
-        match keymap::command(&[Scope::List], key, modifiers)? {
-            command @ (Command::ListNext | Command::ListPrevious) => {
-                if count > 0 {
-                    self.select_result(root, keymap::cycle(selected, count, command == Command::ListNext));
-                }
+        if matches!(keymap::command(&[Scope::List], key, modifiers), Some(Command::ListCreate)) {
+            return Some(self.create_from_query(root));
+        }
+        let (count, selected) = (state.cards.len(), state.selected);
+        match picker_command(count, selected, key, modifiers) {
+            Some(PickerCommand::Move(index)) => {
+                self.select_result(root, index);
                 Some(Outcome::default())
             }
-            Command::ListCreate => Some(self.create_from_query(root)),
-            command @ (Command::ListOpen | Command::ListOpenInNewTab) => Some(self.open_selected(root, command == Command::ListOpenInNewTab)),
-            _ => None,
+            Some(PickerCommand::Open(new_tab)) => Some(self.open_selected(root, new_tab)),
+            Some(PickerCommand::Swallowed) => Some(Outcome::default()),
+            None => None,
         }
     }
 
     pub(in crate::app) fn on_search_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Outcome {
         let Some(Popup::Search(state)) = &self.popup else { return Outcome::default() };
-        if id == state.field.id() {
-            if let Some(TextAction::Changed(text)) = action.downcast_ref::<TextAction>() {
-                self.query_changed(root, text.clone());
-            }
+        let (field, clear, cards) = (state.field, state.clear, state.cards.clone());
+        if lookup_field_action(id, action, &field, &clear, root, |root, text| self.query_changed(root, text)) {
             return Outcome::default();
         }
-        if id == state.clear.id() && action.downcast_ref::<Pressed>().is_some() {
-            let field = state.field;
-            field.edit(root, |mut f| TextEditor::reset_text(&mut f, ""));
-            root.focus_on(Some(field.id()));
-            self.query_changed(root, String::new());
-            return Outcome::default();
-        }
-        let Some(index) = state.cards.iter().position(|card| *card == id) else { return Outcome::default() };
-        match action.downcast_ref::<CardAction>() {
-            Some(CardAction::Hover) => {
+        let Some(pick) = card_pick(&cards, id, action) else { return Outcome::default() };
+        match pick {
+            CardPick::Hover(index) => {
                 self.select_result(root, index);
                 Outcome::default()
             }
-            Some(CardAction::Open { new_tab }) => {
+            CardPick::Open { index, new_tab } => {
                 if let Some(Popup::Search(state)) = &mut self.popup {
                     state.selected = index;
                 }
-                self.open_selected(root, *new_tab)
+                self.open_selected(root, new_tab)
             }
-            None => Outcome::default(),
         }
     }
+}
+
+pub(in crate::app) enum PickerCommand {
+    Move(usize),
+    Open(bool),
+    Swallowed,
+}
+
+pub(in crate::app) fn picker_command(count: usize, selected: usize, key: &Key, modifiers: Modifiers) -> Option<PickerCommand> {
+    let command = keymap::command(&[Scope::List], key, modifiers)?;
+    match command {
+        Command::ListNext | Command::ListPrevious => {
+            if count > 0 {
+                Some(PickerCommand::Move(keymap::cycle(selected, count, command == Command::ListNext)))
+            } else {
+                Some(PickerCommand::Swallowed)
+            }
+        }
+        Command::ListOpen | Command::ListOpenInNewTab => Some(PickerCommand::Open(command == Command::ListOpenInNewTab)),
+        _ => None,
+    }
+}
+
+pub(in crate::app) enum CardPick {
+    Hover(usize),
+    Open { index: usize, new_tab: bool },
+}
+
+pub(in crate::app) fn card_pick(cards: &[WidgetId], id: WidgetId, action: &ErasedAction) -> Option<CardPick> {
+    let index = cards.iter().position(|card| *card == id)?;
+    match action.downcast_ref::<CardAction>() {
+        Some(CardAction::Hover) => Some(CardPick::Hover(index)),
+        Some(CardAction::Open { new_tab }) => Some(CardPick::Open { index, new_tab: *new_tab }),
+        None => None,
+    }
+}
+
+pub(in crate::app) fn lookup_field_action(id: WidgetId, action: &ErasedAction, field: &Handle<TextEditor>, clear: &Handle<crate::ui::widgets::IconButton>, root: &mut RenderRoot, mut on_change: impl FnMut(&mut RenderRoot, String)) -> bool {
+    if id == field.id() {
+        if let Some(TextAction::Changed(text)) = action.downcast_ref::<TextAction>() {
+            on_change(root, text.clone());
+        }
+        return true;
+    }
+    if id == clear.id() && action.downcast_ref::<Pressed>().is_some() {
+        let field = *field;
+        field.edit(root, |mut f| TextEditor::reset_text(&mut f, ""));
+        root.focus_on(Some(field.id()));
+        on_change(root, String::new());
+        return true;
+    }
+    false
 }

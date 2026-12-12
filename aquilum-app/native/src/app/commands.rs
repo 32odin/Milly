@@ -27,6 +27,10 @@ impl App {
                 self.open_file_dialog();
                 done
             }
+            Command::GotoAnything => {
+                self.open_files(root);
+                done
+            }
             Command::Templates => {
                 self.open_templates(root);
                 done

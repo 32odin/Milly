@@ -6,9 +6,7 @@ use masonry::core::{NewWidget, Widget};
 
 use super::{App, Popup};
 use crate::i18n::{plural, t, t_with};
-use crate::ui::handle::Handle;
 use crate::ui::icons;
-use crate::ui::scroll::ScrollArea;
 use crate::ui::search::{self, CardData, Placeholder, ResultCard};
 use crate::ui::widgets::Slot;
 
@@ -29,7 +27,8 @@ impl App {
         let indexing = state.status.as_ref().is_some_and(|s| s.state == SearchIndexState::Indexing);
         let error = state.failed || state.status.as_ref().is_some_and(|s| s.state == SearchIndexState::Error);
         let empty = |icon, title: &str, description: String| search::empty_state(icon, &t(title), &description).erased();
-        let mut cards = Vec::new();
+        state.list = None;
+        state.cards.clear();
         let widget: NewWidget<dyn Widget> = if !has_workspace {
             empty(icons::FOLDER_SEARCH, "search.noFolder", t("search.noFolderHint"))
         } else if error {
@@ -44,32 +43,24 @@ impl App {
         } else {
             let matcher = query_matcher(&state.terms);
             let widgets: Vec<_> = state
-                .results
-                .iter()
-                .enumerate()
-                .map(|(index, result)| {
-                    let data = CardData {
-                        title_marks: marks(&matcher, &result.title),
-                        extension_marks: marks(&matcher, &result.extension),
-                        snippet_marks: marks(&matcher, &result.snippet),
-                        title: result.title.clone(),
-                        extension: result.extension.clone(),
-                        snippet: result.snippet.clone(),
-                        count: plural("search.matches", result.match_count as u64),
-                    };
-                    ResultCard::new(data, index == state.selected)
-                })
-                .collect();
-            let (list, ids) = search::results_list(widgets);
-            cards = ids;
-            let area = NewWidget::new(ScrollArea::new(list));
-            state.list = Some(Handle::of(&area));
-            area.erased()
+            .results
+            .iter()
+            .enumerate()
+            .map(|(index, result)| {
+                let data = CardData {
+                    title_marks: marks(&matcher, &result.title),
+                    extension_marks: marks(&matcher, &result.extension),
+                    snippet_marks: marks(&matcher, &result.snippet),
+                    title: result.title.clone(),
+                    extension: result.extension.clone(),
+                    snippet: result.snippet.clone(),
+                    count: plural("search.matches", result.match_count as u64),
+                };
+                ResultCard::new(data, index == state.selected)
+            })
+            .collect();
+            search::finish_list(widgets, &mut state.cards, &mut state.list)
         };
-        if cards.is_empty() {
-            state.list = None;
-        }
-        state.cards = cards;
         state.body.edit(root, |mut slot| Slot::set_child(&mut slot, widget));
         self.show_placeholder(root);
     }

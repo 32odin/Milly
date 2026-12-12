@@ -80,6 +80,7 @@ pub enum Command {
     ContextMenu,
     QuickOpen,
     OpenFile,
+    GotoAnything,
     Templates,
     FindInNote,
     FocusMode,

@@ -8,7 +8,9 @@ use masonry::widgets::Flex;
 
 use super::card::{CardKind, ResultCard};
 use crate::i18n::t;
+use crate::ui::handle::Handle;
 use crate::ui::icons::Icon;
+use crate::ui::scroll::ScrollArea;
 use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{IconView, Label, Leading, MaxWidth, Paint, Scale, kbd, spaced};
 
@@ -72,6 +74,14 @@ pub fn footer() -> NewWidget<Flex> {
     ])
 }
 
+pub fn files_footer() -> NewWidget<Flex> {
+    hints(&[
+        (arrows(), t("search.navigate")),
+        (key(Command::ListOpen), t("search.open")),
+        (key(Command::ListOpenInNewTab), t("search.newPane")),
+    ])
+}
+
 pub fn template_footer() -> NewWidget<Flex> {
     hints(&[(arrows(), t("search.navigate")), (key(Command::ListOpen), t("search.open")), (keymap::label(Scope::Dialog, Command::Close), t("templateDialog.close"))])
 }
@@ -94,6 +104,20 @@ pub fn results_list(cards: Vec<NewWidget<ResultCard>>) -> (NewWidget<Flex>, Vec<
         right: Length::px(size::SPACE_4),
     }));
     (column, ids)
+}
+
+pub fn scrolled_results(widgets: Vec<NewWidget<ResultCard>>) -> (NewWidget<ScrollArea<Flex>>, Vec<WidgetId>, Handle<ScrollArea<Flex>>) {
+    let (list, ids) = results_list(widgets);
+    let area = NewWidget::new(ScrollArea::new(list));
+    let handle = Handle::of(&area);
+    (area, ids, handle)
+}
+
+pub fn finish_list(widgets: Vec<NewWidget<ResultCard>>, cards: &mut Vec<WidgetId>, list: &mut Option<Handle<ScrollArea<Flex>>>) -> NewWidget<dyn Widget> {
+    let (area, ids, handle) = scrolled_results(widgets);
+    *cards = ids;
+    *list = (!cards.is_empty()).then_some(handle);
+    area.erased()
 }
 
 pub fn offset_of(kind: CardKind, index: usize) -> (f64, f64) {

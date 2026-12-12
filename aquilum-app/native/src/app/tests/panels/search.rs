@@ -82,6 +82,32 @@ fn an_unsaved_edit_is_found_as_soon_as_the_search_opens() {
 }
 
 #[test]
+fn search_works_for_a_loose_notes_folder() {
+    let mut h = Harness::new();
+    h.app.workspace.root = crate::workspace::Root::Empty;
+    let folder = crate::test_dir::tempdir();
+    std::fs::write(folder.path().join("Кофе.md"), "про обжарку кофе").unwrap();
+    std::fs::write(folder.path().join("Чай.md"), "кофе тоже упомянут").unwrap();
+    h.app
+        .on_picked(&mut h.root, crate::app::book::Picked::OpenFile(folder.path().join("Кофе.md")));
+    h.parked();
+
+    let root = folder.path().to_string_lossy().into_owned();
+    h.app.start_index();
+    let indexed = wait_until(250, 20, || {
+        let status = h.app.workspace.core.search.status(Some(&root));
+        status.state == aquilum_core::search::models::SearchIndexState::Ready
+            && !status.updating
+            && status.indexed_documents >= 2
+    });
+    assert!(indexed, "папка свободной заметки проиндексирована");
+
+    h.app.open_search(&mut h.root);
+    h.type_search("кофе");
+    assert_eq!(h.wait_results(2), 2, "поиск ищет по папке заметки");
+}
+
+#[test]
 fn a_word_still_being_composed_already_searches() {
     let mut h = Harness::new();
     h.write_note("Кофе.md", "Заметка про обжарку кофе");

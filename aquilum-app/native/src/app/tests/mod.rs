@@ -9,6 +9,7 @@ mod dictation_place;
 mod external;
 mod focus_mode;
 mod folder_colors;
+mod goto;
 mod graph;
 mod graph_reset;
 mod harness;

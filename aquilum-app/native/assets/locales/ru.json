@@ -124,6 +124,11 @@
       "other": "{{count}} совпадения"
     }
   },
+  "gotoAnything": {
+    "title": "Перейти к файлу",
+    "placeholder": "Имя файла…",
+    "noResults": "Нет подходящих файлов"
+  },
   "backlinks": {
     "panelTitle": "Ссылки документа",
     "modeLabel": "Режим отображения ссылок",
@@ -537,6 +542,7 @@
       "contextMenu": "Контекстное меню",
       "globalSearch": "Поиск по базе",
       "openFile": "Открыть заметку с диска",
+      "gotoAnything": "Перейти к файлу по имени",
       "newFromTemplate": "Новая заметка из шаблона",
       "pageSearch": "Поиск по заметке",
       "focusMode": "Режим фокуса",

@@ -22,6 +22,9 @@ impl App {
         if matches!(self.popup, Some(Popup::Search(_))) {
             return self.on_search_action(root, id, &action);
         }
+        if matches!(self.popup, Some(Popup::Files(_))) {
+            return self.on_files_action(root, id, &action);
+        }
         if matches!(self.popup, Some(Popup::Templates(_))) {
             return self.on_templates_action(root, id, &action);
         }
