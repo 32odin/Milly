@@ -7,7 +7,8 @@
 
 - **Slice:** W2 (folder) — W2.1 word count + outline, W2.2 Goto Anything +
   folder search, W2.3 replace in note, W2.4 replace across the folder, W2.5
-  backlinks for a single/loose note done; next is polish for large folders.
+  backlinks for a single/loose note, W2.6 typing debounce done; next are recent
+  loose files and a scope indicator.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -61,6 +62,10 @@
   stays the scope; a loose note opened as a tab uses its parent folder instead,
   so backlinks/outgoing no longer come back empty because the note sits outside
   the vault root.
+- **W2.6:** word count and the outline refresh at most once per 120 ms while
+  typing, not on every keystroke. The pending refresh rides the existing
+  deadline/tick loop; opening, external changes and mode switches still refresh
+  immediately.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -72,8 +77,8 @@
 
 ## Next steps (in order)
 
-1. Word count/outline polish for large folders.
-2. Recent loose files and a scope indicator in the search panel.
+1. Recent loose files and a scope indicator in the search panel.
+2. W3: `milly-api` v0 scaffolding and the first plugins.
 
 ## How to continue (from any machine)
 
@@ -95,9 +100,9 @@ Git. See `DEVELOPMENT.md`.
 
 ## Known notes
 
-- The wiki base-link test waits up to 10 s for the workspace list refresh. The
-  old 3 s wait expired under a loaded workspace run; it is a test timing issue,
-  not a product bug.
+- The wiki base-link test waits up to 30 s for the workspace list refresh. The
+  old 3 s (later 10 s) wait expired under a heavily loaded workspace run; it is
+  a test timing issue, not a product bug.
 - A loose note opened inside a vault session scopes backlinks/outgoing to its
   own folder, but the file watcher stays on the vault, so changes made to other
   notes of that folder refresh the panel only on the next request.

@@ -58,6 +58,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - The links panel now scopes a loose note to its own folder: opening a note from
   outside the vault shows backlinks/outgoing from that folder instead of an
   empty panel.
+- Word count and the outline now refresh at most once per 120 ms while typing,
+  instead of rescanning the note on every keystroke.
 
 ### Deferred (planned, not yet done)
 
