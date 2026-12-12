@@ -5,10 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W2 (folder) complete — W2.1 word count + outline, W2.2 Goto
-  Anything + folder search, W2.3 replace in note, W2.4 replace across the folder,
-  W2.5 folder-scoped backlinks, W2.6 typing debounce, W2.7 recent loose files and
-  a scope indicator done; next is W3.
+- **Slice:** W3 (plugins) started — W3.1 `milly-api` v0 contracts done; next is
+  the Host/registry and the first built-in plugin.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -71,6 +69,11 @@
   Search (`Ctrl+O`) and Goto Anything (`Ctrl+P`) now share `note_scope` with the
   links panel: a loose note is searched/listed inside its own folder, and the
   search dialog title names that folder.
+- **W3.1:** `api/` (`milly-api`) v0: `PluginId`, `Plugin`/`Host`/`Log`,
+  `Subscription`, `Error`, `plugin.toml` parsing with an `api_version` check, and
+  a neutral `Scene` display list. The crate depends only on std/serde/toml/
+  thiserror; ADR-0002 records the contract and versioning. No host or plugin is
+  wired up yet.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -82,8 +85,9 @@
 
 ## Next steps (in order)
 
-1. W3: `milly-api` v0 scaffolding and the first plugins.
-2. Recent loose files polish (remove missing entries, clear list).
+1. W3.2: Host/registries and the first built-in plugin (command-only template or
+   daily-notes), with manifest loading and `api_version` rejection.
+2. Scene adapter to the native renderer; then Mermaid/Math as plugins.
 
 ## How to continue (from any machine)
 
@@ -105,9 +109,6 @@ Git. See `DEVELOPMENT.md`.
 
 ## Known notes
 
-- The wiki base-link test waits up to 30 s for the workspace list refresh. The
-  old 3 s (later 10 s) wait expired under a heavily loaded workspace run; it is
-  a test timing issue, not a product bug.
 - A loose note opened inside a vault session scopes backlinks/outgoing to its
   own folder, but the file watcher stays on the vault, so changes made to other
   notes of that folder refresh the panel only on the next request.

@@ -64,6 +64,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   (persisted in `interface.json`) and the picker reopens it after a restart.
   Search and Goto Anything now use the same folder scope as the links panel; the
   search dialog title names the folder.
+- New `api/` crate (`milly-api`) with the v0 plugin contract: `PluginId`,
+  `Plugin`/`Host`, `Subscription`, `plugin.toml` manifests with `api_version`, and
+  a neutral `Scene` display list. Depends only on std/serde/toml/thiserror.
 
 ### Deferred (planned, not yet done)
 
