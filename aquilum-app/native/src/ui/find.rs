@@ -24,6 +24,10 @@ pub struct FindBar {
     pub next: WidgetId,
     pub all: WidgetId,
     pub close: WidgetId,
+    pub replace: Handle<TextEditor>,
+    pub replace_placeholder: Handle<Placeholder>,
+    pub replace_button: WidgetId,
+    pub replace_all: WidgetId,
 }
 
 pub fn find_bar() -> (NewWidget<dyn Widget>, FindBar) {
@@ -35,13 +39,36 @@ pub fn find_bar() -> (NewWidget<dyn Widget>, FindBar) {
     let button = |icon, label: &str| NewWidget::new(IconButton::new(icon, t(label)));
     let (prev, next, all, close) =
         (button(icons::ARROW_UP, "editor.prevMatch"), button(icons::ARROW_DOWN, "editor.nextMatch"), button(icons::TEXT_SELECT, "editor.selectAllMatches"), button(icons::X, "editor.closeSearch"));
-    let ids = FindBar { field, placeholder: placeholder_handle, counter: counter_handle, prev: prev.id(), next: next.id(), all: all.id(), close: close.id() };
+    let replace = search::find_box(t("editor.replacePlaceholder"));
+    let (replace_button, replace_all_button) = (button(icons::PENCIL, "editor.replace"), button(icons::CIRCLE_CHECK, "editor.replaceAll"));
+    let ids = FindBar {
+        field,
+        placeholder: placeholder_handle,
+        counter: counter_handle,
+        prev: prev.id(),
+        next: next.id(),
+        all: all.id(),
+        close: close.id(),
+        replace: replace.field,
+        replace_placeholder: replace.placeholder,
+        replace_button: replace_button.id(),
+        replace_all: replace_all_button.id(),
+    };
+
     let actions = Flex::row().with_fixed(prev).with_fixed(next).with_fixed(all).with_fixed(close);
     let actions = NewWidget::new(actions).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4))));
-    let group = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(input, 1.0).with_fixed(actions);
-    let group = NewWidget::new(group).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8))));
+    let find_row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(input, 1.0).with_fixed(actions);
+    let find_row = NewWidget::new(find_row).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8))));
+
+    let replace_actions = Flex::row().with_fixed(replace_button).with_fixed(replace_all_button);
+    let replace_actions = NewWidget::new(replace_actions).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4))));
+    let replace_row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(replace.widget, 1.0).with_fixed(replace_actions);
+    let replace_row = NewWidget::new(replace_row).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8))));
+
+    let column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(find_row).with_fixed(replace_row);
+    let column = NewWidget::new(column).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4))));
     let widest = size::PAGE_SEARCH_MAX_WIDTH + size::SPACE_8 + ControlSize::S.fit().height() * 4.0 + size::SPACE_4 * 3.0;
-    let bar = NewWidget::new(Flex::row().with(super::widgets::MaxWidth::new(group, widest), 1.0))
+    let bar = NewWidget::new(Flex::row().with(super::widgets::MaxWidth::new(column, widest), 1.0))
         .with_props(PropertySet::new().with(Padding::from_vh(Length::px(size::SPACE_4), Length::px(size::SPACE_8))))
         .with_class(super::style::EDITOR);
     (bar.erased(), ids)

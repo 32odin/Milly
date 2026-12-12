@@ -25,6 +25,10 @@ impl TextEditor {
         (if total == 0 { 0 } else { self.find.active + 1 }, total, total == FIND.limit)
     }
 
+    pub fn find_status_public(&self) -> Status {
+        self.find_status()
+    }
+
     fn search(&mut self) {
         let cancel = self.find.generation.next();
         self.find.pending = None;
@@ -119,5 +123,26 @@ impl TextEditor {
     pub fn find_show_all(this: &mut WidgetMut<'_, Self>) {
         this.widget.find.only_active = false;
         this.ctx.request_render();
+    }
+
+    /// Replace the active match and keep searching for the next one.
+    pub fn find_replace_active(this: &mut WidgetMut<'_, Self>, replacement: &str) -> bool {
+        let Some(range) = this.widget.find.matches.get(this.widget.find.active).cloned() else { return false };
+        let end = range.start + replacement.len();
+        this.widget.dispatch(vec![(range, replacement.to_owned())], Some((end, end)), Kind::Typing);
+        Self::edited(this);
+        true
+    }
+
+    /// Replace every match at once; the edit is one undo step.
+    pub fn find_replace_all(this: &mut WidgetMut<'_, Self>, replacement: &str) -> usize {
+        let matches = this.widget.find.matches.clone();
+        let edits: Vec<(Range<usize>, String)> = matches.into_iter().map(|range| (range, replacement.to_owned())).collect();
+        let count = edits.len();
+        if count > 0 {
+            this.widget.dispatch(edits, None, Kind::Typing);
+            Self::edited(this);
+        }
+        count
     }
 }

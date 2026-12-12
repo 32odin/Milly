@@ -38,6 +38,32 @@ impl App {
         }
     }
 
+    fn refresh_find_status(&mut self, root: &mut RenderRoot) {
+        let (Some(_), Some(ids)) = (&self.find, &self.note_ids) else { return };
+        let status = ids.body.get(root).map(|body| body.inner().find_status_public());
+        if let Some(status) = status {
+            self.show_status(root, status);
+        }
+    }
+
+    fn replacement(&self, root: &RenderRoot) -> String {
+        self.find.as_ref().and_then(|find| find.replace.get(root).map(|field| field.inner().text())).unwrap_or_default()
+    }
+
+    fn replace_active(&mut self, root: &mut RenderRoot) {
+        let replacement = self.replacement(root);
+        let Some(ids) = &self.note_ids else { return };
+        ids.body.edit(root, |mut body| TextEditor::find_replace_active(&mut body, &replacement));
+        self.refresh_find_status(root);
+    }
+
+    fn replace_all(&mut self, root: &mut RenderRoot) {
+        let replacement = self.replacement(root);
+        let Some(ids) = &self.note_ids else { return };
+        ids.body.edit(root, |mut body| TextEditor::find_replace_all(&mut body, &replacement));
+        self.refresh_find_status(root);
+    }
+
     pub(super) fn poll_find(&mut self, root: &mut RenderRoot) {
         let (Some(_), Some(ids)) = (&self.find, &self.note_ids) else { return };
         if let Some(status) = ids.body.edit(root, |mut body| TextEditor::poll_find(&mut body)).flatten() {
@@ -57,6 +83,7 @@ impl App {
     pub(super) fn on_find_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> bool {
         let Some(find) = &self.find else { return false };
         let (field, placeholder, prev, next, all, close) = (find.field.id(), find.placeholder, find.prev, find.next, find.all, find.close);
+        let (replace, replace_placeholder, replace_button, replace_all) = (find.replace, find.replace_placeholder, find.replace_button, find.replace_all);
         if id == field {
             if let Some(TextAction::Changed(query)) = action.downcast_ref::<TextAction>()
                 && let Some(ids) = &self.note_ids
@@ -67,7 +94,13 @@ impl App {
             }
             return true;
         }
-        if action.downcast_ref::<Pressed>().is_none() || ![prev, next, all, close].contains(&id) {
+        if id == replace.id() {
+            if let Some(TextAction::Changed(text)) = action.downcast_ref::<TextAction>() {
+                replace_placeholder.edit(root, |mut p| Placeholder::set_empty(&mut p, text.is_empty()));
+            }
+            return true;
+        }
+        if action.downcast_ref::<Pressed>().is_none() || ![prev, next, all, close, replace_button, replace_all].contains(&id) {
             return false;
         }
         match id {
@@ -78,6 +111,8 @@ impl App {
                     ids.body.edit(root, |mut body| TextEditor::find_show_all(&mut body));
                 }
             }
+            _ if id == replace_button => self.replace_active(root),
+            _ if id == replace_all => self.replace_all(root),
             _ => self.close_find(root),
         }
         true
@@ -85,15 +120,22 @@ impl App {
 
     pub fn find_key(&mut self, root: &mut RenderRoot, key: &Key, modifiers: Modifiers) -> bool {
         let Some(find) = &self.find else { return false };
-        if root.focused_widget() != Some(find.field.id()) {
-            return false;
+        let focus = root.focused_widget();
+        if focus == Some(find.field.id()) {
+            match keymap::command(&[Scope::Find], key, modifiers) {
+                Some(Command::FindNext) => self.find_step(root, 1),
+                Some(Command::FindPrevious) => self.find_step(root, -1),
+                Some(Command::Close) => self.close_find(root),
+                _ => return false,
+            }
+            return true;
         }
-        match keymap::command(&[Scope::Find], key, modifiers) {
-            Some(Command::FindNext) => self.find_step(root, 1),
-            Some(Command::FindPrevious) => self.find_step(root, -1),
-            Some(Command::Close) => self.close_find(root),
-            _ => return false,
+        if focus == Some(find.replace.id())
+            && matches!(keymap::command(&[Scope::Find], key, modifiers), Some(Command::FindNext))
+        {
+            self.replace_active(root);
+            return true;
         }
-        true
+        false
     }
 }

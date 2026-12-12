@@ -40,3 +40,36 @@ fn page_search_marks_table_cells_and_counter_fits() {
     dump("find-table.png", &r);
     assert!(pink > 200, "совпадения в таблице не подсвечены: {pink}");
 }
+
+#[test]
+fn replace_swaps_the_active_match_and_replace_all_swaps_every_match_undoably() {
+    use crate::ui::editor::TextEditor;
+    use crate::ui::widgets::Pressed;
+    use masonry::core::ErasedAction;
+
+    let mut h = Harness::new();
+    let note = h.write_note("Коты.md", "кот и Кот и кот");
+    h.open(note);
+    let _ = h.root.redraw();
+    h.app.open_find(&mut h.root);
+    h.type_text("кот");
+
+    let (replace, button, all) = {
+        let find = h.app.find.as_ref().unwrap();
+        (find.replace, find.replace_button, find.replace_all)
+    };
+    replace.edit(&mut h.root, |mut f| TextEditor::reset_text(&mut f, "пёс"));
+
+    h.app.on_find_action(&mut h.root, button, &ErasedAction::from(Box::new(Pressed)));
+    h.deliver();
+    assert_eq!(h.body_text(), "пёс и Кот и кот", "заменено только активное совпадение");
+
+    h.app.on_find_action(&mut h.root, all, &ErasedAction::from(Box::new(Pressed)));
+    h.deliver();
+    assert_eq!(h.body_text(), "пёс и пёс и пёс");
+
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    body.edit(&mut h.root, |mut b| TextEditor::undo(&mut b, false));
+    h.deliver();
+    assert_eq!(h.body_text(), "пёс и Кот и кот", "замена всех отменяется одной командой");
+}
