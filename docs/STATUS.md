@@ -6,7 +6,7 @@
 ## Where we are
 
 - **Slice:** W3 (plugins) started — W3.1 `milly-api` v0 contracts done; next is
-  the Host/registry and the first built-in plugin.
+  the Host/registry and the first built-in plugin (W3.2).
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -85,9 +85,13 @@
 
 ## Next steps (in order)
 
-1. W3.2: Host/registries and the first built-in plugin (command-only template or
-   daily-notes), with manifest loading and `api_version` rejection.
-2. Scene adapter to the native renderer; then Mermaid/Math as plugins.
+1. **W3.2 — decide the host boundary before coding.** Recommended: a new `kernel`
+   crate per ADR-0001 (implements `Host`, command/event registries, owns
+   `PluginRegistry`; `native` only adapts UI). Alternative: a temporary Host in
+   `native` (faster, but business logic leaks into the UI crate).
+2. First command-only built-in plugin (`templates` or `daily-notes`): manifest
+   loading, `api_version` rejection, one command visible in the UI.
+3. Scene adapter to the native renderer; then Mermaid/Math as plugins.
 
 ## How to continue (from any machine)
 
@@ -96,6 +100,7 @@ git clone https://github.com/32odin/Milly.git   # or: git pull
 cd Milly/aquilum-app
 cargo check
 cargo test -p aquilum-native
+cargo test -p milly-api
 ```
 
 Prerequisites: Rust (stable, MSVC toolchain), Visual Studio Build Tools (C++),
