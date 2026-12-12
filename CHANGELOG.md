@@ -60,6 +60,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   empty panel.
 - Word count and the outline now refresh at most once per 120 ms while typing,
   instead of rescanning the note on every keystroke.
+- Recent loose notes on `Ctrl+R`: opening a note outside every vault remembers it
+  (persisted in `interface.json`) and the picker reopens it after a restart.
+  Search and Goto Anything now use the same folder scope as the links panel; the
+  search dialog title names the folder.
 
 ### Deferred (planned, not yet done)
 

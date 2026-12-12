@@ -5,10 +5,10 @@
 
 ## Where we are
 
-- **Slice:** W2 (folder) — W2.1 word count + outline, W2.2 Goto Anything +
-  folder search, W2.3 replace in note, W2.4 replace across the folder, W2.5
-  backlinks for a single/loose note, W2.6 typing debounce done; next are recent
-  loose files and a scope indicator.
+- **Slice:** W2 (folder) complete — W2.1 word count + outline, W2.2 Goto
+  Anything + folder search, W2.3 replace in note, W2.4 replace across the folder,
+  W2.5 folder-scoped backlinks, W2.6 typing debounce, W2.7 recent loose files and
+  a scope indicator done; next is W3.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -66,6 +66,11 @@
   typing, not on every keystroke. The pending refresh rides the existing
   deadline/tick loop; opening, external changes and mode switches still refresh
   immediately.
+- **W2.7:** recent loose files (`Ctrl+R`) — opening a note outside every vault
+  remembers it in `interface.json`, and the picker reopens it after a restart.
+  Search (`Ctrl+O`) and Goto Anything (`Ctrl+P`) now share `note_scope` with the
+  links panel: a loose note is searched/listed inside its own folder, and the
+  search dialog title names that folder.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -77,8 +82,8 @@
 
 ## Next steps (in order)
 
-1. Recent loose files and a scope indicator in the search panel.
-2. W3: `milly-api` v0 scaffolding and the first plugins.
+1. W3: `milly-api` v0 scaffolding and the first plugins.
+2. Recent loose files polish (remove missing entries, clear list).
 
 ## How to continue (from any machine)
 
