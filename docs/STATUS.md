@@ -5,9 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W1 (single file) — W1.1 "Transfer to vault…", W1.2 shared
-  transfer planning, W1.3 source mode, W1.4 reading view and W1.5 "Open file…"
-  done; next is word count/outline.
+- **Slice:** W2 (folder) — W2.1 word count and the single-file outline done;
+  next is Goto Anything and folder search.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -41,6 +40,10 @@
   system dialog accepts `.md`, `.markdown` and `.txt`. Inside a vault the note
   opens as a tab (so "Move to vault…" stays available); with no vault its folder
   becomes `Root::SingleFile`, so attachments and embeds resolve from it.
+- **W2.1:** word count in the note bar (`Words: N` / `Слов: N`) updates while
+  typing, ignores frontmatter and Markdown markers, and is hidden in focus mode
+  and compact layout. The outline panel works for a loose note opened with
+  `Root::SingleFile`; covered by a dedicated test.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -52,8 +55,8 @@
 
 ## Next steps (in order)
 
-1. Word count and outline for the single-file scope.
-2. Recent loose files (the list survives restarts).
+1. Goto Anything (`Ctrl+P`) and search within the folder scope.
+2. Replace in the note and across the folder.
 
 ## How to continue (from any machine)
 

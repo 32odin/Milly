@@ -43,6 +43,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   filtered to Markdown/text opens a loose note without the `--open` flag. When a
   vault is open the note becomes a tab; with no vault its folder becomes the
   scope so attachments and embeds resolve.
+- Word count in the note bar, updated while typing and excluding frontmatter and
+  Markdown markers; hidden in focus mode and compact layout. The outline panel
+  now has an explicit test for a loose note under `Root::SingleFile`.
 
 ### Deferred (planned, not yet done)
 
