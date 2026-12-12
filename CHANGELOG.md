@@ -52,6 +52,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   loose note's folder scope.
 - Replace in the note: the find bar now has a "Replace with…" field and
   "Replace" / "Replace all" buttons. "Replace all" is one undoable edit.
+- Replace across the folder on `Ctrl+H`: a preview lists matching notes with
+  counts, Enter applies. The open note uses the editor's undo; other files are
+  written through the file gate and restored by the file-undo journal.
 
 ### Deferred (planned, not yet done)
 
