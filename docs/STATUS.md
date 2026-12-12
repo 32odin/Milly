@@ -6,8 +6,8 @@
 ## Where we are
 
 - **Slice:** W1 (single file) — W1.1 "Transfer to vault…", W1.2 shared
-  transfer planning, W1.3 source mode and W1.4 reading view done; next is
-  "Open file…".
+  transfer planning, W1.3 source mode, W1.4 reading view and W1.5 "Open file…"
+  done; next is word count/outline.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -37,6 +37,10 @@
   no typing/paste, but selection, links and media stay live. `Ctrl+E` returns
   to live editing. The mode is remembered per tab; `editor.mode` also accepts
   `"reading"` for new tabs.
+- **W1.5:** "Open file…" on `Ctrl+Shift+O` and on the empty tab's button. The
+  system dialog accepts `.md`, `.markdown` and `.txt`. Inside a vault the note
+  opens as a tab (so "Move to vault…" stays available); with no vault its folder
+  becomes `Root::SingleFile`, so attachments and embeds resolve from it.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -48,8 +52,8 @@
 
 ## Next steps (in order)
 
-1. "Open file…" command (dialog) so a loose `.md` can be opened without `--open`.
-2. Word count and outline for the single-file scope.
+1. Word count and outline for the single-file scope.
+2. Recent loose files (the list survives restarts).
 
 ## How to continue (from any machine)
 

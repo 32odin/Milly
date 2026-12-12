@@ -39,6 +39,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   hidden frontmatter and no caret; typing and paste are ignored while selection,
   links and media still work. `Ctrl+E` returns to editing, and `editor.mode`
   also accepts `"reading"`.
+- "Open file…" via `Ctrl+Shift+O` or the empty tab's button: a system dialog
+  filtered to Markdown/text opens a loose note without the `--open` flag. When a
+  vault is open the note becomes a tab; with no vault its folder becomes the
+  scope so attachments and embeds resolve.
 
 ### Deferred (planned, not yet done)
 
