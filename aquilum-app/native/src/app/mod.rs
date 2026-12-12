@@ -27,6 +27,7 @@ mod panel;
 mod probe;
 mod quick;
 mod reader;
+mod replace;
 mod root_ui;
 mod search;
 mod settings;
@@ -82,6 +83,7 @@ pub(in crate::app) enum Popup {
     Viewer { layer: WidgetId },
     Search(search::SearchState),
     Files(files::FilesState),
+    Replace(replace::ReplaceState),
     Templates(templates::TemplatesState),
     Workspaces(workspaces::WorkspacesState),
     Confirm(DialogIds, confirm::Confirmed),

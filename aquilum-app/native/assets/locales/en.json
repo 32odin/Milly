@@ -130,6 +130,13 @@
     "placeholder": "Jump to a file…",
     "noResults": "No files match"
   },
+  "replaceInFolder": {
+    "title": "Replace in folder",
+    "findPlaceholder": "Find in folder…",
+    "replacePlaceholder": "Replace with…",
+    "apply": "replace all",
+    "noResults": "No matches in the folder"
+  },
   "backlinks": {
     "panelTitle": "Document links",
     "modeLabel": "Link display mode",
@@ -540,6 +547,7 @@
       "globalSearch": "Search the knowledge base",
       "openFile": "Open a note from disk",
       "gotoAnything": "Jump to a file by name",
+      "replaceInFolder": "Replace in all notes of the folder",
       "newFromTemplate": "New note from template",
       "pageSearch": "Find in note",
       "focusMode": "Focus mode",

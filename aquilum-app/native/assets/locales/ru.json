@@ -132,6 +132,13 @@
     "placeholder": "Имя файла…",
     "noResults": "Нет подходящих файлов"
   },
+  "replaceInFolder": {
+    "title": "Заменить в папке",
+    "findPlaceholder": "Найти в папке…",
+    "replacePlaceholder": "Заменить на…",
+    "apply": "заменить всё",
+    "noResults": "В папке нет совпадений"
+  },
   "backlinks": {
     "panelTitle": "Ссылки документа",
     "modeLabel": "Режим отображения ссылок",
@@ -546,6 +553,7 @@
       "globalSearch": "Поиск по базе",
       "openFile": "Открыть заметку с диска",
       "gotoAnything": "Перейти к файлу по имени",
+      "replaceInFolder": "Заменить во всех заметках папки",
       "newFromTemplate": "Новая заметка из шаблона",
       "pageSearch": "Поиск по заметке",
       "focusMode": "Режим фокуса",

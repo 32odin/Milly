@@ -81,6 +81,7 @@ pub enum Command {
     QuickOpen,
     OpenFile,
     GotoAnything,
+    ReplaceInFolder,
     Templates,
     FindInNote,
     FocusMode,

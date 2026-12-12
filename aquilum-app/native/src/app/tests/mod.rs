@@ -23,6 +23,7 @@ mod open_file;
 mod panels;
 mod perf;
 mod reader;
+mod replace_folder;
 mod snapshots;
 mod sync_snapshot;
 mod support;

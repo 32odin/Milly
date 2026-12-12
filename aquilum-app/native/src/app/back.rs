@@ -24,6 +24,7 @@ impl Popup {
             Popup::Workspaces(state) => state.cancel(),
             Popup::Search(state) => dialog(state.layer),
             Popup::Files(state) => dialog(state.layer),
+            Popup::Replace(state) => dialog(state.layer),
             Popup::Templates(state) => dialog(state.layer),
             Popup::Viewer { layer } => (*layer, Box::new(ViewerClosed)),
         }

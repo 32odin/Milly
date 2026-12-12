@@ -82,6 +82,10 @@ pub fn files_footer() -> NewWidget<Flex> {
     ])
 }
 
+pub fn replace_footer() -> NewWidget<Flex> {
+    hints(&[(key(Command::ListOpen), t("replaceInFolder.apply")), (keymap::label(Scope::Dialog, Command::Close), t("templateDialog.close"))])
+}
+
 pub fn template_footer() -> NewWidget<Flex> {
     hints(&[(arrows(), t("search.navigate")), (key(Command::ListOpen), t("search.open")), (keymap::label(Scope::Dialog, Command::Close), t("templateDialog.close"))])
 }
@@ -91,19 +95,22 @@ pub fn card_size(room: Size) -> Size {
     Size::new(room.width.min(size::SEARCH_WIDTH), (window_height * 0.7).min(room.height))
 }
 
+pub fn list_column(column: Flex) -> NewWidget<Flex> {
+    NewWidget::new(column).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_6))).with(Padding {
+        top: Length::px(size::SPACE_8),
+        bottom: Length::px(size::SPACE_8),
+        left: Length::px(size::SPACE_8),
+        right: Length::px(size::SPACE_4),
+    }))
+}
+
 pub fn results_list(cards: Vec<NewWidget<ResultCard>>) -> (NewWidget<Flex>, Vec<WidgetId>) {
     let ids = cards.iter().map(NewWidget::id).collect();
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     for card in cards {
         column = column.with_fixed(card);
     }
-    let column = NewWidget::new(column).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_6))).with(Padding {
-        top: Length::px(size::SPACE_8),
-        bottom: Length::px(size::SPACE_8),
-        left: Length::px(size::SPACE_8),
-        right: Length::px(size::SPACE_4),
-    }));
-    (column, ids)
+    (list_column(column), ids)
 }
 
 pub fn scrolled_results(widgets: Vec<NewWidget<ResultCard>>) -> (NewWidget<ScrollArea<Flex>>, Vec<WidgetId>, Handle<ScrollArea<Flex>>) {

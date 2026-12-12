@@ -31,6 +31,10 @@ impl App {
                 self.open_files(root);
                 done
             }
+            Command::ReplaceInFolder => {
+                self.open_replace(root);
+                done
+            }
             Command::Templates => {
                 self.open_templates(root);
                 done

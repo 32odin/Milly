@@ -27,6 +27,7 @@ pub enum Step {
     Made(PathBuf),
     Removed(PathBuf),
     Trashed(PathBuf),
+    Replaced(PathBuf, String),
 }
 
 #[derive(Clone, Default)]
@@ -75,6 +76,7 @@ fn revert(core: &Core, workspace: &Path, step: &Step) -> Result<(), FileCommandE
         Step::Made(path) => gate::trash(core, workspace, path).map(drop),
         Step::Removed(path) => gate::make_folder(core, path),
         Step::Trashed(trashed) => gate::restore(core, workspace, trashed).map(drop),
+        Step::Replaced(path, before) => gate::write(core, path, before, None, Source::Me, Some("Replace")).map(drop),
     }
 }
 

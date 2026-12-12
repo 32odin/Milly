@@ -135,6 +135,7 @@ impl App {
         match &self.popup {
             Some(Popup::Search(state)) => Some(state.layer),
             Some(Popup::Files(state)) => Some(state.layer),
+            Some(Popup::Replace(state)) => Some(state.layer),
             Some(Popup::Templates(state)) => Some(state.layer),
             _ => None,
         }

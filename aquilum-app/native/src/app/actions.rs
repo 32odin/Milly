@@ -25,6 +25,9 @@ impl App {
         if matches!(self.popup, Some(Popup::Files(_))) {
             return self.on_files_action(root, id, &action);
         }
+        if matches!(self.popup, Some(Popup::Replace(_))) {
+            return self.on_replace_action(root, id, &action);
+        }
         if matches!(self.popup, Some(Popup::Templates(_))) {
             return self.on_templates_action(root, id, &action);
         }
