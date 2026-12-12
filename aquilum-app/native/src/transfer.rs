@@ -148,12 +148,17 @@ pub fn transfer_note(note: &Path, vault: &Path, folder: &Path, mode: TransferMod
 
     let note_name = note.file_name().ok_or_else(|| format!("{}: no file name", note.display()))?;
     let destination = unique(&folder, note_name);
-    std::fs::write(&destination, rewritten).map_err(|error| format!("{}: {error}", destination.display()))?;
+    aquilum_core::files::document::write_content_atomic(&destination, &rewritten, None)
+        .map_err(|error| format!("{}: {error}", destination.display()))?;
     if mode == TransferMode::Move {
         // The note is safe in the vault; a failed cleanup only leaves a duplicate behind.
-        let _ = std::fs::remove_file(note);
+        if let Err(error) = std::fs::remove_file(note) {
+            report!("прежнее расположение не удалено {}: {error}", note.display());
+        }
         for attachment in &attachments {
-            let _ = std::fs::remove_file(&attachment.path);
+            if let Err(error) = std::fs::remove_file(&attachment.path) {
+                report!("прежнее расположение не удалено {}: {error}", attachment.path.display());
+            }
         }
     }
     Ok(TransferReport { note: destination, attachments: placed })
