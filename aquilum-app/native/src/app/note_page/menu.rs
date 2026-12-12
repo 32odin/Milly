@@ -3,6 +3,7 @@ use masonry::kurbo::Rect;
 
 use super::super::{App, MenuCommand, Outcome, Popup};
 use crate::i18n::t;
+use crate::transfer::TransferMode;
 use crate::ui::book::CoverAction;
 use crate::ui::editor::TextEditor;
 use crate::ui::icons;
@@ -19,11 +20,13 @@ pub(in crate::app) enum NoteCommand {
     Reveal,
     CopyPath,
     Duplicate,
+    TransferMove,
+    TransferCopy,
     Delete,
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 9] = [
+const NOTE_COMMANDS: [NoteCommand; 11] = [
     NoteCommand::Undo,
     NoteCommand::Redo,
     NoteCommand::Wide,
@@ -31,6 +34,8 @@ const NOTE_COMMANDS: [NoteCommand; 9] = [
     NoteCommand::Reveal,
     NoteCommand::CopyPath,
     NoteCommand::Duplicate,
+    NoteCommand::TransferMove,
+    NoteCommand::TransferCopy,
     NoteCommand::Delete,
     NoteCommand::Close,
 ];
@@ -47,6 +52,8 @@ impl NoteCommand {
             NoteCommand::Reveal => (t("editor.revealFile"), icons::FOLDER),
             NoteCommand::CopyPath => (t("editor.copyPath"), icons::CLIPBOARD),
             NoteCommand::Duplicate => (t("common.duplicate"), icons::COPY),
+            NoteCommand::TransferMove => (t("editor.transferMove"), icons::FOLDER),
+            NoteCommand::TransferCopy => (t("editor.transferCopy"), icons::COPY),
             NoteCommand::Delete => (t("common.delete"), icons::TRASH),
             NoteCommand::Close => (t("editor.closeNote"), icons::X),
         }
@@ -58,7 +65,11 @@ impl App {
         let compact = self.compact();
         let fields = self.fields().unwrap_or_default();
         let covers = if fields.has_page_cover() { Vec::new() } else { CoverAction::list(None, compact && fields.is_book()) };
-        let shown = |command: NoteCommand| !((compact && command == NoteCommand::Wide) || (!crate::system::DESKTOP && command == NoteCommand::Reveal));
+        let transferable = self.transferable_note().is_some();
+        let shown = |command: NoteCommand| {
+            let transfer = matches!(command, NoteCommand::TransferMove | NoteCommand::TransferCopy);
+            !((compact && command == NoteCommand::Wide) || (!crate::system::DESKTOP && command == NoteCommand::Reveal) || (transfer && !transferable))
+        };
         let body = self.note_ids.as_ref().and_then(|ids| ids.body.get(root));
         let can = |redo: bool| body.as_ref().is_some_and(|editor| editor.inner().can_undo(redo));
         let wide = self.interface.wide();
@@ -105,6 +116,10 @@ impl App {
                 crate::clipboard::copy(path.to_string_lossy());
             }
             (NoteCommand::Duplicate, Some(path)) => crate::file_ops::duplicate_all(&self.workspace.core, &self.files_undo, vec![path]),
+            (NoteCommand::TransferMove | NoteCommand::TransferCopy, Some(path)) => {
+                let mode = if command == NoteCommand::TransferMove { TransferMode::Move } else { TransferMode::Copy };
+                self.transfer_to_vault(path, mode);
+            }
             (NoteCommand::Delete, Some(path)) => self.confirm_delete(root, vec![path]),
             (NoteCommand::Close, _) => return self.close_active_tab(root),
             _ => {}

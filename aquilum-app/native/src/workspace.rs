@@ -23,9 +23,6 @@ pub enum Root {
     SingleFile(PathBuf),
 }
 
-// Some helpers below are part of Root's public API and are used by the upcoming
-// SingleFile / transfer UI, not by the current code paths yet.
-#[allow(dead_code)]
 impl Root {
     /// The folder that scopes the workspace: the vault root or the single file's parent.
     pub fn folder(&self) -> Option<&Path> {
@@ -36,23 +33,8 @@ impl Root {
         }
     }
 
-    /// The open single file, if this is a SingleFile workspace.
-    pub fn single_file(&self) -> Option<&Path> {
-        match self {
-            Root::SingleFile(file) => Some(file),
-            _ => None,
-        }
-    }
-
-    pub fn is_empty(&self) -> bool {
-        matches!(self, Root::Empty)
-    }
-
-    pub fn is_vault(&self) -> bool {
-        matches!(self, Root::Vault(_))
-    }
-
     /// A vault workspace from an optional folder path (`None` → `Empty`).
+    #[cfg(test)]
     pub fn vault_opt(path: Option<PathBuf>) -> Self {
         match path {
             Some(path) => Root::Vault(path),

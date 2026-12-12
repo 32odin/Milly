@@ -20,6 +20,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - `NOTICE` and `AUTHORS` files (attribution).
 - `CHANGELOG.md` (this file).
+- Open a single `.md` file without a vault (`Workspace::open` takes an
+  `open_file` argument; `Root::SingleFile`).
+- "Move to vault…" / "Copy to vault…" in the note actions menu for notes that
+  live outside every known vault: the vault and a folder inside it are picked
+  in the app, the note and its referenced attachments are transferred, and the
+  note opens in that vault. Move removes the originals only after the vault
+  copy is written. Path-based image links are rewritten relative to the note's
+  new folder.
 
 ### Deferred (planned, not yet done)
 

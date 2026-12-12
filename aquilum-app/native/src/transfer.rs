@@ -9,6 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
+use aquilum_core::search::paths::{canonical_path, strip_root};
 use aquilum_core::search::wiki::parser;
 
 /// Folder inside the vault where transferred attachments are collected.
@@ -76,41 +77,60 @@ fn unique(folder: &Path, name: &std::ffi::OsStr) -> PathBuf {
         .expect("a free name always exists")
 }
 
-/// Copy or move one file. A move falls back to copy+remove across filesystems.
-fn place(from: &Path, to: &Path, mode: TransferMode) -> std::io::Result<()> {
-    match mode {
-        TransferMode::Move => match std::fs::rename(from, to) {
-            Ok(()) => Ok(()),
-            Err(_) => {
-                std::fs::copy(from, to)?;
-                std::fs::remove_file(from)
-            }
-        },
-        TransferMode::Copy => std::fs::copy(from, to).map(|_| ()),
-    }
-}
-
 /// Rewrite a path-based image reference to its new home under `attachments/`.
 ///
-/// References that contain a path separator are rewritten; bare names and wiki
-/// embeds are left as-is because they resolve by file name inside the vault.
-fn rewrite(source: &str, reference: &str, file_name: &str) -> String {
+/// `replacement` is the link from the note's folder to the attachment. References
+/// that contain a path separator are rewritten; bare names and wiki embeds are
+/// left as-is because they resolve by file name inside the vault.
+fn rewrite(source: &str, reference: &str, replacement: &str) -> String {
     let path_based = reference.contains('/') || reference.contains('\\');
     if path_based {
-        source.replace(reference, &format!("{ATTACHMENTS_DIR}/{file_name}"))
+        source.replace(reference, replacement)
     } else {
         source.to_owned()
     }
 }
 
-/// Transfer `note` and the attachments it references into `vault`.
+/// A `/`-separated path from `from` to `to` (both absolute and sharing a prefix).
+fn relative(from: &Path, to: &Path) -> Option<String> {
+    let from: Vec<_> = from.components().collect();
+    let to: Vec<_> = to.components().collect();
+    let common = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
+    if common == 0 {
+        return None;
+    }
+    let mut parts = vec!["..".to_owned(); from.len() - common];
+    parts.extend(to[common..].iter().map(|part| part.as_os_str().to_string_lossy().into_owned()));
+    Some(parts.join("/"))
+}
+
+/// The canonical vault and destination folder; the folder must be inside the vault.
+fn destination(vault: &Path, folder: &Path) -> Result<(PathBuf, PathBuf), String> {
+    let vault = canonical_path(vault);
+    let folder = canonical_path(folder);
+    if !vault.is_dir() {
+        return Err(format!("{}: not a folder", vault.display()));
+    }
+    if !folder.is_dir() {
+        return Err(format!("{}: not a folder", folder.display()));
+    }
+    if strip_root(&vault, &folder).is_none() {
+        return Err(format!("{}: not inside the vault {}", folder.display(), vault.display()));
+    }
+    Ok((vault, folder))
+}
+
+/// Transfer `note` and the attachments it references into `folder` inside `vault`.
 ///
-/// The note is written at the vault root; its attachments go to
-/// `<vault>/attachments`. With [`TransferMode::Move`] the originals are removed.
-pub fn transfer_note(note: &Path, vault: &Path, mode: TransferMode) -> Result<TransferReport, String> {
+/// The note is written into `folder`; its attachments go to `<vault>/attachments`.
+/// Path-based references are rewritten relative to `folder`, so they keep resolving.
+/// Everything is copied first and the originals are removed last ([`TransferMode::Move`]),
+/// so a failure part-way through never leaves the note pointing at missing files.
+pub fn transfer_note(note: &Path, vault: &Path, folder: &Path, mode: TransferMode) -> Result<TransferReport, String> {
     let source = std::fs::read_to_string(note).map_err(|error| format!("{}: {error}", note.display()))?;
     let note_folder = note.parent().ok_or_else(|| format!("{}: no parent folder", note.display()))?;
     let attachments = referenced_attachments(&source, note_folder);
+    let (vault, folder) = destination(vault, folder)?;
 
     let attachments_dir = vault.join(ATTACHMENTS_DIR);
     std::fs::create_dir_all(&attachments_dir).map_err(|error| format!("{}: {error}", attachments_dir.display()))?;
@@ -120,17 +140,21 @@ pub fn transfer_note(note: &Path, vault: &Path, mode: TransferMode) -> Result<Tr
     for attachment in &attachments {
         let name = attachment.path.file_name().ok_or_else(|| format!("{}: no file name", attachment.path.display()))?;
         let destination = unique(&attachments_dir, name);
-        place(&attachment.path, &destination, mode).map_err(|error| format!("{}: {error}", attachment.path.display()))?;
-        let file_name = destination.file_name().unwrap_or_default().to_string_lossy();
-        rewritten = rewrite(&rewritten, &attachment.reference, &file_name);
+        std::fs::copy(&attachment.path, &destination).map_err(|error| format!("{}: {error}", attachment.path.display()))?;
+        let link = relative(&folder, &destination).ok_or_else(|| format!("{}: cannot link from {}", destination.display(), folder.display()))?;
+        rewritten = rewrite(&rewritten, &attachment.reference, &link);
         placed.push(destination);
     }
 
     let note_name = note.file_name().ok_or_else(|| format!("{}: no file name", note.display()))?;
-    let destination = unique(vault, note_name);
+    let destination = unique(&folder, note_name);
     std::fs::write(&destination, rewritten).map_err(|error| format!("{}: {error}", destination.display()))?;
     if mode == TransferMode::Move {
+        // The note is safe in the vault; a failed cleanup only leaves a duplicate behind.
         let _ = std::fs::remove_file(note);
+        for attachment in &attachments {
+            let _ = std::fs::remove_file(&attachment.path);
+        }
     }
     Ok(TransferReport { note: destination, attachments: placed })
 }
@@ -159,7 +183,7 @@ mod tests {
     fn path_references_are_rewritten_and_bare_names_are_kept() {
         // A path-based reference moves under attachments/; a bare name stays a name.
         let source = "![a](Files/pic.png) and ![[pic.png]]";
-        assert_eq!(rewrite(source, "Files/pic.png", "pic.png"), "![a](attachments/pic.png) and ![[pic.png]]");
+        assert_eq!(rewrite(source, "Files/pic.png", "attachments/pic.png"), "![a](attachments/pic.png) and ![[pic.png]]");
         assert_eq!(rewrite(source, "pic.png", "pic.png"), source);
     }
 
@@ -178,7 +202,7 @@ mod tests {
         std::fs::write(source_dir.path().join("Files").join("pic.png"), b"px").unwrap();
         std::fs::write(source_dir.path().join("Note.md"), "See ![p](Files/pic.png)").unwrap();
 
-        let report = transfer_note(&source_dir.path().join("Note.md"), vault.path(), TransferMode::Copy).unwrap();
+        let report = transfer_note(&source_dir.path().join("Note.md"), vault.path(), vault.path(), TransferMode::Copy).unwrap();
 
         assert!(report.note.is_file(), "note copied into the vault");
         assert_eq!(report.attachments.len(), 1);
@@ -186,5 +210,77 @@ mod tests {
         let copied = std::fs::read_to_string(&report.note).unwrap();
         assert_eq!(copied, "See ![p](attachments/pic.png)");
         assert!(source_dir.path().join("Note.md").is_file(), "copy keeps the original");
+    }
+
+    #[test]
+    fn a_note_in_a_subfolder_links_back_to_the_attachments() {
+        let source_dir = crate::test_dir::tempdir();
+        let vault = crate::test_dir::tempdir();
+        let sub = vault.path().join("Заметки");
+        std::fs::create_dir(&sub).unwrap();
+        std::fs::create_dir(source_dir.path().join("Files")).unwrap();
+        std::fs::write(source_dir.path().join("Files").join("pic.png"), b"px").unwrap();
+        std::fs::write(source_dir.path().join("Note.md"), "See ![p](Files/pic.png)").unwrap();
+
+        let report = transfer_note(&source_dir.path().join("Note.md"), vault.path(), &sub, TransferMode::Copy).unwrap();
+
+        assert!(report.note.is_file());
+        assert!(aquilum_core::search::paths::same_path(&report.note, &sub.join("Note.md")), "the note keeps its name in the chosen folder");
+        assert_eq!(std::fs::read_to_string(&report.note).unwrap(), "See ![p](../attachments/pic.png)");
+        assert!(report.attachments[0].ends_with("attachments/pic.png"), "attachments stay in the vault root");
+    }
+
+    #[test]
+    fn a_folder_outside_the_vault_is_rejected_and_the_source_stays() {
+        let source_dir = crate::test_dir::tempdir();
+        let vault = crate::test_dir::tempdir();
+        let outside = crate::test_dir::tempdir();
+        let note = source_dir.path().join("Note.md");
+        std::fs::write(&note, "text").unwrap();
+
+        let result = transfer_note(&note, vault.path(), outside.path(), TransferMode::Move);
+
+        assert!(result.is_err(), "a folder outside the vault is refused");
+        assert!(note.is_file(), "the note is not moved out of its folder");
+        assert!(std::fs::read_dir(vault.path()).unwrap().next().is_none(), "the vault is untouched");
+    }
+
+    #[test]
+    fn transfer_move_removes_the_originals() {
+        let source_dir = crate::test_dir::tempdir();
+        let vault = crate::test_dir::tempdir();
+        std::fs::create_dir(source_dir.path().join("Files")).unwrap();
+        std::fs::write(source_dir.path().join("Files").join("pic.png"), b"px").unwrap();
+        std::fs::write(source_dir.path().join("Note.md"), "See ![p](Files/pic.png)").unwrap();
+
+        let report = transfer_note(&source_dir.path().join("Note.md"), vault.path(), vault.path(), TransferMode::Move).unwrap();
+
+        assert!(report.note.is_file());
+        assert!(!source_dir.path().join("Note.md").exists(), "the note left its old folder");
+        assert!(!source_dir.path().join("Files").join("pic.png").exists(), "the attachment left its old folder");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_write_to_the_vault_keeps_the_originals() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let source_dir = crate::test_dir::tempdir();
+        let vault = crate::test_dir::tempdir();
+        let folder = vault.path().join("locked");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::create_dir(source_dir.path().join("Files")).unwrap();
+        let attachment = source_dir.path().join("Files").join("pic.png");
+        let note = source_dir.path().join("Note.md");
+        std::fs::write(&attachment, b"px").unwrap();
+        std::fs::write(&note, "See ![p](Files/pic.png)").unwrap();
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).unwrap();
+
+        let result = transfer_note(&note, vault.path(), &folder, TransferMode::Move);
+
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(result.is_err(), "a read-only folder refuses the note");
+        assert!(note.is_file(), "the note is still in its old folder");
+        assert!(attachment.is_file(), "the attachment was copied, not moved away");
     }
 }

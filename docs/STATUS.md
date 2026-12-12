@@ -5,7 +5,7 @@
 
 ## Where we are
 
-- **Slice:** W1 (single file) — in progress.
+- **Slice:** W1 (single file) — W1.1 "Transfer to vault…" done; next is source mode.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -19,13 +19,19 @@
   accepts an `open_file` argument to open a standalone `.md` without a vault.
 - `native/src/transfer.rs`: transfer a note + its used attachments into a vault
   (`TransferMode::{Move, Copy}`, path-link rewrite). Covered by unit tests.
+- **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
+  only for notes opened from outside every known vault. Picks the vault and a
+  folder inside it, transfers in the background, then switches to that vault and
+  opens the note. Attachments go to `<vault>/attachments`; path links become
+  relative to the new note folder (`../attachments/pic.png`). Files are copied
+  first and the originals are removed only after the note is written, so a
+  failure never leaves broken links. Errors open an in-app dialog with
+  "Try again" (re-picks the vault and folder).
 
 ## Next steps (in order)
 
-1. Wire `transfer_note` to a UI command: "Transfer to vault…" (pick target folder +
-   Move/Copy choice).
-2. **Source mode** (Live ↔ Source toggle, `Ctrl+E`) plus a Reading view.
-3. "Open file…" command (dialog) so a loose `.md` can be opened without `--open`.
+1. **Source mode** (Live ↔ Source toggle, `Ctrl+E`) plus a Reading view.
+2. "Open file…" command (dialog) so a loose `.md` can be opened without `--open`.
 
 ## How to continue (from any machine)
 
@@ -49,5 +55,9 @@ Git. See `DEVELOPMENT.md`.
 
 - Test `wiki::the_editor_marks_only_links…` occasionally fails on the `wait_until(3000)`
   timeout under load (flaky, not a regression).
+- On a machine with a fresh stable toolchain, `cargo fmt --check` and
+  `cargo clippy -D warnings` report pre-existing upstream code (the checkout is
+  not rustfmt-clean, and newer clippy adds lints the upstream never had). Fixing
+  that is a separate chore slice; it must not touch `native/vendor/*`.
 - Git: `origin` = the fork, `upstream` = Aquilum. Editing `.github/workflows` needs a
   token with the `workflow` scope.

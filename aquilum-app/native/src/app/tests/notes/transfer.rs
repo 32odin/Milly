@@ -1,0 +1,136 @@
+use masonry::kurbo::Rect;
+
+use super::*;
+use crate::app::MenuCommand;
+use crate::app::book::Picked;
+use crate::app::note_page::menu::NoteCommand;
+use crate::transfer::{self, TransferMode};
+use crate::workspace::Root;
+
+fn menu_commands(h: &mut Harness) -> Vec<MenuCommand> {
+    h.app
+        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
+    let Some(Popup::Menu { commands, .. }) = &h.app.popup else {
+        panic!("меню действий не открыто")
+    };
+    let commands = commands.clone();
+    let _ = h.escape();
+    commands
+}
+
+fn loose_note(name: &str, text: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+    let folder = crate::test_dir::tempdir();
+    let path = folder.path().join(name);
+    std::fs::write(&path, text).unwrap();
+    (folder, path)
+}
+
+#[test]
+fn transfer_entries_show_only_for_notes_outside_vaults() {
+    let mut h = Harness::new();
+    h.open(h.write_note("В базе.md", "текст"));
+    let inside = menu_commands(&mut h);
+    assert!(
+        !inside.contains(&MenuCommand::Note(NoteCommand::TransferMove)),
+        "заметка в базе не переносится"
+    );
+    assert!(!inside.contains(&MenuCommand::Note(NoteCommand::TransferCopy)));
+
+    let (_folder, loose) = loose_note("Свободная.md", "текст");
+    h.open(loose);
+    let outside = menu_commands(&mut h);
+    assert!(
+        outside.contains(&MenuCommand::Note(NoteCommand::TransferMove)),
+        "свободную заметку можно перенести"
+    );
+    assert!(outside.contains(&MenuCommand::Note(NoteCommand::TransferCopy)));
+}
+
+#[test]
+fn a_copy_switches_to_the_vault_and_opens_the_copy() {
+    let mut h = Harness::new();
+    let (_folder, note) = loose_note("Заметка.md", "текст");
+    h.open(note.clone());
+
+    let vault = crate::test_dir::tempdir();
+    let report =
+        transfer::transfer_note(&note, vault.path(), vault.path(), TransferMode::Copy).unwrap();
+    let picked = Picked::Transferred {
+        note: note.clone(),
+        vault: vault.path().to_path_buf(),
+        mode: TransferMode::Copy,
+        result: Ok(report.clone()),
+    };
+    let title = h.app.on_picked(&mut h.root, picked);
+    h.parked();
+    h.settle();
+
+    assert!(title, "смена базы меняет заголовок окна");
+    assert!(note.is_file(), "копирование оставляет оригинал");
+    assert!(
+        matches!(&h.app.workspace.root, Root::Vault(root) if aquilum_core::search::paths::same_path(root, vault.path())),
+        "рабочая область перешла в базу"
+    );
+    assert!(
+        h.app
+            .note
+            .as_ref()
+            .is_some_and(|open| aquilum_core::search::paths::same_path(&open.path, &report.note)),
+        "открыта копия"
+    );
+}
+
+#[test]
+fn a_move_removes_the_source_note() {
+    let mut h = Harness::new();
+    let (_folder, note) = loose_note("Заметка.md", "текст");
+    h.open(note.clone());
+
+    let vault = crate::test_dir::tempdir();
+    let report =
+        transfer::transfer_note(&note, vault.path(), vault.path(), TransferMode::Move).unwrap();
+    let picked = Picked::Transferred {
+        note: note.clone(),
+        vault: vault.path().to_path_buf(),
+        mode: TransferMode::Move,
+        result: Ok(report.clone()),
+    };
+    h.app.on_picked(&mut h.root, picked);
+    h.parked();
+    h.settle();
+
+    assert!(!note.exists(), "перенос убирает файл из старой папки");
+    assert!(
+        h.app
+            .note
+            .as_ref()
+            .is_some_and(|open| aquilum_core::search::paths::same_path(&open.path, &report.note)),
+        "открыта перенесённая заметка"
+    );
+}
+
+#[test]
+fn a_failed_transfer_shows_a_dialog_and_keeps_the_workspace() {
+    let mut h = Harness::new();
+    let folder = crate::test_dir::tempdir();
+    let note = folder.path().join("Заметка.md");
+    std::fs::write(&note, "текст").unwrap();
+    h.open(note.clone());
+    let before = h.app.workspace.root.clone();
+
+    let picked = Picked::Transferred {
+        note: note.clone(),
+        vault: folder.path().to_path_buf(),
+        mode: TransferMode::Copy,
+        result: Err("нет прав".into()),
+    };
+    let titled = h.app.on_picked(&mut h.root, picked);
+
+    assert!(!titled);
+    assert!(
+        matches!(&h.app.popup, Some(Popup::Confirm(..))),
+        "ошибка переноса показана окном"
+    );
+    assert_eq!(h.app.workspace.root, before, "база не сменилась");
+    assert!(note.is_file(), "заметка осталась на месте");
+}
