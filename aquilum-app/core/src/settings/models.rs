@@ -85,6 +85,8 @@ pub struct EditorSettings {
     pub paste_formatting: bool,
     pub link_suggest: bool,
     pub link_suggest_min_chars: u32,
+    /// Default editor mode for a new note tab: `live` or `source`.
+    pub mode: String,
     #[serde(flatten)]
     pub font: FontSettings,
 }
@@ -102,6 +104,7 @@ impl Default for EditorSettings {
             paste_formatting: true,
             link_suggest: true,
             link_suggest_min_chars: 2,
+            mode: "live".to_string(),
             font: FontSettings {
                 font_family: "iA Writer Mono".to_string(),
                 font_weight: 400,

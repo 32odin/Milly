@@ -3,6 +3,7 @@ pub mod edit;
 pub mod export;
 pub mod focus;
 pub mod menu;
+pub mod source;
 pub mod text;
 pub mod transfer;
 pub mod view;
@@ -21,11 +22,17 @@ use crate::ui::widgets::{Caption, Slot};
 
 impl App {
     pub(in crate::app) fn metadata_state(&self) -> Option<bool> {
+        if self.editor_mode() == crate::ui::editor::Mode::Source {
+            return None;
+        }
         frontmatter::bounds_of(&crate::rope::Text(&self.text))?;
         Some(self.note.as_ref().is_some_and(|n| self.interface.metadata_expanded(&n.path)))
     }
 
     pub(in crate::app) fn hidden_len(&self) -> usize {
+        if self.editor_mode() == crate::ui::editor::Mode::Source {
+            return 0;
+        }
         match self.metadata_state() {
             Some(false) => frontmatter::bounds_of(&crate::rope::Text(&self.text)).map_or(0, |found| found.body),
             _ => 0,
@@ -49,6 +56,7 @@ impl App {
             focus_mode: self.interface.focus_mode(),
             compact: self.compact(),
             wide: self.interface.wide(),
+            source: self.editor_mode() == crate::ui::editor::Mode::Source,
             hero: self.hero_view(),
             smart: crate::ui::editor::Smart::from_config(&self.workspace.core.settings.get_config()),
             wake: std::sync::Arc::clone(&self.workspace.wake),

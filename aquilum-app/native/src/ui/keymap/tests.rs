@@ -58,6 +58,17 @@ fn every_chord_runs_its_own_command_and_no_global_one_hides_a_field_key() {
 }
 
 #[test]
+fn ctrl_e_switches_between_live_and_source_and_ctrl_shift_e_keeps_inline_code() {
+    let action = crate::test_dir::command();
+    let e = Key::Character("e".into());
+    assert_eq!(command(&[Scope::Global], &e, action), Some(Command::ToggleSource));
+    assert_eq!(
+        command(&[Scope::Text, Scope::Editor, Scope::Navigation, Scope::Caret], &e, action | Modifiers::SHIFT),
+        Some(Command::Code)
+    );
+}
+
+#[test]
 fn latin_layout_shortcuts_use_the_letter_in_every_scope() {
     for scopes in [&[Scope::Global][..]].iter().chain(WIDGETS) {
         for binding in BINDINGS.iter().filter(|b| scopes.contains(&b.scope)) {

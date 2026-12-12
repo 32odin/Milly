@@ -129,6 +129,15 @@ mod tests {
     }
 
     #[test]
+    fn the_default_editor_mode_is_live_and_a_profile_can_start_in_source() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(SettingsManager::new(dir.path()).get_config().editor.mode, "live");
+
+        std::fs::write(dir.path().join("settings.json"), r#"{"editor":{"mode":"source"}}"#).unwrap();
+        assert_eq!(SettingsManager::new(dir.path()).get_config().editor.mode, "source");
+    }
+
+    #[test]
     fn an_editor_section_without_font_keys_keeps_the_editor_font_defaults() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("settings.json"), r#"{"editor":{"maxWidthCh":70}}"#).unwrap();

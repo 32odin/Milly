@@ -12,6 +12,7 @@ mod page;
 mod place;
 mod saving;
 mod slash;
+mod source;
 mod suggest;
 mod title;
 mod transfer;

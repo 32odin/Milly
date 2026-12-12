@@ -3,17 +3,20 @@ use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 use super::support::{command_key, markdown_root, named, press, text};
 
 #[test]
-fn ctrl_e_wraps_the_word_under_the_caret_or_the_selection_in_backticks() {
+fn ctrl_shift_e_wraps_the_word_under_the_caret_or_the_selection_in_backticks() {
     let mut root = markdown_root("вызов функции здесь");
+    fn code(root: &mut masonry::app::RenderRoot) {
+        press(root, Key::Character("e".into()), crate::test_dir::command() | Modifiers::SHIFT);
+    }
     for _ in 0..8 {
         named(&mut root, NamedKey::ArrowRight);
     }
-    command_key(&mut root, "e");
+    code(&mut root);
     assert_eq!(text(&root), "вызов `функции` здесь");
-    command_key(&mut root, "e");
-    assert_eq!(text(&root), "вызов функции здесь", "повторное Ctrl+E снимает код");
+    code(&mut root);
+    assert_eq!(text(&root), "вызов функции здесь", "повторное Ctrl+Shift+E снимает код");
     command_key(&mut root, "a");
-    command_key(&mut root, "e");
+    code(&mut root);
     assert_eq!(text(&root), "`вызов функции здесь`");
 }
 

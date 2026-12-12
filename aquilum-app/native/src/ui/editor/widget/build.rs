@@ -104,6 +104,12 @@ impl TextEditor {
         self
     }
 
+    /// Start in Source mode: the same editable text, drawn without Markdown.
+    pub fn source(mut self) -> Self {
+        self.doc.set_plain(true);
+        self
+    }
+
     pub fn past_end(mut self, past_end: f64) -> Self {
         self.past_end = past_end;
         self

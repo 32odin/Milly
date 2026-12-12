@@ -28,6 +28,7 @@ pub struct NoteView<'a> {
     pub focus_mode: bool,
     pub compact: bool,
     pub wide: bool,
+    pub source: bool,
     pub hero: crate::ui::book::HeroView,
     pub resolver: Option<std::sync::Arc<dyn crate::ui::editor::resolve::Resolver>>,
     pub smart: crate::ui::editor::Smart,
@@ -144,6 +145,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         .with_resolver(view.resolver.clone())
         .with_wake(std::sync::Arc::clone(&view.wake))
         .with_smart(view.smart);
+    let body_area = if view.source { body_area.source() } else { body_area };
     let body_area = NewWidget::new(body_area).with_class(style::EDITOR_TEXT);
     let body = Handle::of(&body_area);
 

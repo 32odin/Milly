@@ -17,6 +17,7 @@ impl App {
         let workspace_wake = Arc::clone(&workspace.wake);
         let data_dir = workspace.data_dir.clone();
         let auto_update = workspace.core.settings.get_config().updates.auto;
+        let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
         let mut app = App {
             workspace,
             tree,
@@ -34,6 +35,8 @@ impl App {
             text: crop::Rope::from(initial_text),
             system_dark: false,
             tabs,
+            modes: HashMap::new(),
+            default_mode,
             renaming_tab: None,
             rename_field: None,
             session,

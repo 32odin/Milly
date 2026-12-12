@@ -129,6 +129,8 @@ pub struct App {
     text: crop::Rope,
     system_dark: bool,
     tabs: Tabs,
+    modes: HashMap<Uuid, crate::ui::editor::Mode>,
+    default_mode: crate::ui::editor::Mode,
     renaming_tab: Option<Uuid>,
     rename_field: Option<Handle<TextEditor>>,
     session: Option<Session>,

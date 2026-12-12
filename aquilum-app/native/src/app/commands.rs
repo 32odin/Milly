@@ -52,6 +52,10 @@ impl App {
                 self.toggle_wide_mode(root);
                 done
             }
+            Command::ToggleSource => {
+                self.toggle_source_mode(root);
+                done
+            }
             Command::ZoomIn => Outcome { rescale: self.zoom(true), ..done },
             Command::ZoomOut => Outcome { rescale: self.zoom(false), ..done },
             Command::ZoomReset => Outcome { rescale: self.interface.set_scale(1.0), ..done },

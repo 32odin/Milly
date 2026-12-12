@@ -60,6 +60,21 @@ impl TextEditor {
         this.ctx.request_render();
     }
 
+    pub fn mode(&self) -> crate::ui::editor::Mode {
+        if self.doc.is_plain() { crate::ui::editor::Mode::Source } else { crate::ui::editor::Mode::Live }
+    }
+
+    /// Switch live preview ↔ source without touching the text, caret or history.
+    pub fn set_mode(this: &mut WidgetMut<'_, Self>, mode: crate::ui::editor::Mode) {
+        if this.widget.mode() == mode {
+            return;
+        }
+        this.widget.doc.set_plain(mode == crate::ui::editor::Mode::Source);
+        this.widget.close_suggest();
+        this.widget.table = None;
+        Self::repaint(this);
+    }
+
     pub fn can_undo(&self, redo: bool) -> bool {
         self.history.has(redo)
     }

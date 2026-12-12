@@ -41,6 +41,7 @@ pub const BINDINGS: &[Binding] = &[
     bind(Scope::Global, FindInNote, "pageSearch", &[letter('f').action()]),
     bind(Scope::Global, FocusMode, "focusMode", &[letter('f').action().shift()]),
     bind(Scope::Global, WideMode, "wideMode", &[letter('l').action().shift()]),
+    bind(Scope::Global, ToggleSource, "toggleSource", &[letter('e').action()]),
     bind(Scope::Global, Dictate, "dictate", &[letter('d').action().shift()]),
     bind(Scope::Global, ZoomIn, "zoomIn", &[letter('+').action().any_shift()]).hidden(&[letter('=').action().any_shift()]),
     #[cfg(not(feature = "installed"))]
@@ -61,7 +62,7 @@ pub const BINDINGS: &[Binding] = &[
     bind(Scope::Editor, Bold, "bold", &[letter('b').action()]),
     bind(Scope::Editor, Italic, "italic", &[letter('i').action()]),
     bind(Scope::Editor, Strike, "strikethrough", &[letter('s').action().shift()]),
-    bind(Scope::Editor, Code, "inlineCode", &[letter('e').action()]),
+    bind(Scope::Editor, Code, "inlineCode", &[letter('e').action().shift()]),
     bind(Scope::Editor, Indent, "indent", &[named(K::Tab)]),
     bind(Scope::Editor, Outdent, "outdent", &[named(K::Tab).shift()]),
     bind(Scope::Editor, LineBreak, "lineBreak", &[named(K::Enter).shift()]),

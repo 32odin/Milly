@@ -83,6 +83,7 @@ pub enum Command {
     FindInNote,
     FocusMode,
     WideMode,
+    ToggleSource,
     Dictate,
     DeleteFiles,
     UndoFiles,

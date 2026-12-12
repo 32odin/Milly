@@ -96,20 +96,53 @@ impl Blocks {
 
 impl Document {
     pub fn set_flavors(&mut self, callouts: bool, tags: bool) {
-        if let Some(fonts) = self.markdown.as_mut()
-            && (fonts.callouts != callouts || fonts.tags != tags)
-        {
+        let Some(fonts) = self.markdown.as_mut().or(self.saved_markdown.as_mut()) else { return };
+        if fonts.callouts != callouts || fonts.tags != tags {
             fonts.callouts = callouts;
             fonts.tags = tags;
-            self.invalidate_all();
+            if !self.plain {
+                self.invalidate_all();
+            }
         }
     }
 
     pub fn set_markdown(&mut self, fonts: Option<Fonts>) {
+        if self.plain {
+            self.saved_markdown = fonts;
+            return;
+        }
         let _zone = aq_trace::zone("документ: разбор блоков");
         self.markdown = fonts;
         self.invalidate_all();
         self.classify();
+    }
+
+    /// Draw the note as raw Markdown instead of live preview, or back.
+    ///
+    /// The source text, caret and history stay untouched: only block classes,
+    /// embeds and folds are dropped while the document is plain.
+    pub fn set_plain(&mut self, plain: bool) {
+        if self.plain == plain {
+            return;
+        }
+        self.plain = plain;
+        if plain {
+            self.saved_markdown = self.markdown.take();
+            self.blocks = Blocks::new(self.lines.count().max(1));
+            self.heights = super::heights::Heights::new(self.lines.count().max(1));
+            self.embeds = Default::default();
+            self.entry = markdown::State::default();
+            self.front = 0;
+            self.source = None;
+        } else {
+            self.markdown = self.saved_markdown.take();
+        }
+        self.invalidate_all();
+        self.classify();
+    }
+
+    pub fn is_plain(&self) -> bool {
+        self.plain
     }
 
     pub(super) fn classify(&mut self) {
