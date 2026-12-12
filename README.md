@@ -174,7 +174,7 @@ Vaults live in the app's own folder, so file managers and sync tools can see the
 
 ### Local-first collaboration with agents
 
-Aquilum exposes an optional local MCP server. Compatible AI tools can search and read content, create or precisely edit notes, and work with links, metadata, version history, and trash. An agent can access another connected vault in the background without switching the user's active window or tabs. Documents use a Yjs CRDT model: changes are applied as small edits instead of replacing the entire note, allowing your typing and an agent's work to merge safely. The Markdown file on disk remains the durable source of truth.
+Aquilum exposes an optional local MCP server. Compatible AI tools can search and read content, create or precisely edit notes, and work with links, metadata, version history, and trash. An agent can access another connected vault in the background without switching the user's active window or tabs. Documents are edited with small, targeted changes (three-way diff/merge) instead of rewriting the whole note, so your typing and an agent's work merge safely; when an unambiguous merge isn't possible, a conflict copy is created instead of losing text. The Markdown file on disk remains the durable source of truth.
 
 ### Export and portability
 
