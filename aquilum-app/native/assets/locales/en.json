@@ -110,6 +110,7 @@
     "unavailable": "Search is unavailable",
     "unavailableHint": "Could not open the search index",
     "title": "Search the knowledge base",
+    "inScope": "Search in {{name}}",
     "titleHint": "A note name or its text. \"phrase\" — exact, -word — without it, #word — in a heading",
     "indexing": "Building the search index",
     "indexingHint": "Notes processed: {{count}}",
@@ -136,6 +137,11 @@
     "replacePlaceholder": "Replace with…",
     "apply": "replace all",
     "noResults": "No matches in the folder"
+  },
+  "recentFiles": {
+    "title": "Recent files",
+    "placeholder": "Filter recent files…",
+    "noResults": "No recent files"
   },
   "backlinks": {
     "panelTitle": "Document links",
@@ -548,6 +554,7 @@
       "openFile": "Open a note from disk",
       "gotoAnything": "Jump to a file by name",
       "replaceInFolder": "Replace in all notes of the folder",
+      "recentFiles": "Open a recent loose note",
       "newFromTemplate": "New note from template",
       "pageSearch": "Find in note",
       "focusMode": "Focus mode",

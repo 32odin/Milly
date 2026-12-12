@@ -38,6 +38,31 @@ fn goto_anything_lists_files_and_opens_the_selected_one() {
 }
 
 #[test]
+fn goto_anything_lists_the_loose_notes_folder() {
+    let mut h = Harness::new();
+    h.write_note("База.md", "база");
+    let folder = crate::test_dir::tempdir();
+    let loose = folder.path().join("Свободная.md");
+    std::fs::write(&loose, "альфа").unwrap();
+    h.open(loose.clone());
+    h.parked();
+
+    open(&mut h);
+
+    let Some(Popup::Files(state)) = &h.app.popup else {
+        panic!("Goto Anything не открыт")
+    };
+    assert!(
+        state
+            .result_paths()
+            .iter()
+            .all(|path| path.starts_with(folder.path())),
+        "в список попала заметка базы"
+    );
+    assert_eq!(state.result_paths(), [loose]);
+}
+
+#[test]
 fn typing_narrows_the_file_list() {
     let mut h = Harness::new();
     std::fs::create_dir_all(h.vault.path().join("Папка")).unwrap();

@@ -1,6 +1,6 @@
 //! "Goto Anything" (`Ctrl+P`): a quick file switcher over the current scope.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use masonry::app::RenderRoot;
 use masonry::core::keyboard::{Key, Modifiers};
@@ -35,6 +35,8 @@ pub(in crate::app) struct FilesState {
     results: Vec<usize>,
     selected: usize,
     cards: Vec<WidgetId>,
+    has_scope: bool,
+    empty: &'static str,
 }
 
 #[cfg(test)]
@@ -46,6 +48,13 @@ impl FilesState {
     pub fn selected_path(&self) -> PathBuf {
         self.files[self.results[self.selected]].0.clone()
     }
+
+    pub fn result_paths(&self) -> Vec<PathBuf> {
+        self.results
+            .iter()
+            .map(|&index| self.files[index].0.clone())
+            .collect()
+    }
 }
 
 impl App {
@@ -54,15 +63,57 @@ impl App {
             return;
         }
         self.commit_note();
-        let search_box = search::search_box_with("", t("gotoAnything.placeholder"));
+        let files = self.list_files();
+        let has_scope = self.note_scope().is_some();
+        self.open_file_picker(
+            root,
+            files,
+            has_scope,
+            t("gotoAnything.title"),
+            t("gotoAnything.placeholder"),
+            "gotoAnything.noResults",
+        );
+    }
+
+    pub fn open_recent(&mut self, root: &mut RenderRoot) {
+        if matches!(self.popup, Some(Popup::Files(_))) {
+            return;
+        }
+        self.commit_note();
+        let files: Vec<(PathBuf, String)> = self
+            .interface
+            .recent_loose()
+            .iter()
+            .filter(|path| path.is_file())
+            .map(|path| (path.clone(), path.to_string_lossy().replace('\\', "/")))
+            .collect();
+        self.open_file_picker(
+            root,
+            files,
+            true,
+            t("recentFiles.title"),
+            t("recentFiles.placeholder"),
+            "recentFiles.noResults",
+        );
+    }
+
+    fn open_file_picker(
+        &mut self,
+        root: &mut RenderRoot,
+        files: Vec<(PathBuf, String)>,
+        has_scope: bool,
+        title: String,
+        hint: String,
+        empty: &'static str,
+    ) {
+        let search_box = search::search_box_with("", hint);
         let (layer, body) = lookup_shell(
             root,
             search_box.widget,
             search_box.field.id(),
             search::files_footer(),
-            &t("gotoAnything.title"),
+            &title,
         );
-        let files = self.list_files();
         let results = Self::filter_files(&files, "");
         self.popup = Some(Popup::Files(FilesState {
             layer,
@@ -76,12 +127,14 @@ impl App {
             results,
             selected: 0,
             cards: Vec::new(),
+            has_scope,
+            empty,
         }));
         self.render_files(root);
     }
 
     fn list_files(&self) -> Vec<(PathBuf, String)> {
-        let Some(root) = self.tree.root().map(Path::to_path_buf) else {
+        let Some(root) = self.note_scope() else {
             return Vec::new();
         };
         let mut files: Vec<(PathBuf, String)> = markdown_files(&root)
@@ -130,7 +183,7 @@ impl App {
         };
         state.list = None;
         state.cards.clear();
-        let widget: NewWidget<dyn Widget> = if state.files.is_empty() {
+        let widget: NewWidget<dyn Widget> = if !state.has_scope {
             search::empty_state(
                 crate::ui::icons::FOLDER_SEARCH,
                 &t("search.noFolder"),
@@ -141,7 +194,7 @@ impl App {
             search::empty_state(
                 crate::ui::icons::SEARCH_X,
                 &t("search.noResults"),
-                &t("gotoAnything.noResults"),
+                &t(state.empty),
             )
             .erased()
         } else {

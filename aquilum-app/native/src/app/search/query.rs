@@ -28,7 +28,7 @@ impl App {
     }
 
     pub(in crate::app) fn search_index_changed(&mut self) {
-        let workspace = self.tree.root().map(|p| p.to_path_buf());
+        let workspace = self.note_scope();
         let Some(Popup::Search(state)) = &mut self.popup else { return };
         let query = state.query.trim();
         if let Some(workspace) = workspace.filter(|_| !query.is_empty()) {
@@ -38,7 +38,7 @@ impl App {
     }
 
     pub(super) fn query_changed(&mut self, root: &mut RenderRoot, query: String) {
-        let workspace = self.tree.root().map(|p| p.to_path_buf());
+        let workspace = self.note_scope();
         let Some(Popup::Search(state)) = &mut self.popup else { return };
         state.query = query;
         state.refreshed = false;

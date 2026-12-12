@@ -40,6 +40,7 @@ pub const BINDINGS: &[Binding] = &[
     bind(Scope::Global, OpenFile, "openFile", &[letter('o').action().shift()]),
     bind(Scope::Global, GotoAnything, "gotoAnything", &[letter('p').action()]),
     bind(Scope::Global, ReplaceInFolder, "replaceInFolder", &[letter('h').action()]),
+    bind(Scope::Global, RecentFiles, "recentFiles", &[letter('r').action()]),
     bind(Scope::Global, Templates, "newFromTemplate", &[letter('u').action()]),
     bind(Scope::Global, FindInNote, "pageSearch", &[letter('f').action()]),
     bind(Scope::Global, FocusMode, "focusMode", &[letter('f').action().shift()]),

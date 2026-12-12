@@ -37,10 +37,6 @@ pub(in crate::app) struct ReplaceState {
 
 #[cfg(test)]
 impl ReplaceState {
-    pub fn preview_paths(&self) -> Vec<PathBuf> {
-        self.preview.iter().map(|(path, ..)| path.clone()).collect()
-    }
-
     pub fn preview_count(&self, path: &Path) -> Option<usize> {
         self.preview
             .iter()

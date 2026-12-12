@@ -108,6 +108,34 @@ fn search_works_for_a_loose_notes_folder() {
 }
 
 #[test]
+fn search_scopes_a_loose_note_in_a_vault_to_its_folder() {
+    let mut h = Harness::new();
+    h.write_note("База.md", "кофе в базе");
+    h.wait_indexed(2);
+    let folder = crate::test_dir::tempdir();
+    std::fs::write(folder.path().join("Свободная.md"), "кофе в папке").unwrap();
+    h.open(folder.path().join("Свободная.md"));
+    h.parked();
+
+    h.app.open_search(&mut h.root);
+    h.type_search("кофе");
+    let found = wait_until(250, 20, || {
+        h.app.on_core_events(&mut h.root);
+        match &h.app.popup {
+            Some(Popup::Search(state)) => state.result_count() >= 1,
+            _ => false,
+        }
+    });
+    assert!(found, "поиск не дал результатов");
+
+    let Some(Popup::Search(state)) = &h.app.popup else {
+        panic!("поиск не открыт")
+    };
+    assert_eq!(state.result_count(), 1, "заметка из vault не должна попасть в папку");
+    assert!(state.selected_path().starts_with(folder.path()));
+}
+
+#[test]
 fn a_word_still_being_composed_already_searches() {
     let mut h = Harness::new();
     h.write_note("Кофе.md", "Заметка про обжарку кофе");

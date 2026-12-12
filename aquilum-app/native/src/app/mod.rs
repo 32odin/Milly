@@ -31,6 +31,7 @@ mod replace;
 mod root_ui;
 mod search;
 mod settings;
+mod scope;
 mod tabs;
 mod templates;
 mod widths;

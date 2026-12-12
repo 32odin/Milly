@@ -35,6 +35,10 @@ impl App {
                 self.open_replace(root);
                 done
             }
+            Command::RecentFiles => {
+                self.open_recent(root);
+                done
+            }
             Command::Templates => {
                 self.open_templates(root);
                 done

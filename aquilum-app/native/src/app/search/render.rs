@@ -22,7 +22,7 @@ impl App {
     }
 
     pub(super) fn render_search(&mut self, root: &mut RenderRoot) {
-        let has_workspace = self.tree.root().is_some();
+        let has_workspace = self.note_scope().is_some();
         let Some(Popup::Search(state)) = &mut self.popup else { return };
         let indexing = state.status.as_ref().is_some_and(|s| s.state == SearchIndexState::Indexing);
         let error = state.failed || state.status.as_ref().is_some_and(|s| s.state == SearchIndexState::Error);

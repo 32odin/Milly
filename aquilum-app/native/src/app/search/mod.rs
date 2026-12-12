@@ -15,7 +15,7 @@ use masonry::kurbo::Point;
 use masonry::widgets::Flex;
 
 use super::{App, Popup};
-use crate::i18n::t;
+use crate::i18n::{t, t_with};
 use crate::ui::dialog::{self, CardSize, Modal};
 use crate::ui::handle::Handle;
 use crate::ui::scroll::ScrollArea;
@@ -108,9 +108,15 @@ impl App {
             return;
         }
         self.commit_note();
+        let scope = self.note_scope();
+        let title = scope
+            .as_deref()
+            .and_then(|scope| scope.file_name())
+            .map(|name| t_with("search.inScope", &[("name", &name.to_string_lossy())]))
+            .unwrap_or_else(|| t("search.title"));
         let search_box = search::search_box("");
-        let (layer, body) = lookup_shell(root, search_box.widget, search_box.field.id(), search::footer(), &t("search.title"));
-        let status = self.tree.root().map(|w| self.workspace.core.search.status(Some(&w.to_string_lossy())));
+        let (layer, body) = lookup_shell(root, search_box.widget, search_box.field.id(), search::footer(), &title);
+        let status = scope.as_ref().map(|w| self.workspace.core.search.status(Some(&w.to_string_lossy())));
         self.popup = Some(Popup::Search(SearchState {
             layer,
             field: search_box.field,

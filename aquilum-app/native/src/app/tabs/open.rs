@@ -188,6 +188,10 @@ impl App {
             self.tabs.open(path.clone());
         }
         self.show_active(root);
+        if self.workspace.core.root_of(&path).is_none() {
+            self.prepare_note_scope(&path);
+            self.interface.remember_loose(&path);
+        }
         for visited in current.iter().chain([&path]) {
             self.navigation.push(visited);
         }

@@ -82,6 +82,7 @@ pub enum Command {
     OpenFile,
     GotoAnything,
     ReplaceInFolder,
+    RecentFiles,
     Templates,
     FindInNote,
     FocusMode,

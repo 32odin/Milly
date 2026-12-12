@@ -40,6 +40,7 @@ struct State {
     analysis_method: Option<String>,
     settings_section: Option<String>,
     metadata_expanded: Vec<String>,
+    recent_loose: Vec<PathBuf>,
     focus_mode: bool,
     wide: bool,
     graph: GraphPrefs,
@@ -57,6 +58,7 @@ impl Default for State {
             analysis_method: None,
             settings_section: None,
             metadata_expanded: Vec::new(),
+            recent_loose: Vec::new(),
             focus_mode: false,
             wide: false,
             graph: GraphPrefs::default(),
@@ -121,6 +123,18 @@ impl Interface {
 
     pub fn scale(&self) -> f64 {
         self.state.scale
+    }
+
+    pub fn recent_loose(&self) -> &[PathBuf] {
+        &self.state.recent_loose
+    }
+
+    pub fn remember_loose(&mut self, path: &Path) {
+        let kept: Vec<PathBuf> = self.state.recent_loose.iter().filter(|known| known.as_path() != path).cloned().collect();
+        self.state.recent_loose.clear();
+        self.state.recent_loose.push(path.to_path_buf());
+        self.state.recent_loose.extend(kept.into_iter().take(7));
+        self.save();
     }
 
     pub fn set_scale(&mut self, scale: f64) -> bool {
