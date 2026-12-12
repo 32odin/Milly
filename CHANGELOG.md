@@ -46,6 +46,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Word count in the note bar, updated while typing and excluding frontmatter and
   Markdown markers; hidden in focus mode and compact layout. The outline panel
   now has an explicit test for a loose note under `Root::SingleFile`.
+- Goto Anything on `Ctrl+P`: a quick file switcher over the current scope
+  (folder or vault) that opens the picked file (Enter) or in a new tab
+  (`Ctrl+Enter`). The `Ctrl+O` search is now confirmed to index and search a
+  loose note's folder scope.
 
 ### Deferred (planned, not yet done)
 

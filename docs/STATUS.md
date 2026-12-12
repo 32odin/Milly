@@ -5,8 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W2 (folder) — W2.1 word count and the single-file outline done;
-  next is Goto Anything and folder search.
+- **Slice:** W2 (folder) — W2.1 word count + outline, W2.2 Goto Anything and
+  folder search done; next is replace in the note/folder.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -44,6 +44,10 @@
   typing, ignores frontmatter and Markdown markers, and is hidden in focus mode
   and compact layout. The outline panel works for a loose note opened with
   `Root::SingleFile`; covered by a dedicated test.
+- **W2.2:** Goto Anything on `Ctrl+P` — a quick file switcher over the current
+  scope (folder or vault). Enter opens the file, `Ctrl+Enter` in a new tab;
+  typing filters by name and path. The existing `Ctrl+O` search is confirmed to
+  index and search a loose note's folder (`Root::SingleFile`) by a test.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -55,8 +59,8 @@
 
 ## Next steps (in order)
 
-1. Goto Anything (`Ctrl+P`) and search within the folder scope.
-2. Replace in the note and across the folder.
+1. Replace in the note and across the folder.
+2. Backlinks for the single-file folder scope.
 
 ## How to continue (from any machine)
 
