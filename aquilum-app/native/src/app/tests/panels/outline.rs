@@ -7,6 +7,23 @@ pub(super) fn mode_button(h: &Harness, mode: Mode) -> masonry::core::WidgetId {
 }
 
 #[test]
+fn a_loose_note_gets_an_outline_from_its_folder_scope() {
+    let mut h = Harness::new();
+    h.app.workspace.root = crate::workspace::Root::Empty;
+    let folder = crate::test_dir::tempdir();
+    let path = folder.path().join("Свободная.md");
+    std::fs::write(&path, "# Глава\nтекст\n## Раздел\n").unwrap();
+    h.app.on_picked(&mut h.root, crate::app::book::Picked::OpenFile(path));
+    h.parked();
+
+    h.send(mode_button(&h, Mode::Outline), Pressed);
+    let listing = h.wait_listing();
+
+    let rows: Vec<_> = listing.items.iter().map(|item| (item.title.as_str(), item.depth)).collect();
+    assert_eq!(rows, [("Глава", 0), ("Раздел", 1)]);
+}
+
+#[test]
 fn outline_jumps_to_headings_follows_edits_and_resets_with_the_note() {
     let mut h = Harness::new();
     let body = format!("# Первая\n{}## Вторая\nтекст\n", "строка\n".repeat(200));

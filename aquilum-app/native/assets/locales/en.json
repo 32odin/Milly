@@ -35,6 +35,7 @@
     "noteActions": "Note actions",
     "findInNote": "Find in note",
     "metadata": "Metadata",
+    "wordCount": "Words: {{count}}",
     "createNote": "Create a note",
     "openFile": "Open file…",
     "close": "Close",

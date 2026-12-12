@@ -16,6 +16,7 @@ use masonry::core::{NewWidget, Widget};
 
 use super::App;
 use crate::frontmatter;
+use crate::i18n::t_with;
 use crate::ui::editor::TextEditor;
 use crate::ui::note::{self, NoteView, TitleField};
 use crate::ui::widgets::{Caption, Slot};
@@ -59,6 +60,7 @@ impl App {
             wide: self.interface.wide(),
             source: self.editor_mode() == crate::ui::editor::Mode::Source,
             reading: self.editor_mode() == crate::ui::editor::Mode::Reading,
+            words: Some(self.word_count()),
             hero: self.hero_view(),
             smart: crate::ui::editor::Smart::from_config(&self.workspace.core.settings.get_config()),
             wake: std::sync::Arc::clone(&self.workspace.wake),
@@ -122,6 +124,12 @@ impl App {
         self.refresh_hero(root);
     }
 
+    pub(in crate::app) fn refresh_words(&mut self, root: &mut RenderRoot) {
+        let words = t_with("editor.wordCount", &[("count", &self.word_count().to_string())]);
+        let Some(ids) = &self.note_ids else { return };
+        ids.bar.set_words(root, &words);
+    }
+
     pub(in crate::app) fn sync_body(&mut self, root: &mut RenderRoot) {
         let hidden = self.hidden_len();
         let reveal = hidden == self.hidden;
@@ -140,6 +148,7 @@ impl App {
         });
         let metadata = note::metadata_widget(self.metadata_state());
         ids.metadata.edit(root, |mut slot| Slot::set_child(&mut slot, metadata));
+        self.refresh_words(root);
         self.refresh_outline();
     }
 

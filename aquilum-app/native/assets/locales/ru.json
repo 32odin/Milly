@@ -35,6 +35,7 @@
     "noteActions": "Действия с заметкой",
     "findInNote": "Поиск в заметке",
     "metadata": "Метаданные",
+    "wordCount": "Слов: {{count}}",
     "createNote": "Создать заметку",
     "openFile": "Открыть файл…",
     "close": "Закрыть",

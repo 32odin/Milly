@@ -27,11 +27,15 @@ impl Caption {
     }
 
     pub fn set_text(this: &mut WidgetMut<'_, Self>, text: &str) {
-        if this.widget.text != text {
+        if this.widget.text() != text {
             this.widget.text = text.to_owned();
             this.ctx.request_paint_only();
             this.ctx.request_accessibility_update();
         }
+    }
+
+    pub fn text(&self) -> &str {
+        &self.text
     }
 }
 

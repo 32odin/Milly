@@ -19,6 +19,7 @@ pub(super) fn snapshots(scene: &Scene) {
             wide: false,
             source: false,
             reading: false,
+            words: None,
             hero: HeroView {
                 cover: Some(visual),
                 position: 30.0,

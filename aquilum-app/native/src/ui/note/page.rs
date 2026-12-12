@@ -8,7 +8,7 @@ use masonry::widgets::{Flex, SizedBox};
 use super::column::EditorColumn;
 use super::metadata::metadata_widget;
 use super::title::TitleField;
-use crate::i18n::t;
+use crate::i18n::{t, t_with};
 use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::icons;
@@ -30,6 +30,7 @@ pub struct NoteView<'a> {
     pub wide: bool,
     pub source: bool,
     pub reading: bool,
+    pub words: Option<usize>,
     pub hero: crate::ui::book::HeroView,
     pub resolver: Option<std::sync::Arc<dyn crate::ui::editor::resolve::Resolver>>,
     pub smart: crate::ui::editor::Smart,
@@ -69,6 +70,8 @@ pub struct Bar {
     pub focus_shown: Handle<Slot>,
     pub name: Handle<Caption>,
     pub name_shown: Handle<Slot>,
+    pub words: Option<Handle<Caption>>,
+    words_shown: Option<Handle<Slot>>,
     pub more: WidgetId,
 }
 
@@ -77,10 +80,19 @@ impl Bar {
         self.focus_button.edit(root, |mut b| TextButton::set_pressed(&mut b, focus));
         self.focus_shown.edit(root, |mut v| Slot::set_shown(&mut v, !compact));
         self.name_shown.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact));
+        if let Some(words) = &self.words_shown {
+            words.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact));
+        }
+    }
+
+    pub fn set_words(&self, root: &mut RenderRoot, text: &str) {
+        if let Some(words) = &self.words {
+            words.edit(root, |mut caption| Caption::set_text(&mut caption, text));
+        }
     }
 }
 
-pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, actions: &str, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
+pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, actions: &str, words: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
     let focus = NewWidget::new(TextButton::new(t("editor.focusMode"), Variant::Ghost).keys(Command::FocusMode).size(ControlSize::Xs).pressed(focus_mode));
     let focus_id = focus.id();
     let focus_button = Handle::of(&focus);
@@ -93,6 +105,17 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
     let caption = Slot::shown(caption, !focus_mode && !compact);
     let name_shown = Handle::of(&caption);
     let mut right = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(focus);
+    let (words_handle, words_shown) = match words {
+        Some(text) => {
+            let caption = NewWidget::new(Caption::new(text));
+            let handle = Handle::of(&caption);
+            let slot = Slot::shown(caption, !focus_mode && !compact);
+            let shown = Handle::of(&slot);
+            right = right.with_fixed(slot);
+            (Some(handle), Some(shown))
+        }
+        None => (None, None),
+    };
     if let Some(search) = search {
         right = right.with_fixed(search);
     }
@@ -105,7 +128,7 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
     let toolbar = NewWidget::new(SizedBox::new(NewWidget::new(toolbar)).height(Length::px(BAR_HEIGHT)))
         .with_props(PropertySet::new().with(Padding::all(Length::px(size::SPACE_4))).with(Gap::new(Length::px(size::SPACE_8))))
         .with_class(style::EDITOR);
-    (toolbar, Bar { focus: focus_id, focus_button, focus_shown, name, name_shown, more: more_id })
+    (toolbar, Bar { focus: focus_id, focus_button, focus_shown, name, name_shown, words: words_handle, words_shown, more: more_id })
 }
 
 pub fn hero_parts(view: crate::ui::book::HeroView) -> HeroParts {
@@ -125,7 +148,8 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let left = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(back).with_fixed(forward);
     let left = Slot::shown(NewWidget::new(left).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4)))), !view.focus_mode);
     let focus_hidden = vec![Handle::of(&left), Handle::of(&search)];
-    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), &t("editor.noteActions"), view.focus_mode, view.compact);
+    let words = view.words.map(|count| t_with("editor.wordCount", &[("count", &count.to_string())]));
+    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), &t("editor.noteActions"), words.as_deref(), view.focus_mode, view.compact);
 
     let error_slot = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let error_slot_handle = Handle::of(&error_slot);

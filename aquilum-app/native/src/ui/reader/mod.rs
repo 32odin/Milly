@@ -88,7 +88,7 @@ pub struct ReaderIds {
 }
 
 pub fn page(view: NewWidget<ReaderView>, title: &str, focus_mode: bool, compact: bool) -> (NewWidget<dyn Widget>, Bar) {
-    let (bar, ids) = super::note::page::bar(None, title, None, &t("reader.actions"), focus_mode, compact);
+    let (bar, ids) = super::note::page::bar(None, title, None, &t("reader.actions"), None, focus_mode, compact);
     let page = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(bar).with(view, 1.0);
     (NewWidget::new(page).with_class(super::style::EDITOR).erased(), ids)
 }

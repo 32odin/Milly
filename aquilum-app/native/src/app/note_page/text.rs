@@ -91,6 +91,15 @@ impl App {
         }
     }
 
+    pub(in crate::app) fn word_count(&self) -> usize {
+        let start = crate::frontmatter::bounds_of(&crate::rope::Text(&self.text)).map_or(0, |found| found.body);
+        let mut counter = aquilum_core::text::words::Counter::default();
+        for chunk in self.text.byte_slice(start..).chunks() {
+            counter.push(chunk);
+        }
+        counter.finish()
+    }
+
     pub(in crate::app) fn replace_text(&mut self, root: &mut RenderRoot, range: Range<usize>, insert: &str) {
         if let Some(note) = &mut self.note {
             note.touch(range.clone(), insert.len());

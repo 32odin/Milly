@@ -19,6 +19,7 @@ mod transfer;
 mod reading_undo;
 mod reading_view;
 mod videos;
+mod words;
 
 fn editing(text: &str, moves: &[NamedKey]) -> Harness {
     let mut h = Harness::new();

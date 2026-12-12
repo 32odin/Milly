@@ -36,6 +36,7 @@ fn parts(text: &str) -> RootParts<'_> {
             wide: false,
             source: false,
             reading: false,
+            words: None,
             hero: crate::ui::book::HeroView { cover: None, position: 50.0, book: None, viewport: f64::from(H), compact: false },
             resolver: None,
             smart: Default::default(),
