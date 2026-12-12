@@ -5,7 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W1 (single file) — W1.1 "Transfer to vault…" done; next is source mode.
+- **Slice:** W1 (single file) — W1.1 "Transfer to vault…" and W1.2 shared
+  transfer planning done; next is source mode.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -17,8 +18,14 @@
   `docs/assets/{branding,screenshots}`.
 - `Workspace.root` is now `enum Root { Empty, Vault, SingleFile }`; `Workspace::open`
   accepts an `open_file` argument to open a standalone `.md` without a vault.
-- `native/src/transfer.rs`: transfer a note + its used attachments into a vault
-  (`TransferMode::{Move, Copy}`, path-link rewrite). Covered by unit tests.
+- `native/src/transfer.rs` executes a transfer plan: copy the note + its files
+  into a vault, then remove the originals on Move. The plan itself is shared.
+- **W1.2:** the transfer plan moved into `core/src/files/transfer.rs`. Both the
+  app and MCP `move_note` now use one discovery of referenced files: body embeds
+  (`![[...]]`, local `![](...)`) and text frontmatter fields (book path, cover).
+  Execution stays separate: the app writes files directly, MCP goes through
+  `gate`. This removed the duplicated discovery in `mcp/tools/notes/transfer.rs`
+  and made "Move/Copy to vault…" carry a book named in the frontmatter.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and

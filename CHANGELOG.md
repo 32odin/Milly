@@ -24,10 +24,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `open_file` argument; `Root::SingleFile`).
 - "Move to vault…" / "Copy to vault…" in the note actions menu for notes that
   live outside every known vault: the vault and a folder inside it are picked
-  in the app, the note and its referenced attachments are transferred, and the
-  note opens in that vault. Move removes the originals only after the vault
-  copy is written. Path-based image links are rewritten relative to the note's
-  new folder.
+  in the app, the note and its referenced files are transferred, and the note
+  opens in that vault. Move removes the originals only after the vault copy is
+  written. Path-based image links and frontmatter file paths (book, cover) are
+  rewritten relative to the note's new folder.
+- One shared transfer plan in `core/src/files/transfer.rs` for the app and the
+  MCP `move_note` tool: the same rules decide which files a note references
+  (body embeds and text frontmatter fields) and how their links are rewritten.
 
 ### Deferred (planned, not yet done)
 
