@@ -13,6 +13,94 @@ impl Harness {
 }
 
 #[test]
+fn single_file_backlinks_stay_inside_the_file_folder() {
+    let mut h = Harness::new();
+    h.app.workspace.root = crate::workspace::Root::Empty;
+    let folder = crate::test_dir::tempdir();
+    let outside = crate::test_dir::tempdir();
+    std::fs::write(folder.path().join("a.md"), "Ссылка на [[b]]").unwrap();
+    std::fs::write(folder.path().join("b.md"), "Текст").unwrap();
+    std::fs::write(outside.path().join("c.md"), "Тоже [[b]]").unwrap();
+    h.app
+        .on_picked(&mut h.root, crate::app::book::Picked::OpenFile(folder.path().join("b.md")));
+    h.parked();
+    assert_eq!(h.app.tree.root(), Some(folder.path()));
+
+    let mut listing = h.wait_listing();
+    for _ in 0..100 {
+        if !listing.items.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        h.app.request_panel(&mut h.root);
+        listing = h.wait_listing();
+    }
+
+    let titles: Vec<_> = listing.items.iter().map(|item| item.title.as_str()).collect();
+    assert_eq!(titles, ["a"], "в бэклинки попала только заметка из папки файла");
+    assert!(matches!(
+        &listing.items[0].target,
+        crate::links::Target::Note(path, _) if path.ends_with("a.md") && !path.starts_with(outside.path())
+    ));
+}
+
+#[test]
+fn a_loose_note_in_a_vault_session_gets_backlinks_from_its_own_folder() {
+    let mut h = Harness::new();
+    let folder = crate::test_dir::tempdir();
+    std::fs::write(folder.path().join("a.md"), "Ссылка на [[b]]").unwrap();
+    let note = folder.path().join("b.md");
+    std::fs::write(&note, "Текст").unwrap();
+    h.open(note);
+    assert!(
+        matches!(h.app.workspace.root, crate::workspace::Root::Vault(_)),
+        "свободная заметка не должна менять режим базы"
+    );
+
+    let mut listing = h.wait_listing();
+    for _ in 0..100 {
+        if !listing.items.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        h.app.request_panel(&mut h.root);
+        listing = h.wait_listing();
+    }
+
+    assert_eq!(listing.items.len(), 1);
+    assert_eq!(listing.items[0].title, "a");
+    assert!(matches!(
+        &listing.items[0].target,
+        crate::links::Target::Note(path, _) if path.starts_with(folder.path())
+    ));
+}
+
+#[test]
+fn a_folder_that_was_once_a_vault_does_not_double_count_single_file_backlinks() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().to_path_buf();
+    std::fs::write(folder.join("a.md"), "Ссылка на [[b]]").unwrap();
+    std::fs::write(folder.join("b.md"), "Текст").unwrap();
+    h.app.workspace.root = crate::workspace::Root::Empty;
+    h.app
+        .on_picked(&mut h.root, crate::app::book::Picked::OpenFile(folder.join("b.md")));
+    h.parked();
+
+    let mut listing = h.wait_listing();
+    for _ in 0..100 {
+        if !listing.items.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        h.app.request_panel(&mut h.root);
+        listing = h.wait_listing();
+    }
+
+    assert_eq!(listing.items.len(), 1, "одна ссылка не должна попасть в список дважды");
+    assert_eq!(listing.items[0].counter.as_deref(), Some("1"));
+}
+
+#[test]
 fn backlinks_panel_lists_and_opens_mentions() {
     let mut h = Harness::new();
     let vault = h.vault.path().to_path_buf();

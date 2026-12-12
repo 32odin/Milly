@@ -56,6 +56,16 @@ impl App {
         if methods.contains(&stored) { stored } else { methods.first().copied().unwrap_or(stored) }
     }
 
+    /// The folder that scopes this note: the workspace root when the note is
+    /// inside it, otherwise the loose note's own folder.
+    fn note_scope(&self) -> Option<std::path::PathBuf> {
+        let note = self.tabs.active().path()?;
+        match self.tree.root() {
+            Some(root) if aquilum_core::search::paths::strip_root(root, note).is_some() => Some(root.to_path_buf()),
+            _ => note.parent().map(std::path::Path::to_path_buf),
+        }
+    }
+
     pub(super) fn request_panel(&mut self, root: &mut RenderRoot) {
         self.panel_generation += 1;
         let key = self.tabs.active().path().map(ToOwned::to_owned).map(|path| (path, self.panel_mode(), self.panel_method()));
@@ -74,7 +84,7 @@ impl App {
         let document = self.tabs.active().path().map(ToOwned::to_owned);
         if self.panel_mode() == Mode::Outline {
             self.request_outline();
-        } else if let (true, Some(workspace), Some(document)) = (self.panel_visible(), self.tree.root(), document) {
+        } else if let (true, Some(workspace), Some(document)) = (self.panel_visible(), self.note_scope(), document) {
             let (mode, method) = (self.panel_mode(), self.panel_method());
             let text = match (mode, method) {
                 (Mode::Analysis, Method::Wikixiv) => head(&crate::rope::Text(&self.text)).unwrap_or_default(),
