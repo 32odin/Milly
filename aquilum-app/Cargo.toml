@@ -1,6 +1,6 @@
 [workspace]
-members = ["api", "core", "native", "android", "health"]
-default-members = ["api", "core", "native", "health"]
+members = ["api", "kernel", "core", "native", "android", "health"]
+default-members = ["api", "kernel", "core", "native", "health"]
 resolver = "2"
 
 [profile.dev.build-override]

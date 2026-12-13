@@ -309,6 +309,8 @@ dependencies = [
  "krilla",
  "masonry",
  "mermaid-rs-renderer",
+ "milly-api",
+ "milly-kernel",
  "minisign-verify",
  "ndk",
  "ndk-sys",
@@ -2828,6 +2830,13 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "toml",
+]
+
+[[package]]
+name = "milly-kernel"
+version = "0.1.0"
+dependencies = [
+ "milly-api",
 ]
 
 [[package]]

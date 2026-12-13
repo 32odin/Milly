@@ -45,6 +45,7 @@ mod output;
 mod paths;
 mod pdf;
 mod placeholders;
+mod plugins;
 mod rank;
 mod rope;
 mod stats;

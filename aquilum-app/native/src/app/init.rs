@@ -18,6 +18,20 @@ impl App {
         let data_dir = workspace.data_dir.clone();
         let auto_update = workspace.core.settings.get_config().updates.auto;
         let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
+        let mut plugin_registry = milly_kernel::PluginRegistry::new();
+        let mut plugin_log = milly_kernel::KernelHost::default();
+        plugin_registry.register(crate::plugins::manifest(), Box::new(crate::plugins::MillyCore)).expect("built-in plugin");
+        for (id, result) in plugin_registry.activate(&mut plugin_log) {
+            if let Err(error) = result {
+                report!("плагин {id} не активен: {error}");
+            }
+        }
+        for (level, message) in plugin_log.messages() {
+            report!("плагин {level:?}: {message}");
+        }
+        if plugin_registry.is_empty() {
+            report!("плагинов не зарегистрировано");
+        }
         let mut app = App {
             workspace,
             tree,
@@ -37,6 +51,8 @@ impl App {
             tabs,
             modes: HashMap::new(),
             default_mode,
+            plugin_registry,
+            plugin_log,
             renaming_tab: None,
             rename_field: None,
             session,

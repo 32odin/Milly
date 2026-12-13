@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{API_VERSION, Error};
+use super::Error;
 
 /// A plugin manifest. Unknown keys are ignored so a newer manifest still loads
 /// on an older host; the `api_version` check protects the contract instead.
@@ -87,6 +87,7 @@ pub struct ViewSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::API_VERSION;
 
     const SAMPLE: &str = r#"
 id = "milly.bases"

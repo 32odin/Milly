@@ -137,6 +137,8 @@ pub struct App {
     tabs: Tabs,
     modes: HashMap<Uuid, crate::ui::editor::Mode>,
     default_mode: crate::ui::editor::Mode,
+    plugin_registry: milly_kernel::PluginRegistry,
+    plugin_log: milly_kernel::KernelHost,
     renaming_tab: Option<Uuid>,
     rename_field: Option<Handle<TextEditor>>,
     session: Option<Session>,

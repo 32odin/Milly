@@ -33,6 +33,8 @@ memory-probe = []
 
 [dependencies]
 aquilum-core = { path = "../core" }
+milly-api = { path = "../api" }
+milly-kernel = { path = "../kernel" }
 # Основная ветка xilem: Masonry без релиза больше года, бэкенды под vello_cpu только там.
 # Ревизия зафиксирована, обновлять пачками.
 masonry = { git = "https://github.com/linebender/xilem", rev = "271a27a6d4a930f7878d404f9014e3c50a3a9b88", default-features = false }

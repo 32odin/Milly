@@ -4,10 +4,10 @@ use quote::ToTokens;
 use syn::visit_mut::VisitMut;
 use syn::{Attribute, Item, Meta};
 
-const ROOTS: [&str; 6] = ["native/src/lib.rs", "native/src/main.rs", "native/build.rs", "core/src/lib.rs", "android/src/lib.rs", "api/src/lib.rs"];
+const ROOTS: [&str; 7] = ["native/src/lib.rs", "native/src/main.rs", "native/build.rs", "core/src/lib.rs", "android/src/lib.rs", "api/src/lib.rs", "kernel/src/lib.rs"];
 const CHECKS: &str = "health/src/lib.rs";
 const CHECK_TESTS: &str = "health/tests";
-pub const SOURCE_DIRS: [&str; 6] = ["native/src", "core/src", "android/src", "health/src", "health/tests", "api/src"];
+pub const SOURCE_DIRS: [&str; 7] = ["native/src", "core/src", "android/src", "health/src", "health/tests", "api/src", "kernel/src"];
 
 pub struct Source {
     pub path: String,
