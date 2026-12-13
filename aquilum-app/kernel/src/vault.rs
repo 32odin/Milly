@@ -1,19 +1,20 @@
 use std::path::{Component, Path, PathBuf};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 
 use aquilum_core::Core;
 use aquilum_core::files::entries::first_free;
 use aquilum_core::files::gate;
 use aquilum_core::history::Source;
 use aquilum_core::search::paths::slash_path;
-use milly_api::{Error, VaultApi};
+use milly_api::{Error, Permissions, VaultApi};
 
 /// A vault/scope adapter over `core`. Relative paths are resolved against the
 /// current scope, which the app updates when the active tab or workspace
-/// changes.
+/// changes. The active plugin's manifest permissions gate reads and writes.
 pub struct KernelVault {
     core: Arc<Core>,
     root: RwLock<PathBuf>,
+    permissions: Mutex<Permissions>,
 }
 
 impl KernelVault {
@@ -21,6 +22,7 @@ impl KernelVault {
         KernelVault {
             core,
             root: RwLock::new(root),
+            permissions: Mutex::new(Permissions::default()),
         }
     }
 
@@ -28,6 +30,19 @@ impl KernelVault {
         if let Ok(mut current) = self.root.write() {
             *current = root;
         }
+    }
+
+    pub fn set_permissions(&self, permissions: Permissions) {
+        if let Ok(mut current) = self.permissions.lock() {
+            *current = permissions;
+        }
+    }
+
+    fn allowed(&self) -> Permissions {
+        self.permissions
+            .lock()
+            .map(|permissions| permissions.clone())
+            .unwrap_or_default()
     }
 
     pub fn root_path(&self) -> PathBuf {
@@ -51,6 +66,22 @@ impl KernelVault {
         }
         Ok(self.root_path().join(candidate))
     }
+
+    fn readable(&self) -> Result<(), Error> {
+        if self.allowed().vault_read {
+            Ok(())
+        } else {
+            Err(Error::Vault("vault_read permission is missing".into()))
+        }
+    }
+
+    fn writable(&self) -> Result<(), Error> {
+        if self.allowed().vault_write {
+            Ok(())
+        } else {
+            Err(Error::Vault("vault_write permission is missing".into()))
+        }
+    }
 }
 
 impl VaultApi for KernelVault {
@@ -63,12 +94,14 @@ impl VaultApi for KernelVault {
     }
 
     fn read(&self, relative: &str) -> Result<String, Error> {
+        self.readable()?;
         let path = self.path(relative)?;
         aquilum_core::files::document::read_text(&path)
             .map_err(|error| Error::Vault(format!("{}: {error}", path.display())))
     }
 
     fn write(&mut self, relative: &str, text: &str) -> Result<(), Error> {
+        self.writable()?;
         let path = self.path(relative)?;
         if !path.parent().is_some_and(Path::is_dir) {
             return Err(Error::Vault(format!("{}: no folder", path.display())));
@@ -79,6 +112,7 @@ impl VaultApi for KernelVault {
     }
 
     fn create_note(&mut self, title: &str, text: &str) -> Result<String, Error> {
+        self.writable()?;
         let root = self.root_path();
         let base = note_title(title);
         let made = first_free(

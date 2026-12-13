@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 
-use milly_api::{CommandRegistrar, CommandRun, CommandSpec, Subscription};
+use milly_api::{CommandRegistrar, CommandRun, CommandSpec, Permissions, Subscription};
 
 pub(crate) struct CommandEntry {
     pub(crate) spec: CommandSpec,
     pub(crate) run: CommandRun,
+    pub(crate) permissions: Permissions,
 }
 
 /// Commands registered by activated plugins. The registry is the kernel-side
@@ -13,6 +14,7 @@ pub(crate) struct CommandEntry {
 #[derive(Default)]
 pub struct CommandRegistry {
     entries: BTreeMap<String, CommandEntry>,
+    permissions: Permissions,
     next: u64,
 }
 
@@ -33,6 +35,10 @@ impl CommandRegistry {
         self.entries.is_empty()
     }
 
+    pub(crate) fn set_permissions(&mut self, permissions: Permissions) {
+        self.permissions = permissions;
+    }
+
     pub(crate) fn take(&mut self, id: &str) -> Option<CommandEntry> {
         self.entries.remove(id)
     }
@@ -46,8 +52,15 @@ impl CommandRegistrar for CommandRegistry {
     fn register(&mut self, spec: CommandSpec, run: CommandRun) -> Subscription {
         self.next += 1;
         let subscription = Subscription::new(self.next);
-        self.entries
-            .insert(spec.id.clone(), CommandEntry { spec, run });
+        let permissions = self.permissions.clone();
+        self.entries.insert(
+            spec.id.clone(),
+            CommandEntry {
+                spec,
+                run,
+                permissions,
+            },
+        );
         subscription
     }
 }

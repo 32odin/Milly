@@ -21,6 +21,9 @@ version = "0.1.0"
 api_version = 0
 description = "Open or create today's note"
 
+[permissions]
+vault_write = true
+
 [[commands]]
 id = "daily.open"
 title = "Daily notes: open today"

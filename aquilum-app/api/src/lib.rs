@@ -84,6 +84,14 @@ pub trait Host {
     fn vault(&mut self) -> Option<&mut dyn VaultApi> {
         None
     }
+
+    fn events(&mut self) -> Option<&mut dyn EventBus> {
+        None
+    }
+
+    fn settings(&mut self) -> Option<&mut dyn SettingsApi> {
+        None
+    }
 }
 
 pub trait CommandRegistrar {
@@ -129,6 +137,49 @@ pub trait VaultApi {
     fn create_note(&mut self, title: &str, text: &str) -> Result<String, Error>;
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EventKind {
+    NoteOpened,
+    NoteSaved,
+    WorkspaceChanged,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Event {
+    pub kind: EventKind,
+    /// A vault-relative or absolute path when the event has one.
+    pub path: Option<String>,
+}
+
+pub type EventHandler = Box<dyn FnMut(&Event) + Send>;
+
+/// Subscriptions are cancelled by dropping the returned handle (host side).
+pub trait EventBus {
+    fn subscribe(&mut self, kind: EventKind, handler: EventHandler) -> Subscription;
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum SettingValue {
+    Bool(bool),
+    Text(String),
+    Number(f64),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SettingSpec {
+    pub key: String,
+    pub title: String,
+    pub default: SettingValue,
+}
+
+/// Plugin settings. Persistence and the settings UI are host concerns; the
+/// kernel keeps values in memory for now.
+pub trait SettingsApi {
+    fn register(&mut self, spec: SettingSpec) -> Subscription;
+    fn get(&self, key: &str) -> Option<SettingValue>;
+    fn set(&mut self, key: &str, value: SettingValue) -> Result<(), Error>;
+}
+
 pub trait Log {
     fn info(&self, message: &str);
     fn warn(&self, message: &str);
@@ -160,6 +211,8 @@ pub enum Error {
     Activation(String),
     #[error("vault: {0}")]
     Vault(String),
+    #[error("settings: {0}")]
+    Settings(String),
 }
 
 #[cfg(test)]

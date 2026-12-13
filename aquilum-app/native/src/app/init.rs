@@ -117,6 +117,8 @@ impl App {
             pending_reveal: None,
         };
         crate::cover::set_waker(Arc::clone(&app.workspace.wake));
+        let workspace_path = app.workspace.root.folder().map(|root| root.display().to_string());
+        app.plugin_host.emit(milly_api::EventKind::WorkspaceChanged, workspace_path);
         app.start_index();
         if crate::system::DESKTOP {
             app.workspace.core.apply_mcp_settings();

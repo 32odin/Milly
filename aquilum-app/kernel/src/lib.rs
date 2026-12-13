@@ -1,13 +1,18 @@
-//! Headless plugin host: manifests, registry, commands and activation.
+//! Headless plugin host: manifests, registry, commands, events and settings.
 //!
 //! The kernel knows nothing about Masonry/vello or concrete features. It checks
 //! the declared `api_version`, keeps one plugin per id and activates them in id
-//! order, so one broken plugin cannot stop the others.
+//! order, so one broken plugin cannot stop the others. Manifest permissions are
+//! captured per plugin and applied while its commands run.
 
 mod command;
+mod event;
+mod settings;
 mod vault;
 
 pub use command::CommandRegistry;
+pub use event::EventRegistry;
+pub use settings::SettingsRegistry;
 pub use vault::KernelVault;
 
 use std::collections::BTreeMap;
@@ -15,8 +20,8 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use milly_api::{
-    API_VERSION, CommandRegistrar, CommandResult, Error, Host, Log, Manifest, Plugin, PluginId,
-    VaultApi,
+    API_VERSION, CommandRegistrar, CommandResult, Error, Event, EventBus, EventKind, Host, Log,
+    Manifest, Permissions, Plugin, PluginId, SettingsApi, VaultApi,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,12 +31,18 @@ pub enum Level {
     Error,
 }
 
-/// Host implementation used at startup. It records plugin logs, owns the
-/// command registry and exposes the current vault scope.
+/// How many host messages are kept; events keep arriving, so the log is bounded.
+const RECENT: usize = 256;
+
+/// Host implementation used at startup. It records plugin logs and events,
+/// owns the command/event/settings registries and exposes the current vault
+/// scope.
 #[derive(Default)]
 pub struct KernelHost {
     messages: Mutex<Vec<(Level, String)>>,
     commands: CommandRegistry,
+    events: EventRegistry,
+    settings: SettingsRegistry,
     vault: Option<KernelVault>,
 }
 
@@ -40,6 +51,8 @@ impl KernelHost {
         KernelHost {
             messages: Mutex::new(Vec::new()),
             commands: CommandRegistry::new(),
+            events: EventRegistry::default(),
+            settings: SettingsRegistry::default(),
             vault,
         }
     }
@@ -65,18 +78,44 @@ impl KernelHost {
         }
     }
 
+    /// Record and dispatch an app event. Emitted events are logged so the app
+    /// log shows what plugins observe.
+    pub fn emit(&mut self, kind: EventKind, path: Option<String>) {
+        let label = match &path {
+            Some(path) => format!("event {kind:?}: {path}"),
+            None => format!("event {kind:?}"),
+        };
+        self.push(Level::Info, &label);
+        self.events.emit(&Event { kind, path });
+    }
+
     /// Run a registered command. The entry is taken out of the map while it
     /// runs, so the callback can borrow the host (commands/vault/log) safely.
+    /// The owning plugin's manifest permissions apply for the duration and are
+    /// withdrawn afterwards.
     pub fn run(&mut self, id: &str) -> Option<Result<CommandResult, Error>> {
         let mut entry = self.commands.take(id)?;
+        self.apply_permissions(entry.permissions.clone());
         let result = (entry.run)(self);
+        self.apply_permissions(Permissions::default());
         self.commands.put(entry.spec.id.clone(), entry);
         Some(result)
+    }
+
+    fn apply_permissions(&mut self, permissions: Permissions) {
+        if let Some(vault) = &self.vault {
+            vault.set_permissions(permissions.clone());
+        }
+        self.commands.set_permissions(permissions);
     }
 
     fn push(&self, level: Level, message: &str) {
         if let Ok(mut messages) = self.messages.lock() {
             messages.push((level, message.to_owned()));
+            if messages.len() > RECENT {
+                let excess = messages.len() - RECENT;
+                messages.drain(..excess);
+            }
         }
     }
 }
@@ -107,10 +146,18 @@ impl Host for KernelHost {
     fn vault(&mut self) -> Option<&mut dyn VaultApi> {
         self.vault.as_mut().map(|vault| vault as &mut dyn VaultApi)
     }
+
+    fn events(&mut self) -> Option<&mut dyn EventBus> {
+        Some(&mut self.events)
+    }
+
+    fn settings(&mut self) -> Option<&mut dyn SettingsApi> {
+        Some(&mut self.settings)
+    }
 }
 
 struct Registered {
-    _manifest: Manifest,
+    manifest: Manifest,
     plugin: Box<dyn Plugin>,
 }
 
@@ -146,22 +193,20 @@ impl PluginRegistry {
         if self.plugins.contains_key(&id) {
             return Err(Error::Manifest(format!("duplicate plugin {id}")));
         }
-        self.plugins.insert(
-            id,
-            Registered {
-                _manifest: manifest,
-                plugin,
-            },
-        );
+        self.plugins.insert(id, Registered { manifest, plugin });
         Ok(())
     }
 
-    /// Activate every registered plugin in id order. Errors are returned per
-    /// plugin; activation continues after a failure.
-    pub fn activate(&mut self, host: &mut dyn Host) -> Vec<(PluginId, Result<(), Error>)> {
+    /// Activate every registered plugin in id order. Each plugin sees only the
+    /// permissions from its own manifest. Errors are returned per plugin;
+    /// activation continues after a failure.
+    pub fn activate(&mut self, host: &mut KernelHost) -> Vec<(PluginId, Result<(), Error>)> {
         self.plugins
             .iter_mut()
-            .map(|(id, registered)| (id.clone(), registered.plugin.activate(host)))
+            .map(|(id, registered)| {
+                host.apply_permissions(registered.manifest.permissions.clone());
+                (id.clone(), registered.plugin.activate(host))
+            })
             .collect()
     }
 }
@@ -169,7 +214,10 @@ impl PluginRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use milly_api::{CommandSpec, Subscription};
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    use milly_api::{CommandSpec, SettingSpec, SettingValue, Subscription};
 
     struct TestPlugin {
         id: &'static str,
@@ -218,15 +266,99 @@ mod tests {
         }
     }
 
+    struct WritePlugin;
+
+    impl Plugin for WritePlugin {
+        fn id(&self) -> PluginId {
+            PluginId::from("write.plugin")
+        }
+
+        fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+            let commands = host
+                .commands()
+                .ok_or_else(|| Error::Activation("no commands".into()))?;
+            commands.register(
+                CommandSpec {
+                    id: "write.note".into(),
+                    title: "Write".into(),
+                },
+                Box::new(|host| {
+                    let vault = host
+                        .vault()
+                        .ok_or_else(|| Error::Vault("no vault".into()))?;
+                    let path = vault.create_note("Заметка", "текст")?;
+                    Ok(CommandResult::open(path))
+                }),
+            );
+            Ok(())
+        }
+    }
+
+    struct SettingsPlugin;
+
+    impl Plugin for SettingsPlugin {
+        fn id(&self) -> PluginId {
+            PluginId::from("settings.plugin")
+        }
+
+        fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+            let settings = host
+                .settings()
+                .ok_or_else(|| Error::Activation("no settings".into()))?;
+            settings.register(SettingSpec {
+                key: "demo.value".into(),
+                title: "Demo value".into(),
+                default: SettingValue::Text("zero".into()),
+            });
+            let commands = host
+                .commands()
+                .ok_or_else(|| Error::Activation("no commands".into()))?;
+            commands.register(
+                CommandSpec {
+                    id: "settings.write".into(),
+                    title: "Write setting".into(),
+                },
+                Box::new(|host| {
+                    host.settings()
+                        .ok_or_else(|| Error::Settings("no settings".into()))?
+                        .set("demo.value", SettingValue::Text("one".into()))?;
+                    Ok(CommandResult::message("setting written"))
+                }),
+            );
+            Ok(())
+        }
+    }
+
     fn manifest(id: &str) -> Manifest {
+        manifest_with(id, "")
+    }
+
+    fn manifest_with(id: &str, extra: &str) -> Manifest {
         Manifest::parse(&format!(
-            "id = \"{id}\"\nname = \"{id}\"\nversion = \"0.1\"\napi_version = {API_VERSION}\n"
+            "id = \"{id}\"\nname = \"{id}\"\nversion = \"0.1\"\napi_version = {API_VERSION}\n{extra}"
         ))
         .unwrap()
     }
 
     fn plugin(id: &'static str) -> Box<dyn Plugin> {
         Box::new(TestPlugin { id, fail: false })
+    }
+
+    static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
+
+    fn test_vault() -> (PathBuf, Arc<aquilum_core::Core>, KernelVault) {
+        let directory = std::env::temp_dir().join(format!(
+            "milly-kernel-{}-{}",
+            std::process::id(),
+            NEXT_DIR.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        let root = directory.join("vault");
+        let data = directory.join("data");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(&data).unwrap();
+        let core = aquilum_core::Core::open(&data, Arc::new(|_| {}));
+        (directory, Arc::clone(&core), KernelVault::new(core, root))
     }
 
     #[test]
@@ -340,17 +472,13 @@ mod tests {
 
     #[test]
     fn the_kernel_vault_creates_reads_writes_and_numbers_names() {
-        use std::sync::Arc;
-
-        let directory =
-            std::env::temp_dir().join(format!("milly-kernel-vault-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&directory);
-        let root = directory.join("vault");
-        let data = directory.join("data");
-        std::fs::create_dir_all(&root).unwrap();
-        std::fs::create_dir_all(&data).unwrap();
-        let core = Arc::new(aquilum_core::Core::open(&data, Arc::new(|_| {})));
-        let mut vault = KernelVault::new(Arc::clone(&core), root);
+        let (directory, core, mut vault) = test_vault();
+        let root = vault.root_path();
+        vault.set_permissions(Permissions {
+            vault_read: true,
+            vault_write: true,
+            ..Permissions::default()
+        });
 
         let first = vault.create_note("День", "# День\n").unwrap();
         assert_eq!(first, "День.md");
@@ -359,7 +487,100 @@ mod tests {
         let second = vault.create_note("День", "x").unwrap();
         assert_eq!(second, "День (1).md");
         assert!(vault.read("../escape.md").is_err());
+        assert!(root.join("День.md").is_file());
         core.shutdown();
         let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn a_plugin_without_vault_write_cannot_create_a_note() {
+        let (directory, core, vault) = test_vault();
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(manifest("write.plugin"), Box::new(WritePlugin))
+            .unwrap();
+        let mut host = KernelHost::new(Some(vault));
+        registry.activate(&mut host);
+
+        let error = host.run("write.note").unwrap().unwrap_err();
+
+        assert!(
+            matches!(&error, Error::Vault(message) if message.contains("vault_write")),
+            "{error}"
+        );
+        core.shutdown();
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn a_manifest_permission_lasts_only_for_the_command_it_belongs_to() {
+        let (directory, core, vault) = test_vault();
+        let root = vault.root_path();
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(
+                manifest_with("write.plugin", "[permissions]\nvault_write = true\n"),
+                Box::new(WritePlugin),
+            )
+            .unwrap();
+        let mut host = KernelHost::new(Some(vault));
+        registry.activate(&mut host);
+
+        let result = host.run("write.note").unwrap().unwrap();
+
+        assert_eq!(result.open.as_deref(), Some("Заметка.md"));
+        assert!(root.join("Заметка.md").is_file());
+        let after =
+            milly_api::VaultApi::create_note(host.vault.as_mut().unwrap(), "После", "текст");
+        assert!(after.is_err(), "права не должны оставаться после команды");
+        core.shutdown();
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn emitted_events_reach_the_log() {
+        let mut host = KernelHost::default();
+        host.emit(EventKind::NoteOpened, Some("a.md".into()));
+        assert!(
+            host.messages().iter().any(
+                |(level, message)| *level == Level::Info && message == "event NoteOpened: a.md"
+            )
+        );
+    }
+
+    #[test]
+    fn plugin_settings_start_at_the_default_and_change_through_a_command() {
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(manifest("settings.plugin"), Box::new(SettingsPlugin))
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+
+        assert_eq!(
+            milly_api::SettingsApi::get(&host.settings, "demo.value"),
+            Some(SettingValue::Text("zero".into()))
+        );
+        host.run("settings.write").unwrap().unwrap();
+        assert_eq!(
+            milly_api::SettingsApi::get(&host.settings, "demo.value"),
+            Some(SettingValue::Text("one".into()))
+        );
+    }
+
+    #[test]
+    fn a_plugin_can_subscribe_to_events_through_the_host() {
+        let mut host = KernelHost::default();
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&seen);
+        host.events().unwrap().subscribe(
+            EventKind::WorkspaceChanged,
+            Box::new(move |event| sink.lock().unwrap().push(event.path.clone())),
+        );
+
+        host.emit(EventKind::NoteOpened, Some("ignored.md".into()));
+        host.emit(EventKind::WorkspaceChanged, Some("vault".into()));
+
+        assert_eq!(*seen.lock().unwrap(), [Some("vault".to_owned())]);
     }
 }

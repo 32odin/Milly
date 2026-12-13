@@ -23,8 +23,12 @@ impl App {
             Err(TryRecvError::Empty) => return false,
             received => received.unwrap_or_else(|_| Err(FileCommandError::Task { message: "чтение прервано".to_owned() })),
         };
+        let path = opening.path.clone();
         opening.done = Some(opened);
         self.show_active(root);
+        if self.note.as_ref().is_some_and(|note| same_path(&note.path, &path)) {
+            self.plugin_host.emit(milly_api::EventKind::NoteOpened, Some(path.display().to_string()));
+        }
         true
     }
 

@@ -8,15 +8,29 @@ fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
     assert_eq!(h.app.plugin_registry.len(), 3);
     assert!(
-        h.app.plugin_host.messages().iter().any(|(_, message)| message == "Milly API 0 ready"),
+        h.app
+            .plugin_host
+            .messages()
+            .iter()
+            .any(|(_, message)| message == "Milly API 0 ready"),
         "встроенный плагин не активировался"
     );
     assert!(
-        h.app.plugin_host.commands().list().iter().any(|spec| spec.id == "daily.open"),
+        h.app
+            .plugin_host
+            .commands()
+            .list()
+            .iter()
+            .any(|spec| spec.id == "daily.open"),
         "ежедневник не зарегистрировал команду"
     );
     assert!(
-        h.app.plugin_host.commands().list().iter().any(|spec| spec.id == "hello.say"),
+        h.app
+            .plugin_host
+            .commands()
+            .list()
+            .iter()
+            .any(|spec| spec.id == "hello.say"),
         "пример плагина не зарегистрировал команду"
     );
 }
@@ -45,4 +59,39 @@ fn a_plugin_command_from_the_note_menu_creates_and_opens_todays_note() {
     let note = h.vault.path().join(format!("{date}.md"));
     assert!(note.is_file(), "ежедневная заметка не создана");
     assert_eq!(h.app.tabs.active().path(), Some(note.as_path()));
+}
+
+#[test]
+fn the_app_emits_workspace_note_opened_and_saved_events() {
+    let mut h = Harness::new();
+    assert!(
+        h.app
+            .plugin_host
+            .messages()
+            .iter()
+            .any(|(_, message)| message.starts_with("event WorkspaceChanged")),
+        "смена рабочей области не отправлена плагинам"
+    );
+
+    let note = h.write_note("a.md", "текст");
+    h.open(note);
+    assert!(
+        h.app
+            .plugin_host
+            .messages()
+            .iter()
+            .any(|(_, message)| message.starts_with("event NoteOpened")),
+        "открытие заметки не отправлено плагинам"
+    );
+
+    h.replace_body("изменено");
+    h.save_now();
+    assert!(
+        h.app
+            .plugin_host
+            .messages()
+            .iter()
+            .any(|(_, message)| message.starts_with("event NoteSaved")),
+        "сохранение заметки не отправлено плагинам"
+    );
 }

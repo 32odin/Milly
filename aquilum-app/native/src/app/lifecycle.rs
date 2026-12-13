@@ -33,6 +33,10 @@ impl App {
         {
             self.refresh_save_error(root);
         }
+        if self.note.as_mut().is_some_and(Note::take_saved) {
+            let path = self.note.as_ref().map(|note| note.path.display().to_string());
+            self.plugin_host.emit(milly_api::EventKind::NoteSaved, path);
+        }
         if let Some(text) = self.note.as_mut().and_then(crate::note::Note::take_replaced) {
             self.set_text(root, text);
             self.refresh_save_error(root);

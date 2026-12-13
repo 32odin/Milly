@@ -51,13 +51,14 @@ pub struct Note {
     seq: u64,
     dirty: Vec<Region>,
     keep: bool,
+    saved: bool,
 }
 
 impl Note {
     pub fn open(path: PathBuf) -> Result<(Note, crop::Rope), FileCommandError> {
         let loaded = read(&path)?;
         let disk = Arc::new(Mutex::new(Disk { hash: loaded.hash, stamp: loaded.stamp, written: 0 }));
-        let note = Note { path, disk, pending: None, since: None, save_error: None, replaced: None, queued: 0, done: channel(), seq: 0, dirty: Vec::new(), keep: false };
+        let note = Note { path, disk, pending: None, since: None, save_error: None, replaced: None, queued: 0, done: channel(), seq: 0, dirty: Vec::new(), keep: false, saved: false };
         Ok((note, loaded.text))
     }
 
@@ -119,7 +120,10 @@ impl Note {
         while let Ok(outcome) = self.done.1.try_recv() {
             self.queued -= 1;
             match outcome {
-                Outcome::Saved => self.save_error = None,
+                Outcome::Saved => {
+                    self.save_error = None;
+                    self.saved = true;
+                }
                 Outcome::Copied { copy, disk } => {
                     self.replaced = disk;
                     self.save_error = Some(t_with("editor.conflictCopy", &[("name", &copy)]));
@@ -151,6 +155,11 @@ impl Note {
         let text = self.replaced.take()?;
         self.settle();
         Some(text)
+    }
+
+    /// True once when a queued write has completed since the last call.
+    pub fn take_saved(&mut self) -> bool {
+        std::mem::take(&mut self.saved)
     }
 
     pub fn reload(&mut self) -> Option<crop::Rope> {
