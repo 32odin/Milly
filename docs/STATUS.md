@@ -177,7 +177,9 @@
 
 ## Next steps (in order)
 
-1. Speech streaming events + capsule UI; then books (`DocumentApi`).
+1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): ADR-0018
+   speech events → ADR-0019 editor range edit → ADR-0020 view slots/declarative
+   views → ADR-0021 documents/reader (books).
 2. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
 ## How to continue (from any machine)
