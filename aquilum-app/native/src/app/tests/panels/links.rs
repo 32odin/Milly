@@ -14,6 +14,29 @@ impl Harness {
 }
 
 #[test]
+fn bookmarking_a_note_fills_the_bookmarks_panel() {
+    let mut h = Harness::new();
+    let note = h.write_note("a.md", "текст");
+    h.open(note.clone());
+    h.app.interface.set_right_open(true);
+    h.app
+        .note_command(&mut h.root, crate::app::note_page::menu::NoteCommand::Bookmark);
+    assert!(h.app.interface.is_bookmarked(&note));
+
+    h.app.interface.set_panel_mode("bookmarks");
+    h.app.request_panel(&mut h.root);
+    let listing = h.wait_listing();
+    assert!(
+        listing.items.iter().any(|item| matches!(&item.target, crate::links::Target::Note(path, _) if path == &note)),
+        "закладка не попала в панель"
+    );
+
+    h.app
+        .note_command(&mut h.root, crate::app::note_page::menu::NoteCommand::Bookmark);
+    assert!(!h.app.interface.is_bookmarked(&note));
+}
+
+#[test]
 fn single_file_backlinks_stay_inside_the_file_folder() {
     let mut h = Harness::new();
     h.app.workspace.root = crate::workspace::Root::Empty;
@@ -150,7 +173,18 @@ fn history_panel_opens_version_and_reverts_it() {
         let hash = hash_file(&note).unwrap();
         gate::write(&h.app.workspace.core, &note, text, Some(&hash), source, None).unwrap();
     }
-    let history_button = h.app.chrome.as_ref().unwrap().panel_parts.modes.last().unwrap().0.id();
+    let history_button = h
+        .app
+        .chrome
+        .as_ref()
+        .unwrap()
+        .panel_parts
+        .modes
+        .iter()
+        .find(|(_, mode)| *mode == crate::links::Mode::History)
+        .expect("кнопка истории")
+        .0
+        .id();
     h.send(history_button, Pressed);
     let rows = h.app.history_body.as_ref().expect("список версий").rows.clone();
     assert!(rows.len() >= 2, "строк версий: {}", rows.len());

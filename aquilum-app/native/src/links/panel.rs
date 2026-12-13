@@ -21,6 +21,21 @@ pub fn run(core: &Core, request: &Request) -> Listing {
     let notice = |key: &str| Listing { generation: request.generation, items: Vec::new(), notice: Some(t(key)) };
     match (request.mode, request.method) {
         (Mode::History | Mode::Outline, _) => listing(Vec::new(), "history.empty"),
+        (Mode::Bookmarks, _) => {
+            let items = request
+                .bookmarks
+                .iter()
+                .filter(|path| path.is_file())
+                .map(|path| Item {
+                    title: path.file_stem().map_or_else(|| path.to_string_lossy().into_owned(), |stem| stem.to_string_lossy().into_owned()),
+                    counter: None,
+                    target: Target::Note(path.clone(), None),
+                    reasons: Vec::new(),
+                    depth: 0,
+                })
+                .collect();
+            listing(items, "backlinks.bookmarksEmpty")
+        }
         (Mode::Backlinks, _) => {
             let items = core.backlinks(&workspace, &document).unwrap_or_default();
             let items = counted(items.into_iter().map(|link| (link.title, Target::Note(PathBuf::from(link.path), Some(link.offset)))));
@@ -120,7 +135,28 @@ mod tests {
     }
 
     fn request(vault: &Path, document: &str, mode: Mode) -> Request {
-        Request { generation: 1, workspace: vault.to_path_buf(), document: vault.join(document), mode, method: Method::Bm25f, text: String::new() }
+        Request { generation: 1, workspace: vault.to_path_buf(), document: vault.join(document), mode, method: Method::Bm25f, text: String::new(), bookmarks: Vec::new() }
+    }
+
+    #[test]
+    fn bookmarks_list_existing_notes_only() {
+        let (vault, _data, core) = indexed(&[("a.md", "")]);
+        let request = Request {
+            generation: 1,
+            workspace: vault.path().to_path_buf(),
+            document: PathBuf::new(),
+            mode: Mode::Bookmarks,
+            method: Method::Bm25f,
+            text: String::new(),
+            bookmarks: vec![vault.path().join("a.md"), vault.path().join("gone.md")],
+        };
+        let listing = run(&core, &request);
+        assert_eq!(listing.items.len(), 1);
+        assert_eq!(listing.items[0].title, "a");
+        assert!(matches!(&listing.items[0].target, Target::Note(path, None) if path.ends_with("a.md")));
+        let empty = run(&core, &Request { bookmarks: Vec::new(), ..request });
+        assert!(empty.items.is_empty() && empty.notice.is_some());
+        core.shutdown();
     }
 
     #[test]

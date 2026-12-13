@@ -43,4 +43,5 @@ pub struct Request {
     pub mode: Mode,
     pub method: Method,
     pub text: String,
+    pub bookmarks: Vec<PathBuf>,
 }

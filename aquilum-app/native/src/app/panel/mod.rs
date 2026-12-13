@@ -71,6 +71,31 @@ impl App {
             }
             return;
         }
+        if self.panel_mode() == Mode::Bookmarks {
+            if self.panel_visible() {
+                let workspace = self
+                    .note_scope()
+                    .or_else(|| self.tree.root().map(std::path::Path::to_path_buf))
+                    .unwrap_or_else(|| self.workspace.data_dir.clone());
+                let request = Request {
+                    generation: self.panel_generation,
+                    workspace,
+                    document: std::path::PathBuf::new(),
+                    mode: Mode::Bookmarks,
+                    method: self.panel_method(),
+                    text: String::new(),
+                    bookmarks: self.interface.bookmarks().to_vec(),
+                };
+                let core = Arc::clone(&self.workspace.core);
+                jobs::deliver("фон: закладки", self.panel_tx.clone(), &self.workspace.wake, move || {
+                    Some(links::run(&core, &request))
+                });
+            }
+            if !refresh {
+                self.render_panel(root);
+            }
+            return;
+        }
         let document = self.tabs.active().path().map(ToOwned::to_owned);
         if self.panel_mode() == Mode::Outline {
             self.request_outline();
@@ -80,7 +105,7 @@ impl App {
                 (Mode::Analysis, Method::Wikixiv) => head(&crate::rope::Text(&self.text)).unwrap_or_default(),
                 _ => String::new(),
             };
-            let request = Request { generation: self.panel_generation, workspace: workspace.to_path_buf(), document, mode, method, text };
+            let request = Request { generation: self.panel_generation, workspace: workspace.to_path_buf(), document, mode, method, text, bookmarks: Vec::new() };
             let core = Arc::clone(&self.workspace.core);
             jobs::deliver("фон: панель ссылок", self.panel_tx.clone(), &self.workspace.wake, move || Some(links::run(&core, &request)));
         }

@@ -11,6 +11,8 @@
     "openFailedTitle": "Could not open the note",
     "revealFile": "Show the file in its folder",
     "copyPath": "Copy path",
+    "bookmark": "Bookmark note",
+    "unbookmark": "Remove bookmark",
     "transferMove": "Move to vault…",
     "transferCopy": "Copy to vault…",
     "transferFailedTitle": "Could not transfer the note",
@@ -156,7 +158,10 @@
     "empty": "No linked mentions",
     "outgoingEmpty": "No links to other documents",
     "historyTab": "History",
-    "outlineTab": "Outline"
+    "outlineTab": "Outline",
+    "bookmarksTab": "Bookmarks",
+    "bookmarksTitle": "Bookmarked notes",
+    "bookmarksEmpty": "No bookmarked notes"
   },
   "outline": {
     "empty": "No headings in this note",

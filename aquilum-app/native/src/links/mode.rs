@@ -7,6 +7,7 @@ pub enum Mode {
     Outgoing,
     Analysis,
     History,
+    Bookmarks,
 }
 
 impl Mode {
@@ -17,11 +18,14 @@ impl Mode {
             Mode::Outgoing => "outgoing",
             Mode::Analysis => "analysis",
             Mode::History => "history",
+            Mode::Bookmarks => "bookmarks",
         }
     }
 
     pub fn from_key(key: &str) -> Option<Mode> {
-        [Mode::Outline, Mode::Backlinks, Mode::Outgoing, Mode::Analysis, Mode::History].into_iter().find(|m| m.key() == key)
+        [Mode::Outline, Mode::Backlinks, Mode::Outgoing, Mode::Analysis, Mode::History, Mode::Bookmarks]
+            .into_iter()
+            .find(|m| m.key() == key)
     }
 }
 

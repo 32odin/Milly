@@ -21,6 +21,7 @@ pub(in crate::app) enum NoteCommand {
     ExportPdf,
     Reveal,
     CopyPath,
+    Bookmark,
     Duplicate,
     TransferMove,
     TransferCopy,
@@ -28,7 +29,7 @@ pub(in crate::app) enum NoteCommand {
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 13] = [
+const NOTE_COMMANDS: [NoteCommand; 14] = [
     NoteCommand::Undo,
     NoteCommand::Redo,
     NoteCommand::Wide,
@@ -37,6 +38,7 @@ const NOTE_COMMANDS: [NoteCommand; 13] = [
     NoteCommand::ExportPdf,
     NoteCommand::Reveal,
     NoteCommand::CopyPath,
+    NoteCommand::Bookmark,
     NoteCommand::Duplicate,
     NoteCommand::TransferMove,
     NoteCommand::TransferCopy,
@@ -57,6 +59,7 @@ impl NoteCommand {
             NoteCommand::ExportPdf => (t("editor.exportPdf"), icons::FILE_TEXT),
             NoteCommand::Reveal => (t("editor.revealFile"), icons::FOLDER),
             NoteCommand::CopyPath => (t("editor.copyPath"), icons::CLIPBOARD),
+            NoteCommand::Bookmark => (t("editor.bookmark"), icons::STAR),
             NoteCommand::Duplicate => (t("common.duplicate"), icons::COPY),
             NoteCommand::TransferMove => (t("editor.transferMove"), icons::FOLDER),
             NoteCommand::TransferCopy => (t("editor.transferCopy"), icons::COPY),
@@ -80,13 +83,25 @@ impl App {
         let can = |redo: bool| body.as_ref().is_some_and(|editor| editor.inner().can_undo(redo));
         let wide = self.interface.wide();
         let mode = self.editor_mode();
+        let bookmarked = self
+            .note
+            .as_ref()
+            .is_some_and(|note| self.interface.is_bookmarked(&note.path));
         let notes = NOTE_COMMANDS.into_iter().filter(|&command| shown(command)).map(|command| {
             let disabled = match command {
                 NoteCommand::Undo => !can(false),
                 NoteCommand::Redo => !can(true),
                 _ => false,
             };
-            (MenuCommand::Note(command), command.entry(wide, false, mode), disabled)
+            let entry = if command == NoteCommand::Bookmark {
+                (
+                    t(if bookmarked { "editor.unbookmark" } else { "editor.bookmark" }),
+                    icons::STAR,
+                )
+            } else {
+                command.entry(wide, false, mode)
+            };
+            (MenuCommand::Note(command), entry, disabled)
         });
         let plugin_commands: Vec<(String, String)> = if self.plugin_host.commands().is_empty() {
             Vec::new()
@@ -136,6 +151,10 @@ impl App {
             (NoteCommand::Reveal, Some(path)) => crate::system::reveal(&path),
             (NoteCommand::CopyPath, Some(path)) => {
                 crate::clipboard::copy(path.to_string_lossy());
+            }
+            (NoteCommand::Bookmark, Some(path)) => {
+                self.interface.toggle_bookmark(&path);
+                self.request_panel(root);
             }
             (NoteCommand::Duplicate, Some(path)) => crate::file_ops::duplicate_all(&self.workspace.core, &self.files_undo, vec![path]),
             (NoteCommand::TransferMove | NoteCommand::TransferCopy, Some(path)) => {

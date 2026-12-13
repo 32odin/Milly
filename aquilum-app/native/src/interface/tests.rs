@@ -1,6 +1,28 @@
 use super::{Interface, MAX_SCALE, SCALE_STEP};
 
 #[test]
+fn bookmarks_toggle_persist_and_follow_renames() {
+    let dir = crate::test_dir::tempdir();
+    let mut interface = Interface::load(dir.path());
+    let path = dir.path().join("a.md");
+    std::fs::write(&path, "").unwrap();
+
+    assert!(interface.toggle_bookmark(&path));
+    assert!(interface.is_bookmarked(&path));
+    crate::disk::wait();
+    let mut reloaded = Interface::load(dir.path());
+    assert!(reloaded.is_bookmarked(&path), "закладка не сохранилась");
+
+    let to = dir.path().join("b.md");
+    std::fs::write(&to, "").unwrap();
+    reloaded.move_metadata(&path, &to);
+    assert!(reloaded.is_bookmarked(&to), "закладка не переехала");
+    assert!(!reloaded.is_bookmarked(&path));
+    assert!(!reloaded.toggle_bookmark(&to), "повторный клик снимает");
+    assert!(!reloaded.is_bookmarked(&to));
+}
+
+#[test]
 fn scale_is_rounded_clamped_and_persisted() {
     let dir = crate::test_dir::tempdir();
     let mut interface = Interface::load(dir.path());
