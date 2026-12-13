@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use milly_api::{
     Brush, CommandResult, CommandSpec, Error, Host, Manifest, PathSegment, Plugin, PluginId, Point,
-    Rect, RenderRequest, Scene, SceneItem, SettingSpec, SettingValue, Stroke,
+    Rect, RenderRequest, Scene, SceneItem, SettingSpec, SettingValue, Stroke, TextSpan,
 };
 
 pub const MANIFEST: &str = r#"
@@ -104,13 +104,13 @@ fn run_card(_host: &mut dyn Host) -> Result<CommandResult, Error> {
         stroke: None,
     });
     scene.push(SceneItem::Text {
-        text: "Scenes from a plugin".into(),
+        spans: vec![TextSpan::new("Scenes from a plugin")],
         at: Point::new(24.0, 24.0),
         size: 20.0,
         brush: Brush::Token("text".into()),
     });
     scene.push(SceneItem::Text {
-        text: "Commands may return a neutral display list.".into(),
+        spans: vec![TextSpan::new("Commands may return a neutral display list.")],
         at: Point::new(24.0, 54.0),
         size: 14.0,
         brush: Brush::Token("text-muted".into()),
@@ -125,7 +125,7 @@ fn run_card(_host: &mut dyn Host) -> Result<CommandResult, Error> {
         stroke: Some(Stroke::new(3.0, accent)),
     });
     scene.push(SceneItem::Text {
-        text: "rendered by the host, not Masonry".into(),
+        spans: vec![TextSpan::new("rendered by the host, not Masonry")],
         at: Point::new(68.0, 92.0),
         size: 13.0,
         brush: Brush::Token("text-secondary".into()),
@@ -156,14 +156,14 @@ fn render_hello(request: &RenderRequest<'_>) -> Option<Scene> {
         stroke: None,
     });
     scene.push(SceneItem::Text {
-        text: title.to_owned(),
+        spans: vec![TextSpan::new(title)],
         at: Point::new(18.0, 10.0),
         size: request.font_size.max(12.0),
         brush: Brush::Token("text".into()),
     });
     if let Some(note) = lines.get(1) {
         scene.push(SceneItem::Text {
-            text: (*note).to_owned(),
+            spans: vec![TextSpan::new(*note)],
             at: Point::new(18.0, 36.0),
             size: 13.0,
             brush: Brush::Token("text-muted".into()),

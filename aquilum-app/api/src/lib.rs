@@ -10,7 +10,8 @@ pub mod scene;
 
 pub use manifest::{CommandSpec, KeybindingSpec, Manifest, Permissions, ViewSpec};
 pub use scene::{
-    Brush, Color, HitRegion, PathSegment, Point, Rect, Scene, SceneItem, Stroke, Transform,
+    Approximate, Brush, Color, HitRegion, PathSegment, Point, Rect, Scene, SceneItem, Stroke,
+    TextMeasure, TextMetrics, TextSpan, Transform,
 };
 
 use std::fmt;
@@ -95,6 +96,12 @@ pub trait Host {
 
     fn renderers(&mut self) -> Option<&mut dyn RendererRegistrar> {
         None
+    }
+
+    /// Measure text with the host font. Hosts without fonts keep the neutral
+    /// approximation, so plugins always get a usable answer.
+    fn measure_text(&self, text: &str, size: f32, max_width: Option<f64>) -> TextMetrics {
+        Approximate.measure_text(text, size, max_width)
     }
 }
 
@@ -202,6 +209,8 @@ pub struct RenderRequest<'a> {
     pub body: &'a str,
     pub width: f64,
     pub font_size: f32,
+    /// Host measurement for text the renderer lays out itself.
+    pub measure: &'a dyn TextMeasure,
 }
 
 /// Draws a fenced code block. `None` leaves the block as plain source.
@@ -277,7 +286,7 @@ mod tests {
     fn a_command_result_can_carry_a_scene() {
         let mut scene = Scene::new();
         scene.push(SceneItem::Text {
-            text: "hi".into(),
+            spans: vec![TextSpan::new("hi")],
             at: Point::new(1.0, 2.0),
             size: 14.0,
             brush: Brush::Color(Color::rgb(1, 2, 3)),
@@ -291,6 +300,7 @@ mod tests {
             assert_eq!(request.language, "demo");
             assert_eq!(request.body, "x");
             assert_eq!(request.width, 100.0);
+            assert_eq!(request.measure.measure_text("x", 10.0, None).width, 6.0);
             Some(Scene::new())
         });
         let request = RenderRequest {
@@ -298,6 +308,7 @@ mod tests {
             body: "x",
             width: 100.0,
             font_size: 14.0,
+            measure: &Approximate,
         };
         assert!(render(&request).is_some());
     }

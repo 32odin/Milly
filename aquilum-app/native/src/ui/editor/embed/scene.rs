@@ -69,13 +69,21 @@ fn convert(
             }
             Draw::Text {
                 at: position,
-                text,
+                spans,
                 size,
-                color,
             } => {
                 let px = (f64::from(*size) * scale).round().clamp(1.0, 255.0) as u8;
-                let layout = make(&Spec::plain(text, Font::Ui(px), markdown::TEXT));
-                out.push(Item::PaintedText(at * *position, layout, *color));
+                let mut x = 0.0;
+                for (text, color) in spans {
+                    let layout = make(&Spec::plain(text, Font::Ui(px), markdown::TEXT));
+                    let advance = f64::from(layout.width());
+                    out.push(Item::PaintedText(
+                        at * (*position + masonry::kurbo::Vec2::new(x, 0.0)),
+                        layout,
+                        *color,
+                    ));
+                    x += advance;
+                }
             }
         }
     }

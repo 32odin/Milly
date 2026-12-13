@@ -1,5 +1,5 @@
 [workspace]
-members = ["api", "kernel", "core", "native", "android", "health", "plugins/hello"]
+members = ["api", "kernel", "core", "native", "android", "health", "plugins/hello", "plugins/mermaid"]
 default-members = ["api", "kernel", "core", "native", "health"]
 resolver = "2"
 

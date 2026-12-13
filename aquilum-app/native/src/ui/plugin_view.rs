@@ -83,7 +83,7 @@ fn text_count(draws: &[Draw]) -> usize {
         .iter()
         .map(|draw| match draw {
             Draw::Clip(_, inner) => text_count(inner),
-            Draw::Text { .. } => 1,
+            Draw::Text { spans, .. } => spans.len(),
             _ => 0,
         })
         .sum()
@@ -118,33 +118,39 @@ fn paint_draws<S: PaintSink + ?Sized>(
             }
             Draw::Text {
                 at: position,
-                text,
+                spans,
                 size,
-                color,
             } => {
-                let slot = &mut texts[*index];
-                *index += 1;
-                let layout = slot.get_or_insert_with(|| {
-                    let settings = theme::ui_font_settings();
-                    let builder = text::font_builder(
-                        font_cx,
-                        layout_cx,
-                        text,
-                        theme::ui_font(&settings.family),
-                        *size,
-                        settings.weight,
+                let mut x = 0.0;
+                for (text, color) in spans {
+                    let slot = &mut texts[*index];
+                    *index += 1;
+                    let layout = slot.get_or_insert_with(|| {
+                        let settings = theme::ui_font_settings();
+                        let builder = text::font_builder(
+                            font_cx,
+                            layout_cx,
+                            text,
+                            theme::ui_font(&settings.family),
+                            *size,
+                            settings.weight,
+                        );
+                        let mut layout = builder.build(text);
+                        layout.break_all_lines(None);
+                        layout
+                    });
+                    let advance = f64::from(layout.width());
+                    render_text(
+                        painter,
+                        at * Affine::translate(
+                            position.to_vec2() + masonry::kurbo::Vec2::new(x, 0.0),
+                        ),
+                        layout,
+                        &[(*color).into()],
+                        true,
                     );
-                    let mut layout = builder.build(text);
-                    layout.break_all_lines(None);
-                    layout
-                });
-                render_text(
-                    painter,
-                    at * Affine::translate(position.to_vec2()),
-                    layout,
-                    &[(*color).into()],
-                    true,
-                );
+                    x += advance;
+                }
             }
         }
     }
@@ -321,7 +327,7 @@ mod tests {
             stroke: Some(ApiStroke::new(2.0, Brush::Token("accent".into()))),
         });
         scene.push(SceneItem::Text {
-            text: "Milly".into(),
+            spans: vec![milly_api::TextSpan::new("Milly")],
             at: milly_api::Point::new(0.0, 20.0),
             size: 16.0,
             brush: Brush::Token("text".into()),

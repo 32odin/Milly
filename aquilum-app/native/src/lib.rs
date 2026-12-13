@@ -48,6 +48,7 @@ mod placeholders;
 mod plugins;
 mod rank;
 mod rope;
+mod text_measure;
 mod stats;
 mod render;
 #[cfg(not(feature = "installed"))]

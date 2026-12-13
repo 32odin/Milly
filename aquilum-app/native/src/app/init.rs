@@ -21,10 +21,12 @@ impl App {
         let scope = workspace.root.folder().map(Path::to_path_buf).unwrap_or_else(|| data_dir.clone());
         let vault = milly_kernel::KernelVault::new(Arc::clone(&workspace.core), scope);
         let mut plugin_host = milly_kernel::KernelHost::new(Some(vault));
+        plugin_host.set_text_measure(Arc::new(crate::text_measure::Native));
         let mut plugin_registry = milly_kernel::PluginRegistry::new();
         plugin_registry.register(crate::plugins::core_manifest(), Box::new(crate::plugins::MillyCore)).expect("built-in plugin");
         plugin_registry.register(crate::plugins::daily_manifest(), Box::new(crate::plugins::DailyNotes)).expect("daily-notes plugin");
         plugin_registry.register(milly_plugin_hello::manifest(), Box::new(milly_plugin_hello::Hello)).expect("hello plugin");
+        plugin_registry.register(milly_plugin_mermaid::manifest(), Box::new(milly_plugin_mermaid::Mermaid)).expect("mermaid plugin");
         for (id, result) in plugin_registry.activate(&mut plugin_host) {
             if let Err(error) = result {
                 report!("плагин {id} не активен: {error}");

@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use milly_api::{BlockRender, RenderRequest, RendererRegistrar, Scene, Subscription};
+use milly_api::{
+    Approximate, BlockRender, RenderRequest, RendererRegistrar, Scene, Subscription, TextMeasure,
+};
 
 /// Fenced-block renderers registered by plugins. The registry itself is cheap
 /// to clone: the app shares one handle with the editor's resolver while
@@ -11,10 +13,20 @@ pub struct RendererRegistry {
     inner: Arc<Mutex<Inner>>,
 }
 
-#[derive(Default)]
 struct Inner {
     blocks: BTreeMap<String, BlockRender>,
+    measure: Arc<dyn TextMeasure>,
     next: u64,
+}
+
+impl Default for Inner {
+    fn default() -> Self {
+        Inner {
+            blocks: BTreeMap::new(),
+            measure: Arc::new(Approximate),
+            next: 0,
+        }
+    }
 }
 
 impl RendererRegistry {
@@ -29,22 +41,31 @@ impl RendererRegistry {
             .unwrap_or(false)
     }
 
+    /// Replace the text measurer used for render requests. Native installs one
+    /// backed by Parley; the headless default approximates.
+    pub fn set_measure(&self, measure: Arc<dyn TextMeasure>) {
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.measure = measure;
+        }
+    }
+
     /// Run the renderer for `language`. The handler is cloned out of the map
     /// before it runs, so plugin code never executes while the registry lock is
     /// held.
     pub fn render(&self, language: &str, body: &str, width: f64, font_size: f32) -> Option<Scene> {
-        let render = self
-            .inner
-            .lock()
-            .ok()?
-            .blocks
-            .get(&normalize(language))
-            .cloned()?;
+        let (render, measure) = {
+            let inner = self.inner.lock().ok()?;
+            (
+                inner.blocks.get(&normalize(language)).cloned()?,
+                Arc::clone(&inner.measure),
+            )
+        };
         render(&RenderRequest {
             language,
             body,
             width,
             font_size,
+            measure: &*measure,
         })
     }
 }

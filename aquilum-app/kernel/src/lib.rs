@@ -22,8 +22,9 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use milly_api::{
-    API_VERSION, CommandRegistrar, CommandResult, Error, Event, EventBus, EventKind, Host, Log,
-    Manifest, Permissions, Plugin, PluginId, RendererRegistrar, SettingsApi, VaultApi,
+    API_VERSION, Approximate, CommandRegistrar, CommandResult, Error, Event, EventBus, EventKind,
+    Host, Log, Manifest, Permissions, Plugin, PluginId, RendererRegistrar, SettingsApi,
+    TextMeasure, TextMetrics, VaultApi,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,14 +40,20 @@ const RECENT: usize = 256;
 /// Host implementation used at startup. It records plugin logs and events,
 /// owns the command/event/settings registries and exposes the current vault
 /// scope.
-#[derive(Default)]
 pub struct KernelHost {
     messages: Mutex<Vec<(Level, String)>>,
     commands: CommandRegistry,
     events: EventRegistry,
     settings: SettingsRegistry,
     renderers: RendererRegistry,
+    measure: std::sync::Arc<dyn TextMeasure>,
     vault: Option<KernelVault>,
+}
+
+impl Default for KernelHost {
+    fn default() -> Self {
+        KernelHost::new(None)
+    }
 }
 
 impl KernelHost {
@@ -57,6 +64,7 @@ impl KernelHost {
             events: EventRegistry::default(),
             settings: SettingsRegistry::default(),
             renderers: RendererRegistry::new(),
+            measure: std::sync::Arc::new(Approximate),
             vault,
         }
     }
@@ -76,6 +84,12 @@ impl KernelHost {
     /// resolver so fenced plugin blocks can draw.
     pub fn block_renderers(&self) -> &RendererRegistry {
         &self.renderers
+    }
+
+    /// Install a font-backed measurer for plugin commands and block renderers.
+    pub fn set_text_measure(&mut self, measure: std::sync::Arc<dyn TextMeasure>) {
+        self.renderers.set_measure(std::sync::Arc::clone(&measure));
+        self.measure = measure;
     }
 
     pub fn vault_root(&self) -> Option<PathBuf> {
@@ -167,6 +181,10 @@ impl Host for KernelHost {
 
     fn renderers(&mut self) -> Option<&mut dyn RendererRegistrar> {
         Some(&mut self.renderers)
+    }
+
+    fn measure_text(&self, text: &str, size: f32, max_width: Option<f64>) -> TextMetrics {
+        self.measure.measure_text(text, size, max_width)
     }
 }
 
@@ -647,5 +665,32 @@ mod tests {
             milly_api::SceneItem::Rect { rect, .. } if rect.width == 120.0 && rect.height == 14.0
         ));
         assert!(renderers.render("missing", "", 10.0, 10.0).is_none());
+    }
+
+    struct FixedMeasure;
+
+    impl TextMeasure for FixedMeasure {
+        fn measure_text(&self, _text: &str, _size: f32, _max_width: Option<f64>) -> TextMetrics {
+            TextMetrics {
+                width: 42.0,
+                height: 7.0,
+            }
+        }
+    }
+
+    #[test]
+    fn the_host_measures_text_and_accepts_a_font_backed_measurer() {
+        let mut host = KernelHost::default();
+        let fallback = host.measure_text("ab", 10.0, None);
+        assert!((fallback.width - 12.0).abs() < f64::EPSILON);
+
+        host.set_text_measure(Arc::new(FixedMeasure));
+        assert_eq!(
+            host.measure_text("anything", 10.0, None),
+            TextMetrics {
+                width: 42.0,
+                height: 7.0
+            }
+        );
     }
 }

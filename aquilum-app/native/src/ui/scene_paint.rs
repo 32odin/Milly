@@ -60,9 +60,9 @@ pub(crate) enum Draw {
     },
     Text {
         at: Point,
-        text: String,
+        /// Runs on one line; each span may override the item brush.
+        spans: Vec<(String, Color)>,
         size: f32,
-        color: Color,
     },
 }
 
@@ -105,15 +105,22 @@ fn collect(items: &[SceneItem], transform: Affine, out: &mut Vec<Draw>) {
                 stroke: edge_of(stroke),
             }),
             SceneItem::Text {
-                text,
+                spans,
                 at,
                 size,
                 brush,
             } => out.push(Draw::Text {
                 at: transform * to_point(*at),
-                text: text.clone(),
+                spans: spans
+                    .iter()
+                    .map(|span| {
+                        (
+                            span.text.clone(),
+                            color(span.brush.as_ref().unwrap_or(brush)),
+                        )
+                    })
+                    .collect(),
                 size: *size,
-                color: color(brush),
             }),
             SceneItem::Path {
                 segments,
@@ -138,12 +145,18 @@ pub(crate) fn bounds(draws: &[Draw]) -> Option<Rect> {
                 Outline::Rounded(shape) => shape.bounding_box(),
                 Outline::Path(path) => path.bounding_box(),
             }),
-            Draw::Text { at, text, size, .. } => Some(Rect::new(
-                at.x,
-                at.y,
-                at.x + f64::from(*size) * 0.62 * text.chars().count() as f64,
-                at.y + f64::from(*size) * 1.3,
-            )),
+            Draw::Text { at, spans, size } => {
+                let width: f64 = spans
+                    .iter()
+                    .map(|(text, _)| text.chars().count() as f64 * f64::from(*size) * 0.62)
+                    .sum();
+                Some(Rect::new(
+                    at.x,
+                    at.y,
+                    at.x + width,
+                    at.y + f64::from(*size) * 1.3,
+                ))
+            }
         };
         if let Some(rect) = rect.filter(|rect| rect.width() > 0.0 && rect.height() > 0.0) {
             found = Some(match found {
