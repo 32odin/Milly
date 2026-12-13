@@ -136,6 +136,22 @@ mod tests {
     }
 
     #[test]
+    fn iso_dates_and_wiki_links_get_their_kinds() {
+        let note = "---\ncreated: 2026-08-31\nmeeting: 2026-08-31T19:30\nsource: \"[[Книга]]\"\n---\n";
+        assert_eq!(field(note, "created").kind, FieldKind::Date);
+        assert_eq!(field(note, "meeting").kind, FieldKind::Date);
+        assert_eq!(field(note, "source").kind, FieldKind::Link);
+    }
+
+    #[test]
+    fn malformed_dates_stay_text() {
+        for value in ["2026-13-01", "2026-08-32", "2026-08", "31-08-2026", "2026-08-31T25:00"] {
+            let note = format!("---\nvalue: {value}\n---\n");
+            assert_eq!(field(&note, "value").kind, FieldKind::Text, "{value}");
+        }
+    }
+
+    #[test]
     fn inline_list_becomes_a_list_of_items() {
         let note = "---\ntags: [fiction, classic]\n---\n";
         let tags = field(note, "tags");

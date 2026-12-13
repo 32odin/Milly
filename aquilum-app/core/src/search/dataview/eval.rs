@@ -126,6 +126,29 @@ fn field_value(field: &crate::search::fields::Field) -> Value {
                 None => Value::Text(field.text.clone()),
             }
         }
+        FieldKind::Date => match note_date::parse(field.text.trim()) {
+            Some(nanos) => Value::Date(nanos),
+            None => Value::Text(field.text.clone()),
+        },
+        FieldKind::Link => {
+            let inner = field
+                .text
+                .trim()
+                .trim_start_matches("[[")
+                .trim_end_matches("]]")
+                .trim();
+            if inner.is_empty() {
+                return Value::Null;
+            }
+            let (target, display) = match inner.split_once('|') {
+                Some((target, display)) => (target.trim(), Some(display.trim().to_owned())),
+                None => (inner, None),
+            };
+            Value::Link(Link {
+                target: target.to_owned(),
+                display,
+            })
+        }
     }
 }
 
