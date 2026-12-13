@@ -24,6 +24,7 @@ impl App {
         let mut plugin_registry = milly_kernel::PluginRegistry::new();
         plugin_registry.register(crate::plugins::core_manifest(), Box::new(crate::plugins::MillyCore)).expect("built-in plugin");
         plugin_registry.register(crate::plugins::daily_manifest(), Box::new(crate::plugins::DailyNotes)).expect("daily-notes plugin");
+        plugin_registry.register(milly_plugin_hello::manifest(), Box::new(milly_plugin_hello::Hello)).expect("hello plugin");
         for (id, result) in plugin_registry.activate(&mut plugin_host) {
             if let Err(error) = result {
                 report!("плагин {id} не активен: {error}");

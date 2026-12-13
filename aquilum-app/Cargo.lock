@@ -311,6 +311,7 @@ dependencies = [
  "mermaid-rs-renderer",
  "milly-api",
  "milly-kernel",
+ "milly-plugin-hello",
  "minisign-verify",
  "ndk",
  "ndk-sys",
@@ -2838,7 +2839,13 @@ version = "0.1.0"
 dependencies = [
  "aquilum-core",
  "milly-api",
- "tempfile",
+]
+
+[[package]]
+name = "milly-plugin-hello"
+version = "0.1.0"
+dependencies = [
+ "milly-api",
 ]
 
 [[package]]

@@ -112,7 +112,7 @@ fn every_source_file_is_part_of_a_crate() {
     let sources = source::load();
     let known: HashSet<&str> = sources.iter().map(|source| source.path.as_str()).collect();
     let mut findings = Vec::new();
-    for dir in source::SOURCE_DIRS {
+    for dir in source::source_dirs() {
         files(&root.join(dir), &mut |path| {
             let relative = source::relative(&root, path);
             if !known.contains(relative.as_str()) {

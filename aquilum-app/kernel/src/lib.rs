@@ -342,9 +342,11 @@ mod tests {
     fn the_kernel_vault_creates_reads_writes_and_numbers_names() {
         use std::sync::Arc;
 
-        let directory = tempfile::tempdir().unwrap();
-        let root = directory.path().join("vault");
-        let data = directory.path().join("data");
+        let directory =
+            std::env::temp_dir().join(format!("milly-kernel-vault-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        let root = directory.join("vault");
+        let data = directory.join("data");
         std::fs::create_dir_all(&root).unwrap();
         std::fs::create_dir_all(&data).unwrap();
         let core = Arc::new(aquilum_core::Core::open(&data, Arc::new(|_| {})));
@@ -358,5 +360,6 @@ mod tests {
         assert_eq!(second, "День (1).md");
         assert!(vault.read("../escape.md").is_err());
         core.shutdown();
+        let _ = std::fs::remove_dir_all(&directory);
     }
 }

@@ -7,7 +7,30 @@ use syn::{Attribute, Item, Meta};
 const ROOTS: [&str; 7] = ["native/src/lib.rs", "native/src/main.rs", "native/build.rs", "core/src/lib.rs", "android/src/lib.rs", "api/src/lib.rs", "kernel/src/lib.rs"];
 const CHECKS: &str = "health/src/lib.rs";
 const CHECK_TESTS: &str = "health/tests";
-pub const SOURCE_DIRS: [&str; 7] = ["native/src", "core/src", "android/src", "health/src", "health/tests", "api/src", "kernel/src"];
+const SOURCE_DIRS: [&str; 7] = ["native/src", "core/src", "android/src", "health/src", "health/tests", "api/src", "kernel/src"];
+
+/// Plugin crates are discovered from `plugins/*/src/lib.rs`, so a new plugin
+/// does not have to be added to a health-gate table by hand.
+fn plugin_libs(root: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(root.join("plugins")).into_iter().flatten().flatten() {
+        if !entry.path().is_dir() || !entry.path().join("src").join("lib.rs").is_file() {
+            continue;
+        }
+        found.push(format!("plugins/{}/src/lib.rs", entry.file_name().to_string_lossy()));
+    }
+    found.sort();
+    found
+}
+
+fn plugin_dirs(root: &Path) -> Vec<String> {
+    plugin_libs(root).into_iter().filter_map(|lib| lib.strip_suffix("lib.rs").map(|dir| dir.trim_end_matches('/').to_owned())).collect()
+}
+
+pub fn source_dirs() -> Vec<String> {
+    let root = app_root();
+    SOURCE_DIRS.iter().map(|dir| (*dir).to_owned()).chain(plugin_dirs(&root)).collect()
+}
 
 pub struct Source {
     pub path: String,
@@ -22,7 +45,7 @@ pub fn app_root() -> PathBuf {
 pub fn load() -> Vec<Source> {
     let root = app_root();
     let mut found = Vec::new();
-    for start in ROOTS {
+    for start in ROOTS.iter().map(|start| (*start).to_owned()).chain(plugin_libs(&root)) {
         walk(&root, &root.join(start), false, &mut found);
     }
     walk(&root, &root.join(CHECKS), true, &mut found);

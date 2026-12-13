@@ -11,6 +11,3 @@ workspace = ".."
 [dependencies]
 aquilum-core = { path = "../core" }
 milly-api = { path = "../api" }
-
-[dev-dependencies]
-tempfile = "3"

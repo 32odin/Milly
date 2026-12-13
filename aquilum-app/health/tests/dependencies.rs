@@ -1,10 +1,16 @@
 use std::collections::HashSet;
+use std::path::Path;
 
 use aquilum_health::source::{self, app_root};
 use aquilum_health::{tokens, verdict};
 use quote::ToTokens;
 
-const CRATES: [&str; 4] = ["native", "core", "android", "health"];
+fn crates(root: &Path) -> Vec<String> {
+    let text = std::fs::read_to_string(root.join("Cargo.toml")).expect("workspace Cargo.toml");
+    let manifest: toml::Table = text.parse().expect("workspace Cargo.toml разбирается");
+    let members = manifest.get("workspace").and_then(|workspace| workspace.get("members")).and_then(toml::Value::as_array).expect("workspace members");
+    members.iter().filter_map(toml::Value::as_str).map(str::to_owned).collect()
+}
 
 fn names(manifest: &toml::Table) -> Vec<String> {
     let mut tables: Vec<&toml::Table> = ["dependencies", "build-dependencies", "dev-dependencies"].iter().filter_map(|key| manifest.get(*key)?.as_table()).collect();
@@ -24,8 +30,8 @@ fn every_dependency_is_used_by_its_crate() {
     let root = app_root();
     let sources = source::load();
     let mut findings = Vec::new();
-    for krate in CRATES {
-        let text = std::fs::read_to_string(root.join(krate).join("Cargo.toml")).expect("Cargo.toml");
+    for krate in crates(&root) {
+        let text = std::fs::read_to_string(root.join(&krate).join("Cargo.toml")).expect("Cargo.toml");
         let manifest: toml::Table = text.parse().expect("Cargo.toml разбирается");
         let mut used = HashSet::new();
         for source in sources.iter().filter(|source| source.path.starts_with(&format!("{krate}/"))) {

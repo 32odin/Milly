@@ -6,7 +6,7 @@ use crate::app::MenuCommand;
 #[test]
 fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
-    assert_eq!(h.app.plugin_registry.len(), 2);
+    assert_eq!(h.app.plugin_registry.len(), 3);
     assert!(
         h.app.plugin_host.messages().iter().any(|(_, message)| message == "Milly API 0 ready"),
         "встроенный плагин не активировался"
@@ -14,6 +14,10 @@ fn the_builtin_plugins_activate_through_the_kernel() {
     assert!(
         h.app.plugin_host.commands().list().iter().any(|spec| spec.id == "daily.open"),
         "ежедневник не зарегистрировал команду"
+    );
+    assert!(
+        h.app.plugin_host.commands().list().iter().any(|spec| spec.id == "hello.say"),
+        "пример плагина не зарегистрировал команду"
     );
 }
 
