@@ -9,11 +9,15 @@ and is registered once in `native/src/plugins.rs`.
 2. Keep the manifest in `MANIFEST` and expose `pub fn manifest()`.
 3. Implement `milly_api::Plugin::activate`: register commands via
    `host.commands()`, read/write notes via `host.vault()`, subscribe to events via
-   `host.events()`, register settings via `host.settings()`.
+   `host.events()`, register settings via `host.settings()`, register fenced
+   block renderers via `host.renderers()`.
 4. A command may return `CommandResult::scene(Scene)`; the host renders it in a
    plugin view (rects, paths, text, groups with transform/clip).
-5. Add the crate to `[workspace].members` in `aquilum-app/Cargo.toml`.
-6. Register it in `native/src/plugins.rs`:
+5. A renderer registered for language `demo` draws every ` ```demo ` fence in a
+   note: `renderers.register_block("demo".into(), Arc::new(|request| {
+   Some(Scene::new()) }))`. The scene is scaled to the available width.
+6. Add the crate to `[workspace].members` in `aquilum-app/Cargo.toml`.
+7. Register it in `native/src/plugins.rs`:
 
 ```rust
 plugin_registry

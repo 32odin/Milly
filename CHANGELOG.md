@@ -85,6 +85,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Plugin scenes (ADR-0005): `CommandResult::scene` and a native plugin view that
   paints rects, paths, text and transformed/clipped groups. The `hello` plugin
   shows a card command as a working example.
+- Plugin block renderers (ADR-0006): `Host::renderers`,
+  `RendererRegistrar::register_block` and `RenderRequest`; a fenced block whose
+  language a plugin registered is drawn from the returned `Scene`. The `hello`
+  plugin renders a `hello` fence, and block scenes are shared by the editor and
+  PDF export.
 
 ### Deferred (planned, not yet done)
 

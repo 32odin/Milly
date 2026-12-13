@@ -7,8 +7,8 @@
 
 - **Slice:** W3 (plugins) — W3.1 API v0, W3.2 host/registry, W3.3
   commands/vault/daily-notes, W3.4 plugin catalog, W3.5 events/settings/
-  permissions, W3.6 Scene rendering done; remaining W3 work is plugin renderers
-  (Mermaid/Math).
+  permissions, W3.6 Scene view, W3.7 plugin block renderers done; next is
+  moving Mermaid/Math onto the renderer API.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -103,6 +103,12 @@
   without exposing Masonry to plugins. A command returning a scene opens the
   view; Escape or a click closes it. The `hello` plugin has a card command that
   exercises the adapter.
+- **W3.7:** ADR-0006 adds `Host::renderers`, `RendererRegistrar::register_block`
+  and `RenderRequest`; the kernel keeps a shared `RendererRegistry`. Editor
+  fences whose language a plugin registered are drawn as `Drawing`s built from
+  the returned `Scene` (new `Item::PaintedText`); the resolver API gained
+  `can_render`/`render_block`. `hello` renders a `hello` fence, and PDF export
+  uses the same registry.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -114,8 +120,8 @@
 
 ## Next steps (in order)
 
-1. `RendererRegistrar` for fenced code blocks, then Mermaid and Math as plugins
-   returning `Scene`.
+1. Move Mermaid and Math onto `RendererRegistrar`, so the editor stops importing
+   the vendored engines directly.
 2. Settings persistence/UI and external events once a second consumer appears.
 
 ## How to continue (from any machine)
