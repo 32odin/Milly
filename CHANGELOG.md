@@ -99,6 +99,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Glyph runs and Math plugin (ADR-0008): `SceneItem::Glyphs` with neutral font
   bytes, ids and positions; `plugins/math` lays out RaTeX and registers `math`
   for `$$...$$` blocks. Dashes and font fallback are documented as deferred.
+- Obsidian properties (ADR-0009): replacing or removing a frontmatter key now
+  removes its whole block (nested maps, block scalars, indented and
+  null-indented lists) while keeping comments, blank lines, unknown keys, order
+  and key spelling. Shared by the properties UI and MCP `set_frontmatter`.
 
 ### Deferred (planned, not yet done)
 

@@ -5,9 +5,9 @@
 
 ## Where we are
 
-- **Slice:** W3 (plugins) — W3.1 API v0 … W3.8 spans/measure/Mermaid, W3.9
-  glyph runs and the Math plugin done. W3 is complete; next is W4
-  (Obsidian compatibility).
+- **Slice:** W3 complete. W4 (Obsidian compatibility) started: W4.1
+  property-preserving frontmatter edits done; next is typed properties/UI,
+  then Bases and the Dataview plugin.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -120,6 +120,11 @@
   parses and lays out RaTeX, maps glyphs to runs and lines/paths to scene items,
   and registers the `math` language (`$$...$$`); KaTeX faces are cached and
   glyph ids come from `skrifa`. Dashes and missing-glyph fallback are deferred.
+- **W4.1:** ADR-0009 makes `frontmatter::set` block-aware: replacing or removing
+  a key also drops its continuation lines (indented values, block scalars,
+  indented and null-indented list items), while comments, blank lines, unknown
+  keys, order and the original key spelling (including quotes) survive. UI
+  properties and MCP `set_frontmatter` share the fixed core path.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -131,8 +136,9 @@
 
 ## Next steps (in order)
 
-1. W4: Obsidian compatibility (`obsidian-syntax`, properties, Bases, Dataview).
-2. Settings persistence/UI and external events once a second consumer appears.
+1. W4: typed properties (date/link) and their UI, then Bases (`.base` +
+   ` ```base ` table with filters/sort/limit).
+2. Dataview as a plugin; settings persistence/UI once a second consumer appears.
 
 ## How to continue (from any machine)
 
