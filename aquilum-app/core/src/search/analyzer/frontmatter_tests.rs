@@ -30,6 +30,72 @@ fn update(key: &str, value: &str) -> Vec<(String, String)> {
     vec![(key.to_owned(), value.to_owned())]
 }
 
+fn change(text: &str, updates: &[(&str, Option<&str>)]) -> String {
+    match super::set(text, updates, super::same_key).unwrap() {
+        Some((range, insert)) => format!("{}{insert}{}", &text[..range.start], &text[range.end..]),
+        None => text.to_owned(),
+    }
+}
+
+#[test]
+fn a_nested_value_is_replaced_and_removed_with_its_block() {
+    let note = "---\ntags:\n  - fiction\n  - classic\nauthor: Ann\naliases:\n  old: x\n---\nbody";
+    let replaced = change(note, &[("tags", Some("[new]"))]);
+    assert_eq!(
+        replaced,
+        "---\ntags: [new]\nauthor: Ann\naliases:\n  old: x\n---\nbody"
+    );
+    let removed = change(&replaced, &[("aliases", None)]);
+    assert_eq!(removed, "---\ntags: [new]\nauthor: Ann\n---\nbody");
+}
+
+#[test]
+fn a_block_scalar_is_replaced_without_leaking_its_lines() {
+    let note = "---\ndescription: |\n  first line\n  key: not a field\nauthor: Ann\n---\nbody";
+    let replaced = change(note, &[("description", Some("short"))]);
+    assert_eq!(
+        replaced,
+        "---\ndescription: short\nauthor: Ann\n---\nbody"
+    );
+}
+
+#[test]
+fn null_indented_list_items_belong_to_their_key() {
+    let note = "---\ntags:\n- one\n- two\nauthor: Ann\n---\nbody";
+    let removed = change(note, &[("tags", None)]);
+    assert_eq!(removed, "---\nauthor: Ann\n---\nbody");
+    let replaced = change(note, &[("tags", Some("[x]"))]);
+    assert_eq!(replaced, "---\ntags: [x]\nauthor: Ann\n---\nbody");
+}
+
+#[test]
+fn comments_and_unknown_keys_survive_updates() {
+    let note = "---\n# book metadata\ntype: book\ncustom:\n  nested: 1\n---\nbody";
+    let updated = change(note, &[("type", Some("note"))]);
+    assert_eq!(
+        updated,
+        "---\n# book metadata\ntype: note\ncustom:\n  nested: 1\n---\nbody"
+    );
+}
+
+#[test]
+fn a_quoted_key_keeps_its_quotes_and_case_keeps_spelling() {
+    let note = "---\n\"my key\": old\nAuthor: Ann\n---\nbody";
+    let updated = change(note, &[("my key", Some("new")), ("AUTHOR", Some("Bob"))]);
+    assert_eq!(updated, "---\n\"my key\": new\nAuthor: Bob\n---\nbody");
+}
+
+#[test]
+fn rewriting_the_same_value_reports_no_change() {
+    let note = "---\nauthor: Ann\n---\nbody";
+    assert!(
+        super::set(note, &[("author", Some("Ann"))], super::same_key)
+            .unwrap()
+            .is_none(),
+        "та же строка не считается изменением"
+    );
+}
+
 #[test]
 fn rewrites_a_field_in_place_and_leaves_the_body_alone() {
     let updated = set(BOOK, &update("author", "Рэй Брэдбери")).unwrap();

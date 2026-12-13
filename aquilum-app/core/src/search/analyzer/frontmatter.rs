@@ -63,18 +63,68 @@ pub fn set(head: &str, updates: &[(&str, Option<&str>)], same: impl Fn(&str, &st
     };
     let mut lines = head[found.yaml.clone()].lines().map(str::to_owned).collect::<Vec<_>>();
     for (key, value) in updates {
-        let declares = |line: &String| line.split_once(':').is_some_and(|(name, _)| same(name.trim(), key));
-        let Some(value) = value else {
-            lines.retain(|line| !declares(line));
-            continue;
-        };
-        match lines.iter().position(declares) {
-            Some(index) => lines[index] = format!("{}: {value}", lines[index].split_once(':').map_or("", |(name, _)| name.trim())),
-            None => lines.push(format!("{key}: {value}")),
-        }
+        apply(&mut lines, key, *value, &same);
     }
     let yaml: String = lines.iter().map(|line| format!("{line}\n")).collect();
     Ok((head[found.yaml.clone()] != yaml).then_some((found.yaml, yaml)))
+}
+
+/// Replace or remove one top-level key together with its continuation lines
+/// (indented values, block scalars, indented or null-indented list items).
+/// Everything else — unknown keys, their order, comments and blank lines — is
+/// kept as is.
+fn apply(lines: &mut Vec<String>, key: &str, value: Option<&str>, same: &impl Fn(&str, &str) -> bool) {
+    let keys = top_keys(lines);
+    let found = keys
+        .iter()
+        .copied()
+        .find(|&at| key_of(&lines[at]).is_some_and(|(_, name)| same(name, key)));
+    let Some(at) = found else {
+        if let Some(value) = value {
+            lines.push(format!("{key}: {value}"));
+        }
+        return;
+    };
+    let end = keys.iter().copied().find(|&index| index > at).unwrap_or(lines.len());
+    let (raw, _) = key_of(&lines[at]).expect("top-level key has a colon");
+    let mut next = Vec::with_capacity(lines.len());
+    next.extend_from_slice(&lines[..at]);
+    if let Some(value) = value {
+        next.push(format!("{raw}: {value}"));
+    }
+    next.extend(lines[at + 1..end].iter().filter(|line| !continuation(line)).cloned());
+    next.extend_from_slice(&lines[end..]);
+    *lines = next;
+}
+
+fn top_keys(lines: &[String]) -> Vec<usize> {
+    lines
+        .iter()
+        .enumerate()
+        .filter_map(|(index, line)| {
+            let trimmed = line.trim();
+            if line.starts_with([' ', '\t']) || trimmed.is_empty() || trimmed.starts_with('#') {
+                return None;
+            }
+            key_of(line).map(|_| index)
+        })
+        .collect()
+}
+
+/// Raw key spelling (quotes kept) and its unquoted name.
+fn key_of(line: &str) -> Option<(&str, &str)> {
+    let (raw, _) = line.split_once(':')?;
+    let raw = raw.trim();
+    let name = raw
+        .strip_prefix('"')
+        .and_then(|value| value.strip_suffix('"'))
+        .or_else(|| raw.strip_prefix('\'').and_then(|value| value.strip_suffix('\'')))
+        .unwrap_or(raw);
+    (!name.is_empty()).then_some((raw, name))
+}
+
+fn continuation(line: &str) -> bool {
+    line.starts_with([' ', '\t']) || line.trim_start().starts_with("- ")
 }
 
 pub fn field(text: &str, wanted: &str) -> Option<String> {
