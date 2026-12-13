@@ -5,11 +5,9 @@
 
 ## Where we are
 
-- **Slice:** W3 (plugins) — W3.1 API v0, W3.2 host/registry, W3.3
-  commands/vault/daily-notes, W3.4 plugin catalog, W3.5 events/settings/
-  permissions, W3.6 Scene view, W3.7 plugin block renderers, W3.8 text
-  spans/measure and the Mermaid plugin done; next is Math (RaTeX + GlyphRun),
-  then W4.
+- **Slice:** W3 (plugins) — W3.1 API v0 … W3.8 spans/measure/Mermaid, W3.9
+  glyph runs and the Math plugin done. W3 is complete; next is W4
+  (Obsidian compatibility).
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -117,6 +115,11 @@
   SVG→`Scene` adapter (groups/transforms, shapes, text/tspans) registered as the
   `mermaid` block renderer; native Mermaid stays as a fallback. Marker heads,
   gradients, CSS classes and path arcs are documented as deferred.
+- **W3.9:** ADR-0008 adds neutral `GlyphRun`/`GlyphFont`/`Glyph` to `Scene`,
+  rendered by both the plugin view and block drawings. New `plugins/math`
+  parses and lays out RaTeX, maps glyphs to runs and lines/paths to scene items,
+  and registers the `math` language (`$$...$$`); KaTeX faces are cached and
+  glyph ids come from `skrifa`. Dashes and missing-glyph fallback are deferred.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -128,8 +131,8 @@
 
 ## Next steps (in order)
 
-1. Math via RaTeX → `Scene`, introducing the neutral `GlyphRun` in `api`.
-2. W4: Obsidian compatibility (`obsidian-syntax`, properties, Bases, Dataview).
+1. W4: Obsidian compatibility (`obsidian-syntax`, properties, Bases, Dataview).
+2. Settings persistence/UI and external events once a second consumer appears.
 
 ## How to continue (from any machine)
 

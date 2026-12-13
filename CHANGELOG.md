@@ -96,6 +96,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Mermaid plugin: `plugins/mermaid` renders Mermaid with upstream
   `mermaid-rs-renderer` and an SVG→`Scene` adapter (groups/transforms, shapes,
   text/tspans), registered as the `mermaid` block renderer.
+- Glyph runs and Math plugin (ADR-0008): `SceneItem::Glyphs` with neutral font
+  bytes, ids and positions; `plugins/math` lays out RaTeX and registers `math`
+  for `$$...$$` blocks. Dashes and font fallback are documented as deferred.
 
 ### Deferred (planned, not yet done)
 
