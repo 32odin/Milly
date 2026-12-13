@@ -7,6 +7,13 @@ impl TextEditor {
         self.doc.link_at(point - self.shift())
     }
 
+    fn link_hover_at(&self, point: Point) -> Option<(Rect, String)> {
+        self.index_at(point)?;
+        self.doc
+            .link_hover_at(point - self.shift())
+            .map(|(rect, link)| (rect + self.shift(), link.target.clone()))
+    }
+
     fn warning_at(&self, point: Point) -> Option<(Rect, String)> {
         self.index_at(point)?;
         let (spot, text) = self.doc.warning_at(point - self.shift())?;
@@ -42,9 +49,30 @@ impl TextEditor {
     pub(super) fn hover_text(&mut self, ctx: &mut EventCtx<'_>, point: Point) {
         self.bar_hover(ctx, point);
         let warning = self.warning_at(point);
-        self.tip.aim(ctx, warning.as_ref().map(|(spot, _)| *spot));
-        if let Some((_, text)) = warning {
-            self.tip_text = text;
+        let hovered = if warning.is_none() { self.link_hover_at(point) } else { None };
+        match (warning, hovered) {
+            (Some((spot, text)), _) => {
+                self.preview_target = None;
+                self.tip_text = text;
+                self.tip.aim(ctx, Some(spot));
+            }
+            (None, Some((spot, target))) => {
+                if self.preview_target.as_deref() != Some(target.as_str()) {
+                    self.preview_target = Some(target.clone());
+                    let preview = self
+                        .doc
+                        .resolver
+                        .as_ref()
+                        .and_then(|resolver| resolver.preview(&target))
+                        .unwrap_or(target);
+                    self.tip_text = preview;
+                }
+                self.tip.aim(ctx, Some(spot));
+            }
+            (None, None) => {
+                self.preview_target = None;
+                self.tip.aim(ctx, None);
+            }
         }
         let link = self.button_at(point);
         if link != self.hovered_link {

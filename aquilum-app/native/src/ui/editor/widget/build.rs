@@ -56,6 +56,7 @@ impl TextEditor {
             hovered_link: None,
             tip: crate::ui::widgets::Tip::new(false),
             tip_text: String::new(),
+            preview_target: None,
             unit: None,
             suggest: None,
             find: find::Find::default(),

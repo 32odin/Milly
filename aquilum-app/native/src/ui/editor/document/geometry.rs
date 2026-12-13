@@ -120,6 +120,19 @@ impl Document {
         decor.link_at(layout, local.x, local.y)
     }
 
+    /// Link under the pointer and its first rectangle, for hover previews.
+    pub fn link_hover_at(&self, point: Point) -> Option<(Rect, &Link)> {
+        let (decor, layout, origin) = self.laid_at(point)?;
+        let local = point - origin;
+        let link = decor.link_at(layout, local.x, local.y)?;
+        let rect = super::super::markdown::range_rects(layout, link.label.start, link.label.end)
+            .into_iter()
+            .next()?
+            .0
+            + origin;
+        Some((rect, link))
+    }
+
     pub fn warning_at(&self, point: Point) -> Option<(Rect, &str)> {
         let (decor, layout, origin) = self.laid_at(point)?;
         decor.warning_at(layout, point - origin).map(|(rect, text)| (rect + origin, text))

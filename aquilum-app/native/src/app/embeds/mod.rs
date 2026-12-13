@@ -9,6 +9,7 @@ mod testing;
 
 pub use media::{forget_recent, prune_remote};
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -38,6 +39,7 @@ struct Inner {
     media: Cache<Media>,
     books: Cache<Book>,
     suggestions: Cache<Vec<String>>,
+    previews: Mutex<HashMap<String, String>>,
     links: Mutex<links::Links>,
     book_queue: Mutex<BookQueue>,
     requests: Mutex<Vec<Request>>,
@@ -85,6 +87,7 @@ impl Embeds {
             media: Cache::default(),
             books: Cache::default(),
             suggestions: Cache::default(),
+            previews: Mutex::default(),
             links: Mutex::default(),
             book_queue: Mutex::default(),
             requests: Mutex::new(Vec::new()),
@@ -189,6 +192,9 @@ fn forget(inner: &Arc<Inner>) {
     inner.grids.epoch.fetch_add(1, Ordering::AcqRel);
     inner.suggestions.epoch.fetch_add(1, Ordering::AcqRel);
     inner.books.epoch.fetch_add(1, Ordering::AcqRel);
+    if let Ok(mut previews) = inner.previews.lock() {
+        previews.clear();
+    }
     links::refresh(inner);
     inner.touch(true);
 }

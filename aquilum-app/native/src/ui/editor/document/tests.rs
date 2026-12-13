@@ -21,6 +21,29 @@ pub(super) fn blocks(doc: &Document) -> Vec<(Frame, Block)> {
     doc.paragraphs().map(|p| (*p.frame, p.block.clone())).collect()
 }
 
+#[test]
+fn a_link_under_the_pointer_reports_its_target_and_rect() {
+    let doc = laid(markdown("до [[b|Б]] после"));
+    let link = doc
+        .paragraph(0)
+        .decor()
+        .links
+        .first()
+        .cloned()
+        .expect("ссылка");
+    let layout = doc.paragraph(0).laid().expect("свёрстан");
+    let rect = markdown::range_rects(layout, link.label.start, link.label.end)
+        .first()
+        .expect("прямоугольник ссылки")
+        .0
+        + doc.origin(0);
+
+    let (spot, found) = doc.link_hover_at(rect.center()).expect("ссылка под курсором");
+
+    assert_eq!(found.target, "b");
+    assert!(spot.width() > 0.0);
+}
+
 const TYPED: &str = "![610](https://via.placeholder.com/300x120?text=Title \"Подсказка\")
 https://example.com/auto — голая автоссылка, www.example.com и <mail@example.com>
 [Ссылка `код`](https://example.com 'title') и [[Заметка#Раздел|текст]] и ![[image.png|300x200]]

@@ -40,6 +40,7 @@ pub struct TextEditor {
     pub(super) hovered_link: Option<(usize, usize)>,
     pub(super) tip: crate::ui::widgets::Tip,
     pub(super) tip_text: String,
+    pub(super) preview_target: Option<String>,
     pub(super) unit: Option<(u8, Range<usize>)>,
     pub(super) suggest: Option<suggest::Suggest>,
     pub(super) find: find::Find,

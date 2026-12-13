@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::channel;
 use std::sync::atomic::Ordering;
@@ -77,6 +77,27 @@ impl Resolver for Embeds {
         links::resolve(&self.0, targets);
     }
 
+    fn preview(&self, target: &str) -> Option<String> {
+        let key = format!("{}\u{1}{target}", self.0.document.display());
+        if let Some(text) = self
+            .0
+            .previews
+            .lock()
+            .ok()
+            .and_then(|cache| cache.get(&key).cloned())
+        {
+            return Some(text);
+        }
+        let text = self.preview_text(target)?;
+        if let Ok(mut cache) = self.0.previews.lock() {
+            if cache.len() > 32 {
+                cache.clear();
+            }
+            cache.insert(key, text.clone());
+        }
+        Some(text)
+    }
+
     fn suggest_min(&self) -> Option<usize> {
         let editor = self.0.core.settings.get_config().editor;
         editor.link_suggest.then_some(editor.link_suggest_min_chars.max(1) as usize)
@@ -139,5 +160,48 @@ impl Resolver for Embeds {
         self.0
             .renderers
             .render(language, body, width, font_size, &notes, dataview.as_ref())
+    }
+}
+
+impl Embeds {
+    /// Title + first non-empty body line for a link preview. Reading is capped
+    /// and cached by preview; relative links resolve next to the note, the
+    /// rest through the wiki index.
+    fn preview_text(&self, target: &str) -> Option<String> {
+        let target = target.split('#').next().unwrap_or(target).trim();
+        if target.is_empty() {
+            return None;
+        }
+        let folder = self.0.document.parent()?;
+        let direct = if target.ends_with(".md") {
+            folder.join(target)
+        } else {
+            folder.join(format!("{target}.md"))
+        };
+        let path = if direct.is_file() {
+            direct
+        } else {
+            let workspace = self.0.root.to_string_lossy().into_owned();
+            let source = self.0.document.to_string_lossy().into_owned();
+            let found = self
+                .0
+                .core
+                .resolve_wiki_links(&workspace, &source, &[target.to_owned()])
+                .ok()?;
+            PathBuf::from(found.paths.first()?.as_ref()?)
+        };
+        if std::fs::metadata(&path).ok()?.len() > 512 * 1024 {
+            return None;
+        }
+        let text = std::fs::read_to_string(&path).ok()?;
+        let body = aquilum_core::search::analyzer::frontmatter_body(&text);
+        let line = body.lines().map(str::trim).find(|line| !line.is_empty())?;
+        let title = path.file_stem()?.to_string_lossy();
+        let mut preview = format!("{title} — {}", line.trim_start_matches('#').trim());
+        if preview.chars().count() > 120 {
+            preview = preview.chars().take(119).collect::<String>();
+            preview.push('…');
+        }
+        Some(preview)
     }
 }

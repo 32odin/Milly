@@ -95,6 +95,10 @@ pub trait Resolver: Send + Sync {
         (Arc::default(), 0)
     }
     fn resolve(&self, _targets: Vec<String>) {}
+    /// One-line preview for a link target (title and first line).
+    fn preview(&self, _target: &str) -> Option<String> {
+        None
+    }
     fn video_memory(&self, _video: &std::path::Path) -> Option<crate::video::Memory> {
         None
     }

@@ -102,4 +102,27 @@ mod tests {
         assert!(book.file.is_some_and(|file| file.ends_with("book.epub")));
         core.shutdown();
     }
+
+    #[test]
+    fn a_link_preview_has_the_title_and_first_line() {
+        let vault = crate::test_dir::tempdir();
+        let data = crate::test_dir::tempdir();
+        let document = vault.path().join("a.md");
+        std::fs::write(&document, "[[b]]").unwrap();
+        std::fs::write(vault.path().join("b.md"), "# Заголовок\n\nтекст заметки").unwrap();
+        let core = Core::open(data.path(), Arc::new(|_| {}));
+        let embeds = Embeds::new(
+            Arc::clone(&core),
+            vault.path().to_path_buf(),
+            document,
+            data.path().join("cache"),
+            Arc::new(|| {}),
+            milly_kernel::RendererRegistry::default(),
+        );
+
+        let preview = embeds.preview("b").expect("превью ссылки");
+        assert!(preview.starts_with("b — Заголовок"), "{preview}");
+        assert!(embeds.preview("нет-такой").is_none());
+        core.shutdown();
+    }
 }
