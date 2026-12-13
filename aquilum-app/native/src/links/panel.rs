@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use aquilum_core::Core;
@@ -35,6 +36,36 @@ pub fn run(core: &Core, request: &Request) -> Listing {
                 })
                 .collect();
             listing(items, "backlinks.bookmarksEmpty")
+        }
+        (Mode::Tags, _) => {
+            let mut found: BTreeMap<String, (String, usize)> = BTreeMap::new();
+            for note in milly_kernel::scan_notes(&request.workspace) {
+                for tag in super::tags::of(&note) {
+                    let key = tag.to_lowercase();
+                    found
+                        .entry(key)
+                        .and_modify(|(_, count)| *count += 1)
+                        .or_insert((tag, 1));
+                }
+            }
+            let mut found: Vec<(String, usize)> = found.into_values().collect();
+            found.sort_by(|left, right| {
+                right
+                    .1
+                    .cmp(&left.1)
+                    .then_with(|| left.0.to_lowercase().cmp(&right.0.to_lowercase()))
+            });
+            let items: Vec<Item> = found
+                .into_iter()
+                .map(|(tag, count)| Item {
+                    title: format!("#{tag}"),
+                    counter: Some(count.to_string()),
+                    target: Target::Tag(tag),
+                    reasons: Vec::new(),
+                    depth: 0,
+                })
+                .collect();
+            listing(items, "backlinks.tagsEmpty")
         }
         (Mode::Backlinks, _) => {
             let items = core.backlinks(&workspace, &document).unwrap_or_default();
@@ -156,6 +187,29 @@ mod tests {
         assert!(matches!(&listing.items[0].target, Target::Note(path, None) if path.ends_with("a.md")));
         let empty = run(&core, &Request { bookmarks: Vec::new(), ..request });
         assert!(empty.items.is_empty() && empty.notice.is_some());
+        core.shutdown();
+    }
+
+    #[test]
+    fn tags_are_counted_from_frontmatter() {
+        let (vault, _data, core) = indexed(&[
+            ("a.md", "---\ntags: [fiction, history]\n---\n"),
+            ("b.md", "---\ntags: [fiction]\n---\n"),
+        ]);
+        let request = Request {
+            generation: 1,
+            workspace: vault.path().to_path_buf(),
+            document: PathBuf::new(),
+            mode: Mode::Tags,
+            method: Method::Bm25f,
+            text: String::new(),
+            bookmarks: Vec::new(),
+        };
+        let listing = run(&core, &request);
+        let fiction = listing.items.iter().find(|item| item.title == "#fiction").expect("fiction");
+        assert_eq!(fiction.counter.as_deref(), Some("2"));
+        let history = listing.items.iter().find(|item| item.title == "#history").expect("history");
+        assert_eq!(history.counter.as_deref(), Some("1"));
         core.shutdown();
     }
 

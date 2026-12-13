@@ -65,6 +65,7 @@ impl App {
             plugin_registry,
             plugin_host,
             plugin_menu: Vec::new(),
+            tag_notes: Vec::new(),
             renaming_tab: None,
             rename_field: None,
             session,

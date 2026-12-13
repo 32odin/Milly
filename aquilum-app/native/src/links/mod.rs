@@ -2,6 +2,7 @@ mod mode;
 mod notes;
 mod outline;
 mod panel;
+mod tags;
 
 use std::ops::Range;
 use std::path::PathBuf;
@@ -11,6 +12,7 @@ pub use mode::{Method, Mode};
 pub use notes::{base_warning, linked_file_path};
 pub use outline::outline;
 pub use panel::run;
+pub use tags::matches as tag_matches;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
@@ -18,6 +20,7 @@ pub enum Target {
     Wiki(String),
     Url(String),
     Spot(Range<usize>),
+    Tag(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]

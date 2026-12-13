@@ -31,7 +31,57 @@ impl App {
                 self.jump_to(root, spot, true);
                 false
             }
+            Target::Tag(_) => false,
         }
+    }
+
+    /// Open a menu of notes carrying `tag`. The panel passes the clicked row's
+    /// rectangle so the menu sits next to it.
+    pub(in crate::app) fn open_tag_notes(
+        &mut self,
+        root: &mut RenderRoot,
+        tag: &str,
+        trigger: masonry::kurbo::Rect,
+    ) {
+        let Some(scope) = self
+            .note_scope()
+            .or_else(|| self.tree.root().map(Path::to_path_buf))
+        else {
+            report!("нет папки для поиска тега");
+            return;
+        };
+        let mut notes: Vec<_> = milly_kernel::scan_notes(&scope)
+            .into_iter()
+            .filter(|note| links::tag_matches(note, tag))
+            .collect();
+        notes.sort_by(|left, right| left.title.to_lowercase().cmp(&right.title.to_lowercase()));
+        if notes.is_empty() {
+            report!("нет заметок с тегом #{tag}");
+            return;
+        }
+        self.tag_notes = notes
+            .iter()
+            .map(|note| scope.join(&note.path))
+            .collect();
+        let labels: Vec<String> = notes.into_iter().map(|note| note.title).collect();
+        let entries: Vec<crate::ui::menu::Entry<'_>> = labels
+            .iter()
+            .enumerate()
+            .map(|(index, label)| crate::ui::menu::Entry {
+                label,
+                icon: Some(crate::ui::icons::FILE_TEXT),
+                disabled: false,
+                divided: index == 0,
+            })
+            .collect();
+        let menu = crate::ui::menu::Menu::entries(&format!("#{tag}"), &entries);
+        let commands: Vec<crate::app::MenuCommand> = (0..labels.len())
+            .map(crate::app::MenuCommand::TagNote)
+            .collect();
+        self.show_menu(root, menu, trigger, |layer| crate::app::Popup::Menu {
+            layer,
+            commands,
+        });
     }
 
     fn open_wiki(&mut self, root: &mut RenderRoot, raw: &str, new_tab: bool) -> bool {

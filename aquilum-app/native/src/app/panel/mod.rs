@@ -11,7 +11,7 @@ use masonry::core::{ErasedAction, WidgetId};
 use aquilum_core::files::document::head;
 
 use super::{App, Outcome, jobs};
-use crate::links::{self, Listing, Method, Mode, Request};
+use crate::links::{self, Listing, Method, Mode, Request, Target};
 use crate::ui::backlinks;
 use crate::ui::widgets::{IconButton, ItemAction, Pressed, Slot};
 
@@ -71,7 +71,7 @@ impl App {
             }
             return;
         }
-        if self.panel_mode() == Mode::Bookmarks {
+        if matches!(self.panel_mode(), Mode::Bookmarks | Mode::Tags) {
             if self.panel_visible() {
                 let workspace = self
                     .note_scope()
@@ -81,13 +81,13 @@ impl App {
                     generation: self.panel_generation,
                     workspace,
                     document: std::path::PathBuf::new(),
-                    mode: Mode::Bookmarks,
+                    mode: self.panel_mode(),
                     method: self.panel_method(),
                     text: String::new(),
                     bookmarks: self.interface.bookmarks().to_vec(),
                 };
                 let core = Arc::clone(&self.workspace.core);
-                jobs::deliver("фон: закладки", self.panel_tx.clone(), &self.workspace.wake, move || {
+                jobs::deliver("фон: панель", self.panel_tx.clone(), &self.workspace.wake, move || {
                     Some(links::run(&core, &request))
                 });
             }
@@ -185,6 +185,14 @@ impl App {
             && let Some((_, target, _)) = self.panel_body.as_ref()?.items.iter().find(|(item, _, _)| *item == id)
         {
             let target = target.clone();
+            if let Target::Tag(tag) = target {
+                let trigger = root
+                    .get_widget(id)
+                    .map(|widget| widget.ctx().bounding_box())
+                    .unwrap_or(masonry::kurbo::Rect::ZERO);
+                self.open_tag_notes(root, &tag, trigger);
+                return Some(Outcome::default());
+            }
             let title = self.open_target(root, target, *new_tab);
             return Some(Outcome { title, ..Outcome::default() });
         }

@@ -37,6 +37,41 @@ fn bookmarking_a_note_fills_the_bookmarks_panel() {
 }
 
 #[test]
+fn the_tags_panel_lists_tags_and_opens_their_notes() {
+    let mut h = Harness::new();
+    h.write_note("a.md", "---\ntags: [fiction]\n---\nтекст");
+    h.app.interface.set_right_open(true);
+    h.app.interface.set_panel_mode("tags");
+    h.app.request_panel(&mut h.root);
+    let listing = h.wait_listing();
+    assert!(
+        listing
+            .items
+            .iter()
+            .any(|item| item.title == "#fiction" && matches!(&item.target, crate::links::Target::Tag(tag) if tag == "fiction")),
+        "тег не попал в панель: {:?}",
+        listing.items
+    );
+
+    h.app.open_tag_notes(&mut h.root, "fiction", masonry::kurbo::Rect::ZERO);
+    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
+        panic!("список заметок тега не открыт")
+    };
+    let index = commands
+        .iter()
+        .position(|command| matches!(command, crate::app::MenuCommand::TagNote(_)))
+        .expect("заметка с тегом");
+    let layer = *layer;
+    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
+    h.parked();
+
+    assert_eq!(
+        h.app.tabs.active().path(),
+        Some(h.vault.path().join("a.md").as_path())
+    );
+}
+
+#[test]
 fn single_file_backlinks_stay_inside_the_file_folder() {
     let mut h = Harness::new();
     h.app.workspace.root = crate::workspace::Root::Empty;

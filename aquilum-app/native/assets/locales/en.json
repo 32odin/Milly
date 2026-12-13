@@ -161,7 +161,10 @@
     "outlineTab": "Outline",
     "bookmarksTab": "Bookmarks",
     "bookmarksTitle": "Bookmarked notes",
-    "bookmarksEmpty": "No bookmarked notes"
+    "bookmarksEmpty": "No bookmarked notes",
+    "tagsTab": "Tags",
+    "tagsTitle": "Tags in this scope",
+    "tagsEmpty": "No tags in this scope"
   },
   "outline": {
     "empty": "No headings in this note",

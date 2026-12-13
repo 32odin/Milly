@@ -34,6 +34,7 @@ pub fn panel(mode: Mode, has_analysis: bool, width: f64, open: bool, from: bool)
     }
     entries.push((Mode::History, icons::HISTORY, t("backlinks.historyTab")));
     entries.push((Mode::Bookmarks, icons::STAR, t("backlinks.bookmarksTab")));
+    entries.push((Mode::Tags, icons::TAG, t("backlinks.tagsTab")));
     for (item, icon, label) in entries {
         let button = NewWidget::new(IconButton::mode(icon, label, item == mode));
         modes.push((Handle::of(&button), item));

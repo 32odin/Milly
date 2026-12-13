@@ -163,7 +163,10 @@
     "outlineTab": "Оглавление",
     "bookmarksTab": "Закладки",
     "bookmarksTitle": "Заметки в закладках",
-    "bookmarksEmpty": "Нет заметок в закладках"
+    "bookmarksEmpty": "Нет заметок в закладках",
+    "tagsTab": "Теги",
+    "tagsTitle": "Теги в этой области",
+    "tagsEmpty": "В этой области нет тегов"
   },
   "outline": {
     "empty": "В заметке нет заголовков",
