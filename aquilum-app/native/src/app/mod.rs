@@ -23,6 +23,7 @@ mod media;
 mod note_page;
 mod open_file;
 mod panel;
+mod plugins;
 #[cfg(feature = "memory-probe")]
 mod probe;
 mod quick;
@@ -96,6 +97,7 @@ pub(in crate::app) enum MenuCommand {
     Version(usize, history::VersionCommand),
     Table(crate::ui::editor::TableCommand),
     Note(note_page::menu::NoteCommand),
+    Plugin(usize),
     Cover(crate::ui::book::CoverAction),
     Book(book::BookCommand),
     Slash { editor: WidgetId, slash: usize, index: usize },
@@ -138,7 +140,8 @@ pub struct App {
     modes: HashMap<Uuid, crate::ui::editor::Mode>,
     default_mode: crate::ui::editor::Mode,
     plugin_registry: milly_kernel::PluginRegistry,
-    plugin_log: milly_kernel::KernelHost,
+    plugin_host: milly_kernel::KernelHost,
+    plugin_menu: Vec<String>,
     renaming_tab: Option<Uuid>,
     rename_field: Option<Handle<TextEditor>>,
     session: Option<Session>,

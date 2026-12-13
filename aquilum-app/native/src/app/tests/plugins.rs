@@ -1,11 +1,44 @@
+use masonry::kurbo::Rect;
+
 use super::*;
+use crate::app::MenuCommand;
 
 #[test]
-fn the_builtin_plugin_activates_through_the_kernel() {
+fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
-    assert_eq!(h.app.plugin_registry.len(), 1);
+    assert_eq!(h.app.plugin_registry.len(), 2);
     assert!(
-        h.app.plugin_log.messages().iter().any(|(_, message)| message == "Milly API 0 ready"),
+        h.app.plugin_host.messages().iter().any(|(_, message)| message == "Milly API 0 ready"),
         "встроенный плагин не активировался"
     );
+    assert!(
+        h.app.plugin_host.commands().list().iter().any(|spec| spec.id == "daily.open"),
+        "ежедневник не зарегистрировал команду"
+    );
+}
+
+#[test]
+fn a_plugin_command_from_the_note_menu_creates_and_opens_todays_note() {
+    let mut h = Harness::new();
+    h.open(h.write_note("a.md", "текст"));
+
+    h.app
+        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
+    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
+        panic!("меню действий не открыто")
+    };
+    let (layer, index) = (
+        *layer,
+        commands
+            .iter()
+            .position(|command| matches!(command, MenuCommand::Plugin(_)))
+            .expect("команда плагина"),
+    );
+    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
+    h.parked();
+
+    let date = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let note = h.vault.path().join(format!("{date}.md"));
+    assert!(note.is_file(), "ежедневная заметка не создана");
+    assert_eq!(h.app.tabs.active().path(), Some(note.as_path()));
 }

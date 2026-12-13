@@ -88,8 +88,21 @@ impl App {
             };
             (MenuCommand::Note(command), command.entry(wide, false, mode), disabled)
         });
-        let items: Vec<(MenuCommand, (String, icons::Icon), bool)> = covers.into_iter().map(|action| (MenuCommand::Cover(action), action.entry(), false)).chain(notes).collect();
-        let divided = |index: usize| index > 0 && matches!((items[index - 1].0, items[index].0), (MenuCommand::Note(NoteCommand::Redo), _) | (MenuCommand::Cover(_), MenuCommand::Note(_)));
+        let plugin_commands: Vec<(String, String)> = if self.plugin_host.commands().is_empty() {
+            Vec::new()
+        } else {
+            self.plugin_host.commands().list().iter().map(|spec| (spec.id.clone(), spec.title.clone())).collect()
+        };
+        self.plugin_menu = plugin_commands.iter().map(|(id, _)| id.clone()).collect();
+        let plugins = plugin_commands.into_iter().enumerate().map(|(index, (_, title))| (MenuCommand::Plugin(index), (title, icons::ZAP), false));
+        let items: Vec<(MenuCommand, (String, icons::Icon), bool)> = covers.into_iter().map(|action| (MenuCommand::Cover(action), action.entry(), false)).chain(notes).chain(plugins).collect();
+        let divided = |index: usize| {
+            index > 0
+                && matches!(
+                    (items[index - 1].0, items[index].0),
+                    (MenuCommand::Note(NoteCommand::Redo), _) | (MenuCommand::Cover(_), MenuCommand::Note(_)) | (MenuCommand::Note(NoteCommand::Close), MenuCommand::Plugin(_))
+                )
+        };
         let entries: Vec<Entry<'_>> = items.iter().enumerate().map(|(index, (_, (label, icon), disabled))| Entry { label, icon: Some(*icon), disabled: *disabled, divided: divided(index) }).collect();
         let menu = Menu::entries(&t("editor.noteActions"), &entries);
         let commands = items.iter().map(|&(command, ..)| command).collect();

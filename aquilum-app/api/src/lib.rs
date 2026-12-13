@@ -72,10 +72,61 @@ pub trait Plugin: Send + 'static {
     fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error>;
 }
 
-/// Host-side services exposed to a plugin. This is empty in v0 and grows only
-/// through a new ADR + `API_VERSION` bump.
+/// Host-side services exposed to a plugin. New groups are added with default
+/// methods so a plugin built for v0 keeps compiling.
 pub trait Host {
     fn log(&self) -> &dyn Log;
+
+    fn commands(&mut self) -> Option<&mut dyn CommandRegistrar> {
+        None
+    }
+
+    fn vault(&mut self) -> Option<&mut dyn VaultApi> {
+        None
+    }
+}
+
+pub trait CommandRegistrar {
+    fn register(&mut self, spec: CommandSpec, run: CommandRun) -> Subscription;
+}
+
+pub type CommandRun = Box<dyn FnMut(&mut dyn Host) -> Result<CommandResult, Error> + Send>;
+
+/// What a command asks the host to do after it returns.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CommandResult {
+    /// A vault-relative note to open.
+    pub open: Option<String>,
+    /// A message to show in the app log or a toast.
+    pub message: Option<String>,
+}
+
+impl CommandResult {
+    pub fn open(path: impl Into<String>) -> Self {
+        CommandResult {
+            open: Some(path.into()),
+            message: None,
+        }
+    }
+
+    pub fn message(message: impl Into<String>) -> Self {
+        CommandResult {
+            open: None,
+            message: Some(message.into()),
+        }
+    }
+}
+
+/// Note access available to plugins. Paths are relative to the active scope
+/// (a vault root or a loose note's folder).
+pub trait VaultApi {
+    fn root(&self) -> std::path::PathBuf;
+    fn exists(&self, relative: &str) -> bool;
+    fn read(&self, relative: &str) -> Result<String, Error>;
+    fn write(&mut self, relative: &str, text: &str) -> Result<(), Error>;
+    /// Create a new note, numbering the name when it is taken. Returns the
+    /// vault-relative path.
+    fn create_note(&mut self, title: &str, text: &str) -> Result<String, Error>;
 }
 
 pub trait Log {
@@ -107,6 +158,8 @@ pub enum Error {
     Manifest(String),
     #[error("plugin activation: {0}")]
     Activation(String),
+    #[error("vault: {0}")]
+    Vault(String),
 }
 
 #[cfg(test)]
@@ -124,5 +177,14 @@ mod tests {
     #[test]
     fn a_subscription_keeps_its_token() {
         assert_eq!(Subscription::new(7).id(), 7);
+    }
+
+    #[test]
+    fn a_command_result_can_request_a_note_or_a_message() {
+        assert_eq!(CommandResult::open("a.md").open.as_deref(), Some("a.md"));
+        assert_eq!(
+            CommandResult::message("done").message.as_deref(),
+            Some("done")
+        );
     }
 }

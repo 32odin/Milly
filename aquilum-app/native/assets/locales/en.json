@@ -143,6 +143,9 @@
     "placeholder": "Filter recent files…",
     "noResults": "No recent files"
   },
+  "plugins": {
+    "dailyOpen": "Daily notes: open today"
+  },
   "backlinks": {
     "panelTitle": "Document links",
     "modeLabel": "Link display mode",

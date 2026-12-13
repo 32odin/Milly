@@ -304,6 +304,7 @@ impl App {
             Some(&MenuCommand::DictationSource(key)) => self.choose_dictation_source(root, key),
             Some(&MenuCommand::Table(command)) => self.table_command(root, command),
             Some(&MenuCommand::Note(command)) => return self.note_command(root, command),
+            Some(&MenuCommand::Plugin(index)) => return self.run_plugin_command(root, index),
             Some(&MenuCommand::Cover(action)) => self.cover_action(root, action),
             Some(&MenuCommand::Book(command)) => self.book_command(root, command),
             Some(&MenuCommand::Slash { editor, slash, index }) => self.slash_command(root, editor, slash, index),

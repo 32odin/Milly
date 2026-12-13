@@ -2836,7 +2836,9 @@ dependencies = [
 name = "milly-kernel"
 version = "0.1.0"
 dependencies = [
+ "aquilum-core",
  "milly-api",
+ "tempfile",
 ]
 
 [[package]]

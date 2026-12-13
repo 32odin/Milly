@@ -1,12 +1,23 @@
-//! Headless plugin host: manifests, registry and activation.
+//! Headless plugin host: manifests, registry, commands and activation.
 //!
 //! The kernel knows nothing about Masonry/vello or concrete features. It checks
 //! the declared `api_version`, keeps one plugin per id and activates them in id
 //! order, so one broken plugin cannot stop the others.
 
-use std::collections::BTreeMap;
+mod command;
+mod vault;
 
-use milly_api::{API_VERSION, Error, Host, Log, Manifest, Plugin, PluginId};
+pub use command::CommandRegistry;
+pub use vault::KernelVault;
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use milly_api::{
+    API_VERSION, CommandRegistrar, CommandResult, Error, Host, Log, Manifest, Plugin, PluginId,
+    VaultApi,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
@@ -15,19 +26,52 @@ pub enum Level {
     Error,
 }
 
-/// Host implementation used at startup. It records what plugins log so the UI
-/// can surface it; command/event registries arrive in a later slice.
+/// Host implementation used at startup. It records plugin logs, owns the
+/// command registry and exposes the current vault scope.
 #[derive(Default)]
 pub struct KernelHost {
-    messages: std::sync::Mutex<Vec<(Level, String)>>,
+    messages: Mutex<Vec<(Level, String)>>,
+    commands: CommandRegistry,
+    vault: Option<KernelVault>,
 }
 
 impl KernelHost {
+    pub fn new(vault: Option<KernelVault>) -> Self {
+        KernelHost {
+            messages: Mutex::new(Vec::new()),
+            commands: CommandRegistry::new(),
+            vault,
+        }
+    }
+
     pub fn messages(&self) -> Vec<(Level, String)> {
         self.messages
             .lock()
             .map(|messages| messages.clone())
             .unwrap_or_default()
+    }
+
+    pub fn commands(&self) -> &CommandRegistry {
+        &self.commands
+    }
+
+    pub fn vault_root(&self) -> Option<PathBuf> {
+        self.vault.as_ref().map(KernelVault::root_path)
+    }
+
+    pub fn set_vault_root(&self, root: PathBuf) {
+        if let Some(vault) = &self.vault {
+            vault.set_root(root);
+        }
+    }
+
+    /// Run a registered command. The entry is taken out of the map while it
+    /// runs, so the callback can borrow the host (commands/vault/log) safely.
+    pub fn run(&mut self, id: &str) -> Option<Result<CommandResult, Error>> {
+        let mut entry = self.commands.take(id)?;
+        let result = (entry.run)(self);
+        self.commands.put(entry.spec.id.clone(), entry);
+        Some(result)
     }
 
     fn push(&self, level: Level, message: &str) {
@@ -54,6 +98,14 @@ impl Log for KernelHost {
 impl Host for KernelHost {
     fn log(&self) -> &dyn Log {
         self
+    }
+
+    fn commands(&mut self) -> Option<&mut dyn CommandRegistrar> {
+        Some(&mut self.commands)
+    }
+
+    fn vault(&mut self) -> Option<&mut dyn VaultApi> {
+        self.vault.as_mut().map(|vault| vault as &mut dyn VaultApi)
     }
 }
 
@@ -117,6 +169,7 @@ impl PluginRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use milly_api::{CommandSpec, Subscription};
 
     struct TestPlugin {
         id: &'static str,
@@ -135,6 +188,33 @@ mod tests {
             } else {
                 Ok(())
             }
+        }
+    }
+
+    struct CommandPlugin;
+
+    impl Plugin for CommandPlugin {
+        fn id(&self) -> PluginId {
+            PluginId::from("cmd.plugin")
+        }
+
+        fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+            let commands = host
+                .commands()
+                .ok_or_else(|| Error::Activation("no commands".into()))?;
+            let run = Box::new(|host: &mut dyn Host| {
+                host.log().info("command ran");
+                Ok(CommandResult::message("done"))
+            });
+            let subscription: Subscription = commands.register(
+                CommandSpec {
+                    id: "cmd.run".into(),
+                    title: "Run".into(),
+                },
+                run,
+            );
+            assert!(subscription.id() > 0);
+            Ok(())
         }
     }
 
@@ -232,5 +312,51 @@ mod tests {
             registry.register(manifest("a.one"), plugin("a.one")),
             Err(Error::Manifest(_))
         ));
+    }
+
+    #[test]
+    fn a_plugin_command_is_registered_and_runs_through_the_host() {
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(manifest("cmd.plugin"), Box::new(CommandPlugin))
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+
+        assert_eq!(host.commands().list()[0].id, "cmd.run");
+        let result = host.run("cmd.run").unwrap().unwrap();
+        assert_eq!(result.message.as_deref(), Some("done"));
+        assert!(
+            host.messages()
+                .iter()
+                .any(|(_, message)| message == "command ran")
+        );
+        assert_eq!(
+            host.commands().len(),
+            1,
+            "команда возвращена в реестр после запуска"
+        );
+    }
+
+    #[test]
+    fn the_kernel_vault_creates_reads_writes_and_numbers_names() {
+        use std::sync::Arc;
+
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("vault");
+        let data = directory.path().join("data");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(&data).unwrap();
+        let core = Arc::new(aquilum_core::Core::open(&data, Arc::new(|_| {})));
+        let mut vault = KernelVault::new(Arc::clone(&core), root);
+
+        let first = vault.create_note("День", "# День\n").unwrap();
+        assert_eq!(first, "День.md");
+        vault.write("День.md", "изменено").unwrap();
+        assert_eq!(vault.read("День.md").unwrap(), "изменено");
+        let second = vault.create_note("День", "x").unwrap();
+        assert_eq!(second, "День (1).md");
+        assert!(vault.read("../escape.md").is_err());
+        core.shutdown();
     }
 }

@@ -38,6 +38,9 @@ impl App {
         self.refresh_tabs(root);
         self.request_panel(root);
         self.workspace.core.active_note.set(self.note.as_ref().map(|n| n.path.clone()));
+        if let Some(scope) = self.note_scope() {
+            self.plugin_host.set_vault_root(scope);
+        }
         self.start_quick(root);
     }
 

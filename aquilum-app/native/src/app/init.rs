@@ -18,20 +18,24 @@ impl App {
         let data_dir = workspace.data_dir.clone();
         let auto_update = workspace.core.settings.get_config().updates.auto;
         let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
+        let scope = workspace.root.folder().map(Path::to_path_buf).unwrap_or_else(|| data_dir.clone());
+        let vault = milly_kernel::KernelVault::new(Arc::clone(&workspace.core), scope);
+        let mut plugin_host = milly_kernel::KernelHost::new(Some(vault));
         let mut plugin_registry = milly_kernel::PluginRegistry::new();
-        let mut plugin_log = milly_kernel::KernelHost::default();
-        plugin_registry.register(crate::plugins::manifest(), Box::new(crate::plugins::MillyCore)).expect("built-in plugin");
-        for (id, result) in plugin_registry.activate(&mut plugin_log) {
+        plugin_registry.register(crate::plugins::core_manifest(), Box::new(crate::plugins::MillyCore)).expect("built-in plugin");
+        plugin_registry.register(crate::plugins::daily_manifest(), Box::new(crate::plugins::DailyNotes)).expect("daily-notes plugin");
+        for (id, result) in plugin_registry.activate(&mut plugin_host) {
             if let Err(error) = result {
                 report!("плагин {id} не активен: {error}");
             }
         }
-        for (level, message) in plugin_log.messages() {
+        for (level, message) in plugin_host.messages() {
             report!("плагин {level:?}: {message}");
         }
         if plugin_registry.is_empty() {
             report!("плагинов не зарегистрировано");
         }
+        report!("команд плагинов: {}", plugin_host.commands().len());
         let mut app = App {
             workspace,
             tree,
@@ -52,7 +56,8 @@ impl App {
             modes: HashMap::new(),
             default_mode,
             plugin_registry,
-            plugin_log,
+            plugin_host,
+            plugin_menu: Vec::new(),
             renaming_tab: None,
             rename_field: None,
             session,
