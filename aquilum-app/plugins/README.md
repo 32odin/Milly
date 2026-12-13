@@ -10,8 +10,10 @@ and is registered once in `native/src/plugins.rs`.
 3. Implement `milly_api::Plugin::activate`: register commands via
    `host.commands()`, read/write notes via `host.vault()`, subscribe to events via
    `host.events()`, register settings via `host.settings()`.
-4. Add the crate to `[workspace].members` in `aquilum-app/Cargo.toml`.
-5. Register it in `native/src/plugins.rs`:
+4. A command may return `CommandResult::scene(Scene)`; the host renders it in a
+   plugin view (rects, paths, text, groups with transform/clip).
+5. Add the crate to `[workspace].members` in `aquilum-app/Cargo.toml`.
+6. Register it in `native/src/plugins.rs`:
 
 ```rust
 plugin_registry
@@ -24,7 +26,8 @@ Rules:
 - License is **AGPL-3.0-only**; add a `Signed-off-by` line to commits (DCO).
 - Do not depend on `native`, `core`, Masonry/vello or other UI crates from a
   plugin crate.
-- Commands return `CommandResult`: `open` (vault-relative note) or `message`.
+- Commands return `CommandResult`: `open` (vault-relative note), `message`, or
+  `scene` (a neutral display list rendered by the host).
 - Declare every vault operation in `[permissions]`: `vault_read` for `read`,
   `vault_write` for `write`/`create_note`. They apply only while your command
   runs; a missing flag is a clear `Error::Vault`.

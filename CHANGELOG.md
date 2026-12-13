@@ -82,6 +82,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `EventBus`, `SettingsApi`, and enforcement of `vault_read`/`vault_write` from
   the manifest only while the owning command runs. The app emits workspace,
   note-opened and note-saved events.
+- Plugin scenes (ADR-0005): `CommandResult::scene` and a native plugin view that
+  paints rects, paths, text and transformed/clipped groups. The `hello` plugin
+  shows a card command as a working example.
 
 ### Deferred (planned, not yet done)
 
