@@ -12,7 +12,7 @@ const REGULAR: [&str; 3] = ["Base/📖 Путеводитель по бессм�
 const TERMS: [&str; 3] = ["текст", "Пункт", "формула"];
 
 fn request(vault: &Path, note: &Path, method: Method) -> Request {
-    Request { generation: 1, workspace: vault.to_path_buf(), document: note.to_path_buf(), mode: Mode::Analysis, method, text: String::new() }
+    Request { generation: 1, workspace: vault.to_path_buf(), document: note.to_path_buf(), mode: Mode::Analysis, method, text: String::new(), bookmarks: Vec::new() }
 }
 
 fn analysis(core: &aquilum_core::Core, vault: &Path, note: &Path) {
