@@ -101,12 +101,14 @@ pub trait CommandRegistrar {
 pub type CommandRun = Box<dyn FnMut(&mut dyn Host) -> Result<CommandResult, Error> + Send>;
 
 /// What a command asks the host to do after it returns.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct CommandResult {
     /// A vault-relative note to open.
     pub open: Option<String>,
     /// A message to show in the app log or a toast.
     pub message: Option<String>,
+    /// A scene the host renders in a plugin view.
+    pub scene: Option<Scene>,
 }
 
 impl CommandResult {
@@ -114,6 +116,7 @@ impl CommandResult {
         CommandResult {
             open: Some(path.into()),
             message: None,
+            scene: None,
         }
     }
 
@@ -121,6 +124,15 @@ impl CommandResult {
         CommandResult {
             open: None,
             message: Some(message.into()),
+            scene: None,
+        }
+    }
+
+    pub fn scene(scene: Scene) -> Self {
+        CommandResult {
+            open: None,
+            message: None,
+            scene: Some(scene),
         }
     }
 }
@@ -239,5 +251,17 @@ mod tests {
             CommandResult::message("done").message.as_deref(),
             Some("done")
         );
+    }
+
+    #[test]
+    fn a_command_result_can_carry_a_scene() {
+        let mut scene = Scene::new();
+        scene.push(SceneItem::Text {
+            text: "hi".into(),
+            at: Point::new(1.0, 2.0),
+            size: 14.0,
+            brush: Brush::Color(Color::rgb(1, 2, 3)),
+        });
+        assert_eq!(CommandResult::scene(scene).scene.unwrap().items.len(), 1);
     }
 }

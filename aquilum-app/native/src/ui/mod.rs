@@ -24,6 +24,7 @@ pub mod graph;
 pub mod motion;
 pub mod palette;
 pub mod player;
+pub mod plugin_view;
 pub mod reader;
 pub mod viewer;
 pub mod tokens;

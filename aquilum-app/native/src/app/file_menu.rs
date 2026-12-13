@@ -264,6 +264,13 @@ impl App {
                     self.popup = Some(Popup::Viewer { layer });
                 }
             }
+            Some(Popup::PluginView { layer }) => {
+                if action.downcast_ref::<crate::ui::plugin_view::PluginViewClosed>().is_some() {
+                    root.remove_layer(layer);
+                } else {
+                    self.popup = Some(Popup::PluginView { layer });
+                }
+            }
             Some(popup @ (Popup::Settings { .. } | Popup::Search(_) | Popup::Files(_) | Popup::Replace(_) | Popup::Templates(_) | Popup::Workspaces(_))) => self.popup = Some(popup),
             None => {}
         }

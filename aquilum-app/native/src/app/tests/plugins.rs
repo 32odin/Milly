@@ -62,6 +62,35 @@ fn a_plugin_command_from_the_note_menu_creates_and_opens_todays_note() {
 }
 
 #[test]
+fn a_plugin_scene_opens_in_a_plugin_view_and_closes() {
+    let mut h = Harness::new();
+    h.open(h.write_note("a.md", "текст"));
+
+    h.app
+        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
+    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
+        panic!("меню действий не открыто")
+    };
+    let index = commands
+        .iter()
+        .position(|command| {
+            matches!(command, MenuCommand::Plugin(index) if h.app.plugin_menu.get(*index).is_some_and(|id| id == "hello.card"))
+        })
+        .expect("команда hello.card");
+    let layer = *layer;
+    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
+    h.parked();
+
+    let Some(Popup::PluginView { layer }) = h.app.popup else {
+        panic!("сцена плагина не открылась")
+    };
+    let _ = h.frame(640, 480, 1.0);
+
+    h.act(layer, crate::ui::plugin_view::PluginViewClosed);
+    assert!(h.app.popup.is_none(), "плагин-сцена не закрылась");
+}
+
+#[test]
 fn the_app_emits_workspace_note_opened_and_saved_events() {
     let mut h = Harness::new();
     assert!(

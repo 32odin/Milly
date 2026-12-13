@@ -32,9 +32,21 @@ impl App {
                         ..Outcome::default()
                     };
                 }
+                if let Some(scene) = done.scene {
+                    self.open_plugin_scene(root, scene);
+                }
             }
             Err(error) => report!("команда {id} не выполнена: {error}"),
         }
         Outcome::default()
+    }
+
+    /// Show a scene a plugin command returned. Plugins never touch Masonry:
+    /// the neutral display list is painted by [`crate::ui::plugin_view`].
+    fn open_plugin_scene(&mut self, root: &mut RenderRoot, scene: milly_api::Scene) {
+        let view = crate::ui::plugin_view::PluginView::new(scene);
+        self.show_layer(root, view, masonry::kurbo::Point::ORIGIN, |layer| {
+            super::Popup::PluginView { layer }
+        });
     }
 }

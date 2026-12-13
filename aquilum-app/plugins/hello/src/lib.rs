@@ -7,7 +7,8 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use milly_api::{
-    CommandResult, CommandSpec, Error, Host, Manifest, Plugin, PluginId, SettingSpec, SettingValue,
+    Brush, CommandResult, CommandSpec, Error, Host, Manifest, PathSegment, Plugin, PluginId, Point,
+    Rect, Scene, SceneItem, SettingSpec, SettingValue, Stroke,
 };
 
 pub const MANIFEST: &str = r#"
@@ -15,11 +16,15 @@ id = "milly.hello"
 name = "Hello"
 version = "0.1.0"
 api_version = 0
-description = "Example plugin with one command"
+description = "Example plugin with two commands"
 
 [[commands]]
 id = "hello.say"
 title = "Hello: say hi"
+
+[[commands]]
+id = "hello.card"
+title = "Hello: show card"
 "#;
 
 pub struct Hello;
@@ -48,6 +53,13 @@ impl Plugin for Hello {
             },
             Box::new(run_hello),
         );
+        commands.register(
+            CommandSpec {
+                id: "hello.card".into(),
+                title: "Hello: show card".into(),
+            },
+            Box::new(run_card),
+        );
         Ok(())
     }
 }
@@ -69,6 +81,51 @@ fn run_hello(host: &mut dyn Host) -> Result<CommandResult, Error> {
     Ok(CommandResult::message(format!(
         "Hello from a plugin (last run: {last})"
     )))
+}
+
+fn run_card(_host: &mut dyn Host) -> Result<CommandResult, Error> {
+    let accent = Brush::Token("accent".into());
+    let mut scene = Scene::new();
+    scene.push(SceneItem::Rect {
+        rect: Rect::new(0.0, 0.0, 320.0, 140.0),
+        radius: 12.0,
+        fill: Some(Brush::Token("surface".into())),
+        stroke: Some(Stroke::new(1.0, accent.clone())),
+    });
+    scene.push(SceneItem::Rect {
+        rect: Rect::new(0.0, 16.0, 6.0, 108.0),
+        radius: 3.0,
+        fill: Some(accent.clone()),
+        stroke: None,
+    });
+    scene.push(SceneItem::Text {
+        text: "Scenes from a plugin".into(),
+        at: Point::new(24.0, 24.0),
+        size: 20.0,
+        brush: Brush::Token("text".into()),
+    });
+    scene.push(SceneItem::Text {
+        text: "Commands may return a neutral display list.".into(),
+        at: Point::new(24.0, 54.0),
+        size: 14.0,
+        brush: Brush::Token("text-muted".into()),
+    });
+    scene.push(SceneItem::Path {
+        segments: vec![
+            PathSegment::MoveTo(Point::new(26.0, 100.0)),
+            PathSegment::LineTo(Point::new(36.0, 110.0)),
+            PathSegment::LineTo(Point::new(56.0, 86.0)),
+        ],
+        fill: None,
+        stroke: Some(Stroke::new(3.0, accent)),
+    });
+    scene.push(SceneItem::Text {
+        text: "rendered by the host, not Masonry".into(),
+        at: Point::new(68.0, 92.0),
+        size: 13.0,
+        brush: Brush::Token("text-secondary".into()),
+    });
+    Ok(CommandResult::scene(scene))
 }
 
 pub fn manifest() -> Manifest {

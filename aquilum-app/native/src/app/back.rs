@@ -27,6 +27,7 @@ impl Popup {
             Popup::Replace(state) => dialog(state.layer),
             Popup::Templates(state) => dialog(state.layer),
             Popup::Viewer { layer } => (*layer, Box::new(ViewerClosed)),
+            Popup::PluginView { layer } => (*layer, Box::new(crate::ui::plugin_view::PluginViewClosed)),
         }
     }
 }

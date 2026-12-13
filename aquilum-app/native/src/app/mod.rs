@@ -83,6 +83,7 @@ pub(in crate::app) enum Popup {
     SortMenu { layer: WidgetId, button: WidgetId },
     TabsMenu { layer: WidgetId, button: WidgetId },
     Viewer { layer: WidgetId },
+    PluginView { layer: WidgetId },
     Search(search::SearchState),
     Files(files::FilesState),
     Replace(replace::ReplaceState),
