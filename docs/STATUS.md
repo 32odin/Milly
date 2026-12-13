@@ -5,9 +5,9 @@
 
 ## Where we are
 
-- **Slice:** W3 complete. W4 (Obsidian compatibility) started: W4.1
-  property-preserving frontmatter edits done; next is typed properties/UI,
-  then Bases and the Dataview plugin.
+- **Slice:** W4 (Obsidian compatibility) — W4.1 property-preserving frontmatter,
+  W4.2 vault query API, W4.3 Bases v1 table done; next is Dataview as a plugin,
+  then `.base` files and typed properties.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -125,6 +125,16 @@
   indented and null-indented list items), while comments, blank lines, unknown
   keys, order and the original key spelling (including quotes) survive. UI
   properties and MCP `set_frontmatter` share the fixed core path.
+- **W4.2:** ADR-0010 adds `VaultApi::notes` (`NoteEntry`/`NoteField`/
+  `FieldValue`, `vault_read` required) and a shared `kernel::scan_notes` over
+  markdown files. `BlockNeeds { notes }` + `RenderRequest.notes` let block
+  renderers receive scope notes; the registry enables them only for plugins
+  with `vault_read`.
+- **W4.3:** `plugins/bases` renders ` ```base ` tables from YAML: filters
+  (`and`/`or`/`not`, comparisons, `file.hasTag`/`inFolder`/`hasLink`,
+  `contains`, `startsWith`/`endsWith`), ordered properties, sort and limit.
+  Broken YAML/expressions leave the source visible. Table has no formulas,
+  summaries or grouping yet.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -136,9 +146,8 @@
 
 ## Next steps (in order)
 
-1. W4: typed properties (date/link) and their UI, then Bases (`.base` +
-   ` ```base ` table with filters/sort/limit).
-2. Dataview as a plugin; settings persistence/UI once a second consumer appears.
+1. W4: Dataview as a plugin on `RenderRequest.notes`; `.base` files as a view.
+2. Typed properties (date/link) and their UI; then settings persistence.
 
 ## How to continue (from any machine)
 

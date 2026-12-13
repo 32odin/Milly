@@ -103,6 +103,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   removes its whole block (nested maps, block scalars, indented and
   null-indented lists) while keeping comments, blank lines, unknown keys, order
   and key spelling. Shared by the properties UI and MCP `set_frontmatter`.
+- Vault query API (ADR-0010): `VaultApi::notes` with typed fields and
+  `vault_read` enforcement; `BlockNeeds { notes }` gives block renderers the
+  scope notes through `RenderRequest.notes`.
+- Bases plugin: ` ```base ` tables with filters (`and`/`or`/`not`, comparisons,
+  `file.hasTag`/`inFolder`/`hasLink`, `contains`, `startsWith`/`endsWith`),
+  property order, sort and limit.
 
 ### Deferred (planned, not yet done)
 
