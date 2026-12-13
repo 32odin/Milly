@@ -7,8 +7,9 @@
 
 - **Slice:** W3 (plugins) — W3.1 API v0, W3.2 host/registry, W3.3
   commands/vault/daily-notes, W3.4 plugin catalog, W3.5 events/settings/
-  permissions, W3.6 Scene view, W3.7 plugin block renderers done; next is
-  moving Mermaid/Math onto the renderer API.
+  permissions, W3.6 Scene view, W3.7 plugin block renderers, W3.8 text
+  spans/measure and the Mermaid plugin done; next is Math (RaTeX + GlyphRun),
+  then W4.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -109,6 +110,13 @@
   the returned `Scene` (new `Item::PaintedText`); the resolver API gained
   `can_render`/`render_block`. `hello` renders a `hello` fence, and PDF export
   uses the same registry.
+- **W3.8:** ADR-0007 makes `Scene` text span-based (`TextSpan`, per-span brush)
+  and adds `TextMeasure`/`Host::measure_text` (neutral `Approximate` fallback,
+  Parley-backed native measurer, `RenderRequest.measure`). New
+  `plugins/mermaid` uses upstream `mermaid-rs-renderer` for SVG and an
+  SVG→`Scene` adapter (groups/transforms, shapes, text/tspans) registered as the
+  `mermaid` block renderer; native Mermaid stays as a fallback. Marker heads,
+  gradients, CSS classes and path arcs are documented as deferred.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -120,9 +128,8 @@
 
 ## Next steps (in order)
 
-1. Move Mermaid and Math onto `RendererRegistrar`, so the editor stops importing
-   the vendored engines directly.
-2. Settings persistence/UI and external events once a second consumer appears.
+1. Math via RaTeX → `Scene`, introducing the neutral `GlyphRun` in `api`.
+2. W4: Obsidian compatibility (`obsidian-syntax`, properties, Bases, Dataview).
 
 ## How to continue (from any machine)
 

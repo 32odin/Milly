@@ -29,7 +29,10 @@ Rules:
 
 - License is **AGPL-3.0-only**; add a `Signed-off-by` line to commits (DCO).
 - Do not depend on `native`, `core`, Masonry/vello or other UI crates from a
-  plugin crate.
+  plugin crate. A UI plugin may depend on its own rendering engine (Mermaid uses
+  `mermaid-rs-renderer`); the default template stays `milly-api` only.
+- `Scene` text is span-based; `host.measure_text` gives text metrics without
+  exposing fonts.
 - Commands return `CommandResult`: `open` (vault-relative note), `message`, or
   `scene` (a neutral display list rendered by the host).
 - Declare every vault operation in `[permissions]`: `vault_read` for `read`,

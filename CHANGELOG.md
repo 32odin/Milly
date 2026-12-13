@@ -90,6 +90,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   language a plugin registered is drawn from the returned `Scene`. The `hello`
   plugin renders a `hello` fence, and block scenes are shared by the editor and
   PDF export.
+- Text spans and host measurement (ADR-0007): `SceneItem::Text` carries
+  `TextSpan`s, `Host::measure_text` works with a neutral fallback and a
+  Parley-backed native measurer, and block renderers get `RenderRequest.measure`.
+- Mermaid plugin: `plugins/mermaid` renders Mermaid with upstream
+  `mermaid-rs-renderer` and an SVG→`Scene` adapter (groups/transforms, shapes,
+  text/tspans), registered as the `mermaid` block renderer.
 
 ### Deferred (planned, not yet done)
 
