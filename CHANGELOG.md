@@ -109,6 +109,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Bases plugin: ` ```base ` tables with filters (`and`/`or`/`not`, comparisons,
   `file.hasTag`/`inFolder`/`hasLink`, `contains`, `startsWith`/`endsWith`),
   property order, sort and limit.
+- Typed properties and Dataview (ADR-0011): Date/Link field kinds, neutral
+  `Host::dataview`/`DataviewResult`, and `plugins/dataview` rendering results
+  through the shared `table_scene`. The editor still uses the native Dataview
+  grid for scroll/progress/EVERY parity.
+- `.base` files open as a read-only Bases table in a plugin view; `==highlight==`
+  and `%%comments%%` syntax was already in place.
 
 ### Deferred (planned, not yet done)
 

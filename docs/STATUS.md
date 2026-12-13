@@ -5,9 +5,10 @@
 
 ## Where we are
 
-- **Slice:** W4 (Obsidian compatibility) — W4.1 property-preserving frontmatter,
-  W4.2 vault query API, W4.3 Bases v1 table done; next is Dataview as a plugin,
-  then `.base` files and typed properties.
+- **Slice:** W4 (Obsidian compatibility) complete: properties round-trip,
+  typed date/link, Bases fences and `.base` files, Dataview plugin; syntax
+  (`==highlight==`, `%%comments%%`, callouts) was already covered. Next is W5
+  (vault UX) — see `docs/ROADMAP.md`.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -135,6 +136,15 @@
   `contains`, `startsWith`/`endsWith`), ordered properties, sort and limit.
   Broken YAML/expressions leave the source visible. Table has no formulas,
   summaries or grouping yet.
+- **W4.4:** ADR-0011 adds Date/Link field kinds (ISO dates and `[[wiki]]`
+  links; Dataview sees `Value::Date`/`Value::Link`), `Host::dataview` with a
+  neutral `DataviewResult`, `BlockNeeds { dataview }` and
+  `RenderRequest.dataview`. `plugins/dataview` renders the result through the
+  shared `api::table_scene`; the editor keeps the native Dataview grid for
+  horizontal scroll, progress bars and `EVERY` refresh until that parity moves
+  into Scene.
+- **W4.5:** `.base` files open from the file tree as a read-only Bases table in
+  a plugin view; no text tab is created. Goto/Search still list notes only.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -146,8 +156,9 @@
 
 ## Next steps (in order)
 
-1. W4: Dataview as a plugin on `RenderRequest.notes`; `.base` files as a view.
-2. Typed properties (date/link) and their UI; then settings persistence.
+1. W5: vault UX — quick switcher, tags, page preview, bookmarks, history,
+   conflicts, ignoring `.obsidian/`.
+2. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
 ## How to continue (from any machine)
 

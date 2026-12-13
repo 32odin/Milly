@@ -18,7 +18,8 @@ and is registered once in `native/src/plugins.rs`.
    Some(Scene::new()) }))`. The scene is scaled to the available width.
 6. Query-style renderers ask for notes: `register_block_with(language,
    BlockNeeds { notes: true }, render)` requires `vault_read` in the manifest;
-   the notes arrive in `RenderRequest::notes` (Bases uses this).
+   the notes arrive in `RenderRequest::notes` (Bases uses this). For Dataview
+   set `BlockNeeds { dataview: true }` and read `RenderRequest::dataview`.
 7. Add the crate to `[workspace].members` in `aquilum-app/Cargo.toml`.
 8. Register it in `native/src/plugins.rs`:
 
