@@ -5,10 +5,10 @@
 
 ## Where we are
 
-- **Slice:** W4 (Obsidian compatibility) complete: properties round-trip,
-  typed date/link, Bases fences and `.base` files, Dataview plugin; syntax
-  (`==highlight==`, `%%comments%%`, callouts) was already covered. Next is W5
-  (vault UX) — see `docs/ROADMAP.md`.
+- **Slice:** W4 complete. W5 started: W5.1 bookmarks done; next are tags/page
+  preview, then plugin capabilities (EditorApi → SpeechApi) and speech/books as
+  plugins per ADR-0013. `.obsidian/`, conflicts, history and property
+  round-trip were already covered.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -145,6 +145,10 @@
   into Scene.
 - **W4.5:** `.base` files open from the file tree as a read-only Bases table in
   a plugin view; no text tab is created. Goto/Search still list notes only.
+- **W5.1:** bookmarks (ADR-0012): note actions toggle a bookmark, paths live in
+  `interface.json`, renames move the bookmark, and a new `Bookmarks` panel mode
+  lists existing bookmarked notes. Hidden `.obsidian/`, conflict copies,
+  version history and property round-trip were already covered.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -156,9 +160,10 @@
 
 ## Next steps (in order)
 
-1. W5: vault UX — quick switcher, tags, page preview, bookmarks, history,
-   conflicts, ignoring `.obsidian/`.
-2. W6: themes/import, reading polish, PDF/HTML/DOCX export.
+1. W5: tags panel, page preview.
+2. Plugin capabilities (ADR-0013): EditorApi → SpeechApi → `plugins/speech`,
+   then DocumentApi/ViewRegistrar → `plugins/books`; sync/MCP later.
+3. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
 ## How to continue (from any machine)
 

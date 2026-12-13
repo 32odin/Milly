@@ -115,6 +115,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   grid for scroll/progress/EVERY parity.
 - `.base` files open as a read-only Bases table in a plugin view; `==highlight==`
   and `%%comments%%` syntax was already in place.
+- Bookmarks (ADR-0012): the note actions menu toggles a bookmark, paths persist
+  in `interface.json`, renames move the bookmark, and a Bookmarks panel mode
+  lists existing bookmarked notes.
+- Direction (ADR-0013): speech and books stay in the tree but move behind the
+  plugin boundary — speech first (`EditorApi`, `SpeechApi`), books second
+  (`DocumentApi`/`ViewRegistrar`); upstream changes are ported manually.
 
 ### Deferred (planned, not yet done)
 
