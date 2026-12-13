@@ -44,7 +44,7 @@ fn field(field: Field) -> NoteField {
             .parse()
             .map(FieldValue::Number)
             .unwrap_or(FieldValue::Text(field.text)),
-        FieldKind::Text => FieldValue::Text(field.text),
+        FieldKind::Text | FieldKind::Date | FieldKind::Link => FieldValue::Text(field.text),
     };
     NoteField {
         key: field.key,

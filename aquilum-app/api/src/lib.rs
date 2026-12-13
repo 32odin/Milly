@@ -7,6 +7,7 @@
 
 pub mod manifest;
 pub mod scene;
+pub mod table;
 
 pub use manifest::{CommandSpec, KeybindingSpec, Manifest, Permissions, ViewSpec};
 pub use scene::{
@@ -15,6 +16,7 @@ pub use scene::{
 };
 use std::fmt;
 use std::sync::Arc;
+pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
@@ -101,6 +103,12 @@ pub trait Host {
     /// approximation, so plugins always get a usable answer.
     fn measure_text(&self, text: &str, size: f32, max_width: Option<f64>) -> TextMetrics {
         Approximate.measure_text(text, size, max_width)
+    }
+
+    /// Run a Dataview query over the active scope. Hosts without a query
+    /// engine return an error.
+    fn dataview(&mut self, _query: &str) -> Result<DataviewResult, Error> {
+        Err(Error::Query("dataview is not available".into()))
     }
 }
 
@@ -243,6 +251,9 @@ pub struct RenderRequest<'a> {
     pub measure: &'a dyn TextMeasure,
     /// Notes for queries; empty unless [`BlockNeeds::notes`] was requested.
     pub notes: &'a [NoteEntry],
+    /// A pre-run Dataview query; set only when [`BlockNeeds::dataview`] was
+    /// requested.
+    pub dataview: Option<&'a DataviewResult>,
 }
 
 /// Extra host data a block renderer needs.
@@ -250,6 +261,17 @@ pub struct RenderRequest<'a> {
 pub struct BlockNeeds {
     /// Provide [`RenderRequest::notes`] (requires the `vault_read` permission).
     pub notes: bool,
+    /// Run the fence body as a Dataview query (requires `vault_read`).
+    pub dataview: bool,
+}
+
+/// Plain result of a Dataview query: headers and text cells.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DataviewResult {
+    pub title: Option<String>,
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    pub truncated: bool,
 }
 
 /// Draws a fenced code block. `None` leaves the block as plain source.
@@ -299,6 +321,8 @@ pub enum Error {
     Vault(String),
     #[error("settings: {0}")]
     Settings(String),
+    #[error("query: {0}")]
+    Query(String),
 }
 
 #[cfg(test)]
@@ -355,6 +379,7 @@ mod tests {
             font_size: 14.0,
             measure: &Approximate,
             notes: &[],
+            dataview: None,
         };
         assert!(render(&request).is_some());
     }

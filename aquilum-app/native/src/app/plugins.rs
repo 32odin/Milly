@@ -43,7 +43,11 @@ impl App {
 
     /// Show a scene a plugin command returned. Plugins never touch Masonry:
     /// the neutral display list is painted by [`crate::ui::plugin_view`].
-    fn open_plugin_scene(&mut self, root: &mut RenderRoot, scene: milly_api::Scene) {
+    pub(in crate::app) fn open_plugin_scene(
+        &mut self,
+        root: &mut RenderRoot,
+        scene: milly_api::Scene,
+    ) {
         let view = crate::ui::plugin_view::PluginView::new(scene);
         self.show_layer(root, view, masonry::kurbo::Point::ORIGIN, |layer| {
             super::Popup::PluginView { layer }

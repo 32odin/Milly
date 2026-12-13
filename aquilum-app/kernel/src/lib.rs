@@ -6,6 +6,7 @@
 //! captured per plugin and applied while its commands run.
 
 mod command;
+mod dataview;
 mod event;
 mod notes;
 mod renderer;
@@ -13,6 +14,7 @@ mod settings;
 mod vault;
 
 pub use command::CommandRegistry;
+pub use dataview::result as dataview_result;
 pub use event::EventRegistry;
 pub use notes::scan as scan_notes;
 pub use renderer::RendererRegistry;
@@ -24,9 +26,9 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use milly_api::{
-    API_VERSION, Approximate, CommandRegistrar, CommandResult, Error, Event, EventBus, EventKind,
-    Host, Log, Manifest, Permissions, Plugin, PluginId, RendererRegistrar, SettingsApi,
-    TextMeasure, TextMetrics, VaultApi,
+    API_VERSION, Approximate, CommandRegistrar, CommandResult, DataviewResult, Error, Event,
+    EventBus, EventKind, Host, Log, Manifest, Permissions, Plugin, PluginId, RendererRegistrar,
+    SettingsApi, TextMeasure, TextMetrics, VaultApi,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -188,6 +190,13 @@ impl Host for KernelHost {
 
     fn measure_text(&self, text: &str, size: f32, max_width: Option<f64>) -> TextMetrics {
         self.measure.measure_text(text, size, max_width)
+    }
+
+    fn dataview(&mut self, query: &str) -> Result<DataviewResult, Error> {
+        self.vault
+            .as_ref()
+            .ok_or_else(|| Error::Query("no vault is open".into()))?
+            .dataview(query)
     }
 }
 
@@ -409,7 +418,10 @@ mod tests {
                 .ok_or_else(|| Error::Activation("no renderers".into()))?;
             renderers.register_block_with(
                 "base".into(),
-                milly_api::BlockNeeds { notes: true },
+                milly_api::BlockNeeds {
+                    notes: true,
+                    dataview: false,
+                },
                 Arc::new(|request| {
                     request.notes.first()?;
                     Some(milly_api::Scene::new())
@@ -685,12 +697,18 @@ mod tests {
 
         let renderers = host.block_renderers();
         assert!(renderers.can_render("DEMO"));
-        let scene = renderers.render("demo", "body", 120.0, 14.0, &[]).unwrap();
+        let scene = renderers
+            .render("demo", "body", 120.0, 14.0, &[], None)
+            .unwrap();
         assert!(matches!(
             &scene.items[0],
             milly_api::SceneItem::Rect { rect, .. } if rect.width == 120.0 && rect.height == 14.0
         ));
-        assert!(renderers.render("missing", "", 10.0, 10.0, &[]).is_none());
+        assert!(
+            renderers
+                .render("missing", "", 10.0, 10.0, &[], None)
+                .is_none()
+        );
     }
 
     struct FixedMeasure;
@@ -790,7 +808,7 @@ mod tests {
         assert!(host.block_renderers().needs_notes("base"));
         assert!(
             host.block_renderers()
-                .render("base", "", 100.0, 14.0, std::slice::from_ref(&entry))
+                .render("base", "", 100.0, 14.0, std::slice::from_ref(&entry), None)
                 .is_some()
         );
 

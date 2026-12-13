@@ -123,6 +123,21 @@ impl Resolver for Embeds {
         } else {
             Vec::new()
         };
-        self.0.renderers.render(language, body, width, font_size, &notes)
+        let dataview = if self.0.renderers.needs_dataview(language) {
+            let workspace = self.0.root.to_string_lossy().into_owned();
+            let origin = self.0.document.to_string_lossy().into_owned();
+            let tz = i64::from(chrono::Local::now().offset().local_minus_utc() / 60);
+            self.0
+                .core
+                .search
+                .run_dataview_query(&workspace, &origin, body, tz)
+                .ok()
+                .map(milly_kernel::dataview_result)
+        } else {
+            None
+        };
+        self.0
+            .renderers
+            .render(language, body, width, font_size, &notes, dataview.as_ref())
     }
 }

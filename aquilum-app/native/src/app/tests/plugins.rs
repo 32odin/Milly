@@ -6,7 +6,7 @@ use crate::app::MenuCommand;
 #[test]
 fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
-    assert_eq!(h.app.plugin_registry.len(), 6);
+    assert_eq!(h.app.plugin_registry.len(), 7);
     assert!(
         h.app
             .plugin_host
@@ -44,6 +44,10 @@ fn the_builtin_plugins_activate_through_the_kernel() {
     assert!(
         h.app.plugin_host.block_renderers().can_render("base"),
         "bases-плагин не зарегистрировал рендерер"
+    );
+    assert!(
+        h.app.plugin_host.block_renderers().can_render("dataview"),
+        "dataview-плагин не зарегистрировал рендерер"
     );
 }
 
@@ -211,4 +215,47 @@ fn a_base_block_is_rendered_from_vault_notes() {
         .map(|editor| editor.inner().scene_drawings())
         .unwrap_or_default();
     assert_eq!(drawings, 1, "bases-плагин не нарисовал таблицу");
+}
+
+#[test]
+fn a_dataview_block_is_rendered() {
+    let mut h = Harness::new();
+    std::fs::create_dir_all(h.vault.path().join("Books")).unwrap();
+    h.write_note("Books/a.md", "---\ntype: book\n---\nbody");
+    h.open(h.write_note(
+        "Query.md",
+        "# Query\n\n```dataview\nTABLE file.name, type FROM \"\"\n```\n",
+    ));
+
+    let drawn = h.wait_for(|h| {
+        let Some(body) = h.app.note_ids.as_ref().map(|ids| ids.body) else {
+            return false;
+        };
+        h.root
+            .get_widget(body.id())
+            .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+            .map(|editor| editor.inner().scene_drawings())
+            .unwrap_or_default()
+            > 0
+    });
+    assert!(drawn, "dataview-плагин не нарисовал таблицу");
+}
+
+#[test]
+fn a_base_file_opens_as_a_plugin_view() {
+    let mut h = Harness::new();
+    std::fs::create_dir_all(h.vault.path().join("Books")).unwrap();
+    h.write_note("Books/a.md", "---\ntype: book\n---\nbody");
+    let path = h.vault.path().join("view.base");
+    std::fs::write(
+        &path,
+        "filters: 'type == \"book\"'\nviews:\n  - type: table\n    order: [file.name]\n",
+    )
+    .unwrap();
+
+    assert!(h.open(path), "файл .base не открылся");
+    assert!(
+        matches!(h.app.popup, Some(Popup::PluginView { .. })),
+        "файл .base не показан в plugin view"
+    );
 }

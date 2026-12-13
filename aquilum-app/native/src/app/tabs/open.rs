@@ -169,6 +169,9 @@ impl App {
     }
 
     pub(in crate::app) fn open_at(&mut self, root: &mut RenderRoot, path: PathBuf, new_tab: bool, reveal: Option<Reveal>) -> bool {
+        if path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("base")) {
+            return self.open_base(root, &path);
+        }
         let book = super::super::book::is_book(&path);
         if !book && !is_markdown(&path) && !is_plain_text(&path) {
             return false;
@@ -203,6 +206,36 @@ impl App {
 
     fn holds(&self, path: &Path) -> bool {
         self.tree.root().is_some_and(|home| strip_root(home, path).is_some())
+    }
+
+    /// `.base` files are read-only queries: render them through the Bases
+    /// plugin in a modal view instead of opening a text tab.
+    pub(in crate::app) fn open_base(&mut self, root: &mut RenderRoot, path: &Path) -> bool {
+        let Ok(body) = std::fs::read_to_string(path) else {
+            report!("файл {} не прочитан", path.display());
+            return false;
+        };
+        let notes = self
+            .tree
+            .root()
+            .map(milly_kernel::scan_notes)
+            .unwrap_or_default();
+        let width = (self.room().width() - 64.0).max(240.0);
+        let size = crate::ui::theme::editor_font_settings().size;
+        let scene = self
+            .plugin_host
+            .block_renderers()
+            .render("base", &body, width, size, &notes, None);
+        match scene {
+            Some(scene) => {
+                self.open_plugin_scene(root, scene);
+                true
+            }
+            None => {
+                report!("файл {} не отрисован плагином Bases", path.display());
+                false
+            }
+        }
     }
 
     pub(in crate::app) fn new_tab(&mut self, root: &mut RenderRoot) -> Outcome {

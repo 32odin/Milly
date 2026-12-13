@@ -219,6 +219,7 @@ mod tests {
             font_size: 16.0,
             measure: &Approximate,
             notes: &[],
+            dataview: None,
         }
     }
 

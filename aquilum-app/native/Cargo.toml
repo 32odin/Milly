@@ -39,6 +39,7 @@ milly-plugin-hello = { path = "../plugins/hello" }
 milly-plugin-mermaid = { path = "../plugins/mermaid" }
 milly-plugin-math = { path = "../plugins/math" }
 milly-plugin-bases = { path = "../plugins/bases" }
+milly-plugin-dataview = { path = "../plugins/dataview" }
 # Основная ветка xilem: Masonry без релиза больше года, бэкенды под vello_cpu только там.
 # Ревизия зафиксирована, обновлять пачками.
 masonry = { git = "https://github.com/linebender/xilem", rev = "271a27a6d4a930f7878d404f9014e3c50a3a9b88", default-features = false }

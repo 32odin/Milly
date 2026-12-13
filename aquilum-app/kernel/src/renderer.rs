@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use milly_api::{
-    Approximate, BlockNeeds, BlockRender, NoteEntry, Permissions, RenderRequest, RendererRegistrar,
-    Scene, Subscription, TextMeasure,
+    Approximate, BlockNeeds, BlockRender, DataviewResult, NoteEntry, Permissions, RenderRequest,
+    RendererRegistrar, Scene, Subscription, TextMeasure,
 };
 
 /// Fenced-block renderers registered by plugins. The registry itself is cheap
@@ -17,6 +17,7 @@ pub struct RendererRegistry {
 struct Entry {
     render: BlockRender,
     needs_notes: bool,
+    needs_dataview: bool,
 }
 
 struct Inner {
@@ -63,6 +64,19 @@ impl RendererRegistry {
             .unwrap_or(false)
     }
 
+    /// Whether the renderer asked for a Dataview query and may read the vault.
+    pub fn needs_dataview(&self, language: &str) -> bool {
+        self.inner
+            .lock()
+            .map(|inner| {
+                inner
+                    .blocks
+                    .get(&normalize(language))
+                    .is_some_and(|entry| entry.needs_dataview)
+            })
+            .unwrap_or(false)
+    }
+
     /// Replace the text measurer used for render requests. Native installs one
     /// backed by Parley; the headless default approximates.
     pub fn set_measure(&self, measure: Arc<dyn TextMeasure>) {
@@ -87,6 +101,7 @@ impl RendererRegistry {
         width: f64,
         font_size: f32,
         notes: &[NoteEntry],
+        dataview: Option<&DataviewResult>,
     ) -> Option<Scene> {
         let (render, measure) = {
             let inner = self.inner.lock().ok()?;
@@ -102,6 +117,7 @@ impl RendererRegistry {
             font_size,
             measure: &*measure,
             notes,
+            dataview,
         })
     }
 }
@@ -121,11 +137,13 @@ impl RendererRegistrar for RendererRegistry {
         inner.next += 1;
         let subscription = Subscription::new(inner.next);
         let needs_notes = needs.notes && inner.permissions.vault_read;
+        let needs_dataview = needs.dataview && inner.permissions.vault_read;
         inner.blocks.insert(
             normalize(&language),
             Entry {
                 render,
                 needs_notes,
+                needs_dataview,
             },
         );
         subscription

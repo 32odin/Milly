@@ -34,7 +34,14 @@ impl Plugin for Bases {
         let renderers = host
             .renderers()
             .ok_or_else(|| Error::Activation("host has no renderers".into()))?;
-        renderers.register_block_with("base".into(), BlockNeeds { notes: true }, Arc::new(render));
+        renderers.register_block_with(
+            "base".into(),
+            BlockNeeds {
+                notes: true,
+                dataview: false,
+            },
+            Arc::new(render),
+        );
         Ok(())
     }
 }

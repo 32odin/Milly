@@ -312,6 +312,7 @@ dependencies = [
  "milly-api",
  "milly-kernel",
  "milly-plugin-bases",
+ "milly-plugin-dataview",
  "milly-plugin-hello",
  "milly-plugin-math",
  "milly-plugin-mermaid",
@@ -2950,6 +2951,13 @@ version = "0.1.0"
 dependencies = [
  "milly-api",
  "yaml-rust2",
+]
+
+[[package]]
+name = "milly-plugin-dataview"
+version = "0.1.0"
+dependencies = [
+ "milly-api",
 ]
 
 [[package]]

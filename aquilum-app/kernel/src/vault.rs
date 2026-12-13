@@ -6,7 +6,7 @@ use aquilum_core::files::entries::first_free;
 use aquilum_core::files::gate;
 use aquilum_core::history::Source;
 use aquilum_core::search::paths::slash_path;
-use milly_api::{Error, NoteEntry, Permissions, VaultApi};
+use milly_api::{DataviewResult, Error, NoteEntry, Permissions, VaultApi};
 
 /// A vault/scope adapter over `core`. Relative paths are resolved against the
 /// current scope, which the app updates when the active tab or workspace
@@ -81,6 +81,19 @@ impl KernelVault {
         } else {
             Err(Error::Vault("vault_write permission is missing".into()))
         }
+    }
+
+    /// Run a Dataview query rooted at this scope. UTC is used for `now()`-style
+    /// functions until the API grows a timezone parameter.
+    pub fn dataview(&self, query: &str) -> Result<DataviewResult, Error> {
+        self.readable()?;
+        let root = self.root_path();
+        let workspace = root.to_string_lossy().into_owned();
+        self.core
+            .search
+            .run_dataview_query(&workspace, &workspace, query, 0)
+            .map(crate::dataview::result)
+            .map_err(|error| Error::Query(error.to_string()))
     }
 }
 
