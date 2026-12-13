@@ -5,8 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W3 (plugins) started — W3.1 `milly-api` v0 contracts done; next is
-  the Host/registry and the first built-in plugin (W3.2).
+- **Slice:** W3 (plugins) — W3.1 `milly-api` v0 and W3.2 kernel host/registry
+  done; next is W3.3 (command/event registries and a real command plugin).
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -74,6 +74,11 @@
   a neutral `Scene` display list. The crate depends only on std/serde/toml/
   thiserror; ADR-0002 records the contract and versioning. No host or plugin is
   wired up yet.
+- **W3.2:** `kernel/` (`milly-kernel`) with `KernelHost` (log collector) and
+  `PluginRegistry`: manifest/api_version validation, id match, duplicate
+  rejection, activation in id order, per-plugin errors. The app registers one
+  built-in `milly.core` plugin at startup and reports its activation; adr-0001
+  layering holds (`native → kernel → api`).
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -85,13 +90,10 @@
 
 ## Next steps (in order)
 
-1. **W3.2 — decide the host boundary before coding.** Recommended: a new `kernel`
-   crate per ADR-0001 (implements `Host`, command/event registries, owns
-   `PluginRegistry`; `native` only adapts UI). Alternative: a temporary Host in
-   `native` (faster, but business logic leaks into the UI crate).
-2. First command-only built-in plugin (`templates` or `daily-notes`): manifest
-   loading, `api_version` rejection, one command visible in the UI.
-3. Scene adapter to the native renderer; then Mermaid/Math as plugins.
+1. **W3.3:** extend `Host` with command/event registries (new ADR; additive v0
+   while the API has no external plugins), then turn one existing feature into a
+   real command-only plugin (`templates` or `daily-notes`).
+2. Scene adapter to the native renderer; then Mermaid/Math as plugins.
 
 ## How to continue (from any machine)
 

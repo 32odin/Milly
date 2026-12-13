@@ -67,6 +67,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - New `api/` crate (`milly-api`) with the v0 plugin contract: `PluginId`,
   `Plugin`/`Host`, `Subscription`, `plugin.toml` manifests with `api_version`, and
   a neutral `Scene` display list. Depends only on std/serde/toml/thiserror.
+- New `kernel/` crate (`milly-kernel`): `KernelHost` and `PluginRegistry` check
+  the manifest/API version, reject duplicate ids, activate plugins in id order
+  and isolate activation errors. The app registers and activates a built-in
+  `milly.core` plugin at startup.
 
 ### Deferred (planned, not yet done)
 
