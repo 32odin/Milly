@@ -26,6 +26,10 @@ title = "Hello: say hi"
 [[commands]]
 id = "hello.card"
 title = "Hello: show card"
+
+[[commands]]
+id = "hello.insert"
+title = "Hello: insert greeting"
 "#;
 
 pub struct Hello;
@@ -64,6 +68,13 @@ impl Plugin for Hello {
                 title: "Hello: show card".into(),
             },
             Box::new(run_card),
+        );
+        commands.register(
+            CommandSpec {
+                id: "hello.insert".into(),
+                title: "Hello: insert greeting".into(),
+            },
+            Box::new(run_insert),
         );
         Ok(())
     }
@@ -170,6 +181,14 @@ fn render_hello(request: &RenderRequest<'_>) -> Option<Scene> {
         });
     }
     Some(scene)
+}
+
+fn run_insert(host: &mut dyn Host) -> Result<CommandResult, Error> {
+    let editor = host
+        .editor()
+        .ok_or_else(|| Error::Editor("host has no editor".into()))?;
+    editor.insert_text("Hello from a plugin");
+    Ok(CommandResult::message("inserted"))
 }
 
 pub fn manifest() -> Manifest {

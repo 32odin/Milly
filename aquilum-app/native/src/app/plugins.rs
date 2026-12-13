@@ -15,9 +15,21 @@ impl App {
         let Some(id) = self.plugin_menu.get(index).cloned() else {
             return Outcome::default();
         };
+        let path = self
+            .note
+            .as_ref()
+            .map(|note| note.path.display().to_string());
+        self.plugin_host.editor_queue().set_note(path);
+        self.plugin_host
+            .speech_queue()
+            .set_context(self.spoken.active());
         let Some(result) = self.plugin_host.run(&id) else {
             return Outcome::default();
         };
+        self.apply_editor_actions(root);
+        if self.plugin_host.speech_queue().take_toggle() {
+            self.toggle_dictation(root, "плагин");
+        }
         match result {
             Ok(done) => {
                 if let Some(message) = done.message {
@@ -51,6 +63,23 @@ impl App {
         let view = crate::ui::plugin_view::PluginView::new(scene);
         self.show_layer(root, view, masonry::kurbo::Point::ORIGIN, |layer| {
             super::Popup::PluginView { layer }
+        });
+    }
+
+    /// Apply insertions a plugin command queued against the active editor.
+    fn apply_editor_actions(&mut self, root: &mut RenderRoot) {
+        let insertions = self.plugin_host.editor_queue().take();
+        if insertions.is_empty() {
+            return;
+        }
+        let Some(ids) = &self.note_ids else {
+            report!("плагин просил вставить текст, но заметка не открыта");
+            return;
+        };
+        ids.body.edit(root, |mut editor| {
+            for text in insertions {
+                crate::ui::editor::TextEditor::insert_text(&mut editor, &text);
+            }
         });
     }
 }

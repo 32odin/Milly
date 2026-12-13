@@ -316,6 +316,7 @@ dependencies = [
  "milly-plugin-hello",
  "milly-plugin-math",
  "milly-plugin-mermaid",
+ "milly-plugin-speech",
  "minisign-verify",
  "ndk",
  "ndk-sys",
@@ -2985,6 +2986,13 @@ name = "milly-plugin-mermaid"
 version = "0.1.0"
 dependencies = [
  "mermaid-rs-renderer 0.3.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "milly-api",
+]
+
+[[package]]
+name = "milly-plugin-speech"
+version = "0.1.0"
+dependencies = [
  "milly-api",
 ]
 

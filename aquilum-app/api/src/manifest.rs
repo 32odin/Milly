@@ -62,6 +62,8 @@ pub struct Permissions {
     pub network: bool,
     #[serde(default)]
     pub filesystem: bool,
+    #[serde(default)]
+    pub microphone: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -138,6 +140,7 @@ kind = "table"
                 .unwrap();
         assert_eq!(manifest.entry, "native");
         assert_eq!(manifest.permissions, Permissions::default());
+        assert!(!manifest.permissions.microphone);
         assert!(manifest.commands.is_empty());
     }
 

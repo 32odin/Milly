@@ -7,18 +7,22 @@
 
 mod command;
 mod dataview;
+mod editor;
 mod event;
 mod notes;
 mod renderer;
 mod settings;
+mod speech;
 mod vault;
 
 pub use command::CommandRegistry;
 pub use dataview::result as dataview_result;
+pub use editor::EditorQueue;
 pub use event::EventRegistry;
 pub use notes::scan as scan_notes;
 pub use renderer::RendererRegistry;
 pub use settings::SettingsRegistry;
+pub use speech::SpeechQueue;
 pub use vault::KernelVault;
 
 use std::collections::BTreeMap;
@@ -50,6 +54,8 @@ pub struct KernelHost {
     events: EventRegistry,
     settings: SettingsRegistry,
     renderers: RendererRegistry,
+    editor: EditorQueue,
+    speech: SpeechQueue,
     measure: std::sync::Arc<dyn TextMeasure>,
     vault: Option<KernelVault>,
 }
@@ -68,6 +74,8 @@ impl KernelHost {
             events: EventRegistry::default(),
             settings: SettingsRegistry::default(),
             renderers: RendererRegistry::new(),
+            editor: EditorQueue::new(),
+            speech: SpeechQueue::new(),
             measure: std::sync::Arc::new(Approximate),
             vault,
         }
@@ -88,6 +96,18 @@ impl KernelHost {
     /// resolver so fenced plugin blocks can draw.
     pub fn block_renderers(&self) -> &RendererRegistry {
         &self.renderers
+    }
+
+    /// Shared editor queue: native sets the active note before a command and
+    /// applies pending insertions afterwards.
+    pub fn editor_queue(&self) -> EditorQueue {
+        self.editor.clone()
+    }
+
+    /// Shared dictation queue; native sets `active` before a command and
+    /// applies a requested toggle afterwards.
+    pub fn speech_queue(&self) -> SpeechQueue {
+        self.speech.clone()
     }
 
     /// Install a font-backed measurer for plugin commands and block renderers.
@@ -135,7 +155,8 @@ impl KernelHost {
             vault.set_permissions(permissions.clone());
         }
         self.commands.set_permissions(permissions.clone());
-        self.renderers.set_permissions(permissions);
+        self.renderers.set_permissions(permissions.clone());
+        self.speech.set_allowed(permissions.microphone);
     }
 
     fn push(&self, level: Level, message: &str) {
@@ -186,6 +207,14 @@ impl Host for KernelHost {
 
     fn renderers(&mut self) -> Option<&mut dyn RendererRegistrar> {
         Some(&mut self.renderers)
+    }
+
+    fn editor(&mut self) -> Option<&mut dyn milly_api::EditorApi> {
+        Some(&mut self.editor)
+    }
+
+    fn speech(&mut self) -> Option<&mut dyn milly_api::SpeechApi> {
+        Some(&mut self.speech)
     }
 
     fn measure_text(&self, text: &str, size: f32, max_width: Option<f64>) -> TextMetrics {
@@ -425,6 +454,65 @@ mod tests {
                 Arc::new(|request| {
                     request.notes.first()?;
                     Some(milly_api::Scene::new())
+                }),
+            );
+            Ok(())
+        }
+    }
+
+    struct EditorPlugin;
+
+    impl Plugin for EditorPlugin {
+        fn id(&self) -> PluginId {
+            PluginId::from("editor.plugin")
+        }
+
+        fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+            let commands = host
+                .commands()
+                .ok_or_else(|| Error::Activation("no commands".into()))?;
+            commands.register(
+                CommandSpec {
+                    id: "editor.insert".into(),
+                    title: "Insert".into(),
+                },
+                Box::new(|host| {
+                    host.editor()
+                        .ok_or_else(|| Error::Editor("no editor".into()))?
+                        .insert_text("from a plugin");
+                    Ok(CommandResult::message("inserted"))
+                }),
+            );
+            Ok(())
+        }
+    }
+
+    struct SpeechPlugin;
+
+    impl Plugin for SpeechPlugin {
+        fn id(&self) -> PluginId {
+            PluginId::from("speech.plugin")
+        }
+
+        fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+            let commands = host
+                .commands()
+                .ok_or_else(|| Error::Activation("no commands".into()))?;
+            commands.register(
+                CommandSpec {
+                    id: "speech.toggle".into(),
+                    title: "Toggle".into(),
+                },
+                Box::new(|host| {
+                    if host
+                        .speech()
+                        .ok_or_else(|| Error::Speech("no speech".into()))?
+                        .toggle()
+                    {
+                        Ok(CommandResult::message("toggled"))
+                    } else {
+                        Err(Error::Speech("microphone permission is missing".into()))
+                    }
                 }),
             );
             Ok(())
@@ -787,6 +875,49 @@ mod tests {
         );
         core.shutdown();
         let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn a_plugin_command_can_insert_text_into_the_queue() {
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(manifest("editor.plugin"), Box::new(EditorPlugin))
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        host.editor_queue().set_note(Some("C:/vault/a.md".into()));
+
+        let result = host.run("editor.insert").unwrap().unwrap();
+
+        assert_eq!(result.message.as_deref(), Some("inserted"));
+        assert_eq!(host.editor_queue().take(), ["from a plugin"]);
+    }
+
+    #[test]
+    fn speech_toggles_require_the_microphone_permission() {
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(manifest("speech.plugin"), Box::new(SpeechPlugin))
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        assert!(matches!(
+            host.run("speech.toggle").unwrap(),
+            Err(Error::Speech(_))
+        ));
+        assert!(!host.speech_queue().take_toggle());
+
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(
+                manifest_with("speech.plugin", "[permissions]\nmicrophone = true\n"),
+                Box::new(SpeechPlugin),
+            )
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        assert!(host.run("speech.toggle").unwrap().is_ok());
+        assert!(host.speech_queue().take_toggle());
     }
 
     #[test]

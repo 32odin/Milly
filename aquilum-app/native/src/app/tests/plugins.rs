@@ -6,7 +6,7 @@ use crate::app::MenuCommand;
 #[test]
 fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
-    assert_eq!(h.app.plugin_registry.len(), 7);
+    assert_eq!(h.app.plugin_registry.len(), 8);
     assert!(
         h.app
             .plugin_host
@@ -48,6 +48,15 @@ fn the_builtin_plugins_activate_through_the_kernel() {
     assert!(
         h.app.plugin_host.block_renderers().can_render("dataview"),
         "dataview-плагин не зарегистрировал рендерер"
+    );
+    assert!(
+        h.app
+            .plugin_host
+            .commands()
+            .list()
+            .iter()
+            .any(|spec| spec.id == "speech.toggle"),
+        "speech-плагин не зарегистрировал команду"
     );
 }
 
@@ -257,5 +266,33 @@ fn a_base_file_opens_as_a_plugin_view() {
     assert!(
         matches!(h.app.popup, Some(Popup::PluginView { .. })),
         "файл .base не показан в plugin view"
+    );
+}
+
+#[test]
+fn a_plugin_command_inserts_text_into_the_note() {
+    let mut h = Harness::new();
+    let note = h.write_note("insert.md", "начало");
+    h.open(note);
+    h.app
+        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
+    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
+        panic!("меню действий не открыто")
+    };
+    let index = commands
+        .iter()
+        .position(|command| {
+            matches!(command, MenuCommand::Plugin(index) if h.app.plugin_menu.get(*index).is_some_and(|id| id == "hello.insert"))
+        })
+        .expect("команда hello.insert");
+    let layer = *layer;
+    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
+    h.parked();
+    h.settle();
+
+    assert!(
+        h.body_text().contains("Hello from a plugin"),
+        "плагин не вставил текст: {:?}",
+        h.body_text()
     );
 }

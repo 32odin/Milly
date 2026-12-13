@@ -99,6 +99,16 @@ pub trait Host {
         None
     }
 
+    /// Text-insertion services for the active editor.
+    fn editor(&mut self) -> Option<&mut dyn EditorApi> {
+        None
+    }
+
+    /// Dictation (microphone) services; manifests must declare `microphone`.
+    fn speech(&mut self) -> Option<&mut dyn SpeechApi> {
+        None
+    }
+
     /// Measure text with the host font. Hosts without fonts keep the neutral
     /// approximation, so plugins always get a usable answer.
     fn measure_text(&self, text: &str, size: f32, max_width: Option<f64>) -> TextMetrics {
@@ -288,6 +298,23 @@ pub trait RendererRegistrar {
     ) -> Subscription;
 }
 
+/// The active note as the host sees it. Insertions replace the selection and
+/// are applied after the command returns, so plugins never borrow editor
+/// widgets.
+pub trait EditorApi {
+    /// Absolute path of the active note, if any.
+    fn note_path(&self) -> Option<String>;
+    fn insert_text(&mut self, text: &str);
+}
+
+/// Dictation state exposed to plugins. v0 starts/stops the host dictation;
+/// streaming partial results come with the SpeechApi event slice.
+pub trait SpeechApi {
+    fn active(&self) -> bool;
+    /// Returns false when the plugin lacks the `microphone` permission.
+    fn toggle(&mut self) -> bool;
+}
+
 pub trait Log {
     fn info(&self, message: &str);
     fn warn(&self, message: &str);
@@ -323,6 +350,10 @@ pub enum Error {
     Settings(String),
     #[error("query: {0}")]
     Query(String),
+    #[error("editor: {0}")]
+    Editor(String),
+    #[error("speech: {0}")]
+    Speech(String),
 }
 
 #[cfg(test)]
