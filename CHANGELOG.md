@@ -71,6 +71,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   the manifest/API version, reject duplicate ids, activate plugins in id order
   and isolate activation errors. The app registers and activates a built-in
   `milly.core` plugin at startup.
+- Plugin commands and vault access (ADR-0003): `Host::commands`/`Host::vault`,
+  `CommandRegistrar`, `CommandResult` and `VaultApi`; the kernel has a command
+  registry and a core-backed vault. The first real plugin, `milly.daily-notes`,
+  opens/creates today's note from the note menu.
 
 ### Deferred (planned, not yet done)
 

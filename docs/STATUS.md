@@ -5,8 +5,9 @@
 
 ## Where we are
 
-- **Slice:** W3 (plugins) — W3.1 `milly-api` v0 and W3.2 kernel host/registry
-  done; next is W3.3 (command/event registries and a real command plugin).
+- **Slice:** W3 (plugins) — W3.1 `milly-api` v0, W3.2 kernel host/registry and
+  W3.3 commands + vault + daily-notes done; next is W3.4 (plugin catalog and
+  manifest loading), then W3.5 (events/settings/permissions).
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -79,6 +80,12 @@
   rejection, activation in id order, per-plugin errors. The app registers one
   built-in `milly.core` plugin at startup and reports its activation; adr-0001
   layering holds (`native → kernel → api`).
+- **W3.3:** ADR-0003 adds `Host::commands`/`Host::vault`, `CommandRegistrar`,
+  `CommandResult` and `VaultApi` (root/exists/read/write/create_note) while
+  keeping `API_VERSION = 0` (additive). `kernel` gets `CommandRegistry` and
+  `KernelVault` over core. The first real plugin, `milly.daily-notes`, adds a
+  note-menu command that creates/opens today's note; the app follows the plugin
+  scope when tabs change.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -90,10 +97,11 @@
 
 ## Next steps (in order)
 
-1. **W3.3:** extend `Host` with command/event registries (new ADR; additive v0
-   while the API has no external plugins), then turn one existing feature into a
-   real command-only plugin (`templates` or `daily-notes`).
-2. Scene adapter to the native renderer; then Mermaid/Math as plugins.
+1. **W3.4:** a `plugins/` catalog with a plugin crate template, central
+   registration for compile-time plugins, and manifest discovery from disk
+   (still built-in only until Lua lands).
+2. **W3.5:** events/settings APIs and enforcing `permissions` from the manifest.
+3. Scene adapter to the native renderer; then Mermaid/Math as plugins.
 
 ## How to continue (from any machine)
 
