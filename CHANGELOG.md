@@ -78,6 +78,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - `plugins/` catalog with a `hello` template crate (depends on `milly-api` only),
   registration instructions, and health gates that discover plugin crates and
   workspace members automatically.
+- Plugin events, settings and permissions (ADR-0004): `Host::events`/`Host::settings`,
+  `EventBus`, `SettingsApi`, and enforcement of `vault_read`/`vault_write` from
+  the manifest only while the owning command runs. The app emits workspace,
+  note-opened and note-saved events.
 
 ### Deferred (planned, not yet done)
 

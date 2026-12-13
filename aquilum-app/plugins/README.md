@@ -8,7 +8,8 @@ and is registered once in `native/src/plugins.rs`.
 1. Copy `plugins/hello` to `plugins/<name>` and rename the package and ids.
 2. Keep the manifest in `MANIFEST` and expose `pub fn manifest()`.
 3. Implement `milly_api::Plugin::activate`: register commands via
-   `host.commands()`, read/write notes via `host.vault()`.
+   `host.commands()`, read/write notes via `host.vault()`, subscribe to events via
+   `host.events()`, register settings via `host.settings()`.
 4. Add the crate to `[workspace].members` in `aquilum-app/Cargo.toml`.
 5. Register it in `native/src/plugins.rs`:
 
@@ -24,6 +25,9 @@ Rules:
 - Do not depend on `native`, `core`, Masonry/vello or other UI crates from a
   plugin crate.
 - Commands return `CommandResult`: `open` (vault-relative note) or `message`.
+- Declare every vault operation in `[permissions]`: `vault_read` for `read`,
+  `vault_write` for `write`/`create_note`. They apply only while your command
+  runs; a missing flag is a clear `Error::Vault`.
 - The manifest `api_version` must equal `milly_api::API_VERSION`.
 
 Health gates discover plugin crates automatically (`plugins/*/src`).

@@ -6,8 +6,8 @@
 ## Where we are
 
 - **Slice:** W3 (plugins) — W3.1 API v0, W3.2 host/registry, W3.3
-  commands/vault/daily-notes, W3.4 plugin catalog done; next is W3.5
-  (events/settings and permission enforcement).
+  commands/vault/daily-notes, W3.4 plugin catalog, W3.5
+  events/settings/permissions done; W3 is complete.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -91,6 +91,12 @@
   registration line in `native/src/plugins.rs`. Health now discovers
   `plugins/*/src` and workspace members dynamically, so a new plugin crate is
   covered by the gates without editing a table.
+- **W3.5:** ADR-0004 adds `Host::events`/`Host::settings`, `EventBus` (note
+  opened/saved, workspace changed), `SettingsApi` and `Error::Settings`; the
+  kernel keeps event/settings registries. Manifest `permissions` are enforced:
+  each plugin's rights apply only while its command runs, and `KernelVault`
+  requires `vault_read`/`vault_write`. The app emits workspace/note events, and
+  the `hello` plugin demonstrates settings.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -102,8 +108,8 @@
 
 ## Next steps (in order)
 
-1. **W3.5:** events/settings APIs and enforcing `permissions` from the manifest.
-2. Scene adapter to the native renderer; then Mermaid/Math as plugins.
+1. Scene adapter to the native renderer; then Mermaid/Math as plugins.
+2. Settings persistence/UI and external events once a second consumer appears.
 
 ## How to continue (from any machine)
 
