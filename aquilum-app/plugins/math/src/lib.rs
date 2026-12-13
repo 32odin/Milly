@@ -218,6 +218,7 @@ mod tests {
             width: 400.0,
             font_size: 16.0,
             measure: &Approximate,
+            notes: &[],
         }
     }
 

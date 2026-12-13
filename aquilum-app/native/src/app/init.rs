@@ -28,6 +28,7 @@ impl App {
         plugin_registry.register(milly_plugin_hello::manifest(), Box::new(milly_plugin_hello::Hello)).expect("hello plugin");
         plugin_registry.register(milly_plugin_mermaid::manifest(), Box::new(milly_plugin_mermaid::Mermaid)).expect("mermaid plugin");
         plugin_registry.register(milly_plugin_math::manifest(), Box::new(milly_plugin_math::Math)).expect("math plugin");
+        plugin_registry.register(milly_plugin_bases::manifest(), Box::new(milly_plugin_bases::Bases)).expect("bases plugin");
         for (id, result) in plugin_registry.activate(&mut plugin_host) {
             if let Err(error) = result {
                 report!("плагин {id} не активен: {error}");

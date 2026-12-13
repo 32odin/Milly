@@ -7,12 +7,14 @@
 
 mod command;
 mod event;
+mod notes;
 mod renderer;
 mod settings;
 mod vault;
 
 pub use command::CommandRegistry;
 pub use event::EventRegistry;
+pub use notes::scan as scan_notes;
 pub use renderer::RendererRegistry;
 pub use settings::SettingsRegistry;
 pub use vault::KernelVault;
@@ -130,7 +132,8 @@ impl KernelHost {
         if let Some(vault) = &self.vault {
             vault.set_permissions(permissions.clone());
         }
-        self.commands.set_permissions(permissions);
+        self.commands.set_permissions(permissions.clone());
+        self.renderers.set_permissions(permissions);
     }
 
     fn push(&self, level: Level, message: &str) {
@@ -387,6 +390,29 @@ mod tests {
                         stroke: None,
                     });
                     Some(scene)
+                }),
+            );
+            Ok(())
+        }
+    }
+
+    struct NotesPlugin;
+
+    impl Plugin for NotesPlugin {
+        fn id(&self) -> PluginId {
+            PluginId::from("notes.plugin")
+        }
+
+        fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+            let renderers = host
+                .renderers()
+                .ok_or_else(|| Error::Activation("no renderers".into()))?;
+            renderers.register_block_with(
+                "base".into(),
+                milly_api::BlockNeeds { notes: true },
+                Arc::new(|request| {
+                    request.notes.first()?;
+                    Some(milly_api::Scene::new())
                 }),
             );
             Ok(())
@@ -659,12 +685,12 @@ mod tests {
 
         let renderers = host.block_renderers();
         assert!(renderers.can_render("DEMO"));
-        let scene = renderers.render("demo", "body", 120.0, 14.0).unwrap();
+        let scene = renderers.render("demo", "body", 120.0, 14.0, &[]).unwrap();
         assert!(matches!(
             &scene.items[0],
             milly_api::SceneItem::Rect { rect, .. } if rect.width == 120.0 && rect.height == 14.0
         ));
-        assert!(renderers.render("missing", "", 10.0, 10.0).is_none());
+        assert!(renderers.render("missing", "", 10.0, 10.0, &[]).is_none());
     }
 
     struct FixedMeasure;
@@ -691,6 +717,92 @@ mod tests {
                 width: 42.0,
                 height: 7.0
             }
+        );
+    }
+
+    #[test]
+    fn the_vault_lists_markdown_notes_with_frontmatter_fields() {
+        let (directory, core, vault) = test_vault();
+        let root = vault.root_path();
+        std::fs::create_dir_all(root.join("Books")).unwrap();
+        std::fs::write(
+            root.join("Books/a.md"),
+            "---\ntype: book\ntags:\n  - fiction\nrating: 4.5\n---\nbody",
+        )
+        .unwrap();
+        std::fs::write(root.join("b.md"), "no frontmatter").unwrap();
+        std::fs::write(root.join("skip.txt"), "not a note").unwrap();
+        vault.set_permissions(Permissions {
+            vault_read: true,
+            ..Permissions::default()
+        });
+
+        let notes = vault.notes().unwrap();
+
+        assert_eq!(notes.len(), 2);
+        let book = notes.iter().find(|note| note.path == "Books/a.md").unwrap();
+        assert_eq!(book.title, "a");
+        let value = |key: &str| {
+            book.fields
+                .iter()
+                .find(|field| field.key == key)
+                .map(|field| field.value.clone())
+        };
+        assert_eq!(
+            value("type"),
+            Some(milly_api::FieldValue::Text("book".into()))
+        );
+        assert_eq!(
+            value("tags"),
+            Some(milly_api::FieldValue::List(vec!["fiction".into()]))
+        );
+        assert_eq!(value("rating"), Some(milly_api::FieldValue::Number(4.5)));
+        core.shutdown();
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn listing_notes_requires_vault_read() {
+        let (directory, core, vault) = test_vault();
+        assert!(
+            matches!(vault.notes(), Err(Error::Vault(message)) if message.contains("vault_read"))
+        );
+        core.shutdown();
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn block_renderers_receive_notes_only_with_vault_read() {
+        let entry = milly_api::NoteEntry {
+            path: "a.md".into(),
+            title: "a".into(),
+            fields: Vec::new(),
+        };
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(
+                manifest_with("notes.plugin", "[permissions]\nvault_read = true\n"),
+                Box::new(NotesPlugin),
+            )
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        assert!(host.block_renderers().needs_notes("base"));
+        assert!(
+            host.block_renderers()
+                .render("base", "", 100.0, 14.0, std::slice::from_ref(&entry))
+                .is_some()
+        );
+
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(manifest("notes.plugin"), Box::new(NotesPlugin))
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        assert!(
+            !host.block_renderers().needs_notes("base"),
+            "без vault_read заметки не выдаются"
         );
     }
 }

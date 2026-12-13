@@ -1,0 +1,13 @@
+[package]
+name = "milly-plugin-bases"
+version = "0.1.0"
+description = "Obsidian Bases v1 tables as plugin-rendered Milly scenes"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = "../.."
+
+[dependencies]
+milly-api = { path = "../../api" }
+yaml-rust2 = "0.10"

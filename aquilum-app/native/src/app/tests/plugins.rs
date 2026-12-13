@@ -6,7 +6,7 @@ use crate::app::MenuCommand;
 #[test]
 fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
-    assert_eq!(h.app.plugin_registry.len(), 5);
+    assert_eq!(h.app.plugin_registry.len(), 6);
     assert!(
         h.app
             .plugin_host
@@ -40,6 +40,10 @@ fn the_builtin_plugins_activate_through_the_kernel() {
     assert!(
         h.app.plugin_host.block_renderers().can_render("math"),
         "math-плагин не зарегистрировал рендерер"
+    );
+    assert!(
+        h.app.plugin_host.block_renderers().can_render("base"),
+        "bases-плагин не зарегистрировал рендерер"
     );
 }
 
@@ -185,4 +189,26 @@ fn a_math_block_is_rendered_by_the_plugin() {
         .map(|editor| editor.inner().scene_drawings())
         .unwrap_or_default();
     assert_eq!(drawings, 1, "math-плагин не нарисовал формулу");
+}
+
+#[test]
+fn a_base_block_is_rendered_from_vault_notes() {
+    let mut h = Harness::new();
+    std::fs::create_dir_all(h.vault.path().join("Books")).unwrap();
+    h.write_note("Books/a.md", "---\ntype: book\nrating: 5\n---\nbody");
+    h.write_note("Books/b.md", "---\ntype: note\n---\nbody");
+    h.open(h.write_note(
+        "Board.md",
+        "# Board\n\n```base\nfilters: 'type == \"book\"'\nviews:\n  - type: table\n    order: [file.name, rating]\n```\n",
+    ));
+    h.settle();
+
+    let body = h.app.note_ids.as_ref().expect("заметка открыта").body;
+    let drawings = h
+        .root
+        .get_widget(body.id())
+        .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+        .map(|editor| editor.inner().scene_drawings())
+        .unwrap_or_default();
+    assert_eq!(drawings, 1, "bases-плагин не нарисовал таблицу");
 }

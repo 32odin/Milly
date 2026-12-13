@@ -2,7 +2,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use milly_api::{
-    Approximate, BlockRender, RenderRequest, RendererRegistrar, Scene, Subscription, TextMeasure,
+    Approximate, BlockNeeds, BlockRender, NoteEntry, Permissions, RenderRequest, RendererRegistrar,
+    Scene, Subscription, TextMeasure,
 };
 
 /// Fenced-block renderers registered by plugins. The registry itself is cheap
@@ -13,9 +14,15 @@ pub struct RendererRegistry {
     inner: Arc<Mutex<Inner>>,
 }
 
+struct Entry {
+    render: BlockRender,
+    needs_notes: bool,
+}
+
 struct Inner {
-    blocks: BTreeMap<String, BlockRender>,
+    blocks: BTreeMap<String, Entry>,
     measure: Arc<dyn TextMeasure>,
+    permissions: Permissions,
     next: u64,
 }
 
@@ -24,6 +31,7 @@ impl Default for Inner {
         Inner {
             blocks: BTreeMap::new(),
             measure: Arc::new(Approximate),
+            permissions: Permissions::default(),
             next: 0,
         }
     }
@@ -41,6 +49,20 @@ impl RendererRegistry {
             .unwrap_or(false)
     }
 
+    /// Whether the renderer asked for notes and its plugin may read the vault.
+    /// The editor fetches notes only for these languages.
+    pub fn needs_notes(&self, language: &str) -> bool {
+        self.inner
+            .lock()
+            .map(|inner| {
+                inner
+                    .blocks
+                    .get(&normalize(language))
+                    .is_some_and(|entry| entry.needs_notes)
+            })
+            .unwrap_or(false)
+    }
+
     /// Replace the text measurer used for render requests. Native installs one
     /// backed by Parley; the headless default approximates.
     pub fn set_measure(&self, measure: Arc<dyn TextMeasure>) {
@@ -49,14 +71,27 @@ impl RendererRegistry {
         }
     }
 
+    pub(crate) fn set_permissions(&self, permissions: Permissions) {
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.permissions = permissions;
+        }
+    }
+
     /// Run the renderer for `language`. The handler is cloned out of the map
     /// before it runs, so plugin code never executes while the registry lock is
     /// held.
-    pub fn render(&self, language: &str, body: &str, width: f64, font_size: f32) -> Option<Scene> {
+    pub fn render(
+        &self,
+        language: &str,
+        body: &str,
+        width: f64,
+        font_size: f32,
+        notes: &[NoteEntry],
+    ) -> Option<Scene> {
         let (render, measure) = {
             let inner = self.inner.lock().ok()?;
             (
-                inner.blocks.get(&normalize(language)).cloned()?,
+                inner.blocks.get(&normalize(language))?.render.clone(),
                 Arc::clone(&inner.measure),
             )
         };
@@ -66,16 +101,33 @@ impl RendererRegistry {
             width,
             font_size,
             measure: &*measure,
+            notes,
         })
     }
 }
 
 impl RendererRegistrar for RendererRegistry {
     fn register_block(&mut self, language: String, render: BlockRender) -> Subscription {
+        self.register_block_with(language, BlockNeeds::default(), render)
+    }
+
+    fn register_block_with(
+        &mut self,
+        language: String,
+        needs: BlockNeeds,
+        render: BlockRender,
+    ) -> Subscription {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         inner.next += 1;
         let subscription = Subscription::new(inner.next);
-        inner.blocks.insert(normalize(&language), render);
+        let needs_notes = needs.notes && inner.permissions.vault_read;
+        inner.blocks.insert(
+            normalize(&language),
+            Entry {
+                render,
+                needs_notes,
+            },
+        );
         subscription
     }
 }

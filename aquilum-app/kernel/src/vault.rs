@@ -6,7 +6,7 @@ use aquilum_core::files::entries::first_free;
 use aquilum_core::files::gate;
 use aquilum_core::history::Source;
 use aquilum_core::search::paths::slash_path;
-use milly_api::{Error, Permissions, VaultApi};
+use milly_api::{Error, NoteEntry, Permissions, VaultApi};
 
 /// A vault/scope adapter over `core`. Relative paths are resolved against the
 /// current scope, which the app updates when the active tab or workspace
@@ -131,6 +131,11 @@ impl VaultApi for KernelVault {
             .map(slash_path)
             .map_err(|_| Error::Vault(format!("{}: outside the scope", made.display())))?;
         Ok(relative)
+    }
+
+    fn notes(&self) -> Result<Vec<NoteEntry>, Error> {
+        self.readable()?;
+        Ok(crate::notes::scan(&self.root_path()))
     }
 }
 

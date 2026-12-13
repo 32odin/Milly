@@ -118,6 +118,11 @@ impl Resolver for Embeds {
     }
 
     fn render_block(&self, language: &str, body: &str, width: f64, font_size: f32) -> Option<milly_api::Scene> {
-        self.0.renderers.render(language, body, width, font_size)
+        let notes = if self.0.renderers.needs_notes(language) {
+            milly_kernel::scan_notes(&self.0.root)
+        } else {
+            Vec::new()
+        };
+        self.0.renderers.render(language, body, width, font_size, &notes)
     }
 }

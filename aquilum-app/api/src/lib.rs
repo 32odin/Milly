@@ -13,7 +13,6 @@ pub use scene::{
     Approximate, Brush, Color, Glyph, GlyphFont, GlyphRun, HitRegion, PathSegment, Point, Rect,
     Scene, SceneItem, Stroke, TextMeasure, TextMetrics, TextSpan, Transform,
 };
-
 use std::fmt;
 use std::sync::Arc;
 
@@ -158,6 +157,35 @@ pub trait VaultApi {
     /// Create a new note, numbering the name when it is taken. Returns the
     /// vault-relative path.
     fn create_note(&mut self, title: &str, text: &str) -> Result<String, Error>;
+    /// Markdown notes in the scope with their frontmatter fields. Requires
+    /// `vault_read`; hosts without a scope return an error.
+    fn notes(&self) -> Result<Vec<NoteEntry>, Error> {
+        Err(Error::Vault("note listing is not available".into()))
+    }
+}
+
+/// One note returned by [`VaultApi::notes`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct NoteEntry {
+    /// Vault-relative path with `/` separators.
+    pub path: String,
+    /// File stem, without the extension.
+    pub title: String,
+    pub fields: Vec<NoteField>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct NoteField {
+    pub key: String,
+    pub value: FieldValue,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum FieldValue {
+    Text(String),
+    Number(f64),
+    Bool(bool),
+    List(Vec<String>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -203,7 +231,9 @@ pub trait SettingsApi {
     fn set(&mut self, key: &str, value: SettingValue) -> Result<(), Error>;
 }
 
-/// What a block renderer receives: the fenced code body and the room it may use.
+/// What a block renderer receives: the fenced code body, the room it may use
+/// and (when the plugin declared `vault_read` and asked for them) notes in the
+/// active scope.
 pub struct RenderRequest<'a> {
     pub language: &'a str,
     pub body: &'a str,
@@ -211,6 +241,15 @@ pub struct RenderRequest<'a> {
     pub font_size: f32,
     /// Host measurement for text the renderer lays out itself.
     pub measure: &'a dyn TextMeasure,
+    /// Notes for queries; empty unless [`BlockNeeds::notes`] was requested.
+    pub notes: &'a [NoteEntry],
+}
+
+/// Extra host data a block renderer needs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BlockNeeds {
+    /// Provide [`RenderRequest::notes`] (requires the `vault_read` permission).
+    pub notes: bool,
 }
 
 /// Draws a fenced code block. `None` leaves the block as plain source.
@@ -219,6 +258,12 @@ pub type BlockRender = Arc<dyn for<'a> Fn(&RenderRequest<'a>) -> Option<Scene> +
 /// Block renderers registered by plugins, keyed by fence language.
 pub trait RendererRegistrar {
     fn register_block(&mut self, language: String, render: BlockRender) -> Subscription;
+    fn register_block_with(
+        &mut self,
+        language: String,
+        needs: BlockNeeds,
+        render: BlockRender,
+    ) -> Subscription;
 }
 
 pub trait Log {
@@ -309,6 +354,7 @@ mod tests {
             width: 100.0,
             font_size: 14.0,
             measure: &Approximate,
+            notes: &[],
         };
         assert!(render(&request).is_some());
     }
