@@ -98,7 +98,10 @@ impl Document {
             (Block::Code { lang, .. }, resolver) => {
                 let closed = lines.len() > 1 && matches!(self.blocks.get(last).1, Block::Code { fence: true, .. });
                 let body = lines[1..lines.len() - usize::from(closed)].join("\n");
-                let language = fence_language(lines[0]);                if let Some(resolver) = resolver
+                let language = match lang {
+            Some(Lang::Math) => "math".to_owned(),
+            _ => fence_language(lines[0]),
+        };                if let Some(resolver) = resolver
                     && resolver.can_render(&language)
                 {
                     (Fetched::Plugin { language, body }, 0)

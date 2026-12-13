@@ -1,6 +1,8 @@
 //! Neutral display list. Plugins return a `Scene`; the native layer draws it
 //! without exposing Masonry, vello or any other UI type.
 
+use std::sync::Arc;
+
 /// Everything a plugin may draw in v0.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Scene {
@@ -52,6 +54,32 @@ pub enum SceneItem {
         fill: Option<Brush>,
         stroke: Option<Stroke>,
     },
+    Glyphs(GlyphRun),
+}
+
+/// Font bytes plus a face index, so plugins can return glyph runs without
+/// owning a font library.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GlyphFont {
+    pub data: Arc<[u8]>,
+    pub index: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Glyph {
+    pub id: u32,
+    pub x: f32,
+    pub y: f32,
+}
+
+/// Positioned glyphs in one font and size. `color: None` means the host text
+/// color, so formulas follow the theme.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GlyphRun {
+    pub font: GlyphFont,
+    pub size: f32,
+    pub glyphs: Vec<Glyph>,
+    pub color: Option<Color>,
 }
 
 /// A run of text with its own brush inside one [`SceneItem::Text`].
@@ -282,6 +310,25 @@ mod tests {
         let metrics = Approximate.measure_text("abcd\nef", 10.0, Some(12.0));
         assert_eq!(metrics.width, 12.0);
         assert!((metrics.height - 26.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn a_glyph_run_keeps_font_bytes_and_positions() {
+        let run = GlyphRun {
+            font: GlyphFont {
+                data: Arc::from([1u8, 2, 3].as_slice()),
+                index: 0,
+            },
+            size: 12.0,
+            glyphs: vec![Glyph {
+                id: 42,
+                x: 1.0,
+                y: 2.0,
+            }],
+            color: None,
+        };
+        let item = SceneItem::Glyphs(run);
+        assert!(matches!(item, SceneItem::Glyphs(run) if run.glyphs[0].id == 42));
     }
 
     #[test]

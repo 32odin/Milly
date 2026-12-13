@@ -312,6 +312,7 @@ dependencies = [
  "milly-api",
  "milly-kernel",
  "milly-plugin-hello",
+ "milly-plugin-math",
  "milly-plugin-mermaid",
  "minisign-verify",
  "ndk",
@@ -2912,6 +2913,19 @@ name = "milly-plugin-hello"
 version = "0.1.0"
 dependencies = [
  "milly-api",
+]
+
+[[package]]
+name = "milly-plugin-math"
+version = "0.1.0"
+dependencies = [
+ "milly-api",
+ "ratex-font",
+ "ratex-katex-fonts",
+ "ratex-layout",
+ "ratex-parser",
+ "ratex-types",
+ "skrifa 0.44.0",
 ]
 
 [[package]]

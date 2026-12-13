@@ -1,8 +1,10 @@
 //! Fenced-block plugin scenes turned into an embed `Drawing`.
 
 use masonry::core::BrushIndex;
+use masonry::imaging::record::Glyph;
 use masonry::kurbo::{Affine, Point, Rect, Shape, Size, Stroke};
 use masonry::parley::Layout;
+use masonry::peniko::Color;
 use milly_api::Scene;
 
 use super::super::markdown;
@@ -84,6 +86,24 @@ fn convert(
                     ));
                     x += advance;
                 }
+            }
+            Draw::Glyphs(run) => {
+                let face = scene_paint::font_data(run);
+                let glyphs = scene_paint::glyph_list(run)
+                    .into_iter()
+                    .map(|glyph| {
+                        let point = at * Point::new(f64::from(glyph.x), f64::from(glyph.y));
+                        Glyph {
+                            id: glyph.id,
+                            x: point.x as f32,
+                            y: point.y as f32,
+                        }
+                    })
+                    .collect();
+                let color = run
+                    .color
+                    .map(|color| Color::from_rgba8(color.r, color.g, color.b, color.a));
+                out.push(Item::Glyphs(face, run.size * scale as f32, glyphs, color));
             }
         }
     }

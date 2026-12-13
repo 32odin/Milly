@@ -4,8 +4,8 @@
 
 use masonry::imaging::{PaintSink, Painter};
 use masonry::kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Shape, Stroke};
-use masonry::peniko::Color;
-use milly_api::{Brush, PathSegment, SceneItem, Transform};
+use masonry::peniko::{Blob, Color, FontData};
+use milly_api::{Brush, GlyphRun, PathSegment, SceneItem, Transform};
 
 use super::theme;
 
@@ -64,6 +64,7 @@ pub(crate) enum Draw {
         spans: Vec<(String, Color)>,
         size: f32,
     },
+    Glyphs(GlyphRun),
 }
 
 pub(crate) fn flatten(items: &[SceneItem]) -> Vec<Draw> {
@@ -132,6 +133,15 @@ fn collect(items: &[SceneItem], transform: Affine, out: &mut Vec<Draw>) {
                 stroke: edge_of(stroke),
             }),
             SceneItem::Image { .. } => {}
+            SceneItem::Glyphs(run) => {
+                let mut run = run.clone();
+                for glyph in &mut run.glyphs {
+                    let point = transform * Point::new(f64::from(glyph.x), f64::from(glyph.y));
+                    glyph.x = point.x as f32;
+                    glyph.y = point.y as f32;
+                }
+                out.push(Draw::Glyphs(run));
+            }
         }
     }
 }
@@ -157,6 +167,20 @@ pub(crate) fn bounds(draws: &[Draw]) -> Option<Rect> {
                     at.y + f64::from(*size) * 1.3,
                 ))
             }
+            Draw::Glyphs(run) => {
+                let mut bounds: Option<Rect> = None;
+                for glyph in &run.glyphs {
+                    let half = f64::from(run.size) * 0.5;
+                    let rect = Rect::new(
+                        f64::from(glyph.x) - half,
+                        f64::from(glyph.y) - half,
+                        f64::from(glyph.x) + half,
+                        f64::from(glyph.y) + half,
+                    );
+                    bounds = Some(bounds.map_or(rect, |current| current.union(rect)));
+                }
+                bounds
+            }
         };
         if let Some(rect) = rect.filter(|rect| rect.width() > 0.0 && rect.height() > 0.0) {
             found = Some(match found {
@@ -175,6 +199,24 @@ pub(crate) fn color(brush: &Brush) -> Color {
         Brush::Color(color) => Color::from_rgba8(color.r, color.g, color.b, color.a),
         Brush::Token(name) => token(name),
     }
+}
+
+pub(crate) fn font_data(run: &GlyphRun) -> FontData {
+    FontData::new(
+        Blob::new(std::sync::Arc::new(run.font.data.to_vec())),
+        run.font.index,
+    )
+}
+
+pub(crate) fn glyph_list(run: &GlyphRun) -> Vec<masonry::imaging::record::Glyph> {
+    run.glyphs
+        .iter()
+        .map(|glyph| masonry::imaging::record::Glyph {
+            id: glyph.id,
+            x: glyph.x,
+            y: glyph.y,
+        })
+        .collect()
 }
 
 fn token(name: &str) -> Color {

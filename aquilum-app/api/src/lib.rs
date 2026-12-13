@@ -10,8 +10,8 @@ pub mod scene;
 
 pub use manifest::{CommandSpec, KeybindingSpec, Manifest, Permissions, ViewSpec};
 pub use scene::{
-    Approximate, Brush, Color, HitRegion, PathSegment, Point, Rect, Scene, SceneItem, Stroke,
-    TextMeasure, TextMetrics, TextSpan, Transform,
+    Approximate, Brush, Color, Glyph, GlyphFont, GlyphRun, HitRegion, PathSegment, Point, Rect,
+    Scene, SceneItem, Stroke, TextMeasure, TextMetrics, TextSpan, Transform,
 };
 
 use std::fmt;

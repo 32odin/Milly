@@ -15,6 +15,7 @@ use masonry::imaging::{PaintSink, Painter};
 use masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size, Stroke};
 use masonry::layout::{LenReq, Length};
 use masonry::parley::{FontContext, Layout, LayoutContext};
+use masonry::peniko::{Brush, Color, Fill, Style};
 
 use milly_api::Scene;
 
@@ -152,8 +153,28 @@ fn paint_draws<S: PaintSink + ?Sized>(
                     x += advance;
                 }
             }
+            Draw::Glyphs(run) => paint_glyphs(painter, run, at),
         }
     }
+}
+
+fn paint_glyphs<S: PaintSink + ?Sized>(
+    painter: &mut Painter<'_, S>,
+    run: &milly_api::GlyphRun,
+    at: Affine,
+) {
+    let face = crate::ui::scene_paint::font_data(run);
+    let glyphs = crate::ui::scene_paint::glyph_list(run);
+    let color = run
+        .color
+        .map(|color| Color::from_rgba8(color.r, color.g, color.b, color.a))
+        .unwrap_or_else(|| theme::current().text_primary);
+    painter
+        .glyphs(&face, Brush::Solid(color))
+        .transform(at)
+        .font_size(run.size)
+        .hint(true)
+        .draw(&Style::Fill(Fill::NonZero), &glyphs);
 }
 
 impl Widget for PluginView {
