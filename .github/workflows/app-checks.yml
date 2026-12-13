@@ -6,8 +6,12 @@ on:
       - "aquilum-app/Cargo.toml"
       - "aquilum-app/Cargo.lock"
       - "aquilum-app/.cargo/**"
+      - "aquilum-app/api/**"
+      - "aquilum-app/kernel/**"
       - "aquilum-app/core/**"
+      - "aquilum-app/health/**"
       - "aquilum-app/native/**"
+      - "aquilum-app/plugins/**"
       - ".github/workflows/app-checks.yml"
 
 permissions:
