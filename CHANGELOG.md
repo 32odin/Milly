@@ -126,6 +126,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `plugins/speech` exposes the toggle; `hello` inserts text through EditorApi.
 - Tags panel (ADR-0015): frontmatter tags counted per note with nested matching;
   clicking a tag opens a note menu. Inline `#tags` are not counted yet.
+- Link hover preview (ADR-0016): hovering a relative/wiki link shows the target
+  title and first line; reads are capped, cached and cleared on core events.
 
 ### Deferred (planned, not yet done)
 

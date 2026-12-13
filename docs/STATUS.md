@@ -6,8 +6,8 @@
 ## Where we are
 
 - **Slice:** W5 started: W5.1 bookmarks, W5.2 editor/speech services,
-  W5.3 tags panel done; next is page preview, then speech streaming/capsule.
-  Books follow speech per ADR-0013.
+  W5.3 tags panel, W5.4 link hover preview done; next is speech
+  streaming/capsule, then books per ADR-0013.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -157,6 +157,10 @@
   sorted by count/name, nested matching (`book` matches `book/fiction`), and a
   note menu opened next to the clicked tag. Only frontmatter tags are counted;
   inline `#tags` need a shared core parser later.
+- **W5.4:** ADR-0016 adds a link hover preview: `Document::link_hover_at` and
+  `Resolver::preview` show `Title — first line` for relative/wiki links. Reads
+  are capped at 512 KB, cached per note/target, and cleared on core events;
+  warnings still take priority in the tooltip.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -168,9 +172,8 @@
 
 ## Next steps (in order)
 
-1. W5: page preview on link hover; then speech streaming/capsule.
-2. `DocumentApi`/`ViewRegistrar` → `plugins/books`; sync/MCP later (ADR-0013).
-3. W6: themes/import, reading polish, PDF/HTML/DOCX export.
+1. Speech streaming events + capsule UI; then books (`DocumentApi`).
+2. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
 ## How to continue (from any machine)
 
