@@ -5,9 +5,9 @@
 
 ## Where we are
 
-- **Slice:** W3 (plugins) — W3.1 `milly-api` v0, W3.2 kernel host/registry and
-  W3.3 commands + vault + daily-notes done; next is W3.4 (plugin catalog and
-  manifest loading), then W3.5 (events/settings/permissions).
+- **Slice:** W3 (plugins) — W3.1 API v0, W3.2 host/registry, W3.3
+  commands/vault/daily-notes, W3.4 plugin catalog done; next is W3.5
+  (events/settings and permission enforcement).
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -86,6 +86,11 @@
   `KernelVault` over core. The first real plugin, `milly.daily-notes`, adds a
   note-menu command that creates/opens today's note; the app follows the plugin
   scope when tabs change.
+- **W3.4:** `plugins/` catalog with the `hello` template crate (api-only,
+  manifest + one command), a plugin README, workspace inclusion and one
+  registration line in `native/src/plugins.rs`. Health now discovers
+  `plugins/*/src` and workspace members dynamically, so a new plugin crate is
+  covered by the gates without editing a table.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -97,11 +102,8 @@
 
 ## Next steps (in order)
 
-1. **W3.4:** a `plugins/` catalog with a plugin crate template, central
-   registration for compile-time plugins, and manifest discovery from disk
-   (still built-in only until Lua lands).
-2. **W3.5:** events/settings APIs and enforcing `permissions` from the manifest.
-3. Scene adapter to the native renderer; then Mermaid/Math as plugins.
+1. **W3.5:** events/settings APIs and enforcing `permissions` from the manifest.
+2. Scene adapter to the native renderer; then Mermaid/Math as plugins.
 
 ## How to continue (from any machine)
 

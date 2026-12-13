@@ -75,6 +75,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `CommandRegistrar`, `CommandResult` and `VaultApi`; the kernel has a command
   registry and a core-backed vault. The first real plugin, `milly.daily-notes`,
   opens/creates today's note from the note menu.
+- `plugins/` catalog with a `hello` template crate (depends on `milly-api` only),
+  registration instructions, and health gates that discover plugin crates and
+  workspace members automatically.
 
 ### Deferred (planned, not yet done)
 
