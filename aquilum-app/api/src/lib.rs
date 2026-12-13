@@ -307,12 +307,23 @@ pub trait EditorApi {
     fn insert_text(&mut self, text: &str);
 }
 
-/// Dictation state exposed to plugins. v0 starts/stops the host dictation;
-/// streaming partial results come with the SpeechApi event slice.
+/// Dictation state exposed to plugins. v0 controls the host dictation and
+/// reports readiness/source; streaming partial results come later.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpeechAction {
+    Toggle,
+    Pause,
+    Resume,
+}
+
 pub trait SpeechApi {
     fn active(&self) -> bool;
+    fn paused(&self) -> bool;
+    fn ready(&self) -> bool;
+    /// Current source key (`"microphone"`, `"system"`).
+    fn source(&self) -> String;
     /// Returns false when the plugin lacks the `microphone` permission.
-    fn toggle(&mut self) -> bool;
+    fn control(&mut self, action: SpeechAction) -> bool;
 }
 
 pub trait Log {

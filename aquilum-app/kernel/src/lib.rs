@@ -507,7 +507,7 @@ mod tests {
                     if host
                         .speech()
                         .ok_or_else(|| Error::Speech("no speech".into()))?
-                        .toggle()
+                        .control(milly_api::SpeechAction::Toggle)
                     {
                         Ok(CommandResult::message("toggled"))
                     } else {
@@ -905,7 +905,7 @@ mod tests {
             host.run("speech.toggle").unwrap(),
             Err(Error::Speech(_))
         ));
-        assert!(!host.speech_queue().take_toggle());
+        assert!(host.speech_queue().take_actions().is_empty());
 
         let mut registry = PluginRegistry::new();
         registry
@@ -917,7 +917,10 @@ mod tests {
         let mut host = KernelHost::default();
         registry.activate(&mut host);
         assert!(host.run("speech.toggle").unwrap().is_ok());
-        assert!(host.speech_queue().take_toggle());
+        assert_eq!(
+            host.speech_queue().take_actions(),
+            [milly_api::SpeechAction::Toggle]
+        );
     }
 
     #[test]

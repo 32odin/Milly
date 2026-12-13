@@ -1,9 +1,9 @@
 use std::sync::{Arc, Mutex};
 
-use milly_api::SpeechApi;
+use milly_api::{SpeechAction, SpeechApi};
 
-/// Queue between a plugin command and the native dictation pipeline. The
-/// command only asks for a toggle; the app starts/stops dictation afterwards.
+/// Queue between a plugin command and the native dictation pipeline. Commands
+/// report state and request actions; the app applies them afterwards.
 #[derive(Clone, Default)]
 pub struct SpeechQueue {
     inner: Arc<Mutex<State>>,
@@ -12,8 +12,11 @@ pub struct SpeechQueue {
 #[derive(Default)]
 struct State {
     active: bool,
+    paused: bool,
+    ready: bool,
+    source: String,
     allowed: bool,
-    toggle: bool,
+    actions: Vec<SpeechAction>,
 }
 
 impl SpeechQueue {
@@ -21,9 +24,12 @@ impl SpeechQueue {
         SpeechQueue::default()
     }
 
-    pub fn set_context(&self, active: bool) {
+    pub fn set_context(&self, active: bool, paused: bool, ready: bool, source: String) {
         if let Ok(mut state) = self.inner.lock() {
             state.active = active;
+            state.paused = paused;
+            state.ready = ready;
+            state.source = source;
         }
     }
 
@@ -33,11 +39,11 @@ impl SpeechQueue {
         }
     }
 
-    pub fn take_toggle(&self) -> bool {
+    pub fn take_actions(&self) -> Vec<SpeechAction> {
         self.inner
             .lock()
-            .map(|mut state| std::mem::take(&mut state.toggle))
-            .unwrap_or(false)
+            .map(|mut state| std::mem::take(&mut state.actions))
+            .unwrap_or_default()
     }
 }
 
@@ -46,14 +52,29 @@ impl SpeechApi for SpeechQueue {
         self.inner.lock().map(|state| state.active).unwrap_or(false)
     }
 
-    fn toggle(&mut self) -> bool {
+    fn paused(&self) -> bool {
+        self.inner.lock().map(|state| state.paused).unwrap_or(false)
+    }
+
+    fn ready(&self) -> bool {
+        self.inner.lock().map(|state| state.ready).unwrap_or(false)
+    }
+
+    fn source(&self) -> String {
+        self.inner
+            .lock()
+            .map(|state| state.source.clone())
+            .unwrap_or_default()
+    }
+
+    fn control(&mut self, action: SpeechAction) -> bool {
         let Ok(mut state) = self.inner.lock() else {
             return false;
         };
         if !state.allowed {
             return false;
         }
-        state.toggle = true;
+        state.actions.push(action);
         true
     }
 }
@@ -63,17 +84,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn toggles_need_the_microphone_permission() {
+    fn actions_need_the_microphone_permission() {
         let speech = SpeechQueue::new();
-        speech.set_context(true);
-        assert!(speech.active());
+        speech.set_context(true, true, false, "microphone".into());
+        assert!(speech.active() && speech.paused() && !speech.ready());
+        assert_eq!(speech.source(), "microphone");
         let mut api = speech.clone();
-        assert!(!api.toggle());
-        assert!(!speech.take_toggle());
+        assert!(!api.control(SpeechAction::Pause));
+        assert!(speech.take_actions().is_empty());
 
         speech.set_allowed(true);
-        assert!(api.toggle());
-        assert!(speech.take_toggle());
-        assert!(!speech.take_toggle());
+        assert!(api.control(SpeechAction::Resume));
+        assert!(api.control(SpeechAction::Toggle));
+        assert_eq!(
+            speech.take_actions(),
+            [SpeechAction::Resume, SpeechAction::Toggle]
+        );
+        assert!(speech.take_actions().is_empty());
     }
 }

@@ -52,6 +52,10 @@ impl Spoken {
         self.phase != Phase::Off
     }
 
+    pub(super) fn paused(&self) -> bool {
+        self.phase == Phase::Paused
+    }
+
     fn time(&mut self, phase: Phase) {
         let (run, since) = &mut self.clock;
         match phase {
@@ -133,6 +137,10 @@ impl App {
         let terms = self.spoken.away.as_ref().map_or_else(|| text::terms(name, &self.text), away::Away::terms);
         self.dictation.start(Source::chosen(&source), self.chosen_devices(), terms);
         self.on_dictation(root);
+    }
+
+    pub(in crate::app) fn resume_dictation(&mut self, root: &mut RenderRoot) {
+        self.start_dictation(root);
     }
 
     pub(super) fn chosen_devices(&self) -> Chosen {

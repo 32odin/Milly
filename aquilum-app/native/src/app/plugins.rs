@@ -20,15 +20,30 @@ impl App {
             .as_ref()
             .map(|note| note.path.display().to_string());
         self.plugin_host.editor_queue().set_note(path);
-        self.plugin_host
-            .speech_queue()
-            .set_context(self.spoken.active());
+        self.plugin_host.speech_queue().set_context(
+            self.spoken.active(),
+            self.spoken.paused(),
+            self.dictation.ready(),
+            self.workspace.core.settings.get_config().dictation.source,
+        );
         let Some(result) = self.plugin_host.run(&id) else {
             return Outcome::default();
         };
         self.apply_editor_actions(root);
-        if self.plugin_host.speech_queue().take_toggle() {
-            self.toggle_dictation(root, "плагин");
+        for action in self.plugin_host.speech_queue().take_actions() {
+            match action {
+                milly_api::SpeechAction::Toggle => self.toggle_dictation(root, "плагин"),
+                milly_api::SpeechAction::Pause => {
+                    if self.spoken.active() {
+                        self.dictation.pause();
+                    }
+                }
+                milly_api::SpeechAction::Resume => {
+                    if self.spoken.active() {
+                        self.resume_dictation(root);
+                    }
+                }
+            }
         }
         match result {
             Ok(done) => {
