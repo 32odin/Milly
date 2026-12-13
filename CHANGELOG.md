@@ -124,6 +124,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Plugin host services (ADR-0014): `Host::editor` queues text insertions,
   `Host::speech` toggles dictation, `microphone` permission enforced.
   `plugins/speech` exposes the toggle; `hello` inserts text through EditorApi.
+- Tags panel (ADR-0015): frontmatter tags counted per note with nested matching;
+  clicking a tag opens a note menu. Inline `#tags` are not counted yet.
 
 ### Deferred (planned, not yet done)
 

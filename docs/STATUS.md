@@ -5,9 +5,9 @@
 
 ## Where we are
 
-- **Slice:** W5 started: W5.1 bookmarks, W5.2 plugin foundation
-  (`EditorApi`/`SpeechApi` + `plugins/speech`) done; next is speech streaming
-  and the capsule UI, then tags/page preview. Books follow speech per ADR-0013.
+- **Slice:** W5 started: W5.1 bookmarks, W5.2 editor/speech services,
+  W5.3 tags panel done; next is page preview, then speech streaming/capsule.
+  Books follow speech per ADR-0013.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -153,6 +153,10 @@
   `microphone` permission. `plugins/speech` registers the dictation toggle;
   the existing native engine starts/stops after the command. `hello` gains an
   insert command as the EditorApi example.
+- **W5.3:** ADR-0015 adds a Tags panel mode: frontmatter tags counted per note,
+  sorted by count/name, nested matching (`book` matches `book/fiction`), and a
+  note menu opened next to the clicked tag. Only frontmatter tags are counted;
+  inline `#tags` need a shared core parser later.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -164,8 +168,7 @@
 
 ## Next steps (in order)
 
-1. Speech streaming events + capsule UI in `plugins/speech`; then tags/page
-   preview.
+1. W5: page preview on link hover; then speech streaming/capsule.
 2. `DocumentApi`/`ViewRegistrar` → `plugins/books`; sync/MCP later (ADR-0013).
 3. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
