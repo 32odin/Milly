@@ -6,8 +6,8 @@
 ## Where we are
 
 - **Slice:** W5 started: W5.1 bookmarks, W5.2 editor/speech services,
-  W5.3 tags panel, W5.4 link hover preview done; next is speech
-  streaming/capsule, then books per ADR-0013.
+  W5.3 tags panel, W5.4 link hover preview, W5.5 speech controls/status done;
+  next is speech streaming/capsule, then books per ADR-0013.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -161,6 +161,11 @@
   `Resolver::preview` show `Title — first line` for relative/wiki links. Reads
   are capped at 512 KB, cached per note/target, and cleared on core events;
   warnings still take priority in the tooltip.
+- **W5.5:** ADR-0017 extends `SpeechApi` with `SpeechAction`
+  (Toggle/Pause/Resume), `control`, and `active/paused/ready/source`; native
+  applies queued actions after the command. `plugins/speech` gains pause/resume
+  and a status command (state, source, model readiness). Streaming partial
+  results remain the next speech slice.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and

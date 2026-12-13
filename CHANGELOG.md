@@ -128,6 +128,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   clicking a tag opens a note menu. Inline `#tags` are not counted yet.
 - Link hover preview (ADR-0016): hovering a relative/wiki link shows the target
   title and first line; reads are capped, cached and cleared on core events.
+- Speech controls (ADR-0017): `SpeechApi` gains Toggle/Pause/Resume plus status
+  (active/paused/ready/source); `plugins/speech` adds pause/resume and a status
+  command. Streaming partial results are still native.
 
 ### Deferred (planned, not yet done)
 
