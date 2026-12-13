@@ -112,4 +112,12 @@ impl Resolver for Embeds {
         };
         Some(Memory { start, keep: Box::new(keep) })
     }
+
+    fn can_render(&self, language: &str) -> bool {
+        self.0.renderers.can_render(language)
+    }
+
+    fn render_block(&self, language: &str, body: &str, width: f64, font_size: f32) -> Option<milly_api::Scene> {
+        self.0.renderers.render(language, body, width, font_size)
+    }
 }

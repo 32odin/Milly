@@ -1,0 +1,217 @@
+//! Shared mapping from the neutral [`milly_api::Scene`] to native drawing
+//! primitives. Both the plugin view and fenced-block renderers use it, so the
+//! transform/clip/brush rules have one home.
+
+use masonry::imaging::{PaintSink, Painter};
+use masonry::kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Shape, Stroke};
+use masonry::peniko::Color;
+use milly_api::{Brush, PathSegment, SceneItem, Transform};
+
+use super::theme;
+
+pub(crate) struct Edge {
+    pub(crate) width: f64,
+    pub(crate) color: Color,
+}
+
+pub(crate) enum Outline {
+    Rounded(RoundedRect),
+    Path(BezPath),
+}
+
+impl Outline {
+    pub(crate) fn fill_with<S: PaintSink + ?Sized>(
+        &self,
+        painter: &mut Painter<'_, S>,
+        at: Affine,
+        color: Color,
+    ) {
+        match self {
+            Outline::Rounded(shape) => painter.fill(*shape, color).transform(at).draw(),
+            Outline::Path(path) => painter.fill(path, color).transform(at).draw(),
+        }
+    }
+
+    pub(crate) fn stroke_with<S: PaintSink + ?Sized>(
+        &self,
+        painter: &mut Painter<'_, S>,
+        at: Affine,
+        edge: &Edge,
+    ) {
+        match self {
+            Outline::Rounded(shape) => painter
+                .stroke(shape, &Stroke::new(edge.width), edge.color)
+                .transform(at)
+                .draw(),
+            Outline::Path(path) => painter
+                .stroke(path, &Stroke::new(edge.width), edge.color)
+                .transform(at)
+                .draw(),
+        }
+    }
+}
+
+pub(crate) enum Draw {
+    Clip(Rect, Vec<Draw>),
+    Shape {
+        outline: Outline,
+        fill: Option<Color>,
+        stroke: Option<Edge>,
+    },
+    Text {
+        at: Point,
+        text: String,
+        size: f32,
+        color: Color,
+    },
+}
+
+pub(crate) fn flatten(items: &[SceneItem]) -> Vec<Draw> {
+    let mut out = Vec::new();
+    collect(items, Affine::IDENTITY, &mut out);
+    out
+}
+
+fn collect(items: &[SceneItem], transform: Affine, out: &mut Vec<Draw>) {
+    for item in items {
+        match item {
+            SceneItem::Group {
+                transform: local,
+                clip,
+                items,
+            } => {
+                let inner = transform * affine(*local);
+                let mut nested = Vec::new();
+                collect(items, inner, &mut nested);
+                match clip {
+                    Some(clip) => out.push(Draw::Clip(
+                        inner.transform_rect_bbox(to_rect(*clip)),
+                        nested,
+                    )),
+                    None => out.extend(nested),
+                }
+            }
+            SceneItem::Rect {
+                rect,
+                radius,
+                fill,
+                stroke,
+            } => out.push(Draw::Shape {
+                outline: Outline::Rounded(RoundedRect::from_rect(
+                    transform.transform_rect_bbox(to_rect(*rect)),
+                    *radius,
+                )),
+                fill: fill_of(fill),
+                stroke: edge_of(stroke),
+            }),
+            SceneItem::Text {
+                text,
+                at,
+                size,
+                brush,
+            } => out.push(Draw::Text {
+                at: transform * to_point(*at),
+                text: text.clone(),
+                size: *size,
+                color: color(brush),
+            }),
+            SceneItem::Path {
+                segments,
+                fill,
+                stroke,
+            } => out.push(Draw::Shape {
+                outline: Outline::Path(transform * path(segments)),
+                fill: fill_of(fill),
+                stroke: edge_of(stroke),
+            }),
+            SceneItem::Image { .. } => {}
+        }
+    }
+}
+
+pub(crate) fn bounds(draws: &[Draw]) -> Option<Rect> {
+    let mut found: Option<Rect> = None;
+    for draw in draws {
+        let rect = match draw {
+            Draw::Clip(_, inner) => bounds(inner),
+            Draw::Shape { outline, .. } => Some(match outline {
+                Outline::Rounded(shape) => shape.bounding_box(),
+                Outline::Path(path) => path.bounding_box(),
+            }),
+            Draw::Text { at, text, size, .. } => Some(Rect::new(
+                at.x,
+                at.y,
+                at.x + f64::from(*size) * 0.62 * text.chars().count() as f64,
+                at.y + f64::from(*size) * 1.3,
+            )),
+        };
+        if let Some(rect) = rect.filter(|rect| rect.width() > 0.0 && rect.height() > 0.0) {
+            found = Some(match found {
+                Some(current) => current.union(rect),
+                None => rect,
+            });
+        }
+    }
+    found
+}
+
+/// Resolve an API brush. Unknown theme tokens fall back to the main text color
+/// so a scene stays visible instead of silently disappearing.
+pub(crate) fn color(brush: &Brush) -> Color {
+    match brush {
+        Brush::Color(color) => Color::from_rgba8(color.r, color.g, color.b, color.a),
+        Brush::Token(name) => token(name),
+    }
+}
+
+fn token(name: &str) -> Color {
+    let theme = theme::current();
+    match name {
+        "text" | "text-primary" | "foreground" => theme.text_primary,
+        "text-muted" | "text-secondary" => theme.text_secondary,
+        "accent" => theme.bg_accent,
+        "link" => theme.text_link,
+        "surface" | "background" => theme.editor_bg,
+        _ => theme.text_primary,
+    }
+}
+
+fn fill_of(fill: &Option<Brush>) -> Option<Color> {
+    fill.as_ref().map(color)
+}
+
+fn edge_of(stroke: &Option<milly_api::Stroke>) -> Option<Edge> {
+    stroke.as_ref().map(|stroke| Edge {
+        width: stroke.width,
+        color: color(&stroke.brush),
+    })
+}
+
+pub(crate) fn affine(transform: Transform) -> Affine {
+    let [a, b, c, d, e, f] = transform.matrix;
+    Affine::new([a, b, c, d, e, f])
+}
+
+fn to_point(point: milly_api::Point) -> Point {
+    Point::new(point.x, point.y)
+}
+
+fn to_rect(rect: milly_api::Rect) -> Rect {
+    Rect::new(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height)
+}
+
+fn path(segments: &[PathSegment]) -> BezPath {
+    let mut path = BezPath::new();
+    for segment in segments {
+        match *segment {
+            PathSegment::MoveTo(point) => path.move_to(to_point(point)),
+            PathSegment::LineTo(point) => path.line_to(to_point(point)),
+            PathSegment::QuadTo(one, two) => path.quad_to(to_point(one), to_point(two)),
+            PathSegment::CubicTo(one, two, three) => {
+                path.curve_to(to_point(one), to_point(two), to_point(three))
+            }
+            PathSegment::Close => path.close_path(),
+        }
+    }
+    path
+}

@@ -165,7 +165,7 @@ fn pdf_export_keeps_what_the_editor_shows() {
         }
     }
     let note = h.write_note("Экспорт.md", &body);
-    let embeds = crate::app::note_page::export::loading(&h.app.workspace.core, &vault, note, h._data.path());
+    let embeds = crate::app::note_page::export::loading(&h.app.workspace.core, &vault, note, h._data.path(), milly_kernel::RendererRegistry::default());
     let pdf = crate::app::note_page::export::render("Экспорт", crop::Rope::from(body.as_str()), crate::ui::editor::Smart::default(), Some(embeds)).unwrap();
     if let Ok(out) = std::env::var("AQ_OUT") {
         std::fs::write(std::path::Path::new(&out).join("export.pdf"), &pdf).unwrap();

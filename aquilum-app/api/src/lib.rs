@@ -92,6 +92,10 @@ pub trait Host {
     fn settings(&mut self) -> Option<&mut dyn SettingsApi> {
         None
     }
+
+    fn renderers(&mut self) -> Option<&mut dyn RendererRegistrar> {
+        None
+    }
 }
 
 pub trait CommandRegistrar {
@@ -192,6 +196,22 @@ pub trait SettingsApi {
     fn set(&mut self, key: &str, value: SettingValue) -> Result<(), Error>;
 }
 
+/// What a block renderer receives: the fenced code body and the room it may use.
+pub struct RenderRequest<'a> {
+    pub language: &'a str,
+    pub body: &'a str,
+    pub width: f64,
+    pub font_size: f32,
+}
+
+/// Draws a fenced code block. `None` leaves the block as plain source.
+pub type BlockRender = Arc<dyn for<'a> Fn(&RenderRequest<'a>) -> Option<Scene> + Send + Sync>;
+
+/// Block renderers registered by plugins, keyed by fence language.
+pub trait RendererRegistrar {
+    fn register_block(&mut self, language: String, render: BlockRender) -> Subscription;
+}
+
 pub trait Log {
     fn info(&self, message: &str);
     fn warn(&self, message: &str);
@@ -263,5 +283,22 @@ mod tests {
             brush: Brush::Color(Color::rgb(1, 2, 3)),
         });
         assert_eq!(CommandResult::scene(scene).scene.unwrap().items.len(), 1);
+    }
+
+    #[test]
+    fn a_block_renderer_gets_the_fence_body_and_the_room() {
+        let render: BlockRender = Arc::new(|request: &RenderRequest<'_>| {
+            assert_eq!(request.language, "demo");
+            assert_eq!(request.body, "x");
+            assert_eq!(request.width, 100.0);
+            Some(Scene::new())
+        });
+        let request = RenderRequest {
+            language: "demo",
+            body: "x",
+            width: 100.0,
+            font_size: 14.0,
+        };
+        assert!(render(&request).is_some());
     }
 }

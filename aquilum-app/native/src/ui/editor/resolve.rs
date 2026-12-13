@@ -98,4 +98,18 @@ pub trait Resolver: Send + Sync {
     fn video_memory(&self, _video: &std::path::Path) -> Option<crate::video::Memory> {
         None
     }
+    /// True when a plugin renders this fence language.
+    fn can_render(&self, _language: &str) -> bool {
+        false
+    }
+    /// Scene for a fenced block; `None` leaves the source visible.
+    fn render_block(
+        &self,
+        _language: &str,
+        _body: &str,
+        _width: f64,
+        _font_size: f32,
+    ) -> Option<milly_api::Scene> {
+        None
+    }
 }

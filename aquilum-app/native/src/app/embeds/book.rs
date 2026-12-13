@@ -83,7 +83,7 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(20));
         }
-        let embeds = Embeds::new(Arc::clone(&core), vault.path().to_path_buf(), document, data.path().join("cache"), Arc::new(|| {}));
+        let embeds = Embeds::new(Arc::clone(&core), vault.path().to_path_buf(), document, data.path().join("cache"), Arc::new(|| {}), milly_kernel::RendererRegistry::default());
         let mut book = None;
         for _ in 0..300 {
             embeds.book("📖 Книга");

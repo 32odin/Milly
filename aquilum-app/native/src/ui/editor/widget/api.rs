@@ -32,6 +32,11 @@ impl TextEditor {
         self.flash.as_ref().map(|(range, _)| range.clone())
     }
 
+    #[cfg(test)]
+    pub fn scene_drawings(&self) -> usize {
+        self.doc.scene_drawings()
+    }
+
     pub fn caret_offset(&self) -> usize {
         self.selection().start
     }

@@ -7,11 +7,13 @@
 
 mod command;
 mod event;
+mod renderer;
 mod settings;
 mod vault;
 
 pub use command::CommandRegistry;
 pub use event::EventRegistry;
+pub use renderer::RendererRegistry;
 pub use settings::SettingsRegistry;
 pub use vault::KernelVault;
 
@@ -21,7 +23,7 @@ use std::sync::Mutex;
 
 use milly_api::{
     API_VERSION, CommandRegistrar, CommandResult, Error, Event, EventBus, EventKind, Host, Log,
-    Manifest, Permissions, Plugin, PluginId, SettingsApi, VaultApi,
+    Manifest, Permissions, Plugin, PluginId, RendererRegistrar, SettingsApi, VaultApi,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,6 +45,7 @@ pub struct KernelHost {
     commands: CommandRegistry,
     events: EventRegistry,
     settings: SettingsRegistry,
+    renderers: RendererRegistry,
     vault: Option<KernelVault>,
 }
 
@@ -53,6 +56,7 @@ impl KernelHost {
             commands: CommandRegistry::new(),
             events: EventRegistry::default(),
             settings: SettingsRegistry::default(),
+            renderers: RendererRegistry::new(),
             vault,
         }
     }
@@ -66,6 +70,12 @@ impl KernelHost {
 
     pub fn commands(&self) -> &CommandRegistry {
         &self.commands
+    }
+
+    /// Shared block-renderer registry; the app hands a clone to its editor
+    /// resolver so fenced plugin blocks can draw.
+    pub fn block_renderers(&self) -> &RendererRegistry {
+        &self.renderers
     }
 
     pub fn vault_root(&self) -> Option<PathBuf> {
@@ -153,6 +163,10 @@ impl Host for KernelHost {
 
     fn settings(&mut self) -> Option<&mut dyn SettingsApi> {
         Some(&mut self.settings)
+    }
+
+    fn renderers(&mut self) -> Option<&mut dyn RendererRegistrar> {
+        Some(&mut self.renderers)
     }
 }
 
@@ -295,7 +309,6 @@ mod tests {
     }
 
     struct SettingsPlugin;
-
     impl Plugin for SettingsPlugin {
         fn id(&self) -> PluginId {
             PluginId::from("settings.plugin")
@@ -323,6 +336,39 @@ mod tests {
                         .ok_or_else(|| Error::Settings("no settings".into()))?
                         .set("demo.value", SettingValue::Text("one".into()))?;
                     Ok(CommandResult::message("setting written"))
+                }),
+            );
+            Ok(())
+        }
+    }
+
+    struct RenderPlugin;
+
+    impl Plugin for RenderPlugin {
+        fn id(&self) -> PluginId {
+            PluginId::from("render.plugin")
+        }
+
+        fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+            let renderers = host
+                .renderers()
+                .ok_or_else(|| Error::Activation("no renderers".into()))?;
+            renderers.register_block(
+                "demo".into(),
+                Arc::new(|request| {
+                    let mut scene = milly_api::Scene::new();
+                    scene.push(milly_api::SceneItem::Rect {
+                        rect: milly_api::Rect::new(
+                            0.0,
+                            0.0,
+                            request.width,
+                            f64::from(request.font_size),
+                        ),
+                        radius: 0.0,
+                        fill: None,
+                        stroke: None,
+                    });
+                    Some(scene)
                 }),
             );
             Ok(())
@@ -582,5 +628,24 @@ mod tests {
         host.emit(EventKind::WorkspaceChanged, Some("vault".into()));
 
         assert_eq!(*seen.lock().unwrap(), [Some("vault".to_owned())]);
+    }
+
+    #[test]
+    fn a_plugin_block_renderer_receives_the_fence_and_draws() {
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(manifest("render.plugin"), Box::new(RenderPlugin))
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+
+        let renderers = host.block_renderers();
+        assert!(renderers.can_render("DEMO"));
+        let scene = renderers.render("demo", "body", 120.0, 14.0).unwrap();
+        assert!(matches!(
+            &scene.items[0],
+            milly_api::SceneItem::Rect { rect, .. } if rect.width == 120.0 && rect.height == 14.0
+        ));
+        assert!(renderers.render("missing", "", 10.0, 10.0).is_none());
     }
 }

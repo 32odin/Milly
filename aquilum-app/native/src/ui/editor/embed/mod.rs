@@ -6,6 +6,7 @@ pub mod media;
 mod mermaid;
 mod metrics;
 pub mod panel;
+mod scene;
 mod shade;
 mod spec;
 mod tone;
@@ -23,6 +24,7 @@ pub use drawing::{Action, Drawing};
 pub use math::{Formula, formula, math};
 pub use media::{MediaHit, MediaOverlay, MediaView};
 pub use mermaid::mermaid;
+pub use scene::scene;
 pub use spec::{Font, Spec};
 
 pub enum View {

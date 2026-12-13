@@ -27,6 +27,7 @@ pub enum Part {
     Book,
     Math,
     Mermaid,
+    Plugin,
     Image,
     Table,
 }
@@ -37,7 +38,7 @@ impl Part {
             Part::Inline | Part::Tag | Part::Bullet | Part::Task => Reveal::Touch,
             Part::Heading | Part::Quote | Part::Rule | Part::CalloutName => Reveal::Line,
             Part::Setext | Part::Fence | Part::Callout | Part::Dataview | Part::Book => Reveal::Block,
-            Part::Math | Part::Mermaid => Reveal::Below,
+            Part::Math | Part::Mermaid | Part::Plugin => Reveal::Below,
             Part::Image => Reveal::Above,
             Part::Table => Reveal::Never,
         }

@@ -11,7 +11,7 @@ impl Document {
         match block(i) {
             Block::Table { first: true, .. } => until(&|b| matches!(b, Block::Table { last: true, .. })).map(|e| (e, Part::Table.reveal())),
             Block::Code { first: true, lang, .. } => {
-                let part = self.drawn(*lang)?;
+                let part = self.drawn(i, *lang)?;
                 until(&|b| matches!(b, Block::Code { last: true, .. })).map(|e| (e, part.reveal()))
             }
             Block::Image if self.resolver.is_some() => Some((i, Part::Image.reveal())),
@@ -41,7 +41,7 @@ impl Document {
     pub(super) fn run_start(&self, i: usize) -> usize {
         let covers = |head: usize| self.run_end(head).is_some_and(|(end, _)| end >= i);
         let code = match self.blocks.get(i).1 {
-            Block::Code { lang, .. } if self.drawn(lang).is_some() => (0..=i).rev().find(|&j| matches!(self.blocks.get(j).1, Block::Code { first: true, .. })),
+            Block::Code { lang, .. } if self.drawn(i, lang).is_some() => (0..=i).rev().find(|&j| matches!(self.blocks.get(j).1, Block::Code { first: true, .. })),
             _ => None,
         };
         self.book_head(i).or(code.filter(|&head| covers(head))).unwrap_or(i)
@@ -59,12 +59,18 @@ impl Document {
         }
     }
 
-    fn drawn(&self, lang: Option<Lang>) -> Option<Part> {
-        match lang? {
-            Lang::Mermaid => Some(Part::Mermaid),
-            Lang::Math => Some(Part::Math),
-            Lang::Dataview if self.resolver.is_some() => Some(Part::Dataview),
-            _ => None,
+    fn drawn(&self, i: usize, lang: Option<Lang>) -> Option<Part> {
+        match lang {
+            Some(Lang::Mermaid) => Some(Part::Mermaid),
+            Some(Lang::Math) => Some(Part::Math),
+            Some(Lang::Dataview) if self.resolver.is_some() => Some(Part::Dataview),
+            _ => {
+                let language = super::fence_language(self.line(i));
+                self.resolver
+                    .as_ref()
+                    .filter(|resolver| resolver.can_render(&language))
+                    .map(|_| Part::Plugin)
+            }
         }
     }
 

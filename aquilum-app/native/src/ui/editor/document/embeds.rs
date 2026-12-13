@@ -14,7 +14,7 @@ use super::super::highlight::Lang;
 use super::super::resolve::{Fetch, Grid, Media, Resolver};
 use super::super::markdown::{self, Block, Callout, Fonts};
 use super::super::table::{self, TableView, Typeset};
-use super::{Document, Embed, text};
+use super::{Document, Embed, fence_language, text};
 
 const LABEL_SIZE: u8 = 12;
 
@@ -24,6 +24,7 @@ enum Fetched {
     Media(media::EmbedLine, Fetch<Media>),
     Books(Vec<embed::BookRow>),
     Preview(Lang, String),
+    Plugin { language: String, body: String },
 }
 
 struct Cells<'a> {
@@ -97,13 +98,19 @@ impl Document {
             (Block::Code { lang, .. }, resolver) => {
                 let closed = lines.len() > 1 && matches!(self.blocks.get(last).1, Block::Code { fence: true, .. });
                 let body = lines[1..lines.len() - usize::from(closed)].join("\n");
-                match (lang, resolver) {
-                    (Some(lang), _) if lang.previewed() => (Fetched::Preview(*lang, body), 0),
-                    (_, Some(resolver)) => {
-                        let (grid, stamp) = resolver.dataview(&body);
-                        (Fetched::Grid(grid), stamp)
+                let language = fence_language(lines[0]);                if let Some(resolver) = resolver
+                    && resolver.can_render(&language)
+                {
+                    (Fetched::Plugin { language, body }, 0)
+                } else {
+                    match (lang, resolver) {
+                        (Some(lang), _) if lang.previewed() => (Fetched::Preview(*lang, body), 0),
+                        (_, Some(resolver)) => {
+                            let (grid, stamp) = resolver.dataview(&body);
+                            (Fetched::Grid(grid), stamp)
+                        }
+                        _ => return None,
                     }
-                    _ => return None,
                 }
             }
             (Block::Image, Some(resolver)) => {
@@ -175,6 +182,10 @@ impl Document {
                     return None;
                 };
                 View::Drawing(drawing)
+            }
+            Fetched::Plugin { language, body } => {
+                let scene = self.resolver.as_ref().and_then(|resolver| resolver.render_block(&language, &body, available, fonts.size))?;
+                View::Drawing(embed::scene(&scene, available, &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec)))
             }
         };
         let height = view.height();

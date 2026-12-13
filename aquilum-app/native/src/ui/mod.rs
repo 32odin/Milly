@@ -26,6 +26,7 @@ pub mod palette;
 pub mod player;
 pub mod plugin_view;
 pub mod reader;
+mod scene_paint;
 pub mod viewer;
 pub mod tokens;
 pub mod widgets;

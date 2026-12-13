@@ -25,12 +25,12 @@ const LOADING: Duration = Duration::from_secs(15);
 
 pub(in crate::app) type Loading = (Embeds, Receiver<()>);
 
-pub(in crate::app) fn loading(core: &Arc<Core>, root: &Path, note: PathBuf, data_dir: &Path) -> Loading {
+pub(in crate::app) fn loading(core: &Arc<Core>, root: &Path, note: PathBuf, data_dir: &Path, renderers: milly_kernel::RendererRegistry) -> Loading {
     let (changed, changes) = channel();
     let wake = move || {
         let _ = changed.send(());
     };
-    (Embeds::new(Arc::clone(core), root.to_path_buf(), note, data_dir.join("remote"), Arc::new(wake)), changes)
+    (Embeds::new(Arc::clone(core), root.to_path_buf(), note, data_dir.join("remote"), Arc::new(wake), renderers), changes)
 }
 
 fn stem(note: &Path) -> String {
@@ -48,7 +48,8 @@ impl App {
     pub(in crate::app) fn write_pdf(&mut self, root: &mut RenderRoot, dest: Destination) {
         let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };
         let (body, smart) = (self.body(), Smart::from_config(&self.workspace.core.settings.get_config()));
-        let embeds = self.tree.root().map(|root| loading(&self.workspace.core, root, note.clone(), &self.workspace.data_dir));
+        let renderers = self.plugin_host.block_renderers().clone();
+        let embeds = self.tree.root().map(|root| loading(&self.workspace.core, root, note.clone(), &self.workspace.data_dir, renderers));
         super::super::update::splash(root, &mut self.update.exporting, Some((t("pdfExport.saving"), dest.to_string(), None)));
         self.own(jobs::deliver("экспорт PDF", self.picked_tx.clone(), &self.workspace.wake, move || {
             let written = render(&stem(&note), body, smart, embeds).and_then(|pdf| dest.write(&pdf));

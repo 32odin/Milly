@@ -31,6 +31,7 @@ struct Inner {
     document: PathBuf,
     cache: PathBuf,
     wake: Arc<dyn Fn() + Send + Sync>,
+    renderers: milly_kernel::RendererRegistry,
     stamps: AtomicU64,
     changed: AtomicBool,
     grids: Cache<Grid>,
@@ -70,13 +71,14 @@ impl Inner {
 pub struct Embeds(Arc<Inner>);
 
 impl Embeds {
-    pub fn new(core: Arc<Core>, root: PathBuf, document: PathBuf, cache: PathBuf, wake: Arc<dyn Fn() + Send + Sync>) -> Self {
+    pub fn new(core: Arc<Core>, root: PathBuf, document: PathBuf, cache: PathBuf, wake: Arc<dyn Fn() + Send + Sync>, renderers: milly_kernel::RendererRegistry) -> Self {
         Embeds(Arc::new(Inner {
             core,
             root,
             document,
             cache,
             wake,
+            renderers,
             stamps: AtomicU64::new(0),
             changed: AtomicBool::new(false),
             grids: Cache::default(),

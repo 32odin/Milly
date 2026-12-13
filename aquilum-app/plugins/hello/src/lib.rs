@@ -4,11 +4,12 @@
 //! registers its commands in `activate`. Copy this crate, change the id/title and
 //! add one registration line in `native/src/plugins.rs`.
 
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use milly_api::{
     Brush, CommandResult, CommandSpec, Error, Host, Manifest, PathSegment, Plugin, PluginId, Point,
-    Rect, Scene, SceneItem, SettingSpec, SettingValue, Stroke,
+    Rect, RenderRequest, Scene, SceneItem, SettingSpec, SettingValue, Stroke,
 };
 
 pub const MANIFEST: &str = r#"
@@ -43,6 +44,10 @@ impl Plugin for Hello {
             title: "Hello: last run".into(),
             default: SettingValue::Text("never".into()),
         });
+        let renderers = host
+            .renderers()
+            .ok_or_else(|| Error::Activation("host has no renderers".into()))?;
+        renderers.register_block("hello".into(), Arc::new(render_hello));
         let commands = host
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
@@ -126,6 +131,45 @@ fn run_card(_host: &mut dyn Host) -> Result<CommandResult, Error> {
         brush: Brush::Token("text-secondary".into()),
     });
     Ok(CommandResult::scene(scene))
+}
+
+fn render_hello(request: &RenderRequest<'_>) -> Option<Scene> {
+    let lines: Vec<&str> = request
+        .body
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect();
+    let title = lines.first().copied().unwrap_or("Hello");
+    let width = request.width.clamp(160.0, 640.0);
+    let mut scene = Scene::new();
+    scene.push(SceneItem::Rect {
+        rect: Rect::new(0.0, 0.0, width, 64.0),
+        radius: 10.0,
+        fill: Some(Brush::Token("surface".into())),
+        stroke: Some(Stroke::new(1.0, Brush::Token("accent".into()))),
+    });
+    scene.push(SceneItem::Rect {
+        rect: Rect::new(0.0, 10.0, 5.0, 44.0),
+        radius: 2.5,
+        fill: Some(Brush::Token("accent".into())),
+        stroke: None,
+    });
+    scene.push(SceneItem::Text {
+        text: title.to_owned(),
+        at: Point::new(18.0, 10.0),
+        size: request.font_size.max(12.0),
+        brush: Brush::Token("text".into()),
+    });
+    if let Some(note) = lines.get(1) {
+        scene.push(SceneItem::Text {
+            text: (*note).to_owned(),
+            at: Point::new(18.0, 36.0),
+            size: 13.0,
+            brush: Brush::Token("text-muted".into()),
+        });
+    }
+    Some(scene)
 }
 
 pub fn manifest() -> Manifest {

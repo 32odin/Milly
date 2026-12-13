@@ -20,6 +20,7 @@ const GLOW: f64 = 0.6;
 
 pub(super) enum Item {
     Text(Point, Layout<BrushIndex>, String),
+    PaintedText(Point, Layout<BrushIndex>, masonry::peniko::Color),
     Fill(RoundedRect, Tone),
     Image(RoundedRect, ImageBrush, [f64; 4]),
     Check(Rect, bool),
@@ -158,6 +159,7 @@ fn dimmed<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, paint: impl FnOnc
 pub(super) fn paint_item<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, item: &Item, at: Affine, palette: &[Brush], hover: Option<Rect>) {
     match item {
         Item::Text(p, layout, _) => render_text(painter, at * Affine::translate(p.to_vec2()), layout, palette, true),
+        Item::PaintedText(p, layout, color) => render_text(painter, at * Affine::translate(p.to_vec2()), layout, &[(*color).into()], true),
         Item::Fill(shape, tone) => painter.fill(at.transform_rect_bbox(shape.rect()).to_rounded_rect(shape.radii()), tone.color()).draw(),
         Item::Image(shape, image, [l, t, cr, cb]) => {
             let r = at.transform_rect_bbox(shape.rect());

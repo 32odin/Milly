@@ -124,3 +124,22 @@ fn the_app_emits_workspace_note_opened_and_saved_events() {
         "сохранение заметки не отправлено плагинам"
     );
 }
+
+#[test]
+fn a_plugin_block_renderer_draws_a_fenced_code_block() {
+    let mut h = Harness::new();
+    h.open(h.write_note(
+        "card.md",
+        "# Card\n\n```hello\nPlugin card\nrendered in the note\n```\n",
+    ));
+    h.settle();
+
+    let body = h.app.note_ids.as_ref().expect("заметка открыта").body;
+    let drawings = h
+        .root
+        .get_widget(body.id())
+        .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+        .map(|editor| editor.inner().scene_drawings())
+        .unwrap_or_default();
+    assert_eq!(drawings, 1, "блок плагина не нарисован");
+}

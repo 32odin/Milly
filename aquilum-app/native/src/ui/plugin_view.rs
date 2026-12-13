@@ -12,14 +12,14 @@ use masonry::core::{
     render_text,
 };
 use masonry::imaging::{PaintSink, Painter};
-use masonry::kurbo::{Affine, Axis, BezPath, Point, Rect, RoundedRect, Shape, Size, Stroke};
+use masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size, Stroke};
 use masonry::layout::{LenReq, Length};
 use masonry::parley::{FontContext, Layout, LayoutContext};
-use masonry::peniko::Color;
 
-use milly_api::{Brush, PathSegment, Scene, SceneItem, Transform};
+use milly_api::Scene;
 
 use super::keymap::{self, Command, Scope};
+use super::scene_paint::{Draw, bounds, flatten};
 use super::tokens::size;
 use super::{text, theme};
 
@@ -30,63 +30,6 @@ const FALLBACK: Size = Size::new(360.0, 160.0);
 #[derive(Debug)]
 pub struct PluginViewClosed;
 
-struct Edge {
-    width: f64,
-    color: Color,
-}
-
-enum Outline {
-    Rounded(RoundedRect),
-    Path(BezPath),
-}
-
-impl Outline {
-    fn fill_with<S: PaintSink + ?Sized>(
-        &self,
-        painter: &mut Painter<'_, S>,
-        at: Affine,
-        color: Color,
-    ) {
-        match self {
-            Outline::Rounded(shape) => painter.fill(*shape, color).transform(at).draw(),
-            Outline::Path(path) => painter.fill(path, color).transform(at).draw(),
-        }
-    }
-
-    fn stroke_with<S: PaintSink + ?Sized>(
-        &self,
-        painter: &mut Painter<'_, S>,
-        at: Affine,
-        edge: &Edge,
-    ) {
-        match self {
-            Outline::Rounded(shape) => painter
-                .stroke(shape, &Stroke::new(edge.width), edge.color)
-                .transform(at)
-                .draw(),
-            Outline::Path(path) => painter
-                .stroke(path, &Stroke::new(edge.width), edge.color)
-                .transform(at)
-                .draw(),
-        }
-    }
-}
-
-enum Draw {
-    Clip(Rect, Vec<Draw>),
-    Shape {
-        outline: Outline,
-        fill: Option<Color>,
-        stroke: Option<Edge>,
-    },
-    Text {
-        at: Point,
-        text: String,
-        size: f32,
-        color: Color,
-    },
-}
-
 pub struct PluginView {
     draws: Vec<Draw>,
     texts: Vec<Option<Layout<BrushIndex>>>,
@@ -96,8 +39,7 @@ pub struct PluginView {
 
 impl PluginView {
     pub fn new(scene: Scene) -> NewWidget<Self> {
-        let mut draws = Vec::new();
-        flatten(&scene.items, Affine::IDENTITY, &mut draws);
+        let draws = flatten(&scene.items);
         let content =
             bounds(&draws).unwrap_or_else(|| Rect::from_origin_size(Point::ORIGIN, FALLBACK));
         let texts = vec![None; text_count(&draws)];
@@ -134,150 +76,6 @@ impl PluginView {
             (room.height - MARGIN).max(MARGIN),
         )
     }
-}
-
-fn flatten(items: &[SceneItem], transform: Affine, out: &mut Vec<Draw>) {
-    for item in items {
-        match item {
-            SceneItem::Group {
-                transform: local,
-                clip,
-                items,
-            } => {
-                let inner = transform * affine(*local);
-                let mut nested = Vec::new();
-                flatten(items, inner, &mut nested);
-                match clip {
-                    Some(clip) => out.push(Draw::Clip(
-                        inner.transform_rect_bbox(to_rect(*clip)),
-                        nested,
-                    )),
-                    None => out.extend(nested),
-                }
-            }
-            SceneItem::Rect {
-                rect,
-                radius,
-                fill,
-                stroke,
-            } => out.push(Draw::Shape {
-                outline: Outline::Rounded(RoundedRect::from_rect(
-                    transform.transform_rect_bbox(to_rect(*rect)),
-                    *radius,
-                )),
-                fill: fill_of(fill),
-                stroke: edge_of(stroke),
-            }),
-            SceneItem::Text {
-                text,
-                at,
-                size,
-                brush,
-            } => out.push(Draw::Text {
-                at: transform * to_point(*at),
-                text: text.clone(),
-                size: *size,
-                color: paint(brush),
-            }),
-            SceneItem::Path {
-                segments,
-                fill,
-                stroke,
-            } => out.push(Draw::Shape {
-                outline: Outline::Path(transform * path(segments)),
-                fill: fill_of(fill),
-                stroke: edge_of(stroke),
-            }),
-            SceneItem::Image { .. } => {}
-        }
-    }
-}
-
-fn fill_of(fill: &Option<Brush>) -> Option<Color> {
-    fill.as_ref().map(paint)
-}
-
-fn edge_of(stroke: &Option<milly_api::Stroke>) -> Option<Edge> {
-    stroke.as_ref().map(|stroke| Edge {
-        width: stroke.width,
-        color: paint(&stroke.brush),
-    })
-}
-
-fn affine(transform: Transform) -> Affine {
-    let [a, b, c, d, e, f] = transform.matrix;
-    Affine::new([a, b, c, d, e, f])
-}
-
-fn to_point(point: milly_api::Point) -> Point {
-    Point::new(point.x, point.y)
-}
-
-fn to_rect(rect: milly_api::Rect) -> Rect {
-    Rect::new(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height)
-}
-
-fn path(segments: &[PathSegment]) -> BezPath {
-    let mut path = BezPath::new();
-    for segment in segments {
-        match *segment {
-            PathSegment::MoveTo(point) => path.move_to(to_point(point)),
-            PathSegment::LineTo(point) => path.line_to(to_point(point)),
-            PathSegment::QuadTo(one, two) => path.quad_to(to_point(one), to_point(two)),
-            PathSegment::CubicTo(one, two, three) => {
-                path.curve_to(to_point(one), to_point(two), to_point(three))
-            }
-            PathSegment::Close => path.close_path(),
-        }
-    }
-    path
-}
-
-/// Resolve an API brush. Unknown theme tokens fall back to the main text color
-/// so a scene stays visible instead of silently disappearing.
-fn paint(brush: &Brush) -> Color {
-    match brush {
-        Brush::Color(color) => Color::from_rgba8(color.r, color.g, color.b, color.a),
-        Brush::Token(name) => token(name),
-    }
-}
-
-fn token(name: &str) -> Color {
-    let theme = theme::current();
-    match name {
-        "text" | "text-primary" | "foreground" => theme.text_primary,
-        "text-muted" | "text-secondary" => theme.text_secondary,
-        "accent" => theme.bg_accent,
-        "link" => theme.text_link,
-        "surface" | "background" => theme.editor_bg,
-        _ => theme.text_primary,
-    }
-}
-
-fn bounds(draws: &[Draw]) -> Option<Rect> {
-    let mut found: Option<Rect> = None;
-    for draw in draws {
-        let rect = match draw {
-            Draw::Clip(_, inner) => bounds(inner),
-            Draw::Shape { outline, .. } => Some(match outline {
-                Outline::Rounded(shape) => shape.bounding_box(),
-                Outline::Path(path) => path.bounding_box(),
-            }),
-            Draw::Text { at, text, size, .. } => Some(Rect::new(
-                at.x,
-                at.y,
-                at.x + f64::from(*size) * 0.62 * text.chars().count() as f64,
-                at.y + f64::from(*size) * 1.3,
-            )),
-        };
-        if let Some(rect) = rect.filter(|rect| rect.width() > 0.0 && rect.height() > 0.0) {
-            found = Some(match found {
-                Some(current) => current.union(rect),
-                None => rect,
-            });
-        }
-    }
-    found
 }
 
 fn text_count(draws: &[Draw]) -> usize {
@@ -469,7 +267,10 @@ impl masonry::core::Layer for PluginView {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use milly_api::{Color as ApiColor, Stroke as ApiStroke};
+    use crate::ui::scene_paint::{Outline, affine, color};
+    use milly_api::{
+        Brush, Color as ApiColor, PathSegment, SceneItem, Stroke as ApiStroke, Transform,
+    };
 
     fn rect() -> SceneItem {
         SceneItem::Rect {
@@ -482,10 +283,7 @@ mod tests {
 
     #[test]
     fn a_rect_scene_gets_bounds_and_a_draw_command() {
-        let mut scene = Scene::new();
-        scene.push(rect());
-        let mut draws = Vec::new();
-        flatten(&scene.items, Affine::IDENTITY, &mut draws);
+        let draws = flatten(&[rect()]);
         assert_eq!(draws.len(), 1);
         assert_eq!(bounds(&draws), Some(Rect::new(10.0, 20.0, 110.0, 60.0)));
         assert_eq!(text_count(&draws), 0);
@@ -499,8 +297,7 @@ mod tests {
             clip: Some(milly_api::Rect::new(0.0, 0.0, 50.0, 50.0)),
             items: vec![rect()],
         });
-        let mut draws = Vec::new();
-        flatten(&scene.items, Affine::IDENTITY, &mut draws);
+        let draws = flatten(&scene.items);
         let Draw::Clip(clip, inner) = &draws[0] else {
             panic!("группа с клипом не превратилась в Clip");
         };
@@ -529,11 +326,15 @@ mod tests {
             size: 16.0,
             brush: Brush::Token("text".into()),
         });
-        let mut draws = Vec::new();
-        flatten(&scene.items, Affine::IDENTITY, &mut draws);
+        let draws = flatten(&scene.items);
         assert_eq!(text_count(&draws), 1);
         assert!(
             bounds(&draws).is_some_and(|bounds| bounds.width() > 10.0 && bounds.height() > 20.0)
         );
+        assert_eq!(
+            color(&Brush::Token("missing".into())),
+            theme::current().text_primary
+        );
+        assert_eq!(affine(Transform::identity()), Affine::IDENTITY);
     }
 }
