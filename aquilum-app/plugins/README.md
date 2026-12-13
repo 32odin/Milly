@@ -10,7 +10,8 @@ and is registered once in `native/src/plugins.rs`.
 3. Implement `milly_api::Plugin::activate`: register commands via
    `host.commands()`, read/write notes via `host.vault()`, subscribe to events via
    `host.events()`, register settings via `host.settings()`, register fenced
-   block renderers via `host.renderers()`.
+   block renderers via `host.renderers()`, insert text via `host.editor()`, and
+   toggle dictation via `host.speech()` (`microphone` permission).
 4. A command may return `CommandResult::scene(Scene)`; the host renders it in a
    plugin view (rects, paths, text, groups with transform/clip).
 5. A renderer registered for language `demo` draws every ` ```demo ` fence in a
@@ -40,9 +41,9 @@ Rules:
   bytes, ids and positions.
 - Commands return `CommandResult`: `open` (vault-relative note), `message`, or
   `scene` (a neutral display list rendered by the host).
-- Declare every vault operation in `[permissions]`: `vault_read` for `read`,
-  `vault_write` for `write`/`create_note`. They apply only while your command
-  runs; a missing flag is a clear `Error::Vault`.
+- Declare every host capability in `[permissions]`: `vault_read` for `read`,
+  `vault_write` for `write`/`create_note`, `microphone` for dictation. They apply
+  only while your command runs; a missing flag is a clear error.
 - The manifest `api_version` must equal `milly_api::API_VERSION`.
 
 Health gates discover plugin crates automatically (`plugins/*/src`).

@@ -5,10 +5,9 @@
 
 ## Where we are
 
-- **Slice:** W4 complete. W5 started: W5.1 bookmarks done; next are tags/page
-  preview, then plugin capabilities (EditorApi → SpeechApi) and speech/books as
-  plugins per ADR-0013. `.obsidian/`, conflicts, history and property
-  round-trip were already covered.
+- **Slice:** W5 started: W5.1 bookmarks, W5.2 plugin foundation
+  (`EditorApi`/`SpeechApi` + `plugins/speech`) done; next is speech streaming
+  and the capsule UI, then tags/page preview. Books follow speech per ADR-0013.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -149,6 +148,11 @@
   `interface.json`, renames move the bookmark, and a new `Bookmarks` panel mode
   lists existing bookmarked notes. Hidden `.obsidian/`, conflict copies,
   version history and property round-trip were already covered.
+- **W5.2:** ADR-0014 adds `Host::editor` (`EditorQueue` + `note_path`/
+  `insert_text`) and `Host::speech` (`active`/`toggle`) with the
+  `microphone` permission. `plugins/speech` registers the dictation toggle;
+  the existing native engine starts/stops after the command. `hello` gains an
+  insert command as the EditorApi example.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -160,9 +164,9 @@
 
 ## Next steps (in order)
 
-1. W5: tags panel, page preview.
-2. Plugin capabilities (ADR-0013): EditorApi → SpeechApi → `plugins/speech`,
-   then DocumentApi/ViewRegistrar → `plugins/books`; sync/MCP later.
+1. Speech streaming events + capsule UI in `plugins/speech`; then tags/page
+   preview.
+2. `DocumentApi`/`ViewRegistrar` → `plugins/books`; sync/MCP later (ADR-0013).
 3. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
 ## How to continue (from any machine)

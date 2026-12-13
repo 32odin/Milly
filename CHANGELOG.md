@@ -121,6 +121,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Direction (ADR-0013): speech and books stay in the tree but move behind the
   plugin boundary — speech first (`EditorApi`, `SpeechApi`), books second
   (`DocumentApi`/`ViewRegistrar`); upstream changes are ported manually.
+- Plugin host services (ADR-0014): `Host::editor` queues text insertions,
+  `Host::speech` toggles dictation, `microphone` permission enforced.
+  `plugins/speech` exposes the toggle; `hello` inserts text through EditorApi.
 
 ### Deferred (planned, not yet done)
 
