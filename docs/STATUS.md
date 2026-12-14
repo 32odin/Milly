@@ -5,11 +5,11 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.8 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.9 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
-  Lua packs with watchdog/settings/views/events/base views, server installer,
-  minisign verification, Obsidian theme import, catalog settings and browser).
-  Next: richer Lua scene API, reading polish and export.
+  Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
+  installer/catalog browser, minisign, Obsidian theme import).
+  Next: reading polish and export.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -269,6 +269,10 @@
   background job; entries show name/id/version/description with **Install**
   buttons, installed packs are disabled, install runs in the background with
   hash/signature checks, then the plugin host and settings are refreshed.
+- **W7.9:** Lua Scene API: command results and base views accept a `scene`
+  list (`rect`/`text`/`line`, hex or token colours), commands can push
+  `view_update`, and `milly.block(language, fn)` registers a fenced-block
+  renderer with `language/body/width/font_size/notes/plugins` context.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -280,10 +284,8 @@
 
 ## Next steps (in order)
 
-1. Richer Lua API: scene shapes, dynamic view updates, host-mutating events and
-   block renderers.
-2. Remaining reading/export work (PDF/HTML/DOCX) and richer Obsidian theme
-   coverage.
+1. Reading/export polish: PDF/HTML/DOCX.
+2. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 3. Catalog polish: update flow, rollback/delta/cache and the production trust
    key. [`VAULT-PROFILE.md`](VAULT-PROFILE.md),
    [`LUA-PLUGINS.md`](LUA-PLUGINS.md), [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md)

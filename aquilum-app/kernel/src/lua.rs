@@ -17,9 +17,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use milly_api::{
-    BaseViewRequest, Brush, CommandResult, CommandSpec, EditorApi, Error, Event, EventKind,
-    FieldValue, Host, Manifest, NoteEntry, Placement, Plugin, PluginId, Point, Scene, SceneItem,
-    SettingSpec, SettingValue, Slot, TextSpan, View, ViewBody,
+    BaseViewRequest, Brush, Color, CommandResult, CommandSpec, EditorApi, Error, Event, EventKind,
+    FieldValue, Host, Manifest, NoteEntry, PathSegment, Placement, Plugin, PluginId, Point, Rect,
+    RenderRequest, Scene, SceneItem, SettingSpec, SettingValue, Slot, Stroke, TextSpan, View,
+    ViewBody,
 };
 use mlua::{Function, HookTriggers, Lua, RegistryKey, Table, Value, VmState};
 
@@ -40,6 +41,7 @@ pub struct LuaPlugin {
     views: Vec<View>,
     base_views: Vec<LuaBaseView>,
     events: Vec<LuaEvent>,
+    blocks: Vec<LuaBlock>,
     logs: Vec<String>,
 }
 
@@ -56,6 +58,11 @@ struct LuaBaseView {
 
 struct LuaEvent {
     kind: EventKind,
+    handler: RegistryKey,
+}
+
+struct LuaBlock {
+    language: String,
     handler: RegistryKey,
 }
 
@@ -177,6 +184,23 @@ impl LuaPlugin {
                 .map_err(script)?,
             )
             .map_err(script)?;
+        let blocks = Arc::clone(&registrations);
+        milly
+            .set(
+                "block",
+                lua.create_function(move |lua, (language, handler): (String, Function)| {
+                    let key = lua.create_registry_value(handler)?;
+                    if let Ok(mut registered) = blocks.lock() {
+                        registered.blocks.push(LuaBlock {
+                            language,
+                            handler: key,
+                        });
+                    }
+                    Ok(())
+                })
+                .map_err(script)?,
+            )
+            .map_err(script)?;
         let events = Arc::clone(&registrations);
         milly
             .set(
@@ -226,6 +250,7 @@ impl LuaPlugin {
             views,
             base_views,
             events,
+            blocks,
             logs,
         } = registrations
             .lock()
@@ -240,6 +265,7 @@ impl LuaPlugin {
             views,
             base_views,
             events,
+            blocks,
             logs,
         })
     }
@@ -313,6 +339,23 @@ impl Plugin for LuaPlugin {
                 );
             }
         }
+        if !self.blocks.is_empty() {
+            let renderers = host
+                .renderers()
+                .ok_or_else(|| Error::Activation("host has no renderers".into()))?;
+            for block in self.blocks.drain(..) {
+                let handler = Handler {
+                    key: block.handler,
+                    lua: Arc::clone(&self.lua),
+                    budget: Arc::clone(&self.budget),
+                    settings: setting_keys.clone(),
+                };
+                renderers.register_block(
+                    block.language,
+                    Arc::new(move |request| run_block(&handler, request)),
+                );
+            }
+        }
         let commands = host
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
@@ -342,6 +385,7 @@ struct Registrations {
     views: Vec<View>,
     base_views: Vec<LuaBaseView>,
     events: Vec<LuaEvent>,
+    blocks: Vec<LuaBlock>,
     logs: Vec<String>,
 }
 
@@ -417,6 +461,17 @@ fn actions(host: &mut dyn Host, value: Option<Table>) -> Result<CommandResult, E
     }
     if let Some(open) = table.get::<Option<String>>("open").map_err(script)? {
         result.open = Some(open);
+    }
+    if let Some(scene) = table.get::<Option<Table>>("scene").map_err(script)? {
+        result.scene = Some(scene_from_table(&scene).map_err(script)?);
+    }
+    if let Some(update) = table.get::<Option<Table>>("view_update").map_err(script)? {
+        let id = update.get::<String>("id").map_err(script)?;
+        let body = update.get::<Table>("body").map_err(script)?;
+        let body = view_body(&body).map_err(script)?;
+        if let Some(views) = host.views() {
+            views.update(&id, body);
+        }
     }
     if let Some(insert) = table.get::<Option<String>>("insert").map_err(script)? {
         editor(host)?.insert_text(&insert);
@@ -532,6 +587,113 @@ fn view_body(table: &Table) -> mlua::Result<ViewBody> {
     ))
 }
 
+/// Convert a declarative Lua scene:
+/// `{ { rect = { x, y, w, h, radius, fill, stroke, stroke_width } }, ... }`.
+fn scene_from_table(table: &Table) -> mlua::Result<Scene> {
+    let mut scene = Scene::new();
+    for item in table.sequence_values::<Table>() {
+        let item = item?;
+        if let Some(rect) = item.get::<Option<Table>>("rect")? {
+            let x = rect.get::<Option<f64>>("x")?.unwrap_or(0.0);
+            let y = rect.get::<Option<f64>>("y")?.unwrap_or(0.0);
+            let w = rect.get::<Option<f64>>("w")?.unwrap_or(1.0);
+            let h = rect.get::<Option<f64>>("h")?.unwrap_or(1.0);
+            let radius = rect.get::<Option<f64>>("radius")?.unwrap_or(0.0);
+            let fill = rect.get::<Option<String>>("fill")?.map(brush);
+            let stroke_width = rect.get::<Option<f64>>("stroke_width")?.unwrap_or(1.0);
+            let stroke = rect
+                .get::<Option<String>>("stroke")?
+                .map(|color| Stroke::new(stroke_width, brush(color)));
+            scene.push(SceneItem::Rect {
+                rect: Rect::new(x, y, w, h),
+                radius,
+                fill,
+                stroke,
+            });
+            continue;
+        }
+        if let Some(text) = item.get::<Option<String>>("text")? {
+            let x = item.get::<Option<f64>>("x")?.unwrap_or(0.0);
+            let y = item.get::<Option<f64>>("y")?.unwrap_or(0.0);
+            let size = item.get::<Option<f32>>("size")?.unwrap_or(14.0);
+            let color = item.get::<Option<String>>("color")?.unwrap_or_else(|| "text".into());
+            scene.push(SceneItem::Text {
+                spans: vec![TextSpan::new(text)],
+                at: Point::new(x, y),
+                size,
+                brush: brush(color),
+            });
+            continue;
+        }
+        if let Some(line) = item.get::<Option<Table>>("line")? {
+            let x1 = line.get::<Option<f64>>("x1")?.unwrap_or(0.0);
+            let y1 = line.get::<Option<f64>>("y1")?.unwrap_or(0.0);
+            let x2 = line.get::<Option<f64>>("x2")?.unwrap_or(0.0);
+            let y2 = line.get::<Option<f64>>("y2")?.unwrap_or(0.0);
+            let width = line.get::<Option<f64>>("width")?.unwrap_or(1.0);
+            let color = line.get::<Option<String>>("color")?.unwrap_or_else(|| "border".into());
+            scene.push(SceneItem::Path {
+                segments: vec![PathSegment::MoveTo(Point::new(x1, y1)), PathSegment::LineTo(Point::new(x2, y2))],
+                fill: None,
+                stroke: Some(Stroke::new(width, brush(color))),
+            });
+            continue;
+        }
+        return Err(mlua::Error::runtime(
+            "scene item needs `rect`, `text` or `line`",
+        ));
+    }
+    Ok(scene)
+}
+
+fn brush(color: String) -> Brush {
+    if let Some([r, g, b]) = hex_color(&color) {
+        Brush::Color(Color::rgba(r, g, b, 255))
+    } else {
+        Brush::Token(color)
+    }
+}
+
+fn hex_color(text: &str) -> Option<[u8; 3]> {
+    let hex = text.trim().strip_prefix('#')?;
+    if hex.len() != 6 || !hex.is_ascii() {
+        return None;
+    }
+    let byte = |index: usize| u8::from_str_radix(&hex[index..index + 2], 16).ok();
+    Some([byte(0)?, byte(2)?, byte(4)?])
+}
+
+fn run_block(handler: &Handler, request: &RenderRequest<'_>) -> Option<Scene> {
+    let lua = handler.lua.lock().ok()?;
+    let function: Function = lua.registry_value(&handler.key).ok()?;
+    let context = block_context(&lua, request).ok()?;
+    let value = with_budget(&handler.budget, COMMAND_BUDGET, || {
+        function.call::<Option<Table>>(context).map_err(script)
+    })
+    .ok()?;
+    let scene = value?.get::<Option<Table>>("scene").ok().flatten()?;
+    scene_from_table(&scene).ok()
+}
+
+fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> {
+    let context = lua.create_table()?;
+    context.set("language", request.language)?;
+    context.set("body", request.body)?;
+    context.set("width", request.width)?;
+    context.set("font_size", request.font_size)?;
+    let notes = lua.create_table()?;
+    for (index, note) in request.notes.iter().enumerate() {
+        notes.set(index + 1, note_table(lua, note)?)?;
+    }
+    context.set("notes", notes)?;
+    let plugins = lua.create_table()?;
+    for (index, id) in request.plugins.iter().enumerate() {
+        plugins.set(index + 1, id.clone())?;
+    }
+    context.set("plugins", plugins)?;
+    Ok(context)
+}
+
 fn run_base_view(handler: &Handler, request: &BaseViewRequest<'_>) -> Option<Scene> {
     let lua = handler.lua.lock().ok()?;
     let function: Function = lua.registry_value(&handler.key).ok()?;
@@ -591,6 +753,9 @@ fn field_value(lua: &Lua, value: &FieldValue) -> mlua::Result<Value> {
 
 fn base_scene(value: Option<Table>, request: &BaseViewRequest<'_>) -> Option<Scene> {
     let table = value?;
+    if let Some(scene) = table.get::<Option<Table>>("scene").ok().flatten() {
+        return scene_from_table(&scene).ok();
+    }
     let size = request.font_size.max(12.0);
     let mut scene = Scene::new();
     let mut y = 4.0;
@@ -759,6 +924,68 @@ mod tests {
         host.emit(EventKind::NoteOpened, Some("a.md".into()));
         let result = host.run("demo.seen").unwrap().unwrap();
         assert_eq!(result.message.as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn a_command_can_return_a_scene_and_update_a_view() {
+        let directory = pack(
+            r##"
+            milly.view("demo.view", "statusbar", "end", { text = "before" })
+            milly.command("demo.scene", "Demo: scene", function()
+              return {
+                message = "drawn",
+                scene = {
+                  { rect = { x = 0, y = 0, w = 80, h = 20, fill = "#102030" } },
+                  { text = "scene", x = 4, y = 4, size = 12, color = "text" },
+                },
+                view_update = { id = "demo.view", body = { text = "after" } },
+              }
+            end)
+            "##,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        let result = host.run("demo.scene").unwrap().unwrap();
+        assert_eq!(result.message.as_deref(), Some("drawn"));
+        let scene = result.scene.expect("scene");
+        assert!(scene.items.iter().any(|item| matches!(item, SceneItem::Rect { .. })));
+        assert!(scene.items.iter().any(|item| matches!(
+            item,
+            SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "scene")
+        )));
+        let view = host
+            .view_registry()
+            .for_slot(milly_api::Slot::Statusbar)
+            .next()
+            .expect("view");
+        assert!(matches!(&view.body, ViewBody::Text(text) if text == "after"));
+    }
+
+    #[test]
+    fn a_pack_registers_a_block_renderer() {
+        let directory = pack(
+            r#"
+            milly.block("demo", function(ctx)
+              return { scene = {
+                { text = "block:" .. ctx.language, x = 0, y = 0, size = 12 },
+              } }
+            end)
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        let scene = host
+            .block_renderers()
+            .render("demo", "body", 400.0, 14.0, &[], None)
+            .expect("scene");
+        assert!(scene.items.iter().any(|item| matches!(
+            item,
+            SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "block:demo")
+        )));
     }
 
     #[test]

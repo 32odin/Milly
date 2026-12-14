@@ -49,6 +49,7 @@ Registration API currently exposed to a pack:
 | `milly.view(id, slot, placement, body)` | register a static view |
 | `milly.event(kind, fn)` | observe `note_opened` / `note_saved` / `workspace_changed` |
 | `milly.base_view(kind, fn)` | provide a `.base` `views[].type` |
+| `milly.block(language, fn)` | render a fenced code block |
 | `milly.log(text)` | write to the app log during activation |
 
 Static view body:
@@ -97,8 +98,22 @@ end)
 
 Base view context: `kind`, `body`, `width`, `font_size`, `notes` (each with
 `path`, `title`, `fields`) and `plugins` (active ids). The returned table may
-contain `title`, `text` and `lines`; the host turns those into a neutral `Scene`.
-Arbitrary shapes/vectors from Lua are a later API.
+contain `title`, `text`, `lines` or a `scene` list; the host turns those into a
+neutral `Scene`.
+
+A fenced block renderer works the same way:
+
+```lua
+milly.block("demo", function(ctx)
+  return { scene = {
+    { text = "language: " .. ctx.language, x = 0, y = 0, size = 14 },
+  } }
+end)
+```
+
+Block context: `language`, `body`, `width`, `font_size`, `notes`, `plugins`.
+The manifest needs no extra permission for a renderer unless it reads notes
+(`vault_read`).
 
 ## Command context
 
@@ -126,8 +141,21 @@ return {
     end = 20,
     text = "replacement",
   },
+  scene = {                      -- neutral display list
+    { rect = { x = 0, y = 0, w = 160, h = 40, fill = "#102030" } },
+    { text = "Hello", x = 8, y = 8, size = 14, color = "text" },
+    { line = { x1 = 0, y1 = 40, x2 = 160, y2 = 40, color = "border" } },
+  },
+  view_update = {                -- update a static view by id
+    id = "demo.view",
+    body = { text = "updated" },
+  },
 }
 ```
+
+Scene items support `rect`, `text` and `line`; colours are `#rrggbb` or theme
+tokens (`text`, `text-muted`, `border`, `accent`, `surface`). Paths, glyphs,
+images and arbitrary groups are not exposed yet.
 
 The host applies these through the same queues as Rust plugins; Lua never
 receives `Host`, Masonry widgets or raw coordinates.
@@ -143,8 +171,8 @@ receives `Host`, Masonry widgets or raw coordinates.
 
 ## Not implemented yet
 
-- Events that call the host, block renderers and dynamic view updates.
-- Arbitrary `Scene` shapes from Lua base views (text/lines only).
+- Events that call the host.
+- Arbitrary `Scene` shapes beyond rect/text/line (paths, glyphs, images, groups).
 - Direct `VaultApi`/`EditorApi` calls; commands use the declarative result table.
 - Signatures/hashes and server installation (`plugins.lock` already records the
   intended source/version).
