@@ -57,6 +57,7 @@ impl App {
             editor_menu: None,
             find: None,
             note: None,
+            quiet_save_event: false,
             opening: None,
             text: crop::Rope::from(initial_text),
             system_dark: false,

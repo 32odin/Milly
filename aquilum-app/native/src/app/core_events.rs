@@ -137,6 +137,8 @@ impl App {
         if history_changed {
             self.refresh_history(root);
         }
+        self.flush_plugin_event_actions(root, None);
+        self.refresh_event_views(root);
         title
     }
 }

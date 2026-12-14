@@ -38,9 +38,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use milly_api::{
-    API_VERSION, Approximate, CommandRegistrar, CommandResult, DataviewResult, Error, Event,
-    EventBus, EventKind, Host, Log, Manifest, Permissions, Plugin, PluginId, RendererRegistrar,
-    SettingsApi, TextMeasure, TextMetrics, VaultApi,
+    API_VERSION, Approximate, CommandRegistrar, CommandResult, DataviewResult, DocumentApi,
+    EditorApi, Error, Event, EventBus, EventKind, EventResult, Host, Log, Manifest, Permissions,
+    Plugin, PluginId, RendererRegistrar, SettingsApi, TextMeasure, TextMetrics, VaultApi,
+    ViewRegistrar,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +59,8 @@ const RECENT: usize = 256;
 /// scope.
 pub struct KernelHost {
     messages: Mutex<Vec<(Level, String)>>,
+    notices: Vec<String>,
+    views_changed: bool,
     commands: CommandRegistry,
     events: EventRegistry,
     settings: SettingsRegistry,
@@ -84,6 +87,8 @@ impl KernelHost {
         renderers.set_base_views(base_views.clone());
         KernelHost {
             messages: Mutex::new(Vec::new()),
+            notices: Vec::new(),
+            views_changed: false,
             commands: CommandRegistry::new(),
             events: EventRegistry::default(),
             settings: SettingsRegistry::default(),
@@ -177,7 +182,61 @@ impl KernelHost {
             None => format!("event {kind:?}"),
         };
         self.push(Level::Info, &label);
-        self.events.emit(&Event { kind, path });
+        let event = Event { kind, path };
+        self.events.emit(&event);
+        let mut actions = self.events.take_actions(kind);
+        for (permissions, handler) in &mut actions {
+            let result = handler(&event);
+            self.apply_event_result(&permissions, result);
+        }
+        self.events.restore_actions(kind, actions);
+    }
+
+    /// Messages an event handler wants the app to show. The native layer drains
+    /// them after `emit`; the log keeps the full history.
+    pub fn take_notices(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.notices)
+    }
+
+    /// Whether an event updated a registered view; native rebuilds the UI once
+    /// at a safe point instead of inside the event callback.
+    pub fn take_views_changed(&mut self) -> bool {
+        std::mem::take(&mut self.views_changed)
+    }
+
+    fn apply_event_result(&mut self, permissions: &Permissions, result: EventResult) {
+        if let Some(message) = result.message {
+            self.push(Level::Info, &message);
+            self.notices.push(message);
+            if self.notices.len() > 64 {
+                self.notices.drain(..self.notices.len() - 64);
+            }
+        }
+        if let Some(open) = result.open {
+            let _ = self.documents.open(&open);
+        }
+        if let Some(update) = result.view_update {
+            if self.views.update(&update.id, update.body) {
+                self.views_changed = true;
+            }
+        }
+        if result.insert.is_none() && result.replace.is_none() {
+            return;
+        }
+        if !permissions.vault_write {
+            self.push(
+                Level::Warn,
+                "event edit ignored: the plugin does not declare vault_write",
+            );
+            return;
+        }
+        if let Some(text) = result.insert {
+            self.editor.insert_text(&text);
+        }
+        if let Some(replace) = result.replace {
+            self.editor
+                .replace_range(replace.start..replace.end, &replace.text);
+        }
     }
 
     /// Run a registered command. The entry is taken out of the map while it
@@ -846,6 +905,67 @@ mod tests {
         host.emit(EventKind::WorkspaceChanged, Some("vault".into()));
 
         assert_eq!(*seen.lock().unwrap(), [Some("vault".to_owned())]);
+    }
+
+    #[test]
+    fn event_actions_queue_edits_and_open_documents() {
+        let mut host = KernelHost::default();
+        host.events().unwrap().subscribe_actions(
+            EventKind::NoteOpened,
+            Permissions {
+                vault_write: true,
+                ..Permissions::default()
+            },
+            Box::new(|_| EventResult {
+                message: Some("from event".into()),
+                open: Some("b.md".into()),
+                insert: Some("hello".into()),
+                replace: Some(milly_api::EventReplace {
+                    start: 0,
+                    end: 0,
+                    text: "!".into(),
+                }),
+                ..EventResult::default()
+            }),
+        );
+
+        host.emit(EventKind::NoteOpened, Some("a.md".into()));
+
+        assert_eq!(
+            host.editor_queue().take(),
+            [
+                TextEdit::Insert("hello".into()),
+                TextEdit::Replace {
+                    range: 0..0,
+                    text: "!".into()
+                },
+            ]
+        );
+        assert_eq!(host.document_queue().take_open(), ["b.md"]);
+        assert_eq!(host.take_notices(), ["from event"]);
+        assert!(host.messages().iter().any(|(_, message)| message == "from event"));
+    }
+
+    #[test]
+    fn event_edits_are_rejected_without_vault_write() {
+        let mut host = KernelHost::default();
+        host.events().unwrap().subscribe_actions(
+            EventKind::NoteSaved,
+            Permissions::default(),
+            Box::new(|_| EventResult {
+                message: Some("seen".into()),
+                insert: Some("nope".into()),
+                ..EventResult::default()
+            }),
+        );
+
+        host.emit(EventKind::NoteSaved, None);
+
+        assert!(host.editor_queue().take().is_empty(), "event edit bypassed vault_write");
+        assert_eq!(host.take_notices(), ["seen"]);
+        assert!(host.messages().iter().any(
+            |(level, message)| *level == Level::Warn && message.contains("vault_write")
+        ));
     }
 
     #[test]

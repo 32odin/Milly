@@ -18,9 +18,9 @@ use std::time::{Duration, Instant};
 
 use milly_api::{
     BaseViewRequest, Brush, Color, CommandResult, CommandSpec, EditorApi, Error, Event, EventKind,
-    FieldValue, Glyph, GlyphFont, GlyphRun, Host, Manifest, NoteEntry, PathSegment, Placement,
-    Plugin, PluginId, Point, Rect, RenderRequest, Scene, SceneItem, SettingSpec, SettingValue, Slot,
-    Stroke, TextSpan, View, ViewBody,
+    EventReplace, EventResult, EventViewUpdate, FieldValue, Glyph, GlyphFont, GlyphRun, Host,
+    Manifest, NoteEntry, PathSegment, Placement, Plugin, PluginId, Point, Rect, RenderRequest,
+    Scene, SceneItem, SettingSpec, SettingValue, Slot, Stroke, TextSpan, View, ViewBody, ViewId,
 };
 use mlua::{Function, HookTriggers, Lua, RegistryKey, Table, Value, VmState};
 
@@ -330,6 +330,7 @@ impl Plugin for LuaPlugin {
             }
         }
         if !self.events.is_empty() {
+            let permissions = self.manifest.permissions.clone();
             let events = host
                 .events()
                 .ok_or_else(|| Error::Activation("host has no events".into()))?;
@@ -341,8 +342,9 @@ impl Plugin for LuaPlugin {
                     budget: Arc::clone(&self.budget),
                     settings: setting_keys.clone(),
                 };
-                events.subscribe(
+                events.subscribe_actions(
                     event.kind,
+                    permissions.clone(),
                     Box::new(move |event| run_event(&handler, event)),
                 );
             }
@@ -491,9 +493,7 @@ fn actions(
         editor(host)?.insert_text(&insert);
     }
     if let Some(replace) = table.get::<Option<Table>>("replace").map_err(script)? {
-        let start = replace.get::<usize>("start").map_err(script)?;
-        let end = replace.get::<usize>("end").map_err(script)?;
-        let text = replace.get::<String>("text").map_err(script)?;
+        let (start, end, text) = replacement(&replace).map_err(script)?;
         editor(host)?.replace_range(start..end, &text);
     }
     Ok(result)
@@ -521,21 +521,58 @@ fn event_name(kind: EventKind) -> &'static str {
     }
 }
 
-fn run_event(handler: &Handler, event: &Event) {
+fn run_event(handler: &Handler, event: &Event) -> EventResult {
     let Ok(lua) = handler.lua.lock() else {
-        return;
+        return EventResult::default();
     };
     let Ok(function) = lua.registry_value::<Function>(&handler.key) else {
-        return;
+        return EventResult::default();
     };
     let Ok(context) = lua.create_table() else {
-        return;
+        return EventResult::default();
     };
     let _ = context.set("kind", event_name(event.kind));
     let _ = context.set("path", event.path.clone());
-    let _ = with_budget(&handler.budget, COMMAND_BUDGET, || {
-        function.call::<()>(context).map_err(script)
-    });
+    let value = with_budget(&handler.budget, COMMAND_BUDGET, || {
+        function.call::<Option<Table>>(context).map_err(script)
+    })
+    .ok()
+    .flatten();
+    value
+        .and_then(|table| event_result(&table).ok())
+        .unwrap_or_default()
+}
+
+fn replacement(table: &Table) -> mlua::Result<(usize, usize, String)> {
+    let start = table.get::<usize>("start")?;
+    let end = table
+        .get::<Option<usize>>("stop")?
+        .or(table.get::<Option<usize>>("end")?)
+        .ok_or_else(|| mlua::Error::runtime("replace needs `stop`"))?;
+    let text = table.get::<String>("text")?;
+    Ok((start, end, text))
+}
+
+fn event_result(table: &Table) -> mlua::Result<EventResult> {
+    let mut result = EventResult {
+        message: table.get::<Option<String>>("message")?,
+        open: table.get::<Option<String>>("open")?,
+        insert: table.get::<Option<String>>("insert")?,
+        ..EventResult::default()
+    };
+    if let Some(replace) = table.get::<Option<Table>>("replace")? {
+        let (start, end, text) = replacement(&replace)?;
+        result.replace = Some(EventReplace { start, end, text });
+    }
+    if let Some(update) = table.get::<Option<Table>>("view_update")? {
+        let id = update.get::<String>("id")?;
+        let body = update.get::<Table>("body")?;
+        result.view_update = Some(EventViewUpdate {
+            id: ViewId::from(id),
+            body: view_body(&body)?,
+        });
+    }
+    Ok(result)
 }
 
 fn setting_value(value: &Value) -> mlua::Result<SettingValue> {
@@ -972,15 +1009,18 @@ mod tests {
     use crate::KernelHost;
     use milly_api::{Approximate, BaseViewLookup};
 
-    fn pack(text: &str) -> tempfile::TempDir {
+    fn pack_with_manifest(text: &str, manifest: &str) -> tempfile::TempDir {
         let directory = tempfile::tempdir().unwrap();
-        std::fs::write(
-            directory.path().join("manifest.toml"),
-            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
-        )
-        .unwrap();
+        std::fs::write(directory.path().join("manifest.toml"), manifest).unwrap();
         std::fs::write(directory.path().join("main.lua"), text).unwrap();
         directory
+    }
+
+    fn pack(text: &str) -> tempfile::TempDir {
+        pack_with_manifest(
+            text,
+            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+        )
     }
 
     #[test]
@@ -1085,6 +1125,68 @@ mod tests {
         host.emit(EventKind::NoteOpened, Some("a.md".into()));
         let result = host.run("demo.seen").unwrap().unwrap();
         assert_eq!(result.message.as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn a_pack_can_queue_actions_from_an_event() {
+        let directory = pack_with_manifest(
+            r##"
+            milly.view("demo.view", "statusbar", "end", { text = "before" })
+            milly.event("note_opened", function(event)
+              return {
+                message = "opened " .. (event.path or ""),
+                insert = "hello",
+                replace = { start = 0, stop = 0, text = "!" },
+                view_update = { id = "demo.view", body = { text = "after" } },
+              }
+            end)
+            "##,
+            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n[permissions]\nvault_write = true\n",
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        host.emit(EventKind::NoteOpened, Some("a.md".into()));
+        assert_eq!(
+            host.editor_queue().take(),
+            [
+                crate::TextEdit::Insert("hello".into()),
+                crate::TextEdit::Replace {
+                    range: 0..0,
+                    text: "!".into()
+                },
+            ]
+        );
+        assert_eq!(host.take_notices(), ["opened a.md"]);
+        let view = host
+            .view_registry()
+            .for_slot(Slot::Statusbar)
+            .next()
+            .expect("view");
+        assert_eq!(view.body, ViewBody::Text("after".into()));
+        assert!(host.take_views_changed(), "view update did not mark the shell dirty");
+    }
+
+    #[test]
+    fn event_edits_require_vault_write() {
+        let directory = pack(
+            r#"
+            milly.event("note_saved", function()
+              return { insert = "x", message = "seen" }
+            end)
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        host.emit(EventKind::NoteSaved, None);
+        assert!(host.editor_queue().take().is_empty(), "event edit bypassed vault_write");
+        assert_eq!(host.take_notices(), ["seen"]);
+        assert!(host.messages().iter().any(
+            |(level, message)| *level == crate::Level::Warn && message.contains("vault_write")
+        ));
     }
 
     #[test]

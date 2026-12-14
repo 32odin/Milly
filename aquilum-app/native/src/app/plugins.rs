@@ -185,15 +185,53 @@ impl App {
         }
     }
 
-    /// Apply edits a plugin command queued against the active editor.
-    fn apply_editor_actions(&mut self, root: &mut RenderRoot) {
+    /// Run an app event, then apply whatever its handlers queued. Notes opened
+    /// from a handler are resolved inside the active scope like command opens.
+    pub(in crate::app) fn emit_plugin_event(
+        &mut self,
+        root: &mut RenderRoot,
+        kind: milly_api::EventKind,
+        path: Option<String>,
+    ) {
+        self.plugin_host.emit(kind, path);
+        self.flush_plugin_event_actions(root, Some(kind));
+    }
+
+    /// Drain event-handler actions and surface their messages. Called after an
+    /// event and once per core wake so a startup `WorkspaceChanged` handler is
+    /// applied after the root exists.
+    pub(in crate::app) fn flush_plugin_event_actions(
+        &mut self,
+        root: &mut RenderRoot,
+        kind: Option<milly_api::EventKind>,
+    ) {
+        for notice in self.plugin_host.take_notices() {
+            report!("{notice}");
+        }
+        let edited = self.apply_editor_actions(root);
+        self.apply_document_opens(root);
+        if edited && kind == Some(milly_api::EventKind::NoteSaved) {
+            self.quiet_save_event = true;
+        }
+    }
+
+    /// Rebuild the shell after an event updated a registered view. Called at the
+    /// end of a core wake or tick, never inside the event callback.
+    pub(in crate::app) fn refresh_event_views(&mut self, root: &mut RenderRoot) {
+        if self.plugin_host.take_views_changed() {
+            self.replace_root(root);
+        }
+    }
+
+    /// Apply edits a plugin command or event queued against the active editor.
+    fn apply_editor_actions(&mut self, root: &mut RenderRoot) -> bool {
         let edits = self.plugin_host.editor_queue().take();
         if edits.is_empty() {
-            return;
+            return false;
         }
         let Some(ids) = &self.note_ids else {
             report!("плагин просил изменить текст, но заметка не открыта");
-            return;
+            return false;
         };
         ids.body.edit(root, |mut editor| {
             for edit in edits {
@@ -213,5 +251,6 @@ impl App {
                 }
             }
         });
+        true
     }
 }

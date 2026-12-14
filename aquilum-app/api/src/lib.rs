@@ -298,9 +298,60 @@ pub struct Event {
 
 pub type EventHandler = Box<dyn FnMut(&Event) + Send>;
 
+/// One editor change requested by an event handler. Offsets are UTF-8 byte
+/// positions; the host clamps them to the active note.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EventReplace {
+    pub start: usize,
+    pub end: usize,
+    pub text: String,
+}
+
+/// A plugin view update requested by an event handler.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EventViewUpdate {
+    pub id: ViewId,
+    pub body: ViewBody,
+}
+
+/// What an event handler asks the host to do after it returns. All fields are
+/// optional, so a handler that only observes returns `Default::default()`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct EventResult {
+    pub message: Option<String>,
+    /// A scope-relative document to open.
+    pub open: Option<String>,
+    /// Insert at the active selection (requires `vault_write`).
+    pub insert: Option<String>,
+    /// Replace a byte range in the active note (requires `vault_write`).
+    pub replace: Option<EventReplace>,
+    /// Update a static view registered by the same plugin.
+    pub view_update: Option<EventViewUpdate>,
+}
+
+pub type EventActionHandler = Box<dyn FnMut(&Event) -> EventResult + Send>;
+
 /// Subscriptions are cancelled by dropping the returned handle (host side).
 pub trait EventBus {
     fn subscribe(&mut self, kind: EventKind, handler: EventHandler) -> Subscription;
+
+    /// Like [`subscribe`], but the handler can return [`EventResult`] actions
+    /// that the host applies after it returns. `permissions` lets the host
+    /// reject note edits from a plugin that did not declare `vault_write`.
+    /// Hosts that only observe fall back to dropping the result.
+    fn subscribe_actions(
+        &mut self,
+        kind: EventKind,
+        _permissions: Permissions,
+        mut handler: EventActionHandler,
+    ) -> Subscription {
+        self.subscribe(
+            kind,
+            Box::new(move |event| {
+                let _ = handler(event);
+            }),
+        )
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -27,7 +27,7 @@ impl App {
         opening.done = Some(opened);
         self.show_active(root);
         if self.note.as_ref().is_some_and(|note| same_path(&note.path, &path)) {
-            self.plugin_host.emit(milly_api::EventKind::NoteOpened, Some(path.display().to_string()));
+            self.emit_plugin_event(root, milly_api::EventKind::NoteOpened, Some(path.display().to_string()));
         }
         true
     }

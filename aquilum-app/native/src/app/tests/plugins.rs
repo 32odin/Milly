@@ -132,6 +132,74 @@ fn a_lua_pack_from_the_vault_registers_its_commands() {
 }
 
 #[test]
+fn a_lua_event_can_insert_text_when_a_note_opens() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n[permissions]\nvault_write = true\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.event("note_opened", function(event)
+          return { message = "opened " .. (event.path or ""), insert = "event " }
+        end)
+        "#,
+    )
+    .unwrap();
+
+    h.app.install_plugins();
+    h.open(h.write_note("event.md", "body"));
+    h.settle();
+
+    assert_eq!(h.body_text(), "event body", "event handler did not edit the opened note");
+    assert!(
+        h.app
+            .plugin_host
+            .messages()
+            .iter()
+            .any(|(_, message)| message.starts_with("opened ")),
+        "event message did not reach the log"
+    );
+}
+
+#[test]
+fn a_note_saved_event_edit_does_not_loop() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n[permissions]\nvault_write = true\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.event("note_saved", function()
+          return { insert = "!" }
+        end)
+        "#,
+    )
+    .unwrap();
+
+    h.app.install_plugins();
+    h.open(h.write_note("saved.md", "body"));
+    h.replace_body("body");
+    h.save_now();
+    h.settle();
+
+    assert_eq!(
+        h.body_text().chars().filter(|character| *character == '!').count(),
+        1,
+        "a save handler inserted on every follow-up save"
+    );
+}
+
+#[test]
 fn a_vault_profile_reloads_live() {
     let mut h = Harness::new();
     let folder = h.vault.path().join(".milly");

@@ -53,13 +53,19 @@ impl App {
             self.refresh_save_error(root);
         }
         if self.note.as_mut().is_some_and(Note::take_saved) {
-            let path = self.note.as_ref().map(|note| note.path.display().to_string());
-            self.plugin_host.emit(milly_api::EventKind::NoteSaved, path);
+            // A plugin that edits the note while handling `note_saved` causes
+            // the next save itself; do not feed that save back to plugins.
+            if !std::mem::take(&mut self.quiet_save_event) {
+                let path = self.note.as_ref().map(|note| note.path.display().to_string());
+                self.emit_plugin_event(root, milly_api::EventKind::NoteSaved, path);
+            }
         }
         if let Some(text) = self.note.as_mut().and_then(crate::note::Note::take_replaced) {
             self.set_text(root, text);
             self.refresh_save_error(root);
         }
+        self.flush_plugin_event_actions(root, None);
+        self.refresh_event_views(root);
     }
 
     pub fn scale(&self) -> f64 {

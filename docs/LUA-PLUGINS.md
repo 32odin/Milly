@@ -47,7 +47,7 @@ Registration API currently exposed to a pack:
 | `milly.command(id, title, fn)` | register a command |
 | `milly.setting(key, title, default)` | register a string/number/bool setting |
 | `milly.view(id, slot, placement, body)` | register a static view |
-| `milly.event(kind, fn)` | observe `note_opened` / `note_saved` / `workspace_changed` |
+| `milly.event(kind, fn)` | observe events and optionally return actions |
 | `milly.base_view(kind, fn)` | provide a `.base` `views[].type` |
 | `milly.block(language, fn)` | render a fenced code block |
 | `milly.log(text)` | write to the app log during activation |
@@ -67,12 +67,18 @@ Slots: `overlay`, `toolbar`, `note_header`, `statusbar`, `panel`. Placement:
 `start` or `end`. Command results can update a static view with
 `view_update = { id = "demo.view", body = { text = "…" } }`.
 
-Events are observation-only for now:
+Events can observe and act. The callback receives `kind` and `path` and may
+return a table with `message`, `open`, `insert`, `replace` (`start`, `stop`,
+`text`) and `view_update`. The host applies the result after the callback
+returns.
 
 ```lua
 local opened = 0
 milly.event("note_opened", function(event)
   opened = opened + 1
+  if event.path and string.find(event.path, "Daily/", 1, true) then
+    return { message = "Daily note opened", insert = "---\nstatus: draft\n---\n" }
+  end
 end)
 
 milly.command("demo.seen", "Demo: seen", function()
@@ -80,8 +86,12 @@ milly.command("demo.seen", "Demo: seen", function()
 end)
 ```
 
-The event table has `kind` and `path`. Event callbacks cannot call the host or
-change the note yet; they can update Lua state for later commands.
+`insert` and `replace` require `vault_write` in the manifest; without it the
+edit is ignored and a warning goes to the log. A `note_saved` handler may edit
+as well: the host suppresses the save event caused by that edit, so a handler
+that always inserts cannot loop forever.
+
+The event table has `kind` and `path`.
 
 A base view is a `views[].type`:
 
@@ -139,7 +149,7 @@ return {
   insert = "text",              -- insert at the current selection
   replace = {                    -- replace a byte range
     start = 10,
-    end = 20,
+    stop = 20,
     text = "replacement",
   },
   scene = {                      -- neutral display list
@@ -205,7 +215,7 @@ receives `Host`, Masonry widgets or raw coordinates.
 
 ## Not implemented yet
 
-- Events that call the host.
+- Direct host access from event callbacks; events return declarative actions.
 - Arbitrary `Scene` shapes beyond rect/text/line/path/group/image/glyphs.
 - Direct `VaultApi`/`EditorApi` calls; commands use the declarative result table.
 - Signatures/hashes and server installation (`plugins.lock` already records the
@@ -214,5 +224,6 @@ receives `Host`, Masonry widgets or raw coordinates.
 
 ## Related
 
-- [ADR-0024](adr/ADR-0024-plugin-sources.md) — built-in/vault/server sources.
-- [VAULT-PROFILE.md](VAULT-PROFILE.md) — profile, theme and lock format.
+- [ADR-0024](adr/ADR-0024-plugin-sources.md) - built-in/vault/server sources.
+- [ADR-0028](adr/ADR-0028-mutating-events.md) - event actions and permissions.
+- [VAULT-PROFILE.md](VAULT-PROFILE.md) - profile, theme and lock format.

@@ -166,6 +166,9 @@ pub struct App {
     editor_menu: Option<(WidgetId, WidgetId, &'static [editor_requests::EditorCommand])>,
     find: Option<crate::ui::find::FindBar>,
     note: Option<Note>,
+    /// The next `NoteSaved` was caused by an event handler's own edit; suppress
+    /// it so a plugin that edits on save cannot loop.
+    quiet_save_event: bool,
     opening: Option<tabs::reading::Opening>,
     text: crop::Rope,
     system_dark: bool,
