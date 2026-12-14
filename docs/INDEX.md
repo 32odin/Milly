@@ -22,7 +22,7 @@ task explicitly needs it.
 | HTML/DOCX export | `export/src/lib.rs` | `native/src/app/note_page/export.rs`, `native/src/app/note_page/menu.rs` | `cargo test -p milly-export`, native `html_export`/`docx_export` filters |
 | Settings UI | `native/src/ui/settings/schema/*` | `native/src/app/settings/*` | `cargo test -p aquilum-native settings` |
 | Reader / books | `native/src/app/reader/*`, `native/src/reader/*` | `native/src/ui/reader/*` | `cargo test -p aquilum-native reader` |
-| Multi-window / vault per window | `docs/adr/ADR-0026-multi-window.md` | `native/src/host/*`, `native/src/session.rs` | session/plugins/native tests |
+| Multi-window / vault per window | `docs/adr/ADR-0026-multi-window.md` | `native/src/host/*`, `native/src/workspace.rs`, `native/src/session.rs`, `native/src/instance.rs` | `cargo test -p aquilum-native session` / `workspace::tests` / `instance::tests` |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 
 ## Commands

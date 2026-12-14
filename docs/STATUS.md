@@ -6,15 +6,15 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.26 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.27 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
   export, figure captions/numbering, `milly-content`, `milly-export`,
   `PluginRuntime`, RenderContext/typed-id foundations, multi-window session ids,
-  `WindowHost`, window map with shared core/events and open-in-new-window).
-  Next: per-window theme scope, instance-IPC window requests, then
-  RenderContext/typed-id migration.
+  `WindowHost`, window map with shared core/events, open-in-new-window and
+  instance-IPC vault/note requests).
+  Next: per-window theme scope, then RenderContext/typed-id migration.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -340,8 +340,12 @@
   `Workspace::attach` puts every window on one shared `Core`; `EventHub`
   broadcasts core events to each window; the file watcher watches several vaults
   at once. The base menu has **Open in a new window** (focused window wins if the
-  vault is already open). Sync follows the focused window; per-window theme
-  scoping and the instance-IPC payload are the remaining slices.
+  vault is already open).
+- **W7.27:** the instance IPC now carries the second launch's vault and note
+  (`instance.port` greeting + JSON). The running process focuses that vault's
+  window, opens a new window for another vault, and opens the requested note;
+  a plain second launch still just raises the first window. Sync follows the
+  focused window; per-window theme scoping is the remaining slice.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -354,8 +358,8 @@
 ## Next steps (in order)
 
 1. **Multi-window (ADR-0026):** window map, shared core/event fan-out, per-window
-   state geometry, focus-existing and "Open in a new window" are done. Next:
-   per-window theme/font scope, instance-IPC payload for `--vault`/`--open`,
+   state geometry, focus-existing, "Open in a new window" and instance-IPC
+   vault/note requests are done. Next: per-window theme/font scope and
    drag-and-drop onto the dock icon.
 2. Migrate call sites to `RenderContext`/typed ids (ADR-0025).
 3. Figure labels/cross-references and reading polish.

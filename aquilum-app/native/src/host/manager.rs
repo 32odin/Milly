@@ -42,6 +42,35 @@ impl Host {
         self.windows.insert(id, host);
     }
 
+    /// Requests from later launches (`milly --vault X`, `--open note`): a vault
+    /// already on screen is focused, any other vault gets its own window.
+    pub(super) fn handle_requests(&mut self, event_loop: &dyn ActiveEventLoop) {
+        for request in crate::instance::take_requests() {
+            if self.finished {
+                return;
+            }
+            let crate::instance::Request { vault, open } = request;
+            let had_vault = vault.is_some();
+            if let Some(vault) = vault {
+                self.open_window(event_loop, &vault);
+            }
+            if let Some(note) = open {
+                let note = canonical_path(&note);
+                if let Some(host) = self.windows.values_mut().find(|host| host.app.contains_path(&note)) {
+                    if let Some(window) = &host.window {
+                        focus(&**window);
+                    }
+                    host.open_note(note);
+                }
+            } else if !had_vault
+                && let Some(host) = self.windows.values().next()
+                && let Some(window) = &host.window
+            {
+                focus(&**window);
+            }
+        }
+    }
+
     /// Applies what window handlers asked for (close/spawn/quit) after an event batch.
     pub(super) fn settle(&mut self, event_loop: &dyn ActiveEventLoop) {
         if self.finished {

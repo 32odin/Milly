@@ -47,8 +47,8 @@ two editors, shared focus/command palette). Multi-window matches the existing
 4. One shared `Core` + `EventHub` fan-out and a multi-root file watcher (done).
 5. "Open in a new window" in the base menu, focusing an already open vault
    (done; desktop only).
-6. Extend the instance IPC to carry `--vault`/`--open` and open/focus a window in
-   the first process instead of only raising it (next).
+6. Instance IPC carries `--vault`/`--open`: a second launch asks the first process
+   to focus that vault or open it in a new window, then open the note (done).
 7. Per-window appearance isolation (thread-local theme scope) and richer menus /
    drag-and-drop "open in new window" (next).
 

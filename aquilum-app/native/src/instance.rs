@@ -1,21 +1,36 @@
 use std::fs::{File, TryLockError};
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
 
 const PORT_FILE: &str = "instance.port";
 const GREETING: &[u8] = b"aquilum:show";
 
 static CALLED: AtomicBool = AtomicBool::new(false);
+static REQUESTS: OnceLock<Mutex<Vec<Request>>> = OnceLock::new();
+
+/// What a second launch asks the running process to do.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct Request {
+    /// Vault to show; `None` only raises the first window.
+    #[serde(default)]
+    pub vault: Option<PathBuf>,
+    /// Note to open inside that vault once its window exists.
+    #[serde(default)]
+    pub open: Option<PathBuf>,
+}
 
 pub enum Instance {
     First(Option<File>),
     Running,
 }
 
-pub fn acquire(data_dir: &Path, wake: impl Fn() + Send + 'static) -> Instance {
+pub fn acquire(data_dir: &Path, wake: impl Fn() + Send + 'static, request: Request) -> Instance {
     let file = std::fs::create_dir_all(data_dir).and_then(|()| File::options().create(true).write(true).truncate(false).open(data_dir.join("instance.lock")));
     let Ok(file) = file else { return Instance::First(None) };
     match file.try_lock() {
@@ -26,7 +41,7 @@ pub fn acquire(data_dir: &Path, wake: impl Fn() + Send + 'static) -> Instance {
             Instance::First(Some(file))
         }
         Err(TryLockError::WouldBlock) => {
-            call(&data_dir.join(PORT_FILE));
+            deliver(&data_dir.join(PORT_FILE), &request);
             Instance::Running
         }
         Err(TryLockError::Error(_)) => Instance::First(None),
@@ -37,30 +52,46 @@ pub fn called() -> bool {
     CALLED.swap(false, Ordering::Relaxed)
 }
 
+/// Requests from later launches, drained by the host on wake-up.
+pub fn take_requests() -> Vec<Request> {
+    REQUESTS.get_or_init(|| Mutex::new(Vec::new())).lock().unwrap_or_else(|error| error.into_inner()).drain(..).collect()
+}
+
 fn listen(port_file: &Path, wake: impl Fn() + Send + 'static) {
     let Ok(listener) = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)) else { return };
     let Ok(address) = listener.local_addr() else { return };
     if std::fs::write(port_file, address.port().to_string()).is_err() {
         return;
     }
-    let _ = aquilum_core::threads::background("второй запуск", move || {
+    let _ = aquilum_core::threads::background("приём запусков", move || {
         for mut stream in listener.incoming().map_while(Result::ok) {
             let mut greeting = [0; GREETING.len()];
             let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
-            if stream.read_exact(&mut greeting).is_ok() && greeting == GREETING {
-                CALLED.store(true, Ordering::Relaxed);
-                wake();
+            if stream.read_exact(&mut greeting).is_err() || greeting != GREETING {
+                continue;
             }
+            // A newer launcher appends JSON after the greeting; an older one sends
+            // only the greeting and closes, which means "just show the window".
+            let mut rest = String::new();
+            let _ = stream.read_to_string(&mut rest);
+            let request = if rest.trim().is_empty() { Request::default() } else { serde_json::from_str(rest.trim()).unwrap_or_default() };
+            REQUESTS.get_or_init(|| Mutex::new(Vec::new())).lock().unwrap_or_else(|error| error.into_inner()).push(request);
+            CALLED.store(true, Ordering::Relaxed);
+            wake();
         }
     });
 }
 
-fn call(port_file: &Path) {
+fn deliver(port_file: &Path, request: &Request) {
     let Some(port) = std::fs::read_to_string(port_file).ok().and_then(|text| text.parse::<u16>().ok()) else { return };
     #[cfg(target_os = "windows")]
     let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(windows::Win32::UI::WindowsAndMessaging::ASFW_ANY) };
     if let Ok(mut stream) = TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
         let _ = stream.write_all(GREETING);
+        if let Ok(json) = serde_json::to_vec(request) {
+            let _ = stream.write_all(&json);
+        }
+        let _ = stream.shutdown(std::net::Shutdown::Write);
     }
 }
 
@@ -68,22 +99,55 @@ fn call(port_file: &Path) {
 mod tests {
     use super::*;
 
+    /// Both tests use the process-wide request queue.
+    fn test_lock() -> std::sync::MutexGuard<'static, ()> {
+        static LOCK: Mutex<()> = Mutex::new(());
+        LOCK.lock().unwrap_or_else(|error| error.into_inner())
+    }
+
+    fn port_of(dir: &Path) -> u16 {
+        std::fs::read_to_string(dir.join(PORT_FILE)).unwrap().parse().unwrap()
+    }
+
     #[test]
     fn a_second_launch_wakes_the_first_and_a_stray_connection_does_not() {
+        let _lock = test_lock();
         let dir = crate::test_dir::tempdir();
         let (woken, wakes) = std::sync::mpsc::channel();
         let first = acquire(dir.path(), move || {
             let _ = woken.send(());
-        });
+        }, Request::default());
         assert!(matches!(first, Instance::First(Some(_))));
-        let port: u16 = std::fs::read_to_string(dir.path().join(PORT_FILE)).unwrap().parse().unwrap();
-        drop(TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap());
-        assert!(matches!(acquire(dir.path(), || {}), Instance::Running));
+        drop(TcpStream::connect((Ipv4Addr::LOCALHOST, port_of(dir.path()))).unwrap());
+        assert!(matches!(acquire(dir.path(), || {}, Request::default()), Instance::Running));
         wakes.recv_timeout(Duration::from_secs(5)).expect("первый экземпляр не разбужен");
         assert!(called());
         assert!(!called(), "сигнал снимается один раз");
         assert!(wakes.try_recv().is_err(), "пустое подключение разбудило окно");
+        let _ = take_requests();
         drop(first);
-        assert!(matches!(acquire(dir.path(), || {}), Instance::First(Some(_))), "после выхода первого блокировка свободна");
+        assert!(matches!(acquire(dir.path(), || {}, Request::default()), Instance::First(Some(_))), "после выхода первого блокировка свободна");
+        let _ = take_requests();
+    }
+
+    #[test]
+    fn a_second_launch_carries_its_vault_and_note_to_the_first_process() {
+        let _lock = test_lock();
+        let dir = crate::test_dir::tempdir();
+        let (woken, wakes) = std::sync::mpsc::channel();
+        let first = acquire(dir.path(), move || {
+            let _ = woken.send(());
+        }, Request::default());
+        assert!(matches!(first, Instance::First(Some(_))));
+        let _ = take_requests();
+        let request = Request { vault: Some("D:/работа/база".into()), open: Some("D:/работа/база/заметка.md".into()) };
+        deliver(&dir.path().join(PORT_FILE), &request);
+        wakes.recv_timeout(Duration::from_secs(5)).expect("запрос не доставлен");
+        let requests = take_requests();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0].vault, request.vault);
+        assert_eq!(requests[0].open, request.open);
+        assert!(take_requests().is_empty(), "запросы снимаются один раз");
+        drop(first);
     }
 }

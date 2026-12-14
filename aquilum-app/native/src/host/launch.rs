@@ -11,7 +11,8 @@ pub fn run(args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     let proxy = event_loop.create_proxy();
     let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(move || proxy.wake_up());
     let shown = Arc::clone(&wake);
-    let crate::instance::Instance::First(_lock) = crate::instance::acquire(&data_dir, move || shown()) else { return Ok(()) };
+    let request = crate::instance::Request { vault: args.vault.clone(), open: args.open.clone() };
+    let crate::instance::Instance::First(_lock) = crate::instance::acquire(&data_dir, move || shown(), request) else { return Ok(()) };
     crate::autostart::repoint();
     #[cfg(target_os = "android")]
     crate::android::ime::set_wake(Arc::clone(&wake));

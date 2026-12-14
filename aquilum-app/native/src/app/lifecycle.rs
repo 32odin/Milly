@@ -6,6 +6,15 @@ impl App {
         matches!(&self.workspace.root, crate::workspace::Root::Vault(path) if aquilum_core::search::paths::same_path(path, folder))
     }
 
+    /// Whether `path` belongs to this window's vault (or single-file folder).
+    pub fn contains_path(&self, path: &Path) -> bool {
+        self.workspace
+            .root
+            .folder()
+            .map(aquilum_core::search::paths::canonical_path)
+            .is_some_and(|root| path.starts_with(root))
+    }
+
     /// Заголовок окна; пока идёт диктовка — с отметкой: её видно на панели задач, даже когда открыта не заметка.
     pub fn title(&self) -> String {
         let title = match &self.note {

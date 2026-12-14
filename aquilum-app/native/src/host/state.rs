@@ -127,6 +127,13 @@ impl WindowHost {
     pub(super) fn open_in_new_window(&mut self, folder: std::path::PathBuf) {
         self.spawn = Some(folder);
     }
+
+    /// Open a note requested by a second launch, if this window owns it.
+    pub(super) fn open_note(&mut self, note: std::path::PathBuf) {
+        let Some(root) = &mut self.root else { return };
+        self.app.open(root, note);
+        self.request_redraw();
+    }
 }
 
 impl Drop for WindowHost {

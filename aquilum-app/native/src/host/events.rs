@@ -39,6 +39,7 @@ impl ApplicationHandler for Host {
     }
 
     fn proxy_wake_up(&mut self, event_loop: &dyn ActiveEventLoop) {
+        self.handle_requests(event_loop);
         for host in self.windows.values_mut() {
             host.on_wake(event_loop);
         }
