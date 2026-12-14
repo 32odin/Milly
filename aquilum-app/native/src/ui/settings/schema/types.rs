@@ -39,7 +39,7 @@ pub struct CatalogRow {
     pub name: String,
     pub version: String,
     pub description: String,
-    pub installed: bool,
+    pub installed: Option<String>,
 }
 
 #[derive(Clone, Copy)]

@@ -115,11 +115,13 @@ impl App {
                 name: entry.name.clone(),
                 version: entry.version.clone(),
                 description: entry.description.clone().unwrap_or_default(),
-                installed: root.is_some_and(|root| {
-                    root.join(crate::vault_profile::FOLDER)
+                installed: root.and_then(|root| {
+                    let path = root
+                        .join(crate::vault_profile::FOLDER)
                         .join("plugins")
                         .join(&entry.id)
-                        .is_dir()
+                        .join("manifest.toml");
+                    milly_api::Manifest::load(&path).ok().map(|manifest| manifest.version)
                 }),
             })
             .collect()

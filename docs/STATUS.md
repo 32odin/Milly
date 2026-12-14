@@ -5,10 +5,10 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.10 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.11 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
-  installer/catalog browser, minisign, Obsidian theme import, HTML export).
+  installer/catalog browser/updates, minisign, Obsidian theme import, HTML export).
   Next: reading polish and DOCX export.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
@@ -277,6 +277,10 @@
   (frontmatter stripped) is converted with pulldown-cmark (tables,
   strikethrough, task lists, footnotes) into a standalone page with the current
   theme colours, safe title escaping and print-friendly CSS.
+- **W7.11:** catalog updates: the installed version is read from
+  `.milly/plugins/<id>/manifest.toml`; the row shows **Install**, **Update**
+  (when the catalog has a different version) or a disabled **Installed**
+  (same version).
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and

@@ -395,6 +395,7 @@
       "installing": "Installing {{id}}…",
       "installed": "Installed {{id}}",
       "install": "Install",
+      "update": "Update",
       "installedShort": "Installed"
     },
     "dictation": {

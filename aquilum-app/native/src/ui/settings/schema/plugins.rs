@@ -64,10 +64,13 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     }
     for entry in &ctx.catalog.entries {
         let action = Action::CatalogInstall(entry.id.clone());
-        let mut button = Button::new(t("settings.plugins.install"), action);
-        if entry.installed {
-            button = Button::new(t("settings.plugins.installedShort"), Action::CatalogRefresh).enabled(false);
-        }
+        let button = match entry.installed.as_deref() {
+            Some(version) if version == entry.version => {
+                Button::new(t("settings.plugins.installedShort"), Action::CatalogRefresh).enabled(false)
+            }
+            Some(_) => Button::new(t("settings.plugins.update"), action),
+            None => Button::new(t("settings.plugins.install"), action),
+        };
         let description = if entry.description.is_empty() {
             format!("{} · {}", entry.id, entry.version)
         } else {

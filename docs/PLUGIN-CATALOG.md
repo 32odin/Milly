@@ -58,7 +58,10 @@ Settings → **Plugins**:
 - toggle **Require signatures**;
 - **Refresh catalog** fetches the JSON in the background;
 - each entry shows name/id/version and an **Install** button;
-- installed ids are detected from `.milly/plugins/<id>` and shown as disabled.
+- the installed version is read from `.milly/plugins/<id>/manifest.toml`:
+  - same version → disabled **Installed**;
+  - older version → **Update** (re-runs the verified install);
+  - not installed → **Install**.
 
 Installing runs in a background job, then reloads the plugin host and refreshes
 the settings card. Errors (network, hash, signature, reserved id) stay in the

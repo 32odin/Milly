@@ -397,6 +397,7 @@
       "installing": "Установка {{id}}…",
       "installed": "Установлен {{id}}",
       "install": "Установить",
+      "update": "Обновить",
       "installedShort": "Установлен"
     },
     "dictation": {
