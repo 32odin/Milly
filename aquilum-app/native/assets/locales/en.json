@@ -26,6 +26,7 @@
     "exportPdf": "Export to PDF",
     "figureCaption": "Figure {{number}}. {{caption}}",
     "figureRef": "Figure {{number}}",
+    "figureList": "Figures",
     "exportHtml": "Export to HTML",
     "exportDocx": "Export to DOCX",
     "back": "Back",

@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.31 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.32 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -15,7 +15,7 @@
   multi-window session ids, `WindowHost`, window map with shared core/events,
   open-in-new-window, instance-IPC vault/note requests, scoped per-window themes,
   window shortcuts, vault drag-and-drop and per-window panel layout).
-  Next: figure list/TOC, RenderContext/typed-id migration.
+  Next: RenderContext/typed-id migration and reading polish.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -371,6 +371,11 @@
   "Figure N" layout for each `[[#fig:name]]` on the line; `style_spans` replaces
   the hidden source with an inline box. Selecting the reference reveals the raw
   source, so caret mapping is unchanged. PDF print uses the same layout.
+- **W7.32:** figure list: `FigureIndex::entries()` keeps number/caption/label in
+  document order. HTML/DOCX append a localized "Figures" / "Список рисунков"
+  section with numbered captions; HTML gives labeled figures `id="fig-name"`
+  anchors and links the list to them. `milly-export` now takes one `Labels`
+  bundle (caption, reference, figures) instead of separate callbacks.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -387,8 +392,8 @@
    vault/note requests, scoped per-window themes, the new-window shortcut, vault
    drag-and-drop and per-window panel layout are done. Next: native window tabs,
    window menu/hotkey polish.
-2. Figure labels/cross-references: parsing, numbering, HTML/DOCX and editor/print
-   substitution are done. Next: a figure list/TOC.
+2. Figure labels/cross-references: parsing, numbering, HTML/DOCX, editor/print
+   substitution and the figure list are done.
 3. Migrate call sites to `RenderContext`/typed ids (ADR-0025).
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 5. Catalog polish: rollback/delta/cache and the production trust key.

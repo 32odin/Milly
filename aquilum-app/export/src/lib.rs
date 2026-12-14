@@ -13,6 +13,16 @@ pub struct Colors {
     pub border: String,
 }
 
+/// Localized strings and callbacks shared by both exporters.
+pub struct Labels<'a> {
+    /// "Рис. N. Подпись" / "Figure N. Caption".
+    pub caption: &'a dyn Fn(usize, &str) -> String,
+    /// "Рис. N" / "Figure N".
+    pub reference: &'a dyn Fn(usize) -> String,
+    /// Heading of the figure list.
+    pub figures: &'a str,
+}
+
 struct Media {
     id: usize,
     name: String,
@@ -35,12 +45,12 @@ pub fn html(
     colors: &Colors,
     note: &Path,
     root: Option<&Path>,
-    caption: &dyn Fn(usize, &str) -> String,
-    reference: &dyn Fn(usize) -> String,
+    labels: &Labels<'_>,
 ) -> Result<Vec<u8>, String> {
     let figures = milly_content::FigureIndex::scan(body);
-    let body = figures.replace_references(body, reference);
-    let body = html_figures(&body, caption);
+    let body = figures.replace_references(body, labels.reference);
+    let body = html_figures(&body, labels.caption);
+    let body = format!("{body}{}", figures_list(&figures, labels));
     let rendered = render_html(title, &body, &colors.bg, &colors.fg, &colors.link, &colors.border)?;
     let rendered = String::from_utf8_lossy(&rendered);
     Ok(embed_images(&rendered, note, root).into_bytes())
@@ -51,19 +61,19 @@ pub fn docx(
     body: &str,
     note: &Path,
     root: Option<&Path>,
-    caption: &dyn Fn(usize, &str) -> String,
-    reference: &dyn Fn(usize) -> String,
+    labels: &Labels<'_>,
 ) -> Result<Vec<u8>, String> {
     let figures = milly_content::FigureIndex::scan(body);
-    let body = figures.replace_references(body, reference);
-    render_docx(title, &body, note, root, caption)
+    let body = figures.replace_references(body, labels.reference);
+    render_docx(title, &body, note, root, labels, &figures)
 }
 fn render_docx(
     title: &str,
     body: &str,
     note: &Path,
     root: Option<&Path>,
-    caption: &dyn Fn(usize, &str) -> String,
+    labels: &Labels<'_>,
+    figures: &milly_content::FigureIndex,
 ) -> Result<Vec<u8>, String> {
     let content_types = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Default Extension="webp" ContentType="image/webp"/><Default Extension="bmp" ContentType="image/bmp"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>"#;
@@ -76,9 +86,9 @@ fn render_docx(
         links: Vec::new(),
         next: 2,
         figure: 0,
-        caption,
+        caption: labels.caption,
     };
-    let document = document_xml(title, body, &mut state);
+    let document = document_xml(title, body, &mut state, labels, figures);
     let document_rels = document_rels(&state.media, &state.links);
     let styles = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:ind w:left="360"/></w:pPr></w:style></w:styles>"#;
@@ -105,7 +115,7 @@ fn render_docx(
     Ok(cursor.into_inner())
 }
 
-fn document_xml(title: &str, body: &str, state: &mut Docx<'_>) -> String {
+fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'_>, figures: &milly_content::FigureIndex) -> String {
     let mut xml = String::from(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>"#);
     xml.push_str(&paragraph_runs("Heading1", &text_run(title)));
@@ -161,6 +171,13 @@ fn document_xml(title: &str, body: &str, state: &mut Docx<'_>) -> String {
         };
         let runs = inline_xml(&text, state);
         xml.push_str(&paragraph_runs(style, &runs));
+    }
+    if !figures.entries().is_empty() {
+        xml.push_str(&paragraph_runs("Heading2", &text_run(labels.figures)));
+        for entry in figures.entries() {
+            let label = (labels.caption)(entry.number, &entry.caption);
+            xml.push_str(&paragraph_runs("Normal", &text_run(&label)));
+        }
     }
     xml.push_str(r#"<w:sectPr/></w:body></w:document>"#);
     xml
@@ -410,8 +427,13 @@ fn html_figures(body: &str, caption: &dyn Fn(usize, &str) -> String) -> String {
                     .width
                     .map(|width| format!(" width=\"{width:.0}\""))
                     .unwrap_or_default();
+                let id = parsed
+                    .label
+                    .as_deref()
+                    .map(|label| format!(" id=\"{}\"", escape(&milly_content::figure_anchor(label))))
+                    .unwrap_or_default();
                 out.push_str(&format!(
-                    "<figure><img src=\"{}\" alt=\"{}\"{width}><figcaption>{}</figcaption></figure>\n",
+                    "<figure{id}><img src=\"{}\" alt=\"{}\"{width}><figcaption>{}</figcaption></figure>\n",
                     xml_escape(&parsed.src),
                     xml_escape(figure_caption),
                     xml_escape(&label)
@@ -422,6 +444,22 @@ fn html_figures(body: &str, caption: &dyn Fn(usize, &str) -> String) -> String {
         out.push_str(line);
         out.push('\n');
     }
+    out
+}
+
+fn figures_list(index: &milly_content::FigureIndex, labels: &Labels<'_>) -> String {
+    if index.entries().is_empty() {
+        return String::new();
+    }
+    let mut out = format!("<section class=\"figures\"><h2>{}</h2><ol>\n", escape(labels.figures));
+    for entry in index.entries() {
+        let text = escape(&(labels.caption)(entry.number, &entry.caption));
+        match entry.anchor() {
+            Some(anchor) => out.push_str(&format!("<li><a href=\"#{}\">{text}</a></li>\n", escape(&anchor))),
+            None => out.push_str(&format!("<li>{text}</li>\n")),
+        }
+    }
+    out.push_str("</ol></section>\n");
     out
 }
 
@@ -512,7 +550,7 @@ fn render_html(
     let page = format!(
         "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{title}</title><style>\n\
 body{{background:{bg};color:{fg};font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.65;max-width:820px;margin:48px auto;padding:0 24px}}\n\
-a{{color:{link}}}pre,code{{background:{border};border-radius:6px}}pre{{padding:14px;overflow:auto}}code{{padding:2px 4px}}table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid {border};padding:6px 10px;text-align:left}}blockquote{{border-left:3px solid {border};margin:0;padding-left:16px;color:{fg};opacity:.85}}figure{{margin:24px 0;text-align:center}}figcaption{{margin-top:8px;font-size:.9em;opacity:.7}}\n\
+a{{color:{link}}}pre,code{{background:{border};border-radius:6px}}pre{{padding:14px;overflow:auto}}code{{padding:2px 4px}}table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid {border};padding:6px 10px;text-align:left}}blockquote{{border-left:3px solid {border};margin:0;padding-left:16px;color:{fg};opacity:.85}}figure{{margin:24px 0;text-align:center}}figcaption{{margin-top:8px;font-size:.9em;opacity:.7}}section.figures{{margin-top:48px;border-top:1px solid {border};padding-top:12px}}section.figures h2{{font-size:1.15em}}\n\
 </style></head><body><article>{content}</article></body></html>\n"
     );
     Ok(page.into_bytes())
@@ -551,23 +589,27 @@ mod tests {
         std::fs::write(directory.path().join("pic.png"), b"123").unwrap();
         let note = directory.path().join("note.md");
         let body = "![First {#fig:first}](pic.png)\n\nSee [[#fig:first]].\n\n![300](a.png)\n\n![Second|200](b.png)\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
         let html = html(
             "Title",
             body,
             &colors(),
             &note,
             Some(directory.path()),
-            &caption,
-            &reference,
+            &labels,
         )
         .unwrap();
         let text = String::from_utf8(html).unwrap();
-        assert_eq!(text.matches("<figure>").count(), 2);
+        assert_eq!(text.matches("<figure").count(), 2);
         assert!(text.contains("Figure 1. First"));
         assert!(text.contains("Figure 2. Second"));
         assert!(text.contains("See Figure 1."), "the label became a reference");
         assert!(!text.contains("{#fig:first}"), "the label never reaches the page");
         assert!(text.contains("data:image/png;base64,MTIz"));
+        assert!(text.contains("<figure id=\"fig-first\">"), "the figure gets an anchor");
+        assert!(text.contains("section class=\"figures\""), "the list is appended");
+        assert!(text.contains("<a href=\"#fig-first\">Figure 1. First</a>"), "the list links to the figure");
     }
 
     #[test]
@@ -576,7 +618,9 @@ mod tests {
         std::fs::write(directory.path().join("pic.png"), b"png-bytes").unwrap();
         let note = directory.path().join("note.md");
         let body = "# Heading\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n[site](https://example.com)\n\n![Pic {#fig:pic}](pic.png)\n\nSee [[#fig:pic]].\n";
-        let bytes = docx("Title", body, &note, Some(directory.path()), &caption, &reference).unwrap();
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let bytes = docx("Title", body, &note, Some(directory.path()), &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         assert!(archive.by_name("word/media/image3.png").is_ok());
         let mut document = String::new();
@@ -589,6 +633,8 @@ mod tests {
         assert!(document.contains("<w:hyperlink"));
         assert!(document.contains("<w:drawing>"));
         assert!(document.contains("Figure 1. Pic"));
+        assert!(document.matches("Figure 1. Pic").count() >= 2, "caption and figure-list entry");
+        assert!(document.contains("Figures"), "the figure list heading");
         assert!(document.contains("See Figure 1."), "the label became a reference");
         assert!(!document.contains("{#fig:pic}"));
         let mut rels = String::new();

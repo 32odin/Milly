@@ -26,6 +26,7 @@
     "exportPdf": "Экспорт в PDF",
     "figureCaption": "Рис. {{number}}. {{caption}}",
     "figureRef": "Рис. {{number}}",
+    "figureList": "Список рисунков",
     "exportHtml": "Экспорт в HTML",
     "exportDocx": "Экспорт в DOCX",
     "back": "Назад",

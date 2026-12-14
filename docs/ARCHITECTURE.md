@@ -40,8 +40,9 @@ plugins/*  ──►  api  ◄──  kernel  ◄──  editor  ◄──  nati
 - Figure numbering: `milly-content::FigureIndex` scans source (skipping fenced
   code) and resolves labels. HTML/DOCX replace `[[#fig:name]]` before rendering;
   the editor caches the same index in `Document` and paints rule-aware inline
-  reference boxes. `Document::figure_number` still numbers captions for layout;
-  keep the two scans aligned when the image syntax changes.
+  reference boxes. HTML/DOCX also append the `entries()` figure list. The editor
+  still numbers captions for layout through `Document::figure_number`; keep the
+  two scans aligned when the image syntax changes.
 - Plugin lifecycle now has one builder (`native/src/plugins.rs::build_runtime`:
   built-ins + vault packs + activation + lock check). `App::install_plugins` only
   swaps the result; catalog/profile reload still call the same builder.

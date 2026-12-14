@@ -23,8 +23,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    - Source: `![Caption {#fig:name}](pic.png)`; reference `[[#fig:name]]`.
    - Done: label parsing/round-trip, `FigureIndex` numbering/reference rewrite,
      HTML/DOCX and editor/PDF resolve to "Рис. N" / "Figure N"; selecting a
-     reference reveals its source.
-   - Next: a figure list/TOC.
+     reference reveals its source; HTML/DOCX append a figure list.
+   - Next: an in-app figure panel (optional).
 3. **Reading polish** (typography, scroll, annotations as agreed).
 4. **Architecture extraction** (no mass moves):
    - `milly-content` — done.

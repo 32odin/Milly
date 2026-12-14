@@ -84,6 +84,7 @@ views.register(View {
 - Numbers are computed, never written to the note.
 - Editor/PDF: `MediaView` caption; DOCX: caption line; HTML: `<figure>`.
 - HTML/DOCX resolve `[[#fig:name]]` to "Рис. N" / "Figure N".
+- HTML/DOCX also append a localized figure list; HTML links entries to anchors.
 - See `docs/IMAGES.md`.
 
 ## Test recipes

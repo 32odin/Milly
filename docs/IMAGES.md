@@ -51,6 +51,13 @@ caption and is stripped before the editor or exporters see the text.
   stay literal so a typo is visible.
 - Images inside fenced code are never numbered or substituted.
 
+## Figure list
+
+HTML and DOCX append a localized figure list after the note ("Figures" /
+"Список рисунков"). Each entry uses the numbered caption; in HTML a labeled
+figure gets an anchor (`#fig-name`) and the list entry links to it. The list is
+omitted when there are no figures.
+
 ## Numbering
 
 Numbers are **computed, never written into the note**. A captioned image gets
@@ -70,7 +77,7 @@ keep their inline behaviour.
 
 - Editor live/reading and PDF now paint `[[#fig:arch]]` as "Рис. N" / "Figure N";
   selecting the reference reveals the raw source, like other inline markup.
-- Numbering is per rendered document; there is no figure list/TOC yet.
+- Numbering is per rendered document; HTML/DOCX also append a figure list.
 - Captions inside table cells and callouts may not be numbered.
 
 Labels and references use the same source syntax as captions, so reordering still

@@ -154,10 +154,31 @@ fn is_figure_label(inner: &str) -> bool {
     })
 }
 
+/// One numbered figure in document order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FigureEntry {
+    pub number: usize,
+    pub label: Option<String>,
+    pub caption: String,
+}
+
+impl FigureEntry {
+    /// HTML anchor for this figure (`fig-name`), when it has a label.
+    pub fn anchor(&self) -> Option<String> {
+        self.label.as_deref().map(figure_anchor)
+    }
+}
+
+/// Stable HTML anchor for a `fig:name` label.
+pub fn figure_anchor(label: &str) -> String {
+    format!("fig-{}", label.strip_prefix("fig:").unwrap_or(label).replace(':', "-"))
+}
+
 /// Labels and numbers for one document, computed from the source on every render.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FigureIndex {
     labels: HashMap<String, usize>,
+    entries: Vec<FigureEntry>,
     count: usize,
 }
 
@@ -183,8 +204,9 @@ impl FigureIndex {
                 continue;
             }
             let image = parse_image(line);
-            if image.caption.as_deref().is_some_and(|caption| !caption.trim().is_empty()) {
+            if let Some(caption) = image.caption.as_deref().filter(|caption| !caption.trim().is_empty()) {
                 index.count += 1;
+                index.entries.push(FigureEntry { number: index.count, label: image.label.clone(), caption: caption.to_owned() });
                 if let Some(label) = image.label {
                     index.labels.entry(label).or_insert(index.count);
                 }
@@ -195,6 +217,11 @@ impl FigureIndex {
 
     pub fn count(&self) -> usize {
         self.count
+    }
+
+    /// Figures in document order, with cleaned captions and optional labels.
+    pub fn entries(&self) -> &[FigureEntry] {
+        &self.entries
     }
 
     /// Number of the first figure with this label (`fig:name`), if any.
@@ -526,5 +553,17 @@ mod tests {
         assert_eq!(index.count(), 1);
         assert_eq!(index.number("fig:real"), Some(1));
         assert_eq!(index.number("fig:code"), None);
+    }
+
+    #[test]
+    fn entries_keep_number_caption_and_anchor_in_order() {
+        let body = "![First {#fig:one}](a.png)\n\n![Second](b.png)\n";
+        let index = FigureIndex::scan(body);
+        let entries = index.entries();
+        assert_eq!(entries.len(), 2);
+        assert_eq!((entries[0].number, entries[0].caption.as_str()), (1, "First"));
+        assert_eq!(entries[0].anchor().as_deref(), Some("fig-one"));
+        assert_eq!(entries[1].number, 2);
+        assert_eq!(entries[1].anchor(), None, "an unlabeled figure has no anchor");
     }
 }
