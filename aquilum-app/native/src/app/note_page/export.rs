@@ -144,18 +144,19 @@ fn render_docx(title: &str, body: &str) -> Result<Vec<u8>, String> {
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>"#;
     let root_rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
-    let document_rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>"#;
+    let mut links = Vec::new();
+    let mut next_link = 2;
+    let document = document_xml(title, body, &mut links, &mut next_link);
+    let document_rels = document_rels(&links);
     let styles = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:ind w:left="360"/></w:pPr></w:style></w:styles>"#;
-    let document = document_xml(title, body);
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for (name, data) in [
         ("[Content_Types].xml", content_types),
         ("_rels/.rels", root_rels),
         ("word/document.xml", document.as_str()),
         ("word/styles.xml", styles),
-        ("word/_rels/document.xml.rels", document_rels),
+        ("word/_rels/document.xml.rels", document_rels.as_str()),
     ] {
         let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
         writer.start_file(name, options).map_err(|error| error.to_string())?;
@@ -165,10 +166,10 @@ fn render_docx(title: &str, body: &str) -> Result<Vec<u8>, String> {
     Ok(cursor.into_inner())
 }
 
-fn document_xml(title: &str, body: &str) -> String {
+fn document_xml(title: &str, body: &str, links: &mut Vec<String>, next: &mut usize) -> String {
     let mut xml = String::from(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>"#);
-    xml.push_str(&paragraph_xml(title, "Heading1"));
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>"#);
+    xml.push_str(&paragraph_runs("Heading1", &text_run(title)));
     let lines: Vec<&str> = body.lines().collect();
     let mut code = false;
     let mut index = 0;
@@ -180,7 +181,7 @@ fn document_xml(title: &str, body: &str) -> String {
             continue;
         }
         if code {
-            xml.push_str(&paragraph_xml(trimmed, "Code"));
+            xml.push_str(&paragraph_runs("Code", &text_run(trimmed)));
             index += 1;
             continue;
         }
@@ -219,7 +220,8 @@ fn document_xml(title: &str, body: &str) -> String {
         } else {
             ("Normal", trimmed.to_owned())
         };
-        xml.push_str(&paragraph_xml(&text, style));
+        let runs = inline_xml(&text, links, next);
+        xml.push_str(&paragraph_runs(style, &runs));
     }
     xml.push_str(r#"<w:sectPr/></w:body></w:document>"#);
     xml
@@ -254,11 +256,79 @@ fn table_xml(rows: &[Vec<String>]) -> String {
     xml
 }
 
-fn paragraph_xml(text: &str, style: &str) -> String {
+fn paragraph_runs(style: &str, runs: &str) -> String {
+    format!("<w:p><w:pPr><w:pStyle w:val=\"{style}\"/></w:pPr>{runs}</w:p>")
+}
+
+fn text_run(text: &str) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
     format!(
-        "<w:p><w:pPr><w:pStyle w:val=\"{style}\"/></w:pPr><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:p>",
+        "<w:r><w:t xml:space=\"preserve\">{}</w:t></w:r>",
         xml_escape(text)
     )
+}
+
+fn inline_xml(text: &str, links: &mut Vec<String>, next: &mut usize) -> String {
+    let mut out = String::new();
+    let mut cursor = 0;
+    while let Some(open) = link_open(text, cursor) {
+        let Some((label, url, end)) = link_at(text, open) else {
+            cursor = open + 1;
+            continue;
+        };
+        out.push_str(&text_run(&text[cursor..open]));
+        let id = *next;
+        *next += 1;
+        links.push(url.to_owned());
+        out.push_str(&format!(
+            "<w:hyperlink r:id=\"rId{id}\"><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:hyperlink>",
+            xml_escape(label)
+        ));
+        cursor = end;
+    }
+    out.push_str(&text_run(&text[cursor..]));
+    out
+}
+
+fn link_open(text: &str, from: usize) -> Option<usize> {
+    let mut search = from;
+    while let Some(offset) = text[search..].find('[') {
+        let at = search + offset;
+        if at == 0 || text.as_bytes().get(at - 1) != Some(&b'!') {
+            return Some(at);
+        }
+        search = at + 1;
+    }
+    None
+}
+
+fn link_at(text: &str, open: usize) -> Option<(&str, &str, usize)> {
+    let close_label = text[open..].find("](")? + open;
+    let close_url = text[close_label + 2..].find(')')? + close_label + 2;
+    Some((
+        &text[open + 1..close_label],
+        &text[close_label + 2..close_url],
+        close_url + 1,
+    ))
+}
+
+fn document_rels(links: &[String]) -> String {
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+         <Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\
+         <Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>",
+    );
+    for (index, url) in links.iter().enumerate() {
+        let id = index + 2;
+        xml.push_str(&format!(
+            "<Relationship Id=\"rId{id}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"{}\" TargetMode=\"External\"/>",
+            xml_escape(url)
+        ));
+    }
+    xml.push_str("</Relationships>");
+    xml
 }
 
 fn xml_escape(text: &str) -> String {
@@ -434,7 +504,7 @@ mod tests {
 
         let bytes = render_docx(
             "Title",
-            "# Heading\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nBody & more\n",
+            "# Heading\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nBody & more [site](https://example.com)\n",
         )
         .unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
@@ -450,6 +520,15 @@ mod tests {
         assert!(document.contains("Heading1"));
         assert!(document.contains("<w:tbl>"));
         assert!(document.contains("<w:t xml:space=\"preserve\">b</w:t>"));
+        assert!(document.contains("<w:hyperlink r:id=\"rId2\">"));
+        let mut rels = String::new();
+        archive
+            .by_name("word/_rels/document.xml.rels")
+            .unwrap()
+            .read_to_string(&mut rels)
+            .unwrap();
+        assert!(rels.contains("https://example.com"));
+        assert!(rels.contains("TargetMode=\"External\""));
     }
 
     #[test]
