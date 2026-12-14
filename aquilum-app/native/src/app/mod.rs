@@ -140,6 +140,9 @@ pub struct App {
     /// Identifies this window's appearance in the shared theme globals; focus
     /// switches re-apply it when another window last painted with its own theme.
     appearance_owner: u64,
+    /// This window's resolved theme and dark flag, set whenever it applies its
+    /// appearance; the host scopes theme reads with it while handling the window.
+    appearance: std::cell::RefCell<crate::ui::theme::ScopedTheme>,
     tree: FileTree,
     chrome: Option<Chrome>,
     interface: Interface,

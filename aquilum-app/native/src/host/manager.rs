@@ -60,7 +60,7 @@ impl Host {
                     if let Some(window) = &host.window {
                         focus(&**window);
                     }
-                    host.open_note(note);
+                    host.scoped(|host| host.open_note(note));
                 }
             } else if !had_vault
                 && let Some(host) = self.windows.values().next()

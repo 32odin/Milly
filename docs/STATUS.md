@@ -1,4 +1,4 @@
-# Milly — history and full status
+﻿# Milly — history and full status
 
 > This file is the full history. For day-to-day continuation read [`NEXT.md`](NEXT.md);
 > for task routing read [`INDEX.md`](INDEX.md); for recipes read
@@ -6,15 +6,15 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.27 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.28 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
   export, figure captions/numbering, `milly-content`, `milly-export`,
   `PluginRuntime`, RenderContext/typed-id foundations, multi-window session ids,
   `WindowHost`, window map with shared core/events, open-in-new-window and
-  instance-IPC vault/note requests).
-  Next: per-window theme scope, then RenderContext/typed-id migration.
+  instance-IPC vault/note requests, scoped per-window themes).
+  Next: RenderContext/typed-id migration and the remaining window polish.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -346,6 +346,12 @@
   window, opens a new window for another vault, and opens the requested note;
   a plain second launch still just raises the first window. Sync follows the
   focused window; per-window theme scoping is the remaining slice.
+- **W7.28:** theme reads are scoped per window: `theme::with_scope` sets a
+  thread-local theme/dark pair while the host dispatches a window's events,
+  layout and paint; `publish` keeps an active scope in sync. Each `App` stores its
+  resolved theme after applying its appearance. Two vaults with different themes
+  now paint in their own colours. Fonts/language stay global and are re-applied
+  on focus.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -358,9 +364,9 @@
 ## Next steps (in order)
 
 1. **Multi-window (ADR-0026):** window map, shared core/event fan-out, per-window
-   state geometry, focus-existing, "Open in a new window" and instance-IPC
-   vault/note requests are done. Next: per-window theme/font scope and
-   drag-and-drop onto the dock icon.
+   state geometry, focus-existing, "Open in a new window", instance-IPC
+   vault/note requests and scoped per-window themes are done. Next: drag-and-drop
+   onto the dock icon, shared panel geometry policy and hotkeys/menus.
 2. Migrate call sites to `RenderContext`/typed ids (ADR-0025).
 3. Figure labels/cross-references and reading polish.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.

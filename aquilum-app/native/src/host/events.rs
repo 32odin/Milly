@@ -41,21 +41,21 @@ impl ApplicationHandler for Host {
     fn proxy_wake_up(&mut self, event_loop: &dyn ActiveEventLoop) {
         self.handle_requests(event_loop);
         for host in self.windows.values_mut() {
-            host.on_wake(event_loop);
+            host.scoped(|host| host.on_wake(event_loop));
         }
         self.settle(event_loop);
     }
 
     fn about_to_wait(&mut self, event_loop: &dyn ActiveEventLoop) {
         for host in self.windows.values_mut() {
-            host.on_idle(event_loop);
+            host.scoped(|host| host.on_idle(event_loop));
         }
         self.settle(event_loop);
     }
 
     fn window_event(&mut self, event_loop: &dyn ActiveEventLoop, id: WindowId, event: WindowEvent) {
         if let Some(host) = self.windows.get_mut(&id) {
-            host.on_window_event(event_loop, event);
+            host.scoped(|host| host.on_window_event(event_loop, event));
         }
         self.settle(event_loop);
     }

@@ -17,15 +17,44 @@ static GENERATION: AtomicUsize = AtomicUsize::new(0);
 static RECOLORED: Mutex<Recent<(bool, [u8; 3]), Arc<Theme>>> = Mutex::new(Recent::new(4, usize::MAX));
 pub(super) const DEFAULT_PRIMARY: [u8; 3] = [0x14, 0x71, 0xeb];
 
+/// A resolved window appearance: theme plus its dark/light flag.
+pub type ScopedTheme = Option<(Arc<Theme>, bool)>;
+
 thread_local! {
     static PAPER: std::cell::RefCell<Option<Arc<Theme>>> = const { std::cell::RefCell::new(None) };
+    /// Per-window appearance while the host dispatches that window's events.
+    static SCOPED: std::cell::RefCell<ScopedTheme> = const { std::cell::RefCell::new(None) };
 }
 
 fn printing_now() -> bool {
     PAPER.with_borrow(Option::is_some)
 }
 
+fn scoped() -> ScopedTheme {
+    SCOPED.with(|cell| cell.borrow().clone())
+}
+
+/// Run `body` with this window's theme and dark/light flag as the current ones.
+///
+/// Theme state is process-global (widgets read `current()` everywhere); scoping
+/// keeps two windows on different vault themes from recolouring each other while
+/// their events, layout and paint run.
+pub fn with_scope<R>(theme: Arc<Theme>, dark: bool, body: impl FnOnce() -> R) -> R {
+    struct Restore(Option<(Arc<Theme>, bool)>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SCOPED.with(|cell| *cell.borrow_mut() = self.0.take());
+        }
+    }
+    let previous = SCOPED.with(|cell| cell.replace(Some((theme, dark))));
+    let _restore = Restore(previous);
+    body()
+}
+
 pub fn is_dark() -> bool {
+    if let Some((_, dark)) = scoped() {
+        return !printing_now() && dark;
+    }
     !printing_now() && DARK.load(Ordering::Relaxed)
 }
 
@@ -54,6 +83,9 @@ pub fn generation() -> usize {
 pub fn current() -> Arc<Theme> {
     if let Some(paper) = PAPER.with_borrow(Clone::clone) {
         return paper;
+    }
+    if let Some((theme, _)) = scoped() {
+        return theme;
     }
     CURRENT.read().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| base(false))
 }
@@ -131,8 +163,14 @@ fn publish(theme: Arc<Theme>, dark: bool) {
     if current.as_ref().is_none_or(|old| !Arc::ptr_eq(old, &theme)) {
         GENERATION.fetch_add(1, Ordering::Relaxed);
     }
-    *current = Some(theme);
+    *current = Some(theme.clone());
     DARK.store(dark, Ordering::Relaxed);
+    SCOPED.with(|cell| {
+        if let Some((scoped, scoped_dark)) = cell.borrow_mut().as_mut() {
+            *scoped = theme;
+            *scoped_dark = dark;
+        }
+    });
     crate::system::set_dark_theme(dark);
 }
 

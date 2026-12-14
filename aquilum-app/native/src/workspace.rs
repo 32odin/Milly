@@ -132,10 +132,10 @@ impl Workspace {
     /// own workspace root and event receiver. `owns_core` is false because the
     /// desktop host shuts the core down when the last window closes.
     pub fn attach(core: Arc<Core>, hub: Arc<EventHub>, data_dir: &Path, root: Root, wake: Arc<dyn Fn() + Send + Sync>, owns_core: bool) -> Self {
-        if let Root::Vault(vault) = &root {
-            if let Err(e) = core.ui_state.resolve_workspace(&vault.to_string_lossy(), crate::dates::now_ms()) {
-                report!("база {} не запомнена: {e:?}", vault.display());
-            }
+        if let Root::Vault(vault) = &root
+            && let Err(e) = core.ui_state.resolve_workspace(&vault.to_string_lossy(), crate::dates::now_ms())
+        {
+            report!("база {} не запомнена: {e:?}", vault.display());
         }
         let events = hub.subscribe();
         Workspace { core, hub, data_dir: data_dir.to_path_buf(), root, wake, owns_core, events }

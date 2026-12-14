@@ -105,6 +105,12 @@ impl App {
             line_height: config.editor.line_height,
             max_width_ch: config.editor.max_width_ch,
         });
+        *self.appearance.borrow_mut() = Some((theme::current(), theme::is_dark()));
+    }
+
+    /// This window's resolved theme for scoped dispatch on the host.
+    pub fn appearance_scope(&self) -> crate::ui::theme::ScopedTheme {
+        self.appearance.borrow().clone()
     }
 
     fn build_ui(&mut self) -> NewWidget<dyn Widget> {

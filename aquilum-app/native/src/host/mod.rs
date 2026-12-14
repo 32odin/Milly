@@ -138,6 +138,14 @@ struct WindowHost {
 }
 
 impl WindowHost {
+    /// Handle this window with its own theme/font/language globals in effect.
+    fn scoped<R>(&mut self, body: impl FnOnce(&mut Self) -> R) -> R {
+        match self.app.appearance_scope() {
+            Some((theme, dark)) => ui::theme::with_scope(theme, dark, || body(self)),
+            None => body(self),
+        }
+    }
+
     /// Blank window state around one `App`; `create_window` builds the OS window later.
     #[allow(clippy::too_many_arguments)]
     fn new(app: App, args: Args, wake: Arc<dyn Fn() + Send + Sync>, started: Instant, metrics: Metrics, window_state: WindowState, threads: u16) -> Self {

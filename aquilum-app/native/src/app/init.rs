@@ -43,6 +43,7 @@ impl App {
                 static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
                 NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
             },
+            appearance: std::cell::RefCell::new(None),
             tree,
             chrome: None,
             interface,

@@ -49,16 +49,18 @@ two editors, shared focus/command palette). Multi-window matches the existing
    (done; desktop only).
 6. Instance IPC carries `--vault`/`--open`: a second launch asks the first process
    to focus that vault or open it in a new window, then open the note (done).
-7. Per-window appearance isolation (thread-local theme scope) and richer menus /
-   drag-and-drop "open in new window" (next).
+7. Per-window appearance: theme reads are scoped to the window whose events are
+   being dispatched (done). Fonts/language remain process-global and are
+   re-applied on focus. Still next: drag-and-drop "open in new window", richer
+   menus and native window tabs.
 
 ## Known interim limits
 
 - Sync tracks one cloud vault at a time: it follows the focused window. Both
   vaults keep their own sync records, but only the focused one syncs.
-- Theme/font/language globals are shared; the focused window re-applies its
-  appearance on focus. Non-focused windows painting mid-animation may briefly use
-  the focused window's palette until scoped themes land.
+- Theme reads are scoped per window (`theme::with_scope` while events, layout and
+  paint run), so two vault themes no longer recolour each other. Fonts and the UI
+  language stay process-global and are re-applied when a window takes focus.
 - UI panel geometry (`interface.json`) stays shared between windows.
 - Metrics/trace dev flags describe the first window.
 

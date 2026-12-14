@@ -122,3 +122,17 @@ fn text_on_a_light_custom_accent_stays_readable_and_the_default_keeps_white() {
     let default = themed(false, DEFAULT_PRIMARY);
     assert_eq!(default.text_on_accent, tokens::LIGHT.text_on_accent);
 }
+
+#[test]
+fn a_scoped_theme_wins_over_the_shared_one_and_is_restored() {
+    use super::{apply_setting, current, is_dark, test_lock, with_scope};
+    let _lock = test_lock();
+    apply_setting("light", false, "#1471eb");
+    let shared = current();
+    let scoped = Arc::new(tokens::DARK);
+    let (inside, dark) = with_scope(Arc::clone(&scoped), true, || (current(), is_dark()));
+    assert!(Arc::ptr_eq(&inside, &scoped), "scoped reads see the window theme");
+    assert!(dark);
+    assert!(Arc::ptr_eq(&current(), &shared), "the shared theme returns after the scope");
+    assert!(!is_dark());
+}
