@@ -1,6 +1,6 @@
 # ADR-0025: Render context and typed ids
 
-**Status:** Proposed (migration after `milly-content`/`milly-export`)
+**Status:** Partially implemented (RenderContext/typed ids added; call-site migration next)
 **Date:** 2026-12-14
 
 ## Context

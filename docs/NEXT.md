@@ -21,8 +21,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 3. **Architecture extraction** (no mass moves):
    - `milly-content` — done.
    - `milly-export` — done.
-   - `PluginRuntime` builder — done; full deactivation remains.
-   - `RenderContext` + typed ids — design in ADR-0025; migration next.
+   - `PluginRuntime` builder + deactivate — done.
+   - `RenderContext` + typed ids — foundations added; call-site migration next.
 4. **Lua host-mutating events / richer Scene** if needed.
 
 ## Do not

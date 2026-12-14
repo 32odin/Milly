@@ -6,13 +6,13 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.21 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.23 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
-  export with images/tables/links, figure captions/numbering, `milly-content`,
-  `milly-export`, agent/test quality gates, `PluginRuntime`).
-  Next: figure labels/cross-references and `RenderContext`/typed ids.
+  export, figure captions/numbering, `milly-content`, `milly-export`,
+  `PluginRuntime`, RenderContext/typed-id foundations).
+  Next: call-site migration to RenderContext/typed ids, figure labels.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -322,6 +322,10 @@
   (default no-op) is implemented and called by `PluginRegistry::deactivate`
   before the runtime is replaced. Migration is additive first; API_VERSION bumps
   only when fields are removed.
+- **W7.23:** additive `RenderContext` with `RenderRequest::context()`/
+  `BaseViewRequest::context()`, and `CommandId`/`ViewId`/`SettingKey`/
+  `BaseViewKind` newtypes. Call-site migration is next; existing fields stay for
+  compatibility.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -333,9 +337,9 @@
 
 ## Next steps (in order)
 
-1. Figure labels/cross-references (`{#fig:…}`, `[[#fig:…]]`) and a figure list.
-2. `RenderContext` and typed ids; `PluginRuntime` is done, full deactivation
-   remains.
+1. Migrate call sites to `RenderContext`/typed ids (ADR-0025), then bump the API
+   only when fields are removed.
+2. Figure labels/cross-references (`{#fig:…}`, `[[#fig:…]]`) and a figure list.
 3. Reading polish.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 3. Catalog polish: rollback/delta/cache and the production trust key.

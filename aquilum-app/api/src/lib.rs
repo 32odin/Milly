@@ -66,6 +66,51 @@ impl AsRef<str> for PluginId {
     }
 }
 
+macro_rules! typed_id {
+    ($name:ident) => {
+        #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub struct $name(Arc<str>);
+
+        impl $name {
+            pub fn new(id: impl Into<Arc<str>>) -> Self {
+                $name(id.into())
+            }
+            pub fn as_str(&self) -> &str {
+                &self.0
+            }
+        }
+
+        impl fmt::Display for $name {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str(&self.0)
+            }
+        }
+
+        impl From<&str> for $name {
+            fn from(id: &str) -> Self {
+                $name::new(id)
+            }
+        }
+
+        impl From<String> for $name {
+            fn from(id: String) -> Self {
+                $name::new(id)
+            }
+        }
+
+        impl AsRef<str> for $name {
+            fn as_ref(&self) -> &str {
+                self.as_str()
+            }
+        }
+    };
+}
+
+typed_id!(CommandId);
+typed_id!(ViewId);
+typed_id!(SettingKey);
+typed_id!(BaseViewKind);
+
 /// One entry point: the host hands over its registries and the plugin wires
 /// itself in. Registration returns [`Subscription`] handles, so dropping one
 /// unregisters that piece.
@@ -267,6 +312,17 @@ pub trait SettingsApi {
     fn set(&mut self, key: &str, value: SettingValue) -> Result<(), Error>;
 }
 
+/// Shared renderer services (ADR-0025). New renderer kinds should take this
+/// instead of duplicating width/measure/notes/plugins fields.
+pub struct RenderContext<'a> {
+    pub width: f64,
+    pub font_size: f32,
+    pub measure: &'a dyn TextMeasure,
+    pub notes: &'a [NoteEntry],
+    pub plugins: &'a [String],
+    pub dataview: Option<&'a DataviewResult>,
+}
+
 /// What a block renderer receives: the fenced code body, the room it may use
 /// and (when the plugin declared `vault_read` and asked for them) notes in the
 /// active scope.
@@ -289,6 +345,19 @@ pub struct RenderRequest<'a> {
     pub base_views: &'a dyn BaseViewLookup,
 }
 
+impl<'a> RenderRequest<'a> {
+    pub fn context(&self) -> RenderContext<'a> {
+        RenderContext {
+            width: self.width,
+            font_size: self.font_size,
+            measure: self.measure,
+            notes: self.notes,
+            plugins: self.plugins,
+            dataview: self.dataview,
+        }
+    }
+}
+
 /// What a plugin-provided `.base` view receives. The raw YAML is passed through
 /// so the plugin can read its own options; the host supplies notes and measure.
 pub struct BaseViewRequest<'a> {
@@ -299,6 +368,19 @@ pub struct BaseViewRequest<'a> {
     pub measure: &'a dyn TextMeasure,
     pub notes: &'a [NoteEntry],
     pub plugins: &'a [String],
+}
+
+impl<'a> BaseViewRequest<'a> {
+    pub fn context(&self) -> RenderContext<'a> {
+        RenderContext {
+            width: self.width,
+            font_size: self.font_size,
+            measure: self.measure,
+            notes: self.notes,
+            plugins: self.plugins,
+            dataview: None,
+        }
+    }
 }
 
 pub type BaseViewRender =
@@ -601,7 +683,18 @@ mod tests {
             measure: &Approximate,
             notes: &[],
             dataview: None,
+            plugins: &[],
+            base_views: &NoBaseViews,
         };
         assert!(render(&request).is_some());
+    }
+
+    #[test]
+    fn typed_ids_are_shared_and_print_their_name() {
+        let id = ViewId::from("demo.view");
+        assert_eq!(id.as_str(), "demo.view");
+        assert_eq!(id.to_string(), "demo.view");
+        assert_eq!(id, ViewId::new("demo.view"));
+        assert_eq!(CommandId::from(String::from("demo.run")).as_ref(), "demo.run");
     }
 }
