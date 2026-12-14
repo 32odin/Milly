@@ -19,6 +19,7 @@ impl App {
                 done
             }
             Command::CloseTab => self.close_active_tab(root),
+            Command::CloseWindow => Outcome { window: Some(super::WindowCommand::Close), ..done },
             Command::NextTab => self.cycle_tab(root, true),
             Command::PreviousTab => self.cycle_tab(root, false),
             Command::Back => self.back(root),

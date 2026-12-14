@@ -74,6 +74,7 @@ pub enum Command {
     NewTab,
     NewWindow,
     CloseTab,
+    CloseWindow,
     NextTab,
     PreviousTab,
     Back,

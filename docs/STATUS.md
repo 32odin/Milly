@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.43 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.44 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -424,6 +424,9 @@
   confirmation, and a **Package cache** row shows count/size with **Clear
   cache**. The vault still holds only the active pack; rollback rewrites it and
   pins `plugins.lock`.
+- **W7.44:** `Ctrl/Cmd+Shift+W` asks the host to close the current window
+  (`WindowCommand::Close`), matching the titlebar button; `Ctrl/Cmd+Shift+N`
+  still opens the vault chooser.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -436,10 +439,10 @@
 ## Next steps (in order)
 
 1. **Multi-window (ADR-0026):** window map, shared core/event fan-out, per-window
-   state geometry, focus-existing, "Open in a new window", instance-IPC
-   vault/note requests, scoped per-window themes, the new-window shortcut, vault
-   drag-and-drop and per-window panel layout are done. Next: native window tabs,
-   window menu/hotkey polish.
+   state geometry, focus-existing, "Open in a new window", instance-IPC vault/note
+   requests, scoped per-window themes, new/close window shortcuts, vault
+   drag-and-drop and per-window panel layout are done. Next: a window switcher
+   menu.
 2. Figure labels/cross-references: parsing, numbering, HTML/DOCX, editor/print
    substitution, the exported figure list and the in-app Figures panel are done.
 3. Reading polish: paging, hover previews, dedicated typography and optional

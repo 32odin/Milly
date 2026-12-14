@@ -32,6 +32,7 @@ pub const BINDINGS: &[Binding] = &[
     bind(Scope::Global, NewTab, "newTab", &[letter('t').action()]),
     bind(Scope::Global, NewWindow, "newWindow", &[letter('n').action().shift()]),
     bind(Scope::Global, CloseTab, "closeTab", &[letter('w').action()]),
+    bind(Scope::Global, CloseWindow, "closeWindow", &[letter('w').action().shift()]),
     bind(Scope::Global, NextTab, "nextTab", &[named(K::Tab).ctrl(), named(K::PageDown).ctrl()]),
     bind(Scope::Global, PreviousTab, "previousTab", &[named(K::Tab).ctrl().shift(), named(K::PageUp).ctrl()]),
     bind(Scope::Global, Back, "back", &[named(K::ArrowLeft).alt().only(Os::Other), letter('[').action().only(Os::Mac)]).hidden(&[named(K::BrowserBack)]).on(&[Gesture::MouseBack]),

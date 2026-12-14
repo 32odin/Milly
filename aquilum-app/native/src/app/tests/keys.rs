@@ -2,6 +2,13 @@ use super::*;
 use crate::ui::keymap::Command;
 
 #[test]
+fn ctrl_shift_w_asks_the_host_to_close_the_window() {
+    let mut h = Harness::new();
+    let outcome = h.app.command(&mut h.root, Command::CloseWindow).expect("command handled");
+    assert_eq!(outcome.window, Some(crate::app::WindowCommand::Close));
+}
+
+#[test]
 fn space_pages_through_a_note_in_reading_mode() {
     let mut h = Harness::new();
     let note = h.vault.path().join("Длинная.md");
