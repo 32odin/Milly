@@ -57,7 +57,19 @@ icon_primary = "#cccccc"
 - Missing or unsafe theme files fall back to the built-in theme and report an
   error; they never block opening the vault.
 - Theme files are watched live, like the profile.
-- Obsidian `theme.css` import is a later compatibility slice.
+
+Obsidian themes are imported read-only when no `.milly/themes/<name>/theme.toml`
+exists:
+
+```text
+<vault>/.obsidian/themes/<name>/theme.css
+```
+
+Common variables are mapped: `--background-primary`, `--background-secondary`,
+`--text-normal`, `--text-muted`, `--text-accent`, `--interactive-accent`,
+`--background-modifier-border`. `.theme-dark`/`.theme-light` chooses the mode;
+`var(...)` references, named colours and unsupported variables are ignored. Milly
+never writes to `.obsidian/`.
 
 ## `.milly/plugins.lock`
 

@@ -110,9 +110,28 @@ impl VaultTheme {
                     Some(format!("{}: {error}", path.display())),
                 ),
             },
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                Self::load_obsidian(scope, name)
+            }
+            Err(error) => (
+                None,
+                Some(format!("{}: {error}", path.display())),
+            ),
+        }
+    }
+
+    /// Read-only Obsidian compatibility: `.obsidian/themes/<name>/theme.css`.
+    fn load_obsidian(scope: &Path, name: &str) -> (Option<Self>, Option<String>) {
+        let path = scope.join(".obsidian").join("themes").join(name).join("theme.css");
+        match fs::read_to_string(&path) {
+            Ok(text) => (Some(from_obsidian(&text)), None),
             Err(error) if error.kind() == ErrorKind::NotFound => (
                 None,
-                Some(format!("theme not found: {}", path.display())),
+                Some(format!(
+                    "theme not found: {} (also no {})",
+                    Self::path(scope, name).display(),
+                    path.display()
+                )),
             ),
             Err(error) => (
                 None,
@@ -206,6 +225,93 @@ fn safe_name(name: &str) -> bool {
         && !name.contains(['/', '\\'])
 }
 
+/// Read the common Obsidian CSS variables. This is intentionally a small,
+/// one-way mapping: unsupported variables are ignored, not guessed.
+fn from_obsidian(css: &str) -> VaultTheme {
+    let lower = css.to_ascii_lowercase();
+    let mode = if lower.contains(".theme-light") && !lower.contains(".theme-dark") {
+        ThemeMode::Light
+    } else if lower.contains(".theme-dark") {
+        ThemeMode::Dark
+    } else {
+        ThemeMode::Light
+    };
+    let mut colors = Colors::default();
+    for line in css.lines() {
+        let line = line.trim();
+        if !line.starts_with("--") {
+            continue;
+        }
+        let Some((key, value)) = line.split_once(':') else {
+            continue;
+        };
+        let value = value
+            .trim()
+            .trim_end_matches(';')
+            .trim_end_matches('}')
+            .trim();
+        if value.starts_with("var(") {
+            continue;
+        }
+        let Some(color) = css_color(value) else {
+            continue;
+        };
+        match key.trim() {
+            "--background-primary" => {
+                colors.bg_canvas = Some(color.clone());
+                colors.editor_bg = Some(color);
+            }
+            "--background-primary-alt" => colors.editor_bg = Some(color),
+            "--background-secondary" => colors.bg_surface = Some(color),
+            "--background-secondary-alt" => colors.bg_surface_hover = Some(color),
+            "--background-modifier-hover" => colors.bg_surface_hover = Some(color),
+            "--background-modifier-active-hover" => colors.bg_surface_active = Some(color),
+            "--background-modifier-border" | "--background-modifier-border-hover" => {
+                colors.border_default = Some(color)
+            }
+            "--background-modifier-border-focus" => colors.border_subtle = Some(color),
+            "--text-normal" => {
+                colors.text_primary = Some(color.clone());
+                colors.editor_text = Some(color);
+            }
+            "--text-muted" | "--text-faint" => colors.text_secondary = Some(color),
+            "--text-accent" => colors.text_link = Some(color),
+            "--interactive-accent" => colors.bg_accent = Some(color),
+            "--icon-color" => colors.icon_primary = Some(color),
+            _ => {}
+        }
+    }
+    VaultTheme { mode, colors }
+}
+
+fn css_color(value: &str) -> Option<String> {
+    let value = value.trim();
+    if let Some(hex) = value.strip_prefix('#') {
+        let hex = hex.trim();
+        if hex.len() == 3 {
+            let mut expanded = String::with_capacity(6);
+            for ch in hex.chars() {
+                expanded.push(ch);
+                expanded.push(ch);
+            }
+            return Some(format!("#{expanded}"));
+        }
+        if hex.len() >= 6 && hex[..6].chars().all(|ch| ch.is_ascii_hexdigit()) {
+            return Some(format!("#{}", &hex[..6]));
+        }
+        return None;
+    }
+    if value.starts_with("rgb(") || value.starts_with("rgba(") {
+        let inside = value.split_once('(')?.1.trim_end_matches(')');
+        let mut parts = inside.split(',').map(str::trim);
+        let r = parts.next()?.parse::<u8>().ok()?;
+        let g = parts.next()?.parse::<u8>().ok()?;
+        let b = parts.next()?.parse::<u8>().ok()?;
+        return Some(format!("#{r:02x}{g:02x}{b:02x}"));
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -235,6 +341,29 @@ mod tests {
         )));
         assert!(!VaultTheme::is_path(Path::new("/vault/.milly/vault.toml")));
         assert!(!VaultTheme::is_path(Path::new("/vault/themes/work/theme.toml")));
+    }
+
+    #[test]
+    fn an_obsidian_theme_css_is_imported_read_only() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory
+            .path()
+            .join(".obsidian/themes/Obsidian Default/theme.css");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            ".theme-dark {\n  --background-primary: #1e1e1e;\n  --background-secondary: rgb(37, 37, 38);\n  --text-normal: #d4d4d4;\n  --text-accent: #4daafc;\n  --interactive-accent: var(--blue);\n}\n",
+        )
+        .unwrap();
+
+        let (theme, error) = VaultTheme::load(Some(directory.path()), Some("Obsidian Default"));
+        let theme = theme.expect("theme");
+        assert_eq!(error, None);
+        assert!(theme.dark());
+        assert_eq!(theme.colors.bg_canvas.as_deref(), Some("#1e1e1e"));
+        assert_eq!(theme.colors.bg_surface.as_deref(), Some("#252526"));
+        assert_eq!(theme.colors.text_primary.as_deref(), Some("#d4d4d4"));
+        assert_eq!(theme.colors.text_link.as_deref(), Some("#4daafc"));
     }
 
     #[test]

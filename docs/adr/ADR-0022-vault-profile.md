@@ -62,9 +62,9 @@ disabled = ["milly.hello"]
 - A synced vault carries its theme and plugin selection to every device.
 - Per-device UI state stays local, so Syncthing does not create
   `workspace.json` conflicts.
-- Custom `theme.toml` files and `plugins.lock` are implemented; importing
-  Obsidian `theme.css` and loading Lua packs from `.milly/plugins/` are the next
-  slices.
+- Custom `theme.toml`, read-only Obsidian `theme.css` import, `plugins.lock` and
+  Lua packs from `.milly/plugins/` are implemented. Richer Obsidian theme
+  coverage (named colours, `var()` resolution) remains.
 - Base dependencies (`requires`, pinned plugin versions) are covered by
   ADR-0023.
 

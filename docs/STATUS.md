@@ -5,10 +5,10 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.5 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.6 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views, server installer,
-  minisign verification).
+  minisign verification, Obsidian theme import).
   Next: catalog UI/trust settings, richer Lua scene API, then reading polish and
   export.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
@@ -258,6 +258,11 @@
   over the raw package bytes, checked against a local `CatalogTrust` public key.
   `require_signature` rejects unsigned packs; a signed pack with no trust key is
   rejected. The production key/settings field and catalog UI remain.
+- **W7.6:** read-only Obsidian theme import: if a vault selects a custom theme
+  that has no `.milly/themes/<name>/theme.toml`, Milly reads
+  `.obsidian/themes/<name>/theme.css` and maps the common background/text/accent/
+  border variables. `.theme-dark`/`.theme-light` selects the mode; `var(...)` and
+  unsupported values are ignored. `.obsidian` is never written.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
