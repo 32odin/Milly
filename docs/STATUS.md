@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.46 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.47 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -432,6 +432,9 @@
   them to `SceneItem::Path`, so plugins can draw charts and custom shapes.
 - **W7.46:** Lua scenes support `group`: translation/scale (or a 6-number
   matrix), optional clip and nested items, converted to `SceneItem::Group`.
+- **W7.47:** catalog polish: an installing/rolling-back row disables its buttons and
+  shows a spinning indicator; a row named in the error shows a failed indicator;
+  installed/rolled-back status text uses the success tone.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and

@@ -101,6 +101,14 @@ fn catalog_rows_expose_rollback_and_cache_actions() {
     };
     assert_eq!(buttons("Demo 1.4.0"), vec![t("settings.plugins.update"), t("settings.plugins.rollback")]);
     assert_eq!(buttons(&t("settings.plugins.cache")), vec![t("settings.plugins.clearCache")]);
+
+    ctx.catalog.status = CatalogStatus::Installing("demo.lua".into());
+    let row = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .find(|row| row.label == "Demo 1.4.0")
+        .expect("plugin row");
+    assert!(matches!(row.control, Control::Indicated(_, Indicator::Syncing)), "a running install shows a spinner");
 }
 
 #[test]

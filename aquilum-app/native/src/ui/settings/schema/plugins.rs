@@ -46,22 +46,19 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             },
         ));
     } else {
-        let status = match &ctx.catalog.status {
-            CatalogStatus::Idle => t("settings.plugins.idle"),
-            CatalogStatus::Loading => t("settings.plugins.loading"),
-            CatalogStatus::Ready => t("settings.plugins.ready"),
-            CatalogStatus::Installing(id) => t_with("settings.plugins.installing", &[("id", id)]),
-            CatalogStatus::Installed(id) => t_with("settings.plugins.installed", &[("id", id)]),
-            CatalogStatus::RollingBack(id) => t_with("settings.plugins.rollingBack", &[("id", id)]),
-            CatalogStatus::RolledBack { id, version } => t_with("settings.plugins.rolledBack", &[("id", id), ("version", version)]),
+        let (status, tone) = match &ctx.catalog.status {
+            CatalogStatus::Idle => (t("settings.plugins.idle"), Tone::Muted),
+            CatalogStatus::Loading => (t("settings.plugins.loading"), Tone::Muted),
+            CatalogStatus::Ready => (t("settings.plugins.ready"), Tone::Muted),
+            CatalogStatus::Installing(id) => (t_with("settings.plugins.installing", &[("id", id)]), Tone::Muted),
+            CatalogStatus::Installed(id) => (t_with("settings.plugins.installed", &[("id", id)]), Tone::Success),
+            CatalogStatus::RollingBack(id) => (t_with("settings.plugins.rollingBack", &[("id", id)]), Tone::Muted),
+            CatalogStatus::RolledBack { id, version } => (t_with("settings.plugins.rolledBack", &[("id", id), ("version", version)]), Tone::Success),
         };
         rows.push(info(
             t("settings.plugins.status"),
             None,
-            Control::Status {
-                text: status,
-                tone: Tone::Muted,
-            },
+            Control::Status { text: status, tone },
         ));
     }
     for entry in &ctx.catalog.entries {
@@ -94,7 +91,19 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         if let Some(cached) = &entry.cached {
             description = format!("{description} · {}", t_with("settings.plugins.rowCached", &[("version", cached)]));
         }
-        rows.push(info(format!("{} {}", entry.name, entry.version), Some(description), Control::Buttons(buttons)));
+        let busy = matches!(&ctx.catalog.status, CatalogStatus::Installing(current) | CatalogStatus::RollingBack(current) if current == &entry.id);
+        let failed = ctx.catalog.error.as_deref().is_some_and(|error| error.contains(&entry.id));
+        let control = if busy {
+            for button in &mut buttons {
+                button.enabled = false;
+            }
+            Control::Indicated(buttons, Indicator::Syncing)
+        } else if failed {
+            Control::Indicated(buttons, Indicator::Failed)
+        } else {
+            Control::Buttons(buttons)
+        };
+        rows.push(info(format!("{} {}", entry.name, entry.version), Some(description), control));
     }
     if ctx.catalog.cache_count > 0 {
         let size = super::trash::format_size(ctx.catalog.cache_bytes);
