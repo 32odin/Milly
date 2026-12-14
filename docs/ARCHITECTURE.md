@@ -47,9 +47,9 @@ plugins/*  ──►  api  ◄──  kernel  ◄──  editor  ◄──  nati
   built-ins + vault packs + activation + lock check). `App::install_plugins` only
   swaps the result; catalog/profile reload still call the same builder.
 - `Subscription` is opaque and not cancelled; vault reload rebuilds the host.
-- Commands/views/settings/base kinds are stringly typed in the public specs and
-  manifests; the kernel registries already key by `CommandId`/`ViewId`/
-  `SettingKey`/`BaseViewKind`.
+- Commands/views/settings/base kinds are stringly typed in the public fields and
+  manifests; specs expose typed-id accessors, and the kernel registries key by
+  `CommandId`/`ViewId`/`SettingKey`/`BaseViewKind`.
 - `RenderRequest` and `BaseViewRequest` expose `context()` and accessors
   (`width()`, `notes()`, …); the kernel and built-in plugins use them. The fields
   still duplicate context until the API-versioned removal.

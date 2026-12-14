@@ -72,6 +72,12 @@ pub struct CommandSpec {
     pub title: String,
 }
 
+impl CommandSpec {
+    pub fn command_id(&self) -> crate::CommandId {
+        crate::CommandId::from(self.id.as_str())
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct KeybindingSpec {
     pub command: String,
@@ -80,10 +86,26 @@ pub struct KeybindingSpec {
     pub when: Option<String>,
 }
 
+impl KeybindingSpec {
+    pub fn command_id(&self) -> crate::CommandId {
+        crate::CommandId::from(self.command.as_str())
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct ViewSpec {
     pub id: String,
     pub kind: String,
+}
+
+impl ViewSpec {
+    pub fn view_id(&self) -> crate::ViewId {
+        crate::ViewId::from(self.id.as_str())
+    }
+
+    pub fn kind_id(&self) -> crate::BaseViewKind {
+        crate::BaseViewKind::from(self.kind.as_str())
+    }
 }
 
 #[cfg(test)]

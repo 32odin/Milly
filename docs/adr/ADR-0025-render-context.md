@@ -80,9 +80,9 @@ Subscriptions remain owned by each plugin registry; a full cancellable
    kernel and built-in plugins; fields stay source-compatible).
 4. Migrate command/view/setting registries: the kernel registries now key
    commands, views, settings and base view kinds by `CommandId`/`ViewId`/
-   `SettingKey`/`BaseViewKind`, while the public structs and manifest stay strings
-   (done). Next: expose typed ids in the public registries/specs in one
-   API-versioned slice.
+   `SettingKey`/`BaseViewKind`, and the public specs expose typed-id accessors
+   (`CommandSpec::command_id`, `View::view_id`, …). Fields/manifests stay strings
+   (done). Next: make the fields typed in one API-versioned slice.
 5. Bump `API_VERSION` only when fields are removed, not when accessors are added.
 
 ## Consequences

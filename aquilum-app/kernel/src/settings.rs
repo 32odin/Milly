@@ -14,7 +14,8 @@ impl SettingsApi for SettingsRegistry {
     fn register(&mut self, spec: SettingSpec) -> Subscription {
         self.next += 1;
         let subscription = Subscription::new(self.next);
-        self.values.insert(SettingKey::from(spec.key), spec.default);
+        let key = spec.setting_key();
+        self.values.insert(key, spec.default);
         subscription
     }
 

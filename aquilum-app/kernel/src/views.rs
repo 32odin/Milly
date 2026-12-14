@@ -31,7 +31,7 @@ impl ViewRegistry {
 
 impl ViewRegistrar for ViewRegistry {
     fn register(&mut self, spec: View) -> Subscription {
-        let id = ViewId::from(spec.id.clone());
+        let id = spec.view_id();
         match self.views.iter_mut().find(|(existing, _)| *existing == id) {
             Some((_, existing)) => *existing = spec,
             None => self.views.push((id, spec)),

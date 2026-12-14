@@ -304,6 +304,12 @@ pub struct SettingSpec {
     pub default: SettingValue,
 }
 
+impl SettingSpec {
+    pub fn setting_key(&self) -> SettingKey {
+        SettingKey::from(self.key.as_str())
+    }
+}
+
 /// Plugin settings. Persistence and the settings UI are host concerns; the
 /// kernel keeps values in memory for now.
 pub trait SettingsApi {
@@ -428,6 +434,12 @@ impl<'a> BaseViewRequest<'a> {
 
     pub fn plugins(&self) -> &'a [String] {
         self.plugins
+    }
+}
+
+impl<'a> BaseViewRequest<'a> {
+    pub fn kind_id(&self) -> BaseViewKind {
+        BaseViewKind::from(self.kind)
     }
 }
 
@@ -606,6 +618,12 @@ pub struct View {
     pub body: ViewBody,
 }
 
+impl View {
+    pub fn view_id(&self) -> ViewId {
+        ViewId::from(self.id.as_str())
+    }
+}
+
 /// A structured interaction with a view — never a coordinate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ViewEventKind {
@@ -618,6 +636,12 @@ pub struct ViewEvent {
     pub view: String,
     pub hit: String,
     pub kind: ViewEventKind,
+}
+
+impl ViewEvent {
+    pub fn view_id(&self) -> ViewId {
+        ViewId::from(self.view.as_str())
+    }
 }
 
 pub type ViewHandler = Box<dyn FnMut(&ViewEvent) + Send>;
@@ -748,5 +772,21 @@ mod tests {
         assert_eq!(id.to_string(), "demo.view");
         assert_eq!(id, ViewId::new("demo.view"));
         assert_eq!(CommandId::from(String::from("demo.run")).as_ref(), "demo.run");
+    }
+
+    #[test]
+    fn specs_expose_typed_ids_without_changing_their_fields() {
+        let command = CommandSpec { id: "demo.run".into(), title: "Run".into() };
+        assert_eq!(command.command_id().as_str(), "demo.run");
+        let keybinding = KeybindingSpec { command: "demo.run".into(), key: "Ctrl+R".into(), when: None };
+        assert_eq!(keybinding.command_id().as_str(), "demo.run");
+        let view_spec = ViewSpec { id: "demo.view".into(), kind: "Table".into() };
+        assert_eq!((view_spec.view_id().as_str(), view_spec.kind_id().as_str()), ("demo.view", "Table"));
+        let setting = SettingSpec { key: "demo.count".into(), title: "Count".into(), default: SettingValue::Number(1.0) };
+        assert_eq!(setting.setting_key().as_str(), "demo.count");
+        let view = View { id: "demo.view".into(), slot: Slot::Statusbar, placement: Placement::End, body: ViewBody::Text("x".into()) };
+        assert_eq!(view.view_id().as_str(), "demo.view");
+        let event = ViewEvent { view: "demo.view".into(), hit: "go".into(), kind: ViewEventKind::Click };
+        assert_eq!(event.view_id().as_str(), "demo.view");
     }
 }

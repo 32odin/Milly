@@ -53,8 +53,9 @@ impl CommandRegistrar for CommandRegistry {
         self.next += 1;
         let subscription = Subscription::new(self.next);
         let permissions = self.permissions.clone();
+        let id = spec.command_id();
         self.entries.insert(
-            CommandId::from(spec.id.clone()),
+            id,
             CommandEntry {
                 spec,
                 run,
