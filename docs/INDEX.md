@@ -19,7 +19,7 @@ task explicitly needs it.
 | Custom / Obsidian theme | `native/src/vault_theme.rs` | `native/src/ui/theme/*`, `docs/VAULT-PROFILE.md` | `cargo test -p aquilum-native vault_theme` |
 | Catalog / install | `native/src/plugin_catalog.rs` | `native/src/app/settings/catalog.rs`, `docs/PLUGIN-CATALOG.md` | `plugin_catalog`, `settings` |
 | Image captions / figures | `content/src/lib.rs` | `native/src/ui/editor/embed/media/*`, `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p milly-content`, `cargo test -p aquilum-native embed::media` |
-| HTML/DOCX export | `native/src/app/note_page/export.rs` | `native/src/app/note_page/menu.rs` | `html_export`, `docx_export` |
+| HTML/DOCX export | `export/src/lib.rs` | `native/src/app/note_page/export.rs`, `native/src/app/note_page/menu.rs` | `cargo test -p milly-export`, native `html_export`/`docx_export` filters |
 | Settings UI | `native/src/ui/settings/schema/*` | `native/src/app/settings/*` | `cargo test -p aquilum-native settings` |
 | Reader / books | `native/src/app/reader/*`, `native/src/reader/*` | `native/src/ui/reader/*` | `cargo test -p aquilum-native reader` |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |

@@ -6,13 +6,13 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.20 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.21 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
   export with images/tables/links, figure captions/numbering, `milly-content`,
-  agent/test quality gates, `PluginRuntime`).
-  Next: figure labels/cross-references, `milly-export`, reading polish.
+  `milly-export`, agent/test quality gates, `PluginRuntime`).
+  Next: figure labels/cross-references and `RenderContext`/typed ids.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -314,6 +314,13 @@
   Lua packs + activation + active ids + `plugins.lock` drift are one function.
   `App::install_plugins` only swaps the result. `milly-content` extraction is
   covered by its own tests; test tiers/fixtures are in `docs/TESTING.md`.
+- **W7.21:** `milly-export` extracted: pure HTML/DOCX rendering, figure captions,
+  local image embedding, OOXML tables/links/images. Native `export.rs` is now
+  only dialogs/jobs/splash/PDF. Export tests live in `milly-export` and run in
+  milliseconds.
+- **W7.22:** ADR-0025 design for `RenderContext` + typed ids and optional plugin
+  deactivation. Migration is additive first; API_VERSION bumps only when fields
+  are removed.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -326,9 +333,9 @@
 ## Next steps (in order)
 
 1. Figure labels/cross-references (`{#fig:…}`, `[[#fig:…]]`) and a figure list.
-2. Extract `milly-export` (HTML/DOCX pure logic), then reading polish.
-3. `RenderContext` and typed ids; `PluginRuntime` is done, full deactivation
+2. `RenderContext` and typed ids; `PluginRuntime` is done, full deactivation
    remains.
+3. Reading polish.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 3. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),

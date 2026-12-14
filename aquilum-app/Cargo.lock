@@ -311,6 +311,7 @@ dependencies = [
  "mermaid-rs-renderer 0.3.1",
  "milly-api",
  "milly-content",
+ "milly-export",
  "milly-kernel",
  "milly-plugin-bases",
  "milly-plugin-books",
@@ -3001,6 +3002,18 @@ dependencies = [
 [[package]]
 name = "milly-content"
 version = "0.1.0"
+
+[[package]]
+name = "milly-export"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "image",
+ "milly-content",
+ "pulldown-cmark",
+ "tempfile",
+ "zip",
+]
 
 [[package]]
 name = "milly-kernel"

@@ -30,9 +30,9 @@ plugins/*  ──►  api  ◄──  kernel  ◄──  editor  ◄──  nati
   now share it.
 - `native/src` is still a monolith: UI, editor, reader, settings, exports,
   catalog, themes. ~90k lines, 940 files.
-- `export.rs` mixes PDF/HTML/DOCX, file pickers, image resolution and figure
-  numbering. Pure format logic should move to `milly-export`; figure numbering
-  already comes from `milly-content`.
+- `milly-export` now owns pure HTML/DOCX: markdown rendering, figure captions,
+  local image embedding, OOXML tables/links/images. Native `export.rs` only keeps
+  file pickers, background jobs, splash/retry and PDF layout.
 - Figure numbering exists in editor (`Document::figure_number`), DOCX and HTML;
   centralize before adding labels so numbering cannot drift.
 - Plugin lifecycle now has one builder (`native/src/plugins.rs::build_runtime`:

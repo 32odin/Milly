@@ -15,6 +15,7 @@ cargo check -p milly-api -p milly-kernel -p milly-content
 ```bash
 cargo test -p milly-api
 cargo test -p milly-content
+cargo test -p milly-export
 cargo test -p milly-kernel lua
 cargo test -p milly-plugin-bases
 ```
@@ -45,9 +46,10 @@ cargo test --workspace --locked
 
 ```bash
 cargo deny check
-cargo clippy -p milly-api -p milly-content -p milly-plugin-hello \
-  -p milly-plugin-books -p milly-plugin-dataview -p milly-plugin-speech \
-  -p milly-plugin-mermaid -p milly-plugin-math -p milly-plugin-bases -- -D warnings
+cargo clippy -p milly-api -p milly-content -p milly-export \
+  -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview \
+  -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math \
+  -p milly-plugin-bases -- -D warnings
 ```
 
 `cargo fmt --check` is not a global gate yet: upstream code is not rustfmt-clean.

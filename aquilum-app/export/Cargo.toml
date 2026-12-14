@@ -1,0 +1,22 @@
+[package]
+name = "milly-export"
+version = "0.1.0"
+description = "Pure HTML/DOCX export for Milly notes"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[dependencies]
+milly-content = { path = "../content" }
+base64.workspace = true
+pulldown-cmark.workspace = true
+zip.workspace = true
+image.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
