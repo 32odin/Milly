@@ -40,6 +40,16 @@ A package is JSON with the manifest and the Lua source:
 
 `sha256` in the catalog is computed over the **raw package bytes**.
 
+## Settings
+
+The global settings section **Plugins** stores:
+
+- **Catalog URL** — the JSON catalog endpoint.
+- **Trusted minisign key** — public key for package signatures.
+- **Require signatures** — reject unsigned catalog packages (on by default).
+
+These are app-wide, not vault-scoped: the same trust root applies to every vault.
+
 ## Install flow
 
 1. Download the package bytes (HTTPS).

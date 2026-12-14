@@ -14,6 +14,7 @@ mod appearance;
 mod data;
 mod dictation;
 mod mcp;
+mod plugins;
 mod section;
 mod support;
 pub mod sync;
@@ -35,6 +36,7 @@ use appearance::*;
 use data::*;
 use dictation::*;
 use mcp::*;
+use plugins::*;
 use sync::*;
 use support::*;
 use system::*;
@@ -47,6 +49,7 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
         Section::Reader => reader(config),
         Section::Data => [templates(config, ctx), files(config)].into_iter().flatten().collect(),
         Section::Analysis => analysis(config),
+        Section::Plugins => plugins(config),
         Section::Mcp => mcp(config, ctx),
         Section::History => history(config, ctx),
         Section::Trash => trash(config, ctx),

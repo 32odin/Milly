@@ -202,6 +202,24 @@ impl Default for HistorySettings {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+pub struct PluginsSettings {
+    pub catalog_url: String,
+    pub trust_key: String,
+    pub require_signature: bool,
+}
+
+impl Default for PluginsSettings {
+    fn default() -> Self {
+        Self {
+            catalog_url: String::new(),
+            trust_key: String::new(),
+            require_signature: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct McpSettings {
     pub enabled: bool,
     pub port: u16,
@@ -226,6 +244,7 @@ impl Default for McpSettings {
 #[serde(rename_all = "camelCase", default)]
 pub struct AppConfig {
     pub analysis: AnalysisSettings,
+    pub plugins: PluginsSettings,
     pub mcp: McpSettings,
     pub trash: TrashSettings,
     pub history: HistorySettings,

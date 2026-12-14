@@ -255,6 +255,7 @@
       "data": "Data",
       "analysis": "Analysis",
       "mcp": "AI agents",
+      "plugins": "Plugins",
       "apps": "Other apps",
       "history": "History",
       "trash": "Trash",
@@ -375,6 +376,15 @@
       "claudeHint": "Run the command in a terminal",
       "codexHint": "Add to ~/.codex/config.toml",
       "geminiHint": "Add to ~/.gemini/settings.json"
+    },
+    "plugins": {
+      "section": "Plugin catalog",
+      "catalogUrl": "Catalog URL",
+      "catalogUrlHint": "JSON catalog served over HTTPS",
+      "trustKey": "Trusted minisign key",
+      "trustKeyHint": "Public key used to verify plugin packages",
+      "requireSignature": "Require signatures",
+      "requireSignatureHint": "Reject unsigned catalog packages"
     },
     "dictation": {
       "title": "Dictation",

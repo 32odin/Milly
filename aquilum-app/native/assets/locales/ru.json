@@ -257,6 +257,7 @@
       "data": "Данные",
       "analysis": "Анализ",
       "mcp": "ИИ-агенты",
+      "plugins": "Плагины",
       "apps": "Другие приложения",
       "history": "История",
       "trash": "Корзина",
@@ -377,6 +378,15 @@
       "claudeHint": "Выполните команду в терминале",
       "codexHint": "Добавьте в ~/.codex/config.toml",
       "geminiHint": "Добавьте в ~/.gemini/settings.json"
+    },
+    "plugins": {
+      "section": "Каталог плагинов",
+      "catalogUrl": "URL каталога",
+      "catalogUrlHint": "JSON-каталог по HTTPS",
+      "trustKey": "Доверенный minisign-ключ",
+      "trustKeyHint": "Публичный ключ для проверки пакетов плагинов",
+      "requireSignature": "Требовать подписи",
+      "requireSignatureHint": "Отклонять неподписанные пакеты из каталога"
     },
     "dictation": {
       "title": "Диктовка",

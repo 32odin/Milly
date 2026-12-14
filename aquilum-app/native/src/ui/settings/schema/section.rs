@@ -8,6 +8,7 @@ pub enum Section {
     Reader,
     Data,
     Analysis,
+    Plugins,
     Mcp,
     History,
     Trash,
@@ -19,9 +20,9 @@ pub enum Section {
 
 impl Section {
     pub const ALL: &[Section] = if crate::system::DESKTOP {
-        &[Section::Ui, Section::Editor, Section::Reader, Section::Data, Section::Analysis, Section::Mcp, Section::History, Section::Trash, Section::Sync, Section::Dictation, Section::System, Section::Shortcuts]
+        &[Section::Ui, Section::Editor, Section::Reader, Section::Data, Section::Analysis, Section::Plugins, Section::Mcp, Section::History, Section::Trash, Section::Sync, Section::Dictation, Section::System, Section::Shortcuts]
     } else {
-        &[Section::Ui, Section::Editor, Section::Reader, Section::Data, Section::Analysis, Section::Mcp, Section::History, Section::Trash, Section::Sync, Section::Dictation, Section::System, Section::Shortcuts]
+        &[Section::Ui, Section::Editor, Section::Reader, Section::Data, Section::Analysis, Section::Plugins, Section::Mcp, Section::History, Section::Trash, Section::Sync, Section::Dictation, Section::System, Section::Shortcuts]
     };
 
     pub fn key(self) -> &'static str {
@@ -31,6 +32,7 @@ impl Section {
             Section::Reader => "reader",
             Section::Data => "data",
             Section::Analysis => "analysis",
+            Section::Plugins => "plugins",
             Section::Mcp => "mcp",
             Section::History => "history",
             Section::Trash => "trash",
@@ -61,6 +63,7 @@ impl Section {
             Section::Reader => icons::BOOK_OPEN,
             Section::Data => icons::FOLDER,
             Section::Analysis => icons::GRAPH_ANALYSIS,
+            Section::Plugins => icons::PLUG,
             Section::Mcp => icons::PLUG,
             Section::History => icons::HISTORY,
             Section::Trash => icons::TRASH,

@@ -52,6 +52,24 @@ fn font_lists_start_with_the_bundled_families_and_go_on_with_installed_ones() {
 }
 
 #[test]
+fn plugin_catalog_has_url_trust_key_and_signature_policy() {
+    let _lock = crate::i18n::locked("ru");
+    let mut config = AppConfig::default();
+    config.plugins.catalog_url = "https://plugins.example/catalog.json".into();
+    config.plugins.trust_key = "RWQ…".into();
+    config.plugins.require_signature = true;
+    let ctx = Context::new(1.0);
+    let rows = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .map(|row| row.label)
+        .collect::<Vec<_>>();
+    assert!(rows.contains(&t("settings.plugins.catalogUrl")));
+    assert!(rows.contains(&t("settings.plugins.trustKey")));
+    assert!(rows.contains(&t("settings.plugins.requireSignature")));
+}
+
+#[test]
 fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25f() {
     let _lock = crate::i18n::locked("ru");
     let config = AppConfig::default();
@@ -62,7 +80,7 @@ fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25
         assert_eq!(Section::from_key(old), Some(Section::Data), "сохранённый раздел «{old}» открывает общий раздел");
     }
     assert_eq!(Section::from_key("search"), Some(Section::Analysis));
-    assert_eq!(Section::ALL.len(), 12);
+    assert_eq!(Section::ALL.len(), 13);
 
     let rows = |config: &AppConfig| blocks(Section::Analysis, config, &ctx).into_iter().flat_map(|b| b.rows).map(|r| r.label).collect::<Vec<_>>();
     let pool = t("settings.search.candidatePool");
