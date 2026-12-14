@@ -11,6 +11,7 @@ use std::fs;
 use std::io::Read;
 use std::path::Path;
 
+use base64::Engine;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
@@ -31,6 +32,18 @@ pub struct CatalogEntry {
     pub sha256: String,
     #[serde(default)]
     pub description: Option<String>,
+    /// Detached minisign signature over the raw package bytes. Optional for
+    /// transitional catalogs; `CatalogTrust::require_signature` can enforce it.
+    #[serde(default)]
+    pub signature: Option<String>,
+}
+
+/// Local trust policy for catalog installs. The public key is a base64 minisign
+/// key (raw `RWQ…` or a full key block).
+#[derive(Clone, Debug, Default)]
+pub struct CatalogTrust {
+    pub public_key: Option<String>,
+    pub require_signature: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -61,7 +74,7 @@ impl Catalog {
 
 impl CatalogEntry {
     /// Download the package and install it into `scope`.
-    pub fn install(&self, scope: &Path) -> Result<(), String> {
+    pub fn install(&self, scope: &Path, trust: &CatalogTrust) -> Result<(), String> {
         let agent = aquilum_core::web_agent::agent(
             "plugin install",
             aquilum_core::web_agent::TRANSFER_TIMEOUT,
@@ -75,17 +88,36 @@ impl CatalogEntry {
             .into_reader()
             .read_to_end(&mut bytes)
             .map_err(|error| error.to_string())?;
-        self.install_bytes(scope, &bytes)
+        self.install_bytes(scope, &bytes, trust)
     }
 
     /// Install already-downloaded package bytes. Used by the UI and tests.
-    pub fn install_bytes(&self, scope: &Path, bytes: &[u8]) -> Result<(), String> {
+    pub fn install_bytes(
+        &self,
+        scope: &Path,
+        bytes: &[u8],
+        trust: &CatalogTrust,
+    ) -> Result<(), String> {
         let actual = sha256(bytes);
         if !actual.eq_ignore_ascii_case(&self.sha256) {
             return Err(format!(
                 "{}: sha256 mismatch (expected {}, got {actual})",
                 self.id, self.sha256
             ));
+        }
+        match &self.signature {
+            Some(signature) => {
+                let key = trust
+                    .public_key
+                    .as_deref()
+                    .ok_or_else(|| format!("{}: signed package but no trust key", self.id))?;
+                verify_signature(bytes, signature, key)
+                    .map_err(|error| format!("{}: signature: {error}", self.id))?;
+            }
+            None if trust.require_signature => {
+                return Err(format!("{}: unsigned package rejected", self.id));
+            }
+            None => {}
         }
         if !safe_id(&self.id) {
             return Err(format!("unsafe plugin id: {}", self.id));
@@ -145,6 +177,31 @@ fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
     fs::rename(&temp, path).map_err(|error| format!("{}: {error}", path.display()))
 }
 
+fn verify_signature(data: &[u8], signature: &str, key: &str) -> Result<(), String> {
+    let key_text = decoded_block(key);
+    let key = if key_text.contains('\n') {
+        minisign_verify::PublicKey::decode(&key_text)
+    } else {
+        minisign_verify::PublicKey::from_base64(key_text.trim())
+    }
+    .map_err(|error| error.to_string())?;
+    let signature = minisign_verify::Signature::decode(&decoded_block(signature))
+        .map_err(|error| error.to_string())?;
+    key.verify(data, &signature, true)
+        .map_err(|error| error.to_string())
+}
+
+/// Trust values may be raw minisign text or a base64-wrapped block.
+fn decoded_block(text: &str) -> String {
+    let trimmed = text.trim();
+    base64::engine::general_purpose::STANDARD
+        .decode(trimmed)
+        .ok()
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .filter(|decoded| decoded.contains('\n'))
+        .unwrap_or_else(|| trimmed.to_owned())
+}
+
 fn sha256(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
@@ -182,6 +239,7 @@ mod tests {
             download: "https://example.invalid/demo.json".into(),
             sha256: sha256(bytes),
             description: None,
+            signature: None,
         }
     }
 
@@ -190,7 +248,9 @@ mod tests {
         let vault = tempfile::tempdir().unwrap();
         let bytes = package("demo.lua", "0.1.0", "milly.log('hi')").into_bytes();
         let entry = entry("demo.lua", "0.1.0", &bytes);
-        entry.install_bytes(vault.path(), &bytes).unwrap();
+        entry
+            .install_bytes(vault.path(), &bytes, &CatalogTrust::default())
+            .unwrap();
 
         let folder = vault.path().join(".milly/plugins/demo.lua");
         assert!(folder.join("manifest.toml").is_file());
@@ -202,12 +262,36 @@ mod tests {
     }
 
     #[test]
+    fn minisign_signatures_are_checked() {
+        // Sample key/signature from minisign-verify's README, over b"test".
+        let key = "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3";
+        let signature = "untrusted comment: signature from minisign secret key\nRWQf6LRCGA9i59SLOFxz6NxvASXDJeRtuZykwQepbDEGt87ig1BNpWaVWuNrm73YiIiJbq71Wi+dP9eKL8OC351vwIasSSbXxwA=\ntrusted comment: timestamp:1555779966\tfile:test\nQtKMXWyYcwdpZAlPF7tE2ENJkRd1ujvKjlj1m9RtHTBnZPa5WKU5uWRs5GoP5M/VqE81QFuMKI5k/SfNQUaOAA==";
+        assert!(verify_signature(b"test", signature, key).is_ok());
+        assert!(verify_signature(b"tost", signature, key).is_err());
+    }
+
+    #[test]
+    fn unsigned_packages_can_be_rejected() {
+        let vault = tempfile::tempdir().unwrap();
+        let bytes = package("demo.lua", "0.1.0", "").into_bytes();
+        let entry = entry("demo.lua", "0.1.0", &bytes);
+        let trust = CatalogTrust {
+            public_key: None,
+            require_signature: true,
+        };
+        let error = entry.install_bytes(vault.path(), &bytes, &trust).unwrap_err();
+        assert!(error.contains("unsigned package"));
+    }
+
+    #[test]
     fn a_bad_hash_is_rejected() {
         let vault = tempfile::tempdir().unwrap();
         let bytes = package("demo.lua", "0.1.0", "").into_bytes();
         let mut entry = entry("demo.lua", "0.1.0", &bytes);
         entry.sha256 = "00".repeat(32);
-        let error = entry.install_bytes(vault.path(), &bytes).unwrap_err();
+        let error = entry
+            .install_bytes(vault.path(), &bytes, &CatalogTrust::default())
+            .unwrap_err();
         assert!(error.contains("sha256 mismatch"));
         assert!(!vault.path().join(".milly/plugins/demo.lua").exists());
     }
@@ -218,7 +302,12 @@ mod tests {
         for id in ["milly.bases", "../escape", ".hidden"] {
             let bytes = package(id, "0.1.0", "").into_bytes();
             let entry = entry(id, "0.1.0", &bytes);
-            assert!(entry.install_bytes(vault.path(), &bytes).is_err(), "{id}");
+            assert!(
+                entry
+                    .install_bytes(vault.path(), &bytes, &CatalogTrust::default())
+                    .is_err(),
+                "{id}"
+            );
         }
     }
 }

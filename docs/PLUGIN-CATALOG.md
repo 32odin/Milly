@@ -17,6 +17,7 @@ The catalog is JSON, served over HTTPS:
       "version": "0.1.0",
       "download": "https://plugins.example/demo-0.1.0.json",
       "sha256": "…64 hex chars…",
+      "signature": "untrusted comment: …\nRWQ…\ntrusted comment: …\n…",
       "description": "Optional"
     }
   ]
@@ -61,16 +62,27 @@ offline. A server update is explicit; the lock pins the version.
 
 - SHA-256 protects integrity against a corrupted download or a catalog typo.
 - HTTPS protects transport.
-- **Signatures are not verified yet.** The catalog/package format has room for a
-  detached Ed25519/minisign signature; the public key and verification step are
-  the next security slice.
+- A catalog entry may carry a detached **minisign** `signature` over the raw
+  package bytes. The installer verifies it against a local `CatalogTrust`:
+  ```rust
+  CatalogTrust {
+      public_key: Some("RWQ…".into()), // minisign public key
+      require_signature: true,
+  }
+  ```
+  A signed package with no trust key is rejected; an unsigned package is
+  rejected when `require_signature` is set (the recommended production policy).
 - Native dylibs are never accepted. Only the portable manifest + Lua pack format.
 - Permissions remain manifest-declared and apply while the plugin runs.
+
+The production catalog public key and a settings/UI field for it are still to be
+chosen; until then the code supports verification and tests with a sample
+minisign key.
 
 ## Not implemented yet
 
 - Catalog browser / install-update UI.
-- Signature verification and a trusted public key.
+- The production trust key and a settings field for `CatalogTrust`.
 - Delta updates, rollback and per-version package cache.
 - Installing into a shared app-level cache (vault copy is currently the only
   destination).

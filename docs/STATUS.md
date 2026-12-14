@@ -5,10 +5,11 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.4 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.5 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
-  Lua packs with watchdog/settings/views/events/base views, server installer).
-  Next: catalog UI + signatures, richer Lua scene API, then reading polish and
+  Lua packs with watchdog/settings/views/events/base views, server installer,
+  minisign verification).
+  Next: catalog UI/trust settings, richer Lua scene API, then reading polish and
   export.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
@@ -251,8 +252,12 @@
 - **W7.4:** server catalog installer: JSON catalog/package, HTTPS download,
   SHA-256 verification, id/manifest/version/api checks, atomic install into
   `.milly/plugins/<id>` and an upsert into `.milly/plugins.lock`
-  (`source = "server"`). Built-in ids are rejected. The catalog UI and signature
-  verification are the next slice. See [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md).
+  (`source = "server"`). Built-in ids are rejected. See
+  [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md).
+- **W7.5:** catalog signatures: an entry may carry a detached minisign signature
+  over the raw package bytes, checked against a local `CatalogTrust` public key.
+  `require_signature` rejects unsigned packs; a signed pack with no trust key is
+  rejected. The production key/settings field and catalog UI remain.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -264,8 +269,8 @@
 
 ## Next steps (in order)
 
-1. Catalog browser/install-update UI and signature verification (minisign/
-   Ed25519) on top of the installer.
+1. Catalog browser/install-update UI and a settings field for the trusted
+   minisign key (`CatalogTrust`).
 2. Richer Lua API: scene shapes, dynamic view updates, host-mutating events and
    block renderers.
 3. `.obsidian/themes/*/theme.css` import and the remaining reading/export work
