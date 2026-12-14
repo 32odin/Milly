@@ -591,8 +591,44 @@ fn view_body(table: &Table) -> mlua::Result<ViewBody> {
 /// `{ { rect = { x, y, w, h, radius, fill, stroke, stroke_width } }, ... }`.
 fn scene_from_table(table: &Table) -> mlua::Result<Scene> {
     let mut scene = Scene::new();
+    scene.items = scene_items(table)?;
+    Ok(scene)
+}
+
+fn scene_items(table: &Table) -> mlua::Result<Vec<SceneItem>> {
+    let mut items = Vec::new();
     for item in table.sequence_values::<Table>() {
         let item = item?;
+        if let Some(group) = item.get::<Option<Table>>("group")? {
+            let transform = match group.get::<Option<Table>>("matrix")? {
+                Some(matrix) => {
+                    let mut values = [0.0; 6];
+                    for (index, slot) in values.iter_mut().enumerate() {
+                        *slot = matrix.get(index + 1)?;
+                    }
+                    milly_api::Transform { matrix: values }
+                }
+                None => {
+                    let x = group.get::<Option<f64>>("x")?.unwrap_or(0.0);
+                    let y = group.get::<Option<f64>>("y")?.unwrap_or(0.0);
+                    let scale = group.get::<Option<f64>>("scale")?.unwrap_or(1.0);
+                    milly_api::Transform { matrix: [scale, 0.0, 0.0, scale, x, y] }
+                }
+            };
+            let clip = group.get::<Option<Table>>("clip")?.map(|clip| {
+                Ok::<_, mlua::Error>(Rect::new(
+                    clip.get::<Option<f64>>("x")?.unwrap_or(0.0),
+                    clip.get::<Option<f64>>("y")?.unwrap_or(0.0),
+                    clip.get::<Option<f64>>("w")?.unwrap_or(1.0),
+                    clip.get::<Option<f64>>("h")?.unwrap_or(1.0),
+                ))
+            }).transpose()?;
+            let Some(items_table) = group.get::<Option<Table>>("items")? else {
+                return Err(mlua::Error::runtime("group needs `items`"));
+            };
+            items.push(SceneItem::Group { transform, clip, items: scene_items(&items_table)? });
+            continue;
+        }
         if let Some(rect) = item.get::<Option<Table>>("rect")? {
             let x = rect.get::<Option<f64>>("x")?.unwrap_or(0.0);
             let y = rect.get::<Option<f64>>("y")?.unwrap_or(0.0);
@@ -604,7 +640,7 @@ fn scene_from_table(table: &Table) -> mlua::Result<Scene> {
             let stroke = rect
                 .get::<Option<String>>("stroke")?
                 .map(|color| Stroke::new(stroke_width, brush(color)));
-            scene.push(SceneItem::Rect {
+            items.push(SceneItem::Rect {
                 rect: Rect::new(x, y, w, h),
                 radius,
                 fill,
@@ -617,7 +653,7 @@ fn scene_from_table(table: &Table) -> mlua::Result<Scene> {
             let y = item.get::<Option<f64>>("y")?.unwrap_or(0.0);
             let size = item.get::<Option<f32>>("size")?.unwrap_or(14.0);
             let color = item.get::<Option<String>>("color")?.unwrap_or_else(|| "text".into());
-            scene.push(SceneItem::Text {
+            items.push(SceneItem::Text {
                 spans: vec![TextSpan::new(text)],
                 at: Point::new(x, y),
                 size,
@@ -632,7 +668,7 @@ fn scene_from_table(table: &Table) -> mlua::Result<Scene> {
             let y2 = line.get::<Option<f64>>("y2")?.unwrap_or(0.0);
             let width = line.get::<Option<f64>>("width")?.unwrap_or(1.0);
             let color = line.get::<Option<String>>("color")?.unwrap_or_else(|| "border".into());
-            scene.push(SceneItem::Path {
+            items.push(SceneItem::Path {
                 segments: vec![PathSegment::MoveTo(Point::new(x1, y1)), PathSegment::LineTo(Point::new(x2, y2))],
                 fill: None,
                 stroke: Some(Stroke::new(width, brush(color))),
@@ -646,7 +682,7 @@ fn scene_from_table(table: &Table) -> mlua::Result<Scene> {
             let fill = path.get::<Option<String>>("fill")?.map(brush);
             let stroke_width = path.get::<Option<f64>>("stroke_width")?.unwrap_or(1.0);
             let stroke = path.get::<Option<String>>("stroke")?.map(|color| Stroke::new(stroke_width, brush(color)));
-            scene.push(SceneItem::Path {
+            items.push(SceneItem::Path {
                 segments: path_segments(&segments)?,
                 fill,
                 stroke,
@@ -654,10 +690,10 @@ fn scene_from_table(table: &Table) -> mlua::Result<Scene> {
             continue;
         }
         return Err(mlua::Error::runtime(
-            "scene item needs `rect`, `text`, `line` or `path`",
+            "scene item needs `rect`, `text`, `line`, `path` or `group`",
         ));
     }
-    Ok(scene)
+    Ok(items)
 }
 
 fn path_segments(table: &Table) -> mlua::Result<Vec<PathSegment>> {
@@ -962,6 +998,39 @@ mod tests {
         host.emit(EventKind::NoteOpened, Some("a.md".into()));
         let result = host.run("demo.seen").unwrap().unwrap();
         assert_eq!(result.message.as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn a_scene_group_carries_transform_clip_and_nested_items() {
+        let directory = pack(
+            r#"
+            milly.command("demo.group", "Demo: group", function()
+              return { scene = {
+                { group = {
+                    x = 10, y = 20, scale = 2,
+                    clip = { x = 0, y = 0, w = 100, h = 80 },
+                    items = {
+                      { rect = { x = 0, y = 0, w = 10, h = 10, fill = "accent" } },
+                      { group = { x = 1, y = 2, items = {
+                        { text = "nested", x = 0, y = 0 },
+                      } } },
+                    },
+                } },
+              } }
+            end)
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+        let scene = host.run("demo.group").unwrap().unwrap().scene.expect("scene");
+        let Some(SceneItem::Group { transform, clip, items }) = scene.items.first() else {
+            panic!("group missing");
+        };
+        assert_eq!(transform.matrix, [2.0, 0.0, 0.0, 2.0, 10.0, 20.0]);
+        assert!(clip.is_some());
+        assert_eq!(items.len(), 2);
+        assert!(matches!(items[1], SceneItem::Group { items: ref nested, .. } if nested.len() == 1));
     }
 
     #[test]

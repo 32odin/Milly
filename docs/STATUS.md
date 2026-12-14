@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.45 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.46 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -430,6 +430,8 @@
 - **W7.45:** Lua scenes can draw `path` items: `move`, `line`, `quad`, `cubic`
   and `close` segments with optional fill, stroke and width. The host converts
   them to `SceneItem::Path`, so plugins can draw charts and custom shapes.
+- **W7.46:** Lua scenes support `group`: translation/scale (or a 6-number
+  matrix), optional clip and nested items, converted to `SceneItem::Group`.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -450,8 +452,8 @@
    substitution, the exported figure list and the in-app Figures panel are done.
 3. Reading polish: paging, hover previews, dedicated typography and optional
    scroll progress are done; annotations are intentionally deferred.
-4. Richer Lua API: paths are done; host-mutating events, glyphs and images in
-   Scenes remain.
+4. Richer Lua API: paths and groups are done; host-mutating events, glyphs and
+   images in Scenes remain.
 5. Catalog polish: rollback, the two-version package cache and cache clearing are
    done. Delta updates and the production trust key remain.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),

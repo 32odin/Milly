@@ -158,6 +158,9 @@ return {
         stroke = "border",
         stroke_width = 2,
       } },
+    { group = { x = 8, y = 8, scale = 0.5, items = {
+        { text = "nested", x = 0, y = 0 },
+      } } },
   },
   view_update = {                -- update a static view by id
     id = "demo.view",
@@ -166,10 +169,11 @@ return {
 }
 ```
 
-Scene items support `rect`, `text`, `line` and `path` (`move`/`line`/`quad`/
-`cubic`/`close`, optional fill/stroke); colours are `#rrggbb` or theme tokens
-(`text`, `text-muted`, `border`, `accent`, `surface`). Glyphs, images and
-arbitrary groups are not exposed yet.
+Scene items support `rect`, `text`, `line`, `path` (`move`/`line`/`quad`/
+`cubic`/`close`, optional fill/stroke) and `group` (`x`/`y`/`scale` or a
+6-number `matrix`, optional `clip`, nested `items`); colours are `#rrggbb` or
+theme tokens (`text`, `text-muted`, `border`, `accent`, `surface`). Glyphs and
+images are not exposed yet.
 
 The host applies these through the same queues as Rust plugins; Lua never
 receives `Host`, Masonry widgets or raw coordinates.
@@ -186,7 +190,7 @@ receives `Host`, Masonry widgets or raw coordinates.
 ## Not implemented yet
 
 - Events that call the host.
-- Arbitrary `Scene` shapes beyond rect/text/line/path (glyphs, images, groups).
+- Arbitrary `Scene` shapes beyond rect/text/line/path/group (glyphs, images).
 - Direct `VaultApi`/`EditorApi` calls; commands use the declarative result table.
 - Signatures/hashes and server installation (`plugins.lock` already records the
   intended source/version).
