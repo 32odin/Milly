@@ -50,7 +50,7 @@ impl Plugin for Bases {
 
 fn render(request: &RenderRequest<'_>) -> Option<Scene> {
     let base = base::Base::parse(request.body)?;
-    if let Some(required) = base.missing(request.plugins) {
+    if let Some(required) = base.missing(request.plugins()) {
         return Some(table::missing(request, required));
     }
     let Some(kind) = base.view.as_deref().filter(|kind| *kind != "table") else {
@@ -59,11 +59,11 @@ fn render(request: &RenderRequest<'_>) -> Option<Scene> {
     let view = BaseViewRequest {
         kind,
         body: request.body,
-        width: request.width,
-        font_size: request.font_size,
-        measure: request.measure,
-        notes: request.notes,
-        plugins: request.plugins,
+        width: request.width(),
+        font_size: request.font_size(),
+        measure: request.measure(),
+        notes: request.notes(),
+        plugins: request.plugins(),
     };
     request
         .base_views

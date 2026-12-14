@@ -36,7 +36,7 @@ impl Plugin for Mermaid {
 
 fn render(request: &RenderRequest<'_>) -> Option<Scene> {
     let svg = mermaid_rs_renderer::render(request.body).ok()?;
-    svg::scene(&svg, request.measure)
+    svg::scene(&svg, request.measure())
 }
 
 pub fn manifest() -> Manifest {

@@ -43,12 +43,12 @@ impl Plugin for Dataview {
 }
 
 fn render(request: &RenderRequest<'_>) -> Option<Scene> {
-    let result = request.dataview?;
+    let result = request.dataview()?;
     Some(milly_api::table_scene(
         &result.columns,
         &result.rows,
-        request.font_size,
-        request.measure,
+        request.font_size(),
+        request.measure(),
     ))
 }
 

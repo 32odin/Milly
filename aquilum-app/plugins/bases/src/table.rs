@@ -8,7 +8,7 @@ use super::base::{Base, Requirement};
 use super::filter::value_of;
 
 pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
-    let rows = base.rows(request.notes);
+    let rows = base.rows(request.notes());
     let columns = base.column_names(&rows);
     let headers = columns
         .iter()
@@ -18,7 +18,7 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
         .iter()
         .map(|note| columns.iter().map(|column| cell(column, note)).collect())
         .collect::<Vec<Vec<_>>>();
-    milly_api::table_scene(&headers, &cells, request.font_size, request.measure)
+    milly_api::table_scene(&headers, &cells, request.font_size(), request.measure())
 }
 
 /// A base that needs a plugin not active in this vault must say so instead of
@@ -44,8 +44,8 @@ pub(crate) fn missing_view(request: &RenderRequest<'_>, kind: &str) -> Scene {
 }
 
 fn notice(request: &RenderRequest<'_>, message: &str, hint: &str) -> Scene {
-    let size = request.font_size.max(12.0);
-    let width = request.width.clamp(240.0, 520.0);
+    let size = request.font_size().max(12.0);
+    let width = request.width().clamp(240.0, 520.0);
     let mut scene = Scene::new();
     scene.push(SceneItem::Rect {
         rect: Rect::new(0.0, 0.0, width, 64.0),

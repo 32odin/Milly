@@ -679,15 +679,15 @@ fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> 
     let context = lua.create_table()?;
     context.set("language", request.language)?;
     context.set("body", request.body)?;
-    context.set("width", request.width)?;
-    context.set("font_size", request.font_size)?;
+    context.set("width", request.width())?;
+    context.set("font_size", request.font_size())?;
     let notes = lua.create_table()?;
-    for (index, note) in request.notes.iter().enumerate() {
+    for (index, note) in request.notes().iter().enumerate() {
         notes.set(index + 1, note_table(lua, note)?)?;
     }
     context.set("notes", notes)?;
     let plugins = lua.create_table()?;
-    for (index, id) in request.plugins.iter().enumerate() {
+    for (index, id) in request.plugins().iter().enumerate() {
         plugins.set(index + 1, id.clone())?;
     }
     context.set("plugins", plugins)?;
@@ -709,15 +709,15 @@ fn base_context(lua: &Lua, request: &BaseViewRequest<'_>) -> mlua::Result<Table>
     let context = lua.create_table()?;
     context.set("kind", request.kind)?;
     context.set("body", request.body)?;
-    context.set("width", request.width)?;
-    context.set("font_size", request.font_size)?;
+    context.set("width", request.width())?;
+    context.set("font_size", request.font_size())?;
     let notes = lua.create_table()?;
-    for (index, note) in request.notes.iter().enumerate() {
+    for (index, note) in request.notes().iter().enumerate() {
         notes.set(index + 1, note_table(lua, note)?)?;
     }
     context.set("notes", notes)?;
     let plugins = lua.create_table()?;
-    for (index, id) in request.plugins.iter().enumerate() {
+    for (index, id) in request.plugins().iter().enumerate() {
         plugins.set(index + 1, id.clone())?;
     }
     context.set("plugins", plugins)?;
@@ -756,7 +756,7 @@ fn base_scene(value: Option<Table>, request: &BaseViewRequest<'_>) -> Option<Sce
     if let Some(scene) = table.get::<Option<Table>>("scene").ok().flatten() {
         return scene_from_table(&scene).ok();
     }
-    let size = request.font_size.max(12.0);
+    let size = request.font_size().max(12.0);
     let mut scene = Scene::new();
     let mut y = 4.0;
     let mut any = false;

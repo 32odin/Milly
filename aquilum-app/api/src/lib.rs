@@ -356,6 +356,34 @@ impl<'a> RenderRequest<'a> {
             dataview: self.dataview,
         }
     }
+
+    pub fn width(&self) -> f64 {
+        self.width
+    }
+
+    pub fn font_size(&self) -> f32 {
+        self.font_size
+    }
+
+    pub fn measure(&self) -> &'a dyn TextMeasure {
+        self.measure
+    }
+
+    pub fn notes(&self) -> &'a [NoteEntry] {
+        self.notes
+    }
+
+    pub fn plugins(&self) -> &'a [String] {
+        self.plugins
+    }
+
+    pub fn dataview(&self) -> Option<&'a DataviewResult> {
+        self.dataview
+    }
+
+    pub fn base_views(&self) -> &'a dyn BaseViewLookup {
+        self.base_views
+    }
 }
 
 /// What a plugin-provided `.base` view receives. The raw YAML is passed through
@@ -380,6 +408,26 @@ impl<'a> BaseViewRequest<'a> {
             plugins: self.plugins,
             dataview: None,
         }
+    }
+
+    pub fn width(&self) -> f64 {
+        self.width
+    }
+
+    pub fn font_size(&self) -> f32 {
+        self.font_size
+    }
+
+    pub fn measure(&self) -> &'a dyn TextMeasure {
+        self.measure
+    }
+
+    pub fn notes(&self) -> &'a [NoteEntry] {
+        self.notes
+    }
+
+    pub fn plugins(&self) -> &'a [String] {
+        self.plugins
     }
 }
 
@@ -671,8 +719,12 @@ mod tests {
         let render: BlockRender = Arc::new(|request: &RenderRequest<'_>| {
             assert_eq!(request.language, "demo");
             assert_eq!(request.body, "x");
-            assert_eq!(request.width, 100.0);
-            assert_eq!(request.measure.measure_text("x", 10.0, None).width, 6.0);
+            assert_eq!(request.width(), 100.0);
+            assert_eq!(request.font_size(), 14.0);
+            assert_eq!(request.measure().measure_text("x", 10.0, None).width, 6.0);
+            assert!(request.notes().is_empty() && request.plugins().is_empty() && request.dataview().is_none());
+            let context = request.context();
+            assert_eq!((context.width, context.font_size), (100.0, 14.0));
             Some(Scene::new())
         });
         let request = RenderRequest {

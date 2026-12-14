@@ -494,8 +494,8 @@ mod tests {
                         rect: milly_api::Rect::new(
                             0.0,
                             0.0,
-                            request.width,
-                            f64::from(request.font_size),
+                            request.width(),
+                            f64::from(request.font_size()),
                         ),
                         radius: 0.0,
                         fill: None,
@@ -526,7 +526,7 @@ mod tests {
                     dataview: false,
                 },
                 Arc::new(|request| {
-                    request.notes.first()?;
+                    request.notes().first()?;
                     Some(milly_api::Scene::new())
                 }),
             );

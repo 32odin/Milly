@@ -5,32 +5,28 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **multi-window session window ids** (ADR-0026); content/export
-  extraction and plugin runtime are done.
+- Last slice: **RenderContext request accessors** (ADR-0025); figures, the
+  figures panel and multi-window are in place.
 - Working tree should be clean; `main` tracks `origin/main`.
 - Plugin platform is complete through views, bases, documents, Lua packs, catalog
   and exports.
 
 ## Next in order
 
-1. **Multi-window (ADR-0026)** — one window = one vault. Done: session window ids,
-   `WindowHost`, window map with per-`WindowId` dispatch, one shared `Core` +
-   `EventHub` fan-out, multi-root watcher, per-window window state,
-   **Open in a new window**, instance-IPC vault/note requests, scoped
-   per-window themes, `Ctrl/Cmd+Shift+N`, vault drag-and-drop and per-window
-   panel layout. Next: native window tabs, window menu/hotkey polish.
+1. **Multi-window (ADR-0026)** — one window = one vault. Done through instance
+   IPC, scoped themes, the new-window shortcut, vault drag-and-drop, per-window
+   panel layout and the figures panel. Next: window menu/hotkey polish.
 2. **Figure labels + cross-references**
    - Source: `![Caption {#fig:name}](pic.png)`; reference `[[#fig:name]]`.
-   - Done: label parsing/round-trip, `FigureIndex` numbering/reference rewrite,
-     HTML/DOCX and editor/PDF resolve to "Рис. N" / "Figure N"; selecting a
-     reference reveals its source; HTML/DOCX append a figure list; the right
-     panel has a Figures mode.
+   - Done: parsing/round-trip, numbering, HTML/DOCX and editor/PDF resolution,
+     the exported figure list, the Figures panel, and click-to-jump references.
 3. **Reading polish** (typography, scroll, annotations as agreed).
 4. **Architecture extraction** (no mass moves):
    - `milly-content` — done.
    - `milly-export` — done.
    - `PluginRuntime` builder + deactivate — done.
-   - `RenderContext` + typed ids — foundations added; call-site migration next.
+   - `RenderContext` accessors migrated in the kernel and built-in plugins; next
+     are typed command/view/setting ids and the API-versioned field removal.
 5. **Lua host-mutating events / richer Scene** if needed.
 
 ## Do not

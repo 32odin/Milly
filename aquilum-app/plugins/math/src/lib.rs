@@ -52,11 +52,11 @@ fn render(request: &RenderRequest<'_>) -> Option<Scene> {
     if list.items.is_empty() || list.width <= 0.0 {
         return None;
     }
-    let em = (f64::from(request.font_size) * SCALE).min(request.width / list.width);
+    let em = (f64::from(request.font_size()) * SCALE).min(request.width() / list.width);
     if !em.is_finite() || em <= 0.0 {
         return None;
     }
-    let gap = f64::from(request.font_size) * 0.5;
+    let gap = f64::from(request.font_size()) * 0.5;
     let mut items = Vec::new();
     for item in &list.items {
         draw(item, em, gap, &mut items);

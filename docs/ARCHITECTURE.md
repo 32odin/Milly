@@ -48,8 +48,9 @@ plugins/*  ──►  api  ◄──  kernel  ◄──  editor  ◄──  nati
   swaps the result; catalog/profile reload still call the same builder.
 - `Subscription` is opaque and not cancelled; vault reload rebuilds the host.
 - Commands/views/settings/base kinds are stringly typed; typed ids are desired.
-- `RenderRequest` and `BaseViewRequest` duplicate context (notes, plugins,
-  measure, width); a shared `RenderContext` is desired.
+- `RenderRequest` and `BaseViewRequest` expose `context()` and accessors
+  (`width()`, `notes()`, …); the kernel and built-in plugins use them. The fields
+  still duplicate context until the API-versioned removal.
 
 ## Invariants
 

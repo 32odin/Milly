@@ -172,7 +172,7 @@ fn render_hello(request: &RenderRequest<'_>) -> Option<Scene> {
         .filter(|line| !line.is_empty())
         .collect();
     let title = lines.first().copied().unwrap_or("Hello");
-    let width = request.width.clamp(160.0, 640.0);
+    let width = request.width().clamp(160.0, 640.0);
     let mut scene = Scene::new();
     scene.push(SceneItem::Rect {
         rect: Rect::new(0.0, 0.0, width, 64.0),
@@ -189,7 +189,7 @@ fn render_hello(request: &RenderRequest<'_>) -> Option<Scene> {
     scene.push(SceneItem::Text {
         spans: vec![TextSpan::new(title)],
         at: Point::new(18.0, 10.0),
-        size: request.font_size.max(12.0),
+        size: request.font_size().max(12.0),
         brush: Brush::Token("text".into()),
     });
     if let Some(note) = lines.get(1) {
@@ -209,7 +209,7 @@ fn render_base_view(request: &BaseViewRequest<'_>) -> Option<Scene> {
     scene.push(SceneItem::Text {
         spans: vec![TextSpan::new(message)],
         at: Point::new(0.0, 0.0),
-        size: request.font_size.max(12.0),
+        size: request.font_size().max(12.0),
         brush: Brush::Token("text".into()),
     });
     Some(scene)

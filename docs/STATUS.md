@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.34 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.35 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -383,6 +383,11 @@
 - **W7.34:** clicking a `[[#fig:name]]` reference in the editor now jumps to the
   labeled figure line (same-note anchors only); other heading anchors keep the
   old behaviour.
+- **W7.35:** `RenderRequest` and `BaseViewRequest` gained accessors
+  (`width()`, `font_size()`, `measure()`, `notes()`, `plugins()`, `dataview()`,
+  `base_views()`) and the kernel plus built-in plugins now use them instead of
+  reading the fields. Fields stay for source compatibility; removing them is the
+  API-versioned slice.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -401,7 +406,9 @@
    window menu/hotkey polish.
 2. Figure labels/cross-references: parsing, numbering, HTML/DOCX, editor/print
    substitution, the exported figure list and the in-app Figures panel are done.
-3. Migrate call sites to `RenderContext`/typed ids (ADR-0025).
+3. `RenderContext`/typed ids (ADR-0025): request accessors are migrated in the
+   kernel and built-in plugins. Next: typed command/view/setting ids and the
+   API-versioned field removal.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 5. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),

@@ -1,6 +1,6 @@
 # ADR-0025: Render context and typed ids
 
-**Status:** Partially implemented (RenderContext/typed ids added; call-site migration next)
+**Status:** Accessors added and internal call sites migrated; field removal waits for an API-version bump
 **Date:** 2026-12-14
 
 ## Context
@@ -73,9 +73,11 @@ Subscriptions remain owned by each plugin registry; a full cancellable
 
 ## Migration order
 
-1. Add `RenderContext` and typed ids additively; tests.
-2. Migrate `BaseViewRequest` first (few call sites).
-3. Migrate `RenderRequest` and block plugins.
+1. Add `RenderContext` and typed ids additively; tests (done).
+2. Migrate `BaseViewRequest` first (few call sites): accessors added and all
+   built-in base views/plugins use them (done).
+3. Migrate `RenderRequest` and block plugins to the same accessors (done for the
+   kernel and built-in plugins; fields stay source-compatible).
 4. Migrate command/view/setting registries.
 5. Bump `API_VERSION` only when fields are removed, not when accessors are added.
 

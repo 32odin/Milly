@@ -194,7 +194,7 @@ mod tests {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let captured = Arc::clone(&seen);
         let render: BlockRender = Arc::new(move |request| {
-            *captured.lock().unwrap() = request.plugins.to_vec();
+            *captured.lock().unwrap() = request.plugins().to_vec();
             None
         });
         registry.register_block("demo".into(), render);
