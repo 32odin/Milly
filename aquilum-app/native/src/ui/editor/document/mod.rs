@@ -85,6 +85,9 @@ pub struct Document {
     saved_markdown: Option<Fonts>,
     plain: bool,
     pub resolver: Option<Arc<dyn Resolver>>,
+    /// Figure labels/numbers for the whole document, refreshed on layout after
+    /// an edit. Shared by every line so references and captions cannot drift.
+    figures: Option<Arc<milly_content::FigureIndex>>,
     unresolved: (Arc<Unresolved>, u64),
     pub editing: Option<(usize, (usize, usize), f64)>,
     pub cell: bool,
@@ -147,6 +150,7 @@ impl Document {
             saved_markdown: None,
             plain: false,
             resolver: None,
+            figures: None,
             unresolved: (Arc::default(), 0),
             editing: None,
             cell: false,

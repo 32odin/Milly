@@ -16,6 +16,9 @@ impl Document {
         {
             text::measure(fcx, lcx, styles, fonts);
         }
+        if self.figures.is_none() {
+            self.figures = Some(std::sync::Arc::new(milly_content::FigureIndex::scan(&self.full.to_string())));
+        }
         let selection = selection.as_ref();
         self.enter(selection);
         let rebreak = self.width != width;

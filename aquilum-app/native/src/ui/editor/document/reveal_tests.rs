@@ -7,6 +7,24 @@ use super::tests::markdown;
 use super::{Document, Fold};
 
 #[test]
+fn a_figure_reference_is_replaced_by_its_number_until_revealed() {
+    let mut doc = markdown("![First {#fig:one}](a.png)\n\nSee [[#fig:one]].");
+    doc.keep = (0.0, 10_000.0);
+    let (mut fcx, mut lcx, styles) = (FontContext::default(), LayoutContext::new(), StyleSet::new(16.0));
+    let references = |doc: &Document| {
+        doc.paragraphs()
+            .flat_map(|p| p.decor().boxes.iter())
+            .filter(|boxed| matches!(boxed, super::super::markdown::Boxed::Reference(_)))
+            .count()
+    };
+    doc.layout(&mut fcx, &mut lcx, &styles, Some(600.0), None, None);
+    assert_eq!(references(&doc), 1, "the reference paints its figure number");
+    let at = doc.copy(0..doc.len()).find("[[#fig:one]]").expect("reference text");
+    doc.layout(&mut fcx, &mut lcx, &styles, Some(600.0), None, Some(at..at + 1));
+    assert_eq!(references(&doc), 0, "selecting the reference reveals the source");
+}
+
+#[test]
 fn a_formula_being_edited_shows_plain_source_with_the_preview_below() {
     let mut doc = markdown("$$\nx^2\n$$\nтекст");
     doc.keep = (0.0, 10_000.0);

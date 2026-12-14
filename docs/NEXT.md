@@ -22,9 +22,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 2. **Figure labels + cross-references**
    - Source: `![Caption {#fig:name}](pic.png)`; reference `[[#fig:name]]`.
    - Done: label parsing/round-trip, `FigureIndex` numbering/reference rewrite,
-     HTML/DOCX resolve to "Рис. N" / "Figure N".
-   - Next: substitute in the editor/print (PDF) with correct caret mapping; then
-     a figure list.
+     HTML/DOCX and editor/PDF resolve to "Рис. N" / "Figure N"; selecting a
+     reference reveals its source.
+   - Next: a figure list/TOC.
 3. **Reading polish** (typography, scroll, annotations as agreed).
 4. **Architecture extraction** (no mass moves):
    - `milly-content` — done.

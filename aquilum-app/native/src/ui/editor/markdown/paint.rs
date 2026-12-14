@@ -1,6 +1,6 @@
-use masonry::core::BrushIndex;
+use masonry::core::{BrushIndex, render_text};
 use masonry::imaging::{PaintSink, Painter};
-use masonry::kurbo::{BezPath, Cap, Circle, Join, Point, Rect, RoundedRect, Stroke, Vec2};
+use masonry::kurbo::{Affine, BezPath, Cap, Circle, Join, Point, Rect, RoundedRect, Stroke, Vec2};
 use masonry::parley::{Affinity, Cursor, Layout, LineMetrics, Selection};
 use masonry::peniko::{Brush, Color};
 
@@ -105,6 +105,7 @@ pub fn paint_boxes(painter: &mut Painter<'_, impl PaintSink + ?Sized>, layout: &
             Boxed::Formula(formula) => formula.paint(painter, rect.origin().to_vec2(), palette),
             Boxed::Image { image, crop } => draw_image(painter, image, rect, *crop),
             Boxed::Warning(_) => icons::TRIANGLE_ALERT.draw(painter, Point::new(rect.x1 - rect.height(), rect.y0), rect.height(), WARNING_STROKE, theme::current().icon_warning),
+            Boxed::Reference(layout) => render_text(painter, Affine::translate(rect.origin().to_vec2()), layout, palette, true),
         }
     }
 }

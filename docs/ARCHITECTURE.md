@@ -38,9 +38,10 @@ plugins/*  ──►  api  ◄──  kernel  ◄──  editor  ◄──  nati
   local image embedding, OOXML tables/links/images. Native `export.rs` only keeps
   file pickers, background jobs, splash/retry and PDF layout.
 - Figure numbering: `milly-content::FigureIndex` scans source (skipping fenced
-  code) and resolves labels; HTML/DOCX replace `[[#fig:name]]` before rendering.
-  The editor still numbers through `Document::figure_number` for its own layout;
-  keep both scans aligned when the image syntax changes.
+  code) and resolves labels. HTML/DOCX replace `[[#fig:name]]` before rendering;
+  the editor caches the same index in `Document` and paints rule-aware inline
+  reference boxes. `Document::figure_number` still numbers captions for layout;
+  keep the two scans aligned when the image syntax changes.
 - Plugin lifecycle now has one builder (`native/src/plugins.rs::build_runtime`:
   built-ins + vault packs + activation + lock check). `App::install_plugins` only
   swaps the result; catalog/profile reload still call the same builder.

@@ -1,5 +1,5 @@
 use masonry::core::{BrushIndex, StyleProperty};
-use masonry::parley::{FontStyle, FontWeight, InlineBox, InlineBoxKind, RangedBuilder, VerticalAlign};
+use masonry::parley::{FontStyle, FontWeight, InlineBox, InlineBoxKind, Layout, RangedBuilder, VerticalAlign};
 
 use super::super::super::embed::{MediaView, formula, media};
 use super::super::super::resolve::{Fetch, Media, Resolver};
@@ -28,7 +28,7 @@ fn picture(builder: &mut RangedBuilder<'_, BrushIndex>, source: &str, at: usize,
     decor.boxes.push(Boxed::Image { image, crop: view.crop() });
 }
 
-pub(super) fn style_spans(builder: &mut RangedBuilder<'_, BrushIndex>, text: &str, content: usize, context: &Context, room: f64, decor: &mut Decor) {
+pub(super) fn style_spans(builder: &mut RangedBuilder<'_, BrushIndex>, references: &mut std::collections::HashMap<String, Layout<BrushIndex>>, text: &str, content: usize, context: &Context, room: f64, decor: &mut Decor) {
     let (fonts, unresolved) = (context.fonts, context.unresolved);
     let tags: Vec<_> = hashtags(&text[content..]).into_iter().map(|tag| tag.start + content..tag.end + content).collect();
     for pair in tags.windows(2) {
@@ -65,6 +65,20 @@ pub(super) fn style_spans(builder: &mut RangedBuilder<'_, BrushIndex>, text: &st
         if let Some((target, wiki)) = &span.target {
             let label = if span.kind == Kind::Reader && !shown { reference.clone() } else { inner.clone() };
             decor.links.push(Link { label, target: target.clone(), wiki: *wiki });
+        }
+        if span.kind == Kind::Link
+            && !shown
+            && let Some((target, true)) = &span.target
+            && let Some(layout) = references.remove(target)
+        {
+            // Show "Figure N" instead of the raw [[#fig:name]]; selecting the
+            // range reveals the source as usual.
+            let (width, height) = (layout.width(), layout.height());
+            let baseline = layout.lines().next().map_or(height, |line| line.metrics().baseline);
+            hide(builder, whole.clone(), 0.0);
+            builder.push_inline_box(InlineBox { id: decor.boxes.len() as u64, kind: InlineBoxKind::InFlow, index: whole.start, width, height, baseline: Some(baseline), vertical_align: VerticalAlign::BASELINE });
+            decor.boxes.push(Boxed::Reference(Box::new(layout)));
+            continue;
         }
         if span.kind == Kind::Math {
             match (!shown).then(|| formula(&text[inner.clone()], f64::from(fonts.size), inner.start - whole.start > 1)).flatten() {

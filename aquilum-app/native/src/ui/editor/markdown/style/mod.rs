@@ -8,7 +8,7 @@ mod spans;
 use std::ops::Range;
 
 use masonry::core::{BrushIndex, StyleProperty};
-use masonry::parley::{FontStyle, RangedBuilder};
+use masonry::parley::{FontStyle, Layout, RangedBuilder};
 
 use super::super::embed::panel::{KINDS, PAD};
 use super::super::resolve::{Resolver, Unresolved};
@@ -30,6 +30,7 @@ pub struct Context<'a> {
     pub fonts: &'a Fonts,
     pub unresolved: &'a Unresolved,
     pub resolver: Option<&'a dyn Resolver>,
+    pub figures: Option<&'a milly_content::FigureIndex>,
     pub inside: bool,
     pub gutter: usize,
     pub print: bool,
@@ -55,7 +56,8 @@ fn style_frame(builder: &mut RangedBuilder<'_, BrushIndex>, frame: &Frame, text:
     hide(builder, frame.marker..frame.lead, 0.0);
 }
 
-pub fn style(builder: &mut RangedBuilder<'_, BrushIndex>, frame: &Frame, block: &Block, text: &str, selection: Option<Range<usize>>, context: &Context, width: Option<f32>) -> Decor {
+#[allow(clippy::too_many_arguments)]
+pub fn style(builder: &mut RangedBuilder<'_, BrushIndex>, references: &mut std::collections::HashMap<String, Layout<BrushIndex>>, frame: &Frame, block: &Block, text: &str, selection: Option<Range<usize>>, context: &Context, width: Option<f32>) -> Decor {
     let fonts = context.fonts;
     let mut decor = Decor { selection, ..Decor::default() };
     for (i, _) in text.match_indices('\t') {
@@ -107,6 +109,6 @@ pub fn style(builder: &mut RangedBuilder<'_, BrushIndex>, frame: &Frame, block: 
         decor.inset = decor.x + frame.right();
     }
     let room = width.map_or(f64::INFINITY, |w| f64::from(w) - decor.inset);
-    style_spans(builder, text, content, context, room, &mut decor);
+    style_spans(builder, references, text, content, context, room, &mut decor);
     decor
 }

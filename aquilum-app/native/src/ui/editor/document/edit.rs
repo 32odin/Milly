@@ -40,6 +40,7 @@ impl Document {
     }
 
     pub fn replace(&mut self, range: Range<usize>, insert: &str) {
+        self.figures = None;
         let shift = |at: usize| super::super::change::shift(at, &range, insert.len());
         if let Some((at, _)) = self.anchor.as_mut().filter(|(at, _)| *at > range.start) {
             *at = shift(*at);

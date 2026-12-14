@@ -13,6 +13,8 @@ pub enum Boxed {
     Formula(Formula),
     Image { image: ImageBrush, crop: [f64; 4] },
     Warning(String),
+    /// Inline replacement text (a figure reference such as "Figure 3").
+    Reference(Box<Layout<BrushIndex>>),
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::ops::Range;
 
 use masonry::core::{BrushIndex, StyleSet};
@@ -64,6 +65,25 @@ pub fn spec_layout(fcx: &mut FontContext, lcx: &mut LayoutContext<BrushIndex>, s
     layout
 }
 
+fn reference_layouts(text: &str, context: &markdown::Context, fcx: &mut FontContext, lcx: &mut LayoutContext<BrushIndex>, styles: &StyleSet) -> HashMap<String, Layout<BrushIndex>> {
+    let mut layouts = HashMap::new();
+    let Some(figures) = context.figures else {
+        return layouts;
+    };
+    if !text.contains("[[#fig:") {
+        return layouts;
+    }
+    for span in markdown::inline_spans(text) {
+        let Some((target, true)) = &span.target else { continue };
+        let Some(label) = target.strip_prefix('#') else { continue };
+        let Some(number) = figures.number(label) else { continue };
+        let caption = crate::i18n::t_with("editor.figureRef", &[("number", &number.to_string())]);
+        let layout = spec_layout(fcx, lcx, styles, context.fonts, &Spec::plain(&caption, Font::Editor, markdown::LINK));
+        layouts.entry(target.clone()).or_insert(layout);
+    }
+    layouts
+}
+
 pub fn build(
     fcx: &mut FontContext,
     lcx: &mut LayoutContext<BrushIndex>,
@@ -73,6 +93,10 @@ pub fn build(
     width: Option<f32>,
     markdown: Option<(&markdown::Context, &Frame, &Block, Option<Range<usize>>)>,
 ) -> (Layout<BrushIndex>, Decor) {
+    let mut references = match &markdown {
+        Some((context, ..)) => reference_layouts(text, context, fcx, lcx, styles),
+        None => HashMap::new(),
+    };
     let mut builder = lcx.ranged_builder(fcx, text, 1.0, true);
     for prop in styles.inner().values() {
         builder.push_default(prop.to_owned());
@@ -81,7 +105,7 @@ pub fn build(
         builder.push_default(StyleProperty::OverflowWrap(OverflowWrap::Anywhere));
     }
     let decor = match markdown {
-        Some((context, frame, block, selection)) => markdown::style(&mut builder, frame, block, text, selection, context, width),
+        Some((context, frame, block, selection)) => markdown::style(&mut builder, &mut references, frame, block, text, selection, context, width),
         None => Decor::default(),
     };
     if let Some(range) = underline {

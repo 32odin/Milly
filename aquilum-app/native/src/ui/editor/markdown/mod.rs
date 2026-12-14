@@ -17,8 +17,9 @@ pub use blocks::classify;
 pub use brushes::{ACCENT, DANGER, DIAGRAM_MUTED, IDEA, INFO, LINK, MUTED, ON_ACCENT, SECONDARY, SUCCESS, SYNTAX, TEXT, WARNING, hue_ink, palette, tone};
 pub use decor::{Boxed, Decor, Link};
 pub use inline::bare_urls;
+pub use inline::inline as inline_spans;
 #[cfg(test)]
-pub use inline::{Kind as SpanKind, hashtags, inline as inline_spans};
+pub use inline::{Kind as SpanKind, hashtags};
 pub use mark::{Mark, enclosing, word_at};
 pub use metrics::{BULLET, CHECKBOX, Fonts, LIST_LEVEL, LIST_START, QUOTE_BAR, QUOTE_INSET};
 pub use paint::{line_at, line_middle, paint_backgrounds, paint_boxes, paint_bullet, paint_check, range_rects, x_at};

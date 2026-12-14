@@ -57,8 +57,9 @@ Numbers are **computed, never written into the note**. A captioned image gets
 "Рис. N. …" / "Figure N. …" in document order. Inserting, removing or reordering
 captioned images renumbers the rest automatically.
 
-- Editor live/reading: caption is painted under the image.
-- PDF: uses the same editor layout, so the number is included.
+- Editor live/reading: caption is painted under the image; a reference paints as
+  "Рис. N" / "Figure N" and reveals its source when selected.
+- PDF: uses the same editor layout, so captions and references are included.
 - DOCX: caption is a separate line after the drawing.
 - HTML: standalone captioned image lines become `<figure><figcaption>`.
 
@@ -67,9 +68,8 @@ keep their inline behaviour.
 
 ## Limitations / next
 
-- Editor live/reading and PDF keep `[[#fig:arch]]` literal for now; HTML and DOCX
-  resolve it. The next step is an editor/print substitution with correct caret
-  mapping.
+- Editor live/reading and PDF now paint `[[#fig:arch]]` as "Рис. N" / "Figure N";
+  selecting the reference reveals the raw source, like other inline markup.
 - Numbering is per rendered document; there is no figure list/TOC yet.
 - Captions inside table cells and callouts may not be numbered.
 
