@@ -100,11 +100,12 @@ pub struct RootParts<'a> {
     pub home: bool,
     pub graph: Option<NewWidget<dyn Widget>>,
     pub dictation: NewWidget<dyn Widget>,
+    pub statusbar: NewWidget<dyn Widget>,
     pub screen: Screen,
 }
 
 pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<impl Widget>, Chrome) {
-    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, dictation, screen } = parts;
+    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, dictation, statusbar, screen } = parts;
 
     let rail = rail(sidebar_open, home, focus_mode);
     let sidebar = sidebar(tree, workspace_name, sidebar_width, sidebar_open && !focus_mode, sidebar_from);
@@ -134,7 +135,8 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
         .with_fixed(titlebar.widget)
         .with(content, 1.0)
-        .with_fixed(notice);
+        .with_fixed(notice)
+        .with_fixed(statusbar);
 
     let main = NewWidget::new(main).with_class(style::CANVAS).erased();
     let stage = Stage::new(main, [rail.widget.erased(), sidebar.widget.erased(), panel.erased()], screen);

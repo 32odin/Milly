@@ -8,8 +8,9 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use milly_api::{
-    Brush, CommandResult, CommandSpec, Error, Host, Manifest, PathSegment, Plugin, PluginId, Point,
-    Rect, RenderRequest, Scene, SceneItem, SettingSpec, SettingValue, Stroke, TextSpan,
+    Brush, CommandResult, CommandSpec, Error, Host, Manifest, PathSegment, Placement, Plugin,
+    PluginId, Point, Rect, RenderRequest, Scene, SceneItem, SettingSpec, SettingValue, Slot, Stroke,
+    TextSpan, View, ViewBody,
 };
 
 pub const MANIFEST: &str = r#"
@@ -76,6 +77,15 @@ impl Plugin for Hello {
             },
             Box::new(run_insert),
         );
+        // Demo a declarative view in the status bar (ADR-0020).
+        if let Some(views) = host.views() {
+            let _ = views.register(View {
+                id: "hello.status".into(),
+                slot: Slot::Statusbar,
+                placement: Placement::End,
+                body: ViewBody::Text("Hello plugin".into()),
+            });
+        }
         Ok(())
     }
 }
