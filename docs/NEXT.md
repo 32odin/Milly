@@ -29,7 +29,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    - `PluginRuntime` builder + deactivate — done.
    - `RenderContext` accessors migrated; the API v1 typed-id slice is done
      (ADR-0027). Next: reading polish.
-5. **Lua host-mutating events / richer Scene** if needed.
+5. **Lua host-mutating events / richer Scene** if needed. Lua scenes now support
+   paths; glyphs, images and groups remain.
 
 ## Do not
 

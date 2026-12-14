@@ -639,11 +639,48 @@ fn scene_from_table(table: &Table) -> mlua::Result<Scene> {
             });
             continue;
         }
+        if let Some(path) = item.get::<Option<Table>>("path")? {
+            let Some(segments) = path.get::<Option<Table>>("segments")? else {
+                return Err(mlua::Error::runtime("path needs `segments`"));
+            };
+            let fill = path.get::<Option<String>>("fill")?.map(brush);
+            let stroke_width = path.get::<Option<f64>>("stroke_width")?.unwrap_or(1.0);
+            let stroke = path.get::<Option<String>>("stroke")?.map(|color| Stroke::new(stroke_width, brush(color)));
+            scene.push(SceneItem::Path {
+                segments: path_segments(&segments)?,
+                fill,
+                stroke,
+            });
+            continue;
+        }
         return Err(mlua::Error::runtime(
-            "scene item needs `rect`, `text` or `line`",
+            "scene item needs `rect`, `text`, `line` or `path`",
         ));
     }
     Ok(scene)
+}
+
+fn path_segments(table: &Table) -> mlua::Result<Vec<PathSegment>> {
+    let mut segments = Vec::new();
+    for item in table.sequence_values::<Table>() {
+        let item = item?;
+        if let Some(point) = item.get::<Option<Table>>("move")? {
+            segments.push(PathSegment::MoveTo(point_at(&point, 1)?));
+        } else if let Some(point) = item.get::<Option<Table>>("line")? {
+            segments.push(PathSegment::LineTo(point_at(&point, 1)?));
+        } else if let Some(quad) = item.get::<Option<Table>>("quad")? {
+            segments.push(PathSegment::QuadTo(point_at(&quad, 1)?, point_at(&quad, 3)?));
+        } else if let Some(cubic) = item.get::<Option<Table>>("cubic")? {
+            segments.push(PathSegment::CubicTo(point_at(&cubic, 1)?, point_at(&cubic, 3)?, point_at(&cubic, 5)?));
+        } else if item.get::<Option<bool>>("close")?.unwrap_or(false) {
+            segments.push(PathSegment::Close);
+        }
+    }
+    Ok(segments)
+}
+
+fn point_at(table: &Table, at: usize) -> mlua::Result<Point> {
+    Ok(Point::new(table.get(at)?, table.get(at + 1)?))
 }
 
 fn brush(color: String) -> Brush {
@@ -925,6 +962,43 @@ mod tests {
         host.emit(EventKind::NoteOpened, Some("a.md".into()));
         let result = host.run("demo.seen").unwrap().unwrap();
         assert_eq!(result.message.as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn a_scene_can_draw_a_filled_and_stroked_path() {
+        let directory = pack(
+            r#"
+            milly.command("demo.path", "Demo: path", function()
+              return { scene = {
+                { path = {
+                    segments = {
+                      { move = { 0, 0 } },
+                      { line = { 20, 0 } },
+                      { quad = { 30, 10, 20, 20 } },
+                      { cubic = { 10, 30, 0, 20, 0, 10 } },
+                      { close = true },
+                    },
+                    fill = "accent",
+                    stroke = "border",
+                    stroke_width = 2,
+                } },
+              } }
+            end)
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+        let scene = host.run("demo.path").unwrap().unwrap().scene.expect("scene");
+        let Some(SceneItem::Path { segments, fill, stroke }) = scene.items.first() else {
+            panic!("path missing");
+        };
+        assert_eq!(segments.len(), 5);
+        assert!(matches!(segments[0], PathSegment::MoveTo(_)));
+        assert!(matches!(segments[2], PathSegment::QuadTo(..)));
+        assert!(matches!(segments[3], PathSegment::CubicTo(..)));
+        assert!(matches!(segments[4], PathSegment::Close));
+        assert!(fill.is_some() && stroke.is_some());
     }
 
     #[test]

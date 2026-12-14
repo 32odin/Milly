@@ -64,7 +64,8 @@ milly.view("demo.view", "statusbar", "end", {
 ```
 
 Slots: `overlay`, `toolbar`, `note_header`, `statusbar`, `panel`. Placement:
-`start` or `end`. Dynamic `milly.view_update` is not implemented yet.
+`start` or `end`. Command results can update a static view with
+`view_update = { id = "demo.view", body = { text = "…" } }`.
 
 Events are observation-only for now:
 
@@ -145,6 +146,18 @@ return {
     { rect = { x = 0, y = 0, w = 160, h = 40, fill = "#102030" } },
     { text = "Hello", x = 8, y = 8, size = 14, color = "text" },
     { line = { x1 = 0, y1 = 40, x2 = 160, y2 = 40, color = "border" } },
+    { path = {
+        segments = {
+          { move = { 0, 0 } },
+          { line = { 40, 0 } },
+          { quad = { 60, 20, 40, 40 } },
+          { cubic = { 20, 60, 0, 40, 0, 20 } },
+          { close = true },
+        },
+        fill = "accent",
+        stroke = "border",
+        stroke_width = 2,
+      } },
   },
   view_update = {                -- update a static view by id
     id = "demo.view",
@@ -153,9 +166,10 @@ return {
 }
 ```
 
-Scene items support `rect`, `text` and `line`; colours are `#rrggbb` or theme
-tokens (`text`, `text-muted`, `border`, `accent`, `surface`). Paths, glyphs,
-images and arbitrary groups are not exposed yet.
+Scene items support `rect`, `text`, `line` and `path` (`move`/`line`/`quad`/
+`cubic`/`close`, optional fill/stroke); colours are `#rrggbb` or theme tokens
+(`text`, `text-muted`, `border`, `accent`, `surface`). Glyphs, images and
+arbitrary groups are not exposed yet.
 
 The host applies these through the same queues as Rust plugins; Lua never
 receives `Host`, Masonry widgets or raw coordinates.
@@ -172,7 +186,7 @@ receives `Host`, Masonry widgets or raw coordinates.
 ## Not implemented yet
 
 - Events that call the host.
-- Arbitrary `Scene` shapes beyond rect/text/line (paths, glyphs, images, groups).
+- Arbitrary `Scene` shapes beyond rect/text/line/path (glyphs, images, groups).
 - Direct `VaultApi`/`EditorApi` calls; commands use the declarative result table.
 - Signatures/hashes and server installation (`plugins.lock` already records the
   intended source/version).
