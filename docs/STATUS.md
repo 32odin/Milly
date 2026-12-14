@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.33 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.34 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -380,6 +380,9 @@
   (including unsaved edits), lists captions with numbers and jumps to the image
   line. Refreshes when the note text settles after typing. Adds the Figures mode
   button, title/empty strings, and a panel test.
+- **W7.34:** clicking a `[[#fig:name]]` reference in the editor now jumps to the
+  labeled figure line (same-note anchors only); other heading anchors keep the
+  old behaviour.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and

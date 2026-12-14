@@ -85,6 +85,14 @@ impl App {
     }
 
     fn open_wiki(&mut self, root: &mut RenderRoot, raw: &str, new_tab: bool) -> bool {
+        let target = split(raw);
+        if target.note.is_empty()
+            && let Some(anchor) = target.anchor
+            && let Some(offset) = self.figure_offset(anchor)
+        {
+            self.jump_to(root, offset..offset, true);
+            return false;
+        }
         let Some(home) = self.tree.root().map(Path::to_path_buf) else { return false };
         let place = match self.workspace.core.elsewhere(raw) {
             None => Some((home.clone(), raw)),
@@ -104,6 +112,16 @@ impl App {
         let Some(path) = self.wiki_note(root, &home, raw, place) else { return false };
         let offset = split(raw).anchor.and_then(|anchor| self.anchor_offset(&path, anchor));
         self.open_at(root, path, new_tab, offset.map(Reveal::At))
+    }
+
+    /// Byte offset of a labeled figure in the current note, for `[[#fig:name]]`.
+    fn figure_offset(&self, label: &str) -> Option<usize> {
+        let body = self.body().to_string();
+        milly_content::FigureIndex::scan(&body)
+            .entries()
+            .iter()
+            .find(|entry| entry.label.as_deref() == Some(label))
+            .map(|entry| entry.offset)
     }
 
     fn wiki_note(&mut self, root: &mut RenderRoot, home: &Path, raw: &str, place: Option<(PathBuf, &str)>) -> Option<PathBuf> {
