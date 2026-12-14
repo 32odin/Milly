@@ -5,11 +5,11 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.9 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.10 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
-  installer/catalog browser, minisign, Obsidian theme import).
-  Next: reading polish and export.
+  installer/catalog browser, minisign, Obsidian theme import, HTML export).
+  Next: reading polish and DOCX export.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -273,6 +273,10 @@
   list (`rect`/`text`/`line`, hex or token colours), commands can push
   `view_update`, and `milly.block(language, fn)` registers a fenced-block
   renderer with `language/body/width/font_size/notes/plugins` context.
+- **W7.10:** HTML export: note actions now have **Export to HTML**. The note body
+  (frontmatter stripped) is converted with pulldown-cmark (tables,
+  strikethrough, task lists, footnotes) into a standalone page with the current
+  theme colours, safe title escaping and print-friendly CSS.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -284,7 +288,7 @@
 
 ## Next steps (in order)
 
-1. Reading/export polish: PDF/HTML/DOCX.
+1. Reading polish and DOCX export.
 2. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 3. Catalog polish: update flow, rollback/delta/cache and the production trust
    key. [`VAULT-PROFILE.md`](VAULT-PROFILE.md),
