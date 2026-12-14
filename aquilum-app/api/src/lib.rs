@@ -72,6 +72,9 @@ impl AsRef<str> for PluginId {
 pub trait Plugin: Send + 'static {
     fn id(&self) -> PluginId;
     fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error>;
+    /// Release state before the host is replaced. Default is a no-op, so
+    /// existing plugins keep compiling.
+    fn deactivate(&mut self, _host: &mut dyn Host) {}
 }
 
 /// Host-side services exposed to a plugin. New groups are added with default

@@ -29,6 +29,7 @@ impl App {
             report!("Плагины не активированы");
         }
         report!("Активных плагинов: {}", runtime.host.commands().len());
+        self.plugin_registry.deactivate(&mut self.plugin_host);
         self.plugin_registry = runtime.registry;
         self.plugin_host = runtime.host;
         self.plugin_menu.clear();

@@ -338,6 +338,15 @@ impl PluginRegistry {
     /// Activate every registered plugin in id order. Each plugin sees only the
     /// permissions from its own manifest. Errors are returned per plugin;
     /// activation continues after a failure.
+    /// Let plugins release host-owned state before the registry/host is dropped.
+    pub fn deactivate(&mut self, host: &mut KernelHost) {
+        for registered in self.plugins.values_mut() {
+            host.apply_permissions(registered.manifest.permissions.clone());
+            registered.plugin.deactivate(host);
+        }
+        host.apply_permissions(Permissions::default());
+    }
+
     pub fn activate(&mut self, host: &mut KernelHost) -> Vec<(PluginId, Result<(), Error>)> {
         self.plugins
             .iter_mut()
@@ -1024,5 +1033,37 @@ mod tests {
             !host.block_renderers().needs_notes("base"),
             "без vault_read заметки не выдаются"
         );
+    }
+
+    struct DeactivatePlugin(Arc<std::sync::atomic::AtomicBool>);
+
+    impl Plugin for DeactivatePlugin {
+        fn id(&self) -> PluginId {
+            PluginId::from("deactivate.plugin")
+        }
+
+        fn activate(&mut self, _host: &mut dyn Host) -> Result<(), Error> {
+            Ok(())
+        }
+
+        fn deactivate(&mut self, _host: &mut dyn Host) {
+            self.0.store(true, Ordering::Relaxed);
+        }
+    }
+
+    #[test]
+    fn deactivation_reaches_plugins_before_the_host_is_replaced() {
+        let stopped = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(
+                manifest("deactivate.plugin"),
+                Box::new(DeactivatePlugin(Arc::clone(&stopped))),
+            )
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        registry.deactivate(&mut host);
+        assert!(stopped.load(Ordering::Relaxed));
     }
 }

@@ -318,9 +318,10 @@
   local image embedding, OOXML tables/links/images. Native `export.rs` is now
   only dialogs/jobs/splash/PDF. Export tests live in `milly-export` and run in
   milliseconds.
-- **W7.22:** ADR-0025 design for `RenderContext` + typed ids and optional plugin
-  deactivation. Migration is additive first; API_VERSION bumps only when fields
-  are removed.
+- **W7.22:** ADR-0025 design for `RenderContext` + typed ids; `Plugin::deactivate`
+  (default no-op) is implemented and called by `PluginRegistry::deactivate`
+  before the runtime is replaced. Migration is additive first; API_VERSION bumps
+  only when fields are removed.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
