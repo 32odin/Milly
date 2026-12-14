@@ -20,6 +20,7 @@ pub(in crate::app) enum NoteCommand {
     BookNote,
     ExportPdf,
     ExportHtml,
+    ExportDocx,
     Reveal,
     CopyPath,
     Bookmark,
@@ -30,7 +31,7 @@ pub(in crate::app) enum NoteCommand {
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 15] = [
+const NOTE_COMMANDS: [NoteCommand; 16] = [
     NoteCommand::Undo,
     NoteCommand::Redo,
     NoteCommand::Wide,
@@ -38,6 +39,7 @@ const NOTE_COMMANDS: [NoteCommand; 15] = [
     NoteCommand::ReadingMode,
     NoteCommand::ExportPdf,
     NoteCommand::ExportHtml,
+    NoteCommand::ExportDocx,
     NoteCommand::Reveal,
     NoteCommand::CopyPath,
     NoteCommand::Bookmark,
@@ -60,6 +62,7 @@ impl NoteCommand {
             NoteCommand::BookNote => (t(if noted { "reader.openNote" } else { "reader.createNote" }), icons::FILE_TEXT),
             NoteCommand::ExportPdf => (t("editor.exportPdf"), icons::FILE_TEXT),
             NoteCommand::ExportHtml => (t("editor.exportHtml"), icons::CODE_XML),
+            NoteCommand::ExportDocx => (t("editor.exportDocx"), icons::FILE_TEXT),
             NoteCommand::Reveal => (t("editor.revealFile"), icons::FOLDER),
             NoteCommand::CopyPath => (t("editor.copyPath"), icons::CLIPBOARD),
             NoteCommand::Bookmark => (t("editor.bookmark"), icons::STAR),
@@ -152,6 +155,7 @@ impl App {
             (NoteCommand::BookNote, _) => return self.open_book_note(root),
             (NoteCommand::ExportPdf, _) => self.export_pdf(root),
             (NoteCommand::ExportHtml, _) => self.export_html(root),
+            (NoteCommand::ExportDocx, _) => self.export_docx(root),
             (NoteCommand::Reveal, Some(path)) => crate::system::reveal(&path),
             (NoteCommand::CopyPath, Some(path)) => {
                 crate::clipboard::copy(path.to_string_lossy());

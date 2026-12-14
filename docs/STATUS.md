@@ -5,11 +5,12 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.11 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.12 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
-  installer/catalog browser/updates, minisign, Obsidian theme import, HTML export).
-  Next: reading polish and DOCX export.
+  installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
+  export).
+  Next: reading polish and export richness.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -281,6 +282,10 @@
   `.milly/plugins/<id>/manifest.toml`; the row shows **Install**, **Update**
   (when the catalog has a different version) or a disabled **Installed**
   (same version).
+- **W7.12:** DOCX export: note actions have **Export to DOCX**. A standalone OOXML
+  package is generated (content types, rels, document, styles) with headings,
+  bullet lines, code blocks and escaped text. Tables, images and hyperlinks are
+  not mapped yet.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -292,12 +297,13 @@
 
 ## Next steps (in order)
 
-1. Reading polish and DOCX export.
+1. Reading polish and richer exports (DOCX tables/images/links, HTML image
+   embedding).
 2. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
-3. Catalog polish: update flow, rollback/delta/cache and the production trust
-   key. [`VAULT-PROFILE.md`](VAULT-PROFILE.md),
-   [`LUA-PLUGINS.md`](LUA-PLUGINS.md), [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md)
-   and [`BASES.md`](BASES.md) are the current references.
+3. Catalog polish: rollback/delta/cache and the production trust key.
+   [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),
+   [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md) and [`BASES.md`](BASES.md) are the
+   current references.
 3. Later plugin slices: document events/renderers, the remaining view slots
    (`NoteHeader`/`Toolbar`/`Panel`), then the Lua/Rust SDK scripting layer.
 

@@ -25,6 +25,7 @@
     "actions": "Editor actions",
     "exportPdf": "Export to PDF",
     "exportHtml": "Export to HTML",
+    "exportDocx": "Export to DOCX",
     "back": "Back",
     "forward": "Forward",
     "searchInNote": "Search in the note",

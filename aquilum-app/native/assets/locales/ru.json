@@ -25,6 +25,7 @@
     "actions": "Действия редактора",
     "exportPdf": "Экспорт в PDF",
     "exportHtml": "Экспорт в HTML",
+    "exportDocx": "Экспорт в DOCX",
     "back": "Назад",
     "forward": "Вперёд",
     "searchInNote": "Поиск в заметке",

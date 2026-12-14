@@ -19,8 +19,10 @@ pub(in crate::app) enum Picked {
     Book(PathBuf, Option<PathBuf>),
     Pdf(PathBuf, crate::native_dialog::Destination),
     Html(PathBuf, crate::native_dialog::Destination),
+    Docx(PathBuf, crate::native_dialog::Destination),
     Exported(Result<(), String>),
     HtmlExported(Result<(), String>),
+    DocxExported(Result<(), String>),
     Transferred { note: PathBuf, vault: PathBuf, mode: crate::transfer::TransferMode, result: Result<crate::transfer::TransferReport, String> },
     #[cfg(any(target_os = "android", test))]
     Shared(Option<String>, String, Vec<PathBuf>),
@@ -123,12 +125,14 @@ impl App {
             }
             Picked::Pdf(note, dest) if current(&note) => self.write_pdf(root, dest),
             Picked::Html(note, dest) if current(&note) => self.write_html(root, dest),
+            Picked::Docx(note, dest) if current(&note) => self.write_docx(root, dest),
             Picked::Exported(written) => self.pdf_written(root, written),
             Picked::HtmlExported(written) => self.html_written(root, written),
+            Picked::DocxExported(written) => self.docx_written(root, written),
             Picked::Transferred { note, vault, mode, result } => return self.transferred(root, note, vault, mode, result),
             #[cfg(any(target_os = "android", test))]
             Picked::Shared(title, text, files) => return self.save_shared(root, title.as_deref(), &text, &files),
-            Picked::PageCover(..) | Picked::BookCover(..) | Picked::NoteImage(..) | Picked::Pdf(..) | Picked::Html(..) | Picked::HtmlExported(..) => {}
+            Picked::PageCover(..) | Picked::BookCover(..) | Picked::NoteImage(..) | Picked::Pdf(..) | Picked::Html(..) | Picked::Docx(..) | Picked::HtmlExported(..) | Picked::DocxExported(..) => {}
         }
         false
     }

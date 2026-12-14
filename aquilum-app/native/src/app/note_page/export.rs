@@ -1,7 +1,11 @@
+use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
+
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipWriter};
 
 use aquilum_core::Core;
 use masonry::app::{RenderRoot, RenderRootOptions, WindowSizePolicy};
@@ -91,6 +95,31 @@ impl App {
     }
 
     /// Заставка уходит; если PDF не записан — окно с ошибкой и повтором, а не только строка в журнале (issue #75).
+    pub(in crate::app) fn export_docx(&mut self, _root: &mut RenderRoot) {
+        let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };
+        let name = format!("{}.docx", stem(&note));
+        self.pick(move || crate::native_dialog::save_file("DOCX", &["docx"], &name).map(|dest| Picked::Docx(note, dest)));
+    }
+
+    pub(in crate::app) fn write_docx(&mut self, root: &mut RenderRoot, dest: Destination) {
+        let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };
+        let body = self.body().to_string();
+        let title = stem(&note);
+        super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportDocx"), dest.to_string(), None)));
+        self.own(jobs::deliver("Экспорт DOCX", self.picked_tx.clone(), &self.workspace.wake, move || {
+            let written = render_docx(&title, &body).and_then(|docx| dest.write(&docx));
+            Some(Picked::DocxExported(written.map_err(|error| format!("{dest}: {error}"))))
+        }));
+    }
+
+    pub(in crate::app) fn docx_written(&mut self, root: &mut RenderRoot, written: Result<(), String>) {
+        super::super::update::splash(root, &mut self.update.exporting, None);
+        if let Err(error) = written {
+            report!("не экспортирован в DOCX: {error}");
+            self.ask(root, Confirmed::ExportDocx, &t("editor.exportDocx"), &error, &t("common.close"), &t("editor.exportDocx"));
+        }
+    }
+
     pub(in crate::app) fn pdf_written(&mut self, root: &mut RenderRoot, written: Result<(), String>) {
         super::super::update::splash(root, &mut self.update.exporting, None);
         if let Err(error) = written {
@@ -102,6 +131,82 @@ impl App {
 
 pub(in crate::app) fn render(title: &str, body: crop::Rope, smart: Smart, embeds: Option<Loading>) -> Result<Vec<u8>, String> {
     theme::printing(|| paper(title, body, smart, embeds))
+}
+
+fn render_docx(title: &str, body: &str) -> Result<Vec<u8>, String> {
+    let content_types = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>"#;
+    let root_rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
+    let document_rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>"#;
+    let styles = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:ind w:left="360"/></w:pPr></w:style></w:styles>"#;
+    let document = document_xml(title, body);
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, data) in [
+        ("[Content_Types].xml", content_types),
+        ("_rels/.rels", root_rels),
+        ("word/document.xml", document.as_str()),
+        ("word/styles.xml", styles),
+        ("word/_rels/document.xml.rels", document_rels),
+    ] {
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        writer.start_file(name, options).map_err(|error| error.to_string())?;
+        writer.write_all(data.as_bytes()).map_err(|error| error.to_string())?;
+    }
+    let cursor = writer.finish().map_err(|error| error.to_string())?;
+    Ok(cursor.into_inner())
+}
+
+fn document_xml(title: &str, body: &str) -> String {
+    let mut xml = String::from(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>"#);
+    xml.push_str(&paragraph_xml(title, "Heading1"));
+    let mut code = false;
+    for line in body.lines() {
+        let trimmed = line.trim_end();
+        if trimmed.starts_with("```") {
+            code = !code;
+            continue;
+        }
+        if code {
+            xml.push_str(&paragraph_xml(trimmed, "Code"));
+            continue;
+        }
+        if trimmed.trim().is_empty() {
+            continue;
+        }
+        let (style, text) = if let Some(text) = trimmed.strip_prefix("### ") {
+            ("Heading3", text.to_owned())
+        } else if let Some(text) = trimmed.strip_prefix("## ") {
+            ("Heading2", text.to_owned())
+        } else if let Some(text) = trimmed.strip_prefix("# ") {
+            ("Heading1", text.to_owned())
+        } else if let Some(text) = trimmed.strip_prefix("- ").or_else(|| trimmed.strip_prefix("* ")) {
+            ("ListParagraph", format!("• {text}"))
+        } else {
+            ("Normal", trimmed.to_owned())
+        };
+        xml.push_str(&paragraph_xml(&text, style));
+    }
+    xml.push_str(r#"<w:sectPr/></w:body></w:document>"#);
+    xml
+}
+
+fn paragraph_xml(text: &str, style: &str) -> String {
+    format!(
+        "<w:p><w:pPr><w:pStyle w:val=\"{style}\"/></w:pPr><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:p>",
+        xml_escape(text)
+    )
+}
+
+fn xml_escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
 }
 
 fn render_html(
@@ -181,6 +286,24 @@ fn paper(title: &str, body: crop::Rope, smart: Smart, embeds: Option<Loading>) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn docx_export_is_a_zip_with_word_document() {
+        use std::io::Read;
+
+        let bytes = render_docx("Title", "# Heading\n\nBody & more\n").unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive
+            .by_name("word/document.xml")
+            .unwrap()
+            .read_to_string(&mut document)
+            .unwrap();
+        assert!(document.contains("Title"));
+        assert!(document.contains("Heading"));
+        assert!(document.contains("Body &amp; more"));
+        assert!(document.contains("Heading1"));
+    }
 
     #[test]
     fn html_export_contains_markdown_tables_and_links() {

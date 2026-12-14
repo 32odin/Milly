@@ -15,6 +15,7 @@ pub(in crate::app) enum Confirmed {
     ManualUpdate(String),
     ExportPdf,
     ExportHtml,
+    ExportDocx,
     TransferFailed(PathBuf, crate::transfer::TransferMode),
 }
 
@@ -44,6 +45,7 @@ impl App {
             Confirmed::ManualUpdate(url) => crate::system::open_url(&url),
             Confirmed::ExportPdf => self.export_pdf(root),
             Confirmed::ExportHtml => self.export_html(root),
+            Confirmed::ExportDocx => self.export_docx(root),
             Confirmed::TransferFailed(note, mode) => self.transfer_to_vault(note, mode),
         }
     }
