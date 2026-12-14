@@ -1,7 +1,7 @@
 use super::*;
 use crate::ui::keymap::{self, Command, Scope};
 
-impl Host {
+impl WindowHost {
     pub(super) fn text_event(&mut self, event: TextEvent) {
         if let Some(root) = &mut self.root {
             root.handle_text_event(event);

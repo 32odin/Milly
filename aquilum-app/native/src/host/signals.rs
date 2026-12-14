@@ -1,6 +1,6 @@
 use super::*;
 
-impl Host {
+impl WindowHost {
     pub(super) fn handle_signals(&mut self, event_loop: &dyn ActiveEventLoop) {
         let Some(window) = self.window.clone() else { return };
         let signals = std::mem::take(&mut *self.signals.borrow_mut());

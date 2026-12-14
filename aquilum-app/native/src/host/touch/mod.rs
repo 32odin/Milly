@@ -25,7 +25,7 @@ fn stamp() -> Instant {
     Instant::now()
 }
 
-impl Host {
+impl WindowHost {
     pub(super) fn touch_button(&mut self, finger: FingerId, state: ElementState, position: PhysicalPosition<f64>) {
         let now = Instant::now();
         self.touch_due(now);

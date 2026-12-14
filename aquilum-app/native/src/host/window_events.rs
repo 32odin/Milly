@@ -22,7 +22,7 @@ fn masonry_modifiers(state: ModifiersState) -> Modifiers {
     modifiers
 }
 
-impl Host {
+impl WindowHost {
     pub(super) fn on_window_event(&mut self, event_loop: &dyn ActiveEventLoop, event: WindowEvent) {
         let _zone = aq_trace::zone(match &event {
             WindowEvent::RedrawRequested => "WM_PAINT",

@@ -1,6 +1,6 @@
 use super::*;
 
-impl Host {
+impl WindowHost {
     pub(super) fn wake(&self) -> Option<Instant> {
         #[cfg(not(feature = "installed"))]
         if let Some(at) = self.replay.as_ref().and_then(crate::replay::Replay::wake) {

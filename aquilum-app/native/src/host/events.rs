@@ -2,47 +2,50 @@ use super::*;
 
 impl ApplicationHandler for Host {
     fn can_create_surfaces(&mut self, event_loop: &dyn ActiveEventLoop) {
-        match self.window.clone() {
+        let this = &mut self.inner;
+        match this.window.clone() {
             Some(window) => {
-                self.occluded = false;
-                self.attach_output(event_loop, window);
-                self.request_redraw();
+                this.occluded = false;
+                this.attach_output(event_loop, window);
+                this.request_redraw();
             }
-            None => self.create_window(event_loop),
+            None => this.create_window(event_loop),
         }
     }
 
     fn destroy_surfaces(&mut self, _: &dyn ActiveEventLoop) {
-        self.occluded = true;
-        self.output = None;
-        self.layers = None;
+        let this = &mut self.inner;
+        this.occluded = true;
+        this.output = None;
+        this.layers = None;
     }
 
     fn suspended(&mut self, event_loop: &dyn ActiveEventLoop) {
-        self.finish_word();
-        self.handle_signals(event_loop);
-        if let Some(root) = &mut self.root {
-            self.app.finish_dictation(root);
-            self.app.save_reader(root);
+        let this = &mut self.inner;
+        this.finish_word();
+        this.handle_signals(event_loop);
+        if let Some(root) = &mut this.root {
+            this.app.finish_dictation(root);
+            this.app.save_reader(root);
         }
-        self.app.leave();
-        self.trim();
+        this.app.leave();
+        this.trim();
     }
 
     fn proxy_wake_up(&mut self, event_loop: &dyn ActiveEventLoop) {
-        self.on_wake(event_loop);
+        self.inner.on_wake(event_loop);
     }
 
     fn about_to_wait(&mut self, event_loop: &dyn ActiveEventLoop) {
-        self.on_idle(event_loop);
+        self.inner.on_idle(event_loop);
     }
 
     fn window_event(&mut self, event_loop: &dyn ActiveEventLoop, _: WindowId, event: WindowEvent) {
-        self.on_window_event(event_loop, event);
+        self.inner.on_window_event(event_loop, event);
     }
 }
 
-impl Host {
+impl WindowHost {
     pub(super) fn on_wake(&mut self, event_loop: &dyn ActiveEventLoop) {
         if self.window.is_none() {
             return;

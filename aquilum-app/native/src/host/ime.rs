@@ -22,7 +22,7 @@ fn hint(editor: Option<&TextEditor>) -> ImeHint {
     }
 }
 
-impl Host {
+impl WindowHost {
     #[cfg(not(target_os = "android"))]
     pub(super) fn ime_start(&mut self, window: &dyn Window) {
         if self.ime_enabled {

@@ -1,6 +1,6 @@
 # ADR-0026: Multiple windows, one vault per window
 
-**Status:** Accepted (design; real session window ids done, window manager pending)
+**Status:** Accepted (session ids and `WindowHost` extraction done; window manager/map next)
 **Date:** 2026-12-14
 
 ## Context
@@ -40,9 +40,10 @@ two editors, shared focus/command palette). Multi-window matches the existing
 
 ## Migration slices
 
-1. `Session`/`ui_state` accept a real `window_id` (this slice).
-2. Extract `WindowHost` from `Host` (all per-window fields) and a `Windows`
-   collection keyed by `WindowId`.
+1. `Session`/`ui_state` accept a real `window_id` (done).
+2. Extract `WindowHost` from `Host` (done; `Host { inner }`, all per-window
+   methods/fields now on `WindowHost`). Next: a `Windows` collection keyed by
+   `WindowId` and a second window.
 3. Fan out core events/settings to every window; keep one `Core`.
 4. Add "open vault in new window" and focus-existing-window behavior.
 5. Extend the instance IPC to carry `--vault`/`--open` and focus the first

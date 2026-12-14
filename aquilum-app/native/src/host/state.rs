@@ -1,6 +1,6 @@
 use super::*;
 
-impl Host {
+impl WindowHost {
     pub(super) fn window(&self) -> &dyn Window {
         self.window.as_deref().expect("окно создано")
     }
@@ -123,7 +123,7 @@ impl Host {
     }
 }
 
-impl Drop for Host {
+impl Drop for WindowHost {
     fn drop(&mut self) {
         crate::clipboard::release();
         if let Some(window) = &self.window {

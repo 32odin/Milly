@@ -34,7 +34,7 @@ fn edge_at(position: winit::dpi::PhysicalPosition<f64>, size: winit::dpi::Physic
     }
 }
 
-impl Host {
+impl WindowHost {
     pub(super) fn update_resize_edge(&mut self, position: winit::dpi::PhysicalPosition<f64>) {
         let window = self.window();
         let framed = !ui::titlebar::OWN_CONTROLS || window.is_maximized();

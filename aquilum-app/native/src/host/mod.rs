@@ -69,10 +69,17 @@ pub(crate) const TOUCH: PointerInfo = PointerInfo {
 const RESIZE_BORDER: f64 = 6.0;
 
 struct Host {
+    inner: WindowHost,
+}
+
+/// Everything that belongs to one OS window and one vault. `Host` is a thin
+/// process shell for now; the future window manager will own a map of these.
+struct WindowHost {
     args: Args,
-    app: App,
     wake: Arc<dyn Fn() + Send + Sync>,
     started: Instant,
+    metrics: Metrics,
+    app: App,
     window: Option<std::rc::Rc<dyn Window>>,
     output: Option<crate::output::Output>,
     root: Option<RenderRoot>,
@@ -90,7 +97,6 @@ struct Host {
     full_next: bool,
     touchpad: Option<crate::touchpad::Touchpad>,
     vsync: crate::vsync::Vsync,
-    metrics: Metrics,
     accessibility: Option<Accessibility>,
     window_state: WindowState,
     #[cfg(not(feature = "installed"))]
@@ -113,4 +119,18 @@ struct Host {
     touch: touch::Touch,
     ime_text: Option<winit::window::ImeSurroundingText>,
     system_theme: theme::SystemTheme,
+}
+
+impl std::ops::Deref for Host {
+    type Target = WindowHost;
+
+    fn deref(&self) -> &Self::Target {
+        &self.inner
+    }
+}
+
+impl std::ops::DerefMut for Host {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.inner
+    }
 }

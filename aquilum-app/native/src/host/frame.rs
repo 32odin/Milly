@@ -1,6 +1,6 @@
 use super::*;
 
-impl Host {
+impl WindowHost {
     pub(super) fn redraw(&mut self) {
         let _zone = aq_trace::zone("кадр");
         let t0 = Instant::now();

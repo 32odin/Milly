@@ -25,7 +25,7 @@ impl Wheel {
     }
 }
 
-impl Host {
+impl WindowHost {
     pub(super) fn time_ns(&self) -> u64 {
         self.started.elapsed().as_nanos() as u64
     }

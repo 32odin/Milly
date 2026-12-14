@@ -6,13 +6,14 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.24 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.25 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
   export, figure captions/numbering, `milly-content`, `milly-export`,
-  `PluginRuntime`, RenderContext/typed-id foundations, multi-window session ids).
-  Next: `WindowHost`/window manager, then RenderContext/typed-id migration.
+  `PluginRuntime`, RenderContext/typed-id foundations, multi-window session ids
+  and `WindowHost`).
+  Next: window map/second window, then RenderContext/typed-id migration.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -328,8 +329,12 @@
   compatibility.
 - **W7.24:** ADR-0026 accepts **one window = one vault**, multiple desktop windows.
   `Session` now stores a real `window_id` (default `main`) instead of a hard-coded
-  constant, so the future window manager will not collide sessions. Next is the
-  `WindowHost`/window-manager refactor; Android stays single-window.
+  constant, so the future window manager will not collide sessions.
+- **W7.25:** `WindowHost` extracted: all per-window state/methods (`App`, window,
+  root, renderer, input/IME, accessibility, window state, plugin/runtime state)
+  live there; `Host` is a thin process shell (`Host { inner }`) implementing
+  `ApplicationHandler`. Still exactly one window; the `HashMap<WindowId,
+  WindowHost>` manager and second window are next.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -341,8 +346,9 @@
 
 ## Next steps (in order)
 
-1. **Multi-window (ADR-0026):** extract `WindowHost` from `Host`, one `App` per
-   window, shared `Core` event fan-out, focus existing window for a vault.
+1. **Multi-window (ADR-0026):** `WindowHost` extraction is done. Next:
+   `HashMap<WindowId, WindowHost>`, shared `Core` event fan-out, focus existing
+   window for a vault, then open-in-new-window.
 2. Migrate call sites to `RenderContext`/typed ids (ADR-0025).
 3. Figure labels/cross-references and reading polish.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.

@@ -13,8 +13,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Multi-window (ADR-0026)** — one window = one vault. Session window ids are
-   done; next is `WindowHost`/window manager + shared core event fan-out.
+1. **Multi-window (ADR-0026)** — one window = one vault. Session window ids and
+   `WindowHost` extraction are done; next is `HashMap<WindowId, WindowHost>`,
+   shared core event fan-out, and open-in-new-window.
 2. **Figure labels + cross-references**
    - Label token in the alt/label (keep params and caption).
    - `[[#fig:…]]` → auto "Рис. N" / "Figure N"; renumber on reorder.

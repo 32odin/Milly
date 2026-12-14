@@ -1,6 +1,6 @@
 use super::*;
 
-impl Host {
+impl WindowHost {
     pub(super) fn create_window(&mut self, event_loop: &dyn ActiveEventLoop) {
         let attributes = WindowAttributes::default()
             .with_title("Milly")
