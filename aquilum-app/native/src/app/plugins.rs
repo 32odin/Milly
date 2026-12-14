@@ -26,10 +26,12 @@ impl App {
             self.dictation.ready(),
             self.workspace.core.settings.get_config().dictation.source,
         );
+        self.sync_plugin_document();
         let Some(result) = self.plugin_host.run(&id) else {
             return Outcome::default();
         };
         self.apply_editor_actions(root);
+        self.apply_document_opens(root);
         for action in self.plugin_host.speech_queue().take_actions() {
             match action {
                 milly_api::SpeechAction::Toggle => self.toggle_dictation(root, "плагин"),
@@ -79,6 +81,51 @@ impl App {
         self.show_layer(root, view, masonry::kurbo::Point::ORIGIN, |layer| {
             super::Popup::PluginView { layer }
         });
+    }
+
+    /// Publish the active tab to plugins (ADR-0021). Called before a command so
+    /// its `DocumentApi::active` sees the same document as the UI.
+    pub(super) fn sync_plugin_document(&self) {
+        self.plugin_host.document_queue().set_active(self.plugin_document());
+    }
+
+    fn plugin_document(&self) -> Option<milly_api::DocumentInfo> {
+        let scope = self.plugin_host.vault_root()?;
+        if let Some(reader) = &self.reader {
+            return Some(reader.info(&scope));
+        }
+        let note = self.note.as_ref()?;
+        let path = &note.path;
+        Some(milly_api::DocumentInfo {
+            path: path.strip_prefix(&scope).unwrap_or(path).to_string_lossy().replace('\\', "/"),
+            title: path.file_stem().map_or_else(String::new, |stem| stem.to_string_lossy().into_owned()),
+            format: path.extension().and_then(|extension| extension.to_str()).unwrap_or("md").to_ascii_lowercase(),
+            pages: 0,
+            position: 0.0,
+        })
+    }
+
+    /// Open documents a plugin queued through `DocumentApi::open`. The host
+    /// resolves them inside the active scope and reports a missing path instead
+    /// of failing the whole command.
+    fn apply_document_opens(&mut self, root: &mut RenderRoot) {
+        let opens = self.plugin_host.document_queue().take_open();
+        if opens.is_empty() {
+            return;
+        }
+        let Some(scope) = self.plugin_host.vault_root() else {
+            return;
+        };
+        for relative in opens {
+            let path = scope.join(&relative);
+            if !path.exists() {
+                report!("Document not found: {relative}");
+                continue;
+            }
+            if !self.open_at(root, path, false, None) {
+                report!("Document could not be opened: {relative}");
+            }
+        }
     }
 
     /// Apply edits a plugin command queued against the active editor.

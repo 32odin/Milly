@@ -5,8 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W5: W5.1–W5.10 done; **W5.11 `Overlay` view slot done**.
-  Next is the speech capsule on `Overlay`, then ADR-0021 books.
+- **Slice:** W5: W5.1–W5.12 done; **W5.12 `DocumentApi` + `books` plugin (ADR-0021) done**.
+  Next is W6: themes/import, reading polish, PDF/HTML/DOCX export.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -189,8 +189,14 @@
   `hello` status view now has a "Poke" button.
 - **W5.11:** ADR-0020 adds the `Overlay` slot: the renderer is generalized to
   `slot_views(slot)` and the overlay is a non-blocking top-aligned layer in the
-  workspace `ZStack` (same buttons/hits). Empty by default; the speech capsule
-  will build on it.
+  workspace `ZStack` (same buttons/hits). Empty by default; the native speech
+  capsule already covers the overlay UX.
+- **W5.12:** ADR-0021 adds `DocumentApi`: `DocumentInfo { path, title, format,
+  pages, position }`, `active()` and a queued `open()`. Native publishes the
+  active tab before a plugin command and opens queued documents through the
+  normal `open_at` path; reader progress feeds `position`. The new `books`
+  plugin reports the active note/book (`books.info`) and supported formats
+  (`books.formats`).
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -202,10 +208,11 @@
 
 ## Next steps (in order)
 
-1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): the speech
-   capsule on the `Overlay` slot, then ADR-0021 documents/reader (books).
-   (ADR-0018/0019/0020 — contract, `Statusbar`, hits, `Overlay` — are done.)
-2. W6: themes/import, reading polish, PDF/HTML/DOCX export.
+1. W6: themes/import, reading polish, PDF/HTML/DOCX export. The plugin platform
+   roadmap is complete through ADR-0021 (speech events, range edits, view slots
+   with hits/overlay, documents/reader + `books`).
+2. Later plugin slices: document events/renderers, the remaining view slots
+   (`NoteHeader`/`Toolbar`/`Panel`), then the Lua/Rust SDK scripting layer.
 
 ## How to continue (from any machine)
 

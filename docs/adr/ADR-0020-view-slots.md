@@ -25,10 +25,12 @@ contract first; native rendering and hit routing land in the next slice.
 
 ## Status
 
-- Done: the `Statusbar` slot renders `Text`/`Button`/`Row`, and button clicks are
-  routed as `ViewEvent { view, hit, kind }` to subscribers (never coordinates).
-- Remaining: the other slots (`Overlay`/`NoteHeader`/`Toolbar`/`Panel`), the speech
-  capsule, and focus/accessibility for declarative elements.
+- Done: the `Statusbar` and `Overlay` slots render `Text`/`Button`/`Row`, and
+  button clicks are routed as `ViewEvent { view, hit, kind }` to subscribers
+  (never coordinates). The native speech capsule already provides the overlay
+  UX; plugins can register their own overlays on the same slot.
+- Remaining: `NoteHeader`/`Toolbar`/`Panel`, and focus/accessibility for
+  declarative elements.
 
 ## Consequences
 

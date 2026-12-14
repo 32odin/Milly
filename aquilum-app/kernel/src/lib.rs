@@ -7,6 +7,7 @@
 
 mod command;
 mod dataview;
+mod documents;
 mod editor;
 mod event;
 mod notes;
@@ -18,6 +19,7 @@ mod views;
 
 pub use command::CommandRegistry;
 pub use dataview::result as dataview_result;
+pub use documents::DocumentQueue;
 pub use editor::{EditorQueue, TextEdit};
 pub use event::EventRegistry;
 pub use notes::scan as scan_notes;
@@ -58,6 +60,7 @@ pub struct KernelHost {
     renderers: RendererRegistry,
     editor: EditorQueue,
     speech: SpeechQueue,
+    documents: DocumentQueue,
     views: ViewRegistry,
     measure: std::sync::Arc<dyn TextMeasure>,
     vault: Option<KernelVault>,
@@ -79,6 +82,7 @@ impl KernelHost {
             renderers: RendererRegistry::new(),
             editor: EditorQueue::new(),
             speech: SpeechQueue::new(),
+            documents: DocumentQueue::new(),
             views: ViewRegistry::new(),
             measure: std::sync::Arc::new(Approximate),
             vault,
@@ -112,6 +116,12 @@ impl KernelHost {
     /// applies a requested toggle afterwards.
     pub fn speech_queue(&self) -> SpeechQueue {
         self.speech.clone()
+    }
+
+    /// Shared document state; native publishes the active tab before a command
+    /// and opens paths a plugin queued afterwards (ADR-0021).
+    pub fn document_queue(&self) -> DocumentQueue {
+        self.documents.clone()
     }
 
     /// Declarative plugin views; the native layer renders these in their slots.
@@ -229,6 +239,10 @@ impl Host for KernelHost {
 
     fn speech(&mut self) -> Option<&mut dyn milly_api::SpeechApi> {
         Some(&mut self.speech)
+    }
+
+    fn documents(&mut self) -> Option<&mut dyn milly_api::DocumentApi> {
+        Some(&mut self.documents)
     }
 
     fn views(&mut self) -> Option<&mut dyn milly_api::ViewRegistrar> {

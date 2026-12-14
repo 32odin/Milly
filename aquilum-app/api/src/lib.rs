@@ -109,6 +109,11 @@ pub trait Host {
         None
     }
 
+    /// The document in the active tab (ADR-0021).
+    fn documents(&mut self) -> Option<&mut dyn DocumentApi> {
+        None
+    }
+
     /// Dictation (microphone) services; manifests must declare `microphone`.
     fn speech(&mut self) -> Option<&mut dyn SpeechApi> {
         None
@@ -318,6 +323,32 @@ pub trait EditorApi {
     fn replace_range(&mut self, range: std::ops::Range<usize>, text: &str);
 }
 
+/// The document in the active tab (ADR-0021). A note and a book share this
+/// shape; `format` tells them apart (`md`, `pdf`, `epub`, ...).
+#[derive(Clone, Debug, PartialEq)]
+pub struct DocumentInfo {
+    /// Scope-relative path with `/` separators.
+    pub path: String,
+    /// Display title (file stem or book title).
+    pub title: String,
+    /// Lowercase extension, or an empty string when the path has none.
+    pub format: String,
+    /// Pages/sections when the reader knows them; `0` otherwise.
+    pub pages: u32,
+    /// Reading position in `0..=1`.
+    pub position: f64,
+}
+
+/// Read and open documents without touching the reader or the file tree.
+/// The host validates paths and owns navigation; a plugin only asks.
+pub trait DocumentApi {
+    /// The document shown in the active tab, if any.
+    fn active(&self) -> Option<DocumentInfo>;
+    /// Queue a scope-relative document to open. The host resolves it inside the
+    /// active scope after the command returns and ignores a missing path.
+    fn open(&mut self, path: &str) -> Result<(), Error>;
+}
+
 /// Dictation state exposed to plugins. v0 controls the host dictation and
 /// reports readiness/source; streaming partial results come later.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -376,13 +407,13 @@ pub enum Placement {
 }
 
 /// Declarative content a plugin view shows. The host renders it; plugins never
-/// get widgets or coordinates. Hits (buttons) are routed by the host in the next
-/// slice.
+/// get widgets or coordinates. A button click becomes a [`ViewEvent`], not a
+/// pointer position.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ViewBody {
     /// A line of text.
     Text(String),
-    /// A button with a stable id (used by the host to route hits later).
+    /// A button with a stable id, sent back as [`ViewEvent::hit`].
     Button { id: String, label: String },
     /// A horizontal group.
     Row(Vec<ViewBody>),
@@ -463,6 +494,8 @@ pub enum Error {
     Editor(String),
     #[error("speech: {0}")]
     Speech(String),
+    #[error("document: {0}")]
+    Document(String),
 }
 
 #[cfg(test)]

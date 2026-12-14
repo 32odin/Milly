@@ -1,4 +1,5 @@
 use masonry::kurbo::Rect;
+use milly_api::DocumentApi;
 
 use super::*;
 use crate::app::MenuCommand;
@@ -6,7 +7,7 @@ use crate::app::MenuCommand;
 #[test]
 fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
-    assert_eq!(h.app.plugin_registry.len(), 8);
+    assert_eq!(h.app.plugin_registry.len(), 9);
     assert!(
         h.app
             .plugin_host
@@ -56,8 +57,34 @@ fn the_builtin_plugins_activate_through_the_kernel() {
             .list()
             .iter()
             .any(|spec| spec.id == "speech.toggle"),
-        "speech-плагин не зарегистрировал команду"
+        "speech plugin registered its commands"
     );
+    assert!(
+        h.app
+            .plugin_host
+            .commands()
+            .list()
+            .iter()
+            .any(|spec| spec.id == "books.info"),
+        "books plugin registered its commands"
+    );
+}
+
+#[test]
+fn the_active_note_is_published_to_plugins() {
+    let mut h = Harness::new();
+    h.open(h.write_note("a.md", "текст"));
+
+    h.app.sync_plugin_document();
+    let active = h
+        .app
+        .plugin_host
+        .document_queue()
+        .active()
+        .expect("active document");
+    assert_eq!(active.format, "md");
+    assert!(active.path.ends_with("a.md"), "scope-relative path: {}", active.path);
+    assert_eq!(active.title, "a");
 }
 
 #[test]
@@ -74,7 +101,13 @@ fn a_plugin_command_from_the_note_menu_creates_and_opens_todays_note() {
         *layer,
         commands
             .iter()
-            .position(|command| matches!(command, MenuCommand::Plugin(_)))
+            .position(|command| {
+                matches!(
+                    command,
+                    MenuCommand::Plugin(index)
+                        if h.app.plugin_menu.get(*index).is_some_and(|id| id == "daily.open")
+                )
+            })
             .expect("команда плагина"),
     );
     h.act(layer, crate::ui::menu::MenuChoice::Item(index));

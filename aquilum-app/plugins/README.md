@@ -1,7 +1,7 @@
 # Plugins
 
 Compile-time Milly plugins live here. Each crate depends on **`milly-api` only**
-and is registered once in `native/src/plugins.rs`.
+and is registered once in `native/src/app/init.rs`.
 
 ## Add a plugin
 
@@ -10,8 +10,10 @@ and is registered once in `native/src/plugins.rs`.
 3. Implement `milly_api::Plugin::activate`: register commands via
    `host.commands()`, read/write notes via `host.vault()`, subscribe to events via
    `host.events()`, register settings via `host.settings()`, register fenced
-   block renderers via `host.renderers()`, insert text via `host.editor()`, and
-   toggle dictation via `host.speech()` (`microphone` permission).
+   block renderers via `host.renderers()`, insert text via `host.editor()`,
+   toggle dictation via `host.speech()` (`microphone` permission), inspect the
+   active note/book via `host.documents()`, and add declarative UI via
+   `host.views()` (ADR-0020/0021).
 4. A command may return `CommandResult::scene(Scene)`; the host renders it in a
    plugin view (rects, paths, text, groups with transform/clip).
 5. A renderer registered for language `demo` draws every ` ```demo ` fence in a

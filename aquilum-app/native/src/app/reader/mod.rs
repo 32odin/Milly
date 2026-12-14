@@ -34,10 +34,24 @@ pub(super) struct ReaderState {
     key: String,
     vault: PathBuf,
     total: u32,
+    fraction: f64,
     moved: Option<position::Moved>,
 }
 
 impl ReaderState {
+    /// Describe this book for plugins (ADR-0021). Paths are scope-relative so a
+    /// plugin never needs to know where the vault lives.
+    pub(super) fn info(&self, scope: &Path) -> milly_api::DocumentInfo {
+        let file = &self.book.file;
+        milly_api::DocumentInfo {
+            path: file.strip_prefix(scope).unwrap_or(file).to_string_lossy().replace('\\', "/"),
+            title: self.book.label(),
+            format: file.extension().and_then(|extension| extension.to_str()).unwrap_or_default().to_ascii_lowercase(),
+            pages: self.total,
+            position: self.fraction,
+        }
+    }
+
     fn link(&self) -> String {
         let file = self.book.file.as_path();
         file.strip_prefix(&self.vault).unwrap_or(file).to_string_lossy().replace('\\', "/")
@@ -131,6 +145,10 @@ impl App {
             None if current == 0 => Target::Start,
             None => Target::Fraction(f64::from(current) / f64::from(total)),
         };
+        let fraction = match &target_position {
+            Target::Fraction(fraction) => fraction.clamp(0.0, 1.0),
+            _ => 0.0,
+        };
         let settings = reader_settings(&self.workspace.core.settings.get_config(), self.interface.wide());
         let (view, ids) = if pdf {
             let session = crate::reader::pdf::Session::open(file, target_position, std::sync::Arc::clone(&self.workspace.wake));
@@ -148,7 +166,7 @@ impl App {
         chrome.reader_page.edit(root, |mut slot| Slot::set_child(&mut slot, page));
         self.show_page(root, Page::Reader);
         root.focus_on(Some(handle.id()));
-        let state = ReaderState { tab, book, view: handle, ids, bar, key, vault: workspace, total, moved: None };
+        let state = ReaderState { tab, book, view: handle, ids, bar, key, vault: workspace, total, fraction, moved: None };
         self.refresh_reader_quotes(root, &state);
         self.reader = Some(Box::new(state));
         true

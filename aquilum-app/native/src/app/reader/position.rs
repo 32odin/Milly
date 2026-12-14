@@ -17,6 +17,7 @@ pub(super) struct Moved {
 
 impl ReaderState {
     pub(super) fn moved(&mut self, cfi: &str, fraction: f64) {
+        self.fraction = fraction.clamp(0.0, 1.0);
         if self.book.quote.is_none() {
             self.moved = Some(Moved { cfi: cfi.to_owned(), fraction, due: Instant::now() + VIEW_SAVE_DELAY });
         }

@@ -31,6 +31,7 @@ impl App {
         plugin_registry.register(milly_plugin_bases::manifest(), Box::new(milly_plugin_bases::Bases)).expect("bases plugin");
         plugin_registry.register(milly_plugin_dataview::manifest(), Box::new(milly_plugin_dataview::Dataview)).expect("dataview plugin");
         plugin_registry.register(milly_plugin_speech::manifest(), Box::new(milly_plugin_speech::Speech)).expect("speech plugin");
+        plugin_registry.register(milly_plugin_books::manifest(), Box::new(milly_plugin_books::Books)).expect("books plugin");
         for (id, result) in plugin_registry.activate(&mut plugin_host) {
             if let Err(error) = result {
                 report!("плагин {id} не активен: {error}");
