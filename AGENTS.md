@@ -72,3 +72,12 @@ cargo clippy --workspace -- -D warnings
 - `CONTRIBUTING.md` — правила для людей (DCO).
 - `NOTICE`, `AUTHORS`, `LICENSE` — атрибуция и лицензия.
 - `THIRD_PARTY_NOTICES.md` — лицензии зависимостей и ассетов.
+
+## DeepSeek Harness (DSH)
+
+- Рабочая зона сессии — корень этого репозитория (`Choose workspace` в GUI).
+- Проектные скилы: `.dsh/skills/milly-dev/SKILL.md` (перед срезом) и
+  `.dsh/skills/milly-review/SKILL.md` (перед ревью); вызываются инструментом `skill`.
+- По умолчанию один писатель; ревью и исследование — субагентом;
+  параллельные срезы — только через `git worktree` и непересекающиеся файлы.
+- Кэш сборки: `.artifacts/cargo-native` (задан в `aquilum-app/.cargo/config.toml`).
