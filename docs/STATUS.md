@@ -5,8 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W5: W5.1–W5.9 done; **W5.10 view buttons + `ViewEvent` hits done**.
-  Next is the `Overlay` slot (speech capsule), then ADR-0021 books.
+- **Slice:** W5: W5.1–W5.10 done; **W5.11 `Overlay` view slot done**.
+  Next is the speech capsule on `Overlay`, then ADR-0021 books.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -187,6 +187,10 @@
   a click is mapped to a structured `ViewEvent { view, hit, kind }` and dispatched
   to plugin subscribers (`ViewRegistrar::subscribe`/`ViewRegistry::emit`). The
   `hello` status view now has a "Poke" button.
+- **W5.11:** ADR-0020 adds the `Overlay` slot: the renderer is generalized to
+  `slot_views(slot)` and the overlay is a non-blocking top-aligned layer in the
+  workspace `ZStack` (same buttons/hits). Empty by default; the speech capsule
+  will build on it.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -198,10 +202,9 @@
 
 ## Next steps (in order)
 
-1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): the `Overlay`
-   slot (speech capsule), then ADR-0021 documents/reader (books). (ADR-0018,
-   ADR-0019, the ADR-0020 contract, the `Statusbar` render and `ViewEvent` hits
-   are done.)
+1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): the speech
+   capsule on the `Overlay` slot, then ADR-0021 documents/reader (books).
+   (ADR-0018/0019/0020 — contract, `Statusbar`, hits, `Overlay` — are done.)
 2. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
 ## How to continue (from any machine)

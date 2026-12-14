@@ -82,7 +82,9 @@ impl App {
         let note = self.note_widget();
         let graph = self.graph_widget();
         let dictation = self.dictation_controls(self.page() == ui::Page::Note);
-        let statusbar = self.statusbar();
+        self.view_buttons.clear();
+        let statusbar = self.slot_views(milly_api::Slot::Statusbar);
+        let overlay = self.slot_views(milly_api::Slot::Overlay);
         let target = self.visible_panels();
         let from = self.shown.replace(target).unwrap_or(target);
         let parts = ui::RootParts {
@@ -106,6 +108,7 @@ impl App {
             graph,
             dictation,
             statusbar,
+            overlay,
             screen: self.interface.screen(),
         };
         let (widget, chrome) = ui::root(self.tree.widget(), parts);
@@ -113,13 +116,12 @@ impl App {
         widget.erased()
     }
 
-    /// Bottom strip for views a plugin registered in the `Statusbar` slot.
-    fn statusbar(&mut self) -> masonry::core::NewWidget<dyn masonry::core::Widget> {
-        self.view_buttons.clear();
+    /// A row of the views a plugin registered in `slot`, or an empty widget.
+    fn slot_views(&mut self, slot: milly_api::Slot) -> masonry::core::NewWidget<dyn masonry::core::Widget> {
         let views: Vec<milly_api::View> = self
             .plugin_host
             .view_registry()
-            .for_slot(milly_api::Slot::Statusbar)
+            .for_slot(slot)
             .cloned()
             .collect();
         if views.is_empty() {

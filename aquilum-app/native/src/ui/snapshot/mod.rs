@@ -62,6 +62,7 @@ fn parts(text: &str) -> RootParts<'_> {
         panel_mode: crate::links::Mode::Backlinks,
         has_analysis: true,
         statusbar: masonry::core::NewWidget::new(masonry::widgets::SizedBox::empty()).erased(),
+        overlay: masonry::core::NewWidget::new(masonry::widgets::SizedBox::empty()).erased(),
         screen: crate::interface::Screen::default(),
     }
 }

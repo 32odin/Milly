@@ -101,11 +101,12 @@ pub struct RootParts<'a> {
     pub graph: Option<NewWidget<dyn Widget>>,
     pub dictation: NewWidget<dyn Widget>,
     pub statusbar: NewWidget<dyn Widget>,
+    pub overlay: NewWidget<dyn Widget>,
     pub screen: Screen,
 }
 
 pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<impl Widget>, Chrome) {
-    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, dictation, statusbar, screen } = parts;
+    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, dictation, statusbar, overlay, screen } = parts;
 
     let rail = rail(sidebar_open, home, focus_mode);
     let sidebar = sidebar(tree, workspace_name, sidebar_width, sidebar_open && !focus_mode, sidebar_from);
@@ -128,7 +129,7 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
     let pages_handle = Handle::of(&pages);
     let dictation = Slot::fit(dictation).with_props(PropertySet::new().with(Dimensions::new(Dim::Stretch, Dim::MaxContent)));
     let dictation_handle = Handle::of(&dictation);
-    let content = NewWidget::new(ZStack::new().with(pages, ChildAlignment::ParentAligned).with(dictation, UnitPoint::BOTTOM));
+    let content = NewWidget::new(ZStack::new().with(pages, ChildAlignment::ParentAligned).with(overlay, UnitPoint::TOP).with(dictation, UnitPoint::BOTTOM));
     let notice = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let notice_handle = Handle::of(&notice);
     let main = Flex::column()
