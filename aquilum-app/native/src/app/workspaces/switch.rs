@@ -75,7 +75,7 @@ impl App {
         self.tree.keep_offset();
         self.tree = FileTree::new(self.workspace.root.clone(), &self.workspace.data_dir, std::sync::Arc::clone(&self.workspace.wake));
         self.navigation = crate::navigation::Navigation::load(&self.workspace.data_dir, self.workspace.root.folder());
-        (self.session, self.tabs) = match self.workspace.root.folder().and_then(|path| Session::open(&self.workspace.core, path)) {
+        (self.session, self.tabs) = match self.workspace.root.folder().and_then(|path| Session::open(&self.workspace.core, path, crate::session::DEFAULT_WINDOW_ID)) {
             Some((session, tabs)) => (Some(session), tabs),
             None => (None, Tabs::default()),
         };

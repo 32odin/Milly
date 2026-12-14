@@ -5,25 +5,26 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **milly-content extraction** (image syntax, captions, figure
-  counter) after W7.17.
+- Last slice: **multi-window session window ids** (ADR-0026); content/export
+  extraction and plugin runtime are done.
 - Working tree should be clean; `main` tracks `origin/main`.
 - Plugin platform is complete through views, bases, documents, Lua packs, catalog
-  and exports; next work is labels/reading polish and further extraction.
+  and exports.
 
 ## Next in order
 
-1. **Figure labels + cross-references**
-   - Syntax to decide: label token in the alt/label (keep params and caption).
+1. **Multi-window (ADR-0026)** — one window = one vault. Session window ids are
+   done; next is `WindowHost`/window manager + shared core event fan-out.
+2. **Figure labels + cross-references**
+   - Label token in the alt/label (keep params and caption).
    - `[[#fig:…]]` → auto "Рис. N" / "Figure N"; renumber on reorder.
-   - Centralize figure numbering so editor/DOCX/HTML cannot drift.
-2. **Reading polish** (typography, scroll, annotations as agreed).
-3. **Architecture extraction** (no mass moves):
+3. **Reading polish** (typography, scroll, annotations as agreed).
+4. **Architecture extraction** (no mass moves):
    - `milly-content` — done.
    - `milly-export` — done.
    - `PluginRuntime` builder + deactivate — done.
    - `RenderContext` + typed ids — foundations added; call-site migration next.
-4. **Lua host-mutating events / richer Scene** if needed.
+5. **Lua host-mutating events / richer Scene** if needed.
 
 ## Do not
 

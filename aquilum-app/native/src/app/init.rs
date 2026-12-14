@@ -5,7 +5,7 @@ impl App {
         let tree = FileTree::new(workspace.root.clone(), &workspace.data_dir, Arc::clone(&workspace.wake));
         let interface = Interface::load(&workspace.data_dir);
         let navigation = crate::navigation::Navigation::load(&workspace.data_dir, workspace.root.folder());
-        let (session, tabs) = match workspace.root.folder().and_then(|root| Session::open(&workspace.core, root)) {
+        let (session, tabs) = match workspace.root.folder().and_then(|root| Session::open(&workspace.core, root, crate::session::DEFAULT_WINDOW_ID)) {
             Some((session, tabs)) => (Some(session), tabs),
             None => (None, Tabs::default()),
         };

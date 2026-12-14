@@ -6,11 +6,12 @@ use uuid::Uuid;
 
 use crate::tabs::{Book, Content, Tab, Tabs};
 
-const WINDOW_ID: &str = "main";
+pub const DEFAULT_WINDOW_ID: &str = "main";
 const PANE_ID: &str = "main";
 
 pub struct Session {
     root: PathBuf,
+    window_id: String,
     workspace_id: Uuid,
     epoch: Uuid,
     sequence: i64,
@@ -18,10 +19,10 @@ pub struct Session {
 }
 
 impl Session {
-    pub fn open(core: &Core, root: &Path) -> Option<(Session, Tabs)> {
+    pub fn open(core: &Core, root: &Path, window_id: &str) -> Option<(Session, Tabs)> {
         let workspace_id = core.ui_state.resolve_workspace(&root.to_string_lossy(), crate::dates::now_ms()).ok()?;
         let epoch = Uuid::new_v4();
-        let input = OpenSessionInput { workspace_id, window_id: WINDOW_ID.into(), epoch, now_ms: crate::dates::now_ms() };
+        let input = OpenSessionInput { workspace_id, window_id: window_id.into(), epoch, now_ms: crate::dates::now_ms() };
         let loaded = match core.ui_state.open_session(&input) {
             Ok(loaded) => loaded,
             Err(error) => {
@@ -45,7 +46,7 @@ impl Session {
             })
             .collect();
         let camera = loaded.graph_camera.map(|c| (c.center_x, c.center_y, c.scale));
-        let session = Session { root: root.to_path_buf(), workspace_id, epoch, sequence: 0, camera };
+        let session = Session { root: root.to_path_buf(), window_id: window_id.to_owned(), workspace_id, epoch, sequence: 0, camera };
         Some((session, Tabs::restore(tabs, loaded.active_tab_id)))
     }
 
@@ -94,7 +95,7 @@ impl Session {
         self.sequence += 1;
         let batch = SaveStateBatchInput {
             workspace_id: self.workspace_id,
-            window_id: WINDOW_ID.into(),
+            window_id: self.window_id.clone(),
             epoch: self.epoch,
             sequence: self.sequence,
             now_ms: crate::dates::now_ms(),
@@ -130,7 +131,7 @@ impl Session {
     }
 
     pub fn load_view(&self, core: &Core, document: Uuid) -> Option<(i64, f64)> {
-        let view = core.ui_state.load_view(self.workspace_id, WINDOW_ID, document, PANE_ID).ok()??;
+        let view = core.ui_state.load_view(self.workspace_id, &self.window_id, document, PANE_ID).ok()??;
         Some((view.fallback_scroll_anchor, view.scroll_offset_px))
     }
 
@@ -170,7 +171,7 @@ mod tests {
 ---
 ").unwrap();
         let core = Core::open(data.path(), std::sync::Arc::new(|_| {}));
-        let (mut session, mut tabs) = Session::open(&core, vault.path()).unwrap();
+        let (mut session, mut tabs) = Session::open(&core, vault.path(), DEFAULT_WINDOW_ID).unwrap();
         tabs.open(vault.path().join("Папка").join("a.md"));
         tabs.new_tab();
         tabs.open(vault.path().join("b.md"));
@@ -186,7 +187,7 @@ mod tests {
         session.save_camera(&core, (1.5, -2.0, 30.0));
         drop(session);
 
-        let (reopened, restored) = Session::open(&core, vault.path()).unwrap();
+        let (reopened, restored) = Session::open(&core, vault.path(), DEFAULT_WINDOW_ID).unwrap();
         let paths: Vec<_> = restored.tabs().iter().map(|t| t.path().map(Path::to_path_buf)).collect();
         assert_eq!(paths, [Some(vault.path().join("Папка").join("a.md")), Some(vault.path().join("b.md")), None, None, None, None]);
         assert!(restored.tabs()[3].is_graph());
