@@ -166,6 +166,15 @@ impl App {
     pub(super) fn on_dictation(&mut self, root: &mut RenderRoot) {
         let heard = self.dictation.take();
         let editor = self.dictation_editor();
+        // ADR-0018: let plugins observe partial/final results. The host still
+        // inserts the text below, so subscribers must not (that would duplicate).
+        for (_, update) in &heard.updates {
+            let (text, is_final) = match update {
+                Update::Draft(text) => (text.clone(), false),
+                Update::Final(text) => (text.clone(), true),
+            };
+            self.plugin_host.speech_queue().emit(&milly_api::SpeechEvent { text, is_final });
+        }
         let finals = heard.updates.iter().any(|update| matches!(update, (_, Update::Final(_))));
         if finals && editor.is_none() && self.spoken.away.is_none() {
             self.reopen_dictation_note();

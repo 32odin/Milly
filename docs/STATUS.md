@@ -5,9 +5,9 @@
 
 ## Where we are
 
-- **Slice:** W5 started: W5.1 bookmarks, W5.2 editor/speech services,
-  W5.3 tags panel, W5.4 link hover preview, W5.5 speech controls/status done;
-  next is speech streaming/capsule, then books per ADR-0013.
+- **Slice:** W5: W5.1–W5.5 done and **W5.6 speech events (ADR-0018) done**;
+  next is ADR-0019 editor range edit, then ADR-0020 view slots, then books
+  per ADR-0013.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -166,6 +166,11 @@
   applies queued actions after the command. `plugins/speech` gains pause/resume
   and a status command (state, source, model readiness). Streaming partial
   results remain the next speech slice.
+- **W5.6:** ADR-0018 adds `SpeechEvent { text, is_final }` and
+  `SpeechApi::subscribe` (observation only). The native pipeline emits each
+  `Update::Draft`/`Final`; `plugins/speech` counts observed results and reports
+  them via a new `speech.stats` command — it never writes text, so insertion is
+  not duplicated.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -177,9 +182,9 @@
 
 ## Next steps (in order)
 
-1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): ADR-0018
-   speech events → ADR-0019 editor range edit → ADR-0020 view slots/declarative
-   views → ADR-0021 documents/reader (books).
+1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): ADR-0019
+   editor range edit → ADR-0020 view slots/declarative views → ADR-0021
+   documents/reader (books). (ADR-0018 speech events is done.)
 2. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
 ## How to continue (from any machine)

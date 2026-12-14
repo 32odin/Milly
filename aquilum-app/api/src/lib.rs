@@ -316,6 +316,19 @@ pub enum SpeechAction {
     Resume,
 }
 
+/// A partial or final dictation result delivered to observers (ADR-0018).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpeechEvent {
+    /// Recognised text for this update.
+    pub text: String,
+    /// `true` for a final (committed) result, `false` for an interim one.
+    pub is_final: bool,
+}
+
+/// A dictation observer. Observation only: it must not write text, because the
+/// host still applies the dictation to the editor; writing here would duplicate.
+pub type SpeechHandler = Box<dyn FnMut(&SpeechEvent) + Send>;
+
 pub trait SpeechApi {
     fn active(&self) -> bool;
     fn paused(&self) -> bool;
@@ -324,6 +337,9 @@ pub trait SpeechApi {
     fn source(&self) -> String;
     /// Returns false when the plugin lacks the `microphone` permission.
     fn control(&mut self, action: SpeechAction) -> bool;
+    /// Observe partial/final dictation results (ADR-0018). Observation only:
+    /// subscribers must not insert text; the host owns insertion.
+    fn subscribe(&mut self, handler: SpeechHandler) -> Subscription;
 }
 
 pub trait Log {
