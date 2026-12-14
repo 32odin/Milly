@@ -65,7 +65,21 @@ Settings → **Plugins**:
 
 Installing runs in a background job, then reloads the plugin host and refreshes
 the settings card. Errors (network, hash, signature, reserved id) stay in the
-status row.
+status row. A row with a cached previous version also offers **Roll back**;
+**Package cache** at the bottom shows the cached package count/size and a
+**Clear cache** button.
+
+## Cache and rollback
+
+Downloaded packages are cached app-wide in `plugin-cache/<id>/<version>/`
+(`package.json` plus `meta.json` with SHA-256 and optional signature). The vault
+only holds the active pack. The cache keeps the current and one previous version
+per plugin and is never synced.
+
+**Roll back** asks for confirmation, re-verifies the cached SHA-256 and signature,
+writes that version to the vault pack, and updates `plugins.lock`. **Clear cache**
+removes the cached packages (installed plugins keep working; rollback disappears
+until a package is downloaded again).
 
 ## Install flow
 
@@ -80,7 +94,9 @@ status row.
    with temp-file + rename.
 5. Upsert the entry in `<vault>/.milly/plugins.lock` with
    `source = "server"`, version and SHA-256.
-6. The pack becomes active on the next `install_plugins` (open/switch/reload).
+6. Cache the verified package in app data (`plugin-cache/<id>/<version>/`) and
+   prune to two versions.
+7. The pack becomes active on the next `install_plugins` (open/switch/reload).
 
 The vault copy is the source of truth: it travels with Syncthing and works
 offline. A server update is explicit; the lock pins the version.
@@ -108,8 +124,8 @@ minisign key.
 
 ## Not implemented yet
 
-- Catalog browser / install-update UI.
-- The production trust key and a settings field for `CatalogTrust`.
-- Delta updates, rollback and per-version package cache.
-- Installing into a shared app-level cache (vault copy is currently the only
-  destination).
+- The production trust key for a public catalog (the settings field and
+  verification already work with an operator-supplied key).
+- Delta updates.
+- A shared app-level plugin install cache (the package cache is only for
+  rollback; installed packs still live in the vault).

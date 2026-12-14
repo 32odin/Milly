@@ -70,6 +70,40 @@ fn plugin_catalog_has_url_trust_key_and_signature_policy() {
 }
 
 #[test]
+fn catalog_rows_expose_rollback_and_cache_actions() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.catalog = CatalogState {
+        status: CatalogStatus::Ready,
+        error: None,
+        entries: vec![CatalogRow {
+            id: "demo.lua".into(),
+            name: "Demo".into(),
+            version: "1.4.0".into(),
+            description: String::new(),
+            installed: Some("1.3.0".into()),
+            cached: Some("1.2.0".into()),
+        }],
+        cache_count: 2,
+        cache_bytes: 2048,
+    };
+    let rows = blocks(Section::Plugins, &config, &ctx);
+    let buttons = |label: &str| {
+        rows.iter()
+            .flat_map(|block| &block.rows)
+            .find(|row| row.label == label)
+            .and_then(|row| match &row.control {
+                Control::Buttons(buttons) => Some(buttons.iter().map(|button| button.label.clone()).collect::<Vec<_>>()),
+                _ => None,
+            })
+            .unwrap_or_default()
+    };
+    assert_eq!(buttons("Demo 1.4.0"), vec![t("settings.plugins.update"), t("settings.plugins.rollback")]);
+    assert_eq!(buttons(&t("settings.plugins.cache")), vec![t("settings.plugins.clearCache")]);
+}
+
+#[test]
 fn reading_has_its_own_typography_section() {
     let _lock = crate::i18n::locked("en");
     let config = AppConfig::default();

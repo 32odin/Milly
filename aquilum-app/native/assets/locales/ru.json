@@ -414,7 +414,19 @@
       "installed": "Установлен {{id}}",
       "install": "Установить",
       "update": "Обновить",
-      "installedShort": "Установлен"
+      "installedShort": "Установлен",
+      "rollback": "Откатить",
+      "rollingBack": "Откат {{id}}…",
+      "rolledBack": "{{id}} откатан до {{version}}",
+      "rowInstalled": "установлен {{version}}",
+      "rowCached": "в кэше {{version}}",
+      "rollbackTitle": "Откатить плагин?",
+      "rollbackDescription": "{{id}} вернётся к версии {{version}} из кэша. Копия в базе и plugins.lock закрепят её; настройки плагина сохранятся.",
+      "cache": "Кэш пакетов",
+      "cacheHint": "{{count}} пакетов · {{size}}",
+      "clearCache": "Очистить кэш",
+      "clearCacheTitle": "Очистить кэш пакетов?",
+      "clearCacheDescription": "Установленные плагины продолжат работать, но откат будет недоступен, пока пакет не скачается снова."
     },
     "dictation": {
       "title": "Диктовка",

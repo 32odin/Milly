@@ -43,6 +43,7 @@ mod navigation;
 mod note;
 mod output;
 mod plugin_catalog;
+mod plugin_cache;
 mod plugin_lock;
 mod paths;
 mod pdf;

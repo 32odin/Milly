@@ -52,6 +52,8 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             CatalogStatus::Ready => t("settings.plugins.ready"),
             CatalogStatus::Installing(id) => t_with("settings.plugins.installing", &[("id", id)]),
             CatalogStatus::Installed(id) => t_with("settings.plugins.installed", &[("id", id)]),
+            CatalogStatus::RollingBack(id) => t_with("settings.plugins.rollingBack", &[("id", id)]),
+            CatalogStatus::RolledBack { id, version } => t_with("settings.plugins.rolledBack", &[("id", id), ("version", version)]),
         };
         rows.push(info(
             t("settings.plugins.status"),
@@ -64,19 +66,43 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     }
     for entry in &ctx.catalog.entries {
         let action = Action::CatalogInstall(entry.id.clone());
-        let button = match entry.installed.as_deref() {
+        let mut buttons = Vec::new();
+        match entry.installed.as_deref() {
             Some(version) if version == entry.version => {
-                Button::new(t("settings.plugins.installedShort"), Action::CatalogRefresh).enabled(false)
+                buttons.push(Button::new(t("settings.plugins.installedShort"), Action::CatalogRefresh).enabled(false));
             }
-            Some(_) => Button::new(t("settings.plugins.update"), action),
-            None => Button::new(t("settings.plugins.install"), action),
-        };
-        let description = if entry.description.is_empty() {
+            Some(_) => buttons.push(Button::new(t("settings.plugins.update"), action)),
+            None => buttons.push(Button::new(t("settings.plugins.install"), action)),
+        }
+        if entry.installed.is_some()
+            && let Some(cached) = &entry.cached
+            && Some(cached.as_str()) != entry.installed.as_deref()
+        {
+            buttons.push(
+                Button::new(t("settings.plugins.rollback"), Action::CatalogRollback(entry.id.clone(), cached.clone()))
+                    .icon(ButtonIcon::Undo),
+            );
+        }
+        let mut description = if entry.description.is_empty() {
             format!("{} · {}", entry.id, entry.version)
         } else {
             format!("{} · {} · {}", entry.id, entry.version, entry.description)
         };
-        rows.push(info(format!("{} {}", entry.name, entry.version), Some(description), Control::Buttons(vec![button])));
+        if let Some(installed) = &entry.installed {
+            description = format!("{description} · {}", t_with("settings.plugins.rowInstalled", &[("version", installed)]));
+        }
+        if let Some(cached) = &entry.cached {
+            description = format!("{description} · {}", t_with("settings.plugins.rowCached", &[("version", cached)]));
+        }
+        rows.push(info(format!("{} {}", entry.name, entry.version), Some(description), Control::Buttons(buttons)));
+    }
+    if ctx.catalog.cache_count > 0 {
+        let size = super::trash::format_size(ctx.catalog.cache_bytes);
+        rows.push(info(
+            t("settings.plugins.cache"),
+            Some(t_with("settings.plugins.cacheHint", &[("count", &ctx.catalog.cache_count.to_string()), ("size", &size)])),
+            Control::Buttons(vec![Button::new(t("settings.plugins.clearCache"), Action::CatalogClearCache).icon(ButtonIcon::Trash)]),
+        ));
     }
     vec![Block { title: t("settings.plugins.section"), rows }]
 }

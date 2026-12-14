@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.42 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.43 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -418,6 +418,12 @@
   (default on) adds a switch in Reading settings. Turning it off rebuilds the note
   bar without the percentage; turning it on restores it. The note keeps its
   scroll position while the bar is rebuilt.
+- **W7.43:** catalog safety: downloaded packages are cached app-wide
+  (`plugin-cache/<id>/<version>/`, two versions per plugin, SHA-256 + signature
+  metadata); catalog rows offer **Roll back** to a cached version after
+  confirmation, and a **Package cache** row shows count/size with **Clear
+  cache**. The vault still holds only the active pack; rollback rewrites it and
+  pins `plugins.lock`.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -439,7 +445,8 @@
 3. Reading polish: paging, hover previews, dedicated typography and optional
    scroll progress are done; annotations are intentionally deferred.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
-5. Catalog polish: rollback/delta/cache and the production trust key.
+5. Catalog polish: rollback, the two-version package cache and cache clearing are
+   done. Delta updates and the production trust key remain.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),
    [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md) and [`BASES.md`](BASES.md) are the
    current references.

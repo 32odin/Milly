@@ -21,6 +21,8 @@ pub struct CatalogState {
     pub status: CatalogStatus,
     pub error: Option<String>,
     pub entries: Vec<CatalogRow>,
+    pub cache_count: usize,
+    pub cache_bytes: u64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -31,6 +33,8 @@ pub enum CatalogStatus {
     Ready,
     Installing(String),
     Installed(String),
+    RollingBack(String),
+    RolledBack { id: String, version: String },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -40,6 +44,7 @@ pub struct CatalogRow {
     pub version: String,
     pub description: String,
     pub installed: Option<String>,
+    pub cached: Option<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -109,6 +114,8 @@ pub enum Action {
     InstallUpdate,
     CatalogRefresh,
     CatalogInstall(String),
+    CatalogRollback(String, String),
+    CatalogClearCache,
     DictationDownload,
     DictationCancel,
     DictationRemove,
@@ -128,6 +135,13 @@ impl Wipe {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub enum ConfirmKind {
+    Wipe(Wipe),
+    Rollback { id: String, version: String },
+    ClearCache,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct Button {
     pub label: String,
     pub action: Action,
@@ -143,6 +157,7 @@ pub enum ButtonIcon {
     Copy,
     Copied,
     More,
+    Undo,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

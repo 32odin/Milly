@@ -17,17 +17,27 @@ impl App {
         let Some(Popup::Settings { mut dialog, menu }) = self.popup.take_if(|popup| matches!(popup, Popup::Settings { .. })) else { return Outcome::default() };
         let mut effect = Effect::None;
 
-        if let Some((confirm, wipe)) = dialog.confirm.take() {
+        if let Some((confirm, kind)) = dialog.confirm.take() {
             let Some(answer) = confirm.answer(id, action) else {
-                dialog.confirm = Some((confirm, wipe));
+                dialog.confirm = Some((confirm, kind));
                 self.popup = Some(Popup::Settings { dialog, menu });
                 return Outcome::default();
             };
             crate::ui::dialog::close(root, confirm.layer);
             root.focus_on(Some(dialog.layer));
             if answer == DialogAnswer::Confirm {
-                self.wipe(root, wipe);
-                effect = Effect::Content;
+                match kind {
+                    crate::ui::settings::schema::ConfirmKind::Wipe(wipe) => {
+                        self.wipe(root, wipe);
+                        effect = Effect::Content;
+                    }
+                    crate::ui::settings::schema::ConfirmKind::Rollback { id, version } => {
+                        effect = self.rollback_catalog(&id, &version);
+                    }
+                    crate::ui::settings::schema::ConfirmKind::ClearCache => {
+                        effect = self.clear_catalog_cache();
+                    }
+                }
             }
             return self.keep(dialog, menu, effect, root);
         }

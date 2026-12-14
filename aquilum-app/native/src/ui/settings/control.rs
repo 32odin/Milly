@@ -106,6 +106,7 @@ fn buttons_row(buttons: &[schema::Button], indicator: Option<Indicator>, binding
                     ButtonIcon::Copy => icons::COPY,
                     ButtonIcon::Copied => icons::CHECK,
                     ButtonIcon::More => icons::MORE_HORIZONTAL,
+                    ButtonIcon::Undo => icons::UNDO,
                 };
                 (NewWidget::new(IconButton::new(icon, &button.label)).disabled(!button.enabled).erased(), 0.0)
             }

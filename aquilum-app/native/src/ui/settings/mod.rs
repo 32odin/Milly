@@ -60,7 +60,7 @@ pub struct SettingsDialog {
     pub bindings: HashMap<WidgetId, Binding>,
     pub copied: Option<usize>,
     pub trash_page: usize,
-    pub confirm: Option<(DialogIds, schema::Wipe)>,
+    pub confirm: Option<(DialogIds, schema::ConfirmKind)>,
 }
 
 impl SettingsDialog {

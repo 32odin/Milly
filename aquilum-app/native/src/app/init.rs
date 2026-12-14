@@ -29,6 +29,7 @@ impl App {
         let workspace_wake = Arc::clone(&workspace.wake);
         let data_dir = workspace.data_dir.clone();
         let auto_update = workspace.core.settings.get_config().updates.auto;
+        let (cache_count, cache_bytes) = crate::plugin_cache::PackageCache::new(&data_dir).count_size();
         let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
         let (vault_profile, profile_error) =
             crate::vault_profile::VaultProfile::load(workspace.root.folder());
@@ -113,7 +114,7 @@ impl App {
             shown: None,
             titles_tx,
             titles_rx,
-            catalog: Default::default(),
+            catalog: crate::ui::settings::schema::CatalogState { cache_count, cache_bytes, ..Default::default() },
             catalog_data: None,
             catalog_tx,
             catalog_rx,

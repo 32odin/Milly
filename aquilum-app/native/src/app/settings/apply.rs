@@ -38,7 +38,7 @@ impl App {
                 let (layer, confirm) = ConfirmDialog::new(&t(&wipe.key("clearTitle")), &t(&wipe.key("clearDescription")), &t("common.cancel"), &t(&wipe.key("clearConfirm")));
                 root.add_layer(layer, Point::ORIGIN);
                 root.focus_on(Some(confirm.layer));
-                dialog.confirm = Some((confirm, wipe));
+                dialog.confirm = Some((confirm, crate::ui::settings::schema::ConfirmKind::Wipe(wipe)));
                 Effect::None
             }
             Action::SyncConnect(cloud, backup) => {
@@ -105,6 +105,30 @@ impl App {
             }
             Action::CatalogRefresh => self.refresh_catalog(),
             Action::CatalogInstall(id) => self.install_catalog(&id),
+            Action::CatalogRollback(id, version) => {
+                let (layer, confirm) = ConfirmDialog::new(
+                    &t("settings.plugins.rollbackTitle"),
+                    &crate::i18n::t_with("settings.plugins.rollbackDescription", &[("id", &id), ("version", &version)]),
+                    &t("common.cancel"),
+                    &t("settings.plugins.rollback"),
+                );
+                root.add_layer(layer, Point::ORIGIN);
+                root.focus_on(Some(confirm.layer));
+                dialog.confirm = Some((confirm, crate::ui::settings::schema::ConfirmKind::Rollback { id, version }));
+                Effect::None
+            }
+            Action::CatalogClearCache => {
+                let (layer, confirm) = ConfirmDialog::new(
+                    &t("settings.plugins.clearCacheTitle"),
+                    &t("settings.plugins.clearCacheDescription"),
+                    &t("common.cancel"),
+                    &t("settings.plugins.clearCache"),
+                );
+                root.add_layer(layer, Point::ORIGIN);
+                root.focus_on(Some(confirm.layer));
+                dialog.confirm = Some((confirm, crate::ui::settings::schema::ConfirmKind::ClearCache));
+                Effect::None
+            }
             Action::NewToken => self.apply(Setter::Config(|c, _| c.mcp.token = schema::new_token()), Value::Bool(true)),
             Action::Copy(index, code) => {
                 if crate::clipboard::copy(code) {

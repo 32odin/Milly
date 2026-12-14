@@ -74,7 +74,7 @@ impl Catalog {
 
 impl CatalogEntry {
     /// Download the package and install it into `scope`.
-    pub fn install(&self, scope: &Path, trust: &CatalogTrust) -> Result<(), String> {
+    pub fn fetch_bytes(&self) -> Result<Vec<u8>, String> {
         let agent = aquilum_core::web_agent::agent(
             "plugin install",
             aquilum_core::web_agent::TRANSFER_TIMEOUT,
@@ -88,7 +88,7 @@ impl CatalogEntry {
             .into_reader()
             .read_to_end(&mut bytes)
             .map_err(|error| error.to_string())?;
-        self.install_bytes(scope, &bytes, trust)
+        Ok(bytes)
     }
 
     /// Install already-downloaded package bytes. Used by the UI and tests.
@@ -209,7 +209,7 @@ fn sha256(bytes: &[u8]) -> String {
         .collect()
 }
 
-fn safe_id(id: &str) -> bool {
+pub(crate) fn safe_id(id: &str) -> bool {
     !id.is_empty()
         && id != "."
         && id != ".."

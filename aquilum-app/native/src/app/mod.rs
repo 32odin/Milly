@@ -98,6 +98,11 @@ pub(in crate::app) enum CatalogEvent {
         id: String,
         result: Result<(), String>,
     },
+    RolledBack {
+        id: String,
+        version: String,
+        result: Result<(), String>,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq)]

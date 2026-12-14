@@ -412,7 +412,19 @@
       "installed": "Installed {{id}}",
       "install": "Install",
       "update": "Update",
-      "installedShort": "Installed"
+      "installedShort": "Installed",
+      "rollback": "Roll back",
+      "rollingBack": "Rolling back {{id}}:",
+      "rolledBack": "Rolled {{id}} back to {{version}}",
+      "rowInstalled": "installed {{version}}",
+      "rowCached": "cached {{version}}",
+      "rollbackTitle": "Roll back the plugin?",
+      "rollbackDescription": "{{id}} will return to the cached version {{version}}. The vault copy and plugins.lock will pin it; plugin settings are kept.",
+      "cache": "Package cache",
+      "cacheHint": "{{count}} packages · {{size}}",
+      "clearCache": "Clear cache",
+      "clearCacheTitle": "Clear the package cache?",
+      "clearCacheDescription": "Installed plugins keep working, but rollback will not be available until a package is downloaded again."
     },
     "dictation": {
       "title": "Dictation",
