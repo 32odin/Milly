@@ -45,6 +45,7 @@ mod output;
 mod plugin_catalog;
 mod plugin_cache;
 mod plugin_lock;
+mod plugin_package;
 mod plugin_settings;
 mod paths;
 mod pdf;

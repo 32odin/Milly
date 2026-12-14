@@ -28,7 +28,8 @@ task explicitly needs it.
 | Persistent plugin settings | `docs/adr/ADR-0029-plugin-settings.md` | `kernel/src/settings.rs`, `native/src/plugin_settings.rs`, `native/src/app/settings/*` | `cargo test -p milly-kernel`, `cargo test -p aquilum-native --lib plugin_settings`, `cargo test -p aquilum-native --lib ui::settings` |
 | Richer declarative settings (API v2) | `docs/adr/ADR-0030-richer-plugin-settings.md` | `api/src/lib.rs`, `kernel/src/settings.rs`, `kernel/src/lua.rs`, `native/src/ui/settings/schema/plugins.rs`, `native/src/app/settings/apply.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p aquilum-native --lib plugin`, `cargo test -p aquilum-native --lib ui::settings` |
 | Secret storage (API v3) | `docs/adr/ADR-0031-secret-storage.md` | `api/src/lib.rs`, `kernel/src/settings.rs`, `kernel/src/lua.rs`, `native/src/secrets.rs`, `native/src/ui/settings/controls/secret.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p aquilum-native --lib secret` |
-| Plugin platform expansion (W7.55+) | `docs/PLUGIN-ROADMAP.md` | `docs/NEXT.md` | per-slice filters (`ui::settings`, `app::tests::plugins`, `plugin_catalog`, `plugin_settings`) |
+| Plugin package v2 / assets | `docs/adr/ADR-0032-plugin-package-v2.md` | `api/src/manifest.rs`, `native/src/plugin_package.rs`, `native/src/plugin_catalog.rs` | `cargo test -p milly-api`, `cargo test -p aquilum-native --lib plugin_package`, `cargo test -p aquilum-native --lib plugin_catalog` |
+| Plugin platform expansion (W7.56+) | `docs/PLUGIN-ROADMAP.md` | `docs/NEXT.md` | per-slice filters (`ui::settings`, `app::tests::plugins`, `plugin_catalog`, `plugin_settings`) |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 
 ## Commands

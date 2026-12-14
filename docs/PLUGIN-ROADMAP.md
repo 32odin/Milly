@@ -9,7 +9,8 @@ plugins, signed server catalog with cache/rollback and `plugins.lock`, Lua
 command/setting/view/event/base_view/block API, declarative scenes, mutating
 event actions (ADR-0028), persistent plugin settings (ADR-0029), the settings
 plugin hub, richer declarative settings (ADR-0030) and app-level secret storage
-(ADR-0031).
+(ADR-0031), plus the `.millypack` package format and manifest metadata
+(ADR-0032).
 
 ## Order at a glance
 
@@ -18,7 +19,7 @@ plugin hub, richer declarative settings (ADR-0030) and app-level secret storage
 | W7.52 (done) | Plugin hub: installed list, per-plugin page, all-settings search | M | — |
 | W7.53 (done) | Richer declarative settings | M | W7.52 |
 | W7.54 (done) | Secret storage | M | W7.53 (Secret control) |
-| W7.55 | Package format v2: `.millypack` with assets + manifest metadata | M | — |
+| W7.55 (done) | Package format v2: `.millypack` with assets + manifest metadata | M | — |
 | W7.56 | GitHub plugin source (releases, lock, cache, rollback) | L | W7.52, W7.55; W7.54 for private repos |
 | W7.57 | Update preview and plugin transparency | M | W7.56 |
 | W7.58 | Lua hot reload and local developer source | M | W7.55 |
@@ -100,7 +101,7 @@ and grouping make host-rendered settings feel complete.
 - A plugin can use an API token/GitHub token without it appearing in the vault.
 - `plugin-settings.json` contains only the secret reference, never its value.
 
-## W7.55 — Package format v2 (`.millypack`) with assets and metadata
+## W7.55 (done) — Package format v2 (`.millypack`) with assets and metadata
 
 **Why.** The server package is currently `manifest + main_lua`; Lua scenes can
 reference images/fonts, so a real install source must carry pack assets. GitHub

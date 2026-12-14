@@ -6,11 +6,19 @@ A third-party plugin can live inside the vault:
 <vault>/.milly/plugins/demo/
   manifest.toml
   main.lua
+  assets/          # optional images/fonts referenced by scenes
 ```
 
 The pack travels with Syncthing. Built-in plugins remain compiled into the app;
 vault packs are loaded after them. A duplicate/broken pack is skipped and
 reported, without blocking the rest of the vault.
+
+A portable `.millypack` is a ZIP archive containing `manifest.toml`,
+`main.lua`, optional `assets/**`, and optional root metadata files
+`signature.minisig` / `checksums.toml`. The installer unpacks it into the same
+vault folder and swaps the whole folder atomically. In W7.55 the embedded
+signature/checksum files are preserved but not verified; catalog verification
+of the raw artifact remains the trust check.
 
 ## `manifest.toml`
 
@@ -21,6 +29,10 @@ version = "0.1.0"
 api_version = 1
 entry = "main.lua"
 description = "Minimal vault pack"
+author = "Milly"
+repo = "https://github.com/example/demo"
+homepage = "https://example.com/demo"
+funding_url = "https://example.com/sponsor"
 
 [[commands]]
 id = "demo.ping"
@@ -29,6 +41,10 @@ title = "Demo: ping"
 
 `id` must be unique. The vault profile filters it through
 `plugins.enabled`/`plugins.disabled`, exactly like a built-in.
+
+API version 4 adds the optional `author`, `repo`, `homepage` and `funding_url`
+metadata fields. The legacy `repository` key is accepted as an alias for
+`repo`; manifests without these fields still load.
 
 ## `main.lua`
 
@@ -286,8 +302,9 @@ receives `Host`, Masonry widgets or raw coordinates.
 - Direct host access from event callbacks; events return declarative actions.
 - Arbitrary `Scene` shapes beyond rect/text/line/path/group/image/glyphs.
 - Direct `VaultApi`/`EditorApi` calls; commands use the declarative result table.
-- Signatures/hashes and server installation (`plugins.lock` already records the
-  intended source/version).
+- Verification of signature/checksum metadata embedded in a `.millypack`
+  (catalog artifact verification is implemented; GitHub releases add their own
+  trust flow in W7.56).
 - Hot reload of a changed `main.lua` (profile/theme/lock reload is live).
 
 ## Related
@@ -296,4 +313,5 @@ receives `Host`, Masonry widgets or raw coordinates.
 - [ADR-0028](adr/ADR-0028-mutating-events.md) - event actions and permissions.
 - [ADR-0030](adr/ADR-0030-richer-plugin-settings.md) - richer declarative settings.
 - [ADR-0031](adr/ADR-0031-secret-storage.md) - app-level secret storage.
+- [ADR-0032](adr/ADR-0032-plugin-package-v2.md) - `.millypack` format and manifest metadata.
 - [VAULT-PROFILE.md](VAULT-PROFILE.md) - profile, theme and lock format.

@@ -14,6 +14,15 @@ pub struct Manifest {
     pub api_version: u32,
     #[serde(default)]
     pub description: Option<String>,
+    #[serde(default)]
+    pub author: Option<String>,
+    /// Repository URL. The old `repository` key is accepted as an alias.
+    #[serde(default, alias = "repository")]
+    pub repo: Option<String>,
+    #[serde(default)]
+    pub homepage: Option<String>,
+    #[serde(default)]
+    pub funding_url: Option<String>,
     #[serde(default = "default_entry")]
     pub entry: String,
     #[serde(default)]
@@ -120,9 +129,13 @@ mod tests {
 id = "milly.bases"
 name = "Bases"
 version = "0.1.0"
-api_version = 3
+api_version = 4
 entry = "native"
 description = "Таблицы Obsidian Bases"
+author = "Milly"
+repo = "https://github.com/example/bases"
+homepage = "https://example.com/bases"
+funding_url = "https://example.com/sponsor"
 
 [permissions]
 vault_read = true
@@ -147,6 +160,10 @@ kind = "table"
         let manifest = Manifest::parse(SAMPLE).unwrap();
         assert_eq!(manifest.id, "milly.bases");
         assert_eq!(manifest.api_version, API_VERSION);
+        assert_eq!(manifest.author.as_deref(), Some("Milly"));
+        assert_eq!(manifest.repo.as_deref(), Some("https://github.com/example/bases"));
+        assert_eq!(manifest.homepage.as_deref(), Some("https://example.com/bases"));
+        assert_eq!(manifest.funding_url.as_deref(), Some("https://example.com/sponsor"));
         assert!(manifest.permissions.vault_read);
         assert!(!manifest.permissions.vault_write);
         assert_eq!(manifest.commands[0].id.as_str(), "bases.open");
@@ -164,6 +181,10 @@ kind = "table"
             Manifest::parse("id = \"x\"\nname = \"X\"\nversion = \"0.1\"\napi_version = 1\n")
                 .unwrap();
         assert_eq!(manifest.entry, "native");
+        assert!(manifest.author.is_none());
+        assert!(manifest.repo.is_none());
+        assert!(manifest.homepage.is_none());
+        assert!(manifest.funding_url.is_none());
         assert_eq!(manifest.permissions, Permissions::default());
         assert!(!manifest.permissions.microphone);
         assert!(manifest.commands.is_empty());
@@ -172,21 +193,22 @@ kind = "table"
     #[test]
     fn a_foreign_api_version_is_rejected_with_both_numbers() {
         let mut manifest = Manifest::parse(SAMPLE).unwrap();
-        manifest.api_version = 4;
+        manifest.api_version = API_VERSION + 1;
         let error = manifest.check(API_VERSION).unwrap_err();
         assert!(matches!(
             error,
             Error::ApiVersion {
-                found: 4,
+                found,
                 expected
-            } if expected == API_VERSION
+            } if found == API_VERSION + 1 && expected == API_VERSION
         ));
-        assert!(error.to_string().contains('4') && error.to_string().contains(&API_VERSION.to_string()));
+        assert!(error.to_string().contains(&(API_VERSION + 1).to_string()));
+        assert!(error.to_string().contains(&API_VERSION.to_string()));
     }
 
     #[test]
     fn older_api_versions_still_load_on_a_newer_host() {
-        for version in [0, 1, 2, API_VERSION] {
+        for version in [0, 1, 2, 3, API_VERSION] {
             let manifest = Manifest::parse(&format!(
                 "id = \"x\"\nname = \"X\"\nversion = \"0.1\"\napi_version = {version}\n"
             ))
@@ -198,5 +220,18 @@ kind = "table"
     #[test]
     fn broken_toml_is_a_manifest_error() {
         assert!(matches!(Manifest::parse("id = "), Err(Error::Manifest(_))));
+    }
+
+    #[test]
+    fn the_legacy_repository_key_is_read_as_repo() {
+        let manifest = Manifest::parse(
+            "id = \"x\"\nname = \"X\"\nversion = \"0.1\"\napi_version = 3\n\
+             repository = \"https://github.com/example/x\"\n",
+        )
+        .unwrap();
+        assert_eq!(
+            manifest.repo.as_deref(),
+            Some("https://github.com/example/x")
+        );
     }
 }

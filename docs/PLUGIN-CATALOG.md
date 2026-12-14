@@ -1,8 +1,10 @@
 # Plugin catalog and installation
 
 This is the server-side distribution format (ADR-0024). The installer is
-implemented in `native/src/plugin_catalog.rs`; the catalog browser UI is the next
-slice.
+implemented in `native/src/plugin_catalog.rs`; Settings → Plugins drives it.
+
+The current package format is `.millypack` v2 (ADR-0032); legacy JSON packages
+remain accepted for existing catalogs.
 
 ## Catalog
 
@@ -15,7 +17,7 @@ The catalog is JSON, served over HTTPS:
       "id": "demo.lua",
       "name": "Demo Lua pack",
       "version": "0.1.0",
-      "download": "https://plugins.example/demo-0.1.0.json",
+      "download": "https://plugins.example/demo-0.1.0.millypack",
       "sha256": "…64 hex chars…",
       "signature": "untrusted comment: …\nRWQ…\ntrusted comment: …\n…",
       "description": "Optional"
@@ -29,7 +31,22 @@ transfer timeout.
 
 ## Package
 
-A package is JSON with the manifest and the Lua source:
+A `.millypack` is a ZIP archive:
+
+```text
+manifest.toml
+main.lua
+assets/**          # optional images/fonts read by scenes
+signature.minisig  # optional metadata, preserved as-is
+checksums.toml     # optional metadata, preserved as-is
+```
+
+`manifest.toml` is the normal pack manifest (see [LUA-PLUGINS.md](LUA-PLUGINS.md)).
+API v4 adds optional `author`, `repo` (legacy `repository` accepted), `homepage`
+and `funding_url` fields; `api_version` is checked before anything is written.
+
+The installer still accepts the legacy JSON object with the manifest and the
+Lua source:
 
 ```json
 {
@@ -38,7 +55,9 @@ A package is JSON with the manifest and the Lua source:
 }
 ```
 
-`sha256` in the catalog is computed over the **raw package bytes**.
+`sha256` in the catalog is computed over the **raw package bytes** (ZIP or
+legacy JSON). The optional catalog `signature` covers the same raw bytes. The
+optional `.millypack` metadata files are preserved but not verified in W7.55.
 
 ## Settings
 
@@ -74,9 +93,11 @@ status row. A row with a cached previous version also offers **Roll back**;
 ## Cache and rollback
 
 Downloaded packages are cached app-wide in `plugin-cache/<id>/<version>/`
-(`package.json` plus `meta.json` with SHA-256 and optional signature). The vault
-only holds the active pack. The cache keeps the current and one previous version
-per plugin and is never synced.
+(`package.json` — a historical file name for the raw package bytes, ZIP or JSON
+— plus `meta.json` with SHA-256 and optional signature). The vault only holds
+the active pack. The cache keeps the current and one previous version per plugin
+and is never synced. Because the raw archive is kept, rollback restores the
+complete pack including assets.
 
 **Roll back** asks for confirmation, re-verifies the cached SHA-256 and signature,
 writes that version to the vault pack, and updates `plugins.lock`. It only
@@ -88,13 +109,16 @@ package is downloaded again).
 
 1. Download the package bytes (HTTPS).
 2. Verify SHA-256 against the catalog entry.
-3. Reject unsafe ids, built-in ids and manifest/version/api mismatches.
-4. Write:
+3. Parse the ZIP or legacy JSON package; reject unsafe ids, built-in ids,
+   manifest/version/api mismatches and unsafe archive entries.
+4. Write into a staging folder under `<vault>/.milly/` and swap it with:
    ```text
    <vault>/.milly/plugins/<id>/manifest.toml
    <vault>/.milly/plugins/<id>/main.lua
+   <vault>/.milly/plugins/<id>/assets/**
    ```
-   with temp-file + rename.
+   The swap removes stale assets. A failed parse, extraction or swap keeps the
+   previous pack intact.
 5. Upsert the entry in `<vault>/.milly/plugins.lock` with
    `source = "server"`, version and SHA-256.
 6. Cache the verified package in app data (`plugin-cache/<id>/<version>/`) and
@@ -119,6 +143,12 @@ offline. A server update is explicit; the lock pins the version.
   A signed package with no trust key is rejected; an unsigned package is
   rejected when `require_signature` is set (the recommended production policy).
 - Native dylibs are never accepted. Only the portable manifest + Lua pack format.
+- `.millypack` entries are checked before extraction: absolute paths, `..`/`.`
+  segments, backslashes, drive/ADS colons, duplicate or case-colliding names,
+  symlinks, encrypted entries and unknown entries are rejected; extraction is
+  capped at 4096 entries and 64 MiB uncompressed.
+- Embedded `.millypack` signature/checksum metadata is not trusted by W7.55;
+  only the catalog-level artifact hash/signature is enforced.
 - Permissions remain manifest-declared and apply while the plugin runs.
 
 The production catalog public key and a settings/UI field for it are still to be

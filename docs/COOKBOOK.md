@@ -26,11 +26,14 @@ upstream code.
 ```text
 <vault>/.milly/plugins/demo/manifest.toml
 <vault>/.milly/plugins/demo/main.lua
+<vault>/.milly/plugins/demo/assets/...
 ```
 
 - `manifest.toml`: `id`, `name`, `version`, `api_version`, `entry`.
 - `main.lua`: `milly.command(...)`, `milly.setting(...)`, `milly.view(...)`,
   `milly.event(...)`, `milly.base_view(...)`, `milly.block(...)`.
+- Pack assets live in `assets/**`. A portable `.millypack` is a ZIP with the
+  same files plus optional root `signature.minisig` / `checksums.toml`.
 - Keep source portable: no `os`, `io`, `require`, absolute paths.
 - Test with `cargo test -p milly-kernel lua`.
 

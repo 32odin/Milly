@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 const FOLDER: &str = "plugin-cache";
+// Historical file name: this stores the raw package bytes (ZIP or legacy JSON).
 const PACKAGE: &str = "package.json";
 const META: &str = "meta.json";
 
@@ -43,7 +44,7 @@ impl PackageCache {
 
     /// Cache an already verified package. Keeps at most two versions per plugin.
     pub fn store(&self, id: &str, version: &str, bytes: &[u8], sha256: &str, signature: Option<&str>) -> Result<(), String> {
-        if !crate::plugin_catalog::safe_id(id) || !safe_version(version) {
+        if !crate::plugin_package::safe_id(id) || !safe_version(version) {
             return Err(format!("unsafe cache entry: {id} {version}"));
         }
         let folder = self.root.join(id).join(version);

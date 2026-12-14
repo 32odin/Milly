@@ -640,6 +640,57 @@ fn a_lua_block_draws_an_image_from_its_pack() {
 }
 
 #[test]
+fn a_millypack_installs_assets_and_renders_a_scene() {
+    let mut h = Harness::new();
+    let manifest = "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.2.0\"\n\
+                    api_version = 1\nentry = \"main.lua\"\n";
+    let lua = r#"
+        milly.block("demo.img", function()
+          return { scene = {
+            { image = { src = "assets/pixel.png", x = 0, y = 0, w = 40, h = 40 } },
+            { text = "image", x = 0, y = 44, size = 12 },
+          } }
+        end)
+        "#;
+    let bytes = crate::plugin_package::test_archive(&[
+        ("manifest.toml", manifest.as_bytes()),
+        ("main.lua", lua.as_bytes()),
+        (
+            "assets/pixel.png",
+            include_bytes!("../../../assets/icon-64.png"),
+        ),
+    ]);
+    let entry = crate::plugin_catalog::CatalogEntry {
+        id: "demo.lua".into(),
+        name: "Lua demo".into(),
+        version: "0.2.0".into(),
+        download: String::new(),
+        sha256: crate::plugin_cache::sha256(&bytes),
+        description: None,
+        signature: None,
+    };
+    entry
+        .install_bytes(
+            h.vault.path(),
+            &bytes,
+            &crate::plugin_catalog::CatalogTrust::default(),
+        )
+        .unwrap();
+    h.app.install_plugins();
+    h.open(h.write_note("pack.md", "# Pack\n\n```demo.img\n```\n"));
+    h.settle();
+
+    let body = h.app.note_ids.as_ref().expect("заметка открыта").body;
+    let drawings = h
+        .root
+        .get_widget(body.id())
+        .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+        .map(|editor| editor.inner().scene_drawings())
+        .unwrap_or_default();
+    assert_eq!(drawings, 1, "сцена из .millypack не нарисована");
+}
+
+#[test]
 fn a_math_block_is_rendered_by_the_plugin() {
     let mut h = Harness::new();
     h.open(h.write_note("m.md", "# Formula\n\n$$\nx^2 + y^2 = z^2\n$$\n"));

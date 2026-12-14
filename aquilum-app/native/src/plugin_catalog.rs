@@ -1,13 +1,14 @@
-//! Server plugin catalog and installer (ADR-0024).
+//! Server plugin catalog and installer (ADR-0024, ADR-0032).
 //!
-//! The catalog is JSON; a package is a JSON object with the manifest TOML and
-//! the Lua source. The installer verifies the package SHA-256, writes the pack
-//! into `<vault>/.milly/plugins/<id>/`, and pins it in `plugins.lock`.
+//! The catalog is JSON; a package is a `.millypack` ZIP archive with the
+//! manifest TOML, Lua source and assets, or the legacy JSON object with just
+//! the manifest and Lua source. The installer verifies the package SHA-256,
+//! atomically replaces `<vault>/.milly/plugins/<id>/`, and pins it in
+//! `plugins.lock`.
 //!
 //! This module deliberately has no UI. The catalog browser/command will use the
 //! same functions later.
 
-use std::fs;
 use std::io::Read;
 use std::path::Path;
 
@@ -44,12 +45,6 @@ pub struct CatalogEntry {
 pub struct CatalogTrust {
     pub public_key: Option<String>,
     pub require_signature: bool,
-}
-
-#[derive(Debug, Deserialize)]
-struct Package {
-    manifest: String,
-    main_lua: String,
 }
 
 impl Catalog {
@@ -119,15 +114,15 @@ impl CatalogEntry {
             }
             None => {}
         }
-        if !safe_id(&self.id) {
+        if !crate::plugin_package::safe_id(&self.id) {
             return Err(format!("unsafe plugin id: {}", self.id));
         }
         if crate::plugins::is_builtin_id(&self.id) {
             return Err(format!("plugin id is reserved by a built-in: {}", self.id));
         }
-        let package: Package = serde_json::from_slice(bytes)
-            .map_err(|error| format!("{}: package: {error}", self.id))?;
-        let manifest = milly_api::Manifest::parse(&package.manifest)
+        let package = crate::plugin_package::Package::parse(bytes)
+            .map_err(|error| format!("{}: {error}", self.id))?;
+        let manifest = milly_api::Manifest::parse(package.manifest())
             .map_err(|error| format!("{}: manifest: {error}", self.id))?;
         manifest
             .check(milly_api::API_VERSION)
@@ -145,13 +140,8 @@ impl CatalogEntry {
             ));
         }
 
-        let folder = scope
-            .join(crate::vault_profile::FOLDER)
-            .join("plugins")
-            .join(&self.id);
-        fs::create_dir_all(&folder).map_err(|error| format!("{}: {error}", folder.display()))?;
-        write_atomic(&folder.join("manifest.toml"), &package.manifest)?;
-        write_atomic(&folder.join("main.lua"), &package.main_lua)?;
+        crate::plugin_package::install(scope, &self.id, &package)
+            .map_err(|error| format!("{}: {error}", self.id))?;
 
         let (mut lock, _) = PluginLock::load(Some(scope));
         lock.upsert(PluginLockEntry {
@@ -163,18 +153,6 @@ impl CatalogEntry {
         lock.save(scope)?;
         Ok(())
     }
-}
-
-fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
-    let temp = path.with_file_name(format!(
-        ".{}.tmp",
-        path.file_name().unwrap_or_default().to_string_lossy()
-    ));
-    fs::write(&temp, text).map_err(|error| format!("{}: {error}", temp.display()))?;
-    if path.exists() {
-        fs::remove_file(path).map_err(|error| format!("{}: {error}", path.display()))?;
-    }
-    fs::rename(&temp, path).map_err(|error| format!("{}: {error}", path.display()))
 }
 
 fn verify_signature(data: &[u8], signature: &str, key: &str) -> Result<(), String> {
@@ -209,17 +187,10 @@ fn sha256(bytes: &[u8]) -> String {
         .collect()
 }
 
-pub(crate) fn safe_id(id: &str) -> bool {
-    !id.is_empty()
-        && id != "."
-        && id != ".."
-        && !id.contains(['/', '\\'])
-        && !id.starts_with('.')
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{Cursor, Write};
 
     fn package(id: &str, version: &str, lua: &str) -> String {
         serde_json::json!({
@@ -243,6 +214,34 @@ mod tests {
         }
     }
 
+    fn millypack(id: &str, version: &str, lua: &str, assets: &[(&str, &[u8])]) -> Vec<u8> {
+        let manifest = format!(
+            "id = \"{id}\"\nname = \"Demo\"\nversion = \"{version}\"\napi_version = 1\nentry = \"main.lua\"\n"
+        );
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, data) in [("manifest.toml", manifest.as_bytes()), ("main.lua", lua.as_bytes())] {
+            writer
+                .start_file(
+                    name,
+                    zip::write::SimpleFileOptions::default()
+                        .compression_method(zip::CompressionMethod::Deflated),
+                )
+                .unwrap();
+            writer.write_all(data).unwrap();
+        }
+        for (name, data) in assets {
+            writer
+                .start_file(
+                    *name,
+                    zip::write::SimpleFileOptions::default()
+                        .compression_method(zip::CompressionMethod::Deflated),
+                )
+                .unwrap();
+            writer.write_all(data).unwrap();
+        }
+        writer.finish().unwrap().into_inner()
+    }
+
     #[test]
     fn a_package_is_installed_and_pinned() {
         let vault = tempfile::tempdir().unwrap();
@@ -259,6 +258,139 @@ mod tests {
         assert_eq!(error, None);
         assert_eq!(lock.plugin.len(), 1);
         assert_eq!(lock.plugin[0].source, PluginSource::Server);
+    }
+
+    #[test]
+    fn a_millypack_installs_assets_and_metadata() {
+        let vault = tempfile::tempdir().unwrap();
+        let bytes = millypack(
+            "demo.lua",
+            "0.2.0",
+            "milly.log('zip')",
+            &[
+                ("assets/logo.png", b"png"),
+                ("assets/fonts/ui.ttf", b"font"),
+                ("signature.minisig", b"signature"),
+                ("checksums.toml", b"checksum"),
+            ],
+        );
+        let entry = entry("demo.lua", "0.2.0", &bytes);
+        entry
+            .install_bytes(vault.path(), &bytes, &CatalogTrust::default())
+            .unwrap();
+
+        let folder = vault.path().join(".milly/plugins/demo.lua");
+        assert_eq!(
+            std::fs::read(folder.join("assets/logo.png")).unwrap(),
+            b"png"
+        );
+        assert_eq!(
+            std::fs::read(folder.join("assets/fonts/ui.ttf")).unwrap(),
+            b"font"
+        );
+        assert_eq!(
+            std::fs::read(folder.join("signature.minisig")).unwrap(),
+            b"signature"
+        );
+        assert_eq!(
+            std::fs::read(folder.join("checksums.toml")).unwrap(),
+            b"checksum"
+        );
+    }
+
+    #[test]
+    fn an_update_replaces_assets_and_the_cache_restores_the_old_pack() {
+        let vault = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = crate::plugin_cache::PackageCache::new(cache_dir.path());
+        let first = millypack("demo.lua", "0.1.0", "milly.log('one')", &[("assets/old.bin", b"old")]);
+        let first_entry = entry("demo.lua", "0.1.0", &first);
+        first_entry
+            .install_bytes(vault.path(), &first, &CatalogTrust::default())
+            .unwrap();
+        cache
+            .store(
+                "demo.lua",
+                "0.1.0",
+                &first,
+                &first_entry.sha256,
+                None,
+            )
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(10));
+
+        let second = millypack("demo.lua", "0.2.0", "milly.log('two')", &[("assets/new.bin", b"new")]);
+        let second_entry = entry("demo.lua", "0.2.0", &second);
+        second_entry
+            .install_bytes(vault.path(), &second, &CatalogTrust::default())
+            .unwrap();
+        cache
+            .store(
+                "demo.lua",
+                "0.2.0",
+                &second,
+                &second_entry.sha256,
+                None,
+            )
+            .unwrap();
+        let folder = vault.path().join(".milly/plugins/demo.lua");
+        assert!(!folder.join("assets/old.bin").exists());
+        assert!(folder.join("assets/new.bin").is_file());
+
+        let cached = cache.previous("demo.lua", "0.2.0").expect("previous pack");
+        assert_eq!(cached.version, "0.1.0");
+        let bytes = std::fs::read(&cached.path).unwrap();
+        assert_eq!(sha256(&bytes), cached.sha256);
+        let old = CatalogEntry {
+            id: "demo.lua".into(),
+            name: "Demo".into(),
+            version: cached.version.clone(),
+            download: String::new(),
+            sha256: cached.sha256.clone(),
+            description: None,
+            signature: cached.signature.clone(),
+        };
+        old.install_bytes(vault.path(), &bytes, &CatalogTrust::default())
+            .unwrap();
+        assert!(folder.join("assets/old.bin").is_file());
+        assert!(!folder.join("assets/new.bin").exists());
+    }
+
+    #[test]
+    fn an_incompatible_api_version_is_rejected_before_writing() {
+        let vault = tempfile::tempdir().unwrap();
+        let manifest = format!(
+            "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.1.0\"\napi_version = {}\nentry = \"main.lua\"\n",
+            milly_api::API_VERSION + 1
+        );
+        let bytes = crate::plugin_package::test_archive(&[
+            ("manifest.toml", manifest.as_bytes()),
+            ("main.lua", b""),
+        ]);
+        let entry = entry("demo.lua", "0.1.0", &bytes);
+        let error = entry
+            .install_bytes(vault.path(), &bytes, &CatalogTrust::default())
+            .unwrap_err();
+        assert!(error.contains("API"), "{error}");
+        assert!(!vault.path().join(".milly/plugins/demo.lua").exists());
+    }
+
+    #[test]
+    fn an_unsafe_archive_entry_is_rejected_without_writing() {
+        let vault = tempfile::tempdir().unwrap();
+        let bytes = millypack(
+            "demo.lua",
+            "0.1.0",
+            "",
+            &[("../escape.txt", b"escape")],
+        );
+        let entry = entry("demo.lua", "0.1.0", &bytes);
+        let error = entry
+            .install_bytes(vault.path(), &bytes, &CatalogTrust::default())
+            .unwrap_err();
+        assert!(error.contains("unsafe path component"), "{error}");
+        assert!(!vault.path().join(".milly/plugins/demo.lua").exists());
+        assert!(!vault.path().join(".milly/escape.txt").exists());
     }
 
     #[test]

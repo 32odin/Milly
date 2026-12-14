@@ -108,8 +108,7 @@ pub struct PluginInfo {
     pub source: PluginSource,
     pub enabled: bool,
     pub permissions: milly_api::Permissions,
-    /// Optional `repository`/`homepage` key from a pack manifest. Unknown keys
-    /// are ignored by `Manifest`, so this stays a native-only hint.
+    /// Optional `repo`/`homepage` value from a pack manifest.
     pub repository: Option<String>,
     pub error: Option<String>,
 }
@@ -129,11 +128,11 @@ impl PluginInfo {
         }
     }
 
-    fn from_manifest(manifest: &Manifest, source: PluginSource, enabled: bool, repository: Option<String>) -> Self {
+    fn from_manifest(manifest: &Manifest, source: PluginSource, enabled: bool) -> Self {
         let mut info = PluginInfo::new(manifest.id.clone(), manifest.name.clone(), manifest.version.clone(), source, enabled);
         info.description = manifest.description.clone().unwrap_or_default();
         info.permissions = manifest.permissions.clone();
-        info.repository = repository;
+        info.repository = manifest.repo.clone().or_else(|| manifest.homepage.clone());
         info
     }
 
@@ -218,16 +217,7 @@ struct VaultPack {
     folder: PathBuf,
     id: String,
     manifest: Option<Manifest>,
-    repository: Option<String>,
     error: Option<String>,
-}
-
-fn repository_in(path: &Path) -> Option<String> {
-    let text = fs::read_to_string(path).ok()?;
-    let value: toml::Value = toml::from_str(&text).ok()?;
-    ["repository", "homepage"]
-        .iter()
-        .find_map(|key| value.get(*key).and_then(toml::Value::as_str).map(str::to_owned))
 }
 
 /// Read pack manifests without running their scripts. Disabled and broken packs
@@ -252,14 +242,12 @@ fn vault_packs(scope: &Path) -> Vec<VaultPack> {
                 Ok(manifest) => VaultPack {
                     folder,
                     id: manifest.id.clone(),
-                    repository: repository_in(&path),
                     manifest: Some(manifest),
                     error: None,
                 },
                 Err(error) => VaultPack {
                     folder,
                     id: folder_name.clone(),
-                    repository: None,
                     manifest: None,
                     error: Some(error.to_string()),
                 },
@@ -271,7 +259,7 @@ fn vault_packs(scope: &Path) -> Vec<VaultPack> {
 fn plugin_infos(vault_scope: Option<&Path>, profile: &crate::vault_profile::Plugins) -> Vec<PluginInfo> {
     let mut infos = builtin_manifests()
         .iter()
-        .map(|manifest| PluginInfo::from_manifest(manifest, PluginSource::BuiltIn, profile.allows(&manifest.id), None))
+        .map(|manifest| PluginInfo::from_manifest(manifest, PluginSource::BuiltIn, profile.allows(&manifest.id)))
         .collect::<Vec<_>>();
     let Some(scope) = vault_scope else {
         return infos;
@@ -282,7 +270,6 @@ fn plugin_infos(vault_scope: Option<&Path>, profile: &crate::vault_profile::Plug
                 manifest,
                 PluginSource::VaultPack,
                 profile.allows(&manifest.id) && pack.error.is_none(),
-                pack.repository.clone(),
             ),
             None => PluginInfo::new(pack.id.clone(), pack.id.clone(), String::new(), PluginSource::VaultPack, false),
         };

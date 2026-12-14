@@ -5,13 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: W7.54 **secret storage** (ADR-0031, API v3): app-level encrypted
-  secret store, masked Secret setting with Save/Clear, `ctx.secrets` and
-  `secret:<key>` references; `plugin-settings.json` never holds secret values.
+- Last slice: W7.55 **package format v2** (ADR-0032, API v4): `.millypack` ZIP
+  with `manifest.toml`, `main.lua`, `assets/**` and optional metadata, atomic
+  folder install, cache/rollback that restores assets, and legacy JSON
+  packages still working.
 - Working tree should be clean; `main` tracks `origin/main`.
 - Plugin platform is complete through views, bases, documents, Lua packs,
   catalog, events, persistent settings, the settings plugin hub, richer
-  declarative settings and app-level secret storage.
+  declarative settings, app-level secret storage and the `.millypack` package
+  format.
 
 ## Next in order
 
@@ -31,10 +33,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    - `milly-export` — done.
    - `PluginRuntime` builder + deactivate — done.
    - `RenderContext` accessors migrated; API v1 typed ids (ADR-0027), API v2
-     richer settings (ADR-0030) and API v3 secrets (ADR-0031) are done.
+     richer settings (ADR-0030), API v3 secrets (ADR-0031) and API v4 package
+     metadata (ADR-0032) are done.
 5. **Plugin platform expansion** — full plan and acceptance details in
    [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md), in this order:
-   - W7.55 — `.millypack` package format v2 with assets and manifest metadata;
+   - W7.55 — done: `.millypack` package format v2 with assets and manifest
+     metadata;
    - W7.56 — GitHub plugin source: releases, `owner/repo`, lock/cache/rollback;
    - W7.57 — update preview, permissions diff, enable/disable and plugin health;
    - W7.58 — Lua hot reload and local developer source;

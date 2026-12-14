@@ -1,4 +1,4 @@
-﻿# Milly — history and full status
+# Milly — history and full status
 
 > This file is the full history. For day-to-day continuation read [`NEXT.md`](NEXT.md);
 > for task routing read [`INDEX.md`](INDEX.md); for recipes read
@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.54 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.55 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -15,9 +15,9 @@
   multi-window session ids, `WindowHost`, window map with shared core/events,
   open-in-new-window, instance-IPC vault/note requests, scoped per-window themes,
   window shortcuts, the window switcher, vault drag-and-drop, per-window panel
-  layout, the settings plugin hub, richer declarative plugin settings and
-  app-level secret storage).
-  Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.55+), then catalog
+  layout, the settings plugin hub, richer declarative plugin settings,
+  app-level secret storage and the `.millypack` package format).
+  Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.56+), then catalog
   deltas and a production trust key.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
@@ -476,6 +476,14 @@
   values by name through `ctx.secrets`/`ctx.settings`; the UI uses a masked
   field with Save/Clear and shows an explicit warning when no secure key
   backend is available.
+- **W7.55:** package format v2 (ADR-0032, API v4): `.millypack` ZIP archives
+  carry `manifest.toml`, `main.lua`, `assets/**` and optional
+  `signature.minisig`/`checksums.toml`; the installer validates archive paths
+  and size, stages the whole pack and swaps it atomically, and legacy JSON
+  packages still install. The cache stores raw archive bytes, so rollback
+  restores assets. Manifest metadata adds optional `author`, `repo` (legacy
+  `repository` alias), `homepage` and `funding_url`; embedded metadata is
+  preserved but not verified until W7.56.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -497,11 +505,11 @@
    scroll progress are done; annotations are intentionally deferred.
 4. Plugin platform: paths, groups, images and glyphs are done, and events can
    return host actions (ADR-0028); persistent settings (ADR-0029), the plugin
-   hub with all-settings search, richer declarative settings (ADR-0030) and
-   secret storage (ADR-0031) are done.
+   hub with all-settings search, richer declarative settings (ADR-0030),
+   secret storage (ADR-0031) and package format v2 (ADR-0032) are done.
 5. **Plugin platform expansion** - ordered plan in
-   [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md): W7.55
-   `.millypack` assets/metadata, W7.56 GitHub source, W7.57 update preview and
+   [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md): W7.56 GitHub source,
+   W7.57 update preview and
    plugin transparency, W7.58 Lua hot reload/dev source, W7.59 safe extension
    points. The catalog track (delta updates, production trust key) stays after
    or alongside it.
