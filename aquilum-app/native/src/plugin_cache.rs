@@ -56,9 +56,13 @@ impl PackageCache {
         Ok(())
     }
 
-    /// Newest cached version other than the installed one, if any.
+    /// Oldest cached version below the installed one (the rollback target).
     pub fn previous(&self, id: &str, installed: &str) -> Option<CachedPackage> {
-        self.entries(id).into_iter().find(|entry| entry.version != installed)
+        let entries = self.entries(id);
+        let installed_at = entries.iter().find(|entry| entry.version == installed)?.modified;
+        entries
+            .into_iter()
+            .find(|entry| entry.version != installed && entry.modified < installed_at)
     }
 
     pub fn entries(&self, id: &str) -> Vec<CachedPackage> {
@@ -142,13 +146,14 @@ mod tests {
         let cache = PackageCache::new(dir.path());
         for (version, body) in [("1.0.0", "one"), ("1.1.0", "two"), ("1.2.0", "three")] {
             cache.store("demo.pack", version, body.as_bytes(), &sha256(body.as_bytes()), None).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(5));
         }
         let entries = cache.entries("demo.pack");
         assert_eq!(entries.len(), 2, "two newest versions stay");
         assert_eq!(entries[0].version, "1.2.0");
         assert_eq!(entries[1].version, "1.1.0");
         assert_eq!(cache.previous("demo.pack", "1.2.0").map(|entry| entry.version), Some("1.1.0".to_owned()));
-        assert_eq!(cache.previous("demo.pack", "1.1.0").map(|entry| entry.version), Some("1.2.0".to_owned()));
+        assert!(cache.previous("demo.pack", "1.1.0").is_none(), "rollback only goes backwards");
         assert_eq!(cache.count_size().0, 2);
         cache.clear().unwrap();
         assert!(cache.entries("demo.pack").is_empty());

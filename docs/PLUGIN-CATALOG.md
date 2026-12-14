@@ -77,9 +77,10 @@ only holds the active pack. The cache keeps the current and one previous version
 per plugin and is never synced.
 
 **Roll back** asks for confirmation, re-verifies the cached SHA-256 and signature,
-writes that version to the vault pack, and updates `plugins.lock`. **Clear cache**
-removes the cached packages (installed plugins keep working; rollback disappears
-until a package is downloaded again).
+writes that version to the vault pack, and updates `plugins.lock`. It only
+offers a cached version older than the installed one. **Clear cache** removes the
+cached packages (installed plugins keep working; rollback disappears until a
+package is downloaded again).
 
 ## Install flow
 
