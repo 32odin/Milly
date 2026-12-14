@@ -33,6 +33,18 @@ impl App {
             }
         }
         plugin_host.set_active_plugins(active);
+        let versions: Vec<(String, String)> = plugin_registry
+            .manifests()
+            .map(|manifest| (manifest.id.clone(), manifest.version.clone()))
+            .collect();
+        let (lock, lock_error) =
+            crate::plugin_lock::PluginLock::load(self.workspace.root.folder());
+        if let Some(error) = lock_error {
+            report!("plugins.lock не загружен: {error}");
+        }
+        for finding in lock.drift(&versions) {
+            report!("{finding}");
+        }
         for (level, message) in plugin_host.messages() {
             report!("Плагин {level:?}: {message}");
         }
@@ -56,10 +68,18 @@ impl App {
             report!("Профиль vault не загружен: {error}");
             return;
         }
-        if profile == self.vault_profile {
+        let (theme, theme_error) = crate::vault_theme::VaultTheme::load(
+            self.workspace.root.folder(),
+            profile.appearance.theme.as_deref(),
+        );
+        if let Some(error) = theme_error {
+            report!("Тема vault не загружена: {error}");
+        }
+        if profile == self.vault_profile && theme == self.vault_theme {
             return;
         }
         self.vault_profile = profile;
+        self.vault_theme = theme;
         self.install_plugins();
         self.replace_root(root);
     }

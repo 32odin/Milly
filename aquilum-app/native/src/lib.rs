@@ -42,6 +42,7 @@ static ALLOCATOR: memory_probe::Counting = memory_probe::Counting;
 mod navigation;
 mod note;
 mod output;
+mod plugin_lock;
 mod paths;
 mod pdf;
 mod placeholders;
@@ -81,6 +82,7 @@ mod touchpad {
 mod test_dir;
 mod vault_files;
 mod vault_profile;
+mod vault_theme;
 mod vsync;
 mod ui;
 mod updater;

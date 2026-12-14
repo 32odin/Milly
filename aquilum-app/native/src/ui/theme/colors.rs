@@ -113,7 +113,20 @@ pub fn apply_setting(setting: &str, system_dark: bool, primary: &str) {
     };
     let rgb = parse_hex(primary).unwrap_or(DEFAULT_PRIMARY);
     *PRIMARY.lock().unwrap_or_else(|e| e.into_inner()) = rgb;
-    let theme = themed(dark, rgb);
+    publish(themed(dark, rgb), dark);
+}
+
+/// Apply a vault theme: start from the light/dark base + accent, then let the
+/// caller patch individual tokens. Used by `.milly/themes/<name>/theme.toml`.
+pub fn apply_custom(dark: bool, primary: &str, customize: impl FnOnce(&mut Theme)) {
+    let rgb = parse_hex(primary).unwrap_or(DEFAULT_PRIMARY);
+    *PRIMARY.lock().unwrap_or_else(|e| e.into_inner()) = rgb;
+    let mut theme = *themed(dark, rgb);
+    customize(&mut theme);
+    publish(Arc::new(theme), dark);
+}
+
+fn publish(theme: Arc<Theme>, dark: bool) {
     let mut current = CURRENT.write().unwrap_or_else(|e| e.into_inner());
     if current.as_ref().is_none_or(|old| !Arc::ptr_eq(old, &theme)) {
         GENERATION.fetch_add(1, Ordering::Relaxed);

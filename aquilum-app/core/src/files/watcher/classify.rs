@@ -14,10 +14,10 @@ pub fn classify(result: notify::Result<Event>, root: &Path) -> Option<WatchBatch
     let paths = event
         .paths
         .into_iter()
-        .filter(|path| !is_hidden(root, path) || is_vault_profile(path))
+        .filter(|path| !is_hidden(root, path) || is_vault_config(path))
         .collect::<Vec<_>>();
     let notes = paths.iter().any(|path| is_markdown(path) || is_plain_text(path));
-    let profile = paths.iter().any(|path| is_vault_profile(path));
+    let profile = paths.iter().any(|path| is_vault_config(path));
     let scope = match (is_structural(&event.kind), notes) {
         _ if paths.is_empty() => return None,
         _ if profile => WatchScope::Listing,
@@ -29,14 +29,28 @@ pub fn classify(result: notify::Result<Event>, root: &Path) -> Option<WatchBatch
     Some(WatchBatch::new(paths, scope))
 }
 
-/// The per-vault profile is hidden from the tree/search but the watcher must
-/// still deliver it so a Syncthing update applies without a restart (ADR-0022).
-fn is_vault_profile(path: &Path) -> bool {
-    path.file_name().is_some_and(|name| name == "vault.toml")
-        && path
+/// The per-vault profile/lock are hidden from the tree/search but the watcher
+/// must still deliver them so a Syncthing update applies without a restart
+/// (ADR-0022/0024).
+fn is_vault_config(path: &Path) -> bool {
+    let name = path.file_name();
+    if name.is_some_and(|name| name == "vault.toml" || name == "plugins.lock") {
+        return path
             .parent()
             .and_then(Path::file_name)
-            .is_some_and(|name| name == ".milly")
+            .is_some_and(|name| name == ".milly");
+    }
+    if name.is_some_and(|name| name == "theme.toml") {
+        let Some(themes) = path.parent().and_then(Path::parent) else {
+            return false;
+        };
+        return themes.file_name().is_some_and(|name| name == "themes")
+            && themes
+                .parent()
+                .and_then(Path::file_name)
+                .is_some_and(|name| name == ".milly");
+    }
+    false
 }
 
 fn is_structural(kind: &EventKind) -> bool {
@@ -125,11 +139,14 @@ mod tests {
     }
 
     #[test]
-    fn a_vault_profile_write_is_a_listing_event() {
+    fn a_vault_config_write_is_a_listing_event() {
         let root = Path::new("/vault");
-        let batch = classify(written(&["/vault/.milly/vault.toml"]), root).unwrap();
-        assert_eq!(batch.scope, WatchScope::Listing);
-        assert_eq!(batch.paths, [PathBuf::from("/vault/.milly/vault.toml")]);
+        for file in ["vault.toml", "plugins.lock", "themes/work/theme.toml"] {
+            let path = format!("/vault/.milly/{file}");
+            let batch = classify(written(&[path.as_str()]), root).unwrap();
+            assert_eq!(batch.scope, WatchScope::Listing);
+            assert_eq!(batch.paths, [PathBuf::from(path)]);
+        }
     }
 
     #[test]

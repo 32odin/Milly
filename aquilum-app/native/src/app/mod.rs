@@ -142,6 +142,7 @@ pub struct App {
     modes: HashMap<Uuid, crate::ui::editor::Mode>,
     default_mode: crate::ui::editor::Mode,
     vault_profile: crate::vault_profile::VaultProfile,
+    vault_theme: Option<crate::vault_theme::VaultTheme>,
     plugin_registry: milly_kernel::PluginRegistry,
     plugin_host: milly_kernel::KernelHost,
     plugin_menu: Vec<String>,

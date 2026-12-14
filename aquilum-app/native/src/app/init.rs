@@ -20,6 +20,10 @@ impl App {
         let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
         let (vault_profile, profile_error) =
             crate::vault_profile::VaultProfile::load(workspace.root.folder());
+        let (vault_theme, theme_error) = crate::vault_theme::VaultTheme::load(
+            workspace.root.folder(),
+            vault_profile.appearance.theme.as_deref(),
+        );
         let mut app = App {
             workspace,
             tree,
@@ -40,6 +44,7 @@ impl App {
             modes: HashMap::new(),
             default_mode,
             vault_profile,
+            vault_theme,
             plugin_registry: milly_kernel::PluginRegistry::new(),
             plugin_host: milly_kernel::KernelHost::default(),
             plugin_menu: Vec::new(),
@@ -104,6 +109,9 @@ impl App {
         };
         if let Some(error) = profile_error {
             report!("Профиль vault не загружен: {error}");
+        }
+        if let Some(error) = theme_error {
+            report!("Тема vault не загружена: {error}");
         }
         app.install_plugins();
         crate::cover::set_waker(Arc::clone(&app.workspace.wake));

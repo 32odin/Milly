@@ -60,6 +60,14 @@ impl App {
         if let Some(error) = error {
             report!("Профиль vault не загружен: {error}");
         }
+        let (theme, theme_error) = crate::vault_theme::VaultTheme::load(
+            self.workspace.root.folder(),
+            self.vault_profile.appearance.theme.as_deref(),
+        );
+        self.vault_theme = theme;
+        if let Some(error) = theme_error {
+            report!("Тема vault не загружена: {error}");
+        }
         self.install_plugins();
         let workspace_path = self.workspace.root.folder().map(|root| root.display().to_string());
         self.plugin_host.emit(milly_api::EventKind::WorkspaceChanged, workspace_path);

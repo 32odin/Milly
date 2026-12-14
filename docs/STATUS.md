@@ -5,10 +5,11 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1 vault profiles, W6.2 live-reload, W6.3 base
-  `requires`, W6.4 base view plugins, W6.5 plugin source model done**.
-  Next: custom themes, `plugins.lock`, then the Lua pack loader and server
-  catalog.
+- **Slice:** W5 complete; **W6.1–W6.7 done** (vault profiles, live reload, base
+  `requires`, base view plugins, plugin source model, `plugins.lock`, custom
+  themes).
+  Next: Lua pack loader, server catalog/signatures, then reading polish and
+  export.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -221,6 +222,14 @@
   server catalog. A vault pack travels with Syncthing; built-in ids are reserved;
   `plugins.lock` pins version/source/hash; third-party runtime is Lua/declarative,
   not native dylibs or Obsidian JS.
+- **W6.6:** `.milly/plugins.lock` is read on install/switch and compared with the
+  active `(id, version)` pairs; missing plugins and version drift are reported.
+  Lock changes are watched live. Signature/hash verification lands with the
+  server catalog.
+- **W6.7:** custom vault themes: `.milly/themes/<name>/theme.toml` with `mode` and
+  curated colour tokens. `theme = "<name>"` in `vault.toml`; missing/unsafe files
+  fall back to built-ins. Theme files are watched live. See
+  [`VAULT-PROFILE.md`](VAULT-PROFILE.md).
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -232,12 +241,12 @@
 
 ## Next steps (in order)
 
-1. Plugin sources: built-in catalog, vault packs and a remote catalog with
-   signatures/versions (`plugins.lock`), so a base/plugin set is reproducible.
-2. W6: vault themes from `.milly/themes` and `.obsidian/themes`, then reading
-   polish and PDF/HTML/DOCX export.
-3. Base versions: range checks and `plugins.lock`, so a base renders the same on
-   every device. [`BASES.md`](BASES.md) is the current-behaviour reference.
+1. Lua pack loader for `.milly/plugins/<id>` (manifest + sandbox + permissions).
+2. Server catalog: signed manifests/hashes, install/update into the vault,
+   verification against `plugins.lock`.
+3. `.obsidian/themes/*/theme.css` import and the remaining reading/export work
+   (PDF/HTML/DOCX). [`VAULT-PROFILE.md`](VAULT-PROFILE.md) and
+   [`BASES.md`](BASES.md) are the current references.
 3. Later plugin slices: document events/renderers, the remaining view slots
    (`NoteHeader`/`Toolbar`/`Panel`), then the Lua/Rust SDK scripting layer.
 

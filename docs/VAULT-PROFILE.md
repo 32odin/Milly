@@ -1,0 +1,104 @@
+# Vault profile, themes and plugin lock
+
+Everything here lives inside the vault and travels with it (Syncthing, git, a
+USB stick). The Milly installation and its `settings.json`/index/caches are
+device-local.
+
+## `.milly/vault.toml`
+
+```toml
+[appearance]
+theme = "work"        # light | dark | night | system | a custom theme name
+accent = "#e05a2b"
+
+[plugins]
+enabled = ["milly.bases", "milly.dataview", "milly.hello"]
+disabled = ["milly.speech", "milly.books"]
+```
+
+- `enabled` empty means "all built-ins except `disabled`".
+- A non-empty `enabled` is an allowlist.
+- `disabled` always wins.
+- The profile is reloaded live when the file changes.
+
+## Built-in themes
+
+`light`, `dark`, `night` and `system` use the bundled token sets. `accent` is a
+`#rrggbb` colour.
+
+## Custom themes
+
+A custom theme is a folder:
+
+```text
+<vault>/.milly/themes/work/theme.toml
+```
+
+```toml
+mode = "dark"          # light | dark
+
+[colors]
+bg_canvas = "#1e1e1e"
+bg_surface = "#252526"
+bg_surface_hover = "#2d2d30"
+bg_surface_active = "#3a3a3d"
+editor_bg = "#1e1e1e"
+editor_text = "#d4d4d4"
+text_primary = "#d4d4d4"
+text_secondary = "#a0a0a0"
+text_link = "#4daafc"
+border_default = "#333333"
+border_subtle = "#2a2a2a"
+bg_accent = "#1471eb"
+icon_primary = "#cccccc"
+```
+
+- `mode` picks the bundled light/dark base; `[colors]` patches individual tokens.
+- Missing or unsafe theme files fall back to the built-in theme and report an
+  error; they never block opening the vault.
+- Theme files are watched live, like the profile.
+- Obsidian `theme.css` import is a later compatibility slice.
+
+## `.milly/plugins.lock`
+
+Pins the exact plugin set used by the vault:
+
+```toml
+[[plugin]]
+id = "milly.bases"
+version = "0.1.0"
+source = "builtin"
+
+[[plugin]]
+id = "milly.calendar"
+version = "0.2.1"
+source = "server"
+sha256 = "…"
+```
+
+- `source` is `builtin`, `vault` or `server`.
+- On open/switch, active `(id, version)` pairs are compared with the lock.
+- A missing plugin or version mismatch is reported; it never changes the
+  rendered base silently.
+- Server packs and signatures are design-level for now (ADR-0024); built-ins are
+  already checked.
+
+## Plugin sources (ADR-0024)
+
+| Source | Location | Notes |
+| --- | --- | --- |
+| Built-in | inside the app | broad default catalog, no download |
+| Vault | `<vault>/.milly/plugins/<id>/` | portable, synced with the vault |
+| Server | signed catalog → installed into the vault | optional, offline copy remains |
+
+Third-party runtime is planned as declarative manifest + sandboxed Lua. Native
+dylibs and Obsidian JavaScript/DOM plugins are not loaded from a vault.
+
+## Syncthing
+
+- Sync the vault; do not sync the app data directory.
+- `.milly/vault.toml`, `.milly/themes/*/theme.toml` and `.milly/plugins.lock`
+  are watched and applied live.
+- Per-device UI state (open tabs, window, index) stays in app data, so it does
+  not create `workspace.json` conflicts.
+- If a sync tool creates a conflict copy, it is ignored as a profile/theme.

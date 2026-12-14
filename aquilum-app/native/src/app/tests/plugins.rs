@@ -127,6 +127,31 @@ fn a_vault_profile_reloads_live() {
 }
 
 #[test]
+fn a_custom_vault_theme_is_applied() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly");
+    std::fs::create_dir_all(folder.join("themes/work")).unwrap();
+    std::fs::write(
+        folder.join("vault.toml"),
+        "[appearance]\ntheme = \"work\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("themes/work/theme.toml"),
+        "mode = \"light\"\n\n[colors]\nbg_canvas = \"#102030\"\n",
+    )
+    .unwrap();
+
+    h.app.reload_vault_profile(&mut h.root);
+
+    assert!(!crate::ui::theme::is_dark());
+    assert_eq!(
+        crate::ui::theme::current().bg_canvas.to_rgba8().to_u8_array(),
+        [0x10, 0x20, 0x30, 0xff]
+    );
+}
+
+#[test]
 fn the_active_note_is_published_to_plugins() {
     let mut h = Harness::new();
     h.open(h.write_note("a.md", "текст"));

@@ -10,6 +10,9 @@ impl App {
     pub fn system_theme_changed(&mut self, root: &mut RenderRoot, dark: bool) {
         if self.system_dark == dark { return; }
         self.system_dark = dark;
+        if self.vault_theme.is_some() {
+            return;
+        }
         let config = self.workspace.core.settings.get_config();
         let theme = self
             .vault_profile
@@ -59,8 +62,14 @@ impl App {
         let accent = primary
             .or(profile.accent.as_deref())
             .unwrap_or(&config.ui.primary_color);
-        theme::apply_setting(theme, self.system_dark, accent);
-        crate::render::night::apply(theme, &config.ui.night);
+        let night = if let Some(custom) = &self.vault_theme {
+            custom.apply(accent);
+            if custom.dark() { "dark" } else { "light" }
+        } else {
+            theme::apply_setting(theme, self.system_dark, accent);
+            theme
+        };
+        crate::render::night::apply(night, &config.ui.night);
         crate::ui::motion::set(config.ui.animations);
         i18n::set_language(&config.ui.language);
         theme::set_ui_font(UiFont {

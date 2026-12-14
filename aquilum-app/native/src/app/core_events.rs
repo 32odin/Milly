@@ -57,7 +57,10 @@ impl App {
                 CoreEvent::WorkspaceChanged(paths) => {
                     for path in paths {
                         let path = PathBuf::from(path);
-                        if crate::vault_profile::VaultProfile::is_path(&path) {
+                        if crate::vault_profile::VaultProfile::is_path(&path)
+                            || crate::plugin_lock::PluginLock::is_path(&path)
+                            || crate::vault_theme::VaultTheme::is_path(&path)
+                        {
                             profile_changed = true;
                         } else {
                             changed.push(path);

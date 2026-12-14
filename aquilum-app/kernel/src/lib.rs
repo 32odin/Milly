@@ -305,6 +305,11 @@ impl PluginRegistry {
         self.plugins.keys()
     }
 
+    /// Manifests of the registered plugins, for lock/version checks.
+    pub fn manifests(&self) -> impl Iterator<Item = &Manifest> {
+        self.plugins.values().map(|registered| &registered.manifest)
+    }
+
     /// Register a plugin for this API version. The manifest id must match the
     /// plugin id and ids must be unique.
     pub fn register(&mut self, manifest: Manifest, plugin: Box<dyn Plugin>) -> Result<(), Error> {
