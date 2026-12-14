@@ -15,6 +15,7 @@ use super::{App, Outcome, Popup};
 mod action;
 mod apply;
 mod bindings;
+mod catalog;
 mod cleanup;
 mod refresh;
 
@@ -72,6 +73,7 @@ impl App {
             sync_large,
             sync_size: self.workspace.core.sync.size(),
             dictation: (section == Section::Dictation && aquilum_core::speech::supported()).then(|| self.dictation_state()),
+            catalog: self.catalog.clone(),
         }
     }
 

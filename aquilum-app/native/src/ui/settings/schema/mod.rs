@@ -49,7 +49,7 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
         Section::Reader => reader(config),
         Section::Data => [templates(config, ctx), files(config)].into_iter().flatten().collect(),
         Section::Analysis => analysis(config),
-        Section::Plugins => plugins(config),
+        Section::Plugins => plugins(config, ctx),
         Section::Mcp => mcp(config, ctx),
         Section::History => history(config, ctx),
         Section::Trash => trash(config, ctx),

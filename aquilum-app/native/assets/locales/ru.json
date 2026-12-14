@@ -386,7 +386,17 @@
       "trustKey": "Доверенный minisign-ключ",
       "trustKeyHint": "Публичный ключ для проверки пакетов плагинов",
       "requireSignature": "Требовать подписи",
-      "requireSignatureHint": "Отклонять неподписанные пакеты из каталога"
+      "requireSignatureHint": "Отклонять неподписанные пакеты из каталога",
+      "catalog": "Каталог",
+      "refresh": "Обновить каталог",
+      "status": "Состояние",
+      "idle": "Не загружен",
+      "loading": "Загрузка…",
+      "ready": "Каталог загружен",
+      "installing": "Установка {{id}}…",
+      "installed": "Установлен {{id}}",
+      "install": "Установить",
+      "installedShort": "Установлен"
     },
     "dictation": {
       "title": "Диктовка",

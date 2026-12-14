@@ -50,6 +50,20 @@ The global settings section **Plugins** stores:
 
 These are app-wide, not vault-scoped: the same trust root applies to every vault.
 
+## UI
+
+Settings → **Plugins**:
+
+- edit catalog URL and trusted key;
+- toggle **Require signatures**;
+- **Refresh catalog** fetches the JSON in the background;
+- each entry shows name/id/version and an **Install** button;
+- installed ids are detected from `.milly/plugins/<id>` and shown as disabled.
+
+Installing runs in a background job, then reloads the plugin host and refreshes
+the settings card. Errors (network, hash, signature, reserved id) stay in the
+status row.
+
 ## Install flow
 
 1. Download the package bytes (HTTPS).

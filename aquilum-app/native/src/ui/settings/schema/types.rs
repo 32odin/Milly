@@ -16,6 +16,32 @@ pub enum Value {
     Text(String),
 }
 
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CatalogState {
+    pub status: CatalogStatus,
+    pub error: Option<String>,
+    pub entries: Vec<CatalogRow>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum CatalogStatus {
+    #[default]
+    Idle,
+    Loading,
+    Ready,
+    Installing(String),
+    Installed(String),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CatalogRow {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub description: String,
+    pub installed: bool,
+}
+
 #[derive(Clone, Copy)]
 pub enum Setter {
     Config(fn(&mut AppConfig, &Value)),
@@ -50,12 +76,13 @@ pub struct Context {
     pub sync_large: Vec<Large>,
     pub sync_size: Size,
     pub dictation: Option<super::DictationState>,
+    pub catalog: CatalogState,
 }
 
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None }
+        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default() }
     }
 }
 
@@ -80,6 +107,8 @@ pub enum Action {
     AppSettings(String),
     CheckUpdates,
     InstallUpdate,
+    CatalogRefresh,
+    CatalogInstall(String),
     DictationDownload,
     DictationCancel,
     DictationRemove,

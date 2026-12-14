@@ -92,6 +92,14 @@ pub(in crate::app) enum Popup {
     Confirm(DialogIds, confirm::Confirmed),
 }
 
+pub(in crate::app) enum CatalogEvent {
+    Loaded(Result<crate::plugin_catalog::Catalog, String>),
+    Installed {
+        id: String,
+        result: Result<(), String>,
+    },
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub(in crate::app) enum MenuCommand {
     DictationSource(&'static str),
@@ -193,6 +201,10 @@ pub struct App {
     shown: Option<(bool, bool)>,
     titles_tx: Sender<(WidgetId, String, String)>,
     titles_rx: Receiver<(WidgetId, String, String)>,
+    catalog: crate::ui::settings::schema::CatalogState,
+    catalog_data: Option<crate::plugin_catalog::Catalog>,
+    catalog_tx: Sender<CatalogEvent>,
+    catalog_rx: Receiver<CatalogEvent>,
     hold: Option<Instant>,
     updater: crate::updater::Updater,
     update: update::UpdateView,

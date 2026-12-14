@@ -384,7 +384,17 @@
       "trustKey": "Trusted minisign key",
       "trustKeyHint": "Public key used to verify plugin packages",
       "requireSignature": "Require signatures",
-      "requireSignatureHint": "Reject unsigned catalog packages"
+      "requireSignatureHint": "Reject unsigned catalog packages",
+      "catalog": "Catalog",
+      "refresh": "Refresh catalog",
+      "status": "Status",
+      "idle": "Not loaded",
+      "loading": "Loading…",
+      "ready": "Catalog loaded",
+      "installing": "Installing {{id}}…",
+      "installed": "Installed {{id}}",
+      "install": "Install",
+      "installedShort": "Installed"
     },
     "dictation": {
       "title": "Dictation",

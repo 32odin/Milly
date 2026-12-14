@@ -14,6 +14,7 @@ impl App {
         let (picked_tx, picked_rx) = channel();
         let (home_tx, home_rx) = channel();
         let (titles_tx, titles_rx) = channel();
+        let (catalog_tx, catalog_rx) = channel();
         let workspace_wake = Arc::clone(&workspace.wake);
         let data_dir = workspace.data_dir.clone();
         let auto_update = workspace.core.settings.get_config().updates.auto;
@@ -95,6 +96,10 @@ impl App {
             shown: None,
             titles_tx,
             titles_rx,
+            catalog: Default::default(),
+            catalog_data: None,
+            catalog_tx,
+            catalog_rx,
             hold: None,
             dictation: crate::dictation::Dictation::new(&data_dir, Arc::clone(&workspace_wake)),
             spoken: Default::default(),

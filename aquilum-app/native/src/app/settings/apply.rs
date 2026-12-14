@@ -103,6 +103,8 @@ impl App {
                 self.updater.install();
                 Effect::Content
             }
+            Action::CatalogRefresh => self.refresh_catalog(),
+            Action::CatalogInstall(id) => self.install_catalog(&id),
             Action::NewToken => self.apply(Setter::Config(|c, _| c.mcp.token = schema::new_token()), Value::Bool(true)),
             Action::Copy(index, code) => {
                 if crate::clipboard::copy(code) {
