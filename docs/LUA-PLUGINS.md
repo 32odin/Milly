@@ -45,7 +45,23 @@ Registration API currently exposed to a pack:
 | Function | Meaning |
 | --- | --- |
 | `milly.command(id, title, fn)` | register a command |
+| `milly.setting(key, title, default)` | register a string/number/bool setting |
+| `milly.view(id, slot, placement, body)` | register a static view |
 | `milly.log(text)` | write to the app log during activation |
+
+Static view body:
+
+```lua
+milly.view("demo.view", "statusbar", "end", {
+  row = {
+    { text = "Lua" },
+    { button = { id = "demo.poke", label = "Poke" } },
+  },
+})
+```
+
+Slots: `overlay`, `toolbar`, `note_header`, `statusbar`, `panel`. Placement:
+`start` or `end`. Dynamic `milly.view_update` is not implemented yet.
 
 ## Command context
 
@@ -54,6 +70,7 @@ The callback receives a read-only table:
 ```lua
 ctx.note_path   -- absolute path of the active note, or nil
 ctx.document    -- nil, or { path, title, format, pages, position }
+ctx.settings    -- table of this pack's registered settings
 ctx.args        -- reserved for future argument support
 ctx.command     -- opaque stable id
 ```
@@ -83,13 +100,13 @@ receives `Host`, Masonry widgets or raw coordinates.
 - `Lua::new()` loads the safe subset only.
 - `os`, `io`, `package`, `debug`, `dofile`, `loadfile` and `require` are removed.
 - A 16 MB memory limit is applied.
+- A wall-clock watchdog checks every 100k instructions: 250 ms for activation,
+  150 ms per command. A runaway loop becomes a Lua error instead of a frozen UI.
 - No network, filesystem or vault-read API is exposed yet.
-- There is no instruction-count watchdog yet: a bad infinite loop can still
-  block the UI. This is a known next security slice.
 
 ## Not implemented yet
 
-- `milly.setting`, `milly.view`, `milly.event`, base views and block renderers.
+- `milly.event`, base views, block renderers and dynamic view updates.
 - Direct `VaultApi`/`EditorApi` calls; commands use the declarative result table.
 - Signatures/hashes and server installation (`plugins.lock` already records the
   intended source/version).

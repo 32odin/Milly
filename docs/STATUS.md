@@ -237,6 +237,11 @@
   16 MB memory limit and manifest version check are in place; server signatures,
   settings/views/events and an instruction watchdog are next. See
   [`LUA-PLUGINS.md`](LUA-PLUGINS.md).
+- **W7.2:** Lua API adds `milly.setting` (string/number/bool defaults, exposed as
+  `ctx.settings`) and static `milly.view` bodies (`text`/`button`/`row`, all
+  slots). The Lua hook enforces a wall-clock budget (250 ms activation, 150 ms
+  per command) every 100k instructions, so a runaway script becomes an error
+  instead of freezing the UI.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
