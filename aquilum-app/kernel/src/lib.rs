@@ -560,11 +560,11 @@ mod tests {
             let settings = host
                 .settings()
                 .ok_or_else(|| Error::Activation("no settings".into()))?;
-            settings.register(SettingSpec {
-                key: "demo.value".into(),
-                title: "Demo value".into(),
-                default: SettingValue::Text("zero".into()),
-            });
+            settings.register(SettingSpec::new(
+                "demo.value",
+                "Demo value",
+                SettingValue::Text("zero".into()),
+            ));
             let commands = host
                 .commands()
                 .ok_or_else(|| Error::Activation("no commands".into()))?;

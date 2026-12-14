@@ -262,6 +262,7 @@ pub enum Control {
 pub struct Row {
     pub label: String,
     pub description: Option<String>,
+    pub error: Option<String>,
     pub control: Control,
     pub setter: Option<Setter>,
     pub code: Option<String>,

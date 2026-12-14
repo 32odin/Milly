@@ -42,9 +42,10 @@ impl Manifest {
     }
 
     pub fn check(&self, expected: u32) -> Result<(), Error> {
-        // Version 0 manifests (declarative Lua packs) keep loading after the
-        // typed-id bump; their contracts are strings at the script boundary.
-        if self.api_version == expected || self.api_version == 0 {
+        // Older manifests keep loading on a newer host: declarative Lua packs
+        // stay strings at the script boundary and new settings fields are
+        // optional. A manifest from a newer API is still rejected.
+        if self.api_version <= expected {
             return Ok(());
         }
         Err(Error::ApiVersion {
@@ -119,7 +120,7 @@ mod tests {
 id = "milly.bases"
 name = "Bases"
 version = "0.1.0"
-api_version = 1
+api_version = 2
 entry = "native"
 description = "Таблицы Obsidian Bases"
 
@@ -181,6 +182,17 @@ kind = "table"
             } if expected == API_VERSION
         ));
         assert!(error.to_string().contains('4') && error.to_string().contains(&API_VERSION.to_string()));
+    }
+
+    #[test]
+    fn older_api_versions_still_load_on_a_newer_host() {
+        for version in [0, 1, API_VERSION] {
+            let manifest = Manifest::parse(&format!(
+                "id = \"x\"\nname = \"X\"\nversion = \"0.1\"\napi_version = {version}\n"
+            ))
+            .unwrap();
+            manifest.check(API_VERSION).unwrap();
+        }
     }
 
     #[test]

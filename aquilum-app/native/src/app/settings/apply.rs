@@ -232,6 +232,12 @@ impl App {
                 };
                 let value = match (setting.value, value) {
                     (SettingValue::Bool(_), Value::Bool(value)) => SettingValue::Bool(value),
+                    (SettingValue::Text(_), Value::Index(index)) if !setting.choices.is_empty() => {
+                        let Some(choice) = setting.choices.get(index) else {
+                            return Effect::None;
+                        };
+                        SettingValue::Text(choice.value.clone())
+                    }
                     (SettingValue::Text(_), Value::Text(value)) => SettingValue::Text(value),
                     (SettingValue::Number(_), Value::Number(value)) => SettingValue::Number(value),
                     _ => return Effect::None,
@@ -241,7 +247,7 @@ impl App {
                         .set_plugin_setting(&setting.plugin, &setting.key, value)
                 {
                     report!("{error}");
-                    return Effect::None;
+                    return Effect::Content;
                 }
                 self.save_plugin_settings();
                 Effect::Content

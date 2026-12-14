@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
 use milly_api::{
-    Error, PluginId, SettingKey, SettingSpec, SettingValue, SettingsApi, Subscription,
+    Error, PluginId, SettingChoice, SettingCondition, SettingKey, SettingSpec, SettingValue,
+    SettingsApi, Subscription,
 };
 
 /// One registered setting with the plugin that owns it.
@@ -11,6 +12,39 @@ pub struct PluginSetting {
     pub key: String,
     pub title: String,
     pub value: SettingValue,
+    pub description: Option<String>,
+    pub group: Option<String>,
+    pub order: Option<i32>,
+    pub choices: Vec<SettingChoice>,
+    pub show_if: Option<SettingCondition>,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    /// Last validation error for a rejected write; cleared by the next valid one.
+    pub error: Option<String>,
+}
+
+impl PluginSetting {
+    pub fn new(
+        plugin: impl Into<String>,
+        key: impl Into<String>,
+        title: impl Into<String>,
+        value: SettingValue,
+    ) -> Self {
+        PluginSetting {
+            plugin: plugin.into(),
+            key: key.into(),
+            title: title.into(),
+            value,
+            description: None,
+            group: None,
+            order: None,
+            choices: Vec::new(),
+            show_if: None,
+            min: None,
+            max: None,
+            error: None,
+        }
+    }
 }
 
 /// Saved value loaded before plugins activate.
@@ -33,6 +67,7 @@ pub struct SettingsRegistry {
     specs: BTreeMap<SettingKey, Registered>,
     values: BTreeMap<SettingKey, SettingValue>,
     saved: BTreeMap<(String, String), SettingValue>,
+    errors: BTreeMap<SettingKey, String>,
     owner: Option<PluginId>,
     changed: bool,
     next: u64,
@@ -68,6 +103,14 @@ impl SettingsRegistry {
                     key: key.as_str().to_owned(),
                     title: registered.spec.title.clone(),
                     value,
+                    description: registered.spec.description.clone(),
+                    group: registered.spec.group.clone(),
+                    order: registered.spec.order,
+                    choices: registered.spec.choices.clone(),
+                    show_if: registered.spec.show_if.clone(),
+                    min: registered.spec.min,
+                    max: registered.spec.max,
+                    error: self.errors.get(key).cloned(),
                 })
             })
             .collect();
@@ -102,9 +145,8 @@ impl SettingsRegistry {
                 "setting {key} does not belong to {plugin}"
             )));
         }
-        self.values.insert(key, value);
-        self.changed = true;
-        Ok(())
+        let spec = registered.spec.clone();
+        self.write_validated(key, spec, value)
     }
 
     /// Values to persist: active settings plus entries for plugins that are
@@ -156,8 +198,11 @@ impl SettingsApi for SettingsRegistry {
                 .get(&(owner.as_str().to_owned(), key.as_str().to_owned()))
                 .cloned()
         });
-        self.values
-            .insert(key.clone(), saved.unwrap_or_else(|| spec.default.clone()));
+        let initial = saved
+            .filter(|value| spec.validate(value).is_ok())
+            .unwrap_or_else(|| spec.default.clone());
+        self.values.insert(key.clone(), initial);
+        self.errors.remove(&key);
         self.specs.insert(
             key,
             Registered {
@@ -186,6 +231,26 @@ impl SettingsApi for SettingsRegistry {
                 )));
             }
         }
+        let spec = registered.spec.clone();
+        self.write_validated(key, spec, value)
+    }
+}
+
+impl SettingsRegistry {
+    fn write_validated(
+        &mut self,
+        key: SettingKey,
+        spec: SettingSpec,
+        value: SettingValue,
+    ) -> Result<(), Error> {
+        if let Err(message) = spec.validate(&value) {
+            self.errors.insert(key, message.clone());
+            return Err(Error::Settings(format!(
+                "setting {}: {message}",
+                spec.key
+            )));
+        }
+        self.errors.remove(&key);
         self.values.insert(key, value);
         self.changed = true;
         Ok(())
@@ -197,11 +262,7 @@ mod tests {
     use super::*;
 
     fn spec() -> SettingSpec {
-        SettingSpec {
-            key: "demo.count".into(),
-            title: "Demo count".into(),
-            default: SettingValue::Number(1.0),
-        }
+        SettingSpec::new("demo.count", "Demo count", SettingValue::Number(1.0))
     }
 
     #[test]
@@ -271,11 +332,11 @@ mod tests {
             value: SettingValue::Bool(true),
         }]);
         settings.set_owner(Some(PluginId::from("on.lua")));
-        settings.register(SettingSpec {
-            key: "on.value".into(),
-            title: "On".into(),
-            default: SettingValue::Text("a".into()),
-        });
+        settings.register(SettingSpec::new(
+            "on.value",
+            "On",
+            SettingValue::Text("a".into()),
+        ));
         settings.set_owner(None);
         settings
             .set("on.value", SettingValue::Text("b".into()))
@@ -314,16 +375,105 @@ mod tests {
         settings.set_owner(Some(PluginId::from("first.lua")));
         settings.register(spec());
         settings.set_owner(Some(PluginId::from("second.lua")));
-        settings.register(SettingSpec {
-            key: "demo.count".into(),
-            title: "Other".into(),
-            default: SettingValue::Number(2.0),
-        });
+        settings.register(SettingSpec::new(
+            "demo.count",
+            "Other",
+            SettingValue::Number(2.0),
+        ));
         settings.set_owner(None);
 
         let snapshot = settings.snapshot();
         assert_eq!(snapshot.len(), 1);
         assert_eq!(snapshot[0].plugin, "first.lua");
         assert_eq!(snapshot[0].title, "Demo count");
+    }
+
+    #[test]
+    fn rich_setting_metadata_reaches_the_snapshot() {
+        let mut settings = SettingsRegistry::default();
+        settings.set_owner(Some(PluginId::from("demo.lua")));
+        let mut spec = SettingSpec::new(
+            "demo.theme",
+            "Theme",
+            SettingValue::Text("light".into()),
+        );
+        spec.description = Some("Color scheme".into());
+        spec.group = Some("Appearance".into());
+        spec.order = Some(3);
+        spec.choices = vec![
+            SettingChoice { value: "light".into(), label: "Light".into() },
+            SettingChoice { value: "dark".into(), label: "Dark".into() },
+        ];
+        spec.show_if = Some(SettingCondition {
+            key: "demo.enabled".into(),
+            equals: SettingValue::Bool(true),
+        });
+        settings.register(spec);
+        settings.set_owner(None);
+
+        let snapshot = settings.snapshot();
+        let setting = &snapshot[0];
+        assert_eq!(setting.description.as_deref(), Some("Color scheme"));
+        assert_eq!(setting.group.as_deref(), Some("Appearance"));
+        assert_eq!(setting.order, Some(3));
+        assert_eq!(setting.choices.len(), 2);
+        assert!(setting.show_if.is_some());
+    }
+
+    #[test]
+    fn invalid_writes_are_rejected_and_reported_as_a_field_error() {
+        let mut settings = SettingsRegistry::default();
+        settings.set_owner(Some(PluginId::from("demo.lua")));
+        let mut choice = SettingSpec::new(
+            "demo.theme",
+            "Theme",
+            SettingValue::Text("light".into()),
+        );
+        choice.choices = vec![
+            SettingChoice { value: "light".into(), label: "Light".into() },
+            SettingChoice { value: "dark".into(), label: "Dark".into() },
+        ];
+        settings.register(choice);
+        let mut count = SettingSpec::new("demo.count", "Count", SettingValue::Number(2.0));
+        count.min = Some(1.0);
+        count.max = Some(4.0);
+        settings.register(count);
+        settings.set_owner(None);
+
+        assert!(settings.set("demo.theme", SettingValue::Text("neon".into())).is_err());
+        assert_eq!(settings.get("demo.theme"), Some(SettingValue::Text("light".into())));
+        let snapshot = settings.snapshot();
+        let theme = snapshot.iter().find(|setting| setting.key == "demo.theme").unwrap();
+        assert!(theme.error.as_deref().is_some_and(|error| error.contains("light, dark")));
+
+        assert!(settings.set("demo.count", SettingValue::Number(9.0)).is_err());
+        assert_eq!(settings.get("demo.count"), Some(SettingValue::Number(2.0)));
+
+        settings.set("demo.theme", SettingValue::Text("dark".into())).unwrap();
+        let snapshot = settings.snapshot();
+        let theme = snapshot.iter().find(|setting| setting.key == "demo.theme").unwrap();
+        assert_eq!(theme.error, None);
+        assert_eq!(theme.value, SettingValue::Text("dark".into()));
+    }
+
+    #[test]
+    fn an_invalid_saved_value_falls_back_to_the_default() {
+        let mut settings = SettingsRegistry::default();
+        settings.seed(vec![PluginSettingValue {
+            plugin: "demo.lua".into(),
+            key: "demo.theme".into(),
+            value: SettingValue::Text("removed-choice".into()),
+        }]);
+        settings.set_owner(Some(PluginId::from("demo.lua")));
+        let mut spec = SettingSpec::new(
+            "demo.theme",
+            "Theme",
+            SettingValue::Text("light".into()),
+        );
+        spec.choices = vec![SettingChoice { value: "light".into(), label: "Light".into() }];
+        settings.register(spec);
+        settings.set_owner(None);
+
+        assert_eq!(settings.get("demo.theme"), Some(SettingValue::Text("light".into())));
     }
 }

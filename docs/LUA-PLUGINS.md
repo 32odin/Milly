@@ -45,7 +45,7 @@ Registration API currently exposed to a pack:
 | Function | Meaning |
 | --- | --- |
 | `milly.command(id, title, fn)` | register a command |
-| `milly.setting(key, title, default)` | register a string/number/bool setting |
+| `milly.setting(key, title, default [, options])` | register a string/number/bool setting with optional description, group, order, choices, show_if and range |
 | `milly.view(id, slot, placement, body)` | register a static view |
 | `milly.event(kind, fn)` | observe events and optionally return actions |
 | `milly.base_view(kind, fn)` | provide a `.base` `views[].type` |
@@ -96,8 +96,9 @@ The event table has `kind` and `path`.
 ## Settings
 
 `milly.setting(key, title, default)` registers a text, number or boolean option.
-The current values appear in **Settings → Plugins → Plugin settings** and are
-stored in `<vault>/.milly/plugin-settings.json`, so they survive plugin updates,
+The current values appear in **Settings → Plugins** (the plugin detail page and
+the flat **All plugin settings** list) and are stored in
+`<vault>/.milly/plugin-settings.json`, so they survive plugin updates,
 rollbacks and vault sync. A pack reads the current value from `ctx.settings`:
 
 ```lua
@@ -106,6 +107,35 @@ milly.command("demo.greet", "Demo: greet", function(ctx)
   return { message = ctx.settings["demo.greeting"] }
 end)
 ```
+
+An optional fourth table adds descriptions, grouping, ordering, a dropdown
+choice list, number bounds and conditional visibility. Choice values stay
+strings; labels are only for display. `show_if` hides the field in the settings
+UI unless the referenced setting has the given typed value. The old
+three-argument call stays valid.
+
+```lua
+milly.setting("demo.theme", "Theme", "light", {
+  description = "Color scheme",
+  group = "Appearance",
+  order = 10,
+  choices = {
+    { value = "light", label = "Light" },
+    { value = "dark", label = "Dark" },
+  },
+  show_if = { key = "demo.enabled", equals = true },
+})
+
+milly.setting("demo.count", "Count", 2, {
+  group = "Limits",
+  min = 1,
+  max = 10,
+})
+```
+
+Writes are validated against the declared type, choices and bounds; a rejected
+write keeps the previous value and shows the error under the field. API version
+2 adds these fields, while manifests with `api_version = 0` or `1` still load.
 
 A base view is a `views[].type`:
 
@@ -240,4 +270,5 @@ receives `Host`, Masonry widgets or raw coordinates.
 
 - [ADR-0024](adr/ADR-0024-plugin-sources.md) - built-in/vault/server sources.
 - [ADR-0028](adr/ADR-0028-mutating-events.md) - event actions and permissions.
+- [ADR-0030](adr/ADR-0030-richer-plugin-settings.md) - richer declarative settings.
 - [VAULT-PROFILE.md](VAULT-PROFILE.md) - profile, theme and lock format.

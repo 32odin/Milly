@@ -404,7 +404,7 @@
       "enabled": "Enabled",
       "disabled": "Disabled",
       "search": "Search settings",
-      "searchHint": "Find a setting by title, key, plugin name or description",
+      "searchHint": "Find a setting by title, key, group, plugin name or description",
       "owner": "{{plugin}} · {{key}}",
       "detail": {
         "id": "Id",
@@ -413,6 +413,7 @@
         "permissionsHint": "Requested by the plugin manifest",
         "error": "Load error",
         "back": "Back to plugins",
+        "settings": "Settings",
         "openSource": "Open source"
       },
       "permission": {

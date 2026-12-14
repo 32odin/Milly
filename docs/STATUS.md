@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.52 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.53 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -15,8 +15,8 @@
   multi-window session ids, `WindowHost`, window map with shared core/events,
   open-in-new-window, instance-IPC vault/note requests, scoped per-window themes,
   window shortcuts, the window switcher, vault drag-and-drop, per-window panel
-  layout and the settings plugin hub).
-  Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.53+), then catalog
+  layout, the settings plugin hub and richer declarative plugin settings).
+  Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.54+), then catalog
   deltas and a production trust key.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
@@ -462,6 +462,12 @@
   The switch writes `.milly/vault.toml` atomically and rebuilds the plugin host.
   **All plugin settings** is one flat, live-searchable list by title, key, plugin
   name or description; the catalog and cache rows stay as they were.
+- **W7.53:** richer declarative settings (ADR-0030, API v2): `SettingSpec` and
+  Lua `milly.setting(key, title, default, options)` gain optional description,
+  group, order, choice dropdown, number min/max, `show_if` and field validation.
+  Values stay text/number/bool; hosts reject invalid writes and show the field
+  error. Settings → Plugins groups/describes settings and searches by description
+  and group; old 3-argument calls and api_version 0/1 manifests still load.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -482,11 +488,11 @@
 3. Reading polish: paging, hover previews, dedicated typography and optional
    scroll progress are done; annotations are intentionally deferred.
 4. Plugin platform: paths, groups, images and glyphs are done, and events can
-   return host actions (ADR-0028); persistent settings (ADR-0029) and the plugin
-   hub with all-settings search are done.
-5. **Plugin platform expansion** — ordered plan in
-   [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md): W7.53 richer declarative settings,
-   W7.54 secret storage, W7.55
+   return host actions (ADR-0028); persistent settings (ADR-0029), the plugin
+   hub with all-settings search and richer declarative settings (ADR-0030) are
+   done.
+5. **Plugin platform expansion** - ordered plan in
+   [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md): W7.54 secret storage, W7.55
    `.millypack` assets/metadata, W7.56 GitHub source, W7.57 update preview and
    plugin transparency, W7.58 Lua hot reload/dev source, W7.59 safe extension
    points. The catalog track (delta updates, production trust key) stays after

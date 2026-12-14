@@ -302,12 +302,12 @@ fn plugin_detail_shows_permissions_settings_errors_and_back() {
     plugin.error = Some("main.lua: bad script".into());
     ctx.installed_plugins = vec![plugin];
     ctx.plugin_page = Some("demo.lua".into());
-    ctx.plugin_settings = vec![PluginSetting {
-        plugin: "demo.lua".into(),
-        key: "demo.greeting".into(),
-        title: "Greeting".into(),
-        value: SettingValue::Text("hi".into()),
-    }];
+    ctx.plugin_settings = vec![PluginSetting::new(
+        "demo.lua",
+        "demo.greeting",
+        "Greeting",
+        SettingValue::Text("hi".into()),
+    )];
     ctx.catalog.entries = vec![CatalogRow {
         id: "demo.lua".into(),
         name: "Demo".into(),
@@ -358,18 +358,18 @@ fn all_plugin_settings_filter_by_title_owner_and_description() {
     other.description = "Background helpers".into();
     ctx.installed_plugins = vec![demo, other];
     ctx.plugin_settings = vec![
-        PluginSetting {
-            plugin: "demo.lua".into(),
-            key: "demo.greeting".into(),
-            title: "Greeting".into(),
-            value: SettingValue::Text("hi".into()),
-        },
-        PluginSetting {
-            plugin: "other.lua".into(),
-            key: "other.flag".into(),
-            title: "Flag".into(),
-            value: SettingValue::Bool(true),
-        },
+        PluginSetting::new(
+            "demo.lua",
+            "demo.greeting",
+            "Greeting",
+            SettingValue::Text("hi".into()),
+        ),
+        PluginSetting::new(
+            "other.lua",
+            "other.flag",
+            "Flag",
+            SettingValue::Bool(true),
+        ),
     ];
     let block = |ctx: &Context| {
         blocks(Section::Plugins, &config, ctx)
@@ -401,24 +401,24 @@ fn plugin_settings_get_text_number_and_switch_rows() {
     let config = AppConfig::default();
     let mut ctx = Context::new(1.0);
     ctx.plugin_settings = vec![
-        PluginSetting {
-            plugin: "demo.lua".into(),
-            key: "demo.greeting".into(),
-            title: "Greeting".into(),
-            value: SettingValue::Text("hi".into()),
-        },
-        PluginSetting {
-            plugin: "demo.lua".into(),
-            key: "demo.flag".into(),
-            title: "Flag".into(),
-            value: SettingValue::Bool(true),
-        },
-        PluginSetting {
-            plugin: "demo.lua".into(),
-            key: "demo.count".into(),
-            title: "Count".into(),
-            value: SettingValue::Number(2.0),
-        },
+        PluginSetting::new(
+            "demo.lua",
+            "demo.greeting",
+            "Greeting",
+            SettingValue::Text("hi".into()),
+        ),
+        PluginSetting::new(
+            "demo.lua",
+            "demo.flag",
+            "Flag",
+            SettingValue::Bool(true),
+        ),
+        PluginSetting::new(
+            "demo.lua",
+            "demo.count",
+            "Count",
+            SettingValue::Number(2.0),
+        ),
     ];
 
     let block = blocks(Section::Plugins, &config, &ctx)
@@ -432,4 +432,116 @@ fn plugin_settings_get_text_number_and_switch_rows() {
     assert!(matches!(block.rows[3].control, Control::Number(_)));
     assert!(matches!(block.rows[1].setter, Some(Setter::Plugin(0))));
     assert!(matches!(block.rows[3].setter, Some(Setter::Plugin(2))));
+}
+
+#[test]
+fn rich_plugin_settings_render_select_groups_show_if_and_field_errors() {
+    use milly_api::{SettingChoice, SettingCondition, SettingValue};
+    use milly_kernel::PluginSetting;
+
+    use crate::plugins::{PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.installed_plugins = vec![PluginInfo::new(
+        "demo.lua",
+        "Lua demo",
+        "1.0.0",
+        PluginSource::VaultPack,
+        true,
+    )];
+    let mut mode = PluginSetting::new(
+        "demo.lua",
+        "demo.mode",
+        "Mode",
+        SettingValue::Text("advanced".into()),
+    );
+    mode.description = Some("Choose how the pack behaves".into());
+    mode.group = Some("General".into());
+    mode.order = Some(2);
+    mode.choices = vec![
+        SettingChoice { value: "simple".into(), label: "Simple".into() },
+        SettingChoice { value: "advanced".into(), label: "Advanced".into() },
+    ];
+    let mut detail = PluginSetting::new(
+        "demo.lua",
+        "demo.detail",
+        "Detail",
+        SettingValue::Text("x".into()),
+    );
+    detail.group = Some("Limits".into());
+    detail.order = Some(1);
+    detail.show_if = Some(SettingCondition {
+        key: "demo.mode".into(),
+        equals: SettingValue::Text("advanced".into()),
+    });
+    let mut hidden = PluginSetting::new(
+        "demo.lua",
+        "demo.hidden",
+        "Hidden",
+        SettingValue::Number(1.0),
+    );
+    hidden.group = Some("Limits".into());
+    hidden.show_if = Some(SettingCondition {
+        key: "demo.mode".into(),
+        equals: SettingValue::Text("simple".into()),
+    });
+    let mut count = PluginSetting::new(
+        "demo.lua",
+        "demo.count",
+        "Count",
+        SettingValue::Number(3.0),
+    );
+    count.group = Some("General".into());
+    count.order = Some(5);
+    count.min = Some(1.0);
+    count.max = Some(4.0);
+    count.error = Some("must be at most 4".into());
+    ctx.plugin_settings = vec![mode, detail, hidden, count];
+    ctx.plugin_page = Some("demo.lua".into());
+
+    let detail_blocks = blocks(Section::Plugins, &config, &ctx);
+    let titles = detail_blocks.iter().map(|block| block.title.clone()).collect::<Vec<_>>();
+    assert_eq!(titles, vec!["Lua demo".to_owned(), "Limits".into(), "General".into()]);
+    let all_rows = detail_blocks.iter().flat_map(|block| &block.rows).collect::<Vec<_>>();
+    assert!(!all_rows.iter().any(|row| row.label == "Hidden"), "show_if hides the field");
+    let mode_row = all_rows.iter().find(|row| row.label == "Mode").unwrap();
+    let description = mode_row.description.as_deref().unwrap_or_default();
+    assert!(description.contains("Choose how the pack behaves") && description.contains("Lua demo"));
+    assert_eq!(mode_row.tag.as_ref().map(|(tag, _)| tag.as_str()), Some("General"));
+    let Control::Dropdown { options, selected } = &mode_row.control else {
+        panic!("choices render as a dropdown");
+    };
+    assert_eq!(options, &vec!["Simple".to_owned(), "Advanced".to_owned()]);
+    assert_eq!(*selected, 1);
+    let general = detail_blocks.iter().find(|block| block.title == "General").unwrap();
+    assert_eq!(
+        general.rows.iter().map(|row| row.label.as_str()).collect::<Vec<_>>(),
+        vec!["Mode", "Count"],
+        "order sorts settings inside a group"
+    );
+    let count_row = general.rows.iter().find(|row| row.label == "Count").unwrap();
+    assert!(matches!(
+        &count_row.control,
+        Control::Number(number) if number.min == 1.0 && number.max == 4.0
+    ));
+    assert_eq!(count_row.error.as_deref(), Some("must be at most 4"));
+
+    ctx.plugin_page = None;
+    ctx.plugin_query = "behaves".into();
+    let searched = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .find(|block| block.title == t("settings.plugins.settingsSection"))
+        .unwrap();
+    assert_eq!(searched.rows.len(), 2);
+    assert_eq!(searched.rows[1].label, "Mode", "setting description is searchable");
+    ctx.plugin_query = "limits".into();
+    let searched = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .find(|block| block.title == t("settings.plugins.settingsSection"))
+        .unwrap();
+    assert_eq!(searched.rows.len(), 2);
+    assert_eq!(searched.rows[1].label, "Detail", "group name is searchable");
+    assert!(searched.rows[1].error.is_none());
 }

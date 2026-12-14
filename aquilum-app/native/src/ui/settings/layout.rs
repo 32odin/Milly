@@ -55,6 +55,9 @@ fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<
     if let Some(description) = &row.description {
         text = text.with_fixed(selectable(description, |t| t.text_muted, None, LEADING));
     }
+    if let Some(error) = &row.error {
+        text = text.with_fixed(status(error, super::schema::Tone::Danger));
+    }
     if let Some((at, format)) = row.countdown {
         text = text.with_fixed(Countdown::new(at, format, |t| t.text_muted, LEADING));
     }

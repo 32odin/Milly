@@ -44,11 +44,11 @@ impl Plugin for Hello {
         let settings = host
             .settings()
             .ok_or_else(|| Error::Activation("host has no settings".into()))?;
-        settings.register(SettingSpec {
-            key: "hello.last".into(),
-            title: "Hello: last run".into(),
-            default: SettingValue::Text("never".into()),
-        });
+        settings.register(SettingSpec::new(
+            "hello.last",
+            "Hello: last run",
+            SettingValue::Text("never".into()),
+        ));
         let renderers = host
             .renderers()
             .ok_or_else(|| Error::Activation("host has no renderers".into()))?;

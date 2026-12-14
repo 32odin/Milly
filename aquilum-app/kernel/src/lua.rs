@@ -20,7 +20,8 @@ use milly_api::{
     BaseViewRequest, Brush, Color, CommandResult, CommandSpec, EditorApi, Error, Event, EventKind,
     EventReplace, EventResult, EventViewUpdate, FieldValue, Glyph, GlyphFont, GlyphRun, Host,
     Manifest, NoteEntry, PathSegment, Placement, Plugin, PluginId, Point, Rect, RenderRequest,
-    Scene, SceneItem, SettingSpec, SettingValue, Slot, Stroke, TextSpan, View, ViewBody, ViewId,
+    Scene, SceneItem, SettingChoice, SettingCondition, SettingSpec, SettingValue, Slot, Stroke,
+    TextSpan, View, ViewBody, ViewId,
 };
 use mlua::{Function, HookTriggers, Lua, RegistryKey, Table, Value, VmState};
 
@@ -136,14 +137,14 @@ impl LuaPlugin {
             .set(
                 "setting",
                 lua.create_function(
-                    move |_, (key, title, default): (String, String, Value)| {
+                    move |_, (key, title, default, options): (String, String, Value, Option<Table>)| {
                         let default = setting_value(&default)?;
+                        let mut spec = SettingSpec::new(key, title, default);
+                        if let Some(options) = options {
+                            setting_options(&options, &mut spec)?;
+                        }
                         if let Ok(mut registered) = settings.lock() {
-                            registered.settings.push(SettingSpec {
-                                key: milly_api::SettingKey::from(key),
-                                title,
-                                default,
-                            });
+                            registered.settings.push(spec);
                         }
                         Ok(())
                     },
@@ -585,6 +586,49 @@ fn setting_value(value: &Value) -> mlua::Result<SettingValue> {
             "setting default must be a string, number or boolean",
         )),
     }
+}
+
+fn setting_options(options: &Table, spec: &mut SettingSpec) -> mlua::Result<()> {
+    spec.description = options.get::<Option<String>>("description")?;
+    spec.group = options.get::<Option<String>>("group")?;
+    spec.order = options.get::<Option<i32>>("order")?;
+    spec.min = options.get::<Option<f64>>("min")?;
+    spec.max = options.get::<Option<f64>>("max")?;
+    if let Some(choices) = options.get::<Option<Table>>("choices")? {
+        for choice in choices.sequence_values::<Value>() {
+            let choice = choice?;
+            let parsed = match choice {
+                Value::String(value) => {
+                    let value = value.to_str()?.to_string();
+                    SettingChoice { label: value.clone(), value }
+                }
+                Value::Table(table) => {
+                    let value = table
+                        .get::<Option<String>>("value")?
+                        .ok_or_else(|| mlua::Error::runtime("setting choice needs `value`"))?;
+                    let label = table
+                        .get::<Option<String>>("label")?
+                        .unwrap_or_else(|| value.clone());
+                    SettingChoice { value, label }
+                }
+                _ => {
+                    return Err(mlua::Error::runtime(
+                        "setting choice must be a string or a table with `value`",
+                    ));
+                }
+            };
+            spec.choices.push(parsed);
+        }
+    }
+    if let Some(condition) = options.get::<Option<Table>>("show_if")? {
+        let key = condition.get::<String>("key")?;
+        let equals = setting_value(&condition.get::<Value>("equals")?)?;
+        spec.show_if = Some(SettingCondition {
+            key: milly_api::SettingKey::from(key),
+            equals,
+        });
+    }
+    Ok(())
 }
 
 fn setting_lua(lua: &Lua, value: &SettingValue) -> mlua::Result<Value> {
@@ -1068,6 +1112,62 @@ mod tests {
             .collect();
         assert_eq!(views.len(), 1);
         assert_eq!(views[0].id.as_str(), "demo.view");
+    }
+
+    #[test]
+    fn a_pack_registers_rich_settings_and_old_calls_still_work() {
+        let directory = pack(
+            r#"
+            milly.setting("demo.greeting", "Greeting", "hi")
+            milly.setting("demo.theme", "Theme", "light", {
+              description = "Color scheme",
+              group = "Appearance",
+              order = 2,
+              choices = {
+                { value = "light", label = "Light" },
+                { value = "dark", label = "Dark" },
+              },
+            })
+            milly.setting("demo.count", "Count", 2, {
+              group = "Limits",
+              min = 1,
+              max = 4,
+            })
+            milly.setting("demo.advanced", "Advanced", false, {
+              show_if = { key = "demo.theme", equals = "dark" },
+            })
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        let settings = host.plugin_settings();
+        assert_eq!(settings.len(), 4);
+        let theme = settings.iter().find(|setting| setting.key == "demo.theme").unwrap();
+        assert_eq!(theme.description.as_deref(), Some("Color scheme"));
+        assert_eq!(theme.group.as_deref(), Some("Appearance"));
+        assert_eq!(theme.order, Some(2));
+        assert_eq!(
+            theme.choices.iter().map(|choice| (choice.value.as_str(), choice.label.as_str())).collect::<Vec<_>>(),
+            [("light", "Light"), ("dark", "Dark")]
+        );
+        let count = settings.iter().find(|setting| setting.key == "demo.count").unwrap();
+        assert_eq!((count.min, count.max), (Some(1.0), Some(4.0)));
+        let advanced = settings.iter().find(|setting| setting.key == "demo.advanced").unwrap();
+        let condition = advanced.show_if.as_ref().expect("show_if condition");
+        assert_eq!(condition.key.as_str(), "demo.theme");
+        assert!(condition.matches(&SettingValue::Text("dark".into())));
+
+        assert!(host.settings().unwrap().set("demo.theme", SettingValue::Text("neon".into())).is_err());
+        assert!(host.settings().unwrap().set("demo.count", SettingValue::Number(9.0)).is_err());
+        host.settings().unwrap().set("demo.theme", SettingValue::Text("dark".into())).unwrap();
+        host.settings().unwrap().set("demo.count", SettingValue::Number(4.0)).unwrap();
+        let settings = host.plugin_settings();
+        assert_eq!(
+            settings.iter().find(|setting| setting.key == "demo.theme").unwrap().value,
+            SettingValue::Text("dark".into())
+        );
     }
 
     #[test]

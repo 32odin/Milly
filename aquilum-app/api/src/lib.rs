@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 1;
+pub const API_VERSION: u32 = 2;
 
 /// A plugin identifier (`Arc<str>`, not `&'static str`, so Lua plugins can use it).
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -362,15 +362,96 @@ pub enum SettingValue {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct SettingChoice {
+    pub value: String,
+    pub label: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SettingCondition {
+    pub key: SettingKey,
+    pub equals: SettingValue,
+}
+
+impl SettingCondition {
+    pub fn matches(&self, value: &SettingValue) -> bool {
+        self.equals == *value
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct SettingSpec {
     pub key: SettingKey,
     pub title: String,
     pub default: SettingValue,
+    pub description: Option<String>,
+    pub group: Option<String>,
+    pub order: Option<i32>,
+    pub choices: Vec<SettingChoice>,
+    pub show_if: Option<SettingCondition>,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
 }
 
 impl SettingSpec {
+    pub fn new(key: impl Into<SettingKey>, title: impl Into<String>, default: SettingValue) -> Self {
+        SettingSpec {
+            key: key.into(),
+            title: title.into(),
+            default,
+            description: None,
+            group: None,
+            order: None,
+            choices: Vec::new(),
+            show_if: None,
+            min: None,
+            max: None,
+        }
+    }
+
     pub fn setting_key(&self) -> SettingKey {
         self.key.clone()
+    }
+
+    /// Validate a value against the declared type, choices and numeric range.
+    /// Values stay typed as text, number or bool.
+    pub fn validate(&self, value: &SettingValue) -> Result<(), String> {
+        match (&self.default, value) {
+            (SettingValue::Bool(_), SettingValue::Bool(_)) => Ok(()),
+            (SettingValue::Text(_), SettingValue::Text(text)) => {
+                if !self.choices.is_empty()
+                    && !self.choices.iter().any(|choice| &choice.value == text)
+                {
+                    let choices = self
+                        .choices
+                        .iter()
+                        .map(|choice| choice.value.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    return Err(format!("expected one of: {choices}"));
+                }
+                Ok(())
+            }
+            (SettingValue::Number(_), SettingValue::Number(number)) => {
+                if !number.is_finite() {
+                    return Err("expected a finite number".into());
+                }
+                if let Some(min) = self.min
+                    && *number < min
+                {
+                    return Err(format!("must be at least {min}"));
+                }
+                if let Some(max) = self.max
+                    && *number > max
+                {
+                    return Err(format!("must be at most {max}"));
+                }
+                Ok(())
+            }
+            (SettingValue::Bool(_), _) => Err("expected true or false".into()),
+            (SettingValue::Text(_), _) => Err("expected text".into()),
+            (SettingValue::Number(_), _) => Err("expected a number".into()),
+        }
     }
 }
 
@@ -846,11 +927,46 @@ mod tests {
         assert_eq!(keybinding.command_id().as_str(), "demo.run");
         let view_spec = ViewSpec { id: "demo.view".into(), kind: "Table".into() };
         assert_eq!((view_spec.view_id().as_str(), view_spec.kind_id().as_str()), ("demo.view", "Table"));
-        let setting = SettingSpec { key: "demo.count".into(), title: "Count".into(), default: SettingValue::Number(1.0) };
+        let setting = SettingSpec::new("demo.count", "Count", SettingValue::Number(1.0));
         assert_eq!(setting.setting_key().as_str(), "demo.count");
         let view = View { id: "demo.view".into(), slot: Slot::Statusbar, placement: Placement::End, body: ViewBody::Text("x".into()) };
         assert_eq!(view.view_id().as_str(), "demo.view");
         let event = ViewEvent { view: "demo.view".into(), hit: "go".into(), kind: ViewEventKind::Click };
         assert_eq!(event.view_id().as_str(), "demo.view");
+    }
+
+    #[test]
+    fn setting_specs_validate_types_choices_and_ranges() {
+        let mut choice = SettingSpec::new("demo.theme", "Theme", SettingValue::Text("light".into()));
+        choice.choices = vec![
+            SettingChoice { value: "light".into(), label: "Light".into() },
+            SettingChoice { value: "dark".into(), label: "Dark".into() },
+        ];
+        choice.validate(&SettingValue::Text("dark".into())).unwrap();
+        assert!(choice.validate(&SettingValue::Text("neon".into())).unwrap_err().contains("light, dark"));
+        assert!(choice.validate(&SettingValue::Bool(true)).unwrap_err().contains("text"));
+
+        let mut count = SettingSpec::new("demo.count", "Count", SettingValue::Number(2.0));
+        count.min = Some(1.0);
+        count.max = Some(5.0);
+        count.validate(&SettingValue::Number(5.0)).unwrap();
+        assert!(count.validate(&SettingValue::Number(0.5)).unwrap_err().contains("at least 1"));
+        assert!(count.validate(&SettingValue::Number(6.0)).unwrap_err().contains("at most 5"));
+        assert!(count.validate(&SettingValue::Text("2".into())).unwrap_err().contains("number"));
+
+        let flag = SettingSpec::new("demo.flag", "Flag", SettingValue::Bool(false));
+        flag.validate(&SettingValue::Bool(true)).unwrap();
+        assert!(flag.validate(&SettingValue::Number(1.0)).unwrap_err().contains("true or false"));
+    }
+
+    #[test]
+    fn show_if_matches_the_exact_typed_value() {
+        let condition = SettingCondition {
+            key: "demo.mode".into(),
+            equals: SettingValue::Text("advanced".into()),
+        };
+        assert!(condition.matches(&SettingValue::Text("advanced".into())));
+        assert!(!condition.matches(&SettingValue::Text("simple".into())));
+        assert!(!condition.matches(&SettingValue::Bool(true)));
     }
 }

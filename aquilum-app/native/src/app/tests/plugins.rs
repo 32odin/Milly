@@ -175,6 +175,76 @@ fn a_plugin_setting_survives_a_host_rebuild() {
 }
 
 #[test]
+fn a_plugin_choice_setting_accepts_valid_choices_and_reports_errors() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.setting("demo.theme", "Theme", "light", {
+          description = "Color scheme",
+          group = "Appearance",
+          choices = {
+            { value = "light", label = "Light" },
+            { value = "dark", label = "Dark" },
+          },
+        })
+        milly.command("demo.theme", "Demo: theme", function(ctx)
+          return { message = ctx.settings["demo.theme"] }
+        end)
+        "#,
+    )
+    .unwrap();
+
+    h.app.install_plugins();
+    let setting = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .into_iter()
+        .find(|setting| setting.key == "demo.theme")
+        .expect("registered setting");
+    let index = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .iter()
+        .position(|candidate| candidate.key == "demo.theme")
+        .unwrap();
+    assert_eq!(setting.description.as_deref(), Some("Color scheme"));
+    assert_eq!(setting.choices.len(), 2);
+
+    h.app.apply(
+        crate::ui::settings::schema::Setter::Plugin(index),
+        crate::ui::settings::schema::Value::Index(1),
+    );
+    let result = h.app.plugin_host.run("demo.theme").unwrap().unwrap();
+    assert_eq!(result.message.as_deref(), Some("dark"));
+
+    h.app.apply(
+        crate::ui::settings::schema::Setter::Plugin(index),
+        crate::ui::settings::schema::Value::Text("neon".into()),
+    );
+    let updated = h.app.plugin_host.plugin_settings().into_iter().nth(index).unwrap();
+    assert_eq!(updated.value, milly_api::SettingValue::Text("dark".into()));
+    assert!(updated.error.as_deref().is_some_and(|error| error.contains("light, dark")));
+
+    h.app.apply(
+        crate::ui::settings::schema::Setter::Plugin(index),
+        crate::ui::settings::schema::Value::Index(0),
+    );
+    let updated = h.app.plugin_host.plugin_settings().into_iter().nth(index).unwrap();
+    assert_eq!(updated.value, milly_api::SettingValue::Text("light".into()));
+    assert_eq!(updated.error, None);
+}
+
+#[test]
 fn a_lua_event_can_insert_text_when_a_note_opens() {
     let mut h = Harness::new();
     let folder = h.vault.path().join(".milly/plugins/demo");

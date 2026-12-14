@@ -1,21 +1,21 @@
 # Plugin platform roadmap
 
-Short version of the next plugin slices after W7.52 (plugin hub). The order is
+Short version of the plugin slices after W7.53 (richer settings). The order is
 intentional: user-facing management first, then richer settings and secrets,
 then package assets and GitHub as a source, then developer and extension polish.
 
 Baseline already in place: vault packs (`.milly/plugins/<id>/`), built-in Rust
 plugins, signed server catalog with cache/rollback and `plugins.lock`, Lua
 command/setting/view/event/base_view/block API, declarative scenes, mutating
-event actions (ADR-0028), persistent plugin settings (ADR-0029) and the settings
-plugin hub.
+event actions (ADR-0028), persistent plugin settings (ADR-0029), the settings
+plugin hub and richer declarative settings (ADR-0030).
 
 ## Order at a glance
 
 | Slice | Task | Size | Depends on |
 | --- | --- | --- | --- |
 | W7.52 (done) | Plugin hub: installed list, per-plugin page, all-settings search | M | — |
-| W7.53 | Richer declarative settings | M | W7.52 |
+| W7.53 (done) | Richer declarative settings | M | W7.52 |
 | W7.54 | Secret storage | M | W7.53 (Secret control) |
 | W7.55 | Package format v2: `.millypack` with assets + manifest metadata | M | — |
 | W7.56 | GitHub plugin source (releases, lock, cache, rollback) | L | W7.52, W7.55; W7.54 for private repos |
@@ -54,7 +54,7 @@ plugin to the sidebar.
 - Every setting can also be found from one searchable list with its owner shown.
 - Existing Settings → Plugins catalog and cache rows keep working.
 
-## W7.53 — Richer declarative settings
+## W7.53 (done) — Richer declarative settings
 
 **Why.** Text/number/switch is not enough for real packs; descriptions, choices
 and grouping make host-rendered settings feel complete.

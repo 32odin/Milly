@@ -46,25 +46,58 @@ fn permission_labels(permissions: &Permissions) -> String {
     labels.join(" · ")
 }
 
-fn setting_row(ctx: &Context, setting: &PluginSetting, index: usize) -> Row {
-    let control = match &setting.value {
+fn setting_visible(setting: &PluginSetting, all: &[PluginSetting]) -> bool {
+    let Some(condition) = &setting.show_if else {
+        return true;
+    };
+    all.iter()
+        .find(|candidate| candidate.key == condition.key.as_str())
+        .is_some_and(|candidate| condition.matches(&candidate.value))
+}
+
+fn setting_control(setting: &PluginSetting) -> Control {
+    match &setting.value {
         SettingValue::Bool(value) => Control::Switch(*value),
+        SettingValue::Text(value) if !setting.choices.is_empty() => {
+            let options = setting.choices.iter().map(|choice| choice.label.clone()).collect();
+            let selected = setting
+                .choices
+                .iter()
+                .position(|choice| &choice.value == value)
+                .unwrap_or(0);
+            Control::Dropdown { options, selected }
+        }
         SettingValue::Text(value) => Control::Text {
             value: value.clone(),
             commit: true,
         },
-        SettingValue::Number(value) => Control::Number(Number::new(
-            *value,
-            -1_000_000_000.0,
-            1_000_000_000.0,
-            1.0,
-        )),
-    };
-    let description = t_with(
+        SettingValue::Number(value) => {
+            let mut min = setting.min.unwrap_or(-1_000_000_000.0);
+            let mut max = setting.max.unwrap_or(1_000_000_000.0);
+            if min > max {
+                std::mem::swap(&mut min, &mut max);
+            }
+            Control::Number(Number::new(*value, min, max, 1.0))
+        }
+    }
+}
+
+fn setting_row(ctx: &Context, setting: &PluginSetting, index: usize) -> Row {
+    let control = setting_control(setting);
+    let owner = t_with(
         "settings.plugins.owner",
         &[("plugin", &owner_label(ctx, &setting.plugin)), ("key", &setting.key)],
     );
-    bound(setting.title.clone(), Some(description), control, Setter::Plugin(index))
+    let description = match setting.description.as_deref().map(str::trim).filter(|text| !text.is_empty()) {
+        Some(text) => format!("{text} · {owner}"),
+        None => owner,
+    };
+    let mut row = bound(setting.title.clone(), Some(description), control, Setter::Plugin(index));
+    if let Some(group) = setting.group.as_deref().map(str::trim).filter(|text| !text.is_empty()) {
+        row.tag = Some((group.to_owned(), Tone::Muted));
+    }
+    row.error = setting.error.clone();
+    row
 }
 
 fn catalog_buttons(ctx: &Context, entry: &CatalogRow) -> Control {
@@ -188,17 +221,44 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
             Control::Status { text: error.clone(), tone: Tone::Danger },
         ));
     }
-    for (index, setting) in ctx.plugin_settings.iter().enumerate() {
-        if setting.plugin == plugin.id {
-            rows.push(setting_row(ctx, setting, index));
-        }
-    }
     rows.push(info(
         t("settings.plugins.detail.back"),
         None,
         Control::Buttons(vec![Button::new(t("settings.plugins.detail.back"), Action::PluginBack)]),
     ));
-    vec![Block { title: plugin.name.clone(), rows }]
+    let mut settings = ctx
+        .plugin_settings
+        .iter()
+        .enumerate()
+        .filter(|(_, setting)| setting.plugin == plugin.id && setting_visible(setting, &ctx.plugin_settings))
+        .collect::<Vec<_>>();
+    settings.sort_by(|(_, left), (_, right)| {
+        left.order
+            .unwrap_or(i32::MAX)
+            .cmp(&right.order.unwrap_or(i32::MAX))
+            .then_with(|| left.key.cmp(&right.key))
+    });
+    let mut blocks = vec![Block { title: plugin.name.clone(), rows }];
+    let mut groups: Vec<(Option<String>, Vec<Row>)> = Vec::new();
+    for (index, setting) in settings {
+        let group = setting
+            .group
+            .as_deref()
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_owned);
+        let row = setting_row(ctx, setting, index);
+        if let Some((_, rows)) = groups.iter_mut().find(|(existing, _)| existing == &group) {
+            rows.push(row);
+        } else {
+            groups.push((group, vec![row]));
+        }
+    }
+    for (group, rows) in groups {
+        let title = group.unwrap_or_else(|| t("settings.plugins.detail.settings"));
+        blocks.push(Block { title, rows });
+    }
+    blocks
 }
 
 fn all_settings_blocks(ctx: &Context) -> Vec<Block> {
@@ -209,11 +269,42 @@ fn all_settings_blocks(ctx: &Context) -> Vec<Block> {
         Setter::PluginSearch,
     )];
     let query = ctx.plugin_query.trim().to_lowercase();
-    for (index, setting) in ctx.plugin_settings.iter().enumerate() {
+    let mut settings = ctx
+        .plugin_settings
+        .iter()
+        .enumerate()
+        .filter(|(_, setting)| setting_visible(setting, &ctx.plugin_settings))
+        .collect::<Vec<_>>();
+    settings.sort_by(|(_, left), (_, right)| {
+        left.plugin
+            .cmp(&right.plugin)
+            .then_with(|| left.group.cmp(&right.group))
+            .then_with(|| left.order.unwrap_or(i32::MAX).cmp(&right.order.unwrap_or(i32::MAX)))
+    });
+    for (index, setting) in settings {
         let info = ctx.installed_plugins.iter().find(|info| info.id == setting.plugin);
         let name = owner_label(ctx, &setting.plugin);
-        let description = info.map_or_else(String::new, |info| info.description.clone());
-        let haystack = format!("{} {} {} {} {}", setting.title, setting.key, name, setting.plugin, description).to_lowercase();
+        let plugin_description = info.map_or_else(String::new, |info| info.description.clone());
+        let setting_description = setting.description.clone().unwrap_or_default();
+        let group = setting.group.clone().unwrap_or_default();
+        let choices = setting
+            .choices
+            .iter()
+            .map(|choice| format!("{} {}", choice.value, choice.label))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let haystack = format!(
+            "{} {} {} {} {} {} {} {}",
+            setting.title,
+            setting.key,
+            name,
+            setting.plugin,
+            plugin_description,
+            setting_description,
+            group,
+            choices
+        )
+        .to_lowercase();
         if !query.is_empty() && !haystack.contains(&query) {
             continue;
         }
