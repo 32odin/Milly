@@ -1,6 +1,6 @@
 # ADR-0026: Multiple windows, one vault per window
 
-**Status:** Accepted (window map, shared core and open-in-new-window done)
+**Status:** Accepted (window map, shared core, open-in-new-window and switcher done)
 **Date:** 2026-12-14
 
 ## Context
@@ -54,8 +54,9 @@ two editors, shared focus/command palette). Multi-window matches the existing
    re-applied on focus.
 8. Window affordances: `Ctrl/Cmd+Shift+N` opens the vault chooser; dropping a
    vault folder on a window opens it in its own window; panel layout and zoom are
-   stored per window (`interface-<id>.json`). Next: richer menus and native
-   window tabs.
+   stored per window (`interface-<id>.json`). A process-wide window directory
+   feeds the titlebar **Windows** menu and ``Ctrl/Cmd+` `` cycling (done). Next:
+   native window tabs.
 
 ## Known interim limits
 

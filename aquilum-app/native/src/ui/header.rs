@@ -20,6 +20,8 @@ pub(super) struct Titlebar {
     pub(super) new_tab: WidgetId,
     pub(super) tab_list: WidgetId,
     pub(super) tab_list_shown: Handle<Slot>,
+    pub(super) windows: WidgetId,
+    pub(super) windows_shown: Handle<Slot>,
     pub(super) strip: Handle<TabStrip>,
     pub(super) select: Handle<DropdownButton>,
     pub(super) tabs_view: Handle<IndexedStack>,
@@ -76,7 +78,11 @@ pub(super) fn titlebar(tabs: Vec<NewWidget<dyn Widget>>, active: usize, title: &
     let toggle_id = toggle.id();
     let toggle = Slot::shown(toggle, !focus_mode);
     let toggle_shown = Handle::of(&toggle);
-    let menu = NewWidget::new(Flex::row().with_fixed(toggle))
+    let windows = NewWidget::new(IconButton::new(icons::APP_WINDOW, i18n::t("window.list")));
+    let windows_id = windows.id();
+    let windows = Slot::shown(windows, !compact && !cfg!(target_os = "android"));
+    let windows_shown = Handle::of(&windows);
+    let menu = NewWidget::new(Flex::row().with_fixed(windows).with_fixed(toggle))
         .with_props(PropertySet::new().with(Padding::from_vh(Length::px(size::SPACE_4), Length::px(size::SPACE_6))));
     let (settings, settings_id) = edge_button(icons::SETTINGS, "common.settings", focus_mode);
     let settings_shown = Handle::of(&settings);
@@ -100,6 +106,8 @@ pub(super) fn titlebar(tabs: Vec<NewWidget<dyn Widget>>, active: usize, title: &
         new_tab: plus_id,
         tab_list: list_id,
         tab_list_shown: list_shown,
+        windows: windows_id,
+        windows_shown,
         strip: strip_handle,
         select: select_handle,
         tabs_view: tabs_view_handle,

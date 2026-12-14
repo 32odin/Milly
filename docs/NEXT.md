@@ -15,7 +15,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 1. **Multi-window (ADR-0026)** — one window = one vault. Done through instance
    IPC, scoped themes, new/close window shortcuts, vault drag-and-drop,
-   per-window panel layout and the figures panel. Next: a window switcher menu.
+   per-window panel layout, the figures panel and the window switcher
+   (``Ctrl/Cmd+` ``, titlebar **Windows** menu).
 2. **Figure labels + cross-references**
    - Source: `![Caption {#fig:name}](pic.png)`; reference `[[#fig:name]]`.
    - Done: parsing/round-trip, numbering, HTML/DOCX and editor/PDF resolution,

@@ -234,6 +234,8 @@ impl App {
             self.open_search(root);
         } else if (id == chrome.tab_list && action.downcast_ref::<Pressed>().is_some()) || (id == chrome.tab_select.id() && action.downcast_ref::<crate::ui::settings::controls::Changed>().is_some()) {
             self.open_tabs_menu(root, id);
+        } else if id == chrome.windows && action.downcast_ref::<Pressed>().is_some() {
+            self.open_windows_menu(root, id);
         } else if Some(id) == chrome.graph_button && action.downcast_ref::<Pressed>().is_some() {
             self.open_graph(root);
             return true;

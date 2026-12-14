@@ -73,6 +73,7 @@ impl WindowHost {
                     self.close(event_loop);
                     return;
                 }
+                WindowCommand::Focus(target) => self.focus_target = Some(target),
             }
         }
         if title_changed {

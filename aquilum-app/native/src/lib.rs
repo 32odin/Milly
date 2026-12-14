@@ -88,6 +88,7 @@ mod vault_theme;
 mod vsync;
 mod ui;
 mod updater;
+mod window_directory;
 mod window_state;
 mod workspace;
 #[cfg(any(target_os = "android", test))]

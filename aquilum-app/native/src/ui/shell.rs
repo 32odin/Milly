@@ -35,6 +35,7 @@ pub struct Chrome {
     pub settings: WidgetId,
     pub new_tab: WidgetId,
     pub tab_list: WidgetId,
+    pub windows: WidgetId,
     pub tab_strip: Handle<TabStrip>,
     pub tab_select: Handle<DropdownButton>,
     pub panel_toggle: WidgetId,
@@ -67,6 +68,7 @@ pub struct Chrome {
     pub scrim: WidgetId,
     drawer_shown: Handle<Slot>,
     tab_list_shown: Handle<Slot>,
+    windows_shown: Handle<Slot>,
     tabs_view: Handle<IndexedStack>,
     stage: Handle<Stage>,
 }
@@ -76,6 +78,7 @@ impl Chrome {
         self.stage.edit(root, |mut stage| Stage::set_screen(&mut stage, screen));
         self.drawer_shown.edit(root, |mut shown| Slot::set_shown(&mut shown, screen.compact));
         self.tab_list_shown.edit(root, |mut shown| Slot::set_shown(&mut shown, !screen.compact));
+        self.windows_shown.edit(root, |mut shown| Slot::set_shown(&mut shown, !screen.compact));
         self.tabs_view.edit(root, |mut view| IndexedStack::set_active_child(&mut view, usize::from(screen.compact)));
     }
 }
@@ -148,6 +151,7 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
         settings: sidebar.settings,
         new_tab: titlebar.new_tab,
         tab_list: titlebar.tab_list,
+        windows: titlebar.windows,
         tab_strip: titlebar.strip,
         tab_select: titlebar.select,
         panel_toggle: titlebar.toggle,
@@ -180,6 +184,7 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
         scrim,
         drawer_shown: titlebar.drawer_shown,
         tab_list_shown: titlebar.tab_list_shown,
+        windows_shown: titlebar.windows_shown,
         tabs_view: titlebar.tabs_view,
         stage: stage_handle,
     };

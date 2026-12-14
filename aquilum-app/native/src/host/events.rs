@@ -5,6 +5,7 @@ impl ApplicationHandler for Host {
         if let Some(mut host) = self.pending.take() {
             let id = host.create_window(event_loop);
             self.windows.insert(id, host);
+            self.publish_windows();
             return;
         }
         for host in self.windows.values_mut() {

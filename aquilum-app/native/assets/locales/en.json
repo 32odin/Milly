@@ -608,6 +608,8 @@
       "newTab": "New tab",
       "closeTab": "Close tab",
       "closeWindow": "Close window",
+      "nextWindow": "Next window",
+      "previousWindow": "Previous window",
       "nextTab": "Next tab",
       "previousTab": "Previous tab",
       "back": "Back",
@@ -690,6 +692,7 @@
     }
   },
   "window": {
+    "list": "Windows",
     "close": "Close",
     "minimize": "Minimize",
     "maximize": "Maximize"

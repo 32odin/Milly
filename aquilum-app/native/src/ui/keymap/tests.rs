@@ -58,6 +58,19 @@ fn every_chord_runs_its_own_command_and_no_global_one_hides_a_field_key() {
 }
 
 #[test]
+fn ctrl_backquote_cycles_windows_on_any_layout() {
+    let action = crate::test_dir::command();
+    let physical = Key::Character("ё".into());
+    let resolved = super::shortcut_key(physical, Code::Backquote, action);
+    assert_eq!(resolved, Key::Character("`".into()));
+    assert_eq!(command(&[Scope::Global], &resolved, action), Some(Command::NextWindow));
+    assert_eq!(
+        command(&[Scope::Global], &resolved, action | Modifiers::SHIFT),
+        Some(Command::PreviousWindow)
+    );
+}
+
+#[test]
 fn ctrl_e_switches_between_live_and_source_and_ctrl_shift_e_keeps_inline_code() {
     let action = crate::test_dir::command();
     let e = Key::Character("e".into());

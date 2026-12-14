@@ -2,6 +2,7 @@ use super::Icon;
 
 pub const SETTINGS_2: Icon = Icon::named("settings-2");
 pub const SETTINGS: Icon = Icon::named("settings");
+pub const APP_WINDOW: Icon = Icon::named("app-window");
 pub const PANEL_LEFT: Icon = Icon::named("panel-left");
 pub const PANEL_RIGHT: Icon = Icon::named("panel-right");
 pub const SEARCH: Icon = Icon::named("search");

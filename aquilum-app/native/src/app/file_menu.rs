@@ -187,6 +187,23 @@ impl App {
         self.show_layer(root, menu, origin, |layer| Popup::TabsMenu { layer, button });
     }
 
+    pub(super) fn open_windows_menu(&mut self, root: &mut RenderRoot, button: WidgetId) {
+        let entries = self.window_entries();
+        if entries.is_empty() {
+            return;
+        }
+        let Some(trigger) = root.get_widget(button).map(|w| w.ctx().bounding_box()) else { return };
+        let titles: Vec<String> = entries.iter().map(|entry| entry.label.clone()).collect();
+        let items: Vec<&str> = titles.iter().map(String::as_str).collect();
+        let checked = entries.iter().position(|entry| entry.id == self.window_id).unwrap_or(0);
+        let width = crate::ui::tokens::size::TAB_LIST_WIDTH;
+        let origin = Menu::dropdown_origin(trigger, self.window, width);
+        let menu = Menu::dropdown(&t("window.list"), &items, checked, trigger, self.window, width);
+        let ids = entries.into_iter().map(|entry| entry.id).collect();
+        mark_trigger(root, button, true);
+        self.show_layer(root, menu, origin, |layer| Popup::WindowsMenu { layer, button, ids });
+    }
+
     fn dropdown_answer(&mut self, root: &mut RenderRoot, layer: WidgetId, button: WidgetId, id: WidgetId, action: &ErasedAction) -> Option<Option<usize>> {
         if id == button && (action.downcast_ref::<crate::ui::widgets::Pressed>().is_some() || action.downcast_ref::<Changed>().is_some()) {
             root.remove_layer(layer);
@@ -256,6 +273,14 @@ impl App {
             Some(Popup::TabsMenu { layer, button }) => match self.dropdown_answer(root, layer, button, id, action) {
                 None => self.popup = Some(Popup::TabsMenu { layer, button }),
                 Some(chosen) => return chosen.map_or_else(Outcome::default, |index| self.pick_tab(root, index)),
+            },
+            Some(Popup::WindowsMenu { layer, button, ids }) => match self.dropdown_answer(root, layer, button, id, action) {
+                None => self.popup = Some(Popup::WindowsMenu { layer, button, ids }),
+                Some(chosen) => {
+                    if let Some(target) = chosen.and_then(|index| ids.get(index)) {
+                        return Outcome { window: Some(WindowCommand::Focus(target.clone())), ..Outcome::default() };
+                    }
+                }
             },
             Some(Popup::Viewer { layer }) => {
                 if action.downcast_ref::<crate::ui::viewer::ViewerClosed>().is_some() {

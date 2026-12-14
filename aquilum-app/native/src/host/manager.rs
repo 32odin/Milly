@@ -15,9 +15,8 @@ impl Host {
         }
         let folder = canonical_path(folder);
         if let Some(host) = self.windows.values().find(|host| host.app.shows_vault(&folder)) {
-            if let Some(window) = &host.window {
-                focus(&**window);
-            }
+            let target = host.app.window_id().to_owned();
+            self.focus_window(&target);
             return;
         }
         let window_id = format!("window-{}", self.next_window);
@@ -30,7 +29,8 @@ impl Host {
             Arc::clone(&self.wake),
             false,
         );
-        let app = App::new_secondary(workspace, String::new(), window_id.clone());
+        let mut app = App::new_secondary(workspace, String::new(), window_id.clone());
+        app.attach_window_directory(Arc::clone(&self.directory));
         let window_state = WindowState::load_keyed(&self.data_dir, self.args.size.is_none(), &window_id);
         let metrics = Metrics::new(self.args.threads, None);
         let mut args = self.args.clone();
@@ -40,6 +40,33 @@ impl Host {
         let mut host = WindowHost::new(app, args, Arc::clone(&self.wake), self.started, metrics, window_state, self.args.threads);
         let id = host.create_window(event_loop);
         self.windows.insert(id, host);
+        self.publish_windows();
+    }
+
+    /// Feed the shared window list to every app after a window opens or closes.
+    pub(super) fn publish_windows(&self) {
+        let mut entries: Vec<crate::window_directory::WindowEntry> = self
+            .windows
+            .values()
+            .filter(|host| host.window.is_some())
+            .map(|host| crate::window_directory::WindowEntry {
+                id: host.app.window_id().to_owned(),
+                label: host.app.workspace_label(),
+            })
+            .collect();
+        entries.sort_by_key(|entry| crate::window_directory::order(&entry.id));
+        self.directory.set(entries);
+    }
+
+    /// Focus a window by its session id; the window switched to is restored if
+    /// it was minimized.
+    fn focus_window(&self, target: &str) {
+        if let Some(host) = self.windows.values().find(|host| host.app.window_id() == target)
+            && let Some(window) = &host.window
+        {
+            window.set_minimized(false);
+            focus(&**window);
+        }
     }
 
     /// Requests from later launches (`milly --vault X`, `--open note`): a vault
@@ -88,6 +115,15 @@ impl Host {
         for id in closing {
             self.windows.remove(&id);
         }
+        let targets: Vec<String> = self
+            .windows
+            .values_mut()
+            .filter_map(|host| host.focus_target.take())
+            .collect();
+        for target in targets {
+            self.focus_window(&target);
+        }
+        self.publish_windows();
         if self.windows.is_empty() && self.pending.is_none() {
             self.finish(event_loop);
         }

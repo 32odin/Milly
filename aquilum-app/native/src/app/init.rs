@@ -40,6 +40,7 @@ impl App {
         let mut app = App {
             workspace,
             window_id,
+            window_directory: None,
             appearance_owner: {
                 static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
                 NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)

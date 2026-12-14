@@ -27,7 +27,9 @@ pub fn run(args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     let hub = Arc::clone(&workspace.hub);
     let mut window_workspace = workspace;
     window_workspace.owns_core = false;
-    let app = App::new(window_workspace, args.text.clone(), crate::session::DEFAULT_WINDOW_ID);
+    let directory = crate::window_directory::shared();
+    let mut app = App::new(window_workspace, args.text.clone(), crate::session::DEFAULT_WINDOW_ID);
+    app.attach_window_directory(Arc::clone(&directory));
     let mut first = WindowHost::new(app, args.clone(), Arc::clone(&wake), started, metrics, window_state, threads);
     #[cfg(not(feature = "installed"))]
     {
@@ -44,6 +46,7 @@ pub fn run(args: Args, mut event_loop: EventLoop) -> Result<(), String> {
         data_dir,
         core,
         hub,
+        directory,
         windows: std::collections::HashMap::new(),
         pending: Some(first),
         next_window: 2,

@@ -41,6 +41,7 @@ mod updater;
 mod wide;
 mod wiki;
 mod window_drag;
+mod windows;
 
 use std::cell::RefCell;
 use std::rc::Rc;

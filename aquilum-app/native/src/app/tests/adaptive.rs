@@ -63,6 +63,7 @@ fn every_width_shows_its_own_layout() {
         let chrome = h.app.chrome.as_ref().unwrap();
         let (strip, select) = (chrome.tab_strip.id(), chrome.tab_select.id());
         assert_eq!((hidden(&h, strip), hidden(&h, select), hidden(&h, chrome.tab_list)), (compact, !compact, compact), "{width}: на телефоне поле выбора вместо полосы вкладок");
+        assert_eq!(hidden(&h, chrome.windows), compact, "{width}: переключатель окон на телефоне скрыт");
         let tabs = bounds(&h, if compact { select } else { strip });
         assert!(tabs.x1 <= width && tabs.width() > 0.0, "{width}: вкладки {tabs:?}");
         if !compact {

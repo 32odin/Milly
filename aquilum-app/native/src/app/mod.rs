@@ -37,6 +37,7 @@ mod tabs;
 mod templates;
 mod widths;
 mod update;
+mod windows;
 mod workspaces;
 #[cfg(test)]
 mod tests;
@@ -82,6 +83,7 @@ pub(in crate::app) enum Popup {
     Menu { layer: WidgetId, commands: Vec<MenuCommand> },
     SortMenu { layer: WidgetId, button: WidgetId },
     TabsMenu { layer: WidgetId, button: WidgetId },
+    WindowsMenu { layer: WidgetId, button: WidgetId, ids: Vec<String> },
     Viewer { layer: WidgetId },
     PluginView { layer: WidgetId },
     Search(search::SearchState),
@@ -127,12 +129,14 @@ pub struct Outcome {
     pub new_window: Vec<PathBuf>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum WindowCommand {
     Drag,
     ToggleMaximize,
     Minimize,
     Close,
+    /// Focus another window by its session id (`main`, `window-2`, ...).
+    Focus(String),
 }
 
 const HOLD: std::time::Duration = std::time::Duration::from_millis(500);
@@ -142,6 +146,9 @@ pub struct App {
     /// Stable per-window session key: `main` for the first window, `window-N`
     /// for windows opened later. Stored with tabs/views so windows never collide.
     window_id: String,
+    /// Shared list of open windows, used by the window switcher. Set by the host
+    /// after construction; tests without a host leave it empty.
+    window_directory: Option<Arc<crate::window_directory::WindowDirectory>>,
     /// Identifies this window's appearance in the shared theme globals; focus
     /// switches re-apply it when another window last painted with its own theme.
     appearance_owner: u64,

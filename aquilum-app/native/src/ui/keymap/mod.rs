@@ -14,6 +14,11 @@ use table::BINDINGS;
 
 /// Respect layout letters; retain physical shortcuts for non-Latin layouts.
 pub fn shortcut_key(key: Key, code: Code, modifiers: Modifiers) -> Key {
+    // The window cycle is physical on every layout: Cmd/Ctrl+` is the same key
+    // on a Russian keyboard, where it types `ё`, and Shift gives `~`.
+    if action(modifiers) && code == Code::Backquote {
+        return Key::Character("`".into());
+    }
     const LETTERS: [Code; 26] = [
         Code::KeyA, Code::KeyB, Code::KeyC, Code::KeyD, Code::KeyE, Code::KeyF, Code::KeyG, Code::KeyH, Code::KeyI,
         Code::KeyJ, Code::KeyK, Code::KeyL, Code::KeyM, Code::KeyN, Code::KeyO, Code::KeyP, Code::KeyQ, Code::KeyR,
@@ -75,6 +80,8 @@ pub enum Command {
     NewWindow,
     CloseTab,
     CloseWindow,
+    NextWindow,
+    PreviousWindow,
     NextTab,
     PreviousTab,
     Back,

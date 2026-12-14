@@ -76,6 +76,7 @@ struct Host {
     data_dir: std::path::PathBuf,
     core: Arc<aquilum_core::Core>,
     hub: Arc<crate::workspace::EventHub>,
+    directory: Arc<crate::window_directory::WindowDirectory>,
     windows: std::collections::HashMap<WindowId, WindowHost>,
     pending: Option<WindowHost>,
     next_window: u32,
@@ -121,6 +122,8 @@ struct WindowHost {
     minimized: bool,
     /// Closed after this event batch; the host removes it and keeps other windows.
     closing: bool,
+    /// Another window to focus after this event batch.
+    focus_target: Option<String>,
     /// The whole process must quit (menu Exit), not just this window.
     quit: bool,
     /// Open this folder as a new window after the event batch.
@@ -186,6 +189,7 @@ impl WindowHost {
             occluded: false,
             minimized: false,
             closing: false,
+            focus_target: None,
             quit: false,
             spawn: None,
             #[cfg(target_os = "android")]

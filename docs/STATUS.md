@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.48 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.49 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -14,8 +14,9 @@
   `milly-export`, `PluginRuntime`, RenderContext/typed-id foundations,
   multi-window session ids, `WindowHost`, window map with shared core/events,
   open-in-new-window, instance-IPC vault/note requests, scoped per-window themes,
-  window shortcuts, vault drag-and-drop and per-window panel layout).
-  Next: RenderContext/typed-id migration and reading polish.
+  window shortcuts, the window switcher, vault drag-and-drop and per-window panel
+  layout).
+  Next: Lua host-mutating events or catalog deltas.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -438,6 +439,11 @@
 - **W7.48:** Lua scenes can draw `image` items (pack-relative files or `data:`
   URIs) and raw `glyphs` runs using a font inside the pack. Plugin views and
   fenced-block scenes fit and centre images, so Mermaid SVG images now render.
+- **W7.49:** window switcher: the host publishes a process-wide window list and
+  every app sees the vault labels. The titlebar **Windows** menu lists open
+  windows with a checkmark on the current one, ``Ctrl/Cmd+` `` cycles forward and
+  ``Ctrl/Cmd+Shift+` `` backward (physical key, so it works on any layout), and a
+  switched-to window is restored when minimized. The button hides on a phone.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -452,8 +458,7 @@
 1. **Multi-window (ADR-0026):** window map, shared core/event fan-out, per-window
    state geometry, focus-existing, "Open in a new window", instance-IPC vault/note
    requests, scoped per-window themes, new/close window shortcuts, vault
-   drag-and-drop and per-window panel layout are done. Next: a window switcher
-   menu.
+   drag-and-drop, per-window panel layout and the window switcher menu are done.
 2. Figure labels/cross-references: parsing, numbering, HTML/DOCX, editor/print
    substitution, the exported figure list and the in-app Figures panel are done.
 3. Reading polish: paging, hover previews, dedicated typography and optional
