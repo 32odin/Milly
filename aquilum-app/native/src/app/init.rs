@@ -14,7 +14,7 @@ impl App {
 
     fn build(workspace: Workspace, initial_text: String, window_id: String, process_init: bool) -> Self {
         let tree = FileTree::new(workspace.root.clone(), &workspace.data_dir, Arc::clone(&workspace.wake));
-        let interface = Interface::load(&workspace.data_dir);
+        let interface = Interface::load_keyed(&workspace.data_dir, &window_id);
         let navigation = crate::navigation::Navigation::load(&workspace.data_dir, workspace.root.folder());
         let (session, tabs) = match workspace.root.folder().and_then(|root| Session::open(&workspace.core, root, &window_id)) {
             Some((session, tabs)) => (Some(session), tabs),

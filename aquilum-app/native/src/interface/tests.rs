@@ -1,6 +1,24 @@
 use super::{Interface, MAX_SCALE, SCALE_STEP};
 
 #[test]
+fn each_window_keeps_its_own_interface_state() {
+    let dir = crate::test_dir::tempdir();
+    let mut main = Interface::load(dir.path());
+    assert!(main.set_scale(MAX_SCALE));
+    crate::disk::wait();
+
+    let mut second = Interface::load_keyed(dir.path(), "window-2");
+    assert_eq!(second.scale(), MAX_SCALE, "a new window starts from the shared defaults");
+    second.set_sidebar_open(false);
+    assert!(second.set_scale(1.0));
+    crate::disk::wait();
+
+    let main = Interface::load(dir.path());
+    assert_eq!(main.scale(), MAX_SCALE, "the second window did not overwrite the first");
+    assert!(main.sidebar_open());
+}
+
+#[test]
 fn bookmarks_toggle_persist_and_follow_renames() {
     let dir = crate::test_dir::tempdir();
     let mut interface = Interface::load(dir.path());

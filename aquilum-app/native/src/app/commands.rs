@@ -14,6 +14,10 @@ impl App {
         Some(match command {
             Command::NewNote => Outcome { title: self.new_note(root), ..done },
             Command::NewTab => self.new_tab(root),
+            Command::NewWindow => {
+                self.show_workspaces(root, None);
+                done
+            }
             Command::CloseTab => self.close_active_tab(root),
             Command::NextTab => self.cycle_tab(root, true),
             Command::PreviousTab => self.cycle_tab(root, false),

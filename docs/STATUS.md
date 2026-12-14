@@ -6,14 +6,15 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.28 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.29 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
   export, figure captions/numbering, `milly-content`, `milly-export`,
   `PluginRuntime`, RenderContext/typed-id foundations, multi-window session ids,
-  `WindowHost`, window map with shared core/events, open-in-new-window and
-  instance-IPC vault/note requests, scoped per-window themes).
+  `WindowHost`, window map with shared core/events, open-in-new-window,
+  instance-IPC vault/note requests, scoped per-window themes, window shortcuts,
+  vault drag-and-drop and per-window panel layout).
   Next: RenderContext/typed-id migration and the remaining window polish.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
@@ -352,6 +353,12 @@
   resolved theme after applying its appearance. Two vaults with different themes
   now paint in their own colours. Fonts/language stay global and are re-applied
   on focus.
+- **W7.29:** window affordances: `Ctrl/Cmd+Shift+N` opens the vault chooser;
+  dropping a folder that is a vault (`.milly`, `.obsidian` or already known) on a
+  window opens it in its own window; other dropped files still become attachments.
+  Panel layout and zoom are now per window (`interface.json` for the first,
+  `interface-<id>.json` for the rest), so one window can no longer overwrite the
+  other's sidebar/zoom by saving a stale copy.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -365,8 +372,9 @@
 
 1. **Multi-window (ADR-0026):** window map, shared core/event fan-out, per-window
    state geometry, focus-existing, "Open in a new window", instance-IPC
-   vault/note requests and scoped per-window themes are done. Next: drag-and-drop
-   onto the dock icon, shared panel geometry policy and hotkeys/menus.
+   vault/note requests, scoped per-window themes, the new-window shortcut, vault
+   drag-and-drop and per-window panel layout are done. Next: native window tabs,
+   window menu/hotkey polish.
 2. Migrate call sites to `RenderContext`/typed ids (ADR-0025).
 3. Figure labels/cross-references and reading polish.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.

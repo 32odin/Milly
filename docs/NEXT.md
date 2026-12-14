@@ -16,9 +16,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 1. **Multi-window (ADR-0026)** — one window = one vault. Done: session window ids,
    `WindowHost`, window map with per-`WindowId` dispatch, one shared `Core` +
    `EventHub` fan-out, multi-root watcher, per-window window state,
-   **Open in a new window**, instance-IPC vault/note requests, and scoped
-   per-window themes. Next: drag-and-drop onto the dock icon, shared panel
-   geometry policy, hotkeys/menus.
+   **Open in a new window**, instance-IPC vault/note requests, scoped
+   per-window themes, `Ctrl/Cmd+Shift+N`, vault drag-and-drop and per-window
+   panel layout. Next: native window tabs, window menu/hotkey polish.
 2. **Figure labels + cross-references**
    - Label token in the alt/label (keep params and caption).
    - `[[#fig:…]]` → auto "Рис. N" / "Figure N"; renumber on reorder.

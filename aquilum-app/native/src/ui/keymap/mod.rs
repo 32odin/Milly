@@ -72,6 +72,7 @@ impl Scope {
 pub enum Command {
     NewNote,
     NewTab,
+    NewWindow,
     CloseTab,
     NextTab,
     PreviousTab,

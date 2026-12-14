@@ -30,6 +30,7 @@ impl Binding {
 pub const BINDINGS: &[Binding] = &[
     bind(Scope::Global, NewNote, "newNote", &[letter('n').action()]),
     bind(Scope::Global, NewTab, "newTab", &[letter('t').action()]),
+    bind(Scope::Global, NewWindow, "newWindow", &[letter('n').action().shift()]),
     bind(Scope::Global, CloseTab, "closeTab", &[letter('w').action()]),
     bind(Scope::Global, NextTab, "nextTab", &[named(K::Tab).ctrl(), named(K::PageDown).ctrl()]),
     bind(Scope::Global, PreviousTab, "previousTab", &[named(K::Tab).ctrl().shift(), named(K::PageUp).ctrl()]),

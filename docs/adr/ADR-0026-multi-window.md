@@ -51,8 +51,11 @@ two editors, shared focus/command palette). Multi-window matches the existing
    to focus that vault or open it in a new window, then open the note (done).
 7. Per-window appearance: theme reads are scoped to the window whose events are
    being dispatched (done). Fonts/language remain process-global and are
-   re-applied on focus. Still next: drag-and-drop "open in new window", richer
-   menus and native window tabs.
+   re-applied on focus.
+8. Window affordances: `Ctrl/Cmd+Shift+N` opens the vault chooser; dropping a
+   vault folder on a window opens it in its own window; panel layout and zoom are
+   stored per window (`interface-<id>.json`). Next: richer menus and native
+   window tabs.
 
 ## Known interim limits
 
@@ -61,7 +64,8 @@ two editors, shared focus/command palette). Multi-window matches the existing
 - Theme reads are scoped per window (`theme::with_scope` while events, layout and
   paint run), so two vault themes no longer recolour each other. Fonts and the UI
   language stay process-global and are re-applied when a window takes focus.
-- UI panel geometry (`interface.json`) stays shared between windows.
+- Panel layout and zoom are per window: the first window keeps `interface.json`,
+  later windows start from it and save to `interface-<id>.json`.
 - Metrics/trace dev flags describe the first window.
 
 ## Consequences

@@ -64,6 +64,12 @@ impl Plugins {
 }
 
 impl VaultProfile {
+    /// Whether `folder` looks like a vault: it carries Milly's own `.milly`
+    /// profile or an Obsidian `.obsidian` folder. Used for drag-and-drop.
+    pub fn is_vault(folder: &Path) -> bool {
+        folder.is_dir() && (folder.join(FOLDER).is_dir() || folder.join(".obsidian").is_dir())
+    }
+
     /// `<scope>/.milly/vault.toml`.
     pub fn path(scope: &Path) -> PathBuf {
         scope.join(FOLDER).join(FILE)
@@ -141,6 +147,17 @@ mod tests {
         );
         assert!(profile.plugins.allows("milly.bases"));
         assert!(!profile.plugins.allows("milly.hello"));
+    }
+
+    #[test]
+    fn only_a_folder_with_a_vault_marker_counts_for_drag_and_drop() {
+        let directory = tempfile::tempdir().unwrap();
+        assert!(!VaultProfile::is_vault(directory.path()), "a plain folder is not a vault");
+        std::fs::create_dir(directory.path().join(FOLDER)).unwrap();
+        assert!(VaultProfile::is_vault(directory.path()), ".milly marks a vault");
+        let obsidian = tempfile::tempdir().unwrap();
+        std::fs::create_dir(obsidian.path().join(".obsidian")).unwrap();
+        assert!(VaultProfile::is_vault(obsidian.path()), ".obsidian marks a vault too");
     }
 
     #[test]

@@ -61,8 +61,21 @@ impl WindowHost {
                 let _ = event_loop.fetch_data_transfer(id, &winit::data_transfer::TypeHint::UriList);
             }
             WindowEvent::DataTransferReceived { value, .. } => {
-                if let (Ok(paths), Some(root)) = (value.try_as_file_paths(), &mut self.root) {
-                    self.app.drop_files(root, &paths, Some(masonry::kurbo::Point::new(self.drop_at.x, self.drop_at.y)));
+                if let Ok(paths) = value.try_as_file_paths() {
+                    let mut files = Vec::new();
+                    for path in paths {
+                        // Dropping a vault folder opens it as its own window.
+                        if crate::vault_profile::VaultProfile::is_vault(&path) || self.app.is_known_vault(&path) {
+                            self.open_in_new_window(path);
+                        } else {
+                            files.push(path);
+                        }
+                    }
+                    if !files.is_empty()
+                        && let Some(root) = &mut self.root
+                    {
+                        self.app.drop_files(root, &files, Some(masonry::kurbo::Point::new(self.drop_at.x, self.drop_at.y)));
+                    }
                 }
                 self.handle_signals(event_loop);
             }

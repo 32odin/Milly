@@ -77,8 +77,24 @@ pub struct Interface {
 
 impl Interface {
     pub fn load(data_dir: &Path) -> Self {
-        let path = data_dir.join("interface.json");
-        let mut state = crate::state_file::load::<State>(&path).unwrap_or_default();
+        Self::load_keyed(data_dir, crate::session::DEFAULT_WINDOW_ID)
+    }
+
+    /// Window geometry and panel layout are per window. The first window keeps
+    /// `interface.json`; later windows start from it and then save to
+    /// `interface-<key>.json`, so two windows never overwrite each other's state.
+    pub fn load_keyed(data_dir: &Path, key: &str) -> Self {
+        let shared = data_dir.join("interface.json");
+        let (path, state) = if key == crate::session::DEFAULT_WINDOW_ID {
+            let path = shared.clone();
+            let state = crate::state_file::load::<State>(&path);
+            (path, state)
+        } else {
+            let path = data_dir.join(format!("interface-{key}.json"));
+            let state = crate::state_file::load::<State>(&path).or_else(|| crate::state_file::load::<State>(&shared));
+            (path, state)
+        };
+        let mut state = state.unwrap_or_default();
         if !(MIN_SCALE..=MAX_SCALE).contains(&state.scale) {
             state.scale = 1.0;
         }

@@ -15,6 +15,11 @@ impl App {
             .is_some_and(|root| path.starts_with(root))
     }
 
+    /// Whether `folder` is already a vault known to this data directory.
+    pub fn is_known_vault(&self, folder: &Path) -> bool {
+        self.workspace.core.ui_state.workspace(folder).is_some()
+    }
+
     /// Заголовок окна; пока идёт диктовка — с отметкой: её видно на панели задач, даже когда открыта не заметка.
     pub fn title(&self) -> String {
         let title = match &self.note {
