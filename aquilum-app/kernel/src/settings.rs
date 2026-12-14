@@ -146,6 +146,11 @@ impl SettingsApi for SettingsRegistry {
         self.next += 1;
         let subscription = Subscription::new(self.next);
         let key = spec.setting_key();
+        // Setting keys are global across plugins: a second plugin cannot take
+        // over an existing key, so the first registration keeps its owner.
+        if self.specs.get(&key).is_some_and(|existing| existing.owner != self.owner) {
+            return subscription;
+        }
         let saved = self.owner.as_ref().and_then(|owner| {
             self.saved
                 .get(&(owner.as_str().to_owned(), key.as_str().to_owned()))
@@ -168,11 +173,20 @@ impl SettingsApi for SettingsRegistry {
     }
 
     fn set(&mut self, key: &str, value: SettingValue) -> Result<(), Error> {
-        let current = self
-            .values
-            .get_mut(&SettingKey::from(key))
+        let key = SettingKey::from(key);
+        let registered = self
+            .specs
+            .get(&key)
             .ok_or_else(|| Error::Settings(format!("unknown setting {key}")))?;
-        *current = value;
+        if let Some(owner) = &self.owner {
+            let setting_owner = registered.owner.as_ref().map_or("", |owner| owner.as_str());
+            if setting_owner != owner.as_str() {
+                return Err(Error::Settings(format!(
+                    "setting {key} does not belong to {owner}"
+                )));
+            }
+        }
+        self.values.insert(key, value);
         self.changed = true;
         Ok(())
     }
@@ -274,5 +288,42 @@ mod tests {
         assert!(persisted.iter().any(|value| value.plugin == "on.lua"
             && value.key == "on.value"
             && value.value == SettingValue::Text("b".into())));
+    }
+
+    #[test]
+    fn a_plugin_cannot_change_another_plugins_setting() {
+        let mut settings = SettingsRegistry::default();
+        settings.set_owner(Some(PluginId::from("demo.lua")));
+        settings.register(spec());
+        settings.set_owner(Some(PluginId::from("other.lua")));
+
+        assert!(matches!(
+            settings.set("demo.count", SettingValue::Number(5.0)),
+            Err(Error::Settings(message)) if message.contains("does not belong")
+        ));
+        assert_eq!(settings.get("demo.count"), Some(SettingValue::Number(1.0)));
+
+        settings.set_owner(Some(PluginId::from("demo.lua")));
+        settings.set("demo.count", SettingValue::Number(5.0)).unwrap();
+        assert_eq!(settings.get("demo.count"), Some(SettingValue::Number(5.0)));
+    }
+
+    #[test]
+    fn a_duplicate_key_stays_owned_by_the_first_plugin() {
+        let mut settings = SettingsRegistry::default();
+        settings.set_owner(Some(PluginId::from("first.lua")));
+        settings.register(spec());
+        settings.set_owner(Some(PluginId::from("second.lua")));
+        settings.register(SettingSpec {
+            key: "demo.count".into(),
+            title: "Other".into(),
+            default: SettingValue::Number(2.0),
+        });
+        settings.set_owner(None);
+
+        let snapshot = settings.snapshot();
+        assert_eq!(snapshot.len(), 1);
+        assert_eq!(snapshot[0].plugin, "first.lua");
+        assert_eq!(snapshot[0].title, "Demo count");
     }
 }

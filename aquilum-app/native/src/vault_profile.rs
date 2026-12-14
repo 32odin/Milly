@@ -93,11 +93,10 @@ impl VaultProfile {
             fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
         }
         let text = toml::to_string_pretty(self).map_err(|error| error.to_string())?;
+        // `rename` replaces an existing file atomically on both Windows and Unix,
+        // so the old profile is never unlinked before the new one is in place.
         let temp = path.with_file_name(format!(".{FILE}.tmp"));
         fs::write(&temp, text).map_err(|error| format!("{}: {error}", temp.display()))?;
-        if path.exists() {
-            fs::remove_file(&path).map_err(|error| format!("{}: {error}", path.display()))?;
-        }
         fs::rename(&temp, &path).map_err(|error| format!("{}: {error}", path.display()))
     }
 

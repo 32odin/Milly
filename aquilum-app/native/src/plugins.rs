@@ -328,6 +328,13 @@ fn register_vault_plugins(
             errors.push((pack.id, pack.error.unwrap_or_else(|| "manifest.toml is missing".into())));
             continue;
         };
+        if is_builtin_id(&manifest.id) {
+            // Report the collision under the pack folder, not the reserved id:
+            // attaching it to the built-in would mark the built-in as failed.
+            let folder = pack.folder.file_name().map_or_else(|| manifest.id.clone(), |name| name.to_string_lossy().into_owned());
+            errors.push((folder, format!("a vault pack cannot use the built-in id {}", manifest.id)));
+            continue;
+        }
         if !profile.allows(&manifest.id) {
             continue;
         }

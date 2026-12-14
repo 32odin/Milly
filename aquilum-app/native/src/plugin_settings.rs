@@ -29,7 +29,7 @@ pub fn load(scope: &Path) -> (Vec<PluginSettingValue>, Option<String>) {
         Err(error) => {
             return (
                 Vec::new(),
-                Some(format!("Plugin settings could not be read: {error}")),
+                Some(format!("Настройки плагинов не прочитаны: {error}")),
             );
         }
     };
@@ -39,7 +39,7 @@ pub fn load(scope: &Path) -> (Vec<PluginSettingValue>, Option<String>) {
             Err(error) => {
                 return (
                     Vec::new(),
-                    Some(format!("Plugin settings are not valid JSON: {error}")),
+                    Some(format!("Настройки плагинов — не корректный JSON: {error}")),
                 );
             }
         };
@@ -69,17 +69,18 @@ pub fn save(scope: &Path, settings: &[PluginSettingValue]) -> Result<(), String>
         }
     }
     let text = serde_json::to_string_pretty(&map)
-        .map_err(|error| format!("Plugin settings could not be encoded: {error}"))?;
+        .map_err(|error| format!("Настройки плагинов не закодированы: {error}"))?;
     let path = path(scope);
     if let Some(parent) = path.parent()
         && let Err(error) = std::fs::create_dir_all(parent)
     {
         return Err(format!(
-            "Plugin settings folder could not be created: {error}"
+            "Папка настроек плагинов не создана: {error}"
         ));
     }
-    std::fs::write(&path, text)
-        .map_err(|error| format!("Plugin settings could not be saved: {error}"))
+    aquilum_core::files::document::write_content_atomic(&path, &text, None)
+        .map_err(|error| format!("Настройки плагинов не сохранены: {error}"))?;
+    Ok(())
 }
 
 fn value_to_json(value: &SettingValue) -> Option<serde_json::Value> {

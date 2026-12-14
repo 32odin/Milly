@@ -174,6 +174,7 @@ impl KernelHost {
 
     /// Called by [`PluginRegistry::activate`] while a plugin registers its specs.
     pub(crate) fn set_settings_owner(&mut self, owner: Option<PluginId>) {
+        self.commands.set_owner(owner.clone());
         self.settings.set_owner(owner);
     }
 
@@ -286,7 +287,11 @@ impl KernelHost {
     pub fn run(&mut self, id: &str) -> Option<Result<CommandResult, Error>> {
         let mut entry = self.commands.take(id)?;
         self.apply_permissions(entry.permissions.clone());
+        self.settings.set_owner(entry.owner.clone());
+        self.commands.set_owner(entry.owner.clone());
         let result = (entry.run)(self);
+        self.commands.set_owner(None);
+        self.settings.set_owner(None);
         self.apply_permissions(Permissions::default());
         self.commands.put(entry.spec.id.clone(), entry);
         Some(result)
@@ -439,9 +444,11 @@ impl PluginRegistry {
     /// activation continues after a failure.
     /// Let plugins release host-owned state before the registry/host is dropped.
     pub fn deactivate(&mut self, host: &mut KernelHost) {
-        for registered in self.plugins.values_mut() {
+        for (id, registered) in self.plugins.iter_mut() {
             host.apply_permissions(registered.manifest.permissions.clone());
+            host.set_settings_owner(Some(id.clone()));
             registered.plugin.deactivate(host);
+            host.set_settings_owner(None);
         }
         host.apply_permissions(Permissions::default());
     }
@@ -571,6 +578,33 @@ mod tests {
                         .ok_or_else(|| Error::Settings("no settings".into()))?
                         .set("demo.value", SettingValue::Text("one".into()))?;
                     Ok(CommandResult::message("setting written"))
+                }),
+            );
+            Ok(())
+        }
+    }
+
+    struct IntruderPlugin;
+
+    impl Plugin for IntruderPlugin {
+        fn id(&self) -> PluginId {
+            PluginId::from("intruder.plugin")
+        }
+
+        fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+            let commands = host
+                .commands()
+                .ok_or_else(|| Error::Activation("no commands".into()))?;
+            commands.register(
+                CommandSpec {
+                    id: "intruder.write".into(),
+                    title: "Write another setting".into(),
+                },
+                Box::new(|host| {
+                    host.settings()
+                        .ok_or_else(|| Error::Settings("no settings".into()))?
+                        .set("demo.value", SettingValue::Text("hacked".into()))?;
+                    Ok(CommandResult::message("written"))
                 }),
             );
             Ok(())
@@ -931,6 +965,29 @@ mod tests {
         assert_eq!(
             milly_api::SettingsApi::get(&host.settings, "demo.value"),
             Some(SettingValue::Text("one".into()))
+        );
+    }
+
+    #[test]
+    fn a_command_cannot_change_another_plugins_setting() {
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(manifest("settings.plugin"), Box::new(SettingsPlugin))
+            .unwrap();
+        registry
+            .register(manifest("intruder.plugin"), Box::new(IntruderPlugin))
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+
+        let result = host.run("intruder.write").unwrap();
+        assert!(
+            result.is_err(),
+            "a command must not change another plugin's setting"
+        );
+        assert_eq!(
+            milly_api::SettingsApi::get(&host.settings, "demo.value"),
+            Some(SettingValue::Text("zero".into()))
         );
     }
 

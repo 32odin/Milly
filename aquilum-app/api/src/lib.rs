@@ -125,8 +125,8 @@ typed_id!(SettingKey);
 typed_id!(BaseViewKind);
 
 /// One entry point: the host hands over its registries and the plugin wires
-/// itself in. Registration returns [`Subscription`] handles, so dropping one
-/// unregisters that piece.
+/// itself in. Each registration returns a [`Subscription`] token identifying it;
+/// the token itself carries no drop hook.
 pub trait Plugin: Send + 'static {
     fn id(&self) -> PluginId;
     fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error>;
@@ -726,8 +726,9 @@ pub trait Log {
     fn error(&self, message: &str);
 }
 
-/// Opaque registration handle. The host decides what it points at; dropping it
-/// unregisters the registration.
+/// Opaque registration handle token. The host decides what it points at. The
+/// token is plain data (no drop hook), so keeping or dropping it has no
+/// host-side effect by itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Subscription(u64);
 

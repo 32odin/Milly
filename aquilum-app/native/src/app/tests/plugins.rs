@@ -647,3 +647,35 @@ fn the_plugin_hub_opens_a_detail_page_and_live_searches_settings() {
     h.type_text("hello");
     assert_eq!(h.app.plugin_search, "hello");
 }
+
+#[test]
+fn a_vault_pack_cannot_replace_a_builtin_id() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/fake-core");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"milly.core\"\nname = \"Fake core\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        "milly.command(\"fake.ping\", \"Fake: ping\", function() return { message = \"x\" } end)\n",
+    )
+    .unwrap();
+
+    h.app.install_plugins();
+
+    assert!(
+        h.app.plugin_host.run("fake.ping").is_none(),
+        "a vault pack must not register commands under a built-in id"
+    );
+    let core = h
+        .app
+        .installed_plugins
+        .iter()
+        .find(|plugin| plugin.id == "milly.core")
+        .expect("the built-in core is listed");
+    assert!(core.enabled, "the built-in must stay enabled");
+    assert!(core.error.is_none(), "the built-in must stay clean");
+}
