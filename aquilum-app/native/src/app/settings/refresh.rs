@@ -61,6 +61,8 @@ impl App {
         dialog.section = section;
         dialog.copied = None;
         dialog.trash_page = 0;
+        self.plugin_page = None;
+        self.plugin_search.clear();
         self.interface.set_settings_section(section.key());
         let config = self.workspace.core.settings.get_config();
         let ctx = self.settings_context(section, None, 0);

@@ -90,6 +90,69 @@ pub fn daily_manifest() -> Manifest {
     Manifest::parse(DAILY_MANIFEST).expect("daily-notes manifest")
 }
 
+/// Where a plugin came from. The hub uses one page for both kinds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PluginSource {
+    BuiltIn,
+    VaultPack,
+}
+
+/// A read-only snapshot for Settings → Plugins (W7.52). It lists disabled and
+/// broken plugins too, so they can be found and enabled or diagnosed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PluginInfo {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub description: String,
+    pub source: PluginSource,
+    pub enabled: bool,
+    pub permissions: milly_api::Permissions,
+    /// Optional `repository`/`homepage` key from a pack manifest. Unknown keys
+    /// are ignored by `Manifest`, so this stays a native-only hint.
+    pub repository: Option<String>,
+    pub error: Option<String>,
+}
+
+impl PluginInfo {
+    pub fn new(id: impl Into<String>, name: impl Into<String>, version: impl Into<String>, source: PluginSource, enabled: bool) -> Self {
+        PluginInfo {
+            id: id.into(),
+            name: name.into(),
+            version: version.into(),
+            description: String::new(),
+            source,
+            enabled,
+            permissions: milly_api::Permissions::default(),
+            repository: None,
+            error: None,
+        }
+    }
+
+    fn from_manifest(manifest: &Manifest, source: PluginSource, enabled: bool, repository: Option<String>) -> Self {
+        let mut info = PluginInfo::new(manifest.id.clone(), manifest.name.clone(), manifest.version.clone(), source, enabled);
+        info.description = manifest.description.clone().unwrap_or_default();
+        info.permissions = manifest.permissions.clone();
+        info.repository = repository;
+        info
+    }
+
+    fn failed(id: impl Into<String>, name: impl Into<String>, source: PluginSource, error: String) -> Self {
+        let mut info = PluginInfo::new(id, name, String::new(), source, false);
+        info.error = Some(error);
+        info
+    }
+
+    fn fail(&mut self, error: String) {
+        if self.error.as_deref().is_none_or(|known| known == error) {
+            self.error = Some(error);
+        } else {
+            self.error = Some(format!("{}; {}", self.error.as_deref().unwrap_or_default(), error));
+        }
+        self.enabled = false;
+    }
+}
+
 /// Register the built-in plugins allowed by a vault profile (ADR-0022).
 ///
 /// The profile is per vault: a home vault can keep the speech/books plugins
@@ -109,6 +172,20 @@ pub fn is_builtin_id(id: &str) -> bool {
             | "milly.speech"
             | "milly.books"
     )
+}
+
+fn builtin_manifests() -> Vec<Manifest> {
+    vec![
+        core_manifest(),
+        daily_manifest(),
+        milly_plugin_hello::manifest(),
+        milly_plugin_mermaid::manifest(),
+        milly_plugin_math::manifest(),
+        milly_plugin_bases::manifest(),
+        milly_plugin_dataview::manifest(),
+        milly_plugin_speech::manifest(),
+        milly_plugin_books::manifest(),
+    ]
 }
 
 pub fn register_builtins(
@@ -137,16 +214,148 @@ pub fn register_builtins(
     add(registry, profile.allows("milly.books"), milly_plugin_books::manifest(), Box::new(milly_plugin_books::Books));
 }
 
+struct VaultPack {
+    folder: PathBuf,
+    id: String,
+    manifest: Option<Manifest>,
+    repository: Option<String>,
+    error: Option<String>,
+}
+
+fn repository_in(path: &Path) -> Option<String> {
+    let text = fs::read_to_string(path).ok()?;
+    let value: toml::Value = toml::from_str(&text).ok()?;
+    ["repository", "homepage"]
+        .iter()
+        .find_map(|key| value.get(*key).and_then(toml::Value::as_str).map(str::to_owned))
+}
+
+/// Read pack manifests without running their scripts. Disabled and broken packs
+/// are included so the hub can show them.
+fn vault_packs(scope: &Path) -> Vec<VaultPack> {
+    let root = scope.join(crate::vault_profile::FOLDER).join("plugins");
+    let Ok(entries) = fs::read_dir(&root) else {
+        return Vec::new();
+    };
+    let mut folders: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir())
+        .collect();
+    folders.sort();
+    folders
+        .into_iter()
+        .map(|folder| {
+            let path = folder.join("manifest.toml");
+            let folder_name = folder.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+            match Manifest::load(&path) {
+                Ok(manifest) => VaultPack {
+                    folder,
+                    id: manifest.id.clone(),
+                    repository: repository_in(&path),
+                    manifest: Some(manifest),
+                    error: None,
+                },
+                Err(error) => VaultPack {
+                    folder,
+                    id: folder_name.clone(),
+                    repository: None,
+                    manifest: None,
+                    error: Some(error.to_string()),
+                },
+            }
+        })
+        .collect()
+}
+
+fn plugin_infos(vault_scope: Option<&Path>, profile: &crate::vault_profile::Plugins) -> Vec<PluginInfo> {
+    let mut infos = builtin_manifests()
+        .iter()
+        .map(|manifest| PluginInfo::from_manifest(manifest, PluginSource::BuiltIn, profile.allows(&manifest.id), None))
+        .collect::<Vec<_>>();
+    let Some(scope) = vault_scope else {
+        return infos;
+    };
+    for pack in vault_packs(scope) {
+        let mut info = match &pack.manifest {
+            Some(manifest) => PluginInfo::from_manifest(
+                manifest,
+                PluginSource::VaultPack,
+                profile.allows(&manifest.id) && pack.error.is_none(),
+                pack.repository.clone(),
+            ),
+            None => PluginInfo::new(pack.id.clone(), pack.id.clone(), String::new(), PluginSource::VaultPack, false),
+        };
+        if let Some(error) = pack.error {
+            info.fail(error);
+        }
+        if let Some(known) = infos.iter_mut().find(|known| known.id == info.id) {
+            if let Some(error) = info.error {
+                known.fail(error);
+            }
+        } else {
+            infos.push(info);
+        }
+    }
+    infos
+}
+
+fn apply_errors(infos: &mut Vec<PluginInfo>, errors: Vec<(String, String)>) {
+    for (id, error) in errors {
+        if let Some(info) = infos.iter_mut().find(|info| info.id == id) {
+            info.fail(error);
+        } else {
+            let source = if is_builtin_id(&id) { PluginSource::BuiltIn } else { PluginSource::VaultPack };
+            infos.push(PluginInfo::failed(id.clone(), id, source, error));
+        }
+    }
+}
+
 /// Load portable Lua packs from `<scope>/.milly/plugins/*/`.
 ///
 /// A broken pack is reported and skipped; one bad pack cannot prevent the rest
 /// of the vault or the built-ins from loading. The vault profile filters packs
-/// by their manifest id, exactly like built-ins.
+/// by their manifest id, exactly like built-ins. Returns errors keyed by plugin
+/// id so the hub can show them next to the affected pack.
+fn register_vault_plugins(
+    registry: &mut milly_kernel::PluginRegistry,
+    scope: &Path,
+    profile: &crate::vault_profile::Plugins,
+) -> Vec<(String, String)> {
+    let mut errors = Vec::new();
+    for pack in vault_packs(scope) {
+        let Some(manifest) = pack.manifest else {
+            errors.push((pack.id, pack.error.unwrap_or_else(|| "manifest.toml is missing".into())));
+            continue;
+        };
+        if !profile.allows(&manifest.id) {
+            continue;
+        }
+        let id = manifest.id.clone();
+        match milly_kernel::LuaPlugin::load(&pack.folder) {
+            Ok(plugin) => {
+                if let Err(error) = registry.register(manifest, Box::new(plugin)) {
+                    report!("Плагин vault {} не зарегистрирован: {error}", pack.folder.display());
+                    errors.push((id, error.to_string()));
+                }
+            }
+            Err(error) => {
+                report!("Плагин vault {} не загружен: {error}", pack.folder.display());
+                errors.push((id, error.to_string()));
+            }
+        }
+    }
+    errors
+}
+
 /// A fully built plugin host for one vault. `install_plugins` swaps this in;
 /// tests can build one without an `App`.
 pub struct PluginRuntime {
     pub registry: milly_kernel::PluginRegistry,
     pub host: milly_kernel::KernelHost,
+    /// Every discovered plugin: built-in and vault, enabled and disabled, with
+    /// load/activation errors attached.
+    pub plugins: Vec<PluginInfo>,
 }
 
 /// Build built-ins + vault Lua packs, activate them, publish active ids and
@@ -163,8 +372,9 @@ pub fn build_runtime(
     host.set_text_measure(Arc::new(crate::text_measure::Native));
     let mut registry = milly_kernel::PluginRegistry::new();
     register_builtins(&mut registry, profile);
+    let mut infos = plugin_infos(vault_scope, profile);
     if let Some(scope) = vault_scope {
-        register_vault_plugins(&mut registry, scope, profile);
+        apply_errors(&mut infos, register_vault_plugins(&mut registry, scope, profile));
     }
 
     let mut findings = Vec::new();
@@ -174,12 +384,17 @@ pub fn build_runtime(
     }
     host.seed_plugin_settings(saved);
     let mut active = Vec::new();
+    let mut activation_errors = Vec::new();
     for (id, result) in registry.activate(&mut host) {
         match result {
             Ok(()) => active.push(id.as_str().to_owned()),
-            Err(error) => findings.push(format!("Плагин {id} не активирован: {error}")),
+            Err(error) => {
+                findings.push(format!("Плагин {id} не активирован: {error}"));
+                activation_errors.push((id.as_str().to_owned(), error.to_string()));
+            }
         }
     }
+    apply_errors(&mut infos, activation_errors);
     host.set_active_plugins(active);
 
     if let Some(scope) = vault_scope {
@@ -193,36 +408,5 @@ pub fn build_runtime(
         }
         findings.extend(lock.drift(&versions));
     }
-    (PluginRuntime { registry, host }, findings)
-}
-
-pub fn register_vault_plugins(
-    registry: &mut milly_kernel::PluginRegistry,
-    scope: &Path,
-    profile: &crate::vault_profile::Plugins,
-) {
-    let root = scope.join(crate::vault_profile::FOLDER).join("plugins");
-    let Ok(entries) = fs::read_dir(&root) else {
-        return;
-    };
-    let mut folders: Vec<PathBuf> = entries
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|path| path.is_dir())
-        .collect();
-    folders.sort();
-    for folder in folders {
-        match milly_kernel::LuaPlugin::load(&folder) {
-            Ok(plugin) => {
-                let manifest = plugin.manifest().clone();
-                if !profile.allows(&manifest.id) {
-                    continue;
-                }
-                if let Err(error) = registry.register(manifest, Box::new(plugin)) {
-                    report!("Плагин vault {} не зарегистрирован: {error}", folder.display());
-                }
-            }
-            Err(error) => report!("Плагин vault {} не загружен: {error}", folder.display()),
-        }
-    }
+    (PluginRuntime { registry, host, plugins: infos }, findings)
 }

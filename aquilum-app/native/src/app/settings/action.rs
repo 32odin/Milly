@@ -135,6 +135,11 @@ impl App {
         }
 
         if action.downcast_ref::<Pressed>().is_some() {
+            if id == dialog.back && self.plugin_page.is_some() {
+                let effect = self.press(root, &mut dialog, Action::PluginBack);
+                self.keep(dialog, menu, effect, root);
+                return Outcome::default();
+            }
             let section = dialog.nav.iter().find(|(nav, _)| *nav == id).map(|&(_, section)| section);
             if let Some(section) = section {
                 self.select_section(root, &mut dialog, section);

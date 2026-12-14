@@ -398,7 +398,32 @@
     },
     "plugins": {
       "section": "Каталог плагинов",
-      "settingsSection": "Настройки плагинов",
+      "settingsSection": "Все настройки плагинов",
+      "installedSection": "Установленные плагины",
+      "builtin": "Встроенный",
+      "vaultPack": "Пак в базе",
+      "open": "Открыть",
+      "enabled": "Включён",
+      "disabled": "Отключён",
+      "search": "Поиск настроек",
+      "searchHint": "Ищите по названию, ключу, плагину или описанию",
+      "owner": "{{plugin}} · {{key}}",
+      "detail": {
+        "id": "Идентификатор",
+        "enabled": "Включён в этой базе",
+        "permissions": "Разрешения",
+        "permissionsHint": "Запрошены в манифесте плагина",
+        "error": "Ошибка загрузки",
+        "back": "К списку плагинов",
+        "openSource": "Открыть исходники"
+      },
+      "permission": {
+        "vaultRead": "Чтение заметок",
+        "vaultWrite": "Запись заметок",
+        "network": "Сеть",
+        "filesystem": "Файлы",
+        "microphone": "Микрофон"
+      },
       "catalogUrl": "URL каталога",
       "catalogUrlHint": "JSON-каталог по HTTPS",
       "trustKey": "Доверенный minisign-ключ",

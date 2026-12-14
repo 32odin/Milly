@@ -396,7 +396,32 @@
     },
     "plugins": {
       "section": "Plugin catalog",
-      "settingsSection": "Plugin settings",
+      "settingsSection": "All plugin settings",
+      "installedSection": "Installed plugins",
+      "builtin": "Built-in",
+      "vaultPack": "Vault pack",
+      "open": "Open",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "search": "Search settings",
+      "searchHint": "Find a setting by title, key, plugin name or description",
+      "owner": "{{plugin}} · {{key}}",
+      "detail": {
+        "id": "Id",
+        "enabled": "Enabled in this vault",
+        "permissions": "Permissions",
+        "permissionsHint": "Requested by the plugin manifest",
+        "error": "Load error",
+        "back": "Back to plugins",
+        "openSource": "Open source"
+      },
+      "permission": {
+        "vaultRead": "Read notes",
+        "vaultWrite": "Write notes",
+        "network": "Network",
+        "filesystem": "Filesystem",
+        "microphone": "Microphone"
+      },
       "catalogUrl": "Catalog URL",
       "catalogUrlHint": "JSON catalog served over HTTPS",
       "trustKey": "Trusted minisign key",

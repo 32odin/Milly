@@ -591,3 +591,59 @@ fn a_plugin_command_inserts_text_into_the_note() {
         h.body_text()
     );
 }
+
+#[test]
+fn the_plugin_hub_toggle_persists_the_vault_profile_and_rebuilds_the_host() {
+    use crate::ui::settings::schema::{Setter, Value};
+
+    let mut h = Harness::new();
+    let index = h
+        .app
+        .installed_plugins
+        .iter()
+        .position(|plugin| plugin.id == "milly.hello")
+        .expect("the hub lists built-ins, not only active ones");
+    assert!(h.app.installed_plugins[index].enabled);
+
+    h.app.apply(Setter::PluginEnabled(index), Value::Bool(false));
+    assert!(!h.app.installed_plugins[index].enabled);
+    let (saved, _) = crate::vault_profile::VaultProfile::load(Some(h.vault.path()));
+    assert!(saved.plugins.disabled.iter().any(|id| id == "milly.hello"));
+    assert!(h.app.plugin_registry.manifests().all(|manifest| manifest.id != "milly.hello"));
+
+    h.app.apply(Setter::PluginEnabled(index), Value::Bool(true));
+    assert!(h.app.installed_plugins[index].enabled);
+    let (saved, _) = crate::vault_profile::VaultProfile::load(Some(h.vault.path()));
+    assert!(saved.plugins.disabled.is_empty(), "re-enabling removes the exclusion");
+    assert!(saved.plugins.enabled.is_empty(), "re-enabling restores the default allowlist");
+    assert!(h.app.plugin_registry.manifests().any(|manifest| manifest.id == "milly.hello"));
+}
+
+#[test]
+fn the_plugin_hub_opens_a_detail_page_and_live_searches_settings() {
+    use crate::ui::settings::Binding;
+    use crate::ui::settings::schema::{Action, Setter};
+
+    let mut h = Harness::new();
+    h.app.show_settings(&mut h.root, Section::Plugins);
+    let _ = h.root.redraw();
+
+    let open = h.binding("a built-in plugin row", |binding| {
+        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "milly.hello")
+    });
+    h.send(open, crate::ui::widgets::Pressed);
+    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.hello"));
+    let _ = h.root.redraw();
+
+    let back = h.binding("the plugin page back button", |binding| matches!(binding, Binding::Button(Action::PluginBack)));
+    h.send(back, crate::ui::widgets::Pressed);
+    assert_eq!(h.app.plugin_page, None);
+    let _ = h.root.redraw();
+
+    let search = h.binding("the all-settings search field", |binding| {
+        matches!(binding, Binding::Text { setter: Setter::PluginSearch, .. })
+    });
+    h.root.focus_on(Some(search));
+    h.type_text("hello");
+    assert_eq!(h.app.plugin_search, "hello");
+}

@@ -179,6 +179,10 @@ pub struct App {
     vault_theme: Option<crate::vault_theme::VaultTheme>,
     plugin_registry: milly_kernel::PluginRegistry,
     plugin_host: milly_kernel::KernelHost,
+    /// Snapshot for Settings → Plugins, including disabled and broken packs.
+    installed_plugins: Vec<crate::plugins::PluginInfo>,
+    plugin_page: Option<String>,
+    plugin_search: String,
     plugin_menu: Vec<String>,
     view_buttons: Vec<(WidgetId, String, String)>,
     tag_notes: Vec<PathBuf>,

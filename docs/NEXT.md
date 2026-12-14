@@ -5,11 +5,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: W7.51 **persistent plugin settings** (ADR-0029); W7.50 mutating
-  event actions (ADR-0028) and W7.49 window switcher are in place.
+- Last slice: W7.52 **plugin hub** (installed list, per-plugin detail, all-settings
+  search); W7.51 persistent plugin settings (ADR-0029) is in place.
 - Working tree should be clean; `main` tracks `origin/main`.
 - Plugin platform is complete through views, bases, documents, Lua packs,
-  catalog, events and persistent settings.
+  catalog, events, persistent settings and the settings plugin hub.
 
 ## Next in order
 
@@ -32,7 +32,6 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
      (ADR-0027).
 5. **Plugin platform expansion** — full plan and acceptance details in
    [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md), in this order:
-   - W7.52 — plugin hub: installed list, per-plugin page, all-settings search;
    - W7.53 — richer declarative settings (description, select, groups,
      validation, show-if);
    - W7.54 — encrypted secret storage + secret setting control;

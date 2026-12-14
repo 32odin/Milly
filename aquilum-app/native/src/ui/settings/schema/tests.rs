@@ -252,6 +252,147 @@ fn one_list_shows_every_cloud_with_its_role_and_hides_rare_actions_in_a_menu() {
 }
 
 #[test]
+fn installed_plugins_are_listed_and_open_a_detail_page() {
+    use crate::plugins::{PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.installed_plugins = vec![
+        PluginInfo::new("demo.lua", "Lua demo", "1.2.0", PluginSource::VaultPack, true),
+        PluginInfo::new("milly.hello", "Hello", "0.1.0", PluginSource::BuiltIn, false),
+    ];
+    let blocks = blocks(Section::Plugins, &config, &ctx);
+    let installed = blocks
+        .iter()
+        .find(|block| block.title == t("settings.plugins.installedSection"))
+        .expect("installed plugins block");
+    assert_eq!(installed.rows.len(), 2);
+    assert_eq!(installed.rows[0].label, "Lua demo 1.2.0");
+    assert_eq!(installed.rows[1].label, "Hello 0.1.0");
+    let buttons = |row: &Row| match &row.control {
+        Control::Buttons(buttons) => buttons.iter().map(|button| button.label.clone()).collect::<Vec<_>>(),
+        _ => Vec::new(),
+    };
+    assert_eq!(buttons(&installed.rows[0]), vec![t("settings.plugins.open")]);
+    assert_eq!(
+        installed.rows[0].tag.as_ref().map(|(tag, tone)| (tag.clone(), *tone)),
+        Some((t("settings.plugins.enabled"), Tone::Success))
+    );
+    assert_eq!(
+        installed.rows[1].tag.as_ref().map(|(tag, tone)| (tag.clone(), *tone)),
+        Some((t("settings.plugins.disabled"), Tone::Muted))
+    );
+}
+
+#[test]
+fn plugin_detail_shows_permissions_settings_errors_and_back() {
+    use milly_api::{Permissions, SettingValue};
+    use milly_kernel::PluginSetting;
+
+    use crate::plugins::{PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    let mut plugin = PluginInfo::new("demo.lua", "Lua demo", "1.2.0", PluginSource::VaultPack, true);
+    plugin.description = "A demo pack".into();
+    plugin.permissions = Permissions { vault_read: true, network: true, ..Permissions::default() };
+    plugin.repository = Some("https://example.org/demo".into());
+    plugin.error = Some("main.lua: bad script".into());
+    ctx.installed_plugins = vec![plugin];
+    ctx.plugin_page = Some("demo.lua".into());
+    ctx.plugin_settings = vec![PluginSetting {
+        plugin: "demo.lua".into(),
+        key: "demo.greeting".into(),
+        title: "Greeting".into(),
+        value: SettingValue::Text("hi".into()),
+    }];
+    ctx.catalog.entries = vec![CatalogRow {
+        id: "demo.lua".into(),
+        name: "Demo".into(),
+        version: "1.3.0".into(),
+        description: String::new(),
+        installed: Some("1.2.0".into()),
+        cached: Some("1.1.0".into()),
+    }];
+    let rows = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect::<Vec<_>>();
+    let labels = rows.iter().map(|row| row.label.clone()).collect::<Vec<_>>();
+    assert!(labels.contains(&"Lua demo 1.2.0".to_owned()));
+    assert!(labels.contains(&t("settings.plugins.detail.permissions")));
+    assert!(labels.contains(&"Greeting".to_owned()));
+    assert!(labels.contains(&t("settings.plugins.detail.error")));
+    assert!(labels.contains(&t("settings.plugins.detail.back")));
+    let permission_row = rows.iter().find(|row| row.label == t("settings.plugins.detail.permissions")).unwrap();
+    let description = permission_row.description.as_deref().unwrap_or_default();
+    assert!(description.contains(&t("settings.plugins.permission.vaultRead")));
+    assert!(description.contains(&t("settings.plugins.permission.network")));
+    assert!(!description.contains(&t("settings.plugins.permission.vaultWrite")));
+    assert!(rows.iter().any(|row| row.label == t("settings.plugins.detail.error")
+        && matches!(&row.control, Control::Status { text, tone: Tone::Danger } if text == "main.lua: bad script")));
+    assert!(rows.iter().any(|row| row.label == "Greeting" && matches!(row.setter, Some(Setter::Plugin(0)))));
+    let main = rows.iter().find(|row| row.label == "Lua demo 1.2.0").unwrap();
+    let buttons = match &main.control {
+        Control::Buttons(buttons) => buttons.iter().map(|button| button.label.clone()).collect::<Vec<_>>(),
+        _ => Vec::new(),
+    };
+    assert_eq!(buttons, vec![t("settings.plugins.update"), t("settings.plugins.rollback"), t("settings.plugins.detail.openSource")]);
+}
+
+#[test]
+fn all_plugin_settings_filter_by_title_owner_and_description() {
+    use milly_api::SettingValue;
+    use milly_kernel::PluginSetting;
+
+    use crate::plugins::{PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    let mut demo = PluginInfo::new("demo.lua", "Lua demo", "1.2.0", PluginSource::VaultPack, true);
+    demo.description = "Greeting tools".into();
+    let mut other = PluginInfo::new("other.lua", "Silent tools", "1.0.0", PluginSource::VaultPack, true);
+    other.description = "Background helpers".into();
+    ctx.installed_plugins = vec![demo, other];
+    ctx.plugin_settings = vec![
+        PluginSetting {
+            plugin: "demo.lua".into(),
+            key: "demo.greeting".into(),
+            title: "Greeting".into(),
+            value: SettingValue::Text("hi".into()),
+        },
+        PluginSetting {
+            plugin: "other.lua".into(),
+            key: "other.flag".into(),
+            title: "Flag".into(),
+            value: SettingValue::Bool(true),
+        },
+    ];
+    let block = |ctx: &Context| {
+        blocks(Section::Plugins, &config, ctx)
+            .into_iter()
+            .find(|block| block.title == t("settings.plugins.settingsSection"))
+            .expect("all plugin settings block")
+    };
+    let first = block(&ctx);
+    assert_eq!(first.rows.len(), 3);
+    assert!(matches!(first.rows[0].setter, Some(Setter::PluginSearch)));
+    assert!(first.rows[1].description.as_deref().is_some_and(|text| text.contains("Lua demo") && text.contains("demo.greeting")));
+    ctx.plugin_query = "silent".into();
+    let found = block(&ctx);
+    assert_eq!(found.rows.len(), 2, "the plugin name matches even when the setting title does not");
+    assert_eq!(found.rows[1].label, "Flag");
+    assert!(matches!(found.rows[1].setter, Some(Setter::Plugin(1))));
+    ctx.plugin_query = "background".into();
+    assert_eq!(block(&ctx).rows[1].label, "Flag", "the plugin description is searchable");
+    ctx.plugin_query = "greeting".into();
+    assert_eq!(block(&ctx).rows[1].label, "Greeting", "the setting title is searchable");
+}
+
+#[test]
 fn plugin_settings_get_text_number_and_switch_rows() {
     use milly_api::SettingValue;
     use milly_kernel::PluginSetting;
@@ -284,10 +425,11 @@ fn plugin_settings_get_text_number_and_switch_rows() {
         .into_iter()
         .find(|block| block.title == t("settings.plugins.settingsSection"))
         .expect("plugin settings block");
-    assert_eq!(block.rows.len(), 3);
-    assert!(matches!(block.rows[0].control, Control::Text { .. }));
-    assert!(matches!(block.rows[1].control, Control::Switch(true)));
-    assert!(matches!(block.rows[2].control, Control::Number(_)));
-    assert!(matches!(block.rows[0].setter, Some(Setter::Plugin(0))));
-    assert!(matches!(block.rows[2].setter, Some(Setter::Plugin(2))));
+    assert_eq!(block.rows.len(), 4, "the search field leads the flat settings list");
+    assert!(matches!(block.rows[0].setter, Some(Setter::PluginSearch)));
+    assert!(matches!(block.rows[1].control, Control::Text { commit: true, .. }));
+    assert!(matches!(block.rows[2].control, Control::Switch(true)));
+    assert!(matches!(block.rows[3].control, Control::Number(_)));
+    assert!(matches!(block.rows[1].setter, Some(Setter::Plugin(0))));
+    assert!(matches!(block.rows[3].setter, Some(Setter::Plugin(2))));
 }

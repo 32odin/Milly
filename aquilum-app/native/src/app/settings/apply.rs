@@ -1,5 +1,6 @@
 use super::*;
 use aquilum_core::speech::Tier;
+use crate::ui::widgets::Label;
 use milly_api::SettingValue;
 
 impl App {
@@ -130,6 +131,19 @@ impl App {
                 dialog.confirm = Some((confirm, crate::ui::settings::schema::ConfirmKind::ClearCache));
                 Effect::None
             }
+            Action::PluginOpen(id) => {
+                let name = self.installed_plugins.iter().find(|plugin| plugin.id == id).map_or_else(|| id.clone(), |plugin| plugin.name.clone());
+                self.plugin_page = Some(id);
+                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &name));
+                dialog.show_list(root, false);
+                Effect::Content
+            }
+            Action::PluginBack => {
+                self.plugin_page = None;
+                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &dialog.section.label()));
+                dialog.show_list(root, true);
+                Effect::Content
+            }
             Action::NewToken => self.apply(Setter::Config(|c, _| c.mcp.token = schema::new_token()), Value::Bool(true)),
             Action::Copy(index, code) => {
                 if crate::clipboard::copy(code) {
@@ -171,6 +185,42 @@ impl App {
                 Effect::None
             }
             Setter::Microphone | Setter::Playback => self.choose_dictation_device(matches!(setter, Setter::Microphone), value),
+            Setter::PluginSearch => {
+                let Value::Text(query) = value else { return Effect::None };
+                if self.plugin_search == query {
+                    return Effect::None;
+                }
+                self.plugin_search = query;
+                Effect::Content
+            }
+            Setter::PluginEnabled(index) => {
+                let Some(info) = self.installed_plugins.get(index).cloned() else { return Effect::None };
+                let Value::Bool(enabled) = value else { return Effect::None };
+                if info.enabled == enabled {
+                    return Effect::None;
+                }
+                let Some(scope) = self.workspace.root.folder().map(Path::to_path_buf) else {
+                    report!("Плагины можно включать только в базе");
+                    return Effect::None;
+                };
+                let mut profile = self.vault_profile.clone();
+                profile.plugins.enabled.retain(|id| id != &info.id);
+                profile.plugins.disabled.retain(|id| id != &info.id);
+                if enabled {
+                    if !profile.plugins.enabled.is_empty() {
+                        profile.plugins.enabled.push(info.id.clone());
+                    }
+                } else {
+                    profile.plugins.disabled.push(info.id.clone());
+                }
+                if let Err(error) = profile.save(&scope) {
+                    report!("Не удалось сохранить профиль базы: {error}");
+                    return Effect::None;
+                }
+                self.vault_profile = profile;
+                self.install_plugins();
+                Effect::Everything
+            }
             Setter::Plugin(index) => {
                 let Some(setting) = self
                     .plugin_host

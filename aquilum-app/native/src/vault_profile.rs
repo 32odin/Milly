@@ -85,6 +85,22 @@ impl VaultProfile {
                 .is_some_and(|name| name == FOLDER)
     }
 
+    /// Write the profile atomically inside the vault (ADR-0022). A device
+    /// never writes absolute paths here, so the file can travel with the vault.
+    pub fn save(&self, scope: &Path) -> Result<(), String> {
+        let path = Self::path(scope);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
+        }
+        let text = toml::to_string_pretty(self).map_err(|error| error.to_string())?;
+        let temp = path.with_file_name(format!(".{FILE}.tmp"));
+        fs::write(&temp, text).map_err(|error| format!("{}: {error}", temp.display()))?;
+        if path.exists() {
+            fs::remove_file(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        }
+        fs::rename(&temp, &path).map_err(|error| format!("{}: {error}", path.display()))
+    }
+
     /// Load a vault profile. A missing file means defaults; a malformed file
     /// returns the error so the caller can report it and keep the defaults.
     pub fn load(scope: Option<&Path>) -> (Self, Option<String>) {
@@ -147,6 +163,19 @@ mod tests {
         );
         assert!(profile.plugins.allows("milly.bases"));
         assert!(!profile.plugins.allows("milly.hello"));
+    }
+
+    #[test]
+    fn saving_a_profile_round_trips_the_plugin_selection() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut profile = VaultProfile::default();
+        profile.plugins.disabled.push("milly.hello".into());
+        profile.plugins.enabled.push("milly.bases".into());
+        profile.save(directory.path()).unwrap();
+        let (loaded, error) = VaultProfile::load(Some(directory.path()));
+        assert_eq!(error, None);
+        assert_eq!(loaded, profile);
+        assert!(!directory.path().join(FOLDER).join(".vault.toml.tmp").exists(), "the temp file is gone");
     }
 
     #[test]

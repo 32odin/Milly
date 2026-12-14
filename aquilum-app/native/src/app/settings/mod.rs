@@ -76,6 +76,9 @@ impl App {
             dictation: (section == Section::Dictation && aquilum_core::speech::supported()).then(|| self.dictation_state()),
             catalog: self.catalog.clone(),
             plugin_settings: self.plugin_host.plugin_settings(),
+            installed_plugins: self.installed_plugins.clone(),
+            plugin_page: self.plugin_page.clone(),
+            plugin_query: self.plugin_search.clone(),
         }
     }
 
@@ -84,6 +87,8 @@ impl App {
     }
 
     fn present_settings(&mut self, root: &mut RenderRoot, section: Section, listing: bool) {
+        self.plugin_page = None;
+        self.plugin_search.clear();
         let config = self.workspace.core.settings.get_config();
         let ctx = self.settings_context(section, None, 0);
         let (layer, mut dialog) = settings::dialog(&config, &ctx, section);

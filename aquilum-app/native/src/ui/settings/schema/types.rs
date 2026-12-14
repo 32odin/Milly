@@ -52,6 +52,8 @@ pub enum Setter {
     Config(fn(&mut AppConfig, &Value)),
     VaultSync(fn(&mut SyncSettings, &Value)),
     Plugin(usize),
+    PluginEnabled(usize),
+    PluginSearch,
     Scale,
     HomePage,
     Autostart,
@@ -84,12 +86,18 @@ pub struct Context {
     pub dictation: Option<super::DictationState>,
     pub catalog: CatalogState,
     pub plugin_settings: Vec<milly_kernel::PluginSetting>,
+    /// All discovered plugins (built-in and vault, enabled and disabled).
+    pub installed_plugins: Vec<crate::plugins::PluginInfo>,
+    /// Non-empty when the settings detail pane shows one plugin's page.
+    pub plugin_page: Option<String>,
+    /// Live query for the flat "All plugin settings" list.
+    pub plugin_query: String,
 }
 
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), plugin_settings: Vec::new() }
+        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_query: String::new() }
     }
 }
 
@@ -118,6 +126,8 @@ pub enum Action {
     CatalogInstall(String),
     CatalogRollback(String, String),
     CatalogClearCache,
+    PluginOpen(String),
+    PluginBack,
     DictationDownload,
     DictationCancel,
     DictationRemove,
