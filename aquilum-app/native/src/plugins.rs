@@ -94,6 +94,22 @@ pub fn daily_manifest() -> Manifest {
 /// The profile is per vault: a home vault can keep the speech/books plugins
 /// while a work vault runs only Bases and Dataview, and switching vaults swaps
 /// the whole set. Unknown ids in `enabled` simply match nothing.
+/// Built-in ids are reserved: a vault/server pack cannot replace them.
+pub fn is_builtin_id(id: &str) -> bool {
+    matches!(
+        id,
+        "milly.core"
+            | "milly.daily-notes"
+            | "milly.hello"
+            | "milly.mermaid"
+            | "milly.math"
+            | "milly.bases"
+            | "milly.dataview"
+            | "milly.speech"
+            | "milly.books"
+    )
+}
+
 pub fn register_builtins(
     registry: &mut milly_kernel::PluginRegistry,
     profile: &crate::vault_profile::Plugins,

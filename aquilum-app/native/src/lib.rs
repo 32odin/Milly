@@ -42,6 +42,7 @@ static ALLOCATOR: memory_probe::Counting = memory_probe::Counting;
 mod navigation;
 mod note;
 mod output;
+mod plugin_catalog;
 mod plugin_lock;
 mod paths;
 mod pdf;

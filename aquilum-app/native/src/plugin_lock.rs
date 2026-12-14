@@ -73,6 +73,29 @@ impl PluginLock {
         }
     }
 
+    /// Insert or replace one pinned entry.
+    pub fn upsert(&mut self, entry: PluginLockEntry) {
+        match self.plugin.iter_mut().find(|known| known.id == entry.id) {
+            Some(known) => *known = entry,
+            None => self.plugin.push(entry),
+        }
+    }
+
+    /// Write the lock atomically inside the vault.
+    pub fn save(&self, scope: &Path) -> Result<(), String> {
+        let path = Self::path(scope);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
+        }
+        let text = toml::to_string_pretty(self).map_err(|error| error.to_string())?;
+        let temp = path.with_file_name(format!(".{FILE}.tmp"));
+        fs::write(&temp, text).map_err(|error| format!("{}: {error}", temp.display()))?;
+        if path.exists() {
+            fs::remove_file(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        }
+        fs::rename(&temp, &path).map_err(|error| format!("{}: {error}", path.display()))
+    }
+
     /// Compare the lock with the active `(id, version)` pairs. Empty means the
     /// active set satisfies every pinned entry.
     pub fn drift(&self, active: &[(String, String)]) -> Vec<String> {

@@ -5,11 +5,11 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.3 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.4 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
-  Lua command packs, watchdog/settings/static views/events/base views).
-  Next: server catalog/signatures, richer Lua scene/view API, then reading polish
-  and export.
+  Lua packs with watchdog/settings/views/events/base views, server installer).
+  Next: catalog UI + signatures, richer Lua scene API, then reading polish and
+  export.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -248,6 +248,11 @@
   size, notes (`path/title/fields`) and active plugin ids; they return
   `title`/`text`/`lines` which the host turns into a `Scene`. Arbitrary shapes and
   host-mutating events are next.
+- **W7.4:** server catalog installer: JSON catalog/package, HTTPS download,
+  SHA-256 verification, id/manifest/version/api checks, atomic install into
+  `.milly/plugins/<id>` and an upsert into `.milly/plugins.lock`
+  (`source = "server"`). Built-in ids are rejected. The catalog UI and signature
+  verification are the next slice. See [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md).
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -259,14 +264,14 @@
 
 ## Next steps (in order)
 
-1. Server catalog: signed manifests/hashes, install/update into the vault,
-   verification against `plugins.lock`.
+1. Catalog browser/install-update UI and signature verification (minisign/
+   Ed25519) on top of the installer.
 2. Richer Lua API: scene shapes, dynamic view updates, host-mutating events and
    block renderers.
 3. `.obsidian/themes/*/theme.css` import and the remaining reading/export work
    (PDF/HTML/DOCX). [`VAULT-PROFILE.md`](VAULT-PROFILE.md),
-   [`LUA-PLUGINS.md`](LUA-PLUGINS.md) and [`BASES.md`](BASES.md) are the current
-   references.
+   [`LUA-PLUGINS.md`](LUA-PLUGINS.md), [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md)
+   and [`BASES.md`](BASES.md) are the current references.
 3. Later plugin slices: document events/renderers, the remaining view slots
    (`NoteHeader`/`Toolbar`/`Panel`), then the Lua/Rust SDK scripting layer.
 

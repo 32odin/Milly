@@ -52,6 +52,7 @@ rayon = "1.12"
 hayro = { path = "vendor/hayro" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.11"
 toml = "1"
 uuid = { version = "1.23.5", features = ["v4"] }
 pulldown-cmark = { version = "0.13", default-features = false }
