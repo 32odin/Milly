@@ -19,6 +19,7 @@ mod tests;
 pub use rename::rename_editor;
 pub use table::Command as TableCommand;
 pub use embed::media::media_line;
+pub(crate) use embed::media::parse as media_parse;
 pub use change::Change;
 pub use widget::{Search, Smart, Status, TextEditor};
 #[cfg(any(target_os = "android", test))]

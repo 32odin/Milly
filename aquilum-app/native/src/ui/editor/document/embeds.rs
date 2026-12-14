@@ -21,7 +21,7 @@ const LABEL_SIZE: u8 = 12;
 enum Fetched {
     Table,
     Grid(Fetch<Grid>),
-    Media(media::EmbedLine, Fetch<Media>),
+    Media(media::EmbedLine, Fetch<Media>, Option<Layout<BrushIndex>>),
     Books(Vec<embed::BookRow>),
     Preview(Lang, String),
     Plugin { language: String, body: String },
@@ -69,6 +69,14 @@ impl Document {
         doc.set_markdown(Some(fonts));
         (doc.resolver, doc.cell, doc.align, doc.print, doc.keep) = (resolver, true, align, print, (f64::NEG_INFINITY, f64::INFINITY));
         doc
+    }
+
+    fn figure_number(&self, first: usize) -> usize {
+        (0..first)
+            .filter(|&index| matches!(&self.blocks.get(index).1, Block::Image))
+            .filter(|&index| media::parse(self.line(index)).caption.is_some())
+            .count()
+            + 1
     }
 
     pub fn table_at(&self, start: usize) -> Option<(Range<usize>, &TableView)> {
@@ -122,12 +130,22 @@ impl Document {
                 if let Some((_, width)) = self.resized.filter(|(at, _)| *at == start) {
                     line.params.resize(width);
                 }
+                let caption = line.caption.as_ref().map(|text| {
+                    let number = self.figure_number(first);
+                    let label = crate::i18n::t_with(
+                        "editor.figureCaption",
+                        &[("number", &number.to_string()), ("caption", text)],
+                    );
+                    let mut spec = Spec::plain(&label, Font::Ui(12), markdown::MUTED);
+                    spec.wrap = Some(available);
+                    text::spec_layout(fcx, lcx, styles, fonts, &spec)
+                });
                 let (fetched, stamp) = resolver.media(&line.src, line.wiki);
                 if matches!(fetched, Fetch::Missing(_)) {
                     self.embeds.remove(first);
                     return None;
                 }
-                (Fetched::Media(line, fetched), stamp)
+                (Fetched::Media(line, fetched, caption), stamp)
             }
             (Block::Callout { .. }, Some(resolver)) => {
                 let mut stamps = std::hash::DefaultHasher::new();
@@ -174,7 +192,7 @@ impl Document {
                 View::Table(model.layout(available, editing, self.print, &mut cells))
             }
             Fetched::Grid(grid) => View::Drawing(embed::dataview(&grid, available, self.print, &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec))),
-            Fetched::Media(line, fetched) => View::Media(MediaView::new(&fetched, line, available, self.uncropped == Some(start))),
+            Fetched::Media(line, fetched, caption) => View::Media(MediaView::new(&fetched, line, caption, available, self.uncropped == Some(start))),
             Fetched::Books(rows) => View::Drawing(embed::books(&rows, available, &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec))),
             Fetched::Preview(lang, body) => {
                 let drawing = match lang {

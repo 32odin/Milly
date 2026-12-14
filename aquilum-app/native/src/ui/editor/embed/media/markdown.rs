@@ -23,6 +23,9 @@ pub struct EmbedLine {
     pub src: String,
     pub wiki: bool,
     pub params: ImageParams,
+    /// Caption text. Numeric/alignment/crop tokens stay in [`ImageParams`], so
+    /// `![Схема|300|right](pic.png)` reads as caption + size + alignment.
+    pub caption: Option<String>,
     pub title: String,
 }
 
@@ -69,13 +72,23 @@ pub fn is_html_image(text: &str) -> bool {
 pub fn parse(line: &str) -> EmbedLine {
     let line = line.trim();
     let wiki = line.starts_with("![[");
-    let (src, params, title) = if is_html_image(line) {
+    let (src, params, title, caption) = if is_html_image(line) {
         let size = [attribute(line, "width"), attribute(line, "height")].map(|v| v.unwrap_or_default().trim_end_matches("px"));
         let params = if size[0].is_empty() { Vec::new() } else { vec![if size[1].is_empty() { size[0].to_owned() } else { size.join("x") }] };
-        (attribute(line, "src").unwrap_or_default().to_owned(), params, attribute(line, "title").unwrap_or_default())
+        (
+            attribute(line, "src").unwrap_or_default().to_owned(),
+            params,
+            attribute(line, "title").unwrap_or_default(),
+            attribute(line, "alt").filter(|alt| !alt.trim().is_empty()).map(str::to_owned),
+        )
     } else if let Some(inner) = line.strip_prefix("![[").and_then(|l| l.strip_suffix("]]")) {
         let link = split(inner);
-        (link.note.to_owned(), link.label.map_or_else(Vec::new, |label| label.split('|').map(str::to_owned).collect()), "")
+        (
+            link.note.to_owned(),
+            link.label.map_or_else(Vec::new, |label| label.split('|').map(str::to_owned).collect()),
+            "",
+            None,
+        )
     } else {
         let close = line.find("](").unwrap_or(line.len());
         let alt = &line[2.min(line.len())..close.min(line.len())];
@@ -84,11 +97,28 @@ pub fn parse(line: &str) -> EmbedLine {
             Some(rest) => rest.split_once('>').unwrap_or((rest, "")),
             None => body.split_once(char::is_whitespace).unwrap_or((body, "")),
         };
-        (url.to_owned(), alt.split('|').map(str::to_owned).collect(), title.trim())
+        (
+            url.to_owned(),
+            alt.split('|').map(str::to_owned).collect(),
+            title.trim(),
+            None,
+        )
     };
+    let (params, parsed_caption) = parse_parts(params);
+    EmbedLine {
+        src,
+        wiki,
+        params,
+        caption: caption.or(parsed_caption),
+        title: title.to_owned(),
+    }
+}
+
+fn parse_parts(parts: Vec<String>) -> (ImageParams, Option<String>) {
     let mut out = ImageParams { width: None, height: None, align: Alignment::Center, crop: None };
+    let mut caption = Vec::new();
     let size = |p: &str| p.parse::<f64>().ok().filter(|v| *v > 0.0 && p.bytes().all(|b| b.is_ascii_digit()));
-    for p in params {
+    for p in parts {
         match p.trim() {
             "left" => out.align = Alignment::Start,
             "right" => out.align = Alignment::End,
@@ -106,11 +136,13 @@ pub fn parse(line: &str) -> EmbedLine {
                     out.width = Some(w);
                 } else if let Some((w, h)) = p.split_once('x').and_then(|(w, h)| size(w).zip(size(h))) {
                     (out.width, out.height) = (Some(w), Some(h));
+                } else if !p.trim().is_empty() {
+                    caption.push(p.trim().to_owned());
                 }
             }
         }
     }
-    EmbedLine { src, wiki, params: out, title: title.to_owned() }
+    (out, (!caption.is_empty()).then(|| caption.join(" | ")))
 }
 
 #[cfg(test)]
@@ -125,7 +157,20 @@ mod tests {
         }
         let e = parse("![alt text|300](a.png)");
         assert_eq!(e.params.width, Some(300.0));
-        assert_eq!(format(&e), "![300](a.png)");
+        assert_eq!(e.caption.as_deref(), Some("alt text"));
+        assert_eq!(format(&e), "![alt text|300](a.png)");
+    }
+
+    #[test]
+    fn captions_coexist_with_size_and_alignment() {
+        let e = parse("![Схема|300|right](a.png)");
+        assert_eq!(e.caption.as_deref(), Some("Схема"));
+        assert_eq!((e.params.width, e.params.align), (Some(300.0), Alignment::End));
+        assert_eq!(format(&e), "![Схема|300|right](a.png)");
+
+        let e = parse("![[a.png|300|left|Подпись]]");
+        assert_eq!(e.caption.as_deref(), Some("Подпись"));
+        assert_eq!(format(&e), "![[a.png|300|left|Подпись]]");
     }
 
     #[test]
@@ -133,7 +178,7 @@ mod tests {
         for (line, src) in [("![x](https://e.com/a.png?t=1 \"Подсказка\")", "https://e.com/a.png?t=1"), ("![x](<Files/image 6.png> 'Подсказка')", "Files/image 6.png")] {
             let e = parse(line);
             assert_eq!(e.src, src);
-            assert_eq!(format(&e), line.replacen("![x]", "![]", 1), "заголовок потерялся при пересборке строки");
+            assert_eq!(format(&e), line, "заголовок остаётся отдельно от адреса");
         }
     }
 
@@ -157,6 +202,7 @@ mod tests {
         assert_eq!((resized.width, resized.height), (Some(150.0), Some(100.0)));
         let html = parse(r#"<img alt="x" src="Files/a b.png" width="150px" data-src="no" />"#);
         assert_eq!((html.src.as_str(), html.wiki, html.params.width, html.params.height), ("Files/a b.png", false, Some(150.0), None));
+        assert_eq!(html.caption.as_deref(), Some("x"));
         assert!(is_html_image("<IMG src=a.png>") && !is_html_image("<image>x"));
     }
 

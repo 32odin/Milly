@@ -21,7 +21,7 @@ fn picture(builder: &mut RangedBuilder<'_, BrushIndex>, source: &str, at: usize,
         return;
     }
     let image = image.clone();
-    let view = MediaView::new(&fetched, line, room, false);
+    let view = MediaView::new(&fetched, line, None, room, false);
     let (width, height) = (view.frame.width() as f32, view.frame.height() as f32);
     hide(builder, at..at + source.len(), 0.0);
     builder.push_inline_box(InlineBox { id: decor.boxes.len() as u64, kind: InlineBoxKind::InFlow, index: at, width, height, baseline: Some(height), vertical_align: VerticalAlign::BASELINE });

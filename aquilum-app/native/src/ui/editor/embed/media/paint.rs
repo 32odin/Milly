@@ -1,7 +1,8 @@
+use masonry::core::render_text;
 use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, BezPath, Circle, Rect, RoundedRect, Stroke, Vec2};
 use masonry::parley::Alignment;
-use masonry::peniko::Color;
+use masonry::peniko::{Brush, Color};
 
 use super::{HANDLE, MediaHit, MediaOverlay, MediaView, PLAY};
 use crate::ui::icons::{self, Icon};
@@ -45,10 +46,19 @@ fn icon_for(view: &MediaView, hit: MediaHit) -> Icon {
 }
 
 impl MediaView {
-    pub fn paint(&self, painter: &mut Painter<'_>, x: f64, y: f64, overlay: &MediaOverlay) {
+    pub fn paint(&self, painter: &mut Painter<'_>, x: f64, y: f64, overlay: &MediaOverlay, palette: &[Brush]) {
         let at = Vec2::new(x, y);
         self.paint_picture(painter, at, overlay);
         self.paint_chrome(painter, at, overlay);
+        if let Some(caption) = &self.caption {
+            render_text(
+                painter,
+                Affine::translate((x + self.frame.x0, y + self.frame.y1 + 6.0)),
+                caption,
+                palette,
+                true,
+            );
+        }
     }
 
     pub fn paint_picture(&self, painter: &mut Painter<'_>, at: Vec2, overlay: &MediaOverlay) {

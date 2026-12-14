@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 
+use masonry::core::BrushIndex;
 use masonry::kurbo::{Point, Rect};
-use masonry::parley::Alignment;
+use masonry::parley::{Alignment, Layout};
 use masonry::peniko::ImageBrush;
 
 use super::super::metrics::{IMAGE_PAD_X, IMAGE_PAD_Y};
@@ -16,16 +17,23 @@ pub struct MediaView {
     pub path: Option<PathBuf>,
     pub frame: Rect,
     pub room: f64,
+    pub(super) caption: Option<Layout<BrushIndex>>,
     uncropped: bool,
 }
 
 impl MediaView {
-    pub fn new(fetched: &Fetch<Media>, line: EmbedLine, available: f64, uncropped: bool) -> MediaView {
+    pub fn new(
+        fetched: &Fetch<Media>,
+        line: EmbedLine,
+        caption: Option<Layout<BrushIndex>>,
+        available: f64,
+        uncropped: bool,
+    ) -> MediaView {
         let room = (available - IMAGE_PAD_X * 2.0).max(1.0);
         let (image, natural, video, path) = match fetched {
             Fetch::Ready(media) => (media.image.clone(), media.natural, media.video, media.path.clone()),
             Fetch::Pending if crate::images::kind(&line.src) == Some(crate::images::MediaKind::Video) => (None, (0, 0), true, None),
-            _ => return MediaView { height: IMAGE_PAD_Y * 2.0, line, image: None, video: false, path: None, frame: Rect::ZERO, room, uncropped },
+            _ => return MediaView { height: IMAGE_PAD_Y * 2.0, line, image: None, video: false, path: None, frame: Rect::ZERO, room, caption, uncropped },
         };
         let crop = if uncropped { FULL } else { line.params.crop.unwrap_or(FULL) };
         let [l, t, r, b] = crop;
@@ -42,7 +50,8 @@ impl MediaView {
                 _ => (room - w) / 2.0,
             };
         let frame = Rect::new(x, IMAGE_PAD_Y, x + w, IMAGE_PAD_Y + h);
-        MediaView { height: h + IMAGE_PAD_Y * 2.0, line, image, video, path, frame, room, uncropped }
+        let caption_height = caption.as_ref().map_or(0.0, |layout| layout.height() as f64 + 6.0);
+        MediaView { height: h + IMAGE_PAD_Y * 2.0 + caption_height, line, image, video, path, frame, room, caption, uncropped }
     }
 
     pub fn crop(&self) -> [f64; 4] {

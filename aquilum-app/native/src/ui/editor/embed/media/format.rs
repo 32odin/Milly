@@ -26,14 +26,22 @@ pub fn format(embed: &EmbedLine) -> String {
     if embed.wiki {
         let mut parts = vec![embed.src.clone()];
         parts.extend(params);
+        if let Some(caption) = &embed.caption {
+            parts.push(caption.clone());
+        }
         format!("![[{}]]", parts.join("|"))
     } else {
         let src = if embed.src.chars().any(char::is_whitespace) { format!("<{}>", embed.src) } else { embed.src.clone() };
         let title = if embed.title.is_empty() { String::new() } else { format!(" {}", embed.title) };
-        format!("![{}]({src}{title})", params.join("|"))
+        let mut parts = Vec::new();
+        if let Some(caption) = &embed.caption {
+            parts.push(caption.clone());
+        }
+        parts.extend(params);
+        format!("![{}]({src}{title})", parts.join("|"))
     }
 }
 
 pub fn media_line(src: &str, width: Option<f64>) -> String {
-    format(&EmbedLine { src: src.to_owned(), wiki: false, params: ImageParams { width, height: None, align: Alignment::Center, crop: None }, title: String::new() })
+    format(&EmbedLine { src: src.to_owned(), wiki: false, params: ImageParams { width, height: None, align: Alignment::Center, crop: None }, caption: None, title: String::new() })
 }

@@ -5,12 +5,12 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.16 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.17 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
-  export with images/tables/links).
-  Next: reading polish and export polish.
+  export with images/tables/links, figure captions/numbering).
+  Next: figure labels/cross-references and reading polish.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -296,6 +296,11 @@
 - **W7.16:** DOCX images: inline `![alt](path)` resolves local png/jpeg/gif/webp/
   bmp files, adds them under `word/media`, creates image relationships and emits
   a drawing (max width 600 px). Missing/unsupported images fall back to alt text.
+- **W7.17:** figure captions: alt text is the caption; size/alignment/crop tokens
+  are still parsed out. Captioned images are auto-numbered in document order,
+  rendered under the image in the editor/PDF, as a DOCX caption line and as an
+  HTML `<figure>/<figcaption>`. Numbers are never written into the note. See
+  [`IMAGES.md`](IMAGES.md).
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -307,8 +312,9 @@
 
 ## Next steps (in order)
 
-1. Reading polish and export polish (DOCX styles, HTML footnotes/anchors).
-2. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
+1. Figure labels/cross-references (`{#fig:…}`, `[[#fig:…]]`) and a figure list.
+2. Reading polish and export polish (DOCX styles, HTML footnotes/anchors).
+3. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 3. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),
    [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md) and [`BASES.md`](BASES.md) are the

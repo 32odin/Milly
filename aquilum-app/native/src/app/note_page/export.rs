@@ -73,6 +73,9 @@ impl App {
         let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };
         let body = self.body().to_string();
         let title = stem(&note);
+        let note_path = note.clone();
+        let vault_root = self.tree.root().map(Path::to_path_buf);
+        let body = html_figures(&body);
         let theme = theme::current();
         let (bg, fg, link, border) = (
             css(theme.bg_canvas),
@@ -80,8 +83,6 @@ impl App {
             css(theme.text_link),
             css(theme.border_default),
         );
-        let vault_root = self.tree.root().map(Path::to_path_buf);
-        let note_path = note.clone();
         super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportHtml"), dest.to_string(), None)));
         self.own(jobs::deliver("Экспорт HTML", self.picked_tx.clone(), &self.workspace.wake, move || {
             let written = render_html(&title, &body, &bg, &fg, &link, &border).and_then(|html| {
@@ -161,7 +162,17 @@ fn render_docx(
     let mut media = Vec::new();
     let mut links = Vec::new();
     let mut next_link = 2;
-    let document = document_xml(title, body, note, root, &mut media, &mut links, &mut next_link);
+    let mut figure = 0;
+    let document = document_xml(
+        title,
+        body,
+        note,
+        root,
+        &mut media,
+        &mut links,
+        &mut next_link,
+        &mut figure,
+    );
     let document_rels = document_rels(&media, &links);
     let styles = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:ind w:left="360"/></w:pPr></w:style></w:styles>"#;
@@ -196,6 +207,7 @@ fn document_xml(
     media: &mut Vec<Media>,
     links: &mut Vec<Link>,
     next: &mut usize,
+    figure: &mut usize,
 ) -> String {
     let mut xml = String::from(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>"#);
@@ -250,7 +262,7 @@ fn document_xml(
         } else {
             ("Normal", trimmed.to_owned())
         };
-        let runs = inline_xml(&text, note, root, media, links, next);
+        let runs = inline_xml(&text, note, root, media, links, next, figure);
         xml.push_str(&paragraph_runs(style, &runs));
     }
     xml.push_str(r#"<w:sectPr/></w:body></w:document>"#);
@@ -312,6 +324,7 @@ fn inline_xml(
     media: &mut Vec<Media>,
     links: &mut Vec<Link>,
     next: &mut usize,
+    figure: &mut usize,
 ) -> String {
     let mut out = String::new();
     let mut cursor = 0;
@@ -336,6 +349,20 @@ fn inline_xml(
                         bytes: data,
                     });
                     out.push_str(&image_xml(id, &name, cx, cy));
+                    if let Some(caption) = crate::ui::editor::media_parse(&format!(
+                        "![{alt}]({source})"
+                    ))
+                    .caption
+                    {
+                        *figure += 1;
+                        let number = figure.to_string();
+                        let label = crate::i18n::t_with(
+                            "editor.figureCaption",
+                            &[("number", &number), ("caption", &caption)],
+                        );
+                        out.push_str("<w:r><w:br/></w:r>");
+                        out.push_str(&text_run(&label));
+                    }
                 } else {
                     out.push_str(&text_run(alt));
                 }
@@ -463,6 +490,42 @@ fn xml_escape(text: &str) -> String {
         .replace('\'', "&apos;")
 }
 
+fn html_figures(body: &str) -> String {
+    let mut out = String::new();
+    let mut figure = 0;
+    for line in body.lines() {
+        let trimmed = line.trim();
+        let image = (trimmed.starts_with("![") && trimmed.ends_with(')'))
+            || (trimmed.starts_with("![[") && trimmed.ends_with("]]"));
+        if image {
+            let parsed = crate::ui::editor::media_parse(trimmed);
+            if let Some(caption) = parsed.caption.as_deref().filter(|caption| !caption.trim().is_empty()) {
+                figure += 1;
+                let number = figure.to_string();
+                let label = crate::i18n::t_with(
+                    "editor.figureCaption",
+                    &[("number", &number), ("caption", caption)],
+                );
+                let width = parsed
+                    .params
+                    .width
+                    .map(|width| format!(" width=\"{width:.0}\""))
+                    .unwrap_or_default();
+                out.push_str(&format!(
+                    "<figure><img src=\"{}\" alt=\"{}\"{width}><figcaption>{}</figcaption></figure>\n",
+                    xml_escape(&parsed.src),
+                    xml_escape(caption),
+                    xml_escape(&label)
+                ));
+                continue;
+            }
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
 fn embed_images(html: &str, note: &Path, root: Option<&Path>) -> String {
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
@@ -550,7 +613,7 @@ fn render_html(
     let page = format!(
         "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{title}</title><style>\n\
 body{{background:{bg};color:{fg};font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.65;max-width:820px;margin:48px auto;padding:0 24px}}\n\
-a{{color:{link}}}pre,code{{background:{border};border-radius:6px}}pre{{padding:14px;overflow:auto}}code{{padding:2px 4px}}table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid {border};padding:6px 10px;text-align:left}}blockquote{{border-left:3px solid {border};margin:0;padding-left:16px;color:{fg};opacity:.85}}\n\
+a{{color:{link}}}pre,code{{background:{border};border-radius:6px}}pre{{padding:14px;overflow:auto}}code{{padding:2px 4px}}table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid {border};padding:6px 10px;text-align:left}}blockquote{{border-left:3px solid {border};margin:0;padding-left:16px;color:{fg};opacity:.85}}figure{{margin:24px 0;text-align:center}}figcaption{{margin-top:8px;font-size:.9em;opacity:.7}}\n\
 </style></head><body><article>{content}</article></body></html>\n"
     );
     Ok(page.into_bytes())
@@ -633,6 +696,18 @@ mod tests {
             .unwrap();
         assert!(document.contains("<w:drawing>"));
         assert!(document.contains("r:embed=\"rId2\""));
+        assert!(document.contains("<w:br/>"));
+        assert!(document.contains("pic"));
+    }
+
+    #[test]
+    fn html_captions_are_numbered_without_touching_the_source() {
+        let body = "![First](a.png)\n\n![300](b.png)\n\n![Second|200](c.png)\n";
+        let html = html_figures(body);
+        assert_eq!(html.matches("<figure>").count(), 2);
+        assert!(html.contains("First"));
+        assert!(html.contains("Second"));
+        assert!(!html.contains("Figure 1. 300"));
     }
 
     #[test]
