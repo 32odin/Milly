@@ -1,6 +1,5 @@
 //! Running plugin commands from the UI.
 
-use std::path::Path;
 use std::sync::Arc;
 
 use masonry::app::RenderRoot;
@@ -14,53 +13,24 @@ impl App {
     /// different plugins and themes. Rebuilding instead of deactivating keeps
     /// subscriptions, views and commands from leaking between vaults.
     pub(in crate::app) fn install_plugins(&mut self) {
-        let scope = self
-            .workspace
-            .root
-            .folder()
-            .map(Path::to_path_buf)
-            .unwrap_or_else(|| self.workspace.data_dir.clone());
-        let vault = milly_kernel::KernelVault::new(Arc::clone(&self.workspace.core), scope);
-        let mut plugin_host = milly_kernel::KernelHost::new(Some(vault));
-        plugin_host.set_text_measure(Arc::new(crate::text_measure::Native));
-        let mut plugin_registry = milly_kernel::PluginRegistry::new();
-        crate::plugins::register_builtins(&mut plugin_registry, &self.vault_profile.plugins);
-        if let Some(scope) = self.workspace.root.folder() {
-            crate::plugins::register_vault_plugins(
-                &mut plugin_registry,
-                scope,
-                &self.vault_profile.plugins,
-            );
-        }
-        let mut active = Vec::new();
-        for (id, result) in plugin_registry.activate(&mut plugin_host) {
-            match result {
-                Ok(()) => active.push(id.as_str().to_owned()),
-                Err(error) => report!("Плагин {id} не активирован: {error}"),
-            }
-        }
-        plugin_host.set_active_plugins(active);
-        let versions: Vec<(String, String)> = plugin_registry
-            .manifests()
-            .map(|manifest| (manifest.id.clone(), manifest.version.clone()))
-            .collect();
-        let (lock, lock_error) =
-            crate::plugin_lock::PluginLock::load(self.workspace.root.folder());
-        if let Some(error) = lock_error {
-            report!("plugins.lock не загружен: {error}");
-        }
-        for finding in lock.drift(&versions) {
+        let (runtime, findings) = crate::plugins::build_runtime(
+            Arc::clone(&self.workspace.core),
+            self.workspace.root.folder(),
+            self.workspace.data_dir.clone(),
+            &self.vault_profile.plugins,
+        );
+        for finding in findings {
             report!("{finding}");
         }
-        for (level, message) in plugin_host.messages() {
+        for (level, message) in runtime.host.messages() {
             report!("Плагин {level:?}: {message}");
         }
-        if plugin_registry.is_empty() {
+        if runtime.registry.is_empty() {
             report!("Плагины не активированы");
         }
-        report!("Активных плагинов: {}", plugin_host.commands().len());
-        self.plugin_registry = plugin_registry;
-        self.plugin_host = plugin_host;
+        report!("Активных плагинов: {}", runtime.host.commands().len());
+        self.plugin_registry = runtime.registry;
+        self.plugin_host = runtime.host;
         self.plugin_menu.clear();
         self.view_buttons.clear();
     }

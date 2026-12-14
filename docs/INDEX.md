@@ -1,6 +1,7 @@
 # Milly context index
 
 Read only what the task needs. Start with [`NEXT.md`](NEXT.md), then this map.
+Test tiers: [`TESTING.md`](TESTING.md); recipes: [`COOKBOOK.md`](COOKBOOK.md).
 Do not read `native/vendor/**`, `.artifacts/**`, or the full history unless the
 task explicitly needs it.
 
@@ -17,7 +18,7 @@ task explicitly needs it.
 | Vault profile / lock | `native/src/{vault_profile,plugin_lock}.rs` | `native/src/app/{init,plugins}.rs`, `docs/VAULT-PROFILE.md` | `vault_profile`, `plugin_lock`, `plugins` |
 | Custom / Obsidian theme | `native/src/vault_theme.rs` | `native/src/ui/theme/*`, `docs/VAULT-PROFILE.md` | `cargo test -p aquilum-native vault_theme` |
 | Catalog / install | `native/src/plugin_catalog.rs` | `native/src/app/settings/catalog.rs`, `docs/PLUGIN-CATALOG.md` | `plugin_catalog`, `settings` |
-| Image captions / figures | `native/src/ui/editor/embed/media/*` | `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p aquilum-native embed::media` |
+| Image captions / figures | `content/src/lib.rs` | `native/src/ui/editor/embed/media/*`, `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p milly-content`, `cargo test -p aquilum-native embed::media` |
 | HTML/DOCX export | `native/src/app/note_page/export.rs` | `native/src/app/note_page/menu.rs` | `html_export`, `docx_export` |
 | Settings UI | `native/src/ui/settings/schema/*` | `native/src/app/settings/*` | `cargo test -p aquilum-native settings` |
 | Reader / books | `native/src/app/reader/*`, `native/src/reader/*` | `native/src/ui/reader/*` | `cargo test -p aquilum-native reader` |

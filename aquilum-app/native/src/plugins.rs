@@ -6,6 +6,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use chrono::Local;
 use milly_api::{CommandResult, CommandSpec, Error, Host, Manifest, Plugin, PluginId};
@@ -141,6 +142,55 @@ pub fn register_builtins(
 /// A broken pack is reported and skipped; one bad pack cannot prevent the rest
 /// of the vault or the built-ins from loading. The vault profile filters packs
 /// by their manifest id, exactly like built-ins.
+/// A fully built plugin host for one vault. `install_plugins` swaps this in;
+/// tests can build one without an `App`.
+pub struct PluginRuntime {
+    pub registry: milly_kernel::PluginRegistry,
+    pub host: milly_kernel::KernelHost,
+}
+
+/// Build built-ins + vault Lua packs, activate them, publish active ids and
+/// compare versions with `plugins.lock`. Returns human-readable findings.
+pub fn build_runtime(
+    core: Arc<aquilum_core::Core>,
+    vault_scope: Option<&Path>,
+    fallback_scope: PathBuf,
+    profile: &crate::vault_profile::Plugins,
+) -> (PluginRuntime, Vec<String>) {
+    let scope = vault_scope.map(Path::to_path_buf).unwrap_or(fallback_scope);
+    let vault = milly_kernel::KernelVault::new(Arc::clone(&core), scope);
+    let mut host = milly_kernel::KernelHost::new(Some(vault));
+    host.set_text_measure(Arc::new(crate::text_measure::Native));
+    let mut registry = milly_kernel::PluginRegistry::new();
+    register_builtins(&mut registry, profile);
+    if let Some(scope) = vault_scope {
+        register_vault_plugins(&mut registry, scope, profile);
+    }
+
+    let mut findings = Vec::new();
+    let mut active = Vec::new();
+    for (id, result) in registry.activate(&mut host) {
+        match result {
+            Ok(()) => active.push(id.as_str().to_owned()),
+            Err(error) => findings.push(format!("Плагин {id} не активирован: {error}")),
+        }
+    }
+    host.set_active_plugins(active);
+
+    if let Some(scope) = vault_scope {
+        let versions: Vec<(String, String)> = registry
+            .manifests()
+            .map(|manifest| (manifest.id.clone(), manifest.version.clone()))
+            .collect();
+        let (lock, error) = crate::plugin_lock::PluginLock::load(Some(scope));
+        if let Some(error) = error {
+            findings.push(format!("plugins.lock не загружен: {error}"));
+        }
+        findings.extend(lock.drift(&versions));
+    }
+    (PluginRuntime { registry, host }, findings)
+}
+
 pub fn register_vault_plugins(
     registry: &mut milly_kernel::PluginRegistry,
     scope: &Path,

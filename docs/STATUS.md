@@ -6,12 +6,13 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.17 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.20 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
-  export with images/tables/links, figure captions/numbering).
-  Next: figure labels/cross-references and reading polish.
+  export with images/tables/links, figure captions/numbering, `milly-content`,
+  agent/test quality gates, `PluginRuntime`).
+  Next: figure labels/cross-references, `milly-export`, reading polish.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -302,6 +303,17 @@
   rendered under the image in the editor/PDF, as a DOCX caption line and as an
   HTML `<figure>/<figcaption>`. Numbers are never written into the note. See
   [`IMAGES.md`](IMAGES.md).
+- **W7.18:** `milly-content` extracted: image parsing/formatting, caption/parameter
+  split and the per-document `Figures` counter are shared by the editor and
+  export. Native media delegates to it; `milly-content` has its own tests.
+- **W7.19:** agent/quality ergonomics: `docs/INDEX`, `COOKBOOK`, `NEXT`,
+  `ARCHITECTURE`, `TESTING`; `justfile`; workspace dependencies/lints; clippy CI
+  for `milly-api` + all plugins. This cuts the default context and avoids running
+  the 90-second settings suite for unrelated changes.
+- **W7.20:** `PluginRuntime` builder in `native/src/plugins.rs`: built-ins + vault
+  Lua packs + activation + active ids + `plugins.lock` drift are one function.
+  `App::install_plugins` only swaps the result. `milly-content` extraction is
+  covered by its own tests; test tiers/fixtures are in `docs/TESTING.md`.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -314,8 +326,10 @@
 ## Next steps (in order)
 
 1. Figure labels/cross-references (`{#fig:…}`, `[[#fig:…]]`) and a figure list.
-2. Reading polish and export polish (DOCX styles, HTML footnotes/anchors).
-3. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
+2. Extract `milly-export` (HTML/DOCX pure logic), then reading polish.
+3. `RenderContext` and typed ids; `PluginRuntime` is done, full deactivation
+   remains.
+4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 3. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),
    [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md) and [`BASES.md`](BASES.md) are the

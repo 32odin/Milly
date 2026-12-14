@@ -1,47 +1,35 @@
 use masonry::parley::Alignment;
 
-use super::FULL;
-use super::markdown::{EmbedLine, ImageParams, round};
-
-fn number(v: f64) -> String {
-    let v = round(v);
-    if v.fract() == 0.0 { format!("{}", v as i64) } else { format!("{v}") }
-}
+use super::markdown::{EmbedLine, ImageParams};
 
 pub fn format(embed: &EmbedLine) -> String {
-    let mut params = Vec::new();
-    match (embed.params.width, embed.params.height) {
-        (Some(w), Some(h)) => params.push(format!("{}x{}", w.round() as i64, h.round() as i64)),
-        (Some(w), None) => params.push(format!("{}", w.round() as i64)),
-        _ => {}
-    }
-    match embed.params.align {
-        Alignment::Start | Alignment::Left => params.push("left".into()),
-        Alignment::End | Alignment::Right => params.push("right".into()),
-        _ => {}
-    }
-    if let Some([l, t, r, b]) = embed.params.crop.filter(|c| *c != FULL) {
-        params.push(format!("crop={},{},{},{}", number(l), number(t), number(r), number(b)));
-    }
-    if embed.wiki {
-        let mut parts = vec![embed.src.clone()];
-        parts.extend(params);
-        if let Some(caption) = &embed.caption {
-            parts.push(caption.clone());
-        }
-        format!("![[{}]]", parts.join("|"))
-    } else {
-        let src = if embed.src.chars().any(char::is_whitespace) { format!("<{}>", embed.src) } else { embed.src.clone() };
-        let title = if embed.title.is_empty() { String::new() } else { format!(" {}", embed.title) };
-        let mut parts = Vec::new();
-        if let Some(caption) = &embed.caption {
-            parts.push(caption.clone());
-        }
-        parts.extend(params);
-        format!("![{}]({src}{title})", parts.join("|"))
-    }
+    milly_content::format_image(&milly_content::ImageSpec {
+        src: embed.src.clone(),
+        wiki: embed.wiki,
+        caption: embed.caption.clone(),
+        width: embed.params.width,
+        height: embed.params.height,
+        align: match embed.params.align {
+            Alignment::Start | Alignment::Left => milly_content::Align::Start,
+            Alignment::End | Alignment::Right => milly_content::Align::End,
+            _ => milly_content::Align::Center,
+        },
+        crop: embed.params.crop,
+        title: embed.title.clone(),
+    })
 }
 
 pub fn media_line(src: &str, width: Option<f64>) -> String {
-    format(&EmbedLine { src: src.to_owned(), wiki: false, params: ImageParams { width, height: None, align: Alignment::Center, crop: None }, caption: None, title: String::new() })
+    format(&EmbedLine {
+        src: src.to_owned(),
+        wiki: false,
+        params: ImageParams {
+            width,
+            height: None,
+            align: Alignment::Center,
+            crop: None,
+        },
+        caption: None,
+        title: String::new(),
+    })
 }

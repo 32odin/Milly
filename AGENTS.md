@@ -12,6 +12,9 @@
 5. Обновить `docs/NEXT.md`/`docs/STATUS.md` только фактическим результатом.
 6. Один вертикальный срез = код + тесты + docs + один коммит.
 
+Быстрые команды: `just check`, `just test-fast`, `just test-native`, `just test-slow`,
+`just clippy-new`, `just deny` (или те же команды из `docs/TESTING.md`).
+
 DoD: `cargo check --workspace`, точечные тесты, `cargo deny check` при смене
 зависимостей, чистый `git status`.
 

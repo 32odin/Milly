@@ -349,7 +349,7 @@ fn inline_xml(
                         bytes: data,
                     });
                     out.push_str(&image_xml(id, &name, cx, cy));
-                    if let Some(caption) = crate::ui::editor::media_parse(&format!(
+                    if let Some(caption) = milly_content::parse_image(&format!(
                         "![{alt}]({source})"
                     ))
                     .caption
@@ -498,7 +498,7 @@ fn html_figures(body: &str) -> String {
         let image = (trimmed.starts_with("![") && trimmed.ends_with(')'))
             || (trimmed.starts_with("![[") && trimmed.ends_with("]]"));
         if image {
-            let parsed = crate::ui::editor::media_parse(trimmed);
+            let parsed = milly_content::parse_image(trimmed);
             if let Some(caption) = parsed.caption.as_deref().filter(|caption| !caption.trim().is_empty()) {
                 figure += 1;
                 let number = figure.to_string();
@@ -507,7 +507,6 @@ fn html_figures(body: &str) -> String {
                     &[("number", &number), ("caption", caption)],
                 );
                 let width = parsed
-                    .params
                     .width
                     .map(|width| format!(" width=\"{width:.0}\""))
                     .unwrap_or_default();

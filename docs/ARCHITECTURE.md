@@ -25,15 +25,19 @@ plugins/*  ──►  api  ◄──  kernel  ◄──  editor  ◄──  nati
 
 ## Current reality / debt
 
+- `content` (`milly-content`) is the first extracted pure crate: image syntax,
+  captions, parameters and the per-document `Figures` counter. Editor and export
+  now share it.
 - `native/src` is still a monolith: UI, editor, reader, settings, exports,
   catalog, themes. ~90k lines, 940 files.
 - `export.rs` mixes PDF/HTML/DOCX, file pickers, image resolution and figure
-  numbering. Pure format logic should move to `milly-export`.
+  numbering. Pure format logic should move to `milly-export`; figure numbering
+  already comes from `milly-content`.
 - Figure numbering exists in editor (`Document::figure_number`), DOCX and HTML;
   centralize before adding labels so numbering cannot drift.
-- Plugin lifecycle is spread across `init.rs`, `app/plugins.rs`,
-  `settings/catalog.rs`, `plugin_catalog.rs`, `vault_profile.rs`. A
-  `PluginSystem` service is the intended owner.
+- Plugin lifecycle now has one builder (`native/src/plugins.rs::build_runtime`:
+  built-ins + vault packs + activation + lock check). `App::install_plugins` only
+  swaps the result; catalog/profile reload still call the same builder.
 - `Subscription` is opaque and not cancelled; vault reload rebuilds the host.
 - Commands/views/settings/base kinds are stringly typed; typed ids are desired.
 - `RenderRequest` and `BaseViewRequest` duplicate context (notes, plugins,
