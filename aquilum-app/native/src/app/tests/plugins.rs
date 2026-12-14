@@ -71,6 +71,39 @@ fn the_builtin_plugins_activate_through_the_kernel() {
 }
 
 #[test]
+fn a_vault_profile_selects_its_own_plugins_and_theme() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("vault.toml"),
+        r#"
+        [appearance]
+        theme = "light"
+
+        [plugins]
+        disabled = ["milly.hello"]
+        "#,
+    )
+    .unwrap();
+
+    let scope = h.app.workspace.root.clone();
+    h.app.load_scope(&mut h.root, scope);
+
+    assert_eq!(h.app.plugin_registry.len(), 8);
+    assert!(
+        h.app
+            .plugin_host
+            .commands()
+            .list()
+            .iter()
+            .all(|spec| spec.id != "hello.say"),
+        "the disabled plugin registered a command"
+    );
+    assert!(!crate::ui::theme::is_dark(), "the vault theme is not applied");
+}
+
+#[test]
 fn the_active_note_is_published_to_plugins() {
     let mut h = Harness::new();
     h.open(h.write_note("a.md", "текст"));

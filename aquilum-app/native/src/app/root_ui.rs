@@ -11,7 +11,13 @@ impl App {
         if self.system_dark == dark { return; }
         self.system_dark = dark;
         let config = self.workspace.core.settings.get_config();
-        if !matches!(config.ui.theme.as_str(), "light" | "dark" | "night") {
+        let theme = self
+            .vault_profile
+            .appearance
+            .theme
+            .as_deref()
+            .unwrap_or(&config.ui.theme);
+        if !matches!(theme, "light" | "dark" | "night") {
             self.restyle(root, false, None);
         }
     }
@@ -48,8 +54,13 @@ impl App {
 
     fn apply_appearance(&self, primary: Option<&str>) {
         let config = self.workspace.core.settings.get_config();
-        theme::apply_setting(&config.ui.theme, self.system_dark, primary.unwrap_or(&config.ui.primary_color));
-        crate::render::night::apply(&config.ui.theme, &config.ui.night);
+        let profile = &self.vault_profile.appearance;
+        let theme = profile.theme.as_deref().unwrap_or(&config.ui.theme);
+        let accent = primary
+            .or(profile.accent.as_deref())
+            .unwrap_or(&config.ui.primary_color);
+        theme::apply_setting(theme, self.system_dark, accent);
+        crate::render::night::apply(theme, &config.ui.night);
         crate::ui::motion::set(config.ui.animations);
         i18n::set_language(&config.ui.language);
         theme::set_ui_font(UiFont {

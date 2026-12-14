@@ -84,3 +84,34 @@ pub fn core_manifest() -> Manifest {
 pub fn daily_manifest() -> Manifest {
     Manifest::parse(DAILY_MANIFEST).expect("daily-notes manifest")
 }
+
+/// Register the built-in plugins allowed by a vault profile (ADR-0022).
+///
+/// The profile is per vault: a home vault can keep the speech/books plugins
+/// while a work vault runs only Bases and Dataview, and switching vaults swaps
+/// the whole set. Unknown ids in `enabled` simply match nothing.
+pub fn register_builtins(
+    registry: &mut milly_kernel::PluginRegistry,
+    profile: &crate::vault_profile::Plugins,
+) {
+    fn add(
+        registry: &mut milly_kernel::PluginRegistry,
+        allowed: bool,
+        manifest: Manifest,
+        plugin: Box<dyn Plugin>,
+    ) {
+        if allowed {
+            registry.register(manifest, plugin).expect("built-in plugin");
+        }
+    }
+
+    add(registry, profile.allows("milly.core"), core_manifest(), Box::new(MillyCore));
+    add(registry, profile.allows("milly.daily-notes"), daily_manifest(), Box::new(DailyNotes));
+    add(registry, profile.allows("milly.hello"), milly_plugin_hello::manifest(), Box::new(milly_plugin_hello::Hello));
+    add(registry, profile.allows("milly.mermaid"), milly_plugin_mermaid::manifest(), Box::new(milly_plugin_mermaid::Mermaid));
+    add(registry, profile.allows("milly.math"), milly_plugin_math::manifest(), Box::new(milly_plugin_math::Math));
+    add(registry, profile.allows("milly.bases"), milly_plugin_bases::manifest(), Box::new(milly_plugin_bases::Bases));
+    add(registry, profile.allows("milly.dataview"), milly_plugin_dataview::manifest(), Box::new(milly_plugin_dataview::Dataview));
+    add(registry, profile.allows("milly.speech"), milly_plugin_speech::manifest(), Box::new(milly_plugin_speech::Speech));
+    add(registry, profile.allows("milly.books"), milly_plugin_books::manifest(), Box::new(milly_plugin_books::Books));
+}

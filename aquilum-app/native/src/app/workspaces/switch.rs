@@ -54,6 +54,15 @@ impl App {
             session.save(&self.workspace.core, &mut self.tabs);
         }
         self.workspace.root = scope;
+        let (profile, error) =
+            crate::vault_profile::VaultProfile::load(self.workspace.root.folder());
+        self.vault_profile = profile;
+        if let Some(error) = error {
+            report!("Профиль vault не загружен: {error}");
+        }
+        self.install_plugins();
+        let workspace_path = self.workspace.root.folder().map(|root| root.display().to_string());
+        self.plugin_host.emit(milly_api::EventKind::WorkspaceChanged, workspace_path);
         self.files_undo = crate::file_ops::Journal::default();
         self.tree.keep_offset();
         self.tree = FileTree::new(self.workspace.root.clone(), &self.workspace.data_dir, std::sync::Arc::clone(&self.workspace.wake));

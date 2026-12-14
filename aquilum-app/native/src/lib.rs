@@ -80,6 +80,7 @@ mod touchpad {
 #[cfg(test)]
 mod test_dir;
 mod vault_files;
+mod vault_profile;
 mod vsync;
 mod ui;
 mod updater;

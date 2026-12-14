@@ -5,8 +5,9 @@
 
 ## Where we are
 
-- **Slice:** W5: W5.1–W5.12 done; **W5.12 `DocumentApi` + `books` plugin (ADR-0021) done**.
-  Next is W6: themes/import, reading polish, PDF/HTML/DOCX export.
+- **Slice:** W5 complete; **W6.1 vault-scoped profiles (ADR-0022) done**.
+  Next: custom theme files / `.obsidian` import, then base plugin dependencies and
+  the Lua pack loader.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -197,6 +198,12 @@
   normal `open_at` path; reader progress feeds `position`. The new `books`
   plugin reports the active note/book (`books.info`) and supported formats
   (`books.formats`).
+- **W6.1:** ADR-0022 makes themes and plugins vault-scoped. `<vault>/.milly/vault.toml`
+  selects `appearance.theme/accent` and `plugins.enabled/disabled`; `.milly` is
+  hidden from the tree/search. Opening or switching a vault reloads the profile
+  and rebuilds the plugin host, so home and work vaults do not leak commands,
+  views or subscriptions. The profile carries only portable values; device-local
+  state stays in app data. Custom theme files and `.obsidian` import are next.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -208,10 +215,11 @@
 
 ## Next steps (in order)
 
-1. W6: themes/import, reading polish, PDF/HTML/DOCX export. The plugin platform
-   roadmap is complete through ADR-0021 (speech events, range edits, view slots
-   with hits/overlay, documents/reader + `books`).
-2. Later plugin slices: document events/renderers, the remaining view slots
+1. W6: vault themes from `.milly/themes` and `.obsidian/themes`, then reading
+   polish and PDF/HTML/DOCX export.
+2. Base plugin dependencies: `.base` `requires`, plugin-provided view types and
+   pinned versions (ADR-0023), so a base renders the same on every device.
+3. Later plugin slices: document events/renderers, the remaining view slots
    (`NoteHeader`/`Toolbar`/`Panel`), then the Lua/Rust SDK scripting layer.
 
 ## How to continue (from any machine)

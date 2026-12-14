@@ -18,32 +18,8 @@ impl App {
         let data_dir = workspace.data_dir.clone();
         let auto_update = workspace.core.settings.get_config().updates.auto;
         let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
-        let scope = workspace.root.folder().map(Path::to_path_buf).unwrap_or_else(|| data_dir.clone());
-        let vault = milly_kernel::KernelVault::new(Arc::clone(&workspace.core), scope);
-        let mut plugin_host = milly_kernel::KernelHost::new(Some(vault));
-        plugin_host.set_text_measure(Arc::new(crate::text_measure::Native));
-        let mut plugin_registry = milly_kernel::PluginRegistry::new();
-        plugin_registry.register(crate::plugins::core_manifest(), Box::new(crate::plugins::MillyCore)).expect("built-in plugin");
-        plugin_registry.register(crate::plugins::daily_manifest(), Box::new(crate::plugins::DailyNotes)).expect("daily-notes plugin");
-        plugin_registry.register(milly_plugin_hello::manifest(), Box::new(milly_plugin_hello::Hello)).expect("hello plugin");
-        plugin_registry.register(milly_plugin_mermaid::manifest(), Box::new(milly_plugin_mermaid::Mermaid)).expect("mermaid plugin");
-        plugin_registry.register(milly_plugin_math::manifest(), Box::new(milly_plugin_math::Math)).expect("math plugin");
-        plugin_registry.register(milly_plugin_bases::manifest(), Box::new(milly_plugin_bases::Bases)).expect("bases plugin");
-        plugin_registry.register(milly_plugin_dataview::manifest(), Box::new(milly_plugin_dataview::Dataview)).expect("dataview plugin");
-        plugin_registry.register(milly_plugin_speech::manifest(), Box::new(milly_plugin_speech::Speech)).expect("speech plugin");
-        plugin_registry.register(milly_plugin_books::manifest(), Box::new(milly_plugin_books::Books)).expect("books plugin");
-        for (id, result) in plugin_registry.activate(&mut plugin_host) {
-            if let Err(error) = result {
-                report!("плагин {id} не активен: {error}");
-            }
-        }
-        for (level, message) in plugin_host.messages() {
-            report!("плагин {level:?}: {message}");
-        }
-        if plugin_registry.is_empty() {
-            report!("плагинов не зарегистрировано");
-        }
-        report!("команд плагинов: {}", plugin_host.commands().len());
+        let (vault_profile, profile_error) =
+            crate::vault_profile::VaultProfile::load(workspace.root.folder());
         let mut app = App {
             workspace,
             tree,
@@ -63,8 +39,9 @@ impl App {
             tabs,
             modes: HashMap::new(),
             default_mode,
-            plugin_registry,
-            plugin_host,
+            vault_profile,
+            plugin_registry: milly_kernel::PluginRegistry::new(),
+            plugin_host: milly_kernel::KernelHost::default(),
             plugin_menu: Vec::new(),
             view_buttons: Vec::new(),
             tag_notes: Vec::new(),
@@ -125,6 +102,10 @@ impl App {
             save_error_ids: None,
             pending_reveal: None,
         };
+        if let Some(error) = profile_error {
+            report!("Профиль vault не загружен: {error}");
+        }
+        app.install_plugins();
         crate::cover::set_waker(Arc::clone(&app.workspace.wake));
         let workspace_path = app.workspace.root.folder().map(|root| root.display().to_string());
         app.plugin_host.emit(milly_api::EventKind::WorkspaceChanged, workspace_path);

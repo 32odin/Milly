@@ -8,7 +8,7 @@ use std::path::{Component, Path, PathBuf};
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 use walkdir::{DirEntry, WalkDir};
 
-const HIDDEN_NAMES: [&str; 6] = [AQUILUM_FOLDER, TRASH_FOLDER, QUANTUM_FOLDER, ".git", ".obsidian", ".DS_Store"];
+const HIDDEN_NAMES: [&str; 7] = [AQUILUM_FOLDER, TRASH_FOLDER, QUANTUM_FOLDER, ".git", ".obsidian", ".milly", ".DS_Store"];
 
 pub fn title(path: impl AsRef<Path>) -> String {
     path.as_ref().file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default()

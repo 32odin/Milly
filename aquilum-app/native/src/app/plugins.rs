@@ -1,10 +1,48 @@
 //! Running plugin commands from the UI.
 
+use std::path::Path;
+use std::sync::Arc;
+
 use masonry::app::RenderRoot;
 
 use super::{App, Outcome};
 
 impl App {
+    /// Rebuild the plugin host for the current vault (ADR-0022).
+    ///
+    /// Vaults own their own profile: a home vault and a work vault can enable
+    /// different plugins and themes. Rebuilding instead of deactivating keeps
+    /// subscriptions, views and commands from leaking between vaults.
+    pub(in crate::app) fn install_plugins(&mut self) {
+        let scope = self
+            .workspace
+            .root
+            .folder()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| self.workspace.data_dir.clone());
+        let vault = milly_kernel::KernelVault::new(Arc::clone(&self.workspace.core), scope);
+        let mut plugin_host = milly_kernel::KernelHost::new(Some(vault));
+        plugin_host.set_text_measure(Arc::new(crate::text_measure::Native));
+        let mut plugin_registry = milly_kernel::PluginRegistry::new();
+        crate::plugins::register_builtins(&mut plugin_registry, &self.vault_profile.plugins);
+        for (id, result) in plugin_registry.activate(&mut plugin_host) {
+            if let Err(error) = result {
+                report!("Плагин {id} не активирован: {error}");
+            }
+        }
+        for (level, message) in plugin_host.messages() {
+            report!("Плагин {level:?}: {message}");
+        }
+        if plugin_registry.is_empty() {
+            report!("Плагины не активированы");
+        }
+        report!("Активных плагинов: {}", plugin_host.commands().len());
+        self.plugin_registry = plugin_registry;
+        self.plugin_host = plugin_host;
+        self.plugin_menu.clear();
+        self.view_buttons.clear();
+    }
+
     /// Run a command from the note actions menu by its index in
     /// [`App::plugin_menu`] and honour the note the plugin asks to open.
     pub(in crate::app) fn run_plugin_command(
