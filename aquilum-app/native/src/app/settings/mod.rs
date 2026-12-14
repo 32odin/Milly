@@ -42,6 +42,7 @@ pub(super) enum Effect {
     Rescale,
     Panel,
     Content,
+    Note,
     Restyle(bool, bool),
     Everything,
 }
@@ -129,6 +130,11 @@ impl App {
             Effect::Content => {
                 self.refresh_settings(root);
                 self.refresh_analysis(root);
+                Outcome::default()
+            }
+            Effect::Note => {
+                self.capture_view(root);
+                self.render_note(root);
                 Outcome::default()
             }
             Effect::Restyle(fonts, rows) => {

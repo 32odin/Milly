@@ -76,7 +76,7 @@ fn reading_has_its_own_typography_section() {
     let ctx = Context::new(1.0);
     assert_eq!(Section::from_key("reading"), Some(Section::Reading));
     let rows: Vec<String> = blocks(Section::Reading, &config, &ctx).into_iter().flat_map(|b| b.rows).map(|r| r.label).collect();
-    for key in ["settings.reading.lineHeight", "settings.reading.maxWidth"] {
+    for key in ["settings.reading.lineHeight", "settings.reading.maxWidth", "settings.reading.progress"] {
         assert!(rows.contains(&t(key)), "{key} missing");
     }
 }

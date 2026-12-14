@@ -150,6 +150,7 @@ impl Default for ReaderSettings {
 pub struct ReadingSettings {
     pub line_height: f32,
     pub max_width_ch: u32,
+    pub show_progress: bool,
     #[serde(flatten)]
     pub font: FontSettings,
 }
@@ -159,6 +160,7 @@ impl Default for ReadingSettings {
         Self {
             line_height: 1.9,
             max_width_ch: 65,
+            show_progress: true,
             font: FontSettings {
                 font_family: "iA Writer Quattro".to_string(),
                 font_weight: 400,

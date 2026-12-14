@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.41 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.42 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -412,8 +412,12 @@
   mode while the editor keeps `config.editor`. Adds a Reading settings section
   and re-styles when those values change.
 - **W7.41:** reading progress in the note bar: `ScrollArea::fraction()` reports
-  how far the viewport is through the note (0–100%, a note that fits is 100%);
+  how far the viewport is through the note (0-100%, a note that fits is 100%);
   the caption updates on scroll, page keys and Space paging.
+- **W7.42:** reading progress is optional: `config.reading.showProgress`
+  (default on) adds a switch in Reading settings. Turning it off rebuilds the note
+  bar without the percentage; turning it on restores it. The note keeps its
+  scroll position while the bar is rebuilt.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -432,8 +436,8 @@
    window menu/hotkey polish.
 2. Figure labels/cross-references: parsing, numbering, HTML/DOCX, editor/print
    substitution, the exported figure list and the in-app Figures panel are done.
-3. Reading polish: paging, hover previews, dedicated typography and scroll
-   progress are done; annotations are intentionally deferred.
+3. Reading polish: paging, hover previews, dedicated typography and optional
+   scroll progress are done; annotations are intentionally deferred.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 5. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),

@@ -143,12 +143,20 @@ pub(super) fn reading(config: &AppConfig) -> Vec<Block> {
         Block { title: t("settings.font.section"), rows: fonts },
         Block {
             title: t("settings.reading.layout"),
-            rows: vec![row(
-                t("settings.reading.maxWidth"),
-                Some(t("settings.reading.maxWidthHint")),
-                Control::Number(Number::new(f64::from(r.max_width_ch), 30.0, 120.0, 1.0)),
-                |c, v| c.reading.max_width_ch = number(v) as u32,
-            )],
+            rows: vec![
+                row(
+                    t("settings.reading.maxWidth"),
+                    Some(t("settings.reading.maxWidthHint")),
+                    Control::Number(Number::new(f64::from(r.max_width_ch), 30.0, 120.0, 1.0)),
+                    |c, v| c.reading.max_width_ch = number(v) as u32,
+                ),
+                row(
+                    t("settings.reading.progress"),
+                    Some(t("settings.reading.progressHint")),
+                    Control::Switch(r.show_progress),
+                    |c, v| c.reading.show_progress = flag(v),
+                ),
+            ],
         },
     ]
 }

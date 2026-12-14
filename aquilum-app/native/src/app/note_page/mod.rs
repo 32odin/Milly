@@ -60,6 +60,7 @@ impl App {
             wide: self.interface.wide(),
             source: self.editor_mode() == crate::ui::editor::Mode::Source,
             reading: self.editor_mode() == crate::ui::editor::Mode::Reading,
+            progress: self.workspace.core.settings.get_config().reading.show_progress,
             words: Some(self.word_count()),
             hero: self.hero_view(),
             smart: crate::ui::editor::Smart::from_config(&self.workspace.core.settings.get_config()),

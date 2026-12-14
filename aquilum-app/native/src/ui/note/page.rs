@@ -30,6 +30,7 @@ pub struct NoteView<'a> {
     pub wide: bool,
     pub source: bool,
     pub reading: bool,
+    pub progress: bool,
     pub words: Option<usize>,
     pub hero: crate::ui::book::HeroView,
     pub resolver: Option<std::sync::Arc<dyn crate::ui::editor::resolve::Resolver>>,
@@ -176,7 +177,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let left = Slot::shown(NewWidget::new(left).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4)))), !view.focus_mode);
     let focus_hidden = vec![Handle::of(&left), Handle::of(&search)];
     let words = view.words.map(|count| t_with("editor.wordCount", &[("count", &count.to_string())]));
-    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), &t("editor.noteActions"), words.as_deref(), Some("0%"), view.focus_mode, view.compact);
+    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), &t("editor.noteActions"), words.as_deref(), view.progress.then_some("0%"), view.focus_mode, view.compact);
 
     let error_slot = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let error_slot_handle = Handle::of(&error_slot);

@@ -21,8 +21,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    - Done: parsing/round-trip, numbering, HTML/DOCX and editor/PDF resolution,
      the exported figure list, the Figures panel, and click-to-jump references.
 3. **Reading polish**: paging, figure hover previews, dedicated reading
-   typography and scroll progress are done. Annotations remain deferred by
-   decision.
+   typography and optional scroll progress are done. Annotations remain deferred
+   by decision.
 4. **Architecture extraction** (no mass moves):
    - `milly-content` — done.
    - `milly-export` — done.

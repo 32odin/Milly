@@ -327,7 +327,9 @@
       "lineHeight": "Line height",
       "layout": "Layout",
       "maxWidth": "Column width, characters",
-      "maxWidthHint": "Roughly how many characters fit on a line in Reading mode"
+      "maxWidthHint": "Roughly how many characters fit on a line in Reading mode",
+      "progress": "Reading progress",
+      "progressHint": "Show the percentage read in the note bar"
     },
     "reader": {
       "lineHeight": "Line height",
