@@ -10,7 +10,7 @@ pub const MANIFEST: &str = r#"
 id = "milly.books"
 name = "Books"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 description = "Reader status and supported book formats"
 
 [[commands]]
@@ -109,7 +109,7 @@ mod tests {
         let manifest = manifest();
         for id in ["books.info", "books.formats"] {
             assert!(
-                manifest.commands.iter().any(|command| command.id == id),
+                manifest.commands.iter().any(|command| command.id.as_str() == id),
                 "missing {id}"
             );
         }

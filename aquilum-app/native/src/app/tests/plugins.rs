@@ -13,7 +13,7 @@ fn the_builtin_plugins_activate_through_the_kernel() {
             .plugin_host
             .messages()
             .iter()
-            .any(|(_, message)| message == "Milly API 0 ready"),
+            .any(|(_, message)| message == &format!("Milly API {} ready", milly_api::API_VERSION)),
         "встроенный плагин не активировался"
     );
     assert!(
@@ -22,7 +22,7 @@ fn the_builtin_plugins_activate_through_the_kernel() {
             .commands()
             .list()
             .iter()
-            .any(|spec| spec.id == "daily.open"),
+            .any(|spec| spec.id.as_str() == "daily.open"),
         "ежедневник не зарегистрировал команду"
     );
     assert!(
@@ -31,7 +31,7 @@ fn the_builtin_plugins_activate_through_the_kernel() {
             .commands()
             .list()
             .iter()
-            .any(|spec| spec.id == "hello.say"),
+            .any(|spec| spec.id.as_str() == "hello.say"),
         "пример плагина не зарегистрировал команду"
     );
     assert!(
@@ -56,7 +56,7 @@ fn the_builtin_plugins_activate_through_the_kernel() {
             .commands()
             .list()
             .iter()
-            .any(|spec| spec.id == "speech.toggle"),
+            .any(|spec| spec.id.as_str() == "speech.toggle"),
         "speech plugin registered its commands"
     );
     assert!(
@@ -65,7 +65,7 @@ fn the_builtin_plugins_activate_through_the_kernel() {
             .commands()
             .list()
             .iter()
-            .any(|spec| spec.id == "books.info"),
+            .any(|spec| spec.id.as_str() == "books.info"),
         "books plugin registered its commands"
     );
 }
@@ -97,7 +97,7 @@ fn a_vault_profile_selects_its_own_plugins_and_theme() {
             .commands()
             .list()
             .iter()
-            .all(|spec| spec.id != "hello.say"),
+            .all(|spec| spec.id.as_str() != "hello.say"),
         "the disabled plugin registered a command"
     );
     assert!(!crate::ui::theme::is_dark(), "the vault theme is not applied");
@@ -110,7 +110,7 @@ fn a_lua_pack_from_the_vault_registers_its_commands() {
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(
         folder.join("manifest.toml"),
-        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 0\nentry = \"main.lua\"\n",
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
     )
     .unwrap();
     std::fs::write(

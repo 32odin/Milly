@@ -224,7 +224,7 @@ mod tests {
     fn package(id: &str, version: &str, lua: &str) -> String {
         serde_json::json!({
             "manifest": format!(
-                "id = \"{id}\"\nname = \"Demo\"\nversion = \"{version}\"\napi_version = 0\nentry = \"main.lua\"\n"
+                "id = \"{id}\"\nname = \"Demo\"\nversion = \"{version}\"\napi_version = 1\nentry = \"main.lua\"\n"
             ),
             "main_lua": lua,
         })

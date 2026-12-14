@@ -18,7 +18,7 @@ pub const MANIFEST: &str = r#"
 id = "milly.bases"
 name = "Bases"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 description = "Obsidian Bases v1 tables (filters, order, sort, limit)"
 
 [permissions]
@@ -56,8 +56,9 @@ fn render(request: &RenderRequest<'_>) -> Option<Scene> {
     let Some(kind) = base.view.as_deref().filter(|kind| *kind != "table") else {
         return Some(table::table(&base, request));
     };
+    let kind_id = milly_api::BaseViewKind::from(kind);
     let view = BaseViewRequest {
-        kind,
+        kind: &kind_id,
         body: request.body,
         width: request.width(),
         font_size: request.font_size(),
@@ -66,8 +67,8 @@ fn render(request: &RenderRequest<'_>) -> Option<Scene> {
         plugins: request.plugins(),
     };
     request
-        .base_views
-        .render_base_view(kind, &view)
+        .base_views()
+        .render_base_view(&kind_id, &view)
         .or_else(|| Some(table::missing_view(request, kind)))
 }
 
@@ -83,10 +84,10 @@ mod tests {
     struct Demo;
 
     impl BaseViewLookup for Demo {
-        fn render_base_view(&self, kind: &str, _request: &BaseViewRequest<'_>) -> Option<Scene> {
+        fn render_base_view(&self, kind: &milly_api::BaseViewKind, _request: &BaseViewRequest<'_>) -> Option<Scene> {
             let mut scene = Scene::new();
             scene.push(SceneItem::Text {
-                spans: vec![TextSpan::new(format!("demo view {kind}"))],
+                spans: vec![TextSpan::new(format!("demo view {}", kind.as_str()))],
                 at: Point::new(0.0, 0.0),
                 size: 14.0,
                 brush: Brush::Token("text".into()),

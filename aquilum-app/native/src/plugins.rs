@@ -15,7 +15,7 @@ pub const CORE_MANIFEST: &str = r#"
 id = "milly.core"
 name = "Milly core"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 description = "Built-in plugin that announces the API version"
 "#;
 
@@ -23,7 +23,7 @@ pub const DAILY_MANIFEST: &str = r#"
 id = "milly.daily-notes"
 name = "Daily notes"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 description = "Open or create today's note"
 
 [permissions]

@@ -14,7 +14,7 @@ pub const MANIFEST: &str = r#"
 id = "milly.speech"
 name = "Speech"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 description = "Dictation: control, status and observed results"
 
 [permissions]
@@ -181,7 +181,7 @@ mod tests {
         let manifest = manifest();
         assert!(manifest.permissions.microphone);
         assert!(
-            manifest.commands.iter().any(|command| command.id == "speech.stats"),
+            manifest.commands.iter().any(|command| command.id.as_str() == "speech.stats"),
             "the stats command reports observed results"
         );
     }

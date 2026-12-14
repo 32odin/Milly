@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::Error;
+use super::{BaseViewKind, CommandId, Error, ViewId};
 
 /// A plugin manifest. Unknown keys are ignored so a newer manifest still loads
 /// on an older host; the `api_version` check protects the contract instead.
@@ -42,7 +42,9 @@ impl Manifest {
     }
 
     pub fn check(&self, expected: u32) -> Result<(), Error> {
-        if self.api_version == expected {
+        // Version 0 manifests (declarative Lua packs) keep loading after the
+        // typed-id bump; their contracts are strings at the script boundary.
+        if self.api_version == expected || self.api_version == 0 {
             return Ok(());
         }
         Err(Error::ApiVersion {
@@ -68,13 +70,13 @@ pub struct Permissions {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct CommandSpec {
-    pub id: String,
+    pub id: CommandId,
     pub title: String,
 }
 
 impl CommandSpec {
-    pub fn command_id(&self) -> crate::CommandId {
-        crate::CommandId::from(self.id.as_str())
+    pub fn command_id(&self) -> CommandId {
+        self.id.clone()
     }
 }
 
@@ -94,17 +96,17 @@ impl KeybindingSpec {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct ViewSpec {
-    pub id: String,
-    pub kind: String,
+    pub id: ViewId,
+    pub kind: BaseViewKind,
 }
 
 impl ViewSpec {
-    pub fn view_id(&self) -> crate::ViewId {
-        crate::ViewId::from(self.id.as_str())
+    pub fn view_id(&self) -> ViewId {
+        self.id.clone()
     }
 
-    pub fn kind_id(&self) -> crate::BaseViewKind {
-        crate::BaseViewKind::from(self.kind.as_str())
+    pub fn kind_id(&self) -> BaseViewKind {
+        self.kind.clone()
     }
 }
 
@@ -117,7 +119,7 @@ mod tests {
 id = "milly.bases"
 name = "Bases"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 entry = "native"
 description = "Таблицы Obsidian Bases"
 
@@ -146,19 +148,19 @@ kind = "table"
         assert_eq!(manifest.api_version, API_VERSION);
         assert!(manifest.permissions.vault_read);
         assert!(!manifest.permissions.vault_write);
-        assert_eq!(manifest.commands[0].id, "bases.open");
+        assert_eq!(manifest.commands[0].id.as_str(), "bases.open");
         assert_eq!(
             manifest.keybindings[0].when.as_deref(),
             Some("editor && !reading")
         );
-        assert_eq!(manifest.views[0].kind, "table");
+        assert_eq!(manifest.views[0].kind.as_str(), "table");
         manifest.check(API_VERSION).unwrap();
     }
 
     #[test]
     fn defaults_keep_a_minimal_manifest_valid() {
         let manifest =
-            Manifest::parse("id = \"x\"\nname = \"X\"\nversion = \"0.1\"\napi_version = 0\n")
+            Manifest::parse("id = \"x\"\nname = \"X\"\nversion = \"0.1\"\napi_version = 1\n")
                 .unwrap();
         assert_eq!(manifest.entry, "native");
         assert_eq!(manifest.permissions, Permissions::default());
@@ -175,10 +177,10 @@ kind = "table"
             error,
             Error::ApiVersion {
                 found: 4,
-                expected: 0
-            }
+                expected
+            } if expected == API_VERSION
         ));
-        assert!(error.to_string().contains('4') && error.to_string().contains('0'));
+        assert!(error.to_string().contains('4') && error.to_string().contains(&API_VERSION.to_string()));
     }
 
     #[test]

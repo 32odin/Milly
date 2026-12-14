@@ -12,7 +12,7 @@ pub const MANIFEST: &str = r#"
 id = "milly.dataview"
 name = "Dataview"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 description = "Renders ```dataview queries as tables"
 
 [permissions]

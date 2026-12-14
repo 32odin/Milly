@@ -719,7 +719,7 @@ mod tests {
         let mut host = KernelHost::default();
         registry.activate(&mut host);
 
-        assert_eq!(host.commands().list()[0].id, "cmd.run");
+        assert_eq!(host.commands().list()[0].id.as_str(), "cmd.run");
         let result = host.run("cmd.run").unwrap().unwrap();
         assert_eq!(result.message.as_deref(), Some("done"));
         assert!(

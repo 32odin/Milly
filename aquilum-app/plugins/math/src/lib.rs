@@ -20,7 +20,7 @@ pub const MANIFEST: &str = r#"
 id = "milly.math"
 name = "Math"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 description = "Renders $$...$$ blocks as scenes"
 "#;
 

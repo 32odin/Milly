@@ -40,9 +40,8 @@ impl ViewRegistrar for ViewRegistry {
         Subscription::new(self.next)
     }
 
-    fn update(&mut self, id: &str, body: ViewBody) -> bool {
-        let id = ViewId::from(id);
-        match self.views.iter_mut().find(|(existing, _)| *existing == id) {
+    fn update(&mut self, id: &ViewId, body: ViewBody) -> bool {
+        match self.views.iter_mut().find(|(existing, _)| existing == id) {
             Some((_, view)) => {
                 view.body = body;
                 true
@@ -87,13 +86,13 @@ mod tests {
         assert_eq!(statusbar, ["a"]);
 
         assert!(registry.update(
-            "a",
+            &ViewId::from("a"),
             ViewBody::Button {
                 id: "a.go".into(),
                 label: "Go".into()
             }
         ));
-        assert!(!registry.update("missing", ViewBody::Text("x".into())));
+        assert!(!registry.update(&ViewId::from("missing"), ViewBody::Text("x".into())));
     }
 
     #[test]

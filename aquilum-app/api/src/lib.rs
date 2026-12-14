@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 0;
+pub const API_VERSION: u32 = 1;
 
 /// A plugin identifier (`Arc<str>`, not `&'static str`, so Lua plugins can use it).
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -101,6 +101,19 @@ macro_rules! typed_id {
         impl AsRef<str> for $name {
             fn as_ref(&self) -> &str {
                 self.as_str()
+            }
+        }
+
+        impl serde::Serialize for $name {
+            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                serializer.serialize_str(&self.0)
+            }
+        }
+
+        impl<'de> serde::Deserialize<'de> for $name {
+            fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                let text = <String as serde::Deserialize>::deserialize(deserializer)?;
+                Ok($name::new(text))
             }
         }
     };
@@ -299,14 +312,14 @@ pub enum SettingValue {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingSpec {
-    pub key: String,
+    pub key: SettingKey,
     pub title: String,
     pub default: SettingValue,
 }
 
 impl SettingSpec {
     pub fn setting_key(&self) -> SettingKey {
-        SettingKey::from(self.key.as_str())
+        self.key.clone()
     }
 }
 
@@ -395,7 +408,7 @@ impl<'a> RenderRequest<'a> {
 /// What a plugin-provided `.base` view receives. The raw YAML is passed through
 /// so the plugin can read its own options; the host supplies notes and measure.
 pub struct BaseViewRequest<'a> {
-    pub kind: &'a str,
+    pub kind: &'a BaseViewKind,
     pub body: &'a str,
     pub width: f64,
     pub font_size: f32,
@@ -439,7 +452,7 @@ impl<'a> BaseViewRequest<'a> {
 
 impl<'a> BaseViewRequest<'a> {
     pub fn kind_id(&self) -> BaseViewKind {
-        BaseViewKind::from(self.kind)
+        self.kind.clone()
     }
 }
 
@@ -449,19 +462,19 @@ pub type BaseViewRender =
 /// Registers a `.base` view type (`views[].type`). A base view is a UI plugin:
 /// it returns a neutral [`Scene`] and never touches the reader or Masonry.
 pub trait BaseViewRegistrar {
-    fn register_base_view(&mut self, kind: String, render: BaseViewRender) -> Subscription;
+    fn register_base_view(&mut self, kind: BaseViewKind, render: BaseViewRender) -> Subscription;
 }
 
 /// Host-side lookup used by the Bases dispatcher.
 pub trait BaseViewLookup {
-    fn render_base_view(&self, kind: &str, request: &BaseViewRequest<'_>) -> Option<Scene>;
+    fn render_base_view(&self, kind: &BaseViewKind, request: &BaseViewRequest<'_>) -> Option<Scene>;
 }
 
 /// Neutral fallback for hosts/tests without a base-view registry.
 pub struct NoBaseViews;
 
 impl BaseViewLookup for NoBaseViews {
-    fn render_base_view(&self, _kind: &str, _request: &BaseViewRequest<'_>) -> Option<Scene> {
+    fn render_base_view(&self, _kind: &BaseViewKind, _request: &BaseViewRequest<'_>) -> Option<Scene> {
         None
     }
 }
@@ -612,7 +625,7 @@ pub enum ViewBody {
 /// A registered plugin view.
 #[derive(Clone, Debug, PartialEq)]
 pub struct View {
-    pub id: String,
+    pub id: ViewId,
     pub slot: Slot,
     pub placement: Placement,
     pub body: ViewBody,
@@ -620,7 +633,7 @@ pub struct View {
 
 impl View {
     pub fn view_id(&self) -> ViewId {
-        ViewId::from(self.id.as_str())
+        self.id.clone()
     }
 }
 
@@ -633,14 +646,14 @@ pub enum ViewEventKind {
 /// A hit inside a view: which view, which button id, and what happened.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ViewEvent {
-    pub view: String,
+    pub view: ViewId,
     pub hit: String,
     pub kind: ViewEventKind,
 }
 
 impl ViewEvent {
     pub fn view_id(&self) -> ViewId {
-        ViewId::from(self.view.as_str())
+        self.view.clone()
     }
 }
 
@@ -652,7 +665,7 @@ pub trait ViewRegistrar {
     /// Register or replace a view by id.
     fn register(&mut self, spec: View) -> Subscription;
     /// Replace an existing view's body. Returns false when the id is unknown.
-    fn update(&mut self, id: &str, body: ViewBody) -> bool;
+    fn update(&mut self, id: &ViewId, body: ViewBody) -> bool;
     /// Observe hits in this plugin's views.
     fn subscribe(&mut self, handler: ViewHandler) -> Subscription;
 }

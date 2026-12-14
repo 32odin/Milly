@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.37 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.38 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -397,6 +397,12 @@
   `kind_id`, `View::view_id`, `ViewEvent::view_id`, `SettingSpec::setting_key`,
   `BaseViewRequest::kind_id`. The kernel registries use them instead of ad-hoc
   `CommandId::from(...)` calls.
+- **W7.38:** API v1 (ADR-0027). Public specs use typed ids: `CommandSpec.id`,
+  `ViewSpec.id`/`kind`, `View.id`, `ViewEvent.view`, `SettingSpec.key`, and
+  `BaseViewRequest.kind`; base-view registration/lookup and view updates take
+  typed ids. TOML serde treats ids as transparent strings, Lua packs keep string
+  calls, and `api_version = 0` manifests still load. Rust plugins must recompile
+  against API v1.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -415,9 +421,7 @@
    window menu/hotkey polish.
 2. Figure labels/cross-references: parsing, numbering, HTML/DOCX, editor/print
    substitution, the exported figure list and the in-app Figures panel are done.
-3. `RenderContext`/typed ids (ADR-0025): request accessors, typed host
-   registries and typed-id accessors on public specs are migrated. Next: typed
-   fields with an API_VERSION bump.
+3. API v1 typed ids (ADR-0027) are complete; next is reading polish.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 5. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),

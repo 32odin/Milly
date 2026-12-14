@@ -25,8 +25,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    - `milly-content` — done.
    - `milly-export` — done.
    - `PluginRuntime` builder + deactivate — done.
-   - `RenderContext` accessors migrated; host registries and public spec
-     accessors use typed ids. Next: typed fields and the API-versioned removal.
+   - `RenderContext` accessors migrated; the API v1 typed-id slice is done
+     (ADR-0027). Next: reading polish.
 5. **Lua host-mutating events / richer Scene** if needed.
 
 ## Do not

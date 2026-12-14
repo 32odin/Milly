@@ -8,7 +8,7 @@ impl App {
         }
         let view_hit = self.view_buttons.iter().find(|(button, _, _)| *button == id).map(|(_, view, hit)| (view.clone(), hit.clone()));
         if let Some((view, hit)) = view_hit {
-            self.plugin_host.emit_view(&milly_api::ViewEvent { view, hit, kind: milly_api::ViewEventKind::Click });
+            self.plugin_host.emit_view(&milly_api::ViewEvent { view: milly_api::ViewId::from(view), hit, kind: milly_api::ViewEventKind::Click });
             return Outcome::default();
         }
         if self.on_suggest_pick(root, id, &action) || self.on_editor_menu(root, id, &action) || self.on_find_action(root, id, &action) || self.on_sash(root, id, &action) {

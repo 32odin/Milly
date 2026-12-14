@@ -33,7 +33,7 @@ A package is JSON with the manifest and the Lua source:
 
 ```json
 {
-  "manifest": "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.1.0\"\napi_version = 0\nentry = \"main.lua\"\n",
+  "manifest": "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
   "main_lua": "milly.command(\"demo.ping\", \"Demo: ping\", function() return { message = \"pong\" } end)\n"
 }
 ```

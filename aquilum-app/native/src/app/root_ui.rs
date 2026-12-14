@@ -174,7 +174,7 @@ impl App {
         let mut row = masonry::widgets::Flex::row()
             .cross_axis_alignment(masonry::properties::types::CrossAxisAlignment::Center);
         for view in &views {
-            row = row.with_fixed(self.view_body_widget(&view.id, &view.body));
+            row = row.with_fixed(self.view_body_widget(view.id.as_str(), &view.body));
         }
         masonry::core::NewWidget::new(row).erased()
     }

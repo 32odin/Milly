@@ -25,21 +25,22 @@ impl BaseViewRegistry {
 }
 
 impl BaseViewLookup for BaseViewRegistry {
-    fn render_base_view(&self, kind: &str, request: &BaseViewRequest<'_>) -> Option<Scene> {
+    fn render_base_view(&self, kind: &BaseViewKind, request: &BaseViewRequest<'_>) -> Option<Scene> {
+        let key = BaseViewKind::from(kind.as_str().to_ascii_lowercase());
         let render = {
             let inner = self.inner.lock().ok()?;
-            inner.views.get(&BaseViewKind::from(kind.to_ascii_lowercase()))?.clone()
+            inner.views.get(&key)?.clone()
         };
         render(request)
     }
 }
 
 impl BaseViewRegistrar for BaseViewRegistry {
-    fn register_base_view(&mut self, kind: String, render: BaseViewRender) -> Subscription {
+    fn register_base_view(&mut self, kind: BaseViewKind, render: BaseViewRender) -> Subscription {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         inner.next += 1;
         let subscription = Subscription::new(inner.next);
-        inner.views.insert(BaseViewKind::from(kind.to_ascii_lowercase()), render);
+        inner.views.insert(BaseViewKind::from(kind.as_str().to_ascii_lowercase()), render);
         subscription
     }
 }
@@ -49,7 +50,7 @@ mod tests {
     use super::*;
     use milly_api::{Approximate, SceneItem, TextSpan};
 
-    fn request<'a>(kind: &'a str) -> BaseViewRequest<'a> {
+    fn request<'a>(kind: &'a BaseViewKind) -> BaseViewRequest<'a> {
         BaseViewRequest {
             kind,
             body: "views:\n  - type: demo\n",
@@ -65,11 +66,11 @@ mod tests {
     fn registered_views_are_case_insensitive_and_run() {
         let mut registry = BaseViewRegistry::new();
         registry.register_base_view(
-            "Demo".into(),
+            BaseViewKind::from("Demo"),
             Arc::new(|request| {
                 let mut scene = Scene::new();
                 scene.push(SceneItem::Text {
-                    spans: vec![TextSpan::new(request.kind.to_owned())],
+                    spans: vec![TextSpan::new(request.kind.as_str().to_owned())],
                     at: milly_api::Point::new(0.0, 0.0),
                     size: 14.0,
                     brush: milly_api::Brush::Token("text".into()),
@@ -78,13 +79,15 @@ mod tests {
             }),
         );
 
+        let demo = BaseViewKind::from("demo");
+        let missing = BaseViewKind::from("missing");
         let scene = registry
-            .render_base_view("demo", &request("demo"))
+            .render_base_view(&demo, &request(&demo))
             .expect("view");
         assert!(scene.items.iter().any(|item| matches!(
             item,
             SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "demo")
         )));
-        assert!(registry.render_base_view("missing", &request("missing")).is_none());
+        assert!(registry.render_base_view(&missing, &request(&missing)).is_none());
     }
 }

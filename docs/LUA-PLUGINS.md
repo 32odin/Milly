@@ -18,7 +18,7 @@ reported, without blocking the rest of the vault.
 id = "demo.lua"
 name = "Lua demo"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 entry = "main.lua"
 description = "Minimal vault pack"
 

@@ -14,7 +14,7 @@ pub const MANIFEST: &str = r#"
 id = "milly.mermaid"
 name = "Mermaid"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 description = "Renders mermaid fenced blocks as scenes"
 "#;
 

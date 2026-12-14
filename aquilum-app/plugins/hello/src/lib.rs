@@ -17,7 +17,7 @@ pub const MANIFEST: &str = r#"
 id = "milly.hello"
 name = "Hello"
 version = "0.1.0"
-api_version = 0
+api_version = 1
 description = "Example plugin with two commands"
 
 [[commands]]

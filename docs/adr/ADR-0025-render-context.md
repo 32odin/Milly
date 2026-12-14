@@ -1,6 +1,6 @@
 # ADR-0025: Render context and typed ids
 
-**Status:** Accessors added and internal call sites migrated; field removal waits for an API-version bump
+**Status:** Implemented for API v1 (see ADR-0027)
 **Date:** 2026-12-14
 
 ## Context
@@ -78,12 +78,12 @@ Subscriptions remain owned by each plugin registry; a full cancellable
    built-in base views/plugins use them (done).
 3. Migrate `RenderRequest` and block plugins to the same accessors (done for the
    kernel and built-in plugins; fields stay source-compatible).
-4. Migrate command/view/setting registries: the kernel registries now key
-   commands, views, settings and base view kinds by `CommandId`/`ViewId`/
-   `SettingKey`/`BaseViewKind`, and the public specs expose typed-id accessors
-   (`CommandSpec::command_id`, `View::view_id`, …). Fields/manifests stay strings
-   (done). Next: make the fields typed in one API-versioned slice.
-5. Bump `API_VERSION` only when fields are removed, not when accessors are added.
+4. Migrate command/view/setting registries: the kernel registries key by
+   `CommandId`/`ViewId`/`SettingKey`/`BaseViewKind`, and API v1 makes the public
+   spec fields typed too (ADR-0027). Fields/manifests stay string-shaped at the
+   TOML/Lua boundary.
+5. `API_VERSION` is bumped to 1 for the field migration (ADR-0027). Manifests
+   with version 0 keep loading.
 
 ## Consequences
 

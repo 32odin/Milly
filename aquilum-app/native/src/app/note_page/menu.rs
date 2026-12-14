@@ -112,7 +112,7 @@ impl App {
         let plugin_commands: Vec<(String, String)> = if self.plugin_host.commands().is_empty() {
             Vec::new()
         } else {
-            self.plugin_host.commands().list().iter().map(|spec| (spec.id.clone(), spec.title.clone())).collect()
+            self.plugin_host.commands().list().iter().map(|spec| (spec.id.as_str().to_owned(), spec.title.clone())).collect()
         };
         self.plugin_menu = plugin_commands.iter().map(|(id, _)| id.clone()).collect();
         let plugins = plugin_commands.into_iter().enumerate().map(|(index, (_, title))| (MenuCommand::Plugin(index), (title, icons::ZAP), false));

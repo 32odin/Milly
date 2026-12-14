@@ -135,7 +135,7 @@ impl LuaPlugin {
                         let default = setting_value(&default)?;
                         if let Ok(mut registered) = settings.lock() {
                             registered.settings.push(SettingSpec {
-                                key,
+                                key: milly_api::SettingKey::from(key),
                                 title,
                                 default,
                             });
@@ -153,7 +153,7 @@ impl LuaPlugin {
                 lua.create_function(
                     move |_, (id, slot, placement, body): (String, String, Option<String>, Table)| {
                         let view = View {
-                            id,
+                            id: milly_api::ViewId::from(id),
                             slot: slot_of(&slot)?,
                             placement: placement_of(placement.as_deref())?,
                             body: view_body(&body)?,
@@ -287,7 +287,7 @@ impl Plugin for LuaPlugin {
         let setting_keys: Vec<String> = self
             .settings
             .iter()
-            .map(|spec| spec.key.clone())
+            .map(|spec| spec.key.as_str().to_owned())
             .collect();
         if !self.settings.is_empty() {
             let settings = host
@@ -317,7 +317,7 @@ impl Plugin for LuaPlugin {
                     settings: setting_keys.clone(),
                 };
                 base_views.register_base_view(
-                    view.kind,
+                    milly_api::BaseViewKind::from(view.kind),
                     Arc::new(move |request| run_base_view(&handler, request)),
                 );
             }
@@ -368,7 +368,7 @@ impl Plugin for LuaPlugin {
             };
             commands.register(
                 CommandSpec {
-                    id: command.id,
+                    id: milly_api::CommandId::from(command.id),
                     title: command.title,
                 },
                 Box::new(move |host| run(&handler, host)),
@@ -470,7 +470,7 @@ fn actions(host: &mut dyn Host, value: Option<Table>) -> Result<CommandResult, E
         let body = update.get::<Table>("body").map_err(script)?;
         let body = view_body(&body).map_err(script)?;
         if let Some(views) = host.views() {
-            views.update(&id, body);
+            views.update(&milly_api::ViewId::from(id), body);
         }
     }
     if let Some(insert) = table.get::<Option<String>>("insert").map_err(script)? {
@@ -707,7 +707,7 @@ fn run_base_view(handler: &Handler, request: &BaseViewRequest<'_>) -> Option<Sce
 
 fn base_context(lua: &Lua, request: &BaseViewRequest<'_>) -> mlua::Result<Table> {
     let context = lua.create_table()?;
-    context.set("kind", request.kind)?;
+    context.set("kind", request.kind.as_str())?;
     context.set("body", request.body)?;
     context.set("width", request.width())?;
     context.set("font_size", request.font_size())?;
@@ -816,7 +816,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         std::fs::write(
             directory.path().join("manifest.toml"),
-            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 0\nentry = \"main.lua\"\n",
+            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
         )
         .unwrap();
         std::fs::write(directory.path().join("main.lua"), text).unwrap();
@@ -867,7 +867,7 @@ mod tests {
             .for_slot(milly_api::Slot::Statusbar)
             .collect();
         assert_eq!(views.len(), 1);
-        assert_eq!(views[0].id, "demo.view");
+        assert_eq!(views[0].id.as_str(), "demo.view");
     }
 
     #[test]
@@ -886,8 +886,9 @@ mod tests {
         let mut host = KernelHost::default();
         plugin.activate(&mut host).unwrap();
 
+        let kind = milly_api::BaseViewKind::from("calendar");
         let request = BaseViewRequest {
-            kind: "calendar",
+            kind: &kind,
             body: "views:\n  - type: calendar\n",
             width: 400.0,
             font_size: 14.0,
@@ -897,7 +898,7 @@ mod tests {
         };
         let scene = host
             .base_view_registry()
-            .render_base_view("calendar", &request)
+            .render_base_view(&kind, &request)
             .expect("base view");
         assert!(scene.items.iter().any(|item| matches!(
             item,
