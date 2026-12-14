@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
+use base64::Engine;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
@@ -79,9 +80,14 @@ impl App {
             css(theme.text_link),
             css(theme.border_default),
         );
+        let vault_root = self.tree.root().map(Path::to_path_buf);
+        let note_path = note.clone();
         super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportHtml"), dest.to_string(), None)));
         self.own(jobs::deliver("Экспорт HTML", self.picked_tx.clone(), &self.workspace.wake, move || {
-            let written = render_html(&title, &body, &bg, &fg, &link, &border).and_then(|html| dest.write(&html));
+            let written = render_html(&title, &body, &bg, &fg, &link, &border).and_then(|html| {
+                let html = String::from_utf8_lossy(&html);
+                dest.write(embed_images(&html, &note_path, vault_root.as_deref()).as_bytes())
+            });
             Some(Picked::HtmlExported(written.map_err(|error| format!("{dest}: {error}"))))
         }));
     }
@@ -209,6 +215,74 @@ fn xml_escape(text: &str) -> String {
         .replace('\'', "&apos;")
 }
 
+fn embed_images(html: &str, note: &Path, root: Option<&Path>) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    while let Some(start) = rest.find("src=\"") {
+        let after = start + 5;
+        let Some(end) = rest[after..].find('"').map(|end| after + end) else {
+            break;
+        };
+        let source = &rest[after..end];
+        out.push_str(&rest[..after]);
+        if let Some(uri) = resolve_image(note, root, source).and_then(|path| data_uri(&path)) {
+            out.push_str(&uri);
+        } else {
+            out.push_str(source);
+        }
+        out.push('"');
+        rest = &rest[end + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
+fn resolve_image(note: &Path, root: Option<&Path>, source: &str) -> Option<std::path::PathBuf> {
+    let source = source.trim();
+    if source.is_empty()
+        || source.starts_with("http://")
+        || source.starts_with("https://")
+        || source.starts_with("data:")
+        || source.starts_with("//")
+    {
+        return None;
+    }
+    let path = Path::new(source);
+    if path.is_absolute() {
+        return path.is_file().then(|| path.to_path_buf());
+    }
+    let mut candidates = Vec::new();
+    if let Some(parent) = note.parent() {
+        candidates.push(parent.join(path));
+        candidates.push(parent.join("attachments").join(path));
+    }
+    if let Some(root) = root {
+        candidates.push(root.join(path));
+        candidates.push(root.join("attachments").join(path));
+    }
+    candidates.into_iter().find(|path| path.is_file())
+}
+
+fn data_uri(path: &Path) -> Option<String> {
+    if std::fs::metadata(path).ok()?.len() > 10 * 1024 * 1024 {
+        return None;
+    }
+    let bytes = std::fs::read(path).ok()?;
+    let mime = match path.extension().and_then(|ext| ext.to_str()).map(str::to_ascii_lowercase).as_deref() {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        Some("svg") => "image/svg+xml",
+        Some("bmp") => "image/bmp",
+        _ => return None,
+    };
+    Some(format!(
+        "data:{mime};base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    ))
+}
+
 fn render_html(
     title: &str,
     body: &str,
@@ -286,6 +360,19 @@ fn paper(title: &str, body: crop::Rope, smart: Smart, embeds: Option<Loading>) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn html_export_embeds_local_images() {
+        let directory = tempfile::tempdir().unwrap();
+        let note = directory.path().join("note.md");
+        std::fs::write(directory.path().join("pic.png"), b"123").unwrap();
+        let html = embed_images(
+            "<p><img src=\"pic.png\" alt=\"pic\"></p>",
+            &note,
+            Some(directory.path()),
+        );
+        assert!(html.contains("src=\"data:image/png;base64,MTIz\""));
+    }
 
     #[test]
     fn docx_export_is_a_zip_with_word_document() {

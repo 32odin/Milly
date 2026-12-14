@@ -5,12 +5,12 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.12 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.13 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
-  export).
-  Next: reading polish and export richness.
+  export with embedded local images).
+  Next: reading polish and richer DOCX.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -286,6 +286,9 @@
   package is generated (content types, rels, document, styles) with headings,
   bullet lines, code blocks and escaped text. Tables, images and hyperlinks are
   not mapped yet.
+- **W7.13:** standalone HTML embeds local images found next to the note, in
+  `attachments/` or the vault root as `data:` URIs (png/jpeg/gif/webp/svg/bmp,
+  capped at 10 MB). Remote and existing data URIs are left untouched.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -297,8 +300,7 @@
 
 ## Next steps (in order)
 
-1. Reading polish and richer exports (DOCX tables/images/links, HTML image
-   embedding).
+1. Reading polish and richer DOCX (tables, links, images).
 2. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 3. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),
