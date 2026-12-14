@@ -99,6 +99,11 @@ pub trait Host {
         None
     }
 
+    /// Declarative plugin views shown in fixed slots (ADR-0020).
+    fn views(&mut self) -> Option<&mut dyn ViewRegistrar> {
+        None
+    }
+
     /// Text-insertion services for the active editor.
     fn editor(&mut self) -> Option<&mut dyn EditorApi> {
         None
@@ -346,6 +351,59 @@ pub trait SpeechApi {
     /// Observe partial/final dictation results (ADR-0018). Observation only:
     /// subscribers must not insert text; the host owns insertion.
     fn subscribe(&mut self, handler: SpeechHandler) -> Subscription;
+}
+
+/// A fixed place a plugin view can live in (ADR-0020).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Slot {
+    /// A floating overlay over the workspace.
+    Overlay,
+    /// A row in the workspace toolbar.
+    Toolbar,
+    /// A header above the active note.
+    NoteHeader,
+    /// The status bar.
+    Statusbar,
+    /// A side panel.
+    Panel,
+}
+
+/// Where a view sits inside its slot: the near (`Start`) or far (`End`) side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Placement {
+    Start,
+    End,
+}
+
+/// Declarative content a plugin view shows. The host renders it; plugins never
+/// get widgets or coordinates. Hits (buttons) are routed by the host in the next
+/// slice.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ViewBody {
+    /// A line of text.
+    Text(String),
+    /// A button with a stable id (used by the host to route hits later).
+    Button { id: String, label: String },
+    /// A horizontal group.
+    Row(Vec<ViewBody>),
+}
+
+/// A registered plugin view.
+#[derive(Clone, Debug, PartialEq)]
+pub struct View {
+    pub id: String,
+    pub slot: Slot,
+    pub placement: Placement,
+    pub body: ViewBody,
+}
+
+/// Plugins register views; the host renders them in their slot. The plugin owns
+/// the state and pushes it with `update`; the host redraws.
+pub trait ViewRegistrar {
+    /// Register or replace a view by id.
+    fn register(&mut self, spec: View) -> Subscription;
+    /// Replace an existing view's body. Returns false when the id is unknown.
+    fn update(&mut self, id: &str, body: ViewBody) -> bool;
 }
 
 pub trait Log {

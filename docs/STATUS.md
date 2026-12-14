@@ -5,8 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W5: W5.1–W5.6 done and **W5.7 editor range edit (ADR-0019) done**;
-  next is ADR-0020 view slots/declarative views, then ADR-0021 books.
+- **Slice:** W5: W5.1–W5.7 done; **W5.8 view-slot contract (ADR-0020 v0) done**.
+  Next is native rendering + hit routing for views, then ADR-0021 books.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -174,6 +174,11 @@
   that own partial text. The kernel `EditorQueue` now carries ordered `TextEdit`
   values (`Insert`/`Replace`); the host clamps offsets to the note and applies the
   replace through the editor's selection (char-boundary safe, undoable).
+- **W5.8:** ADR-0020 v0 fixes the view contract: `Host::views`,
+  `ViewRegistrar::{register,update}`, `View { id, slot, placement, body }`,
+  declarative `ViewBody { Text, Button, Row }` and fixed slots
+  (`Overlay/Toolbar/NoteHeader/Statusbar/Panel`). The kernel keeps a
+  `ViewRegistry` queryable per slot. Native rendering and hit routing come next.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -185,9 +190,9 @@
 
 ## Next steps (in order)
 
-1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): ADR-0020 view
-   slots/declarative views (speech capsule) → ADR-0021 documents/reader (books).
-   (ADR-0018 speech events and ADR-0019 editor range edit are done.)
+1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): finish ADR-0020
+   with native view rendering + hit events (`ViewEvent`), then ADR-0021
+   documents/reader (books). (ADR-0018, ADR-0019 and the ADR-0020 contract are done.)
 2. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
 ## How to continue (from any machine)

@@ -14,6 +14,7 @@ mod renderer;
 mod settings;
 mod speech;
 mod vault;
+mod views;
 
 pub use command::CommandRegistry;
 pub use dataview::result as dataview_result;
@@ -24,6 +25,7 @@ pub use renderer::RendererRegistry;
 pub use settings::SettingsRegistry;
 pub use speech::SpeechQueue;
 pub use vault::KernelVault;
+pub use views::ViewRegistry;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -56,6 +58,7 @@ pub struct KernelHost {
     renderers: RendererRegistry,
     editor: EditorQueue,
     speech: SpeechQueue,
+    views: ViewRegistry,
     measure: std::sync::Arc<dyn TextMeasure>,
     vault: Option<KernelVault>,
 }
@@ -76,6 +79,7 @@ impl KernelHost {
             renderers: RendererRegistry::new(),
             editor: EditorQueue::new(),
             speech: SpeechQueue::new(),
+            views: ViewRegistry::new(),
             measure: std::sync::Arc::new(Approximate),
             vault,
         }
@@ -108,6 +112,11 @@ impl KernelHost {
     /// applies a requested toggle afterwards.
     pub fn speech_queue(&self) -> SpeechQueue {
         self.speech.clone()
+    }
+
+    /// Declarative plugin views; the native layer renders these in their slots.
+    pub fn view_registry(&self) -> &ViewRegistry {
+        &self.views
     }
 
     /// Install a font-backed measurer for plugin commands and block renderers.
@@ -215,6 +224,10 @@ impl Host for KernelHost {
 
     fn speech(&mut self) -> Option<&mut dyn milly_api::SpeechApi> {
         Some(&mut self.speech)
+    }
+
+    fn views(&mut self) -> Option<&mut dyn milly_api::ViewRegistrar> {
+        Some(&mut self.views)
     }
 
     fn measure_text(&self, text: &str, size: f32, max_width: Option<f64>) -> TextMetrics {
