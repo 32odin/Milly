@@ -83,7 +83,13 @@ impl Plugin for Hello {
                 id: "hello.status".into(),
                 slot: Slot::Statusbar,
                 placement: Placement::End,
-                body: ViewBody::Text("Hello plugin".into()),
+                body: ViewBody::Row(vec![
+                    ViewBody::Text("Hello plugin".into()),
+                    ViewBody::Button {
+                        id: "hello.status.poke".into(),
+                        label: "Poke".into(),
+                    },
+                ]),
             });
         }
         Ok(())

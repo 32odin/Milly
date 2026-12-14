@@ -1,10 +1,12 @@
-use milly_api::{Slot, Subscription, View, ViewBody, ViewRegistrar};
+use milly_api::{Slot, Subscription, View, ViewBody, ViewEvent, ViewHandler, ViewRegistrar};
 
-/// Plugin views registered by id (ADR-0020). The host renders them in their slot;
-/// the plugin owns the state and pushes updates by id.
+/// Plugin views registered by id (ADR-0020). The host renders them in their slot
+/// and routes hits back to subscribers; the plugin owns the state and pushes
+/// updates by id.
 #[derive(Default)]
 pub struct ViewRegistry {
     views: Vec<View>,
+    handlers: Vec<ViewHandler>,
     next: u64,
 }
 
@@ -17,6 +19,13 @@ impl ViewRegistry {
     /// reads this to render.
     pub fn for_slot(&self, slot: Slot) -> impl Iterator<Item = &View> + '_ {
         self.views.iter().filter(move |view| view.slot == slot)
+    }
+
+    /// Route a structured hit to the plugins that subscribed.
+    pub fn emit(&mut self, event: &ViewEvent) {
+        for handler in &mut self.handlers {
+            handler(event);
+        }
     }
 }
 
@@ -39,12 +48,20 @@ impl ViewRegistrar for ViewRegistry {
             None => false,
         }
     }
+
+    fn subscribe(&mut self, handler: ViewHandler) -> Subscription {
+        self.next += 1;
+        let subscription = Subscription::new(self.next);
+        self.handlers.push(handler);
+        subscription
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use milly_api::Placement;
+    use milly_api::{Placement, ViewEventKind};
+    use std::sync::{Arc, Mutex};
 
     fn view(id: &str, slot: Slot, body: ViewBody) -> View {
         View {
@@ -75,5 +92,22 @@ mod tests {
             }
         ));
         assert!(!registry.update("missing", ViewBody::Text("x".into())));
+    }
+
+    #[test]
+    fn subscribers_receive_structured_hits() {
+        let mut registry = ViewRegistry::new();
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&seen);
+        registry.subscribe(Box::new(move |event: &ViewEvent| {
+            sink.lock().unwrap().push(event.hit.clone())
+        }));
+
+        registry.emit(&ViewEvent {
+            view: "a".into(),
+            hit: "a.go".into(),
+            kind: ViewEventKind::Click,
+        });
+        assert_eq!(*seen.lock().unwrap(), ["a.go"]);
     }
 }

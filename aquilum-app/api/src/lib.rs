@@ -397,13 +397,31 @@ pub struct View {
     pub body: ViewBody,
 }
 
-/// Plugins register views; the host renders them in their slot. The plugin owns
-/// the state and pushes it with `update`; the host redraws.
+/// A structured interaction with a view — never a coordinate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ViewEventKind {
+    Click,
+}
+
+/// A hit inside a view: which view, which button id, and what happened.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ViewEvent {
+    pub view: String,
+    pub hit: String,
+    pub kind: ViewEventKind,
+}
+
+pub type ViewHandler = Box<dyn FnMut(&ViewEvent) + Send>;
+
+/// Plugins register views; the host renders them in their slot and routes hits
+/// back as [`ViewEvent`]s. The plugin owns the state and pushes it with `update`.
 pub trait ViewRegistrar {
     /// Register or replace a view by id.
     fn register(&mut self, spec: View) -> Subscription;
     /// Replace an existing view's body. Returns false when the id is unknown.
     fn update(&mut self, id: &str, body: ViewBody) -> bool;
+    /// Observe hits in this plugin's views.
+    fn subscribe(&mut self, handler: ViewHandler) -> Subscription;
 }
 
 pub trait Log {

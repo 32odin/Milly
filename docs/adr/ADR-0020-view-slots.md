@@ -23,13 +23,12 @@ contract first; native rendering and hit routing land in the next slice.
 - The kernel keeps a `ViewRegistry` queryable per slot;
   `KernelHost::view_registry` exposes it to the native layer.
 
-## Deferred (next slice)
+## Status
 
-- Native rendering of each slot and the declarative elements (focus, theme,
-  accessibility).
-- Hit routing: clicks become a structured `ViewEvent { view, hit, kind }`
-  delivered to plugin subscribers, never raw coordinates.
-- The speech capsule built on the `Overlay` / `NoteHeader` slots.
+- Done: the `Statusbar` slot renders `Text`/`Button`/`Row`, and button clicks are
+  routed as `ViewEvent { view, hit, kind }` to subscribers (never coordinates).
+- Remaining: the other slots (`Overlay`/`NoteHeader`/`Toolbar`/`Panel`), the speech
+  capsule, and focus/accessibility for declarative elements.
 
 ## Consequences
 

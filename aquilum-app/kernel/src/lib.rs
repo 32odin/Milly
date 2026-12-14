@@ -119,6 +119,11 @@ impl KernelHost {
         &self.views
     }
 
+    /// Route a click on a plugin view button to the plugins that subscribed.
+    pub fn emit_view(&mut self, event: &milly_api::ViewEvent) {
+        self.views.emit(event);
+    }
+
     /// Install a font-backed measurer for plugin commands and block renderers.
     pub fn set_text_measure(&mut self, measure: std::sync::Arc<dyn TextMeasure>) {
         self.renderers.set_measure(std::sync::Arc::clone(&measure));

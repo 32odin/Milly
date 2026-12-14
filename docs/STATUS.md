@@ -5,9 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W5: W5.1–W5.8 done; **W5.9 native Statusbar render (ADR-0020) done**.
-  Next is view buttons + hit routing (`ViewEvent`) and the `Overlay` slot, then
-  ADR-0021 books.
+- **Slice:** W5: W5.1–W5.9 done; **W5.10 view buttons + `ViewEvent` hits done**.
+  Next is the `Overlay` slot (speech capsule), then ADR-0021 books.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -184,6 +183,10 @@
   strip (`root_ui::statusbar`) using existing widgets for `Text`/`Button`/`Row`;
   the `hello` plugin registers a demo status view. View buttons are drawn as
   labels for now; `ViewEvent` hit routing and the `Overlay` slot are next.
+- **W5.10:** ADR-0020 hit routing: `ViewBody::Button` renders a real `TextButton`;
+  a click is mapped to a structured `ViewEvent { view, hit, kind }` and dispatched
+  to plugin subscribers (`ViewRegistrar::subscribe`/`ViewRegistry::emit`). The
+  `hello` status view now has a "Poke" button.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -195,10 +198,10 @@
 
 ## Next steps (in order)
 
-1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): view buttons +
-   `ViewEvent` hit routing, the `Overlay` slot (speech capsule), then ADR-0021
-   documents/reader (books). (ADR-0018, ADR-0019, the ADR-0020 contract and the
-   `Statusbar` render are done.)
+1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): the `Overlay`
+   slot (speech capsule), then ADR-0021 documents/reader (books). (ADR-0018,
+   ADR-0019, the ADR-0020 contract, the `Statusbar` render and `ViewEvent` hits
+   are done.)
 2. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
 ## How to continue (from any machine)

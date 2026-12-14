@@ -114,46 +114,49 @@ impl App {
     }
 
     /// Bottom strip for views a plugin registered in the `Statusbar` slot.
-    fn statusbar(&self) -> masonry::core::NewWidget<dyn masonry::core::Widget> {
-        let views: Vec<&milly_api::View> = self
+    fn statusbar(&mut self) -> masonry::core::NewWidget<dyn masonry::core::Widget> {
+        self.view_buttons.clear();
+        let views: Vec<milly_api::View> = self
             .plugin_host
             .view_registry()
             .for_slot(milly_api::Slot::Statusbar)
+            .cloned()
             .collect();
         if views.is_empty() {
             return masonry::core::NewWidget::new(masonry::widgets::SizedBox::empty()).erased();
         }
         let mut row = masonry::widgets::Flex::row()
             .cross_axis_alignment(masonry::properties::types::CrossAxisAlignment::Center);
-        for view in views {
-            row = row.with_fixed(view_body_widget(&view.body));
+        for view in &views {
+            row = row.with_fixed(self.view_body_widget(&view.id, &view.body));
         }
         masonry::core::NewWidget::new(row).erased()
     }
-}
 
-/// Render one declarative [`milly_api::ViewBody`] as a native widget. Buttons
-/// are drawn as labels for now; hit routing is a later slice.
-fn view_body_widget(body: &milly_api::ViewBody) -> masonry::core::NewWidget<dyn masonry::core::Widget> {
-    use masonry::core::NewWidget;
-    use masonry::properties::types::CrossAxisAlignment;
-    use masonry::widgets::Flex;
-    use milly_api::ViewBody;
-    match body {
-        ViewBody::Text(text) => NewWidget::new(
-            crate::ui::widgets::Label::new(text, |t| t.text_secondary).scale(crate::ui::widgets::Scale::Small),
-        )
-        .erased(),
-        ViewBody::Button { label, .. } => NewWidget::new(
-            crate::ui::widgets::Label::new(label, |t| t.text_primary).scale(crate::ui::widgets::Scale::Small),
-        )
-        .erased(),
-        ViewBody::Row(items) => {
-            let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
-            for item in items {
-                row = row.with_fixed(view_body_widget(item));
+    /// Build a native widget for one declarative view body and record button hits
+    /// so the app can route a click as a `ViewEvent`.
+    fn view_body_widget(&mut self, view_id: &str, body: &milly_api::ViewBody) -> masonry::core::NewWidget<dyn masonry::core::Widget> {
+        use masonry::core::NewWidget;
+        use masonry::properties::types::CrossAxisAlignment;
+        use masonry::widgets::Flex;
+        use milly_api::ViewBody;
+        match body {
+            ViewBody::Text(text) => NewWidget::new(
+                crate::ui::widgets::Label::new(text, |t| t.text_secondary).scale(crate::ui::widgets::Scale::Small),
+            )
+            .erased(),
+            ViewBody::Button { id, label } => {
+                let button = NewWidget::new(crate::ui::widgets::TextButton::new(label, crate::ui::widgets::Variant::Link));
+                self.view_buttons.push((button.id(), view_id.to_owned(), id.clone()));
+                button.erased()
             }
-            NewWidget::new(row).erased()
+            ViewBody::Row(items) => {
+                let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
+                for item in items {
+                    row = row.with_fixed(self.view_body_widget(view_id, item));
+                }
+                NewWidget::new(row).erased()
+            }
         }
     }
 }

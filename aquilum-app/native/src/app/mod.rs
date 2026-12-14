@@ -144,6 +144,7 @@ pub struct App {
     plugin_registry: milly_kernel::PluginRegistry,
     plugin_host: milly_kernel::KernelHost,
     plugin_menu: Vec<String>,
+    view_buttons: Vec<(WidgetId, String, String)>,
     tag_notes: Vec<PathBuf>,
     renaming_tab: Option<Uuid>,
     rename_field: Option<Handle<TextEditor>>,
