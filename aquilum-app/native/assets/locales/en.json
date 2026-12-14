@@ -25,6 +25,7 @@
     "actions": "Editor actions",
     "exportPdf": "Export to PDF",
     "figureCaption": "Figure {{number}}. {{caption}}",
+    "figureRef": "Figure {{number}}",
     "exportHtml": "Export to HTML",
     "exportDocx": "Export to DOCX",
     "back": "Back",

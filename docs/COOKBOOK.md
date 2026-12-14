@@ -79,9 +79,11 @@ views.register(View {
 ## Captions and figures
 
 - Syntax: `![Caption|300|right](pic.png)` / `![[pic.png|300|right|Caption]]`.
+- Label: `![Caption {#fig:name}](pic.png)`; reference: `[[#fig:name]]`.
 - Non-parameter tokens are caption; parameters are size/align/crop.
 - Numbers are computed, never written to the note.
 - Editor/PDF: `MediaView` caption; DOCX: caption line; HTML: `<figure>`.
+- HTML/DOCX resolve `[[#fig:name]]` to "Рис. N" / "Figure N".
 - See `docs/IMAGES.md`.
 
 ## Test recipes

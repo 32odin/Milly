@@ -6,16 +6,16 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.29 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.30 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
-  export, figure captions/numbering, `milly-content`, `milly-export`,
-  `PluginRuntime`, RenderContext/typed-id foundations, multi-window session ids,
-  `WindowHost`, window map with shared core/events, open-in-new-window,
-  instance-IPC vault/note requests, scoped per-window themes, window shortcuts,
-  vault drag-and-drop and per-window panel layout).
-  Next: RenderContext/typed-id migration and the remaining window polish.
+  export, figure captions/numbering, labels and cross-references, `milly-content`,
+  `milly-export`, `PluginRuntime`, RenderContext/typed-id foundations,
+  multi-window session ids, `WindowHost`, window map with shared core/events,
+  open-in-new-window, instance-IPC vault/note requests, scoped per-window themes,
+  window shortcuts, vault drag-and-drop and per-window panel layout).
+  Next: editor/print figure references, RenderContext/typed-id migration.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -359,6 +359,13 @@
   Panel layout and zoom are now per window (`interface.json` for the first,
   `interface-<id>.json` for the rest), so one window can no longer overwrite the
   other's sidebar/zoom by saving a stale copy.
+- **W7.30:** figure labels and cross-references. `milly-content` parses a
+  `{#fig:name}` token out of the caption (`ImageSpec::label`), round-trips it
+  through the editor, and exposes `FigureIndex` to number captioned images
+  (skipping fenced code) and replace `[[#fig:name]]` with the localized
+  "Рис. N" / "Figure N". HTML and DOCX exports use the same index, so captions
+  and references stay in sync after reordering. Editor/PDF still show the
+  reference literally; that is the next slice.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -375,10 +382,11 @@
    vault/note requests, scoped per-window themes, the new-window shortcut, vault
    drag-and-drop and per-window panel layout are done. Next: native window tabs,
    window menu/hotkey polish.
-2. Migrate call sites to `RenderContext`/typed ids (ADR-0025).
-3. Figure labels/cross-references and reading polish.
+2. Figure labels/cross-references: parsing, numbering and HTML/DOCX references
+   are done. Next: editor/print substitution and a figure list.
+3. Migrate call sites to `RenderContext`/typed ids (ADR-0025).
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
-3. Catalog polish: rollback/delta/cache and the production trust key.
+5. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),
    [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md) and [`BASES.md`](BASES.md) are the
    current references.

@@ -15,6 +15,7 @@ pub fn format(embed: &EmbedLine) -> String {
             _ => milly_content::Align::Center,
         },
         crop: embed.params.crop,
+        label: embed.label.clone(),
         title: embed.title.clone(),
     })
 }
@@ -30,6 +31,7 @@ pub fn media_line(src: &str, width: Option<f64>) -> String {
             crop: None,
         },
         caption: None,
+        label: None,
         title: String::new(),
     })
 }

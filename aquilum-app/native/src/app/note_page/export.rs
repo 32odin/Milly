@@ -85,6 +85,9 @@ impl App {
                     &[("number", &number), ("caption", caption)],
                 )
             };
+            let reference = |number: usize| {
+                t_with("editor.figureRef", &[("number", &number.to_string())])
+            };
             let written = milly_export::html(
                 &title,
                 &body,
@@ -92,6 +95,7 @@ impl App {
                 &note_path,
                 vault_root.as_deref(),
                 &caption,
+                &reference,
             )
             .and_then(|html| dest.write(&html));
             Some(Picked::HtmlExported(written.map_err(|error| format!("{dest}: {error}"))))
@@ -128,12 +132,16 @@ impl App {
                     &[("number", &number), ("caption", caption)],
                 )
             };
+            let reference = |number: usize| {
+                t_with("editor.figureRef", &[("number", &number.to_string())])
+            };
             let written = milly_export::docx(
                 &title,
                 &body,
                 &note_path,
                 vault_root.as_deref(),
                 &caption,
+                &reference,
             )
             .and_then(|docx| dest.write(&docx));
             Some(Picked::DocxExported(written.map_err(|error| format!("{dest}: {error}"))))

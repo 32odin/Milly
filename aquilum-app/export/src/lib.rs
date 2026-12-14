@@ -36,8 +36,11 @@ pub fn html(
     note: &Path,
     root: Option<&Path>,
     caption: &dyn Fn(usize, &str) -> String,
+    reference: &dyn Fn(usize) -> String,
 ) -> Result<Vec<u8>, String> {
-    let body = html_figures(body, caption);
+    let figures = milly_content::FigureIndex::scan(body);
+    let body = figures.replace_references(body, reference);
+    let body = html_figures(&body, caption);
     let rendered = render_html(title, &body, &colors.bg, &colors.fg, &colors.link, &colors.border)?;
     let rendered = String::from_utf8_lossy(&rendered);
     Ok(embed_images(&rendered, note, root).into_bytes())
@@ -49,8 +52,11 @@ pub fn docx(
     note: &Path,
     root: Option<&Path>,
     caption: &dyn Fn(usize, &str) -> String,
+    reference: &dyn Fn(usize) -> String,
 ) -> Result<Vec<u8>, String> {
-    render_docx(title, body, note, root, caption)
+    let figures = milly_content::FigureIndex::scan(body);
+    let body = figures.replace_references(body, reference);
+    render_docx(title, &body, note, root, caption)
 }
 fn render_docx(
     title: &str,
@@ -372,8 +378,27 @@ fn xml_escape(text: &str) -> String {
 fn html_figures(body: &str, caption: &dyn Fn(usize, &str) -> String) -> String {
     let mut out = String::new();
     let mut figure = 0;
+    let mut fence = None;
     for line in body.lines() {
         let trimmed = line.trim();
+        let first = trimmed.as_bytes().first().copied();
+        if let Some((ch, len)) = fence {
+            if trimmed.len() >= len && trimmed.bytes().take(len).all(|byte| byte == ch) {
+                fence = None;
+            }
+            out.push_str(line);
+            out.push('\n');
+            continue;
+        }
+        if let Some(byte) = first.filter(|byte| *byte == b'`' || *byte == b'~') {
+            let len = trimmed.bytes().take_while(|candidate| *candidate == byte).count();
+            if len >= 3 {
+                fence = Some((byte, len));
+                out.push_str(line);
+                out.push('\n');
+                continue;
+            }
+        }
         let image = (trimmed.starts_with("![") && trimmed.ends_with(')'))
             || (trimmed.starts_with("![[") && trimmed.ends_with("]]"));
         if image {
@@ -516,12 +541,16 @@ mod tests {
         format!("Figure {number}. {text}")
     }
 
+    fn reference(number: usize) -> String {
+        format!("Figure {number}")
+    }
+
     #[test]
     fn html_numbers_captions_and_embeds_images() {
         let directory = tempfile::tempdir().unwrap();
         std::fs::write(directory.path().join("pic.png"), b"123").unwrap();
         let note = directory.path().join("note.md");
-        let body = "![First](pic.png)\n\n![300](a.png)\n\n![Second|200](b.png)\n";
+        let body = "![First {#fig:first}](pic.png)\n\nSee [[#fig:first]].\n\n![300](a.png)\n\n![Second|200](b.png)\n";
         let html = html(
             "Title",
             body,
@@ -529,12 +558,15 @@ mod tests {
             &note,
             Some(directory.path()),
             &caption,
+            &reference,
         )
         .unwrap();
         let text = String::from_utf8(html).unwrap();
         assert_eq!(text.matches("<figure>").count(), 2);
         assert!(text.contains("Figure 1. First"));
         assert!(text.contains("Figure 2. Second"));
+        assert!(text.contains("See Figure 1."), "the label became a reference");
+        assert!(!text.contains("{#fig:first}"), "the label never reaches the page");
         assert!(text.contains("data:image/png;base64,MTIz"));
     }
 
@@ -543,8 +575,8 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         std::fs::write(directory.path().join("pic.png"), b"png-bytes").unwrap();
         let note = directory.path().join("note.md");
-        let body = "# Heading\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n[site](https://example.com)\n\n![Pic](pic.png)\n";
-        let bytes = docx("Title", body, &note, Some(directory.path()), &caption).unwrap();
+        let body = "# Heading\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n[site](https://example.com)\n\n![Pic {#fig:pic}](pic.png)\n\nSee [[#fig:pic]].\n";
+        let bytes = docx("Title", body, &note, Some(directory.path()), &caption, &reference).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         assert!(archive.by_name("word/media/image3.png").is_ok());
         let mut document = String::new();
@@ -557,6 +589,8 @@ mod tests {
         assert!(document.contains("<w:hyperlink"));
         assert!(document.contains("<w:drawing>"));
         assert!(document.contains("Figure 1. Pic"));
+        assert!(document.contains("See Figure 1."), "the label became a reference");
+        assert!(!document.contains("{#fig:pic}"));
         let mut rels = String::new();
         archive
             .by_name("word/_rels/document.xml.rels")

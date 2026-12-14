@@ -3,6 +3,8 @@
 //! The editor and exporters must agree on how an image line is parsed: alt/label
 //! text is the caption, while size/alignment/crop tokens stay parameters.
 
+use std::collections::HashMap;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Align {
     Start,
@@ -15,6 +17,8 @@ pub struct ImageSpec {
     pub src: String,
     pub wiki: bool,
     pub caption: Option<String>,
+    /// Cross-reference anchor from a `{#fig:name}` token in the caption.
+    pub label: Option<String>,
     pub width: Option<f64>,
     pub height: Option<f64>,
     pub align: Align,
@@ -28,6 +32,7 @@ impl Default for ImageSpec {
             src: String::new(),
             wiki: false,
             caption: None,
+            label: None,
             width: None,
             height: None,
             align: Align::Center,
@@ -92,10 +97,12 @@ pub fn parse_image(line: &str) -> ImageSpec {
         )
     };
     let (width, height, align, crop, parsed_caption) = parse_parts(parts);
+    let (caption, label) = split_figure_label(html_caption.or(parsed_caption));
     ImageSpec {
         src,
         wiki,
-        caption: html_caption.or(parsed_caption),
+        caption,
+        label,
         width,
         height,
         align,
@@ -104,7 +111,158 @@ pub fn parse_image(line: &str) -> ImageSpec {
     }
 }
 
+/// Strip a `{#fig:name}` label token from the caption.
+///
+/// The token is metadata, never caption text: it is removed wherever it appears,
+/// surrounding spaces are collapsed, and an empty remainder becomes `None`.
+/// A label without a caption is kept but does not make the image a numbered
+/// figure; labels attach to captions.
+fn split_figure_label(caption: Option<String>) -> (Option<String>, Option<String>) {
+    let Some(caption) = caption else {
+        return (None, None);
+    };
+    let mut kept = String::with_capacity(caption.len());
+    let mut label = None;
+    let mut rest = caption.as_str();
+    while let Some(start) = rest.find("{#") {
+        kept.push_str(&rest[..start]);
+        let after = &rest[start + 2..];
+        match after.find('}') {
+            Some(end) => {
+                let inner = after[..end].trim();
+                if is_figure_label(inner) {
+                    label.get_or_insert_with(|| inner.to_owned());
+                } else {
+                    kept.push_str(&rest[start..start + 2 + end + 1]);
+                }
+                rest = &after[end + 1..];
+            }
+            None => {
+                kept.push_str(&rest[start..]);
+                rest = "";
+            }
+        }
+    }
+    kept.push_str(rest);
+    let caption = kept.split_whitespace().collect::<Vec<_>>().join(" ");
+    (Some(caption).filter(|text| !text.is_empty()), label)
+}
+
+fn is_figure_label(inner: &str) -> bool {
+    inner.strip_prefix("fig:").is_some_and(|name| {
+        !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+    })
+}
+
+/// Labels and numbers for one document, computed from the source on every render.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FigureIndex {
+    labels: HashMap<String, usize>,
+    count: usize,
+}
+
+impl FigureIndex {
+    /// Scan Markdown lines the same way the editor numbers figures: fenced code
+    /// is skipped, and only images with a caption are numbered.
+    pub fn scan(body: &str) -> Self {
+        let mut index = FigureIndex::default();
+        let mut fence: Option<(u8, usize)> = None;
+        for line in body.lines() {
+            let trimmed = line.trim();
+            if let Some((ch, len)) = fence {
+                if trimmed.len() >= len && trimmed.bytes().take(len).all(|byte| byte == ch) {
+                    fence = None;
+                }
+                continue;
+            }
+            if let Some((ch, len)) = fence_marker(trimmed) {
+                fence = Some((ch, len));
+                continue;
+            }
+            if !image_line(trimmed) {
+                continue;
+            }
+            let image = parse_image(line);
+            if image.caption.as_deref().is_some_and(|caption| !caption.trim().is_empty()) {
+                index.count += 1;
+                if let Some(label) = image.label {
+                    index.labels.entry(label).or_insert(index.count);
+                }
+            }
+        }
+        index
+    }
+
+    pub fn count(&self) -> usize {
+        self.count
+    }
+
+    /// Number of the first figure with this label (`fig:name`), if any.
+    pub fn number(&self, label: &str) -> Option<usize> {
+        self.labels.get(label.trim()).copied()
+    }
+
+    /// Replace `[[#fig:name]]` with formatted text outside fenced code.
+    /// Unknown labels stay literal so a typo is visible, not silently dropped.
+    pub fn replace_references(&self, body: &str, format: &dyn Fn(usize) -> String) -> String {
+        let mut out = String::with_capacity(body.len());
+        let mut fence: Option<(u8, usize)> = None;
+        for line in body.split_inclusive('\n') {
+            let trimmed = line.trim_start();
+            if let Some((ch, len)) = fence {
+                if trimmed.len() >= len && trimmed.bytes().take(len).all(|byte| byte == ch) {
+                    fence = None;
+                }
+                out.push_str(line);
+                continue;
+            }
+            if let Some((ch, len)) = fence_marker(trimmed) {
+                fence = Some((ch, len));
+                out.push_str(line);
+                continue;
+            }
+            self.replace_line(line, format, &mut out);
+        }
+        out
+    }
+
+    fn replace_line(&self, line: &str, format: &dyn Fn(usize) -> String, out: &mut String) {
+        let mut rest = line;
+        while let Some(start) = rest.find("[[#fig:") {
+            out.push_str(&rest[..start]);
+            let after = &rest[start + 2..];
+            let Some(end) = after.find("]]") else {
+                out.push_str(&rest[start..]);
+                return;
+            };
+            let label = &after[..end];
+            let label = label.trim().strip_prefix('#').unwrap_or(label.trim());
+            match self.number(label) {
+                Some(number) => out.push_str(&format(number)),
+                None => out.push_str(&rest[start..start + 2 + end + 2]),
+            }
+            rest = &after[end + 2..];
+        }
+        out.push_str(rest);
+    }
+}
+
+fn fence_marker(trimmed: &str) -> Option<(u8, usize)> {
+    let byte = *trimmed.as_bytes().first()?;
+    if byte != b'`' && byte != b'~' {
+        return None;
+    }
+    let len = trimmed.bytes().take_while(|candidate| *candidate == byte).count();
+    (len >= 3).then_some((byte, len))
+}
+
+fn image_line(trimmed: &str) -> bool {
+    (trimmed.starts_with("![") && trimmed.ends_with(')'))
+        || (trimmed.starts_with("![[") && trimmed.ends_with("]]"))
+}
+
 pub fn format_image(spec: &ImageSpec) -> String {
+    let caption = caption_with_label(spec);
     let mut params = Vec::new();
     match (spec.width, spec.height) {
         (Some(width), Some(height)) => params.push(format!(
@@ -132,8 +290,8 @@ pub fn format_image(spec: &ImageSpec) -> String {
     if spec.wiki {
         let mut parts = vec![spec.src.clone()];
         parts.extend(params);
-        if let Some(caption) = &spec.caption {
-            parts.push(caption.clone());
+        if let Some(caption) = caption {
+            parts.push(caption);
         }
         format!("![[{}]]", parts.join("|"))
     } else {
@@ -148,12 +306,23 @@ pub fn format_image(spec: &ImageSpec) -> String {
             format!(" {}", spec.title)
         };
         let mut parts = Vec::new();
-        if let Some(caption) = &spec.caption {
-            parts.push(caption.clone());
+        if let Some(caption) = caption {
+            parts.push(caption);
         }
         parts.extend(params);
         format!("![{}]({src}{title})", parts.join("|"))
     }
+}
+
+fn caption_with_label(spec: &ImageSpec) -> Option<String> {
+    let mut parts = Vec::new();
+    if let Some(caption) = spec.caption.as_deref().filter(|caption| !caption.trim().is_empty()) {
+        parts.push(caption.to_owned());
+    }
+    if let Some(label) = &spec.label {
+        parts.push(format!("{{#{label}}}"));
+    }
+    (!parts.is_empty()).then(|| parts.join(" "))
 }
 
 /// Per-document figure counter. Numbers are never stored in the source.
@@ -299,5 +468,63 @@ mod tests {
         assert_eq!(figures.next_number(), 1);
         assert_eq!(figures.next_number(), 2);
         assert_eq!(figures.count(), 2);
+    }
+
+    #[test]
+    fn a_label_token_is_removed_from_the_caption_and_round_trips() {
+        let spec = parse_image("![Graph of f(x) {#fig:graph}](a.png)");
+        assert_eq!(spec.caption.as_deref(), Some("Graph of f(x)"));
+        assert_eq!(spec.label.as_deref(), Some("fig:graph"));
+        assert_eq!(format_image(&spec), "![Graph of f(x) {#fig:graph}](a.png)");
+
+        let wiki = parse_image("![[a.png|300|right|Plot {#fig:plot}]]");
+        assert_eq!(wiki.caption.as_deref(), Some("Plot"));
+        assert_eq!(wiki.label.as_deref(), Some("fig:plot"));
+        assert_eq!(format_image(&wiki), "![[a.png|300|right|Plot {#fig:plot}]]");
+    }
+
+    #[test]
+    fn a_malformed_label_stays_in_the_caption() {
+        let spec = parse_image("![Text {#fig:}](a.png)");
+        assert_eq!(spec.caption.as_deref(), Some("Text {#fig:}"));
+        assert_eq!(spec.label, None);
+        let spec = parse_image("![Text {#note:x}](a.png)");
+        assert_eq!(spec.caption.as_deref(), Some("Text {#note:x}"));
+        assert_eq!(spec.label, None);
+    }
+
+    #[test]
+    fn figure_index_numbers_captions_and_resolves_labels() {
+        let body = "![First {#fig:one}](a.png)\n\n![](b.png)\n\n![Second {#fig:two}](c.png)\n";
+        let index = FigureIndex::scan(body);
+        assert_eq!(index.count(), 2, "only captioned images are figures");
+        assert_eq!(index.number("fig:one"), Some(1));
+        assert_eq!(index.number("fig:two"), Some(2));
+        assert_eq!(index.number("fig:missing"), None);
+    }
+
+    #[test]
+    fn references_are_numbered_outside_fenced_code_and_unknown_ones_stay() {
+        let body = "![First {#fig:one}](a.png)\n\nSee [[#fig:one]] and [[#fig:missing]].\n\n```\n[[#fig:one]]\n```\n";
+        let index = FigureIndex::scan(body);
+        let text = index.replace_references(body, &|number| format!("Figure {number}"));
+        assert!(text.contains("See Figure 1 and [[#fig:missing]]."));
+        assert!(text.contains("```\n[[#fig:one]]\n```"), "code is untouched");
+    }
+
+    #[test]
+    fn the_first_of_two_labels_wins() {
+        let body = "![A {#fig:same}](a.png)\n\n![B {#fig:same}](b.png)\n";
+        let index = FigureIndex::scan(body);
+        assert_eq!(index.number("fig:same"), Some(1));
+    }
+
+    #[test]
+    fn numbers_ignore_images_inside_fences() {
+        let body = "```\n![Code {#fig:code}](a.png)\n```\n\n![Real {#fig:real}](b.png)\n";
+        let index = FigureIndex::scan(body);
+        assert_eq!(index.count(), 1);
+        assert_eq!(index.number("fig:real"), Some(1));
+        assert_eq!(index.number("fig:code"), None);
     }
 }

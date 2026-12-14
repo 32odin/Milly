@@ -31,6 +31,26 @@ the remaining label is the caption.
 
 `<img alt="Схема" src="arch.png" width="300">` uses `alt` as the caption.
 
+## Labels and cross-references
+
+Add a `{#fig:name}` token to the caption. It is metadata: it never appears in the
+caption and is stripped before the editor or exporters see the text.
+
+```md
+![Схема архитектуры {#fig:arch}](attachments/arch.png)
+
+Как видно из [[#fig:arch]], …
+```
+
+- The label lives in the caption field, so size/alignment/crop tokens keep
+  working: `![Схема {#fig:arch}|300|right](arch.png)`.
+- `[[#fig:arch]]` becomes "Рис. N" / "Figure N" in **HTML and DOCX exports**.
+- Labels are computed per rendered document; reordering images renumbers both
+  captions and references.
+- Duplicate labels resolve to the first figure with that label; unknown labels
+  stay literal so a typo is visible.
+- Images inside fenced code are never numbered or substituted.
+
 ## Numbering
 
 Numbers are **computed, never written into the note**. A captioned image gets
@@ -47,10 +67,11 @@ keep their inline behaviour.
 
 ## Limitations / next
 
-- No explicit labels yet (`{#fig:arch}`) and no cross-reference syntax
-  (`[[#fig:arch]]` → "Рис. 3").
+- Editor live/reading and PDF keep `[[#fig:arch]]` literal for now; HTML and DOCX
+  resolve it. The next step is an editor/print substitution with correct caret
+  mapping.
 - Numbering is per rendered document; there is no figure list/TOC yet.
 - Captions inside table cells and callouts may not be numbered.
 
-Labels and references are the next step: keep the caption syntax above and add
-an invisible/optional label, so reordering still renumbers automatically.
+Labels and references use the same source syntax as captions, so reordering still
+renumbers automatically.

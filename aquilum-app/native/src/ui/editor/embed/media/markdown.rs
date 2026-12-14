@@ -23,9 +23,10 @@ pub struct EmbedLine {
     pub src: String,
     pub wiki: bool,
     pub params: ImageParams,
-    /// Caption text. Numbers/alignment/crop tokens stay in [`ImageParams`], so
-    /// `![Схема|300|right](pic.png)` reads as caption + size + alignment.
+    /// Caption text. Numbers/alignment/crop tokens stay in [`ImageParams`], and a
+    /// `{#fig:name}` token is stored in `label`, so the caption stays clean.
     pub caption: Option<String>,
+    pub label: Option<String>,
     pub title: String,
 }
 
@@ -71,6 +72,7 @@ pub fn parse(line: &str) -> EmbedLine {
             crop: spec.crop,
         },
         caption: spec.caption,
+        label: spec.label,
         title: spec.title,
     }
 }

@@ -20,8 +20,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    per-window themes, `Ctrl/Cmd+Shift+N`, vault drag-and-drop and per-window
    panel layout. Next: native window tabs, window menu/hotkey polish.
 2. **Figure labels + cross-references**
-   - Label token in the alt/label (keep params and caption).
-   - `[[#fig:…]]` → auto "Рис. N" / "Figure N"; renumber on reorder.
+   - Source: `![Caption {#fig:name}](pic.png)`; reference `[[#fig:name]]`.
+   - Done: label parsing/round-trip, `FigureIndex` numbering/reference rewrite,
+     HTML/DOCX resolve to "Рис. N" / "Figure N".
+   - Next: substitute in the editor/print (PDF) with correct caret mapping; then
+     a figure list.
 3. **Reading polish** (typography, scroll, annotations as agreed).
 4. **Architecture extraction** (no mass moves):
    - `milly-content` — done.

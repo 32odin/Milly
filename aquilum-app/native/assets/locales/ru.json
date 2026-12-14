@@ -25,6 +25,7 @@
     "actions": "Действия редактора",
     "exportPdf": "Экспорт в PDF",
     "figureCaption": "Рис. {{number}}. {{caption}}",
+    "figureRef": "Рис. {{number}}",
     "exportHtml": "Экспорт в HTML",
     "exportDocx": "Экспорт в DOCX",
     "back": "Назад",

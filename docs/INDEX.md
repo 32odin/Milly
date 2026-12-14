@@ -65,6 +65,7 @@ cargo deny check
 - `native` is the monolith (~90k lines). Extract pure logic into
   `milly-content` / `milly-export` / `milly-plugin-system` alongside it, not by
   mass moves.
-- Figure numbering currently exists in editor, DOCX and HTML; centralize it.
+- Figure numbering lives in `milly-content` (`FigureIndex`) for exports; the
+  editor still has its own `Document::figure_number`. Keep the two scans aligned.
 - Plugin lifecycle/subscriptions are fragmented; a `PluginSystem` service is the
   intended refactor.

@@ -26,8 +26,8 @@ plugins/*  ──►  api  ◄──  kernel  ◄──  editor  ◄──  nati
 ## Current reality / debt
 
 - `content` (`milly-content`) is the first extracted pure crate: image syntax,
-  captions, parameters and the per-document `Figures` counter. Editor and export
-  now share it.
+  captions, labels, parameters and `FigureIndex` numbering/references. Editor and
+  export now share it.
 - `native/src` is still a monolith: UI, editor, reader, settings, exports,
   catalog, themes. ~90k lines, 940 files.
 - `Host` owns `HashMap<WindowId, WindowHost>` plus one shared `Core`/`EventHub`
@@ -37,8 +37,10 @@ plugins/*  ──►  api  ◄──  kernel  ◄──  editor  ◄──  nati
 - `milly-export` now owns pure HTML/DOCX: markdown rendering, figure captions,
   local image embedding, OOXML tables/links/images. Native `export.rs` only keeps
   file pickers, background jobs, splash/retry and PDF layout.
-- Figure numbering exists in editor (`Document::figure_number`), DOCX and HTML;
-  centralize before adding labels so numbering cannot drift.
+- Figure numbering: `milly-content::FigureIndex` scans source (skipping fenced
+  code) and resolves labels; HTML/DOCX replace `[[#fig:name]]` before rendering.
+  The editor still numbers through `Document::figure_number` for its own layout;
+  keep both scans aligned when the image syntax changes.
 - Plugin lifecycle now has one builder (`native/src/plugins.rs::build_runtime`:
   built-ins + vault packs + activation + lock check). `App::install_plugins` only
   swaps the result; catalog/profile reload still call the same builder.
