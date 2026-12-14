@@ -1,6 +1,6 @@
 # ADR-0020: View slots and declarative views (v0 contract)
 
-**Status:** Accepted (v0 contract; native rendering next)
+**Status:** Accepted (contract, native `Statusbar`/`Overlay`, hits)
 **Date:** 2026-12-14
 
 ## Context
