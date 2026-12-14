@@ -302,9 +302,9 @@ receives `Host`, Masonry widgets or raw coordinates.
 - Direct host access from event callbacks; events return declarative actions.
 - Arbitrary `Scene` shapes beyond rect/text/line/path/group/image/glyphs.
 - Direct `VaultApi`/`EditorApi` calls; commands use the declarative result table.
-- Verification of signature/checksum metadata embedded in a `.millypack`
-  (catalog artifact verification is implemented; GitHub releases add their own
-  trust flow in W7.56).
+- Verification of signature/checksum files embedded *inside* a `.millypack`
+  (catalog packages are verified at the artifact level and GitHub releases use
+  a detached `<asset>.minisig`; internal metadata remains preserved-only).
 - Hot reload of a changed `main.lua` (profile/theme/lock reload is live).
 
 ## Related
@@ -314,4 +314,6 @@ receives `Host`, Masonry widgets or raw coordinates.
 - [ADR-0030](adr/ADR-0030-richer-plugin-settings.md) - richer declarative settings.
 - [ADR-0031](adr/ADR-0031-secret-storage.md) - app-level secret storage.
 - [ADR-0032](adr/ADR-0032-plugin-package-v2.md) - `.millypack` format and manifest metadata.
+- [ADR-0033](adr/ADR-0033-github-plugin-source.md) - GitHub release source.
+- [GITHUB-PLUGINS.md](GITHUB-PLUGINS.md) - installing and publishing releases.
 - [VAULT-PROFILE.md](VAULT-PROFILE.md) - profile, theme and lock format.

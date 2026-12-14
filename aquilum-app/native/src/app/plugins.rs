@@ -14,13 +14,19 @@ impl App {
     /// subscriptions, views and commands from leaking between vaults.
     pub(in crate::app) fn install_plugins(&mut self) {
         let secrets = self.secrets.values();
-        let (runtime, findings) = crate::plugins::build_runtime(
+        let (mut runtime, findings) = crate::plugins::build_runtime(
             Arc::clone(&self.workspace.core),
             self.workspace.root.folder(),
             self.workspace.data_dir.clone(),
             &self.vault_profile.plugins,
             &secrets,
         );
+        let cache = crate::plugin_cache::PackageCache::new(&self.workspace.data_dir);
+        for plugin in &mut runtime.plugins {
+            plugin.cached_version = cache
+                .previous(&plugin.id, &plugin.version)
+                .map(|cached| cached.version);
+        }
         for finding in findings {
             report!("{finding}");
         }

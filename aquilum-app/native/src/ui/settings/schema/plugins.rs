@@ -2,6 +2,7 @@ use super::*;
 use milly_api::{Permissions, SettingValue};
 use milly_kernel::PluginSetting;
 
+use crate::plugin_github::{AssetView, SignatureStatus, TOKEN_SECRET};
 use crate::plugins::{PluginInfo, PluginSource};
 
 fn titled(name: &str, version: &str) -> String {
@@ -16,6 +17,8 @@ fn source_label(source: PluginSource) -> String {
     match source {
         PluginSource::BuiltIn => t("settings.plugins.builtin"),
         PluginSource::VaultPack => t("settings.plugins.vaultPack"),
+        PluginSource::Server => t("settings.plugins.catalogSource"),
+        PluginSource::GitHub => t("settings.plugins.github"),
     }
 }
 
@@ -44,6 +47,263 @@ fn permission_labels(permissions: &Permissions) -> String {
         labels.push(t("settings.plugins.permission.microphone"));
     }
     labels.join(" · ")
+}
+
+fn github_status_row(ctx: &Context) -> Row {
+    if let Some(error) = &ctx.github.error {
+        return info(
+            t("settings.plugins.status"),
+            None,
+            Control::Status {
+                text: error.clone(),
+                tone: Tone::Danger,
+            },
+        );
+    }
+    let (text, tone) = match ctx.github.status {
+        GithubStatus::Idle => (t("settings.plugins.githubIdle"), Tone::Muted),
+        GithubStatus::Checking => (t("settings.plugins.githubChecking"), Tone::Muted),
+        GithubStatus::Ready => (t("settings.plugins.githubReady"), Tone::Muted),
+        GithubStatus::Installing => (t("settings.plugins.githubInstalling"), Tone::Muted),
+        GithubStatus::Installed => (t("settings.plugins.githubInstalled"), Tone::Success),
+        GithubStatus::UpToDate => (t("settings.plugins.githubUpToDate"), Tone::Muted),
+    };
+    info(
+        t("settings.plugins.status"),
+        None,
+        Control::Status { text, tone },
+    )
+}
+
+fn signature_label(signature: &SignatureStatus) -> (String, Tone) {
+    match signature {
+        SignatureStatus::Unsigned => (t("settings.plugins.githubUnsigned"), Tone::Secondary),
+        SignatureStatus::Unverified => (t("settings.plugins.githubUnverified"), Tone::Secondary),
+        SignatureStatus::Verified => (t("settings.plugins.githubVerified"), Tone::Success),
+        SignatureStatus::Invalid(error) => (
+            t_with("settings.plugins.githubInvalid", &[("error", error)]),
+            Tone::Danger,
+        ),
+    }
+}
+
+fn signature_warning(signature: &SignatureStatus) -> Option<String> {
+    match signature {
+        SignatureStatus::Unsigned => Some(t("settings.plugins.githubUnsignedWarning")),
+        SignatureStatus::Unverified => Some(t("settings.plugins.githubUnverifiedWarning")),
+        SignatureStatus::Verified | SignatureStatus::Invalid(_) => None,
+    }
+}
+
+fn github_asset_details(asset: &AssetView) -> Vec<Row> {
+    let mut rows = vec![
+        info(
+            t("settings.plugins.githubPlugin"),
+            Some(format!("{} {}", asset.manifest.name, asset.manifest.version)),
+            Control::Status {
+                text: asset.manifest.id.clone(),
+                tone: Tone::Muted,
+            },
+        ),
+        info(
+            t("settings.plugins.githubAsset"),
+            Some(asset.asset.name.clone()),
+            Control::Status {
+                text: super::trash::format_size(asset.asset.size),
+                tone: Tone::Muted,
+            },
+        ),
+        info(
+            t("settings.plugins.githubChecksum"),
+            Some(asset.sha256.clone()),
+            Control::Status {
+                text: t("settings.plugins.githubChecksumHint"),
+                tone: Tone::Muted,
+            },
+        ),
+    ];
+    let permissions = permission_labels(&asset.manifest.permissions);
+    if !permissions.is_empty() {
+        rows.push(info(
+            t("settings.plugins.detail.permissions"),
+            Some(permissions),
+            Control::Status {
+                text: t("settings.plugins.detail.permissionsHint"),
+                tone: Tone::Muted,
+            },
+        ));
+    }
+    let (signature, tone) = signature_label(&asset.signature);
+    rows.push(info(
+        t("settings.plugins.githubSignature"),
+        signature_warning(&asset.signature),
+        Control::Status { text: signature, tone },
+    ));
+    if let Some(reason) = &asset.compatible {
+        rows.push(info(
+            t("settings.plugins.githubIncompatible"),
+            None,
+            Control::Status {
+                text: reason.clone(),
+                tone: Tone::Danger,
+            },
+        ));
+    }
+    rows
+}
+
+fn github_preview_rows(ctx: &Context, target: Option<&str>) -> Vec<Row> {
+    if ctx.github.target.as_deref() != target {
+        return Vec::new();
+    }
+    let mut rows = vec![github_status_row(ctx)];
+    let Some(release) = &ctx.github.release else {
+        return rows;
+    };
+    rows.push(info(
+        t("settings.plugins.githubRepo"),
+        Some(release.repo.url()),
+        Control::Status {
+            text: release.repo.slug(),
+            tone: Tone::Muted,
+        },
+    ));
+    rows.push(info(
+        t("settings.plugins.githubRelease"),
+        Some(format!("{} · {}", release.tag, release.commit)),
+        Control::Status {
+            text: release.name.clone().unwrap_or_else(|| release.tag.clone()),
+            tone: Tone::Muted,
+        },
+    ));
+    if let Some(skipped) = &release.skipped {
+        rows.push(info(
+            t("settings.plugins.githubSkipped"),
+            Some(t_with(
+                "settings.plugins.githubSkippedHint",
+                &[("skipped", skipped), ("shown", &release.tag)],
+            )),
+            Control::Status {
+                text: release.tag.clone(),
+                tone: Tone::Muted,
+            },
+        ));
+    }
+    if release.assets.len() > 1 {
+        for (index, asset) in release.assets.iter().enumerate() {
+            let mut description = format!(
+                "{} {} · {}",
+                asset.manifest.name,
+                asset.manifest.version,
+                super::trash::format_size(asset.asset.size)
+            );
+            if let Some(reason) = &asset.compatible {
+                description = format!("{description} · {reason}");
+            }
+            let selected = ctx.github.selected == Some(index);
+            let button = Button::new(
+                if selected {
+                    t("settings.plugins.githubSelected")
+                } else {
+                    t("settings.plugins.githubChoose")
+                },
+                Action::GithubSelectAsset(index),
+            )
+            .enabled(!selected && asset.compatible.is_none());
+            rows.push(info(
+                asset.asset.name.clone(),
+                Some(description),
+                Control::Buttons(vec![button]),
+            ));
+        }
+    }
+    let Some(asset) = ctx
+        .github
+        .selected
+        .and_then(|index| release.assets.get(index))
+    else {
+        if release.assets.len() > 1 {
+            rows.push(info(
+                t("settings.plugins.githubChooseHint"),
+                None,
+                Control::Buttons(vec![Button::new(
+                    t("common.cancel"),
+                    Action::GithubCancel,
+                )]),
+            ));
+        }
+        return rows;
+    };
+    rows.extend(github_asset_details(asset));
+    let busy = matches!(
+        ctx.github.status,
+        GithubStatus::Checking | GithubStatus::Installing
+    );
+    let install_label = if target.is_some() {
+        t("settings.plugins.update")
+    } else {
+        t("settings.plugins.githubInstall")
+    };
+    let buttons = vec![
+        Button::new(install_label, Action::GithubInstall).enabled(asset.can_install() && !busy),
+        Button::new(t("common.cancel"), Action::GithubCancel).enabled(!busy),
+    ];
+    let control = if matches!(ctx.github.status, GithubStatus::Installing) {
+        Control::Indicated(buttons, Indicator::Syncing)
+    } else {
+        Control::Buttons(buttons)
+    };
+    rows.push(info(t("settings.plugins.githubConfirm"), None, control));
+    rows
+}
+
+fn github_install_rows(ctx: &Context) -> Vec<Row> {
+    let saved = ctx.secret_names.iter().any(|name| name == TOKEN_SECRET);
+    let available = ctx.secrets_warning.is_none();
+    let mut rows = vec![
+        bound(
+            t("settings.plugins.githubRepo"),
+            Some(t("settings.plugins.githubRepoHint")),
+            Control::Text {
+                value: ctx.github_repo.clone(),
+                commit: false,
+            },
+            Setter::GithubRepo,
+        ),
+        bound(
+            t("settings.plugins.githubToken"),
+            Some(t("settings.plugins.githubTokenHint")),
+            Control::Secret { saved, available },
+            Setter::GithubToken,
+        ),
+        info(
+            t("settings.plugins.github"),
+            None,
+            Control::Buttons(vec![
+                Button::new(t("settings.plugins.githubCheck"), Action::GithubCheck).enabled(
+                    !matches!(
+                        ctx.github.status,
+                        GithubStatus::Checking | GithubStatus::Installing
+                    ),
+                ),
+            ]),
+        ),
+    ];
+    if let Some(reason) = &ctx.secrets_warning {
+        rows.push(info(
+            t("settings.plugins.secretStorage"),
+            None,
+            Control::Status {
+                text: t_with(
+                    "settings.plugins.secretsUnavailable",
+                    &[("reason", reason)],
+                ),
+                tone: Tone::Danger,
+            },
+        ));
+    }
+    rows.extend(github_preview_rows(ctx, None));
+    rows
 }
 
 fn setting_visible(setting: &PluginSetting, all: &[PluginSetting]) -> bool {
@@ -189,7 +449,29 @@ fn installed_rows(ctx: &Context) -> Vec<Row> {
 
 fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec<Block> {
     let mut buttons = Vec::new();
-    if let Some(entry) = ctx.catalog.entries.iter().find(|entry| entry.id == plugin.id) {
+    if plugin.source == PluginSource::GitHub {
+        if plugin.github.as_ref().is_some_and(|github| !github.repo.is_empty()) {
+            buttons.push(Button::new(
+                t("settings.plugins.githubCheckUpdates"),
+                Action::GithubCheckUpdate(plugin.id.clone()),
+            )
+            .enabled(!matches!(
+                ctx.github.status,
+                GithubStatus::Checking | GithubStatus::Installing
+            )));
+        }
+        if let Some(cached) = &plugin.cached_version
+            && cached != &plugin.version
+        {
+            buttons.push(
+                Button::new(
+                    t("settings.plugins.rollback"),
+                    Action::CatalogRollback(plugin.id.clone(), cached.clone()),
+                )
+                .icon(ButtonIcon::Undo),
+            );
+        }
+    } else if let Some(entry) = ctx.catalog.entries.iter().find(|entry| entry.id == plugin.id) {
         match catalog_buttons(ctx, entry) {
             Control::Buttons(found) | Control::Indicated(found, _) => buttons.extend(found),
             _ => {}
@@ -239,6 +521,7 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
             Control::Status { text: error.clone(), tone: Tone::Danger },
         ));
     }
+    rows.extend(github_preview_rows(ctx, Some(&plugin.id)));
     rows.push(info(
         t("settings.plugins.detail.back"),
         None,
@@ -420,6 +703,7 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     }
     let mut blocks = vec![
         Block { title: t("settings.plugins.section"), rows },
+        Block { title: t("settings.plugins.githubSection"), rows: github_install_rows(ctx) },
         Block { title: t("settings.plugins.installedSection"), rows: installed_rows(ctx) },
     ];
     blocks.extend(all_settings_blocks(ctx));

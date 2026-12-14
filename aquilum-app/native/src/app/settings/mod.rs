@@ -17,6 +17,7 @@ mod apply;
 mod bindings;
 mod catalog;
 mod cleanup;
+mod github;
 mod refresh;
 
 use crate::system;
@@ -75,6 +76,8 @@ impl App {
             sync_size: self.workspace.core.sync.size(),
             dictation: (section == Section::Dictation && aquilum_core::speech::supported()).then(|| self.dictation_state()),
             catalog: self.catalog.clone(),
+            github: self.github.clone(),
+            github_repo: self.github_repo.clone(),
             plugin_settings: self.plugin_host.plugin_settings(),
             installed_plugins: self.installed_plugins.clone(),
             plugin_page: self.plugin_page.clone(),

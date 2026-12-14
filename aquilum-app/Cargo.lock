@@ -349,6 +349,7 @@ dependencies = [
  "tempfile",
  "toml",
  "unicode-segmentation",
+ "ureq",
  "uuid",
  "vello_cpu",
  "windows",

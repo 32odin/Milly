@@ -11,6 +11,8 @@ use std::sync::Arc;
 use chrono::Local;
 use milly_api::{CommandResult, CommandSpec, Error, Host, Manifest, Plugin, PluginId};
 
+use crate::plugin_lock::{PluginLock, PluginSource as LockSource};
+
 pub const CORE_MANIFEST: &str = r#"
 id = "milly.core"
 name = "Milly core"
@@ -95,6 +97,15 @@ pub fn daily_manifest() -> Manifest {
 pub enum PluginSource {
     BuiltIn,
     VaultPack,
+    Server,
+    GitHub,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct GithubInfo {
+    pub repo: String,
+    pub tag: Option<String>,
+    pub commit: Option<String>,
 }
 
 /// A read-only snapshot for Settings → Plugins (W7.52). It lists disabled and
@@ -110,6 +121,10 @@ pub struct PluginInfo {
     pub permissions: milly_api::Permissions,
     /// Optional `repo`/`homepage` value from a pack manifest.
     pub repository: Option<String>,
+    /// Previous cached version, when rollback is possible.
+    pub cached_version: Option<String>,
+    /// GitHub source recorded in `plugins.lock`.
+    pub github: Option<GithubInfo>,
     pub error: Option<String>,
 }
 
@@ -124,6 +139,8 @@ impl PluginInfo {
             enabled,
             permissions: milly_api::Permissions::default(),
             repository: None,
+            cached_version: None,
+            github: None,
             error: None,
         }
     }
@@ -256,7 +273,11 @@ fn vault_packs(scope: &Path) -> Vec<VaultPack> {
         .collect()
 }
 
-fn plugin_infos(vault_scope: Option<&Path>, profile: &crate::vault_profile::Plugins) -> Vec<PluginInfo> {
+fn plugin_infos(
+    vault_scope: Option<&Path>,
+    profile: &crate::vault_profile::Plugins,
+    lock: &PluginLock,
+) -> Vec<PluginInfo> {
     let mut infos = builtin_manifests()
         .iter()
         .map(|manifest| PluginInfo::from_manifest(manifest, PluginSource::BuiltIn, profile.allows(&manifest.id)))
@@ -266,11 +287,32 @@ fn plugin_infos(vault_scope: Option<&Path>, profile: &crate::vault_profile::Plug
     };
     for pack in vault_packs(scope) {
         let mut info = match &pack.manifest {
-            Some(manifest) => PluginInfo::from_manifest(
-                manifest,
-                PluginSource::VaultPack,
-                profile.allows(&manifest.id) && pack.error.is_none(),
-            ),
+            Some(manifest) => {
+                let mut info = PluginInfo::from_manifest(
+                    manifest,
+                    PluginSource::VaultPack,
+                    profile.allows(&manifest.id) && pack.error.is_none(),
+                );
+                if let Some(entry) = lock.plugin.iter().find(|entry| entry.id == manifest.id) {
+                    match entry.source {
+                        LockSource::Server => info.source = PluginSource::Server,
+                        LockSource::GitHub => {
+                            info.source = PluginSource::GitHub;
+                            let repo = entry.repo.clone().unwrap_or_default();
+                            if !repo.is_empty() {
+                                info.repository = Some(format!("https://github.com/{repo}"));
+                            }
+                            info.github = Some(GithubInfo {
+                                repo,
+                                tag: entry.tag.clone(),
+                                commit: entry.commit.clone(),
+                            });
+                        }
+                        LockSource::BuiltIn | LockSource::Vault => {}
+                    }
+                }
+                info
+            }
             None => PluginInfo::new(pack.id.clone(), pack.id.clone(), String::new(), PluginSource::VaultPack, false),
         };
         if let Some(error) = pack.error {
@@ -368,7 +410,8 @@ pub fn build_runtime(
     host.replace_secrets(secrets.clone());
     let mut registry = milly_kernel::PluginRegistry::new();
     register_builtins(&mut registry, profile);
-    let mut infos = plugin_infos(vault_scope, profile);
+    let (lock, lock_error) = PluginLock::load(vault_scope);
+    let mut infos = plugin_infos(vault_scope, profile, &lock);
     if let Some(scope) = vault_scope {
         apply_errors(&mut infos, register_vault_plugins(&mut registry, scope, profile));
     }
@@ -393,15 +436,14 @@ pub fn build_runtime(
     apply_errors(&mut infos, activation_errors);
     host.set_active_plugins(active);
 
-    if let Some(scope) = vault_scope {
+    if vault_scope.is_some() {
+        if let Some(error) = lock_error {
+            findings.push(format!("plugins.lock не загружен: {error}"));
+        }
         let versions: Vec<(String, String)> = registry
             .manifests()
             .map(|manifest| (manifest.id.clone(), manifest.version.clone()))
             .collect();
-        let (lock, error) = crate::plugin_lock::PluginLock::load(Some(scope));
-        if let Some(error) = error {
-            findings.push(format!("plugins.lock не загружен: {error}"));
-        }
         findings.extend(lock.drift(&versions));
     }
     (PluginRuntime { registry, host, plugins: infos }, findings)

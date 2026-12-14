@@ -5,15 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: W7.55 **package format v2** (ADR-0032, API v4): `.millypack` ZIP
-  with `manifest.toml`, `main.lua`, `assets/**` and optional metadata, atomic
-  folder install, cache/rollback that restores assets, and legacy JSON
-  packages still working.
+- Last slice: W7.56 **GitHub plugin source** (ADR-0033): install and explicitly
+  update `.millypack` releases from `owner/repo` or a GitHub URL, with a masked
+  app-level token, release/asset confirmation, ETag API caching and GitHub
+  provenance in `plugins.lock` and rollback.
 - Working tree should be clean; `main` tracks `origin/main`.
 - Plugin platform is complete through views, bases, documents, Lua packs,
   catalog, events, persistent settings, the settings plugin hub, richer
-  declarative settings, app-level secret storage and the `.millypack` package
-  format.
+  declarative settings, app-level secret storage, the `.millypack` package
+  format and the GitHub release source.
 
 ## Next in order
 
@@ -39,12 +39,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md), in this order:
    - W7.55 — done: `.millypack` package format v2 with assets and manifest
      metadata;
-   - W7.56 — GitHub plugin source: releases, `owner/repo`, lock/cache/rollback;
+   - W7.56 — done: GitHub plugin source with releases, `owner/repo`,
+     lock/cache/rollback;
    - W7.57 — update preview, permissions diff, enable/disable and plugin health;
    - W7.58 — Lua hot reload and local developer source;
    - W7.59 — safe extension points (ribbon, menus, file events, settings changed).
 6. **Catalog track** — delta updates and the production minisign trust key remain
-   (W7.56 can reuse the catalog cache/rollback but is a separate source).
+   (the GitHub source reuses the package cache/rollback but stays a separate
+   source).
 
 ## Do not
 

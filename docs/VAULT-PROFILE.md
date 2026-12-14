@@ -86,14 +86,26 @@ id = "milly.calendar"
 version = "0.2.1"
 source = "server"
 sha256 = "…"
+
+[[plugin]]
+id = "demo.lua"
+version = "0.3.0"
+source = "github"
+sha256 = "…"
+repo = "owner/repo"
+tag = "v0.3.0"
+commit = "0123456789abcdef0123456789abcdef01234567"
 ```
 
-- `source` is `builtin`, `vault` or `server`.
+- `source` is `builtin`, `vault`, `server` or `github`.
+- GitHub entries also keep `repo`, `tag` and `commit`; server entries keep the
+  package SHA-256. Both let the app show provenance and restore the source on
+  rollback.
 - On open/switch, active `(id, version)` pairs are compared with the lock.
 - A missing plugin or version mismatch is reported; it never changes the
   rendered base silently.
-- Server packs and signatures are design-level for now (ADR-0024); built-ins are
-  already checked.
+- Built-in, vault, server and GitHub sources are supported; server and GitHub
+  installs pin the package SHA-256 (ADR-0024, ADR-0033).
 
 ## Plugin sources (ADR-0024)
 

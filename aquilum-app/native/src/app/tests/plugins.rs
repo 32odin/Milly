@@ -331,6 +331,308 @@ fn a_plugin_secret_is_saved_in_the_app_store_masked_and_not_in_the_vault() {
 }
 
 #[test]
+fn a_github_token_is_saved_in_the_app_secret_store() {
+    use crate::ui::settings::Binding;
+    use crate::ui::settings::schema::{Action, Setter};
+
+    let mut h = Harness::new();
+    h.app.secrets = crate::secrets::SecretStore::open_with_key(h._data.path(), [7u8; 32]);
+    h.app.show_settings(&mut h.root, Section::Plugins);
+    let _ = h.root.redraw();
+    let field = h.binding("the GitHub token field", |binding| {
+        matches!(binding, Binding::Secret { setter: Setter::GithubToken, .. })
+    });
+    h.root.focus_on(Some(field));
+    h.type_text("ghp-secret");
+    let save = h.binding("the GitHub token save button", |binding| {
+        matches!(binding, Binding::Button(Action::GithubTokenSave))
+    });
+    h.send(save, crate::ui::widgets::Pressed);
+    let _ = h.root.redraw();
+    assert_eq!(
+        h.app
+            .secrets
+            .values()
+            .get(crate::plugin_github::TOKEN_SECRET)
+            .map(String::as_str),
+        Some("ghp-secret")
+    );
+    let store = h._data.path().join("secrets.json");
+    assert!(!std::fs::read_to_string(store).unwrap().contains("ghp-secret"));
+
+    let clear = h.binding("the GitHub token clear button", |binding| {
+        matches!(binding, Binding::Button(Action::GithubTokenClear))
+    });
+    h.send(clear, crate::ui::widgets::Pressed);
+    let _ = h.root.redraw();
+    assert_eq!(
+        h.app
+            .secrets
+            .values()
+            .get(crate::plugin_github::TOKEN_SECRET),
+        None
+    );
+}
+
+#[test]
+fn a_github_lock_marks_the_plugin_source_and_repository() {
+    use crate::plugin_lock::{PluginLock, PluginLockEntry, PluginSource as LockSource};
+    use crate::plugins::PluginSource;
+
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(folder.join("main.lua"), "milly.log('github')").unwrap();
+    let lock = PluginLock {
+        plugin: vec![PluginLockEntry {
+            id: "demo.lua".into(),
+            version: "0.1.0".into(),
+            source: LockSource::GitHub,
+            sha256: Some("abc".into()),
+            repo: Some("owner/repo".into()),
+            tag: Some("v0.1.0".into()),
+            commit: Some("deadbeef".into()),
+        }],
+    };
+    lock.save(h.vault.path()).unwrap();
+    h.app.install_plugins();
+    let info = h
+        .app
+        .installed_plugins
+        .iter()
+        .find(|plugin| plugin.id == "demo.lua")
+        .expect("GitHub pack");
+    assert_eq!(info.source, PluginSource::GitHub);
+    assert_eq!(
+        info.repository.as_deref(),
+        Some("https://github.com/owner/repo")
+    );
+    let github = info.github.as_ref().expect("GitHub metadata");
+    assert_eq!(github.repo, "owner/repo");
+    assert_eq!(github.tag.as_deref(), Some("v0.1.0"));
+    assert_eq!(github.commit.as_deref(), Some("deadbeef"));
+}
+
+#[test]
+fn a_github_check_event_selects_a_single_asset_and_shows_preview() {
+    use crate::app::GithubEvent;
+    use crate::plugin_github::{Asset, AssetView, ReleaseView, RepoRef, SignatureStatus};
+    use crate::ui::settings::Binding;
+    use crate::ui::settings::schema::{Action, GithubStatus};
+
+    let mut h = Harness::new();
+    h.app.show_settings(&mut h.root, Section::Plugins);
+    let manifest = milly_api::Manifest::parse(
+        "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.2.0\"\napi_version = 4\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    let release = ReleaseView {
+        repo: RepoRef {
+            owner: "owner".into(),
+            name: "repo".into(),
+        },
+        tag: "v0.2.0".into(),
+        name: Some("Demo".into()),
+        commit: "deadbeef".into(),
+        skipped: None,
+        assets: vec![AssetView {
+            asset: Asset {
+                id: 1,
+                name: "demo.millypack".into(),
+                size: 1234,
+            },
+            sha256: "abcdef".into(),
+            manifest,
+            signature_asset: None,
+            signature: SignatureStatus::Unsigned,
+            compatible: None,
+        }],
+    };
+    h.app.github_tx
+        .send(GithubEvent::Checked {
+            target: None,
+            result: Ok(release),
+        })
+        .unwrap();
+    h.app.poll_github(&mut h.root);
+    let _ = h.root.redraw();
+    assert_eq!(h.app.github.status, GithubStatus::Ready);
+    assert_eq!(h.app.github.selected, Some(0));
+    let _ = h.binding("the GitHub install button", |binding| {
+        matches!(binding, Binding::Button(Action::GithubInstall))
+    });
+
+    h.app.github_tx
+        .send(GithubEvent::Installed {
+            id: "demo.lua".into(),
+            version: "0.2.0".into(),
+            result: Ok(()),
+        })
+        .unwrap();
+    h.app.poll_github(&mut h.root);
+    assert_eq!(h.app.github.status, GithubStatus::Installed);
+    assert!(h.app.github.release.is_none());
+}
+
+#[test]
+fn a_github_update_is_only_offered_when_the_release_changes() {
+    use crate::app::GithubEvent;
+    use crate::plugin_github::{Asset, AssetView, ReleaseView, RepoRef, SignatureStatus};
+    use crate::plugins::{GithubInfo, PluginInfo, PluginSource};
+    use crate::ui::settings::schema::GithubStatus;
+
+    let mut h = Harness::new();
+    let mut plugin = PluginInfo::new("demo.lua", "Demo", "0.1.0", PluginSource::GitHub, true);
+    plugin.github = Some(GithubInfo {
+        repo: "owner/repo".into(),
+        tag: Some("v0.1.0".into()),
+        commit: Some("commit-1".into()),
+    });
+    h.app.installed_plugins = vec![plugin];
+    h.app.show_settings(&mut h.root, Section::Plugins);
+    let manifest = milly_api::Manifest::parse(
+        "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.1.0\"\napi_version = 4\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    let mut release = ReleaseView {
+        repo: RepoRef {
+            owner: "owner".into(),
+            name: "repo".into(),
+        },
+        tag: "v0.1.0".into(),
+        name: Some("Demo".into()),
+        commit: "commit-1".into(),
+        skipped: None,
+        assets: vec![AssetView {
+            asset: Asset {
+                id: 1,
+                name: "demo.millypack".into(),
+                size: 1,
+            },
+            sha256: "abc".into(),
+            manifest,
+            signature_asset: None,
+            signature: SignatureStatus::Unsigned,
+            compatible: None,
+        }],
+    };
+    h.app
+        .github_tx
+        .send(GithubEvent::Checked {
+            target: Some("demo.lua".into()),
+            result: Ok(release.clone()),
+        })
+        .unwrap();
+    h.app.poll_github(&mut h.root);
+    assert_eq!(h.app.github.status, GithubStatus::UpToDate);
+    assert!(h.app.github.release.is_none());
+
+    release.tag = "v0.2.0".into();
+    release.commit = "commit-2".into();
+    h.app
+        .github_tx
+        .send(GithubEvent::Checked {
+            target: Some("demo.lua".into()),
+            result: Ok(release),
+        })
+        .unwrap();
+    h.app.poll_github(&mut h.root);
+    assert_eq!(h.app.github.status, GithubStatus::Ready);
+    assert!(h.app.github.release.is_some());
+}
+
+#[test]
+fn a_github_rollback_keeps_its_source_tag_and_commit() {
+    use crate::plugin_cache::PackageCache;
+    use crate::plugin_catalog::{install_verified, CatalogTrust, InstallRequest};
+    use crate::plugin_lock::{PluginLock, PluginLockEntry, PluginSource as LockSource};
+    use crate::plugin_package::test_archive;
+
+    fn pack(version: &str) -> Vec<u8> {
+        let manifest = format!(
+            "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"{version}\"\napi_version = 1\nentry = \"main.lua\"\n"
+        );
+        test_archive(&[
+            ("manifest.toml", manifest.as_bytes()),
+            ("main.lua", b"milly.log('github')"),
+        ])
+    }
+
+    fn entry(version: &str, bytes: &[u8], tag: &str, commit: &str) -> PluginLockEntry {
+        PluginLockEntry {
+            id: "demo.lua".into(),
+            version: version.into(),
+            source: LockSource::GitHub,
+            sha256: Some(crate::plugin_cache::sha256(bytes)),
+            repo: Some("owner/repo".into()),
+            tag: Some(tag.into()),
+            commit: Some(commit.into()),
+        }
+    }
+
+    let mut h = Harness::new();
+    let cache = PackageCache::new(h._data.path());
+    let first = pack("0.1.0");
+    let first_lock = entry("0.1.0", &first, "v0.1.0", "commit-1");
+    cache.store(&first_lock, &first, None).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(10));
+    let second = pack("0.2.0");
+    let second_lock = entry("0.2.0", &second, "v0.2.0", "commit-2");
+    cache.store(&second_lock, &second, None).unwrap();
+    install_verified(
+        h.vault.path(),
+        InstallRequest {
+            bytes: &second,
+            sha256: second_lock.sha256.as_deref().unwrap(),
+            id: "demo.lua",
+            version: Some("0.2.0"),
+            signature: None,
+            trust: &CatalogTrust::default(),
+            allow_unverified_signature: true,
+            source: LockSource::GitHub,
+            repo: Some("owner/repo"),
+            tag: Some("v0.2.0"),
+            commit: Some("commit-2"),
+        },
+    )
+    .unwrap();
+
+    h.app.rollback_catalog("demo.lua", "0.1.0");
+    assert!(
+        h.wait_for(|h| {
+            let (lock, _) = PluginLock::load(Some(h.vault.path()));
+            lock.plugin
+                .iter()
+                .any(|plugin| plugin.id == "demo.lua" && plugin.version == "0.1.0")
+        }),
+        "GitHub pack was not rolled back"
+    );
+    let (lock, error) = PluginLock::load(Some(h.vault.path()));
+    assert_eq!(error, None);
+    let entry = lock
+        .plugin
+        .iter()
+        .find(|plugin| plugin.id == "demo.lua")
+        .unwrap();
+    assert_eq!(entry.source, LockSource::GitHub);
+    assert_eq!(entry.repo.as_deref(), Some("owner/repo"));
+    assert_eq!(entry.tag.as_deref(), Some("v0.1.0"));
+    assert_eq!(entry.commit.as_deref(), Some("commit-1"));
+    let manifest = std::fs::read_to_string(
+        h.vault
+            .path()
+            .join(".milly/plugins/demo.lua/manifest.toml"),
+    )
+    .unwrap();
+    assert!(manifest.contains("0.1.0"));
+}
+
+#[test]
 fn a_lua_event_can_insert_text_when_a_note_opens() {
     let mut h = Harness::new();
     let folder = h.vault.path().join(".milly/plugins/demo");

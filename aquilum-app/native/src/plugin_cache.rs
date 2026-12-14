@@ -2,7 +2,9 @@
 //!
 //! The vault stays the source of truth and only holds the active pack. The cache
 //! keeps the current and one previous package per plugin so an update can be
-//! rolled back without a network round-trip. It never travels with the vault.
+//! rolled back without a network round-trip. Source metadata (server or GitHub)
+//! travels with each cached version so rollback keeps provenance. It never
+//! travels with the vault.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -11,6 +13,8 @@ use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+
+use crate::plugin_lock::{PluginLockEntry, PluginSource};
 
 const FOLDER: &str = "plugin-cache";
 // Historical file name: this stores the raw package bytes (ZIP or legacy JSON).
@@ -27,6 +31,10 @@ pub struct CachedPackage {
     pub path: PathBuf,
     pub sha256: String,
     pub signature: Option<String>,
+    pub source: PluginSource,
+    pub repo: Option<String>,
+    pub tag: Option<String>,
+    pub commit: Option<String>,
     modified: SystemTime,
 }
 
@@ -35,6 +43,14 @@ struct Meta {
     sha256: String,
     #[serde(default)]
     signature: Option<String>,
+    #[serde(default)]
+    source: Option<PluginSource>,
+    #[serde(default)]
+    repo: Option<String>,
+    #[serde(default)]
+    tag: Option<String>,
+    #[serde(default)]
+    commit: Option<String>,
 }
 
 impl PackageCache {
@@ -43,17 +59,27 @@ impl PackageCache {
     }
 
     /// Cache an already verified package. Keeps at most two versions per plugin.
-    pub fn store(&self, id: &str, version: &str, bytes: &[u8], sha256: &str, signature: Option<&str>) -> Result<(), String> {
-        if !crate::plugin_package::safe_id(id) || !safe_version(version) {
-            return Err(format!("unsafe cache entry: {id} {version}"));
+    pub fn store(&self, entry: &PluginLockEntry, bytes: &[u8], signature: Option<&str>) -> Result<(), String> {
+        let Some(sha256) = entry.sha256.as_deref() else {
+            return Err(format!("cache entry {} {} has no sha256", entry.id, entry.version));
+        };
+        if !crate::plugin_package::safe_id(&entry.id) || !safe_version(&entry.version) {
+            return Err(format!("unsafe cache entry: {} {}", entry.id, entry.version));
         }
-        let folder = self.root.join(id).join(version);
+        let folder = self.root.join(&entry.id).join(&entry.version);
         fs::create_dir_all(&folder).map_err(|error| format!("{}: {error}", folder.display()))?;
         write_atomic(&folder.join(PACKAGE), bytes)?;
-        let meta = Meta { sha256: sha256.to_ascii_lowercase(), signature: signature.map(str::to_owned) };
+        let meta = Meta {
+            sha256: sha256.to_ascii_lowercase(),
+            signature: signature.map(str::to_owned),
+            source: Some(entry.source),
+            repo: entry.repo.clone(),
+            tag: entry.tag.clone(),
+            commit: entry.commit.clone(),
+        };
         let text = serde_json::to_string(&meta).map_err(|error| error.to_string())?;
         write_atomic(&folder.join(META), text.as_bytes())?;
-        self.prune(id);
+        self.prune(&entry.id);
         Ok(())
     }
 
@@ -77,7 +103,17 @@ impl PackageCache {
                 let path = folder.join(PACKAGE);
                 let modified = fs::metadata(&folder).ok()?.modified().ok()?;
                 let meta: Meta = serde_json::from_slice(&fs::read(folder.join(META)).ok()?).ok()?;
-                Some(CachedPackage { version, path, sha256: meta.sha256, signature: meta.signature, modified })
+                Some(CachedPackage {
+                    version,
+                    path,
+                    sha256: meta.sha256,
+                    signature: meta.signature,
+                    source: meta.source.unwrap_or(PluginSource::Server),
+                    repo: meta.repo,
+                    tag: meta.tag,
+                    commit: meta.commit,
+                    modified,
+                })
             })
             .collect();
         found.sort_by_key(|entry| std::cmp::Reverse(entry.modified));
@@ -141,12 +177,25 @@ pub fn sha256(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
 
+    fn entry(id: &str, version: &str, sha256: &str) -> PluginLockEntry {
+        PluginLockEntry {
+            id: id.into(),
+            version: version.into(),
+            source: PluginSource::Server,
+            sha256: Some(sha256.into()),
+            repo: None,
+            tag: None,
+            commit: None,
+        }
+    }
+
     #[test]
     fn the_cache_keeps_two_versions_and_finds_the_previous_one() {
         let dir = crate::test_dir::tempdir();
         let cache = PackageCache::new(dir.path());
         for (version, body) in [("1.0.0", "one"), ("1.1.0", "two"), ("1.2.0", "three")] {
-            cache.store("demo.pack", version, body.as_bytes(), &sha256(body.as_bytes()), None).unwrap();
+            let sha = sha256(body.as_bytes());
+            cache.store(&entry("demo.pack", version, &sha), body.as_bytes(), None).unwrap();
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         let entries = cache.entries("demo.pack");
@@ -164,7 +213,27 @@ mod tests {
     fn unsafe_ids_and_versions_stay_out_of_the_cache() {
         let dir = crate::test_dir::tempdir();
         let cache = PackageCache::new(dir.path());
-        assert!(cache.store("../escape", "1.0.0", b"x", "00", None).is_err());
-        assert!(cache.store("demo.pack", "../1.0.0", b"x", "00", None).is_err());
+        assert!(cache.store(&entry("../escape", "1.0.0", "00"), b"x", None).is_err());
+        assert!(cache.store(&entry("demo.pack", "../1.0.0", "00"), b"x", None).is_err());
+    }
+
+    #[test]
+    fn github_source_metadata_survives_the_cache() {
+        let dir = crate::test_dir::tempdir();
+        let cache = PackageCache::new(dir.path());
+        let body = b"package";
+        let sha = sha256(body);
+        let mut source = entry("demo.pack", "1.0.0", &sha);
+        source.source = PluginSource::GitHub;
+        source.repo = Some("owner/repo".into());
+        source.tag = Some("v1.0.0".into());
+        source.commit = Some("abc123".into());
+        cache.store(&source, body, Some("signature")).unwrap();
+        let cached = cache.entries("demo.pack").pop().unwrap();
+        assert_eq!(cached.source, PluginSource::GitHub);
+        assert_eq!(cached.repo.as_deref(), Some("owner/repo"));
+        assert_eq!(cached.tag.as_deref(), Some("v1.0.0"));
+        assert_eq!(cached.commit.as_deref(), Some("abc123"));
+        assert_eq!(cached.signature.as_deref(), Some("signature"));
     }
 }

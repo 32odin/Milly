@@ -343,6 +343,130 @@ fn plugin_detail_shows_permissions_settings_errors_and_back() {
 }
 
 #[test]
+fn github_section_shows_repo_token_release_and_confirmation() {
+    use crate::plugin_github::{Asset, AssetView, ReleaseView, RepoRef, SignatureStatus};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.github_repo = "owner/repo".into();
+    ctx.secret_names = vec![crate::plugin_github::TOKEN_SECRET.into()];
+    let manifest = milly_api::Manifest::parse(
+        "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.2.0\"\napi_version = 4\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    let asset = AssetView {
+        asset: Asset {
+            id: 1,
+            name: "demo.millypack".into(),
+            size: 1234,
+        },
+        sha256: "abcdef".into(),
+        manifest,
+        signature_asset: None,
+        signature: SignatureStatus::Unsigned,
+        compatible: None,
+    };
+    ctx.github = GithubState {
+        status: GithubStatus::Ready,
+        error: None,
+        target: None,
+        release: Some(ReleaseView {
+            repo: RepoRef {
+                owner: "owner".into(),
+                name: "repo".into(),
+            },
+            tag: "v0.2.0".into(),
+            name: Some("Demo".into()),
+            commit: "deadbeef".into(),
+            skipped: None,
+            assets: vec![asset],
+        }),
+        selected: Some(0),
+    };
+    let found = blocks(Section::Plugins, &config, &ctx);
+    let github = found
+        .iter()
+        .find(|block| block.title == t("settings.plugins.githubSection"))
+        .expect("GitHub section");
+    assert!(github.rows.iter().any(|row| matches!(row.setter, Some(Setter::GithubRepo))
+        && matches!(&row.control, Control::Text { value, .. } if value == "owner/repo")));
+    assert!(github.rows.iter().any(|row| matches!(row.setter, Some(Setter::GithubToken))
+        && matches!(&row.control, Control::Secret { saved: true, available: true })));
+    assert!(github.rows.iter().any(|row| matches!(&row.control, Control::Buttons(buttons)
+        if buttons.iter().any(|button| button.action == Action::GithubCheck))));
+    assert!(github.rows.iter().any(|row| row.label == t("settings.plugins.githubChecksum")
+        && row.description.as_deref() == Some("abcdef")));
+    assert!(github.rows.iter().any(|row| row.description.as_deref()
+        == Some(t("settings.plugins.githubUnsignedWarning").as_str())));
+    let confirm = github
+        .rows
+        .iter()
+        .find(|row| row.label == t("settings.plugins.githubConfirm"))
+        .expect("confirmation row");
+    let Control::Buttons(buttons) = &confirm.control else {
+        panic!("confirmation buttons")
+    };
+    assert!(buttons.iter().any(|button| button.action == Action::GithubInstall && button.enabled));
+
+    ctx.github.release.as_mut().unwrap().assets[0].signature =
+        SignatureStatus::Invalid("bad signature".into());
+    let found = blocks(Section::Plugins, &config, &ctx);
+    let github = found
+        .iter()
+        .find(|block| block.title == t("settings.plugins.githubSection"))
+        .expect("GitHub section");
+    let confirm = github
+        .rows
+        .iter()
+        .find(|row| row.label == t("settings.plugins.githubConfirm"))
+        .expect("confirmation row");
+    let Control::Buttons(buttons) = &confirm.control else {
+        panic!("confirmation buttons")
+    };
+    assert!(buttons.iter().any(|button| button.action == Action::GithubInstall && !button.enabled));
+}
+
+#[test]
+fn github_plugin_detail_offers_update_check_and_rollback() {
+    use crate::plugins::{GithubInfo, PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    let mut plugin = PluginInfo::new("demo.lua", "Lua demo", "1.2.0", PluginSource::GitHub, true);
+    plugin.repository = Some("https://github.com/owner/repo".into());
+    plugin.github = Some(GithubInfo {
+        repo: "owner/repo".into(),
+        tag: Some("v1.2.0".into()),
+        commit: Some("abc".into()),
+    });
+    plugin.cached_version = Some("1.1.0".into());
+    ctx.installed_plugins = vec![plugin];
+    ctx.plugin_page = Some("demo.lua".into());
+    let rows = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect::<Vec<_>>();
+    let main = rows
+        .iter()
+        .find(|row| row.label == "Lua demo 1.2.0")
+        .expect("plugin heading");
+    let Control::Buttons(buttons) = &main.control else {
+        panic!("plugin buttons")
+    };
+    assert!(buttons.iter().any(|button| {
+        button.action == Action::GithubCheckUpdate("demo.lua".into())
+    }));
+    assert!(buttons.iter().any(|button| matches!(
+        &button.action,
+        Action::CatalogRollback(id, version) if id == "demo.lua" && version == "1.1.0"
+    )));
+    assert!(rows.iter().any(|row| row.label == t("settings.plugins.detail.id")
+        && row.description.as_deref().is_some_and(|text| text.contains(&t("settings.plugins.github")))));
+}
+
+#[test]
 fn all_plugin_settings_filter_by_title_owner_and_description() {
     use milly_api::SettingValue;
     use milly_kernel::PluginSetting;

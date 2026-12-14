@@ -47,6 +47,27 @@ pub struct CatalogRow {
     pub cached: Option<String>,
 }
 
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GithubState {
+    pub status: GithubStatus,
+    pub error: Option<String>,
+    /// `Some(plugin id)` when checking an update for an installed plugin.
+    pub target: Option<String>,
+    pub release: Option<crate::plugin_github::ReleaseView>,
+    pub selected: Option<usize>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum GithubStatus {
+    #[default]
+    Idle,
+    Checking,
+    Ready,
+    Installing,
+    Installed,
+    UpToDate,
+}
+
 #[derive(Clone, Copy)]
 pub enum Setter {
     Config(fn(&mut AppConfig, &Value)),
@@ -54,6 +75,8 @@ pub enum Setter {
     Plugin(usize),
     PluginEnabled(usize),
     PluginSearch,
+    GithubRepo,
+    GithubToken,
     Scale,
     HomePage,
     Autostart,
@@ -85,6 +108,8 @@ pub struct Context {
     pub sync_size: Size,
     pub dictation: Option<super::DictationState>,
     pub catalog: CatalogState,
+    pub github: GithubState,
+    pub github_repo: String,
     pub plugin_settings: Vec<milly_kernel::PluginSetting>,
     /// All discovered plugins (built-in and vault, enabled and disabled).
     pub installed_plugins: Vec<crate::plugins::PluginInfo>,
@@ -101,7 +126,7 @@ pub struct Context {
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
+        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
     }
 }
 
@@ -130,6 +155,13 @@ pub enum Action {
     CatalogInstall(String),
     CatalogRollback(String, String),
     CatalogClearCache,
+    GithubCheck,
+    GithubCheckUpdate(String),
+    GithubSelectAsset(usize),
+    GithubInstall,
+    GithubCancel,
+    GithubTokenSave,
+    GithubTokenClear,
     PluginOpen(String),
     PluginBack,
     PluginSecretSave(usize),

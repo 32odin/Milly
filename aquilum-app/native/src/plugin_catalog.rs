@@ -6,8 +6,8 @@
 //! atomically replaces `<vault>/.milly/plugins/<id>/`, and pins it in
 //! `plugins.lock`.
 //!
-//! This module deliberately has no UI. The catalog browser/command will use the
-//! same functions later.
+//! This module deliberately has no UI; Settings → Plugins uses the shared
+//! installer for catalog and GitHub sources.
 
 use std::io::Read;
 use std::path::Path;
@@ -39,12 +39,30 @@ pub struct CatalogEntry {
     pub signature: Option<String>,
 }
 
-/// Local trust policy for catalog installs. The public key is a base64 minisign
-/// key (raw `RWQ…` or a full key block).
+/// Local trust policy for package verification. The public key is a base64
+/// minisign key (raw `RWQ…` or a full key block).
 #[derive(Clone, Debug, Default)]
 pub struct CatalogTrust {
     pub public_key: Option<String>,
     pub require_signature: bool,
+}
+
+/// Inputs for one verified package install. Catalog and GitHub sources share
+/// the same hash, signature, manifest and atomic-write checks.
+pub(crate) struct InstallRequest<'a> {
+    pub bytes: &'a [u8],
+    pub sha256: &'a str,
+    pub id: &'a str,
+    pub version: Option<&'a str>,
+    pub signature: Option<&'a str>,
+    pub trust: &'a CatalogTrust,
+    /// GitHub releases may be unsigned; a present signature still has to match
+    /// a configured key.
+    pub allow_unverified_signature: bool,
+    pub source: PluginSource,
+    pub repo: Option<&'a str>,
+    pub tag: Option<&'a str>,
+    pub commit: Option<&'a str>,
 }
 
 impl Catalog {
@@ -87,75 +105,106 @@ impl CatalogEntry {
     }
 
     /// Install already-downloaded package bytes. Used by the UI and tests.
+    #[cfg(test)]
     pub fn install_bytes(
         &self,
         scope: &Path,
         bytes: &[u8],
         trust: &CatalogTrust,
     ) -> Result<(), String> {
-        let actual = sha256(bytes);
-        if !actual.eq_ignore_ascii_case(&self.sha256) {
-            return Err(format!(
-                "{}: sha256 mismatch (expected {}, got {actual})",
-                self.id, self.sha256
-            ));
-        }
-        match &self.signature {
-            Some(signature) => {
-                let key = trust
-                    .public_key
-                    .as_deref()
-                    .ok_or_else(|| format!("{}: signed package but no trust key", self.id))?;
-                verify_signature(bytes, signature, key)
-                    .map_err(|error| format!("{}: signature: {error}", self.id))?;
-            }
-            None if trust.require_signature => {
-                return Err(format!("{}: unsigned package rejected", self.id));
-            }
-            None => {}
-        }
-        if !crate::plugin_package::safe_id(&self.id) {
-            return Err(format!("unsafe plugin id: {}", self.id));
-        }
-        if crate::plugins::is_builtin_id(&self.id) {
-            return Err(format!("plugin id is reserved by a built-in: {}", self.id));
-        }
-        let package = crate::plugin_package::Package::parse(bytes)
-            .map_err(|error| format!("{}: {error}", self.id))?;
-        let manifest = milly_api::Manifest::parse(package.manifest())
-            .map_err(|error| format!("{}: manifest: {error}", self.id))?;
-        manifest
-            .check(milly_api::API_VERSION)
-            .map_err(|error| format!("{}: {error}", self.id))?;
-        if manifest.id != self.id {
-            return Err(format!(
-                "{}: package manifest id is {}",
-                self.id, manifest.id
-            ));
-        }
-        if manifest.version != self.version {
-            return Err(format!(
-                "{}: package version {} does not match catalog {}",
-                self.id, manifest.version, self.version
-            ));
-        }
-
-        crate::plugin_package::install(scope, &self.id, &package)
-            .map_err(|error| format!("{}: {error}", self.id))?;
-
-        let (mut lock, _) = PluginLock::load(Some(scope));
-        lock.upsert(PluginLockEntry {
-            id: self.id.clone(),
-            version: self.version.clone(),
-            source: PluginSource::Server,
-            sha256: Some(actual),
-        });
-        lock.save(scope)?;
-        Ok(())
+        install_verified(
+            scope,
+            InstallRequest {
+                bytes,
+                sha256: &self.sha256,
+                id: &self.id,
+                version: Some(&self.version),
+                signature: self.signature.as_deref(),
+                trust,
+                allow_unverified_signature: false,
+                source: PluginSource::Server,
+                repo: None,
+                tag: None,
+                commit: None,
+            },
+        )
+        .map(|_| ())
     }
 }
 
-fn verify_signature(data: &[u8], signature: &str, key: &str) -> Result<(), String> {
+pub(crate) fn install_verified(
+    scope: &Path,
+    request: InstallRequest<'_>,
+) -> Result<PluginLockEntry, String> {
+    let actual = sha256(request.bytes);
+    if !actual.eq_ignore_ascii_case(request.sha256) {
+        return Err(format!(
+            "{}: sha256 mismatch (expected {}, got {actual})",
+            request.id, request.sha256
+        ));
+    }
+    match request.signature {
+        Some(signature) => match request.trust.public_key.as_deref() {
+            Some(key) => verify_signature(request.bytes, signature, key)
+                .map_err(|error| format!("{}: signature: {error}", request.id))?,
+            None if request.allow_unverified_signature => {}
+            None => {
+                return Err(format!("{}: signed package but no trust key", request.id));
+            }
+        },
+        None if request.trust.require_signature => {
+            return Err(format!("{}: unsigned package rejected", request.id));
+        }
+        None => {}
+    }
+    if !crate::plugin_package::safe_id(request.id) {
+        return Err(format!("unsafe plugin id: {}", request.id));
+    }
+    if crate::plugins::is_builtin_id(request.id) {
+        return Err(format!(
+            "plugin id is reserved by a built-in: {}",
+            request.id
+        ));
+    }
+    let package = crate::plugin_package::Package::parse(request.bytes)
+        .map_err(|error| format!("{}: {error}", request.id))?;
+    let manifest = milly_api::Manifest::parse(package.manifest())
+        .map_err(|error| format!("{}: manifest: {error}", request.id))?;
+    manifest
+        .check(milly_api::API_VERSION)
+        .map_err(|error| format!("{}: {error}", request.id))?;
+    if manifest.id != request.id {
+        return Err(format!(
+            "{}: package manifest id is {}",
+            request.id, manifest.id
+        ));
+    }
+    if let Some(version) = request.version
+        && manifest.version != version
+    {
+        return Err(format!(
+            "{}: package version {} does not match catalog {}",
+            manifest.id, manifest.version, version
+        ));
+    }
+    crate::plugin_package::install(scope, &manifest.id, &package)
+        .map_err(|error| format!("{}: {error}", manifest.id))?;
+    let locked = PluginLockEntry {
+        id: manifest.id.clone(),
+        version: manifest.version.clone(),
+        source: request.source,
+        sha256: Some(actual),
+        repo: request.repo.map(str::to_owned),
+        tag: request.tag.map(str::to_owned),
+        commit: request.commit.map(str::to_owned),
+    };
+    let (mut lock, _) = PluginLock::load(Some(scope));
+    lock.upsert(locked.clone());
+    lock.save(scope)?;
+    Ok(locked)
+}
+
+pub(crate) fn verify_signature(data: &[u8], signature: &str, key: &str) -> Result<(), String> {
     let key_text = decoded_block(key);
     let key = if key_text.contains('\n') {
         minisign_verify::PublicKey::decode(&key_text)
@@ -211,6 +260,18 @@ mod tests {
             sha256: sha256(bytes),
             description: None,
             signature: None,
+        }
+    }
+
+    fn lock_entry(id: &str, version: &str, bytes: &[u8]) -> PluginLockEntry {
+        PluginLockEntry {
+            id: id.into(),
+            version: version.into(),
+            source: PluginSource::Server,
+            sha256: Some(sha256(bytes)),
+            repo: None,
+            tag: None,
+            commit: None,
         }
     }
 
@@ -309,13 +370,7 @@ mod tests {
             .install_bytes(vault.path(), &first, &CatalogTrust::default())
             .unwrap();
         cache
-            .store(
-                "demo.lua",
-                "0.1.0",
-                &first,
-                &first_entry.sha256,
-                None,
-            )
+            .store(&lock_entry("demo.lua", "0.1.0", &first), &first, None)
             .unwrap();
         std::thread::sleep(std::time::Duration::from_millis(10));
 
@@ -325,13 +380,7 @@ mod tests {
             .install_bytes(vault.path(), &second, &CatalogTrust::default())
             .unwrap();
         cache
-            .store(
-                "demo.lua",
-                "0.2.0",
-                &second,
-                &second_entry.sha256,
-                None,
-            )
+            .store(&lock_entry("demo.lua", "0.2.0", &second), &second, None)
             .unwrap();
         let folder = vault.path().join(".milly/plugins/demo.lua");
         assert!(!folder.join("assets/old.bin").exists());

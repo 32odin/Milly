@@ -56,6 +56,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.11"
 zip = { workspace = true, features = ["deflate-flate2"] }
+ureq = "2.12"
 toml = "1"
 uuid = { version = "1.23.5", features = ["v4"] }
 pulldown-cmark = { version = "0.13", default-features = false }

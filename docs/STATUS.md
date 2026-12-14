@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.55 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.56 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -16,8 +16,9 @@
   open-in-new-window, instance-IPC vault/note requests, scoped per-window themes,
   window shortcuts, the window switcher, vault drag-and-drop, per-window panel
   layout, the settings plugin hub, richer declarative plugin settings,
-  app-level secret storage and the `.millypack` package format).
-  Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.56+), then catalog
+  app-level secret storage, the `.millypack` package format and the GitHub
+  release source).
+  Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.57+), then catalog
   deltas and a production trust key.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
@@ -483,7 +484,16 @@
   packages still install. The cache stores raw archive bytes, so rollback
   restores assets. Manifest metadata adds optional `author`, `repo` (legacy
   `repository` alias), `homepage` and `funding_url`; embedded metadata is
-  preserved but not verified until W7.56.
+  preserved but is not used for trust.
+- **W7.56:** GitHub release source (ADR-0033): Settings → Plugins accepts
+  `owner/repo` or a GitHub URL, lets the user confirm the newest compatible
+  release and select among several `.millypack` assets, and shows manifest,
+  permissions, SHA-256 and signature status. Unsigned/unverified packages warn;
+  invalid signatures and changed assets are rejected. A masked app-level token
+  (`milly.github.token`) supports private repositories. Release/commit JSON responses
+  use ETag caching and package artifacts reuse the rollback cache. The plugin
+  page shows GitHub provenance and offers explicit update checks and rollback;
+  `plugins.lock` stores `source = "github"` with repo, tag and commit.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -506,10 +516,10 @@
 4. Plugin platform: paths, groups, images and glyphs are done, and events can
    return host actions (ADR-0028); persistent settings (ADR-0029), the plugin
    hub with all-settings search, richer declarative settings (ADR-0030),
-   secret storage (ADR-0031) and package format v2 (ADR-0032) are done.
+   secret storage (ADR-0031), package format v2 (ADR-0032) and the GitHub
+   release source (ADR-0033) are done.
 5. **Plugin platform expansion** - ordered plan in
-   [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md): W7.56 GitHub source,
-   W7.57 update preview and
+   [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md): W7.57 update preview and
    plugin transparency, W7.58 Lua hot reload/dev source, W7.59 safe extension
    points. The catalog track (delta updates, production trust key) stays after
    or alongside it.

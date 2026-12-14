@@ -20,6 +20,8 @@ pub enum PluginSource {
     Vault,
     #[serde(rename = "server")]
     Server,
+    #[serde(rename = "github")]
+    GitHub,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -29,6 +31,12 @@ pub struct PluginLockEntry {
     pub source: PluginSource,
     #[serde(default)]
     pub sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
@@ -171,6 +179,32 @@ mod tests {
                 ("milly.calendar".into(), "0.2.1".into()),
             ])
             .is_empty());
+    }
+
+    #[test]
+    fn a_github_lock_records_repo_tag_and_commit() {
+        let lock = lock(
+            r#"
+            [[plugin]]
+            id = "demo.lua"
+            version = "0.2.0"
+            source = "github"
+            sha256 = "abc"
+            repo = "owner/repo"
+            tag = "v0.2.0"
+            commit = "0123456789abcdef"
+            "#,
+        );
+        assert_eq!(lock.plugin[0].source, PluginSource::GitHub);
+        assert_eq!(lock.plugin[0].repo.as_deref(), Some("owner/repo"));
+        assert_eq!(lock.plugin[0].tag.as_deref(), Some("v0.2.0"));
+        assert_eq!(
+            lock.plugin[0].commit.as_deref(),
+            Some("0123456789abcdef")
+        );
+        let text = toml::to_string_pretty(&lock).unwrap();
+        assert!(text.contains("source = \"github\""));
+        assert!(text.contains("repo = \"owner/repo\""));
     }
 
     #[test]

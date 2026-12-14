@@ -6,6 +6,10 @@ implemented in `native/src/plugin_catalog.rs`; Settings → Plugins drives it.
 The current package format is `.millypack` v2 (ADR-0032); legacy JSON packages
 remain accepted for existing catalogs.
 
+GitHub Releases are a separate install source with its own confirmation and
+token flow; see [GITHUB-PLUGINS.md](GITHUB-PLUGINS.md). Both sources share the
+package cache and rollback mechanics.
+
 ## Catalog
 
 The catalog is JSON, served over HTTPS:
@@ -94,10 +98,10 @@ status row. A row with a cached previous version also offers **Roll back**;
 
 Downloaded packages are cached app-wide in `plugin-cache/<id>/<version>/`
 (`package.json` — a historical file name for the raw package bytes, ZIP or JSON
-— plus `meta.json` with SHA-256 and optional signature). The vault only holds
-the active pack. The cache keeps the current and one previous version per plugin
-and is never synced. Because the raw archive is kept, rollback restores the
-complete pack including assets.
+— plus `meta.json` with SHA-256, optional signature and source metadata for
+GitHub installs). The vault only holds the active pack. The cache keeps the
+current and one previous version per plugin and is never synced. Because the
+raw archive is kept, rollback restores the complete pack including assets.
 
 **Roll back** asks for confirmation, re-verifies the cached SHA-256 and signature,
 writes that version to the vault pack, and updates `plugins.lock`. It only
@@ -151,9 +155,8 @@ offline. A server update is explicit; the lock pins the version.
   only the catalog-level artifact hash/signature is enforced.
 - Permissions remain manifest-declared and apply while the plugin runs.
 
-The production catalog public key and a settings/UI field for it are still to be
-chosen; until then the code supports verification and tests with a sample
-minisign key.
+The production catalog public key still has to be chosen; until then the code
+supports verification with an operator-supplied key.
 
 ## Not implemented yet
 

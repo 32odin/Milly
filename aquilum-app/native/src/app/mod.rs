@@ -107,6 +107,18 @@ pub(in crate::app) enum CatalogEvent {
     },
 }
 
+pub(in crate::app) enum GithubEvent {
+    Checked {
+        target: Option<String>,
+        result: Result<crate::plugin_github::ReleaseView, String>,
+    },
+    Installed {
+        id: String,
+        version: String,
+        result: Result<(), String>,
+    },
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub(in crate::app) enum MenuCommand {
     DictationSource(&'static str),
@@ -237,6 +249,10 @@ pub struct App {
     catalog_data: Option<crate::plugin_catalog::Catalog>,
     catalog_tx: Sender<CatalogEvent>,
     catalog_rx: Receiver<CatalogEvent>,
+    github: crate::ui::settings::schema::GithubState,
+    github_repo: String,
+    github_tx: Sender<GithubEvent>,
+    github_rx: Receiver<GithubEvent>,
     hold: Option<Instant>,
     updater: crate::updater::Updater,
     update: update::UpdateView,

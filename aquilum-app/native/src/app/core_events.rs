@@ -28,6 +28,7 @@ impl App {
         title |= dictating != self.spoken.active();
         self.on_update(root);
         self.poll_catalog(root);
+        self.poll_github(root);
         self.on_retention_done(root);
         self.undo_failed_renames(root);
         self.poll_find(root);

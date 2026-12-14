@@ -95,11 +95,20 @@ fn secret_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schema
     let field = if available { field } else { field.disabled(true) };
     let input = InputBox::new(field, size::INPUT_WIDTH);
     let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(input, 1.0);
-    if let Some(schema::Setter::Plugin(index)) = setter {
+    let actions = match setter {
+        Some(schema::Setter::Plugin(index)) => {
+            Some((Action::PluginSecretSave(index), Action::PluginSecretClear(index)))
+        }
+        Some(schema::Setter::GithubToken) => {
+            Some((Action::GithubTokenSave, Action::GithubTokenClear))
+        }
+        _ => None,
+    };
+    if let Some((save_action, clear_action)) = actions {
         let save = NewWidget::new(TextButton::new(t("settings.plugins.secretSave"), Variant::Secondary)).disabled(!available).erased();
-        bindings.insert(save.id(), Binding::Button(Action::PluginSecretSave(index)));
+        bindings.insert(save.id(), Binding::Button(save_action));
         let clear = NewWidget::new(TextButton::new(t("settings.plugins.secretClear"), Variant::Secondary)).disabled(!available || !saved).erased();
-        bindings.insert(clear.id(), Binding::Button(Action::PluginSecretClear(index)));
+        bindings.insert(clear.id(), Binding::Button(clear_action));
         row = row.with_fixed(save).with_fixed(clear);
     }
     NewWidget::new(row).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_MD)))).erased()

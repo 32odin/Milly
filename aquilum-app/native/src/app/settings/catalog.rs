@@ -3,8 +3,9 @@ use masonry::app::RenderRoot;
 use super::*;
 use crate::app::jobs;
 use crate::app::CatalogEvent;
-use crate::plugin_catalog::{Catalog, CatalogEntry, CatalogTrust};
+use crate::plugin_catalog::{Catalog, CatalogTrust, InstallRequest};
 use crate::plugin_cache::{PackageCache, sha256};
+use crate::plugin_lock::PluginSource;
 use crate::ui::settings::schema::{CatalogRow, CatalogStatus};
 
 impl App {
@@ -65,8 +66,23 @@ impl App {
             &self.workspace.wake,
             move || {
                 let result = entry.fetch_bytes().and_then(|bytes| {
-                    entry.install_bytes(&scope, &bytes, &trust)?;
-                    if let Err(error) = cache.store(&entry.id, &entry.version, &bytes, &entry.sha256, entry.signature.as_deref()) {
+                    let locked = crate::plugin_catalog::install_verified(
+                        &scope,
+                        InstallRequest {
+                            bytes: &bytes,
+                            sha256: &entry.sha256,
+                            id: &entry.id,
+                            version: Some(&entry.version),
+                            signature: entry.signature.as_deref(),
+                            trust: &trust,
+                            allow_unverified_signature: false,
+                            source: PluginSource::Server,
+                            repo: None,
+                            tag: None,
+                            commit: None,
+                        },
+                    )?;
+                    if let Err(error) = cache.store(&locked, &bytes, entry.signature.as_deref()) {
                         report!("plugin cache: {error}");
                     }
                     Ok(())
@@ -77,7 +93,7 @@ impl App {
         Effect::Content
     }
 
-    pub(super) fn rollback_catalog(&mut self, id: &str, version: &str) -> Effect {
+    pub(in crate::app) fn rollback_catalog(&mut self, id: &str, version: &str) -> Effect {
         let Some(scope) = self.workspace.root.folder().map(Path::to_path_buf) else {
             self.catalog.error = Some("no vault is open".into());
             return Effect::Content;
@@ -99,49 +115,73 @@ impl App {
             }
         };
         let config = self.workspace.core.settings.get_config().plugins;
+        let source = if cached.source == PluginSource::GitHub {
+            PluginSource::GitHub
+        } else {
+            PluginSource::Server
+        };
         let trust = CatalogTrust {
             public_key: (!config.trust_key.trim().is_empty()).then_some(config.trust_key),
-            require_signature: config.require_signature,
+            require_signature: config.require_signature && source == PluginSource::Server,
         };
-        let entry = CatalogEntry {
-            id: id.to_owned(),
-            name: id.to_owned(),
-            version: version.to_owned(),
-            download: String::new(),
-            sha256: cached.sha256,
-            description: None,
-            signature: cached.signature,
-        };
-        self.catalog.status = CatalogStatus::RollingBack(id.to_owned());
+        let id_owned = id.to_owned();
+        let version_owned = version.to_owned();
+        self.catalog.status = CatalogStatus::RollingBack(id_owned.clone());
         self.catalog.error = None;
         let tx = self.catalog_tx.clone();
-        let installed = id.to_owned();
-        let rolled = version.to_owned();
+        let sha = cached.sha256;
+        let repo = cached.repo;
+        let tag = cached.tag;
+        let commit = cached.commit;
+        let signature = cached.signature;
         self.own(jobs::deliver(
             "plugin rollback",
             tx,
             &self.workspace.wake,
-            move || Some(CatalogEvent::RolledBack {
-                id: installed,
-                version: rolled,
-                result: entry.install_bytes(&scope, &bytes, &trust),
-            }),
+            move || {
+                let result = crate::plugin_catalog::install_verified(
+                    &scope,
+                    InstallRequest {
+                        bytes: &bytes,
+                        sha256: &sha,
+                        id: &id_owned,
+                        version: Some(&version_owned),
+                        signature: signature.as_deref(),
+                        trust: &trust,
+                        allow_unverified_signature: source == PluginSource::GitHub,
+                        source,
+                        repo: repo.as_deref(),
+                        tag: tag.as_deref(),
+                        commit: commit.as_deref(),
+                    },
+                )
+                .map(|_| ());
+                Some(CatalogEvent::RolledBack {
+                    id: id_owned.clone(),
+                    version: version_owned.clone(),
+                    result,
+                })
+            },
         ));
         Effect::Content
     }
 
     pub(super) fn clear_catalog_cache(&mut self) -> Effect {
-        if let Err(error) = PackageCache::new(&self.workspace.data_dir).clear() {
-            self.catalog.error = Some(error);
-        } else {
-            self.catalog.error = None;
-            self.catalog.entries = self.catalog_rows();
+        match PackageCache::new(&self.workspace.data_dir)
+            .clear()
+            .and_then(|()| crate::plugin_github::clear_cache(&self.workspace.data_dir))
+        {
+            Ok(()) => {
+                self.catalog.error = None;
+                self.catalog.entries = self.catalog_rows();
+            }
+            Err(error) => self.catalog.error = Some(error),
         }
         self.refresh_cache_stats();
         Effect::Content
     }
 
-    fn refresh_cache_stats(&mut self) {
+    pub(super) fn refresh_cache_stats(&mut self) {
         let (count, bytes) = PackageCache::new(&self.workspace.data_dir).count_size();
         self.catalog.cache_count = count;
         self.catalog.cache_bytes = bytes;
@@ -194,7 +234,7 @@ impl App {
         }
     }
 
-    fn catalog_rows(&self) -> Vec<CatalogRow> {
+    pub(super) fn catalog_rows(&self) -> Vec<CatalogRow> {
         let Some(catalog) = &self.catalog_data else {
             return Vec::new();
         };

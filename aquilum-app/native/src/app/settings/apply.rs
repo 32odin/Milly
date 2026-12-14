@@ -131,6 +131,32 @@ impl App {
                 dialog.confirm = Some((confirm, crate::ui::settings::schema::ConfirmKind::ClearCache));
                 Effect::None
             }
+            Action::GithubCheck => self.check_github(),
+            Action::GithubCheckUpdate(id) => self.check_github_update(&id),
+            Action::GithubSelectAsset(index) => self.select_github_asset(index),
+            Action::GithubInstall => self.install_github(),
+            Action::GithubCancel => self.cancel_github(),
+            Action::GithubTokenSave => {
+                let draft = dialog.bindings.values().find_map(|binding| match binding {
+                    Binding::Secret { setter: Setter::GithubToken, field } => {
+                        field.get(root).map(|field| field.inner().text().to_owned())
+                    }
+                    _ => None,
+                });
+                let Some(draft) = draft.filter(|draft| !draft.is_empty()) else {
+                    return Effect::None;
+                };
+                if let Err(error) = self.save_github_token(Some(&draft)) {
+                    report!("{error}");
+                }
+                Effect::Content
+            }
+            Action::GithubTokenClear => {
+                if let Err(error) = self.save_github_token(None) {
+                    report!("{error}");
+                }
+                Effect::Content
+            }
             Action::PluginOpen(id) => {
                 let name = self.installed_plugins.iter().find(|plugin| plugin.id == id).map_or_else(|| id.clone(), |plugin| plugin.name.clone());
                 self.plugin_page = Some(id);
@@ -214,6 +240,13 @@ impl App {
                 self.plugin_search = query;
                 Effect::Content
             }
+            Setter::GithubRepo => {
+                if let Value::Text(repo) = value {
+                    self.github_repo = repo;
+                }
+                Effect::None
+            }
+            Setter::GithubToken => Effect::None,
             Setter::PluginEnabled(index) => {
                 let Some(info) = self.installed_plugins.get(index).cloned() else { return Effect::None };
                 let Value::Bool(enabled) = value else { return Effect::None };

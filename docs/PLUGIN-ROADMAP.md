@@ -10,7 +10,7 @@ command/setting/view/event/base_view/block API, declarative scenes, mutating
 event actions (ADR-0028), persistent plugin settings (ADR-0029), the settings
 plugin hub, richer declarative settings (ADR-0030) and app-level secret storage
 (ADR-0031), plus the `.millypack` package format and manifest metadata
-(ADR-0032).
+(ADR-0032) and the GitHub release source (ADR-0033).
 
 ## Order at a glance
 
@@ -20,7 +20,7 @@ plugin hub, richer declarative settings (ADR-0030) and app-level secret storage
 | W7.53 (done) | Richer declarative settings | M | W7.52 |
 | W7.54 (done) | Secret storage | M | W7.53 (Secret control) |
 | W7.55 (done) | Package format v2: `.millypack` with assets + manifest metadata | M | — |
-| W7.56 | GitHub plugin source (releases, lock, cache, rollback) | L | W7.52, W7.55; W7.54 for private repos |
+| W7.56 (done) | GitHub plugin source (releases, lock, cache, rollback) | L | W7.52, W7.55; W7.54 for private repos |
 | W7.57 | Update preview and plugin transparency | M | W7.56 |
 | W7.58 | Lua hot reload and local developer source | M | W7.55 |
 | W7.59 | Safe extension points (ribbon, menus, file events, settings changed) | M/L | — |
@@ -126,7 +126,7 @@ releases also need a single verifiable artifact.
   update/rollback and renders in a scene.
 - Old JSON packages install exactly as before.
 
-## W7.56 — GitHub plugin source
+## W7.56 (done) — GitHub plugin source
 
 **Why.** Users want to install Milly packs directly from a repository without
 waiting for the central catalog. GitHub is a distribution source, not a trust

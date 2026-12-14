@@ -37,6 +37,16 @@ upstream code.
 - Keep source portable: no `os`, `io`, `require`, absolute paths.
 - Test with `cargo test -p milly-kernel lua`.
 
+## Publish a pack on GitHub
+
+1. Build a `.millypack` with `manifest.toml`, `main.lua` and `assets/**`.
+2. Optionally sign the raw archive with minisign and attach the signature as
+   `<name>.millypack.minisig`.
+3. Create a GitHub Release with the `.millypack` (and optional signature) asset.
+4. Users install it from **Settings → Plugins → GitHub** with `owner/repo` or a
+   GitHub URL; updates stay explicit.
+5. See [GITHUB-PLUGINS.md](GITHUB-PLUGINS.md) for tokens, signatures and limits.
+
 ## Add a declarative view
 
 ```rust
