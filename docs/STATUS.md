@@ -5,9 +5,10 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1 vault-scoped profiles (ADR-0022) done**.
-  Next: custom theme files / `.obsidian` import, then base plugin dependencies and
-  the Lua pack loader.
+- **Slice:** W5 complete; **W6.1 vault profiles + W6.2 live-reload + W6.3 base
+  `requires` done**.
+  Next: custom theme files / `.obsidian` import, then base view plugins and the
+  Lua pack loader.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -204,6 +205,14 @@
   and rebuilds the plugin host, so home and work vaults do not leak commands,
   views or subscriptions. The profile carries only portable values; device-local
   state stays in app data. Custom theme files and `.obsidian` import are next.
+- **W6.2:** the watcher now delivers `.milly/vault.toml` even though the folder is
+  hidden; a Syncthing write reloads the profile live (theme + plugin set) without
+  restarting. Malformed profiles keep the previous set and report the error.
+  [`BASES.md`](BASES.md) records how Bases v1 works as the baseline for ADR-0023.
+- **W6.3:** a base can declare `requires` (string or `{ id, version }`). Renderers
+  receive the active plugin ids for the vault and a missing dependency draws an
+  explicit notice instead of a potentially different table. Version-range checks
+  and `plugins.lock` are still to come.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -219,6 +228,7 @@
    polish and PDF/HTML/DOCX export.
 2. Base plugin dependencies: `.base` `requires`, plugin-provided view types and
    pinned versions (ADR-0023), so a base renders the same on every device.
+   [`BASES.md`](BASES.md) is the current-behaviour reference.
 3. Later plugin slices: document events/renderers, the remaining view slots
    (`NoteHeader`/`Toolbar`/`Panel`), then the Lua/Rust SDK scripting layer.
 

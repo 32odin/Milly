@@ -274,6 +274,9 @@ pub struct RenderRequest<'a> {
     /// A pre-run Dataview query; set only when [`BlockNeeds::dataview`] was
     /// requested.
     pub dataview: Option<&'a DataviewResult>,
+    /// Ids of the plugins active in this vault (ADR-0023). A base can check its
+    /// `requires` list against them; the list is per vault, not global.
+    pub plugins: &'a [String],
 }
 
 /// Extra host data a block renderer needs.

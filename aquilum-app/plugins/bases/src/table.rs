@@ -1,8 +1,10 @@
 //! Base table -> Scene.
 
-use milly_api::{NoteEntry, RenderRequest, Scene};
+use milly_api::{
+    Brush, NoteEntry, Point, Rect, RenderRequest, Scene, SceneItem, Stroke, TextSpan,
+};
 
-use super::base::Base;
+use super::base::{Base, Requirement};
 use super::filter::value_of;
 
 pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
@@ -17,6 +19,39 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
         .map(|note| columns.iter().map(|column| cell(column, note)).collect())
         .collect::<Vec<Vec<_>>>();
     milly_api::table_scene(&headers, &cells, request.font_size, request.measure)
+}
+
+/// A base that needs a plugin not active in this vault must say so instead of
+/// silently rendering a different table (ADR-0023).
+pub(crate) fn missing(request: &RenderRequest<'_>, required: &Requirement) -> Scene {
+    let version = required
+        .version
+        .as_deref()
+        .map_or_else(String::new, |version| format!(" {version}"));
+    let message = format!("Base requires {}{version}", required.id);
+    let hint = "Enable it in .milly/vault.toml";
+    let size = request.font_size.max(12.0);
+    let width = request.width.min(520.0).max(240.0);
+    let mut scene = Scene::new();
+    scene.push(SceneItem::Rect {
+        rect: Rect::new(0.0, 0.0, width, 64.0),
+        radius: 8.0,
+        fill: Some(Brush::Token("surface".into())),
+        stroke: Some(Stroke::new(1.0, Brush::Token("accent".into()))),
+    });
+    scene.push(SceneItem::Text {
+        spans: vec![TextSpan::new(message)],
+        at: Point::new(12.0, 12.0),
+        size,
+        brush: Brush::Token("text".into()),
+    });
+    scene.push(SceneItem::Text {
+        spans: vec![TextSpan::new(hint)],
+        at: Point::new(12.0, 36.0),
+        size: size.max(11.0),
+        brush: Brush::Token("text-muted".into()),
+    });
+    scene
 }
 
 fn header(column: &str) -> String {
@@ -69,6 +104,7 @@ mod tests {
             measure: &Approximate,
             notes: std::slice::from_ref(&note),
             dataview: None,
+            plugins: &[],
         };
         let scene = table(&base, &request);
         let texts: Vec<String> = scene
@@ -101,6 +137,7 @@ mod tests {
             measure: &Approximate,
             notes: &[],
             dataview: None,
+            plugins: &[],
         };
         let scene = table(&base, &request);
         assert!(scene.items.iter().any(|item| matches!(

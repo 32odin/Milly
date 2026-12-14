@@ -1,6 +1,6 @@
 # ADR-0022: Vault-scoped profiles (themes and plugins)
 
-**Status:** Accepted (v0: `.milly/vault.toml`, theme selection, plugin set)
+**Status:** Accepted (v0: `.milly/vault.toml`, theme selection, plugin set, live reload)
 **Date:** 2026-12-14
 
 ## Context

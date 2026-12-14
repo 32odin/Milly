@@ -34,6 +34,7 @@ impl App {
         self.poll_cloud(root);
         let mut links_changed = false;
         let mut history_changed = false;
+        let mut profile_changed = false;
         let mut changed = Vec::new();
         let mut edited: Vec<PathBuf> = Vec::new();
         let mut rescan = false;
@@ -53,7 +54,16 @@ impl App {
                     let _ = done.send(());
                 }
                 CoreEvent::WorkspaceRescanned => rescan = true,
-                CoreEvent::WorkspaceChanged(paths) => changed.extend(paths.into_iter().map(PathBuf::from)),
+                CoreEvent::WorkspaceChanged(paths) => {
+                    for path in paths {
+                        let path = PathBuf::from(path);
+                        if crate::vault_profile::VaultProfile::is_path(&path) {
+                            profile_changed = true;
+                        } else {
+                            changed.push(path);
+                        }
+                    }
+                }
                 CoreEvent::ContentChanged(paths) => edited.extend(paths.into_iter().map(PathBuf::from)),
                 CoreEvent::LinksChanged => links_changed = true,
                 CoreEvent::NoteHistoryChanged(changed) => {
@@ -70,6 +80,9 @@ impl App {
                     changed.extend(removed);
                 }
             }
+        }
+        if profile_changed {
+            self.reload_vault_profile(root);
         }
         if rescan || !changed.is_empty() || !edited.is_empty() {
             let touched: Vec<PathBuf> = changed.iter().chain(&edited).cloned().collect();

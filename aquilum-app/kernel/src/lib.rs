@@ -106,6 +106,11 @@ impl KernelHost {
         &self.renderers
     }
 
+    /// Tell renderers which plugins are active in this vault (ADR-0023).
+    pub fn set_active_plugins(&self, plugins: Vec<String>) {
+        self.renderers.set_active_plugins(plugins);
+    }
+
     /// Shared editor queue: native sets the active note before a command and
     /// applies pending insertions afterwards.
     pub fn editor_queue(&self) -> EditorQueue {
@@ -282,6 +287,11 @@ impl PluginRegistry {
 
     pub fn is_empty(&self) -> bool {
         self.plugins.is_empty()
+    }
+
+    /// Ids of the registered plugins, in activation order.
+    pub fn ids(&self) -> impl Iterator<Item = &PluginId> {
+        self.plugins.keys()
     }
 
     /// Register a plugin for this API version. The manifest id must match the

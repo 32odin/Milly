@@ -25,11 +25,14 @@ impl App {
         plugin_host.set_text_measure(Arc::new(crate::text_measure::Native));
         let mut plugin_registry = milly_kernel::PluginRegistry::new();
         crate::plugins::register_builtins(&mut plugin_registry, &self.vault_profile.plugins);
+        let mut active = Vec::new();
         for (id, result) in plugin_registry.activate(&mut plugin_host) {
-            if let Err(error) = result {
-                report!("Плагин {id} не активирован: {error}");
+            match result {
+                Ok(()) => active.push(id.as_str().to_owned()),
+                Err(error) => report!("Плагин {id} не активирован: {error}"),
             }
         }
+        plugin_host.set_active_plugins(active);
         for (level, message) in plugin_host.messages() {
             report!("Плагин {level:?}: {message}");
         }
@@ -41,6 +44,24 @@ impl App {
         self.plugin_host = plugin_host;
         self.plugin_menu.clear();
         self.view_buttons.clear();
+    }
+
+    /// Reload `<vault>/.milly/vault.toml` after a watcher event. A malformed
+    /// file keeps the current profile and is reported instead of silently
+    /// resetting the vault to defaults.
+    pub(in crate::app) fn reload_vault_profile(&mut self, root: &mut RenderRoot) {
+        let (profile, error) =
+            crate::vault_profile::VaultProfile::load(self.workspace.root.folder());
+        if let Some(error) = error {
+            report!("Профиль vault не загружен: {error}");
+            return;
+        }
+        if profile == self.vault_profile {
+            return;
+        }
+        self.vault_profile = profile;
+        self.install_plugins();
+        self.replace_root(root);
     }
 
     /// Run a command from the note actions menu by its index in

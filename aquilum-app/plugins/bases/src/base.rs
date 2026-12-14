@@ -8,11 +8,17 @@ use yaml_rust2::{Yaml, YamlLoader};
 
 use super::filter::{self, Filter, Value};
 
+pub(crate) struct Requirement {
+    pub(crate) id: String,
+    pub(crate) version: Option<String>,
+}
+
 pub(crate) struct Base {
     pub(crate) filter: Filter,
     pub(crate) columns: Vec<String>,
     pub(crate) sort: Vec<(String, bool)>,
     pub(crate) limit: Option<usize>,
+    pub(crate) requires: Vec<Requirement>,
 }
 
 impl Base {
@@ -30,7 +36,15 @@ impl Base {
             columns: columns(hash, view),
             sort: sort(view),
             limit: limit(view),
+            requires: requirements(get(hash, "requires")),
         })
+    }
+
+    /// The first dependency that is not in the active plugin set (ADR-0023).
+    pub(crate) fn missing<'a>(&'a self, plugins: &[String]) -> Option<&'a Requirement> {
+        self.requires
+            .iter()
+            .find(|required| !plugins.iter().any(|id| id == &required.id))
     }
 
     pub(crate) fn rows<'a>(&self, notes: &'a [NoteEntry]) -> Vec<&'a NoteEntry> {
@@ -171,6 +185,28 @@ fn limit(view: Option<&Hash>) -> Option<usize> {
     }
 }
 
+fn requirements(node: Option<&Yaml>) -> Vec<Requirement> {
+    let Some(items) = node.and_then(Yaml::as_vec) else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .filter_map(|item| match item {
+            Yaml::String(id) => Some(Requirement {
+                id: id.clone(),
+                version: None,
+            }),
+            Yaml::Hash(hash) => Some(Requirement {
+                id: get(hash, "id")?.as_str()?.to_owned(),
+                version: get(hash, "version")
+                    .and_then(Yaml::as_str)
+                    .map(str::to_owned),
+            }),
+            _ => None,
+        })
+        .collect()
+}
+
 fn strings(node: &Yaml) -> Vec<String> {
     node.as_vec()
         .map(|items| {
@@ -260,6 +296,21 @@ mod tests {
             base.column_names(&rows),
             vec!["file.name", "rating", "tags", "type"]
         );
+    }
+
+    #[test]
+    fn required_plugins_are_reported_when_missing() {
+        let base = Base::parse(
+            "requires:\n  - milly.dataview\n  - id: milly.calendar\n    version: '>=0.2'\n",
+        )
+        .unwrap();
+        let active = vec!["milly.bases".to_owned(), "milly.dataview".to_owned()];
+        let missing = base.missing(&active).expect("calendar is not active");
+        assert_eq!(missing.id, "milly.calendar");
+        assert_eq!(missing.version.as_deref(), Some(">=0.2"));
+        assert!(base
+            .missing(&["milly.dataview".into(), "milly.calendar".into()])
+            .is_none());
     }
 
     #[test]

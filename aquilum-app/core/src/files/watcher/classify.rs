@@ -11,16 +11,32 @@ pub fn classify(result: notify::Result<Event>, root: &Path) -> Option<WatchBatch
     if matches!(event.kind, EventKind::Access(_)) {
         return None;
     }
-    let paths = event.paths.into_iter().filter(|path| !is_hidden(root, path)).collect::<Vec<_>>();
+    let paths = event
+        .paths
+        .into_iter()
+        .filter(|path| !is_hidden(root, path) || is_vault_profile(path))
+        .collect::<Vec<_>>();
     let notes = paths.iter().any(|path| is_markdown(path) || is_plain_text(path));
+    let profile = paths.iter().any(|path| is_vault_profile(path));
     let scope = match (is_structural(&event.kind), notes) {
         _ if paths.is_empty() => return None,
+        _ if profile => WatchScope::Listing,
         (true, true) => WatchScope::Structure,
         (true, false) => WatchScope::Listing,
         (false, true) => WatchScope::Content,
         (false, false) => return None,
     };
     Some(WatchBatch::new(paths, scope))
+}
+
+/// The per-vault profile is hidden from the tree/search but the watcher must
+/// still deliver it so a Syncthing update applies without a restart (ADR-0022).
+fn is_vault_profile(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name == "vault.toml")
+        && path
+            .parent()
+            .and_then(Path::file_name)
+            .is_some_and(|name| name == ".milly")
 }
 
 fn is_structural(kind: &EventKind) -> bool {
@@ -106,6 +122,14 @@ mod tests {
         for path in ["/база/.trash/Старое.md", "/база/.git/objects/ab", "/база/.aquilum/history/Идея.md/1_dev_me.md"] {
             assert!(classify(event(EventKind::Remove(RemoveKind::Any), &[path]), root).is_none(), "{path}");
         }
+    }
+
+    #[test]
+    fn a_vault_profile_write_is_a_listing_event() {
+        let root = Path::new("/vault");
+        let batch = classify(written(&["/vault/.milly/vault.toml"]), root).unwrap();
+        assert_eq!(batch.scope, WatchScope::Listing);
+        assert_eq!(batch.paths, [PathBuf::from("/vault/.milly/vault.toml")]);
     }
 
     #[test]

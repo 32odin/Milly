@@ -69,6 +69,16 @@ impl VaultProfile {
         scope.join(FOLDER).join(FILE)
     }
 
+    /// Whether `path` is a profile file (`.../.milly/vault.toml`). Used by the
+    /// watcher, which otherwise ignores hidden folders.
+    pub fn is_path(path: &Path) -> bool {
+        path.file_name().is_some_and(|name| name == FILE)
+            && path
+                .parent()
+                .and_then(Path::file_name)
+                .is_some_and(|name| name == FOLDER)
+    }
+
     /// Load a vault profile. A missing file means defaults; a malformed file
     /// returns the error so the caller can report it and keep the defaults.
     pub fn load(scope: Option<&Path>) -> (Self, Option<String>) {
@@ -131,6 +141,14 @@ mod tests {
         );
         assert!(profile.plugins.allows("milly.bases"));
         assert!(!profile.plugins.allows("milly.hello"));
+    }
+
+    #[test]
+    fn only_the_profile_file_is_recognised() {
+        assert!(VaultProfile::is_path(Path::new("/vault/.milly/vault.toml")));
+        assert!(!VaultProfile::is_path(Path::new("/vault/.milly/themes/a/theme.toml")));
+        assert!(!VaultProfile::is_path(Path::new("/vault/vault.toml")));
+        assert!(!VaultProfile::is_path(Path::new("/vault/.milly")));
     }
 
     #[test]

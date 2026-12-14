@@ -70,6 +70,7 @@ mod tests {
             measure: &Approximate,
             notes: &[],
             dataview: Some(result),
+            plugins: &[],
         }
     }
 
@@ -98,6 +99,7 @@ mod tests {
             measure: &Approximate,
             notes: &[],
             dataview: None,
+            plugins: &[],
         };
         assert!(render(&request).is_none());
     }

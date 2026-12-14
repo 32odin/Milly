@@ -24,6 +24,7 @@ struct Inner {
     blocks: BTreeMap<String, Entry>,
     measure: Arc<dyn TextMeasure>,
     permissions: Permissions,
+    plugins: Vec<String>,
     next: u64,
 }
 
@@ -33,6 +34,7 @@ impl Default for Inner {
             blocks: BTreeMap::new(),
             measure: Arc::new(Approximate),
             permissions: Permissions::default(),
+            plugins: Vec::new(),
             next: 0,
         }
     }
@@ -91,6 +93,14 @@ impl RendererRegistry {
         }
     }
 
+    /// Publish the plugin ids active in the current vault (ADR-0023). Base
+    /// renderers use this to resolve their `requires` list.
+    pub fn set_active_plugins(&self, plugins: Vec<String>) {
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.plugins = plugins;
+        }
+    }
+
     /// Run the renderer for `language`. The handler is cloned out of the map
     /// before it runs, so plugin code never executes while the registry lock is
     /// held.
@@ -103,11 +113,12 @@ impl RendererRegistry {
         notes: &[NoteEntry],
         dataview: Option<&DataviewResult>,
     ) -> Option<Scene> {
-        let (render, measure) = {
+        let (render, measure, plugins) = {
             let inner = self.inner.lock().ok()?;
             (
                 inner.blocks.get(&normalize(language))?.render.clone(),
                 Arc::clone(&inner.measure),
+                inner.plugins.clone(),
             )
         };
         render(&RenderRequest {
@@ -118,6 +129,7 @@ impl RendererRegistry {
             measure: &*measure,
             notes,
             dataview,
+            plugins: &plugins,
         })
     }
 }
@@ -156,4 +168,27 @@ fn normalize(language: &str) -> String {
         .next()
         .unwrap_or_default()
         .to_ascii_lowercase()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use milly_api::{BlockRender, RendererRegistrar};
+    use std::sync::Mutex;
+
+    #[test]
+    fn renderers_see_the_active_plugins_of_the_vault() {
+        let mut registry = RendererRegistry::new();
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let captured = Arc::clone(&seen);
+        let render: BlockRender = Arc::new(move |request| {
+            *captured.lock().unwrap() = request.plugins.to_vec();
+            None
+        });
+        registry.register_block("demo".into(), render);
+        registry.set_active_plugins(vec!["milly.bases".into()]);
+
+        let _ = registry.render("demo", "", 100.0, 12.0, &[], None);
+        assert_eq!(*seen.lock().unwrap(), ["milly.bases"]);
+    }
 }

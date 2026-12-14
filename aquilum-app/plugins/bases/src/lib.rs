@@ -48,6 +48,9 @@ impl Plugin for Bases {
 
 fn render(request: &RenderRequest<'_>) -> Option<Scene> {
     let base = base::Base::parse(request.body)?;
+    if let Some(required) = base.missing(request.plugins) {
+        return Some(table::missing(request, required));
+    }
     Some(table::table(&base, request))
 }
 

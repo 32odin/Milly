@@ -220,6 +220,7 @@ mod tests {
             measure: &Approximate,
             notes: &[],
             dataview: None,
+            plugins: &[],
         }
     }
 

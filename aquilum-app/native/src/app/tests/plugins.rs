@@ -104,6 +104,29 @@ fn a_vault_profile_selects_its_own_plugins_and_theme() {
 }
 
 #[test]
+fn a_vault_profile_reloads_live() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("vault.toml"),
+        r#"
+        [appearance]
+        theme = "light"
+
+        [plugins]
+        disabled = ["milly.hello"]
+        "#,
+    )
+    .unwrap();
+
+    h.app.reload_vault_profile(&mut h.root);
+
+    assert_eq!(h.app.plugin_registry.len(), 8);
+    assert!(!crate::ui::theme::is_dark(), "the vault theme is not applied");
+}
+
+#[test]
 fn the_active_note_is_published_to_plugins() {
     let mut h = Harness::new();
     h.open(h.write_note("a.md", "текст"));
