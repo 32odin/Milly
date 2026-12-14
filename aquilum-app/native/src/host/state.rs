@@ -105,27 +105,32 @@ impl WindowHost {
         }
     }
 
-    pub(super) fn close(&mut self, event_loop: &dyn ActiveEventLoop) {
-        if event_loop.exiting() {
+    pub(super) fn close(&mut self, _event_loop: &dyn ActiveEventLoop) {
+        if self.closing || self.quit {
             return;
-        }
-        #[cfg(not(feature = "installed"))]
-        if let Some(out) = &self.args.trace_frames {
-            let _ = aq_trace::write(out);
         }
         if let Some(root) = &mut self.root {
             self.app.finish_dictation(root);
             self.app.save_reader(root);
         }
-        crate::video::close_all();
+        self.app.release_index();
         self.app.shutdown();
-        event_loop.exit();
+        self.closing = true;
+    }
+
+    /// Menu/`RenderRootSignal::Exit`: quit the whole process, not just this window.
+    pub(super) fn quit(&mut self) {
+        self.quit = true;
+    }
+
+    /// Ask the host to open `folder` in a separate window after this event batch.
+    pub(super) fn open_in_new_window(&mut self, folder: std::path::PathBuf) {
+        self.spawn = Some(folder);
     }
 }
 
 impl Drop for WindowHost {
     fn drop(&mut self) {
-        crate::clipboard::release();
         if let Some(window) = &self.window {
             self.window_state.persist(&**window);
         }

@@ -4,8 +4,8 @@
 //! winit loop; the host drains the channel in `proxy_wake_up` (wake-ups are coalesced).
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
 
 use aquilum_core::{Core, CoreEvent, EventSink};
 
@@ -45,11 +45,55 @@ impl Root {
 
 pub struct Workspace {
     pub core: Arc<Core>,
+    /// Broadcast hub behind `core`'s event sink: one core, one channel per window.
+    pub hub: Arc<EventHub>,
     pub data_dir: PathBuf,
     /// What the workspace is: a vault, a single file, or nothing.
     pub root: Root,
     pub wake: Arc<dyn Fn() + Send + Sync>,
+    /// Whether this workspace is the sole owner of `core`. The desktop host takes
+    /// over the shared core for its window map and clears this flag, so closing
+    /// one window never shuts down the core while another window is open.
+    pub owns_core: bool,
     events: Receiver<CoreEvent>,
+}
+
+/// Fans one core's events out to every open window and wakes the event loop.
+///
+/// A core emits through a single `EventSink`; the hub keeps one `mpsc` sender
+/// per window. A closed window's sender fails to send and is dropped on the next
+/// event, so windows can come and go without telling the hub explicitly.
+pub struct EventHub {
+    subscribers: Mutex<Vec<Sender<CoreEvent>>>,
+    wake: Arc<dyn Fn() + Send + Sync>,
+}
+
+impl EventHub {
+    pub fn new(wake: Arc<dyn Fn() + Send + Sync>) -> Arc<Self> {
+        Arc::new(EventHub { subscribers: Mutex::new(Vec::new()), wake })
+    }
+
+    pub fn subscribe(&self) -> Receiver<CoreEvent> {
+        let (sender, receiver) = channel();
+        self.subscribers.lock().unwrap_or_else(|error| error.into_inner()).push(sender);
+        receiver
+    }
+
+    pub fn unsubscribe_all(&self) {
+        self.subscribers.lock().unwrap_or_else(|error| error.into_inner()).clear();
+    }
+}
+
+impl EventSink for EventHub {
+    fn emit(&self, event: CoreEvent) {
+        let mut subscribers = self.subscribers.lock().unwrap_or_else(|error| error.into_inner());
+        if subscribers.is_empty() {
+            return;
+        }
+        subscribers.retain(|sender| sender.send(event.clone()).is_ok());
+        drop(subscribers);
+        (self.wake)();
+    }
 }
 
 impl Workspace {
@@ -64,17 +108,10 @@ impl Workspace {
             let _ = aquilum_core::threads::background("остатки прежней версии", move || aquilum_core::migration::remove_tauri_leftovers(&data, webview.as_deref()));
         }
 
-        let (sender, events) = channel();
-        let waker = Arc::clone(&wake);
-        let sink: Arc<dyn EventSink> = Arc::new(move |event: CoreEvent| {
-            // Window closed — no one to show the event to.
-            if sender.send(event).is_ok() {
-                waker();
-            }
-        });
+        let hub = EventHub::new(Arc::clone(&wake));
         #[cfg(target_os = "android")]
         crate::external_api::prepare_for_ui();
-        let core = Core::open(data_dir, sink);
+        let core = Core::open(data_dir, Arc::clone(&hub) as Arc<dyn EventSink>);
         #[cfg(target_os = "android")]
         crate::external_api::register(&core);
 
@@ -88,16 +125,69 @@ impl Workspace {
                 None => Root::Empty,
             }
         };
+        Ok(Workspace::attach(core, hub, data_dir, root, wake, true))
+    }
+
+    /// A second window on the shared core: same data directory and event hub, its
+    /// own workspace root and event receiver. `owns_core` is false because the
+    /// desktop host shuts the core down when the last window closes.
+    pub fn attach(core: Arc<Core>, hub: Arc<EventHub>, data_dir: &Path, root: Root, wake: Arc<dyn Fn() + Send + Sync>, owns_core: bool) -> Self {
         if let Root::Vault(vault) = &root {
             if let Err(e) = core.ui_state.resolve_workspace(&vault.to_string_lossy(), crate::dates::now_ms()) {
                 report!("база {} не запомнена: {e:?}", vault.display());
             }
         }
-        Ok(Workspace { core, data_dir: data_dir.to_path_buf(), root, wake, events })
+        let events = hub.subscribe();
+        Workspace { core, hub, data_dir: data_dir.to_path_buf(), root, wake, owns_core, events }
     }
 
     /// All buffered core events.
     pub fn drain_events(&self) -> Vec<CoreEvent> {
         self.events.try_iter().collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn counter() -> (Arc<AtomicUsize>, Arc<dyn Fn() + Send + Sync>) {
+        let wakes = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&wakes);
+        (wakes, Arc::new(move || {
+            counter.fetch_add(1, Ordering::Relaxed);
+        }))
+    }
+
+    #[test]
+    fn every_window_gets_its_own_copy_and_a_closed_one_is_dropped() {
+        let (wakes, wake) = counter();
+        let hub = EventHub::new(wake);
+        let first = hub.subscribe();
+        let second = hub.subscribe();
+
+        hub.emit(CoreEvent::LinksChanged);
+        drop(first);
+        hub.emit(CoreEvent::SyncChanged);
+
+        assert!(matches!(second.recv().unwrap(), CoreEvent::LinksChanged));
+        assert!(matches!(second.recv().unwrap(), CoreEvent::SyncChanged));
+        assert_eq!(wakes.load(Ordering::Relaxed), 2);
+
+        let third = hub.subscribe();
+        hub.emit(CoreEvent::WorkspaceRescanned);
+        assert!(matches!(second.recv().unwrap(), CoreEvent::WorkspaceRescanned));
+        assert!(matches!(third.recv().unwrap(), CoreEvent::WorkspaceRescanned), "a new window starts receiving at once");
+    }
+
+    #[test]
+    fn events_with_no_window_do_not_wake_the_event_loop() {
+        let (wakes, wake) = counter();
+        let hub = EventHub::new(wake);
+
+        hub.emit(CoreEvent::LinksChanged);
+
+        assert_eq!(wakes.load(Ordering::Relaxed), 0, "no window to show the event to");
     }
 }

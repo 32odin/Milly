@@ -16,7 +16,7 @@ use crate::ui::backlinks;
 use crate::ui::widgets::{IconButton, ItemAction, Pressed, Slot};
 
 impl App {
-    pub(in crate::app) fn bind_sync(&self) {
+    pub(crate) fn bind_sync(&self) {
         let core = &self.workspace.core;
         let vault = self.workspace.root.folder().map(std::path::Path::to_path_buf).and_then(|root| core.ui_state.workspace(&root).map(|known| (root, known.sync)));
         core.sync.set_vault(vault, crate::dates::offset_seconds());
@@ -35,6 +35,14 @@ impl App {
                 report!("индекс базы не подготовлен: {error:?}");
             }
         }));
+    }
+
+    /// Stop watching this window's vault (window closing or switching vault).
+    pub fn release_index(&self) {
+        if let Some(root) = self.workspace.root.folder() {
+            let canonical = aquilum_core::search::paths::canonical_path(root);
+            self.workspace.core.watcher.unwatch(&canonical);
+        }
     }
 
     pub(super) fn panel_visible(&self) -> bool {

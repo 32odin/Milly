@@ -1,6 +1,6 @@
 # ADR-0026: Multiple windows, one vault per window
 
-**Status:** Accepted (session ids and `WindowHost` extraction done; window manager/map next)
+**Status:** Accepted (window map, shared core and open-in-new-window done)
 **Date:** 2026-12-14
 
 ## Context
@@ -41,19 +41,31 @@ two editors, shared focus/command palette). Multi-window matches the existing
 ## Migration slices
 
 1. `Session`/`ui_state` accept a real `window_id` (done).
-2. Extract `WindowHost` from `Host` (done; `Host { inner }`, all per-window
-   methods/fields now on `WindowHost`). Next: a `Windows` collection keyed by
-   `WindowId` and a second window.
-3. Fan out core events/settings to every window; keep one `Core`.
-4. Add "open vault in new window" and focus-existing-window behavior.
-5. Extend the instance IPC to carry `--vault`/`--open` and focus the first
-   process's new window.
-6. Window state/hotkeys/menus; Android remains single-window.
+2. Extract `WindowHost` from `Host` (done).
+3. `HashMap<WindowId, WindowHost>` with per-`WindowId` dispatch, last-window
+   shutdown and window state keyed by id (done).
+4. One shared `Core` + `EventHub` fan-out and a multi-root file watcher (done).
+5. "Open in a new window" in the base menu, focusing an already open vault
+   (done; desktop only).
+6. Extend the instance IPC to carry `--vault`/`--open` and open/focus a window in
+   the first process instead of only raising it (next).
+7. Per-window appearance isolation (thread-local theme scope) and richer menus /
+   drag-and-drop "open in new window" (next).
+
+## Known interim limits
+
+- Sync tracks one cloud vault at a time: it follows the focused window. Both
+  vaults keep their own sync records, but only the focused one syncs.
+- Theme/font/language globals are shared; the focused window re-applies its
+  appearance on focus. Non-focused windows painting mid-animation may briefly use
+  the focused window's palette until scoped themes land.
+- UI panel geometry (`interface.json`) stays shared between windows.
+- Metrics/trace dev flags describe the first window.
 
 ## Consequences
 
 - True side-by-side vaults without split-view complexity.
 - Vault isolation is clear: one plugin host, theme and tree per window.
 - More shared services need explicit ownership (events, settings, updater, MCP).
-- Until the manager lands, separate processes with different `--data-dir` remain
-  the only side-by-side workaround.
+- Separate processes with different `--data-dir` remain a fallback for fully
+  independent profiles, but are no longer needed for two vaults.

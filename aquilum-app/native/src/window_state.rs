@@ -42,7 +42,14 @@ pub struct WindowState {
 
 impl WindowState {
     pub fn load(data_dir: &Path, remember: bool) -> Self {
-        let path = remember.then(|| data_dir.join("window-state.json"));
+        Self::load_keyed(data_dir, remember, "main")
+    }
+
+    /// Geometry is per window: the first window keeps `window-state.json`, and
+    /// the others get `window-state-<key>.json`.
+    pub fn load_keyed(data_dir: &Path, remember: bool, key: &str) -> Self {
+        let name = if key == "main" { "window-state.json".to_owned() } else { format!("window-state-{key}.json") };
+        let path = remember.then(|| data_dir.join(name));
         let state = path.as_deref().and_then(crate::state_file::load::<State>).filter(|state| state.valid());
         WindowState { path, state }
     }

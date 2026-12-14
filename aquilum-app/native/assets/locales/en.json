@@ -881,6 +881,7 @@
     "create": "Create base",
     "newName": "Knowledge base",
     "actions": "Base actions",
+    "openInNewWindow": "Open in a new window",
     "syncOn": "Sync",
     "syncOff": "Turn off sync",
     "forget": "Remove from list",

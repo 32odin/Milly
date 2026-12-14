@@ -7,6 +7,7 @@ use super::attachments::{forget_attachments, forget_attachments_after};
 use batch::coalesce;
 use classify::classify;
 use notify::{RecursiveMode, Watcher};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
@@ -15,13 +16,13 @@ use std::thread::JoinHandle;
 pub type WatchSink = Arc<dyn Fn(WatchBatch) + Send + Sync>;
 
 pub struct WorkspaceWatcher {
-    running: Mutex<Option<Running>>,
+    /// One watcher per open window's root: several vaults can be watched at once.
+    running: Mutex<HashMap<PathBuf, Running>>,
     closed: AtomicBool,
     sink: WatchSink,
 }
 
 struct Running {
-    root: PathBuf,
     stopping: Arc<AtomicBool>,
     wake: mpsc::Sender<WatchBatch>,
     thread: Option<JoinHandle<()>>,
@@ -40,22 +41,22 @@ impl Running {
 impl WorkspaceWatcher {
     pub fn new(sink: WatchSink) -> Self {
         Self {
-            running: Mutex::new(None),
+            running: Mutex::new(HashMap::new()),
             closed: AtomicBool::new(false),
             sink,
         }
     }
 
+    /// Start watching `root` if it is not watched yet. Other roots stay watched:
+    /// each open window has its own vault.
     pub fn watch(&self, root: &Path) -> Result<(), String> {
         let mut running = self.running.lock().unwrap_or_else(|error| error.into_inner());
         if self.closed.load(Ordering::Relaxed) {
             return Err("наблюдатель закрыт".to_owned());
         }
-        if running.as_ref().is_some_and(|active| active.root == root) {
+        let key = root.to_path_buf();
+        if running.contains_key(&key) {
             return Ok(());
-        }
-        if let Some(previous) = running.take() {
-            previous.stop();
         }
 
         let (sender, receiver) = mpsc::channel::<WatchBatch>();
@@ -79,19 +80,29 @@ impl WorkspaceWatcher {
         let thread = crate::threads::spawn("aquilum-fs-watch", move || deliver(watcher, &receiver, &thread_stopping, sink.as_ref()))
             .map_err(|error| format!("не удалось запустить поток наблюдателя: {error}"))?;
 
-        *running = Some(Running {
-            root: root.to_path_buf(),
-            stopping,
-            wake,
-            thread: Some(thread),
-        });
+        running.insert(
+            key,
+            Running {
+                stopping,
+                wake,
+                thread: Some(thread),
+            },
+        );
         Ok(())
+    }
+
+    /// Stop watching one root (a window closed); other windows keep their watch.
+    pub fn unwatch(&self, root: &Path) {
+        let mut running = self.running.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(previous) = running.remove(root) {
+            previous.stop();
+        }
     }
 
     pub fn close(&self) {
         let mut running = self.running.lock().unwrap_or_else(|error| error.into_inner());
         self.closed.store(true, Ordering::Relaxed);
-        if let Some(previous) = running.take() {
+        for (_, previous) in running.drain() {
             previous.stop();
         }
     }

@@ -58,9 +58,11 @@ impl App {
                 CoreEvent::WorkspaceChanged(paths) => {
                     for path in paths {
                         let path = PathBuf::from(path);
-                        if crate::vault_profile::VaultProfile::is_path(&path)
-                            || crate::plugin_lock::PluginLock::is_path(&path)
-                            || crate::vault_theme::VaultTheme::is_path(&path)
+                        let scoped = self.workspace.root.folder().map(aquilum_core::search::paths::canonical_path).is_none_or(|scope| path.starts_with(scope));
+                        if scoped
+                            && (crate::vault_profile::VaultProfile::is_path(&path)
+                                || crate::plugin_lock::PluginLock::is_path(&path)
+                                || crate::vault_theme::VaultTheme::is_path(&path))
                         {
                             profile_changed = true;
                         } else {
@@ -110,7 +112,14 @@ impl App {
         }
         for navigation in navigations {
             title |= match navigation {
-                Navigation::Note { path, disposition } => self.open_in(root, PathBuf::from(path), matches!(disposition, Disposition::NewTab)),
+                Navigation::Note { path, disposition } => {
+                    let path = PathBuf::from(path);
+                    let scope = self.workspace.root.folder().map(aquilum_core::search::paths::canonical_path);
+                    if scope.as_ref().is_some_and(|scope| !path.starts_with(scope)) {
+                        continue;
+                    }
+                    self.open_in(root, path, matches!(disposition, Disposition::NewTab))
+                }
                 Navigation::Workspace { path } => self.switch_workspace(root, PathBuf::from(path)).title,
             };
         }

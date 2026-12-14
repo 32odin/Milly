@@ -30,8 +30,10 @@ plugins/*  ──►  api  ◄──  kernel  ◄──  editor  ◄──  nati
   now share it.
 - `native/src` is still a monolith: UI, editor, reader, settings, exports,
   catalog, themes. ~90k lines, 940 files.
-- `Host` is now a thin process shell owning one `WindowHost`; all per-window
-  state/methods moved to `WindowHost`. The window map and second window are next.
+- `Host` owns `HashMap<WindowId, WindowHost>` plus one shared `Core`/`EventHub`
+  and a multi-root watcher: desktop windows each show one vault (ADR-0026). Every
+  per-window piece (App, render root, renderer, input/IME, window state, plugin
+  host, appearance) lives on `WindowHost`; the process exits with the last window.
 - `milly-export` now owns pure HTML/DOCX: markdown rendering, figure captions,
   local image embedding, OOXML tables/links/images. Native `export.rs` only keeps
   file pickers, background jobs, splash/retry and PDF layout.

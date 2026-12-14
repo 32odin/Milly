@@ -1,7 +1,7 @@
 use super::*;
 
 impl WindowHost {
-    pub(super) fn create_window(&mut self, event_loop: &dyn ActiveEventLoop) {
+    pub(super) fn create_window(&mut self, event_loop: &dyn ActiveEventLoop) -> WindowId {
         let attributes = WindowAttributes::default()
             .with_title("Milly")
             .with_decorations(!ui::titlebar::OWN_CONTROLS)
@@ -49,6 +49,7 @@ impl WindowHost {
         let logical = window.surface_size().to_logical::<f64>(window.scale_factor() * self.app.scale());
         self.app.attach_window_controls(&mut root, masonry::kurbo::Size::new(logical.width, logical.height));
         self.app.restore(&mut root);
+        let window_id = window.id();
         let window: std::rc::Rc<dyn Window> = std::rc::Rc::from(window);
         self.attach_output(event_loop, window.clone());
         self.touchpad = crate::touchpad::Touchpad::attach(&*window);
@@ -63,6 +64,7 @@ impl WindowHost {
         if self.output.is_none() {
             self.reveal();
         }
+        window_id
     }
 
     pub(super) fn attach_output(&mut self, event_loop: &dyn ActiveEventLoop, window: std::rc::Rc<dyn Window>) {

@@ -84,6 +84,11 @@ impl WindowHost {
             WindowEvent::Focused(focused) => {
                 if focused {
                     window.request_user_attention(None);
+                    // Sync follows the focused window: one cloud vault per process.
+                    self.app.bind_sync();
+                    if let Some(root) = &mut self.root {
+                        self.app.activate_appearance(root);
+                    }
                 } else {
                     self.app.window_unfocused();
                 }

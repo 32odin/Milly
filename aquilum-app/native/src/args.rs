@@ -5,6 +5,7 @@ use winit::dpi::PhysicalSize;
 #[cfg(not(feature = "installed"))]
 use crate::replay;
 
+#[derive(Clone)]
 pub struct Args {
     pub vault: Option<PathBuf>,
     pub data_dir: Option<PathBuf>,

@@ -18,58 +18,35 @@ pub fn run(args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     let workspace = Workspace::open(&data_dir, args.vault.as_deref(), args.open.as_deref(), Arc::clone(&wake))?;
     install_crash_log(workspace.data_dir.join(aquilum_core::log::FILE));
     let window_state = WindowState::load(&workspace.data_dir, args.size.is_none());
-    let app = App::new(workspace, args.text.clone());
+    let started = Instant::now();
     let threads = args.threads;
     let metrics = Metrics::new(threads, args.metrics.clone());
+    // The host owns the shared core: closing one of several windows must not close it.
+    let core = Arc::clone(&workspace.core);
+    let hub = Arc::clone(&workspace.hub);
+    let mut window_workspace = workspace;
+    window_workspace.owns_core = false;
+    let app = App::new(window_workspace, args.text.clone(), crate::session::DEFAULT_WINDOW_ID);
+    let mut first = WindowHost::new(app, args.clone(), Arc::clone(&wake), started, metrics, window_state, threads);
+    #[cfg(not(feature = "installed"))]
+    {
+        first.replay = replay;
+    }
     #[cfg(feature = "memory-probe")]
-    let probe = args.memory_probe.clone().map(|out| crate::memory_probe::Probe::new(out, args.probe_notes.clone()));
+    {
+        first.probe = args.memory_probe.clone().map(|out| crate::memory_probe::Probe::new(out, args.probe_notes.clone()));
+    }
     let host = Host {
-        inner: WindowHost {
-            args,
-            wake: Arc::clone(&wake),
-            started: Instant::now(),
-            metrics,
-            app,
-            vsync: crate::vsync::Vsync::new(Arc::clone(&wake)),
-            system_theme: theme::SystemTheme::new(Arc::clone(&wake)),
-            window: None,
-            output: None,
-            root: None,
-            signals: Rc::default(),
-            renderer: Renderer::new(threads),
-            modifiers: Modifiers::empty(),
-            pointer: PointerState::default(),
-            moved: false,
-            ime_enabled: false,
-            ime_area: None,
-            last_anim: None,
-            last_vblank: None,
-            anim_pending: false,
-            redraw_pending: false,
-            full_next: true,
-            touchpad: None,
-            accessibility: None,
-            window_state,
-            #[cfg(not(feature = "installed"))]
-            replay,
-            #[cfg(feature = "memory-probe")]
-            probe,
-            cursor: CursorIcon::Default,
-            resize_edge: None,
-            background: None,
-            shown: false,
-            occluded: false,
-            minimized: false,
-            #[cfg(target_os = "android")]
-            viewing: false,
-            layers: None,
-            live_at: None,
-            drop_at: winit::dpi::LogicalPosition::new(0.0, 0.0),
-            click: None,
-            wheel: super::pointer::Wheel::Idle,
-            touch: touch::Touch::default(),
-            ime_text: None,
-        },
+        args,
+        wake,
+        started,
+        data_dir,
+        core,
+        hub,
+        windows: std::collections::HashMap::new(),
+        pending: Some(first),
+        next_window: 2,
+        finished: false,
     };
     event_loop.run_app_on_demand(host).map_err(|e| format!("цикл событий завершился с ошибкой: {e}"))
 }

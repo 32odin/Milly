@@ -26,7 +26,10 @@ impl WindowHost {
                 }
                 RenderRootSignal::SetTitle(title) => window.set_title(&title),
                 RenderRootSignal::TakeFocus => focus(&*window),
-                RenderRootSignal::Exit => event_loop.exit(),
+                RenderRootSignal::Exit => {
+                    self.quit();
+                    return;
+                }
                 RenderRootSignal::NewLayer(_, root, pos) => {
                     self.root.as_mut().expect("корень есть").add_layer(root, pos)
                 }
@@ -43,16 +46,21 @@ impl WindowHost {
         let mut title_changed = false;
         let mut rescale = false;
         let mut commands = Vec::new();
+        let mut spawns = Vec::new();
         if let Some(root) = &mut self.root {
             for (action, id) in actions {
                 let outcome = self.app.on_action(root, id, action);
                 title_changed |= outcome.title;
                 rescale |= outcome.rescale;
                 commands.extend(outcome.window);
+                spawns.extend(outcome.new_window);
             }
         }
         if rescale {
             self.rescale();
+        }
+        for folder in spawns {
+            self.open_in_new_window(folder);
         }
         for command in commands {
             match command {

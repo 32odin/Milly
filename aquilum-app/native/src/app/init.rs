@@ -1,11 +1,22 @@
 use super::*;
 
 impl App {
-    pub fn new(workspace: Workspace, initial_text: String) -> Self {
+    /// The first window of the process: also starts process-wide services (MCP,
+    /// updater, temp cleanup).
+    pub fn new(workspace: Workspace, initial_text: String, window_id: impl Into<String>) -> Self {
+        Self::build(workspace, initial_text, window_id.into(), true)
+    }
+
+    /// An additional window: same core, its own vault, no process-wide restarts.
+    pub fn new_secondary(workspace: Workspace, initial_text: String, window_id: impl Into<String>) -> Self {
+        Self::build(workspace, initial_text, window_id.into(), false)
+    }
+
+    fn build(workspace: Workspace, initial_text: String, window_id: String, process_init: bool) -> Self {
         let tree = FileTree::new(workspace.root.clone(), &workspace.data_dir, Arc::clone(&workspace.wake));
         let interface = Interface::load(&workspace.data_dir);
         let navigation = crate::navigation::Navigation::load(&workspace.data_dir, workspace.root.folder());
-        let (session, tabs) = match workspace.root.folder().and_then(|root| Session::open(&workspace.core, root, crate::session::DEFAULT_WINDOW_ID)) {
+        let (session, tabs) = match workspace.root.folder().and_then(|root| Session::open(&workspace.core, root, &window_id)) {
             Some((session, tabs)) => (Some(session), tabs),
             None => (None, Tabs::default()),
         };
@@ -27,6 +38,11 @@ impl App {
         );
         let mut app = App {
             workspace,
+            window_id,
+            appearance_owner: {
+                static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+                NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+            },
             tree,
             chrome: None,
             interface,
@@ -123,21 +139,23 @@ impl App {
         let workspace_path = app.workspace.root.folder().map(|root| root.display().to_string());
         app.plugin_host.emit(milly_api::EventKind::WorkspaceChanged, workspace_path);
         app.start_index();
-        if crate::system::DESKTOP {
-            app.workspace.core.apply_mcp_settings();
-        }
-        if crate::updater::ASKS {
-            app.updater.check();
-        } else if auto_update {
-            app.updater.install();
-        }
-        let remote = app.workspace.data_dir.join("remote");
-        app.own(jobs::detach("очистка временных файлов", move || {
-            embeds::prune_remote(&remote);
-            if crate::updater::available() {
-                aquilum_core::files::remove_matching(&std::env::temp_dir(), |name| name.starts_with(crate::updater::UPDATE_DIR));
+        if process_init {
+            if crate::system::DESKTOP {
+                app.workspace.core.apply_mcp_settings();
             }
-        }));
+            if crate::updater::ASKS {
+                app.updater.check();
+            } else if auto_update {
+                app.updater.install();
+            }
+            let remote = app.workspace.data_dir.join("remote");
+            app.own(jobs::detach("очистка временных файлов", move || {
+                embeds::prune_remote(&remote);
+                if crate::updater::available() {
+                    aquilum_core::files::remove_matching(&std::env::temp_dir(), |name| name.starts_with(crate::updater::UPDATE_DIR));
+                }
+            }));
+        }
         app.refresh_home();
         app.cleanup_retention();
         app

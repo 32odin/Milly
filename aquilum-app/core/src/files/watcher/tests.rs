@@ -42,7 +42,7 @@ fn delivers_a_real_file_change_to_the_sink() {
 }
 
 #[test]
-fn retargeting_moves_the_watch_to_the_new_workspace() {
+fn watching_a_second_workspace_keeps_the_first_one() {
     let first = tempfile::tempdir().unwrap();
     let second = tempfile::tempdir().unwrap();
     let (sink, receiver) = collector();
@@ -51,23 +51,40 @@ fn retargeting_moves_the_watch_to_the_new_workspace() {
     watcher.watch(second.path()).unwrap();
 
     std::fs::write(second.path().join("Вторая.md"), "текст").unwrap();
-    let batch = receiver
-        .recv_timeout(Duration::from_secs(10))
-        .expect("новая база обязана наблюдаться");
-    assert!(batch
-        .paths
-        .iter()
-        .any(|path| path.file_name().is_some_and(|name| name == "Вторая.md")));
+    wait_for(&receiver, "Вторая.md", "новая база обязана наблюдаться");
 
     std::fs::write(first.path().join("Первая.md"), "текст").unwrap();
-    assert!(
-        matches!(
-            receiver.recv_timeout(Duration::from_millis(800)),
-            Err(RecvTimeoutError::Timeout)
-        ),
-        "старая база больше не наблюдается"
-    );
+    wait_for(&receiver, "Первая.md", "первая база продолжает наблюдаться");
+
+    watcher.unwatch(first.path());
+    std::fs::write(first.path().join("Третья.md"), "текст").unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(1);
+    loop {
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        match receiver.recv_timeout(left) {
+            Ok(batch) if batch.paths.iter().any(|path| path.file_name().is_some_and(|name| name == "Третья.md")) => {
+                panic!("закрытая база больше не наблюдается");
+            }
+            Ok(_) => {}
+            Err(RecvTimeoutError::Timeout) => break,
+            Err(RecvTimeoutError::Disconnected) => break,
+        }
+    }
     watcher.close();
+}
+
+fn wait_for(receiver: &mpsc::Receiver<WatchBatch>, name: &str, message: &str) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        let batch = receiver.recv_timeout(left).unwrap_or_else(|_| panic!("{message}"));
+        if batch.paths.iter().any(|path| path.file_name().is_some_and(|file| file == name)) {
+            return;
+        }
+    }
 }
 
 #[test]

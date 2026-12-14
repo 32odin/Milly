@@ -2,46 +2,61 @@ use super::*;
 
 impl ApplicationHandler for Host {
     fn can_create_surfaces(&mut self, event_loop: &dyn ActiveEventLoop) {
-        let this = &mut self.inner;
-        match this.window.clone() {
-            Some(window) => {
-                this.occluded = false;
-                this.attach_output(event_loop, window);
-                this.request_redraw();
+        if let Some(mut host) = self.pending.take() {
+            let id = host.create_window(event_loop);
+            self.windows.insert(id, host);
+            return;
+        }
+        for host in self.windows.values_mut() {
+            host.occluded = false;
+            if let Some(window) = host.window.clone() {
+                host.attach_output(event_loop, window);
             }
-            None => this.create_window(event_loop),
+            host.request_redraw();
         }
     }
 
     fn destroy_surfaces(&mut self, _: &dyn ActiveEventLoop) {
-        let this = &mut self.inner;
-        this.occluded = true;
-        this.output = None;
-        this.layers = None;
+        for host in self.windows.values_mut() {
+            host.occluded = true;
+            host.output = None;
+            host.layers = None;
+        }
     }
 
     fn suspended(&mut self, event_loop: &dyn ActiveEventLoop) {
-        let this = &mut self.inner;
-        this.finish_word();
-        this.handle_signals(event_loop);
-        if let Some(root) = &mut this.root {
-            this.app.finish_dictation(root);
-            this.app.save_reader(root);
+        for host in self.windows.values_mut() {
+            host.finish_word();
+            host.handle_signals(event_loop);
+            if let Some(root) = &mut host.root {
+                host.app.finish_dictation(root);
+                host.app.save_reader(root);
+            }
+            host.app.leave();
+            host.trim();
         }
-        this.app.leave();
-        this.trim();
+        self.settle(event_loop);
     }
 
     fn proxy_wake_up(&mut self, event_loop: &dyn ActiveEventLoop) {
-        self.inner.on_wake(event_loop);
+        for host in self.windows.values_mut() {
+            host.on_wake(event_loop);
+        }
+        self.settle(event_loop);
     }
 
     fn about_to_wait(&mut self, event_loop: &dyn ActiveEventLoop) {
-        self.inner.on_idle(event_loop);
+        for host in self.windows.values_mut() {
+            host.on_idle(event_loop);
+        }
+        self.settle(event_loop);
     }
 
-    fn window_event(&mut self, event_loop: &dyn ActiveEventLoop, _: WindowId, event: WindowEvent) {
-        self.inner.on_window_event(event_loop, event);
+    fn window_event(&mut self, event_loop: &dyn ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        if let Some(host) = self.windows.get_mut(&id) {
+            host.on_window_event(event_loop, event);
+        }
+        self.settle(event_loop);
     }
 }
 

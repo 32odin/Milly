@@ -36,6 +36,7 @@ mod frame;
 mod ime;
 mod keyboard;
 mod launch;
+mod manager;
 #[cfg(target_os = "linux")]
 mod linux;
 mod pointer;
@@ -69,11 +70,20 @@ pub(crate) const TOUCH: PointerInfo = PointerInfo {
 const RESIZE_BORDER: f64 = 6.0;
 
 struct Host {
-    inner: WindowHost,
+    args: Args,
+    wake: Arc<dyn Fn() + Send + Sync>,
+    started: Instant,
+    data_dir: std::path::PathBuf,
+    core: Arc<aquilum_core::Core>,
+    hub: Arc<crate::workspace::EventHub>,
+    windows: std::collections::HashMap<WindowId, WindowHost>,
+    pending: Option<WindowHost>,
+    next_window: u32,
+    finished: bool,
 }
 
-/// Everything that belongs to one OS window and one vault. `Host` is a thin
-/// process shell for now; the future window manager will own a map of these.
+/// Everything that belongs to one OS window and one vault. `Host` owns a map of
+/// these, one per OS window (ADR-0026: one window = one vault).
 struct WindowHost {
     args: Args,
     wake: Arc<dyn Fn() + Send + Sync>,
@@ -109,6 +119,12 @@ struct WindowHost {
     shown: bool,
     occluded: bool,
     minimized: bool,
+    /// Closed after this event batch; the host removes it and keeps other windows.
+    closing: bool,
+    /// The whole process must quit (menu Exit), not just this window.
+    quit: bool,
+    /// Open this folder as a new window after the event batch.
+    spawn: Option<std::path::PathBuf>,
     #[cfg(target_os = "android")]
     viewing: bool,
     layers: Option<masonry::app::VisualLayerPlan>,
@@ -121,16 +137,58 @@ struct WindowHost {
     system_theme: theme::SystemTheme,
 }
 
-impl std::ops::Deref for Host {
-    type Target = WindowHost;
-
-    fn deref(&self) -> &Self::Target {
-        &self.inner
-    }
-}
-
-impl std::ops::DerefMut for Host {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.inner
+impl WindowHost {
+    /// Blank window state around one `App`; `create_window` builds the OS window later.
+    #[allow(clippy::too_many_arguments)]
+    fn new(app: App, args: Args, wake: Arc<dyn Fn() + Send + Sync>, started: Instant, metrics: Metrics, window_state: WindowState, threads: u16) -> Self {
+        WindowHost {
+            args,
+            wake: Arc::clone(&wake),
+            started,
+            metrics,
+            app,
+            vsync: crate::vsync::Vsync::new(Arc::clone(&wake)),
+            system_theme: theme::SystemTheme::new(Arc::clone(&wake)),
+            window: None,
+            output: None,
+            root: None,
+            signals: Rc::default(),
+            renderer: Renderer::new(threads),
+            modifiers: Modifiers::empty(),
+            pointer: PointerState::default(),
+            moved: false,
+            ime_enabled: false,
+            ime_area: None,
+            last_anim: None,
+            last_vblank: None,
+            anim_pending: false,
+            redraw_pending: false,
+            full_next: true,
+            touchpad: None,
+            accessibility: None,
+            window_state,
+            #[cfg(not(feature = "installed"))]
+            replay: None,
+            #[cfg(feature = "memory-probe")]
+            probe: None,
+            cursor: CursorIcon::Default,
+            resize_edge: None,
+            background: None,
+            shown: false,
+            occluded: false,
+            minimized: false,
+            closing: false,
+            quit: false,
+            spawn: None,
+            #[cfg(target_os = "android")]
+            viewing: false,
+            layers: None,
+            live_at: None,
+            drop_at: winit::dpi::LogicalPosition::new(0.0, 0.0),
+            click: None,
+            wheel: pointer::Wheel::Idle,
+            touch: touch::Touch::default(),
+            ime_text: None,
+        }
     }
 }

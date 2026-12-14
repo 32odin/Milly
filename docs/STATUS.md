@@ -6,14 +6,15 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.25 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.26 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
   export, figure captions/numbering, `milly-content`, `milly-export`,
-  `PluginRuntime`, RenderContext/typed-id foundations, multi-window session ids
-  and `WindowHost`).
-  Next: window map/second window, then RenderContext/typed-id migration.
+  `PluginRuntime`, RenderContext/typed-id foundations, multi-window session ids,
+  `WindowHost`, window map with shared core/events and open-in-new-window).
+  Next: per-window theme scope, instance-IPC window requests, then
+  RenderContext/typed-id migration.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -332,9 +333,15 @@
   constant, so the future window manager will not collide sessions.
 - **W7.25:** `WindowHost` extracted: all per-window state/methods (`App`, window,
   root, renderer, input/IME, accessibility, window state, plugin/runtime state)
-  live there; `Host` is a thin process shell (`Host { inner }`) implementing
-  `ApplicationHandler`. Still exactly one window; the `HashMap<WindowId,
-  WindowHost>` manager and second window are next.
+  live there; `Host` is a thin process shell implementing `ApplicationHandler`.
+- **W7.26:** multi-window is live for desktop. `Host` keeps a
+  `HashMap<WindowId, WindowHost>`, dispatches events by `WindowId`, sizes geometry
+  per window (`window-state-<id>.json`) and exits only with the last window.
+  `Workspace::attach` puts every window on one shared `Core`; `EventHub`
+  broadcasts core events to each window; the file watcher watches several vaults
+  at once. The base menu has **Open in a new window** (focused window wins if the
+  vault is already open). Sync follows the focused window; per-window theme
+  scoping and the instance-IPC payload are the remaining slices.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -346,9 +353,10 @@
 
 ## Next steps (in order)
 
-1. **Multi-window (ADR-0026):** `WindowHost` extraction is done. Next:
-   `HashMap<WindowId, WindowHost>`, shared `Core` event fan-out, focus existing
-   window for a vault, then open-in-new-window.
+1. **Multi-window (ADR-0026):** window map, shared core/event fan-out, per-window
+   state geometry, focus-existing and "Open in a new window" are done. Next:
+   per-window theme/font scope, instance-IPC payload for `--vault`/`--open`,
+   drag-and-drop onto the dock icon.
 2. Migrate call sites to `RenderContext`/typed ids (ADR-0025).
 3. Figure labels/cross-references and reading polish.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.

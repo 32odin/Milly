@@ -1,7 +1,24 @@
 use super::*;
 use crate::interface::Side;
 
+/// Which window's appearance the shared theme/font/language globals currently hold.
+static APPEARANCE_OWNER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn appearance_owner() -> u64 {
+    APPEARANCE_OWNER.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 impl App {
+    /// Process-wide theme/font/language state is shared by all windows, so the
+    /// window that painted last owns it. On focus, re-apply this window's
+    /// appearance if another window took the globals over.
+    pub fn activate_appearance(&mut self, root: &mut RenderRoot) {
+        if appearance_owner() == self.appearance_owner {
+            return;
+        }
+        self.restyle(root, true, None);
+    }
+
     pub fn root_widget(&mut self, system_dark: bool) -> NewWidget<dyn Widget> {
         self.system_dark = system_dark;
         Slot::appear(Slot::new(self.build_ui()), ui::widgets::NORMAL).with_tag(ROOT_TAG).erased()
@@ -56,6 +73,7 @@ impl App {
     }
 
     fn apply_appearance(&self, primary: Option<&str>) {
+        APPEARANCE_OWNER.store(self.appearance_owner, std::sync::atomic::Ordering::Relaxed);
         let config = self.workspace.core.settings.get_config();
         let profile = &self.vault_profile.appearance;
         let theme = profile.theme.as_deref().unwrap_or(&config.ui.theme);

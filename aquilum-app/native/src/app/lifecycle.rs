@@ -1,6 +1,11 @@
 use super::*;
 
 impl App {
+    /// Whether this window shows exactly this vault (not just its folder via a loose file).
+    pub fn shows_vault(&self, folder: &Path) -> bool {
+        matches!(&self.workspace.root, crate::workspace::Root::Vault(path) if aquilum_core::search::paths::same_path(path, folder))
+    }
+
     /// Заголовок окна; пока идёт диктовка — с отметкой: её видно на панели задач, даже когда открыта не заметка.
     pub fn title(&self) -> String {
         let title = match &self.note {
@@ -78,7 +83,11 @@ impl App {
         }
         #[cfg(target_os = "android")]
         crate::external_api::unregister(&self.workspace.core);
-        self.workspace.core.shutdown();
+        // With several windows one shared core serves them all; the host closes it
+        // when the last window goes away. A standalone workspace still owns its core.
+        if self.workspace.owns_core {
+            self.workspace.core.shutdown();
+        }
     }
 
     pub(in crate::app) fn own(&mut self, chore: Option<std::thread::JoinHandle<()>>) {

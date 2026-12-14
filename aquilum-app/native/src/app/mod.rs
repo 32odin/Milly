@@ -118,6 +118,8 @@ pub struct Outcome {
     pub title: bool,
     pub rescale: bool,
     pub window: Option<WindowCommand>,
+    /// Folders to open in separate windows (one window = one vault).
+    pub new_window: Vec<PathBuf>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -132,6 +134,12 @@ const HOLD: std::time::Duration = std::time::Duration::from_millis(500);
 
 pub struct App {
     workspace: Workspace,
+    /// Stable per-window session key: `main` for the first window, `window-N`
+    /// for windows opened later. Stored with tabs/views so windows never collide.
+    window_id: String,
+    /// Identifies this window's appearance in the shared theme globals; focus
+    /// switches re-apply it when another window last painted with its own theme.
+    appearance_owner: u64,
     tree: FileTree,
     chrome: Option<Chrome>,
     interface: Interface,

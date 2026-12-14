@@ -19,12 +19,13 @@ use crate::ui::settings::schema::Section;
 pub(in crate::app) enum Command {
     Rename,
     Duplicate,
+    OpenNewWindow,
     Sync,
     Forget,
     Delete,
 }
 
-pub(in crate::app) const COMMANDS: &[Command] = &[Command::Rename, Command::Duplicate, Command::Sync, Command::Forget, Command::Delete];
+pub(in crate::app) const COMMANDS: &[Command] = &[Command::Rename, Command::Duplicate, Command::OpenNewWindow, Command::Sync, Command::Forget, Command::Delete];
 
 impl App {
     pub(super) fn open_vault_menu(&mut self, root: &mut RenderRoot, state: &mut WorkspacesState, vault: Uuid, at: Point) {
@@ -34,6 +35,7 @@ impl App {
             .map(|command| match command {
                 Command::Rename => (t("common.rename"), icons::PENCIL, synced),
                 Command::Duplicate => (t("common.duplicate"), icons::COPY, false),
+                Command::OpenNewWindow => (t("workspaces.openInNewWindow"), icons::FOLDER_OPEN, !crate::system::DESKTOP),
                 Command::Sync if synced => (t("workspaces.syncOff"), icons::CLOUD_OFF, false),
                 Command::Sync => (t("workspaces.syncOn"), icons::CLOUD, false),
                 Command::Forget => (t("workspaces.forget"), icons::X, false),
@@ -64,6 +66,10 @@ impl App {
                     let core = Arc::clone(&self.workspace.core);
                     let copy = crate::app::jobs::deliver("копия базы", self.picked_tx.clone(), &self.workspace.wake, move || Some(Picked::NewVault(file_ops::duplicate(&core, &path).map_err(|error| error.to_string()))));
                     self.own(copy);
+                }
+                Command::OpenNewWindow => {
+                    self.close_workspaces(root);
+                    return Outcome { new_window: vec![path], ..Outcome::default() };
                 }
                 Command::Sync => {
                     self.update_sync(&path, |sync| sync.enabled = !synced);
