@@ -98,7 +98,12 @@ pub(crate) fn image_source(source: &str) -> Option<ImageBrush> {
         .strip_prefix("file:///")
         .or_else(|| source.strip_prefix("file://"))
         .unwrap_or(source);
-    crate::images::load(std::path::Path::new(&crate::paths::percent_decode(path)))
+    let decoded = crate::paths::percent_decode(path);
+    let path = std::path::Path::new(&decoded);
+    if !path.is_absolute() {
+        return None;
+    }
+    crate::images::load(path)
 }
 
 fn collect(
