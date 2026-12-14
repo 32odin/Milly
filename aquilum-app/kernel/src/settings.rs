@@ -1,12 +1,12 @@
 use std::collections::BTreeMap;
 
-use milly_api::{Error, SettingSpec, SettingValue, SettingsApi, Subscription};
+use milly_api::{Error, SettingKey, SettingSpec, SettingValue, SettingsApi, Subscription};
 
 /// In-memory plugin settings. Persistence and the settings UI are host work for
 /// a later slice; the contract is stable here.
 #[derive(Default)]
 pub struct SettingsRegistry {
-    values: BTreeMap<String, SettingValue>,
+    values: BTreeMap<SettingKey, SettingValue>,
     next: u64,
 }
 
@@ -14,18 +14,18 @@ impl SettingsApi for SettingsRegistry {
     fn register(&mut self, spec: SettingSpec) -> Subscription {
         self.next += 1;
         let subscription = Subscription::new(self.next);
-        self.values.insert(spec.key, spec.default);
+        self.values.insert(SettingKey::from(spec.key), spec.default);
         subscription
     }
 
     fn get(&self, key: &str) -> Option<SettingValue> {
-        self.values.get(key).cloned()
+        self.values.get(&SettingKey::from(key)).cloned()
     }
 
     fn set(&mut self, key: &str, value: SettingValue) -> Result<(), Error> {
         let current = self
             .values
-            .get_mut(key)
+            .get_mut(&SettingKey::from(key))
             .ok_or_else(|| Error::Settings(format!("unknown setting {key}")))?;
         *current = value;
         Ok(())

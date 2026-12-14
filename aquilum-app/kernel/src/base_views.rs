@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use milly_api::{
-    BaseViewLookup, BaseViewRegistrar, BaseViewRender, BaseViewRequest, Scene, Subscription,
+    BaseViewKind, BaseViewLookup, BaseViewRegistrar, BaseViewRender, BaseViewRequest, Scene, Subscription,
 };
 
 /// Plugin-provided `.base` view types (ADR-0023). Cheap to clone: the app and
@@ -14,7 +14,7 @@ pub struct BaseViewRegistry {
 
 #[derive(Default)]
 struct Inner {
-    views: BTreeMap<String, BaseViewRender>,
+    views: BTreeMap<BaseViewKind, BaseViewRender>,
     next: u64,
 }
 
@@ -28,7 +28,7 @@ impl BaseViewLookup for BaseViewRegistry {
     fn render_base_view(&self, kind: &str, request: &BaseViewRequest<'_>) -> Option<Scene> {
         let render = {
             let inner = self.inner.lock().ok()?;
-            inner.views.get(&kind.to_ascii_lowercase())?.clone()
+            inner.views.get(&BaseViewKind::from(kind.to_ascii_lowercase()))?.clone()
         };
         render(request)
     }
@@ -39,7 +39,7 @@ impl BaseViewRegistrar for BaseViewRegistry {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         inner.next += 1;
         let subscription = Subscription::new(inner.next);
-        inner.views.insert(kind.to_ascii_lowercase(), render);
+        inner.views.insert(BaseViewKind::from(kind.to_ascii_lowercase()), render);
         subscription
     }
 }

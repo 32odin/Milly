@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use milly_api::{CommandRegistrar, CommandRun, CommandSpec, Permissions, Subscription};
+use milly_api::{CommandId, CommandRegistrar, CommandRun, CommandSpec, Permissions, Subscription};
 
 pub(crate) struct CommandEntry {
     pub(crate) spec: CommandSpec,
@@ -13,7 +13,7 @@ pub(crate) struct CommandEntry {
 /// host.
 #[derive(Default)]
 pub struct CommandRegistry {
-    entries: BTreeMap<String, CommandEntry>,
+    entries: BTreeMap<CommandId, CommandEntry>,
     permissions: Permissions,
     next: u64,
 }
@@ -40,11 +40,11 @@ impl CommandRegistry {
     }
 
     pub(crate) fn take(&mut self, id: &str) -> Option<CommandEntry> {
-        self.entries.remove(id)
+        self.entries.remove(&CommandId::from(id))
     }
 
-    pub(crate) fn put(&mut self, id: String, entry: CommandEntry) {
-        self.entries.insert(id, entry);
+    pub(crate) fn put(&mut self, id: impl Into<CommandId>, entry: CommandEntry) {
+        self.entries.insert(id.into(), entry);
     }
 }
 
@@ -54,7 +54,7 @@ impl CommandRegistrar for CommandRegistry {
         let subscription = Subscription::new(self.next);
         let permissions = self.permissions.clone();
         self.entries.insert(
-            spec.id.clone(),
+            CommandId::from(spec.id.clone()),
             CommandEntry {
                 spec,
                 run,

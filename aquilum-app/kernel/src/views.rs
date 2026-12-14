@@ -1,11 +1,11 @@
-use milly_api::{Slot, Subscription, View, ViewBody, ViewEvent, ViewHandler, ViewRegistrar};
+use milly_api::{Slot, Subscription, View, ViewBody, ViewEvent, ViewHandler, ViewId, ViewRegistrar};
 
 /// Plugin views registered by id (ADR-0020). The host renders them in their slot
 /// and routes hits back to subscribers; the plugin owns the state and pushes
 /// updates by id.
 #[derive(Default)]
 pub struct ViewRegistry {
-    views: Vec<View>,
+    views: Vec<(ViewId, View)>,
     handlers: Vec<ViewHandler>,
     next: u64,
 }
@@ -18,7 +18,7 @@ impl ViewRegistry {
     /// Views registered for `slot`, in registration order. The native layer
     /// reads this to render.
     pub fn for_slot(&self, slot: Slot) -> impl Iterator<Item = &View> + '_ {
-        self.views.iter().filter(move |view| view.slot == slot)
+        self.views.iter().map(|(_, view)| view).filter(move |view| view.slot == slot)
     }
 
     /// Route a structured hit to the plugins that subscribed.
@@ -31,17 +31,19 @@ impl ViewRegistry {
 
 impl ViewRegistrar for ViewRegistry {
     fn register(&mut self, spec: View) -> Subscription {
-        match self.views.iter_mut().find(|view| view.id == spec.id) {
-            Some(existing) => *existing = spec,
-            None => self.views.push(spec),
+        let id = ViewId::from(spec.id.clone());
+        match self.views.iter_mut().find(|(existing, _)| *existing == id) {
+            Some((_, existing)) => *existing = spec,
+            None => self.views.push((id, spec)),
         }
         self.next += 1;
         Subscription::new(self.next)
     }
 
     fn update(&mut self, id: &str, body: ViewBody) -> bool {
-        match self.views.iter_mut().find(|view| view.id == id) {
-            Some(view) => {
+        let id = ViewId::from(id);
+        match self.views.iter_mut().find(|(existing, _)| *existing == id) {
+            Some((_, view)) => {
                 view.body = body;
                 true
             }
