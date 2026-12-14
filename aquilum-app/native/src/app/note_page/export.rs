@@ -111,9 +111,12 @@ impl App {
         let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };
         let body = self.body().to_string();
         let title = stem(&note);
+        let vault_root = self.tree.root().map(Path::to_path_buf);
+        let note_path = note.clone();
         super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportDocx"), dest.to_string(), None)));
         self.own(jobs::deliver("Экспорт DOCX", self.picked_tx.clone(), &self.workspace.wake, move || {
-            let written = render_docx(&title, &body).and_then(|docx| dest.write(&docx));
+            let written = render_docx(&title, &body, &note_path, vault_root.as_deref())
+                .and_then(|docx| dest.write(&docx));
             Some(Picked::DocxExported(written.map_err(|error| format!("{dest}: {error}"))))
         }));
     }
@@ -139,15 +142,27 @@ pub(in crate::app) fn render(title: &str, body: crop::Rope, smart: Smart, embeds
     theme::printing(|| paper(title, body, smart, embeds))
 }
 
-fn render_docx(title: &str, body: &str) -> Result<Vec<u8>, String> {
+struct Media {
+    id: usize,
+    name: String,
+    bytes: Vec<u8>,
+}
+
+fn render_docx(
+    title: &str,
+    body: &str,
+    note: &Path,
+    root: Option<&Path>,
+) -> Result<Vec<u8>, String> {
     let content_types = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>"#;
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Default Extension="webp" ContentType="image/webp"/><Default Extension="bmp" ContentType="image/bmp"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>"#;
     let root_rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
+    let mut media = Vec::new();
     let mut links = Vec::new();
     let mut next_link = 2;
-    let document = document_xml(title, body, &mut links, &mut next_link);
-    let document_rels = document_rels(&links);
+    let document = document_xml(title, body, note, root, &mut media, &mut links, &mut next_link);
+    let document_rels = document_rels(&media, &links);
     let styles = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:ind w:left="360"/></w:pPr></w:style></w:styles>"#;
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
@@ -162,13 +177,28 @@ fn render_docx(title: &str, body: &str) -> Result<Vec<u8>, String> {
         writer.start_file(name, options).map_err(|error| error.to_string())?;
         writer.write_all(data.as_bytes()).map_err(|error| error.to_string())?;
     }
+    for image in &media {
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        writer
+            .start_file(format!("word/media/{}", image.name), options)
+            .map_err(|error| error.to_string())?;
+        writer.write_all(&image.bytes).map_err(|error| error.to_string())?;
+    }
     let cursor = writer.finish().map_err(|error| error.to_string())?;
     Ok(cursor.into_inner())
 }
 
-fn document_xml(title: &str, body: &str, links: &mut Vec<String>, next: &mut usize) -> String {
+fn document_xml(
+    title: &str,
+    body: &str,
+    note: &Path,
+    root: Option<&Path>,
+    media: &mut Vec<Media>,
+    links: &mut Vec<Link>,
+    next: &mut usize,
+) -> String {
     let mut xml = String::from(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>"#);
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>"#);
     xml.push_str(&paragraph_runs("Heading1", &text_run(title)));
     let lines: Vec<&str> = body.lines().collect();
     let mut code = false;
@@ -220,7 +250,7 @@ fn document_xml(title: &str, body: &str, links: &mut Vec<String>, next: &mut usi
         } else {
             ("Normal", trimmed.to_owned())
         };
-        let runs = inline_xml(&text, links, next);
+        let runs = inline_xml(&text, note, root, media, links, next);
         xml.push_str(&paragraph_runs(style, &runs));
     }
     xml.push_str(r#"<w:sectPr/></w:body></w:document>"#);
@@ -270,23 +300,64 @@ fn text_run(text: &str) -> String {
     )
 }
 
-fn inline_xml(text: &str, links: &mut Vec<String>, next: &mut usize) -> String {
+struct Link {
+    id: usize,
+    url: String,
+}
+
+fn inline_xml(
+    text: &str,
+    note: &Path,
+    root: Option<&Path>,
+    media: &mut Vec<Media>,
+    links: &mut Vec<Link>,
+    next: &mut usize,
+) -> String {
     let mut out = String::new();
     let mut cursor = 0;
-    while let Some(open) = link_open(text, cursor) {
-        let Some((label, url, end)) = link_at(text, open) else {
-            cursor = open + 1;
-            continue;
+    loop {
+        let image = text[cursor..].find("![").map(|offset| cursor + offset);
+        let link = link_open(text, cursor);
+        let open = match (image, link) {
+            (Some(image), Some(link)) => image.min(link),
+            (Some(image), None) => image,
+            (None, Some(link)) => link,
+            (None, None) => break,
         };
-        out.push_str(&text_run(&text[cursor..open]));
-        let id = *next;
-        *next += 1;
-        links.push(url.to_owned());
-        out.push_str(&format!(
-            "<w:hyperlink r:id=\"rId{id}\"><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:hyperlink>",
-            xml_escape(label)
-        ));
-        cursor = end;
+        if image == Some(open) {
+            if let Some((alt, source, end)) = image_at(text, open) {
+                out.push_str(&text_run(&text[cursor..open]));
+                if let Some((data, name, cx, cy)) = image_media(note, root, source, *next) {
+                    let id = *next;
+                    *next += 1;
+                    media.push(Media {
+                        id,
+                        name: name.clone(),
+                        bytes: data,
+                    });
+                    out.push_str(&image_xml(id, &name, cx, cy));
+                } else {
+                    out.push_str(&text_run(alt));
+                }
+                cursor = end;
+                continue;
+            }
+        } else if let Some((label, url, end)) = link_at(text, open) {
+            out.push_str(&text_run(&text[cursor..open]));
+            let id = *next;
+            *next += 1;
+            links.push(Link {
+                id,
+                url: url.to_owned(),
+            });
+            out.push_str(&format!(
+                "<w:hyperlink r:id=\"rId{id}\"><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:hyperlink>",
+                xml_escape(label)
+            ));
+            cursor = end;
+            continue;
+        }
+        cursor = open + 1;
     }
     out.push_str(&text_run(&text[cursor..]));
     out
@@ -314,17 +385,70 @@ fn link_at(text: &str, open: usize) -> Option<(&str, &str, usize)> {
     ))
 }
 
-fn document_rels(links: &[String]) -> String {
+fn image_at(text: &str, open: usize) -> Option<(&str, &str, usize)> {
+    let label_start = open + 2;
+    let close_label = text[label_start..].find("](")? + label_start;
+    let close_url = text[close_label + 2..].find(')')? + close_label + 2;
+    Some((
+        &text[label_start..close_label],
+        &text[close_label + 2..close_url],
+        close_url + 1,
+    ))
+}
+
+fn image_media(
+    note: &Path,
+    root: Option<&Path>,
+    source: &str,
+    id: usize,
+) -> Option<(Vec<u8>, String, i64, i64)> {
+    let path = resolve_image(note, root, source)?;
+    let ext = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)?;
+    if !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp") {
+        return None;
+    }
+    let bytes = std::fs::read(&path).ok()?;
+    let (width, height) = image::image_dimensions(&path).unwrap_or((200, 100));
+    let scale = if width > 600 { 600.0 / f64::from(width) } else { 1.0 };
+    let cx = (f64::from(width) * scale * 9525.0).round() as i64;
+    let cy = (f64::from(height) * scale * 9525.0).round() as i64;
+    Some((bytes, format!("image{id}.{ext}"), cx, cy))
+}
+
+fn image_xml(id: usize, name: &str, cx: i64, cy: i64) -> String {
+    format!(
+        "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\
+         <wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{id}\" name=\"Picture {id}\"/>\
+         <a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">\
+         <pic:pic><pic:nvPicPr><pic:cNvPr id=\"{id}\" name=\"{}\"/><pic:cNvPicPr/></pic:nvPicPr>\
+         <pic:blipFill><a:blip r:embed=\"rId{id}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>\
+         <pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
+         <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>\
+         </a:graphicData></a:graphic></wp:inline></w:drawing></w:r>",
+        xml_escape(name)
+    )
+}
+
+fn document_rels(media: &[Media], links: &[Link]) -> String {
     let mut xml = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
          <Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\
          <Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>",
     );
-    for (index, url) in links.iter().enumerate() {
-        let id = index + 2;
+    for image in media {
         xml.push_str(&format!(
-            "<Relationship Id=\"rId{id}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"{}\" TargetMode=\"External\"/>",
-            xml_escape(url)
+            "<Relationship Id=\"rId{}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/{}\"/>",
+            image.id, image.name
+        ));
+    }
+    for link in links {
+        xml.push_str(&format!(
+            "<Relationship Id=\"rId{}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"{}\" TargetMode=\"External\"/>",
+            link.id,
+            xml_escape(&link.url)
         ));
     }
     xml.push_str("</Relationships>");
@@ -486,6 +610,32 @@ mod tests {
     use super::*;
 
     #[test]
+    fn docx_export_embeds_local_images() {
+        use std::io::Read;
+
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(directory.path().join("pic.png"), b"png-bytes").unwrap();
+        let note = directory.path().join("note.md");
+        let bytes = render_docx(
+            "Title",
+            "Before\n\n![pic](pic.png)\n\nAfter\n",
+            &note,
+            Some(directory.path()),
+        )
+        .unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        assert!(archive.by_name("word/media/image2.png").is_ok());
+        let mut document = String::new();
+        archive
+            .by_name("word/document.xml")
+            .unwrap()
+            .read_to_string(&mut document)
+            .unwrap();
+        assert!(document.contains("<w:drawing>"));
+        assert!(document.contains("r:embed=\"rId2\""));
+    }
+
+    #[test]
     fn html_export_embeds_local_images() {
         let directory = tempfile::tempdir().unwrap();
         let note = directory.path().join("note.md");
@@ -505,6 +655,8 @@ mod tests {
         let bytes = render_docx(
             "Title",
             "# Heading\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nBody & more [site](https://example.com)\n",
+            Path::new("note.md"),
+            None,
         )
         .unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();

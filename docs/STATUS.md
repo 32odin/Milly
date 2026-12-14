@@ -5,12 +5,12 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.15 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.16 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
   export with images/tables/links).
-  Next: reading polish and DOCX images.
+  Next: reading polish and export polish.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -292,8 +292,10 @@
 - **W7.14:** DOCX maps Markdown pipe tables to Word tables with borders and
   preserves cell text (escaped).
 - **W7.15:** DOCX hyperlinks: inline `[label](url)` becomes a Word hyperlink with
-  an external relationship (`TargetMode="External"`). Image embeds in DOCX are
-  the remaining export slice.
+  an external relationship (`TargetMode="External"`).
+- **W7.16:** DOCX images: inline `![alt](path)` resolves local png/jpeg/gif/webp/
+  bmp files, adds them under `word/media`, creates image relationships and emits
+  a drawing (max width 600 px). Missing/unsupported images fall back to alt text.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -305,7 +307,7 @@
 
 ## Next steps (in order)
 
-1. Reading polish and DOCX images.
+1. Reading polish and export polish (DOCX styles, HTML footnotes/anchors).
 2. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 3. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),
