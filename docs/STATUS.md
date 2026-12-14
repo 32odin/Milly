@@ -5,11 +5,11 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 done** (vault profiles, live reload, base
-  `requires`, base view plugins, plugin source model, `plugins.lock`, custom
-  themes).
-  Next: Lua pack loader, server catalog/signatures, then reading polish and
-  export.
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1 done** (vault profiles, live reload,
+  base `requires`, base view plugins, plugin sources, `plugins.lock`, custom
+  themes, Lua command packs).
+  Next: Lua settings/views/events + watchdog, server catalog/signatures, then
+  reading polish and export.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -230,6 +230,13 @@
   curated colour tokens. `theme = "<name>"` in `vault.toml`; missing/unsafe files
   fall back to built-ins. Theme files are watched live. See
   [`VAULT-PROFILE.md`](VAULT-PROFILE.md).
+- **W7.1:** sandboxed Lua packs: `<vault>/.milly/plugins/<id>/manifest.toml` +
+  `main.lua` are discovered after built-ins and filtered by the vault profile.
+  `milly.command` registers commands; callbacks receive `ctx.note_path`/
+  `ctx.document` and return `message/open/insert/replace`. The safe Lua subset,
+  16 MB memory limit and manifest version check are in place; server signatures,
+  settings/views/events and an instruction watchdog are next. See
+  [`LUA-PLUGINS.md`](LUA-PLUGINS.md).
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -241,12 +248,14 @@
 
 ## Next steps (in order)
 
-1. Lua pack loader for `.milly/plugins/<id>` (manifest + sandbox + permissions).
+1. Lua API expansion: settings, views, events, base views, block renderers and an
+   instruction/time watchdog.
 2. Server catalog: signed manifests/hashes, install/update into the vault,
    verification against `plugins.lock`.
 3. `.obsidian/themes/*/theme.css` import and the remaining reading/export work
-   (PDF/HTML/DOCX). [`VAULT-PROFILE.md`](VAULT-PROFILE.md) and
-   [`BASES.md`](BASES.md) are the current references.
+   (PDF/HTML/DOCX). [`VAULT-PROFILE.md`](VAULT-PROFILE.md),
+   [`LUA-PLUGINS.md`](LUA-PLUGINS.md) and [`BASES.md`](BASES.md) are the current
+   references.
 3. Later plugin slices: document events/renderers, the remaining view slots
    (`NoteHeader`/`Toolbar`/`Panel`), then the Lua/Rust SDK scripting layer.
 

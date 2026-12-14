@@ -25,6 +25,13 @@ impl App {
         plugin_host.set_text_measure(Arc::new(crate::text_measure::Native));
         let mut plugin_registry = milly_kernel::PluginRegistry::new();
         crate::plugins::register_builtins(&mut plugin_registry, &self.vault_profile.plugins);
+        if let Some(scope) = self.workspace.root.folder() {
+            crate::plugins::register_vault_plugins(
+                &mut plugin_registry,
+                scope,
+                &self.vault_profile.plugins,
+            );
+        }
         let mut active = Vec::new();
         for (id, result) in plugin_registry.activate(&mut plugin_host) {
             match result {

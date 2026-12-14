@@ -11,3 +11,7 @@ workspace = ".."
 [dependencies]
 aquilum-core = { path = "../core" }
 milly-api = { path = "../api" }
+mlua = { version = "0.12", features = ["lua54", "vendored", "send"] }
+
+[dev-dependencies]
+tempfile = "3"

@@ -104,6 +104,34 @@ fn a_vault_profile_selects_its_own_plugins_and_theme() {
 }
 
 #[test]
+fn a_lua_pack_from_the_vault_registers_its_commands() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 0\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        "milly.command(\"demo.ping\", \"Demo: ping\", function() return { message = \"pong\" } end)\n",
+    )
+    .unwrap();
+
+    h.app.install_plugins();
+
+    assert_eq!(h.app.plugin_registry.len(), 10);
+    let result = h
+        .app
+        .plugin_host
+        .run("demo.ping")
+        .expect("Lua command is registered")
+        .expect("command runs");
+    assert_eq!(result.message.as_deref(), Some("pong"));
+}
+
+#[test]
 fn a_vault_profile_reloads_live() {
     let mut h = Harness::new();
     let folder = h.vault.path().join(".milly");

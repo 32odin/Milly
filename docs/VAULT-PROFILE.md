@@ -91,8 +91,9 @@ sha256 = "…"
 | Vault | `<vault>/.milly/plugins/<id>/` | portable, synced with the vault |
 | Server | signed catalog → installed into the vault | optional, offline copy remains |
 
-Third-party runtime is planned as declarative manifest + sandboxed Lua. Native
-dylibs and Obsidian JavaScript/DOM plugins are not loaded from a vault.
+Vault packs are loaded as sandboxed Lua commands
+([`LUA-PLUGINS.md`](LUA-PLUGINS.md)); server installation/signing and native
+dylib/Obsidian-JS loading are not supported.
 
 ## Syncthing
 

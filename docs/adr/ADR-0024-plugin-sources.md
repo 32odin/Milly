@@ -1,6 +1,6 @@
 # ADR-0024: Plugin sources (built-in, vault, server)
 
-**Status:** Proposed (design; loader/signing next)
+**Status:** Partially implemented (built-in + vault Lua command packs; server/signing next)
 **Date:** 2026-12-14
 
 ## Context

@@ -1,7 +1,11 @@
-//! Built-in compile-time plugins.
+//! Built-in compile-time plugins and per-vault Lua packs.
 //!
 //! `milly.core` proves the manifest/registration path; `milly.daily-notes` is
-//! the first real command plugin (open today's note).
+//! the first real command plugin (open today's note). Vault packs live in
+//! `<vault>/.milly/plugins/<id>/` and are loaded by [`register_vault_plugins`].
+
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use chrono::Local;
 use milly_api::{CommandResult, CommandSpec, Error, Host, Manifest, Plugin, PluginId};
@@ -114,4 +118,40 @@ pub fn register_builtins(
     add(registry, profile.allows("milly.dataview"), milly_plugin_dataview::manifest(), Box::new(milly_plugin_dataview::Dataview));
     add(registry, profile.allows("milly.speech"), milly_plugin_speech::manifest(), Box::new(milly_plugin_speech::Speech));
     add(registry, profile.allows("milly.books"), milly_plugin_books::manifest(), Box::new(milly_plugin_books::Books));
+}
+
+/// Load portable Lua packs from `<scope>/.milly/plugins/*/`.
+///
+/// A broken pack is reported and skipped; one bad pack cannot prevent the rest
+/// of the vault or the built-ins from loading. The vault profile filters packs
+/// by their manifest id, exactly like built-ins.
+pub fn register_vault_plugins(
+    registry: &mut milly_kernel::PluginRegistry,
+    scope: &Path,
+    profile: &crate::vault_profile::Plugins,
+) {
+    let root = scope.join(crate::vault_profile::FOLDER).join("plugins");
+    let Ok(entries) = fs::read_dir(&root) else {
+        return;
+    };
+    let mut folders: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir())
+        .collect();
+    folders.sort();
+    for folder in folders {
+        match milly_kernel::LuaPlugin::load(&folder) {
+            Ok(plugin) => {
+                let manifest = plugin.manifest().clone();
+                if !profile.allows(&manifest.id) {
+                    continue;
+                }
+                if let Err(error) = registry.register(manifest, Box::new(plugin)) {
+                    report!("Плагин vault {} не зарегистрирован: {error}", folder.display());
+                }
+            }
+            Err(error) => report!("Плагин vault {} не загружен: {error}", folder.display()),
+        }
+    }
 }
