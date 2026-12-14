@@ -304,7 +304,13 @@ pub trait RendererRegistrar {
 pub trait EditorApi {
     /// Absolute path of the active note, if any.
     fn note_path(&self) -> Option<String>;
+    /// Replace the current selection with `text`.
     fn insert_text(&mut self, text: &str);
+    /// Replace the byte range `range` with `text` (ADR-0019). Offsets are UTF-8
+    /// byte positions; the host clamps them to the note length. Edits apply after
+    /// the command returns, in queue order, so a plugin must account for earlier
+    /// edits when it queues several.
+    fn replace_range(&mut self, range: std::ops::Range<usize>, text: &str);
 }
 
 /// Dictation state exposed to plugins. v0 controls the host dictation and

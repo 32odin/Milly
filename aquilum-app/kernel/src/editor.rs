@@ -1,10 +1,21 @@
+use std::ops::Range;
 use std::sync::{Arc, Mutex};
 
 use milly_api::EditorApi;
 
-/// Queue between a plugin command and the native editor. Commands run on the
-/// UI thread but must not borrow widgets; insertions are applied after the
-/// command returns.
+/// One queued editor change. Byte offsets refer to the text as it is when the
+/// change is applied, so a plugin that queues several edits must account for the
+/// earlier ones.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TextEdit {
+    /// Replace the current selection.
+    Insert(String),
+    /// Replace a byte range with new text (ADR-0019).
+    Replace { range: Range<usize>, text: String },
+}
+
+/// Queue between a plugin command and the native editor. Commands run on the UI
+/// thread but must not borrow widgets; edits are applied after the command.
 #[derive(Clone, Default)]
 pub struct EditorQueue {
     inner: Arc<Mutex<State>>,
@@ -13,7 +24,7 @@ pub struct EditorQueue {
 #[derive(Default)]
 struct State {
     path: Option<String>,
-    insertions: Vec<String>,
+    edits: Vec<TextEdit>,
 }
 
 impl EditorQueue {
@@ -28,11 +39,11 @@ impl EditorQueue {
         }
     }
 
-    /// Take pending insertions; the editor applies them in order.
-    pub fn take(&self) -> Vec<String> {
+    /// Take pending edits; the editor applies them in order.
+    pub fn take(&self) -> Vec<TextEdit> {
         self.inner
             .lock()
-            .map(|mut state| std::mem::take(&mut state.insertions))
+            .map(|mut state| std::mem::take(&mut state.edits))
             .unwrap_or_default()
     }
 }
@@ -44,7 +55,16 @@ impl EditorApi for EditorQueue {
 
     fn insert_text(&mut self, text: &str) {
         if let Ok(mut state) = self.inner.lock() {
-            state.insertions.push(text.to_owned());
+            state.edits.push(TextEdit::Insert(text.to_owned()));
+        }
+    }
+
+    fn replace_range(&mut self, range: Range<usize>, text: &str) {
+        if let Ok(mut state) = self.inner.lock() {
+            state.edits.push(TextEdit::Replace {
+                range,
+                text: text.to_owned(),
+            });
         }
     }
 }
@@ -54,14 +74,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn insertions_are_queued_and_taken_once() {
+    fn edits_are_queued_and_taken_once() {
         let queue = EditorQueue::new();
         queue.set_note(Some("C:/vault/a.md".into()));
         let mut api: Box<dyn EditorApi> = Box::new(queue.clone());
         assert_eq!(api.note_path().as_deref(), Some("C:/vault/a.md"));
         api.insert_text("one");
-        api.insert_text("two");
-        assert_eq!(queue.take(), ["one", "two"]);
+        api.replace_range(0..1, "two");
+        assert_eq!(
+            queue.take(),
+            [
+                TextEdit::Insert("one".into()),
+                TextEdit::Replace {
+                    range: 0..1,
+                    text: "two".into()
+                }
+            ]
+        );
         assert!(queue.take().is_empty());
     }
 }

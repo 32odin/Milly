@@ -17,7 +17,7 @@ mod vault;
 
 pub use command::CommandRegistry;
 pub use dataview::result as dataview_result;
-pub use editor::EditorQueue;
+pub use editor::{EditorQueue, TextEdit};
 pub use event::EventRegistry;
 pub use notes::scan as scan_notes;
 pub use renderer::RendererRegistry;
@@ -890,7 +890,10 @@ mod tests {
         let result = host.run("editor.insert").unwrap().unwrap();
 
         assert_eq!(result.message.as_deref(), Some("inserted"));
-        assert_eq!(host.editor_queue().take(), ["from a plugin"]);
+        assert_eq!(
+            host.editor_queue().take(),
+            [crate::TextEdit::Insert("from a plugin".into())]
+        );
     }
 
     #[test]

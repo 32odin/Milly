@@ -81,19 +81,32 @@ impl App {
         });
     }
 
-    /// Apply insertions a plugin command queued against the active editor.
+    /// Apply edits a plugin command queued against the active editor.
     fn apply_editor_actions(&mut self, root: &mut RenderRoot) {
-        let insertions = self.plugin_host.editor_queue().take();
-        if insertions.is_empty() {
+        let edits = self.plugin_host.editor_queue().take();
+        if edits.is_empty() {
             return;
         }
         let Some(ids) = &self.note_ids else {
-            report!("плагин просил вставить текст, но заметка не открыта");
+            report!("плагин просил изменить текст, но заметка не открыта");
             return;
         };
         ids.body.edit(root, |mut editor| {
-            for text in insertions {
-                crate::ui::editor::TextEditor::insert_text(&mut editor, &text);
+            for edit in edits {
+                match edit {
+                    milly_kernel::TextEdit::Insert(text) => {
+                        crate::ui::editor::TextEditor::insert_text(&mut editor, &text);
+                    }
+                    milly_kernel::TextEdit::Replace { range, text } => {
+                        // Select the range (snapped to char boundaries) and replace
+                        // it, so an off-boundary or out-of-range value cannot panic.
+                        let len = editor.widget.len();
+                        let start = range.start.min(len);
+                        let end = range.end.min(len).max(start);
+                        crate::ui::editor::TextEditor::select_byte_range(&mut editor, start, end);
+                        crate::ui::editor::TextEditor::insert_text(&mut editor, &text);
+                    }
+                }
             }
         });
     }

@@ -5,9 +5,8 @@
 
 ## Where we are
 
-- **Slice:** W5: W5.1–W5.5 done and **W5.6 speech events (ADR-0018) done**;
-  next is ADR-0019 editor range edit, then ADR-0020 view slots, then books
-  per ADR-0013.
+- **Slice:** W5: W5.1–W5.6 done and **W5.7 editor range edit (ADR-0019) done**;
+  next is ADR-0020 view slots/declarative views, then ADR-0021 books.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -171,6 +170,10 @@
   `Update::Draft`/`Final`; `plugins/speech` counts observed results and reports
   them via a new `speech.stats` command — it never writes text, so insertion is
   not duplicated.
+- **W5.7:** ADR-0019 adds `EditorApi::replace_range(range, text)` for plugins
+  that own partial text. The kernel `EditorQueue` now carries ordered `TextEdit`
+  values (`Insert`/`Replace`); the host clamps offsets to the note and applies the
+  replace through the editor's selection (char-boundary safe, undoable).
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -182,9 +185,9 @@
 
 ## Next steps (in order)
 
-1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): ADR-0019
-   editor range edit → ADR-0020 view slots/declarative views → ADR-0021
-   documents/reader (books). (ADR-0018 speech events is done.)
+1. Plugin platform per [`PLUGIN-PLATFORM.md`](PLUGIN-PLATFORM.md): ADR-0020 view
+   slots/declarative views (speech capsule) → ADR-0021 documents/reader (books).
+   (ADR-0018 speech events and ADR-0019 editor range edit are done.)
 2. W6: themes/import, reading polish, PDF/HTML/DOCX export.
 
 ## How to continue (from any machine)
