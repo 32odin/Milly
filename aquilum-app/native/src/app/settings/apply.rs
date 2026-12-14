@@ -162,7 +162,8 @@ impl App {
                 let fonts_changed = before.ui.font != after.ui.font
                     || before.editor.font != after.editor.font
                     || before.editor.line_height != after.editor.line_height
-                    || before.editor.max_width_ch != after.editor.max_width_ch;
+                    || before.editor.max_width_ch != after.editor.max_width_ch
+                    || before.reading != after.reading;
                 let mcp_changed = before.mcp != after.mcp;
                 let retention = before.trash.retention_days != after.trash.retention_days || before.history.retention_days != after.history.retention_days;
                 let analysis_changed = before.analysis != after.analysis || before.search != after.search;

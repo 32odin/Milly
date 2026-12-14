@@ -124,6 +124,35 @@ pub(super) fn editor(config: &AppConfig) -> Vec<Block> {
     ]
 }
 
+pub(super) fn reading(config: &AppConfig) -> Vec<Block> {
+    let r = &config.reading;
+    let mut fonts = font_rows(
+        &r.font,
+        &families(&READER_FAMILIES),
+        |c, v| c.reading.font.font_family = family(&READER_FAMILIES, v),
+        |c, v| c.reading.font.font_weight = pick(&WEIGHTS, v),
+        |c, v| c.reading.font.font_size_base = font_size(v, 18),
+    );
+    fonts.push(row(
+        t("settings.reading.lineHeight"),
+        None,
+        Control::Number(Number::new(f64::from(r.line_height), 1.2, 2.4, 0.05)),
+        |c, v| c.reading.line_height = number(v) as f32,
+    ));
+    vec![
+        Block { title: t("settings.font.section"), rows: fonts },
+        Block {
+            title: t("settings.reading.layout"),
+            rows: vec![row(
+                t("settings.reading.maxWidth"),
+                Some(t("settings.reading.maxWidthHint")),
+                Control::Number(Number::new(f64::from(r.max_width_ch), 30.0, 120.0, 1.0)),
+                |c, v| c.reading.max_width_ch = number(v) as u32,
+            )],
+        },
+    ]
+}
+
 pub(super) fn reader(config: &AppConfig) -> Vec<Block> {
     let r = &config.reader;
     let mut fonts = font_rows(

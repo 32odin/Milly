@@ -105,6 +105,13 @@ impl App {
             line_height: config.editor.line_height,
             max_width_ch: config.editor.max_width_ch,
         });
+        theme::set_reading_font(theme::EditorFont {
+            family: config.reading.font.font_family.clone(),
+            size: config.reading.font.font_size_base as f32,
+            weight: config.reading.font.font_weight as f32,
+            line_height: config.reading.line_height,
+            max_width_ch: config.reading.max_width_ch,
+        });
         *self.appearance.borrow_mut() = Some((theme::current(), theme::is_dark()));
     }
 

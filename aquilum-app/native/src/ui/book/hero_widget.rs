@@ -120,7 +120,7 @@ impl Widget for Hero {
 
     fn measure(&mut self, ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
         if self.column.is_none() {
-            self.column = Some(crate::ui::note::ch_width(ctx));
+            self.column = Some(crate::ui::note::ch_width(ctx, &crate::ui::theme::editor_font_settings()));
         }
         crate::ui::widgets::fixed_height(axis, len_req, self.height(), || 0.0)
     }

@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.39 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.40 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -406,6 +406,11 @@
 - **W7.39:** reading polish: Space / Shift+Space page the note in reading mode
   (readonly) without typing; hovering a `[[#fig:name]]` reference shows the
   numbered caption ("Рис. N. …" / "Figure N. …") instead of the raw anchor.
+- **W7.40:** dedicated reading typography. `AppConfig.reading` stores font family,
+  weight, size, line height and column width; `theme::reading_font_settings` is
+  set from it, `style::reading_text` and the note column use that font in Reading
+  mode while the editor keeps `config.editor`. Adds a Reading settings section
+  and re-styles when those values change.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -424,8 +429,8 @@
    window menu/hotkey polish.
 2. Figure labels/cross-references: parsing, numbering, HTML/DOCX, editor/print
    substitution, the exported figure list and the in-app Figures panel are done.
-3. Reading polish: Space/Shift+Space paging and figure hover previews are done;
-   typography/annotations remain.
+3. Reading polish: paging, hover previews and dedicated reading typography are
+   done; annotations are intentionally deferred.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 5. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),

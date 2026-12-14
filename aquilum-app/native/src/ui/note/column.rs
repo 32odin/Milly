@@ -15,8 +15,7 @@ use crate::ui::theme::{self, EditorFont};
 use crate::ui::widgets::{MaxContent, bezier};
 use crate::ui::tokens::size;
 
-pub fn ch_width(ctx: &mut MeasureCtx<'_>) -> f64 {
-    let font = theme::editor_font_settings();
+pub fn ch_width(ctx: &mut MeasureCtx<'_>, font: &EditorFont) -> f64 {
     let (font_cx, layout_cx) = ctx.text_contexts();
     let style = text::Style { size: font.size, weight: FontWeight::NORMAL.value(), line_height: f64::from(font.size) };
     let mut layout = text::builder(font_cx, layout_cx, "0", theme::editor_font(&font.family), style).build("0");
@@ -36,14 +35,15 @@ pub struct EditorColumn {
     child: WidgetPod<Flex>,
     span: (f64, f64),
     ch: Option<(EditorFont, f64)>,
+    reading: bool,
     inset: f64,
     wide: bool,
     blend: f64,
 }
 
 impl EditorColumn {
-    pub fn new(child: NewWidget<Flex>, inset: f64, wide: bool) -> NewWidget<Self> {
-        NewWidget::new(EditorColumn { child: child.to_pod(), span: (0.0, 0.0), ch: None, inset, wide, blend: if wide { 1.0 } else { 0.0 } })
+    pub fn new(child: NewWidget<Flex>, inset: f64, wide: bool, reading: bool) -> NewWidget<Self> {
+        NewWidget::new(EditorColumn { child: child.to_pod(), span: (0.0, 0.0), ch: None, reading, inset, wide, blend: if wide { 1.0 } else { 0.0 } })
     }
 
     pub fn set_wide(this: &mut WidgetMut<'_, Self>, wide: bool) {
@@ -68,13 +68,13 @@ impl EditorColumn {
     }
 
     fn max(&mut self, ctx: &mut MeasureCtx<'_>) -> f64 {
-        let font = theme::editor_font_settings();
+        let font = if self.reading { theme::reading_font_settings() } else { theme::editor_font_settings() };
         if let Some((cached, width)) = &self.ch
             && *cached == *font
         {
             return *width;
         }
-        let width = ch_width(ctx) - self.inset;
+        let width = ch_width(ctx, &font) - self.inset;
         self.ch = Some(((*font).clone(), width));
         width
     }

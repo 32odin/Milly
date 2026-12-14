@@ -147,6 +147,29 @@ impl Default for ReaderSettings {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+pub struct ReadingSettings {
+    pub line_height: f32,
+    pub max_width_ch: u32,
+    #[serde(flatten)]
+    pub font: FontSettings,
+}
+
+impl Default for ReadingSettings {
+    fn default() -> Self {
+        Self {
+            line_height: 1.9,
+            max_width_ch: 65,
+            font: FontSettings {
+                font_family: "iA Writer Quattro".to_string(),
+                font_weight: 400,
+                font_size_base: 18,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct UiSettings {
     pub theme: String,
     pub night: String,
@@ -250,6 +273,7 @@ pub struct AppConfig {
     pub history: HistorySettings,
     pub search: SearchIndexSettings,
     pub editor: EditorSettings,
+    pub reading: ReadingSettings,
     pub reader: ReaderSettings,
     pub ui: UiSettings,
     pub templates: TemplateSettings,

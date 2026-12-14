@@ -259,6 +259,7 @@
     "nav": {
       "ui": "Interface",
       "editor": "Editor",
+      "reading": "Reading",
       "reader": "Reader",
       "data": "Data",
       "analysis": "Analysis",
@@ -321,6 +322,12 @@
       "linkSuggestHint": "A list of notes as you type; the chosen one is inserted as [[Note]]",
       "minChars": "Minimum characters",
       "minCharsHint": "How many letters bring up the list"
+    },
+    "reading": {
+      "lineHeight": "Line height",
+      "layout": "Layout",
+      "maxWidth": "Column width, characters",
+      "maxWidthHint": "Roughly how many characters fit on a line in Reading mode"
     },
     "reader": {
       "lineHeight": "Line height",

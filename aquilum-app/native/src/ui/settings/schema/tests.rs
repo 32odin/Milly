@@ -70,6 +70,18 @@ fn plugin_catalog_has_url_trust_key_and_signature_policy() {
 }
 
 #[test]
+fn reading_has_its_own_typography_section() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let ctx = Context::new(1.0);
+    assert_eq!(Section::from_key("reading"), Some(Section::Reading));
+    let rows: Vec<String> = blocks(Section::Reading, &config, &ctx).into_iter().flat_map(|b| b.rows).map(|r| r.label).collect();
+    for key in ["settings.reading.lineHeight", "settings.reading.maxWidth"] {
+        assert!(rows.contains(&t(key)), "{key} missing");
+    }
+}
+
+#[test]
 fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25f() {
     let _lock = crate::i18n::locked("ru");
     let config = AppConfig::default();
@@ -80,7 +92,7 @@ fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25
         assert_eq!(Section::from_key(old), Some(Section::Data), "сохранённый раздел «{old}» открывает общий раздел");
     }
     assert_eq!(Section::from_key("search"), Some(Section::Analysis));
-    assert_eq!(Section::ALL.len(), 13);
+    assert_eq!(Section::ALL.len(), 14);
 
     let rows = |config: &AppConfig| blocks(Section::Analysis, config, &ctx).into_iter().flat_map(|b| b.rows).map(|r| r.label).collect::<Vec<_>>();
     let pool = t("settings.search.candidatePool");

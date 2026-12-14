@@ -124,6 +124,20 @@ fn text_on_a_light_custom_accent_stays_readable_and_the_default_keeps_white() {
 }
 
 #[test]
+fn reading_typography_is_separate_from_the_editor() {
+    use super::{EditorFont, editor_font_settings, reading_font_settings, set_editor_font, set_reading_font, test_lock};
+    let _lock = test_lock();
+    set_editor_font(EditorFont { family: "iA Writer Mono".into(), size: 16.0, weight: 400.0, line_height: 1.8, max_width_ch: 65 });
+    set_reading_font(EditorFont { family: "iA Writer Quattro".into(), size: 20.0, weight: 500.0, line_height: 2.0, max_width_ch: 55 });
+    assert_eq!((editor_font_settings().size, reading_font_settings().size), (16.0, 20.0));
+    let size = crate::ui::style::reading_text().iter().find_map(|property| match property {
+        masonry::core::StyleProperty::FontSize(size) => Some(*size),
+        _ => None,
+    });
+    assert_eq!(size, Some(20.0), "Reading text uses its own size");
+}
+
+#[test]
 fn a_scoped_theme_wins_over_the_shared_one_and_is_restored() {
     use super::{apply_setting, current, is_dark, test_lock, with_scope};
     let _lock = test_lock();

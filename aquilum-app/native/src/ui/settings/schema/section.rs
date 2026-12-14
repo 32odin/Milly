@@ -5,6 +5,7 @@ use crate::ui::icons::{self, Icon};
 pub enum Section {
     Ui,
     Editor,
+    Reading,
     Reader,
     Data,
     Analysis,
@@ -19,16 +20,28 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: &[Section] = if crate::system::DESKTOP {
-        &[Section::Ui, Section::Editor, Section::Reader, Section::Data, Section::Analysis, Section::Plugins, Section::Mcp, Section::History, Section::Trash, Section::Sync, Section::Dictation, Section::System, Section::Shortcuts]
-    } else {
-        &[Section::Ui, Section::Editor, Section::Reader, Section::Data, Section::Analysis, Section::Plugins, Section::Mcp, Section::History, Section::Trash, Section::Sync, Section::Dictation, Section::System, Section::Shortcuts]
-    };
+    pub const ALL: &[Section] = &[
+        Section::Ui,
+        Section::Editor,
+        Section::Reading,
+        Section::Reader,
+        Section::Data,
+        Section::Analysis,
+        Section::Plugins,
+        Section::Mcp,
+        Section::History,
+        Section::Trash,
+        Section::Sync,
+        Section::Dictation,
+        Section::System,
+        Section::Shortcuts,
+    ];
 
     pub fn key(self) -> &'static str {
         match self {
             Section::Ui => "ui",
             Section::Editor => "editor",
+            Section::Reading => "reading",
             Section::Reader => "reader",
             Section::Data => "data",
             Section::Analysis => "analysis",
@@ -60,6 +73,7 @@ impl Section {
         match self {
             Section::Ui => icons::MONITOR,
             Section::Editor => icons::TYPE,
+            Section::Reading => icons::ALIGN_LEFT,
             Section::Reader => icons::BOOK_OPEN,
             Section::Data => icons::FOLDER,
             Section::Analysis => icons::GRAPH_ANALYSIS,
