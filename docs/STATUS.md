@@ -1,7 +1,8 @@
-# Milly — current status & continuation point
+# Milly — history and full status
 
-> Living document. Update it whenever you stop, so development can resume from any
-> machine (home / office) without losing the thread.
+> This file is the full history. For day-to-day continuation read [`NEXT.md`](NEXT.md);
+> for task routing read [`INDEX.md`](INDEX.md); for recipes read
+> [`COOKBOOK.md`](COOKBOOK.md). Update this file only with durable outcomes.
 
 ## Where we are
 

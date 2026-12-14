@@ -1,0 +1,105 @@
+# Milly cookbook
+
+Short recipes for common changes. Keep new code additive; do not move/reformat
+upstream code.
+
+## Add a plugin API capability
+
+1. Add the trait/type to `aquilum-app/api/src/lib.rs` (default method returns
+   `None` on `Host` when possible).
+2. Implement it in `kernel/src/lib.rs` and a focused registry module.
+3. Add a native adapter in `native/src/app/*` only if the host must provide it.
+4. Add tests in `milly-kernel` and, for native behavior, `aquilum-native`.
+5. Add/update an ADR in `docs/adr/` if the contract changes.
+
+## Add a built-in plugin
+
+1. Create `plugins/<name>` from `plugins/hello`.
+2. Keep dependencies to `milly-api` (plus its own rendering engine if needed).
+3. Add the crate to `[workspace].members` and `native/Cargo.toml`.
+4. Register one line in `native/src/plugins.rs::register_builtins`.
+5. Add `plugins` test + manifest test.
+6. Update `docs/INDEX.md` if the entry point is non-obvious.
+
+## Add a Lua pack
+
+```text
+<vault>/.milly/plugins/demo/manifest.toml
+<vault>/.milly/plugins/demo/main.lua
+```
+
+- `manifest.toml`: `id`, `name`, `version`, `api_version`, `entry`.
+- `main.lua`: `milly.command(...)`, `milly.setting(...)`, `milly.view(...)`,
+  `milly.event(...)`, `milly.base_view(...)`, `milly.block(...)`.
+- Keep source portable: no `os`, `io`, `require`, absolute paths.
+- Test with `cargo test -p milly-kernel lua`.
+
+## Add a declarative view
+
+```rust
+views.register(View {
+    id: "demo.status".into(),
+    slot: Slot::Statusbar,
+    placement: Placement::End,
+    body: ViewBody::Text("Demo".into()),
+});
+```
+
+- Hits arrive as `ViewEvent { view, hit, kind }`.
+- Native renders `Text`/`Button`/`Row`; update a static view from Lua with
+  `view_update`.
+- Add a `native/src/app/tests/plugins.rs` assertion when the view is part of the
+  user-visible path.
+
+## Add a base view type
+
+1. Register with `host.base_views()`:
+   `register_base_view("calendar".into(), Arc::new(render))`.
+2. Parse `views: [{ type: calendar }]` in `plugins/bases`.
+3. Return a neutral `Scene`; use `RenderRequest`/`BaseViewRequest` services.
+4. Unknown type must show an explicit notice, never a silent fallback.
+
+## Add an export
+
+- Entry point: `native/src/app/note_page/export.rs`.
+- Add `NoteCommand`, menu entry, `Picked` variant, `Confirmed` retry variant, and
+  i18n key.
+- Run the job with `jobs::deliver`, write through `Destination`.
+- Pure markdown/format logic should eventually move to `milly-export`.
+- Tests: HTML/DOCX tests read the produced bytes/zip.
+
+## Add a setting
+
+1. Add the field/default to `aquilum-app/core/src/settings/models.rs`.
+2. Add a section/row in `native/src/ui/settings/schema/`.
+3. Add the setter in the row (`|c, v| c... = text/flag/number(v)`).
+4. Add i18n keys to both `assets/locales/{en,ru}.json`.
+5. Add a schema test; settings tests are slow, run only the new filter first.
+
+## Captions and figures
+
+- Syntax: `![Caption|300|right](pic.png)` / `![[pic.png|300|right|Caption]]`.
+- Non-parameter tokens are caption; parameters are size/align/crop.
+- Numbers are computed, never written to the note.
+- Editor/PDF: `MediaView` caption; DOCX: caption line; HTML: `<figure>`.
+- See `docs/IMAGES.md`.
+
+## Test recipes
+
+```bash
+cargo test -p milly-kernel lua
+cargo test -p milly-plugin-bases
+cargo test -p aquilum-native plugins
+cargo test -p aquilum-native snapshot
+cargo test -p aquilum-native html_export
+cargo test -p aquilum-native docx_export
+cargo test -p aquilum-native settings   # ~90 s; run only when settings changed
+```
+
+## Definition of done
+
+- `cargo check --workspace` green.
+- Targeted tests green (full suite before release, not every slice).
+- `cargo deny check` green if dependencies changed.
+- `docs/STATUS.md` / `docs/NEXT.md` updated.
+- One focused commit; no unrelated moves.

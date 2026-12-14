@@ -10,9 +10,12 @@ workspace = "../.."
 
 [dependencies]
 milly-api = { path = "../../api" }
-ratex-parser = "0.1.14"
-ratex-layout = "0.1.14"
-ratex-types = "0.1.14"
-ratex-font = "0.1.14"
-ratex-katex-fonts = "0.1.14"
-skrifa = "0.44"
+ratex-parser.workspace = true
+ratex-layout.workspace = true
+ratex-types.workspace = true
+ratex-font.workspace = true
+ratex-katex-fonts.workspace = true
+skrifa.workspace = true
+
+[lints]
+workspace = true

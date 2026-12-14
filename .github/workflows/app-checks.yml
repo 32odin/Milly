@@ -38,3 +38,26 @@ jobs:
       - name: Run Rust tests
         working-directory: aquilum-app
         run: cargo test --workspace --locked
+
+  clippy-new:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: aquilum-app -> ../.artifacts/cargo-native
+
+      - name: Clippy API and plugins
+        working-directory: aquilum-app
+        run: >
+          cargo clippy --locked
+          -p milly-api
+          -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview
+          -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math
+          -p milly-plugin-bases
+          -- -D warnings

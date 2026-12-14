@@ -1,0 +1,68 @@
+# Milly context index
+
+Read only what the task needs. Start with [`NEXT.md`](NEXT.md), then this map.
+Do not read `native/vendor/**`, `.artifacts/**`, or the full history unless the
+task explicitly needs it.
+
+## Fast path
+
+| Task | Read first | Then | Tests |
+| --- | --- | --- | --- |
+| Plugin contract / host API | `aquilum-app/api/src/lib.rs` | `kernel/src/lib.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
+| Commands / events / settings registry | `kernel/src/{command,event,settings}.rs` | `api/src/lib.rs` | `cargo test -p milly-kernel` |
+| Built-in plugin | `native/src/plugins.rs` | `native/src/app/{init,plugins}.rs` | `cargo test -p aquilum-native plugins` |
+| Vault Lua pack | `kernel/src/lua.rs` | `native/src/plugins.rs`, `docs/LUA-PLUGINS.md` | `cargo test -p milly-kernel lua`, `cargo test -p aquilum-native a_lua_pack` |
+| View slots / hits | `kernel/src/views.rs`, `api/src/lib.rs` | `native/src/app/root_ui.rs`, `native/src/ui/shell.rs` | `snapshot`, `plugins` |
+| Base view / requires | `plugins/bases/src/{base,lib,table}.rs` | `kernel/src/base_views.rs`, `docs/BASES.md` | `cargo test -p milly-plugin-bases`, `kernel views` |
+| Vault profile / lock | `native/src/{vault_profile,plugin_lock}.rs` | `native/src/app/{init,plugins}.rs`, `docs/VAULT-PROFILE.md` | `vault_profile`, `plugin_lock`, `plugins` |
+| Custom / Obsidian theme | `native/src/vault_theme.rs` | `native/src/ui/theme/*`, `docs/VAULT-PROFILE.md` | `cargo test -p aquilum-native vault_theme` |
+| Catalog / install | `native/src/plugin_catalog.rs` | `native/src/app/settings/catalog.rs`, `docs/PLUGIN-CATALOG.md` | `plugin_catalog`, `settings` |
+| Image captions / figures | `native/src/ui/editor/embed/media/*` | `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p aquilum-native embed::media` |
+| HTML/DOCX export | `native/src/app/note_page/export.rs` | `native/src/app/note_page/menu.rs` | `html_export`, `docx_export` |
+| Settings UI | `native/src/ui/settings/schema/*` | `native/src/app/settings/*` | `cargo test -p aquilum-native settings` |
+| Reader / books | `native/src/app/reader/*`, `native/src/reader/*` | `native/src/ui/reader/*` | `cargo test -p aquilum-native reader` |
+| Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
+
+## Commands
+
+```bash
+cd aquilum-app
+
+# Fast compile feedback
+cargo check -p milly-api -p milly-kernel -p milly-plugin-bases
+
+# Targeted tests
+cargo test -p milly-kernel lua
+cargo test -p aquilum-native plugins
+cargo test -p aquilum-native html_export
+cargo test -p aquilum-native docx_export
+cargo test -p aquilum-native snapshot
+
+# Before push
+cargo check --workspace
+cargo deny check
+```
+
+## Do not
+
+- Do not read `native/vendor/**` or patch vendor crates.
+- Do not rename/move `aquilum-*` crates or reformat upstream code.
+- Do not run the full workspace test suite for a one-file change; use a filter.
+- Do not add a new dependency before checking `[workspace.dependencies]`.
+
+## Invariants
+
+- `api` → `kernel` → `native`; plugins depend only on `api`.
+- AGPL-3.0-only; no MIT SDK or §7 exception.
+- `API_VERSION` changes only with an ADR.
+- New code comments are English. Existing Russian comments are not translated.
+- Every plugin id is unique; built-in ids are reserved.
+
+## Known debt
+
+- `native` is the monolith (~90k lines). Extract pure logic into
+  `milly-content` / `milly-export` / `milly-plugin-system` alongside it, not by
+  mass moves.
+- Figure numbering currently exists in editor, DOCX and HTML; centralize it.
+- Plugin lifecycle/subscriptions are fragmented; a `PluginSystem` service is the
+  intended refactor.

@@ -45,7 +45,7 @@ pub(crate) fn missing_view(request: &RenderRequest<'_>, kind: &str) -> Scene {
 
 fn notice(request: &RenderRequest<'_>, message: &str, hint: &str) -> Scene {
     let size = request.font_size.max(12.0);
-    let width = request.width.min(520.0).max(240.0);
+    let width = request.width.clamp(240.0, 520.0);
     let mut scene = Scene::new();
     scene.push(SceneItem::Rect {
         rect: Rect::new(0.0, 0.0, width, 64.0),
