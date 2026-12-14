@@ -1,4 +1,5 @@
 use super::*;
+use milly_api::SettingValue;
 
 pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     let p = &config.plugins;
@@ -113,5 +114,48 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             Control::Buttons(vec![Button::new(t("settings.plugins.clearCache"), Action::CatalogClearCache).icon(ButtonIcon::Trash)]),
         ));
     }
-    vec![Block { title: t("settings.plugins.section"), rows }]
+    let mut blocks = vec![Block { title: t("settings.plugins.section"), rows }];
+    if !ctx.plugin_settings.is_empty() {
+        let rows = ctx
+            .plugin_settings
+            .iter()
+            .enumerate()
+            .map(|(index, setting)| {
+                let control = match &setting.value {
+                    SettingValue::Bool(value) => Control::Switch(*value),
+                    SettingValue::Text(value) => Control::Text {
+                        value: value.clone(),
+                        commit: true,
+                    },
+                    SettingValue::Number(value) => Control::Number(Number::new(
+                        *value,
+                        -1_000_000_000.0,
+                        1_000_000_000.0,
+                        1.0,
+                    )),
+                };
+                let mut description = String::new();
+                if !setting.plugin.is_empty() {
+                    description.push_str(&setting.plugin);
+                }
+                if !setting.key.is_empty() {
+                    if !description.is_empty() {
+                        description.push_str(" · ");
+                    }
+                    description.push_str(&setting.key);
+                }
+                bound(
+                    setting.title.clone(),
+                    (!description.is_empty()).then_some(description),
+                    control,
+                    Setter::Plugin(index),
+                )
+            })
+            .collect::<Vec<_>>();
+        blocks.push(Block {
+            title: t("settings.plugins.settingsSection"),
+            rows,
+        });
+    }
+    blocks
 }

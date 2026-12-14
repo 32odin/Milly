@@ -1,5 +1,6 @@
 use super::*;
 use aquilum_core::speech::Tier;
+use milly_api::SettingValue;
 
 impl App {
     pub(super) fn press(&mut self, root: &mut RenderRoot, dialog: &mut SettingsDialog, action: Action) -> Effect {
@@ -170,6 +171,31 @@ impl App {
                 Effect::None
             }
             Setter::Microphone | Setter::Playback => self.choose_dictation_device(matches!(setter, Setter::Microphone), value),
+            Setter::Plugin(index) => {
+                let Some(setting) = self
+                    .plugin_host
+                    .plugin_settings()
+                    .into_iter()
+                    .nth(index)
+                else {
+                    return Effect::None;
+                };
+                let value = match (setting.value, value) {
+                    (SettingValue::Bool(_), Value::Bool(value)) => SettingValue::Bool(value),
+                    (SettingValue::Text(_), Value::Text(value)) => SettingValue::Text(value),
+                    (SettingValue::Number(_), Value::Number(value)) => SettingValue::Number(value),
+                    _ => return Effect::None,
+                };
+                if let Err(error) =
+                    self.plugin_host
+                        .set_plugin_setting(&setting.plugin, &setting.key, value)
+                {
+                    report!("{error}");
+                    return Effect::None;
+                }
+                self.save_plugin_settings();
+                Effect::Content
+            }
             Setter::VaultSync(set) => {
                 let Some(root) = self.tree.root().map(Path::to_path_buf) else { return Effect::None };
                 self.update_sync(&root, |sync| set(sync, &value));

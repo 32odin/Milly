@@ -44,9 +44,11 @@ A package is JSON with the manifest and the Lua source:
 
 The global settings section **Plugins** stores:
 
-- **Catalog URL** — the JSON catalog endpoint.
-- **Trusted minisign key** — public key for package signatures.
-- **Require signatures** — reject unsigned catalog packages (on by default).
+- **Catalog URL** - the JSON catalog endpoint.
+- **Trusted minisign key** - public key for package signatures.
+- **Require signatures** - reject unsigned catalog packages (on by default).
+- **Plugin settings** - per-plugin text, number and boolean values, stored in
+  `.milly/plugin-settings.json` next to the packs.
 
 These are app-wide, not vault-scoped: the same trust root applies to every vault.
 

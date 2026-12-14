@@ -51,6 +51,7 @@ pub struct CatalogRow {
 pub enum Setter {
     Config(fn(&mut AppConfig, &Value)),
     VaultSync(fn(&mut SyncSettings, &Value)),
+    Plugin(usize),
     Scale,
     HomePage,
     Autostart,
@@ -82,12 +83,13 @@ pub struct Context {
     pub sync_size: Size,
     pub dictation: Option<super::DictationState>,
     pub catalog: CatalogState,
+    pub plugin_settings: Vec<milly_kernel::PluginSetting>,
 }
 
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default() }
+        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), plugin_settings: Vec::new() }
     }
 }
 

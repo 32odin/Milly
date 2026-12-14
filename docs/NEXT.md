@@ -30,8 +30,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    - `PluginRuntime` builder + deactivate — done.
    - `RenderContext` accessors migrated; the API v1 typed-id slice is done
      (ADR-0027). Next: reading polish.
-5. **Plugin platform polish** if needed. Lua event actions (ADR-0028) and richer
-   scenes are done; catalog delta updates and a production trust key remain.
+5. **Plugin platform polish** if needed. Lua event actions (ADR-0028) and
+   persistent settings (ADR-0029) are done; catalog delta updates and a
+   production trust key remain.
 
 ## Do not
 

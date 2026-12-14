@@ -374,8 +374,7 @@ impl SettingSpec {
     }
 }
 
-/// Plugin settings. Persistence and the settings UI are host concerns; the
-/// kernel keeps values in memory for now.
+/// Plugin settings. Registration stores specs; hosts own persistence and the UI.
 pub trait SettingsApi {
     fn register(&mut self, spec: SettingSpec) -> Subscription;
     fn get(&self, key: &str) -> Option<SettingValue>;

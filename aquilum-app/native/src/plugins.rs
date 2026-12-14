@@ -158,7 +158,7 @@ pub fn build_runtime(
     profile: &crate::vault_profile::Plugins,
 ) -> (PluginRuntime, Vec<String>) {
     let scope = vault_scope.map(Path::to_path_buf).unwrap_or(fallback_scope);
-    let vault = milly_kernel::KernelVault::new(Arc::clone(&core), scope);
+    let vault = milly_kernel::KernelVault::new(Arc::clone(&core), scope.clone());
     let mut host = milly_kernel::KernelHost::new(Some(vault));
     host.set_text_measure(Arc::new(crate::text_measure::Native));
     let mut registry = milly_kernel::PluginRegistry::new();
@@ -168,6 +168,11 @@ pub fn build_runtime(
     }
 
     let mut findings = Vec::new();
+    let (saved, saved_error) = crate::plugin_settings::load(&scope);
+    if let Some(error) = saved_error {
+        findings.push(error);
+    }
+    host.seed_plugin_settings(saved);
     let mut active = Vec::new();
     for (id, result) in registry.activate(&mut host) {
         match result {

@@ -398,6 +398,7 @@
     },
     "plugins": {
       "section": "Каталог плагинов",
+      "settingsSection": "Настройки плагинов",
       "catalogUrl": "URL каталога",
       "catalogUrlHint": "JSON-каталог по HTTPS",
       "trustKey": "Доверенный minisign-ключ",

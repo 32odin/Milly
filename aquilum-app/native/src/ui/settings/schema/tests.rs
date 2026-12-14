@@ -250,3 +250,44 @@ fn one_list_shows_every_cloud_with_its_role_and_hides_rare_actions_in_a_menu() {
     assert_eq!(clouds[1], (yandex, None, vec![Action::SyncConnect(Yandex, false)]), "без основного облака свободное подключается основным");
     assert_eq!(rest, [t("settings.sync.settings")], "копия тоже открывает настройки базы");
 }
+
+#[test]
+fn plugin_settings_get_text_number_and_switch_rows() {
+    use milly_api::SettingValue;
+    use milly_kernel::PluginSetting;
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.plugin_settings = vec![
+        PluginSetting {
+            plugin: "demo.lua".into(),
+            key: "demo.greeting".into(),
+            title: "Greeting".into(),
+            value: SettingValue::Text("hi".into()),
+        },
+        PluginSetting {
+            plugin: "demo.lua".into(),
+            key: "demo.flag".into(),
+            title: "Flag".into(),
+            value: SettingValue::Bool(true),
+        },
+        PluginSetting {
+            plugin: "demo.lua".into(),
+            key: "demo.count".into(),
+            title: "Count".into(),
+            value: SettingValue::Number(2.0),
+        },
+    ];
+
+    let block = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .find(|block| block.title == t("settings.plugins.settingsSection"))
+        .expect("plugin settings block");
+    assert_eq!(block.rows.len(), 3);
+    assert!(matches!(block.rows[0].control, Control::Text { .. }));
+    assert!(matches!(block.rows[1].control, Control::Switch(true)));
+    assert!(matches!(block.rows[2].control, Control::Number(_)));
+    assert!(matches!(block.rows[0].setter, Some(Setter::Plugin(0))));
+    assert!(matches!(block.rows[2].setter, Some(Setter::Plugin(2))));
+}

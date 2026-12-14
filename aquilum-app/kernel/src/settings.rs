@@ -1,13 +1,144 @@
 use std::collections::BTreeMap;
 
-use milly_api::{Error, SettingKey, SettingSpec, SettingValue, SettingsApi, Subscription};
+use milly_api::{
+    Error, PluginId, SettingKey, SettingSpec, SettingValue, SettingsApi, Subscription,
+};
 
-/// In-memory plugin settings. Persistence and the settings UI are host work for
-/// a later slice; the contract is stable here.
+/// One registered setting with the plugin that owns it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PluginSetting {
+    pub plugin: String,
+    pub key: String,
+    pub title: String,
+    pub value: SettingValue,
+}
+
+/// Saved value loaded before plugins activate.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PluginSettingValue {
+    pub plugin: String,
+    pub key: String,
+    pub value: SettingValue,
+}
+
+struct Registered {
+    owner: Option<PluginId>,
+    spec: SettingSpec,
+}
+
+/// Plugin settings kept in memory for the running host. Native seeds saved
+/// values before activation and writes the snapshot after a change.
 #[derive(Default)]
 pub struct SettingsRegistry {
+    specs: BTreeMap<SettingKey, Registered>,
     values: BTreeMap<SettingKey, SettingValue>,
+    saved: BTreeMap<(String, String), SettingValue>,
+    owner: Option<PluginId>,
+    changed: bool,
     next: u64,
+}
+
+impl SettingsRegistry {
+    /// Load values from disk before plugins register their defaults.
+    pub fn seed(&mut self, values: Vec<PluginSettingValue>) {
+        self.saved = values
+            .into_iter()
+            .map(|value| ((value.plugin, value.key), value.value))
+            .collect();
+    }
+
+    /// The plugin whose `activate` is running; its registrations get this owner.
+    pub fn set_owner(&mut self, owner: Option<PluginId>) {
+        self.owner = owner;
+    }
+
+    /// Values and metadata for the settings UI, grouped by plugin id.
+    pub fn snapshot(&self) -> Vec<PluginSetting> {
+        let mut out: Vec<PluginSetting> = self
+            .specs
+            .iter()
+            .filter_map(|(key, registered)| {
+                let value = self.values.get(key)?.clone();
+                Some(PluginSetting {
+                    plugin: registered
+                        .owner
+                        .as_ref()
+                        .map(|owner| owner.as_str().to_owned())
+                        .unwrap_or_default(),
+                    key: key.as_str().to_owned(),
+                    title: registered.spec.title.clone(),
+                    value,
+                })
+            })
+            .collect();
+        out.sort_by(|left, right| {
+            left.plugin
+                .cmp(&right.plugin)
+                .then_with(|| left.key.cmp(&right.key))
+        });
+        out
+    }
+
+    /// Set a value only when `plugin` owns the setting. Used by the settings UI
+    /// so one plugin cannot edit another plugin's options.
+    pub fn set_owned(
+        &mut self,
+        plugin: &str,
+        key: &str,
+        value: SettingValue,
+    ) -> Result<(), Error> {
+        let key = SettingKey::from(key);
+        let registered = self
+            .specs
+            .get(&key)
+            .ok_or_else(|| Error::Settings(format!("unknown setting {key}")))?;
+        let owner = registered
+            .owner
+            .as_ref()
+            .map(|owner| owner.as_str())
+            .unwrap_or_default();
+        if owner != plugin {
+            return Err(Error::Settings(format!(
+                "setting {key} does not belong to {plugin}"
+            )));
+        }
+        self.values.insert(key, value);
+        self.changed = true;
+        Ok(())
+    }
+
+    /// Values to persist: active settings plus entries for plugins that are
+    /// currently disabled so re-enabling them restores their options.
+    pub fn persisted(&self) -> Vec<PluginSettingValue> {
+        let mut values = self.saved.clone();
+        for (key, registered) in &self.specs {
+            if let Some(value) = self.values.get(key) {
+                let plugin = registered
+                    .owner
+                    .as_ref()
+                    .map(|owner| owner.as_str().to_owned())
+                    .unwrap_or_default();
+                values.insert((plugin, key.as_str().to_owned()), value.clone());
+            }
+        }
+        values
+            .into_iter()
+            .map(|((plugin, key), value)| PluginSettingValue {
+                plugin,
+                key,
+                value,
+            })
+            .collect()
+    }
+
+    /// True when a value changed since the last successful save.
+    pub fn changed(&self) -> bool {
+        self.changed
+    }
+
+    pub fn clear_changed(&mut self) {
+        self.changed = false;
+    }
 }
 
 impl SettingsApi for SettingsRegistry {
@@ -15,7 +146,20 @@ impl SettingsApi for SettingsRegistry {
         self.next += 1;
         let subscription = Subscription::new(self.next);
         let key = spec.setting_key();
-        self.values.insert(key, spec.default);
+        let saved = self.owner.as_ref().and_then(|owner| {
+            self.saved
+                .get(&(owner.as_str().to_owned(), key.as_str().to_owned()))
+                .cloned()
+        });
+        self.values
+            .insert(key.clone(), saved.unwrap_or_else(|| spec.default.clone()));
+        self.specs.insert(
+            key,
+            Registered {
+                owner: self.owner.clone(),
+                spec,
+            },
+        );
         subscription
     }
 
@@ -29,6 +173,7 @@ impl SettingsApi for SettingsRegistry {
             .get_mut(&SettingKey::from(key))
             .ok_or_else(|| Error::Settings(format!("unknown setting {key}")))?;
         *current = value;
+        self.changed = true;
         Ok(())
     }
 }
@@ -64,5 +209,70 @@ mod tests {
             settings.set("absent", SettingValue::Bool(true)),
             Err(Error::Settings(message)) if message.contains("absent")
         ));
+    }
+
+    #[test]
+    fn saved_values_win_over_defaults_and_snapshots_name_the_owner() {
+        let mut settings = SettingsRegistry::default();
+        settings.seed(vec![PluginSettingValue {
+            plugin: "demo.lua".into(),
+            key: "demo.count".into(),
+            value: SettingValue::Number(9.0),
+        }]);
+        settings.set_owner(Some(PluginId::from("demo.lua")));
+        settings.register(spec());
+        settings.set_owner(None);
+
+        assert_eq!(settings.get("demo.count"), Some(SettingValue::Number(9.0)));
+        let snapshot = settings.snapshot();
+        assert_eq!(snapshot.len(), 1);
+        assert_eq!(snapshot[0].plugin, "demo.lua");
+        assert_eq!(snapshot[0].title, "Demo count");
+        assert_eq!(snapshot[0].value, SettingValue::Number(9.0));
+    }
+
+    #[test]
+    fn the_ui_can_only_change_the_owning_plugins_setting() {
+        let mut settings = SettingsRegistry::default();
+        settings.set_owner(Some(PluginId::from("demo.lua")));
+        settings.register(spec());
+        settings.set_owner(None);
+
+        settings
+            .set_owned("demo.lua", "demo.count", SettingValue::Number(3.0))
+            .unwrap();
+        assert!(matches!(
+            settings.set_owned("other.lua", "demo.count", SettingValue::Number(4.0)),
+            Err(Error::Settings(message)) if message.contains("does not belong")
+        ));
+        assert_eq!(settings.get("demo.count"), Some(SettingValue::Number(3.0)));
+    }
+
+    #[test]
+    fn persisted_values_keep_settings_of_disabled_plugins() {
+        let mut settings = SettingsRegistry::default();
+        settings.seed(vec![PluginSettingValue {
+            plugin: "off.lua".into(),
+            key: "off.value".into(),
+            value: SettingValue::Bool(true),
+        }]);
+        settings.set_owner(Some(PluginId::from("on.lua")));
+        settings.register(SettingSpec {
+            key: "on.value".into(),
+            title: "On".into(),
+            default: SettingValue::Text("a".into()),
+        });
+        settings.set_owner(None);
+        settings
+            .set("on.value", SettingValue::Text("b".into()))
+            .unwrap();
+
+        let persisted = settings.persisted();
+        assert!(persisted.iter().any(|value| value.plugin == "off.lua"
+            && value.key == "off.value"
+            && value.value == SettingValue::Bool(true)));
+        assert!(persisted.iter().any(|value| value.plugin == "on.lua"
+            && value.key == "on.value"
+            && value.value == SettingValue::Text("b".into())));
     }
 }

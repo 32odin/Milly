@@ -93,6 +93,20 @@ that always inserts cannot loop forever.
 
 The event table has `kind` and `path`.
 
+## Settings
+
+`milly.setting(key, title, default)` registers a text, number or boolean option.
+The current values appear in **Settings → Plugins → Plugin settings** and are
+stored in `<vault>/.milly/plugin-settings.json`, so they survive plugin updates,
+rollbacks and vault sync. A pack reads the current value from `ctx.settings`:
+
+```lua
+milly.setting("demo.greeting", "Greeting", "hi")
+milly.command("demo.greet", "Demo: greet", function(ctx)
+  return { message = ctx.settings["demo.greeting"] }
+end)
+```
+
 A base view is a `views[].type`:
 
 ```lua

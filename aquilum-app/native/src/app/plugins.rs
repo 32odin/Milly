@@ -36,6 +36,22 @@ impl App {
         self.view_buttons.clear();
     }
 
+    /// Persist plugin settings after a command or the settings UI changed one.
+    pub(in crate::app) fn save_plugin_settings(&mut self) {
+        if !self.plugin_host.settings_changed() {
+            return;
+        }
+        let scope = self
+            .workspace
+            .root
+            .folder()
+            .unwrap_or(&self.workspace.data_dir);
+        match crate::plugin_settings::save(scope, &self.plugin_host.plugin_setting_values()) {
+            Ok(()) => self.plugin_host.clear_settings_changed(),
+            Err(error) => report!("{error}"),
+        }
+    }
+
     /// Reload `<vault>/.milly/vault.toml` after a watcher event. A malformed
     /// file keeps the current profile and is reported instead of silently
     /// resetting the vault to defaults.
@@ -89,6 +105,7 @@ impl App {
         };
         self.apply_editor_actions(root);
         self.apply_document_opens(root);
+        self.save_plugin_settings();
         for action in self.plugin_host.speech_queue().take_actions() {
             match action {
                 milly_api::SpeechAction::Toggle => self.toggle_dictation(root, "плагин"),

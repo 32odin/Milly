@@ -132,6 +132,49 @@ fn a_lua_pack_from_the_vault_registers_its_commands() {
 }
 
 #[test]
+fn a_plugin_setting_survives_a_host_rebuild() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.setting("demo.greeting", "Greeting", "hi")
+        milly.command("demo.greet", "Demo: greet", function(ctx)
+          return { message = ctx.settings["demo.greeting"] }
+        end)
+        "#,
+    )
+    .unwrap();
+
+    h.app.install_plugins();
+    let index = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .iter()
+        .position(|setting| setting.key == "demo.greeting")
+        .expect("registered setting");
+    h.app.apply(
+        crate::ui::settings::schema::Setter::Plugin(index),
+        crate::ui::settings::schema::Value::Text("hello".into()),
+    );
+
+    h.app.install_plugins();
+    let result = h.app.plugin_host.run("demo.greet").unwrap().unwrap();
+    assert_eq!(result.message.as_deref(), Some("hello"));
+    assert!(
+        h.vault.path().join(".milly/plugin-settings.json").is_file(),
+        "plugin settings were not written to the vault"
+    );
+}
+
+#[test]
 fn a_lua_event_can_insert_text_when_a_note_opens() {
     let mut h = Harness::new();
     let folder = h.vault.path().join(".milly/plugins/demo");

@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.50 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.51 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -16,7 +16,7 @@
   open-in-new-window, instance-IPC vault/note requests, scoped per-window themes,
   window shortcuts, the window switcher, vault drag-and-drop and per-window panel
   layout).
-  Next: catalog deltas or plugin platform polish.
+  Next: catalog deltas and a production trust key.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -450,6 +450,11 @@
   `note_saved` edits suppress their own follow-up save event, and Lua `replace`
   uses `stop` (with `["end"]` accepted for older scripts). Native reports event
   messages and flushes startup actions after the root exists.
+- **W7.51:** persistent plugin settings (ADR-0029): `SettingsRegistry` keeps
+  specs, owners and saved values; the vault file `.milly/plugin-settings.json`
+  is seeded before activation and written only after a real change. Settings →
+  Plugins gains a **Plugin settings** block with text, number and switch rows
+  (text `plugin · key` description), and `Setter::Plugin` verifies the owner.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and

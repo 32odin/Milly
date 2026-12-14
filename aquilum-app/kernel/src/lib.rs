@@ -28,7 +28,7 @@ pub use event::EventRegistry;
 pub use lua::LuaPlugin;
 pub use notes::scan as scan_notes;
 pub use renderer::RendererRegistry;
-pub use settings::SettingsRegistry;
+pub use settings::{PluginSetting, PluginSettingValue, SettingsRegistry};
 pub use speech::SpeechQueue;
 pub use vault::KernelVault;
 pub use views::ViewRegistry;
@@ -40,8 +40,8 @@ use std::sync::Mutex;
 use milly_api::{
     API_VERSION, Approximate, CommandRegistrar, CommandResult, DataviewResult, DocumentApi,
     EditorApi, Error, Event, EventBus, EventKind, EventResult, Host, Log, Manifest, Permissions,
-    Plugin, PluginId, RendererRegistrar, SettingsApi, TextMeasure, TextMetrics, VaultApi,
-    ViewRegistrar,
+    Plugin, PluginId, RendererRegistrar, SettingsApi, SettingValue, TextMeasure, TextMetrics,
+    VaultApi, ViewRegistrar,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -135,6 +135,46 @@ impl KernelHost {
     /// applies a requested toggle afterwards.
     pub fn speech_queue(&self) -> SpeechQueue {
         self.speech.clone()
+    }
+
+    /// Seed saved plugin settings before activation.
+    pub fn seed_plugin_settings(&mut self, values: Vec<PluginSettingValue>) {
+        self.settings.seed(values);
+    }
+
+    /// The setting rows for the settings UI.
+    pub fn plugin_settings(&self) -> Vec<PluginSetting> {
+        self.settings.snapshot()
+    }
+
+    /// Values to write to disk, including disabled plugins' saved entries.
+    pub fn plugin_setting_values(&self) -> Vec<PluginSettingValue> {
+        self.settings.persisted()
+    }
+
+    /// Change a setting from the UI after checking its owner.
+    pub fn set_plugin_setting(
+        &mut self,
+        plugin: &str,
+        key: &str,
+        value: SettingValue,
+    ) -> Result<(), Error> {
+        self.settings.set_owned(plugin, key, value)
+    }
+
+    /// Native writes the settings file only after a real change and clears the
+    /// flag once the write succeeds.
+    pub fn settings_changed(&self) -> bool {
+        self.settings.changed()
+    }
+
+    pub fn clear_settings_changed(&mut self) {
+        self.settings.clear_changed();
+    }
+
+    /// Called by [`PluginRegistry::activate`] while a plugin registers its specs.
+    pub(crate) fn set_settings_owner(&mut self, owner: Option<PluginId>) {
+        self.settings.set_owner(owner);
     }
 
     /// Plugin-provided `.base` view types (ADR-0023).
@@ -411,7 +451,10 @@ impl PluginRegistry {
             .iter_mut()
             .map(|(id, registered)| {
                 host.apply_permissions(registered.manifest.permissions.clone());
-                (id.clone(), registered.plugin.activate(host))
+                host.set_settings_owner(Some(id.clone()));
+                let result = registered.plugin.activate(host);
+                host.set_settings_owner(None);
+                (id.clone(), result)
             })
             .collect()
     }

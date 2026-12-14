@@ -396,6 +396,7 @@
     },
     "plugins": {
       "section": "Plugin catalog",
+      "settingsSection": "Plugin settings",
       "catalogUrl": "Catalog URL",
       "catalogUrlHint": "JSON catalog served over HTTPS",
       "trustKey": "Trusted minisign key",
