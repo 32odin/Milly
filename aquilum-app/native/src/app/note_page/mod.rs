@@ -129,9 +129,18 @@ impl App {
         let words = t_with("editor.wordCount", &[("count", &self.word_count().to_string())]);
         let Some(ids) = &self.note_ids else { return };
         ids.bar.set_words(root, &words);
+        self.refresh_progress(root);
         if self.panel_mode() == crate::links::Mode::Figures && self.panel_visible() {
             self.request_panel(root);
         }
+    }
+
+    /// Reading progress percentage for the note status bar.
+    pub(in crate::app) fn refresh_progress(&mut self, root: &mut RenderRoot) {
+        let Some(ids) = &self.note_ids else { return };
+        let fraction = ids.scroll.edit(root, |area| area.widget.fraction()).unwrap_or(1.0);
+        let text = format!("{:.0}%", (fraction * 100.0).round());
+        ids.bar.set_progress(root, &text);
     }
 
     pub(in crate::app) fn sync_body(&mut self, root: &mut RenderRoot) {

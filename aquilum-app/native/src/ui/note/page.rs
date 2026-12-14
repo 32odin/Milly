@@ -72,6 +72,8 @@ pub struct Bar {
     pub name_shown: Handle<Slot>,
     pub words: Option<Handle<Caption>>,
     words_shown: Option<Handle<Slot>>,
+    progress: Option<Handle<Caption>>,
+    progress_shown: Option<Handle<Slot>>,
     pub more: WidgetId,
 }
 
@@ -83,6 +85,9 @@ impl Bar {
         if let Some(words) = &self.words_shown {
             words.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact));
         }
+        if let Some(progress) = &self.progress_shown {
+            progress.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact));
+        }
     }
 
     pub fn set_words(&self, root: &mut RenderRoot, text: &str) {
@@ -90,9 +95,21 @@ impl Bar {
             words.edit(root, |mut caption| Caption::set_text(&mut caption, text));
         }
     }
+
+    pub fn set_progress(&self, root: &mut RenderRoot, text: &str) {
+        if let Some(progress) = &self.progress {
+            progress.edit(root, |mut caption| Caption::set_text(&mut caption, text));
+        }
+    }
+
+    #[cfg(test)]
+    pub fn progress_text(&self, root: &RenderRoot) -> Option<String> {
+        Some(self.progress.as_ref()?.get(root)?.inner().text().to_owned())
+    }
 }
 
-pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, actions: &str, words: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
+#[allow(clippy::too_many_arguments)]
+pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, actions: &str, words: Option<&str>, progress: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
     let focus = NewWidget::new(TextButton::new(t("editor.focusMode"), Variant::Ghost).keys(Command::FocusMode).size(ControlSize::Xs).pressed(focus_mode));
     let focus_id = focus.id();
     let focus_button = Handle::of(&focus);
@@ -116,6 +133,16 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
         }
         None => (None, None),
     };
+    let (progress_handle, progress_shown) = if let Some(text) = progress {
+        let caption = NewWidget::new(Caption::new(text));
+        let handle = Handle::of(&caption);
+        let slot = Slot::shown(caption, !focus_mode && !compact);
+        let shown = Handle::of(&slot);
+        right = right.with_fixed(slot);
+        (Some(handle), Some(shown))
+    } else {
+        (None, None)
+    };
     if let Some(search) = search {
         right = right.with_fixed(search);
     }
@@ -128,7 +155,7 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
     let toolbar = NewWidget::new(SizedBox::new(NewWidget::new(toolbar)).height(Length::px(BAR_HEIGHT)))
         .with_props(PropertySet::new().with(Padding::all(Length::px(size::SPACE_4))).with(Gap::new(Length::px(size::SPACE_8))))
         .with_class(style::EDITOR);
-    (toolbar, Bar { focus: focus_id, focus_button, focus_shown, name, name_shown, words: words_handle, words_shown, more: more_id })
+    (toolbar, Bar { focus: focus_id, focus_button, focus_shown, name, name_shown, words: words_handle, words_shown, progress: progress_handle, progress_shown, more: more_id })
 }
 
 pub fn hero_parts(view: crate::ui::book::HeroView) -> HeroParts {
@@ -149,7 +176,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let left = Slot::shown(NewWidget::new(left).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4)))), !view.focus_mode);
     let focus_hidden = vec![Handle::of(&left), Handle::of(&search)];
     let words = view.words.map(|count| t_with("editor.wordCount", &[("count", &count.to_string())]));
-    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), &t("editor.noteActions"), words.as_deref(), view.focus_mode, view.compact);
+    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), &t("editor.noteActions"), words.as_deref(), Some("0%"), view.focus_mode, view.compact);
 
     let error_slot = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let error_slot_handle = Handle::of(&error_slot);

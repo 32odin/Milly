@@ -10,7 +10,22 @@ use masonry::widgets::SizedBox;
 
 use super::ScrollArea;
 
-const TAG: WidgetTag<ScrollArea<SizedBox>> = WidgetTag::named("прокрутка");
+const TAG: WidgetTag<ScrollArea<SizedBox>> = WidgetTag::named("scroll-test");
+
+#[test]
+fn fraction_reports_how_far_reading_has_gone() {
+    let mut area = ScrollArea::new(NewWidget::new(SizedBox::empty()));
+    area.content = 1000.0;
+    area.viewport = masonry::kurbo::Size::new(0.0, 200.0);
+    area.offset = 400.0;
+    assert_eq!(area.fraction(), 0.5);
+    area.offset = 800.0;
+    assert_eq!(area.fraction(), 1.0);
+    area.content = 100.0;
+    area.offset = 0.0;
+    assert_eq!(area.fraction(), 1.0, "a note that fits is fully read");
+}
+
 use crate::test_dir::{MOUSE, pointer_at};
 
 fn root() -> RenderRoot {

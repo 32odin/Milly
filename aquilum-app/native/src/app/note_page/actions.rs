@@ -43,6 +43,7 @@ impl App {
             if action.downcast_ref::<crate::ui::scroll::Scrolled>().is_some() {
                 self.capture_view(root);
                 self.place_suggest(root);
+                self.refresh_progress(root);
             }
             return Some(Outcome::default());
         }

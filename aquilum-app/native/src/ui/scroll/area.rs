@@ -63,6 +63,19 @@ impl<W: Widget> ScrollArea<W> {
         self.offset
     }
 
+    /// How far the viewport is through the content, 0..=1. A document that fits
+    /// entirely is fully read.
+    pub fn fraction(&self) -> f64 {
+        let max = self.max_offset();
+        if max > 0.0 {
+            (self.offset / max).clamp(0.0, 1.0)
+        } else if self.content > 0.0 {
+            1.0
+        } else {
+            0.0
+        }
+    }
+
     pub fn at(mut self, offset: f64) -> Self {
         self.offset = offset.max(0.0);
         self

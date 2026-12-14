@@ -66,5 +66,6 @@ impl App {
             });
         }
         self.sync_body(root);
+        self.refresh_progress(root);
     }
 }

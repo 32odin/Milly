@@ -13,10 +13,13 @@ fn space_pages_through_a_note_in_reading_mode() {
     let body = h.app.note_ids.as_ref().unwrap().body;
     h.root.focus_on(Some(body.id()));
     h.deliver();
+    let progress = |h: &Harness| h.app.note_ids.as_ref().unwrap().bar.progress_text(&h.root);
+    assert_eq!(progress(&h).as_deref(), Some("0%"), "{:?}", progress(&h));
 
     h.key(Key::Character(" ".into()), Modifiers::empty());
     let down = note_offset(&h);
     assert!(down > 200.0, "Space did not page down: {down}");
+    assert_ne!(progress(&h).as_deref(), Some("0%"), "the progress caption follows the page");
 
     h.key(Key::Character(" ".into()), Modifiers::SHIFT);
     assert!(note_offset(&h) < down, "Shift+Space did not page back up");
