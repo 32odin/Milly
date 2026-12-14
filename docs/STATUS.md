@@ -5,10 +5,10 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1 vault profiles + W6.2 live-reload + W6.3 base
-  `requires` done**.
-  Next: custom theme files / `.obsidian` import, then base view plugins and the
-  Lua pack loader.
+- **Slice:** W5 complete; **W6.1 vault profiles, W6.2 live-reload, W6.3 base
+  `requires`, W6.4 base view plugins, W6.5 plugin source model done**.
+  Next: custom themes, `plugins.lock`, then the Lua pack loader and server
+  catalog.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -213,6 +213,14 @@
   receive the active plugin ids for the vault and a missing dependency draws an
   explicit notice instead of a potentially different table. Version-range checks
   and `plugins.lock` are still to come.
+- **W6.4:** ADR-0023 base view registry: `views[].type` dispatches to a plugin
+  (`BaseViewRegistrar`/`BaseViewLookup`) with the built-in `table` fallback; an
+  unknown type shows an explicit notice. `plugins/hello` registers a demo view.
+- **W6.5:** ADR-0024 fixes the plugin source model: built-in catalog shipped with
+  the app, portable vault packs in `.milly/plugins`, and an optional signed
+  server catalog. A vault pack travels with Syncthing; built-in ids are reserved;
+  `plugins.lock` pins version/source/hash; third-party runtime is Lua/declarative,
+  not native dylibs or Obsidian JS.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -224,11 +232,12 @@
 
 ## Next steps (in order)
 
-1. W6: vault themes from `.milly/themes` and `.obsidian/themes`, then reading
+1. Plugin sources: built-in catalog, vault packs and a remote catalog with
+   signatures/versions (`plugins.lock`), so a base/plugin set is reproducible.
+2. W6: vault themes from `.milly/themes` and `.obsidian/themes`, then reading
    polish and PDF/HTML/DOCX export.
-2. Base plugin dependencies: `.base` `requires`, plugin-provided view types and
-   pinned versions (ADR-0023), so a base renders the same on every device.
-   [`BASES.md`](BASES.md) is the current-behaviour reference.
+3. Base versions: range checks and `plugins.lock`, so a base renders the same on
+   every device. [`BASES.md`](BASES.md) is the current-behaviour reference.
 3. Later plugin slices: document events/renderers, the remaining view slots
    (`NoteHeader`/`Toolbar`/`Panel`), then the Lua/Rust SDK scripting layer.
 

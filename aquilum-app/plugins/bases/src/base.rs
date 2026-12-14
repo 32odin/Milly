@@ -19,6 +19,8 @@ pub(crate) struct Base {
     pub(crate) sort: Vec<(String, bool)>,
     pub(crate) limit: Option<usize>,
     pub(crate) requires: Vec<Requirement>,
+    /// The first `views[].type`; `None`/`table` uses the built-in table.
+    pub(crate) view: Option<String>,
 }
 
 impl Base {
@@ -30,13 +32,17 @@ impl Base {
             Some(node) => filter_node(node)?,
             None => Filter::True,
         };
-        let view = table_view(hash);
+        let view = view(hash);
         Some(Base {
             filter,
             columns: columns(hash, view),
             sort: sort(view),
             limit: limit(view),
             requires: requirements(get(hash, "requires")),
+            view: view
+                .and_then(view_type)
+                .filter(|kind| !kind.trim().is_empty())
+                .map(|kind| kind.trim().to_ascii_lowercase()),
         })
     }
 
@@ -132,12 +138,11 @@ fn list(node: &Yaml) -> Option<Vec<Filter>> {
         .collect::<Option<_>>()
 }
 
-fn table_view(hash: &Hash) -> Option<&Hash> {
-    let views = get(hash, "views")?.as_vec()?;
-    views
+fn view(hash: &Hash) -> Option<&Hash> {
+    get(hash, "views")?
+        .as_vec()?
         .iter()
-        .filter_map(Yaml::as_hash)
-        .find(|view| view_type(view).is_none_or(|kind| kind == "table"))
+        .find_map(Yaml::as_hash)
 }
 
 fn columns(hash: &Hash, view: Option<&Hash>) -> Vec<String> {

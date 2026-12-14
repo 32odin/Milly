@@ -71,6 +71,7 @@ mod tests {
             notes: &[],
             dataview: Some(result),
             plugins: &[],
+            base_views: &milly_api::NoBaseViews,
         }
     }
 
@@ -100,6 +101,7 @@ mod tests {
             notes: &[],
             dataview: None,
             plugins: &[],
+            base_views: &milly_api::NoBaseViews,
         };
         assert!(render(&request).is_none());
     }

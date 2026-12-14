@@ -8,9 +8,9 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use milly_api::{
-    Brush, CommandResult, CommandSpec, Error, Host, Manifest, PathSegment, Placement, Plugin,
-    PluginId, Point, Rect, RenderRequest, Scene, SceneItem, SettingSpec, SettingValue, Slot, Stroke,
-    TextSpan, View, ViewBody,
+    BaseViewRequest, Brush, CommandResult, CommandSpec, Error, Host, Manifest, PathSegment,
+    Placement, Plugin, PluginId, Point, Rect, RenderRequest, Scene, SceneItem, SettingSpec,
+    SettingValue, Slot, Stroke, TextSpan, View, ViewBody,
 };
 
 pub const MANIFEST: &str = r#"
@@ -53,6 +53,10 @@ impl Plugin for Hello {
             .renderers()
             .ok_or_else(|| Error::Activation("host has no renderers".into()))?;
         renderers.register_block("hello".into(), Arc::new(render_hello));
+        // Demo a plugin-provided Bases view (`views: [{ type: hello }]`).
+        if let Some(base_views) = host.base_views() {
+            base_views.register_base_view("hello".into(), Arc::new(render_base_view));
+        }
         let commands = host
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
@@ -196,6 +200,18 @@ fn render_hello(request: &RenderRequest<'_>) -> Option<Scene> {
             brush: Brush::Token("text-muted".into()),
         });
     }
+    Some(scene)
+}
+
+fn render_base_view(request: &BaseViewRequest<'_>) -> Option<Scene> {
+    let message = format!("Hello base view: {}", request.kind);
+    let mut scene = Scene::new();
+    scene.push(SceneItem::Text {
+        spans: vec![TextSpan::new(message)],
+        at: Point::new(0.0, 0.0),
+        size: request.font_size.max(12.0),
+        brush: Brush::Token("text".into()),
+    });
     Some(scene)
 }
 

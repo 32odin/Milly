@@ -10,7 +10,9 @@ mod table;
 
 use std::sync::Arc;
 
-use milly_api::{BlockNeeds, Error, Host, Manifest, Plugin, PluginId, RenderRequest, Scene};
+use milly_api::{
+    BaseViewRequest, BlockNeeds, Error, Host, Manifest, Plugin, PluginId, RenderRequest, Scene,
+};
 
 pub const MANIFEST: &str = r#"
 id = "milly.bases"
@@ -51,9 +53,89 @@ fn render(request: &RenderRequest<'_>) -> Option<Scene> {
     if let Some(required) = base.missing(request.plugins) {
         return Some(table::missing(request, required));
     }
-    Some(table::table(&base, request))
+    let Some(kind) = base.view.as_deref().filter(|kind| *kind != "table") else {
+        return Some(table::table(&base, request));
+    };
+    let view = BaseViewRequest {
+        kind,
+        body: request.body,
+        width: request.width,
+        font_size: request.font_size,
+        measure: request.measure,
+        notes: request.notes,
+        plugins: request.plugins,
+    };
+    request
+        .base_views
+        .render_base_view(kind, &view)
+        .or_else(|| Some(table::missing_view(request, kind)))
 }
 
 pub fn manifest() -> Manifest {
     Manifest::parse(MANIFEST).expect("bases manifest")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use milly_api::{Approximate, BaseViewLookup, Brush, NoBaseViews, Point, SceneItem, TextSpan};
+
+    struct Demo;
+
+    impl BaseViewLookup for Demo {
+        fn render_base_view(&self, kind: &str, _request: &BaseViewRequest<'_>) -> Option<Scene> {
+            let mut scene = Scene::new();
+            scene.push(SceneItem::Text {
+                spans: vec![TextSpan::new(format!("demo view {kind}"))],
+                at: Point::new(0.0, 0.0),
+                size: 14.0,
+                brush: Brush::Token("text".into()),
+            });
+            Some(scene)
+        }
+    }
+
+    fn request<'a>(body: &'a str, base_views: &'a dyn BaseViewLookup) -> RenderRequest<'a> {
+        RenderRequest {
+            language: "base",
+            body,
+            width: 400.0,
+            font_size: 14.0,
+            measure: &Approximate,
+            notes: &[],
+            dataview: None,
+            plugins: &[],
+            base_views,
+        }
+    }
+
+    fn texts(scene: &Scene) -> Vec<String> {
+        scene
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                SceneItem::Text { spans, .. } => Some(
+                    spans
+                        .iter()
+                        .map(|span| span.text.clone())
+                        .collect::<String>(),
+                ),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_plugin_view_type_is_dispatched() {
+        let scene = render(&request("views:\n  - type: demo\n", &Demo)).expect("scene");
+        assert!(texts(&scene).iter().any(|text| text == "demo view demo"));
+    }
+
+    #[test]
+    fn a_missing_view_type_explains_itself() {
+        let scene = render(&request("views:\n  - type: calendar\n", &NoBaseViews)).expect("scene");
+        assert!(texts(&scene)
+            .iter()
+            .any(|text| text == "Base view `calendar` is not available"));
+    }
 }

@@ -6,6 +6,8 @@ use milly_api::{
     RendererRegistrar, Scene, Subscription, TextMeasure,
 };
 
+use crate::base_views::BaseViewRegistry;
+
 /// Fenced-block renderers registered by plugins. The registry itself is cheap
 /// to clone: the app shares one handle with the editor's resolver while
 /// `KernelHost` keeps handing it to plugins.
@@ -25,6 +27,7 @@ struct Inner {
     measure: Arc<dyn TextMeasure>,
     permissions: Permissions,
     plugins: Vec<String>,
+    base_views: BaseViewRegistry,
     next: u64,
 }
 
@@ -35,6 +38,7 @@ impl Default for Inner {
             measure: Arc::new(Approximate),
             permissions: Permissions::default(),
             plugins: Vec::new(),
+            base_views: BaseViewRegistry::new(),
             next: 0,
         }
     }
@@ -101,6 +105,12 @@ impl RendererRegistry {
         }
     }
 
+    pub(crate) fn set_base_views(&mut self, base_views: BaseViewRegistry) {
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.base_views = base_views;
+        }
+    }
+
     /// Run the renderer for `language`. The handler is cloned out of the map
     /// before it runs, so plugin code never executes while the registry lock is
     /// held.
@@ -113,12 +123,13 @@ impl RendererRegistry {
         notes: &[NoteEntry],
         dataview: Option<&DataviewResult>,
     ) -> Option<Scene> {
-        let (render, measure, plugins) = {
+        let (render, measure, plugins, base_views) = {
             let inner = self.inner.lock().ok()?;
             (
                 inner.blocks.get(&normalize(language))?.render.clone(),
                 Arc::clone(&inner.measure),
                 inner.plugins.clone(),
+                inner.base_views.clone(),
             )
         };
         render(&RenderRequest {
@@ -130,6 +141,7 @@ impl RendererRegistry {
             notes,
             dataview,
             plugins: &plugins,
+            base_views: &base_views,
         })
     }
 }

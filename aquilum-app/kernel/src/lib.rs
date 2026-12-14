@@ -5,6 +5,7 @@
 //! order, so one broken plugin cannot stop the others. Manifest permissions are
 //! captured per plugin and applied while its commands run.
 
+mod base_views;
 mod command;
 mod dataview;
 mod documents;
@@ -17,6 +18,7 @@ mod speech;
 mod vault;
 mod views;
 
+pub use base_views::BaseViewRegistry;
 pub use command::CommandRegistry;
 pub use dataview::result as dataview_result;
 pub use documents::DocumentQueue;
@@ -58,6 +60,7 @@ pub struct KernelHost {
     events: EventRegistry,
     settings: SettingsRegistry,
     renderers: RendererRegistry,
+    base_views: BaseViewRegistry,
     editor: EditorQueue,
     speech: SpeechQueue,
     documents: DocumentQueue,
@@ -74,12 +77,16 @@ impl Default for KernelHost {
 
 impl KernelHost {
     pub fn new(vault: Option<KernelVault>) -> Self {
+        let base_views = BaseViewRegistry::new();
+        let mut renderers = RendererRegistry::new();
+        renderers.set_base_views(base_views.clone());
         KernelHost {
             messages: Mutex::new(Vec::new()),
             commands: CommandRegistry::new(),
             events: EventRegistry::default(),
             settings: SettingsRegistry::default(),
-            renderers: RendererRegistry::new(),
+            renderers,
+            base_views,
             editor: EditorQueue::new(),
             speech: SpeechQueue::new(),
             documents: DocumentQueue::new(),
@@ -236,6 +243,10 @@ impl Host for KernelHost {
 
     fn renderers(&mut self) -> Option<&mut dyn RendererRegistrar> {
         Some(&mut self.renderers)
+    }
+
+    fn base_views(&mut self) -> Option<&mut dyn milly_api::BaseViewRegistrar> {
+        Some(&mut self.base_views)
     }
 
     fn editor(&mut self) -> Option<&mut dyn milly_api::EditorApi> {

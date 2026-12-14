@@ -99,6 +99,11 @@ pub trait Host {
         None
     }
 
+    /// Plugin-provided `.base` view types (ADR-0023).
+    fn base_views(&mut self) -> Option<&mut dyn BaseViewRegistrar> {
+        None
+    }
+
     /// Declarative plugin views shown in fixed slots (ADR-0020).
     fn views(&mut self) -> Option<&mut dyn ViewRegistrar> {
         None
@@ -277,6 +282,43 @@ pub struct RenderRequest<'a> {
     /// Ids of the plugins active in this vault (ADR-0023). A base can check its
     /// `requires` list against them; the list is per vault, not global.
     pub plugins: &'a [String],
+    /// Plugin-provided `.base` views; `None` falls back to the built-in table.
+    pub base_views: &'a dyn BaseViewLookup,
+}
+
+/// What a plugin-provided `.base` view receives. The raw YAML is passed through
+/// so the plugin can read its own options; the host supplies notes and measure.
+pub struct BaseViewRequest<'a> {
+    pub kind: &'a str,
+    pub body: &'a str,
+    pub width: f64,
+    pub font_size: f32,
+    pub measure: &'a dyn TextMeasure,
+    pub notes: &'a [NoteEntry],
+    pub plugins: &'a [String],
+}
+
+pub type BaseViewRender =
+    Arc<dyn for<'a> Fn(&BaseViewRequest<'a>) -> Option<Scene> + Send + Sync>;
+
+/// Registers a `.base` view type (`views[].type`). A base view is a UI plugin:
+/// it returns a neutral [`Scene`] and never touches the reader or Masonry.
+pub trait BaseViewRegistrar {
+    fn register_base_view(&mut self, kind: String, render: BaseViewRender) -> Subscription;
+}
+
+/// Host-side lookup used by the Bases dispatcher.
+pub trait BaseViewLookup {
+    fn render_base_view(&self, kind: &str, request: &BaseViewRequest<'_>) -> Option<Scene>;
+}
+
+/// Neutral fallback for hosts/tests without a base-view registry.
+pub struct NoBaseViews;
+
+impl BaseViewLookup for NoBaseViews {
+    fn render_base_view(&self, _kind: &str, _request: &BaseViewRequest<'_>) -> Option<Scene> {
+        None
+    }
 }
 
 /// Extra host data a block renderer needs.

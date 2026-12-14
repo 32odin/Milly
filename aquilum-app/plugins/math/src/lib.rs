@@ -221,6 +221,7 @@ mod tests {
             notes: &[],
             dataview: None,
             plugins: &[],
+            base_views: &milly_api::NoBaseViews,
         }
     }
 

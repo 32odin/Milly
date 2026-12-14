@@ -28,8 +28,22 @@ pub(crate) fn missing(request: &RenderRequest<'_>, required: &Requirement) -> Sc
         .version
         .as_deref()
         .map_or_else(String::new, |version| format!(" {version}"));
-    let message = format!("Base requires {}{version}", required.id);
-    let hint = "Enable it in .milly/vault.toml";
+    notice(
+        request,
+        &format!("Base requires {}{version}", required.id),
+        "Enable it in .milly/vault.toml",
+    )
+}
+
+pub(crate) fn missing_view(request: &RenderRequest<'_>, kind: &str) -> Scene {
+    notice(
+        request,
+        &format!("Base view `{kind}` is not available"),
+        "Install or enable a plugin that provides this view",
+    )
+}
+
+fn notice(request: &RenderRequest<'_>, message: &str, hint: &str) -> Scene {
     let size = request.font_size.max(12.0);
     let width = request.width.min(520.0).max(240.0);
     let mut scene = Scene::new();
@@ -40,13 +54,13 @@ pub(crate) fn missing(request: &RenderRequest<'_>, required: &Requirement) -> Sc
         stroke: Some(Stroke::new(1.0, Brush::Token("accent".into()))),
     });
     scene.push(SceneItem::Text {
-        spans: vec![TextSpan::new(message)],
+        spans: vec![TextSpan::new(message.to_owned())],
         at: Point::new(12.0, 12.0),
         size,
         brush: Brush::Token("text".into()),
     });
     scene.push(SceneItem::Text {
-        spans: vec![TextSpan::new(hint)],
+        spans: vec![TextSpan::new(hint.to_owned())],
         at: Point::new(12.0, 36.0),
         size: size.max(11.0),
         brush: Brush::Token("text-muted".into()),
@@ -105,6 +119,7 @@ mod tests {
             notes: std::slice::from_ref(&note),
             dataview: None,
             plugins: &[],
+            base_views: &milly_api::NoBaseViews,
         };
         let scene = table(&base, &request);
         let texts: Vec<String> = scene
@@ -138,6 +153,7 @@ mod tests {
             notes: &[],
             dataview: None,
             plugins: &[],
+            base_views: &milly_api::NoBaseViews,
         };
         let scene = table(&base, &request);
         assert!(scene.items.iter().any(|item| matches!(

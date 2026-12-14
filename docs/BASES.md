@@ -68,6 +68,23 @@ views:
 - A malformed YAML document or an invalid filter leaves the source visible
   instead of crashing the note.
 
+## Plugin view types (v1)
+
+`views[].type` is not limited to `table`. A plugin can register a base view:
+
+```yaml
+views:
+  - type: hello
+```
+
+- The built-in `milly.bases` plugin parses the YAML and dispatches the selected
+  type through `BaseViewRegistrar` / `BaseViewLookup`.
+- A plugin view receives the raw YAML, notes, width, font size, text measure and
+  the active plugin ids, and returns a neutral `Scene`.
+- `table` (or no `type`) stays the built-in fallback.
+- An unknown type draws an explicit "Base view `x` is not available" notice.
+- `plugins/hello` registers a tiny `hello` view as a working example.
+
 ## Dependencies (v1)
 
 A base may declare plugins it needs:
@@ -87,8 +104,8 @@ the next slice.
 
 ## Current limits
 
-- Table only. Cards, kanban, calendars, timelines and maps are future
-  plugin-provided view types (ADR-0023).
+- The built-in renderer is still table only. Cards, kanban, calendars, timelines
+  and maps must arrive as plugin view types; only the small `hello` demo exists.
 - No formulas, summaries, grouping or per-view property formatting yet.
 - `.base` files are read-only; Milly does not write Obsidian's Bases format.
 - `requires` checks plugin presence, not a version range yet.
