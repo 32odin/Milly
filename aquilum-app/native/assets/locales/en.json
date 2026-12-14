@@ -406,6 +406,11 @@
       "search": "Search settings",
       "searchHint": "Find a setting by title, key, group, plugin name or description",
       "owner": "{{plugin}} · {{key}}",
+      "secretHint": "Stored encrypted on this device, not synced with the vault",
+      "secretSave": "Save",
+      "secretClear": "Clear",
+      "secretStorage": "Secret storage",
+      "secretsUnavailable": "Secret storage is unavailable: {{reason}}",
       "detail": {
         "id": "Id",
         "enabled": "Enabled in this vault",

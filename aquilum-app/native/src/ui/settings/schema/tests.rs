@@ -545,3 +545,50 @@ fn rich_plugin_settings_render_select_groups_show_if_and_field_errors() {
     assert_eq!(searched.rows[1].label, "Detail", "group name is searchable");
     assert!(searched.rows[1].error.is_none());
 }
+
+#[test]
+fn secret_plugin_settings_mask_values_and_show_the_storage_warning() {
+    use milly_api::SettingValue;
+    use milly_kernel::PluginSetting;
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.secret_names = vec!["demo.token".into()];
+    let mut setting = PluginSetting::new(
+        "demo.lua",
+        "demo.token",
+        "API token",
+        SettingValue::Text("secret:demo.token".into()),
+    );
+    setting.secret = true;
+    ctx.plugin_settings = vec![setting];
+    let row = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .find(|block| block.title == t("settings.plugins.settingsSection"))
+        .unwrap()
+        .rows
+        .into_iter()
+        .find(|row| row.label == "API token")
+        .unwrap();
+    assert!(matches!(row.control, Control::Secret { saved: true, available: true }));
+    let description = row.description.as_deref().unwrap_or_default();
+    assert!(description.contains(&t("settings.plugins.secretHint")));
+    assert!(!description.contains("secret:demo.token"));
+
+    ctx.secrets_warning = Some("no secure backend".into());
+    let blocks = blocks(Section::Plugins, &config, &ctx);
+    let all = blocks
+        .iter()
+        .find(|block| block.title == t("settings.plugins.settingsSection"))
+        .unwrap();
+    let warning = all.rows.iter().find(|row| row.label == t("settings.plugins.secretStorage")).unwrap();
+    assert!(matches!(
+        &warning.control,
+        Control::Status { text, tone: Tone::Danger }
+            if text.contains("no secure backend")
+    ));
+    let secret = all.rows.iter().find(|row| row.label == "API token").unwrap();
+    assert!(matches!(secret.control, Control::Secret { saved: true, available: false }));
+    assert!(secret.error.as_deref().is_some_and(|error| error.contains("no secure backend")));
+}

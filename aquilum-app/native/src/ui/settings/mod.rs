@@ -32,6 +32,8 @@ use layout::block_widget;
 pub use panes::{Pane, Panes};
 use schema::{Action, Context, Number, Section, Setter};
 
+use controls::SecretField;
+
 pub enum Binding {
     Switch(Setter),
     Choice(Setter),
@@ -39,6 +41,7 @@ pub enum Binding {
     Number { setter: Setter, number: Number, minus: Option<WidgetId>, plus: Option<WidgetId> },
     Step { field: WidgetId, direction: f64 },
     Text { setter: Setter, commit: bool, value: String },
+    Secret { setter: Setter, field: Handle<SecretField> },
     Color(Setter),
     Commit(Handle<TextEditor>),
     Button(Action),

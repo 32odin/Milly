@@ -120,7 +120,7 @@ mod tests {
 id = "milly.bases"
 name = "Bases"
 version = "0.1.0"
-api_version = 2
+api_version = 3
 entry = "native"
 description = "Таблицы Obsidian Bases"
 
@@ -186,7 +186,7 @@ kind = "table"
 
     #[test]
     fn older_api_versions_still_load_on_a_newer_host() {
-        for version in [0, 1, API_VERSION] {
+        for version in [0, 1, 2, API_VERSION] {
             let manifest = Manifest::parse(&format!(
                 "id = \"x\"\nname = \"X\"\nversion = \"0.1\"\napi_version = {version}\n"
             ))

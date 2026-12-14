@@ -30,6 +30,7 @@ impl App {
         let data_dir = workspace.data_dir.clone();
         let auto_update = workspace.core.settings.get_config().updates.auto;
         let (cache_count, cache_bytes) = crate::plugin_cache::PackageCache::new(&data_dir).count_size();
+        let secrets = crate::secrets::SecretStore::open(&data_dir);
         let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
         let (vault_profile, profile_error) =
             crate::vault_profile::VaultProfile::load(workspace.root.folder());
@@ -68,6 +69,7 @@ impl App {
             vault_theme,
             plugin_registry: milly_kernel::PluginRegistry::new(),
             plugin_host: milly_kernel::KernelHost::default(),
+            secrets,
             installed_plugins: Vec::new(),
             plugin_page: None,
             plugin_search: String::new(),
@@ -140,6 +142,9 @@ impl App {
         }
         if let Some(error) = theme_error {
             report!("Тема vault не загружена: {error}");
+        }
+        if let Some(warning) = app.secrets.warning() {
+            report!("{warning}");
         }
         app.install_plugins();
         crate::cover::set_waker(Arc::clone(&app.workspace.wake));

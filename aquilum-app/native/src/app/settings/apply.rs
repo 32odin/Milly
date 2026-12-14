@@ -144,6 +144,27 @@ impl App {
                 dialog.show_list(root, true);
                 Effect::Content
             }
+            Action::PluginSecretSave(index) => {
+                let draft = dialog.bindings.values().find_map(|binding| match binding {
+                    Binding::Secret { setter: Setter::Plugin(at), field } if *at == index => {
+                        field.get(root).map(|field| field.inner().text().to_owned())
+                    }
+                    _ => None,
+                });
+                let Some(draft) = draft.filter(|draft| !draft.is_empty()) else {
+                    return Effect::None;
+                };
+                if let Err(error) = self.set_plugin_secret(index, Some(&draft)) {
+                    report!("{error}");
+                }
+                Effect::Content
+            }
+            Action::PluginSecretClear(index) => {
+                if let Err(error) = self.set_plugin_secret(index, None) {
+                    report!("{error}");
+                }
+                Effect::Content
+            }
             Action::NewToken => self.apply(Setter::Config(|c, _| c.mcp.token = schema::new_token()), Value::Bool(true)),
             Action::Copy(index, code) => {
                 if crate::clipboard::copy(code) {

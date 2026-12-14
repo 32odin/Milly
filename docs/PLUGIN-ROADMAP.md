@@ -1,6 +1,6 @@
 # Plugin platform roadmap
 
-Short version of the plugin slices after W7.53 (richer settings). The order is
+Short version of the plugin slices after W7.54 (secret storage). The order is
 intentional: user-facing management first, then richer settings and secrets,
 then package assets and GitHub as a source, then developer and extension polish.
 
@@ -8,7 +8,8 @@ Baseline already in place: vault packs (`.milly/plugins/<id>/`), built-in Rust
 plugins, signed server catalog with cache/rollback and `plugins.lock`, Lua
 command/setting/view/event/base_view/block API, declarative scenes, mutating
 event actions (ADR-0028), persistent plugin settings (ADR-0029), the settings
-plugin hub and richer declarative settings (ADR-0030).
+plugin hub, richer declarative settings (ADR-0030) and app-level secret storage
+(ADR-0031).
 
 ## Order at a glance
 
@@ -16,7 +17,7 @@ plugin hub and richer declarative settings (ADR-0030).
 | --- | --- | --- | --- |
 | W7.52 (done) | Plugin hub: installed list, per-plugin page, all-settings search | M | — |
 | W7.53 (done) | Richer declarative settings | M | W7.52 |
-| W7.54 | Secret storage | M | W7.53 (Secret control) |
+| W7.54 (done) | Secret storage | M | W7.53 (Secret control) |
 | W7.55 | Package format v2: `.millypack` with assets + manifest metadata | M | — |
 | W7.56 | GitHub plugin source (releases, lock, cache, rollback) | L | W7.52, W7.55; W7.54 for private repos |
 | W7.57 | Update preview and plugin transparency | M | W7.56 |
@@ -77,7 +78,7 @@ and grouping make host-rendered settings feel complete.
   same design system.
 - Old manifests/scripts still activate unchanged.
 
-## W7.54 — Secret storage
+## W7.54 (done) — Secret storage
 
 **Why.** API keys and tokens must not land in vault-synced
 `.milly/plugin-settings.json`.

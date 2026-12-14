@@ -45,7 +45,7 @@ Registration API currently exposed to a pack:
 | Function | Meaning |
 | --- | --- |
 | `milly.command(id, title, fn)` | register a command |
-| `milly.setting(key, title, default [, options])` | register a string/number/bool setting with optional description, group, order, choices, show_if and range |
+| `milly.setting(key, title, default [, options])` | register a string/number/bool setting with optional description, group, order, choices, show_if, range and secret |
 | `milly.view(id, slot, placement, body)` | register a static view |
 | `milly.event(kind, fn)` | observe events and optionally return actions |
 | `milly.base_view(kind, fn)` | provide a `.base` `views[].type` |
@@ -136,6 +136,30 @@ milly.setting("demo.count", "Count", 2, {
 Writes are validated against the declared type, choices and bounds; a rejected
 write keeps the previous value and shows the error under the field. API version
 2 adds these fields, while manifests with `api_version = 0` or `1` still load.
+
+### Secrets
+
+Pass `secret = true` to keep a text setting out of the vault. The setting is
+stored in the app-level encrypted secret store (not synced with the vault),
+while `.milly/plugin-settings.json` contains only the `secret:<key>` reference.
+The settings UI shows a masked field with Save and Clear; the stored plaintext
+never returns to the UI. A pack reads the current value by name from
+`ctx.secrets` (or the same key in `ctx.settings`); a missing or cleared secret is
+absent, so check for `nil`:
+
+```lua
+milly.setting("demo.token", "API token", "", { secret = true })
+milly.command("demo.check", "Demo: check", function(ctx)
+  local token = ctx.secrets["demo.token"]
+  if not token then
+    return { message = "token is not set" }
+  end
+  return { message = "token is ready" }
+end)
+```
+
+Secrets are app-wide (shared by vaults). API version 3 adds secret settings and
+`ctx.secrets`; older manifests and `api_version = 0/1/2` still load.
 
 A base view is a `views[].type`:
 
@@ -271,4 +295,5 @@ receives `Host`, Masonry widgets or raw coordinates.
 - [ADR-0024](adr/ADR-0024-plugin-sources.md) - built-in/vault/server sources.
 - [ADR-0028](adr/ADR-0028-mutating-events.md) - event actions and permissions.
 - [ADR-0030](adr/ADR-0030-richer-plugin-settings.md) - richer declarative settings.
+- [ADR-0031](adr/ADR-0031-secret-storage.md) - app-level secret storage.
 - [VAULT-PROFILE.md](VAULT-PROFILE.md) - profile, theme and lock format.

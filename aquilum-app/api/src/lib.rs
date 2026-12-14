@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 2;
+pub const API_VERSION: u32 = 3;
 
 /// A plugin identifier (`Arc<str>`, not `&'static str`, so Lua plugins can use it).
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -153,6 +153,11 @@ pub trait Host {
     }
 
     fn settings(&mut self) -> Option<&mut dyn SettingsApi> {
+        None
+    }
+
+    /// App-level secrets (never vault-synced). Plugins reference them by name.
+    fn secrets(&mut self) -> Option<&mut dyn SecretsApi> {
         None
     }
 
@@ -391,6 +396,9 @@ pub struct SettingSpec {
     pub show_if: Option<SettingCondition>,
     pub min: Option<f64>,
     pub max: Option<f64>,
+    /// Secret settings are stored in the app-level encrypted store, keyed by
+    /// the setting key. The vault settings file only keeps a reference.
+    pub secret: bool,
 }
 
 impl SettingSpec {
@@ -406,6 +414,7 @@ impl SettingSpec {
             show_if: None,
             min: None,
             max: None,
+            secret: false,
         }
     }
 
@@ -460,6 +469,23 @@ pub trait SettingsApi {
     fn register(&mut self, spec: SettingSpec) -> Subscription;
     fn get(&self, key: &str) -> Option<SettingValue>;
     fn set(&mut self, key: &str, value: SettingValue) -> Result<(), Error>;
+    /// True for a registered `secret` setting (its value is a reference).
+    fn is_secret(&self, _key: &str) -> bool {
+        false
+    }
+}
+
+/// App-level secret store exposed to plugins by stable name. Secrets are not
+/// stored in the vault and are never returned to the settings UI in plain text.
+pub trait SecretsApi {
+    fn get(&self, name: &str) -> Option<String>;
+    fn contains(&self, name: &str) -> bool {
+        self.get(name).is_some()
+    }
+    /// Known secret names (values are fetched one by one with [`get`](Self::get)).
+    fn names(&self) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 /// Shared renderer services (ADR-0025). New renderer kinds should take this

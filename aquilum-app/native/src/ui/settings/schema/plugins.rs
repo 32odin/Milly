@@ -55,7 +55,13 @@ fn setting_visible(setting: &PluginSetting, all: &[PluginSetting]) -> bool {
         .is_some_and(|candidate| condition.matches(&candidate.value))
 }
 
-fn setting_control(setting: &PluginSetting) -> Control {
+fn setting_control(ctx: &Context, setting: &PluginSetting) -> Control {
+    if setting.secret {
+        return Control::Secret {
+            saved: ctx.secret_names.iter().any(|name| name == &setting.key),
+            available: ctx.secrets_warning.is_none(),
+        };
+    }
     match &setting.value {
         SettingValue::Bool(value) => Control::Switch(*value),
         SettingValue::Text(value) if !setting.choices.is_empty() => {
@@ -83,20 +89,32 @@ fn setting_control(setting: &PluginSetting) -> Control {
 }
 
 fn setting_row(ctx: &Context, setting: &PluginSetting, index: usize) -> Row {
-    let control = setting_control(setting);
+    let control = setting_control(ctx, setting);
     let owner = t_with(
         "settings.plugins.owner",
         &[("plugin", &owner_label(ctx, &setting.plugin)), ("key", &setting.key)],
     );
-    let description = match setting.description.as_deref().map(str::trim).filter(|text| !text.is_empty()) {
+    let mut description = match setting.description.as_deref().map(str::trim).filter(|text| !text.is_empty()) {
         Some(text) => format!("{text} · {owner}"),
         None => owner,
     };
+    if setting.secret {
+        description = format!("{description} · {}", t("settings.plugins.secretHint"));
+    }
     let mut row = bound(setting.title.clone(), Some(description), control, Setter::Plugin(index));
     if let Some(group) = setting.group.as_deref().map(str::trim).filter(|text| !text.is_empty()) {
         row.tag = Some((group.to_owned(), Tone::Muted));
     }
     row.error = setting.error.clone();
+    if row.error.is_none()
+        && setting.secret
+        && let Some(reason) = ctx.secrets_warning.as_deref()
+    {
+        row.error = Some(t_with(
+            "settings.plugins.secretsUnavailable",
+            &[("reason", reason)],
+        ));
+    }
     row
 }
 
@@ -268,6 +286,16 @@ fn all_settings_blocks(ctx: &Context) -> Vec<Block> {
         Control::Text { value: ctx.plugin_query.clone(), commit: false },
         Setter::PluginSearch,
     )];
+    if let Some(reason) = &ctx.secrets_warning {
+        rows.push(info(
+            t("settings.plugins.secretStorage"),
+            None,
+            Control::Status {
+                text: t_with("settings.plugins.secretsUnavailable", &[("reason", reason)]),
+                tone: Tone::Danger,
+            },
+        ));
+    }
     let query = ctx.plugin_query.trim().to_lowercase();
     let mut settings = ctx
         .plugin_settings

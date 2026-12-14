@@ -7,7 +7,7 @@ use masonry::properties::types::CrossAxisAlignment;
 use masonry::widgets::{Flex, FlexBasis, FlexParams, SizedBox};
 
 use super::Binding;
-use super::controls::{DropdownButton, InputBox, Segmented, Swatch, Switch};
+use super::controls::{DropdownButton, InputBox, SecretField, Segmented, Swatch, Switch};
 use super::schema::{self, Action, ButtonIcon, Control, Indicator, Row, Tone};
 use crate::i18n::t;
 use crate::ui::editor::TextEditor;
@@ -86,6 +86,25 @@ fn color_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schema:
     InputBox::new(inner, size::INPUT_WIDTH).erased()
 }
 
+fn secret_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schema::Setter>, saved: bool, available: bool) -> NewWidget<dyn Widget> {
+    let field = SecretField::new(saved);
+    let handle = Handle::of(&field);
+    if let Some(setter) = setter {
+        bindings.insert(field.id(), Binding::Secret { setter, field: handle });
+    }
+    let field = if available { field } else { field.disabled(true) };
+    let input = InputBox::new(field, size::INPUT_WIDTH);
+    let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(input, 1.0);
+    if let Some(schema::Setter::Plugin(index)) = setter {
+        let save = NewWidget::new(TextButton::new(t("settings.plugins.secretSave"), Variant::Secondary)).disabled(!available).erased();
+        bindings.insert(save.id(), Binding::Button(Action::PluginSecretSave(index)));
+        let clear = NewWidget::new(TextButton::new(t("settings.plugins.secretClear"), Variant::Secondary)).disabled(!available || !saved).erased();
+        bindings.insert(clear.id(), Binding::Button(Action::PluginSecretClear(index)));
+        row = row.with_fixed(save).with_fixed(clear);
+    }
+    NewWidget::new(row).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_MD)))).erased()
+}
+
 fn buttons_row(buttons: &[schema::Button], indicator: Option<Indicator>, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<dyn Widget> {
     let mut flex = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
     if let Some(indicator) = indicator {
@@ -160,6 +179,7 @@ pub(super) fn control_widget(row: &Row, bindings: &mut HashMap<WidgetId, Binding
             let binding = setter.map(|setter| Binding::Text { setter, commit: *commit, value: value.clone() });
             plain_input(bindings, text_field(value, false), binding, *commit)
         }
+        Control::Secret { saved, available } => secret_input(bindings, setter, *saved, *available),
         Control::Color(hex) => color_input(bindings, setter, hex),
         Control::Kbd(keys) => kbd(keys, size::SPACE_4, |t| t.search_key_hint_color).erased(),
     }

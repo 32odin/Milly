@@ -179,6 +179,8 @@ pub struct App {
     vault_theme: Option<crate::vault_theme::VaultTheme>,
     plugin_registry: milly_kernel::PluginRegistry,
     plugin_host: milly_kernel::KernelHost,
+    /// App-level encrypted secrets, never stored in the vault.
+    secrets: crate::secrets::SecretStore,
     /// Snapshot for Settings → Plugins, including disabled and broken packs.
     installed_plugins: Vec<crate::plugins::PluginInfo>,
     plugin_page: Option<String>,

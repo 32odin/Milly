@@ -245,6 +245,92 @@ fn a_plugin_choice_setting_accepts_valid_choices_and_reports_errors() {
 }
 
 #[test]
+fn a_plugin_secret_is_saved_in_the_app_store_masked_and_not_in_the_vault() {
+    use crate::ui::settings::Binding;
+    use crate::ui::settings::schema::{Action, Setter};
+
+    let mut h = Harness::new();
+    h.app.secrets = crate::secrets::SecretStore::open_with_key(h._data.path(), [9u8; 32]);
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.setting("demo.token", "API token", "", { secret = true })
+        milly.command("demo.check", "Demo: check", function(ctx)
+          if ctx.secrets["demo.token"] == "tok-123" then
+            return { message = "ok" }
+          end
+          return { message = "missing" }
+        end)
+        "#,
+    )
+    .unwrap();
+    h.app.install_plugins();
+    let index = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .iter()
+        .position(|setting| setting.key == "demo.token")
+        .expect("secret setting registered");
+    let setting = h.app.plugin_host.plugin_settings().into_iter().nth(index).unwrap();
+    assert!(setting.secret);
+    assert_eq!(setting.value, milly_api::SettingValue::Text("secret:demo.token".into()));
+
+    h.app.show_settings(&mut h.root, Section::Plugins);
+    let _ = h.root.redraw();
+    let open = h.binding("the plugin open button", |binding| {
+        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "demo.lua")
+    });
+    h.send(open, crate::ui::widgets::Pressed);
+    let _ = h.root.redraw();
+
+    let field = h.binding("the masked secret field", |binding| {
+        matches!(binding, Binding::Secret { setter: Setter::Plugin(at), .. } if *at == index)
+    });
+    h.root.focus_on(Some(field));
+    h.type_text("tok-123");
+    let save = h.binding("the save secret button", |binding| {
+        matches!(binding, Binding::Button(Action::PluginSecretSave(at)) if *at == index)
+    });
+    h.send(save, crate::ui::widgets::Pressed);
+    let _ = h.root.redraw();
+
+    assert_eq!(h.app.secrets.get("demo.token").as_deref(), Some("tok-123"));
+    assert_eq!(
+        h.app.plugin_host.run("demo.check").unwrap().unwrap().message.as_deref(),
+        Some("ok")
+    );
+    let vault_file = h.vault.path().join(".milly/plugin-settings.json");
+    let saved = std::fs::read_to_string(&vault_file).unwrap();
+    assert!(saved.contains("secret:demo.token"), "the reference must be in the vault file");
+    assert!(!saved.contains("tok-123"), "the secret value leaked into the vault");
+    let store_file = h._data.path().join("secrets.json");
+    assert!(!std::fs::read_to_string(store_file).unwrap().contains("tok-123"));
+    assert!(
+        h.app.plugin_host.messages().iter().all(|(_, message)| !message.contains("tok-123")),
+        "the secret leaked into the log"
+    );
+
+    let clear = h.binding("the clear secret button", |binding| {
+        matches!(binding, Binding::Button(Action::PluginSecretClear(at)) if *at == index)
+    });
+    h.send(clear, crate::ui::widgets::Pressed);
+    let _ = h.root.redraw();
+    assert_eq!(h.app.secrets.get("demo.token"), None);
+    assert_eq!(
+        h.app.plugin_host.run("demo.check").unwrap().unwrap().message.as_deref(),
+        Some("missing")
+    );
+}
+
+#[test]
 fn a_lua_event_can_insert_text_when_a_note_opens() {
     let mut h = Harness::new();
     let folder = h.vault.path().join(".milly/plugins/demo");

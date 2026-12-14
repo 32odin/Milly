@@ -79,6 +79,8 @@ impl App {
             installed_plugins: self.installed_plugins.clone(),
             plugin_page: self.plugin_page.clone(),
             plugin_query: self.plugin_search.clone(),
+            secret_names: self.secrets.names(),
+            secrets_warning: self.secrets.warning().map(str::to_owned),
         }
     }
 

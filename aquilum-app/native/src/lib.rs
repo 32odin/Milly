@@ -52,6 +52,7 @@ mod placeholders;
 mod plugins;
 mod rank;
 mod rope;
+mod secrets;
 mod text_measure;
 mod stats;
 mod render;

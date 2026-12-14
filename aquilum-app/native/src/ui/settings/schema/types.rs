@@ -92,12 +92,16 @@ pub struct Context {
     pub plugin_page: Option<String>,
     /// Live query for the flat "All plugin settings" list.
     pub plugin_query: String,
+    /// Secret names present in the app-level store (never their values).
+    pub secret_names: Vec<String>,
+    /// Warning when no secure secret backend is available.
+    pub secrets_warning: Option<String>,
 }
 
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_query: String::new() }
+        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
     }
 }
 
@@ -128,6 +132,8 @@ pub enum Action {
     CatalogClearCache,
     PluginOpen(String),
     PluginBack,
+    PluginSecretSave(usize),
+    PluginSecretClear(usize),
     DictationDownload,
     DictationCancel,
     DictationRemove,
@@ -252,6 +258,7 @@ pub enum Control {
     Dropdown { options: Vec<String>, selected: usize },
     Number(Number),
     Text { value: String, commit: bool },
+    Secret { saved: bool, available: bool },
     Color(String),
     Kbd(String),
     Buttons(Vec<Button>),

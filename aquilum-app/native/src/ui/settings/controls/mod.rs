@@ -4,6 +4,7 @@ mod segmented;
 mod buttons;
 mod input;
 mod picker;
+mod secret;
 
 pub use slider::*;
 pub use switch::*;
@@ -11,6 +12,7 @@ pub use segmented::*;
 pub use buttons::*;
 pub use input::*;
 pub use picker::{ColorPicker, Picked};
+pub use secret::*;
 
 use masonry::accesskit::{Action, Node, Role, Toggled};
 use masonry::core::{

@@ -13,11 +13,13 @@ impl App {
     /// different plugins and themes. Rebuilding instead of deactivating keeps
     /// subscriptions, views and commands from leaking between vaults.
     pub(in crate::app) fn install_plugins(&mut self) {
+        let secrets = self.secrets.values();
         let (runtime, findings) = crate::plugins::build_runtime(
             Arc::clone(&self.workspace.core),
             self.workspace.root.folder(),
             self.workspace.data_dir.clone(),
             &self.vault_profile.plugins,
+            &secrets,
         );
         for finding in findings {
             report!("{finding}");
@@ -54,6 +56,31 @@ impl App {
             Ok(()) => self.plugin_host.clear_settings_changed(),
             Err(error) => report!("{error}"),
         }
+    }
+
+    /// Store or clear an app-level secret setting and publish it to the running
+    /// host. The vault settings file only ever receives the `secret:<key>`
+    /// reference from the kernel snapshot.
+    pub(in crate::app) fn set_plugin_secret(&mut self, index: usize, value: Option<&str>) -> Result<(), String> {
+        let Some(setting) = self.plugin_host.plugin_settings().into_iter().nth(index) else {
+            return Err("plugin setting was not found".into());
+        };
+        if !setting.secret {
+            return Err(format!("{} is not a secret setting", setting.key));
+        }
+        match value.filter(|secret| !secret.is_empty()) {
+            Some(secret) => {
+                self.secrets.set(&setting.key, secret)?;
+                self.plugin_host.set_secret(&setting.key, Some(secret));
+            }
+            None => {
+                self.secrets.remove(&setting.key)?;
+                self.plugin_host.set_secret(&setting.key, None);
+            }
+        }
+        self.plugin_host.mark_settings_changed();
+        self.save_plugin_settings();
+        Ok(())
     }
 
     /// Reload `<vault>/.milly/vault.toml` after a watcher event. A malformed

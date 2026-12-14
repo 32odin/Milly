@@ -28,7 +28,7 @@ pub use event::EventRegistry;
 pub use lua::LuaPlugin;
 pub use notes::scan as scan_notes;
 pub use renderer::RendererRegistry;
-pub use settings::{PluginSetting, PluginSettingValue, SettingsRegistry};
+pub use settings::{PluginSetting, PluginSettingValue, SecretRegistry, SettingsRegistry};
 pub use speech::SpeechQueue;
 pub use vault::KernelVault;
 pub use views::ViewRegistry;
@@ -40,8 +40,8 @@ use std::sync::Mutex;
 use milly_api::{
     API_VERSION, Approximate, CommandRegistrar, CommandResult, DataviewResult, DocumentApi,
     EditorApi, Error, Event, EventBus, EventKind, EventResult, Host, Log, Manifest, Permissions,
-    Plugin, PluginId, RendererRegistrar, SettingsApi, SettingValue, TextMeasure, TextMetrics,
-    VaultApi, ViewRegistrar,
+    Plugin, PluginId, RendererRegistrar, SecretsApi, SettingsApi, SettingValue, TextMeasure,
+    TextMetrics, VaultApi, ViewRegistrar,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,6 +64,7 @@ pub struct KernelHost {
     commands: CommandRegistry,
     events: EventRegistry,
     settings: SettingsRegistry,
+    secrets: SecretRegistry,
     renderers: RendererRegistry,
     base_views: BaseViewRegistry,
     editor: EditorQueue,
@@ -92,6 +93,7 @@ impl KernelHost {
             commands: CommandRegistry::new(),
             events: EventRegistry::default(),
             settings: SettingsRegistry::default(),
+            secrets: SecretRegistry::default(),
             renderers,
             base_views,
             editor: EditorQueue::new(),
@@ -162,6 +164,16 @@ impl KernelHost {
         self.settings.set_owned(plugin, key, value)
     }
 
+    /// Replace the app-level secret snapshot before plugin activation.
+    pub fn replace_secrets(&mut self, values: BTreeMap<String, String>) {
+        self.secrets.replace(values);
+    }
+
+    /// Update one app-level secret without rebuilding the plugin host.
+    pub fn set_secret(&mut self, name: &str, value: Option<&str>) {
+        self.secrets.set(name, value);
+    }
+
     /// Native writes the settings file only after a real change and clears the
     /// flag once the write succeeds.
     pub fn settings_changed(&self) -> bool {
@@ -170,6 +182,12 @@ impl KernelHost {
 
     pub fn clear_settings_changed(&mut self) {
         self.settings.clear_changed();
+    }
+
+    /// Ask native to persist the settings snapshot even if only a secret
+    /// reference changed.
+    pub fn mark_settings_changed(&mut self) {
+        self.settings.mark_changed();
     }
 
     /// Called by [`PluginRegistry::activate`] while a plugin registers its specs.
@@ -350,6 +368,10 @@ impl Host for KernelHost {
 
     fn settings(&mut self) -> Option<&mut dyn SettingsApi> {
         Some(&mut self.settings)
+    }
+
+    fn secrets(&mut self) -> Option<&mut dyn SecretsApi> {
+        Some(&mut self.secrets)
     }
 
     fn renderers(&mut self) -> Option<&mut dyn RendererRegistrar> {

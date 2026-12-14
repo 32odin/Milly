@@ -372,11 +372,13 @@ pub fn build_runtime(
     vault_scope: Option<&Path>,
     fallback_scope: PathBuf,
     profile: &crate::vault_profile::Plugins,
+    secrets: &std::collections::BTreeMap<String, String>,
 ) -> (PluginRuntime, Vec<String>) {
     let scope = vault_scope.map(Path::to_path_buf).unwrap_or(fallback_scope);
     let vault = milly_kernel::KernelVault::new(Arc::clone(&core), scope.clone());
     let mut host = milly_kernel::KernelHost::new(Some(vault));
     host.set_text_measure(Arc::new(crate::text_measure::Native));
+    host.replace_secrets(secrets.clone());
     let mut registry = milly_kernel::PluginRegistry::new();
     register_builtins(&mut registry, profile);
     let mut infos = plugin_infos(vault_scope, profile);

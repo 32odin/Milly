@@ -1,9 +1,15 @@
 use std::collections::BTreeMap;
 
 use milly_api::{
-    Error, PluginId, SettingChoice, SettingCondition, SettingKey, SettingSpec, SettingValue,
-    SettingsApi, Subscription,
+    Error, PluginId, SecretsApi, SettingChoice, SettingCondition, SettingKey, SettingSpec,
+    SettingValue, SettingsApi, Subscription,
 };
+
+pub(crate) const SECRET_PREFIX: &str = "secret:";
+
+pub(crate) fn secret_reference(key: &str) -> String {
+    format!("{SECRET_PREFIX}{key}")
+}
 
 /// One registered setting with the plugin that owns it.
 #[derive(Clone, Debug, PartialEq)]
@@ -19,6 +25,8 @@ pub struct PluginSetting {
     pub show_if: Option<SettingCondition>,
     pub min: Option<f64>,
     pub max: Option<f64>,
+    /// Stored in the app-level secret store; the settings value is a reference.
+    pub secret: bool,
     /// Last validation error for a rejected write; cleared by the next valid one.
     pub error: Option<String>,
 }
@@ -42,8 +50,43 @@ impl PluginSetting {
             show_if: None,
             min: None,
             max: None,
+            secret: false,
             error: None,
         }
+    }
+}
+
+/// In-memory app secrets loaded from native's app-level store. Plugins read
+/// them by name; the vault settings file only keeps `secret:<key>` references.
+#[derive(Default)]
+pub struct SecretRegistry {
+    values: BTreeMap<String, String>,
+}
+
+impl SecretRegistry {
+    pub fn replace(&mut self, values: BTreeMap<String, String>) {
+        self.values = values;
+    }
+
+    pub fn set(&mut self, name: &str, value: Option<&str>) {
+        match value {
+            Some(value) if !value.is_empty() => {
+                self.values.insert(name.to_owned(), value.to_owned());
+            }
+            _ => {
+                self.values.remove(name);
+            }
+        }
+    }
+}
+
+impl SecretsApi for SecretRegistry {
+    fn get(&self, name: &str) -> Option<String> {
+        self.values.get(name).cloned()
+    }
+
+    fn names(&self) -> Vec<String> {
+        self.values.keys().cloned().collect()
     }
 }
 
@@ -110,6 +153,7 @@ impl SettingsRegistry {
                     show_if: registered.spec.show_if.clone(),
                     min: registered.spec.min,
                     max: registered.spec.max,
+                    secret: registered.spec.secret,
                     error: self.errors.get(key).cloned(),
                 })
             })
@@ -160,7 +204,12 @@ impl SettingsRegistry {
                     .as_ref()
                     .map(|owner| owner.as_str().to_owned())
                     .unwrap_or_default();
-                values.insert((plugin, key.as_str().to_owned()), value.clone());
+                let value = if registered.spec.secret {
+                    SettingValue::Text(secret_reference(key.as_str()))
+                } else {
+                    value.clone()
+                };
+                values.insert((plugin, key.as_str().to_owned()), value);
             }
         }
         values
@@ -198,9 +247,13 @@ impl SettingsApi for SettingsRegistry {
                 .get(&(owner.as_str().to_owned(), key.as_str().to_owned()))
                 .cloned()
         });
-        let initial = saved
-            .filter(|value| spec.validate(value).is_ok())
-            .unwrap_or_else(|| spec.default.clone());
+        let initial = if spec.secret {
+            SettingValue::Text(secret_reference(key.as_str()))
+        } else {
+            saved
+                .filter(|value| spec.validate(value).is_ok())
+                .unwrap_or_else(|| spec.default.clone())
+        };
         self.values.insert(key.clone(), initial);
         self.errors.remove(&key);
         self.specs.insert(
@@ -215,6 +268,12 @@ impl SettingsApi for SettingsRegistry {
 
     fn get(&self, key: &str) -> Option<SettingValue> {
         self.values.get(&SettingKey::from(key)).cloned()
+    }
+
+    fn is_secret(&self, key: &str) -> bool {
+        self.specs
+            .get(&SettingKey::from(key))
+            .is_some_and(|registered| registered.spec.secret)
     }
 
     fn set(&mut self, key: &str, value: SettingValue) -> Result<(), Error> {
@@ -251,9 +310,18 @@ impl SettingsRegistry {
             )));
         }
         self.errors.remove(&key);
+        let value = if spec.secret {
+            SettingValue::Text(secret_reference(spec.key.as_str()))
+        } else {
+            value
+        };
         self.values.insert(key, value);
         self.changed = true;
         Ok(())
+    }
+
+    pub fn mark_changed(&mut self) {
+        self.changed = true;
     }
 }
 
@@ -454,6 +522,31 @@ mod tests {
         let theme = snapshot.iter().find(|setting| setting.key == "demo.theme").unwrap();
         assert_eq!(theme.error, None);
         assert_eq!(theme.value, SettingValue::Text("dark".into()));
+    }
+
+    #[test]
+    fn secret_settings_store_only_a_reference_in_snapshot_and_persisted_values() {
+        let mut settings = SettingsRegistry::default();
+        settings.set_owner(Some(PluginId::from("demo.lua")));
+        let mut spec = SettingSpec::new("demo.token", "API token", SettingValue::Text(String::new()));
+        spec.secret = true;
+        settings.register(spec);
+        settings.set_owner(None);
+        assert!(settings.is_secret("demo.token"));
+
+        settings
+            .set("demo.token", SettingValue::Text("tok-123".into()))
+            .unwrap();
+        let snapshot = settings.snapshot();
+        assert!(snapshot[0].secret);
+        assert_eq!(snapshot[0].value, SettingValue::Text("secret:demo.token".into()));
+        let persisted = settings.persisted();
+        assert_eq!(
+            persisted[0].value,
+            SettingValue::Text("secret:demo.token".into()),
+            "the secret value must never reach plugin-settings.json"
+        );
+        assert!(!format!("{snapshot:?} {persisted:?}").contains("tok-123"));
     }
 
     #[test]

@@ -437,19 +437,49 @@ fn context(
     context.set("command", key).map_err(script)?;
     let note = host.editor().and_then(|editor| editor.note_path());
     context.set("note_path", note).map_err(script)?;
+    let mut setting_values = Vec::new();
     if !settings.is_empty()
         && let Some(api) = host.settings()
     {
-        let table = lua.create_table().map_err(script)?;
         for key in settings {
             if let Some(value) = api.get(key) {
+                setting_values.push((key.clone(), value, api.is_secret(key)));
+            }
+        }
+    }
+    let secrets = host
+        .secrets()
+        .map(|api| {
+            api.names()
+                .into_iter()
+                .filter_map(|name| api.get(&name).map(|value| (name, value)))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    if !setting_values.is_empty() {
+        let table = lua.create_table().map_err(script)?;
+        for (key, value, is_secret) in &setting_values {
+            if *is_secret {
+                if let Some((_, secret)) = secrets.iter().find(|(name, _)| name == key) {
+                    let secret = lua.create_string(secret).map_err(script)?;
+                    table.set(key.as_str(), Value::String(secret)).map_err(script)?;
+                }
+            } else {
                 table
-                    .set(key.as_str(), setting_lua(lua, &value).map_err(script)?)
+                    .set(key.as_str(), setting_lua(lua, value).map_err(script)?)
                     .map_err(script)?;
             }
         }
         context.set("settings", table).map_err(script)?;
     }
+    let secret_table = lua.create_table().map_err(script)?;
+    for (name, value) in &secrets {
+        let value = lua.create_string(value).map_err(script)?;
+        secret_table
+            .set(name.as_str(), Value::String(value))
+            .map_err(script)?;
+    }
+    context.set("secrets", secret_table).map_err(script)?;
     if let Some(document) = host.documents().and_then(|documents| documents.active()) {
         let table = lua.create_table().map_err(script)?;
         table.set("path", document.path).map_err(script)?;
@@ -594,6 +624,12 @@ fn setting_options(options: &Table, spec: &mut SettingSpec) -> mlua::Result<()> 
     spec.order = options.get::<Option<i32>>("order")?;
     spec.min = options.get::<Option<f64>>("min")?;
     spec.max = options.get::<Option<f64>>("max")?;
+    spec.secret = options.get::<Option<bool>>("secret")?.unwrap_or(false);
+    if spec.secret && !matches!(spec.default, SettingValue::Text(_)) {
+        return Err(mlua::Error::runtime(
+            "secret setting default must be a string",
+        ));
+    }
     if let Some(choices) = options.get::<Option<Table>>("choices")? {
         for choice in choices.sequence_values::<Value>() {
             let choice = choice?;
@@ -1168,6 +1204,46 @@ mod tests {
             settings.iter().find(|setting| setting.key == "demo.theme").unwrap().value,
             SettingValue::Text("dark".into())
         );
+    }
+
+    #[test]
+    fn a_pack_reads_app_secrets_by_name_and_missing_or_removed_secrets_are_absent() {
+        let directory = pack(
+            r#"
+            milly.setting("demo.token", "API token", "", { secret = true })
+            milly.command("demo.check", "Demo: check", function(ctx)
+              local token = ctx.secrets["demo.token"]
+              if token == "tok-123" and ctx.settings["demo.token"] == token then
+                return { message = "ok" }
+              end
+              return { message = "missing" }
+            end)
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        assert_eq!(host.run("demo.check").unwrap().unwrap().message.as_deref(), Some("missing"));
+        host.replace_secrets(std::collections::BTreeMap::from([(
+            "demo.token".into(),
+            "tok-123".into(),
+        )]));
+        assert_eq!(host.run("demo.check").unwrap().unwrap().message.as_deref(), Some("ok"));
+
+        let settings = host.plugin_settings();
+        let token = settings.iter().find(|setting| setting.key == "demo.token").unwrap();
+        assert!(token.secret);
+        assert_eq!(token.value, SettingValue::Text("secret:demo.token".into()));
+        let persisted = host.plugin_setting_values();
+        assert_eq!(persisted[0].value, SettingValue::Text("secret:demo.token".into()));
+        assert!(
+            host.messages().iter().all(|(_, message)| !message.contains("tok-123")),
+            "secrets must not leak into logs"
+        );
+
+        host.set_secret("demo.token", None);
+        assert_eq!(host.run("demo.check").unwrap().unwrap().message.as_deref(), Some("missing"));
     }
 
     #[test]
