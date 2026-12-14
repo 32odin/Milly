@@ -16,7 +16,8 @@
   open-in-new-window, instance-IPC vault/note requests, scoped per-window themes,
   window shortcuts, the window switcher, vault drag-and-drop and per-window panel
   layout).
-  Next: catalog deltas and a production trust key.
+  Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.52+), then catalog
+  deltas and a production trust key.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -475,12 +476,17 @@
 3. Reading polish: paging, hover previews, dedicated typography and optional
    scroll progress are done; annotations are intentionally deferred.
 4. Plugin platform: paths, groups, images and glyphs are done, and events can
-   return host actions (ADR-0028).
-5. Catalog polish: rollback, the two-version package cache and cache clearing are
-   done. Delta updates and the production trust key remain.
+   return host actions (ADR-0028); persistent settings are done (ADR-0029).
+5. **Plugin platform expansion** — ordered plan in
+   [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md): W7.52 plugin hub + all-settings
+   search, W7.53 richer declarative settings, W7.54 secret storage, W7.55
+   `.millypack` assets/metadata, W7.56 GitHub source, W7.57 update preview and
+   plugin transparency, W7.58 Lua hot reload/dev source, W7.59 safe extension
+   points. The catalog track (delta updates, production trust key) stays after
+   or alongside it.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),
-   [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md) and [`BASES.md`](BASES.md) are the
-   current references.
+   [`PLUGIN-CATALOG.md`](PLUGIN-CATALOG.md), [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md)
+   and [`BASES.md`](BASES.md) are the current references.
 3. Later plugin slices: document events/renderers, the remaining view slots
    (`NoteHeader`/`Toolbar`/`Panel`), then the Lua/Rust SDK scripting layer.
 

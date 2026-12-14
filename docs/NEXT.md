@@ -5,11 +5,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **RenderContext request accessors** (ADR-0025); figures, the
-  figures panel and multi-window are in place.
+- Last slice: W7.51 **persistent plugin settings** (ADR-0029); W7.50 mutating
+  event actions (ADR-0028) and W7.49 window switcher are in place.
 - Working tree should be clean; `main` tracks `origin/main`.
-- Plugin platform is complete through views, bases, documents, Lua packs, catalog
-  and exports.
+- Plugin platform is complete through views, bases, documents, Lua packs,
+  catalog, events and persistent settings.
 
 ## Next in order
 
@@ -29,10 +29,20 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    - `milly-export` — done.
    - `PluginRuntime` builder + deactivate — done.
    - `RenderContext` accessors migrated; the API v1 typed-id slice is done
-     (ADR-0027). Next: reading polish.
-5. **Plugin platform polish** if needed. Lua event actions (ADR-0028) and
-   persistent settings (ADR-0029) are done; catalog delta updates and a
-   production trust key remain.
+     (ADR-0027).
+5. **Plugin platform expansion** — full plan and acceptance details in
+   [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md), in this order:
+   - W7.52 — plugin hub: installed list, per-plugin page, all-settings search;
+   - W7.53 — richer declarative settings (description, select, groups,
+     validation, show-if);
+   - W7.54 — encrypted secret storage + secret setting control;
+   - W7.55 — `.millypack` package format v2 with assets and manifest metadata;
+   - W7.56 — GitHub plugin source: releases, `owner/repo`, lock/cache/rollback;
+   - W7.57 — update preview, permissions diff, enable/disable and plugin health;
+   - W7.58 — Lua hot reload and local developer source;
+   - W7.59 — safe extension points (ribbon, menus, file events, settings changed).
+6. **Catalog track** — delta updates and the production minisign trust key remain
+   (W7.56 can reuse the catalog cache/rollback but is a separate source).
 
 ## Do not
 

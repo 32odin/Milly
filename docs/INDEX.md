@@ -26,6 +26,7 @@ task explicitly needs it.
 | Plugin API v1 / typed ids | `docs/adr/ADR-0027-api-v1-typed-ids.md` | `api/src/*`, `kernel/src/*`, `plugins/*` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
 | Mutating plugin events | `docs/adr/ADR-0028-mutating-events.md` | `api/src/*`, `kernel/src/event.rs`, `kernel/src/lib.rs`, `kernel/src/lua.rs` | `cargo test -p milly-kernel`, `cargo test -p aquilum-native --lib app::tests::plugins` |
 | Persistent plugin settings | `docs/adr/ADR-0029-plugin-settings.md` | `kernel/src/settings.rs`, `native/src/plugin_settings.rs`, `native/src/app/settings/*` | `cargo test -p milly-kernel`, `cargo test -p aquilum-native --lib plugin_settings`, `cargo test -p aquilum-native --lib ui::settings` |
+| Plugin platform expansion (W7.52+) | `docs/PLUGIN-ROADMAP.md` | `docs/NEXT.md` | per-slice filters (`ui::settings`, `app::tests::plugins`, `plugin_catalog`, `plugin_settings`) |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 
 ## Commands
