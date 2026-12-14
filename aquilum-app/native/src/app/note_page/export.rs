@@ -169,17 +169,42 @@ fn document_xml(title: &str, body: &str) -> String {
     let mut xml = String::from(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>"#);
     xml.push_str(&paragraph_xml(title, "Heading1"));
+    let lines: Vec<&str> = body.lines().collect();
     let mut code = false;
-    for line in body.lines() {
-        let trimmed = line.trim_end();
+    let mut index = 0;
+    while index < lines.len() {
+        let trimmed = lines[index].trim_end();
         if trimmed.starts_with("```") {
             code = !code;
+            index += 1;
             continue;
         }
         if code {
             xml.push_str(&paragraph_xml(trimmed, "Code"));
+            index += 1;
             continue;
         }
+        if trimmed.trim_start().starts_with('|') && trimmed.contains('|') {
+            let mut rows = Vec::new();
+            while index < lines.len() && lines[index].trim_start().starts_with('|') {
+                let cells = table_cells(lines[index]);
+                let separator = cells.iter().all(|cell| {
+                    !cell.is_empty()
+                        && cell
+                            .chars()
+                            .all(|ch| ch == '-' || ch == ':' || ch.is_whitespace())
+                });
+                if !separator {
+                    rows.push(cells);
+                }
+                index += 1;
+            }
+            if !rows.is_empty() {
+                xml.push_str(&table_xml(&rows));
+            }
+            continue;
+        }
+        index += 1;
         if trimmed.trim().is_empty() {
             continue;
         }
@@ -197,6 +222,35 @@ fn document_xml(title: &str, body: &str) -> String {
         xml.push_str(&paragraph_xml(&text, style));
     }
     xml.push_str(r#"<w:sectPr/></w:body></w:document>"#);
+    xml
+}
+
+fn table_cells(line: &str) -> Vec<String> {
+    line.trim()
+        .trim_matches('|')
+        .split('|')
+        .map(|cell| cell.trim().to_owned())
+        .collect()
+}
+
+fn table_xml(rows: &[Vec<String>]) -> String {
+    let mut xml = String::from(
+        "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblBorders>\
+         <w:top w:val=\"single\" w:sz=\"4\"/><w:left w:val=\"single\" w:sz=\"4\"/>\
+         <w:bottom w:val=\"single\" w:sz=\"4\"/><w:right w:val=\"single\" w:sz=\"4\"/>\
+         <w:insideH w:val=\"single\" w:sz=\"4\"/><w:insideV w:val=\"single\" w:sz=\"4\"/>\
+         </w:tblBorders></w:tblPr>",
+    );
+    for row in rows {
+        xml.push_str("<w:tr>");
+        for cell in row {
+            xml.push_str("<w:tc><w:p><w:r><w:t xml:space=\"preserve\">");
+            xml.push_str(&xml_escape(cell));
+            xml.push_str("</w:t></w:r></w:p></w:tc>");
+        }
+        xml.push_str("</w:tr>");
+    }
+    xml.push_str("</w:tbl>");
     xml
 }
 
@@ -378,7 +432,11 @@ mod tests {
     fn docx_export_is_a_zip_with_word_document() {
         use std::io::Read;
 
-        let bytes = render_docx("Title", "# Heading\n\nBody & more\n").unwrap();
+        let bytes = render_docx(
+            "Title",
+            "# Heading\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nBody & more\n",
+        )
+        .unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut document = String::new();
         archive
@@ -390,6 +448,8 @@ mod tests {
         assert!(document.contains("Heading"));
         assert!(document.contains("Body &amp; more"));
         assert!(document.contains("Heading1"));
+        assert!(document.contains("<w:tbl>"));
+        assert!(document.contains("<w:t xml:space=\"preserve\">b</w:t>"));
     }
 
     #[test]
