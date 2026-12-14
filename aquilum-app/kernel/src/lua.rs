@@ -17,8 +17,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use milly_api::{
-    CommandResult, CommandSpec, EditorApi, Error, Host, Manifest, Placement, Plugin, PluginId,
-    SettingSpec, SettingValue, Slot, View, ViewBody,
+    BaseViewRequest, Brush, CommandResult, CommandSpec, EditorApi, Error, Event, EventKind,
+    FieldValue, Host, Manifest, NoteEntry, Placement, Plugin, PluginId, Point, Scene, SceneItem,
+    SettingSpec, SettingValue, Slot, TextSpan, View, ViewBody,
 };
 use mlua::{Function, HookTriggers, Lua, RegistryKey, Table, Value, VmState};
 
@@ -37,12 +38,24 @@ pub struct LuaPlugin {
     commands: Vec<LuaCommand>,
     settings: Vec<SettingSpec>,
     views: Vec<View>,
+    base_views: Vec<LuaBaseView>,
+    events: Vec<LuaEvent>,
     logs: Vec<String>,
 }
 
 struct LuaCommand {
     id: String,
     title: String,
+    handler: RegistryKey,
+}
+
+struct LuaBaseView {
+    kind: String,
+    handler: RegistryKey,
+}
+
+struct LuaEvent {
+    kind: EventKind,
     handler: RegistryKey,
 }
 
@@ -147,6 +160,38 @@ impl LuaPlugin {
                 .map_err(script)?,
             )
             .map_err(script)?;
+        let base_views = Arc::clone(&registrations);
+        milly
+            .set(
+                "base_view",
+                lua.create_function(move |lua, (kind, handler): (String, Function)| {
+                    let key = lua.create_registry_value(handler)?;
+                    if let Ok(mut registered) = base_views.lock() {
+                        registered.base_views.push(LuaBaseView {
+                            kind,
+                            handler: key,
+                        });
+                    }
+                    Ok(())
+                })
+                .map_err(script)?,
+            )
+            .map_err(script)?;
+        let events = Arc::clone(&registrations);
+        milly
+            .set(
+                "event",
+                lua.create_function(move |lua, (kind, handler): (String, Function)| {
+                    let kind = event_kind(&kind)?;
+                    let key = lua.create_registry_value(handler)?;
+                    if let Ok(mut registered) = events.lock() {
+                        registered.events.push(LuaEvent { kind, handler: key });
+                    }
+                    Ok(())
+                })
+                .map_err(script)?,
+            )
+            .map_err(script)?;
         let logs = Arc::clone(&registrations);
         milly
             .set(
@@ -179,6 +224,8 @@ impl LuaPlugin {
             commands,
             settings,
             views,
+            base_views,
+            events,
             logs,
         } = registrations
             .lock()
@@ -191,6 +238,8 @@ impl LuaPlugin {
             commands,
             settings,
             views,
+            base_views,
+            events,
             logs,
         })
     }
@@ -230,6 +279,40 @@ impl Plugin for LuaPlugin {
                 views.register(view);
             }
         }
+        if !self.base_views.is_empty() {
+            let base_views = host
+                .base_views()
+                .ok_or_else(|| Error::Activation("host has no base views".into()))?;
+            for view in self.base_views.drain(..) {
+                let handler = Handler {
+                    key: view.handler,
+                    lua: Arc::clone(&self.lua),
+                    budget: Arc::clone(&self.budget),
+                    settings: setting_keys.clone(),
+                };
+                base_views.register_base_view(
+                    view.kind,
+                    Arc::new(move |request| run_base_view(&handler, request)),
+                );
+            }
+        }
+        if !self.events.is_empty() {
+            let events = host
+                .events()
+                .ok_or_else(|| Error::Activation("host has no events".into()))?;
+            for event in self.events.drain(..) {
+                let handler = Handler {
+                    key: event.handler,
+                    lua: Arc::clone(&self.lua),
+                    budget: Arc::clone(&self.budget),
+                    settings: setting_keys.clone(),
+                };
+                events.subscribe(
+                    event.kind,
+                    Box::new(move |event| run_event(&handler, event)),
+                );
+            }
+        }
         let commands = host
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
@@ -257,6 +340,8 @@ struct Registrations {
     commands: Vec<LuaCommand>,
     settings: Vec<SettingSpec>,
     views: Vec<View>,
+    base_views: Vec<LuaBaseView>,
+    events: Vec<LuaEvent>,
     logs: Vec<String>,
 }
 
@@ -350,6 +435,40 @@ fn editor(host: &mut dyn Host) -> Result<&mut dyn EditorApi, Error> {
         .ok_or_else(|| Error::Editor("no active editor".into()))
 }
 
+fn event_kind(kind: &str) -> mlua::Result<EventKind> {
+    match kind.to_ascii_lowercase().as_str() {
+        "note_opened" | "note-opened" => Ok(EventKind::NoteOpened),
+        "note_saved" | "note-saved" => Ok(EventKind::NoteSaved),
+        "workspace_changed" | "workspace-changed" => Ok(EventKind::WorkspaceChanged),
+        other => Err(mlua::Error::runtime(format!("unknown event: {other}"))),
+    }
+}
+
+fn event_name(kind: EventKind) -> &'static str {
+    match kind {
+        EventKind::NoteOpened => "note_opened",
+        EventKind::NoteSaved => "note_saved",
+        EventKind::WorkspaceChanged => "workspace_changed",
+    }
+}
+
+fn run_event(handler: &Handler, event: &Event) {
+    let Ok(lua) = handler.lua.lock() else {
+        return;
+    };
+    let Ok(function) = lua.registry_value::<Function>(&handler.key) else {
+        return;
+    };
+    let Ok(context) = lua.create_table() else {
+        return;
+    };
+    let _ = context.set("kind", event_name(event.kind));
+    let _ = context.set("path", event.path.clone());
+    let _ = with_budget(&handler.budget, COMMAND_BUDGET, || {
+        function.call::<()>(context).map_err(script)
+    });
+}
+
 fn setting_value(value: &Value) -> mlua::Result<SettingValue> {
     match value {
         Value::Boolean(value) => Ok(SettingValue::Bool(*value)),
@@ -413,6 +532,96 @@ fn view_body(table: &Table) -> mlua::Result<ViewBody> {
     ))
 }
 
+fn run_base_view(handler: &Handler, request: &BaseViewRequest<'_>) -> Option<Scene> {
+    let lua = handler.lua.lock().ok()?;
+    let function: Function = lua.registry_value(&handler.key).ok()?;
+    let context = base_context(&lua, request).ok()?;
+    let value = with_budget(&handler.budget, COMMAND_BUDGET, || {
+        function.call::<Option<Table>>(context).map_err(script)
+    })
+    .ok()?;
+    base_scene(value, request)
+}
+
+fn base_context(lua: &Lua, request: &BaseViewRequest<'_>) -> mlua::Result<Table> {
+    let context = lua.create_table()?;
+    context.set("kind", request.kind)?;
+    context.set("body", request.body)?;
+    context.set("width", request.width)?;
+    context.set("font_size", request.font_size)?;
+    let notes = lua.create_table()?;
+    for (index, note) in request.notes.iter().enumerate() {
+        notes.set(index + 1, note_table(lua, note)?)?;
+    }
+    context.set("notes", notes)?;
+    let plugins = lua.create_table()?;
+    for (index, id) in request.plugins.iter().enumerate() {
+        plugins.set(index + 1, id.clone())?;
+    }
+    context.set("plugins", plugins)?;
+    Ok(context)
+}
+
+fn note_table(lua: &Lua, note: &NoteEntry) -> mlua::Result<Table> {
+    let table = lua.create_table()?;
+    table.set("path", note.path.as_str())?;
+    table.set("title", note.title.as_str())?;
+    let fields = lua.create_table()?;
+    for field in &note.fields {
+        fields.set(field.key.as_str(), field_value(lua, &field.value)?)?;
+    }
+    table.set("fields", fields)?;
+    Ok(table)
+}
+
+fn field_value(lua: &Lua, value: &FieldValue) -> mlua::Result<Value> {
+    Ok(match value {
+        FieldValue::Text(text) => Value::String(lua.create_string(text)?),
+        FieldValue::Number(number) => Value::Number(*number),
+        FieldValue::Bool(value) => Value::Boolean(*value),
+        FieldValue::List(items) => {
+            let list = lua.create_table()?;
+            for (index, item) in items.iter().enumerate() {
+                list.set(index + 1, item.as_str())?;
+            }
+            Value::Table(list)
+        }
+    })
+}
+
+fn base_scene(value: Option<Table>, request: &BaseViewRequest<'_>) -> Option<Scene> {
+    let table = value?;
+    let size = request.font_size.max(12.0);
+    let mut scene = Scene::new();
+    let mut y = 4.0;
+    let mut any = false;
+    let mut push = |text: String, size: f32, brush: &str, y: &mut f64| {
+        scene.push(SceneItem::Text {
+            spans: vec![TextSpan::new(text)],
+            at: Point::new(0.0, *y),
+            size,
+            brush: Brush::Token(brush.into()),
+        });
+        *y += f64::from(size) * 1.8;
+        any = true;
+    };
+    if let Some(title) = table.get::<Option<String>>("title").ok().flatten() {
+        push(title, size + 2.0, "text", &mut y);
+    }
+    if let Some(text) = table.get::<Option<String>>("text").ok().flatten() {
+        push(text, size, "text", &mut y);
+    }
+    if let Some(lines) = table.get::<Option<Table>>("lines").ok().flatten() {
+        for line in lines.sequence_values::<String>().flatten() {
+            push(line, size, "text-muted", &mut y);
+        }
+    }
+    if !any {
+        return None;
+    }
+    Some(scene)
+}
+
 fn with_budget<T>(
     budget: &Arc<Mutex<Option<Instant>>>,
     limit: Duration,
@@ -436,6 +645,7 @@ fn script(error: mlua::Error) -> Error {
 mod tests {
     use super::*;
     use crate::KernelHost;
+    use milly_api::{Approximate, BaseViewLookup};
 
     fn pack(text: &str) -> tempfile::TempDir {
         let directory = tempfile::tempdir().unwrap();
@@ -493,6 +703,62 @@ mod tests {
             .collect();
         assert_eq!(views.len(), 1);
         assert_eq!(views[0].id, "demo.view");
+    }
+
+    #[test]
+    fn a_pack_registers_a_base_view() {
+        let directory = pack(
+            r#"
+            milly.base_view("calendar", function(ctx)
+              return {
+                title = "Calendar",
+                text = ctx.kind .. ":" .. #ctx.notes,
+              }
+            end)
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        let request = BaseViewRequest {
+            kind: "calendar",
+            body: "views:\n  - type: calendar\n",
+            width: 400.0,
+            font_size: 14.0,
+            measure: &Approximate,
+            notes: &[],
+            plugins: &[],
+        };
+        let scene = host
+            .base_view_registry()
+            .render_base_view("calendar", &request)
+            .expect("base view");
+        assert!(scene.items.iter().any(|item| matches!(
+            item,
+            SceneItem::Text { spans, .. }
+                if spans.iter().any(|span| span.text == "calendar:0")
+        )));
+    }
+
+    #[test]
+    fn a_pack_observes_events() {
+        let directory = pack(
+            r#"
+            local seen = 0
+            milly.event("note_opened", function(event) seen = seen + 1 end)
+            milly.command("demo.seen", "Demo: seen", function()
+              return { message = tostring(seen) }
+            end)
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        host.emit(EventKind::NoteOpened, Some("a.md".into()));
+        let result = host.run("demo.seen").unwrap().unwrap();
+        assert_eq!(result.message.as_deref(), Some("1"));
     }
 
     #[test]

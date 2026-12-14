@@ -5,11 +5,11 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1 done** (vault profiles, live reload,
-  base `requires`, base view plugins, plugin sources, `plugins.lock`, custom
-  themes, Lua command packs).
-  Next: Lua settings/views/events + watchdog, server catalog/signatures, then
-  reading polish and export.
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.3 done** (vault profiles, live
+  reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
+  Lua command packs, watchdog/settings/static views/events/base views).
+  Next: server catalog/signatures, richer Lua scene/view API, then reading polish
+  and export.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
@@ -242,6 +242,12 @@
   slots). The Lua hook enforces a wall-clock budget (250 ms activation, 150 ms
   per command) every 100k instructions, so a runaway script becomes an error
   instead of freezing the UI.
+- **W7.3:** Lua API adds observation-only `milly.event` (`note_opened`,
+  `note_saved`, `workspace_changed`; event `kind`/`path`) and
+  `milly.base_view(kind, fn)`. Base views receive `kind`, YAML `body`, width/font
+  size, notes (`path/title/fields`) and active plugin ids; they return
+  `title`/`text`/`lines` which the host turns into a `Scene`. Arbitrary shapes and
+  host-mutating events are next.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -253,10 +259,10 @@
 
 ## Next steps (in order)
 
-1. Lua API expansion: settings, views, events, base views, block renderers and an
-   instruction/time watchdog.
-2. Server catalog: signed manifests/hashes, install/update into the vault,
+1. Server catalog: signed manifests/hashes, install/update into the vault,
    verification against `plugins.lock`.
+2. Richer Lua API: scene shapes, dynamic view updates, host-mutating events and
+   block renderers.
 3. `.obsidian/themes/*/theme.css` import and the remaining reading/export work
    (PDF/HTML/DOCX). [`VAULT-PROFILE.md`](VAULT-PROFILE.md),
    [`LUA-PLUGINS.md`](LUA-PLUGINS.md) and [`BASES.md`](BASES.md) are the current

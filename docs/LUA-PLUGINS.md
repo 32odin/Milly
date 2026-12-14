@@ -47,6 +47,8 @@ Registration API currently exposed to a pack:
 | `milly.command(id, title, fn)` | register a command |
 | `milly.setting(key, title, default)` | register a string/number/bool setting |
 | `milly.view(id, slot, placement, body)` | register a static view |
+| `milly.event(kind, fn)` | observe `note_opened` / `note_saved` / `workspace_changed` |
+| `milly.base_view(kind, fn)` | provide a `.base` `views[].type` |
 | `milly.log(text)` | write to the app log during activation |
 
 Static view body:
@@ -62,6 +64,41 @@ milly.view("demo.view", "statusbar", "end", {
 
 Slots: `overlay`, `toolbar`, `note_header`, `statusbar`, `panel`. Placement:
 `start` or `end`. Dynamic `milly.view_update` is not implemented yet.
+
+Events are observation-only for now:
+
+```lua
+local opened = 0
+milly.event("note_opened", function(event)
+  opened = opened + 1
+end)
+
+milly.command("demo.seen", "Demo: seen", function()
+  return { message = tostring(opened) }
+end)
+```
+
+The event table has `kind` and `path`. Event callbacks cannot call the host or
+change the note yet; they can update Lua state for later commands.
+
+A base view is a `views[].type`:
+
+```lua
+milly.base_view("calendar", function(ctx)
+  return {
+    title = "Calendar",
+    lines = {
+      "kind: " .. ctx.kind,
+      "notes: " .. #ctx.notes,
+    },
+  }
+end)
+```
+
+Base view context: `kind`, `body`, `width`, `font_size`, `notes` (each with
+`path`, `title`, `fields`) and `plugins` (active ids). The returned table may
+contain `title`, `text` and `lines`; the host turns those into a neutral `Scene`.
+Arbitrary shapes/vectors from Lua are a later API.
 
 ## Command context
 
@@ -106,7 +143,8 @@ receives `Host`, Masonry widgets or raw coordinates.
 
 ## Not implemented yet
 
-- `milly.event`, base views, block renderers and dynamic view updates.
+- Events that call the host, block renderers and dynamic view updates.
+- Arbitrary `Scene` shapes from Lua base views (text/lines only).
 - Direct `VaultApi`/`EditorApi` calls; commands use the declarative result table.
 - Signatures/hashes and server installation (`plugins.lock` already records the
   intended source/version).

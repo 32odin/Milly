@@ -132,6 +132,11 @@ impl KernelHost {
         self.speech.clone()
     }
 
+    /// Plugin-provided `.base` view types (ADR-0023).
+    pub fn base_view_registry(&self) -> &BaseViewRegistry {
+        &self.base_views
+    }
+
     /// Shared document state; native publishes the active tab before a command
     /// and opens paths a plugin queued afterwards (ADR-0021).
     pub fn document_queue(&self) -> DocumentQueue {
