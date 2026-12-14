@@ -30,7 +30,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    - `RenderContext` accessors migrated; the API v1 typed-id slice is done
      (ADR-0027). Next: reading polish.
 5. **Lua host-mutating events / richer Scene** if needed. Lua scenes now support
-   paths and groups; glyphs and images remain.
+   paths, groups, images and glyphs; host-mutating events remain.
 
 ## Do not
 

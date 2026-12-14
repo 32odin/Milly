@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.47 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.48 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -435,6 +435,9 @@
 - **W7.47:** catalog polish: an installing/rolling-back row disables its buttons and
   shows a spinning indicator; a row named in the error shows a failed indicator;
   installed/rolled-back status text uses the success tone.
+- **W7.48:** Lua scenes can draw `image` items (pack-relative files or `data:`
+  URIs) and raw `glyphs` runs using a font inside the pack. Plugin views and
+  fenced-block scenes fit and centre images, so Mermaid SVG images now render.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -455,8 +458,8 @@
    substitution, the exported figure list and the in-app Figures panel are done.
 3. Reading polish: paging, hover previews, dedicated typography and optional
    scroll progress are done; annotations are intentionally deferred.
-4. Richer Lua API: paths and groups are done; host-mutating events, glyphs and
-   images in Scenes remain.
+4. Richer Lua API: paths, groups, images and glyphs are done; host-mutating
+   events remain.
 5. Catalog polish: rollback, the two-version package cache and cache clearing are
    done. Delta updates and the production trust key remain.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),

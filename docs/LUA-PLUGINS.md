@@ -161,6 +161,16 @@ return {
     { group = { x = 8, y = 8, scale = 0.5, items = {
         { text = "nested", x = 0, y = 0 },
       } } },
+    { image = { src = "assets/logo.png", x = 8, y = 8, w = 32, h = 32 } },
+    { glyphs = {
+        font = "assets/Inter.ttf",
+        size = 16,
+        color = "#102030",
+        items = {
+          { id = 36, x = 0, y = 16 },
+          { id = 37, x = 12, y = 16 },
+        },
+      } },
   },
   view_update = {                -- update a static view by id
     id = "demo.view",
@@ -170,10 +180,15 @@ return {
 ```
 
 Scene items support `rect`, `text`, `line`, `path` (`move`/`line`/`quad`/
-`cubic`/`close`, optional fill/stroke) and `group` (`x`/`y`/`scale` or a
-6-number `matrix`, optional `clip`, nested `items`); colours are `#rrggbb` or
-theme tokens (`text`, `text-muted`, `border`, `accent`, `surface`). Glyphs and
-images are not exposed yet.
+`cubic`/`close`, optional fill/stroke), `group` (`x`/`y`/`scale` or a 6-number
+`matrix`, optional `clip`, nested `items`), `image` and raw `glyphs`. Colours are
+`#rrggbb` or theme tokens (`text`, `text-muted`, `border`, `accent`, `surface`).
+
+`image.src` is relative to the pack folder or a `data:` URI. Images scale to fit
+their box and stay centred, so diagrams keep their proportions. `glyphs.font`
+is a TTF/OTF font file inside the pack; glyph ids are font-specific and suit
+advanced typesetting rather than ordinary text (use `text` for that). Pack assets
+may not use absolute paths or `..` to escape the pack folder.
 
 The host applies these through the same queues as Rust plugins; Lua never
 receives `Host`, Masonry widgets or raw coordinates.
@@ -185,12 +200,13 @@ receives `Host`, Masonry widgets or raw coordinates.
 - A 16 MB memory limit is applied.
 - A wall-clock watchdog checks every 100k instructions: 250 ms for activation,
   150 ms per command. A runaway loop becomes a Lua error instead of a frozen UI.
-- No network, filesystem or vault-read API is exposed yet.
+- No network or general filesystem API is exposed yet; scenes can read assets
+  inside their own pack only.
 
 ## Not implemented yet
 
 - Events that call the host.
-- Arbitrary `Scene` shapes beyond rect/text/line/path/group (glyphs, images).
+- Arbitrary `Scene` shapes beyond rect/text/line/path/group/image/glyphs.
 - Direct `VaultApi`/`EditorApi` calls; commands use the declarative result table.
 - Signatures/hashes and server installation (`plugins.lock` already records the
   intended source/version).

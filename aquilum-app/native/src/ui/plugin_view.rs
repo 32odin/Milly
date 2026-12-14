@@ -154,8 +154,38 @@ fn paint_draws<S: PaintSink + ?Sized>(
                 }
             }
             Draw::Glyphs(run) => paint_glyphs(painter, run, at),
+            Draw::Image { rect, image } => paint_image(painter, *rect, image, at),
         }
     }
+}
+
+fn paint_image<S: PaintSink + ?Sized>(
+    painter: &mut Painter<'_, S>,
+    rect: Rect,
+    image: &masonry::peniko::ImageBrush,
+    at: Affine,
+) {
+    let (natural_width, natural_height) = (
+        f64::from(image.image.width),
+        f64::from(image.image.height),
+    );
+    if natural_width <= 0.0 || natural_height <= 0.0 {
+        return;
+    }
+    // SVG images default to "meet": scale to fit and centre in the box.
+    let target = at.transform_rect_bbox(rect);
+    let scale = (target.width() / natural_width).min(target.height() / natural_height);
+    let size = masonry::kurbo::Size::new(natural_width * scale, natural_height * scale);
+    let origin = masonry::kurbo::Point::new(
+        target.x0 + (target.width() - size.width) / 2.0,
+        target.y0 + (target.height() - size.height) / 2.0,
+    );
+    painter.with_fill_clip(RoundedRect::from_rect(target, 0.0), |painter| {
+        painter.draw_image(
+            image,
+            Affine::translate(origin.to_vec2()) * Affine::scale(scale),
+        );
+    });
 }
 
 fn paint_glyphs<S: PaintSink + ?Sized>(
@@ -314,6 +344,22 @@ mod tests {
         assert_eq!(draws.len(), 1);
         assert_eq!(bounds(&draws), Some(Rect::new(10.0, 20.0, 110.0, 60.0)));
         assert_eq!(text_count(&draws), 0);
+    }
+
+    #[test]
+    fn a_data_uri_image_becomes_an_image_draw() {
+        use base64::Engine;
+        let png = include_bytes!("../../assets/icon-64.png");
+        let source = format!(
+            "data:image/png;base64,{}",
+            base64::engine::general_purpose::STANDARD.encode(png)
+        );
+        let draws = flatten(&[SceneItem::Image {
+            source,
+            rect: milly_api::Rect::new(0.0, 0.0, 16.0, 16.0),
+        }]);
+        assert!(matches!(draws.first(), Some(Draw::Image { .. })));
+        assert_eq!(bounds(&draws), Some(Rect::new(0.0, 0.0, 16.0, 16.0)));
     }
 
     #[test]

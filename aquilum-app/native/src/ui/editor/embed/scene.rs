@@ -105,6 +105,9 @@ fn convert(
                     .map(|color| Color::from_rgba8(color.r, color.g, color.b, color.a));
                 out.push(Item::Glyphs(face, run.size * scale as f32, glyphs, color));
             }
+            Draw::Image { rect, image } => {
+                out.push(Item::FitImage(at.transform_rect_bbox(*rect), image.clone()));
+            }
         }
     }
 }

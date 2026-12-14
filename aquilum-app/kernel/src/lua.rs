@@ -12,15 +12,15 @@
 //! ```
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use milly_api::{
     BaseViewRequest, Brush, Color, CommandResult, CommandSpec, EditorApi, Error, Event, EventKind,
-    FieldValue, Host, Manifest, NoteEntry, PathSegment, Placement, Plugin, PluginId, Point, Rect,
-    RenderRequest, Scene, SceneItem, SettingSpec, SettingValue, Slot, Stroke, TextSpan, View,
-    ViewBody,
+    FieldValue, Glyph, GlyphFont, GlyphRun, Host, Manifest, NoteEntry, PathSegment, Placement,
+    Plugin, PluginId, Point, Rect, RenderRequest, Scene, SceneItem, SettingSpec, SettingValue, Slot,
+    Stroke, TextSpan, View, ViewBody,
 };
 use mlua::{Function, HookTriggers, Lua, RegistryKey, Table, Value, VmState};
 
@@ -34,6 +34,7 @@ const INSTRUCTION_STEP: u32 = 100_000;
 /// A loaded `.milly/plugins/<id>` pack.
 pub struct LuaPlugin {
     manifest: Manifest,
+    dir: Arc<PathBuf>,
     lua: Arc<Mutex<Lua>>,
     budget: Arc<Mutex<Option<Instant>>>,
     commands: Vec<LuaCommand>,
@@ -69,6 +70,7 @@ struct LuaBlock {
 /// Keeps the Lua state alive while its registry key is dropped.
 struct Handler {
     key: RegistryKey,
+    dir: Arc<PathBuf>,
     lua: Arc<Mutex<Lua>>,
     budget: Arc<Mutex<Option<Instant>>>,
     settings: Vec<String>,
@@ -77,7 +79,10 @@ struct Handler {
 impl LuaPlugin {
     /// Load and compile a pack from its folder.
     pub fn load(dir: &Path) -> Result<Self, Error> {
-        let manifest = read_manifest(dir)?;
+        let dir = dir
+            .canonicalize()
+            .unwrap_or_else(|_| dir.to_path_buf());
+        let manifest = read_manifest(&dir)?;
         let entry = if manifest.entry.ends_with(".lua") {
             manifest.entry.clone()
         } else {
@@ -258,6 +263,7 @@ impl LuaPlugin {
             .unwrap_or_default();
         Ok(LuaPlugin {
             manifest,
+            dir: Arc::new(dir),
             lua: Arc::new(Mutex::new(lua)),
             budget,
             commands,
@@ -313,6 +319,7 @@ impl Plugin for LuaPlugin {
                 let handler = Handler {
                     key: view.handler,
                     lua: Arc::clone(&self.lua),
+                    dir: Arc::clone(&self.dir),
                     budget: Arc::clone(&self.budget),
                     settings: setting_keys.clone(),
                 };
@@ -330,6 +337,7 @@ impl Plugin for LuaPlugin {
                 let handler = Handler {
                     key: event.handler,
                     lua: Arc::clone(&self.lua),
+                    dir: Arc::clone(&self.dir),
                     budget: Arc::clone(&self.budget),
                     settings: setting_keys.clone(),
                 };
@@ -347,6 +355,7 @@ impl Plugin for LuaPlugin {
                 let handler = Handler {
                     key: block.handler,
                     lua: Arc::clone(&self.lua),
+                    dir: Arc::clone(&self.dir),
                     budget: Arc::clone(&self.budget),
                     settings: setting_keys.clone(),
                 };
@@ -363,6 +372,7 @@ impl Plugin for LuaPlugin {
             let handler = Handler {
                 key: command.handler,
                 lua: Arc::clone(&self.lua),
+                dir: Arc::clone(&self.dir),
                 budget: Arc::clone(&self.budget),
                 settings: setting_keys.clone(),
             };
@@ -406,7 +416,7 @@ fn run(handler: &Handler, host: &mut dyn Host) -> Result<CommandResult, Error> {
     let value = with_budget(&handler.budget, COMMAND_BUDGET, || {
         function.call::<Option<Table>>(context).map_err(script)
     })?;
-    actions(host, value)
+    actions(host, &handler.dir, value)
 }
 
 fn handler_key(handler: &Handler) -> String {
@@ -451,7 +461,11 @@ fn context(
     Ok(context)
 }
 
-fn actions(host: &mut dyn Host, value: Option<Table>) -> Result<CommandResult, Error> {
+fn actions(
+    host: &mut dyn Host,
+    pack: &Path,
+    value: Option<Table>,
+) -> Result<CommandResult, Error> {
     let Some(table) = value else {
         return Ok(CommandResult::default());
     };
@@ -463,7 +477,7 @@ fn actions(host: &mut dyn Host, value: Option<Table>) -> Result<CommandResult, E
         result.open = Some(open);
     }
     if let Some(scene) = table.get::<Option<Table>>("scene").map_err(script)? {
-        result.scene = Some(scene_from_table(&scene).map_err(script)?);
+        result.scene = Some(scene_from_table(&scene, pack).map_err(script)?);
     }
     if let Some(update) = table.get::<Option<Table>>("view_update").map_err(script)? {
         let id = update.get::<String>("id").map_err(script)?;
@@ -589,13 +603,13 @@ fn view_body(table: &Table) -> mlua::Result<ViewBody> {
 
 /// Convert a declarative Lua scene:
 /// `{ { rect = { x, y, w, h, radius, fill, stroke, stroke_width } }, ... }`.
-fn scene_from_table(table: &Table) -> mlua::Result<Scene> {
+fn scene_from_table(table: &Table, pack: &Path) -> mlua::Result<Scene> {
     let mut scene = Scene::new();
-    scene.items = scene_items(table)?;
+    scene.items = scene_items(table, pack)?;
     Ok(scene)
 }
 
-fn scene_items(table: &Table) -> mlua::Result<Vec<SceneItem>> {
+fn scene_items(table: &Table, pack: &Path) -> mlua::Result<Vec<SceneItem>> {
     let mut items = Vec::new();
     for item in table.sequence_values::<Table>() {
         let item = item?;
@@ -626,7 +640,7 @@ fn scene_items(table: &Table) -> mlua::Result<Vec<SceneItem>> {
             let Some(items_table) = group.get::<Option<Table>>("items")? else {
                 return Err(mlua::Error::runtime("group needs `items`"));
             };
-            items.push(SceneItem::Group { transform, clip, items: scene_items(&items_table)? });
+            items.push(SceneItem::Group { transform, clip, items: scene_items(&items_table, pack)? });
             continue;
         }
         if let Some(rect) = item.get::<Option<Table>>("rect")? {
@@ -689,11 +703,84 @@ fn scene_items(table: &Table) -> mlua::Result<Vec<SceneItem>> {
             });
             continue;
         }
+        if let Some(image) = item.get::<Option<Table>>("image")? {
+            let source = image
+                .get::<Option<String>>("src")?
+                .or(image.get::<Option<String>>("source")?)
+                .or(image.get::<Option<String>>("href")?)
+                .ok_or_else(|| mlua::Error::runtime("image needs `src`"))?;
+            let source = if source.starts_with("data:") {
+                source
+            } else {
+                asset_path(pack, &source)?.to_string_lossy().into_owned()
+            };
+            let x = image.get::<Option<f64>>("x")?.unwrap_or(0.0);
+            let y = image.get::<Option<f64>>("y")?.unwrap_or(0.0);
+            let w = image.get::<Option<f64>>("w")?.unwrap_or(1.0);
+            let h = image.get::<Option<f64>>("h")?.unwrap_or(1.0);
+            items.push(SceneItem::Image {
+                source,
+                rect: Rect::new(x, y, w, h),
+            });
+            continue;
+        }
+        if let Some(run) = item.get::<Option<Table>>("glyphs")? {
+            let font = run
+                .get::<Option<String>>("font")?
+                .ok_or_else(|| mlua::Error::runtime("glyphs need `font`"))?;
+            let data: Arc<[u8]> = Arc::from(fs::read(asset_path(pack, &font)?).map_err(|error| {
+                mlua::Error::runtime(format!("cannot read font `{font}`: {error}"))
+            })?);
+            let index = run.get::<Option<u32>>("font_index")?.unwrap_or(0);
+            let size = run.get::<Option<f32>>("size")?.unwrap_or(14.0);
+            let color = run
+                .get::<Option<String>>("color")?
+                .and_then(|color| hex_color(&color))
+                .map(|[r, g, b]| Color::rgba(r, g, b, 255));
+            let Some(list) = run.get::<Option<Table>>("items")? else {
+                return Err(mlua::Error::runtime("glyphs need `items`"));
+            };
+            let mut glyphs = Vec::new();
+            for glyph in list.sequence_values::<Table>() {
+                let glyph = glyph?;
+                glyphs.push(Glyph {
+                    id: glyph.get::<u32>("id")?,
+                    x: glyph.get::<Option<f32>>("x")?.unwrap_or(0.0),
+                    y: glyph.get::<Option<f32>>("y")?.unwrap_or(0.0),
+                });
+            }
+            items.push(SceneItem::Glyphs(GlyphRun {
+                font: GlyphFont { data, index },
+                size,
+                glyphs,
+                color,
+            }));
+            continue;
+        }
         return Err(mlua::Error::runtime(
-            "scene item needs `rect`, `text`, `line`, `path` or `group`",
+            "scene item needs `rect`, `text`, `line`, `path`, `image`, `glyphs` or `group`",
         ));
     }
     Ok(items)
+}
+
+/// Resolve an asset shipped with the pack. Absolute paths and `..` escapes are
+/// rejected so a script can only read files inside its own folder.
+fn asset_path(pack: &Path, value: &str) -> mlua::Result<PathBuf> {
+    let path = Path::new(value);
+    if path.is_absolute() || value.contains("://") {
+        return Err(mlua::Error::runtime(
+            "pack assets must be relative to the pack folder",
+        ));
+    }
+    let resolved = pack
+        .join(path)
+        .canonicalize()
+        .map_err(|error| mlua::Error::runtime(format!("cannot read `{value}`: {error}")))?;
+    if !resolved.starts_with(pack) {
+        return Err(mlua::Error::runtime("pack asset escapes the pack folder"));
+    }
+    Ok(resolved)
 }
 
 fn path_segments(table: &Table) -> mlua::Result<Vec<PathSegment>> {
@@ -745,7 +832,7 @@ fn run_block(handler: &Handler, request: &RenderRequest<'_>) -> Option<Scene> {
     })
     .ok()?;
     let scene = value?.get::<Option<Table>>("scene").ok().flatten()?;
-    scene_from_table(&scene).ok()
+    scene_from_table(&scene, &handler.dir).ok()
 }
 
 fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> {
@@ -775,7 +862,7 @@ fn run_base_view(handler: &Handler, request: &BaseViewRequest<'_>) -> Option<Sce
         function.call::<Option<Table>>(context).map_err(script)
     })
     .ok()?;
-    base_scene(value, request)
+    base_scene(value, request, &handler.dir)
 }
 
 fn base_context(lua: &Lua, request: &BaseViewRequest<'_>) -> mlua::Result<Table> {
@@ -824,10 +911,10 @@ fn field_value(lua: &Lua, value: &FieldValue) -> mlua::Result<Value> {
     })
 }
 
-fn base_scene(value: Option<Table>, request: &BaseViewRequest<'_>) -> Option<Scene> {
+fn base_scene(value: Option<Table>, request: &BaseViewRequest<'_>, pack: &Path) -> Option<Scene> {
     let table = value?;
     if let Some(scene) = table.get::<Option<Table>>("scene").ok().flatten() {
-        return scene_from_table(&scene).ok();
+        return scene_from_table(&scene, pack).ok();
     }
     let size = request.font_size().max(12.0);
     let mut scene = Scene::new();
@@ -998,6 +1085,62 @@ mod tests {
         host.emit(EventKind::NoteOpened, Some("a.md".into()));
         let result = host.run("demo.seen").unwrap().unwrap();
         assert_eq!(result.message.as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn a_scene_draws_pack_images_and_raw_glyphs() {
+        let directory = pack(
+            r##"
+            milly.command("demo.assets", "Demo: assets", function()
+              return { scene = {
+                { image = { src = "assets/pixel.png", x = 1, y = 2, w = 10, h = 20 } },
+                { glyphs = {
+                    font = "assets/font.ttf",
+                    font_index = 0,
+                    size = 12,
+                    color = "#112233",
+                    items = {
+                      { id = 36, x = 1, y = 2 },
+                      { id = 37, x = 9, y = 2 },
+                    },
+                } },
+              } }
+            end)
+            "##,
+        );
+        let assets = directory.path().join("assets");
+        std::fs::create_dir(&assets).unwrap();
+        std::fs::write(assets.join("pixel.png"), b"png").unwrap();
+        std::fs::write(assets.join("font.ttf"), b"font-bytes").unwrap();
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        let scene = host.run("demo.assets").unwrap().unwrap().scene.expect("scene");
+        let SceneItem::Image { source, rect } = &scene.items[0] else {
+            panic!("image missing");
+        };
+        assert!(source.ends_with("pixel.png"));
+        assert_eq!(*rect, Rect::new(1.0, 2.0, 10.0, 20.0));
+        let SceneItem::Glyphs(run) = &scene.items[1] else {
+            panic!("glyphs missing");
+        };
+        assert_eq!(&*run.font.data, b"font-bytes");
+        assert_eq!(run.size, 12.0);
+        assert_eq!(run.glyphs.len(), 2);
+        assert_eq!(run.glyphs[1].id, 37);
+        assert_eq!(run.color, Some(Color::rgba(0x11, 0x22, 0x33, 255)));
+    }
+
+    #[test]
+    fn pack_assets_stay_inside_the_pack() {
+        let directory = tempfile::tempdir().unwrap();
+        let outside = directory.path().join("outside.png");
+        std::fs::write(&outside, b"x").unwrap();
+        let pack = directory.path().join("pack");
+        std::fs::create_dir(&pack).unwrap();
+        assert!(asset_path(&pack, "../outside.png").is_err());
+        assert!(asset_path(&pack, &outside.to_string_lossy()).is_err());
     }
 
     #[test]

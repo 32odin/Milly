@@ -23,6 +23,7 @@ pub(super) enum Item {
     PaintedText(Point, Layout<BrushIndex>, masonry::peniko::Color),
     Fill(RoundedRect, Tone),
     Image(RoundedRect, ImageBrush, [f64; 4]),
+    FitImage(Rect, ImageBrush),
     Check(Rect, bool),
     Bullet(Point),
     Button(RoundedRect, bool),
@@ -168,6 +169,19 @@ pub(super) fn paint_item<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, it
             let x = r.x0 + (r.width() - w * k) / 2.0 - f64::from(image.image.width) * l / 100.0 * k;
             let y = r.y0 + (r.height() - h * k) / 2.0 - f64::from(image.image.height) * t / 100.0 * k;
             painter.with_fill_clip(r.to_rounded_rect(shape.radii()), |painter| painter.draw_image(image, Affine::translate((x, y)) * Affine::scale(k)));
+        }
+        Item::FitImage(rect, image) => {
+            let r = at.transform_rect_bbox(*rect);
+            let (w, h) = (f64::from(image.image.width), f64::from(image.image.height));
+            if w <= 0.0 || h <= 0.0 {
+                return;
+            }
+            let k = (r.width() / w).min(r.height() / h);
+            let x = r.x0 + (r.width() - w * k) / 2.0;
+            let y = r.y0 + (r.height() - h * k) / 2.0;
+            painter.with_fill_clip(r.to_rounded_rect(0.0), |painter| {
+                painter.draw_image(image, Affine::translate((x, y)) * Affine::scale(k));
+            });
         }
         Item::Check(rect, done) => markdown::paint_check(painter, at.transform_rect_bbox(*rect), *done),
         Item::Button(shape, enabled) => {

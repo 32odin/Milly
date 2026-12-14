@@ -87,6 +87,17 @@ pub fn decode_shown(bytes: &[u8]) -> Option<Picture> {
     decode_within(bytes, shown())
 }
 
+/// Decode an inline `data:image/...;base64,...` URI.
+pub fn inline(source: &str) -> Option<Picture> {
+    use base64::Engine;
+    let (header, data) = source.strip_prefix("data:image/")?.split_once(',')?;
+    let bytes = header
+        .ends_with(";base64")
+        .then(|| base64::engine::general_purpose::STANDARD.decode(data.trim()).ok())
+        .flatten()?;
+    decode_shown(&bytes)
+}
+
 pub fn cached(path: &Path) -> Option<Picture> {
     let modified = modified(path);
     let mut cache = cache();

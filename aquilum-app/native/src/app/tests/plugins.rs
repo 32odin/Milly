@@ -331,6 +331,48 @@ fn a_mermaid_fence_is_rendered_by_the_plugin() {
 }
 
 #[test]
+fn a_lua_block_draws_an_image_from_its_pack() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.block("demo.img", function()
+          return { scene = {
+            { image = { src = "pixel.png", x = 0, y = 0, w = 40, h = 40 } },
+            { text = "image", x = 0, y = 44, size = 12 },
+          } }
+        end)
+        "#,
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("pixel.png"),
+        include_bytes!("../../../assets/icon-64.png"),
+    )
+    .unwrap();
+
+    h.app.install_plugins();
+    h.open(h.write_note("i.md", "# Image\n\n```demo.img\n```\n"));
+    h.settle();
+
+    let body = h.app.note_ids.as_ref().expect("заметка открыта").body;
+    let drawings = h
+        .root
+        .get_widget(body.id())
+        .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+        .map(|editor| editor.inner().scene_drawings())
+        .unwrap_or_default();
+    assert_eq!(drawings, 1, "Lua-блок с картинкой не нарисован");
+}
+
+#[test]
 fn a_math_block_is_rendered_by_the_plugin() {
     let mut h = Harness::new();
     h.open(h.write_note("m.md", "# Formula\n\n$$\nx^2 + y^2 = z^2\n$$\n"));

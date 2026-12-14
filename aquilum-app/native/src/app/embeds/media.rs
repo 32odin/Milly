@@ -90,10 +90,10 @@ fn download(inner: &Inner, url: &str) -> Option<PathBuf> {
 }
 
 fn inline_image(source: &str) -> Option<Fetch<Media>> {
-    use base64::Engine;
-    let (header, data) = source.strip_prefix("data:image/")?.split_once(',')?;
-    let picture = header.ends_with(";base64").then(|| base64::engine::general_purpose::STANDARD.decode(data.trim()).ok()).flatten().and_then(|bytes| crate::images::decode_shown(&bytes));
-    Some(match picture {
+    if !source.starts_with("data:image/") {
+        return None;
+    }
+    Some(match crate::images::inline(source) {
         Some(picture) => Fetch::Ready(Media { image: Some(picture.image), natural: picture.natural, video: false, path: None }),
         None => Fetch::Missing(source.to_owned()),
     })

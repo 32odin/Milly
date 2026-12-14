@@ -4,7 +4,7 @@
 
 use masonry::imaging::{PaintSink, Painter};
 use masonry::kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Shape, Stroke};
-use masonry::peniko::{Blob, Color, FontData};
+use masonry::peniko::{Blob, Color, FontData, ImageBrush};
 use milly_api::{Brush, GlyphRun, PathSegment, SceneItem, Transform};
 
 use super::theme;
@@ -65,15 +65,48 @@ pub(crate) enum Draw {
         size: f32,
     },
     Glyphs(GlyphRun),
+    Image {
+        rect: Rect,
+        image: ImageBrush,
+    },
 }
 
 pub(crate) fn flatten(items: &[SceneItem]) -> Vec<Draw> {
+    flatten_with(items, &image_source)
+}
+
+pub(crate) fn flatten_with(
+    items: &[SceneItem],
+    resolve: &dyn Fn(&str) -> Option<ImageBrush>,
+) -> Vec<Draw> {
     let mut out = Vec::new();
-    collect(items, Affine::IDENTITY, &mut out);
+    collect(items, Affine::IDENTITY, resolve, &mut out);
     out
 }
 
-fn collect(items: &[SceneItem], transform: Affine, out: &mut Vec<Draw>) {
+/// Load an image a scene refers to: inline `data:` bytes or a local file.
+/// Network URLs are never fetched while painting.
+pub(crate) fn image_source(source: &str) -> Option<ImageBrush> {
+    let source = source.trim();
+    if source.starts_with("data:image/") {
+        return crate::images::inline(source).map(|picture| picture.image);
+    }
+    if source.contains("://") {
+        return None;
+    }
+    let path = source
+        .strip_prefix("file:///")
+        .or_else(|| source.strip_prefix("file://"))
+        .unwrap_or(source);
+    crate::images::load(std::path::Path::new(&crate::paths::percent_decode(path)))
+}
+
+fn collect(
+    items: &[SceneItem],
+    transform: Affine,
+    resolve: &dyn Fn(&str) -> Option<ImageBrush>,
+    out: &mut Vec<Draw>,
+) {
     for item in items {
         match item {
             SceneItem::Group {
@@ -83,7 +116,7 @@ fn collect(items: &[SceneItem], transform: Affine, out: &mut Vec<Draw>) {
             } => {
                 let inner = transform * affine(*local);
                 let mut nested = Vec::new();
-                collect(items, inner, &mut nested);
+                collect(items, inner, resolve, &mut nested);
                 match clip {
                     Some(clip) => out.push(Draw::Clip(
                         inner.transform_rect_bbox(to_rect(*clip)),
@@ -132,7 +165,14 @@ fn collect(items: &[SceneItem], transform: Affine, out: &mut Vec<Draw>) {
                 fill: fill_of(fill),
                 stroke: edge_of(stroke),
             }),
-            SceneItem::Image { .. } => {}
+            SceneItem::Image { source, rect } => {
+                if let Some(image) = resolve(source) {
+                    out.push(Draw::Image {
+                        rect: transform.transform_rect_bbox(to_rect(*rect)),
+                        image,
+                    });
+                }
+            }
             SceneItem::Glyphs(run) => {
                 let mut run = run.clone();
                 for glyph in &mut run.glyphs {
@@ -181,6 +221,7 @@ pub(crate) fn bounds(draws: &[Draw]) -> Option<Rect> {
                 }
                 bounds
             }
+            Draw::Image { rect, .. } => Some(*rect),
         };
         if let Some(rect) = rect.filter(|rect| rect.width() > 0.0 && rect.height() > 0.0) {
             found = Some(match found {
