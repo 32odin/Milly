@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.32 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.33 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -376,6 +376,10 @@
   section with numbered captions; HTML gives labeled figures `id="fig-name"`
   anchors and links the list to them. `milly-export` now takes one `Labels`
   bundle (caption, reference, figures) instead of separate callbacks.
+- **W7.33:** in-app figure panel. `Mode::Figures` reads the active note text
+  (including unsaved edits), lists captions with numbers and jumps to the image
+  line. Refreshes when the note text settles after typing. Adds the Figures mode
+  button, title/empty strings, and a panel test.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -393,7 +397,7 @@
    drag-and-drop and per-window panel layout are done. Next: native window tabs,
    window menu/hotkey polish.
 2. Figure labels/cross-references: parsing, numbering, HTML/DOCX, editor/print
-   substitution and the figure list are done.
+   substitution, the exported figure list and the in-app Figures panel are done.
 3. Migrate call sites to `RenderContext`/typed ids (ADR-0025).
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 5. Catalog polish: rollback/delta/cache and the production trust key.

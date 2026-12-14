@@ -160,6 +160,8 @@ pub struct FigureEntry {
     pub number: usize,
     pub label: Option<String>,
     pub caption: String,
+    /// Byte offset of the image line in the source.
+    pub offset: usize,
 }
 
 impl FigureEntry {
@@ -188,7 +190,10 @@ impl FigureIndex {
     pub fn scan(body: &str) -> Self {
         let mut index = FigureIndex::default();
         let mut fence: Option<(u8, usize)> = None;
-        for line in body.lines() {
+        let mut offset = 0;
+        for line in body.split_inclusive('\n') {
+            let start = offset;
+            offset += line.len();
             let trimmed = line.trim();
             if let Some((ch, len)) = fence {
                 if trimmed.len() >= len && trimmed.bytes().take(len).all(|byte| byte == ch) {
@@ -206,7 +211,7 @@ impl FigureIndex {
             let image = parse_image(line);
             if let Some(caption) = image.caption.as_deref().filter(|caption| !caption.trim().is_empty()) {
                 index.count += 1;
-                index.entries.push(FigureEntry { number: index.count, label: image.label.clone(), caption: caption.to_owned() });
+                index.entries.push(FigureEntry { number: index.count, label: image.label.clone(), caption: caption.to_owned(), offset: start });
                 if let Some(label) = image.label {
                     index.labels.entry(label).or_insert(index.count);
                 }
@@ -563,7 +568,9 @@ mod tests {
         assert_eq!(entries.len(), 2);
         assert_eq!((entries[0].number, entries[0].caption.as_str()), (1, "First"));
         assert_eq!(entries[0].anchor().as_deref(), Some("fig-one"));
+        assert_eq!(entries[0].offset, 0);
         assert_eq!(entries[1].number, 2);
+        assert_eq!(entries[1].offset, body.find("![Second").unwrap());
         assert_eq!(entries[1].anchor(), None, "an unlabeled figure has no anchor");
     }
 }

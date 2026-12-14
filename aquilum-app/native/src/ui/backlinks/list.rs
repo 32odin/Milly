@@ -39,6 +39,7 @@ pub fn body(mode: Mode, methods: &[Method], method: Method, listing: Option<&Lis
             (Mode::History, _) => t("history.title"),
             (Mode::Bookmarks, _) => t("backlinks.bookmarksTitle"),
             (Mode::Tags, _) => t("backlinks.tagsTitle"),
+            (Mode::Figures, _) => t("backlinks.figuresTitle"),
             (Mode::Outline, _) => t("backlinks.outlineTab"),
         };
         let head = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);

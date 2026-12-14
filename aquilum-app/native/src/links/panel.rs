@@ -80,6 +80,21 @@ pub fn run(core: &Core, request: &Request) -> Listing {
             }));
             listing(items, "backlinks.outgoingEmpty")
         }
+        (Mode::Figures, _) => {
+            let figures = milly_content::FigureIndex::scan(&request.text);
+            let items = figures
+                .entries()
+                .iter()
+                .map(|entry| Item {
+                    title: entry.caption.clone(),
+                    counter: Some(entry.number.to_string()),
+                    target: Target::Spot(entry.offset..entry.offset),
+                    reasons: Vec::new(),
+                    depth: 0,
+                })
+                .collect();
+            listing(items, "backlinks.figuresEmpty")
+        }
         (Mode::Analysis, Method::Wikixiv) => {
             let enabled = core.settings.get_config().analysis.enable_wikixiv;
             let search = SearchRequest { text: request.text.clone(), document_path: Some(document), generation: request.generation };
@@ -167,6 +182,28 @@ mod tests {
 
     fn request(vault: &Path, document: &str, mode: Mode) -> Request {
         Request { generation: 1, workspace: vault.to_path_buf(), document: vault.join(document), mode, method: Method::Bm25f, text: String::new(), bookmarks: Vec::new() }
+    }
+
+    #[test]
+    fn figures_come_from_the_current_note_text() {
+        let (vault, _data, core) = indexed(&[("a.md", "")]);
+        let text = "![First {#fig:one}](a.png)\n\nText\n\n![Second](b.png)\n";
+        let request = Request {
+            generation: 1,
+            workspace: vault.path().to_path_buf(),
+            document: vault.path().join("a.md"),
+            mode: Mode::Figures,
+            method: Method::Bm25f,
+            text: text.to_owned(),
+            bookmarks: Vec::new(),
+        };
+        let listing = run(&core, &request);
+        assert_eq!(listing.items.len(), 2);
+        assert_eq!((listing.items[0].title.as_str(), listing.items[0].counter.as_deref()), ("First", Some("1")));
+        assert!(matches!(&listing.items[0].target, Target::Spot(spot) if spot.start == 0));
+        assert_eq!((listing.items[1].title.as_str(), listing.items[1].counter.as_deref()), ("Second", Some("2")));
+        assert!(matches!(&listing.items[1].target, Target::Spot(spot) if spot.start == text.find("![Second").unwrap()));
+        core.shutdown();
     }
 
     #[test]

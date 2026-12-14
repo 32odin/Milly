@@ -58,6 +58,10 @@ HTML and DOCX append a localized figure list after the note ("Figures" /
 figure gets an anchor (`#fig-name`) and the list entry links to it. The list is
 omitted when there are no figures.
 
+In the app, the right panel has a **Figures** mode. It lists the open note's
+figures as "N — caption"; clicking a row jumps to the image line. It refreshes
+when the note text settles after typing.
+
 ## Numbering
 
 Numbers are **computed, never written into the note**. A captioned image gets

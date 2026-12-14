@@ -169,7 +169,10 @@
     "bookmarksEmpty": "No bookmarked notes",
     "tagsTab": "Tags",
     "tagsTitle": "Tags in this scope",
-    "tagsEmpty": "No tags in this scope"
+    "tagsEmpty": "No tags in this scope",
+    "figuresTab": "Figures",
+    "figuresTitle": "Figures in this note",
+    "figuresEmpty": "No figures in this note"
   },
   "outline": {
     "empty": "No headings in this note",

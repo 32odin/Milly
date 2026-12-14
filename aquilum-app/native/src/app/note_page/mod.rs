@@ -129,6 +129,9 @@ impl App {
         let words = t_with("editor.wordCount", &[("count", &self.word_count().to_string())]);
         let Some(ids) = &self.note_ids else { return };
         ids.bar.set_words(root, &words);
+        if self.panel_mode() == crate::links::Mode::Figures && self.panel_visible() {
+            self.request_panel(root);
+        }
     }
 
     pub(in crate::app) fn sync_body(&mut self, root: &mut RenderRoot) {

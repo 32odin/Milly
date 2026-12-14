@@ -85,6 +85,7 @@ views.register(View {
 - Editor/PDF: `MediaView` caption; DOCX: caption line; HTML: `<figure>`.
 - HTML/DOCX resolve `[[#fig:name]]` to "Рис. N" / "Figure N".
 - HTML/DOCX also append a localized figure list; HTML links entries to anchors.
+- The right panel's **Figures** mode lists the open note's figures; click jumps.
 - See `docs/IMAGES.md`.
 
 ## Test recipes

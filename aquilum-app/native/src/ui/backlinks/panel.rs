@@ -28,6 +28,7 @@ pub fn panel(mode: Mode, has_analysis: bool, width: f64, open: bool, from: bool)
         (Mode::Outline, icons::TABLE_OF_CONTENTS, t("backlinks.outlineTab")),
         (Mode::Backlinks, icons::BACKLINKS, t("backlinks.backlinksTab")),
         (Mode::Outgoing, icons::OUTGOING_LINKS, t("backlinks.outgoingTab")),
+        (Mode::Figures, icons::CROP, t("backlinks.figuresTab")),
     ];
     if has_analysis {
         entries.push((Mode::Analysis, icons::GRAPH_ANALYSIS, t("analysis.tab")));
