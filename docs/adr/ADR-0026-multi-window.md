@@ -63,7 +63,8 @@ two editors, shared focus/command palette). Multi-window matches the existing
   vaults keep their own sync records, but only the focused one syncs.
 - Theme reads are scoped per window (`theme::with_scope` while events, layout and
   paint run), so two vault themes no longer recolour each other. Fonts and the UI
-  language stay process-global and are re-applied when a window takes focus.
+  language are app-wide settings (not vault-profile fields), so they stay shared
+  by design and are re-applied when a window takes focus.
 - Panel layout and zoom are per window: the first window keeps `interface.json`,
   later windows start from it and save to `interface-<id>.json`.
 - Metrics/trace dev flags describe the first window.
