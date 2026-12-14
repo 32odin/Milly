@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.38 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.39 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -403,6 +403,9 @@
   typed ids. TOML serde treats ids as transparent strings, Lua packs keep string
   calls, and `api_version = 0` manifests still load. Rust plugins must recompile
   against API v1.
+- **W7.39:** reading polish: Space / Shift+Space page the note in reading mode
+  (readonly) without typing; hovering a `[[#fig:name]]` reference shows the
+  numbered caption ("Рис. N. …" / "Figure N. …") instead of the raw anchor.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -421,7 +424,8 @@
    window menu/hotkey polish.
 2. Figure labels/cross-references: parsing, numbering, HTML/DOCX, editor/print
    substitution, the exported figure list and the in-app Figures panel are done.
-3. API v1 typed ids (ADR-0027) are complete; next is reading polish.
+3. Reading polish: Space/Shift+Space paging and figure hover previews are done;
+   typography/annotations remain.
 4. Richer Lua API: host-mutating events, paths/glyphs/images in Scenes.
 5. Catalog polish: rollback/delta/cache and the production trust key.
    [`VAULT-PROFILE.md`](VAULT-PROFILE.md), [`LUA-PLUGINS.md`](LUA-PLUGINS.md),

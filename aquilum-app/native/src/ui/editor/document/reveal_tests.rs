@@ -3,8 +3,16 @@ use masonry::parley::{FontContext, LayoutContext};
 
 use super::super::embed::panel::PAD;
 use super::super::markdown::x_at;
-use super::tests::markdown;
+use super::tests::{laid, markdown};
 use super::{Document, Fold};
+
+#[test]
+fn a_figure_reference_has_a_caption_preview() {
+    let doc = laid(markdown("![Caption {#fig:one}](a.png)\n\nSee [[#fig:one]]."));
+    let preview = doc.figure_preview("fig:one").expect("preview");
+    assert!(preview.contains('1') && preview.contains("Caption"), "{preview}");
+    assert_eq!(doc.figure_preview("fig:missing"), None);
+}
 
 #[test]
 fn a_figure_reference_is_replaced_by_its_number_until_revealed() {

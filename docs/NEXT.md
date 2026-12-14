@@ -20,7 +20,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    - Source: `![Caption {#fig:name}](pic.png)`; reference `[[#fig:name]]`.
    - Done: parsing/round-trip, numbering, HTML/DOCX and editor/PDF resolution,
      the exported figure list, the Figures panel, and click-to-jump references.
-3. **Reading polish** (typography, scroll, annotations as agreed).
+3. **Reading polish**: Space / Shift+Space paging in reading mode and figure
+   reference hover previews are done. Next: typography and annotations as agreed.
 4. **Architecture extraction** (no mass moves):
    - `milly-content` — done.
    - `milly-export` — done.

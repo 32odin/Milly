@@ -61,7 +61,8 @@ omitted when there are no figures.
 In the app, the right panel has a **Figures** mode. It lists the open note's
 figures as "N — caption"; clicking a row jumps to the image line. It refreshes
 when the note text settles after typing. Clicking a `[[#fig:name]]` reference in
-the editor also jumps to that figure.
+the editor also jumps to that figure; hovering it previews "Рис. N. Caption" /
+"Figure N. Caption".
 
 ## Numbering
 

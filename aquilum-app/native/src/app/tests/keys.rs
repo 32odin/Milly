@@ -1,4 +1,26 @@
 use super::*;
+use crate::ui::keymap::Command;
+
+#[test]
+fn space_pages_through_a_note_in_reading_mode() {
+    let mut h = Harness::new();
+    let note = h.vault.path().join("Длинная.md");
+    std::fs::write(&note, (0..300).map(|i| format!("Абзац {i}\n\n")).collect::<String>()).unwrap();
+    h.open(note);
+    h.app.command(&mut h.root, Command::ToggleReading);
+    h.deliver();
+
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    h.root.focus_on(Some(body.id()));
+    h.deliver();
+
+    h.key(Key::Character(" ".into()), Modifiers::empty());
+    let down = note_offset(&h);
+    assert!(down > 200.0, "Space did not page down: {down}");
+
+    h.key(Key::Character(" ".into()), Modifiers::SHIFT);
+    assert!(note_offset(&h) < down, "Shift+Space did not page back up");
+}
 
 #[test]
 fn page_keys_scroll_the_note_by_a_page_and_carry_the_caret() {

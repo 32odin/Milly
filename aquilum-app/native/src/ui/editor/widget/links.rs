@@ -61,10 +61,9 @@ impl TextEditor {
                     self.preview_target = Some(target.clone());
                     let preview = self
                         .doc
-                        .resolver
-                        .as_ref()
-                        .and_then(|resolver| resolver.preview(&target))
-                        .unwrap_or(target);
+                        .figure_preview(&target)
+                        .or_else(|| self.doc.resolver.as_ref().and_then(|resolver| resolver.preview(&target)))
+                        .unwrap_or_else(|| target.clone());
                     self.tip_text = preview;
                 }
                 self.tip.aim(ctx, Some(spot));

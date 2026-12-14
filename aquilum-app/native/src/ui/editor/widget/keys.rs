@@ -60,6 +60,11 @@ impl TextEditor {
                 ctx.set_handled();
                 return;
             }
+            (_, Key::Character(text)) if self.readonly && text == " " && !self.single_line => {
+                ctx.submit_action::<TextAction>(TextAction::Page { down: !event.modifiers.shift(), extend: false });
+                ctx.set_handled();
+                return;
+            }
             (Some(step @ (Command::CharLeft | Command::CharRight | Command::WordLeft | Command::WordRight)), _) => {
                 let forward = matches!(step, Command::CharRight | Command::WordRight);
                 let word = matches!(step, Command::WordLeft | Command::WordRight);
