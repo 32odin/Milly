@@ -54,7 +54,7 @@ fn edge_button(icon: Icon, label: &str, shown: bool) -> (NewWidget<Slot>, Widget
     (Slot::shown(row, shown), id)
 }
 
-pub(super) fn titlebar(tabs: Vec<NewWidget<dyn Widget>>, active: usize, title: &str, panel_open: bool, panel_from: bool, focus_mode: bool, compact: bool) -> Titlebar {
+pub(super) fn titlebar(tabs: Vec<NewWidget<dyn Widget>>, active: usize, title: &str, panel_open: bool, panel_from: bool, focus_mode: bool, compact: bool, ribbon: NewWidget<dyn Widget>) -> Titlebar {
     let strip = TabStrip::new(tabs, active);
     let strip_handle = Handle::of(&strip);
     let select = DropdownButton::new(title);
@@ -94,6 +94,7 @@ pub(super) fn titlebar(tabs: Vec<NewWidget<dyn Widget>>, active: usize, title: &
         .cross_axis_alignment(CrossAxisAlignment::Center)
         .with_fixed(drawer)
         .with_fixed(settings)
+        .with_fixed(ribbon)
         .with(tabs_view, 1.0)
         .with_fixed(tab_buttons)
         .with_fixed(menu)

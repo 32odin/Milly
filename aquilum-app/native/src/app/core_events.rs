@@ -38,6 +38,10 @@ impl App {
         let mut history_changed = false;
         let mut profile_changed = false;
         let mut plugins_changed = false;
+        let mut settings_file_changed = false;
+        let mut created_notes: Vec<String> = Vec::new();
+        let mut deleted_notes: Vec<String> = Vec::new();
+        let mut renamed_notes: Vec<(String, String)> = Vec::new();
         let mut changed = Vec::new();
         let mut edited: Vec<PathBuf> = Vec::new();
         let mut rescan = false;
@@ -63,6 +67,8 @@ impl App {
                         let scoped = self.workspace.root.folder().map(aquilum_core::search::paths::canonical_path).is_none_or(|scope| path.starts_with(scope));
                         if scoped && aquilum_core::files::watcher::is_plugin_pack(&path) {
                             plugins_changed = true;
+                        } else if scoped && crate::plugin_settings::is_path(&path) {
+                            settings_file_changed = true;
                         } else if scoped
                             && (crate::vault_profile::VaultProfile::is_path(&path)
                                 || crate::plugin_lock::PluginLock::is_path(&path)
@@ -70,6 +76,16 @@ impl App {
                         {
                             profile_changed = true;
                         } else {
+                            // Structural watcher events for markdown notes are
+                            // creates or deletes; content edits arrive as
+                            // ContentChanged instead (W7.59).
+                            if scoped && aquilum_core::search::paths::is_markdown(&path) {
+                                if path.exists() {
+                                    created_notes.push(path.display().to_string());
+                                } else {
+                                    deleted_notes.push(path.display().to_string());
+                                }
+                            }
                             changed.push(path);
                         }
                     }
@@ -81,15 +97,20 @@ impl App {
                 }
                 CoreEvent::NotesRelocated(relocation) => {
                     for moved in &relocation.moves {
+                        renamed_notes.push((moved.from.clone(), moved.to.clone()));
                         self.follow_move(root, Path::new(&moved.from), Path::new(&moved.to));
                         changed.push(PathBuf::from(&moved.from));
                         changed.push(PathBuf::from(&moved.to));
                     }
+                    deleted_notes.extend(relocation.removed.iter().cloned());
                     let removed: Vec<PathBuf> = relocation.removed.iter().map(PathBuf::from).collect();
                     title |= self.close_missing_tabs(root, &removed);
                     changed.extend(removed);
                 }
             }
+        }
+        if settings_file_changed {
+            self.reload_plugin_settings_if_changed(root);
         }
         if plugins_changed {
             self.schedule_plugin_reload();
@@ -143,6 +164,20 @@ impl App {
         }
         if history_changed {
             self.refresh_history(root);
+        }
+        for (from, to) in renamed_notes {
+            self.emit_plugin_event_from(
+                root,
+                milly_api::EventKind::NoteRenamed,
+                Some(to),
+                Some(from),
+            );
+        }
+        for path in created_notes {
+            self.emit_plugin_event(root, milly_api::EventKind::NoteCreated, Some(path));
+        }
+        for path in deleted_notes {
+            self.emit_plugin_event(root, milly_api::EventKind::NoteDeleted, Some(path));
         }
         self.flush_plugin_event_actions(root, None);
         self.refresh_event_views(root);

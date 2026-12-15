@@ -18,6 +18,16 @@ pub fn path(scope: &Path) -> PathBuf {
         .join(FILE)
 }
 
+/// Whether `path` is the vault plugin-settings file; the watcher delivers it
+/// so external changes (sync) reload the host and emit `settings_changed`.
+pub fn is_path(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name == FILE)
+        && path
+            .parent()
+            .and_then(Path::file_name)
+            .is_some_and(|name| name == crate::vault_profile::FOLDER)
+}
+
 /// Saved values in the shape the kernel expects before activation.
 pub fn load(scope: &Path) -> (Vec<PluginSettingValue>, Option<String>) {
     let path = path(scope);

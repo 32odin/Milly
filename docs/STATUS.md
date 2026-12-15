@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.58 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.59 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -21,9 +21,10 @@
   version/permissions diff and mandatory confirmation for new permissions)
   and W7.58 (Lua hot reload: debounced rebuild when a vault pack changes
   on disk, broken packs report errors while other plugins keep running)
-  are done. Local developer source remains optional.
-  Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.59+), then catalog
-  deltas and a production trust key.
+  and W7.59 (safe extension points, API v5: ribbon command buttons,
+  note/file menu commands, availability checks, file/document events and
+  settings_changed) are done. Local developer source remains optional.
+  Next: the catalog track (delta updates and a production minisign trust key).
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

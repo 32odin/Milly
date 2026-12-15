@@ -22,6 +22,7 @@ pub(in crate::app) enum FileCommand {
     Color,
     Symbol,
     Undo,
+    Plugin(usize),
 }
 
 impl FileCommand {
@@ -54,6 +55,7 @@ impl FileCommand {
             Self::Delete => 5,
             Self::Close => 6,
             Self::Undo => 7,
+            Self::Plugin(_) => 8,
         }
     }
 
@@ -80,6 +82,7 @@ impl FileCommand {
             Self::Color => (t("palette.color"), icons::PALETTE),
             Self::Symbol => (t("fileTree.icon"), icons::STAR),
             Self::Undo => (t("fileTree.undo"), icons::UNDO),
+            Self::Plugin(_) => (String::new(), icons::ZAP),
         }
     }
 }
@@ -94,13 +97,36 @@ impl App {
             t("fileTree.fileActions")
         };
         let vault = tab.is_none() && self.tree.root() == Some(clicked.as_path());
-        let commands = FileCommand::menu(folder, vault, tab.is_some(), self.files_undo.any());
+        let mut commands = FileCommand::menu(folder, vault, tab.is_some(), self.files_undo.any());
         let note = is_markdown(&clicked);
-        let labels: Vec<(String, Icon)> = commands.iter().map(|command| command.label(note)).collect();
+        let mut labels: Vec<(String, Icon)> = commands.iter().map(|command| command.label(note)).collect();
+        let mut disabled_flags = vec![false; commands.len()];
+        if !folder && tab.is_none() {
+            self.plugin_host
+                .editor_queue()
+                .set_note(Some(clicked.display().to_string()));
+            let specs: Vec<milly_api::CommandSpec> = self
+                .plugin_host
+                .commands()
+                .list()
+                .into_iter()
+                .filter(|spec| spec.shown_in(milly_api::CommandMenu::File))
+                .cloned()
+                .collect();
+            let mut ids = Vec::new();
+            for spec in specs {
+                let disabled = !self.plugin_host.available(spec.id.as_str());
+                ids.push(spec.id.as_str().to_owned());
+                commands.push(FileCommand::Plugin(ids.len() - 1));
+                labels.push((spec.title, icons::ZAP));
+                disabled_flags.push(disabled);
+            }
+            self.plugin_menu = ids;
+        }
         let items: Vec<crate::ui::menu::Entry<'_>> = labels
             .iter()
             .enumerate()
-            .map(|(index, (label, icon))| crate::ui::menu::Entry { label, icon: Some(*icon), disabled: false, divided: index > 0 && commands[index].group() != commands[index - 1].group() })
+            .map(|(index, (label, icon))| crate::ui::menu::Entry { label, icon: Some(*icon), disabled: disabled_flags[index], divided: index > 0 && commands[index].group() != commands[index - 1].group() })
             .collect();
         let names: Vec<String> = std::iter::once(t("palette.none")).chain(palette::NAMES.iter().map(|name| palette::label(name))).collect();
         let theme = crate::ui::theme::current();
@@ -130,6 +156,12 @@ impl App {
 
     fn file_command(&mut self, root: &mut RenderRoot, command: FileCommand, targets: Vec<PathBuf>, clicked: PathBuf, tab: Option<Uuid>) -> Outcome {
         match command {
+            FileCommand::Plugin(index) => {
+                let Some(id) = self.plugin_menu.get(index).cloned() else {
+                    return Outcome::default();
+                };
+                return self.run_plugin_command_at(root, &id, Some(&clicked));
+            }
             FileCommand::NewNote => return Outcome { title: self.create_note_in(root, &clicked), ..Outcome::default() },
             FileCommand::NewFolder => self.new_folder(root, &clicked, Vec::new()),
             FileCommand::OpenTab => return Outcome { title: self.open_in(root, clicked, true), ..Outcome::default() },

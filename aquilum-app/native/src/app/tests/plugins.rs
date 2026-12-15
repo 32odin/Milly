@@ -978,6 +978,14 @@ fn the_app_emits_workspace_note_opened_and_saved_events() {
             .any(|(_, message)| message.starts_with("event NoteOpened")),
         "открытие заметки не отправлено плагинам"
     );
+    assert!(
+        h.app
+            .plugin_host
+            .messages()
+            .iter()
+            .any(|(_, message)| message.starts_with("event ActiveDocumentChanged")),
+        "смена активного документа не отправлена плагинам"
+    );
 
     h.replace_body("изменено");
     h.save_now();
@@ -1317,4 +1325,255 @@ fn a_vault_pack_cannot_replace_a_builtin_id() {
         .expect("the built-in core is listed");
     assert!(core.enabled, "the built-in must stay enabled");
     assert!(core.error.is_none(), "the built-in must stay clean");
+}
+
+#[test]
+fn a_lua_pack_adds_a_ribbon_button_and_context_menu_commands() {
+    use crate::app::file_menu::FileCommand;
+
+    let mut h = Harness::new();
+    h.open(h.write_note("a.md", "text"));
+    h.write_note("ribbon.md", "from ribbon");
+    h.write_note("file.md", "from file");
+    let folder = h.vault.path().join(".milly/plugins/ext");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"ext.lua\"\nname = \"Ext\"\nversion = \"0.1.0\"\napi_version = 5\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.command("ext.ribbon", "Ext: ribbon", function()
+          return { open = "ribbon.md" }
+        end, { ribbon = true, menus = {} })
+        milly.command("ext.file", "Ext: file", function(ctx)
+          return { open = "file.md" }
+        end, { menus = { "file" } })
+        milly.command("ext.gated", "Ext: gated", function()
+          return { message = "gated" }
+        end, { check = function(ctx) return ctx.note_path == nil end })
+        "#,
+    )
+    .unwrap();
+    h.app.install_plugins();
+    h.app.replace_root(&mut h.root);
+
+    // The ribbon command appears in the title bar and runs directly.
+    assert!(
+        h.app
+            .ribbon_buttons
+            .iter()
+            .any(|(_, id)| id == "ext.ribbon"),
+        "the ribbon command has no title-bar button"
+    );
+    assert!(
+        !h.app
+            .ribbon_buttons
+            .iter()
+            .any(|(_, id)| id == "ext.file" || id == "ext.gated"),
+        "only commands with ribbon = true get a button"
+    );
+    let outcome = h.app.run_plugin_command_id(&mut h.root, "ext.ribbon");
+    h.parked();
+    assert!(outcome.title);
+    assert!(
+        h.app
+            .tabs
+            .active()
+            .path()
+            .is_some_and(|path| path.ends_with("ribbon.md")),
+        "the ribbon command did not run"
+    );
+
+    // Note menu: only note-menu commands; the availability check sees the note.
+    h.open(h.vault.path().join("a.md"));
+    h.app
+        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
+    assert!(h.app.plugin_menu.iter().any(|id| id == "ext.gated"));
+    assert!(!h.app.plugin_menu.iter().any(|id| id == "ext.file"));
+    assert!(!h.app.plugin_menu.iter().any(|id| id == "ext.ribbon"));
+    assert!(
+        !h.app.plugin_host.available("ext.gated"),
+        "the check predicate must see the active note"
+    );
+    assert!(
+        h.app.plugin_host.run("ext.gated").unwrap().is_err(),
+        "an unavailable command must not run"
+    );
+    h.app.popup = None;
+
+    // File menu: only file-menu commands; clicking runs with the clicked path.
+    let clicked = h.vault.path().join("a.md");
+    h.app.open_file_menu(
+        &mut h.root,
+        vec![clicked.clone()],
+        clicked,
+        false,
+        masonry::kurbo::Point::new(10.0, 10.0),
+        None,
+    );
+    let Some(Popup::FileMenu { layer, commands, .. }) = &h.app.popup else {
+        panic!("file menu is not open");
+    };
+    let (layer, index) = (
+        *layer,
+        commands
+            .iter()
+            .position(|command| {
+                matches!(command, FileCommand::Plugin(index)
+                    if h.app.plugin_menu.get(*index).is_some_and(|id| id == "ext.file"))
+            })
+            .expect("plugin file command"),
+    );
+    assert_eq!(h.app.plugin_menu, ["ext.file"]);
+    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
+    h.parked();
+    assert!(
+        h.app
+            .tabs
+            .active()
+            .path()
+            .is_some_and(|path| path.ends_with("file.md")),
+        "the file-menu command did not run"
+    );
+}
+
+#[test]
+fn file_and_settings_events_reach_a_lua_pack() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/watch");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"watch.lua\"\nname = \"Watch\"\nversion = \"0.1.0\"\napi_version = 5\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r##"
+        local seen = {}
+        local function add(text) seen[#seen + 1] = text end
+        milly.setting("demo.greeting", "Greeting", "hi")
+        milly.event("note_created", function(event) add("created:" .. event.path) end)
+        milly.event("note_deleted", function(event) add("deleted:" .. event.path) end)
+        milly.event("note_renamed", function(event)
+          add("renamed:" .. event.from .. "->" .. event.path)
+        end)
+        milly.event("settings_changed", function() add("settings") end)
+        milly.command("watch.seen", "Watch: seen", function(ctx)
+          return { message = table.concat(seen, "|") .. "#" .. ctx.settings["demo.greeting"] }
+        end)
+        "##,
+    )
+    .unwrap();
+    h.app.install_plugins();
+    let seen = |h: &mut Harness| {
+        h.app
+            .plugin_host
+            .run("watch.seen")
+            .unwrap()
+            .unwrap()
+            .message
+            .unwrap_or_default()
+    };
+
+    let created = h.write_note("new.md", "x");
+    let created_path = aquilum_core::search::paths::canonical_path(&created);
+    h.app
+        .workspace
+        .core
+        .emit(aquilum_core::CoreEvent::WorkspaceChanged(vec![
+            created_path.to_string_lossy().into_owned(),
+        ]));
+    h.step();
+    assert!(
+        seen(&mut h).contains(&format!("created:{}", created_path.display())),
+        "note_created did not fire: {}",
+        seen(&mut h)
+    );
+
+    std::fs::remove_file(&created).unwrap();
+    h.app
+        .workspace
+        .core
+        .emit(aquilum_core::CoreEvent::WorkspaceChanged(vec![
+            created_path.to_string_lossy().into_owned(),
+        ]));
+    h.step();
+    assert!(
+        seen(&mut h).contains(&format!("deleted:{}", created_path.display())),
+        "note_deleted did not fire: {}",
+        seen(&mut h)
+    );
+
+    h.app
+        .workspace
+        .core
+        .emit(aquilum_core::CoreEvent::NotesRelocated(
+            aquilum_core::files::gate::Relocation {
+                moves: vec![aquilum_core::files::gate::NoteMove {
+                    from: "/vault/old.md".into(),
+                    to: "/vault/new2.md".into(),
+                }],
+                removed: Vec::new(),
+            },
+        ));
+    h.step();
+    assert!(
+        seen(&mut h).contains("renamed:/vault/old.md->/vault/new2.md"),
+        "note_renamed did not fire: {}",
+        seen(&mut h)
+    );
+
+    // An external settings change reloads the host and fires settings_changed.
+    crate::plugin_settings::save(
+        h.vault.path(),
+        &[milly_kernel::PluginSettingValue {
+            plugin: "watch.lua".into(),
+            key: "demo.greeting".into(),
+            value: milly_api::SettingValue::Text("external".into()),
+        }],
+    )
+    .unwrap();
+    let settings_path =
+        aquilum_core::search::paths::canonical_path(&crate::plugin_settings::path(h.vault.path()));
+    h.app
+        .workspace
+        .core
+        .emit(aquilum_core::CoreEvent::WorkspaceChanged(vec![
+            settings_path.to_string_lossy().into_owned(),
+        ]));
+    h.step();
+    assert_eq!(
+        seen(&mut h),
+        "settings#external",
+        "external settings must reload and fire settings_changed"
+    );
+
+    // The app's own settings write matches the host and must not retrigger it.
+    let index = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .iter()
+        .position(|setting| setting.key == "demo.greeting")
+        .expect("registered setting");
+    h.app.apply(
+        crate::ui::settings::schema::Setter::Plugin(index),
+        crate::ui::settings::schema::Value::Text("ui".into()),
+    );
+    h.app
+        .workspace
+        .core
+        .emit(aquilum_core::CoreEvent::WorkspaceChanged(vec![
+            settings_path.to_string_lossy().into_owned(),
+        ]));
+    h.step();
+    assert_eq!(
+        seen(&mut h),
+        "settings#ui",
+        "own settings writes must not emit settings_changed"
+    );
 }

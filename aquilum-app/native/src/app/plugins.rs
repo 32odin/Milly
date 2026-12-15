@@ -1,5 +1,6 @@
 //! Running plugin commands from the UI.
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -51,6 +52,7 @@ impl App {
         }
         self.plugin_menu.clear();
         self.view_buttons.clear();
+        self.ribbon_buttons.clear();
     }
 
     /// Schedule a debounced plugin host rebuild after a vault pack file
@@ -65,7 +67,38 @@ impl App {
     pub(in crate::app) fn reload_plugins_live(&mut self, root: &mut RenderRoot) {
         self.save_plugin_settings();
         self.install_plugins();
+        self.replace_root(root);
         self.refresh_section(root, crate::ui::settings::schema::Section::Plugins);
+    }
+
+    /// Reload saved plugin settings when `.milly/plugin-settings.json` changed
+    /// on disk outside the app (for example after sync). The app's own writes
+    /// match the running host values and are ignored (W7.59).
+    pub(in crate::app) fn reload_plugin_settings_if_changed(&mut self, root: &mut RenderRoot) {
+        let scope = self
+            .workspace
+            .root
+            .folder()
+            .unwrap_or(&self.workspace.data_dir)
+            .to_path_buf();
+        let (mut saved, error) = crate::plugin_settings::load(&scope);
+        if let Some(error) = error {
+            report!("{error}");
+            return;
+        }
+        let mut current = self.plugin_host.plugin_setting_values();
+        let order = |value: &milly_kernel::PluginSettingValue| {
+            (value.plugin.clone(), value.key.clone())
+        };
+        saved.sort_by_key(order);
+        current.sort_by_key(order);
+        if saved == current {
+            return;
+        }
+        self.install_plugins();
+        self.replace_root(root);
+        self.refresh_section(root, crate::ui::settings::schema::Section::Plugins);
+        self.emit_plugin_event(root, milly_api::EventKind::SettingsChanged, None);
     }
 
     /// Persist plugin settings after a command or the settings UI changed one.
@@ -145,10 +178,34 @@ impl App {
         let Some(id) = self.plugin_menu.get(index).cloned() else {
             return Outcome::default();
         };
-        let path = self
-            .note
-            .as_ref()
-            .map(|note| note.path.display().to_string());
+        self.run_plugin_command_id(root, &id)
+    }
+
+    /// Run a plugin command by id (ribbon button, file or note menu).
+    pub(in crate::app) fn run_plugin_command_id(
+        &mut self,
+        root: &mut RenderRoot,
+        id: &str,
+    ) -> Outcome {
+        self.run_plugin_command_at(root, id, None)
+    }
+
+    /// Like [`run_plugin_command_id`], with an optional target path that
+    /// replaces the active note in `ctx.note_path` (file context menu).
+    pub(in crate::app) fn run_plugin_command_at(
+        &mut self,
+        root: &mut RenderRoot,
+        id: &str,
+        target: Option<&Path>,
+    ) -> Outcome {
+        let id = id.to_owned();
+        let path = match target {
+            Some(path) => Some(path.display().to_string()),
+            None => self
+                .note
+                .as_ref()
+                .map(|note| note.path.display().to_string()),
+        };
         self.plugin_host.editor_queue().set_note(path);
         self.plugin_host.speech_queue().set_context(
             self.spoken.active(),
@@ -267,7 +324,18 @@ impl App {
         kind: milly_api::EventKind,
         path: Option<String>,
     ) {
-        self.plugin_host.emit(kind, path);
+        self.emit_plugin_event_from(root, kind, path, None);
+    }
+
+    /// Emit an event that carries a previous path (renames).
+    pub(in crate::app) fn emit_plugin_event_from(
+        &mut self,
+        root: &mut RenderRoot,
+        kind: milly_api::EventKind,
+        path: Option<String>,
+        from: Option<String>,
+    ) {
+        self.plugin_host.emit_event(milly_api::Event { kind, path, from });
         self.flush_plugin_event_actions(root, Some(kind));
     }
 

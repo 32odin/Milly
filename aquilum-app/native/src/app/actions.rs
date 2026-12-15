@@ -11,6 +11,9 @@ impl App {
             self.plugin_host.emit_view(&milly_api::ViewEvent { view: milly_api::ViewId::from(view), hit, kind: milly_api::ViewEventKind::Click });
             return Outcome::default();
         }
+        if let Some((_, command)) = self.ribbon_buttons.iter().find(|(button, _)| *button == id).cloned() {
+            return self.run_plugin_command_id(&mut *root, &command);
+        }
         if self.on_suggest_pick(root, id, &action) || self.on_editor_menu(root, id, &action) || self.on_find_action(root, id, &action) || self.on_sash(root, id, &action) {
             return Outcome::default();
         }

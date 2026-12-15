@@ -23,7 +23,7 @@ plugin hub, richer declarative settings (ADR-0030) and app-level secret storage
 | W7.56 (done) | GitHub plugin source (releases, lock, cache, rollback) | L | W7.52, W7.55; W7.54 for private repos |
 | W7.57 (done) | Update preview and plugin transparency: health, release notes, version/permissions diff and mandatory confirmation of new permissions | M | W7.56 |
 | W7.58 (done) | Lua hot reload; local developer source is optional and deferred | M | W7.55 |
-| W7.59 | Safe extension points (ribbon, menus, file events, settings changed) | M/L | — |
+| W7.59 (done) | Safe extension points: ribbon/toolbar command buttons, note/file menu commands, availability checks, file/document events, settings_changed (API v5, ADR-0034) | M/L | — |
 
 W7.57 is done: the plugin detail page shows a health row (active, disabled
 or broken, plus rollback availability), GitHub release notes from the release
@@ -222,6 +222,15 @@ changes; this is a good developer-experience advantage over manual reload.
 - A broken edit keeps the rest of the vault working and reports the error.
 
 ## W7.59 — Safe extension points
+
+Done (API v5, ADR-0034): `milly.command`/`CommandSpec` accept `ribbon = true`
+(title-bar button that runs the command) and `menus = { "note", "file" }`;
+`check = function(ctx)` is an availability predicate evaluated for menus, the
+ribbon and before `run`. New events: `note_created`, `note_renamed`
+(`event.from` + `event.path`), `note_deleted`, `active_document_changed` and
+`settings_changed` (external `.milly/plugin-settings.json` changes reload
+saved settings and emit the event; the app's own writes do not). Slots stay
+as they were; no new slots were needed.
 
 **Why.** Close the most requested Obsidian-style capabilities that do not
 require DOM/JS or weaken the sandbox.

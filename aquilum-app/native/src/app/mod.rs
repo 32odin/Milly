@@ -199,6 +199,8 @@ pub struct App {
     plugin_search: String,
     plugin_menu: Vec<String>,
     view_buttons: Vec<(WidgetId, String, String)>,
+    /// Title-bar ribbon buttons of plugin commands: widget id -> command id.
+    ribbon_buttons: Vec<(WidgetId, String)>,
     tag_notes: Vec<PathBuf>,
     renaming_tab: Option<Uuid>,
     rename_field: Option<Handle<TextEditor>>,

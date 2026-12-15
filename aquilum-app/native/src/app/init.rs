@@ -76,6 +76,7 @@ impl App {
             plugin_search: String::new(),
             plugin_menu: Vec::new(),
             view_buttons: Vec::new(),
+            ribbon_buttons: Vec::new(),
             tag_notes: Vec::new(),
             renaming_tab: None,
             rename_field: None,

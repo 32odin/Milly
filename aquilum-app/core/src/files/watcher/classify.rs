@@ -51,7 +51,9 @@ fn is_vault_config(path: &Path) -> bool {
         return true;
     }
     let name = path.file_name();
-    if name.is_some_and(|name| name == "vault.toml" || name == "plugins.lock") {
+    if name.is_some_and(|name| {
+        name == "vault.toml" || name == "plugins.lock" || name == "plugin-settings.json"
+    }) {
         return path
             .parent()
             .and_then(Path::file_name)
@@ -158,7 +160,12 @@ mod tests {
     #[test]
     fn a_vault_config_write_is_a_listing_event() {
         let root = Path::new("/vault");
-        for file in ["vault.toml", "plugins.lock", "themes/work/theme.toml"] {
+        for file in [
+            "vault.toml",
+            "plugins.lock",
+            "plugin-settings.json",
+            "themes/work/theme.toml",
+        ] {
             let path = format!("/vault/.milly/{file}");
             let batch = classify(written(&[path.as_str()]), root).unwrap();
             assert_eq!(batch.scope, WatchScope::Listing);

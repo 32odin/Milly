@@ -134,6 +134,8 @@ impl App {
         let graph = self.graph_widget();
         let dictation = self.dictation_controls(self.page() == ui::Page::Note);
         self.view_buttons.clear();
+        self.ribbon_buttons.clear();
+        let ribbon = self.ribbon_widget();
         let statusbar = self.slot_views(milly_api::Slot::Statusbar);
         let overlay = self.slot_views(milly_api::Slot::Overlay);
         let target = self.visible_panels();
@@ -158,6 +160,7 @@ impl App {
             has_analysis: !self.panel_methods().is_empty(),
             graph,
             dictation,
+            ribbon,
             statusbar,
             overlay,
             screen: self.interface.screen(),
@@ -165,6 +168,35 @@ impl App {
         let (widget, chrome) = ui::root(self.tree.widget(), parts);
         self.chrome = Some(chrome);
         widget.erased()
+    }
+
+    /// Title-bar buttons for commands declared with `ribbon = true` (W7.59).
+    /// Clicking a button runs the command directly.
+    fn ribbon_widget(&mut self) -> masonry::core::NewWidget<dyn masonry::core::Widget> {
+        use masonry::core::NewWidget;
+        use masonry::properties::types::CrossAxisAlignment;
+        use masonry::widgets::Flex;
+        let commands: Vec<(String, String)> = self
+            .plugin_host
+            .commands()
+            .list()
+            .iter()
+            .filter(|spec| spec.ribbon)
+            .map(|spec| (spec.id.as_str().to_owned(), spec.title.clone()))
+            .collect();
+        if commands.is_empty() {
+            return NewWidget::new(masonry::widgets::SizedBox::empty()).erased();
+        }
+        let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
+        for (id, title) in commands {
+            let button = NewWidget::new(crate::ui::widgets::TextButton::new(
+                &title,
+                crate::ui::widgets::Variant::Link,
+            ));
+            self.ribbon_buttons.push((button.id(), id));
+            row = row.with_fixed(button);
+        }
+        NewWidget::new(row).erased()
     }
 
     /// A row of the views a plugin registered in `slot`, or an empty widget.

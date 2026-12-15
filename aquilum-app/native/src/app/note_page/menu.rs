@@ -109,13 +109,33 @@ impl App {
             };
             (MenuCommand::Note(command), entry, disabled)
         });
-        let plugin_commands: Vec<(String, String)> = if self.plugin_host.commands().is_empty() {
-            Vec::new()
-        } else {
-            self.plugin_host.commands().list().iter().map(|spec| (spec.id.as_str().to_owned(), spec.title.clone())).collect()
-        };
-        self.plugin_menu = plugin_commands.iter().map(|(id, _)| id.clone()).collect();
-        let plugins = plugin_commands.into_iter().enumerate().map(|(index, (_, title))| (MenuCommand::Plugin(index), (title, icons::ZAP), false));
+        let note = self
+            .note
+            .as_ref()
+            .map(|note| note.path.display().to_string());
+        self.plugin_host.editor_queue().set_note(note);
+        let specs: Vec<milly_api::CommandSpec> = self
+            .plugin_host
+            .commands()
+            .list()
+            .into_iter()
+            .filter(|spec| spec.shown_in(milly_api::CommandMenu::Note))
+            .cloned()
+            .collect();
+        self.plugin_menu = specs.iter().map(|spec| spec.id.as_str().to_owned()).collect();
+        let plugin_commands: Vec<(String, bool)> = specs
+            .iter()
+            .map(|spec| {
+                (
+                    spec.title.clone(),
+                    !self.plugin_host.available(spec.id.as_str()),
+                )
+            })
+            .collect();
+        let plugins = plugin_commands
+            .into_iter()
+            .enumerate()
+            .map(|(index, (title, disabled))| (MenuCommand::Plugin(index), (title, icons::ZAP), disabled));
         let items: Vec<(MenuCommand, (String, icons::Icon), bool)> = covers.into_iter().map(|action| (MenuCommand::Cover(action), action.entry(), false)).chain(notes).chain(plugins).collect();
         let divided = |index: usize| {
             index > 0
