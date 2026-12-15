@@ -129,6 +129,26 @@ mod tests {
         assert_eq!(Xs.touch_target(28.0), 28.0, "desktop keeps its explicit touch-target size");
         assert_eq!(
             (
+                (size::ICON_XS_SIZE, number::ICON_XS_STROKE),
+                (size::ICON_S_SIZE, number::ICON_S_STROKE),
+                (size::ICON_M_SIZE, number::ICON_M_STROKE),
+                (size::ICON_M_SIZE, number::ICON_M_STRONG_STROKE),
+                (size::ICON_L_SIZE, number::ICON_L_STROKE),
+                (size::ICON_XL_SIZE, number::ICON_XL_STROKE),
+                (number::FIELD_ICON_STROKE, number::EMPTY_STATE_ICON_STROKE),
+            ),
+            (
+                (12.0, 1.2),
+                (16.0, 1.6),
+                (20.0, 1.2),
+                (20.0, 1.6),
+                (24.0, 2.0),
+                (48.0, 1.4),
+                (1.4, 1.4),
+            )
+        );
+        assert_eq!(
+            (
                 (size::TAB_ICON_SIZE, number::TAB_ICON_STROKE),
                 (size::WINDOW_ICON_SIZE, number::WINDOW_ICON_STROKE),
                 (size::READER_PAGE_ICON_SIZE, number::READER_PAGE_ICON_STROKE),
@@ -140,7 +160,7 @@ mod tests {
                 (16.0, 1.6),
                 (12.0, 1.2),
                 (24.0, 2.0),
-                (24.0, 1.6),
+                (24.0, 2.0),
                 (16.0, 2.0),
                 (24.0, 8.0, 16.0, 1.6),
             )

@@ -19,6 +19,7 @@ new designs and OS differences are added as token/profile layers.
 | U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | done |
 | U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | done |
 | U10 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | done |
+| U11 | Icon metric audit: base icon tokens and lint enforcement | S | done |
 
 ## U1 — States, danger confirmations, headers, control chrome (done)
 
@@ -205,10 +206,21 @@ Part 4: regenerated the snapshot gallery in light/dark (local ignored `screensho
 - Keep screenshots local only (`screenshots/before/` and `screenshots/after/`
   are gitignored); never commit images.
 
+## U11 - Icon metric audit (done)
+
+Part 1: `components.tokens` now declares one base icon metric table (`ICON_XS/S/M/M_STRONG/L/XL` size and stroke tokens, plus `FIELD_ICON_STROKE`, `EMPTY_STATE_ICON_STROKE`). Component tokens (`WINDOW_ICON_*`, `TAB_ICON_*`, `CHIP_ICON_*`, `ICON_BUTTON_ICON_*`, `BUTTON_ICON_*`, `READER_PAGE_ICON_*`, `GRAPH_NOTICE_ICON_*`, `INPUT_ICON_SIZE`, `EMPTY_STATE_ICON_SIZE`, `SIDEBAR_ICON_SIZE`) alias the base table where they match. Remaining direct icon metrics in file-tree rows, item buttons, menu icons/checks, metadata toggles, search cards/results, settings indicators, workspace rows, find/search field icons and note error icons now use the same tokens instead of literals.
+
+Part 2: `ui::lint::icon_sizes_and_strokes_come_from_tokens` scans every `IconView::new(...)` and `.draw(painter, ...)` call in non-test UI/app code and fails when the size or stroke argument contains a numeric literal. Unit tests lock the base table values and component aliases; the existing token lint stays green.
+
+- One base icon size/stroke table in `components.tokens`; component tokens
+  alias it.
+- No literal sizes/strokes in `IconView::new` or icon draw calls; enforced by
+  `ui::lint`.
+- Icon metrics documented in `DESIGN.md` and `UI-AUDIT.md`.
+
 ## New ideas / deepening (after U10)
 
 - **Visual regression in CI**: render the snapshot gallery and key AQ_OUT screens in both themes and compare against committed references; review UI PRs by image diff.
 - **Density profiles**: Comfortable / Compact as a named profile layer (spacing + control sizes) selected per platform or per user setting, implemented on top of tokens rather than per-widget tweaks.
 - **Public design guide for plugin authors**: a short DESIGN.md excerpt for plugin UI (slots, scenes, view bodies) so packs match the host look, built from the same tokens/limits as ui/plugin_view.rs.
-- **Icon metric audit**: one table of icon sizes/strokes per control size, enforced by the lint test the same way colour/size literals are.
 - **Theme authoring kit**: export a starter .tokens/vault theme from the current light/dark palette and validate custom themes (contrast, missing tokens) before applying.

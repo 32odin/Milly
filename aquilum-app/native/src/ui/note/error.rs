@@ -9,7 +9,7 @@ use masonry::widgets::{Flex, SizedBox};
 use crate::i18n::{t, t_with};
 use crate::ui::icons;
 use crate::ui::text::{self, TextRole};
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{ControlSize, IconView, Label, TextButton, Variant};
 
 pub struct SaveErrorIds {
@@ -59,7 +59,7 @@ pub fn open_error_page(path: &Path, error: &str) -> (NewWidget<Flex>, OpenErrorI
         .with_fixed(close);
     let actions = NewWidget::new(actions).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8))));
 
-    let icon = IconView::new(icons::FILE_X, size::SIZE_32, size::SIZE_16, 1.6, |t| t.icon_muted);
+    let icon = IconView::new(icons::FILE_X, size::SIZE_32, size::ICON_S_SIZE, number::ICON_S_STROKE, |t| t.icon_muted);
     let title = NewWidget::new(text::heading(&t("editor.openFailedTitle")));
     let desc_w = NewWidget::new(Label::role(&desc, TextRole::Error));
 

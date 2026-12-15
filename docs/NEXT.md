@@ -5,7 +5,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- UI slices U1–U10 are done: states/danger confirmations/headers/control
+- UI slices U1–U11 are done: states/danger confirmations/headers/control
   chrome/empty state (U1); ui::lint token guards, tokenised metrics and shared
   border helpers (U2); platform appearance layer and per-OS token overrides
   (U3); settings controls and rows (U4: row share, 28px steppers, swatch
@@ -24,9 +24,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   icon-bearing settings menus, 28px menu rows vs 32px list rows); screen
   polish (U10: read-only replace preview rows, one shared chip/pill primitive,
   tokenised icon metrics, consistent compact/touch size promotion and hidden
-  control focus checks, regenerated gallery and visual review checklist).
-  Audit: [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md).
-  Next UI work is the "New ideas / deepening" follow-ups in the roadmap.
+  control focus checks, regenerated gallery and visual review checklist);
+  icon metric audit (U11: one base `ICON_*` table with component aliases and a
+  `ui::lint` guard against numeric icon size/stroke literals). Audit:
+  [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md). Next UI
+  work is the remaining "New ideas / deepening" follow-ups in the roadmap.
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension
   points (API v5, ADR-0034) are done; the plugin roadmap is complete.
@@ -74,9 +76,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 6. **Catalog track** — done (ADR-0035): conditional catalog refresh with
    ETag/Last-Modified, cached package reuse, built-in production minisign
    catalog key.
-7. **UI consistency and usability** — audit in [UI-AUDIT.md](UI-AUDIT.md),
-   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U9 done; next U10
-   screen polish.
+7. **UI consistency and usability** – audit in [UI-AUDIT.md](UI-AUDIT.md),
+   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U11 done; remaining
+   follow-ups are the visual regression CI, density profiles, plugin UI design
+   guide and theme authoring kit ideas in the roadmap.
 
 ## Do not
 

@@ -8,7 +8,7 @@ use masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size};
 use masonry::layout::{LenReq, Length};
 
 use crate::ui::icons::Icon;
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{Press, Pressed, fixed_height};
 use crate::ui::{text, theme};
 
@@ -88,7 +88,7 @@ impl Widget for ItemButton {
         paint_item_bg(painter, bounds, self.active, hovered);
         let pad = size::SIDEBAR_ITEM_PADDING;
         let slot = size::SIDEBAR_ICON_SIZE;
-        let glyph = size::SIZE_16;
+        let glyph = size::ICON_S_SIZE;
         let inset = (slot - glyph) / 2.0;
         let (icon_color, text_color) = if self.active {
             (t.icon_accent, t.text_accent)
@@ -97,7 +97,7 @@ impl Widget for ItemButton {
         } else {
             (t.sidebar_icon, t.sidebar_text)
         };
-        self.icon.draw(painter, Point::new(bounds.x0 + pad + inset, bounds.center().y - glyph / 2.0), glyph, 1.6, icon_color);
+        self.icon.draw(painter, Point::new(bounds.x0 + pad + inset, bounds.center().y - glyph / 2.0), glyph, number::ICON_S_STROKE, icon_color);
 
         let text_x = pad + slot + size::SIDEBAR_ITEM_GAP;
         let available = (bounds.width() - text_x - pad).max(0.0);

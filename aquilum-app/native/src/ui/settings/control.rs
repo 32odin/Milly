@@ -130,7 +130,7 @@ fn buttons_row(buttons: &[schema::Button], indicator: Option<Indicator>, binding
             Indicator::Syncing => (icons::REFRESH_CW, |t| t.icon_warning),
             Indicator::Failed => (icons::TRIANGLE_ALERT, |t| t.icon_muted),
         };
-        let view = IconView::new(icon, size::SIZE_32, size::SIZE_20, 1.2, color);
+        let view = IconView::new(icon, size::SIZE_32, size::ICON_M_SIZE, number::ICON_M_STROKE, color);
         flex = flex.with_fixed(if indicator == Indicator::Syncing { IconView::spinning(view) } else { view });
     }
     for button in buttons {

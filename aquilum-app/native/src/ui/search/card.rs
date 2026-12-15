@@ -10,7 +10,7 @@ use masonry::layout::{LenReq, Length};
 use super::marked::{self, CardLayouts, paint_marked};
 use crate::ui::icons;
 use crate::ui::theme;
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::Press;
 
 pub type Marks = Vec<(usize, usize)>;
@@ -152,7 +152,7 @@ impl Widget for ResultCard {
         let pad = size::SPACE_12;
         let top = bounds.y0 + pad;
         let (icon, tint, extension_color) = if template { (icons::FILE_TEXT, t.icon_muted, t.text_disabled) } else { (icons::FILE, t.icon_secondary, t.text_tertiary) };
-        icon.draw(painter, Point::new(bounds.x0 + pad, top), size::SIZE_20, 1.2, tint);
+        icon.draw(painter, Point::new(bounds.x0 + pad, top), size::ICON_M_SIZE, number::ICON_M_STROKE, tint);
 
         let snippet_x = bounds.x0 + pad + size::SIZE_28;
         let width = (bounds.x1 - pad - snippet_x).max(0.0) as f32;

@@ -7,7 +7,7 @@ use masonry::layout::{LenReq, Length};
 use super::MenuChoice;
 use super::item::MenuItem;
 use crate::ui::icons::{self, Icon};
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::Press;
 use crate::ui::theme;
 
@@ -106,7 +106,7 @@ impl Widget for IconGrid {
                 painter.fill(RoundedRect::from_rect(cell, size::RADIUS_LG), if hovered { t.bg_accent } else { t.bg_accent_subtle }).draw();
             }
             let origin = cell.center() - (size::SIZE_20 / 2.0, size::SIZE_20 / 2.0);
-            self.icon(index).draw(painter, origin, size::SIZE_20, 1.4, if hovered { t.icon_on_accent } else { t.icon_muted });
+            self.icon(index).draw(painter, origin, size::ICON_M_SIZE, number::ICON_M_STROKE, if hovered { t.icon_on_accent } else { t.icon_muted });
         }
     }
 

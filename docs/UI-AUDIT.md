@@ -75,11 +75,14 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
 10. **Menu/entry data is fragmented.** `Entry { label, icon, disabled, divided }`
     has no shortcut/checked fields; settings action menus open icon-less
     `Menu::new`; several callers reshape parallel vectors.
-11. **Icon metrics vary by control family (resolved in U10).** Icon glyphs are
-    now tokenised per control family: tab/tab-close 16/1.6, window controls
-    12/1.2, chips 16/1.6, dictation 16 desktop / 20 large (stroke 2), reader
-    page navigation 24/2, graph notice 24/1.6; buttons/icon buttons keep
-    `ControlSize::glyph` and their tokens.
+11. **Icon metrics vary by control family (resolved in U10/U11).** One base icon
+    table (`ICON_XS` 12/1.2, `ICON_S` 16/1.6, `ICON_M` 20/1.2 with strong
+    20/1.6, `ICON_L` 24/2, `ICON_XL` 48/1.4, field/empty stroke 1.4) drives
+    component tokens: tab/tab-close 16/1.6, window controls 12/1.2, chips
+    16/1.6, dictation 16 desktop / 20 large (stroke 2), reader page navigation
+    24/2, graph notice 24/2; buttons/icon buttons keep `ControlSize::glyph` and
+    their tokens. `ui::lint` rejects numeric size/stroke literals in
+    `IconView::new` and icon draw calls.
 12. **Design-system documentation and lint.** Addressed in U2/U3: `docs/DESIGN.md`
     is the mandatory agent guide, `ui::lint` guards raw colour/size constants and
     legacy aliases; the token headers still mention a `variables.json` generator
@@ -96,10 +99,12 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
   ring and disabled look. Chips/tags are 24px high and use the shared
   `ui::widgets::Chip` primitives (`CHIP_HEIGHT`, `CHIP_PADDING_X`,
   `CHIP_ICON_*`); inline markdown tags share the same chip height/padding.
-  Icon glyphs follow the family token table in `DESIGN.md` (tab/close
-  16/1.6, window 12/1.2, reader 24/2, graph notice 24/1.6, dictation 16 desktop
-  / 20 large with stroke 2, chip 16/1.6). Read-only replace preview rows use
-  `DocumentItem::plain` with no hover, pointer, focus or action affordance.
+  Icon glyphs follow the base `ICON_XS/S/M/M_STRONG/L/XL` table in
+  `components.tokens` and the family aliases in `DESIGN.md` (tab/close 16/1.6,
+  window 12/1.2, reader 24/2, graph notice 24/2, dictation 16 desktop / 20
+  large with stroke 2, chip 16/1.6); numeric literals in `IconView::new` and
+  icon draw calls are rejected by `ui::lint`. Read-only replace preview rows
+  use `DocumentItem::plain` with no hover, pointer, focus or action affordance.
 - **Compact and touch.** Explicit sizes promote through
   `ControlSize::fit()/touch()/touch_target()`; hidden compact/focus controls are
   stashed and refuse focus; touch targets promote to at least 40px (small icon

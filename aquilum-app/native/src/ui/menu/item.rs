@@ -11,7 +11,7 @@ use masonry::peniko::Color;
 use std::ops::Range;
 
 use super::MenuChoice;
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{Press, fixed_height};
 use crate::ui::{icons, text, theme};
 
@@ -203,7 +203,7 @@ impl Widget for MenuItem {
             } else {
                 t.icon_muted
             };
-            icon.draw(painter, Point::new(bounds.x0 + size::PADDING_XS, icon_top), size::SIZE_20, 1.2, color);
+            icon.draw(painter, Point::new(bounds.x0 + size::PADDING_XS, icon_top), size::ICON_M_SIZE, number::ICON_M_STROKE, color);
         }
         let check = if self.checkable || self.kind == Kind::Parent { size::SIZE_20 + size::GAP_MD } else { 0.0 };
         let color = if self.disabled {
@@ -248,7 +248,7 @@ impl Widget for MenuItem {
             let at = Point::new(bounds.x1 - size::PADDING_XS - size::SIZE_20, icon_top);
             let color = if hovered { t.icon_on_accent } else { t.icon_muted };
             let icon = if self.kind == Kind::Parent { icons::CHEVRON_RIGHT } else { icons::CHECK };
-            icon.draw(painter, at, size::SIZE_20, 1.6, color);
+            icon.draw(painter, at, size::ICON_M_SIZE, number::ICON_M_STRONG_STROKE, color);
         }
     }
 

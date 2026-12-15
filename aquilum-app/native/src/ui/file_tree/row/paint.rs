@@ -3,7 +3,7 @@ use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Point, Rect, RoundedRect};
 
 use crate::ui::file_tree::model::Row;
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::{icons, palette, text, theme};
 
 #[derive(Default)]
@@ -38,9 +38,9 @@ pub fn text_x(row: &Row) -> f64 {
 }
 
 fn glyph(painter: &mut Painter<'_>, icon: icons::Icon, x: f64, top: f64, color: masonry::peniko::Color) {
-    let glyph = 16.0;
+    let glyph = size::ICON_S_SIZE;
     let inset = (size::SIDEBAR_ICON_SIZE - glyph) / 2.0;
-    icon.draw(painter, Point::new(x + inset, top + inset), glyph, 1.6, color);
+    icon.draw(painter, Point::new(x + inset, top + inset), glyph, number::ICON_S_STROKE, color);
 }
 
 pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, row: &Row, look: Look, texts: &mut Texts) {

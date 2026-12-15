@@ -45,8 +45,10 @@
   checked data plus builder, icon-bearing settings menus, 28px menu rows vs
   32px list rows) and U10 (read-only replace preview rows, shared chip/pill
   primitive, tokenised icon metrics, compact/touch size promotion with hidden
-  control focus checks, regenerated gallery and visual review checklist) are
-  done. UI follow-up ideas live in the roadmap.
+  control focus checks, regenerated gallery and visual review checklist) and
+  U11 (base icon metric table with component aliases and a lint guard against
+  numeric icon size/stroke literals) are done. Remaining UI follow-up ideas
+  live in the roadmap.
 - Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

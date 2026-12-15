@@ -140,3 +140,101 @@ fn token_aliases_are_not_used_in_new_code() {
         "use size::RADIUS_* instead of the legacy ROUNDED_* aliases: {violations:?}"
     );
 }
+
+#[test]
+fn icon_sizes_and_strokes_come_from_tokens() {
+    let root = src_root();
+    let mut files = Vec::new();
+    collect(&root.join("ui"), &root, &mut files);
+    collect(&root.join("app"), &root, &mut files);
+    let mut violations = Vec::new();
+    for (rel, path) in files {
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        let code = text.split("#[cfg(test)]").next().unwrap_or(&text);
+        for needle in ["IconView::new(", ".draw("] {
+            let mut from = 0;
+            while let Some(found) = code[from..].find(needle) {
+                let at = from + found;
+                from = at + needle.len();
+                let open = at + needle.len() - 1;
+                let Some(args) = call_args(code, open) else { continue };
+                if needle == ".draw(" {
+                    let receiver = code[..at]
+                        .trim_end()
+                        .rsplit(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))
+                        .next()
+                        .unwrap_or("");
+                    if receiver == "self" || args.first().map(|arg| arg.trim()) != Some("painter") {
+                        continue;
+                    }
+                }
+                for index in [2usize, 3usize] {
+                    let Some(arg) = args.get(index) else { continue };
+                    if has_number_literal(arg) {
+                        let line = code[..at].matches('\n').count() + 1;
+                        violations.push(format!("{rel}:{line}: icon metric uses literal `{}`", arg.trim()));
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        violations.is_empty(),
+        "icon sizes/strokes must come from ui::tokens (ICON_* / FIELD_ICON_STROKE / EMPTY_STATE_ICON_STROKE):\n{}",
+        violations.join("\n")
+    );
+}
+
+fn call_args(code: &str, open: usize) -> Option<Vec<&str>> {
+    let bytes = code.as_bytes();
+    let (mut depth, mut start, mut quote) = (0usize, open + 1, None::<u8>);
+    let mut args = Vec::new();
+    let mut i = open;
+    while i < bytes.len() {
+        let c = bytes[i];
+        if let Some(q) = quote {
+            if c == b'\\' {
+                i += 2;
+                continue;
+            }
+            if c == q {
+                quote = None;
+            }
+        } else {
+            match c {
+                b'"' | b'\'' => quote = Some(c),
+                b'(' | b'[' | b'{' => depth += 1,
+                b')' | b']' | b'}' => {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 {
+                        let arg = &code[start..i];
+                        if !arg.trim().is_empty() {
+                            args.push(arg);
+                        }
+                        return Some(args);
+                    }
+                }
+                b',' if depth == 1 => {
+                    args.push(&code[start..i]);
+                    start = i + 1;
+                }
+                _ => {}
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+fn has_number_literal(arg: &str) -> bool {
+    let bytes = arg.as_bytes();
+    for (i, &byte) in bytes.iter().enumerate() {
+        if byte.is_ascii_digit() {
+            let previous = i.checked_sub(1).map(|at| bytes[at]);
+            if previous.is_none_or(|p| !(p.is_ascii_alphanumeric() || p == b'_')) {
+                return true;
+            }
+        }
+    }
+    false
+}

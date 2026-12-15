@@ -12,7 +12,7 @@ use super::handle::Handle;
 use super::icons;
 use super::search::{self, Placeholder};
 use super::settings::controls::InputBox;
-use super::tokens::size;
+use super::tokens::{number, size};
 use super::widgets::{ControlSize, IconButton, IconView, Label};
 use crate::i18n::t;
 
@@ -33,7 +33,7 @@ pub struct FindBar {
 fn field_input(hint: String, trailing: Option<NewWidget<dyn Widget>>) -> (NewWidget<InputBox<Flex>>, Handle<TextEditor>, Handle<Placeholder>) {
     let (placeholder, field, placeholder_handle) = search::field("", hint, size::INPUT_CONTENT_HEIGHT);
     let glyph = ControlSize::M.fit().field_icon();
-    let icon = IconView::new(icons::SEARCH, glyph, glyph, 1.4, |t| t.icon_secondary);
+    let icon = IconView::new(icons::SEARCH, glyph, glyph, number::FIELD_ICON_STROKE, |t| t.icon_secondary);
     let input = InputBox::new(search::input_row(icon, placeholder, trailing), size::PAGE_SEARCH_MAX_WIDTH);
     (input, field, placeholder_handle)
 }

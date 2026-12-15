@@ -12,7 +12,7 @@ use crate::ui::handle::Handle;
 use crate::ui::icons::{self, Icon};
 use crate::ui::scroll::ScrollArea;
 use crate::ui::text::TextRole;
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{IconButton, IconView, Label, MaxWidth, kbd};
 
 pub fn empty_state(icon: Icon, title: &str, description: &str) -> NewWidget<Flex> {
@@ -28,7 +28,7 @@ pub fn empty_state_with(icon: Icon, title: &str, description: Option<&str>, acti
     let mut column = Flex::column()
         .main_axis_alignment(MainAxisAlignment::Center)
         .cross_axis_alignment(CrossAxisAlignment::Center)
-        .with_fixed(IconView::new(icon, size::EMPTY_STATE_ICON_CONTAINER, size::EMPTY_STATE_ICON_SIZE, 1.4, |t| t.icon_muted))
+        .with_fixed(IconView::new(icon, size::EMPTY_STATE_ICON_CONTAINER, size::EMPTY_STATE_ICON_SIZE, number::EMPTY_STATE_ICON_STROKE, |t| t.icon_muted))
         .with_fixed(MaxWidth::new(copy, size::EMPTY_STATE_WIDTH));
     if let Some(action) = action {
         column = column.with_fixed(action);

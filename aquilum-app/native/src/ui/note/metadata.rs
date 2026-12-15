@@ -13,7 +13,7 @@ use masonry::widgets::{Flex, SizedBox};
 use crate::i18n::t;
 use crate::ui::icons;
 use crate::ui::{text, theme};
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::Press;
 
 pub fn metadata_widget(expanded: Option<bool>) -> NewWidget<dyn Widget> {
@@ -109,7 +109,7 @@ impl Widget for MetadataToggle {
         let row = line.max(size::SIZE_20);
         let center = bounds.y0 + row / 2.0;
         let icon = if self.expanded { icons::CHEVRON_DOWN } else { icons::CHEVRON_RIGHT };
-        icon.draw(painter, Point::new(bounds.x0, center - size::SIZE_20 / 2.0), size::SIZE_20, 1.5, tm.icon_tertiary);
+        icon.draw(painter, Point::new(bounds.x0, center - size::ICON_M_SIZE / 2.0), size::ICON_M_SIZE, number::ICON_M_STRONG_STROKE, tm.icon_tertiary);
         let (font_cx, layout_cx) = ctx.text_contexts();
         let layout = self.layout(font_cx, layout_cx);
         let x = bounds.x0 + size::SIZE_20 + size::SPACE_4;

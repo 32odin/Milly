@@ -10,7 +10,7 @@ use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::keymap::Command;
 use crate::ui::search::{self, Placeholder};
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{IconButton, IconView, Label, Leading, Slot, TextButton, Variant};
 use crate::ui::{icons, style};
 
@@ -69,7 +69,7 @@ pub(super) fn empty_state() -> (NewWidget<Flex>, WidgetId) {
         icons::FILE_TEXT,
         size::EMPTY_STATE_ICON_CONTAINER,
         size::EMPTY_STATE_ICON_SIZE,
-        1.4,
+        number::EMPTY_STATE_ICON_STROKE,
         |t| t.icon_muted,
     );
     let title = Label::new(&t("fileTree.empty"), |t| t.text_secondary)

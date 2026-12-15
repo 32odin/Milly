@@ -3,6 +3,20 @@
   --q-font-weight-ui-medium: min(calc(var(--q-font-weight-ui-base) + 100), var(--q-font-weight-bold));
   --q-font-weight-ui-strong: min(calc(var(--q-font-weight-ui-base) + 200), var(--q-font-weight-bold));
 
+  /* Icon metric table: size and stroke in the 24-unit Lucide grid. */
+  --q-icon-xs-size: var(--q-size-12);
+  --q-icon-xs-stroke: 1.2;
+  --q-icon-s-size: var(--q-size-16);
+  --q-icon-s-stroke: 1.6;
+  --q-icon-m-size: var(--q-size-20);
+  --q-icon-m-stroke: 1.2;
+  --q-icon-m-strong-stroke: 1.6;
+  --q-icon-l-size: var(--q-size-24);
+  --q-icon-l-stroke: 2;
+  --q-icon-xl-size: var(--q-size-48);
+  --q-icon-xl-stroke: 1.4;
+  --q-field-icon-stroke: 1.4;
+
   --q-sidebar-width: var(--q-size-224);
   --q-sidebar-rail-width: var(--q-size-40);
   --q-sidebar-rail-l-width: var(--q-size-48);
@@ -12,7 +26,7 @@
   --q-sidebar-text: var(--q-text-secondary);
   --q-sidebar-icon: var(--q-icon-muted);
   --q-sidebar-icon-hover: var(--q-icon-secondary);
-  --q-sidebar-icon-size: var(--q-size-20);
+  --q-sidebar-icon-size: var(--q-icon-m-size);
   --q-sidebar-item-gap: var(--q-space-6);
   --q-sidebar-item-padding: var(--q-space-6);
   --q-sidebar-item-radius: var(--q-rounded-lg);
@@ -41,10 +55,10 @@
   --q-tab-min-width: 8rem;
   --q-tab-max-width: 23rem;
   --q-tab-list-width: 17.5rem;
-  --q-tab-icon-size: var(--q-size-16);
-  --q-tab-icon-stroke: 1.6;
-  --q-window-icon-size: var(--q-size-12);
-  --q-window-icon-stroke: 1.2;
+  --q-tab-icon-size: var(--q-icon-s-size);
+  --q-tab-icon-stroke: var(--q-icon-s-stroke);
+  --q-window-icon-size: var(--q-icon-xs-size);
+  --q-window-icon-stroke: var(--q-icon-xs-stroke);
   --q-window-close-bg-hover: #ff3c29;
   --q-window-close-bg-active: #e63524;
   --q-window-control-width: 2.875rem;
@@ -53,8 +67,8 @@
   --q-icon-button-bg-active: var(--q-bg-surface-overlay);
   --q-icon-button-icon: var(--q-icon-secondary);
   --q-icon-button-icon-hover: var(--q-icon-primary);
-  --q-icon-button-icon-size: var(--q-size-16);
-  --q-icon-button-icon-stroke: 1.6;
+  --q-icon-button-icon-size: var(--q-icon-s-size);
+  --q-icon-button-icon-stroke: var(--q-icon-s-stroke);
 
   --q-button-height: var(--q-size-36);
   --q-button-gap: var(--q-space-12);
@@ -64,8 +78,8 @@
   --q-button-font-size: var(--q-font-size-ui-base);
   --q-button-line-height: 1.25rem;
   --q-button-label-padding-x: var(--q-space-6);
-  --q-button-icon-size: var(--q-size-20);
-  --q-button-icon-stroke: 1.2;
+  --q-button-icon-size: var(--q-icon-m-size);
+  --q-button-icon-stroke: var(--q-icon-m-stroke);
   --q-button-secondary-bg: var(--q-bg-surface-overlay);
   --q-button-secondary-bg-hover: var(--q-bg-surface-active);
   --q-button-secondary-text: var(--q-text-tertiary);
@@ -150,7 +164,8 @@
   --q-empty-state-padding-y: var(--q-space-24);
   --q-empty-state-gap: var(--q-space-12);
   --q-empty-state-icon-container: var(--q-size-48);
-  --q-empty-state-icon-size: var(--q-size-48);
+  --q-empty-state-icon-size: var(--q-icon-xl-size);
+  --q-empty-state-icon-stroke: var(--q-icon-xl-stroke);
 
   --q-search-width: 41rem;
   --q-search-height: 70vh;
@@ -166,7 +181,7 @@
   --q-page-search-height: var(--q-size-28);
 
   --q-input-width: 11.625rem;
-  --q-input-icon-size: var(--q-size-20);
+  --q-input-icon-size: var(--q-icon-m-size);
   --q-input-content-height: var(--q-size-20);
   --q-input-gap: var(--q-space-6);
   --q-input-padding-x: var(--q-space-8);
@@ -217,8 +232,8 @@
   --q-suggest-max-width: 26.25rem;
   --q-chip-height: var(--q-size-24);
   --q-chip-padding-x: var(--q-space-8);
-  --q-chip-icon-size: var(--q-size-16);
-  --q-chip-icon-stroke: 1.6;
+  --q-chip-icon-size: var(--q-icon-s-size);
+  --q-chip-icon-stroke: var(--q-icon-s-stroke);
   --q-menu-row-height: var(--q-size-28);
   --q-suggest-row-height: calc(var(--q-size-20) + var(--q-padding-2xs) * 2);
   --q-suggest-max-height: calc(var(--q-suggest-row-height) * 6 + var(--q-gap-xs) * 2);
@@ -296,8 +311,8 @@
   --q-book-z-cover-repositioning: 30;
   --q-book-content-gap: var(--q-space-56);
   --q-reader-nav-width: clamp(2.5rem, 8vw, 4.5rem);
-  --q-reader-page-icon-size: var(--q-size-24);
-  --q-reader-page-icon-stroke: 2;
+  --q-reader-page-icon-size: var(--q-icon-l-size);
+  --q-reader-page-icon-stroke: var(--q-icon-l-stroke);
   --q-reader-progress-height: 3px;
   --q-reader-quote-bg: var(--q-blue-alpha-30);
   --q-reader-quote-hover-bg: var(--q-blue-alpha-46);
@@ -324,8 +339,8 @@
   --q-graph-status-bg: var(--q-bg-surface-raised);
   --q-graph-status-fg: var(--q-text-primary);
   --q-graph-settings-width: 15rem;
-  --q-graph-notice-icon-size: var(--q-size-24);
-  --q-graph-notice-icon-stroke: 1.6;
+  --q-graph-notice-icon-size: var(--q-icon-l-size);
+  --q-graph-notice-icon-stroke: var(--q-icon-l-stroke);
   --q-graph-settings-bg: var(--q-bg-surface-raised);
 
   --q-diagram-muted: var(--q-black-alpha-40);

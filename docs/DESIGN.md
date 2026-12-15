@@ -57,14 +57,19 @@ widgets.
   metrics; inline markdown tag pills share `CHIP_HEIGHT`/`CHIP_PADDING_X`.
   Non-interactive chips never take focus, show a pointer cursor or draw a
   focus ring.
-- **Icon metrics:** icons follow their control family's component tokens:
-  titlebar tab and tab-close `TAB_ICON_*` (16px/1.6), window controls
-  `WINDOW_ICON_*` (12px/1.2), chip icons `CHIP_ICON_*` (16px/1.6), dictation
-  capsule `DICTATION_ICON_*` (16px desktop / 20px large, stroke 2), reader page
-  navigation `READER_PAGE_ICON_*` (24px/2), graph notice `GRAPH_NOTICE_ICON_*`
-  (24px/1.6). Buttons and icon buttons keep `ControlSize::glyph` and their
-  existing button/icon-button tokens. Do not pass numeric sizes or strokes to
-  `Icon::draw` outside the lint whitelist.
+- **Icon metrics:** one base table in `components.tokens` defines icon
+  size/stroke pairs: `ICON_XS` 12/1.2, `ICON_S` 16/1.6, `ICON_M` 20/1.2
+  (`ICON_M_STRONG` 20/1.6 for checks/metadata), `ICON_L` 24/2, `ICON_XL`
+  48/1.4, plus `FIELD_ICON_STROKE` 1.4 and `EMPTY_STATE_ICON_STROKE` 1.4.
+  Component tokens alias the table where they match: titlebar tab/close
+  `TAB_ICON_*` (S), window controls `WINDOW_ICON_*` (XS), chip `CHIP_ICON_*`
+  (S), icon button `ICON_BUTTON_ICON_*` (S), button `BUTTON_ICON_*` (M),
+  reader page navigation `READER_PAGE_ICON_*` (L), graph notice
+  `GRAPH_NOTICE_ICON_*` (L); dictation capsule keeps `DICTATION_ICON_*`
+  (16px desktop / 20px large, stroke 2). Buttons and icon buttons keep
+  `ControlSize::glyph` and their existing tokens. Never pass numeric size or
+  stroke literals to `IconView::new` or an icon's `draw(painter, ...)` call;
+  `ui::lint` enforces this.
 - **Menus and lists:** menu rows are compact 28px (`MENU_ROW_HEIGHT`,
   `SUGGEST_ROW_HEIGHT`); list rows (settings, documents, file tree) are 32px.
   Build menu entries with `menu::Entry::new(...)` and its icon/disabled/
@@ -115,7 +120,8 @@ widgets.
 
 ## Before you finish a UI change
 
-1. `cargo test -p aquilum-native --lib ui::lint` is green.
+1. `cargo test -p aquilum-native --lib ui::lint` is green (tokens, aliases and
+   icon size/stroke literals are guarded).
 2. Targeted tests for touched widgets/screens pass
    (`ui::settings`, `ui::widgets`, `app::tests::dialogs`, etc.).
 3. Visual check: render the snapshot gallery or relevant `AQ_OUT` snapshots

@@ -3,7 +3,7 @@ use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Point, Stroke};
 
 use super::{Kind, WorkspaceRow};
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::paint_icon;
 use crate::ui::{icons, text, theme};
 
@@ -17,14 +17,14 @@ impl WorkspaceRow {
             painter.stroke(&shape, &Stroke::new(size::BORDER_1), t.workspace_row_border).draw();
         }
         let gutter = size::WORKSPACE_ROW_GUTTER;
-        let icon = size::SIZE_20;
+        let icon = size::ICON_M_SIZE;
         let mark = match self.kind {
             Kind::Current => Some((icons::CHECK, t.icon_primary)),
             Kind::Cloud => Some((icons::CLOUD, t.icon_secondary)),
             Kind::Known => None,
         };
         if let Some((mark, color)) = mark {
-            mark.draw(painter, Point::new(bounds.x0 + gutter, bounds.center().y - icon / 2.0), icon, 1.2, color);
+            mark.draw(painter, Point::new(bounds.x0 + gutter, bounds.center().y - icon / 2.0), icon, number::ICON_M_STROKE, color);
         }
         let (text_x, width, top) = self.text_span(bounds);
         let style = text::Style::ui(size::SIZE_20);
