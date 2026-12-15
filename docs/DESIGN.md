@@ -1,0 +1,77 @@
+# Milly design system — guide for AI agents
+
+Mandatory reading before any UI change (widgets in `aquilum-app/native/src/ui/**`
+and `src/app/**`). Companion docs: [`UI-AUDIT.md`](UI-AUDIT.md) (findings and
+decisions), [`UI-ROADMAP.md`](UI-ROADMAP.md) (ordered slices U1–U10).
+
+## Appearance is layered
+
+1. Base design tokens (`native/assets/styles/tokens/*.tokens`, compiled by
+   `native/build.rs` into `ui::tokens`).
+2. Dark theme (`themes/dark.tokens`).
+3. Accent recolouring (`theme::recolor`).
+4. Per-platform token overrides (`assets/styles/platform/<os>.tokens`,
+   compiled only for the target OS).
+5. Scoped vault theme and Obsidian import; UI scale, fonts and reading
+   typography.
+
+A new look or an OS difference is a new token/theme layer or a platform
+profile change — never a rewrite of screens or `cfg(target_os)` branches in
+widgets.
+
+## Hard rules
+
+- **Tokens only.** Use `ui::tokens::{size, number, motion}` and `Theme` roles
+  (`bg_*`, `text_*`, `icon_*`, `border_*`, `shadow_*`, component tokens).
+  Raw numeric `Length::px`, `Stroke::new`, `multiply_alpha`/`with_alpha` on
+  literals and literal `Color::from_rgb*` are forbidden outside the whitelist
+  in `ui/lint.rs` (diagram engines, brand art, colour-picker math, media
+  overlays, a few custom-painted editor/table details). `ui::lint` tests must
+  stay green; do not widen the whitelist for new code.
+- **Legacy aliases:** use `size::RADIUS_*`, never `size::ROUNDED_*`
+  (the lint fails on it).
+- **Borders/rings:** use `style::inside_border(rect, radius)` and
+  `style::outside_border(rect, radius)` instead of hand-inset shapes.
+- **States are distinct:** use `widgets::row_fill(hovered, selected)` — hover
+  is neutral `bg_surface_hover`, selected/current is `bg_accent_subtle`
+  (plus accent text/icon where it reads as selection). Destructive actions use
+  `TextButton` `Variant::Danger` / `ConfirmDialog::danger`.
+- **Platform profile:** OS-dependent shell decisions go through
+  `ui::platform::Platform::CURRENT` (`window_chrome`, `own_window_controls`,
+  `window_list_in_titlebar`, `primary_selection`, `is_mobile`,
+  `is_mac`); density uses `ControlSize::fit()/touch()`. Do not add new
+  `cfg(target_os)` checks for appearance.
+- **Shared controls first:** before building a button, row, input, switch,
+  dropdown, dialog, menu or empty state, reuse the shared widget from
+  `ui/widgets/*`, `ui/settings/controls/*`, `ui/dialog/*`, `ui/menu/*`,
+  `search::empty_state_with`. New variants belong in the shared widget, not in
+  a screen.
+- **Control scale:** fields/buttons/segmented are 32px high (`ControlSize::M/S`
+  field metrics); chips/tags are 24px; icon buttons are 32px (small 24px,
+  inline steppers 28px). Settings rows keep controls beside the label when
+  they fit in half the row.
+- **Dialogs:** shared `dialog::header` (primary semibold title), shared card
+  (radius 12, `dialog_border`, float shadow), confirmations use
+  `ConfirmDialog::{new,danger}`; info/error messages must not pretend to be a
+  destructive confirmation. Spotlight-style lookup dialogs stay headerless
+  (search box + footer hints).
+- **Typography:** dialog/section titles semibold primary; row labels base;
+  descriptions muted; captions small; errors use danger text, never muted or
+  caption styles.
+- **Focus and keyboard:** interactive controls are focusable, show the shared
+  focus ring (`outside_border` + `border_focus_ring`), and activate with
+  Enter/Space. Do not steal dialog focus on pointer down (Esc must keep
+  closing the dialog).
+- **Feedback:** inline/status errors for forms; one notice surface for global
+  errors/updates; never report a failure only to the log when the user acted.
+
+## Before you finish a UI change
+
+1. `cargo test -p aquilum-native --lib ui::lint` is green.
+2. Targeted tests for touched widgets/screens pass
+   (`ui::settings`, `ui::widgets`, `app::tests::dialogs`, etc.).
+3. Visual check: render the snapshot gallery or relevant `AQ_OUT` snapshots
+   (`AQUILUM_SNAPSHOTS=<dir> cargo test -p aquilum-native snapshot_tree_menu_dialog -- --ignored --nocapture`)
+   and look at light and dark themes, desktop and compact.
+4. Update `docs/UI-ROADMAP.md` (slice status/notes) and, when a rule changes,
+   this file and `UI-AUDIT.md` in the same commit.

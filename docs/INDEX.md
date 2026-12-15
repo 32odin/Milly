@@ -78,3 +78,4 @@ cargo deny check
   editor still has its own `Document::figure_number`. Keep the two scans aligned.
 - Plugin lifecycle/subscriptions are fragmented; a `PluginSystem` service is the
   intended refactor.
+| Design system for agents | `docs/DESIGN.md` | `docs/UI-AUDIT.md`, `docs/UI-ROADMAP.md` | `cargo test -p aquilum-native --lib ui::lint` |
