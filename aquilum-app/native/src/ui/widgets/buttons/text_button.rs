@@ -125,7 +125,26 @@ impl Widget for TextButton {
         Press::access(ctx, event);
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
+        use masonry::core::keyboard::{Key, KeyState, NamedKey};
+        if let masonry::core::TextEvent::Keyboard(key) = event
+            && key.state == KeyState::Down
+            && (matches!(&key.key, Key::Named(NamedKey::Enter))
+                || matches!(&key.key, Key::Character(text) if text.as_str() == " "))
+        {
+            ctx.submit_action::<Pressed>(Pressed);
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
+    }
+
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
+        if let Update::FocusChanged(_) = event {
+            ctx.request_paint_only();
+        }
         self.tip.update(ctx, event);
         self.line.refresh(ctx, event);
     }
@@ -156,6 +175,17 @@ impl Widget for TextButton {
             painter.with_group(group, |painter| self.draw(ctx, painter));
         } else {
             self.draw(ctx, painter);
+            if ctx.has_focus_target() {
+                let bounds = ctx.content_box();
+                let ring = crate::ui::style::outside_border(bounds, self.size.radius());
+                painter
+                    .stroke(
+                        &ring,
+                        &masonry::kurbo::Stroke::new(crate::ui::tokens::size::BORDER_2),
+                        crate::ui::theme::current().border_focus_ring,
+                    )
+                    .draw();
+            }
         }
     }
 

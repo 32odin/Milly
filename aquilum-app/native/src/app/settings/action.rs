@@ -160,8 +160,28 @@ impl App {
         {
             match button.clone() {
                 Action::Menu(items) => {
-                    let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
-                    let list = Menu::new("", &labels);
+                    use crate::ui::settings::schema::ButtonIcon;
+                    let icon = |icon: Option<ButtonIcon>| {
+                        icon.map(|icon| match icon {
+                            ButtonIcon::Folder => crate::ui::icons::FOLDER,
+                            ButtonIcon::Trash => crate::ui::icons::TRASH,
+                            ButtonIcon::Upload => crate::ui::icons::UPLOAD,
+                            ButtonIcon::Copy => crate::ui::icons::COPY,
+                            ButtonIcon::Copied => crate::ui::icons::CHECK,
+                            ButtonIcon::More => crate::ui::icons::MORE_HORIZONTAL,
+                            ButtonIcon::Undo => crate::ui::icons::UNDO,
+                        })
+                    };
+                    let entries: Vec<crate::ui::menu::Entry<'_>> = items
+                        .iter()
+                        .map(|item| crate::ui::menu::Entry {
+                            label: item.label.as_str(),
+                            icon: icon(item.icon),
+                            disabled: !item.enabled,
+                            divided: false,
+                        })
+                        .collect();
+                    let list = Menu::entries("", &entries);
                     let (layer, trigger) = (list.id(), root.get_widget(id).map(|button| button.ctx().bounding_box()));
                     root.add_layer(list, Point::ZERO);
                     self.place_layer(root, layer, trigger.unwrap_or_default());

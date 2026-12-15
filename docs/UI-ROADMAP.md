@@ -14,10 +14,10 @@ new designs and OS differences are added as token/profile layers.
 | U3 | Platform appearance layer: `ui::platform` profile, per-OS token overrides, layered-look rules | S | done |
 | U4 | Settings controls and rows: one trailing scale, field parity, steppers, switch focus | M | part 1 done, part 2 next |
 | U5 | Typography scale: headings, captions, line heights that follow UI font size | M | |
-| U6 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | |
-| U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | |
-| U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | |
-| U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | |
+| U6 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | part 1 done |
+| U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | part 1 done |
+| U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | part 1 done |
+| U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | part 1 done |
 | U10 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | |
 
 ## U1 — States, danger confirmations, headers, control chrome (done)
@@ -100,7 +100,9 @@ Part 1: SettingRow keeps controls beside the label up to half the row width; ste
 - Audit muted/tertiary colour roles for list titles in panels, settings and
   menus (one role per meaning).
 
-## U6 — Dialogs and modals
+## U6 — Dialogs and modals (part 1)
+
+Part 1: PluginView closes only on the backdrop or Esc; clicks inside the scene card belong to the plugin.
 
 - One dialog header everywhere (settings sub-header uses shared header).
 - Lookup dialogs keep the headerless search pattern but gain a consistent
@@ -114,7 +116,9 @@ Part 1: SettingRow keeps controls beside the label up to half the row width; ste
   inside the card). `Splash` reuses the dialog card chrome; `WorkspaceRow` and
   other fixed widths move to component tokens.
 
-## U7 — Feedback and errors
+## U7 — Feedback and errors (part 1)
+
+Part 1: the in-note save-error banner uses danger-coloured body text instead of a 12px tertiary caption.
 
 - Single queued notice/toast channel; update bar and dictation errors no
   longer overwrite each other.
@@ -123,7 +127,9 @@ Part 1: SettingRow keeps controls beside the label up to half the row width; ste
   export/import, settings writes) as notices.
 - Graph failure notice uses a real button widget (focusable/accessible).
 
-## U8 — Keyboard and focus
+## U8 — Keyboard and focus (part 1)
+
+Part 1: TextButton and IconButton accept keyboard focus (Tab/AT), activate with Enter or Space and draw the shared focus ring; click handling stays unchanged so dialogs keep Esc.
 
 - Focusable controls with one focus ring: `TextButton`, `IconButton`,
   `ItemButton`, `DocumentItem`, `DropdownButton`, `Switch`, `Chip`,
@@ -132,7 +138,9 @@ Part 1: SettingRow keeps controls beside the label up to half the row width; ste
   tab, sort, windows, dropdown lists, settings menus, workspaces).
 - Tooltips for icon-only/truncated controls; accessibility roles/labels audit.
 
-## U9 — Menus and popups
+## U9 — Menus and popups (part 1)
+
+Part 1: settings Action::Menu items use Menu::entries with their icons and disabled state.
 
 - Extend `Entry` with optional shortcut and checked fields; map settings
   `Action::Menu` to icon-bearing entries; unify menu row height (28px) vs

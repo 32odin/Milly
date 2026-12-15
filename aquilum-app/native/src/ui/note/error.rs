@@ -26,7 +26,10 @@ pub fn save_error_banner(text: &str) -> (NewWidget<Flex>, SaveErrorIds) {
     let retry = NewWidget::new(TextButton::new(t("editor.saveRetry"), Variant::Primary).size(ControlSize::Xs));
     let retry_id = retry.id();
 
-    let label = NewWidget::new(crate::ui::widgets::Caption::new(text));
+    let label = NewWidget::new(
+        crate::ui::widgets::Label::new(text, |t| t.text_danger)
+            .leading(crate::ui::widgets::Leading::Times(1.4)),
+    );
     let mut row = Flex::row()
         .cross_axis_alignment(CrossAxisAlignment::Center)
         .main_axis_alignment(MainAxisAlignment::SpaceBetween);

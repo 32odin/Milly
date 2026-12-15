@@ -93,9 +93,25 @@ impl Widget for IconButton {
         Press::access(ctx, event);
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
+        use masonry::core::keyboard::{Key, KeyState, NamedKey};
+        if let masonry::core::TextEvent::Keyboard(key) = event
+            && key.state == KeyState::Down
+            && (matches!(&key.key, Key::Named(NamedKey::Enter))
+                || matches!(&key.key, Key::Character(text) if text.as_str() == " "))
+        {
+            ctx.submit_action::<Pressed>(Pressed);
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
+    }
+
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         self.tip.update(ctx, event);
-        if matches!(event, Update::HoveredChanged(_)) {
+        if matches!(event, Update::HoveredChanged(_) | Update::FocusChanged(_)) {
             ctx.request_paint_only();
         }
     }
@@ -115,6 +131,17 @@ impl Widget for IconButton {
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
         let bounds = ctx.content_box();
+        if ctx.has_focus_target() {
+            let radius = if self.white { size::RADIUS_LG } else { self.size.radius() };
+            let ring = crate::ui::style::outside_border(bounds, radius);
+            painter
+                .stroke(
+                    &ring,
+                    &masonry::kurbo::Stroke::new(size::BORDER_2),
+                    t.border_focus_ring,
+                )
+                .draw();
+        }
         if self.white {
             let shape = RoundedRect::from_rect(bounds, size::RADIUS_LG);
             crate::ui::menu::box_shadow(painter, shape, t.shadow_action);

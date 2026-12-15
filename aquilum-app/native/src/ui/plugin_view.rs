@@ -227,9 +227,18 @@ impl Widget for PluginView {
         _props: &mut PropertiesMut<'_>,
         event: &PointerEvent,
     ) {
-        if matches!(event, PointerEvent::Down(_)) {
-            ctx.submit_action::<PluginViewClosed>(PluginViewClosed);
-            ctx.set_handled();
+        if let PointerEvent::Down(press) = event {
+            // Clicks inside the scene card belong to the plugin; only the
+            // backdrop dismisses the view (Esc also closes it).
+            let inside = self
+                .card()
+                .0
+                .rect()
+                .contains(ctx.local_position(press.state.position));
+            if !inside {
+                ctx.submit_action::<PluginViewClosed>(PluginViewClosed);
+                ctx.set_handled();
+            }
         }
     }
 
