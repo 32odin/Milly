@@ -8,7 +8,23 @@ fn settings_dialog_applies_changes() {
     h.click(242.0, 578.0);
     assert_eq!(h.section(), Some(Section::Ui));
 
-    let themes = h.binding("переключатель темы", |b| matches!(b, Binding::Choice(_)));
+    let choices: Vec<_> = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog
+            .bindings
+            .iter()
+            .filter_map(|(id, binding)| matches!(binding, Binding::Choice(_)).then_some(*id))
+            .collect(),
+        _ => panic!("settings are not open"),
+    };
+    let themes = choices
+        .into_iter()
+        .find(|id| {
+            h.root
+                .get_widget(*id)
+                .and_then(|widget| widget.downcast::<crate::ui::settings::controls::Segmented>())
+                .is_some_and(|widget| widget.inner().options().iter().any(|option| option == &crate::i18n::t("theme.light")))
+        })
+        .expect("theme segmented control");
     let widget = h.root.get_widget(themes).unwrap();
     let light = widget.downcast::<crate::ui::settings::controls::Segmented>().unwrap().inner().segment(1).unwrap().center() + widget.ctx().bounding_box().origin().to_vec2();
     h.click(light.x, light.y);
@@ -180,6 +196,8 @@ fn animations_switch_turns_motion_off_and_on() {
     h.click(242.0, 578.0);
     assert!(h.config().ui.animations && crate::ui::motion::on());
     let switch = h.binding("переключатель анимаций", |b| matches!(b, Binding::Switch(_)));
+    h.scroll((600.0, 400.0), 1.0, (0.0, -2000.0));
+    h.settle();
     let center = h.root.get_widget(switch).unwrap().ctx().bounding_box().center();
     h.click(center.x, center.y);
     assert!(!h.config().ui.animations);

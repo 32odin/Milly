@@ -87,6 +87,14 @@ widgets.
   controls and fields follow the promoted control height, and swatches follow
   field content. Controls hidden by compact/focus layouts are stashed and must
   not accept focus; never hide a control by zeroing its size.
+- **Density profiles:** `ui::theme::Density::Comfortable` (1.0) and
+  `Density::Compact` (0.9) are named scale factors backed by
+  `DENSITY_COMFORTABLE`/`DENSITY_COMPACT` tokens and selected per user in
+  Settings -> Appearance. The host applies the factor once on top of the
+  interface scale (`App::scale()`), so spacing and control sizes scale together
+  without per-widget branches; switching requests a window rescale. Keep
+  Comfortable as the default on touch platforms. Do not implement density by
+  editing individual widgets or spacing constants.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

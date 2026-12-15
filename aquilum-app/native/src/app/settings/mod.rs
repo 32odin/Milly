@@ -41,6 +41,7 @@ pub(super) enum Effect {
     None,
     Smart(crate::ui::editor::Smart),
     Rescale,
+    Density,
     Panel,
     Content,
     Note,
@@ -134,6 +135,11 @@ impl App {
                 Outcome::default()
             }
             Effect::Rescale => Outcome { rescale: true, ..Outcome::default() },
+            Effect::Density => {
+                self.restyle(root, false, None);
+                self.refresh_settings(root);
+                Outcome { rescale: true, ..Outcome::default() }
+            }
             Effect::Panel => {
                 self.refresh_analysis(root);
                 Outcome::default()

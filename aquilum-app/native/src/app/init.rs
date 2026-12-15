@@ -39,6 +39,7 @@ impl App {
             workspace.root.folder(),
             vault_profile.appearance.theme.as_deref(),
         );
+        let density = crate::ui::theme::Density::from_setting(&workspace.core.settings.get_config().ui.density);
         let mut app = App {
             workspace,
             window_id,
@@ -68,6 +69,7 @@ impl App {
             default_mode,
             vault_profile,
             vault_theme,
+            density,
             plugin_registry: milly_kernel::PluginRegistry::new(),
             plugin_host: milly_kernel::KernelHost::default(),
             secrets,

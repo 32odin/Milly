@@ -36,6 +36,18 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         },
         |c, v| c.ui.language = index(v).checked_sub(1).and_then(|at| i18n::LANGUAGES.get(at)).map_or("", |(code, _)| code).to_owned(),
     );
+    let density = row(
+        t("settings.ui.density"),
+        Some(t("settings.ui.densityHint")),
+        Control::Segmented {
+            options: crate::ui::theme::DENSITIES
+                .iter()
+                .map(|key| t(match *key { "compact" => "settings.ui.densityCompact", _ => "settings.ui.densityComfortable" }))
+                .collect(),
+            selected: position(&crate::ui::theme::DENSITIES, &config.ui.density.as_str()),
+        },
+        |c, v| c.ui.density = crate::ui::theme::DENSITIES[index(v).min(crate::ui::theme::DENSITIES.len() - 1)].to_owned(),
+    );
     let fonts = font_rows(
         &config.ui.font,
         &families(&UI_FAMILIES),
@@ -53,6 +65,7 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         ));
     }
     display.push(language);
+    display.push(density);
     if ctx.workspace.is_some() {
         let page = Control::Text { value: ctx.home_page.clone(), commit: false };
         display.push(bound(t("settings.ui.homePage"), Some(t("settings.ui.homePageHint")), page, Setter::HomePage));

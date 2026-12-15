@@ -73,9 +73,10 @@ impl App {
         root.restyle(Arc::new(theme::default_properties()), fonts);
     }
 
-    fn apply_appearance(&self, primary: Option<&str>) {
+    fn apply_appearance(&mut self, primary: Option<&str>) {
         APPEARANCE_OWNER.store(self.appearance_owner, std::sync::atomic::Ordering::Relaxed);
         let config = self.workspace.core.settings.get_config();
+        self.density = crate::ui::theme::Density::from_setting(&config.ui.density);
         let profile = &self.vault_profile.appearance;
         let theme = profile.theme.as_deref().unwrap_or(&config.ui.theme);
         let accent = primary

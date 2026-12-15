@@ -3,6 +3,10 @@
   --q-font-weight-ui-medium: min(calc(var(--q-font-weight-ui-base) + 100), var(--q-font-weight-bold));
   --q-font-weight-ui-strong: min(calc(var(--q-font-weight-ui-base) + 200), var(--q-font-weight-bold));
 
+  /* Interface density profiles: a single layout scale applied on top of tokens. */
+  --q-density-comfortable: 1;
+  --q-density-compact: 0.9;
+
   /* Icon metric table: size and stroke in the 24-unit Lucide grid. */
   --q-icon-xs-size: var(--q-size-12);
   --q-icon-xs-stroke: 1.2;

@@ -410,6 +410,7 @@ impl App {
                 let dictation_changed = before.dictation.show_button != after.dictation.show_button || before.dictation.source != after.dictation.source;
                 let language_changed = before.ui.language != after.ui.language;
                 let colors_changed = before.ui.theme != after.ui.theme || before.ui.night != after.ui.night || before.ui.primary_color != after.ui.primary_color;
+                let density_changed = before.ui.density != after.ui.density;
                 let progress_changed = before.reading.show_progress != after.reading.show_progress;
                 let fonts_changed = before.ui.font != after.ui.font
                     || before.editor.font != after.editor.font
@@ -448,6 +449,8 @@ impl App {
                 }
                 if language_changed || methods_toggled || plugins_changed {
                     Effect::Everything
+                } else if density_changed {
+                    Effect::Density
                 } else if progress_changed {
                     Effect::Note
                 } else if fonts_changed || colors_changed {

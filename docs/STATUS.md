@@ -49,9 +49,11 @@
   U11 (base icon metric table with component aliases and a lint guard against
   numeric icon size/stroke literals), U12 (public plugin UI design guide with
   slots, view bodies, scenes, limits and host tokens kept in sync by a test)
-  and U13 (theme authoring kit: starter theme export from the current palette
+  U13 (theme authoring kit: starter theme export from the current palette
   plus custom-theme validation for invalid colours, contrast and missing
-  tokens) are done. Remaining UI follow-up ideas live in the roadmap.
+  tokens) and U14 (density profiles: Comfortable / Compact token scale factors
+  selected in Settings -> Appearance with live rescale) are done. Remaining UI
+  follow-up ideas live in the roadmap.
 - Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

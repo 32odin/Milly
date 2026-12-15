@@ -155,8 +155,11 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
 - **Platform profile is explicit.** OS-dependent shell decisions (own window
   chrome, window list in the title bar, primary-selection conventions, mobile
   density hints) live in `ui::platform::Platform`; density differences use
-  `ControlSize::fit()/touch()` rather than one-off sizes. Linux, macOS, Windows
-  and Android may differ in chrome, density and tokens while sharing widgets.
+  `ControlSize::fit()/touch()` rather than one-off sizes. Named density
+  profiles (`Density::Comfortable` = 1.0, `Density::Compact` = 0.9) are token
+  scale factors applied once through `App::scale()` and selected per user in
+  Settings -> Appearance, not per-widget tweaks. Linux, macOS, Windows and
+  Android may differ in chrome, density and tokens while sharing widgets.
 
 ## Measurements
 

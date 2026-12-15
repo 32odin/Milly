@@ -191,6 +191,7 @@ pub struct App {
     default_mode: crate::ui::editor::Mode,
     vault_profile: crate::vault_profile::VaultProfile,
     vault_theme: Option<crate::vault_theme::VaultTheme>,
+    density: crate::ui::theme::Density,
     plugin_registry: milly_kernel::PluginRegistry,
     plugin_host: milly_kernel::KernelHost,
     /// App-level encrypted secrets, never stored in the vault.

@@ -22,6 +22,7 @@ new designs and OS differences are added as token/profile layers.
 | U11 | Icon metric audit: base icon tokens and lint enforcement | S | done |
 | U12 | Public design guide for plugin UI: slots, view bodies, scenes, tokens, limits | S | done |
 | U13 | Theme authoring kit: starter export from current palette, validation before applying | M | done |
+| U14 | Density profiles: Comfortable / Compact named token-scale layer in Settings | S | done |
 
 ## U1 — States, danger confirmations, headers, control chrome (done)
 
@@ -238,7 +239,14 @@ Part 2: `VaultTheme::validate` checks custom themes before applying: invalid col
 - Custom theme validation for invalid colours, contrast and missing tokens before applying.
 - Settings -> Appearance export action with a queued info confirmation.
 
+## U14 - Density profiles (done)
+
+Added `ui::theme::Density` with two named profiles backed by component tokens (`DENSITY_COMFORTABLE = 1`, `DENSITY_COMPACT = 0.9`). The profile is stored in `UiSettings.density` and chosen in Settings -> Appearance as a segmented control (Comfortable / Compact, localized). `App::scale()` applies the profile factor once on top of the interface scale, so spacing and control sizes derived from tokens scale together with no per-widget overrides; changing the profile restyles and requests a window rescale, while Comfortable remains the default to preserve existing layout and touch targets. Tests lock the token factors, the settings row and the rescale outcome.
+
+- Named Comfortable / Compact density profiles on top of tokens, not widget tweaks.
+- User setting in Settings -> Appearance with live rescale after applying.
+- Token factor test, settings schema test and app rescale test.
+
 ## New ideas / deepening (after U10)
 
 - **Visual regression in CI**: render the snapshot gallery and key AQ_OUT screens in both themes and compare against committed references; review UI PRs by image diff.
-- **Density profiles**: Comfortable / Compact as a named profile layer (spacing + control sizes) selected per platform or per user setting, implemented on top of tokens rather than per-widget tweaks.

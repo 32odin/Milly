@@ -73,7 +73,7 @@ impl App {
     }
 
     pub fn scale(&self) -> f64 {
-        self.interface.scale()
+        self.interface.scale() * self.density.factor()
     }
 
     pub fn zoom(&mut self, up: bool) -> bool {

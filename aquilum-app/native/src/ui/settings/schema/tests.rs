@@ -239,6 +239,28 @@ fn language_is_automatic_by_default_and_writes_language_codes() {
 }
 
 #[test]
+fn density_row_selects_the_compact_profile() {
+    let _lock = crate::i18n::locked("en");
+    let mut config = AppConfig::default();
+    let ctx = Context::new(1.0);
+    assert_eq!(config.ui.density, "comfortable");
+    let density = ui(&config, &ctx)
+        .remove(0)
+        .rows
+        .into_iter()
+        .find(|row| row.label == t("settings.ui.density"))
+        .expect("density row");
+    let Control::Segmented { options, selected } = &density.control else { panic!("density row is segmented") };
+    assert_eq!(options, &[t("settings.ui.densityComfortable"), t("settings.ui.densityCompact")]);
+    assert_eq!(*selected, 0);
+    let Some(Setter::Config(set)) = density.setter else { panic!("density row has a config setter") };
+    set(&mut config, &Value::Index(1));
+    assert_eq!(config.ui.density, "compact");
+    let selected = ui(&config, &ctx).remove(0).rows.into_iter().find(|row| row.label == t("settings.ui.density")).unwrap();
+    assert!(matches!(selected.control, Control::Segmented { selected: 1, .. }));
+}
+
+#[test]
 fn one_list_shows_every_cloud_with_its_role_and_hides_rare_actions_in_a_menu() {
     use aquilum_core::sync::Cloud::{Dropbox, Yandex};
     let _lock = crate::i18n::locked("ru");

@@ -21,6 +21,25 @@ fn primary_color_field_updates_settings() {
 }
 
 #[test]
+fn compact_density_scales_layout_and_requests_rescale() {
+    use crate::ui::settings::schema::{Setter, Value};
+    let mut h = Harness::new();
+    let base = h.app.interface.scale();
+    assert_eq!(h.app.scale(), base);
+    let effect = h.app.apply(Setter::Config(|c, _| c.ui.density = "compact".into()), Value::Index(1));
+    let outcome = h.app.finish(&mut h.root, effect);
+    assert!(outcome.rescale, "density change must rescale the window");
+    assert_eq!(h.config().ui.density, "compact");
+    assert_eq!(h.app.scale(), base * crate::ui::theme::Density::Compact.factor());
+    assert!((h.app.scale() - base * 0.9).abs() < 1e-9);
+
+    let effect = h.app.apply(Setter::Config(|c, _| c.ui.density = "comfortable".into()), Value::Index(0));
+    let outcome = h.app.finish(&mut h.root, effect);
+    assert!(outcome.rescale);
+    assert_eq!(h.app.scale(), base);
+}
+
+#[test]
 fn system_appearance_updates_live_without_rebuilding_the_editor() {
     let mut h = Harness::new();
     let note = h.write_note("Тема.md", "Текст заметки");
