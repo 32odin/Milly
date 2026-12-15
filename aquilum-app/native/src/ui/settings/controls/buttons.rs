@@ -39,6 +39,9 @@ impl Widget for DropdownButton {
     type Action = Changed;
 
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
+        if ctx.is_disabled() {
+            return;
+        }
         if self.press.pointer(ctx, event) {
             open(ctx, Changed::OpenMenu);
         }
@@ -46,6 +49,9 @@ impl Widget for DropdownButton {
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
         use masonry::core::keyboard::{Key, KeyState, NamedKey};
+        if ctx.is_disabled() {
+            return;
+        }
         if let masonry::core::TextEvent::Keyboard(key) = event
             && key.state == KeyState::Down
             && (matches!(&key.key, Key::Named(NamedKey::Enter))
@@ -61,6 +67,9 @@ impl Widget for DropdownButton {
     }
 
     fn on_access_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &AccessEvent) {
+        if ctx.is_disabled() {
+            return;
+        }
         if event.action == Action::Click {
             open(ctx, Changed::OpenMenu);
         }
@@ -92,33 +101,42 @@ impl Widget for DropdownButton {
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
         let bounds = ctx.content_box();
-        let active = ctx.is_hovered() || self.press.down || self.open;
+        let disabled = ctx.is_disabled();
+        let enabled = !disabled;
+        let active = enabled && (ctx.is_hovered() || self.press.down || self.open);
+        let alpha: f32 = if disabled { number::OPACITY_50 as f32 } else { 1.0 };
         let shape = RoundedRect::from_rect(bounds, size::RADIUS_XL);
-        painter.fill(shape, if active { t.bg_surface_overlay } else { t.bg_surface }).draw();
-        let focused = ctx.has_focus_target() || self.open;
-        super::ring(painter, shape, if focused { t.border_focus } else { t.border_default });
+        let fill = if active { t.bg_surface_overlay } else { t.bg_surface };
+        painter.fill(shape, fill.multiply_alpha(alpha)).draw();
+        let focused = enabled && (ctx.has_focus_target() || self.open);
+        let edge = if focused { t.border_focus } else { t.border_default };
+        super::ring(painter, shape, edge.multiply_alpha(alpha));
         let ((padding_x, padding_y), icon) = (self.size.field_padding(), self.size.field_icon());
         let text_width = bounds.width() - padding_x * 2.0 - icon - size::INPUT_GAP;
         let style = text::Style::ui(self.size.field_content());
         let layout = self.line.layout(ctx, &self.label, text_width.max(0.0), style);
         let origin = Affine::translate((bounds.x0 + padding_x, bounds.y0 + padding_y));
-        render_text(painter, origin, layout, &[t.text_primary.into()], true);
+        render_text(painter, origin, layout, &[t.text_primary.multiply_alpha(alpha).into()], true);
         let chevron = Point::new(bounds.x1 - padding_x - icon, bounds.center().y - icon / 2.0);
         let glyph = if self.open { icons::CHEVRON_UP } else { icons::CHEVRON_DOWN };
-        glyph.draw(painter, chevron, icon, number::BUTTON_ICON_STROKE, t.icon_faint);
+        glyph.draw(painter, chevron, icon, number::BUTTON_ICON_STROKE, t.icon_faint.multiply_alpha(alpha));
     }
 
-    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
-        CursorIcon::Pointer
+    fn get_cursor(&self, ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
+        if ctx.is_disabled() { CursorIcon::Default } else { CursorIcon::Pointer }
     }
 
     fn accessibility_role(&self) -> Role {
         Role::ComboBox
     }
 
-    fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
+    fn accessibility(&mut self, ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
         node.set_value(self.label.clone());
-        node.add_action(Action::Click);
+        if ctx.is_disabled() {
+            node.set_disabled();
+        } else {
+            node.add_action(Action::Click);
+        }
     }
 
     fn children_ids(&self) -> ChildrenIds {
@@ -219,5 +237,75 @@ impl Widget for Swatch {
 
     fn children_ids(&self) -> ChildrenIds {
         ChildrenIds::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use masonry::app::RenderRootSignal;
+    use masonry::core::keyboard::{Key, Modifiers, NamedKey};
+    use masonry::core::{NewWidget, WidgetId};
+    use masonry::properties::types::CrossAxisAlignment;
+    use masonry::widgets::Flex;
+
+    use super::*;
+    use crate::test_dir;
+
+    fn mount(dropdown: NewWidget<DropdownButton>) -> (masonry::app::RenderRoot, crate::test_dir::Signals, WidgetId) {
+        let id = dropdown.id();
+        let row = NewWidget::new(Flex::row().cross_axis_alignment(CrossAxisAlignment::Start).with_fixed(dropdown));
+        let (mut root, signals) = test_dir::watched(row.erased(), 260, 48);
+        let _ = root.redraw();
+        (root, signals, id)
+    }
+
+    fn opens(signals: &crate::test_dir::Signals) -> usize {
+        let signals = std::mem::take(&mut *signals.borrow_mut());
+        signals
+            .into_iter()
+            .filter(|signal| match signal {
+                RenderRootSignal::Action(action, _) => matches!(action.downcast_ref::<Changed>(), Some(Changed::OpenMenu(_))),
+                _ => false,
+            })
+            .count()
+    }
+
+    fn click(root: &mut masonry::app::RenderRoot, bounds: Rect) {
+        let mut state = test_dir::pointer_at(bounds.center().x, bounds.center().y, 1.0);
+        root.handle_pointer_event(test_dir::moved(test_dir::MOUSE, state.clone()));
+        root.handle_pointer_event(PointerEvent::Down(test_dir::primary(state.clone())));
+        state.buttons.remove(masonry::core::PointerButton::Primary);
+        root.handle_pointer_event(PointerEvent::Up(test_dir::primary(state)));
+        let _ = root.redraw();
+    }
+
+    #[test]
+    fn the_dropdown_uses_the_field_size_and_opens_from_the_keyboard() {
+        let _theme = crate::ui::theme::test_lock();
+        let (mut root, signals, id) = mount(DropdownButton::new("Dark"));
+        let bounds = root.get_widget(id).unwrap().ctx().bounding_box();
+        let field_height = size::INPUT_PADDING_Y * 2.0 + size::INPUT_CONTENT_HEIGHT;
+        assert_eq!((bounds.width(), bounds.height()), (size::INPUT_WIDTH, field_height));
+        root.focus_on(Some(id));
+        assert_eq!(root.focused_widget(), Some(id));
+        test_dir::key(&mut root, Key::Named(NamedKey::Enter), Modifiers::empty());
+        test_dir::key(&mut root, Key::Character(" ".into()), Modifiers::empty());
+        let _ = root.redraw();
+        assert_eq!(opens(&signals), 2);
+        click(&mut root, bounds);
+        assert_eq!(opens(&signals), 1);
+    }
+
+    #[test]
+    fn a_disabled_dropdown_neither_focuses_nor_opens() {
+        let _theme = crate::ui::theme::test_lock();
+        let (mut root, signals, id) = mount(DropdownButton::new("Dark").disabled(true));
+        let bounds = root.get_widget(id).unwrap().ctx().bounding_box();
+        root.focus_on(Some(id));
+        assert_eq!(root.focused_widget(), None);
+        test_dir::key(&mut root, Key::Named(NamedKey::Enter), Modifiers::empty());
+        test_dir::key(&mut root, Key::Character(" ".into()), Modifiers::empty());
+        click(&mut root, bounds);
+        assert_eq!(opens(&signals), 0);
     }
 }

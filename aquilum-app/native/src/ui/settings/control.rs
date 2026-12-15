@@ -58,7 +58,7 @@ fn plain_input(
 fn stepper_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schema::Setter>, number: &schema::Number) -> NewWidget<dyn Widget> {
     let field = text_field(&schema::format_number(number.value), true);
     let field_id = field.id();
-    let step = |icon, label: &str, enabled: bool| NewWidget::new(IconButton::new(icon, t(label)).inline()).disabled(!enabled);
+    let step = |icon, label: &str, enabled: bool| NewWidget::new(IconButton::new(icon, t(label)).stepper()).disabled(!enabled);
     let minus = step(icons::MINUS, "common.decrease", number.value > number.min);
     let plus = step(icons::PLUS, "common.increase", number.value < number.max);
     let (minus_id, plus_id) = (minus.id(), plus.id());

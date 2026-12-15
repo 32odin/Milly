@@ -159,14 +159,20 @@ fn the_matched_letters_are_painted_in_the_row_and_follow_the_query() {
 }
 
 #[test]
-fn the_note_search_bar_keeps_its_size_after_sharing_the_row_builder() {
+fn the_note_search_bar_shares_the_field_metrics_between_find_and_replace() {
     let mut h = Harness::new();
     h.open(h.vault.path().join("a.md"));
     h.settle();
     h.app.open_find(&mut h.root);
     h.settle();
     let find = h.app.find.as_ref().unwrap();
-    let (placeholder, counter) = (bounds(&h, find.placeholder.id()), bounds(&h, find.counter.id()));
-    assert_eq!(placeholder.height(), size::SIZE_24);
+    let (placeholder, counter, replace) = (
+        bounds(&h, find.placeholder.id()),
+        bounds(&h, find.counter.id()),
+        bounds(&h, find.replace_placeholder.id()),
+    );
+    assert_eq!(placeholder.height(), size::INPUT_CONTENT_HEIGHT);
+    assert_eq!(replace.height(), size::INPUT_CONTENT_HEIGHT);
+    assert_eq!(replace.x0, placeholder.x0, "поля поиска и замены начинаются на одной вертикали");
     assert!(counter.x0 >= placeholder.x1 + size::INPUT_GAP, "счётчик вплотную к полю");
 }

@@ -5,18 +5,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: UI slice U1 (design-system audit and first unification):
-  shared hover/selected row states, danger confirmations (`Variant::Danger`,
-  `ConfirmDialog::danger`), semibold dialog/settings headers, 32px segmented
-  control and field-styled dropdown, 24px chips, shared empty-state
-  geometry. Audit: [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md).
-  U2 is done: ui::lint guards raw visual values and legacy ROUNDED_ aliases;
-  editor/table/media/graph metrics use tokens; shared inside_border/outside_border
-  helpers replace hand-inset border shapes. U3 platform appearance layer is
-  done: ui::platform profile centralises OS shell decisions and build.rs
-  compiles assets/styles/platform/<os>.tokens per target. Next UI slice: U4
-  settings controls and rows (U4 part 1 done: row share, stepper, swatch
-  colour, dropdown/switch focus and keyboard; part 2 remains).
+- UI slices U1–U4 are done: states/danger confirmations/headers/control
+  chrome/empty state (U1); ui::lint token guards, tokenised metrics and shared
+  border helpers (U2); platform appearance layer and per-OS token overrides
+  (U3); settings controls and rows (U4: row share, 28px steppers, swatch
+  colour, dropdown/switch focus, disabled states and field sizes, SecretField
+  editing parity, unified InputBox find bar). Audit: [UI-AUDIT.md](UI-AUDIT.md),
+  plan: [UI-ROADMAP.md](UI-ROADMAP.md). Next UI slice: U5 typography scale.
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension
   points (API v5, ADR-0034) are done; the plugin roadmap is complete.
@@ -65,9 +60,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    ETag/Last-Modified, cached package reuse, built-in production minisign
    catalog key.
 7. **UI consistency and usability** — audit in [UI-AUDIT.md](UI-AUDIT.md),
-   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1 done, then U2 token
-   hygiene and lint, U3 settings controls, U4 typography, U5 dialogs, U6
-   feedback, U7 keyboard/focus, U8 menus, U9 screen polish.
+   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U4 done; next U5
+   typography, then U6 dialogs, U7 feedback, U8 keyboard/focus, U9 menus,
+   U10 screen polish (U6–U9 part 1 pieces are already in).
 
 ## Do not
 

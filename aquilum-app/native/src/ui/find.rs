@@ -30,16 +30,22 @@ pub struct FindBar {
     pub replace_all: WidgetId,
 }
 
+fn field_input(hint: String, trailing: Option<NewWidget<dyn Widget>>) -> (NewWidget<InputBox<Flex>>, Handle<TextEditor>, Handle<Placeholder>) {
+    let (placeholder, field, placeholder_handle) = search::field("", hint, size::INPUT_CONTENT_HEIGHT);
+    let glyph = ControlSize::M.fit().field_icon();
+    let icon = IconView::new(icons::SEARCH, glyph, glyph, 1.4, |t| t.icon_secondary);
+    let input = InputBox::new(search::input_row(icon, placeholder, trailing), size::PAGE_SEARCH_MAX_WIDTH);
+    (input, field, placeholder_handle)
+}
+
 pub fn find_bar() -> (NewWidget<dyn Widget>, FindBar) {
-    let (placeholder, field, placeholder_handle) = search::field("", t("editor.find"), size::SIZE_24);
     let counter = NewWidget::new(Label::new("0/0", |t| t.text_muted).nowrap());
     let counter_handle = Handle::of(&counter);
-    let icon = IconView::new(icons::SEARCH, size::SIZE_16, size::SIZE_16, 1.4, |t| t.icon_secondary);
-    let input = InputBox::new(search::input_row(icon, placeholder, Some(search::after_gap(counter).erased())), size::PAGE_SEARCH_MAX_WIDTH);
+    let (input, field, placeholder_handle) = field_input(t("editor.find"), Some(search::after_gap(counter).erased()));
     let button = |icon, label: &str| NewWidget::new(IconButton::new(icon, t(label)));
     let (prev, next, all, close) =
         (button(icons::ARROW_UP, "editor.prevMatch"), button(icons::ARROW_DOWN, "editor.nextMatch"), button(icons::TEXT_SELECT, "editor.selectAllMatches"), button(icons::X, "editor.closeSearch"));
-    let replace = search::find_box(t("editor.replacePlaceholder"));
+    let (replace_input, replace, replace_placeholder) = field_input(t("editor.replacePlaceholder"), None);
     let (replace_button, replace_all_button) = (button(icons::PENCIL, "editor.replace"), button(icons::CIRCLE_CHECK, "editor.replaceAll"));
     let ids = FindBar {
         field,
@@ -49,8 +55,8 @@ pub fn find_bar() -> (NewWidget<dyn Widget>, FindBar) {
         next: next.id(),
         all: all.id(),
         close: close.id(),
-        replace: replace.field,
-        replace_placeholder: replace.placeholder,
+        replace,
+        replace_placeholder,
         replace_button: replace_button.id(),
         replace_all: replace_all_button.id(),
     };
@@ -62,7 +68,7 @@ pub fn find_bar() -> (NewWidget<dyn Widget>, FindBar) {
 
     let replace_actions = Flex::row().with_fixed(replace_button).with_fixed(replace_all_button);
     let replace_actions = NewWidget::new(replace_actions).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4))));
-    let replace_row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(replace.widget, 1.0).with_fixed(replace_actions);
+    let replace_row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(replace_input, 1.0).with_fixed(replace_actions);
     let replace_row = NewWidget::new(replace_row).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8))));
 
     let column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(find_row).with_fixed(replace_row);

@@ -22,12 +22,13 @@ pub struct IconButton {
     pressed: Option<bool>,
     white: bool,
     inline: bool,
+    stepper: bool,
     size: ControlSize,
 }
 
 impl IconButton {
     pub fn new(icon: Icon, label: impl Into<String>) -> Self {
-        IconButton { icon, label: label.into(), press: Press::default(), tip: Tip::new(true), pressed: None, white: false, inline: false, size: ControlSize::S.fit() }
+        IconButton { icon, label: label.into(), press: Press::default(), tip: Tip::new(true), pressed: None, white: false, inline: false, stepper: false, size: ControlSize::S.fit() }
     }
 
     pub fn keys(mut self, command: Command) -> Self {
@@ -56,8 +57,18 @@ impl IconButton {
         IconButton { inline: true, ..self }
     }
 
+    pub fn stepper(self) -> Self {
+        IconButton { stepper: true, ..self }
+    }
+
     fn side(&self) -> f64 {
-        if self.inline { size::SIZE_28 } else { self.size.height() }
+        if self.stepper {
+            size::SIZE_28
+        } else if self.inline {
+            self.size.field_content()
+        } else {
+            self.size.height()
+        }
     }
 
     pub fn set_label(this: &mut WidgetMut<'_, Self>, label: &str) {

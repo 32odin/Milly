@@ -2,7 +2,6 @@ use super::*;
 
 pub struct Switch {
     on: bool,
-    enabled: bool,
     label: String,
     press: Press,
     travel: f64,
@@ -10,11 +9,11 @@ pub struct Switch {
 
 impl Switch {
     pub fn new(on: bool, label: &str) -> NewWidget<Self> {
-        NewWidget::new(Switch { on, enabled: true, label: label.to_owned(), press: Press::default(), travel: if on { 1.0 } else { 0.0 } })
+        NewWidget::new(Switch { on, label: label.to_owned(), press: Press::default(), travel: if on { 1.0 } else { 0.0 } })
     }
 
     pub fn locked(on: bool, label: &str) -> NewWidget<Self> {
-        NewWidget::new(Switch { on, enabled: false, label: label.to_owned(), press: Press::default(), travel: if on { 1.0 } else { 0.0 } })
+        Switch::new(on, label).disabled(true)
     }
 
     pub fn travel(&self) -> f64 {
@@ -39,7 +38,7 @@ impl Switch {
     }
 
     fn toggle(&mut self, ctx: &mut EventCtx<'_>) {
-        if !self.enabled {
+        if ctx.is_disabled() {
             return;
         }
         self.on = !self.on;
@@ -81,7 +80,7 @@ impl Widget for Switch {
     }
 
     fn accepts_focus(&self) -> bool {
-        self.enabled
+        true
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
@@ -110,7 +109,8 @@ impl Widget for Switch {
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
         let bounds = ctx.content_box();
-        let alpha = if self.enabled { 1.0 } else { 0.5 };
+        let disabled = ctx.is_disabled();
+        let alpha: f32 = if disabled { number::OPACITY_50 as f32 } else { 1.0 };
         let track = RoundedRect::from_rect(bounds, bounds.height() / 2.0);
         let track_color = if self.on { t.bg_accent } else { t.bg_surface_active };
         painter.fill(track, track_color.multiply_alpha(alpha)).draw();
@@ -122,7 +122,7 @@ impl Widget for Switch {
         let glow = |blur, color: masonry::peniko::Color| Shadow { x: 0.0, y: 0.0, blur, spread: 0.0, color: color.multiply_alpha(alpha) };
         box_shadow(painter, rect, &[glow(1.0, t.shadow_sm), glow(3.0, t.shadow_md)]);
         painter.fill(handle, t.bg_static_white.multiply_alpha(alpha)).draw();
-        if ctx.has_focus_target() {
+        if ctx.has_focus_target() && !disabled {
             let ring = crate::ui::style::outside_border(bounds, bounds.height() / 2.0);
             painter
                 .stroke(
@@ -134,25 +134,106 @@ impl Widget for Switch {
         }
     }
 
-    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
-        if self.enabled { CursorIcon::Pointer } else { CursorIcon::Default }
+    fn get_cursor(&self, ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
+        if ctx.is_disabled() { CursorIcon::Default } else { CursorIcon::Pointer }
     }
 
     fn accessibility_role(&self) -> Role {
         Role::Switch
     }
 
-    fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
+    fn accessibility(&mut self, ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
         node.set_label(self.label.clone());
         node.set_toggled(if self.on { Toggled::True } else { Toggled::False });
-        if self.enabled {
-            node.add_action(Action::Click);
-        } else {
+        if ctx.is_disabled() {
             node.set_disabled();
+        } else {
+            node.add_action(Action::Click);
         }
     }
 
     fn children_ids(&self) -> ChildrenIds {
         ChildrenIds::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use masonry::app::RenderRootSignal;
+    use masonry::core::keyboard::{Key, Modifiers, NamedKey};
+    use masonry::core::{NewWidget, PointerEvent, WidgetId};
+    use masonry::properties::types::CrossAxisAlignment;
+    use masonry::widgets::Flex;
+
+    use super::*;
+    use crate::test_dir;
+
+    fn mount(switch: NewWidget<Switch>) -> (masonry::app::RenderRoot, crate::test_dir::Signals, WidgetId) {
+        let id = switch.id();
+        let row = NewWidget::new(Flex::row().cross_axis_alignment(CrossAxisAlignment::Start).with_fixed(switch));
+        let (mut root, signals) = test_dir::watched(row.erased(), 160, 48);
+        let _ = root.redraw();
+        (root, signals, id)
+    }
+
+    fn toggles(signals: &crate::test_dir::Signals) -> Vec<bool> {
+        let signals = std::mem::take(&mut *signals.borrow_mut());
+        signals
+            .into_iter()
+            .filter_map(|signal| match signal {
+                RenderRootSignal::Action(action, _) => action.downcast_ref::<Changed>().and_then(|changed| match changed {
+                    Changed::Bool(on) => Some(*on),
+                    _ => None,
+                }),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn click(root: &mut masonry::app::RenderRoot, bounds: Rect) {
+        let mut state = test_dir::pointer_at(bounds.center().x, bounds.center().y, 1.0);
+        root.handle_pointer_event(test_dir::moved(test_dir::MOUSE, state.clone()));
+        root.handle_pointer_event(PointerEvent::Down(test_dir::primary(state.clone())));
+        state.buttons.remove(masonry::core::PointerButton::Primary);
+        root.handle_pointer_event(PointerEvent::Up(test_dir::primary(state)));
+        let _ = root.redraw();
+    }
+
+    #[test]
+    fn the_switch_uses_the_switch_tokens_and_toggles_with_keyboard_and_pointer() {
+        let _theme = crate::ui::theme::test_lock();
+        let (mut root, signals, id) = mount(Switch::new(false, "demo"));
+        assert_eq!(
+            (size::SWITCH_WIDTH, size::SWITCH_HEIGHT, size::SWITCH_HANDLE_SIZE, size::SWITCH_HANDLE_INSET, size::SWITCH_HANDLE_TRAVEL),
+            (36.0, 20.0, 16.0, 2.0, 16.0)
+        );
+        let bounds = root.get_widget(id).unwrap().ctx().bounding_box();
+        assert_eq!((bounds.width(), bounds.height()), (size::SWITCH_WIDTH, size::SWITCH_HEIGHT));
+
+        root.focus_on(Some(id));
+        assert_eq!(root.focused_widget(), Some(id));
+        test_dir::key(&mut root, Key::Named(NamedKey::Enter), Modifiers::empty());
+        let _ = root.redraw();
+        assert_eq!(toggles(&signals), [true]);
+
+        click(&mut root, bounds);
+        assert_eq!(toggles(&signals), [false]);
+    }
+
+    #[test]
+    fn a_locked_or_disabled_switch_neither_focuses_nor_toggles() {
+        let _theme = crate::ui::theme::test_lock();
+        for switch in [Switch::locked(false, "locked"), Switch::new(true, "disabled").disabled(true)] {
+            let (mut root, signals, id) = mount(switch);
+            let bounds = root.get_widget(id).unwrap().ctx().bounding_box();
+            root.focus_on(Some(id));
+            assert_eq!(root.focused_widget(), None, "a disabled switch took focus");
+            test_dir::key(&mut root, Key::Named(NamedKey::Enter), Modifiers::empty());
+            test_dir::key(&mut root, Key::Character(" ".into()), Modifiers::empty());
+            click(&mut root, bounds);
+            assert!(toggles(&signals).is_empty(), "a disabled switch emitted a toggle");
+            let inner = root.get_widget(id).unwrap().downcast::<Switch>().unwrap().inner();
+            assert_eq!(inner.travel(), if inner.on { 1.0 } else { 0.0 }, "a disabled switch changed state");
+        }
     }
 }

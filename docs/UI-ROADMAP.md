@@ -12,7 +12,7 @@ new designs and OS differences are added as token/profile layers.
 | U1 | States, danger confirmations, dialog headers, control chrome, shared empty state | M | done |
 | U2 | Token hygiene: raw metrics/colours to tokens, border helper, token lint test | L | done |
 | U3 | Platform appearance layer: `ui::platform` profile, per-OS token overrides, layered-look rules | S | done |
-| U4 | Settings controls and rows: one trailing scale, field parity, steppers, switch focus | M | part 1 done, part 2 next |
+| U4 | Settings controls and rows: one trailing scale, field parity, steppers, switch focus | M | done |
 | U5 | Typography scale: headings, captions, line heights that follow UI font size | M | |
 | U6 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | part 1 done |
 | U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | part 1 done |
@@ -75,9 +75,11 @@ Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multipl
 - Documented the layered appearance model in `UI-AUDIT.md` so future looks
   and OS differences are token/profile layers, not widget rewrites.
 
-## U4 — Settings controls and rows (part 1 done)
+## U4 — Settings controls and rows (done)
 
-Part 1: SettingRow keeps controls beside the label up to half the row width; stepper buttons are 28px and sit beside a 32px field instead of inside it; Swatch shows the current colour with hover/focus; DropdownButton and Switch accept focus, open/toggle with Enter/Space (and Space character), show a focus ring. Part 2 remains: SecretField editing parity, find bar unification, switch token sizing and disabled states.
+Part 1: SettingRow keeps controls beside the label up to half the row width; stepper buttons are 28px and sit beside a 32px field instead of inside it; Swatch shows the current colour with hover/focus; DropdownButton and Switch accept focus, open/toggle with Enter/Space (and Space character), show a focus ring.
+
+Part 2: Switch track uses the 36x20 token size (16px handle, 2px inset); Switch and DropdownButton honour disabled state from `ctx.is_disabled()` (no focus/open/toggle, 50% opacity, disabled accessibility and default cursor) and `Switch::locked` wraps a disabled switch. `IconButton::stepper` keeps the 28px stepper while field `.inline()` clears stay at field content size. SecretField gained single-line editing parity: caret by char/word/home/end, Shift/pointer selection, select all, replace selection, Backspace/Delete, paste/IME and horizontal caret scrolling; selection/caret paint with tokens and the masked value never leaks plaintext. The note find bar uses one InputBox-based field builder for both find and replace rows (32px, shared icon/padding) while lookup `find_box` dialogs keep their 48px search field.
 
 - One 32px trailing column for inputs, dropdowns, buttons, segmented and
   switches; stepper buttons at least 28px; remove the zig-zag when a 186px
