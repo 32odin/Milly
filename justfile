@@ -9,14 +9,21 @@ check:
 test-fast:
     cd aquilum-app && cargo test -p milly-api && cargo test -p milly-content && cargo test -p milly-kernel lua && cargo test -p milly-plugin-bases
 
+# Narrow per-slice loop. Example: just test-slice aquilum-native app::search
+test-slice crate filter:
+    cd aquilum-app && cargo check -p {{crate}} --tests && cargo test -p {{crate}} --lib {{filter}}
+
 test-native:
     cd aquilum-app && cargo test -p aquilum-native plugins && cargo test -p aquilum-native snapshot
 
 test-slow:
     cd aquilum-app && cargo test -p aquilum-native settings
 
-test-all:
+# Full workspace gate: run at the end of a series of slices or before release.
+test-release:
     cd aquilum-app && cargo test --workspace --locked
+
+test-all: test-release
 
 clippy-new:
     cd aquilum-app && cargo clippy -p milly-api -p milly-content -p milly-export -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math -p milly-plugin-bases -- -D warnings

@@ -188,7 +188,7 @@ Part 4: regenerated the snapshot gallery in light/dark (local ignored `screensho
   touch targets checked.
 - Snapshot gallery regenerated; visual review checklist maintained below.
 
-## Visual review checklist (every UI slice)
+## Visual review checklist (UI slices)
 
 - Run `cargo test -p aquilum-native --lib ui::lint` and targeted widget/screen
   tests before rendering.
@@ -209,6 +209,10 @@ Part 4: regenerated the snapshot gallery in light/dark (local ignored `screensho
 - Keep review screenshots local only (`screenshots/before/` and
   `screenshots/after/` are gitignored); never commit images other than the
   visual-regression references under `aquilum-app/native/testdata/visual/`.
+- Full `visual_regression` is a gate only when the changed screen is covered by
+  committed reference frames; freeze the UI and run it once (compare or refresh,
+  not both). Popups/dialogs outside the reference frames need a targeted snapshot
+  or app test instead.
 
 ## U11 - Icon metric audit (done)
 

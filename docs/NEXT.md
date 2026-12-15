@@ -10,6 +10,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 - Verified locally on Windows at the handoff commit: `visual_regression` 78/78, `ui::editor::tests::highlight` 14/14, `app::tests::notes::menu::` 10/10, `app::tests::notes::menu_embeds::the_edit_menu_copies_an_image_line_and_table_cells` 1/1, `ui::lint` 3/3, `cargo check --workspace`.
 - Recent highlight/UI polish commits: `3825409` live-preview custom picker with one-step undo, `59419f9` nested Highlight submenu keyboard navigation, `b166303` visual regression references + CI workflow, `c8496e1` bottom-edge edit menu test fix, `eb235cb` custom `#rrggbb` brace completion.
 - Visual regression: 78 committed references in `aquilum-app/native/testdata/visual` (light/dark gallery and key app screens; system fonts disabled and live cover animation time frozen for reproducibility). Compare with `AQUILUM_VISUAL_OUT=../.artifacts/visual cargo test -p aquilum-native --lib visual_regression -- --ignored --nocapture`; refresh with `AQUILUM_VISUAL_UPDATE=1` in the same command. CI uploads actual/diff/report artifacts; if the Linux runner ever differs, run workflow_dispatch on **Visual regression** with `update-references` and commit the `visual-references` artifact.
+- Test policy: per-slice targeted checks; full workspace and visual regression are session/release gates or CI, not per-push steps. Use `just test-slice <crate> <filter>` for the narrow loop and `just test-release` for the full workspace.
 
 ## Now
 

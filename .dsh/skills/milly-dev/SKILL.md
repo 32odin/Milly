@@ -20,12 +20,17 @@ description: "Use before any code change in Milly (feature, fix, refactor, plugi
 
 ## Тесты и гейты (начинай с узкого)
 Из `aquilum-app/` (или `just <command>` из корня, если `just` установлен):
-- компиляция: `cargo check --workspace`
+- компиляция: `cargo check -p <crate> --tests`; полный `cargo check --workspace` — на релизном гейте
 - быстрые юниты: `cargo test -p milly-api && cargo test -p milly-content && cargo test -p milly-kernel lua && cargo test -p milly-plugin-bases`
 - точечный native: `cargo test -p aquilum-native plugins` / `snapshot`
 - точечная проверка: `cargo test -p <crate> <filter>` (можно `--lib`)
+- точечный срез: `just test-slice <crate> <filter>` (сначала чек, потом один фильтр)
 - тяжёлое только по нужде: `cargo test -p aquilum-native settings` (~90 c)
-- полный прогон только перед push/релизом: `cargo test --workspace --locked`
+- полный прогон — в конце серии срезов/перед релизом или в CI, не на каждый push:
+  `cargo test --workspace --locked` (`just test-release`)
+- visual regression — только если изменение затрагивает эталонные экраны;
+  заморозить UI, запустить один раз после изменения, не гонять сравнение и
+  обновление подряд
 - новый код: `cargo clippy -p milly-api -p milly-content -p milly-export -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math -p milly-plugin-bases -- -D warnings`
 - лицензии при смене зависимостей: `cargo deny check`
 - `cargo fmt --check` не глобальный гейт: не переформатируй upstream-код, новые файлы держи rustfmt-образными.

@@ -63,6 +63,10 @@
   overrides) and visual regression CI (committed light/dark gallery and key
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
+- **Test policy:** per-slice compile, targeted tests and `ui::lint` for UI
+  changes; full workspace and visual regression are gates at the end of a series
+  of slices, before release, or in CI, not per-push steps. `just test-slice
+  <crate> <filter>` is the narrow loop; `just test-release` is the full gate.
 - Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

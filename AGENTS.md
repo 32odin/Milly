@@ -8,15 +8,20 @@
 1. Прочитать `docs/NEXT.md` (20–30 строк), затем `docs/INDEX.md` для маршрута.
 2. Для рецепта — `docs/COOKBOOK.md`; не читать весь `native` и историю без нужды.
 3. Не читать `native/vendor/**`, `.artifacts/**`, `core/**` (если задача не про core).
-4. Сначала `cargo check -p <crate>`, затем точечный тест; полный workspace — перед push.
+4. Сначала `cargo check -p <crate> --tests`, затем точечный тест. Полный workspace и
+   visual regression — в конце серии срезов/перед релизом или в CI, не на каждый push.
 5. Обновить `docs/NEXT.md`/`docs/STATUS.md` только фактическим результатом.
 6. Один вертикальный срез = код + тесты + docs + один коммит.
 
-Быстрые команды: `just check`, `just test-fast`, `just test-native`, `just test-slow`,
-`just clippy-new`, `just deny` (или те же команды из `docs/TESTING.md`).
+Быстрые команды: `just check`, `just test-fast`, `just test-slice <crate> <filter>`,
+`just test-release`, `just test-native`, `just test-slow`, `just clippy-new`,
+`just deny` (или те же команды из `docs/TESTING.md`).
 
-DoD: `cargo check --workspace`, точечные тесты, `cargo deny check` при смене
-зависимостей, чистый `git status`.
+DoD среза: `cargo check -p <crate> --tests`, точечные тесты, `ui::lint` при
+UI-правках, чистый `git status`. `cargo check --workspace`,
+`cargo test --workspace --locked` и `cargo deny check` при смене зависимостей —
+в конце серии срезов, перед релизом или в CI, не на каждый срез. Visual
+regression — только для затронутых эталонных экранов, один раз после заморозки UI.
 
 ## Что такое Milly
 

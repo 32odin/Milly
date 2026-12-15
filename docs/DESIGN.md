@@ -214,6 +214,8 @@ widgets.
    uploads `actual/`, red-marked `diff/` images and `report.txt`. After an
    intentional UI change, refresh references with
    `AQUILUM_VISUAL_UPDATE=1 cargo test -p aquilum-native --lib visual_regression -- --ignored --nocapture`
-   and commit the changed PNGs with the UI change.
+   and commit the changed PNGs with the UI change. Run visual regression only
+   when the change touches committed reference frames; freeze the UI first and
+   run it once (compare or refresh, not both).
 5. Update `docs/UI-ROADMAP.md` (slice status/notes) and, when a rule changes,
    this file and `UI-AUDIT.md` in the same commit.

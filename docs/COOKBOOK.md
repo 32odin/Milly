@@ -115,8 +115,12 @@ cargo test -p aquilum-native settings   # ~90 s; run only when settings changed
 
 ## Definition of done
 
-- `cargo check --workspace` green.
-- Targeted tests green (full suite before release, not every slice).
-- `cargo deny check` green if dependencies changed.
+- `cargo check -p <crate> --tests` green for the slice; `cargo check --workspace`
+  at session/release gates.
+- Targeted tests green; full suite at the end of a series of slices or before
+  release, not every slice.
+- Visual regression only if the change touches committed reference screens, once
+  after the UI is frozen.
+- `cargo deny check` green if dependencies changed (release/CI gate).
 - `docs/STATUS.md` / `docs/NEXT.md` updated.
 - One focused commit; no unrelated moves.
