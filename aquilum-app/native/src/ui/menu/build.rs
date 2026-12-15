@@ -1,6 +1,7 @@
 use aquilum_core::text::matcher::{IGNORE_CASE, Matcher};
 use masonry::core::{NewWidget, WidgetId};
 use masonry::kurbo::{Rect, Size};
+use masonry::peniko::Color;
 use masonry::properties::types::CrossAxisAlignment;
 use masonry::widgets::Flex;
 
@@ -22,6 +23,7 @@ pub(super) struct Row {
     divided: bool,
     shortcut: Option<String>,
     checked: Option<bool>,
+    swatch: Option<Color>,
 }
 
 pub(super) fn lay<'a>(rows: &'a [Row], order: &'a [usize], query: &str, checked: Option<usize>, current: Option<usize>, kind: impl Fn(usize) -> Kind + 'a) -> impl Iterator<Item = (bool, NewWidget<MenuItem>)> + 'a {
@@ -30,7 +32,7 @@ pub(super) fn lay<'a>(rows: &'a [Row], order: &'a [usize], query: &str, checked:
     order.iter().enumerate().map(move |(at, &index)| {
         let row = &rows[index];
         let selected = row.checked.unwrap_or(checked == Some(index));
-        let mut item = MenuItem::new(index, &row.label, row.icon, row.disabled, selected, checkable, kind(index), row.shortcut.as_deref());
+        let mut item = MenuItem::new(index, &row.label, row.icon, row.disabled, selected, checkable, kind(index), row.shortcut.as_deref(), row.swatch);
         item.current = current == Some(at);
         item.found = (!matcher.is_empty()).then(|| matcher.first(&row.label)).flatten();
         (matcher.is_empty() && at > 0 && row.divided, NewWidget::new(item))
@@ -68,10 +70,16 @@ impl Menu {
     }
 
     pub fn offered(label: &str, items: &[&str], query: &str, focused: WidgetId) -> NewWidget<Self> {
-        let mut menu = Self::holding(Self::build(label, &plain_entries(items), None, None, &[], None, query), focused);
+        let entries = plain_entries(items);
+        Self::offered_entries(label, &entries, query, focused)
+    }
+
+    pub fn offered_entries(label: &str, entries: &[Entry<'_>], query: &str, focused: WidgetId) -> NewWidget<Self> {
+        let mut menu = Self::holding(Self::build(label, entries, None, None, &[], None, query), focused);
+        let height = if entries.iter().any(|entry| entry.swatch.is_some()) { size::HIGHLIGHT_MENU_MAX_HEIGHT } else { size::SUGGEST_MAX_HEIGHT };
         menu.widget.max_width = size::SUGGEST_MAX_WIDTH;
-        menu.widget.max_height = size::SUGGEST_MAX_HEIGHT;
-        menu.widget.cap = size::SUGGEST_MAX_HEIGHT;
+        menu.widget.max_height = height;
+        menu.widget.cap = height;
         menu
     }
 
@@ -93,6 +101,7 @@ impl Menu {
                 divided: item.divided,
                 shortcut: item.shortcut.map(str::to_owned),
                 checked: item.checked,
+                swatch: item.swatch,
             })
             .collect();
         let enabled: Vec<usize> = rows.iter().enumerate().filter(|(_, row)| !row.disabled).map(|(index, _)| index).collect();

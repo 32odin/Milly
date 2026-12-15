@@ -150,6 +150,22 @@ widgets.
   DOCX exports and menu swatches use the same resolved values.
 - Colored highlights are shared between editor and exporters through
   `milly-content::highlight` (marker syntax, aliases and the line scanner).
+- Typing `==` over selected text wraps the selection (`==text==`) and opens
+  the Highlight variant menu; on an empty selection it inserts `====` with the
+  caret inside and opens the same menu. Esc leaves the default highlight,
+  Enter/click inserts the chosen marker (emoji style by default), and Backspace
+  on an empty pair removes both pairs. Typing `=={` inside the pair opens
+  brace-style completion filtered by English/Russian aliases; choosing an
+  option closes the brace and inserts the canonical alias. Code fences, inline
+  code, math, frontmatter, links and prose comparisons like `a == b` never
+  auto-trigger.
+- The variant menu is the shared suggestion menu built from `Entry::swatch`:
+  each option carries the active theme's `theme::highlight(color)` token as a
+  color swatch, so light/dark tokens (and custom theme overrides) are visible
+  directly in the menu. The menu allows seven rows so all tones are visible
+  without scrolling. Pair creation, completion and the chosen marker collapse
+  into one undo step; base auto-pairing and the marker selection use the same
+  suggestion keyboard contract (arrows, PageUp/Down, Enter, Esc).
 
 ## Before you finish a UI change
 

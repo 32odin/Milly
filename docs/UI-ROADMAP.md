@@ -247,6 +247,12 @@ Added `ui::theme::Density` with two named profiles backed by component tokens (`
 - User setting in Settings -> Appearance with live rescale after applying.
 - Token factor test, settings schema test and app rescale test.
 
+## Follow-up - Colored Markdown highlights (done)
+
+Added colored highlight syntax shared by editor and exporters through `milly-content::highlight`: Obsidian emoji prefixes, brace aliases (English/Russian aliases and `{#rrggbb}`), marker hiding/reveal in live preview/reading, source-mode raw Markdown, and protected regions (code fences, inline code, math, frontmatter, links). Six `--q-highlight-*` component tokens define light/dark highlight colors and paint through the existing soft highlight alpha; HTML and DOCX exports use the same resolved colors.
+
+Interactive assist reuses `widget/suggest`: typing `==` over a selection wraps it, an empty selection inserts `====` with the caret inside, and both open the variant menu; `=={` opens brace completion; Esc leaves defaults; Backspace on an empty pair removes both pairs; guards skip code/math/frontmatter/links and prose comparisons; pair + chosen marker collapse to one undo step. The suggestion menu uses `Entry::swatch` with the active theme's `theme::highlight` color for each of the seven options (default and six named colors), with a seven-row cap so all are visible. Tests cover parser aliases/fallbacks/protected ranges, reveal behavior, distinct theme renders, auto-pair/selection/brace/Esc/Backspace/guards/undo, menu swatches matching the active theme tokens, and HTML/DOCX export.
+
 ## New ideas / deepening (after U10)
 
 - **Visual regression in CI**: render the snapshot gallery and key AQ_OUT screens in both themes and compare against committed references; review UI PRs by image diff.

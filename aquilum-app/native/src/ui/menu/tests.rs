@@ -184,6 +184,17 @@ fn a_searchable_menu_is_wide_enough_for_its_hint() {
 }
 
 #[test]
+fn entries_can_carry_color_swatches_into_menu_rows() {
+    let theme = crate::ui::theme::current();
+    let entries = [Entry::new("Red").swatch(theme.highlight_red), Entry::new("Blue").swatch(theme.highlight_blue)];
+    let menu = Menu::entries("Highlight", &entries);
+    let layer = menu.id();
+    let mut root = RenderRoot::new(menu.erased(), |_| {}, crate::test_dir::options(360, 300, 1.0));
+    let _ = root.redraw();
+    assert_eq!(Menu::swatches(&root, layer), [Some(theme.highlight_red), Some(theme.highlight_blue)]);
+}
+
+#[test]
 fn entries_render_shortcuts_checked_marks_and_compact_menu_rows() {
     let entries = [
         Entry::new("Копировать").shortcut("Ctrl+C").checked(true),

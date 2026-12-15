@@ -788,6 +788,16 @@
       "exitFullscreen": "Exit full screen"
     }
   },
+  "highlight": {
+    "title": "Highlight",
+    "default": "Default",
+    "red": "Red",
+    "orange": "Orange",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "green": "Green",
+    "purple": "Purple"
+  },
   "window": {
     "list": "Windows",
     "close": "Close",

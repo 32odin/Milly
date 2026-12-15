@@ -4,6 +4,7 @@ mod cells;
 mod dictation;
 mod dataview_scroll;
 mod emoji;
+mod highlight;
 mod clipboard;
 mod images;
 mod inline_images;

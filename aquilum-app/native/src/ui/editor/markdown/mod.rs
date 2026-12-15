@@ -18,6 +18,7 @@ pub use brushes::{ACCENT, DANGER, DIAGRAM_MUTED, IDEA, INFO, LINK, MUTED, ON_ACC
 pub use decor::{Boxed, Decor, Link};
 pub use inline::bare_urls;
 pub use inline::inline as inline_spans;
+pub use inline::literal_ranges;
 #[cfg(test)]
 pub use inline::{Kind as SpanKind, hashtags};
 pub use mark::{Mark, enclosing, word_at};

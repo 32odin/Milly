@@ -75,6 +75,20 @@ impl HighlightColor {
         }
     }
 
+    /// Brace aliases accepted by the parser, for completion matching.
+    pub fn aliases(self) -> &'static [&'static str] {
+        match self {
+            HighlightColor::Default => &["default", "по умолчанию"],
+            HighlightColor::Red => &["red", "красный"],
+            HighlightColor::Orange => &["orange", "оранжевый"],
+            HighlightColor::Yellow => &["yellow", "желтый", "жёлтый"],
+            HighlightColor::Blue => &["blue", "синий"],
+            HighlightColor::Green => &["green", "зеленый", "зелёный"],
+            HighlightColor::Purple => &["purple", "фиолетовый"],
+            HighlightColor::Custom(_) => &[],
+        }
+    }
+
     /// The marker inserted by the interactive menu.
     pub fn marker(self, braces: bool) -> Option<String> {
         if braces {
@@ -105,13 +119,19 @@ pub fn marker(inner: &str) -> Option<Marker> {
         ("🟣", HighlightColor::Purple),
     ] {
         if inner.starts_with(emoji) {
-            return Some(Marker { color, len: emoji.len() });
+            return Some(Marker {
+                color,
+                len: emoji.len(),
+            });
         }
     }
     let rest = inner.strip_prefix('{')?;
     let close = rest.find('}')?;
     let color = alias(&rest[..close])?;
-    Some(Marker { color, len: 1 + close + 1 })
+    Some(Marker {
+        color,
+        len: 1 + close + 1,
+    })
 }
 
 fn alias(raw: &str) -> Option<HighlightColor> {
@@ -158,7 +178,11 @@ pub fn spans(line: &str) -> Vec<Span> {
     let mut from = 0;
     while let Some(open) = line[from..].find("==").map(|at| from + at) {
         let after = open + 2;
-        let opens = double(line, open) && line[after..].chars().next().is_some_and(|c| !c.is_whitespace());
+        let opens = double(line, open)
+            && line[after..]
+                .chars()
+                .next()
+                .is_some_and(|c| !c.is_whitespace());
         let close = opens.then(|| find_close(line, after, &protected));
         let Some(Some(close)) = close else {
             from = after;
@@ -187,8 +211,13 @@ fn find_close(line: &str, after: usize, protected: &[Range<usize>]) -> Option<us
     let mut search = after;
     while let Some(at) = line[search..].find("==").map(|at| search + at) {
         if double(line, at)
-            && line[..at].chars().next_back().is_some_and(|c| !c.is_whitespace())
-            && !protected.iter().any(|range| range.start < at + 2 && at < range.end)
+            && line[..at]
+                .chars()
+                .next_back()
+                .is_some_and(|c| !c.is_whitespace())
+            && !protected
+                .iter()
+                .any(|range| range.start < at + 2 && at < range.end)
         {
             return Some(at);
         }
@@ -207,7 +236,10 @@ fn protected_ranges(line: &str) -> Vec<Range<usize>> {
         if byte == b'`' {
             let run = rest.bytes().take_while(|b| *b == b'`').count();
             let delimiter = &line[at..at + run];
-            if let Some(close) = line[at + run..].find(delimiter).map(|offset| at + run + offset + run) {
+            if let Some(close) = line[at + run..]
+                .find(delimiter)
+                .map(|offset| at + run + offset + run)
+            {
                 ranges.push(at..close);
                 at = close;
                 continue;
@@ -218,7 +250,10 @@ fn protected_ranges(line: &str) -> Vec<Range<usize>> {
         if byte == b'$' {
             let run = rest.bytes().take_while(|b| *b == b'$').count();
             let delimiter = &line[at..at + run];
-            if let Some(close) = line[at + run..].find(delimiter).map(|offset| at + run + offset + run) {
+            if let Some(close) = line[at + run..]
+                .find(delimiter)
+                .map(|offset| at + run + offset + run)
+            {
                 ranges.push(at..close);
                 at = close;
                 continue;
@@ -256,7 +291,10 @@ mod tests {
     use super::*;
 
     fn colors(line: &str) -> Vec<(HighlightColor, &str)> {
-        spans(line).into_iter().map(|span| (span.color, &line[span.text])).collect()
+        spans(line)
+            .into_iter()
+            .map(|span| (span.color, &line[span.text]))
+            .collect()
     }
 
     #[test]
@@ -271,25 +309,55 @@ mod tests {
         ] {
             assert_eq!(colors(&format!("=={marker_text}text==")), [(color, "text")]);
         }
-        assert_eq!(colors("=={default}text=="), [(HighlightColor::Default, "text")]);
+        assert_eq!(
+            colors("=={default}text=="),
+            [(HighlightColor::Default, "text")]
+        );
         assert_eq!(colors("=={red}text=="), [(HighlightColor::Red, "text")]);
-        assert_eq!(colors("=={orange}text=="), [(HighlightColor::Orange, "text")]);
-        assert_eq!(colors("=={yellow}text=="), [(HighlightColor::Yellow, "text")]);
+        assert_eq!(
+            colors("=={orange}text=="),
+            [(HighlightColor::Orange, "text")]
+        );
+        assert_eq!(
+            colors("=={yellow}text=="),
+            [(HighlightColor::Yellow, "text")]
+        );
         assert_eq!(colors("=={blue}text=="), [(HighlightColor::Blue, "text")]);
         assert_eq!(colors("=={green}text=="), [(HighlightColor::Green, "text")]);
-        assert_eq!(colors("=={purple}text=="), [(HighlightColor::Purple, "text")]);
-        assert_eq!(colors("=={красный}текст=="), [(HighlightColor::Red, "текст")]);
-        assert_eq!(colors("=={жёлтый}текст=="), [(HighlightColor::Yellow, "текст")]);
-        assert_eq!(colors("=={зелёный}текст=="), [(HighlightColor::Green, "текст")]);
-        assert_eq!(colors("=={#12AB34}text=="), [(HighlightColor::Custom([0x12, 0xab, 0x34]), "text")]);
+        assert_eq!(
+            colors("=={purple}text=="),
+            [(HighlightColor::Purple, "text")]
+        );
+        assert_eq!(
+            colors("=={красный}текст=="),
+            [(HighlightColor::Red, "текст")]
+        );
+        assert_eq!(
+            colors("=={жёлтый}текст=="),
+            [(HighlightColor::Yellow, "текст")]
+        );
+        assert_eq!(
+            colors("=={зелёный}текст=="),
+            [(HighlightColor::Green, "текст")]
+        );
+        assert_eq!(
+            colors("=={#12AB34}text=="),
+            [(HighlightColor::Custom([0x12, 0xab, 0x34]), "text")]
+        );
     }
 
     #[test]
     fn ordinary_text_unknown_and_unclosed_markers_fall_back_to_default() {
         assert_eq!(colors("==plain=="), [(HighlightColor::Default, "plain")]);
-        assert_eq!(colors("=={unknown}text=="), [(HighlightColor::Default, "{unknown}text")]);
+        assert_eq!(
+            colors("=={unknown}text=="),
+            [(HighlightColor::Default, "{unknown}text")]
+        );
         assert_eq!(colors("=={red}== "), [(HighlightColor::Default, "{red}")]);
-        assert_eq!(colors("=={red text=="), [(HighlightColor::Default, "{red text")]);
+        assert_eq!(
+            colors("=={red text=="),
+            [(HighlightColor::Default, "{red text")]
+        );
         assert_eq!(colors("=={red text"), []);
         assert_eq!(colors("a == b == c"), []);
         assert_eq!(colors("===x==="), []);
@@ -301,14 +369,20 @@ mod tests {
         assert_eq!(colors("$==🔴math==$ text"), []);
         assert_eq!(colors("[==🔴label==](https://example.com)"), []);
         assert_eq!(colors("[[==🔴wiki==]]"), []);
-        assert_eq!(colors("`code` ==🔴ok== and `==🔴still code==`"), [(HighlightColor::Red, "ok")]);
+        assert_eq!(
+            colors("`code` ==🔴ok== and `==🔴still code==`"),
+            [(HighlightColor::Red, "ok")]
+        );
     }
 
     #[test]
     fn markers_round_trip_through_menu_text() {
         assert_eq!(HighlightColor::Red.marker(false).as_deref(), Some("🔴"));
         assert_eq!(HighlightColor::Red.marker(true).as_deref(), Some("{red}"));
-        assert_eq!(HighlightColor::Default.marker(true).as_deref(), Some("{default}"));
+        assert_eq!(
+            HighlightColor::Default.marker(true).as_deref(),
+            Some("{default}")
+        );
         assert_eq!(HighlightColor::Default.marker(false), None);
     }
 }

@@ -71,6 +71,7 @@ impl TextEditor {
         }
         if let PointerEvent::Down(_) = event {
             self.close_suggest();
+            self.highlight_session = None;
             self.close_menu(|closed| ctx.submit_action::<TextAction>(closed));
             if self.grips.off() {
                 ctx.request_compose();

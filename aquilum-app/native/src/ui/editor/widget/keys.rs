@@ -7,6 +7,11 @@ impl TextEditor {
         if event.state != KeyState::Down || self.compose.is_some() {
             return;
         }
+        if self.highlight_session.as_ref().is_some_and(|session| !session.opened)
+            && !matches!(&event.key, Key::Character(text) if text == "=")
+        {
+            self.highlight_session = None;
+        }
         let extend = keymap::extend(event.modifiers);
         let typed = keymap::typing(event.modifiers);
         let command = keymap::command(&[Scope::Text, Scope::Editor, Scope::Navigation, Scope::Caret], &event.key, event.modifiers);
@@ -137,8 +142,13 @@ impl TextEditor {
                 }
             }
             (_, Key::Character(text)) if typing => {
+                let kind = if self.highlight_session.as_ref().is_some_and(|session| session.opened) {
+                    Kind::Other
+                } else {
+                    Kind::Typing
+                };
                 if !self.apply_multicursor_typing(text) && !self.handle_pair_typing(text) && !self.smart_dash(text) {
-                    self.insert(text, Kind::Typing);
+                    self.insert(text, kind);
                 }
                 edited = true;
             }

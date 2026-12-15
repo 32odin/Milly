@@ -8,6 +8,8 @@ mod sub;
 #[cfg(test)]
 mod tests;
 
+use masonry::peniko::Color;
+
 use super::icons;
 
 pub use layer::Menu;
@@ -33,11 +35,12 @@ pub struct Entry<'a> {
     pub divided: bool,
     pub shortcut: Option<&'a str>,
     pub checked: Option<bool>,
+    pub swatch: Option<Color>,
 }
 
 impl<'a> Entry<'a> {
     pub const fn new(label: &'a str) -> Self {
-        Entry { label, icon: None, disabled: false, divided: false, shortcut: None, checked: None }
+        Entry { label, icon: None, disabled: false, divided: false, shortcut: None, checked: None, swatch: None }
     }
 
     pub fn icon(mut self, icon: impl Into<Option<icons::Icon>>) -> Self {
@@ -62,6 +65,11 @@ impl<'a> Entry<'a> {
 
     pub const fn checked(mut self, checked: bool) -> Self {
         self.checked = Some(checked);
+        self
+    }
+
+    pub const fn swatch(mut self, color: Color) -> Self {
+        self.swatch = Some(color);
         self
     }
 }

@@ -139,6 +139,42 @@ fn suggestions_are_the_common_menu_and_a_click_links_the_note_and_keeps_the_care
 }
 
 #[test]
+fn highlight_variants_are_theme_color_swatches_and_enter_inserts_the_marker() {
+    use milly_content::highlight::HighlightColor as C;
+    let mut h = editing("", &[]);
+    h.type_text("==");
+    assert!(h.wait_for(|h| h.app.suggest_layer.is_some()), "typing == opens the variant menu: {:?}", h.body_text());
+    let (layer, view) = h.app.suggest_layer.clone().unwrap();
+    assert_eq!(
+        view.colors,
+        vec![Some(C::Default), Some(C::Red), Some(C::Orange), Some(C::Yellow), Some(C::Blue), Some(C::Green), Some(C::Purple)]
+    );
+    let theme = theme::current();
+    let expected = [
+        theme.list_callout_highlight,
+        theme.highlight_red,
+        theme.highlight_orange,
+        theme.highlight_yellow,
+        theme.highlight_blue,
+        theme.highlight_green,
+        theme.highlight_purple,
+    ];
+    assert_eq!(
+        crate::ui::menu::Menu::swatches(&h.root, layer),
+        expected.map(Some),
+        "each menu option uses the active theme highlight token"
+    );
+    h.settle();
+    h.snapshot(&format!("highlight-menu-{}.png", if theme::is_dark() { "dark" } else { "light" }));
+    h.key(Key::Named(NamedKey::ArrowDown), Modifiers::empty());
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.step();
+    assert_eq!(h.body_text(), "==🔴==");
+    assert!(h.app.suggest_layer.is_none(), "choosing a color closes the menu");
+    assert_eq!(h.root.focused_widget(), Some(h.app.editor_id().unwrap()));
+}
+
+#[test]
 fn suggestions_stay_under_the_line_when_their_capped_height_fits_there() {
     let mut tight = 0;
     for lines in [4, 6, 8, 10] {

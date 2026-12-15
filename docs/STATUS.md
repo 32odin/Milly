@@ -51,9 +51,12 @@
   slots, view bodies, scenes, limits and host tokens kept in sync by a test)
   U13 (theme authoring kit: starter theme export from the current palette
   plus custom-theme validation for invalid colours, contrast and missing
-  tokens) and U14 (density profiles: Comfortable / Compact token scale factors
-  selected in Settings -> Appearance with live rescale) are done. Remaining UI
-  follow-up ideas live in the roadmap.
+  tokens), U14 (density profiles: Comfortable / Compact token scale factors
+  selected in Settings -> Appearance with live rescale) and colored Markdown
+  highlights (emoji/brace aliases, `{#rrggbb}`, theme tokens, hidden/revealed
+  markers, HTML/DOCX export, interactive `==` wrapping/auto-pair/brace
+  completion with active-theme menu swatches, guards and one-step undo) are
+  done. Remaining UI follow-up ideas live in the roadmap.
 - Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

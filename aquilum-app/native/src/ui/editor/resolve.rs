@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use masonry::kurbo::Point;
 use masonry::peniko::ImageBrush;
+use milly_content::highlight::HighlightColor;
 
 use super::table::Command;
 
@@ -76,6 +77,9 @@ pub struct Suggestions {
     pub caret: masonry::kurbo::Rect,
     pub query: String,
     pub items: Vec<String>,
+    /// Optional theme-token swatch for each item (parallel to `items`; empty
+    /// for ordinary title/field suggestions).
+    pub colors: Vec<Option<HighlightColor>>,
     pub selected: usize,
 }
 

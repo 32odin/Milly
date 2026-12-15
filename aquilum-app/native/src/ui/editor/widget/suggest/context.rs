@@ -41,7 +41,7 @@ impl TextEditor {
                 (before.len() - key.len(), caret, crate::frontmatter::suggest_keys(key), Source::Key)
             }
         };
-        Some(Suggest { from: line_start + start, to, query: before[start..].to_owned(), items, selected: 0, source })
+        Some(Suggest { from: line_start + start, to, query: before[start..].to_owned(), items, selected: 0, source, choices: Vec::new() })
     }
 
     pub(in crate::ui::editor::widget) fn slash_typed(&self) -> Option<usize> {

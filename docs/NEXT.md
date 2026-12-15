@@ -35,6 +35,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   scale factors selectable in Settings → Appearance with live rescale). Audit:
   [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md). Next UI
   work is the remaining visual-regression follow-up in the roadmap.
+- Colored Markdown highlights are done: `==...==` accepts Obsidian emoji
+  prefixes (`🔴🟠🟡🔵🟢🟣`), brace aliases (English/Russian plus `{#rrggbb}`),
+  hides markers in live preview/reading, reveals them on edit, and exports to
+  HTML/DOCX. Typing `==` wraps a selection or creates `====` with the caret
+  inside and opens a theme-colored variant menu; `=={` opens brace completion,
+  Esc keeps defaults, Backspace on an empty pair removes it, code/math/
+  frontmatter/link/prose cases are guarded, and pair + marker undo as one step.
+  The menu shows each active-theme highlight token (`theme::highlight`) as its
+  swatch; see `DESIGN.md` and the follow-up section in `UI-ROADMAP.md`.
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension
   points (API v5, ADR-0034) are done; the plugin roadmap is complete.

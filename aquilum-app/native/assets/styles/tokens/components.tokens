@@ -247,6 +247,7 @@
   --q-menu-row-height: var(--q-size-28);
   --q-suggest-row-height: calc(var(--q-size-20) + var(--q-padding-2xs) * 2);
   --q-suggest-max-height: calc(var(--q-suggest-row-height) * 6 + var(--q-gap-xs) * 2);
+  --q-highlight-menu-max-height: calc(var(--q-suggest-row-height) * 7 + var(--q-padding-2xs) * 2 + var(--q-gap-xs) * 6);
 
   --q-dictation-bg: var(--q-bg-surface-raised);
   --q-dictation-shadow:

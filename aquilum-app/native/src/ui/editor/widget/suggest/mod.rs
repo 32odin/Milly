@@ -1,7 +1,10 @@
 mod context;
+mod highlight;
+pub(in crate::ui::editor::widget) use highlight::HighlightStyle;
 
 use super::*;
 use crate::ui::editor::resolve::{Request, Suggestions};
+use milly_content::highlight::HighlightColor;
 use crate::ui::editor::slash::Slash;
 use crate::ui::keymap::{self, Command, Scope};
 use masonry::core::WidgetId;
@@ -15,6 +18,7 @@ enum Source {
     Link { wrap: bool, close: bool },
     Key,
     Value,
+    Highlight { style: HighlightStyle },
 }
 
 impl Source {
@@ -38,6 +42,7 @@ pub(super) struct Suggest {
     items: Vec<String>,
     selected: usize,
     source: Source,
+    choices: Vec<HighlightColor>,
 }
 
 impl TextEditor {
@@ -51,6 +56,17 @@ impl TextEditor {
             self.suggest = Some(Suggest { selected, ..next });
             return self.publish_suggest(id);
         }
+        if let Some(next) = self.highlight_suggest(inserted) {
+            self.suggest = Some(next);
+            return self.publish_suggest(id);
+        }
+        if matches!(self.suggest.as_ref().map(|suggest| suggest.source), Some(Source::Highlight { .. })) {
+            self.close_suggest();
+            return;
+        }
+        if self.highlight_session.as_ref().is_some_and(|session| session.opened) {
+            self.highlight_session = None;
+        }
         let Some(resolver) = self.doc.resolver.clone() else { return };
         self.slash = self.slash_typed().filter(|_| inserted);
         if self.slash.is_some() {
@@ -63,7 +79,7 @@ impl TextEditor {
         };
         let items = resolver.suggest(&query).or_else(|| self.suggest.as_ref().map(|s| s.items.clone())).unwrap_or_default();
         let selected = self.keep_selected(&query, &items);
-        self.suggest = Some(Suggest { from, to, query, items, selected, source });
+        self.suggest = Some(Suggest { from, to, query, items, selected, source, choices: Vec::new() });
         self.publish_suggest(id);
     }
 
@@ -86,6 +102,11 @@ impl TextEditor {
             caret: self.caret_at((s.from - s.source.lead()).min(self.focus), 0, Affinity::Downstream),
             query: s.query.clone(),
             items: s.items.clone(),
+            colors: if matches!(s.source, Source::Highlight { .. }) {
+                s.choices.iter().copied().map(Some).collect()
+            } else {
+                Vec::new()
+            },
             selected: s.selected,
         });
         if view != self.suggest_shown {
@@ -102,6 +123,10 @@ impl TextEditor {
     }
 
     pub(super) fn close_suggest(&mut self) {
+        self.highlight_request = None;
+        if self.highlight_session.as_ref().is_some_and(|session| session.opened) {
+            self.highlight_session = None;
+        }
         self.suggest = None;
         self.hide_suggest();
     }
@@ -132,6 +157,9 @@ impl TextEditor {
         let page = 8;
         let current = self.suggest.as_ref().map_or(0, |s| s.selected);
         if keymap::closes(key, modifiers) {
+            if matches!(self.suggest.as_ref().map(|suggest| suggest.source), Some(Source::Highlight { .. })) {
+                self.finish_highlight_session(0);
+            }
             self.close_suggest();
             return Some(false);
         }
@@ -150,14 +178,54 @@ impl TextEditor {
     }
 
     pub(super) fn accept_suggest(&mut self, index: usize) -> bool {
-        let Some((source, title)) = self.suggest.as_ref().and_then(|s| Some((s.source, s.items.get(index)?.clone()))) else { return false };
+        let Some(suggest) = self.suggest.as_ref() else { return false };
+        let Some(title) = suggest.items.get(index).cloned() else { return false };
+        let (source, from, to, color) = (suggest.source, suggest.from, suggest.to, suggest.choices.get(index).copied());
+        if let Source::Highlight { style } = source {
+            let Some(color) = color else { return false };
+            let insert = match style {
+                HighlightStyle::Emoji => match color.marker(false) {
+                    Some(marker) => marker,
+                    None => {
+                        self.finish_highlight_session(0);
+                        self.close_suggest();
+                        return false;
+                    }
+                },
+                HighlightStyle::Brace => {
+                    let Some(alias) = color.alias() else {
+                        self.close_suggest();
+                        return false;
+                    };
+                    format!("{alias}}}")
+                }
+            };
+            let marker_len = if matches!(style, HighlightStyle::Brace) {
+                let Some(alias) = color.alias() else { return false };
+                alias.len() + 2
+            } else {
+                insert.len()
+            };
+            let selection = self.selection();
+            let after = if matches!(style, HighlightStyle::Emoji) && !selection.is_empty() {
+                (selection.start + insert.len(), selection.end + insert.len())
+            } else {
+                let caret = from + insert.len();
+                (caret, caret)
+            };
+            self.take_compose();
+            self.dispatch(vec![(from..to, insert)], Some(after), Kind::Other);
+            self.finish_highlight_session(marker_len);
+            self.close_suggest();
+            return true;
+        }
         let insert = match source {
             Source::Link { wrap, close } => format!("{}{title}{}", if wrap { OPEN } else { "" }, if close { CLOSE } else { "" }),
             Source::Key => format!("{title}: "),
             Source::Value => title,
+            Source::Highlight { .. } => unreachable!(),
         };
         self.take_compose();
-        let Some((from, to)) = self.suggest.as_ref().map(|s| (s.from, s.to)) else { return false };
         let skip = matches!(source, Source::Link { close: false, .. }) && self.doc.after(to).starts_with(CLOSE);
         let caret = from + insert.len() + if skip { CLOSE.len() } else { 0 };
         self.dispatch(vec![(from..to, insert)], Some((caret, caret)), Kind::Other);

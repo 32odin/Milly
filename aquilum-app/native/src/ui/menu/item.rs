@@ -44,7 +44,7 @@ pub(super) struct MenuItem {
 }
 
 impl MenuItem {
-    pub(super) fn new(index: usize, label: &str, icon: Option<icons::Icon>, disabled: bool, checked: bool, checkable: bool, kind: Kind, shortcut: Option<&str>) -> Self {
+    pub(super) fn new(index: usize, label: &str, icon: Option<icons::Icon>, disabled: bool, checked: bool, checkable: bool, kind: Kind, shortcut: Option<&str>, swatch: Option<Color>) -> Self {
         MenuItem {
             index,
             parent: 0,
@@ -55,7 +55,7 @@ impl MenuItem {
             checkable,
             kind,
             shortcut: shortcut.map(str::to_owned),
-            swatch: None,
+            swatch: swatch.map(Some),
             line: text::Line::default(),
             shortcut_line: text::Line::default(),
             press: Press::default(),
@@ -75,7 +75,7 @@ impl MenuItem {
     }
 
     pub(super) fn swatch(parent: usize, index: usize, swatch: &super::Swatch<'_>, checked: bool) -> Self {
-        MenuItem { parent, swatch: Some(swatch.color), ..Self::new(index, swatch.label, None, false, checked, true, Kind::Sub, None) }
+        MenuItem { parent, swatch: Some(swatch.color), ..Self::new(index, swatch.label, None, false, checked, true, Kind::Sub, None, None) }
     }
 
     pub(super) fn index(&self) -> usize {
@@ -90,6 +90,11 @@ impl MenuItem {
     #[cfg(test)]
     pub(super) fn shortcut(&self) -> Option<&str> {
         self.shortcut.as_deref()
+    }
+
+    #[cfg(test)]
+    pub(super) fn swatch_color(&self) -> Option<Color> {
+        self.swatch.flatten()
     }
 
     fn choice(&self) -> Option<MenuChoice> {

@@ -6,13 +6,21 @@ use super::super::App;
 use crate::i18n::t;
 use crate::ui::editor::TextEditor;
 use crate::ui::editor::resolve::Suggestions;
-use crate::ui::menu::{Menu, MenuChoice};
+use crate::ui::menu::{Entry, Menu, MenuChoice};
 use crate::ui::tokens::size;
+use crate::ui::theme;
 
 impl App {
     pub(in crate::app) fn show_suggest(&mut self, root: &mut RenderRoot, view: Option<Suggestions>) {
         let layer = match (self.suggest_layer.take(), &view) {
-            (Some((layer, shown)), Some(view)) if shown.editor == view.editor && shown.items == view.items && shown.query == view.query => Some(layer),
+            (Some((layer, shown)), Some(view))
+                if shown.editor == view.editor
+                    && shown.items == view.items
+                    && shown.colors == view.colors
+                    && shown.query == view.query =>
+            {
+                Some(layer)
+            }
             (shown, _) => {
                 if let Some((layer, _)) = shown {
                     root.remove_layer(layer);
@@ -22,8 +30,25 @@ impl App {
         };
         let Some(view) = view else { return };
         let layer = layer.unwrap_or_else(|| {
-            let labels: Vec<&str> = view.items.iter().map(String::as_str).collect();
-            let menu = Menu::offered(&t("editor.suggestions"), &labels, &view.query, view.editor);
+            let label = if view.colors.iter().any(Option::is_some) { t("highlight.title") } else { t("editor.suggestions") };
+            let menu = if view.colors.iter().any(Option::is_some) {
+                let entries: Vec<Entry<'_>> = view
+                    .items
+                    .iter()
+                    .enumerate()
+                    .map(|(index, label)| {
+                        let entry = Entry::new(label);
+                        match view.colors.get(index).copied().flatten() {
+                            Some(color) => entry.swatch(theme::highlight(color)),
+                            None => entry,
+                        }
+                    })
+                    .collect();
+                Menu::offered_entries(&label, &entries, &view.query, view.editor)
+            } else {
+                let labels: Vec<&str> = view.items.iter().map(String::as_str).collect();
+                Menu::offered(&label, &labels, &view.query, view.editor)
+            };
             let layer = menu.id();
             root.add_layer(menu, Point::ZERO);
             layer

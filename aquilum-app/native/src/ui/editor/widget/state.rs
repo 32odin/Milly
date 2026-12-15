@@ -1,5 +1,13 @@
 use super::*;
 
+pub(super) struct HighlightSession {
+    pub(super) history_len: usize,
+    pub(super) start: usize,
+    pub(super) before: (usize, usize),
+    pub(super) selected: String,
+    pub(super) opened: bool,
+}
+
 pub struct TextEditor {
     pub(super) doc: Document,
     pub(super) history: History,
@@ -43,6 +51,8 @@ pub struct TextEditor {
     pub(super) preview_target: Option<String>,
     pub(super) unit: Option<(u8, Range<usize>)>,
     pub(super) suggest: Option<suggest::Suggest>,
+    pub(super) highlight_request: Option<suggest::HighlightStyle>,
+    pub(super) highlight_session: Option<HighlightSession>,
     pub(super) find: find::Find,
     pub(super) smart: Smart,
     pub(super) suggest_shown: Option<crate::ui::editor::resolve::Suggestions>,

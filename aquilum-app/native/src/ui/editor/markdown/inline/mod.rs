@@ -132,3 +132,13 @@ pub fn inline(text: &str) -> Vec<Span> {
     spans.extend(marks::extra(text, &literal));
     spans
 }
+
+/// Ranges of inline code, math, links, wiki links and images where markdown
+/// markup must stay literal.
+pub fn literal_ranges(text: &str) -> Vec<Range<usize>> {
+    inline(text)
+        .into_iter()
+        .filter(|span| matches!(span.kind, Kind::Code | Kind::Math | Kind::Link | Kind::Reader | Kind::Image))
+        .map(|span| span.whole)
+        .collect()
+}

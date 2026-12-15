@@ -66,6 +66,16 @@ impl History {
         self.undo.push(step);
     }
 
+    pub fn len(&self) -> usize {
+        self.undo.len()
+    }
+
+    pub fn replace_since(&mut self, index: usize, step: Step) {
+        self.undo.truncate(index.min(self.undo.len()));
+        self.redo.clear();
+        self.undo.push(step);
+    }
+
     pub fn has(&self, redo: bool) -> bool {
         let steps = if redo { &self.redo } else { &self.undo };
         !steps.is_empty()
