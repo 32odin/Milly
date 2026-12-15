@@ -159,7 +159,7 @@ impl Widget for MenuItem {
             let dot = Circle::new(Point::new(bounds.x0 + size::PADDING_XS + size::SIZE_20 / 2.0, bounds.center().y), size::SIZE_20 * 0.3);
             match color {
                 Some(color) => painter.fill(dot, color).draw(),
-                None => painter.stroke(&dot, &Stroke::new(1.4), t.icon_muted).draw(),
+                None => painter.stroke(&dot, &Stroke::new(size::BORDER_1), t.icon_muted).draw(),
             }
         }
         if let Some(icon) = self.icon {
@@ -186,7 +186,7 @@ impl Widget for MenuItem {
         if let Some(found) = &self.found {
             let x = |at, affinity| Cursor::from_byte_index(layout, at, affinity).geometry(layout, 0.0).x0;
             let mark = Rect::new(left + x(found.start, Affinity::Downstream), top, left + x(found.end, Affinity::Upstream), top + size::SIZE_20);
-            painter.fill(RoundedRect::from_rect(mark, size::ROUNDED_SM), t.search_match_bg).draw();
+            painter.fill(RoundedRect::from_rect(mark, size::RADIUS_SM), t.search_match_bg).draw();
         }
         render_text(painter, Affine::translate((left, top)), layout, &[color.into()], true);
         if self.checked || self.kind == Kind::Parent {

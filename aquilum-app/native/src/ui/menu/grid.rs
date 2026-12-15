@@ -103,7 +103,7 @@ impl Widget for IconGrid {
         for (at, &index) in self.shown.iter().enumerate() {
             let (cell, hovered) = (self.cell(at), self.hovered == Some(at));
             if hovered || index == self.checked {
-                painter.fill(RoundedRect::from_rect(cell, size::RADIUS_LG), if hovered { t.bg_accent } else { t.bg_accent.multiply_alpha(0.15) }).draw();
+                painter.fill(RoundedRect::from_rect(cell, size::RADIUS_LG), if hovered { t.bg_accent } else { t.bg_accent_subtle }).draw();
             }
             let origin = cell.center() - (size::SIZE_20 / 2.0, size::SIZE_20 / 2.0);
             self.icon(index).draw(painter, origin, size::SIZE_20, 1.4, if hovered { t.icon_on_accent } else { t.icon_muted });

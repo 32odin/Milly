@@ -10,11 +10,11 @@ use crate::ui::menu::box_shadow;
 use crate::ui::theme;
 use crate::ui::widgets::paint_glyph;
 
-pub(super) const RADIUS: f64 = 8.0;
-const BAR_RADIUS: f64 = 8.0;
-const BUTTON_RADIUS: f64 = 6.0;
-const ICON: f64 = 16.0;
-const ICON_STROKE: f64 = 1.6;
+pub(super) const RADIUS: f64 = crate::ui::tokens::size::RADIUS_XL;
+const BAR_RADIUS: f64 = crate::ui::tokens::size::RADIUS_XL;
+const BUTTON_RADIUS: f64 = crate::ui::tokens::size::RADIUS_LG;
+const ICON: f64 = crate::ui::tokens::size::SIZE_16;
+const ICON_STROKE: f64 = crate::ui::tokens::number::ICON_BUTTON_ICON_STROKE;
 const FOCUS: f64 = 1.0;
 const RING: f64 = 4.0;
 
@@ -108,7 +108,7 @@ impl MediaView {
                 ] {
                     painter.fill(r, tm.bg_overlay).draw();
                 }
-                painter.stroke(inner.inset(-0.5), &Stroke::new(1.0), tm.border_contrast_inverse).draw();
+                painter.stroke(inner.inset(-0.5), &Stroke::new(crate::ui::tokens::size::BORDER_1), tm.border_contrast_inverse).draw();
             });
             for h in self.handles(crop) {
                 painter.fill(Circle::new(h + at, HANDLE / 2.0), tm.icon_accent).draw();
@@ -133,7 +133,7 @@ impl MediaView {
             let bar = RoundedRect::from_rect(self.toolbar() + at, BAR_RADIUS);
             box_shadow(painter, bar, tm.shadow_action);
             painter.fill(bar, tm.bg_scrim).draw();
-            painter.stroke(RoundedRect::from_rect((self.toolbar() + at).inset(-0.5), BAR_RADIUS), &Stroke::new(1.0), tm.border_contrast_inverse).draw();
+            painter.stroke(RoundedRect::from_rect((self.toolbar() + at).inset(-0.5), BAR_RADIUS), &Stroke::new(crate::ui::tokens::size::BORDER_1), tm.border_contrast_inverse).draw();
             for (button, rect) in self.toolbar_items() {
                 let rect = rect + at;
                 match button {

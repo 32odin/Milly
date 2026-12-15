@@ -30,11 +30,11 @@ mod widget;
 
 use labels::Label;
 
-const LABEL_GAP: f64 = 4.0;
+const LABEL_GAP: f64 = crate::ui::tokens::size::SPACE_4;
 const FADE: f64 = 0.07;
 const SETTLED: f64 = 0.02;
 const CAMERA_SETTLE: Duration = Duration::from_millis(400);
-const SETTINGS_WIDTH: f64 = 240.0;
+const SETTINGS_WIDTH: f64 = crate::ui::tokens::size::GRAPH_SETTINGS_WIDTH;
 pub const PANEL_PADDING: f64 = crate::ui::tokens::size::SPACE_16;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

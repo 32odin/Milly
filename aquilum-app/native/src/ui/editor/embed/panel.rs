@@ -11,10 +11,10 @@ use crate::ui::tokens::size;
 pub const PAD: f64 = size::GAP_XL;
 pub const RADIUS: f64 = size::RADIUS_2XL;
 pub const HEADER_PAD: f64 = size::GAP_MD;
-pub const ICON: f64 = 20.0;
+pub const ICON: f64 = size::BUTTON_ICON_SIZE;
 pub const ICON_GAP: f64 = size::GAP_MD;
-pub const BUTTON: f64 = 32.0;
-const STROKE: f64 = 1.6;
+pub const BUTTON: f64 = size::SIZE_32;
+const STROKE: f64 = crate::ui::tokens::number::ICON_BUTTON_ICON_STROKE;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {

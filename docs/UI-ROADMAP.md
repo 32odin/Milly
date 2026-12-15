@@ -9,7 +9,7 @@ the ignored `AQ_OUT` tests.
 | Slice | Task | Size | Status |
 | --- | --- | --- | --- |
 | U1 | States, danger confirmations, dialog headers, control chrome, shared empty state | M | done |
-| U2 | Token hygiene: raw metrics/colours to tokens, border helper, token lint test | L | next |
+| U2 | Token hygiene: raw metrics/colours to tokens, border helper, token lint test | L | part 1 done (lint + metrics), part 2 next |
 | U3 | Settings controls and rows: one 32px trailing scale, field parity, steppers, switch | M | |
 | U4 | Typography scale: headings, captions, line heights that follow UI font size | M | |
 | U5 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | |
@@ -37,7 +37,9 @@ the ignored `AQ_OUT` tests.
   centred text, token gap/padding); templates no longer double padding.
 - Snapshot gallery covers `Variant::Danger`; unit test locks hover ≠ selected.
 
-## U2 — Token hygiene and lint
+## U2 — Token hygiene and lint (part 1 done)
+
+Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multiply_alpha/with_alpha, literal Color::from_rgb* outside the painting whitelist; legacy size::ROUNDED_* banned) and tokenised the editor markdown/embed/table/media metrics, embed panel icons, backlinks version paddings, tab weight, graph label gap/settings width and picker spacing. Part 2 remains:
 
 - Replace the 128 non-diagram numeric constants (`editor/markdown/metrics.rs`,
   `editor/embed/metrics.rs`, media controls, table, dictation chips/segments,

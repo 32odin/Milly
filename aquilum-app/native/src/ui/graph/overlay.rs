@@ -16,7 +16,7 @@ impl GraphView {
         let width = widths.iter().sum::<f64>() + size::SPACE_12 * (widths.len().saturating_sub(1)) as f64 + size::SPACE_8 * 2.0;
         let height = line + size::SPACE_4 * 2.0;
         let rect = Rect::new(size::SPACE_12, self.size.height - size::SPACE_12 - height, size::SPACE_12 + width, self.size.height - size::SPACE_12);
-        painter.fill(RoundedRect::from_rect(rect, size::ROUNDED_SM), tm.graph_status_bg).draw();
+        painter.fill(RoundedRect::from_rect(rect, size::RADIUS_SM), tm.graph_status_bg).draw();
         let mut x = rect.x0 + size::SPACE_8;
         for ((text, cache), w) in parts.iter().zip(&mut self.status_lines).zip(widths) {
             let layout = cache.layout(ctx, text, f64::MAX, Style::ui(line));

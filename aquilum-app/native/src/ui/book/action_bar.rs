@@ -83,10 +83,10 @@ impl Widget for ActionBar {
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let tm = theme::current();
-        let shape = RoundedRect::from_rect(ctx.content_box(), size::ROUNDED_XL);
+        let shape = RoundedRect::from_rect(ctx.content_box(), size::RADIUS_XL);
         box_shadow(painter, shape, tm.shadow_action);
         painter.fill(shape, tm.book_actions_bg).draw();
-        let inner = RoundedRect::from_rect(ctx.content_box().inset(-0.5), size::ROUNDED_XL - 0.5);
+        let inner = RoundedRect::from_rect(ctx.content_box().inset(-0.5), size::RADIUS_XL - 0.5);
         painter.stroke(&inner, &Stroke::new(size::BORDER_1), tm.book_actions_border).draw();
     }
 

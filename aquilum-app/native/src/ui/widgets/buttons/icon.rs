@@ -116,12 +116,12 @@ impl Widget for IconButton {
         let t = theme::current();
         let bounds = ctx.content_box();
         if self.white {
-            let shape = RoundedRect::from_rect(bounds, size::ROUNDED_LG);
+            let shape = RoundedRect::from_rect(bounds, size::RADIUS_LG);
             crate::ui::menu::box_shadow(painter, shape, t.shadow_action);
             painter.fill(shape, t.bg_scrim).draw();
             if ctx.is_hovered() || self.press.down {
                 painter.fill(shape, t.bg_surface_overlay).draw();
-                painter.stroke(&shape.rect().inset(-0.5).to_rounded_rect(size::ROUNDED_LG), &Stroke::new(size::BORDER_1), t.border_contrast_inverse).draw();
+                painter.stroke(&shape.rect().inset(-0.5).to_rounded_rect(size::RADIUS_LG), &Stroke::new(size::BORDER_1), t.border_contrast_inverse).draw();
             }
             let (glyph, stroke) = self.size.glyph(false);
             self.icon.draw(painter, bounds.center() - Vec2::new(glyph / 2.0, glyph / 2.0), glyph, stroke, t.icon_muted);
@@ -167,7 +167,7 @@ impl Widget for IconButton {
 
 pub fn paint_glyph(painter: &mut Painter<'_>, bounds: Rect, icon: Icon, background: Option<Color>, color: Color, glyph: f64, stroke: f64) {
     if let Some(bg) = background {
-        painter.fill(RoundedRect::from_rect(bounds, size::ROUNDED_LG), bg).draw();
+        painter.fill(RoundedRect::from_rect(bounds, size::RADIUS_LG), bg).draw();
     }
     icon.draw(painter, bounds.center() - Vec2::new(glyph / 2.0, glyph / 2.0), glyph, stroke, color);
 }

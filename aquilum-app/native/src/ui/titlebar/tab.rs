@@ -1,7 +1,7 @@
 use super::*;
 
 pub(super) fn tab_style() -> text::Style {
-    text::Style { size: size::TABS_FONT_SIZE as f32, weight: 400.0, line_height: size::TAB_CONTENT_HEIGHT }
+    text::Style { size: size::TABS_FONT_SIZE as f32, weight: crate::ui::tokens::number::FONT_WEIGHT_UI_BASE as f32, line_height: size::TAB_CONTENT_HEIGHT }
 }
 
 pub(super) fn tab_width(ctx: &mut MeasureCtx<'_>, line: &mut text::Line, title: &str, icon: bool) -> f64 {

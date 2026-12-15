@@ -11,12 +11,14 @@ mod paint;
 
 pub use layout::{Laid, Typeset};
 
-const PAD_Y: f64 = 12.0;
-const STRIP: f64 = 24.0;
-const STRIP_PAD: f64 = 4.0;
-const ADD: f64 = 20.0;
-const GAP: f64 = 2.0;
-const PLUS: f64 = 16.0;
+use crate::ui::tokens::size;
+
+const PAD_Y: f64 = size::SPACE_12;
+const STRIP: f64 = size::SIZE_24;
+const STRIP_PAD: f64 = size::SPACE_4;
+const ADD: f64 = size::SIZE_20;
+const GAP: f64 = size::SPACE_2;
+const PLUS: f64 = size::SIZE_16;
 pub const TOP: f64 = PAD_Y + STRIP + GAP;
 
 pub fn letters(mut n: usize) -> String {

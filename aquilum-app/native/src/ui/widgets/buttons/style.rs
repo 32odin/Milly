@@ -86,7 +86,7 @@ pub fn paint_button<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, bounds:
     render_text(painter, Affine::translate(text.to_vec2()), layout, &[text_color.into()], true);
     if look.variant == Variant::Link && look.active {
         let y = text.y + line_height - 2.0;
-        painter.stroke(Line::new((text.x, y), (text.x + width, y)), &Stroke::new(1.0), text_color).draw();
+        painter.stroke(Line::new((text.x, y), (text.x + width, y)), &Stroke::new(size::BORDER_1), text_color).draw();
     }
 }
 

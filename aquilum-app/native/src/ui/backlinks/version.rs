@@ -39,8 +39,8 @@ pub fn version_view(heading: &str, can_revert: bool, can_restore: bool, lines: &
     let bar = NewWidget::new(bar).with_props(PropertySet::new().with(Padding {
         top: Length::px(size::SPACE_8),
         bottom: Length::px(size::SPACE_2),
-        left: Length::px(32.0 - size::SPACE_12),
-        right: Length::px(32.0 - size::SPACE_12),
+        left: Length::px(size::SIZE_32 - size::SPACE_12),
+        right: Length::px(size::SIZE_32 - size::SPACE_12),
     }));
     let mut text = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     if let Some(notice) = notice {
@@ -58,7 +58,7 @@ pub fn version_view(heading: &str, can_revert: bool, can_restore: bool, lines: &
     }
     let column = MaxWidth::new(NewWidget::new(text), 760.0);
     let content = NewWidget::new(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(column))
-        .with_props(PropertySet::new().with(Padding::all(Length::px(32.0))));
+        .with_props(PropertySet::new().with(Padding::all(Length::px(size::SIZE_32))));
     let view = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
         .with_fixed(bar)

@@ -129,7 +129,7 @@ impl Widget for ResultCard {
         }
         let t = theme::current();
         let bounds = ctx.content_box();
-        let shape = RoundedRect::from_rect(bounds.inflate(-0.5, -0.5), size::ROUNDED_XL);
+        let shape = RoundedRect::from_rect(bounds.inflate(-0.5, -0.5), size::RADIUS_XL);
         let template = self.kind == CardKind::Template;
         let fill = if self.selected {
             Some(t.bg_accent_subtle)

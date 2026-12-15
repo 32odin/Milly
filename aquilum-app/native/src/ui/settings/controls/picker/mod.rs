@@ -7,10 +7,10 @@ use masonry::core::{Layer, TextEvent};
 use super::*;
 use color::{hsv, rgb};
 
-const PAD: f64 = 12.0;
+const PAD: f64 = crate::ui::tokens::size::SPACE_12;
 const FIELD: Size = Size::new(208.0, 140.0);
 const GAP: f64 = 10.0;
-const HUE: f64 = 12.0;
+const HUE: f64 = crate::ui::tokens::size::SPACE_12;
 const KNOB: f64 = 7.0;
 
 #[derive(Debug)]

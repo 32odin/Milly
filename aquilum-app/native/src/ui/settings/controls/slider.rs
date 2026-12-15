@@ -146,12 +146,12 @@ impl Widget for Slider {
         render_text(painter, Affine::translate((bounds.x0, bounds.y0)), label, &[t.text_secondary.into()], true);
         let (x0, x1, y) = self.track(bounds);
         let half = size::UNIT_3 / 2.0;
-        painter.fill(RoundedRect::new(bounds.x0, y - half, bounds.x1, y + half, size::ROUNDED_SM), t.bg_surface_overlay).draw();
+        painter.fill(RoundedRect::new(bounds.x0, y - half, bounds.x1, y + half, size::RADIUS_SM), t.bg_surface_overlay).draw();
         let share = if self.max > self.min { (self.value - self.min) / (self.max - self.min) } else { 0.0 };
         let center = Point::new(x0 + (x1 - x0) * share.clamp(0.0, 1.0), y);
         painter.fill(Circle::new(center, size::SIZE_12 / 2.0), t.text_accent).draw();
         if ctx.is_focus_target() {
-            let ring = RoundedRect::from_rect(Rect::new(bounds.x0, y - size::SIZE_16 / 2.0, bounds.x1, y + size::SIZE_16 / 2.0).inflate(size::SPACE_4, size::SPACE_4), size::ROUNDED_SM);
+            let ring = RoundedRect::from_rect(Rect::new(bounds.x0, y - size::SIZE_16 / 2.0, bounds.x1, y + size::SIZE_16 / 2.0).inflate(size::SPACE_4, size::SPACE_4), size::RADIUS_SM);
             painter.stroke(&ring, &Stroke::new(size::BORDER_1), t.text_accent).draw();
         }
     }

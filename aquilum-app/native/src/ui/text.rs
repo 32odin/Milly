@@ -163,7 +163,7 @@ pub fn paint_marks(painter: &mut Painter<'_>, layout: &Layout<BrushIndex>, marks
         let selection = Selection::new(Cursor::from_byte_index(layout, start, Affinity::Downstream), Cursor::from_byte_index(layout, end, Affinity::Upstream));
         for (rect, _) in selection.geometry(layout) {
             let rect = Rect::new(rect.x0, rect.y0, rect.x1, rect.y1) + origin.to_vec2();
-            painter.fill(RoundedRect::from_rect(rect, size::ROUNDED_SM), color).draw();
+            painter.fill(RoundedRect::from_rect(rect, size::RADIUS_SM), color).draw();
         }
     }
 }
