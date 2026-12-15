@@ -183,9 +183,12 @@ impl TextEditor {
         let (source, from, to, color) = (suggest.source, suggest.from, suggest.to, suggest.choices.get(index).copied());
         if let Source::Highlight { style } = source {
             let Some(color) = color else { return false };
-            let insert = match style {
+            let (insert, marker_len) = match style {
                 HighlightStyle::Emoji => match color.marker(false) {
-                    Some(marker) => marker,
+                    Some(marker) => {
+                        let len = marker.len();
+                        (marker, len)
+                    }
                     None => {
                         self.finish_highlight_session(0);
                         self.close_suggest();
@@ -193,18 +196,19 @@ impl TextEditor {
                     }
                 },
                 HighlightStyle::Brace => {
-                    let Some(alias) = color.alias() else {
-                        self.close_suggest();
-                        return false;
+                    let body = if let HighlightColor::Custom([r, g, b]) = color {
+                        format!("#{r:02x}{g:02x}{b:02x}")
+                    } else {
+                        let Some(alias) = color.alias() else {
+                            self.close_suggest();
+                            return false;
+                        };
+                        alias.to_owned()
                     };
-                    format!("{alias}}}")
+                    let insert = format!("{body}}}");
+                    let marker_len = insert.len() + 1;
+                    (insert, marker_len)
                 }
-            };
-            let marker_len = if matches!(style, HighlightStyle::Brace) {
-                let Some(alias) = color.alias() else { return false };
-                alias.len() + 2
-            } else {
-                insert.len()
             };
             let selection = self.selection();
             let after = if matches!(style, HighlightStyle::Emoji) && !selection.is_empty() {

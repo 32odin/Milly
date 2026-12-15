@@ -42,8 +42,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   prefixes (`🔴🟠🟡🔵🟢🟣`), brace aliases (English/Russian plus `{#rrggbb}`),
   hides markers in live preview/reading, reveals them on edit, and exports to
   HTML/DOCX. Typing `==` wraps a selection or creates `====` with the caret
-  inside and opens a theme-colored variant menu; `=={` opens brace completion,
-  Esc keeps defaults, Backspace on an empty pair removes it, code/math/
+  inside and opens a theme-colored variant menu; `=={` opens brace completion
+  for aliases and complete `#rrggbb` custom colors, Esc keeps defaults,
+  Backspace on an empty pair removes it, code/math/
   frontmatter/link/prose cases are guarded, and pair + marker undo as one step.
   The menu shows each active-theme highlight token (`theme::highlight`) as its
   swatch. The editor context menu's Formatting menu also has Bold/Italic/

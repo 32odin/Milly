@@ -55,7 +55,8 @@
   selected in Settings -> Appearance with live rescale) and colored Markdown
   highlights (emoji/brace aliases, `{#rrggbb}`, theme tokens, hidden/revealed
   markers, HTML/DOCX export, interactive `==` wrapping/auto-pair/brace
-  completion with active-theme menu swatches, guards and one-step undo, plus
+  completion (including custom `#rrggbb`) with active-theme menu swatches,
+  guards and one-step undo, plus
   Formatting -> Highlight context-menu application/change/toggle/custom
   picker with live preview, Ctrl/Cmd+Shift+H highlight toggle, keyboard
   navigation of nested Highlight submenus, and custom-theme highlight token

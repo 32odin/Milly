@@ -156,7 +156,10 @@ widgets.
   Enter/click inserts the chosen marker (emoji style by default), and Backspace
   on an empty pair removes both pairs. Typing `=={` inside the pair opens
   brace-style completion filtered by English/Russian aliases; choosing an
-  option closes the brace and inserts the canonical alias. Code fences, inline
+  option closes the brace and inserts the canonical alias. A complete
+  six-digit `#rrggbb` query offers the matching custom color (with its resolved
+  swatch); choosing it closes the brace and inserts the lowercase hex marker,
+  keeping the pair and marker as one undo step. Code fences, inline
   code, math, frontmatter, links and prose comparisons like `a == b` never
   auto-trigger.
 - The variant menu is the shared suggestion menu built from `Entry::swatch`:

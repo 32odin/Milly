@@ -18,7 +18,21 @@ const CHOICES: [HighlightColor; 7] = [
 ];
 
 fn label(color: HighlightColor) -> String {
-    crate::ui::editor::highlight_label(color)
+    match color {
+        HighlightColor::Custom([r, g, b]) => {
+            format!("{} #{r:02x}{g:02x}{b:02x}", crate::ui::editor::highlight_label(color))
+        }
+        _ => crate::ui::editor::highlight_label(color),
+    }
+}
+
+fn custom_hex(query: &str) -> Option<HighlightColor> {
+    let digits = query.strip_prefix('#')?;
+    if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    let byte = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
+    Some(HighlightColor::Custom([byte(0)?, byte(2)?, byte(4)?]))
 }
 
 fn filtered(query: &str) -> Vec<HighlightColor> {
@@ -108,7 +122,11 @@ impl TextEditor {
         if !self.doc.after(caret).starts_with("==") {
             return None;
         }
-        Some((open + 3, caret, query.to_owned(), filtered(query)))
+        let mut choices = filtered(query);
+        if let Some(color) = custom_hex(query) {
+            choices.push(color);
+        }
+        Some((open + 3, caret, query.to_owned(), choices))
     }
 
     pub(super) fn highlight_suggest(&mut self, _inserted: bool) -> Option<Suggest> {

@@ -184,6 +184,49 @@ fn brace_completion_accepts_russian_aliases_and_default() {
 }
 
 #[test]
+fn brace_completion_offers_and_accepts_custom_hex_colors() {
+    let _lang = crate::i18n::locked("en");
+    let (mut root, probe) = editor("");
+    typing(&mut root, "=={#12ab");
+    assert!(probe.latest().is_none(), "partial hex is not offered");
+    typing(&mut root, "3g");
+    assert!(probe.latest().is_none(), "non-hex digit is not offered");
+
+    let (mut root, probe) = editor("");
+    typing(&mut root, "=={#12ab34");
+    assert_eq!(text(&root), "=={#12ab34==");
+    let view = probe.latest().expect("custom hex suggestion");
+    assert_eq!(view.colors, vec![Some(C::Custom([0x12, 0xab, 0x34]))]);
+    assert!(view.items.len() == 1 && view.items[0].starts_with("Custom color") && view.items[0].ends_with("#12ab34"), "{:?}", view.items);
+    named(&mut root, NamedKey::Enter);
+    assert_eq!(text(&root), "=={#12ab34}==");
+    assert_eq!(caret(&root), 11);
+    assert!(probe.latest().is_none());
+    typing(&mut root, "text");
+    assert_eq!(text(&root), "=={#12ab34}text==");
+
+    let (mut root, probe) = editor("");
+    typing(&mut root, "=={#A1B2C3");
+    let view = probe.latest().expect("uppercase hex suggestion");
+    assert_eq!(view.colors, vec![Some(C::Custom([0xa1, 0xb2, 0xc3]))]);
+    named(&mut root, NamedKey::Enter);
+    assert_eq!(text(&root), "=={#a1b2c3}==");
+
+    let (mut root, probe) = editor("");
+    typing(&mut root, "=={#12ab34");
+    named(&mut root, NamedKey::Escape);
+    assert_eq!(text(&root), "=={#12ab34==");
+    assert!(probe.latest().is_none());
+
+    let (mut root, _) = editor("");
+    typing(&mut root, "=={#12ab34");
+    named(&mut root, NamedKey::Enter);
+    assert_eq!(text(&root), "=={#12ab34}==");
+    command_key(&mut root, "z");
+    assert_eq!(text(&root), "", "the brace marker and pair undo together");
+}
+
+#[test]
 fn backspace_on_an_empty_pair_removes_both_pairs() {
     let _lang = crate::i18n::locked("en");
     let (mut root, probe) = editor("");
