@@ -9,11 +9,10 @@ use masonry::layout::{LenReq, Length};
 
 use super::METRICS;
 use crate::ui::icons::{self, Icon};
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{KEY_ICON_STROKE, Press, Pressed, Tip, key_icon};
 use crate::ui::{text, theme};
 
-const ICON_STROKE: f64 = 2.0;
 const GAP: f64 = size::SPACE_8;
 const KEY_GAP: f64 = size::SPACE_3;
 const KEY_PADDING: f64 = 5.0;
@@ -131,7 +130,7 @@ impl Widget for Segment {
         let middle = bounds.center().y;
         let icon = self.icon_size();
         let mut x = bounds.x0 + self.padding().0;
-        self.icon.draw(painter, Point::new(x, middle - icon / 2.0), icon, ICON_STROKE, if self.shown { t.icon_secondary } else { t.icon_muted });
+        self.icon.draw(painter, Point::new(x, middle - icon / 2.0), icon, number::DICTATION_ICON_STROKE, if self.shown { t.icon_secondary } else { t.icon_muted });
         x += icon;
         if self.shown {
             let style = METRICS.text();

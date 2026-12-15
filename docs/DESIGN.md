@@ -50,11 +50,37 @@ widgets.
   field metrics); chips/tags are 24px; icon buttons are 32px (small 24px,
   inline steppers 28px). Settings rows keep controls beside the label when
   they fit in half the row.
+- **Chips and pills:** use the shared `ui::widgets::Chip` (`Chip::new` for
+  filter/toggle chips, `Chip::warning` for a non-interactive warning pill,
+  `Chip::link` for a focusable accent link with a trailing arrow). Pills are
+  24px high with `CHIP_PADDING_X` horizontal padding and `CHIP_ICON_*` icon
+  metrics; inline markdown tag pills share `CHIP_HEIGHT`/`CHIP_PADDING_X`.
+  Non-interactive chips never take focus, show a pointer cursor or draw a
+  focus ring.
+- **Icon metrics:** icons follow their control family's component tokens:
+  titlebar tab and tab-close `TAB_ICON_*` (16px/1.6), window controls
+  `WINDOW_ICON_*` (12px/1.2), chip icons `CHIP_ICON_*` (16px/1.6), dictation
+  capsule `DICTATION_ICON_*` (16px desktop / 20px large, stroke 2), reader page
+  navigation `READER_PAGE_ICON_*` (24px/2), graph notice `GRAPH_NOTICE_ICON_*`
+  (24px/1.6). Buttons and icon buttons keep `ControlSize::glyph` and their
+  existing button/icon-button tokens. Do not pass numeric sizes or strokes to
+  `Icon::draw` outside the lint whitelist.
 - **Menus and lists:** menu rows are compact 28px (`MENU_ROW_HEIGHT`,
   `SUGGEST_ROW_HEIGHT`); list rows (settings, documents, file tree) are 32px.
   Build menu entries with `menu::Entry::new(...)` and its icon/disabled/
   divided/shortcut/checked builder methods; checked marks share one right-hand
   column and shortcuts use the muted small style.
+- **Read-only preview rows:** lists of affected files in lookup dialogs
+  (replace-in-folder) use `DocumentItem::plain`: no hover fill, pointer cursor,
+  focus target or click/Enter/context actions. Only rows that actually navigate
+  use interactive `DocumentItem::new`.
+- **Compact and touch:** explicit control sizes promote through
+  `ControlSize::fit()/touch()/touch_target()`: small icon buttons promote to the
+  40px touch control size, steppers keep 28px on desktop and get a 40px touch
+  box, switches keep their 36x20 track inside a 40x40 touch box, segmented
+  controls and fields follow the promoted control height, and swatches follow
+  field content. Controls hidden by compact/focus layouts are stashed and must
+  not accept focus; never hide a control by zeroing its size.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

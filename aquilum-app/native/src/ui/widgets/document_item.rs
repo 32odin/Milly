@@ -25,6 +25,7 @@ pub struct DocumentItem {
     counter: Option<String>,
     selected: bool,
     depth: usize,
+    interactive: bool,
     line: text::Line,
     counter_line: text::Line,
     press: Press,
@@ -32,23 +33,29 @@ pub struct DocumentItem {
 
 impl DocumentItem {
     pub fn new(label: &str, counter: Option<String>) -> NewWidget<Self> {
-        Self::item(label, counter, false, 0)
+        Self::item(label, counter, false, 0, true)
+    }
+
+    /// Read-only list row without hover, pointer affordance or actions.
+    pub fn plain(label: &str, counter: Option<String>) -> NewWidget<Self> {
+        Self::item(label, counter, false, 0, false)
     }
 
     pub fn heading(label: &str, depth: usize) -> NewWidget<Self> {
-        Self::item(label, None, false, depth)
+        Self::item(label, None, false, depth, false)
     }
 
     pub fn with_selection(label: &str, counter: Option<String>, selected: bool) -> NewWidget<Self> {
-        Self::item(label, counter, selected, 0)
+        Self::item(label, counter, selected, 0, true)
     }
 
-    fn item(label: &str, counter: Option<String>, selected: bool, depth: usize) -> NewWidget<Self> {
+    fn item(label: &str, counter: Option<String>, selected: bool, depth: usize, interactive: bool) -> NewWidget<Self> {
         NewWidget::new(DocumentItem {
             label: label.to_owned(),
             counter,
             selected,
             depth,
+            interactive,
             line: text::Line::default(),
             counter_line: text::Line::default(),
             press: Press::default(),
@@ -63,12 +70,20 @@ impl DocumentItem {
             this.ctx.request_accessibility_update();
         }
     }
+
+    #[cfg(test)]
+    pub fn is_interactive(&self) -> bool {
+        self.interactive
+    }
 }
 
 impl Widget for DocumentItem {
     type Action = ItemAction;
 
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
+        if !self.interactive {
+            return;
+        }
         if let PointerEvent::Down(e) = event
             && crate::ui::keymap::pointer::context(e.button)
         {
@@ -81,25 +96,25 @@ impl Widget for DocumentItem {
     }
 
     fn on_access_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &AccessEvent) {
-        if event.action == Action::Click {
+        if self.interactive && event.action == Action::Click {
             ctx.submit_action::<ItemAction>(ItemAction::Open { new_tab: false });
         }
     }
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &TextEvent) {
-        if crate::ui::widgets::activates_key(event) {
+        if self.interactive && crate::ui::widgets::activates_key(event) {
             ctx.submit_action::<ItemAction>(ItemAction::Open { new_tab: false });
             ctx.set_handled();
         }
     }
 
     fn accepts_focus(&self) -> bool {
-        true
+        self.interactive
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         match event {
-            Update::HoveredChanged(hovered) => {
+            Update::HoveredChanged(hovered) if self.interactive => {
                 ctx.submit_action::<ItemAction>(ItemAction::Hover(*hovered));
                 ctx.request_paint_only();
             }
@@ -125,7 +140,7 @@ impl Widget for DocumentItem {
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
         let bounds = ctx.content_box();
-        super::paint_item_bg(painter, bounds, self.selected, ctx.is_hovered());
+        super::paint_item_bg(painter, bounds, self.selected, self.interactive && ctx.is_hovered());
         let pad = size::SPACE_6;
         let style = text::Style::ui(size::SIZE_20);
         let y = bounds.center().y - style.line_height / 2.0;
@@ -145,22 +160,24 @@ impl Widget for DocumentItem {
         let width = (right - left).max(0.0);
         let layout = self.line.layout(ctx, &self.label, width, style);
         render_text(painter, Affine::translate((left, y)), layout, &[t.text_link.into()], true);
-        if ctx.has_focus_target() {
+        if self.interactive && ctx.has_focus_target() {
             super::focus_ring(painter, bounds, size::SIDEBAR_ITEM_RADIUS);
         }
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
-        CursorIcon::Pointer
+        if self.interactive { CursorIcon::Pointer } else { CursorIcon::Default }
     }
 
     fn accessibility_role(&self) -> Role {
-        Role::Link
+        if self.interactive { Role::Link } else { Role::Label }
     }
 
     fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
         node.set_label(self.label.clone());
-        node.add_action(Action::Click);
+        if self.interactive {
+            node.add_action(Action::Click);
+        }
     }
 
     fn children_ids(&self) -> ChildrenIds {

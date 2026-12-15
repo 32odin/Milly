@@ -34,6 +34,8 @@ pub(in crate::app) struct ReplaceState {
     query: String,
     replacement: String,
     preview: Vec<(PathBuf, String, usize)>,
+    #[cfg(test)]
+    pub(super) preview_rows: Vec<masonry::core::WidgetId>,
 }
 
 #[cfg(test)]
@@ -78,6 +80,8 @@ impl App {
             query: String::new(),
             replacement: String::new(),
             preview: Vec::new(),
+            #[cfg(test)]
+            preview_rows: Vec::new(),
         }));
         self.render_replace(root);
     }
@@ -112,6 +116,8 @@ impl App {
         let empty = |icon, title: &str, description: String| {
             search::empty_state(icon, &t(title), &description).erased()
         };
+        #[cfg(test)]
+        let mut rows = Vec::new();
         let widget: NewWidget<dyn Widget> = if !has_scope {
             empty(
                 crate::ui::icons::FOLDER_SEARCH,
@@ -133,13 +139,20 @@ impl App {
         } else {
             let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
             for (_, relative, count) in &state.preview {
-                column = column.with_fixed(DocumentItem::new(relative, Some(count.to_string())));
+                let row = DocumentItem::plain(relative, Some(count.to_string()));
+                #[cfg(test)]
+                rows.push(row.id());
+                column = column.with_fixed(row);
             }
             NewWidget::new(ScrollArea::new(search::list_column(column))).erased()
         };
         state
             .body
             .edit(root, |mut slot| Slot::set_child(&mut slot, widget));
+        #[cfg(test)]
+        {
+            state.preview_rows = rows;
+        }
         state.placeholder.edit(root, |mut p| {
             Placeholder::set_empty(&mut p, state.query.is_empty())
         });

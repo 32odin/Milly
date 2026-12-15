@@ -41,9 +41,12 @@
   dictation errors and mutation failures, danger error notices, one save/open
   retry size, focusable graph notice button), U8 (shared focus ring and
   Enter/Space activation for controls, arrow/Enter/Esc navigation for all
-  popup menus, accessibility labels and tooltips) and U9 (Entry shortcut and
+  popup menus, accessibility labels and tooltips), U9 (Entry shortcut and
   checked data plus builder, icon-bearing settings menus, 28px menu rows vs
-  32px list rows) are done; next is U10 screen polish.
+  32px list rows) and U10 (read-only replace preview rows, shared chip/pill
+  primitive, tokenised icon metrics, compact/touch size promotion with hidden
+  control focus checks, regenerated gallery and visual review checklist) are
+  done. UI follow-up ideas live in the roadmap.
 - Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

@@ -116,7 +116,7 @@ impl App {
         let entries: Vec<_> = Source::CHOICES
             .iter()
             .zip(&labels)
-            .map(|(&key, label)| Entry::new(label).icon((key == Source::key(&selected)).then_some(icons::CHECK)))
+            .map(|(&key, label)| Entry::new(label).checked(key == Source::key(&selected)))
             .collect();
         let menu = Menu::entries(&t("settings.dictation.source.label"), &entries);
         let commands = Source::CHOICES.iter().map(|key| MenuCommand::DictationSource(key)).collect();

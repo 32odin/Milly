@@ -22,6 +22,12 @@ impl ControlSize {
         if DESKTOP { self } else { mobile }
     }
 
+    /// Minimum interaction box: keeps `desktop` on desktop, and promotes it
+    /// to at least the touch control height on mobile.
+    pub fn touch_target(self, desktop: f64) -> f64 {
+        if DESKTOP { desktop } else { desktop.max(self.fit().height()) }
+    }
+
     fn line_token(self) -> f64 {
         match self {
             ControlSize::L => size::BUTTON_L_LINE_HEIGHT,
@@ -120,5 +126,24 @@ mod tests {
         assert_eq!((S.glyph(false), S.glyph(true).0, M.field_content()), ((16.0, 1.6), 20.0, 20.0));
         assert_eq!([M, Xs].map(|s| s.field_padding().1 * 2.0 + s.field_content()), [32.0, 28.0]);
         assert_eq!((BAR_HEIGHT, RAIL_WIDTH), (40.0, 40.0));
+        assert_eq!(Xs.touch_target(28.0), 28.0, "desktop keeps its explicit touch-target size");
+        assert_eq!(
+            (
+                (size::TAB_ICON_SIZE, number::TAB_ICON_STROKE),
+                (size::WINDOW_ICON_SIZE, number::WINDOW_ICON_STROKE),
+                (size::READER_PAGE_ICON_SIZE, number::READER_PAGE_ICON_STROKE),
+                (size::GRAPH_NOTICE_ICON_SIZE, number::GRAPH_NOTICE_ICON_STROKE),
+                (size::DICTATION_ICON_SIZE, number::DICTATION_ICON_STROKE),
+                (size::CHIP_HEIGHT, size::CHIP_PADDING_X, size::CHIP_ICON_SIZE, number::CHIP_ICON_STROKE),
+            ),
+            (
+                (16.0, 1.6),
+                (12.0, 1.2),
+                (24.0, 2.0),
+                (24.0, 1.6),
+                (16.0, 2.0),
+                (24.0, 8.0, 16.0, 1.6),
+            )
+        );
     }
 }

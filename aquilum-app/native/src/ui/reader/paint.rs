@@ -84,8 +84,8 @@ impl ReaderView {
                 let active = hover == Some(side);
                 let color = if active { tm.text_primary } else { tm.text_secondary }.multiply_alpha(zone_alpha as f32);
                 let icon = if side == Side::Prev { icons::CHEVRON_LEFT } else { icons::CHEVRON_RIGHT };
-                let glyph = size::SIZE_24;
-                icon.draw(painter, Point::new(x, body.center().y) - Vec2::new(glyph / 2.0, glyph / 2.0), glyph, 2.0, color);
+                let glyph = size::READER_PAGE_ICON_SIZE;
+                icon.draw(painter, Point::new(x, body.center().y) - Vec2::new(glyph / 2.0, glyph / 2.0), glyph, number::READER_PAGE_ICON_STROKE, color);
             }
         }
 

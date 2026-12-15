@@ -111,24 +111,27 @@ impl Widget for WindowButton {
         if let Some(bg) = bg {
             painter.fill(bounds, bg).draw();
         }
-        let origin = bounds.center() - Vec2::new(6.0, 6.0);
-        let at = |x: f64, y: f64| Point::new(origin.x + x, origin.y + y);
+        let side = size::WINDOW_ICON_SIZE;
+        let origin = bounds.center() - Vec2::new(side / 2.0, side / 2.0);
+        let scale = side / 12.0;
+        let at = |x: f64, y: f64| Point::new(origin.x + x * scale, origin.y + y * scale);
+        let stroke = Stroke::new(number::WINDOW_ICON_STROKE);
         match (self.kind, self.maximized) {
             (WindowButtonKind::Minimize, _) => {
                 painter.fill(Rect::from_points(at(1.0, 6.0), at(11.0, 7.0)), color).draw();
             }
             (WindowButtonKind::Maximize, false) => {
-                painter.stroke(Rect::from_points(at(1.5, 1.5), at(10.5, 10.5)), &Stroke::new(1.0), color).draw();
+                painter.stroke(Rect::from_points(at(1.5, 1.5), at(10.5, 10.5)), &stroke, color).draw();
             }
             (WindowButtonKind::Maximize, true) => {
-                painter.stroke(Rect::from_points(at(1.5, 3.5), at(8.5, 10.5)), &Stroke::new(1.0), color).draw();
+                painter.stroke(Rect::from_points(at(1.5, 3.5), at(8.5, 10.5)), &stroke, color).draw();
                 let mut back = BezPath::new();
                 back.move_to(at(3.5, 3.0));
                 back.line_to(at(3.5, 1.5));
                 back.line_to(at(10.5, 1.5));
                 back.line_to(at(10.5, 8.5));
                 back.line_to(at(9.0, 8.5));
-                painter.stroke(&back, &Stroke::new(1.0), color).draw();
+                painter.stroke(&back, &stroke, color).draw();
             }
             (WindowButtonKind::Close, _) => {
                 let mut cross = BezPath::new();
@@ -136,7 +139,7 @@ impl Widget for WindowButton {
                 cross.line_to(at(10.5, 10.5));
                 cross.move_to(at(10.5, 1.5));
                 cross.line_to(at(1.5, 10.5));
-                painter.stroke(&cross, &Stroke::new(1.2), color).draw();
+                painter.stroke(&cross, &stroke, color).draw();
             }
         }
         if ctx.has_focus_target() {

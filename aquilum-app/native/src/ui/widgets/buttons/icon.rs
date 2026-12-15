@@ -50,7 +50,7 @@ impl IconButton {
     }
 
     pub fn small(self) -> Self {
-        IconButton { size: ControlSize::Xs.touch(ControlSize::M), ..self }
+        IconButton { size: ControlSize::Xs.fit(), ..self }
     }
 
     pub fn inline(self) -> Self {
@@ -63,7 +63,7 @@ impl IconButton {
 
     fn side(&self) -> f64 {
         if self.stepper {
-            size::SIZE_28
+            ControlSize::Xs.touch_target(size::SIZE_28)
         } else if self.inline {
             self.size.field_content()
         } else {

@@ -33,9 +33,11 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
    for delete/wipe/rollback/clear-cache; several destructive actions have no
    confirmation at all (forget workspace, dissolve folder, clear token), and
    error/info dialogs reuse `ConfirmDialog`.
-3. **Three chip/tag scales and two `Chip` types.**
-   Shared `Chip` is 28px, dictation `Chip` and markdown tag pills are 24px,
-   each with different padding, typography and selected/hover fills.
+3. **Chip/tag scales and duplicate chip types (resolved in U10).**
+   Shared `Chip` is now the one pill primitive (filters and dictation
+   warning/link), 24px high with shared padding/icon tokens; markdown tag pills
+   use the same height and padding; the separate dictation chip implementation
+   was removed.
 4. **Controls do not share one field/row rhythm.**
    Settings trailing controls are 32px (`InputBox`, `TextButton`), 30px
    (`Segmented`), 22px (`Switch`) or 20px (`IconButton::inline` stepper,
@@ -73,9 +75,11 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
 10. **Menu/entry data is fragmented.** `Entry { label, icon, disabled, divided }`
     has no shortcut/checked fields; settings action menus open icon-less
     `Menu::new`; several callers reshape parallel vectors.
-11. **Icon metrics vary by control family.** Icon buttons use 16/1.6 or 20/1.2
-    depending on mode, menu items 20/1.2, the titlebar draws ~10px glyphs with
-    1.0–1.2 strokes, the reader uses 24/2.0, dictation 14/2.0.
+11. **Icon metrics vary by control family (resolved in U10).** Icon glyphs are
+    now tokenised per control family: tab/tab-close 16/1.6, window controls
+    12/1.2, chips 16/1.6, dictation 16 desktop / 20 large (stroke 2), reader
+    page navigation 24/2, graph notice 24/1.6; buttons/icon buttons keep
+    `ControlSize::glyph` and their tokens.
 12. **Design-system documentation and lint.** Addressed in U2/U3: `docs/DESIGN.md`
     is the mandatory agent guide, `ui::lint` guards raw colour/size constants and
     legacy aliases; the token headers still mention a `variables.json` generator
@@ -89,8 +93,17 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
   danger fill. Use the shared `ui::widgets::row_fill(hovered, selected)`.
 - **One control scale.** Trailing settings controls are 32px high (`ControlSize::M`
   field metrics); fields share the same surface, 1px border, radius 8, focus
-  ring and disabled look. Chips/tags are 24px high. Icons inside controls follow
-  `ICON_BUTTON_ICON_SIZE`/`BUTTON_ICON_SIZE` and their strokes.
+  ring and disabled look. Chips/tags are 24px high and use the shared
+  `ui::widgets::Chip` primitives (`CHIP_HEIGHT`, `CHIP_PADDING_X`,
+  `CHIP_ICON_*`); inline markdown tags share the same chip height/padding.
+  Icon glyphs follow the family token table in `DESIGN.md` (tab/close
+  16/1.6, window 12/1.2, reader 24/2, graph notice 24/1.6, dictation 16 desktop
+  / 20 large with stroke 2, chip 16/1.6). Read-only replace preview rows use
+  `DocumentItem::plain` with no hover, pointer, focus or action affordance.
+- **Compact and touch.** Explicit sizes promote through
+  `ControlSize::fit()/touch()/touch_target()`; hidden compact/focus controls are
+  stashed and refuse focus; touch targets promote to at least 40px (small icon
+  buttons, steppers, switches, segmented controls).
 - **Dialogs:** one shared header (`dialog::header_with`: optional leading, primary
   semibold title, optional close) and shared card (`dialog::paint_card`, radius 12,
   `dialog_border`, float shadow). Destructive confirmations use

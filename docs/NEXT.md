@@ -5,7 +5,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- UI slices U1–U9 are done: states/danger confirmations/headers/control
+- UI slices U1–U10 are done: states/danger confirmations/headers/control
   chrome/empty state (U1); ui::lint token guards, tokenised metrics and shared
   border helpers (U2); platform appearance layer and per-OS token overrides
   (U3); settings controls and rows (U4: row share, 28px steppers, swatch
@@ -21,9 +21,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   focusable button); keyboard and focus (U8: shared focus ring and
   Enter/Space activation for controls, arrow/Enter/Esc navigation for all
   popup menus); menus and popups (U9: Entry shortcut/checked data and builder,
-  icon-bearing settings menus, 28px menu rows vs 32px list rows). Audit:
-  [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md). Next UI
-  slice: U10 screen polish.
+  icon-bearing settings menus, 28px menu rows vs 32px list rows); screen
+  polish (U10: read-only replace preview rows, one shared chip/pill primitive,
+  tokenised icon metrics, consistent compact/touch size promotion and hidden
+  control focus checks, regenerated gallery and visual review checklist).
+  Audit: [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md).
+  Next UI work is the "New ideas / deepening" follow-ups in the roadmap.
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension
   points (API v5, ADR-0034) are done; the plugin roadmap is complete.

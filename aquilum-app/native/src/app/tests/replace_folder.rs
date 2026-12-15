@@ -4,6 +4,7 @@ use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 use super::*;
 use crate::app::Popup;
 use crate::ui::editor::{TextAction, TextEditor};
+use crate::ui::widgets::DocumentItem;
 
 fn set_field(h: &mut Harness, id: masonry::core::WidgetId, text: &str) {
     h.app.on_replace_action(
@@ -11,6 +12,38 @@ fn set_field(h: &mut Harness, id: masonry::core::WidgetId, text: &str) {
         id,
         &ErasedAction::from(Box::new(TextAction::Changed(text.into()))),
     );
+}
+
+#[test]
+fn replace_preview_rows_are_read_only() {
+    let mut h = Harness::new();
+    let a = h.write_note("a.md", "old old");
+    h.write_note("b.md", "old");
+    h.open(a);
+
+    h.app.open_replace(&mut h.root);
+    let field = match &h.app.popup {
+        Some(Popup::Replace(state)) => state.field.id(),
+        _ => panic!("Replace in folder did not open"),
+    };
+    set_field(&mut h, field, "old");
+    h.settle();
+
+    let rows = match &h.app.popup {
+        Some(Popup::Replace(state)) => state.preview_rows.clone(),
+        _ => panic!("Replace in folder did not open"),
+    };
+    assert_eq!(rows.len(), 2);
+    for id in rows {
+        let bounds = {
+            let widget = h.root.get_widget(id).unwrap();
+            let item = widget.downcast::<DocumentItem>().unwrap();
+            assert!(!item.inner().is_interactive(), "replace preview rows must not pretend to be interactive");
+            item.ctx().bounding_box()
+        };
+        h.click(bounds.center().x, bounds.center().y);
+        assert!(matches!(h.app.popup, Some(Popup::Replace(_))), "clicking a preview row changed the dialog");
+    }
 }
 
 #[test]

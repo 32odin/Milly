@@ -181,6 +181,36 @@ fn back_closes_menus_like_their_own_dismissal() {
 }
 
 #[test]
+fn hidden_compact_controls_are_stashed_and_refuse_focus() {
+    let mut h = at_width(360.0);
+    assert!(h.open(h.vault.path().join("a.md")));
+    h.settle();
+    let chrome = h.app.chrome.as_ref().unwrap();
+    let (list, windows) = (chrome.tab_list, chrome.windows);
+    for (what, id) in [("tab list", list), ("window list", windows)] {
+        assert!(hidden(&h, id), "{what} should be stashed in the compact layout");
+        h.root.focus_on(Some(id));
+        assert_ne!(h.root.focused_widget(), Some(id), "hidden {what} took focus");
+    }
+    let focus = h.app.note_ids.as_ref().unwrap().bar.focus;
+    assert!(hidden(&h, focus), "the focus-mode button should be stashed in the compact layout");
+    h.root.focus_on(Some(focus));
+    assert_ne!(h.root.focused_widget(), Some(focus), "hidden focus-mode button took focus");
+
+    resize(&mut h, 1000.0);
+    h.settle();
+    let chrome = h.app.chrome.as_ref().unwrap();
+    let list = chrome.tab_list;
+    assert!(!hidden(&h, list));
+    h.root.focus_on(Some(list));
+    assert_eq!(h.root.focused_widget(), Some(list));
+    let focus = h.app.note_ids.as_ref().unwrap().bar.focus;
+    assert!(!hidden(&h, focus));
+    h.root.focus_on(Some(focus));
+    assert_eq!(h.root.focused_widget(), Some(focus));
+}
+
+#[test]
 fn switching_classes_keeps_desktop_preferences() {
     let mut h = Harness::new();
     let (_, sidebar, panel, _) = ids(&h);

@@ -37,6 +37,15 @@ impl Switch {
         }
     }
 
+    fn target() -> (f64, f64) {
+        let height = ControlSize::Xs.touch_target(size::SWITCH_HEIGHT);
+        (size::SWITCH_WIDTH.max(height), height)
+    }
+
+    fn track(bounds: Rect) -> Rect {
+        Rect::from_center_size(bounds.center(), Size::new(size::SWITCH_WIDTH, size::SWITCH_HEIGHT))
+    }
+
     fn toggle(&mut self, ctx: &mut EventCtx<'_>) {
         if ctx.is_disabled() {
             return;
@@ -98,9 +107,10 @@ impl Widget for Switch {
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
 
     fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, _len_req: LenReq, _cross: Option<Length>) -> Length {
+        let (width, height) = Self::target();
         Length::px(match axis {
-            Axis::Horizontal => size::SWITCH_WIDTH,
-            Axis::Vertical => size::SWITCH_HEIGHT,
+            Axis::Horizontal => width,
+            Axis::Vertical => height,
         })
     }
 
@@ -108,7 +118,7 @@ impl Widget for Switch {
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
-        let bounds = ctx.content_box();
+        let bounds = Self::track(ctx.content_box());
         let disabled = ctx.is_disabled();
         let alpha: f32 = if disabled { number::OPACITY_50 as f32 } else { 1.0 };
         let track = RoundedRect::from_rect(bounds, bounds.height() / 2.0);

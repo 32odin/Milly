@@ -18,7 +18,7 @@ new designs and OS differences are added as token/profile layers.
 | U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | done |
 | U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | done |
 | U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | done |
-| U10 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | |
+| U10 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | done |
 
 ## U1 — States, danger confirmations, headers, control chrome (done)
 
@@ -165,17 +165,45 @@ Part 2: `Entry` gains optional `shortcut` and `checked` data plus a builder (`En
 - Remove parallel tuple reshaping in note/file/editor menus where a shared
   entry builder fits.
 
-## U10 — Screen polish
+## U10 - Screen polish (done)
 
-- Replace-preview rows: either make them interactive (jump to match) or render
-  a non-interactive list without hover/pointer affordance.
-- Consolidate chips: one pill primitive for filters, tags and dictation chips;
-  align icon glyph sizes/strokes per control size (titlebar, tab close, reader,
-  graph, dictation).
-- Compact/mobile: explicit sizes promote consistently (`ControlSize::fit`),
-  check hidden controls and touch targets.
-- Regenerate the snapshot gallery and keep the visual review checklist in this
-  document up to date.
+Part 1: replace-in-folder preview rows use the new read-only `DocumentItem::plain`: no hover fill, no pointer cursor, no focus target, no Enter/Space/click/context actions or accessibility Click action. `DocumentItem::heading` is read-only too; interactive rows stay `DocumentItem::new`/`with_selection`. Tests cover widget actions and the live replace dialog (clicking a preview row keeps the dialog unchanged).
+
+Part 2: `ui::widgets::Chip` is the single pill primitive for filter chips (`Chip::new`) and the dictation capsule (`Chip::warning` for the non-interactive warning pill, `Chip::link` for the focusable accent link), replacing the deleted `ui/dictation/chip.rs`. All pills are 24px high with shared `CHIP_HEIGHT`/`CHIP_PADDING_X`/`CHIP_ICON_SIZE`/`CHIP_ICON_STROKE` tokens; markdown tag pills use the same height and horizontal padding. Icon glyphs use component tokens per family: tab and tab-close `TAB_ICON_*` (16/1.6), window controls `WINDOW_ICON_*` (12/1.2), reader page navigation `READER_PAGE_ICON_*` (24/2), graph notice `GRAPH_NOTICE_ICON_*` (24/1.6), dictation capsule `DICTATION_ICON_*` (16 desktop / 20 large, stroke 2), chip icons `CHIP_ICON_*` (16/1.6).
+
+Part 3: compact/touch sizes promote through `ControlSize::fit()/touch_target`: small icon buttons promote via `Xs.fit()` (40px on touch), steppers keep 28px on desktop and get a 40px touch box, switches keep the 36x20 track inside a 40x40 touch box, segmented controls derive their height from `ControlSize::S.fit()` (40px on touch), swatches follow the field content (24px on touch), and the new `ControlSize::touch_target` documents the desktop-preserving promotion. Compact layout hides controls by stashing them; a test verifies hidden compact tab-list/window-list/focus-mode controls are stashed and refuse forced focus, and regain focus when the layout expands.
+
+Part 4: regenerated the snapshot gallery in light/dark (local ignored `screenshots/after/u10/`) and added the visual review checklist below.
+
+- Read-only list rows without hover/pointer/focus/action affordance for
+  replace previews.
+- One shared chip/pill primitive and metrics for filters, markdown tags and
+  dictation chips.
+- Icon glyph sizes/strokes per control family tokenised and documented.
+- Compact/mobile sizes promote consistently; hidden controls stay unfocusable;
+  touch targets checked.
+- Snapshot gallery regenerated; visual review checklist maintained below.
+
+## Visual review checklist (every UI slice)
+
+- Run `cargo test -p aquilum-native --lib ui::lint` and targeted widget/screen
+  tests before rendering.
+- Render the gallery into gitignored `screenshots/after/<slice>/`
+  (`AQUILUM_SNAPSHOTS=<dir> cargo test -p aquilum-native snapshot_tree_menu_dialog -- --ignored --nocapture`)
+  and review both light and dark themes, including the 1.75/1.84 scale shots.
+- Check shell/titlebar/tabs (icons, close affordance), sidebar/file tree, panel
+  chips and rows, settings controls (switch, segmented, swatch, stepper,
+  dropdown, secret field), dialogs (Confirm/Info/lookup), dictation capsule and
+  replace preview/empty states.
+- States: idle, hover, selected/current, focus ring and disabled are visually
+  distinct; menus are 28px rows, lists 32px, chips/tags 24px.
+- Text: role/contrast hierarchy, truncation and wrapping at UI font sizes
+  12-32 without clipping fixed-height controls.
+- Compact/phone width: drawer/scrim behavior, hidden controls stashed, touch
+  targets at least 40px where promoted, no clipped controls; also verify
+  platform-specific window chrome decisions through `ui::platform`.
+- Keep screenshots local only (`screenshots/before/` and `screenshots/after/`
+  are gitignored); never commit images.
 
 ## New ideas / deepening (after U10)
 

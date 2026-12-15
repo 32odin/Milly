@@ -46,6 +46,18 @@ impl EditorCommand {
             EditorCommand::InsertFrontmatter => (t("editor.insertFrontmatter"), icons::TAG),
         }
     }
+
+    fn shortcut(self) -> Option<String> {
+        use crate::ui::keymap::{self, Command, Scope};
+        let command = match self {
+            EditorCommand::Cut => Command::Cut,
+            EditorCommand::Copy => Command::Copy,
+            EditorCommand::Paste => Command::Paste,
+            EditorCommand::SelectAll => Command::SelectAll,
+            _ => return None,
+        };
+        Some(keymap::label(Scope::Text, command)).filter(|label| !label.is_empty())
+    }
 }
 
 impl App {
@@ -155,13 +167,19 @@ impl App {
         self.remove_editor_menu(root);
         let has_frontmatter = self.has_frontmatter();
         let labels: Vec<(String, icons::Icon)> = commands.iter().map(|command| command.entry()).collect();
+        let shortcuts: Vec<Option<String>> = commands.iter().map(|command| command.shortcut()).collect();
         let entries: Vec<Entry<'_>> = commands
             .iter()
             .zip(&labels)
-            .map(|(&command, (label, icon))| {
-                Entry::new(label)
+            .zip(&shortcuts)
+            .map(|((&command, (label, icon)), shortcut)| {
+                let entry = Entry::new(label)
                     .icon(*icon)
-                    .disabled(command == EditorCommand::InsertFrontmatter && has_frontmatter)
+                    .disabled(command == EditorCommand::InsertFrontmatter && has_frontmatter);
+                match shortcut.as_deref() {
+                    Some(shortcut) => entry.shortcut(shortcut),
+                    None => entry,
+                }
             })
             .collect();
         let widget = Menu::holding(Menu::entries(&t("editor.actions"), &entries), editor);

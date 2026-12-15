@@ -47,8 +47,7 @@ impl Segmented {
     }
 
     fn segment_height() -> f64 {
-        let style = Self::style();
-        SEGMENT_HEIGHT.max(style.line_height + (SEGMENT_HEIGHT - size::SIZE_20))
+        (ControlSize::S.fit().height() - SEGMENT_PAD * 2.0).max(SEGMENT_HEIGHT)
     }
 
     fn naturals(&mut self, fcx: &mut masonry::parley::FontContext, lcx: &mut masonry::parley::LayoutContext<masonry::core::BrushIndex>) -> Vec<f64> {

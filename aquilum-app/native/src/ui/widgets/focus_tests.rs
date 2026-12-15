@@ -1,9 +1,10 @@
 use masonry::app::{RenderRoot, RenderRootSignal};
 use masonry::core::keyboard::{Key, Modifiers, NamedKey};
-use masonry::core::{NewWidget, Widget, WidgetId};
+use masonry::core::{NewWidget, PointerButton, PointerEvent, Widget, WidgetId};
 
 use super::document_item::ItemAction;
 use super::*;
+use crate::ui::tokens::size;
 use crate::ui::dictation::Chip as DictationChip;
 use crate::ui::titlebar::{TitlebarAction, WindowButton, WindowButtonKind};
 use crate::ui::workspaces::{RowAction, WorkspaceRow};
@@ -62,6 +63,48 @@ fn document_items_accept_focus_and_open_with_enter_or_space() {
         })
         .count();
     assert_eq!(opens, 2);
+}
+
+#[test]
+fn plain_document_rows_do_not_take_focus_or_emit_actions() {
+    let _theme = crate::ui::theme::test_lock();
+    let row = DocumentItem::plain("a.md", Some("2".into()));
+    let id = row.id();
+    let (mut root, signals) = crate::test_dir::watched(row.erased(), 240, 80);
+    let _ = root.redraw();
+    let item = root.get_widget(id).unwrap().downcast::<DocumentItem>().unwrap().inner();
+    assert!(!item.is_interactive() && !item.accepts_focus());
+
+    let bounds = root.get_widget(id).unwrap().ctx().bounding_box();
+    let mut state = crate::test_dir::pointer_at(bounds.center().x, bounds.center().y, 1.0);
+    root.handle_pointer_event(crate::test_dir::moved(crate::test_dir::MOUSE, state.clone()));
+    state.buttons.insert(PointerButton::Primary);
+    root.handle_pointer_event(PointerEvent::Down(crate::test_dir::primary(state.clone())));
+    state.buttons.remove(PointerButton::Primary);
+    root.handle_pointer_event(PointerEvent::Up(crate::test_dir::primary(state)));
+    let _ = root.redraw();
+    assert_eq!(actions::<ItemAction>(&signals), 0, "a read-only row emitted an action");
+}
+
+#[test]
+fn all_chips_share_one_pill_height_and_primitive() {
+    let _theme = crate::ui::theme::test_lock();
+    let heights: Vec<f64> = [
+        Chip::new("Tag", true),
+        Chip::new("Tag", false),
+        DictationChip::warning(crate::ui::icons::MIC_OFF, "off".into()),
+        DictationChip::link("Note".into()),
+    ]
+    .into_iter()
+    .map(|chip| {
+        let id = chip.id();
+        let row = NewWidget::new(masonry::widgets::Flex::row().with_fixed(chip));
+        let (mut root, _) = crate::test_dir::watched(row.erased(), 320, 80);
+        let _ = root.redraw();
+        root.get_widget(id).unwrap().ctx().bounding_box().height()
+    })
+    .collect();
+    assert!(heights.iter().all(|height| (*height - size::CHIP_HEIGHT).abs() < 0.01), "chip heights: {heights:?}");
 }
 
 #[test]

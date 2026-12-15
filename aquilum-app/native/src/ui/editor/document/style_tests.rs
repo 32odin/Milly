@@ -23,6 +23,11 @@ fn chips_of_neighbouring_tags_do_not_touch_but_text_around_them_is_left_alone() 
     let layout = p.laid().expect("абзац свёрстан");
     let chips = markdown::tag_chips(layout, p.decor(), masonry::kurbo::Vec2::ZERO);
     assert_eq!(chips.len(), 4);
+    assert!(
+        chips.iter().all(|(pill, _)| (pill.rect().height() - crate::ui::tokens::size::CHIP_HEIGHT).abs() < 0.01),
+        "inline tag pills follow the shared chip height: {:?}",
+        chips.iter().map(|(pill, _)| pill.rect()).collect::<Vec<_>>()
+    );
     for pair in chips.windows(2) {
         assert!(pair[0].0.rect().x1 + 0.5 <= pair[1].0.rect().x0, "плашки тегов наезжают друг на друга: {:?} и {:?}", pair[0].0.rect(), pair[1].0.rect());
     }

@@ -1,12 +1,11 @@
 mod capsule;
-mod chip;
 mod clock;
 mod round;
 mod segment;
 mod signal;
 
+pub use crate::ui::widgets::Chip;
 pub use capsule::{Capsule, Dock};
-pub use chip::Chip;
 pub use clock::Clock;
 pub use round::{Glyph, RoundButton};
 pub use segment::Segment;
@@ -24,7 +23,6 @@ pub struct Metrics {
     pub icon: f64,
     pub button: f64,
     pub font: f32,
-    chip_font: f32,
 }
 
 pub const METRICS: Metrics = if DESKTOP {
@@ -36,7 +34,6 @@ pub const METRICS: Metrics = if DESKTOP {
         icon: size::DICTATION_ICON_SIZE,
         button: size::DICTATION_BUTTON_SIZE,
         font: size::DICTATION_FONT_SIZE as f32,
-        chip_font: size::DICTATION_CHIP_FONT_SIZE as f32,
     }
 } else {
     Metrics {
@@ -47,17 +44,12 @@ pub const METRICS: Metrics = if DESKTOP {
         icon: size::DICTATION_L_ICON_SIZE,
         button: size::DICTATION_L_BUTTON_SIZE,
         font: size::DICTATION_L_FONT_SIZE as f32,
-        chip_font: size::DICTATION_CHIP_L_FONT_SIZE as f32,
     }
 };
 
 impl Metrics {
     pub fn text(&self) -> text::Style {
         medium(self.font, size::DICTATION_LINE_HEIGHT)
-    }
-
-    fn chip(&self) -> text::Style {
-        medium(self.chip_font, size::DICTATION_CHIP_LINE_HEIGHT)
     }
 
     fn key(&self) -> text::Style {

@@ -7,10 +7,10 @@ use masonry::peniko::{Brush, Color};
 use super::super::embed::media::draw_image;
 use super::metrics::{BULLET, CHECKBOX_RADIUS, INLINE_CODE_PADDING, TAG_PADDING, WARNING_STROKE};
 use super::{Boxed, Decor};
+use crate::ui::tokens::size;
 use crate::ui::{icons, palette, theme};
 
 const TAG_PAD_X: f64 = TAG_PADDING as f64;
-const TAG_HEIGHT: f64 = 24.0;
 const TAG_ALPHA: f32 = 0.1;
 const TAG_COLOR_ALPHA: f32 = 0.14;
 const CODE_PAD_X: f64 = INLINE_CODE_PADDING as f64;
@@ -53,7 +53,7 @@ pub fn tag_chips(layout: &Layout<BrushIndex>, decor: &Decor, origin: Vec2) -> Ve
         .map(|(tag, slot)| {
             let start = Cursor::from_byte_index(layout, tag.start, Affinity::Downstream).geometry(layout, 0.0);
             let middle = origin.y + (start.y0 + start.y1) / 2.0;
-            (RoundedRect::new(origin.x + start.x0 - TAG_PAD_X, middle - TAG_HEIGHT / 2.0, origin.x + x_at(layout, tag.end) + TAG_PAD_X, middle + TAG_HEIGHT / 2.0, TAG_HEIGHT / 2.0), *slot)
+            (RoundedRect::new(origin.x + start.x0 - TAG_PAD_X, middle - size::CHIP_HEIGHT / 2.0, origin.x + x_at(layout, tag.end) + TAG_PAD_X, middle + size::CHIP_HEIGHT / 2.0, size::CHIP_HEIGHT / 2.0), *slot)
         })
         .collect()
 }

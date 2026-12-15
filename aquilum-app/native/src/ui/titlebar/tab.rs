@@ -7,7 +7,7 @@ pub(super) fn tab_style() -> text::Style {
 pub(super) fn tab_width(ctx: &mut MeasureCtx<'_>, line: &mut text::Line, title: &str, icon: bool) -> f64 {
     let (fcx, lcx) = ctx.text_contexts();
     let title = line.width(fcx, lcx, title, tab_style()).ceil();
-    let icon = if icon { size::SIZE_16 + size::TAB_GAP } else { 0.0 };
+    let icon = if icon { size::TAB_ICON_SIZE + size::TAB_GAP } else { 0.0 };
     (size::PADDING_MD + icon + title + size::TAB_GAP + CLOSE_SIZE + size::PADDING_2XS).clamp(size::TAB_MIN_WIDTH, size::TAB_MAX_WIDTH)
 }
 
@@ -135,9 +135,9 @@ impl Widget for TabButton {
         let style = tab_style();
         let mut left = body.x0 + size::PADDING_MD;
         if let Some(icon) = self.icon {
-            let glyph = size::SIZE_16;
+            let glyph = size::TAB_ICON_SIZE;
             let color = if self.active { t.icon_primary } else { t.icon_secondary };
-            icon.draw(painter, Point::new(left, content_y(bounds) - glyph / 2.0), glyph, 1.5, color);
+            icon.draw(painter, Point::new(left, content_y(bounds) - glyph / 2.0), glyph, number::TAB_ICON_STROKE, color);
             left += glyph + size::TAB_GAP;
         }
         let width = (self.close_rect(bounds).x0 - size::TAB_GAP - left).max(0.0);
@@ -149,7 +149,7 @@ impl Widget for TabButton {
 
         if self.close_visible(hovered) {
             let (background, color) = if self.close_hovered { (Some(t.icon_button_bg_hover), t.icon_button_icon_hover) } else { (None, t.icon_muted) };
-            paint_glyph(painter, self.close_rect(bounds), icons::X, background, color, size::BUTTON_ICON_SIZE, number::BUTTON_ICON_STROKE);
+            paint_glyph(painter, self.close_rect(bounds), icons::X, background, color, size::TAB_ICON_SIZE, number::TAB_ICON_STROKE);
         }
     }
 
