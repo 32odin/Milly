@@ -11,6 +11,13 @@ pub struct Colors {
     pub fg: String,
     pub link: String,
     pub border: String,
+    pub highlight_default: String,
+    pub highlight_red: String,
+    pub highlight_orange: String,
+    pub highlight_yellow: String,
+    pub highlight_blue: String,
+    pub highlight_green: String,
+    pub highlight_purple: String,
 }
 
 /// Localized strings and callbacks shared by both exporters.
@@ -51,7 +58,7 @@ pub fn html(
     let body = figures.replace_references(body, labels.reference);
     let body = html_figures(&body, labels.caption);
     let body = format!("{body}{}", figures_list(&figures, labels));
-    let rendered = render_html(title, &body, &colors.bg, &colors.fg, &colors.link, &colors.border)?;
+    let rendered = render_html(title, &body, colors)?;
     let rendered = String::from_utf8_lossy(&rendered);
     Ok(embed_images(&rendered, note, root).into_bytes())
 }
@@ -245,7 +252,7 @@ fn inline_xml(text: &str, state: &mut Docx<'_>) -> String {
         };
         if image == Some(open) {
             if let Some((alt, source, end)) = image_at(text, open) {
-                out.push_str(&text_run(&text[cursor..open]));
+                out.push_str(&mark_runs(&text[cursor..open]));
                 if let Some((data, name, cx, cy)) = image_media(state.note, state.root, source, state.next) {
                     let id = state.next;
                     state.next += 1;
@@ -272,7 +279,7 @@ fn inline_xml(text: &str, state: &mut Docx<'_>) -> String {
                 continue;
             }
         } else if let Some((label, url, end)) = link_at(text, open) {
-            out.push_str(&text_run(&text[cursor..open]));
+            out.push_str(&mark_runs(&text[cursor..open]));
             let id = state.next;
             state.next += 1;
             state.links.push(Link {
@@ -288,8 +295,51 @@ fn inline_xml(text: &str, state: &mut Docx<'_>) -> String {
         }
         cursor = open + 1;
     }
+    out.push_str(&mark_runs(&text[cursor..]));
+    out
+}
+
+fn mark_runs(text: &str) -> String {
+    let spans = milly_content::highlight::spans(text);
+    if spans.is_empty() {
+        return text_run(text);
+    }
+    let mut out = String::new();
+    let mut cursor = 0;
+    for span in spans {
+        out.push_str(&text_run(&text[cursor..span.whole.start]));
+        out.push_str(&mark_run(&text[span.text], span.color));
+        cursor = span.whole.end;
+    }
     out.push_str(&text_run(&text[cursor..]));
     out
+}
+
+fn mark_run(text: &str, color: milly_content::highlight::HighlightColor) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
+    format!(
+        "<w:r><w:rPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\"/></w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>",
+        docx_fill(color),
+        xml_escape(text)
+    )
+}
+
+fn docx_fill(color: milly_content::highlight::HighlightColor) -> String {
+    use milly_content::highlight::HighlightColor;
+    let rgb = match color {
+        HighlightColor::Default => [0xff, 0xea, 0x00],
+        HighlightColor::Red => [0xff, 0x3c, 0x29],
+        HighlightColor::Orange => [0xff, 0x84, 0x00],
+        HighlightColor::Yellow => [0xff, 0xea, 0x00],
+        HighlightColor::Blue => [0x14, 0x71, 0xeb],
+        HighlightColor::Green => [0x03, 0xc5, 0x00],
+        HighlightColor::Purple => [0x93, 0x33, 0xea],
+        HighlightColor::Custom(rgb) => rgb,
+    };
+    let channel = |value: u8| (255.0 - (255.0 - f64::from(value)) * 0.22).round() as u8;
+    format!("{:02X}{:02X}{:02X}", channel(rgb[0]), channel(rgb[1]), channel(rgb[2]))
 }
 
 fn link_open(text: &str, from: usize) -> Option<usize> {
@@ -531,29 +581,109 @@ fn data_uri(path: &Path) -> Option<String> {
     ))
 }
 
-fn render_html(
-    title: &str,
-    body: &str,
-    bg: &str,
-    fg: &str,
-    link: &str,
-    border: &str,
-) -> Result<Vec<u8>, String> {
+fn render_html(title: &str, body: &str, colors: &Colors) -> Result<Vec<u8>, String> {
     let mut options = Options::empty();
     options.insert(Options::ENABLE_TABLES);
     options.insert(Options::ENABLE_STRIKETHROUGH);
     options.insert(Options::ENABLE_TASKLISTS);
     options.insert(Options::ENABLE_FOOTNOTES);
+    let body = highlight_markdown(body);
     let mut content = String::new();
-    html::push_html(&mut content, Parser::new_ext(body, options));
+    html::push_html(&mut content, Parser::new_ext(&body, options));
     let title = escape(title);
+    let (bg, fg, link, border) = (&colors.bg, &colors.fg, &colors.link, &colors.border);
+    let highlight = highlight_css(colors);
     let page = format!(
         "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{title}</title><style>\n\
 body{{background:{bg};color:{fg};font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.65;max-width:820px;margin:48px auto;padding:0 24px}}\n\
 a{{color:{link}}}pre,code{{background:{border};border-radius:6px}}pre{{padding:14px;overflow:auto}}code{{padding:2px 4px}}table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid {border};padding:6px 10px;text-align:left}}blockquote{{border-left:3px solid {border};margin:0;padding-left:16px;color:{fg};opacity:.85}}figure{{margin:24px 0;text-align:center}}figcaption{{margin-top:8px;font-size:.9em;opacity:.7}}section.figures{{margin-top:48px;border-top:1px solid {border};padding-top:12px}}section.figures h2{{font-size:1.15em}}\n\
-</style></head><body><article>{content}</article></body></html>\n"
+{highlight}</style></head><body><article>{content}</article></body></html>\n"
     );
     Ok(page.into_bytes())
+}
+
+fn highlight_css(colors: &Colors) -> String {
+    let tint = |hex: &str| rgba_tint(hex, 0.22);
+    format!(
+        "mark.hl{{background:transparent;color:inherit;border-radius:3px;padding:0 .12em}}\n\
+mark.hl-default{{background:{}}}\nmark.hl-red{{background:{}}}\nmark.hl-orange{{background:{}}}\n\
+mark.hl-yellow{{background:{}}}\nmark.hl-blue{{background:{}}}\nmark.hl-green{{background:{}}}\nmark.hl-purple{{background:{}}}\n",
+        tint(&colors.highlight_default),
+        tint(&colors.highlight_red),
+        tint(&colors.highlight_orange),
+        tint(&colors.highlight_yellow),
+        tint(&colors.highlight_blue),
+        tint(&colors.highlight_green),
+        tint(&colors.highlight_purple),
+    )
+}
+
+fn rgba_tint(hex: &str, alpha: f32) -> String {
+    let digits = hex.trim().trim_start_matches('#');
+    if digits.len() == 6 && digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        let channel = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).unwrap_or(0);
+        return format!("rgba({}, {}, {}, {alpha:.2})", channel(0), channel(2), channel(4));
+    }
+    hex.to_owned()
+}
+
+fn highlight_markdown(body: &str) -> String {
+    use milly_content::highlight::{HighlightColor, spans};
+    let mut out = String::with_capacity(body.len() + 64);
+    let mut lines = body.split_inclusive('\n').peekable();
+    let mut frontmatter = lines.peek().is_some_and(|line| line.trim_end() == "---");
+    let mut first = true;
+    let mut fence: Option<(u8, usize)> = None;
+    for line in body.split_inclusive('\n') {
+        let trimmed = line.trim();
+        if frontmatter {
+            out.push_str(line);
+            if !first && trimmed == "---" {
+                frontmatter = false;
+            }
+            first = false;
+            continue;
+        }
+        first = false;
+        if let Some((byte, len)) = fence {
+            if trimmed.len() >= len && trimmed.bytes().take(len).all(|candidate| candidate == byte) {
+                fence = None;
+            }
+            out.push_str(line);
+            continue;
+        }
+        if let Some(byte) = trimmed.bytes().next().filter(|byte| *byte == b'`' || *byte == b'~') {
+            let len = trimmed.bytes().take_while(|candidate| *candidate == byte).count();
+            if len >= 3 {
+                fence = Some((byte, len));
+                out.push_str(line);
+                continue;
+            }
+        }
+        let end = line.trim_end_matches(['\r', '\n']).len();
+        let (content, newline) = line.split_at(end);
+        let mut cursor = 0;
+        for span in spans(content) {
+            out.push_str(&content[cursor..span.whole.start]);
+            let attr = match span.color {
+                HighlightColor::Default => " class=\"hl hl-default\"".to_owned(),
+                HighlightColor::Red => " class=\"hl hl-red\"".to_owned(),
+                HighlightColor::Orange => " class=\"hl hl-orange\"".to_owned(),
+                HighlightColor::Yellow => " class=\"hl hl-yellow\"".to_owned(),
+                HighlightColor::Blue => " class=\"hl hl-blue\"".to_owned(),
+                HighlightColor::Green => " class=\"hl hl-green\"".to_owned(),
+                HighlightColor::Purple => " class=\"hl hl-purple\"".to_owned(),
+                HighlightColor::Custom([r, g, b]) => format!(
+                    " class=\"hl\" style=\"background:rgba({r}, {g}, {b}, 0.22)\""
+                ),
+            };
+            out.push_str(&format!("<mark{attr}>{}</mark>", &content[span.text]));
+            cursor = span.whole.end;
+        }
+        out.push_str(&content[cursor..]);
+        out.push_str(newline);
+    }
+    out
 }
 
 fn escape(text: &str) -> String {
@@ -572,6 +702,13 @@ mod tests {
             fg: "#111111".into(),
             link: "#0055aa".into(),
             border: "#dddddd".into(),
+            highlight_default: "#ffea00".into(),
+            highlight_red: "#ff3c29".into(),
+            highlight_orange: "#ff8400".into(),
+            highlight_yellow: "#ffea00".into(),
+            highlight_blue: "#1471eb".into(),
+            highlight_green: "#03c500".into(),
+            highlight_purple: "#9333ea".into(),
         }
     }
 
@@ -613,6 +750,24 @@ mod tests {
     }
 
     #[test]
+    fn html_renders_colored_highlights_and_skips_code() {
+        let directory = tempfile::tempdir().unwrap();
+        let note = directory.path().join("note.md");
+        let body = "==plain== ==🔴red **bold**== =={blue}blue== =={red}текст== `==🔴code==`\n\n```\n==🔴fence==\n```\n\n=={#12ab34}custom==\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let text = String::from_utf8(html("Title", body, &colors(), &note, None, &labels).unwrap()).unwrap();
+        assert!(text.contains("<mark class=\"hl hl-default\">plain</mark>"), "{text}");
+        assert!(text.contains("<mark class=\"hl hl-red\">red <strong>bold</strong></mark>"), "{text}");
+        assert!(text.contains("<mark class=\"hl hl-blue\">blue</mark>"), "{text}");
+        assert!(text.contains("<mark class=\"hl hl-red\">текст</mark>"), "{text}");
+        assert!(text.contains("<mark class=\"hl\" style=\"background:rgba(18, 171, 52, 0.22)\">custom</mark>"), "{text}");
+        assert!(!text.contains("==🔴red"), "the color marker is not shown");
+        assert!(text.contains("==🔴code=="), "inline code keeps its source");
+        assert!(text.contains("==🔴fence=="), "fenced code keeps its source");
+    }
+
+    #[test]
     fn docx_has_tables_links_images_and_captions() {
         let directory = tempfile::tempdir().unwrap();
         std::fs::write(directory.path().join("pic.png"), b"png-bytes").unwrap();
@@ -645,5 +800,23 @@ mod tests {
             .unwrap();
         assert!(rels.contains("https://example.com"));
         assert!(rels.contains("media/image3.png"));
+    }
+
+    #[test]
+    fn docx_shades_colored_highlights_without_the_markers() {
+        let directory = tempfile::tempdir().unwrap();
+        let note = directory.path().join("note.md");
+        let body = "==plain== ==🔴red== =={blue}blue==\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert!(document.contains("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFFAC7\"/>"), "{document}");
+        assert!(document.contains("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFD4D0\"/>"), "{document}");
+        assert!(document.contains("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"CBE0FB\"/>"), "{document}");
+        assert!(document.contains(">plain</w:t>") && document.contains(">red</w:t>") && document.contains(">blue</w:t>"));
+        assert!(!document.contains("=={") && !document.contains("==🔴"), "markers never reach the document");
     }
 }

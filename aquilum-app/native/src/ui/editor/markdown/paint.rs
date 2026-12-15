@@ -87,8 +87,8 @@ pub fn paint_backgrounds(painter: &mut Painter<'_, impl PaintSink + ?Sized>, lay
         };
         painter.fill(shape, color).draw();
     }
-    for mark in &decor.marks {
-        fill_range(painter, layout, mark, origin, MARK_PAD_X, tm.list_callout_highlight.multiply_alpha(MARK_ALPHA));
+    for (mark, color) in &decor.marks {
+        fill_range(painter, layout, mark, origin, MARK_PAD_X, theme::highlight(*color).multiply_alpha(MARK_ALPHA));
     }
     for code in &decor.codes {
         fill_range(painter, layout, code, origin, CODE_PAD_X, tm.editor_code_bg);

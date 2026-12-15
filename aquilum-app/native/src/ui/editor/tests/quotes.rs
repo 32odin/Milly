@@ -44,3 +44,18 @@ fn highlight_is_painted_softly() {
     let changed = plain.iter().zip(&marked).filter(|(a, b)| a != b).count();
     assert!(changed > 0, "подсветка ==…== не нарисована");
 }
+
+#[test]
+fn colored_highlights_use_distinct_theme_tints() {
+    let plain = render("text", "hl-plain.png");
+    let default = render("==text==", "hl-default.png");
+    let changed = |a: &[u32], b: &[u32]| a.iter().zip(b).filter(|(left, right)| left != right).count();
+    assert!(changed(&plain, &default) > 0, "the default highlight is still painted");
+    let mut seen = vec![default.clone()];
+    for (emoji, name) in [("🔴", "red"), ("🟠", "orange"), ("🟡", "yellow"), ("🔵", "blue"), ("🟢", "green"), ("🟣", "purple")] {
+        let colored = render(&format!("=={emoji}text=="), &format!("hl-{name}.png"));
+        assert!(changed(&plain, &colored) > 0, "{name} highlight is not painted");
+        assert!(seen.iter().all(|other| changed(other, &colored) > 0), "{name} highlight must differ from the other colors");
+        seen.push(colored);
+    }
+}

@@ -6,6 +6,7 @@ use std::ops::Range;
 
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 
+use milly_content::highlight::HighlightColor;
 use crate::links::reader::is_reader;
 
 pub use tags::hashtags;
@@ -45,6 +46,7 @@ pub struct Span {
     pub whole: Range<usize>,
     pub inner: Range<usize>,
     pub target: Option<(String, bool)>,
+    pub color: HighlightColor,
 }
 
 fn run(text: &str, at: usize) -> usize {
@@ -53,7 +55,7 @@ fn run(text: &str, at: usize) -> usize {
 }
 
 fn spanned(kind: Kind, whole: Range<usize>, marker: usize) -> Span {
-    Span { target: None, kind, inner: whole.start + marker..whole.end - marker, whole }
+    Span { target: None, kind, inner: whole.start + marker..whole.end - marker, whole, color: HighlightColor::Default }
 }
 
 pub fn inline(text: &str) -> Vec<Span> {
@@ -97,15 +99,15 @@ pub fn inline(text: &str) -> Vec<Span> {
                     && !whole.is_empty()
                 {
                     match (kind, inner) {
-                        (Kind::Image, inner) => spans.push(Span { kind, inner: inner.unwrap_or(whole.clone()), whole, target: None }),
-                        (_, Some(inner)) => spans.push(Span { kind, whole, inner, target: Some(target) }),
+                        (Kind::Image, inner) => spans.push(Span { kind, inner: inner.unwrap_or(whole.clone()), whole, target: None, color: HighlightColor::Default }),
+                        (_, Some(inner)) => spans.push(Span { kind, whole, inner, target: Some(target), color: HighlightColor::Default }),
                         _ => {}
                     }
                 }
             }
             Event::Html(html) | Event::InlineHtml(html) if crate::ui::editor::embed::media::is_html_image(&html) => {
                 let whole = range.start..range.start + html.find('>').map_or(html.len(), |end| end + 1);
-                spans.push(Span { kind: Kind::Image, inner: whole.clone(), whole, target: None });
+                spans.push(Span { kind: Kind::Image, inner: whole.clone(), whole, target: None, color: HighlightColor::Default });
             }
             _ => {}
         }
@@ -125,7 +127,7 @@ pub fn inline(text: &str) -> Vec<Span> {
     spans.extend(bare_urls(text).into_iter().filter(|url| !taken.iter().any(|t| t.start < url.end && url.start < t.end)).map(|url| {
         let shown = &text[url.clone()];
         let target = if shown.starts_with("www.") { format!("https://{shown}") } else { shown.to_owned() };
-        Span { kind: Kind::Link, whole: url.clone(), inner: url, target: Some((target, false)) }
+        Span { kind: Kind::Link, whole: url.clone(), inner: url, target: Some((target, false)), color: HighlightColor::Default }
     }));
     spans.extend(marks::extra(text, &literal));
     spans

@@ -75,6 +75,13 @@ impl App {
             fg: css(theme.text_primary),
             link: css(theme.text_link),
             border: css(theme.border_default),
+            highlight_default: css(theme.list_callout_highlight),
+            highlight_red: css(theme.highlight_red),
+            highlight_orange: css(theme.highlight_orange),
+            highlight_yellow: css(theme.highlight_yellow),
+            highlight_blue: css(theme.highlight_blue),
+            highlight_green: css(theme.highlight_green),
+            highlight_purple: css(theme.highlight_purple),
         };
         super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportHtml"), dest.to_string(), None)));
         self.own(jobs::deliver("Экспорт HTML", self.picked_tx.clone(), &self.workspace.wake, move || {

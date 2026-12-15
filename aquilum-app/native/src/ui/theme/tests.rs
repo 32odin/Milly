@@ -138,6 +138,25 @@ fn reading_typography_is_separate_from_the_editor() {
 }
 
 #[test]
+fn highlight_colors_have_light_and_dark_tokens_and_a_custom_hex_path() {
+    use milly_content::highlight::HighlightColor;
+    let _lock = super::test_lock();
+    let before = super::is_dark();
+    for (dark, theme) in [(false, tokens::LIGHT), (true, tokens::DARK)] {
+        super::apply_setting(if dark { "dark" } else { "light" }, dark, "#1471eb");
+        let tones: Vec<_> = HighlightColor::NAMED.into_iter().map(super::highlight).collect();
+        for (index, tone) in tones.iter().enumerate() {
+            assert!(tones[..index].iter().all(|other| other != tone), "{tone:?} must be distinct in dark={dark}");
+        }
+        assert_eq!(super::highlight(HighlightColor::Red), theme.highlight_red);
+        assert_eq!(super::highlight(HighlightColor::Default), theme.list_callout_highlight);
+        let custom = super::highlight(HighlightColor::Custom([0x12, 0xab, 0x34])).to_rgba8().to_u8_array();
+        assert_eq!(&custom[..3], &[0x12, 0xab, 0x34]);
+    }
+    super::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
+}
+
+#[test]
 fn a_scoped_theme_wins_over_the_shared_one_and_is_restored() {
     use super::{apply_setting, current, is_dark, test_lock, with_scope};
     let _lock = test_lock();

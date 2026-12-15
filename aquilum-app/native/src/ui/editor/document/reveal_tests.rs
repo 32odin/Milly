@@ -105,6 +105,28 @@ fn a_selection_reveals_every_element_it_touches() {
 }
 
 #[test]
+fn colored_highlight_markers_hide_until_the_highlight_is_touched() {
+    let text = "==🔴text== tail";
+    let mut doc = markdown(text);
+    doc.keep = (0.0, 10_000.0);
+    let (mut fcx, mut lcx, styles) = (FontContext::default(), LayoutContext::new(), StyleSet::new(16.0));
+    let mut syntax = |doc: &mut Document, selection: Option<std::ops::Range<usize>>| {
+        doc.layout(&mut fcx, &mut lcx, &styles, Some(600.0), None, selection);
+        doc.paragraph(0)
+            .layout()
+            .lines()
+            .flat_map(|line| line.items().collect::<Vec<_>>())
+            .any(|item| matches!(item, masonry::parley::PositionedLayoutItem::GlyphRun(run) if run.style().brush == super::super::markdown::SYNTAX))
+    };
+    assert!(!syntax(&mut doc, None), "reading mode never shows the color marker");
+    let tail = text.find("tail").unwrap();
+    assert!(!syntax(&mut doc, Some(tail..tail)), "a caret in the tail leaves the highlight closed");
+    assert!(syntax(&mut doc, Some(4..4)), "a caret on the marker reveals the source");
+    let inside = text.find("ex").unwrap();
+    assert!(syntax(&mut doc, Some(inside..inside)), "a caret in the text reveals the source");
+}
+
+#[test]
 fn a_setext_underline_shows_only_while_its_heading_is_touched() {
     let text = "Заголовок\n=====\nтекст";
     let mut doc = markdown(text);

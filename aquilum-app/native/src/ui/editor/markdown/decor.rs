@@ -4,6 +4,7 @@ use masonry::core::BrushIndex;
 use masonry::kurbo::{Point, Rect};
 use masonry::parley::{Cluster, Layout, PositionedLayoutItem};
 use masonry::peniko::ImageBrush;
+use milly_content::highlight::HighlightColor;
 
 use super::super::embed::Formula;
 use super::super::resolve::Resolver;
@@ -32,7 +33,7 @@ pub struct Decor {
     pub hang: Option<usize>,
     pub nowrap: bool,
     pub codes: Vec<Range<usize>>,
-    pub marks: Vec<Range<usize>>,
+    pub marks: Vec<(Range<usize>, HighlightColor)>,
     pub tags: Vec<(Range<usize>, Option<usize>)>,
     pub links: Vec<Link>,
     pub selection: Option<Range<usize>>,

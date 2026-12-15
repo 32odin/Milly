@@ -1,7 +1,17 @@
+use milly_content::highlight::HighlightColor;
+
 use super::{Kind, extra};
 
 fn kinds(text: &str) -> Vec<(Kind, &str)> {
     extra(text, &[]).into_iter().map(|s| (s.kind, &text[s.inner])).collect()
+}
+
+fn colored(text: &str) -> Vec<(HighlightColor, &str)> {
+    extra(text, &[])
+        .into_iter()
+        .filter(|span| span.kind == Kind::Highlight)
+        .map(|span| (span.color, &text[span.inner]))
+        .collect()
 }
 
 #[test]
@@ -12,6 +22,54 @@ fn highlight_needs_flanking_double_marks() {
     assert_eq!(kinds("===x==="), []);
     assert_eq!(kinds("==один== и ==два=="), [(Kind::Highlight, "один"), (Kind::Highlight, "два")]);
     assert_eq!(kinds("==не закрыто"), []);
+}
+
+#[test]
+fn emoji_and_brace_prefixes_color_a_highlight_and_stay_out_of_the_text_range() {
+    assert_eq!(colored("==🔴красный=="), [(HighlightColor::Red, "красный")]);
+    assert_eq!(colored("==🟠оранжевый=="), [(HighlightColor::Orange, "оранжевый")]);
+    assert_eq!(colored("==🟡желтый=="), [(HighlightColor::Yellow, "желтый")]);
+    assert_eq!(colored("==🔵синий=="), [(HighlightColor::Blue, "синий")]);
+    assert_eq!(colored("==🟢зелёный=="), [(HighlightColor::Green, "зелёный")]);
+    assert_eq!(colored("==🟣фиолетовый=="), [(HighlightColor::Purple, "фиолетовый")]);
+    assert_eq!(colored("=={default}текст=="), [(HighlightColor::Default, "текст")]);
+    for (alias, color) in [
+        ("red", HighlightColor::Red),
+        ("orange", HighlightColor::Orange),
+        ("yellow", HighlightColor::Yellow),
+        ("blue", HighlightColor::Blue),
+        ("green", HighlightColor::Green),
+        ("purple", HighlightColor::Purple),
+    ] {
+        assert_eq!(colored(&format!("=={{{alias}}}text==")), [(color, "text")]);
+    }
+    assert_eq!(colored("=={красный}текст=="), [(HighlightColor::Red, "текст")]);
+    assert_eq!(colored("=={жёлтый}текст=="), [(HighlightColor::Yellow, "текст")]);
+    assert_eq!(colored("=={зелёный}текст=="), [(HighlightColor::Green, "текст")]);
+    assert_eq!(colored("=={#12ab34}text=="), [(HighlightColor::Custom([0x12, 0xab, 0x34]), "text")]);
+    assert_eq!(colored("==plain=="), [(HighlightColor::Default, "plain")]);
+}
+
+#[test]
+fn unknown_or_empty_markers_fall_back_to_default_highlight() {
+    assert_eq!(colored("=={unknown}text=="), [(HighlightColor::Default, "{unknown}text")]);
+    assert_eq!(colored("=={red text=="), [(HighlightColor::Default, "{red text")]);
+    assert_eq!(colored("=={red}=="), [(HighlightColor::Default, "{red}")]);
+    assert_eq!(colored("=={red=="), [(HighlightColor::Default, "{red")]);
+    assert_eq!(colored("==🔴=="), [(HighlightColor::Default, "🔴")]);
+}
+
+#[test]
+fn markers_are_not_parsed_inside_code_math_links_or_other_literals() {
+    let text = "`==🔴code==` $==🔴math==$ [==🔴label==](https://example.com) [[==🔴wiki==]]";
+    let spans = super::super::inline(text);
+    assert!(spans.iter().all(|span| span.kind != Kind::Highlight), "{spans:?}");
+    let mixed = "`==🔴code==` ==🔴ok== [==🔴link==](https://example.com)";
+    let spans = super::super::inline(mixed);
+    let found: Vec<_> = spans.iter().filter(|span| span.kind == Kind::Highlight).collect();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].color, HighlightColor::Red);
+    assert_eq!(&mixed[found[0].inner.clone()], "ok");
 }
 
 #[test]

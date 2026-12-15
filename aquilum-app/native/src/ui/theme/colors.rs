@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use masonry::core::DefaultProperties;
 use masonry::peniko::Color;
+use milly_content::highlight::HighlightColor;
 use masonry::properties::{Collapsible, Gap};
 use masonry::widgets::{Flex, ScrollBar};
 
@@ -88,6 +89,24 @@ pub fn current() -> Arc<Theme> {
         return theme;
     }
     CURRENT.read().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| base(false))
+}
+
+/// Resolved token colour for a Markdown highlight tone in the active theme.
+///
+/// The editor paints it as a soft background tint; menus use the same value
+/// for their swatches so the chosen option matches what the theme will show.
+pub fn highlight(color: HighlightColor) -> Color {
+    let tm = current();
+    match color {
+        HighlightColor::Default => tm.list_callout_highlight,
+        HighlightColor::Red => tm.highlight_red,
+        HighlightColor::Orange => tm.highlight_orange,
+        HighlightColor::Yellow => tm.highlight_yellow,
+        HighlightColor::Blue => tm.highlight_blue,
+        HighlightColor::Green => tm.highlight_green,
+        HighlightColor::Purple => tm.highlight_purple,
+        HighlightColor::Custom([r, g, b]) => Color::new([f32::from(r) / 255.0, f32::from(g) / 255.0, f32::from(b) / 255.0, 1.0]),
+    }
 }
 
 pub fn parse_hex(raw: &str) -> Option<[u8; 3]> {

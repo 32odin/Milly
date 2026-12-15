@@ -5,10 +5,12 @@ mod tests;
 
 use std::ops::Range;
 
+use milly_content::highlight::{self, HighlightColor};
+
 use super::{Kind, Span};
 
 fn span(kind: Kind, whole: Range<usize>, inner: Range<usize>) -> Span {
-    Span { kind, whole, inner, target: None }
+    Span { kind, whole, inner, target: None, color: HighlightColor::Default }
 }
 
 fn free(taken: &[Range<usize>], range: &Range<usize>) -> bool {
@@ -22,7 +24,18 @@ pub(super) fn extra(text: &str, taken: &[Range<usize>]) -> Vec<Span> {
     out.extend(atoms::scripts(text, '~', Kind::Sub));
     out.extend(atoms::scripts(text, '^', Kind::Sup));
     for (open, close) in delimited::paired(text, '=', true) {
-        out.push(span(Kind::Highlight, open..close + 2, open + 2..close));
+        let inner = open + 2..close;
+        let (color, marker) = match highlight::marker(&text[inner.clone()]) {
+            Some(found) if found.len < inner.len() => (found.color, found.len),
+            _ => (HighlightColor::Default, 0),
+        };
+        out.push(Span {
+            kind: Kind::Highlight,
+            whole: open..close + 2,
+            inner: inner.start + marker..inner.end,
+            target: None,
+            color,
+        });
     }
     for (open, close) in delimited::paired(text, '%', false) {
         out.push(span(Kind::Comment, open..close + 2, open..close + 2));

@@ -2,7 +2,7 @@
 
 Mandatory reading before any UI change (widgets in `aquilum-app/native/src/ui/**`
 and `src/app/**`). Companion docs: [`UI-AUDIT.md`](UI-AUDIT.md) (findings and
-decisions), [`UI-ROADMAP.md`](UI-ROADMAP.md) (ordered slices U1-U12),
+decisions), [`UI-ROADMAP.md`](UI-ROADMAP.md) (ordered slices U1-U14),
 [`PLUGIN-UI.md`](PLUGIN-UI.md) (host look for plugin views and scenes).
 
 ## Appearance is layered
@@ -126,6 +126,30 @@ widgets.
   the one-action `InfoDialog`; save/open error retries use the same
   `ControlSize::S`; graph notice actions are real focusable buttons. Never
   report a failure only to the log when the user acted.
+
+## Markdown highlights
+
+- Plain `==text==` is the default highlight. Colored highlights carry a marker
+  immediately after the opening `==`: Obsidian-style emoji
+  (`==🔴text==`, `==🟠text==`, `==🟡text==`, `==🔵text==`, `==🟢text==`,
+  `==🟣text==`) or brace aliases (`=={default}text==`, `=={red}text==`,
+  `=={orange}text==`, `=={yellow}text==`, `=={blue}text==`,
+  `=={green}text==`, `=={purple}text==`). English and Russian aliases
+  (`{красный}`, `{оранжевый}`, `{желтый}`/`{жёлтый}`, `{синий}`,
+  `{зеленый}`/`{зелёный}`, `{фиолетовый}`) and `{#rrggbb}` are accepted.
+- Markers are metadata and are hidden in live preview and reading mode; raw
+  Markdown stays in source mode and all markers are revealed while the caret
+  or selection touches the highlight. Unknown or unclosed markers fall back to
+  the default highlight with their text visible.
+- The parser skips code fences, inline code, math, frontmatter and links.
+  Nested `**bold**`/`*italic*` inside a highlight keep their own spans.
+- The seven highlight tones resolve through the active theme: six new
+  `--q-highlight-*` component tokens (light 500, dark 400 ramps; yellow uses
+  the shared yellow token) plus the existing `--q-list-callout-highlight` for
+  the default tone. Paint uses the token at the shared soft alpha; HTML and
+  DOCX exports and menu swatches use the same resolved values.
+- Colored highlights are shared between editor and exporters through
+  `milly-content::highlight` (marker syntax, aliases and the line scanner).
 
 ## Before you finish a UI change
 

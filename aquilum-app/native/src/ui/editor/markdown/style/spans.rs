@@ -119,7 +119,7 @@ pub(super) fn style_spans(builder: &mut RangedBuilder<'_, BrushIndex>, reference
             Kind::Sub | Kind::Sup => push(builder, StyleProperty::FontSize(fonts.size * SCRIPT), inner),
             Kind::Underline => push(builder, StyleProperty::Underline(true), inner),
             Kind::Escape | Kind::Math | Kind::Image => {}
-            Kind::Highlight => decor.marks.push(inner),
+            Kind::Highlight => decor.marks.push((inner, span.color)),
             Kind::Comment => {
                 push(builder, StyleProperty::Brush(MUTED), inner.clone());
                 push(builder, StyleProperty::FontStyle(FontStyle::Italic), inner);

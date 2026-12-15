@@ -5,6 +5,8 @@
 
 use std::collections::HashMap;
 
+pub mod highlight;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Align {
     Start,

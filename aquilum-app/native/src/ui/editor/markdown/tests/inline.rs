@@ -34,6 +34,17 @@ fn bare_urls_autolinks_and_legacy_quotes_are_links_like_tauri() {
 }
 
 #[test]
+fn colored_highlight_keeps_nested_emphasis_spans() {
+    let text = "==🔴**bold** and *italic*==";
+    let spans = inline(text);
+    let highlight = spans.iter().find(|span| span.kind == Kind::Highlight).expect("highlight");
+    assert_eq!(highlight.color, milly_content::highlight::HighlightColor::Red);
+    assert_eq!(&text[highlight.inner.clone()], "**bold** and *italic*");
+    assert_eq!(spans.iter().filter(|span| span.kind == Kind::Strong).count(), 1);
+    assert_eq!(spans.iter().filter(|span| span.kind == Kind::Emphasis).count(), 1);
+}
+
+#[test]
 fn scripts_math_and_the_obsidian_marks_are_spans() {
     let text = "H~2~O и E = mc^2^, $x^2$, ==важно==, %%заметка%%, сноска[^1], ^id";
     let spans = inline(text);
