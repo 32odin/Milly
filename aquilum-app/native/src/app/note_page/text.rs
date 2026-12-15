@@ -86,6 +86,7 @@ impl App {
             Ok(edited) => edited,
             Err(error) => {
                 report!("{} не сохранён: {error:?}", path.display());
+                self.fail(root, format!("{error:?}"));
                 false
             }
         }

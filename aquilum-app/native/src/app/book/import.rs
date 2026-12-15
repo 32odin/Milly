@@ -82,7 +82,10 @@ impl App {
                 let pages = if crate::reader::pdf::is_pdf(file) { String::new() } else { synthetic_pages(None, bytes) };
                 self.set_fields(root, &[(BOOK_FILE, relative), (PAGES, pages), (READ_PERCENT, "0".into())]);
             }
-            Err(error) => report!("книга не загружена: {error:?}"),
+            Err(error) => {
+                report!("книга не загружена: {error:?}");
+                self.fail(root, format!("{error:?}"));
+            }
         }
     }
 
@@ -105,12 +108,12 @@ impl App {
             Picked::NewVault(made) => return self.vault_made(root, made),
             Picked::CloudVault(path) => return self.join_cloud(root, path).title,
             Picked::PageCover(note, file) if current(&note) => {
-                if let Some(relative) = self.import_cover(Source::Path(&file)) {
+                if let Some(relative) = self.import_cover(root, Source::Path(&file)) {
                     self.set_fields(root, &[(COVER, "true".into()), (PAGE_COVER, relative), (PAGE_COVER_POSITION, String::new())]);
                 }
             }
             Picked::BookCover(note, file) if current(&note) => {
-                if let Some(relative) = self.import_cover(Source::Path(&file)) {
+                if let Some(relative) = self.import_cover(root, Source::Path(&file)) {
                     self.set_fields(root, &[(BOOK_COVER, relative)]);
                 }
             }
@@ -137,20 +140,25 @@ impl App {
         false
     }
 
-    fn import_cover(&self, source: Source<'_>) -> Option<String> {
+    fn import_cover(&mut self, root: &mut RenderRoot, source: Source<'_>) -> Option<String> {
         let workspace = self.tree.root()?.to_path_buf();
         let fallback = match source {
             Source::Path(_) => "jpg",
             Source::Bytes(..) => "png",
         };
-        vault_files::import(&self.workspace.core, &workspace, self.note_folder(), source, "cover", fallback)
-            .map_err(|error| report!("обложка не сохранена: {error:?}"))
-            .ok()
+        match vault_files::import(&self.workspace.core, &workspace, self.note_folder(), source, "cover", fallback) {
+            Ok(relative) => Some(relative),
+            Err(error) => {
+                report!("обложка не сохранена: {error:?}");
+                self.fail(root, format!("{error:?}"));
+                None
+            }
+        }
     }
 
     pub(super) fn paste_book_cover(&mut self, root: &mut RenderRoot) {
         let Some(bytes) = crate::clipboard::png() else { return };
-        if let Some(relative) = self.import_cover(Source::Bytes(&bytes, "image.png")) {
+        if let Some(relative) = self.import_cover(root, Source::Bytes(&bytes, "image.png")) {
             self.set_fields(root, &[(BOOK_COVER, relative)]);
         }
     }

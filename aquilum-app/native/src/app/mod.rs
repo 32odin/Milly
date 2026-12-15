@@ -21,6 +21,7 @@ pub(crate) mod jobs;
 mod lifecycle;
 mod media;
 mod note_page;
+mod notice;
 mod open_file;
 mod panel;
 mod plugins;
@@ -260,6 +261,7 @@ pub struct App {
     hold: Option<Instant>,
     updater: crate::updater::Updater,
     update: update::UpdateView,
+    notices: notice::Notices,
     dictation: crate::dictation::Dictation,
     spoken: dictation::Spoken,
     quick: quick::Quick,

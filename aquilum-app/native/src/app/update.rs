@@ -1,12 +1,11 @@
 use masonry::app::RenderRoot;
-use masonry::core::{ErasedAction, WidgetId};
+use masonry::core::WidgetId;
 use masonry::kurbo::Point;
 
 use super::App;
 use super::confirm::Confirmed;
 use crate::i18n::{t, t_with};
-use crate::ui::update::{Splash, UpdateBar, update_bar};
-use crate::ui::widgets::{Pressed, Slot};
+use crate::ui::update::{Splash, UpdateBar};
 use crate::updater::Status;
 
 #[derive(Default)]
@@ -68,36 +67,8 @@ impl App {
             Status::Available(release) if !self.interface.update_dismissed(&release.version) => Some(release.version),
             _ => None,
         };
-        let Some(chrome) = &self.chrome else { return };
-        if self.spoken.notice_shown() || offer.as_ref() == self.update.bar.as_ref().map(|(version, _)| version) {
-            return;
-        }
-        self.update.bar = match offer {
-            Some(version) => {
-                let (bar, ids) = update_bar(&version);
-                chrome.notice.edit(root, |mut slot| Slot::set_child(&mut slot, bar.erased()));
-                Some((version, ids))
-            }
-            None => {
-                chrome.notice.edit(root, |mut slot| Slot::clear(&mut slot));
-                None
-            }
-        };
-    }
-
-    pub(super) fn on_update_bar(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> bool {
-        let Some((version, bar)) = &self.update.bar else { return false };
-        if action.downcast_ref::<Pressed>().is_none() || ![bar.install, bar.close].contains(&id) {
-            return false;
-        }
-        if id == bar.install {
-            self.updater.install();
-        } else {
-            let version = version.clone();
-            self.interface.dismiss_update(&version);
-            self.show_update_bar(root);
-        }
-        true
+        self.notices.set_update(offer);
+        self.sync_notices(root);
     }
 
     pub(in crate::app) fn show_manual_update_dialog(&mut self, root: &mut RenderRoot, version: &str, url: &str) {

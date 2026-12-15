@@ -121,7 +121,7 @@ impl App {
 
     pub(in crate::app) fn finish(&mut self, root: &mut RenderRoot, effect: Effect) -> Outcome {
         self.apply_reader_settings(root);
-        match effect {
+        let outcome = match effect {
             Effect::None => Outcome::default(),
             Effect::Dictation => {
                 self.refresh_dictation_controls(root);
@@ -159,7 +159,9 @@ impl App {
                 self.rebuild(root);
                 Outcome::default()
             }
-        }
+        };
+        self.sync_notices(root);
+        outcome
     }
 
     pub fn settings_key(&mut self, root: &mut RenderRoot, key: &Key, modifiers: Modifiers) -> Option<Outcome> {

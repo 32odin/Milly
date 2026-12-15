@@ -23,6 +23,7 @@ impl App {
             Action::DictationRemove => {
                 if let Err(error) = self.dictation.remove() {
                     report!("модели диктовки не удалены: {error}");
+                    self.fail(root, error);
                 }
                 self.refresh_dictation_controls(root);
                 Effect::Content
@@ -31,7 +32,10 @@ impl App {
                 if let Some(workspace) = workspace {
                     match ensure_trash_impl(&workspace) {
                         Ok(path) => system::open(&path),
-                        Err(error) => report!("корзина не открыта: {error:?}"),
+                        Err(error) => {
+                            report!("корзина не открыта: {error:?}");
+                            self.fail(root, format!("{error:?}"));
+                        }
                     }
                 }
                 Effect::None
@@ -46,13 +50,17 @@ impl App {
             Action::SyncConnect(cloud, backup) => {
                 match core.sync.get(cloud).connect(core, system::login_links(), backup) {
                     Ok(url) => system::open_url(&url),
-                    Err(error) => report!("вход в {cloud:?} не начат: {error}"),
+                    Err(error) => {
+                        report!("вход в {cloud:?} не начат: {error}");
+                        self.fail(root, error);
+                    }
                 }
                 Effect::Content
             }
             Action::SyncDisconnect(cloud) => {
                 if let Err(error) = core.sync.get(cloud).disconnect() {
                     report!("{cloud:?} не отключён до конца: {error}");
+                    self.fail(root, error);
                 }
                 Effect::Content
             }
@@ -68,6 +76,7 @@ impl App {
                 let Some(workspace) = workspace else { return Effect::None };
                 if let Err(error) = gate::trash(core, &workspace, &workspace.join(path)) {
                     report!("файл не убран в корзину: {error:?}");
+                    self.fail(root, format!("{error:?}"));
                 }
                 Effect::Content
             }
@@ -85,6 +94,7 @@ impl App {
                 let Some(workspace) = workspace else { return Effect::None };
                 if let Err(error) = gate::restore_deletion(core, &workspace, &id) {
                     report!("заметка не восстановлена: {error:?}");
+                    self.fail(root, format!("{error:?}"));
                 }
                 Effect::Content
             }
@@ -203,12 +213,14 @@ impl App {
                 };
                 if let Err(error) = self.save_github_token(Some(&draft)) {
                     report!("{error}");
+                    self.fail(root, &error);
                 }
                 Effect::Content
             }
             Action::GithubTokenClear => {
                 if let Err(error) = self.save_github_token(None) {
                     report!("{error}");
+                    self.fail(root, &error);
                 }
                 Effect::Content
             }
@@ -237,12 +249,14 @@ impl App {
                 };
                 if let Err(error) = self.set_plugin_secret(index, Some(&draft)) {
                     report!("{error}");
+                    self.fail(root, &error);
                 }
                 Effect::Content
             }
             Action::PluginSecretClear(index) => {
                 if let Err(error) = self.set_plugin_secret(index, None) {
                     report!("{error}");
+                    self.fail(root, &error);
                 }
                 Effect::Content
             }
@@ -275,6 +289,7 @@ impl App {
                 let Value::Bool(on) = value else { return Effect::None };
                 if !crate::autostart::set(on) {
                     report!("автозапуск не изменён");
+                    self.queue_error(t("error.autostartFailed"));
                 }
                 Effect::Content
             }
@@ -282,6 +297,7 @@ impl App {
                 let (Value::Text(page), Some(root)) = (value, self.tree.root()) else { return Effect::None };
                 if let Err(error) = self.workspace.core.ui_state.set_home_page(&root.to_string_lossy(), page.trim()) {
                     report!("домашняя страница не сохранена: {error:?}");
+                    self.queue_fail(format!("{error:?}"));
                 }
                 self.refresh_home();
                 Effect::None
@@ -310,6 +326,7 @@ impl App {
                 }
                 let Some(scope) = self.workspace.root.folder().map(Path::to_path_buf) else {
                     report!("Плагины можно включать только в базе");
+                    self.queue_fail(t("settings.plugins.onlyInVault"));
                     return Effect::None;
                 };
                 let mut profile = self.vault_profile.clone();
@@ -324,6 +341,7 @@ impl App {
                 }
                 if let Err(error) = profile.save(&scope) {
                     report!("Не удалось сохранить профиль базы: {error}");
+                    self.queue_fail(error);
                     return Effect::None;
                 }
                 self.vault_profile = profile;
@@ -356,6 +374,7 @@ impl App {
                         .set_plugin_setting(&setting.plugin, &setting.key, value)
                 {
                     report!("{error}");
+                    self.queue_fail(&error);
                     return Effect::Content;
                 }
                 self.save_plugin_settings();
@@ -398,6 +417,7 @@ impl App {
                     || retention;
                 if let Err(error) = core.settings.update_config(after) {
                     report!("настройки не сохранены: {error}");
+                    self.queue_fail(error);
                     return Effect::None;
                 }
                 if mcp_changed {

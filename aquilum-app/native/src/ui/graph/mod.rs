@@ -11,7 +11,6 @@ use masonry::peniko::{Color, ImageBrush};
 use super::text::{Line, Style};
 use super::theme;
 use super::tokens::{number, size};
-use super::widgets::{ControlSize, Look, Variant, paint_button};
 use crate::graph::camera::{Camera, approach};
 use crate::graph::raster::{self, Sprite, Stamp};
 use crate::graph::{self, Graph};
@@ -69,6 +68,12 @@ pub enum GraphAction {
     Retry,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NoticeAction {
+    Retry,
+    ShowAll,
+}
+
 pub enum Status {
     Loading,
     Ready,
@@ -119,8 +124,7 @@ pub struct GraphView {
     status_lines: Vec<Line>,
     notice: [Line; 2],
     pub(super) action_rect: Option<Rect>,
-    over_action: bool,
-    action_line: Line,
+    notice_button: WidgetPod<super::widgets::TextButton>,
     settings: Option<[WidgetPod<dyn Widget>; 2]>,
     panel: Rect,
     animating: bool,

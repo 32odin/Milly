@@ -10,7 +10,7 @@ use crate::ui::handle::Handle;
 use crate::ui::icons;
 use crate::ui::keymap::{self, Command, Scope};
 use crate::ui::menu::{Entry, Menu};
-use crate::ui::widgets::{Label, Leading, Paint, Pressed, Scale, Slot, TextButton, Variant};
+use crate::ui::widgets::{Label, Leading, Paint, Pressed, Scale, Slot};
 use masonry::app::RenderRoot;
 use masonry::core::{ErasedAction, NewWidget, Widget, WidgetId};
 use masonry::widgets::SizedBox;
@@ -128,6 +128,7 @@ impl App {
         *if microphone { &mut config.dictation.microphone } else { &mut config.dictation.playback } = id;
         if let Err(error) = self.workspace.core.settings.update_config(config) {
             report!("устройство диктовки не сохранено: {error}");
+            self.queue_fail(error);
         }
         self.dictation.choose(self.chosen_devices());
         crate::app::settings::Effect::None
@@ -138,32 +139,14 @@ impl App {
         config.dictation.source = key.to_owned();
         if let Err(error) = self.workspace.core.settings.update_config(config) {
             report!("источник диктовки не сохранён: {error}");
+            self.fail(root, error);
         }
         self.refresh_dictation_controls(root);
         if let Some(ids) = &self.note_ids { root.focus_on(Some(ids.body.id())); }
     }
 
-    pub(super) fn show_dictation_error(&mut self, root: &mut RenderRoot) {
-        let Some(chrome) = &self.chrome else { return };
-        if let Some(error) = &self.spoken.error {
-            let close = NewWidget::new(TextButton::new(t("common.close"), Variant::Secondary));
-            self.spoken.dismiss_error = Some(close.id());
-            self.update.bar = None;
-            let card = crate::ui::notice::notice(error, |row| row.with_fixed(close));
-            chrome.notice.edit(root, |mut slot| Slot::set_child(&mut slot, card.erased()));
-        } else if self.spoken.dismiss_error.take().is_some() {
-            chrome.notice.edit(root, |mut slot| Slot::clear(&mut slot));
-            self.show_update_bar(root);
-        }
-    }
-
     pub(in crate::app) fn on_dictation_button(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> bool {
         if action.downcast_ref::<Pressed>().is_none() { return false; }
-        if self.spoken.dismiss_error == Some(id) {
-            self.spoken.error = None;
-            self.show_dictation_error(root);
-            return true;
-        }
         let Some(&(_, control)) = self.spoken.controls.iter().find(|(control, _)| *control == id) else { return false };
         match control {
             Control::Toggle => self.toggle_dictation(root, "кнопка"),

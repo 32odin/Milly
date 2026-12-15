@@ -15,7 +15,7 @@ new designs and OS differences are added as token/profile layers.
 | U4 | Settings controls and rows: one trailing scale, field parity, steppers, switch focus | M | done |
 | U5 | Typography scale: headings, captions, line heights that follow UI font size | M | done |
 | U6 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | done |
-| U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | part 1 done |
+| U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | done |
 | U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | part 1 done |
 | U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | part 1 done |
 | U10 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | |
@@ -127,9 +127,11 @@ Part 2: `dialog::header_with` is the one dialog/settings header (optional leadin
   inside the card). `Splash` reuses the dialog card chrome; `WorkspaceRow` and
   other fixed widths move to component tokens.
 
-## U7 — Feedback and errors (part 1)
+## U7 — Feedback and errors (done)
 
 Part 1: the in-note save-error banner uses danger-coloured body text instead of a 12px tertiary caption.
+
+Part 2: `app::notice::Notices` is one queued notice channel for the update bar, dictation errors and mutation failures; error notices use the danger text role and a 32px close action, and closing an error returns a queued update bar instead of clearing it. Save and open error pages share one `ControlSize::S` retry button. Mutation failures from note/folder creation, settings writes, trash/restore/wipe, book and cover import, replace-in-folder, background note saves and dictation device changes now produce visible notices (via `App::fail`/`queue_fail`) while still logging. The graph failure/filtered notice uses a real focusable `TextButton` child (Enter/Space and Click submit `GraphAction::Retry`/`ShowAll`), no longer a painted rectangle.
 
 - Single queued notice/toast channel; update bar and dictation errors no
   longer overwrite each other.

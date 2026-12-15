@@ -401,6 +401,7 @@
       "installedSection": "Installed plugins",
       "builtin": "Built-in",
       "vaultPack": "Vault pack",
+      "onlyInVault": "Plugins can be enabled only in a knowledge base",
       "open": "Open",
       "enabled": "Enabled",
       "disabled": "Disabled",
@@ -859,6 +860,8 @@
   },
   "error": {
     "recoveryFailed": "That did not work: {{reason}}",
+    "actionFailed": "Could not complete the action: {{reason}}",
+    "autostartFailed": "Could not change autostart",
     "appTitle": "Oops, the app crashed!",
     "title": "The editor crashed",
     "hint": "The text below can be selected and copied (Ctrl+C).",

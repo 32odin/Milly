@@ -61,6 +61,7 @@ impl App {
         self.place_dictation(root, spot);
         self.render_panel(root);
         self.update.bar = None;
+        self.notices.invalidate();
         self.show_update_bar(root);
         if reading {
             self.show_active(root);

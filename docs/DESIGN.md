@@ -72,8 +72,12 @@ widgets.
   focus ring (`outside_border` + `border_focus_ring`), and activate with
   Enter/Space. Do not steal dialog focus on pointer down (Esc must keep
   closing the dialog).
-- **Feedback:** inline/status errors for forms; one notice surface for global
-  errors/updates; never report a failure only to the log when the user acted.
+- **Feedback:** inline/status errors for forms; one queued notice channel for
+  global errors, update offers and mutation failures (errors use
+  `TextRole::Error` and never clear a queued update bar); blocking failures use
+  the one-action `InfoDialog`; save/open error retries use the same
+  `ControlSize::S`; graph notice actions are real focusable buttons. Never
+  report a failure only to the log when the user acted.
 
 ## Before you finish a UI change
 

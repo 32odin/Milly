@@ -139,6 +139,7 @@ impl App {
             keyboard: false,
             updater: crate::updater::Updater::new(data_dir, Arc::clone(&workspace_wake)),
             update: Default::default(),
+            notices: Default::default(),
             open_error: None,
             open_error_ids: None,
             save_error_ids: None,

@@ -18,6 +18,7 @@ mod keys;
 mod memory;
 mod misc;
 mod navigation;
+mod notices;
 mod notes;
 mod open_file;
 mod panels;

@@ -28,8 +28,7 @@ pub(super) struct Spoken {
     pub(super) returning: Option<Range<usize>>,
     away: Option<away::Away>,
     phase: Phase,
-    error: Option<String>,
-    dismiss_error: Option<WidgetId>,
+    pub(super) error: Option<String>,
     drafts: [String; 2],
     levels: Vec<Level>,
     signal: Option<Handle<Signal>>,
@@ -42,10 +41,6 @@ pub(super) struct Spoken {
 impl Spoken {
     pub(super) fn track_download(&mut self, progress: Progress) {
         self.progress = progress;
-    }
-
-    pub(super) fn notice_shown(&self) -> bool {
-        self.dismiss_error.is_some()
     }
 
     pub(super) fn active(&self) -> bool {
@@ -108,6 +103,7 @@ impl App {
         let Some(editor) = self.note_ids.as_ref().map(|ids| ids.body).filter(|_| self.note.is_some()) else { return };
         root.focus_on(Some(editor.id()));
         self.spoken.error = None;
+        self.show_dictation_error(root);
         self.attach_dictation(root, editor);
         self.start_dictation(root);
     }

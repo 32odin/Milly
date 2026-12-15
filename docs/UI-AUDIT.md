@@ -106,9 +106,10 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
   icon, centred title/description (max width `EMPTY_STATE_WIDTH`), 12px gap,
   24px vertical padding, optional single primary action.
 - **Feedback:** one notice channel with a queue (update bar and transient
-  errors never clear each other); form/row errors stay inline; blocking
-  failures use one error dialog with one dismiss action; mutation failures that
-  currently only `report!` get a visible notice.
+  errors never clear each other); error notices use the readable danger text
+  role; form/row errors stay inline; blocking failures use one error dialog
+  with one dismiss action; mutation failures surface as notices while still
+  logging; graph notice actions are real focusable buttons.
 - **Tokens first:** visual values come from `ui::tokens` or component tokens.
   Raw colours/sizes/strokes are allowed only in the diagram engines
   (`editor/embed/mermaid/**`, `editor/embed/math/**`), brand/art modules

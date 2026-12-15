@@ -88,6 +88,15 @@ impl TextButton {
         }
     }
 
+    pub fn set_label(this: &mut WidgetMut<'_, Self>, label: &str) {
+        if this.widget.label != label {
+            this.widget.label = label.to_owned();
+            this.ctx.request_layout();
+            this.ctx.request_paint_only();
+            this.ctx.request_accessibility_update();
+        }
+    }
+
     pub fn icon_before(mut self, icon: Icon) -> Self {
         self.icons[0] = Some(icon);
         self

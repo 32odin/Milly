@@ -4,35 +4,16 @@ use crate::ui::keymap::pointer;
 
 impl GraphView {
     pub(super) fn pointer(&mut self, ctx: &mut EventCtx<'_>, event: &PointerEvent) {
-        let over = match event {
-            PointerEvent::Move(update) => self.action_rect.is_some_and(|r| r.contains(ctx.local_position(update.current.position))),
-            PointerEvent::Leave(_) => false,
-            _ => self.over_action,
-        };
-        if over != self.over_action {
-            self.over_action = over;
-            ctx.request_paint_only();
-        }
         if self.graph.is_none() {
-            if let PointerEvent::Down(down) = event
-                && pointer::press(down.button)
-            {
-                let p = ctx.local_position(down.state.position);
-                if self.action_rect.is_some_and(|r| r.contains(p)) && matches!(self.status, Status::Failed(_)) {
-                    ctx.submit_action::<GraphAction>(GraphAction::Retry);
-                }
-            }
             return;
         }
         let in_panel = |p: Point| self.settings.is_some() && self.panel.contains(p);
+        let in_button = |p: Point| self.action_rect.is_some_and(|r| r.contains(p));
+        let in_control = |p: Point| in_panel(p) || in_button(p);
         match event {
             PointerEvent::Down(down) if pointer::press(down.button) => {
                 let p = ctx.local_position(down.state.position);
-                if in_panel(p) {
-                    return;
-                }
-                if self.action_rect.is_some_and(|r| r.contains(p)) && self.visible == 0 {
-                    ctx.submit_action::<GraphAction>(GraphAction::ShowAll);
+                if in_control(p) {
                     return;
                 }
                 if down.state.count == 2 {
@@ -60,7 +41,7 @@ impl GraphView {
                 if update.pointer.pointer_type == masonry::core::PointerType::Touch {
                     return;
                 }
-                if in_panel(p) {
+                if in_control(p) {
                     self.pointer = None;
                     if self.hover(None) {
                         ctx.request_anim_frame();
@@ -89,7 +70,7 @@ impl GraphView {
             }
             PointerEvent::Scroll(PointerScrollEvent { delta, state, .. }) => {
                 let p = ctx.local_position(state.position);
-                if in_panel(p) {
+                if in_control(p) {
                     return;
                 }
                 let (cx, cy) = (p.x - self.size.width / 2.0, p.y - self.size.height / 2.0);
@@ -110,7 +91,7 @@ impl GraphView {
             PointerEvent::Gesture(gesture) => {
                 if let masonry::core::PointerGesture::Pinch(delta) = gesture.gesture {
                     let p = ctx.local_position(gesture.state.position);
-                    if in_panel(p) {
+                    if in_control(p) {
                         return;
                     }
                     self.camera.zoom_by((1.0 + f64::from(delta)).max(0.01), p.x - self.size.width / 2.0, p.y - self.size.height / 2.0);

@@ -2,8 +2,8 @@ use std::time::Instant;
 
 use masonry::accesskit::{Node, Role};
 use masonry::core::{
-    AccessCtx, ChildrenIds, CursorIcon, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, Update, UpdateCtx, Widget,
-    WidgetPod,
+    AccessCtx, ActionCtx, ChildrenIds, CursorIcon, ErasedAction, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx,
+    RegisterCtx, Update, UpdateCtx, Widget, WidgetPod,
 };
 use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Axis, Point, Rect, Size};
@@ -11,12 +11,25 @@ use masonry::layout::{LayoutSize, LenDef, LenReq, Length, SizeDef};
 
 use crate::ui::text::Line;
 use crate::ui::theme;
-use crate::ui::tokens::size;
-use super::{CAMERA_SETTLE, Drag, GraphAction, GraphView, PANEL_PADDING, SETTINGS_WIDTH, Status};
+use crate::ui::tokens::{number, size};
+use crate::ui::widgets::Pressed;
+use super::{CAMERA_SETTLE, Drag, GraphAction, GraphView, NoticeAction, PANEL_PADDING, SETTINGS_WIDTH, Status};
 use crate::i18n::t;
 
 impl Widget for GraphView {
     type Action = GraphAction;
+
+    fn on_action(&mut self, ctx: &mut ActionCtx<'_>, _props: &mut PropertiesMut<'_>, action: &ErasedAction, source: masonry::core::WidgetId) {
+        if source != self.notice_button.id() || action.downcast_ref::<Pressed>().is_none() {
+            return;
+        }
+        match self.notice_action() {
+            Some(NoticeAction::Retry) => ctx.submit_action::<GraphAction>(GraphAction::Retry),
+            Some(NoticeAction::ShowAll) => ctx.submit_action::<GraphAction>(GraphAction::ShowAll),
+            None => return,
+        }
+        ctx.set_handled();
+    }
 
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
         self.pointer(ctx, event);
@@ -67,6 +80,7 @@ impl Widget for GraphView {
         for child in self.settings.iter_mut().flatten() {
             ctx.register_child(child);
         }
+        ctx.register_child(&mut self.notice_button);
     }
 
     fn measure(&mut self, ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, _len_req: LenReq, _cross: Option<Length>) -> Length {
@@ -110,6 +124,23 @@ impl Widget for GraphView {
                 self.panel = if open { area } else { corner };
             }
         }
+        if self.notice_action().is_some() {
+            ctx.set_stashed(&mut self.notice_button, false);
+            let button = ctx.compute_size(&mut self.notice_button, SizeDef::new(LenDef::MaxContent, LenDef::MaxContent), LayoutSize::NONE);
+            let line = (f64::from(theme::ui_font_settings().size) * number::FONT_LINE_HEIGHT_NORMAL).round();
+            let top = if matches!(self.status, Status::Failed(_)) {
+                size.height / 2.0 + line / 2.0 + size::SPACE_4 + line + size::SPACE_8 + size::SPACE_8
+            } else {
+                size.height / 2.0 + line / 2.0 + size::SPACE_4 + size::SPACE_8
+            };
+            let origin = Point::new(((size.width - button.width) / 2.0).round(), top.round());
+            ctx.run_layout(&mut self.notice_button, button);
+            ctx.place_child(&mut self.notice_button, origin);
+            self.action_rect = Some(Rect::from_origin_size(origin, button));
+        } else {
+            ctx.set_stashed(&mut self.notice_button, true);
+            self.action_rect = None;
+        }
     }
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
@@ -118,12 +149,12 @@ impl Widget for GraphView {
         match &self.status {
             Status::NoWorkspace => {
                 painter.fill(bounds, tm.graph_backdrop).draw();
-                return self.paint_notice(ctx, painter, &t("graph.noWorkspace"), None, None);
+                return self.paint_notice(ctx, painter, &t("graph.noWorkspace"), None);
             }
             Status::Failed(error) => {
                 painter.fill(bounds, tm.graph_backdrop).draw();
                 let error = error.clone();
-                return self.paint_notice(ctx, painter, &t("graph.notBuilt"), Some(&error), Some(&t("graph.retry")));
+                return self.paint_notice(ctx, painter, &t("graph.notBuilt"), Some(&error));
             }
             Status::Loading if self.graph.is_none() => {
                 painter.fill(bounds, tm.graph_backdrop).draw();
@@ -139,9 +170,7 @@ impl Widget for GraphView {
         }
         self.paint_status(ctx, painter, &graph);
         if self.visible == 0 && graph.len() > 0 {
-            self.paint_notice(ctx, painter, &t("graph.filteredOut"), None, Some(&t("graph.showAll")));
-        } else {
-            self.action_rect = None;
+            self.paint_notice(ctx, painter, &t("graph.filteredOut"), None);
         }
     }
 
@@ -164,6 +193,8 @@ impl Widget for GraphView {
     }
 
     fn children_ids(&self) -> ChildrenIds {
-        ChildrenIds::from_slice(&self.settings.iter().flatten().map(WidgetPod::id).collect::<Vec<_>>())
+        let mut ids: Vec<_> = self.settings.iter().flatten().map(WidgetPod::id).collect();
+        ids.push(self.notice_button.id());
+        ChildrenIds::from_slice(&ids)
     }
 }

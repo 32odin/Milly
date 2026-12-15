@@ -240,6 +240,7 @@ impl App {
         let active = self.note.as_ref().map(|note| note.path.clone());
         let mut steps = Vec::new();
         let mut replaced = 0;
+        let mut failed: Vec<String> = Vec::new();
         for (path, ..) in &preview {
             if active
                 .as_ref()
@@ -252,8 +253,14 @@ impl App {
                     steps.push(Step::Replaced(path.clone(), before));
                     replaced += 1;
                 }
-                Err(error) => report!("{} не заменён: {error}", path.display()),
+                Err(error) => {
+                    report!("{} не заменён: {error}", path.display());
+                    failed.push(format!("{}: {error}", path.display()));
+                }
             }
+        }
+        if !failed.is_empty() {
+            self.fail(root, failed.join("; "));
         }
         if !steps.is_empty() {
             self.files_undo.record(steps);

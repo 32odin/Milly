@@ -4,14 +4,41 @@ use std::sync::Arc;
 use masonry::core::{NewWidget, Widget, WidgetMut, WidgetPod};
 use masonry::kurbo::{Rect, Size};
 
+use crate::i18n::t;
 use crate::ui::text::Line;
-use super::{Display, GraphView, Status};
+use crate::ui::widgets::{ControlSize, TextButton, Variant};
+use super::{Display, GraphView, NoticeAction, Status};
 use crate::graph::Graph;
 use crate::graph::camera::Camera;
 
 impl GraphView {
     pub fn new(graph: Option<Arc<Graph>>, status: Status, display: Display, camera: Option<(f64, f64, f64)>, settings: Option<[NewWidget<dyn Widget>; 2]>) -> NewWidget<Self> {
         NewWidget::new(Self::build(graph, status, display, camera, settings.map(|pods| pods.map(NewWidget::to_pod))))
+    }
+
+    pub(super) fn notice_action(&self) -> Option<NoticeAction> {
+        match &self.status {
+            Status::Failed(_) => Some(NoticeAction::Retry),
+            Status::NoWorkspace | Status::Loading => None,
+            Status::Ready => (self.graph.as_ref().is_some_and(|graph| graph.len() > 0) && self.visible == 0).then_some(NoticeAction::ShowAll),
+        }
+    }
+
+    pub(super) fn notice_label(&self) -> Option<String> {
+        self.notice_action().map(|action| match action {
+            NoticeAction::Retry => t("graph.retry"),
+            NoticeAction::ShowAll => t("graph.showAll"),
+        })
+    }
+
+    pub(super) fn sync_notice_button(this: &mut WidgetMut<'_, Self>) {
+        let Some(label) = this.widget.notice_label() else { return };
+        let mut button = this.ctx.get_mut(&mut this.widget.notice_button);
+        TextButton::set_label(&mut button, &label);
+    }
+
+    fn notice_button(label: String) -> WidgetPod<TextButton> {
+        NewWidget::new(TextButton::new(label, Variant::Primary).size(ControlSize::S)).to_pod()
     }
 
     pub(super) fn build(graph: Option<Arc<Graph>>, status: Status, display: Display, camera: Option<(f64, f64, f64)>, settings: Option<[WidgetPod<dyn Widget>; 2]>) -> Self {
@@ -46,8 +73,7 @@ impl GraphView {
             status_lines: Vec::new(),
             notice: [Line::default(), Line::default()],
             action_rect: None,
-            over_action: false,
-            action_line: Line::default(),
+            notice_button: Self::notice_button(t("graph.retry")),
             settings,
             panel: Rect::ZERO,
             animating: false,
@@ -57,6 +83,9 @@ impl GraphView {
         };
         if let Some(graph) = graph {
             view.adopt(graph, false);
+        }
+        if let Some(label) = view.notice_label() {
+            view.notice_button = Self::notice_button(label);
         }
         view
     }
@@ -101,12 +130,14 @@ impl GraphView {
 
     pub fn set_graph(this: &mut WidgetMut<'_, Self>, graph: Arc<Graph>, keep: bool) {
         this.widget.adopt(graph, keep);
+        Self::sync_notice_button(this);
         this.ctx.request_layout();
         this.ctx.request_anim_frame();
     }
 
     pub fn set_status(this: &mut WidgetMut<'_, Self>, status: Status) {
         this.widget.status = status;
+        Self::sync_notice_button(this);
         this.ctx.request_layout();
     }
 
@@ -135,6 +166,7 @@ impl GraphView {
             this.widget.fades.clear();
             this.widget.shown_labels.clear();
         }
+        Self::sync_notice_button(this);
         this.widget.animating = true;
         this.ctx.request_anim_frame();
     }

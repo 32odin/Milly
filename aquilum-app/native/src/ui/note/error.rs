@@ -24,7 +24,7 @@ pub struct OpenErrorIds {
 
 /// Баннер об ошибке сохранения, размещаемый над заголовком открытой заметки.
 pub fn save_error_banner(text: &str) -> (NewWidget<Flex>, SaveErrorIds) {
-    let retry = NewWidget::new(TextButton::new(t("editor.saveRetry"), Variant::Primary).size(ControlSize::Xs));
+    let retry = NewWidget::new(TextButton::new(t("editor.saveRetry"), Variant::Primary).size(ControlSize::S));
     let retry_id = retry.id();
 
     let label = NewWidget::new(Label::role(text, TextRole::Error));
@@ -82,4 +82,27 @@ pub fn open_error_page(path: &Path, error: &str) -> (NewWidget<Flex>, OpenErrorI
     let page = NewWidget::new(page).with_class(crate::ui::style::EDITOR);
 
     (page, OpenErrorIds { retry: retry_id, reveal: reveal_id, close: close_id })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::theme;
+
+    #[test]
+    fn save_and_open_error_retries_share_one_button_size() {
+        let _theme = theme::test_lock();
+        let (banner, save) = save_error_banner("Не удалось сохранить");
+        let (mut root, _) = crate::test_dir::watched(banner.erased(), 480, 120);
+        let _ = root.redraw();
+        let save_height = root.get_widget(save.retry).unwrap().ctx().bounding_box().height();
+
+        let dir = crate::test_dir::tempdir();
+        let path = dir.path().join("a.md");
+        let (page, open) = open_error_page(&path, "нет доступа");
+        let (mut root, _) = crate::test_dir::watched(page.erased(), 640, 480);
+        let _ = root.redraw();
+        let open_height = root.get_widget(open.retry).unwrap().ctx().bounding_box().height();
+        assert_eq!((save_height, open_height), (ControlSize::S.height(), ControlSize::S.height()), "retry buttons in save and open errors use one size");
+    }
 }

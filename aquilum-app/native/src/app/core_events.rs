@@ -181,6 +181,7 @@ impl App {
         }
         self.flush_plugin_event_actions(root, None);
         self.refresh_event_views(root);
+        self.sync_notices(root);
         title
     }
 }

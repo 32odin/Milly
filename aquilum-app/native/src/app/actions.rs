@@ -2,6 +2,12 @@ use super::*;
 
 impl App {
     pub fn on_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: ErasedAction) -> Outcome {
+        let outcome = self.handle_action(root, id, action);
+        self.sync_notices(root);
+        outcome
+    }
+
+    fn handle_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: ErasedAction) -> Outcome {
         if action.downcast_ref::<DialogAnswer>() == Some(&DialogAnswer::Closed) {
             root.remove_layer(id);
             return Outcome::default();
@@ -49,7 +55,7 @@ impl App {
         if self.popup.is_some() {
             return self.on_popup_action(root, id, &action);
         }
-        if self.on_update_bar(root, id, &action) || self.on_dictation_button(root, id, &action) {
+        if self.on_notice_action(root, id, &action) || self.on_dictation_button(root, id, &action) {
             return Outcome::default();
         }
         if self.is_graph_widget(id) {
@@ -135,6 +141,7 @@ impl App {
             }
             Err(error) => {
                 report!("заметка не создана: {error}");
+                self.fail(root, &error);
                 false
             }
         }
@@ -155,6 +162,7 @@ impl App {
             }
             Err(error) => {
                 report!("заметка не создана: {error}");
+                self.fail(root, &error);
                 false
             }
         }
@@ -185,7 +193,10 @@ impl App {
                 file_ops::move_all(&self.workspace.core, &self.files_undo, inside, path.clone(), Some(path.clone()));
                 self.show_new_folder(root, path);
             }
-            Err(error) => report!("папка не создана: {error}"),
+            Err(error) => {
+                report!("папка не создана: {error}");
+                self.fail(root, &error);
+            }
         }
     }
 

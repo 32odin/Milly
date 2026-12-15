@@ -1,4 +1,5 @@
 use super::*;
+use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 
 fn synthetic(count: usize) -> Graph {
     let mut seed = 0x2545_f491_4f6c_dd1du64;
@@ -32,6 +33,30 @@ fn synthetic(count: usize) -> Graph {
     let days = vec![20_000.0f32; count];
     let paths = (0..count).map(|i| format!("Заметка {i}.md")).collect();
     Graph::new(positions, days.clone(), days, degrees, edges, paths)
+}
+
+#[test]
+fn a_failed_graph_notice_uses_a_focusable_retry_button() {
+    use crate::ui::widgets::TextButton;
+
+    let _theme = crate::ui::theme::test_lock();
+    let view = GraphView::new(None, Status::Failed("порча".into()), Display::default(), None, None);
+    let view_id = view.id();
+    let (mut root, signals) = crate::test_dir::watched(view.erased(), 640, 480);
+    let _ = root.redraw();
+    let button = root.get_widget(view_id).unwrap().downcast::<GraphView>().unwrap().inner().notice_button.id();
+    assert!(root.get_widget(button).unwrap().downcast::<TextButton>().is_some(), "notice action must be a real button widget");
+    root.focus_on(Some(button));
+    crate::test_dir::key(&mut root, Key::Named(NamedKey::Enter), Modifiers::empty());
+    let _ = root.redraw();
+    let signals = std::mem::take(&mut *signals.borrow_mut());
+    assert!(
+        signals.into_iter().any(|signal| match signal {
+            masonry::app::RenderRootSignal::Action(action, _) => action.downcast_ref::<GraphAction>().is_some_and(|action| matches!(action, GraphAction::Retry)),
+            _ => false,
+        }),
+        "Enter on the focused retry button must submit GraphAction::Retry",
+    );
 }
 
 #[test]

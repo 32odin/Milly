@@ -9,6 +9,7 @@ impl App {
         };
         if let Err(error) = wiped {
             report!("не очищено: {error}");
+            self.fail(root, &error);
         }
         self.refresh_history(root);
     }
