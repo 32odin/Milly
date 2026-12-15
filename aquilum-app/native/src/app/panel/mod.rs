@@ -72,6 +72,7 @@ impl App {
         if !refresh {
             self.listing = None;
         }
+        self.panel_loading = false;
         if self.panel_mode() == Mode::History {
             self.update_mode_buttons(root);
             if self.panel_visible() {
@@ -95,9 +96,10 @@ impl App {
                     bookmarks: self.interface.bookmarks().to_vec(),
                 };
                 let core = Arc::clone(&self.workspace.core);
-                jobs::deliver("фон: панель", self.panel_tx.clone(), &self.workspace.wake, move || {
+                self.panel_loading = jobs::deliver("фон: панель", self.panel_tx.clone(), &self.workspace.wake, move || {
                     Some(links::run(&core, &request))
-                });
+                })
+                .is_some();
             }
             if !refresh {
                 self.render_panel(root);
@@ -105,8 +107,9 @@ impl App {
             return;
         }
         let document = self.tabs.active().path().map(ToOwned::to_owned);
+        let mut requested = false;
         if self.panel_mode() == Mode::Outline {
-            self.request_outline();
+            requested = self.request_outline();
         } else if let (true, Some(workspace), Some(document)) = (self.panel_visible(), self.note_scope(), document) {
             let (mode, method) = (self.panel_mode(), self.panel_method());
             let text = match (mode, method) {
@@ -116,8 +119,9 @@ impl App {
             };
             let request = Request { generation: self.panel_generation, workspace: workspace.to_path_buf(), document, mode, method, text, bookmarks: Vec::new() };
             let core = Arc::clone(&self.workspace.core);
-            jobs::deliver("фон: панель ссылок", self.panel_tx.clone(), &self.workspace.wake, move || Some(links::run(&core, &request)));
+            requested = jobs::deliver("фон: панель ссылок", self.panel_tx.clone(), &self.workspace.wake, move || Some(links::run(&core, &request))).is_some();
         }
+        self.panel_loading = requested;
         if !refresh {
             self.render_panel(root);
         }
@@ -139,7 +143,7 @@ impl App {
             return;
         }
         let Some(chrome) = &self.chrome else { return };
-        let (body, bindings) = backlinks::body(mode, &self.panel_methods(), self.panel_method(), self.listing.as_ref());
+        let (body, bindings) = backlinks::body(mode, &self.panel_methods(), self.panel_method(), self.listing.as_ref(), self.panel_loading);
         chrome.panel_parts.body.edit(root, |mut slot| Slot::set_child(&mut slot, body));
         self.panel_body = Some(bindings);
     }
@@ -149,6 +153,7 @@ impl App {
         if let Some(listing) = latest {
             let kept = self.keep_rows(root, &listing);
             self.listing = Some(listing);
+            self.panel_loading = false;
             if !kept {
                 self.render_panel(root);
             }

@@ -272,7 +272,19 @@ cross-platform updates.
 - Pixel comparison test with channel tolerance, diff images and report.
 - Dedicated CI workflow on UI-affecting paths plus a refresh path.
 
+## Follow-up - Interface review polish (done)
+
+Closed the three static findings from the better-interface pilot. The new-tab
+page now uses the shared empty state: a document icon, a short title and hint,
+one primary `Create note` action, one secondary `Open file…` action, and no
+redundant `Close` link (the tab strip still closes the tab). The links panel
+shows its mode heading and `backlinks.loading` while the first listing request
+is in flight; a `panel_loading` flag is cleared when the matching result
+arrives. Settings → AI agents (MCP) now uses `icons::NETWORK` instead of sharing
+the Plugins plug icon. Tests: `the_links_panel_reports_loading_until_the_first_listing`;
+the affected light/dark visual references were refreshed.
+
 ## New ideas / deepening (after U10)
 
-- No open items: UI roadmap U1-U14, colored Markdown highlights and visual
-  regression CI are complete.
+- No open items: UI roadmap U1-U14, colored Markdown highlights, interface
+  review polish and visual regression CI are complete.

@@ -27,7 +27,7 @@ pub(super) fn snapshots(scene: &Scene) {
             notice: None,
         };
         let methods = [Method::Bm25f, Method::AdamicAdar, Method::Wikixiv];
-        let (body, _) = backlinks::body(mode, &methods, Method::Bm25f, Some(&listing));
+        let (body, _) = backlinks::body(mode, &methods, Method::Bm25f, Some(&listing), false);
         chrome.panel_parts.body.edit(&mut root, |mut slot| Slot::set_child(&mut slot, body));
         let (controls, _) = window_controls(false);
         root.add_layer(controls, Point::new(f64::from(W) - size::TITLEBAR_CONTROLS_INSET, 0.0));

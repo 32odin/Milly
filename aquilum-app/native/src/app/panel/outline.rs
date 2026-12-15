@@ -5,13 +5,13 @@ use crate::links::{self, Item, Listing, Mode};
 use crate::ui::widgets::DocumentItem;
 
 impl App {
-    pub(super) fn request_outline(&self) {
+    pub(super) fn request_outline(&self) -> bool {
         let shown = self.tabs.active().path().is_some_and(|path| self.shows(path));
         if !shown || !self.panel_visible() {
-            return;
+            return false;
         }
         let (generation, text, hidden, cancel) = (self.panel_generation, self.text.clone(), self.hidden, self.outline_scan.next());
-        jobs::deliver("фон: оглавление", self.panel_tx.clone(), &self.workspace.wake, move || links::outline(generation, text.byte_slice(hidden..), &cancel));
+        jobs::deliver("фон: оглавление", self.panel_tx.clone(), &self.workspace.wake, move || links::outline(generation, text.byte_slice(hidden..), &cancel)).is_some()
     }
 
     pub(in crate::app) fn refresh_outline(&mut self) {

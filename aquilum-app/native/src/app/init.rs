@@ -91,6 +91,7 @@ impl App {
             panel_tx,
             panel_rx,
             panel_body: None,
+            panel_loading: false,
             retention_done: Arc::default(),
             chores: Vec::new(),
             controls: None,

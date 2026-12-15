@@ -218,6 +218,8 @@ pub struct App {
     panel_tx: Sender<Listing>,
     panel_rx: Receiver<Listing>,
     panel_body: Option<Body>,
+    /// True while the panel's listing request is in flight.
+    panel_loading: bool,
     retention_done: Arc<std::sync::atomic::AtomicBool>,
     chores: Vec<std::thread::JoinHandle<()>>,
     controls: Option<(WidgetId, Handle<WindowButton>)>,

@@ -14,6 +14,19 @@ impl Harness {
 }
 
 #[test]
+fn the_links_panel_reports_loading_until_the_first_listing() {
+    let mut h = Harness::new();
+    let note = h.write_note("a.md", "текст");
+    h.app.interface.set_right_open(true);
+    h.open(note);
+    assert!(h.app.listing.is_none());
+    assert!(h.app.panel_loading, "панель должна показать состояние загрузки");
+    let listing = h.wait_listing();
+    assert!(!h.app.panel_loading);
+    assert_eq!(listing.generation, h.app.panel_generation);
+}
+
+#[test]
 fn bookmarking_a_note_fills_the_bookmarks_panel() {
     let mut h = Harness::new();
     let note = h.write_note("a.md", "текст");

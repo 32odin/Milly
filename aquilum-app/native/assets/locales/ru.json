@@ -46,6 +46,8 @@
     "wordCount": "Слов: {{count}}",
     "createNote": "Создать заметку",
     "openFile": "Открыть файл…",
+    "newTabTitle": "Начните с заметки",
+    "newTabHint": "Создайте заметку или откройте файл Markdown с диска.",
     "close": "Закрыть",
     "find": "Найти",
     "replace": "Заменить",
@@ -159,6 +161,7 @@
   "backlinks": {
     "panelTitle": "Ссылки документа",
     "modeLabel": "Режим отображения ссылок",
+    "loading": "Загрузка…",
     "backlinksTab": "Бэклинки",
     "outgoingTab": "Ссылки на другие документы",
     "mentionsTitle": "Упоминания со ссылкой",

@@ -112,9 +112,6 @@ impl App {
             if id == chrome.new_tab {
                 return self.new_tab(root);
             }
-            if id == chrome.close_tab {
-                return self.close_active_tab(root);
-            }
             if id == chrome.create_note {
                 let title = self.create_note_titled(root, None, "");
                 return Outcome { title, ..Outcome::default() };

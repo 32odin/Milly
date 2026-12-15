@@ -78,7 +78,7 @@ impl Section {
             Section::Data => icons::FOLDER,
             Section::Analysis => icons::GRAPH_ANALYSIS,
             Section::Plugins => icons::PLUG,
-            Section::Mcp => icons::PLUG,
+            Section::Mcp => icons::NETWORK,
             Section::History => icons::HISTORY,
             Section::Trash => icons::TRASH,
             Section::Sync => icons::CLOUD,

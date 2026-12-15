@@ -48,7 +48,7 @@ impl App {
     pub(super) fn render_history(&mut self, root: &mut RenderRoot) {
         let Some(chrome) = &self.chrome else { return };
         let Some(state) = &self.history else {
-            let (empty, _) = backlinks::body(crate::links::Mode::History, &[], crate::links::Method::Bm25f, None);
+            let (empty, _) = backlinks::body(crate::links::Mode::History, &[], crate::links::Method::Bm25f, None, false);
             chrome.panel_parts.body.edit(root, |mut slot| Slot::set_child(&mut slot, empty));
             self.history_body = None;
             return;
