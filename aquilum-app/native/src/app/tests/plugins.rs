@@ -132,6 +132,134 @@ fn a_lua_pack_from_the_vault_registers_its_commands() {
 }
 
 #[test]
+fn a_saved_lua_pack_reloads_live_and_keeps_settings() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    let script = |message: &str| {
+        format!(
+            "milly.setting(\"demo.greeting\", \"Greeting\", \"hi\")\nmilly.command(\"demo.ping\", \"Demo: ping\", function(ctx) return {{ message = \"{message}:\" .. ctx.settings[\"demo.greeting\"] }} end)\n"
+        )
+    };
+    std::fs::write(folder.join("main.lua"), script("one")).unwrap();
+
+    h.app.install_plugins();
+    let index = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .iter()
+        .position(|setting| setting.key == "demo.greeting")
+        .expect("registered setting");
+    h.app.apply(
+        crate::ui::settings::schema::Setter::Plugin(index),
+        crate::ui::settings::schema::Value::Text("hello".into()),
+    );
+    assert_eq!(
+        h.app.plugin_host.run("demo.ping").unwrap().unwrap().message.as_deref(),
+        Some("one:hello")
+    );
+
+    // Saving the pack schedules a debounced rebuild: the old script is still
+    // active until the deadline fires, then the new one sees the saved setting.
+    std::fs::write(folder.join("main.lua"), script("two")).unwrap();
+    let path = aquilum_core::search::paths::canonical_path(&folder.join("main.lua"));
+    h.app
+        .workspace
+        .core
+        .emit(aquilum_core::CoreEvent::WorkspaceChanged(vec![
+            path.to_string_lossy().into_owned(),
+        ]));
+    h.step();
+    assert_eq!(
+        h.app.plugin_host.run("demo.ping").unwrap().unwrap().message.as_deref(),
+        Some("one:hello"),
+        "the rebuild waits for the debounce deadline"
+    );
+    h.app.tick(
+        &mut h.root,
+        std::time::Instant::now() + std::time::Duration::from_secs(3600),
+    );
+    assert_eq!(
+        h.app.plugin_host.run("demo.ping").unwrap().unwrap().message.as_deref(),
+        Some("two:hello"),
+        "the reloaded pack runs the new script with the saved setting"
+    );
+    assert!(h.vault.path().join(".milly/plugin-settings.json").is_file());
+}
+
+#[test]
+fn a_broken_lua_edit_reports_the_error_and_keeps_other_plugins_running() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    let script = |message: &str| {
+        format!(
+            "milly.command(\"demo.ping\", \"Demo: ping\", function() return {{ message = \"{message}\" }} end)\n"
+        )
+    };
+    std::fs::write(folder.join("main.lua"), script("pong")).unwrap();
+    h.app.install_plugins();
+    assert_eq!(
+        h.app.plugin_host.run("demo.ping").unwrap().unwrap().message.as_deref(),
+        Some("pong")
+    );
+
+    std::fs::write(folder.join("main.lua"), "function( -- broken").unwrap();
+    h.app.schedule_plugin_reload();
+    h.app.tick(
+        &mut h.root,
+        std::time::Instant::now() + std::time::Duration::from_secs(3600),
+    );
+    assert!(h.app.plugin_host.run("demo.ping").is_none(), "the broken pack is not registered");
+    let demo = h
+        .app
+        .installed_plugins
+        .iter()
+        .find(|plugin| plugin.id == "demo.lua")
+        .expect("the broken pack is still listed");
+    assert!(demo.error.is_some(), "the syntax error is attached to the plugin");
+    assert!(!demo.enabled);
+    assert!(
+        h.app
+            .installed_plugins
+            .iter()
+            .any(|plugin| plugin.id == "milly.core" && plugin.enabled),
+        "built-ins keep running after a broken edit"
+    );
+
+    // Fixing the script brings the command back.
+    std::fs::write(folder.join("main.lua"), script("fixed")).unwrap();
+    h.app.schedule_plugin_reload();
+    h.app.tick(
+        &mut h.root,
+        std::time::Instant::now() + std::time::Duration::from_secs(3600),
+    );
+    assert_eq!(
+        h.app.plugin_host.run("demo.ping").unwrap().unwrap().message.as_deref(),
+        Some("fixed")
+    );
+    let demo = h
+        .app
+        .installed_plugins
+        .iter()
+        .find(|plugin| plugin.id == "demo.lua")
+        .unwrap();
+    assert!(demo.error.is_none());
+    assert!(demo.enabled);
+}
+
+#[test]
 fn a_plugin_setting_survives_a_host_rebuild() {
     let mut h = Harness::new();
     let folder = h.vault.path().join(".milly/plugins/demo");

@@ -297,6 +297,20 @@ receives `Host`, Masonry widgets or raw coordinates.
 - No network or general filesystem API is exposed yet; scenes can read assets
   inside their own pack only.
 
+## Live reload
+
+Saving files inside `<vault>/.milly/plugins/<id>/` (`main.lua`,
+`manifest.toml` or pack assets) schedules a debounced rebuild of the plugin
+host: it runs about 400 ms after the last write, so editors that write a
+file in several steps do not cause a reload storm. Commands, views,
+settings and events from all packs are registered again; saved settings in
+`.milly/plugin-settings.json` are kept and open notes are untouched.
+
+A syntax or activation error in one pack is shown on its page in
+**Settings → Plugins** (health "Broken" plus the load error row) and in
+the app log; the pack is skipped while the built-ins and the other packs
+keep running. Fixing the file reloads it again.
+
 ## Not implemented yet
 
 - Direct host access from event callbacks; events return declarative actions.
@@ -305,7 +319,7 @@ receives `Host`, Masonry widgets or raw coordinates.
 - Verification of signature/checksum files embedded *inside* a `.millypack`
   (catalog packages are verified at the artifact level and GitHub releases use
   a detached `<asset>.minisig`; internal metadata remains preserved-only).
-- Hot reload of a changed `main.lua` (profile/theme/lock reload is live).
+- Loading a pack from an arbitrary local developer folder (dev source).
 
 ## Related
 

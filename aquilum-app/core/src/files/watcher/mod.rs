@@ -5,7 +5,7 @@ pub use batch::{WatchBatch, WatchScope};
 
 use super::attachments::{forget_attachments, forget_attachments_after};
 use batch::coalesce;
-use classify::classify;
+pub use classify::{classify, is_plugin_pack};
 use notify::{RecursiveMode, Watcher};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

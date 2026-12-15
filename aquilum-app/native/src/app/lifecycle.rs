@@ -30,12 +30,16 @@ impl App {
     }
 
     pub fn deadline(&self) -> Option<Instant> {
-        [self.note.as_ref().and_then(Note::deadline), self.view_due, self.live_due, self.hold, self.reader_due(), self.away_deadline(), self.embeds.as_ref().and_then(embeds::Embeds::due)].into_iter().flatten().min()
+        [self.note.as_ref().and_then(Note::deadline), self.view_due, self.live_due, self.plugin_reload_due, self.hold, self.reader_due(), self.away_deadline(), self.embeds.as_ref().and_then(embeds::Embeds::due)].into_iter().flatten().min()
     }
 
     pub fn tick(&mut self, root: &mut RenderRoot, now: Instant) {
         if self.view_due.is_some_and(|t| t <= now) {
             self.flush_view();
+        }
+        if self.plugin_reload_due.is_some_and(|t| t <= now) {
+            self.plugin_reload_due = None;
+            self.reload_plugins_live(root);
         }
         if self.live_due.is_some_and(|t| t <= now) {
             self.live_due = None;

@@ -106,6 +106,7 @@ impl App {
             view: None,
             view_due: None,
             live_due: None,
+            plugin_reload_due: None,
             restore: None,
             embeds: None,
             navigation,

@@ -29,10 +29,27 @@ pub fn classify(result: notify::Result<Event>, root: &Path) -> Option<WatchBatch
     Some(WatchBatch::new(paths, scope))
 }
 
+/// Whether `path` is a file inside a vault Lua pack:
+/// `<vault>/.milly/plugins/<id>/...`. Pack files stay hidden from the tree and
+/// search, but saving one must rebuild the plugin host live (W7.58).
+pub fn is_plugin_pack(path: &Path) -> bool {
+    path.ancestors().skip(1).any(|ancestor| {
+        ancestor.file_name().is_some_and(|name| name == "plugins")
+            && ancestor
+                .parent()
+                .and_then(Path::file_name)
+                .is_some_and(|name| name == ".milly")
+    })
+}
+
 /// The per-vault profile/lock are hidden from the tree/search but the watcher
 /// must still deliver them so a Syncthing update applies without a restart
-/// (ADR-0022/0024).
+/// (ADR-0022/0024). Plugin pack files are delivered too so a saved Lua pack
+/// reloads live (W7.58).
 fn is_vault_config(path: &Path) -> bool {
+    if is_plugin_pack(path) {
+        return true;
+    }
     let name = path.file_name();
     if name.is_some_and(|name| name == "vault.toml" || name == "plugins.lock") {
         return path
@@ -147,6 +164,23 @@ mod tests {
             assert_eq!(batch.scope, WatchScope::Listing);
             assert_eq!(batch.paths, [PathBuf::from(path)]);
         }
+    }
+
+    #[test]
+    fn a_plugin_pack_write_is_a_listing_event() {
+        let root = Path::new("/vault");
+        for path in [
+            "/vault/.milly/plugins/demo/main.lua",
+            "/vault/.milly/plugins/demo/manifest.toml",
+            "/vault/.milly/plugins/demo/assets/logo.png",
+        ] {
+            let batch = classify(written(&[path]), root).unwrap();
+            assert_eq!(batch.scope, WatchScope::Listing, "{path}");
+            assert_eq!(batch.paths, [PathBuf::from(path)]);
+        }
+        assert!(is_plugin_pack(Path::new("/vault/.milly/plugins/demo/main.lua")));
+        assert!(!is_plugin_pack(Path::new("/vault/.milly/plugins.lock")));
+        assert!(!is_plugin_pack(Path::new("/vault/plugins/demo/main.lua")));
     }
 
     #[test]

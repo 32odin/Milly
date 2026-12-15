@@ -37,6 +37,7 @@ impl App {
         let mut links_changed = false;
         let mut history_changed = false;
         let mut profile_changed = false;
+        let mut plugins_changed = false;
         let mut changed = Vec::new();
         let mut edited: Vec<PathBuf> = Vec::new();
         let mut rescan = false;
@@ -60,7 +61,9 @@ impl App {
                     for path in paths {
                         let path = PathBuf::from(path);
                         let scoped = self.workspace.root.folder().map(aquilum_core::search::paths::canonical_path).is_none_or(|scope| path.starts_with(scope));
-                        if scoped
+                        if scoped && aquilum_core::files::watcher::is_plugin_pack(&path) {
+                            plugins_changed = true;
+                        } else if scoped
                             && (crate::vault_profile::VaultProfile::is_path(&path)
                                 || crate::plugin_lock::PluginLock::is_path(&path)
                                 || crate::vault_theme::VaultTheme::is_path(&path))
@@ -87,6 +90,9 @@ impl App {
                     changed.extend(removed);
                 }
             }
+        }
+        if plugins_changed {
+            self.schedule_plugin_reload();
         }
         if profile_changed {
             self.reload_vault_profile(root);

@@ -354,14 +354,18 @@ fn register_vault_plugins(
     let mut errors = Vec::new();
     for pack in vault_packs(scope) {
         let Some(manifest) = pack.manifest else {
-            errors.push((pack.id, pack.error.unwrap_or_else(|| "manifest.toml is missing".into())));
+            let error = pack.error.unwrap_or_else(|| "manifest.toml is missing".into());
+            report!("Плагин vault {} не загружен: {error}", pack.folder.display());
+            errors.push((pack.id, error));
             continue;
         };
         if is_builtin_id(&manifest.id) {
             // Report the collision under the pack folder, not the reserved id:
             // attaching it to the built-in would mark the built-in as failed.
             let folder = pack.folder.file_name().map_or_else(|| manifest.id.clone(), |name| name.to_string_lossy().into_owned());
-            errors.push((folder, format!("a vault pack cannot use the built-in id {}", manifest.id)));
+            let error = format!("a vault pack cannot use the built-in id {}", manifest.id);
+            report!("Плагин vault {} не загружен: {error}", pack.folder.display());
+            errors.push((folder, error));
             continue;
         }
         if !profile.allows(&manifest.id) {

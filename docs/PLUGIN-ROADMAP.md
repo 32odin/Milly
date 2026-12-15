@@ -22,7 +22,7 @@ plugin hub, richer declarative settings (ADR-0030) and app-level secret storage
 | W7.55 (done) | Package format v2: `.millypack` with assets + manifest metadata | M | — |
 | W7.56 (done) | GitHub plugin source (releases, lock, cache, rollback) | L | W7.52, W7.55; W7.54 for private repos |
 | W7.57 (done) | Update preview and plugin transparency: health, release notes, version/permissions diff and mandatory confirmation of new permissions | M | W7.56 |
-| W7.58 | Lua hot reload and local developer source | M | W7.55 |
+| W7.58 (done) | Lua hot reload; local developer source is optional and deferred | M | W7.55 |
 | W7.59 | Safe extension points (ribbon, menus, file events, settings changed) | M/L | — |
 
 W7.57 is done: the plugin detail page shows a health row (active, disabled
@@ -195,6 +195,13 @@ and users need a clear place to enable/disable plugins and diagnose failures.
 - An update that adds a permission cannot install silently.
 
 ## W7.58 — Lua hot reload and local developer source
+
+Done: saving files in `.milly/plugins/<id>/` schedules a debounced plugin
+host rebuild (~400 ms after the last write). Saved settings and open
+notes stay intact; a broken pack reports its error on its plugin page
+and in the log while the other plugins keep running. Local developer
+source (loading a pack from an arbitrary local folder) is optional and
+remains open.
 
 **Why.** Plugin authors should not restart the app to see `main.lua` or asset
 changes; this is a good developer-experience advantage over manual reload.

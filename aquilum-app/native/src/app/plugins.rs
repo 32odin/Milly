@@ -1,10 +1,15 @@
 //! Running plugin commands from the UI.
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use masonry::app::RenderRoot;
 
 use super::{App, Outcome};
+
+/// Debounce before rebuilding the plugin host after a Lua pack file changed on
+/// disk (W7.58). Editors often write a file in several steps.
+const PLUGIN_RELOAD_DELAY: Duration = Duration::from_millis(400);
 
 impl App {
     /// Rebuild the plugin host for the current vault (ADR-0022).
@@ -46,6 +51,21 @@ impl App {
         }
         self.plugin_menu.clear();
         self.view_buttons.clear();
+    }
+
+    /// Schedule a debounced plugin host rebuild after a vault pack file
+    /// changed on disk (W7.58). Repeated writes reset the deadline.
+    pub(in crate::app) fn schedule_plugin_reload(&mut self) {
+        self.plugin_reload_due = Some(Instant::now() + PLUGIN_RELOAD_DELAY);
+    }
+
+    /// Rebuild the plugin host from disk (W7.58): pending settings are flushed
+    /// first, open notes stay untouched, and a broken pack only marks itself
+    /// as failed without taking the other plugins down.
+    pub(in crate::app) fn reload_plugins_live(&mut self, root: &mut RenderRoot) {
+        self.save_plugin_settings();
+        self.install_plugins();
+        self.refresh_section(root, crate::ui::settings::schema::Section::Plugins);
     }
 
     /// Persist plugin settings after a command or the settings UI changed one.
