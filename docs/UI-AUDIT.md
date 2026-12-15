@@ -115,6 +115,19 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
 - **Intentional patterns are documented:** Spotlight-like headerless lookup
   dialogs (Search, Goto, Replace, Templates) stay headerless with a search box
   and footer hint row; they still need a consistent accessible title.
+- **Appearance is layered, not hard-coded.** The look of the app is assembled
+  from ordered layers: base semantic tokens -> dark theme -> accent recolour ->
+  per-platform token overrides (`assets/styles/platform/<os>.tokens`, compiled
+  by `build.rs` for the target OS only) -> scoped vault theme -> UI scale,
+  fonts and reading typography. Widgets consume semantic tokens and the
+  shared control profile; they never branch on the OS for colours or spacing.
+  A future redesign should be a new token/theme layer or a new control profile,
+  not a rewrite of every screen.
+- **Platform profile is explicit.** OS-dependent shell decisions (own window
+  chrome, window list in the title bar, primary-selection conventions, mobile
+  density hints) live in `ui::platform::Platform`; density differences use
+  `ControlSize::fit()/touch()` rather than one-off sizes. Linux, macOS, Windows
+  and Android may differ in chrome, density and tokens while sharing widgets.
 
 ## Measurements
 

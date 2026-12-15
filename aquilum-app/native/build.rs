@@ -44,6 +44,15 @@ fn main() {
     let styles = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/styles");
     let mut files: Vec<PathBuf> = TOKEN_FILES.iter().map(|f| styles.join("tokens").join(f)).collect();
     files.push(styles.join("themes/dark.tokens"));
+    // Optional per-OS appearance overrides: `:root` declarations override base
+    // tokens for this target only, `[data-theme="dark"]` adds dark-only values.
+    let platform_dir = styles.join("platform");
+    println!("cargo:rerun-if-changed={}", platform_dir.display());
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let platform_file = platform_dir.join(format!("{target_os}.tokens"));
+    if platform_file.is_file() {
+        files.push(platform_file);
+    }
 
     let mut light = BTreeMap::new();
     let mut dark_overrides = BTreeMap::new();

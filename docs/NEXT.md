@@ -10,10 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `ConfirmDialog::danger`), semibold dialog/settings headers, 32px segmented
   control and field-styled dropdown, 24px chips, shared empty-state
   geometry. Audit: [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md).
-  U2 part 1 is done: ui::lint guards raw visual values and legacy
-  ROUNDED_ aliases; editor/table/media/graph metrics use tokens. Next: U2
-  part 2 (inside-border helper, remaining alpha derivations/component tokens)
-  and U3 settings controls.
+  U2 is done: ui::lint guards raw visual values and legacy ROUNDED_ aliases;
+  editor/table/media/graph metrics use tokens; shared inside_border/outside_border
+  helpers replace hand-inset border shapes. U3 platform appearance layer is
+  done: ui::platform profile centralises OS shell decisions and build.rs
+  compiles assets/styles/platform/<os>.tokens per target. Next UI slice: U4
+  settings controls and rows.
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension
   points (API v5, ADR-0034) are done; the plugin roadmap is complete.

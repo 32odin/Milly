@@ -1,6 +1,6 @@
 use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 
-const MAC: bool = cfg!(target_os = "macos");
+const MAC: bool = crate::ui::platform::Platform::CURRENT.is_mac();
 
 pub fn action_key() -> &'static str {
     if MAC { "⌘" } else { "Ctrl" }

@@ -1,0 +1,8 @@
+/* Platform appearance overrides: compiled only when building for Linux.
+   `:root` declarations override design tokens for this OS only;
+   `[data-theme="dark"]` declarations add dark-only overrides.
+   Example (kept commented until a Linux-specific value is decided):
+   :root {
+       --q-focus-ring-width: var(--q-border-3);
+   }
+*/

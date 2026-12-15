@@ -2,21 +2,23 @@
 
 Plan that follows the audit in [`UI-AUDIT.md`](UI-AUDIT.md). Each slice is one
 focused commit with targeted tests; visual checks use the snapshot gallery and
-the ignored `AQ_OUT` tests.
+the ignored `AQ_OUT` tests. The look is layered and platform-aware (see U3):
+new designs and OS differences are added as token/profile layers.
 
 ## Order at a glance
 
 | Slice | Task | Size | Status |
 | --- | --- | --- | --- |
 | U1 | States, danger confirmations, dialog headers, control chrome, shared empty state | M | done |
-| U2 | Token hygiene: raw metrics/colours to tokens, border helper, token lint test | L | part 1 done (lint + metrics), part 2 next |
-| U3 | Settings controls and rows: one 32px trailing scale, field parity, steppers, switch | M | |
-| U4 | Typography scale: headings, captions, line heights that follow UI font size | M | |
-| U5 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | |
-| U6 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | |
-| U7 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | |
-| U8 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | |
-| U9 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | |
+| U2 | Token hygiene: raw metrics/colours to tokens, border helper, token lint test | L | done |
+| U3 | Platform appearance layer: `ui::platform` profile, per-OS token overrides, layered-look rules | S | done |
+| U4 | Settings controls and rows: one 32px trailing scale, field parity, steppers, switch | M | |
+| U5 | Typography scale: headings, captions, line heights that follow UI font size | M | |
+| U6 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | |
+| U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | |
+| U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | |
+| U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | |
+| U10 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | |
 
 ## U1 — States, danger confirmations, headers, control chrome (done)
 
@@ -37,9 +39,9 @@ the ignored `AQ_OUT` tests.
   centred text, token gap/padding); templates no longer double padding.
 - Snapshot gallery covers `Variant::Danger`; unit test locks hover ≠ selected.
 
-## U2 — Token hygiene and lint (part 1 done)
+## U2 — Token hygiene and lint (done)
 
-Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multiply_alpha/with_alpha, literal Color::from_rgb* outside the painting whitelist; legacy size::ROUNDED_* banned) and tokenised the editor markdown/embed/table/media metrics, embed panel icons, backlinks version paddings, tab weight, graph label gap/settings width and picker spacing. Part 2 remains:
+Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multiply_alpha/with_alpha, literal Color::from_rgb* outside the painting whitelist; legacy size::ROUNDED_* banned) and tokenised the editor markdown/embed/table/media metrics, embed panel icons, backlinks version paddings, tab weight, graph label gap/settings width and picker spacing. Part 2: added style::inside_border/outside_border and replaced ~10 hand-inset border shapes (dialogs, update splash, reader toolbar, search cards, workspace rows, file-tree drop ring, book cover/thumb/action bar, focus rings); page-cover frame uses border_accent_subtle. Viewport-relative CSS tokens (search height 70vh, book cover clamp, editor max width 65ch) stay code-computed like the token engine does for dynamic units. Remaining raw paint lives only in whitelisted art/diagram/overlay modules.
 
 - Replace the 128 non-diagram numeric constants (`editor/markdown/metrics.rs`,
   `editor/embed/metrics.rs`, media controls, table, dictation chips/segments,
@@ -59,7 +61,21 @@ Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multipl
   raw colours/strokes/literal constants with a documented whitelist; wire into
   the native test tier.
 
-## U3 — Settings controls and rows
+## U3 — Platform appearance layer (done)
+
+- Added `ui::platform::Platform` (`Windows`, `MacOs`, `Linux`, `Android`,
+  `Other`) with `Platform::CURRENT` and profile methods: `window_chrome`,
+  `own_window_controls`, `window_list_in_titlebar`, `primary_selection`,
+  `is_mobile`, `is_mac`; OS-dependent shell checks in `titlebar/window.rs`,
+  `header.rs` and `keymap/chord.rs` now go through the profile.
+- `build.rs` compiles optional `assets/styles/platform/<os>.tokens` for the
+  target OS only (`:root` overrides base tokens, `[data-theme="dark"]`
+  adds dark-only values); seed files for windows/macos/linux/android mark
+  the extension point without changing the current look.
+- Documented the layered appearance model in `UI-AUDIT.md` so future looks
+  and OS differences are token/profile layers, not widget rewrites.
+
+## U4 — Settings controls and rows
 
 - One 32px trailing column for inputs, dropdowns, buttons, segmented and
   switches; stepper buttons at least 28px; remove the zig-zag when a 186px
@@ -71,7 +87,7 @@ Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multipl
   colour and hover/focus state.
 - Unify `find_bar` (InputBox-based) with the other fields where practical.
 
-## U4 — Typography scale
+## U5 — Typography scale
 
 - Define explicit levels: dialog/section title (semibold primary), row label
   (base), description (muted), caption (small), error (danger, not caption).
@@ -82,7 +98,7 @@ Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multipl
 - Audit muted/tertiary colour roles for list titles in panels, settings and
   menus (one role per meaning).
 
-## U5 — Dialogs and modals
+## U6 — Dialogs and modals
 
 - One dialog header everywhere (settings sub-header uses shared header).
 - Lookup dialogs keep the headerless search pattern but gain a consistent
@@ -96,7 +112,7 @@ Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multipl
   inside the card). `Splash` reuses the dialog card chrome; `WorkspaceRow` and
   other fixed widths move to component tokens.
 
-## U6 — Feedback and errors
+## U7 — Feedback and errors
 
 - Single queued notice/toast channel; update bar and dictation errors no
   longer overwrite each other.
@@ -105,7 +121,7 @@ Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multipl
   export/import, settings writes) as notices.
 - Graph failure notice uses a real button widget (focusable/accessible).
 
-## U7 — Keyboard and focus
+## U8 — Keyboard and focus
 
 - Focusable controls with one focus ring: `TextButton`, `IconButton`,
   `ItemButton`, `DocumentItem`, `DropdownButton`, `Switch`, `Chip`,
@@ -114,7 +130,7 @@ Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multipl
   tab, sort, windows, dropdown lists, settings menus, workspaces).
 - Tooltips for icon-only/truncated controls; accessibility roles/labels audit.
 
-## U8 — Menus and popups
+## U9 — Menus and popups
 
 - Extend `Entry` with optional shortcut and checked fields; map settings
   `Action::Menu` to icon-bearing entries; unify menu row height (28px) vs
@@ -122,7 +138,7 @@ Part 1: added ui::lint tests (forbidden numeric Length::px, Stroke::new, multipl
 - Remove parallel tuple reshaping in note/file/editor menus where a shared
   entry builder fits.
 
-## U9 — Screen polish
+## U10 — Screen polish
 
 - Replace-preview rows: either make them interactive (jump to match) or render
   a non-interactive list without hover/pointer affordance.

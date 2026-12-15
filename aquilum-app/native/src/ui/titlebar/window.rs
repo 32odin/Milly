@@ -1,7 +1,9 @@
 use super::*;
 
-pub const WINDOW_CHROME: bool = !cfg!(target_os = "android");
-pub const OWN_CONTROLS: bool = WINDOW_CHROME && !cfg!(target_os = "macos");
+use crate::ui::platform::Platform;
+
+pub const WINDOW_CHROME: bool = Platform::CURRENT.window_chrome();
+pub const OWN_CONTROLS: bool = Platform::CURRENT.own_window_controls();
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum WindowButtonKind {

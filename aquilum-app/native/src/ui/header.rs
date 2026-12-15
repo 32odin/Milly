@@ -80,7 +80,7 @@ pub(super) fn titlebar(tabs: Vec<NewWidget<dyn Widget>>, active: usize, title: &
     let toggle_shown = Handle::of(&toggle);
     let windows = NewWidget::new(IconButton::new(icons::APP_WINDOW, i18n::t("window.list")));
     let windows_id = windows.id();
-    let windows = Slot::shown(windows, !compact && !cfg!(target_os = "android"));
+    let windows = Slot::shown(windows, !compact && crate::ui::platform::Platform::CURRENT.window_list_in_titlebar());
     let windows_shown = Handle::of(&windows);
     let menu = NewWidget::new(Flex::row().with_fixed(windows).with_fixed(toggle))
         .with_props(PropertySet::new().with(Padding::from_vh(Length::px(size::SPACE_4), Length::px(size::SPACE_6))));

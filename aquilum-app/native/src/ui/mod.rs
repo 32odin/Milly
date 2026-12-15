@@ -23,6 +23,7 @@ pub mod timer;
 pub mod graph;
 pub mod motion;
 pub mod palette;
+pub mod platform;
 pub mod player;
 pub mod plugin_view;
 pub mod reader;

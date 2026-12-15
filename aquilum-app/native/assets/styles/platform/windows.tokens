@@ -1,0 +1,8 @@
+/* Platform appearance overrides: compiled only when building for Windows.
+   `:root` declarations override design tokens for this OS only;
+   `[data-theme="dark"]` declarations add dark-only overrides.
+   Example (kept commented until a Windows-specific value is decided):
+   :root {
+       --q-window-control-width: 2.875rem;
+   }
+*/
