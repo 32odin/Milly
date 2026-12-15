@@ -1,6 +1,6 @@
 use masonry::accesskit::{Node, Role};
 use masonry::core::{
-    AccessCtx, ChildrenIds, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PropertiesRef, PropertySet, RegisterCtx, Widget, WidgetMut, WidgetPod, render_text,
+    AccessCtx, ChildrenIds, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PropertiesRef, PropertySet, RegisterCtx, Widget, WidgetId, WidgetMut, WidgetPod, render_text,
 };
 use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Axis, Point, Size};
@@ -15,7 +15,7 @@ use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::tokens::{number, size};
 use crate::ui::settings::controls::InputBox;
-use crate::ui::widgets::{ControlSize, IconButton, IconView, Slot, fit_height, fixed_height};
+use crate::ui::widgets::{ControlSize, IconButton, IconView, Slot, TextButton, Variant, fit_height, fixed_height};
 use crate::ui::{icons, style, text, theme};
 
 pub struct Placeholder {
@@ -83,6 +83,7 @@ pub struct SearchBox {
     pub field: Handle<TextEditor>,
     pub placeholder: Handle<Placeholder>,
     pub clear: Handle<IconButton>,
+    pub regex: Option<WidgetId>,
 }
 
 pub fn field(query: &str, hint: String, height: f64) -> (NewWidget<Placeholder>, Handle<TextEditor>, Handle<Placeholder>) {
@@ -137,7 +138,7 @@ pub struct FindBox {
     pub placeholder: Handle<Placeholder>,
 }
 
-fn row(query: &str, hint: String, clear: Option<NewWidget<IconButton>>, (height, horizontal): (f64, f64), hug: bool) -> FindBox {
+fn row(query: &str, hint: String, clear: Option<NewWidget<IconButton>>, extra: Option<NewWidget<dyn Widget>>, (height, horizontal): (f64, f64), hug: bool) -> FindBox {
     let (mut placeholder, field, placeholder_handle) = field(query, hint, size::SIZE_24);
     placeholder.widget.hug = hug.then(text::Line::default);
     let has_clear = clear.is_some();
@@ -145,6 +146,9 @@ fn row(query: &str, hint: String, clear: Option<NewWidget<IconButton>>, (height,
         .cross_axis_alignment(CrossAxisAlignment::Center)
         .with_fixed(IconView::new(icons::SEARCH, size::ICON_M_SIZE, size::ICON_M_SIZE, number::FIELD_ICON_STROKE, |t| t.icon_secondary))
         .with(placeholder, 1.0);
+    if let Some(extra) = extra {
+        row = row.with_fixed(extra);
+    }
     if let Some(clear) = clear {
         row = row.with_fixed(clear);
     }
@@ -161,11 +165,11 @@ fn row(query: &str, hint: String, clear: Option<NewWidget<IconButton>>, (height,
 }
 
 pub fn find_box(hint: String) -> FindBox {
-    row("", hint, None, (size::SEARCH_BOX_HEIGHT, size::SPACE_16), false)
+    row("", hint, None, None, (size::SEARCH_BOX_HEIGHT, size::SPACE_16), false)
 }
 
 pub fn menu_box(hint: String) -> FindBox {
-    row("", hint, None, (size::SIZE_20 + 2.0 * size::PADDING_2XS, size::PADDING_2XS + size::PADDING_XS), true)
+    row("", hint, None, None, (size::SIZE_20 + 2.0 * size::PADDING_2XS, size::PADDING_2XS + size::PADDING_XS), true)
 }
 
 pub fn search_box(query: &str) -> SearchBox {
@@ -173,8 +177,25 @@ pub fn search_box(query: &str) -> SearchBox {
 }
 
 pub fn search_box_with(query: &str, hint: String) -> SearchBox {
+    search_box_impl(query, hint, None)
+}
+
+pub fn search_box_regex(query: &str, regex: bool) -> SearchBox {
+    search_box_impl(query, t("search.title"), Some(regex))
+}
+
+fn search_box_impl(query: &str, hint: String, regex: Option<bool>) -> SearchBox {
     let clear = NewWidget::new(IconButton::new(icons::X, t("search.clear")));
     let clear_handle = Handle::of(&clear);
-    let FindBox { widget, field, placeholder } = row(query, hint, Some(clear), (size::SEARCH_BOX_HEIGHT, size::SPACE_16), false);
-    SearchBox { widget, field, placeholder, clear: clear_handle }
+    let toggle = regex.map(|regex| {
+        let button = NewWidget::new(TextButton::new(t("search.regex"), Variant::Secondary).pressed(regex));
+        let id = button.id();
+        (button, id)
+    });
+    let (extra, regex_id) = match toggle {
+        Some((button, id)) => (Some(button.erased()), Some(id)),
+        None => (None, None),
+    };
+    let FindBox { widget, field, placeholder } = row(query, hint, Some(clear), extra, (size::SEARCH_BOX_HEIGHT, size::SPACE_16), false);
+    SearchBox { widget, field, placeholder, clear: clear_handle, regex: regex_id }
 }

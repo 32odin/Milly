@@ -1,5 +1,6 @@
 mod input;
 mod query;
+mod regex;
 mod render;
 mod worker;
 
@@ -34,6 +35,8 @@ pub(super) struct SearchState {
     body: Handle<Slot>,
     list: Option<Handle<ScrollArea<Flex>>>,
     query: String,
+    regex: bool,
+    regex_toggle: WidgetId,
     worker: worker::Worker,
     results: Vec<SearchResult>,
     terms: Vec<String>,
@@ -54,8 +57,16 @@ impl SearchState {
         self.results.len()
     }
 
+    pub fn failed(&self) -> bool {
+        self.failed
+    }
+
     pub fn selected_path(&self) -> std::path::PathBuf {
         std::path::PathBuf::from(&self.results[self.selected].path)
+    }
+
+    pub fn toggle_id(&self) -> WidgetId {
+        self.regex_toggle
     }
 
     #[cfg(feature = "memory-probe")]
@@ -115,7 +126,7 @@ impl App {
             .and_then(|scope| scope.file_name())
             .map(|name| t_with("search.inScope", &[("name", &name.to_string_lossy())]))
             .unwrap_or_else(|| t("search.title"));
-        let search_box = search::search_box("");
+        let search_box = search::search_box_regex("", false);
         let (footer, close) = search::footer();
         let (layer, body) = lookup_shell(root, search_box.widget, search_box.field.id(), footer, &title);
         let status = scope.as_ref().map(|w| self.workspace.core.search.status(Some(&w.to_string_lossy())));
@@ -128,6 +139,8 @@ impl App {
             body,
             list: None,
             query: String::new(),
+            regex: false,
+            regex_toggle: search_box.regex.expect("search box has a regex toggle"),
             worker: worker::Worker::spawn(Arc::clone(&self.workspace.core), self.search_tx.clone(), Arc::clone(&self.workspace.wake)),
             results: Vec::new(),
             terms: Vec::new(),

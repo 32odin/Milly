@@ -11,7 +11,7 @@ use crate::app::tabs::open::Reveal;
 use crate::ui::editor::{TextAction, TextEditor};
 use crate::ui::handle::Handle;
 use crate::ui::search::CardAction;
-use crate::ui::widgets::Pressed;
+use crate::ui::widgets::{Pressed, TextButton};
 
 impl App {
     fn select_result(&mut self, root: &mut RenderRoot, index: usize) {
@@ -60,7 +60,18 @@ impl App {
     pub(in crate::app) fn on_search_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Outcome {
         let Some(Popup::Search(state)) = &self.popup else { return Outcome::default() };
         let (field, clear, cards) = (state.field, state.clear, state.cards.clone());
+        let (toggle, query, regex_mode) = (state.regex_toggle, state.query.clone(), state.regex);
         if lookup_field_action(id, action, &field, &clear, root, |root, text| self.query_changed(root, text)) {
+            return Outcome::default();
+        }
+        if id == toggle && action.downcast_ref::<Pressed>().is_some() {
+            let regex = !regex_mode;
+            if let Some(Popup::Search(state)) = &mut self.popup {
+                state.regex = regex;
+            }
+            root.edit_widget(toggle, |mut button| TextButton::set_pressed(&mut button.downcast(), regex));
+            root.focus_on(Some(field.id()));
+            self.query_changed(root, query);
             return Outcome::default();
         }
         let Some(pick) = card_pick(&cards, id, action) else { return Outcome::default() };

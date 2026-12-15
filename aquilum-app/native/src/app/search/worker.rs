@@ -19,6 +19,7 @@ pub(in crate::app) struct Found {
 struct Ask {
     workspace: PathBuf,
     query: String,
+    regex: bool,
     cancel: Cancel,
 }
 
@@ -37,9 +38,9 @@ impl Worker {
         Self { asks, generation: Generation::default() }
     }
 
-    pub(super) fn ask(&self, workspace: PathBuf, query: String) {
+    pub(super) fn ask(&self, workspace: PathBuf, query: String, regex: bool) {
         let cancel = self.generation.next();
-        let _ = self.asks.send(Ask { workspace, query, cancel });
+        let _ = self.asks.send(Ask { workspace, query, regex, cancel });
     }
 
     pub(super) fn stop(&self) {
@@ -70,8 +71,13 @@ fn latest(inbox: &Receiver<Ask>, mut ask: Ask) -> Option<Ask> {
 fn serve(core: &Core, inbox: &Receiver<Ask>, found: &Sender<Found>, wake: &(dyn Fn() + Send + Sync)) {
     while let Ok(first) = inbox.recv() {
         let Some(ask) = latest(inbox, first) else { return };
-        let request = Request { cancel: ask.cancel.clone(), ..Request::new(&ask.query) };
-        let response = match core.search.search(&ask.workspace.to_string_lossy(), &request) {
+        let response = if ask.regex {
+            super::regex::search(&ask.workspace, &ask.query, &ask.cancel)
+        } else {
+            let request = Request { cancel: ask.cancel.clone(), ..Request::new(&ask.query) };
+            core.search.search(&ask.workspace.to_string_lossy(), &request)
+        };
+        let response = match response {
             Err(SearchError::Cancelled) => continue,
             response => response.map_err(|e| format!("{e:?}")),
         };

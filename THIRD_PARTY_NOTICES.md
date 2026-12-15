@@ -11,6 +11,7 @@ Milly использует сторонние зависимости и ассе
 | Пакет | Версия | Лицензия | Ссылка |
 |--------|--------|----------|--------|
 | `pulldown-cmark` | 0.13.4 | MIT/Apache-2.0 | https://crates.io/crates/pulldown-cmark |
+| `regex` | 1.13.2 | MIT/Apache-2.0 | https://crates.io/crates/regex |
 | `tantivy` | 0.26.1 | MIT/Apache-2.0 | https://crates.io/crates/tantivy |
 | `serde` | 1.x | MIT/Apache-2.0 | https://crates.io/crates/serde |
 | `uuid` | 1.23.5 | MIT/Apache-2.0 | https://crates.io/crates/uuid |
@@ -32,4 +33,4 @@ Milly использует сторонние зависимости и ассе
 
 ---
 
-*Документ актуален на 11 декабря 2026.*
+*Документ актуален на 15 декабря 2026.*

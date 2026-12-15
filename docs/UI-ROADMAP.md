@@ -300,6 +300,15 @@ shorter line), matching the real layout. The Lua settings/event test counts
 `settings_changed` events and checks the final value instead of comparing the
 whole accumulated log, so a late file-watcher event cannot make it flaky.
 
+## Follow-up - Regex search (done)
+
+`Ctrl+O` now has a `Regex` toggle in the search field. It scans saved Markdown
+bodies in the current scope in a background worker, skips YAML frontmatter and
+defaults to case-insensitive multiline matching with inline flags. Results show
+highlighted matches and open at the first match; an invalid pattern shows a
+dedicated error state. The search index is not used in this mode. The gallery
+search fixture uses the same search box.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface

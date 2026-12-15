@@ -32,7 +32,7 @@ impl App {
         let Some(Popup::Search(state)) = &mut self.popup else { return };
         let query = state.query.trim();
         if let Some(workspace) = workspace.filter(|_| !query.is_empty()) {
-            state.worker.ask(workspace, query.to_owned());
+            state.worker.ask(workspace, query.to_owned(), state.regex);
             state.refreshed = true;
         }
     }
@@ -41,11 +41,12 @@ impl App {
         let workspace = self.note_scope();
         let Some(Popup::Search(state)) = &mut self.popup else { return };
         state.query = query;
+        state.failed = false;
         state.refreshed = false;
         let trimmed = state.query.trim();
         match workspace {
             Some(workspace) if !trimmed.is_empty() => {
-                state.worker.ask(workspace, trimmed.to_owned());
+                state.worker.ask(workspace, trimmed.to_owned(), state.regex);
                 self.show_placeholder(root);
             }
             _ => {

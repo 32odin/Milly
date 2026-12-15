@@ -150,3 +150,44 @@ fn a_word_still_being_composed_already_searches() {
     h.deliver();
     assert_eq!(h.wait_results(1), 1);
 }
+
+#[test]
+fn regex_mode_searches_with_a_pattern() {
+    let mut h = Harness::new();
+    h.write_note("Первый.md", "alpha 123");
+    h.write_note("Второй.md", "beta 456");
+    h.app.open_search(&mut h.root);
+    let toggle = match &h.app.popup {
+        Some(Popup::Search(state)) => state.toggle_id(),
+        _ => panic!("поиск не открыт"),
+    };
+    h.act(toggle, crate::ui::widgets::Pressed);
+    h.type_search(r"\d+");
+    assert_eq!(h.wait_results(2), 2, "regex находит цифры в обеих заметках");
+    let selected = match &h.app.popup {
+        Some(Popup::Search(state)) => state.selected_path(),
+        _ => unreachable!(),
+    };
+    h.app.search_key(&mut h.root, &Key::Named(NamedKey::Enter), Modifiers::empty());
+    assert!(h.app.popup.is_none());
+    assert_eq!(h.app.tabs.active().path(), Some(selected.as_path()));
+}
+
+#[test]
+fn an_invalid_regex_is_reported() {
+    let mut h = Harness::new();
+    h.app.open_search(&mut h.root);
+    let toggle = match &h.app.popup {
+        Some(Popup::Search(state)) => state.toggle_id(),
+        _ => panic!("поиск не открыт"),
+    };
+    h.act(toggle, crate::ui::widgets::Pressed);
+    h.type_search("[");
+    assert!(
+        wait_until(250, 20, || {
+            h.app.on_core_events(&mut h.root);
+            matches!(&h.app.popup, Some(Popup::Search(state)) if state.failed())
+        }),
+        "некорректный шаблон должен перевести поиск в ошибку"
+    );
+}

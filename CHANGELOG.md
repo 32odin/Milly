@@ -24,6 +24,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   when opening a tag's note menu. The scanner is shared by the editor and the
   panel (`milly-content::tags`) and skips code, math, links, images, raw HTML
   markup and Obsidian comments.
+- Regex mode in the vault search dialog (`Ctrl+O`): a `Regex` toggle scans saved
+  note bodies in the current scope in the background, skips YAML frontmatter,
+  highlights matches, reports invalid patterns and opens results at the first
+  match.
 - Open a single `.md` file without a vault (`Workspace::open` takes an
   `open_file` argument; `Root::SingleFile`).
 - "Move to vault…" / "Copy to vault…" in the note actions menu for notes that

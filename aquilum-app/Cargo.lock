@@ -338,6 +338,7 @@ dependencies = [
  "ratex-parser",
  "ratex-types",
  "rayon",
+ "regex",
  "rfd",
  "roxmltree",
  "serde",
