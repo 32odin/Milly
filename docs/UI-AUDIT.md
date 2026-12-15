@@ -75,9 +75,10 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
 11. **Icon metrics vary by control family.** Icon buttons use 16/1.6 or 20/1.2
     depending on mode, menu items 20/1.2, the titlebar draws ~10px glyphs with
     1.0–1.2 strokes, the reader uses 24/2.0, dictation 14/2.0.
-12. **No design-system documentation or lint.** No `DESIGN.md`; nothing
-    prevents new raw colour/size constants. The token headers still mention a
-    `variables.json` generator that is not in this repository.
+12. **Design-system documentation and lint.** Addressed in U2/U3: `docs/DESIGN.md`
+    is the mandatory agent guide, `ui::lint` guards raw colour/size constants and
+    legacy aliases; the token headers still mention a `variables.json` generator
+    that is not in this repository.
 
 ## Design rules (decisions)
 
