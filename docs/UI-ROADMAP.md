@@ -159,3 +159,11 @@ Part 1: settings Action::Menu items use Menu::entries with their icons and disab
   check hidden controls and touch targets.
 - Regenerate the snapshot gallery and keep the visual review checklist in this
   document up to date.
+
+## New ideas / deepening (after U10)
+
+- **Visual regression in CI**: render the snapshot gallery and key AQ_OUT screens in both themes and compare against committed references; review UI PRs by image diff.
+- **Density profiles**: Comfortable / Compact as a named profile layer (spacing + control sizes) selected per platform or per user setting, implemented on top of tokens rather than per-widget tweaks.
+- **Public design guide for plugin authors**: a short DESIGN.md excerpt for plugin UI (slots, scenes, view bodies) so packs match the host look, built from the same tokens/limits as ui/plugin_view.rs.
+- **Icon metric audit**: one table of icon sizes/strokes per control size, enforced by the lint test the same way colour/size literals are.
+- **Theme authoring kit**: export a starter .tokens/vault theme from the current light/dark palette and validate custom themes (contrast, missing tokens) before applying.
