@@ -19,6 +19,10 @@ impl App {
                     return Outcome::default();
                 }
                 crate::ui::menu::MenuChoice::Open => return self.open_menu_choice(root, id),
+                crate::ui::menu::MenuChoice::CloseSub => {
+                    crate::ui::menu::Menu::leave_sub(root, id);
+                    return Outcome::default();
+                }
                 _ => {}
             }
         }

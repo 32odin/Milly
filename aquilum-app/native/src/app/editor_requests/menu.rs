@@ -117,25 +117,33 @@ impl App {
 
     pub fn menu_key(&mut self, root: &mut RenderRoot, key: &masonry::core::keyboard::Key, modifiers: masonry::core::keyboard::Modifiers) -> Option<super::super::Outcome> {
         use crate::ui::keymap::{self, Command, Scope};
+        use masonry::core::keyboard::{Key, NamedKey};
         let Some(Popup::Menu { layer, commands }) = &self.popup else { return None };
         let (layer, slash) = (*layer, matches!(commands.first(), Some(MenuCommand::Slash { .. })));
+        if matches!(key, Key::Named(NamedKey::ArrowRight)) && !slash && Menu::chosen_sub(root, layer).is_none() {
+            let item = Menu::chosen(root, layer)?;
+            let has_sub = root.get_widget(layer).and_then(|menu| menu.downcast::<Menu>()).is_some_and(|menu| menu.inner().has_sub(item));
+            if has_sub && Menu::enter_sub(root, layer, item) {
+                return Some(super::super::Outcome::default());
+            }
+            return None;
+        }
+        if matches!(key, Key::Named(NamedKey::ArrowLeft)) && !slash && Menu::leave_sub(root, layer) {
+            return Some(super::super::Outcome::default());
+        }
         match keymap::command(&[Scope::List, Scope::Dialog], key, modifiers)? {
             command @ (Command::ListNext | Command::ListPrevious) => Menu::step(root, layer, command == Command::ListNext),
-            Command::ListOpen => {
-                let item = Menu::chosen(root, layer)?;
-                let has_sub = root.get_widget(layer).and_then(|menu| menu.downcast::<Menu>()).is_some_and(|menu| menu.inner().has_sub(item));
-                let Some(Popup::Menu { commands, .. }) = self.popup.take() else { return None };
-                if has_sub {
-                    root.edit_widget(layer, |mut menu| Menu::show_sub(&mut menu.downcast(), item));
-                    self.popup = Some(Popup::Menu { layer, commands });
-                    return Some(super::super::Outcome::default());
-                }
-                return Some(self.menu_choice(root, layer, &commands, item));
-            }
+            Command::ListOpen => return Some(self.open_menu_choice(root, layer)),
             Command::Close if slash => {
                 let query = Menu::query(root, layer).unwrap_or_default();
                 let Some(Popup::Menu { commands, .. }) = self.popup.take() else { return None };
                 self.leave_commands(root, layer, &commands, &query);
+            }
+            Command::Close => {
+                if Menu::leave_sub(root, layer) {
+                    return Some(super::super::Outcome::default());
+                }
+                return None;
             }
             _ => return None,
         }

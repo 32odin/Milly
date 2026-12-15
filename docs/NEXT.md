@@ -47,9 +47,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   Strikethrough/Inline code and a Formatting -> Highlight submenu with the same
   theme swatches, checked current color, in-place color change, toggle-off and
   a Custom color picker for `{#rrggbb}`; `Ctrl/Cmd+Shift+H` toggles the
-  default highlight or removes an active one; custom vault themes can override
-  all seven `highlight_*` tokens. See `DESIGN.md` and the follow-up section in
-  `UI-ROADMAP.md`.
+  default highlight or removes an active one; Formatting → Highlight is fully
+  keyboard-navigable (Up/Down, Enter/Right, Left/Esc); custom vault themes can
+  override all seven `highlight_*` tokens. See `DESIGN.md` and the follow-up
+  section in `UI-ROADMAP.md`.
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension
   points (API v5, ADR-0034) are done; the plugin roadmap is complete.

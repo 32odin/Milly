@@ -185,6 +185,11 @@ widgets.
   selection or word under the caret; pressing it inside any existing highlight
   (default, named, custom) removes the highlight. It is listed in Settings ->
   Shortcuts as Highlight / Подсветка.
+- Menus with submenus are fully keyboard-navigable: Up/Down moves the active
+  list (main menu, or the open submenu once entered), Enter/Right opens a
+  submenu or activates the focused color, and Left/Esc backs out of a submenu
+  before a second Esc closes the menu. A submenu opens on its checked item (or
+  the first row) and shows the keyboard highlight on the focused row.
 
 ## Before you finish a UI change
 

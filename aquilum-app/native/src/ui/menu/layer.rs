@@ -62,12 +62,75 @@ impl Menu {
 
     pub fn show_sub(this: &mut WidgetMut<'_, Self>, at: usize) {
         for sub in &mut this.widget.subs {
-            if sub.shown != (sub.at == at) {
-                sub.shown = sub.at == at;
-                this.ctx.set_stashed(&mut sub.panel, !sub.shown);
+            let show = sub.at == at;
+            if sub.shown != show {
+                sub.shown = show;
+                sub.current = None;
+                this.ctx.set_stashed(&mut sub.panel, !show);
                 this.ctx.request_layout();
             }
         }
+    }
+
+    /// Opens the submenu at `at` and moves keyboard selection to its checked
+    /// item (or the first item when nothing is checked).
+    pub fn enter_sub(root: &mut RenderRoot, layer: WidgetId, at: usize) -> bool {
+        let opened = root.edit_widget(layer, |mut menu| {
+            let mut menu = menu.downcast::<Menu>();
+            let mut opened = None;
+            for sub in &mut menu.widget.subs {
+                let show = sub.at == at;
+                if sub.shown != show {
+                    sub.shown = show;
+                    sub.current = None;
+                    menu.ctx.set_stashed(&mut sub.panel, !show);
+                    menu.ctx.request_layout();
+                }
+                if show {
+                    let start = if sub.rows.is_some() && sub.count > 0 {
+                        Some(if sub.checked < sub.count { sub.checked } else { 0 })
+                    } else {
+                        None
+                    };
+                    sub.current = start;
+                    opened = Some((sub.rows.is_some(), start, sub.rows));
+                }
+            }
+            opened
+        });
+        match opened {
+            Some((true, Some(start), Some(rows))) => {
+                Self::point_sub(root, rows, start);
+                true
+            }
+            Some((_, _, _)) => true,
+            None => false,
+        }
+    }
+
+    pub fn leave_sub(root: &mut RenderRoot, layer: WidgetId) -> bool {
+        root.edit_widget(layer, |mut menu| {
+            let mut menu = menu.downcast::<Menu>();
+            let mut left = false;
+            for sub in &mut menu.widget.subs {
+                if sub.shown {
+                    sub.shown = false;
+                    sub.current = None;
+                    menu.ctx.set_stashed(&mut sub.panel, true);
+                    left = true;
+                }
+            }
+            if left {
+                menu.ctx.request_layout();
+            }
+            left
+        })
+    }
+
+    pub fn chosen_sub(root: &RenderRoot, layer: WidgetId) -> Option<(usize, usize)> {
+        let menu = root.get_widget(layer)?.downcast::<Menu>()?;
+        let sub = menu.inner().subs.iter().find(|sub| sub.shown && sub.current.is_some())?;
+        Some((sub.at, sub.current?))
     }
 
     pub fn search_field(&self) -> Option<WidgetId> {
@@ -142,7 +205,40 @@ impl Menu {
         self.subs.iter().any(|sub| sub.at == index)
     }
 
+    fn point_sub(root: &mut RenderRoot, rows: Handle<Flex>, current: usize) {
+        rows.edit(root, |mut list| {
+            for index in 0..list.widget.len() {
+                if let Some(mut item) = Flex::get_mut(&mut list, index).try_downcast::<MenuItem>() {
+                    let marked = item.widget.index() == current;
+                    MenuItem::set_current(&mut item, marked);
+                }
+            }
+        });
+    }
+
+    fn step_sub(root: &mut RenderRoot, layer: WidgetId, down: bool) -> bool {
+        let moved = root.edit_widget(layer, |mut menu| {
+            let menu = menu.downcast::<Menu>();
+            let sub = menu.widget.subs.iter_mut().find(|sub| sub.shown && sub.current.is_some())?;
+            if sub.count == 0 {
+                return None;
+            }
+            let next = crate::ui::keymap::cycle(sub.current.unwrap_or(0), sub.count, down);
+            sub.current = Some(next);
+            Some((next, sub.rows))
+        });
+        if let Some((next, Some(rows))) = moved {
+            Self::point_sub(root, rows, next);
+            true
+        } else {
+            moved.is_some()
+        }
+    }
+
     pub fn step(root: &mut RenderRoot, layer: WidgetId, down: bool) {
+        if Self::step_sub(root, layer, down) {
+            return;
+        }
         let moved = root.edit_widget(layer, |mut menu| {
             let menu = menu.downcast::<Menu>();
             if let Some(search) = &mut menu.widget.search {
@@ -217,6 +313,11 @@ impl Widget for Menu {
         use crate::ui::keymap::{self, Command, Scope};
         let close = matches!(event, TextEvent::WindowFocusChange(false)) || keymap::pressed(&[Scope::Dialog], event) == Some(Command::Close);
         if close {
+            if !matches!(event, TextEvent::WindowFocusChange(false)) && self.subs.iter().any(|sub| sub.shown) {
+                ctx.submit_action::<MenuChoice>(MenuChoice::CloseSub);
+                ctx.set_handled();
+                return;
+            }
             ctx.submit_action::<MenuChoice>(MenuChoice::Dismissed);
             ctx.remove_layer(ctx.widget_id());
             return;

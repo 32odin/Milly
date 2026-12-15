@@ -147,6 +147,61 @@ fn formatting_menu_highlights_with_active_theme_swatches_and_toggles() {
 }
 
 #[test]
+fn formatting_highlight_submenu_works_from_the_keyboard() {
+    use crate::ui::menu::Menu;
+    let key = |h: &mut Harness, named: NamedKey| {
+        assert!(h.app.menu_key(&mut h.root, &Key::Named(named), Modifiers::empty()).is_some(), "{named:?}");
+        h.deliver();
+        h.step();
+    };
+    let (mut h, _) = opened("hello world");
+    let fmt_layer = open_formatting(&mut h, 3);
+    for _ in 0..5 {
+        h.key(Key::Named(NamedKey::ArrowDown), Modifiers::empty());
+    }
+    assert_eq!(Menu::chosen(&h.root, fmt_layer), Some(4), "Highlight row is selected");
+    key(&mut h, NamedKey::ArrowRight);
+    assert_eq!(Menu::chosen_sub(&h.root, fmt_layer), Some((4, 0)), "submenu opens on the checked/default color");
+    h.key(Key::Named(NamedKey::ArrowDown), Modifiers::empty());
+    h.key(Key::Named(NamedKey::ArrowDown), Modifiers::empty());
+    h.key(Key::Named(NamedKey::ArrowUp), Modifiers::empty());
+    assert_eq!(Menu::chosen_sub(&h.root, fmt_layer), Some((4, 1)), "arrows move inside the color submenu");
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.step();
+    assert_eq!(h.body_text(), "==🔴hello== world");
+    assert!(h.app.popup.is_none());
+
+    let editor = h.app.editor_id().unwrap();
+    h.app.open_format_menu(&mut h.root, editor, Point::new(300.0, 200.0));
+    let Some(Popup::Menu { layer, .. }) = &h.app.popup else { panic!("formatting menu") };
+    let layer = *layer;
+    for _ in 0..5 {
+        key(&mut h, NamedKey::ArrowDown);
+    }
+    key(&mut h, NamedKey::ArrowRight);
+    assert_eq!(Menu::chosen_sub(&h.root, layer), Some((4, 1)), "submenu starts on the active color");
+    key(&mut h, NamedKey::ArrowDown);
+    assert_eq!(Menu::chosen_sub(&h.root, layer), Some((4, 2)));
+    key(&mut h, NamedKey::ArrowLeft);
+    assert_eq!(Menu::chosen_sub(&h.root, layer), None, "Left returns to the main menu");
+    assert!(matches!(h.app.popup, Some(Popup::Menu { .. })));
+    key(&mut h, NamedKey::ArrowRight);
+    key(&mut h, NamedKey::Escape);
+    assert_eq!(Menu::chosen_sub(&h.root, layer), None, "Esc backs out of the submenu");
+    assert!(matches!(h.app.popup, Some(Popup::Menu { .. })), "the formatting menu stays open");
+    key(&mut h, NamedKey::ArrowRight);
+    h.escape();
+    h.deliver();
+    h.step();
+    assert_eq!(Menu::chosen_sub(&h.root, layer), None, "the menu widget also backs out of a submenu");
+    assert!(matches!(h.app.popup, Some(Popup::Menu { .. })));
+    h.escape();
+    h.deliver();
+    h.step();
+    assert!(h.app.popup.is_none());
+}
+
+#[test]
 fn formatting_menu_custom_color_picker_applies_hex_and_shows_it_in_the_swatch() {
     use crate::ui::settings::controls::Picked;
     use milly_content::highlight::HighlightColor as C;

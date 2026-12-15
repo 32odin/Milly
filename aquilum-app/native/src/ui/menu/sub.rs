@@ -39,6 +39,10 @@ pub(super) struct Sub {
     pub(super) shown: bool,
     pub(super) rect: Rect,
     pub(super) search: Option<(Handle<Placeholder>, Handle<ScrollArea<IconGrid>>)>,
+    pub(super) rows: Option<Handle<Flex>>,
+    pub(super) count: usize,
+    pub(super) checked: usize,
+    pub(super) current: Option<usize>,
 }
 
 pub(super) fn panel(column: Flex) -> NewWidget<Flex> {
@@ -76,9 +80,12 @@ impl Sub {
 
     pub(super) fn new(spec: &Submenu<'_>, top: f64) -> Self {
         let lead: Vec<Icon> = spec.items.iter().filter_map(|swatch| swatch.icon).collect();
-        let (body, search) = if lead.is_empty() {
+        let (body, search, rows) = if lead.is_empty() {
             let items = spec.items.iter().enumerate().map(|(index, swatch)| NewWidget::new(MenuItem::swatch(spec.at, index, swatch, spec.checked == index)));
-            (panel(items.fold(column(), Flex::with_fixed)), None)
+            let column = NewWidget::new(items.fold(column(), Flex::with_fixed));
+            let rows = Handle::of(&column);
+            let props = PropertySet::new().with(Gap::new(Length::px(size::GAP_XS))).with(Padding::all(Length::px(size::PADDING_2XS)));
+            (column.with_props(props), None, Some(rows))
         } else {
             let grid = NewWidget::new(ScrollArea::new(NewWidget::new(IconGrid::new(spec.at, lead, spec.search.is_some(), spec.checked, spec.columns))));
             let handle = Handle::of(&grid);
@@ -86,12 +93,23 @@ impl Sub {
             match spec.search {
                 Some(hint) => {
                     let (body, placeholder, _) = searched(hint, cells);
-                    (body, Some((placeholder, handle)))
+                    (body, Some((placeholder, handle)), None)
                 }
-                None => (stacked(column().with(cells, 1.0)), None),
+                None => (stacked(column().with(cells, 1.0)), None, None),
             }
         };
-        Sub { at: spec.at, top, panel: NewWidget::new(Panel(body.to_pod())).to_pod(), shown: false, rect: Rect::ZERO, search }
+        Sub {
+            at: spec.at,
+            top,
+            panel: NewWidget::new(Panel(body.to_pod())).to_pod(),
+            shown: false,
+            rect: Rect::ZERO,
+            search,
+            rows,
+            count: spec.items.len(),
+            checked: spec.checked,
+            current: None,
+        }
     }
 }
 

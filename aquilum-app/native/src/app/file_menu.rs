@@ -271,13 +271,19 @@ impl App {
     }
 
     pub(super) fn open_menu_choice(&mut self, root: &mut RenderRoot, layer: WidgetId) -> Outcome {
+        if let Some((at, index)) = crate::ui::menu::Menu::chosen_sub(root, layer) {
+            return self.on_action(root, layer, ErasedAction::from(Box::new(MenuChoice::Sub(at, index))));
+        }
         let Some(item) = crate::ui::menu::Menu::chosen(root, layer) else { return Outcome::default() };
         let has_sub = root
             .get_widget(layer)
             .and_then(|widget| widget.downcast::<crate::ui::menu::Menu>())
             .is_some_and(|menu| menu.inner().has_sub(item));
-        let choice = if has_sub { MenuChoice::Hover(item) } else { MenuChoice::Item(item) };
-        self.on_action(root, layer, ErasedAction::from(Box::new(choice)))
+        if has_sub {
+            crate::ui::menu::Menu::enter_sub(root, layer, item);
+            return Outcome::default();
+        }
+        self.on_action(root, layer, ErasedAction::from(Box::new(MenuChoice::Item(item))))
     }
 
     fn dropdown_answer(&mut self, root: &mut RenderRoot, layer: WidgetId, button: WidgetId, id: WidgetId, action: &ErasedAction) -> Option<Option<usize>> {
@@ -293,7 +299,7 @@ impl App {
         mark_trigger(root, button, false);
         Some(match choice {
             MenuChoice::Item(index) => Some(*index),
-            MenuChoice::Dismissed | MenuChoice::Hover(_) | MenuChoice::Sub(..) | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open => None,
+            MenuChoice::Dismissed | MenuChoice::Hover(_) | MenuChoice::Sub(..) | MenuChoice::CloseSub | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open => None,
         })
     }
 
@@ -333,7 +339,7 @@ impl App {
                             return self.file_command(root, command, targets, clicked, tab);
                         }
                     }
-                    MenuChoice::Dismissed | MenuChoice::Hover(_) | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open => {}
+                    MenuChoice::Dismissed | MenuChoice::Hover(_) | MenuChoice::CloseSub | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open => {}
                 }
             }
             Some(Popup::Confirm(dialog, then)) => self.on_confirm(root, dialog, then, id, action),

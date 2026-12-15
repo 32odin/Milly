@@ -22,6 +22,7 @@ pub enum MenuChoice {
     Hover(usize),
     Sub(usize, usize),
     Dismissed,
+    CloseSub,
     Next,
     Previous,
     Open,
