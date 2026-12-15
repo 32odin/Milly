@@ -225,12 +225,32 @@ impl Default for HistorySettings {
     }
 }
 
+/// Built-in minisign public key for the Milly plugin catalog: the base64 of
+/// the minisign public key file. It verifies catalog packages (`source =
+/// "server"`) when `PluginsSettings::trust_key` is empty, so a fresh install
+/// accepts signed catalog packages without manual setup. GitHub releases are
+/// a separate trust domain and only use an explicitly configured key.
+pub const PRODUCTION_TRUST_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIyMzVDMzM2MDUwOTZBRkQKUldUOWFna0ZOc00xc2g0WGdPZ0JuOU1qTlZLTUVGeS9OU1ZiY3Rxem8wa0xYcmVpQnUwTHRVNGIK";
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct PluginsSettings {
     pub catalog_url: String,
     pub trust_key: String,
     pub require_signature: bool,
+}
+
+impl PluginsSettings {
+    /// The key used to verify catalog packages: the operator-supplied key, or
+    /// the built-in production key when the field is empty.
+    pub fn effective_trust_key(&self) -> &str {
+        let key = self.trust_key.trim();
+        if key.is_empty() {
+            PRODUCTION_TRUST_KEY
+        } else {
+            key
+        }
+    }
 }
 
 impl Default for PluginsSettings {

@@ -724,7 +724,15 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         ),
         row(
             t("settings.plugins.trustKey"),
-            Some(t("settings.plugins.trustKeyHint")),
+            Some(if p.trust_key.trim().is_empty() {
+                format!(
+                    "{} · {}",
+                    t("settings.plugins.trustKeyHint"),
+                    t("settings.plugins.trustKeyBuiltin")
+                )
+            } else {
+                t("settings.plugins.trustKeyHint")
+            }),
             Control::Text {
                 value: p.trust_key.clone(),
                 commit: true,
@@ -760,6 +768,7 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             CatalogStatus::Idle => (t("settings.plugins.idle"), Tone::Muted),
             CatalogStatus::Loading => (t("settings.plugins.loading"), Tone::Muted),
             CatalogStatus::Ready => (t("settings.plugins.ready"), Tone::Muted),
+            CatalogStatus::UpToDate => (t("settings.plugins.catalogUpToDate"), Tone::Muted),
             CatalogStatus::Installing(id) => (t_with("settings.plugins.installing", &[("id", id)]), Tone::Muted),
             CatalogStatus::Installed(id) => (t_with("settings.plugins.installed", &[("id", id)]), Tone::Success),
             CatalogStatus::RollingBack(id) => (t_with("settings.plugins.rollingBack", &[("id", id)]), Tone::Muted),

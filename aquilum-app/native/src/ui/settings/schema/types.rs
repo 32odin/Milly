@@ -31,6 +31,7 @@ pub enum CatalogStatus {
     Idle,
     Loading,
     Ready,
+    UpToDate,
     Installing(String),
     Installed(String),
     RollingBack(String),

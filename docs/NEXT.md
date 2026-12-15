@@ -5,12 +5,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: W7.59 safe extension points (API v5, ADR-0034): ribbon command
-  buttons, note/file menu commands, availability checks, file/document
-  events and settings_changed. Local developer source (optional) remains
-  open.
-  Next slice: the catalog track (delta updates and a production minisign
-  trust key).
+- Last slice: catalog track (ADR-0035): conditional catalog refresh with
+  ETag/Last-Modified (delta updates), cached package reuse, built-in
+  production minisign catalog key and Clear cache covering the catalog HTTP
+  cache. W7.59 (safe extension points, API v5, ADR-0034) is in place too.
+  Optional remaining: local developer source for Lua packs (W7.58); the
+  plugin roadmap is otherwise complete.
 - W7.56 **GitHub plugin source** (ADR-0033) is done: install and explicitly
   update `.millypack` releases from `owner/repo` or a GitHub URL, with a masked
   app-level token, release/asset confirmation, ETag API caching and GitHub

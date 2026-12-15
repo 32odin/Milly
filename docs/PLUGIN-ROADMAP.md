@@ -30,9 +30,10 @@ or broken, plus rollback availability), GitHub release notes from the release
 body, and GitHub updates show the version change and permissions diff. An
 update that adds a permission opens a confirmation dialog before installing.
 
-After this plan: catalog delta updates and the production minisign trust key
-stay on the catalog track. Secret storage also unblocks private GitHub repos and
-network-facing plugins.
+The catalog track is done (ADR-0035): conditional catalog refresh with
+ETag/Last-Modified (delta updates), cached package reuse and the built-in
+production minisign catalog key. Optional remaining work: local developer
+source for Lua packs (W7.58).
 
 ## W7.52 (done) — Plugin hub, per-plugin page and settings search
 

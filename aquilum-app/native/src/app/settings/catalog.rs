@@ -27,11 +27,17 @@ impl App {
         self.catalog.status = CatalogStatus::Loading;
         self.catalog.error = None;
         let tx = self.catalog_tx.clone();
+        let cache = crate::plugin_catalog::cache_dir(&self.workspace.data_dir);
         self.own(jobs::deliver(
             "plugin catalog",
             tx,
             &self.workspace.wake,
-            move || Some(CatalogEvent::Loaded(Catalog::fetch(&url))),
+            move || {
+                Some(CatalogEvent::Loaded(Catalog::fetch_cached(
+                    &url,
+                    Some(&cache),
+                )))
+            },
         ));
         Effect::Content
     }
@@ -52,7 +58,7 @@ impl App {
         };
         let config = self.workspace.core.settings.get_config().plugins;
         let trust = CatalogTrust {
-            public_key: (!config.trust_key.trim().is_empty()).then_some(config.trust_key),
+            public_key: Some(config.effective_trust_key().to_owned()),
             require_signature: config.require_signature,
         };
         let cache = crate::plugin_cache::PackageCache::new(&self.workspace.data_dir);
@@ -65,28 +71,41 @@ impl App {
             tx,
             &self.workspace.wake,
             move || {
-                let result = entry.fetch_bytes().and_then(|bytes| {
-                    let locked = crate::plugin_catalog::install_verified(
-                        &scope,
-                        InstallRequest {
-                            bytes: &bytes,
-                            sha256: &entry.sha256,
-                            id: &entry.id,
-                            version: Some(&entry.version),
-                            signature: entry.signature.as_deref(),
-                            trust: &trust,
-                            allow_unverified_signature: false,
-                            source: PluginSource::Server,
-                            repo: None,
-                            tag: None,
-                            commit: None,
-                        },
-                    )?;
-                    if let Err(error) = cache.store(&locked, &bytes, entry.signature.as_deref()) {
-                        report!("plugin cache: {error}");
-                    }
-                    Ok(())
-                });
+                let result = {
+                    // Delta install: reuse an identical cached package instead
+                    // of downloading it again.
+                    let cached = crate::plugin_catalog::cached_package_bytes(&cache, &entry);
+                    let reused = cached.is_some();
+                    let bytes = match cached {
+                        Some(bytes) => Ok(bytes),
+                        None => entry.fetch_bytes(),
+                    };
+                    bytes.and_then(|bytes| {
+                        let locked = crate::plugin_catalog::install_verified(
+                            &scope,
+                            InstallRequest {
+                                bytes: &bytes,
+                                sha256: &entry.sha256,
+                                id: &entry.id,
+                                version: Some(&entry.version),
+                                signature: entry.signature.as_deref(),
+                                trust: &trust,
+                                allow_unverified_signature: false,
+                                source: PluginSource::Server,
+                                repo: None,
+                                tag: None,
+                                commit: None,
+                            },
+                        )?;
+                        if !reused
+                            && let Err(error) =
+                                cache.store(&locked, &bytes, entry.signature.as_deref())
+                        {
+                            report!("plugin cache: {error}");
+                        }
+                        Ok(())
+                    })
+                };
                 Some(CatalogEvent::Installed { id: installed, result })
             },
         ));
@@ -120,8 +139,16 @@ impl App {
         } else {
             PluginSource::Server
         };
+        let public_key = if source == PluginSource::Server {
+            Some(config.effective_trust_key().to_owned())
+        } else {
+            // GitHub releases are a separate trust domain: only an explicitly
+            // configured operator key applies there.
+            let key = config.trust_key.trim();
+            (!key.is_empty()).then(|| key.to_owned())
+        };
         let trust = CatalogTrust {
-            public_key: (!config.trust_key.trim().is_empty()).then_some(config.trust_key),
+            public_key,
             require_signature: config.require_signature && source == PluginSource::Server,
         };
         let id_owned = id.to_owned();
@@ -170,6 +197,7 @@ impl App {
         match PackageCache::new(&self.workspace.data_dir)
             .clear()
             .and_then(|()| crate::plugin_github::clear_cache(&self.workspace.data_dir))
+            .and_then(|()| crate::plugin_catalog::clear_cache(&self.workspace.data_dir))
         {
             Ok(()) => {
                 self.catalog.error = None;
@@ -190,9 +218,13 @@ impl App {
     pub(in crate::app) fn poll_catalog(&mut self, root: &mut RenderRoot) {
         while let Ok(event) = self.catalog_rx.try_recv() {
             match event {
-                CatalogEvent::Loaded(Ok(catalog)) => {
-                    self.catalog_data = Some(catalog);
-                    self.catalog.status = CatalogStatus::Ready;
+                CatalogEvent::Loaded(Ok(fetch)) => {
+                    self.catalog_data = Some(fetch.catalog);
+                    self.catalog.status = if fetch.unchanged {
+                        CatalogStatus::UpToDate
+                    } else {
+                        CatalogStatus::Ready
+                    };
                     self.catalog.error = None;
                     self.catalog.entries = self.catalog_rows();
                     self.refresh_cache_stats();

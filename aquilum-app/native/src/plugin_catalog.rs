@@ -10,13 +10,40 @@
 //! installer for catalog and GitHub sources.
 
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use base64::Engine;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
+use crate::plugin_cache::{PackageCache, sha256 as sha256_bytes};
 use crate::plugin_lock::{PluginLock, PluginLockEntry, PluginSource};
+
+/// App-level HTTP cache for catalog responses (ETag / Last-Modified).
+const CACHE_FOLDER: &str = "plugin-catalog-cache";
+const MAX_CATALOG_BYTES: u64 = 8 * 1024 * 1024;
+
+/// Result of a conditional catalog refresh (delta updates).
+pub struct CatalogFetch {
+    pub catalog: Catalog,
+    /// `true` when the server answered 304 Not Modified and the cached copy
+    /// was reused instead of downloading the catalog again.
+    pub unchanged: bool,
+}
+
+/// Folder under app data that keeps the last catalog body and validators.
+pub fn cache_dir(data_dir: &Path) -> PathBuf {
+    data_dir.join(CACHE_FOLDER)
+}
+
+pub fn clear_cache(data_dir: &Path) -> Result<(), String> {
+    let root = cache_dir(data_dir);
+    match std::fs::remove_dir_all(&root) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("{}: {error}", root.display())),
+    }
+}
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Catalog {
@@ -71,18 +98,125 @@ impl Catalog {
     }
 
     pub fn fetch(url: &str) -> Result<Self, String> {
+        Self::fetch_cached(url, None).map(|fetch| fetch.catalog)
+    }
+
+    /// Fetch the catalog with HTTP revalidation. When a cache folder is given
+    /// and the server provided an ETag or Last-Modified validator, the next
+    /// refresh sends `If-None-Match` / `If-Modified-Since` and a 304 response
+    /// reuses the cached JSON instead of downloading it again (delta refresh).
+    pub fn fetch_cached(url: &str, cache: Option<&Path>) -> Result<CatalogFetch, String> {
+        let (cached, etag, modified) = match cache {
+            Some(root) => read_cache(root, url),
+            None => (None, None, None),
+        };
         let agent = aquilum_core::web_agent::agent(
             "plugin catalog",
             aquilum_core::web_agent::TRANSFER_TIMEOUT,
         );
-        let response = agent.get(url).call().map_err(|error| error.to_string())?;
-        let mut text = String::new();
-        response
-            .into_reader()
-            .read_to_string(&mut text)
-            .map_err(|error| error.to_string())?;
-        Self::parse(&text)
+        let mut request = agent.get(url);
+        if let Some(etag) = etag.as_deref() {
+            request = request.set("If-None-Match", etag);
+        }
+        if let Some(modified) = modified.as_deref() {
+            request = request.set("If-Modified-Since", modified);
+        }
+        let response = request.call().map_err(|error| error.to_string())?;
+        let status = response.status();
+        let new_etag = response.header("etag").map(str::to_owned);
+        let new_modified = response.header("last-modified").map(str::to_owned);
+        let bytes = if status == 304 {
+            cached.ok_or_else(|| {
+                format!("catalog returned 304 without a cached copy for {url}")
+            })?
+        } else {
+            let mut bytes = Vec::new();
+            response
+                .into_reader()
+                .take(MAX_CATALOG_BYTES + 1)
+                .read_to_end(&mut bytes)
+                .map_err(|error| error.to_string())?;
+            if bytes.len() as u64 > MAX_CATALOG_BYTES {
+                return Err(format!(
+                    "catalog: response is larger than {} MiB",
+                    MAX_CATALOG_BYTES / (1024 * 1024)
+                ));
+            }
+            if let Some(root) = cache {
+                store_cache(
+                    root,
+                    url,
+                    &bytes,
+                    new_etag.as_deref(),
+                    new_modified.as_deref(),
+                );
+            }
+            bytes
+        };
+        let text = String::from_utf8(bytes).map_err(|error| format!("catalog: {error}"))?;
+        Ok(CatalogFetch {
+            catalog: Self::parse(&text)?,
+            unchanged: status == 304,
+        })
     }
+}
+
+fn cache_file(root: &Path, url: &str) -> PathBuf {
+    root.join(format!("{}.json", sha256_bytes(url.as_bytes())))
+}
+
+fn read_cache(root: &Path, url: &str) -> (Option<Vec<u8>>, Option<String>, Option<String>) {
+    let path = cache_file(root, url);
+    let Ok(body) = std::fs::read(&path) else {
+        return (None, None, None);
+    };
+    let validator = |extension: &str| {
+        std::fs::read_to_string(path.with_extension(extension))
+            .ok()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+    };
+    let etag = validator("etag");
+    let modified = validator("modified");
+    if etag.is_none() && modified.is_none() {
+        return (None, None, None);
+    }
+    (Some(body), etag, modified)
+}
+
+fn store_cache(
+    root: &Path,
+    url: &str,
+    body: &[u8],
+    etag: Option<&str>,
+    modified: Option<&str>,
+) {
+    if etag.is_none() && modified.is_none() {
+        return;
+    }
+    let path = cache_file(root, url);
+    if std::fs::create_dir_all(root).is_err() || std::fs::write(&path, body).is_err() {
+        return;
+    }
+    let _ = std::fs::write(path.with_extension("etag"), etag.unwrap_or_default());
+    let _ = std::fs::write(
+        path.with_extension("modified"),
+        modified.unwrap_or_default(),
+    );
+}
+
+/// Return the bytes of a package already in the app-level cache when the
+/// cached version and SHA-256 match the catalog entry. This lets reinstalls
+/// and updates reuse an identical downloaded package (delta installs).
+pub fn cached_package_bytes(cache: &PackageCache, entry: &CatalogEntry) -> Option<Vec<u8>> {
+    let expected = entry.sha256.trim();
+    let cached = cache.entries(&entry.id).into_iter().find(|package| {
+        package.version == entry.version && package.sha256.eq_ignore_ascii_case(expected)
+    })?;
+    let bytes = std::fs::read(&cached.path).ok()?;
+    sha256_bytes(&bytes)
+        .eq_ignore_ascii_case(&cached.sha256)
+        .then_some(bytes)
 }
 
 impl CatalogEntry {
@@ -490,5 +624,81 @@ mod tests {
                 "{id}"
             );
         }
+    }
+
+    #[test]
+    fn the_catalog_http_cache_round_trips_and_clears() {
+        let data = tempfile::tempdir().unwrap();
+        let root = cache_dir(data.path());
+        let url = "https://plugins.example/catalog.json";
+        let body = br#"{"plugins":[]}"#;
+        assert_eq!(read_cache(&root, url).0, None);
+        store_cache(
+            &root,
+            url,
+            body,
+            Some("\"v1\""),
+            Some("Mon, 01 Jan 2026 00:00:00 GMT"),
+        );
+        let (cached, etag, modified) = read_cache(&root, url);
+        assert_eq!(cached.as_deref(), Some(&body[..]));
+        assert_eq!(etag.as_deref(), Some("\"v1\""));
+        assert_eq!(modified.as_deref(), Some("Mon, 01 Jan 2026 00:00:00 GMT"));
+        // Without any validator the body is not considered cacheable.
+        store_cache(
+            &root,
+            "https://plugins.example/other.json",
+            body,
+            None,
+            None,
+        );
+        assert_eq!(
+            read_cache(&root, "https://plugins.example/other.json").0,
+            None
+        );
+        clear_cache(data.path()).unwrap();
+        assert_eq!(read_cache(&root, url).0, None);
+    }
+
+    #[test]
+    fn the_builtin_catalog_key_verifies_a_signed_package() {
+        // Signed with the Milly catalog signing key over b"milly-catalog-probe".
+        let signature = "untrusted comment: signature from rsign secret key\nRUT9agkFNsM1srQJsKP4jF+VfpnVsBj21Eri7BTrbJ2Gk+zzy6kunMQvvB3plRp/mclV7xCbUCi1QkjIC1ejHxfYC5Nd6CaMjQA=\ntrusted comment: timestamp:1797304863\tfile:C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\catalog-probe.txt\tprehashed\n7LV/yEMIeTH4aD4fbOldsKGlUP4fcgwE1jmvmYX9J8LDvZZ1RHElj4yj22sg33edV/A4amYz1RHx7a499DNfDA==";
+        let key = aquilum_core::settings::models::PRODUCTION_TRUST_KEY;
+        let probe = verify_signature(b"milly-catalog-probe", signature, key);
+        assert!(probe.is_ok(), "probe error: {probe:?}");
+        assert!(verify_signature(b"milly-catalog-prob3", signature, key).is_err());
+        let default = aquilum_core::settings::models::PluginsSettings::default();
+        assert_eq!(default.effective_trust_key(), key);
+        let custom = aquilum_core::settings::models::PluginsSettings {
+            trust_key: "RWQcustom".into(),
+            ..default
+        };
+        assert_eq!(custom.effective_trust_key(), "RWQcustom");
+    }
+
+    #[test]
+    fn a_cached_package_is_reused_only_when_its_hash_matches() {
+        let data = tempfile::tempdir().unwrap();
+        let cache = PackageCache::new(data.path());
+        let bytes = millypack("demo.lua", "0.2.0", "milly.log('hi')", &[]);
+        let locked = lock_entry("demo.lua", "0.2.0", &bytes);
+        cache.store(&locked, &bytes, None).unwrap();
+        let mut entry = entry("demo.lua", "0.2.0", &bytes);
+        assert_eq!(
+            cached_package_bytes(&cache, &entry).as_deref(),
+            Some(&bytes[..])
+        );
+        entry.sha256 = "00".repeat(32);
+        assert!(
+            cached_package_bytes(&cache, &entry).is_none(),
+            "a different digest must be downloaded again"
+        );
+        entry.sha256 = sha256(&bytes);
+        entry.version = "0.3.0".into();
+        assert!(
+            cached_package_bytes(&cache, &entry).is_none(),
+            "another version is not reused"
+        );
     }
 }

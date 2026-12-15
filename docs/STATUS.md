@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.59 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.59 + catalog track done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -23,8 +23,10 @@
   on disk, broken packs report errors while other plugins keep running)
   and W7.59 (safe extension points, API v5: ribbon command buttons,
   note/file menu commands, availability checks, file/document events and
-  settings_changed) are done. Local developer source remains optional.
-  Next: the catalog track (delta updates and a production minisign trust key).
+  settings_changed) are done; the catalog track (conditional catalog refresh
+  with ETag/Last-Modified, cached package reuse and the built-in production
+  minisign catalog key, ADR-0035) is done too. Local developer source remains
+  optional; the plugin roadmap is otherwise complete.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

@@ -95,7 +95,7 @@ pub(in crate::app) enum Popup {
 }
 
 pub(in crate::app) enum CatalogEvent {
-    Loaded(Result<crate::plugin_catalog::Catalog, String>),
+    Loaded(Result<crate::plugin_catalog::CatalogFetch, String>),
     Installed {
         id: String,
         result: Result<(), String>,

@@ -70,6 +70,31 @@ fn plugin_catalog_has_url_trust_key_and_signature_policy() {
 }
 
 #[test]
+fn the_trust_key_row_mentions_the_builtin_catalog_key_when_empty() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.catalog.status = CatalogStatus::UpToDate;
+    let rows = blocks(Section::Plugins, &config, &ctx);
+    let flat = rows.iter().flat_map(|block| &block.rows).collect::<Vec<_>>();
+    let key = flat
+        .iter()
+        .find(|row| row.label == t("settings.plugins.trustKey"))
+        .expect("trust key row");
+    assert!(
+        key.description
+            .as_deref()
+            .is_some_and(|text| text.contains(&t("settings.plugins.trustKeyBuiltin"))),
+        "empty trust key must mention the built-in catalog key: {:?}",
+        key.description
+    );
+    assert!(flat.iter().any(|row| matches!(
+        &row.control,
+        Control::Status { text, .. } if text.as_str() == t("settings.plugins.catalogUpToDate").as_str()
+    )));
+}
+
+#[test]
 fn catalog_rows_expose_rollback_and_cache_actions() {
     let _lock = crate::i18n::locked("en");
     let config = AppConfig::default();

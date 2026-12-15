@@ -453,6 +453,8 @@
       "idle": "Not loaded",
       "loading": "Loading…",
       "ready": "Catalog loaded",
+      "catalogUpToDate": "Catalog is up to date",
+      "trustKeyBuiltin": "Empty uses the built-in Milly catalog key",
       "installing": "Installing {{id}}…",
       "installed": "Installed {{id}}",
       "install": "Install",

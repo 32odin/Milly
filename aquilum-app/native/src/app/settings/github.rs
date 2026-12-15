@@ -14,6 +14,9 @@ impl App {
     }
 
     fn github_trust_key(&self) -> Option<String> {
+        // GitHub releases are a separate trust domain from the catalog: only
+        // an explicitly configured operator key applies here, not the built-in
+        // catalog key.
         let key = self
             .workspace
             .core

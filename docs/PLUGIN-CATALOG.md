@@ -30,8 +30,14 @@ The catalog is JSON, served over HTTPS:
 }
 ```
 
-`Catalog::fetch(url)` downloads and parses it with the shared `ureq` agent and a
-transfer timeout.
+`Catalog::fetch_cached(url, cache_dir)` downloads and parses it with the shared
+`ureq` agent and a transfer timeout. Catalog refresh is conditional (delta
+updates, ADR-0035): when the app-level cache `plugin-catalog-cache/` has an
+`ETag` or `Last-Modified` validator for the URL, the request sends
+`If-None-Match` / `If-Modified-Since`. A `304 Not Modified` response reuses
+the cached JSON and shows **Catalog is up to date**; a normal response
+replaces the cache. Responses are capped at 8 MiB. `Catalog::fetch(url)` is
+the uncached wrapper.
 
 ## Package
 
@@ -68,7 +74,9 @@ optional `.millypack` metadata files are preserved but not verified in W7.55.
 The global settings section **Plugins** stores:
 
 - **Catalog URL** - the JSON catalog endpoint.
-- **Trusted minisign key** - public key for package signatures.
+- **Trusted minisign key** - public key for package signatures. Empty means
+  the built-in Milly catalog key (`PRODUCTION_TRUST_KEY`, key id
+  `B235C33605096AFD`, ADR-0035); paste an operator key to override it.
 - **Require signatures** - reject unsigned catalog packages (on by default).
 - **Plugin settings** - per-plugin text, number and boolean values, stored in
   `.milly/plugin-settings.json` next to the packs.
@@ -107,7 +115,10 @@ raw archive is kept, rollback restores the complete pack including assets.
 writes that version to the vault pack, and updates `plugins.lock`. It only
 offers a cached version older than the installed one. **Clear cache** removes the
 cached packages (installed plugins keep working; rollback disappears until a
-package is downloaded again).
+package is downloaded again); it also clears the catalog HTTP cache and the
+GitHub API cache. An install or update first checks the package cache for an
+identical id, version and SHA-256 and reuses those bytes without downloading;
+verification still runs on the reused package.
 
 ## Install flow
 
@@ -155,13 +166,18 @@ offline. A server update is explicit; the lock pins the version.
   only the catalog-level artifact hash/signature is enforced.
 - Permissions remain manifest-declared and apply while the plugin runs.
 
-The production catalog public key still has to be chosen; until then the code
-supports verification with an operator-supplied key.
+The built-in production catalog key is `PRODUCTION_TRUST_KEY` in
+`aquilum-app/core/src/settings/models.rs` (minisign public key id
+`B235C33605096AFD`,
+`RWT9agkFNsM1sh4XgOgBn9MjNVKMEFy/NSVbctqzo0kLXreiBu0LtU4b`). Catalog
+installs and server-sourced rollbacks use the operator-supplied `trust_key`
+when set, otherwise this key. GitHub releases are a separate trust domain and
+only use an explicitly configured operator key. The private signing key is
+kept by maintainers outside the repository; rotation means changing the
+constant or setting an operator key.
 
 ## Not implemented yet
 
-- The production trust key for a public catalog (the settings field and
-  verification already work with an operator-supplied key).
-- Delta updates.
-- A shared app-level plugin install cache (the package cache is only for
-  rollback; installed packs still live in the vault).
+- Local developer source for packs (optional; see PLUGIN-ROADMAP.md W7.58).
+- Catalog publishing/signing tooling: signatures are produced outside the app
+  (for example `rsign sign`); the app only verifies them.
