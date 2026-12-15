@@ -17,11 +17,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use milly_api::{
-    BaseViewRequest, Brush, Color, CommandResult, CommandSpec, EditorApi, Error, Event, EventKind,
-    EventReplace, EventResult, EventViewUpdate, FieldValue, Glyph, GlyphFont, GlyphRun, Host,
-    Manifest, NoteEntry, PathSegment, Placement, Plugin, PluginId, Point, Rect, RenderRequest,
-    Scene, SceneItem, SettingChoice, SettingCondition, SettingSpec, SettingValue, Slot, Stroke,
-    TextSpan, View, ViewBody, ViewId,
+    BaseViewRequest, Brush, Color, CommandMenu, CommandResult, CommandSpec, EditorApi, Error,
+    Event, EventKind, EventReplace, EventResult, EventViewUpdate, FieldValue, Glyph, GlyphFont,
+    GlyphRun, Host, Manifest, NoteEntry, PathSegment, Placement, Plugin, PluginId, Point, Rect,
+    RenderRequest, Scene, SceneItem, SettingChoice, SettingCondition, SettingSpec, SettingValue,
+    Slot, Stroke, TextSpan, View, ViewBody, ViewId,
 };
 use mlua::{Function, HookTriggers, Lua, RegistryKey, Table, Value, VmState};
 
@@ -51,6 +51,9 @@ struct LuaCommand {
     id: String,
     title: String,
     handler: RegistryKey,
+    ribbon: bool,
+    menus: Option<Vec<CommandMenu>>,
+    check: Option<RegistryKey>,
 }
 
 struct LuaBaseView {
@@ -118,17 +121,44 @@ impl LuaPlugin {
         milly
             .set(
                 "command",
-                lua.create_function(move |lua, (id, title, handler): (String, String, Function)| {
-                    let key = lua.create_registry_value(handler)?;
-                    if let Ok(mut registered) = commands.lock() {
-                        registered.commands.push(LuaCommand {
-                            id,
-                            title,
-                            handler: key,
-                        });
-                    }
-                    Ok(())
-                })
+                lua.create_function(
+                    move |lua,
+                          (id, title, handler, options): (
+                        String,
+                        String,
+                        Function,
+                        Option<Table>,
+                    )| {
+                        let key = lua.create_registry_value(handler)?;
+                        let mut ribbon = false;
+                        let mut menus = None;
+                        let mut check = None;
+                        if let Some(options) = options {
+                            ribbon = options.get::<Option<bool>>("ribbon")?.unwrap_or(false);
+                            if let Some(list) = options.get::<Option<Table>>("menus")? {
+                                let mut parsed = Vec::new();
+                                for item in list.sequence_values::<String>() {
+                                    parsed.push(command_menu(&item?)?);
+                                }
+                                menus = Some(parsed);
+                            }
+                            if let Some(predicate) = options.get::<Option<Function>>("check")? {
+                                check = Some(lua.create_registry_value(predicate)?);
+                            }
+                        }
+                        if let Ok(mut registered) = commands.lock() {
+                            registered.commands.push(LuaCommand {
+                                id,
+                                title,
+                                handler: key,
+                                ribbon,
+                                menus,
+                                check,
+                            });
+                        }
+                        Ok(())
+                    },
+                )
                 .map_err(script)?,
             )
             .map_err(script)?;
@@ -379,13 +409,31 @@ impl Plugin for LuaPlugin {
                 budget: Arc::clone(&self.budget),
                 settings: setting_keys.clone(),
             };
-            commands.register(
-                CommandSpec {
-                    id: milly_api::CommandId::from(command.id),
-                    title: command.title,
-                },
-                Box::new(move |host| run(&handler, host)),
-            );
+            let spec = CommandSpec {
+                id: milly_api::CommandId::from(command.id),
+                title: command.title,
+                ribbon: command.ribbon,
+                menus: command.menus,
+            };
+            match command.check {
+                Some(key) => {
+                    let predicate = Handler {
+                        key,
+                        lua: Arc::clone(&self.lua),
+                        dir: Arc::clone(&self.dir),
+                        budget: Arc::clone(&self.budget),
+                        settings: setting_keys.clone(),
+                    };
+                    commands.register_checked(
+                        spec,
+                        Box::new(move |host| run_check(&predicate, host)),
+                        Box::new(move |host| run(&handler, host)),
+                    );
+                }
+                None => {
+                    commands.register(spec, Box::new(move |host| run(&handler, host)));
+                }
+            }
         }
         Ok(())
     }
@@ -420,6 +468,22 @@ fn run(handler: &Handler, host: &mut dyn Host) -> Result<CommandResult, Error> {
         function.call::<Option<Table>>(context).map_err(script)
     })?;
     actions(host, &handler.dir, value)
+}
+
+fn run_check(handler: &Handler, host: &mut dyn Host) -> bool {
+    let Ok(lua) = handler.lua.lock() else {
+        return false;
+    };
+    let Ok(function) = lua.registry_value::<Function>(&handler.key) else {
+        return false;
+    };
+    let Ok(context) = context(&lua, host, &handler_key(handler), &handler.settings) else {
+        return false;
+    };
+    with_budget(&handler.budget, COMMAND_BUDGET, || {
+        function.call::<bool>(context).map_err(script)
+    })
+    .unwrap_or(false)
 }
 
 fn handler_key(handler: &Handler) -> String {
@@ -535,11 +599,30 @@ fn editor(host: &mut dyn Host) -> Result<&mut dyn EditorApi, Error> {
         .ok_or_else(|| Error::Editor("no active editor".into()))
 }
 
+fn command_menu(menu: &str) -> mlua::Result<CommandMenu> {
+    match menu.to_ascii_lowercase().as_str() {
+        "note" => Ok(CommandMenu::Note),
+        "file" => Ok(CommandMenu::File),
+        other => Err(mlua::Error::runtime(format!("unknown menu: {other}"))),
+    }
+}
+
 fn event_kind(kind: &str) -> mlua::Result<EventKind> {
     match kind.to_ascii_lowercase().as_str() {
         "note_opened" | "note-opened" => Ok(EventKind::NoteOpened),
         "note_saved" | "note-saved" => Ok(EventKind::NoteSaved),
         "workspace_changed" | "workspace-changed" => Ok(EventKind::WorkspaceChanged),
+        "note_created" | "note-created" | "file_created" | "file-created" => {
+            Ok(EventKind::NoteCreated)
+        }
+        "note_renamed" | "note-renamed" | "file_renamed" | "file-renamed" => {
+            Ok(EventKind::NoteRenamed)
+        }
+        "note_deleted" | "note-deleted" | "file_deleted" | "file-deleted" | "note_removed"
+        | "file_removed" => Ok(EventKind::NoteDeleted),
+        "active_document_changed" | "active-document-changed" | "document_changed"
+        | "document-changed" => Ok(EventKind::ActiveDocumentChanged),
+        "settings_changed" | "settings-changed" => Ok(EventKind::SettingsChanged),
         other => Err(mlua::Error::runtime(format!("unknown event: {other}"))),
     }
 }
@@ -549,6 +632,11 @@ fn event_name(kind: EventKind) -> &'static str {
         EventKind::NoteOpened => "note_opened",
         EventKind::NoteSaved => "note_saved",
         EventKind::WorkspaceChanged => "workspace_changed",
+        EventKind::NoteCreated => "note_created",
+        EventKind::NoteRenamed => "note_renamed",
+        EventKind::NoteDeleted => "note_deleted",
+        EventKind::ActiveDocumentChanged => "active_document_changed",
+        EventKind::SettingsChanged => "settings_changed",
     }
 }
 
@@ -564,6 +652,7 @@ fn run_event(handler: &Handler, event: &Event) -> EventResult {
     };
     let _ = context.set("kind", event_name(event.kind));
     let _ = context.set("path", event.path.clone());
+    let _ = context.set("from", event.from.clone());
     let value = with_budget(&handler.budget, COMMAND_BUDGET, || {
         function.call::<Option<Table>>(context).map_err(script)
     })
@@ -1118,6 +1207,115 @@ mod tests {
 
         let result = host.run("demo.ping").expect("registered").unwrap();
         assert_eq!(result.message.as_deref(), Some("pong:none"));
+    }
+
+    #[test]
+    fn a_pack_declares_ribbon_menus_and_an_availability_check() {
+        let directory = pack_with_manifest(
+            r#"
+            milly.command("demo.ribbon", "Demo: ribbon", function()
+              return { message = "ran" }
+            end, { ribbon = true, menus = { "note", "file" } })
+            milly.command("demo.only_note", "Demo: note only", function()
+              return { message = "ran" }
+            end, { check = function(ctx) return ctx.note_path ~= nil end })
+            "#,
+            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 5\nentry = \"main.lua\"\n",
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        let ribbon = host
+            .commands()
+            .list()
+            .into_iter()
+            .find(|spec| spec.id.as_str() == "demo.ribbon")
+            .cloned()
+            .unwrap();
+        assert!(ribbon.ribbon);
+        assert!(ribbon.shown_in(milly_api::CommandMenu::Note));
+        assert!(ribbon.shown_in(milly_api::CommandMenu::File));
+        let note_only = host
+            .commands()
+            .list()
+            .into_iter()
+            .find(|spec| spec.id.as_str() == "demo.only_note")
+            .cloned()
+            .unwrap();
+        assert!(!note_only.ribbon);
+        assert!(
+            note_only.shown_in(milly_api::CommandMenu::Note),
+            "menus default to the note menu"
+        );
+        assert!(!note_only.shown_in(milly_api::CommandMenu::File));
+
+        // Without an active note the check predicate disables the command.
+        assert!(!host.available("demo.only_note"));
+        assert!(host.run("demo.only_note").unwrap().is_err());
+        host.editor_queue().set_note(Some("/vault/a.md".into()));
+        assert!(host.available("demo.only_note"));
+        assert_eq!(
+            host.run("demo.only_note").unwrap().unwrap().message.as_deref(),
+            Some("ran")
+        );
+    }
+
+    #[test]
+    fn a_pack_observes_file_rename_settings_and_active_document_events() {
+        let directory = pack(
+            r#"
+            local seen = {}
+            milly.event("note_renamed", function(event)
+              seen[#seen + 1] = "renamed:" .. event.from .. "->" .. event.path
+            end)
+            milly.event("note_created", function(event)
+              seen[#seen + 1] = "created:" .. event.path
+            end)
+            milly.event("note_deleted", function(event)
+              seen[#seen + 1] = "deleted:" .. event.path
+            end)
+            milly.event("active_document_changed", function(event)
+              seen[#seen + 1] = "active:" .. (event.path or "")
+            end)
+            milly.event("settings_changed", function()
+              seen[#seen + 1] = "settings"
+            end)
+            milly.command("demo.seen", "Demo: seen", function()
+              return { message = table.concat(seen, "|") }
+            end)
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        host.emit_event(Event {
+            kind: EventKind::NoteRenamed,
+            path: Some("b.md".into()),
+            from: Some("a.md".into()),
+        });
+        host.emit_event(Event {
+            kind: EventKind::NoteCreated,
+            path: Some("c.md".into()),
+            from: None,
+        });
+        host.emit_event(Event {
+            kind: EventKind::NoteDeleted,
+            path: Some("d.md".into()),
+            from: None,
+        });
+        host.emit_event(Event {
+            kind: EventKind::ActiveDocumentChanged,
+            path: Some("b.md".into()),
+            from: None,
+        });
+        host.emit(EventKind::SettingsChanged, None);
+        let result = host.run("demo.seen").unwrap().unwrap();
+        assert_eq!(
+            result.message.as_deref(),
+            Some("renamed:a.md->b.md|created:c.md|deleted:d.md|active:b.md|settings")
+        );
     }
 
     #[test]

@@ -61,24 +61,15 @@ impl Plugin for Hello {
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
         commands.register(
-            CommandSpec {
-                id: "hello.say".into(),
-                title: "Hello: say hi".into(),
-            },
+            CommandSpec::new("hello.say", "Hello: say hi"),
             Box::new(run_hello),
         );
         commands.register(
-            CommandSpec {
-                id: "hello.card".into(),
-                title: "Hello: show card".into(),
-            },
+            CommandSpec::new("hello.card", "Hello: show card"),
             Box::new(run_card),
         );
         commands.register(
-            CommandSpec {
-                id: "hello.insert".into(),
-                title: "Hello: insert greeting".into(),
-            },
+            CommandSpec::new("hello.insert", "Hello: insert greeting"),
             Box::new(run_insert),
         );
         // Demo a declarative view in the status bar (ADR-0020).

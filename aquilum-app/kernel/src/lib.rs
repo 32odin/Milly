@@ -236,12 +236,22 @@ impl KernelHost {
     /// Record and dispatch an app event. Emitted events are logged so the app
     /// log shows what plugins observe.
     pub fn emit(&mut self, kind: EventKind, path: Option<String>) {
-        let label = match &path {
-            Some(path) => format!("event {kind:?}: {path}"),
-            None => format!("event {kind:?}"),
+        self.emit_event(Event {
+            kind,
+            path,
+            from: None,
+        });
+    }
+
+    /// Record and dispatch an event with an optional rename source.
+    pub fn emit_event(&mut self, event: Event) {
+        let kind = event.kind;
+        let label = match (&event.path, &event.from) {
+            (Some(path), Some(from)) => format!("event {kind:?}: {from} -> {path}"),
+            (Some(path), None) => format!("event {kind:?}: {path}"),
+            (None, _) => format!("event {kind:?}"),
         };
         self.push(Level::Info, &label);
-        let event = Event { kind, path };
         self.events.emit(&event);
         let mut actions = self.events.take_actions(kind);
         for (permissions, handler) in &mut actions {
@@ -304,6 +314,12 @@ impl KernelHost {
     /// withdrawn afterwards.
     pub fn run(&mut self, id: &str) -> Option<Result<CommandResult, Error>> {
         let mut entry = self.commands.take(id)?;
+        if !self.check_entry(&mut entry) {
+            self.commands.put(entry.spec.id.clone(), entry);
+            return Some(Err(Error::Activation(
+                "command is not available in this context".into(),
+            )));
+        }
         self.apply_permissions(entry.permissions.clone());
         self.settings.set_owner(entry.owner.clone());
         self.commands.set_owner(entry.owner.clone());
@@ -313,6 +329,32 @@ impl KernelHost {
         self.apply_permissions(Permissions::default());
         self.commands.put(entry.spec.id.clone(), entry);
         Some(result)
+    }
+
+    /// Whether a registered command can run in the current context: commands
+    /// without a predicate are always available, otherwise the owning plugin's
+    /// predicate is evaluated with its permissions and owner applied.
+    pub fn available(&mut self, id: &str) -> bool {
+        let Some(mut entry) = self.commands.take(id) else {
+            return false;
+        };
+        let available = self.check_entry(&mut entry);
+        self.commands.put(entry.spec.id.clone(), entry);
+        available
+    }
+
+    fn check_entry(&mut self, entry: &mut crate::command::CommandEntry) -> bool {
+        self.apply_permissions(entry.permissions.clone());
+        self.settings.set_owner(entry.owner.clone());
+        self.commands.set_owner(entry.owner.clone());
+        let available = match &mut entry.check {
+            Some(check) => check(self),
+            None => true,
+        };
+        self.commands.set_owner(None);
+        self.settings.set_owner(None);
+        self.apply_permissions(Permissions::default());
+        available
     }
 
     fn apply_permissions(&mut self, permissions: Permissions) {
@@ -533,10 +575,7 @@ mod tests {
                 Ok(CommandResult::message("done"))
             });
             let subscription: Subscription = commands.register(
-                CommandSpec {
-                    id: "cmd.run".into(),
-                    title: "Run".into(),
-                },
+                CommandSpec::new("cmd.run", "Run"),
                 run,
             );
             assert!(subscription.id() > 0);
@@ -556,10 +595,7 @@ mod tests {
                 .commands()
                 .ok_or_else(|| Error::Activation("no commands".into()))?;
             commands.register(
-                CommandSpec {
-                    id: "write.note".into(),
-                    title: "Write".into(),
-                },
+                CommandSpec::new("write.note", "Write"),
                 Box::new(|host| {
                     let vault = host
                         .vault()
@@ -591,10 +627,7 @@ mod tests {
                 .commands()
                 .ok_or_else(|| Error::Activation("no commands".into()))?;
             commands.register(
-                CommandSpec {
-                    id: "settings.write".into(),
-                    title: "Write setting".into(),
-                },
+                CommandSpec::new("settings.write", "Write setting"),
                 Box::new(|host| {
                     host.settings()
                         .ok_or_else(|| Error::Settings("no settings".into()))?
@@ -618,10 +651,7 @@ mod tests {
                 .commands()
                 .ok_or_else(|| Error::Activation("no commands".into()))?;
             commands.register(
-                CommandSpec {
-                    id: "intruder.write".into(),
-                    title: "Write another setting".into(),
-                },
+                CommandSpec::new("intruder.write", "Write another setting"),
                 Box::new(|host| {
                     host.settings()
                         .ok_or_else(|| Error::Settings("no settings".into()))?
@@ -704,10 +734,7 @@ mod tests {
                 .commands()
                 .ok_or_else(|| Error::Activation("no commands".into()))?;
             commands.register(
-                CommandSpec {
-                    id: "editor.insert".into(),
-                    title: "Insert".into(),
-                },
+                CommandSpec::new("editor.insert", "Insert"),
                 Box::new(|host| {
                     host.editor()
                         .ok_or_else(|| Error::Editor("no editor".into()))?
@@ -731,10 +758,7 @@ mod tests {
                 .commands()
                 .ok_or_else(|| Error::Activation("no commands".into()))?;
             commands.register(
-                CommandSpec {
-                    id: "speech.toggle".into(),
-                    title: "Toggle".into(),
-                },
+                CommandSpec::new("speech.toggle", "Toggle"),
                 Box::new(|host| {
                     if host
                         .speech()

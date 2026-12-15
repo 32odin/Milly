@@ -1,12 +1,14 @@
 use std::collections::BTreeMap;
 
 use milly_api::{
-    CommandId, CommandRegistrar, CommandRun, CommandSpec, Permissions, PluginId, Subscription,
+    CommandCheck, CommandId, CommandRegistrar, CommandRun, CommandSpec, Permissions, PluginId,
+    Subscription,
 };
 
 pub(crate) struct CommandEntry {
     pub(crate) spec: CommandSpec,
     pub(crate) run: CommandRun,
+    pub(crate) check: Option<CommandCheck>,
     pub(crate) permissions: Permissions,
     pub(crate) owner: Option<PluginId>,
 }
@@ -58,6 +60,21 @@ impl CommandRegistry {
 
 impl CommandRegistrar for CommandRegistry {
     fn register(&mut self, spec: CommandSpec, run: CommandRun) -> Subscription {
+        self.insert(spec, None, run)
+    }
+
+    fn register_checked(
+        &mut self,
+        spec: CommandSpec,
+        check: CommandCheck,
+        run: CommandRun,
+    ) -> Subscription {
+        self.insert(spec, Some(check), run)
+    }
+}
+
+impl CommandRegistry {
+    fn insert(&mut self, spec: CommandSpec, check: Option<CommandCheck>, run: CommandRun) -> Subscription {
         self.next += 1;
         let subscription = Subscription::new(self.next);
         let permissions = self.permissions.clone();
@@ -68,6 +85,7 @@ impl CommandRegistrar for CommandRegistry {
             CommandEntry {
                 spec,
                 run,
+                check,
                 permissions,
                 owner,
             },

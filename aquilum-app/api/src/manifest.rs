@@ -78,13 +78,57 @@ pub struct Permissions {
     pub microphone: bool,
 }
 
+/// Where a plugin command is offered besides the command list.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CommandMenu {
+    /// The note actions menu.
+    Note,
+    /// The file / folder / tab context menu.
+    File,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct CommandSpec {
     pub id: CommandId,
     pub title: String,
+    /// Show a ribbon/toolbar button that runs this command directly.
+    #[serde(default)]
+    pub ribbon: bool,
+    /// Context menus that list the command. `None` keeps the legacy placement
+    /// in the note menu; `Some([])` places it nowhere.
+    #[serde(default)]
+    pub menus: Option<Vec<CommandMenu>>,
 }
 
 impl CommandSpec {
+    pub fn new(id: impl Into<CommandId>, title: impl Into<String>) -> Self {
+        CommandSpec {
+            id: id.into(),
+            title: title.into(),
+            ribbon: false,
+            menus: None,
+        }
+    }
+
+    pub fn ribbon(mut self, ribbon: bool) -> Self {
+        self.ribbon = ribbon;
+        self
+    }
+
+    pub fn menus(mut self, menus: Option<Vec<CommandMenu>>) -> Self {
+        self.menus = menus;
+        self
+    }
+
+    /// Whether the command is listed in `menu`.
+    pub fn shown_in(&self, menu: CommandMenu) -> bool {
+        match &self.menus {
+            None => menu == CommandMenu::Note,
+            Some(menus) => menus.contains(&menu),
+        }
+    }
+
     pub fn command_id(&self) -> CommandId {
         self.id.clone()
     }
@@ -129,7 +173,7 @@ mod tests {
 id = "milly.bases"
 name = "Bases"
 version = "0.1.0"
-api_version = 4
+api_version = 5
 entry = "native"
 description = "Таблицы Obsidian Bases"
 author = "Milly"
@@ -173,6 +217,26 @@ kind = "table"
         );
         assert_eq!(manifest.views[0].kind.as_str(), "table");
         manifest.check(API_VERSION).unwrap();
+    }
+
+    #[test]
+    fn command_metadata_reads_ribbon_and_menus_with_legacy_defaults() {
+        let manifest = Manifest::parse(
+            "id = \"demo\"\nname = \"Demo\"\nversion = \"0.1.0\"\napi_version = 5\n\n[[commands]]\nid = \"demo.a\"\ntitle = \"A\"\nribbon = true\nmenus = [\"note\", \"file\"]\n\n[[commands]]\nid = \"demo.b\"\ntitle = \"B\"\n",
+        )
+        .unwrap();
+        assert!(manifest.commands[0].ribbon);
+        assert!(manifest.commands[0].shown_in(crate::CommandMenu::Note));
+        assert!(manifest.commands[0].shown_in(crate::CommandMenu::File));
+        assert!(!manifest.commands[1].ribbon);
+        assert!(
+            manifest.commands[1].shown_in(crate::CommandMenu::Note),
+            "commands without menus keep the legacy note-menu placement"
+        );
+        assert!(!manifest.commands[1].shown_in(crate::CommandMenu::File));
+        let hidden = CommandSpec::new("demo.c", "C").menus(Some(Vec::new()));
+        assert!(!hidden.shown_in(crate::CommandMenu::Note));
+        assert!(!hidden.shown_in(crate::CommandMenu::File));
     }
 
     #[test]

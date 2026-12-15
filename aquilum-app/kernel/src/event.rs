@@ -97,10 +97,12 @@ mod tests {
         events.emit(&Event {
             kind: EventKind::NoteSaved,
             path: Some("saved.md".into()),
+            from: None,
         });
         events.emit(&Event {
             kind: EventKind::NoteOpened,
             path: Some("opened.md".into()),
+            from: None,
         });
 
         assert_eq!(

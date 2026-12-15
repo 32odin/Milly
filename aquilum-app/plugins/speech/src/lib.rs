@@ -72,32 +72,20 @@ impl Plugin for Speech {
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
         commands.register(
-            CommandSpec {
-                id: "speech.toggle".into(),
-                title: "Speech: start or stop dictation".into(),
-            },
+            CommandSpec::new("speech.toggle", "Speech: start or stop dictation"),
             Box::new(toggle),
         );
         commands.register(
-            CommandSpec {
-                id: "speech.pause".into(),
-                title: "Speech: pause or resume dictation".into(),
-            },
+            CommandSpec::new("speech.pause", "Speech: pause or resume dictation"),
             Box::new(pause),
         );
         commands.register(
-            CommandSpec {
-                id: "speech.status".into(),
-                title: "Speech: show status".into(),
-            },
+            CommandSpec::new("speech.status", "Speech: show status"),
             Box::new(status),
         );
         let stats_seen = Arc::clone(&seen);
         commands.register(
-            CommandSpec {
-                id: "speech.stats".into(),
-                title: "Speech: show observed results".into(),
-            },
+            CommandSpec::new("speech.stats", "Speech: show observed results"),
             Box::new(move |host: &mut dyn Host| stats(host, &stats_seen)),
         );
         Ok(())

@@ -42,17 +42,11 @@ impl Plugin for Books {
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
         commands.register(
-            CommandSpec {
-                id: "books.info".into(),
-                title: "Books: show the active document".into(),
-            },
+            CommandSpec::new("books.info", "Books: show the active document"),
             Box::new(info),
         );
         commands.register(
-            CommandSpec {
-                id: "books.formats".into(),
-                title: "Books: list supported formats".into(),
-            },
+            CommandSpec::new("books.formats", "Books: list supported formats"),
             Box::new(formats),
         );
         Ok(())

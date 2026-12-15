@@ -9,7 +9,7 @@ pub mod manifest;
 pub mod scene;
 pub mod table;
 
-pub use manifest::{CommandSpec, KeybindingSpec, Manifest, Permissions, ViewSpec};
+pub use manifest::{CommandMenu, CommandSpec, KeybindingSpec, Manifest, Permissions, ViewSpec};
 pub use scene::{
     Approximate, Brush, Color, Glyph, GlyphFont, GlyphRun, HitRegion, PathSegment, Point, Rect,
     Scene, SceneItem, Stroke, TextMeasure, TextMetrics, TextSpan, Transform,
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 4;
+pub const API_VERSION: u32 = 5;
 
 /// A plugin identifier (`Arc<str>`, not `&'static str`, so Lua plugins can use it).
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -205,9 +205,25 @@ pub trait Host {
 
 pub trait CommandRegistrar {
     fn register(&mut self, spec: CommandSpec, run: CommandRun) -> Subscription;
+
+    /// Like [`register`], and the host asks `check` before listing or running
+    /// the command: it is available only when the predicate returns true
+    /// (checkCallback-style). The predicate gets the same context as the
+    /// command and runs under the owning plugin's permissions.
+    fn register_checked(
+        &mut self,
+        spec: CommandSpec,
+        _check: CommandCheck,
+        run: CommandRun,
+    ) -> Subscription {
+        self.register(spec, run)
+    }
 }
 
 pub type CommandRun = Box<dyn FnMut(&mut dyn Host) -> Result<CommandResult, Error> + Send>;
+
+/// Availability predicate for a command (checkCallback-style).
+pub type CommandCheck = Box<dyn FnMut(&mut dyn Host) -> bool + Send>;
 
 /// What a command asks the host to do after it returns.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -292,6 +308,16 @@ pub enum EventKind {
     NoteOpened,
     NoteSaved,
     WorkspaceChanged,
+    /// A note appeared in the vault.
+    NoteCreated,
+    /// A note moved; `Event::path` is the new path, `Event::from` the old one.
+    NoteRenamed,
+    /// A note was removed or moved to the trash.
+    NoteDeleted,
+    /// The active note or document changed.
+    ActiveDocumentChanged,
+    /// Plugin settings changed on disk outside the app (for example by sync).
+    SettingsChanged,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -299,6 +325,8 @@ pub struct Event {
     pub kind: EventKind,
     /// A vault-relative or absolute path when the event has one.
     pub path: Option<String>,
+    /// The previous path for [`EventKind::NoteRenamed`].
+    pub from: Option<String>,
 }
 
 pub type EventHandler = Box<dyn FnMut(&Event) + Send>;
@@ -947,7 +975,7 @@ mod tests {
 
     #[test]
     fn specs_expose_typed_ids_without_changing_their_fields() {
-        let command = CommandSpec { id: "demo.run".into(), title: "Run".into() };
+        let command = CommandSpec::new("demo.run", "Run");
         assert_eq!(command.command_id().as_str(), "demo.run");
         let keybinding = KeybindingSpec { command: "demo.run".into(), key: "Ctrl+R".into(), when: None };
         assert_eq!(keybinding.command_id().as_str(), "demo.run");

@@ -61,10 +61,7 @@ impl Plugin for DailyNotes {
         let commands = host
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
-        let spec = CommandSpec {
-            id: "daily.open".into(),
-            title: crate::i18n::t("plugins.dailyOpen"),
-        };
+        let spec = CommandSpec::new("daily.open", crate::i18n::t("plugins.dailyOpen"));
         commands.register(spec, Box::new(run_daily));
         Ok(())
     }

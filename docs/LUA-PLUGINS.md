@@ -46,6 +46,12 @@ API version 4 adds the optional `author`, `repo`, `homepage` and `funding_url`
 metadata fields. The legacy `repository` key is accepted as an alias for
 `repo`; manifests without these fields still load.
 
+API version 5 adds command placements: `ribbon = true` shows a title-bar
+button for the command, `menus = ["note", "file"]` chooses context menus
+(a manifest `[[commands]]` entry without `menus` stays in the note menu),
+plus availability predicates, file/document events and `settings_changed`
+(ADR-0034).
+
 ## `main.lua`
 
 ```lua
@@ -60,7 +66,7 @@ Registration API currently exposed to a pack:
 
 | Function | Meaning |
 | --- | --- |
-| `milly.command(id, title, fn)` | register a command |
+| `milly.command(id, title, fn [, options])` | register a command with optional `ribbon`, `menus` and `check` |
 | `milly.setting(key, title, default [, options])` | register a string/number/bool setting with optional description, group, order, choices, show_if, range and secret |
 | `milly.view(id, slot, placement, body)` | register a static view |
 | `milly.event(kind, fn)` | observe events and optionally return actions |
@@ -107,7 +113,34 @@ edit is ignored and a warning goes to the log. A `note_saved` handler may edit
 as well: the host suppresses the save event caused by that edit, so a handler
 that always inserts cannot loop forever.
 
-The event table has `kind` and `path`.
+The event table has `kind`, `path` and `from` (the old path for
+`note_renamed`).
+
+Event kinds: `note_opened`, `note_saved`, `workspace_changed`,
+`note_created`, `note_renamed`, `note_deleted`, `active_document_changed`,
+`settings_changed`. Dash forms (`note-created`) and `file_*` aliases are
+accepted. `settings_changed` fires when `.milly/plugin-settings.json`
+changes on disk outside the app (for example after sync): the host reloads
+the saved values and emits the event; it carries no `path`.
+
+Commands can declare where they appear and when they are available:
+
+```lua
+milly.command("demo.today", "Demo: today", function(ctx)
+  return { open = "today.md" }
+end, {
+  ribbon = true,               -- title-bar button that runs the command
+  menus = { "note", "file" },   -- context menus (default: { "note" })
+  check = function(ctx)        -- checkCallback-style availability
+    return ctx.note_path ~= nil
+  end,
+})
+```
+
+`check` receives the same context table as the command (`note_path`,
+`document`, `settings`, `secrets`, `args`). An unavailable command is grayed
+out in menus and the ribbon, and `run` refuses to execute it. Commands in
+the file context menu run with the clicked path as `ctx.note_path`.
 
 ## Settings
 
