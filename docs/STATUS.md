@@ -25,8 +25,10 @@
   note/file menu commands, availability checks, file/document events and
   settings_changed) are done; the catalog track (conditional catalog refresh
   with ETag/Last-Modified, cached package reuse and the built-in production
-  minisign catalog key, ADR-0035) is done too. Local developer source remains
-  optional; the plugin roadmap is otherwise complete.
+  minisign catalog key, ADR-0035) and the local developer folder (W7.58:
+  Settings → Plugins → Developer pack folder, source `Dev`, not pinned
+  in plugins.lock, not cached, Reload plugins) are done too. The plugin
+  roadmap is complete; next is interface work.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

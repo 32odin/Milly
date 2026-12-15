@@ -95,6 +95,21 @@ fn the_trust_key_row_mentions_the_builtin_catalog_key_when_empty() {
 }
 
 #[test]
+fn plugins_settings_include_the_developer_folder_and_reload() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let ctx = Context::new(1.0);
+    let rows = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect::<Vec<_>>();
+    assert!(rows.iter().any(|row| row.label == t("settings.plugins.devFolder")
+        && matches!(&row.control, Control::Text { value, .. } if value.is_empty())));
+    assert!(rows.iter().any(|row| matches!(&row.control, Control::Buttons(buttons)
+        if buttons.iter().any(|button| button.action == Action::PluginReload))));
+}
+
+#[test]
 fn catalog_rows_expose_rollback_and_cache_actions() {
     let _lock = crate::i18n::locked("en");
     let config = AppConfig::default();

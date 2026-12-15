@@ -106,6 +106,11 @@ impl App {
                 Effect::Content
             }
             Action::CatalogRefresh => self.refresh_catalog(),
+            Action::PluginReload => {
+                self.save_plugin_settings();
+                self.install_plugins();
+                Effect::Everything
+            }
             Action::CatalogInstall(id) => self.install_catalog(&id),
             Action::CatalogRollback(id, version) => {
                 let (layer, confirm) = ConfirmDialog::new(
@@ -376,6 +381,7 @@ impl App {
                     || before.editor.max_width_ch != after.editor.max_width_ch
                     || before.reading != after.reading;
                 let mcp_changed = before.mcp != after.mcp;
+                let plugins_changed = before.plugins.dev_folder != after.plugins.dev_folder;
                 let retention = before.trash.retention_days != after.trash.retention_days || before.history.retention_days != after.history.retention_days;
                 let analysis_changed = before.analysis != after.analysis || before.search != after.search;
                 let methods_toggled = crate::links::Method::enabled(&before).is_empty() != crate::links::Method::enabled(&after).is_empty();
@@ -400,7 +406,10 @@ impl App {
                 if retention {
                     self.cleanup_retention();
                 }
-                if language_changed || methods_toggled {
+                if plugins_changed {
+                    self.install_plugins();
+                }
+                if language_changed || methods_toggled || plugins_changed {
                     Effect::Everything
                 } else if progress_changed {
                     Effect::Note

@@ -19,6 +19,7 @@ fn source_label(source: PluginSource) -> String {
         PluginSource::VaultPack => t("settings.plugins.vaultPack"),
         PluginSource::Server => t("settings.plugins.catalogSource"),
         PluginSource::GitHub => t("settings.plugins.github"),
+        PluginSource::Dev => t("settings.plugins.devSource"),
     }
 }
 
@@ -539,7 +540,12 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
                 .icon(ButtonIcon::Undo),
             );
         }
-    } else if let Some(entry) = ctx.catalog.entries.iter().find(|entry| entry.id == plugin.id) {
+    } else if let Some(entry) = ctx
+        .catalog
+        .entries
+        .iter()
+        .find(|entry| entry.id == plugin.id && plugin.source != PluginSource::Dev)
+    {
         match catalog_buttons(ctx, entry) {
             Control::Buttons(found) | Control::Indicated(found, _) => buttons.extend(found),
             _ => {}
@@ -745,12 +751,29 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             Control::Switch(p.require_signature),
             |c, v| c.plugins.require_signature = flag(v),
         ),
+        row(
+            t("settings.plugins.devFolder"),
+            Some(t("settings.plugins.devFolderHint")),
+            Control::Text {
+                value: p.dev_folder.clone(),
+                commit: true,
+            },
+            |c, v| c.plugins.dev_folder = text(v),
+        ),
         info(
             t("settings.plugins.catalog"),
             None,
             Control::Buttons(vec![Button::new(
                 t("settings.plugins.refresh"),
                 Action::CatalogRefresh,
+            )]),
+        ),
+        info(
+            t("settings.plugins.devReload"),
+            None,
+            Control::Buttons(vec![Button::new(
+                t("settings.plugins.reloadPlugins"),
+                Action::PluginReload,
             )]),
         ),
     ];

@@ -5,12 +5,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: catalog track (ADR-0035): conditional catalog refresh with
-  ETag/Last-Modified (delta updates), cached package reuse, built-in
-  production minisign catalog key and Clear cache covering the catalog HTTP
-  cache. W7.59 (safe extension points, API v5, ADR-0034) is in place too.
-  Optional remaining: local developer source for Lua packs (W7.58); the
-  plugin roadmap is otherwise complete.
+- Last slice: W7.58 local developer folder: Settings → Plugins →
+  Developer pack folder loads one pack or a folder of packs as
+  `PluginSource::Dev` (not pinned in plugins.lock, not cached, overrides an
+  installed pack with the same id, Reload plugins / folder change rebuilds
+  the host). The plugin roadmap is complete (catalog track ADR-0035, safe
+  extension points ADR-0034).
+  Next: interface work on the app.
 - W7.56 **GitHub plugin source** (ADR-0033) is done: install and explicitly
   update `.millypack` releases from `owner/repo` or a GitHub URL, with a masked
   app-level token, release/asset confirmation, ETag API caching and GitHub

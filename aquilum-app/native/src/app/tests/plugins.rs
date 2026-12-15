@@ -1577,3 +1577,102 @@ fn file_and_settings_events_reach_a_lua_pack() {
         "own settings writes must not emit settings_changed"
     );
 }
+
+#[test]
+fn a_developer_folder_loads_a_lua_pack_without_pinning_it() {
+    fn set_dev_folder(
+        config: &mut aquilum_core::settings::models::AppConfig,
+        value: &crate::ui::settings::schema::Value,
+    ) {
+        if let crate::ui::settings::schema::Value::Text(text) = value {
+            config.plugins.dev_folder = text.clone();
+        }
+    }
+
+    let mut h = Harness::new();
+    // Installed vault copy with the same id the developer folder overrides.
+    let installed = h.vault.path().join(".milly/plugins/dev");
+    std::fs::create_dir_all(&installed).unwrap();
+    std::fs::write(
+        installed.join("manifest.toml"),
+        "id = \"dev.lua\"\nname = \"Dev pack\"\nversion = \"0.1.0\"\napi_version = 5\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        installed.join("main.lua"),
+        "milly.command(\"dev.ping\", \"Dev: ping\", function() return { message = \"installed\" } end)\n",
+    )
+    .unwrap();
+    // The developer folder itself is a pack.
+    let dev = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dev.path().join("manifest.toml"),
+        "id = \"dev.lua\"\nname = \"Dev pack\"\nversion = \"0.2.0\"\napi_version = 5\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dev.path().join("main.lua"),
+        r#"
+        milly.setting("dev.mode", "Mode", "fast")
+        milly.command("dev.ping", "Dev: ping", function(ctx)
+          return { message = "dev:" .. ctx.settings["dev.mode"] }
+        end)
+        "#,
+    )
+    .unwrap();
+
+    // Setting the folder through the config setter rebuilds the plugin host.
+    h.app.apply(
+        crate::ui::settings::schema::Setter::Config(set_dev_folder),
+        crate::ui::settings::schema::Value::Text(dev.path().display().to_string()),
+    );
+    let result = h.app.plugin_host.run("dev.ping").expect("dev command").unwrap();
+    assert_eq!(result.message.as_deref(), Some("dev:fast"));
+    let info = h
+        .app
+        .installed_plugins
+        .iter()
+        .find(|plugin| plugin.id == "dev.lua")
+        .expect("dev pack listed");
+    assert_eq!(info.source, crate::plugins::PluginSource::Dev);
+    assert_eq!(info.version, "0.2.0");
+    assert!(
+        !h.vault.path().join(".milly/plugins.lock").exists(),
+        "dev packs are not pinned in plugins.lock"
+    );
+
+    // Plugin settings still live in the vault settings file.
+    let index = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .iter()
+        .position(|setting| setting.key == "dev.mode")
+        .expect("dev setting");
+    h.app.apply(
+        crate::ui::settings::schema::Setter::Plugin(index),
+        crate::ui::settings::schema::Value::Text("slow".into()),
+    );
+    assert!(h.vault.path().join(".milly/plugin-settings.json").is_file());
+    assert_eq!(
+        h.app.plugin_host.run("dev.ping").unwrap().unwrap().message.as_deref(),
+        Some("dev:slow")
+    );
+
+    // Clearing the folder returns to the installed vault pack.
+    h.app.apply(
+        crate::ui::settings::schema::Setter::Config(set_dev_folder),
+        crate::ui::settings::schema::Value::Text(String::new()),
+    );
+    let info = h
+        .app
+        .installed_plugins
+        .iter()
+        .find(|plugin| plugin.id == "dev.lua")
+        .expect("vault pack listed");
+    assert_eq!(info.source, crate::plugins::PluginSource::VaultPack);
+    assert_eq!(
+        h.app.plugin_host.run("dev.ping").unwrap().unwrap().message.as_deref(),
+        Some("installed")
+    );
+}

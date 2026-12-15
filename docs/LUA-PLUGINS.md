@@ -344,6 +344,21 @@ A syntax or activation error in one pack is shown on its page in
 the app log; the pack is skipped while the built-ins and the other packs
 keep running. Fixing the file reloads it again.
 
+## Developer folder
+
+Settings → Plugins → **Developer pack folder** points at a local folder
+that is either one Lua pack (`manifest.toml` inside) or a folder of packs,
+like `.milly/plugins/`. Packs from there show the source "Developer folder"
+(`PluginSource::Dev`) and are not written to `plugins.lock` and not cached.
+A developer pack with the same id overrides the installed vault pack;
+clearing the field brings the installed copy back. The same sandbox,
+manifest permissions and vault `plugin-settings.json` storage apply, and a
+developer pack cannot take a built-in id.
+
+Vault pack files reload live (~400 ms debounce, see Live reload). A
+developer folder outside the vault reloads when the folder value changes or
+with **Reload plugins** in the same settings section.
+
 ## Not implemented yet
 
 - Direct host access from event callbacks; events return declarative actions.
@@ -352,7 +367,6 @@ keep running. Fixing the file reloads it again.
 - Verification of signature/checksum files embedded *inside* a `.millypack`
   (catalog packages are verified at the artifact level and GitHub releases use
   a detached `<asset>.minisig`; internal metadata remains preserved-only).
-- Loading a pack from an arbitrary local developer folder (dev source).
 
 ## Related
 

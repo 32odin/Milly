@@ -178,6 +178,7 @@ constant or setting an operator key.
 
 ## Not implemented yet
 
-- Local developer source for packs (optional; see PLUGIN-ROADMAP.md W7.58).
 - Catalog publishing/signing tooling: signatures are produced outside the app
   (for example `rsign sign`); the app only verifies them.
+- A local developer folder for packs is a plugin feature, not a catalog
+  source; see LUA-PLUGINS.md (Developer folder).

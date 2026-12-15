@@ -238,6 +238,9 @@ pub struct PluginsSettings {
     pub catalog_url: String,
     pub trust_key: String,
     pub require_signature: bool,
+    /// Local developer folder: either one Lua pack (`manifest.toml` inside) or
+    /// a folder of packs. Loaded as `PluginSource::Dev`; empty disables it.
+    pub dev_folder: String,
 }
 
 impl PluginsSettings {
@@ -259,6 +262,7 @@ impl Default for PluginsSettings {
             catalog_url: String::new(),
             trust_key: String::new(),
             require_signature: true,
+            dev_folder: String::new(),
         }
     }
 }

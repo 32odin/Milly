@@ -1,6 +1,6 @@
 //! Running plugin commands from the UI.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -20,15 +20,29 @@ impl App {
     /// subscriptions, views and commands from leaking between vaults.
     pub(in crate::app) fn install_plugins(&mut self) {
         let secrets = self.secrets.values();
+        let dev_folder = self
+            .workspace
+            .core
+            .settings
+            .get_config()
+            .plugins
+            .dev_folder
+            .trim()
+            .to_owned();
+        let dev_path = (!dev_folder.is_empty()).then(|| PathBuf::from(dev_folder));
         let (mut runtime, findings) = crate::plugins::build_runtime(
             Arc::clone(&self.workspace.core),
             self.workspace.root.folder(),
             self.workspace.data_dir.clone(),
             &self.vault_profile.plugins,
             &secrets,
+            dev_path.as_deref(),
         );
         let cache = crate::plugin_cache::PackageCache::new(&self.workspace.data_dir);
         for plugin in &mut runtime.plugins {
+            if plugin.source == crate::plugins::PluginSource::Dev {
+                continue;
+            }
             plugin.cached_version = cache
                 .previous(&plugin.id, &plugin.version)
                 .map(|cached| cached.version);

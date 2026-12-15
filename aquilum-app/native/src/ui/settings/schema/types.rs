@@ -156,6 +156,7 @@ pub enum Action {
     CatalogInstall(String),
     CatalogRollback(String, String),
     CatalogClearCache,
+    PluginReload,
     GithubCheck,
     GithubCheckUpdate(String),
     GithubSelectAsset(usize),

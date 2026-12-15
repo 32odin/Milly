@@ -96,6 +96,8 @@ pub enum PluginSource {
     VaultPack,
     Server,
     GitHub,
+    /// Loaded from the local developer folder (`plugins.dev_folder`).
+    Dev,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -234,11 +236,30 @@ struct VaultPack {
     error: Option<String>,
 }
 
-/// Read pack manifests without running their scripts. Disabled and broken packs
-/// are included so the hub can show them.
-fn vault_packs(scope: &Path) -> Vec<VaultPack> {
-    let root = scope.join(crate::vault_profile::FOLDER).join("plugins");
-    let Ok(entries) = fs::read_dir(&root) else {
+/// Read one pack folder's manifest without running its script.
+fn read_pack(folder: PathBuf) -> VaultPack {
+    let path = folder.join("manifest.toml");
+    let folder_name = folder
+        .file_name()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+    match Manifest::load(&path) {
+        Ok(manifest) => VaultPack {
+            folder,
+            id: manifest.id.clone(),
+            manifest: Some(manifest),
+            error: None,
+        },
+        Err(error) => VaultPack {
+            folder,
+            id: folder_name,
+            manifest: None,
+            error: Some(error.to_string()),
+        },
+    }
+}
+
+fn read_pack_folders(root: &Path) -> Vec<VaultPack> {
+    let Ok(entries) = fs::read_dir(root) else {
         return Vec::new();
     };
     let mut folders: Vec<PathBuf> = entries
@@ -247,31 +268,28 @@ fn vault_packs(scope: &Path) -> Vec<VaultPack> {
         .filter(|path| path.is_dir())
         .collect();
     folders.sort();
-    folders
-        .into_iter()
-        .map(|folder| {
-            let path = folder.join("manifest.toml");
-            let folder_name = folder.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
-            match Manifest::load(&path) {
-                Ok(manifest) => VaultPack {
-                    folder,
-                    id: manifest.id.clone(),
-                    manifest: Some(manifest),
-                    error: None,
-                },
-                Err(error) => VaultPack {
-                    folder,
-                    id: folder_name.clone(),
-                    manifest: None,
-                    error: Some(error.to_string()),
-                },
-            }
-        })
-        .collect()
+    folders.into_iter().map(read_pack).collect()
+}
+
+/// Read pack manifests without running their scripts. Disabled and broken packs
+/// are included so the hub can show them.
+fn vault_packs(scope: &Path) -> Vec<VaultPack> {
+    read_pack_folders(&scope.join(crate::vault_profile::FOLDER).join("plugins"))
+}
+
+/// Developer source: either the folder itself is one Lua pack (has
+/// `manifest.toml`) or it contains pack folders like `.milly/plugins/`.
+fn dev_packs(folder: &Path) -> Vec<VaultPack> {
+    let folder = folder.canonicalize().unwrap_or_else(|_| folder.to_path_buf());
+    if folder.join("manifest.toml").is_file() {
+        return vec![read_pack(folder)];
+    }
+    read_pack_folders(&folder)
 }
 
 fn plugin_infos(
     vault_scope: Option<&Path>,
+    dev_folder: Option<&Path>,
     profile: &crate::vault_profile::Plugins,
     lock: &PluginLock,
 ) -> Vec<PluginInfo> {
@@ -279,10 +297,48 @@ fn plugin_infos(
         .iter()
         .map(|manifest| PluginInfo::from_manifest(manifest, PluginSource::BuiltIn, profile.allows(&manifest.id)))
         .collect::<Vec<_>>();
+    let mut dev_ids: Vec<String> = Vec::new();
+    if let Some(folder) = dev_folder {
+        for pack in dev_packs(folder) {
+            let mut info = match &pack.manifest {
+                Some(manifest) => PluginInfo::from_manifest(
+                    manifest,
+                    PluginSource::Dev,
+                    profile.allows(&manifest.id) && pack.error.is_none(),
+                ),
+                None => PluginInfo::new(
+                    pack.id.clone(),
+                    pack.id.clone(),
+                    String::new(),
+                    PluginSource::Dev,
+                    false,
+                ),
+            };
+            if let Some(error) = pack.error {
+                info.fail(error);
+            }
+            dev_ids.push(info.id.clone());
+            if let Some(known) = infos.iter_mut().find(|known| known.id == info.id) {
+                if let Some(error) = info.error {
+                    known.fail(error);
+                }
+            } else {
+                infos.push(info);
+            }
+        }
+    }
     let Some(scope) = vault_scope else {
         return infos;
     };
     for pack in vault_packs(scope) {
+        // A developer pack with the same id wins over the installed copy.
+        if pack
+            .manifest
+            .as_ref()
+            .is_some_and(|manifest| dev_ids.contains(&manifest.id))
+        {
+            continue;
+        }
         let mut info = match &pack.manifest {
             Some(manifest) => {
                 let mut info = PluginInfo::from_manifest(
@@ -347,9 +403,26 @@ fn register_vault_plugins(
     registry: &mut milly_kernel::PluginRegistry,
     scope: &Path,
     profile: &crate::vault_profile::Plugins,
+    skip_ids: &[String],
+) -> Vec<(String, String)> {
+    register_packs(registry, vault_packs(scope), profile, skip_ids)
+}
+
+fn register_packs(
+    registry: &mut milly_kernel::PluginRegistry,
+    packs: Vec<VaultPack>,
+    profile: &crate::vault_profile::Plugins,
+    skip_ids: &[String],
 ) -> Vec<(String, String)> {
     let mut errors = Vec::new();
-    for pack in vault_packs(scope) {
+    for pack in packs {
+        if pack
+            .manifest
+            .as_ref()
+            .is_some_and(|manifest| skip_ids.contains(&manifest.id))
+        {
+            continue;
+        }
         let Some(manifest) = pack.manifest else {
             let error = pack.error.unwrap_or_else(|| "manifest.toml is missing".into());
             report!("Плагин vault {} не загружен: {error}", pack.folder.display());
@@ -403,6 +476,7 @@ pub fn build_runtime(
     fallback_scope: PathBuf,
     profile: &crate::vault_profile::Plugins,
     secrets: &std::collections::BTreeMap<String, String>,
+    dev_folder: Option<&Path>,
 ) -> (PluginRuntime, Vec<String>) {
     let scope = vault_scope.map(Path::to_path_buf).unwrap_or(fallback_scope);
     let vault = milly_kernel::KernelVault::new(Arc::clone(&core), scope.clone());
@@ -412,9 +486,23 @@ pub fn build_runtime(
     let mut registry = milly_kernel::PluginRegistry::new();
     register_builtins(&mut registry, profile);
     let (lock, lock_error) = PluginLock::load(vault_scope);
-    let mut infos = plugin_infos(vault_scope, profile, &lock);
+    let mut infos = plugin_infos(vault_scope, dev_folder, profile, &lock);
+    let dev_ids: Vec<String> = infos
+        .iter()
+        .filter(|info| info.source == PluginSource::Dev)
+        .map(|info| info.id.clone())
+        .collect();
+    if let Some(folder) = dev_folder {
+        apply_errors(
+            &mut infos,
+            register_packs(&mut registry, dev_packs(folder), profile, &[]),
+        );
+    }
     if let Some(scope) = vault_scope {
-        apply_errors(&mut infos, register_vault_plugins(&mut registry, scope, profile));
+        apply_errors(
+            &mut infos,
+            register_vault_plugins(&mut registry, scope, profile, &dev_ids),
+        );
     }
 
     let mut findings = Vec::new();

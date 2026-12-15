@@ -22,7 +22,7 @@ plugin hub, richer declarative settings (ADR-0030) and app-level secret storage
 | W7.55 (done) | Package format v2: `.millypack` with assets + manifest metadata | M | — |
 | W7.56 (done) | GitHub plugin source (releases, lock, cache, rollback) | L | W7.52, W7.55; W7.54 for private repos |
 | W7.57 (done) | Update preview and plugin transparency: health, release notes, version/permissions diff and mandatory confirmation of new permissions | M | W7.56 |
-| W7.58 (done) | Lua hot reload; local developer source is optional and deferred | M | W7.55 |
+| W7.58 (done) | Lua hot reload and local developer folder | M | W7.55 |
 | W7.59 (done) | Safe extension points: ribbon/toolbar command buttons, note/file menu commands, availability checks, file/document events, settings_changed (API v5, ADR-0034) | M/L | — |
 
 W7.57 is done: the plugin detail page shows a health row (active, disabled
@@ -32,8 +32,9 @@ update that adds a permission opens a confirmation dialog before installing.
 
 The catalog track is done (ADR-0035): conditional catalog refresh with
 ETag/Last-Modified (delta updates), cached package reuse and the built-in
-production minisign catalog key. Optional remaining work: local developer
-source for Lua packs (W7.58).
+production minisign catalog key. The W7.58 local developer folder is done too: Settings → Plugins →
+Developer pack folder loads one pack or a folder of packs as `PluginSource::Dev`.
+The plugin roadmap is complete.
 
 ## W7.52 (done) — Plugin hub, per-plugin page and settings search
 
@@ -200,9 +201,12 @@ and users need a clear place to enable/disable plugins and diagnose failures.
 Done: saving files in `.milly/plugins/<id>/` schedules a debounced plugin
 host rebuild (~400 ms after the last write). Saved settings and open
 notes stay intact; a broken pack reports its error on its plugin page
-and in the log while the other plugins keep running. Local developer
-source (loading a pack from an arbitrary local folder) is optional and
-remains open.
+and in the log while the other plugins keep running. Done (developer folder): Settings → Plugins → **Developer pack folder**
+points at one pack (`manifest.toml` inside) or a folder of packs; such packs
+show the source "Developer folder", are not pinned in `plugins.lock` and not
+cached, override an installed pack with the same id, keep settings in the vault
+`plugin-settings.json`, and reload on **Reload plugins** or when the folder
+value changes.
 
 **Why.** Plugin authors should not restart the app to see `main.lua` or asset
 changes; this is a good developer-experience advantage over manual reload.
