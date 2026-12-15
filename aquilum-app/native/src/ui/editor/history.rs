@@ -76,6 +76,15 @@ impl History {
         self.undo.push(step);
     }
 
+    pub fn truncate(&mut self, index: usize) {
+        self.undo.truncate(index.min(self.undo.len()));
+        self.redo.clear();
+    }
+
+    pub fn clear_redo(&mut self) {
+        self.redo.clear();
+    }
+
     pub fn has(&self, redo: bool) -> bool {
         let steps = if redo { &self.redo } else { &self.undo };
         !steps.is_empty()

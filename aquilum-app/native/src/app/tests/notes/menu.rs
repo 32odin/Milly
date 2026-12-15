@@ -217,8 +217,11 @@ fn formatting_menu_custom_color_picker_applies_hex_and_shows_it_in_the_swatch() 
     h.snapshot(&format!("highlight-picker-{}.png", if theme::is_dark() { "dark" } else { "light" }));
     h.act(picker, Picked::Color("#12ab34".into()));
     h.step();
-    assert_eq!(h.body_text(), "hello world", "hovering the picker previews without touching the note");
+    assert_eq!(h.body_text(), "=={#12ab34}hello== world", "the picker previews live");
     assert!(matches!(h.app.popup, Some(Popup::HighlightPicker { .. })));
+    h.act(picker, Picked::Color("#ff0000".into()));
+    h.step();
+    assert_eq!(h.body_text(), "=={#ff0000}hello== world");
     h.act(picker, Picked::Closed("#12ab34".into()));
     h.step();
     assert_eq!(h.body_text(), "=={#12ab34}hello== world");
@@ -230,6 +233,16 @@ fn formatting_menu_custom_color_picker_applies_hex_and_shows_it_in_the_swatch() 
     let Some(Popup::Menu { layer, .. }) = &h.app.popup else { panic!("formatting menu") };
     let swatches = crate::ui::menu::Menu::swatches(&h.root, *layer);
     assert_eq!(swatches.last().copied().flatten(), Some(theme::highlight(C::Custom([0x12, 0xab, 0x34]))));
+    h.escape();
+    h.deliver();
+    h.step();
+    h.focus_editor();
+    h.key(Key::Character("z".into()), crate::test_dir::command());
+    h.step();
+    assert_eq!(h.body_text(), "hello world", "the previewed color is one undo step");
+    h.key(Key::Character("y".into()), crate::test_dir::command());
+    h.step();
+    assert_eq!(h.body_text(), "=={#12ab34}hello== world");
 }
 
 #[test]

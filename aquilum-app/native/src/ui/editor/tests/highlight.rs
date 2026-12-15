@@ -304,6 +304,59 @@ fn ctrl_shift_h_toggles_default_highlight_and_clears_colored_highlight() {
 }
 
 #[test]
+fn live_highlight_preview_coalesces_undo_and_cancel_restores_the_original() {
+    let _lang = crate::i18n::locked("en");
+    let preview = |root: &mut masonry::app::RenderRoot, color| {
+        let id = editor_id(root);
+        root.edit_widget(id, |mut w| TextEditor::preview_highlight(&mut w.downcast(), color));
+        let _ = root.redraw();
+    };
+    let finish = |root: &mut masonry::app::RenderRoot| {
+        let id = editor_id(root);
+        root.edit_widget(id, |mut w| TextEditor::finish_highlight_preview(&mut w.downcast()));
+    };
+    let cancel = |root: &mut masonry::app::RenderRoot| {
+        let id = editor_id(root);
+        root.edit_widget(id, |mut w| TextEditor::cancel_highlight_preview(&mut w.downcast()));
+        let _ = root.redraw();
+    };
+
+    let (mut root, _) = editor("hello world");
+    select(&mut root, 0, 5);
+    preview(&mut root, C::Red);
+    assert_eq!(text(&root), "==🔴hello== world");
+    preview(&mut root, C::Blue);
+    assert_eq!(text(&root), "==🔵hello== world");
+    preview(&mut root, C::Red);
+    assert_eq!(text(&root), "==🔴hello== world");
+    finish(&mut root);
+    command_key(&mut root, "z");
+    assert_eq!(text(&root), "hello world");
+    assert_eq!(selected(&root), "hello");
+    command_key(&mut root, "y");
+    assert_eq!(text(&root), "==🔴hello== world");
+
+    let (mut root, _) = editor("hello world");
+    select(&mut root, 0, 5);
+    preview(&mut root, C::Purple);
+    assert_eq!(text(&root), "==🟣hello== world");
+    cancel(&mut root);
+    assert_eq!(text(&root), "hello world");
+    assert_eq!(selected(&root), "hello");
+    command_key(&mut root, "y");
+    assert_eq!(text(&root), "hello world", "cancel is not redoable");
+
+    let (mut root, _) = editor("=={red}hello==");
+    select(&mut root, 7, 12);
+    preview(&mut root, C::Blue);
+    assert_eq!(text(&root), "=={blue}hello==");
+    preview(&mut root, C::Red);
+    assert_eq!(text(&root), "=={red}hello==", "returning to the original color removes the preview step");
+    command_key(&mut root, "z");
+    assert_eq!(text(&root), "=={red}hello==");
+}
+
+#[test]
 fn undo_removes_the_pair_and_the_chosen_color_in_one_step() {
     let _lang = crate::i18n::locked("en");
     let (mut root, _) = editor("");

@@ -21,12 +21,109 @@ impl TextEditor {
         self.doc.markdown.is_some() && !self.single_line && !self.readonly && self.relay.is_none()
     }
 
+    pub fn preview_highlight(this: &mut WidgetMut<'_, Self>, color: HighlightColor) {
+        if this.widget.preview_highlight_color(color) {
+            this.widget.follow_caret = true;
+            Self::edited(this);
+        }
+    }
+
+    pub fn finish_highlight_preview(this: &mut WidgetMut<'_, Self>) {
+        this.widget.highlight_preview = None;
+    }
+
+    pub fn cancel_highlight_preview(this: &mut WidgetMut<'_, Self>) {
+        if this.widget.cancel_highlight_preview_state() {
+            this.widget.follow_caret = true;
+            Self::edited(this);
+        }
+    }
+
     pub fn highlight_at_selection(&self) -> Option<HighlightColor> {
+        self.highlight_span_at_selection().map(|(_, _, color)| color)
+    }
+
+    fn highlight_span_at_selection(&self) -> Option<(Range<usize>, Range<usize>, HighlightColor)> {
         let range = self.selection();
         let (line_start, line_end) = (self.doc.line_at(range.start).start, self.doc.line_at(range.end).end);
         let text = self.doc.copy(line_start..line_end);
         let local = range.start - line_start..range.end - line_start;
-        markdown::highlight_at(&text, local).map(|(_, _, color)| color)
+        markdown::highlight_at(&text, local).map(|(whole, inner, color)| {
+            (line_start + whole.start..line_start + whole.end, line_start + inner.start..line_start + inner.end, color)
+        })
+    }
+
+    pub(super) fn cancel_highlight_preview_state(&mut self) -> bool {
+        if self.highlight_preview.take().is_none() {
+            return false;
+        }
+        let reverted = self.rewind(false);
+        self.history.clear_redo();
+        reverted
+    }
+
+    pub(super) fn preview_highlight_color(&mut self, color: HighlightColor) -> bool {
+        if self.highlight_at_selection() == Some(color) {
+            return false;
+        }
+        if self.highlight_preview.is_none() {
+            let range = self.selection();
+            let (line_start, line_end) = (self.doc.line_at(range.start).start, self.doc.line_at(range.end).end);
+            let text = self.doc.copy(line_start..line_end);
+            let local = range.start - line_start..range.end - line_start;
+            let (start, removed) = if let Some((whole, _, _)) = markdown::highlight_at(&text, local) {
+                let whole = line_start + whole.start..line_start + whole.end;
+                (whole.start, self.doc.copy(whole))
+            } else {
+                let target = if range.is_empty() {
+                    match markdown::word_at(&text, range.start - line_start) {
+                        Some(word) => line_start + word.start..line_start + word.end,
+                        None => return false,
+                    }
+                } else {
+                    range
+                };
+                if !self.highlight_allowed(&target) {
+                    return false;
+                }
+                (target.start, self.doc.copy(target))
+            };
+            self.highlight_preview = Some(super::state::HighlightPreview {
+                history_len: self.history.len(),
+                start,
+                removed,
+                before: (self.anchor, self.focus),
+            });
+        }
+        if !self.apply_highlight(color) {
+            return false;
+        }
+        let Some((whole, _, _)) = self.highlight_span_at_selection() else { return true };
+        let Some(session) = self.highlight_preview.as_ref() else { return true };
+        let start = session.start;
+        if whole.start != start || whole.end > self.doc.len() {
+            return true;
+        }
+        let inserted = self.doc.copy(start..whole.end);
+        if inserted == session.removed {
+            let history_len = session.history_len;
+            self.highlight_preview = None;
+            self.history.truncate(history_len);
+            return true;
+        }
+        let step = crate::ui::editor::history::Step {
+            changes: vec![crate::ui::editor::change::Change {
+                at: start,
+                removed: session.removed.clone(),
+                inserted,
+            }],
+            before: session.before,
+            after: (self.anchor, self.focus),
+            kind: Kind::Other,
+            time: std::time::Instant::now(),
+        };
+        self.history.replace_since(session.history_len, step);
+        true
     }
 
     pub(super) fn toggle_highlight(&mut self) -> bool {

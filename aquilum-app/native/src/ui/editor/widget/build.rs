@@ -61,6 +61,7 @@ impl TextEditor {
             suggest: None,
             highlight_request: None,
             highlight_session: None,
+            highlight_preview: None,
             find: find::Find::default(),
             smart: Smart::default(),
             suggest_shown: None,

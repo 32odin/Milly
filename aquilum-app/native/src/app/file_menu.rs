@@ -380,17 +380,30 @@ impl App {
                 }
             }
             Some(Popup::HighlightPicker { layer, editor }) => match action.downcast_ref::<crate::ui::settings::controls::Picked>() {
+                Some(crate::ui::settings::controls::Picked::Color(hex)) => {
+                    if let Some([r, g, b]) = crate::ui::theme::parse_hex(hex)
+                        && root.has_widget(editor)
+                    {
+                        root.edit_widget(editor, |mut w| {
+                            TextEditor::preview_highlight(&mut w.downcast(), milly_content::highlight::HighlightColor::Custom([r, g, b]));
+                        });
+                    }
+                    self.popup = Some(Popup::HighlightPicker { layer, editor });
+                }
                 Some(crate::ui::settings::controls::Picked::Closed(hex)) => {
                     if root.has_widget(layer) {
                         root.remove_layer(layer);
                     }
                     root.focus_on(Some(editor));
-                    if let Some([r, g, b]) = crate::ui::theme::parse_hex(hex) {
-                        self.format_command(
-                            root,
-                            editor,
-                            crate::app::editor_requests::FormatCommand::Highlight(milly_content::highlight::HighlightColor::Custom([r, g, b])),
-                        );
+                    if let Some([r, g, b]) = crate::ui::theme::parse_hex(hex)
+                        && root.has_widget(editor)
+                    {
+                        root.edit_widget(editor, |mut w| {
+                            TextEditor::preview_highlight(&mut w.downcast(), milly_content::highlight::HighlightColor::Custom([r, g, b]));
+                            TextEditor::finish_highlight_preview(&mut w.downcast());
+                        });
+                    } else if root.has_widget(editor) {
+                        root.edit_widget(editor, |mut w| TextEditor::cancel_highlight_preview(&mut w.downcast()));
                     }
                 }
                 _ => self.popup = Some(Popup::HighlightPicker { layer, editor }),

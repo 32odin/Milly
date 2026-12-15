@@ -178,9 +178,11 @@ widgets.
   under the pointer never auto-opens the next level.
 - The Highlight submenu ends with **Custom color…**, which opens the shared
   `ColorPicker` beside the menu seeded with the current highlight color. The
-  picked `#rrggbb` is applied on close as `=={#rrggbb}text==`, and reopening the
-  menu shows that custom color and check on the custom row. Custom themes also
-  accept all seven `highlight_*` colors; starter export includes them.
+  editor previews `=={#rrggbb}text==` live while the picker changes; closing
+  commits the final color as one undo step and Back cancels/restores the
+  original highlight. Reopening the menu shows that custom color and check on
+  the custom row. Custom themes also accept all seven `highlight_*` colors;
+  starter export includes them.
 - `Ctrl/Cmd+Shift+H` in the Markdown editor toggles the default highlight on the
   selection or word under the caret; pressing it inside any existing highlight
   (default, named, custom) removes the highlight. It is listed in Settings ->
