@@ -288,10 +288,10 @@
   --q-reader-quote-hover-bg: var(--q-blue-alpha-46);
   --q-reader-quote-active-bg: var(--q-blue-alpha-70);
 
-  --q-switch-width: 2.375rem;
-  --q-switch-height: 1.375rem;
+  --q-switch-width: 2.25rem;
+  --q-switch-height: 1.25rem;
   --q-switch-handle-size: var(--q-size-16);
-  --q-switch-handle-inset: var(--q-unit-3);
+  --q-switch-handle-inset: var(--q-unit-2);
   --q-switch-handle-travel: calc(
     var(--q-switch-width) - var(--q-switch-handle-size) - var(--q-switch-handle-inset) * 2
   );
