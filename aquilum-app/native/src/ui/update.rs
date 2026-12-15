@@ -91,7 +91,7 @@ impl Widget for Splash {
         let shape = RoundedRect::from_rect(card, size::DIALOG_RADIUS);
         box_shadow(painter, shape, tm.dialog_shadow);
         painter.fill(shape, tm.dialog_bg).draw();
-        painter.stroke(&RoundedRect::from_rect(card.inflate(-0.5, -0.5), size::DIALOG_RADIUS - 0.5), &Stroke::new(size::BORDER_1), tm.dialog_border).draw();
+        painter.stroke(&crate::ui::style::inside_border(card, size::DIALOG_RADIUS), &Stroke::new(size::BORDER_1), tm.dialog_border).draw();
         let inner = card.width() - pad * 2.0;
         let mut y = card.y0 + pad;
         let [title, detail] = &mut self.lines;

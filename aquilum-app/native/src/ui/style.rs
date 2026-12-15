@@ -1,4 +1,5 @@
 use masonry::core::{DefaultProperties, PropertySet, PropertyStack, Selector, StyleProperty};
+use masonry::kurbo::{Rect, RoundedRect};
 use masonry::parley::{FontWeight, LineHeight};
 use masonry::peniko::Color;
 use masonry::properties::{Background, BorderColor, CaretColor, ContentColor, SelectionColor};
@@ -7,6 +8,18 @@ use masonry::widgets::{Flex, SizedBox};
 use super::editor::TextEditor;
 use super::theme;
 use super::tokens::{Theme, number, size};
+
+/// A 1px border path sitting just inside `rect`: half-pixel inset, radius
+/// reduced by the same half pixel so the stroke covers the edge instead of
+/// straddling it.
+pub fn inside_border(rect: Rect, radius: f64) -> RoundedRect {
+    RoundedRect::from_rect(rect.inflate(-0.5, -0.5), (radius - 0.5).max(0.0))
+}
+
+/// A 1px focus or contrast ring sitting just outside `rect`.
+pub fn outside_border(rect: Rect, radius: f64) -> RoundedRect {
+    RoundedRect::from_rect(rect.inflate(0.5, 0.5), radius + 0.5)
+}
 
 pub fn ui_text(line: f32) -> Vec<StyleProperty> {
     let font = theme::ui_font_settings();

@@ -4,7 +4,7 @@ use masonry::core::{
     UpdateCtx, Widget, WidgetMut, render_text,
 };
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size, Stroke};
+use masonry::kurbo::{Affine, Axis, Point, Rect, Size, Stroke};
 use masonry::layout::{LenReq, Length};
 
 use super::marked::{CardLayouts, paint_marked, snippet_line};
@@ -129,7 +129,7 @@ impl Widget for ResultCard {
         }
         let t = theme::current();
         let bounds = ctx.content_box();
-        let shape = RoundedRect::from_rect(bounds.inflate(-0.5, -0.5), size::RADIUS_XL);
+        let shape = crate::ui::style::inside_border(bounds, size::RADIUS_XL);
         let template = self.kind == CardKind::Template;
         let fill = if self.selected {
             Some(t.bg_accent_subtle)

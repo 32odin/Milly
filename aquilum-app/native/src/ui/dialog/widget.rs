@@ -125,7 +125,7 @@ impl Widget for Modal {
             let shape = RoundedRect::from_rect(self.card_rect, size::DIALOG_RADIUS);
             box_shadow(painter, shape, t.dialog_shadow);
             painter.fill(shape, t.dialog_bg).draw();
-            let border = RoundedRect::from_rect(self.card_rect.inflate(-0.5, -0.5), size::DIALOG_RADIUS - 0.5);
+            let border = crate::ui::style::inside_border(self.card_rect, size::DIALOG_RADIUS);
             painter.stroke(&border, &Stroke::new(size::BORDER_1), t.dialog_border).draw();
         }
     }

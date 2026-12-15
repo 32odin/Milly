@@ -58,7 +58,7 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
         painter.fill(RoundedRect::from_rect(bounds, size::SIDEBAR_ITEM_RADIUS), color).draw();
     }
     if drop_over {
-        let ring = RoundedRect::from_rect(bounds.inflate(-0.5, -0.5), size::SIDEBAR_ITEM_RADIUS - 0.5);
+        let ring = crate::ui::style::inside_border(bounds, size::SIDEBAR_ITEM_RADIUS);
         painter.stroke(&ring, &masonry::kurbo::Stroke::new(size::BORDER_1), t.border_accent).draw();
     }
 

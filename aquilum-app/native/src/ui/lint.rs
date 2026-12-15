@@ -23,7 +23,6 @@ const ALLOWED: &[&str] = &[
     "ui/book/draw.rs",
     "ui/book/thumb.rs",
     "ui/book/star.rs",
-    "ui/book/page_cover/",
     "ui/settings/controls/picker/paint.rs",
     "ui/icons/logos.rs",
     "ui/scene_paint.rs",

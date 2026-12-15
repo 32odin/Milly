@@ -85,8 +85,8 @@ impl Widget for PageCover {
             painter.fill(RoundedRect::from_rect(bounds, size::BOOK_COVER_RADIUS), &*marker).draw();
         }
         if self.repositioning {
-            let frame = RoundedRect::from_rect(bounds.inset(-0.5), size::BOOK_COVER_RADIUS);
-            painter.stroke(&frame, &Stroke::new(size::BORDER_1), tm.border_accent.multiply_alpha(0.5)).draw();
+            let frame = crate::ui::style::outside_border(bounds, size::BOOK_COVER_RADIUS);
+            painter.stroke(&frame, &Stroke::new(size::BORDER_1), tm.border_accent_subtle).draw();
         }
     }
 

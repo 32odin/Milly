@@ -86,7 +86,7 @@ impl Widget for ActionBar {
         let shape = RoundedRect::from_rect(ctx.content_box(), size::RADIUS_XL);
         box_shadow(painter, shape, tm.shadow_action);
         painter.fill(shape, tm.book_actions_bg).draw();
-        let inner = RoundedRect::from_rect(ctx.content_box().inset(-0.5), size::RADIUS_XL - 0.5);
+        let inner = crate::ui::style::outside_border(ctx.content_box(), size::RADIUS_XL);
         painter.stroke(&inner, &Stroke::new(size::BORDER_1), tm.book_actions_border).draw();
     }
 

@@ -51,7 +51,7 @@ pub(super) fn thumbnail_body(painter: &mut Painter<'_>, bounds: Rect, image: &Im
             painter.fill(Rect::new(0.0, 0.0, 130.0, 166.0), &radial).transform(view).brush_transform(Some(brush)).draw();
         });
     });
-    let border = RoundedRect::from_rect(bounds.inset(-0.5), size::BOOK_THUMB_RADIUS - 0.5);
+    let border = crate::ui::style::outside_border(bounds, size::BOOK_THUMB_RADIUS);
     painter.stroke(&border, &Stroke::new(size::BORDER_1), tm.book_thumb_border).draw();
 }
 

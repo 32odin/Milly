@@ -121,7 +121,7 @@ impl Widget for IconButton {
             painter.fill(shape, t.bg_scrim).draw();
             if ctx.is_hovered() || self.press.down {
                 painter.fill(shape, t.bg_surface_overlay).draw();
-                painter.stroke(&shape.rect().inset(-0.5).to_rounded_rect(size::RADIUS_LG), &Stroke::new(size::BORDER_1), t.border_contrast_inverse).draw();
+                painter.stroke(&crate::ui::style::outside_border(shape.rect(), size::RADIUS_LG), &Stroke::new(size::BORDER_1), t.border_contrast_inverse).draw();
             }
             let (glyph, stroke) = self.size.glyph(false);
             self.icon.draw(painter, bounds.center() - Vec2::new(glyph / 2.0, glyph / 2.0), glyph, stroke, t.icon_muted);

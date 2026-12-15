@@ -1,6 +1,6 @@
 use masonry::core::{PaintCtx, render_text};
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Point, RoundedRect, Stroke};
+use masonry::kurbo::{Affine, Point, Stroke};
 
 use super::{Kind, WorkspaceRow};
 use crate::ui::tokens::size;
@@ -11,7 +11,7 @@ impl WorkspaceRow {
     pub(super) fn draw(&mut self, ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
         let bounds = ctx.content_box();
-        let shape = RoundedRect::from_rect(bounds.inflate(-0.5, -0.5), size::WORKSPACE_ROW_RADIUS);
+        let shape = crate::ui::style::inside_border(bounds, size::WORKSPACE_ROW_RADIUS);
         if ctx.is_hovered() {
             painter.fill(shape, t.workspace_row_bg_hover).draw();
             painter.stroke(&shape, &Stroke::new(size::BORDER_1), t.workspace_row_border).draw();

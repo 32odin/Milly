@@ -95,7 +95,7 @@ impl ReaderView {
             let shape = RoundedRect::from_rect(self.toolbar, size::RADIUS_XL);
             box_shadow(painter, shape, tm.elevation_md);
             painter.fill(shape, tm.bg_surface).draw();
-            painter.stroke(&RoundedRect::from_rect(self.toolbar.inflate(-0.5, -0.5), size::RADIUS_XL - 0.5), &Stroke::new(size::BORDER_1), tm.border_subtle).draw();
+            painter.stroke(&crate::ui::style::inside_border(self.toolbar, size::RADIUS_XL), &Stroke::new(size::BORDER_1), tm.border_subtle).draw();
             let (from, to) = self.ordered().expect("выделение проверено выше");
             let text = self.session.text(from, to);
             let line = Self::line_height();

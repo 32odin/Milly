@@ -41,6 +41,6 @@ pub enum Changed {
 }
 
 pub(super) fn ring(painter: &mut Painter<'_>, shape: RoundedRect, color: masonry::peniko::Color) {
-    let outer = RoundedRect::from_rect(shape.rect().inflate(0.5, 0.5), shape.radii().top_left + 0.5);
+    let outer = crate::ui::style::outside_border(shape.rect(), shape.radii().top_left);
     painter.stroke(&outer, &Stroke::new(size::BORDER_1), color).draw();
 }
