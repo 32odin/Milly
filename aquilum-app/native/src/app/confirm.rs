@@ -25,6 +25,12 @@ impl App {
         self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Confirm(dialog, then));
     }
 
+    /// Destructive confirmation with the danger confirm button.
+    pub(in crate::app) fn ask_danger(&mut self, root: &mut RenderRoot, then: Confirmed, title: &str, description: &str, cancel: &str, confirm: &str) {
+        let (layer, dialog) = ConfirmDialog::danger(title, description, cancel, confirm);
+        self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Confirm(dialog, then));
+    }
+
     pub(in crate::app) fn on_confirm(&mut self, root: &mut RenderRoot, dialog: DialogIds, then: Confirmed, id: WidgetId, action: &ErasedAction) {
         let Some(answer) = dialog.answer(id, action) else {
             self.popup = Some(Popup::Confirm(dialog, then));
@@ -63,6 +69,6 @@ impl App {
             (false, false, notes) => (t(if notes { "confirm.noteTitle" } else { "confirm.fileTitle" }), t_with("confirm.noteDescription", &[("name", &name)])),
         };
         let confirm = if many { t_with("confirm.deleteMany", &[("count", &count)]) } else { t("common.delete") };
-        self.ask(root, Confirmed::Delete(targets), &title, &description, &t("common.cancel"), &confirm);
+        self.ask_danger(root, Confirmed::Delete(targets), &title, &description, &t("common.cancel"), &confirm);
     }
 }

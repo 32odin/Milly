@@ -44,7 +44,7 @@ pub fn body(mode: Mode, methods: &[Method], method: Method, listing: Option<&Lis
         };
         let head = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
         let head = if graph {
-            head.with_fixed(heading_label(&heading)).with(NewWidget::new(Caption::trailing(&t("analysis.scoreColumn"), |t| t.text_primary.multiply_alpha(0.4))), 1.0)
+            head.with_fixed(heading_label(&heading)).with(NewWidget::new(Caption::trailing(&t("analysis.scoreColumn"), |t| t.text_muted)), 1.0)
         } else {
             head.with(heading_label(&heading), 1.0)
         };

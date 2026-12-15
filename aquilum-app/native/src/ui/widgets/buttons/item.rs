@@ -74,19 +74,24 @@ impl Widget for ItemButton {
         let bounds = ctx.content_box();
         let hovered = ctx.is_hovered() || self.press.down;
         paint_item_bg(painter, bounds, self.active, hovered);
-        let hovered = hovered || self.active;
         let pad = size::SIDEBAR_ITEM_PADDING;
         let slot = size::SIDEBAR_ICON_SIZE;
         let glyph = size::SIZE_16;
         let inset = (slot - glyph) / 2.0;
-        let icon_color = if hovered { t.sidebar_icon_hover } else { t.sidebar_icon };
+        let (icon_color, text_color) = if self.active {
+            (t.icon_accent, t.text_accent)
+        } else if hovered {
+            (t.sidebar_icon_hover, t.sidebar_text)
+        } else {
+            (t.sidebar_icon, t.sidebar_text)
+        };
         self.icon.draw(painter, Point::new(bounds.x0 + pad + inset, bounds.center().y - glyph / 2.0), glyph, 1.6, icon_color);
 
         let text_x = pad + slot + size::SIDEBAR_ITEM_GAP;
         let available = (bounds.width() - text_x - pad).max(0.0);
         let layout = self.line.layout(ctx, &self.text, available, text::Style::ui(slot));
         let origin = Affine::translate((bounds.x0 + text_x, bounds.center().y - slot / 2.0));
-        render_text(painter, origin, layout, &[t.sidebar_text.into()], true);
+        render_text(painter, origin, layout, &[text_color.into()], true);
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
@@ -111,9 +116,8 @@ impl Widget for ItemButton {
 }
 
 pub fn paint_item_bg(painter: &mut Painter<'_>, bounds: Rect, active: bool, hovered: bool) {
-    let t = theme::current();
-    let bg = if active { Some(t.sidebar_item_active_bg) } else { hovered.then_some(t.sidebar_item_hover_bg) };
-    if let Some(bg) = bg {
+    let bg = crate::ui::widgets::row_fill(hovered, active);
+    if bg != masonry::peniko::Color::TRANSPARENT {
         painter.fill(RoundedRect::from_rect(bounds, size::SIDEBAR_ITEM_RADIUS), bg).draw();
     }
 }

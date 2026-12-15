@@ -16,6 +16,8 @@ pub enum Variant {
     Secondary,
     Ghost,
     Link,
+    /// Destructive actions: same shape as `Primary`, danger fill.
+    Danger,
 }
 
 #[derive(Clone, Copy)]
@@ -44,6 +46,11 @@ pub fn paint_button<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, bounds:
         Variant::Primary => {
             let shadow = if look.joined.is_some() { &[][..] } else if look.size == ControlSize::Xs { t.shadow_action_xs } else { t.shadow_action };
             paint_primary(painter, shape, look.hovered, shadow);
+            (t.text_on_accent, t.icon_on_accent)
+        }
+        Variant::Danger => {
+            let shadow = if look.joined.is_some() { &[][..] } else if look.size == ControlSize::Xs { t.shadow_action_xs } else { t.shadow_action };
+            paint_danger(painter, shape, look.hovered, shadow);
             (t.text_on_accent, t.icon_on_accent)
         }
         Variant::Secondary => {
@@ -85,14 +92,23 @@ pub fn paint_button<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, bounds:
 
 pub fn paint_primary<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape: RoundedRect, hovered: bool, shadow: &[Shadow]) {
     let t = theme::current();
+    paint_solid_action(painter, shape, hovered, shadow, t.bg_accent, t.icon_accent);
+}
+
+pub fn paint_danger<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape: RoundedRect, hovered: bool, shadow: &[Shadow]) {
+    let t = theme::current();
+    paint_solid_action(painter, shape, hovered, shadow, t.bg_danger, t.red_400);
+}
+
+fn paint_solid_action<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape: RoundedRect, hovered: bool, shadow: &[Shadow], fill_color: Color, edge_color: Color) {
     let (bounds, radii, edge) = (shape.rect(), shape.radii(), size::BUTTON_HIGHLIGHT_WIDTH);
     let inset = |by: f64| RoundedRect::from_rect(bounds.inset(-by), (
         (radii.top_left - by).max(0.0), (radii.top_right - by).max(0.0),
         (radii.bottom_right - by).max(0.0), (radii.bottom_left - by).max(0.0),
     ));
     box_shadow(painter, shape, shadow);
-    painter.fill(shape, t.bg_accent).draw();
-    painter.stroke(&inset(edge / 2.0), &Stroke::new(edge), t.icon_accent).draw();
+    painter.fill(shape, fill_color).draw();
+    painter.stroke(&inset(edge / 2.0), &Stroke::new(edge), edge_color).draw();
     let (fill, ring, mix) = if hovered {
         (number::BUTTON_SHINE_FILL_HOVER, number::BUTTON_SHINE_RING_HOVER, Mix::Overlay)
     } else {

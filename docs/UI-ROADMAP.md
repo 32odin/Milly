@@ -1,0 +1,133 @@
+# UI roadmap — consistency and usability
+
+Plan that follows the audit in [`UI-AUDIT.md`](UI-AUDIT.md). Each slice is one
+focused commit with targeted tests; visual checks use the snapshot gallery and
+the ignored `AQ_OUT` tests.
+
+## Order at a glance
+
+| Slice | Task | Size | Status |
+| --- | --- | --- | --- |
+| U1 | States, danger confirmations, dialog headers, control chrome, shared empty state | M | done |
+| U2 | Token hygiene: raw metrics/colours to tokens, border helper, token lint test | L | next |
+| U3 | Settings controls and rows: one 32px trailing scale, field parity, steppers, switch | M | |
+| U4 | Typography scale: headings, captions, line heights that follow UI font size | M | |
+| U5 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | |
+| U6 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | |
+| U7 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | |
+| U8 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | |
+| U9 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | |
+
+## U1 — States, danger confirmations, headers, control chrome (done)
+
+- Shared `ui::widgets::row_fill(hovered, selected)`: hover uses neutral
+  `bg_surface_hover`, selected uses `bg_accent_subtle`; applied to
+  `ItemButton` (plus accent icon/text when active), `DocumentItem`, file-tree
+  rows, `ResultCard`.
+- Counters/score captions use `text_muted` instead of ad-hoc `× 0.4` alpha.
+- `TextButton` gains `Variant::Danger` (`paint_danger`, danger fill + red edge);
+  `ConfirmDialog::danger` used for delete (files, workspaces), wipe
+  (history/trash), plugin rollback and clear cache, graph reset.
+- Dialog header and settings sub-header titles: primary text, semibold, shared
+  leading.
+- `Segmented` is 32px high (24px segment + 4px pad); `DropdownButton` uses the
+  same surface/border as `InputBox` and a focus border when open; shared `Chip`
+  is 24px (8px horizontal padding) with accent-tint selection.
+- File-tree empty state matches the shared empty-state geometry (48px icon,
+  centred text, token gap/padding); templates no longer double padding.
+- Snapshot gallery covers `Variant::Danger`; unit test locks hover ≠ selected.
+
+## U2 — Token hygiene and lint
+
+- Replace the 128 non-diagram numeric constants (`editor/markdown/metrics.rs`,
+  `editor/embed/metrics.rs`, media controls, table, dictation chips/segments,
+  book/star/graph/search/plugin view) with `size::*`/`number::*` or component
+  tokens; add missing token references so `build.rs` emits them.
+- Pull editor typography from component tokens (heading 1/2 sizes, max width,
+  list indent/padding, code radius) and use `--q-graph-settings-width`,
+  `--q-search-height`, `--q-book-*` where re-implemented.
+- Replace literal alpha derivations with semantic tokens where they exist
+  (`text_muted`, `bg_accent_subtle`, `icon_muted`, ...); keep colour picker
+  math, brand art and the Mermaid shading table on an explicit whitelist.
+- Add one shared inside-border helper (rect inset −0.5, radius −0.5, 1px
+  stroke) and use it at the 12 duplicated sites.
+- Collapse `ROUNDED_*` usages into `RADIUS_*` (keep aliases generated), fix
+  stale `variables.json`/`tokens:sync` comments or add the generator note.
+- Add a unit test scanning non-test `src/ui`/`src/app` sources for forbidden
+  raw colours/strokes/literal constants with a documented whitelist; wire into
+  the native test tier.
+
+## U3 — Settings controls and rows
+
+- One 32px trailing column for inputs, dropdowns, buttons, segmented and
+  switches; stepper buttons at least 28px; remove the zig-zag when a 186px
+  control falls under the label.
+- `DropdownButton`: focusability, disabled state, keyboard opening, shared
+  field chrome tokens (`INPUT_WIDTH` as a token).
+- `Switch` token size/alignment and focus ring; `SecretField` text editing
+  parity (selection/caret) or consistent focus ring; `Swatch` shows the current
+  colour and hover/focus state.
+- Unify `find_bar` (InputBox-based) with the other fields where practical.
+
+## U4 — Typography scale
+
+- Define explicit levels: dialog/section title (semibold primary), row label
+  (base), description (muted), caption (small), error (danger, not caption).
+- Make free-standing text line height derive from the configured UI font size;
+  fix controls that clip at large UI font sizes (12–32 range).
+- Use component tokens for editor headings; align backlinks/analysis/workspaces
+  headings with one heading primitive.
+- Audit muted/tertiary colour roles for list titles in panels, settings and
+  menus (one role per meaning).
+
+## U5 — Dialogs and modals
+
+- One dialog header everywhere (settings sub-header uses shared header).
+- Lookup dialogs keep the headerless search pattern but gain a consistent
+  accessible title and optional close; document the pattern.
+- Add a one-action info/error dialog (title + message + single close/retry)
+  and move export/transfer/update failure dialogs there; keep confirmations
+  separate with cancel + confirm.
+- Confirm dialogs: consistent width token, no accidental outside-close for
+  destructive forms if needed; close affordance rules.
+- `PluginView`: close only via Esc, its close button or backdrop (not clicks
+  inside the card). `Splash` reuses the dialog card chrome; `WorkspaceRow` and
+  other fixed widths move to component tokens.
+
+## U6 — Feedback and errors
+
+- Single queued notice/toast channel; update bar and dictation errors no
+  longer overwrite each other.
+- Save/open error banners use readable error text and one retry button size.
+- Surface mutation failures that only hit the log (workspace actions, trash,
+  export/import, settings writes) as notices.
+- Graph failure notice uses a real button widget (focusable/accessible).
+
+## U7 — Keyboard and focus
+
+- Focusable controls with one focus ring: `TextButton`, `IconButton`,
+  `ItemButton`, `DocumentItem`, `DropdownButton`, `Switch`, `Chip`,
+  `WorkspaceRow`, `WindowButton`; Enter/Space activation.
+- Arrow-key navigation (Up/Down/Enter/Esc) for every popup menu kind (file,
+  tab, sort, windows, dropdown lists, settings menus, workspaces).
+- Tooltips for icon-only/truncated controls; accessibility roles/labels audit.
+
+## U8 — Menus and popups
+
+- Extend `Entry` with optional shortcut and checked fields; map settings
+  `Action::Menu` to icon-bearing entries; unify menu row height (28px) vs
+  list rows (32px) and document the rule.
+- Remove parallel tuple reshaping in note/file/editor menus where a shared
+  entry builder fits.
+
+## U9 — Screen polish
+
+- Replace-preview rows: either make them interactive (jump to match) or render
+  a non-interactive list without hover/pointer affordance.
+- Consolidate chips: one pill primitive for filters, tags and dictation chips;
+  align icon glyph sizes/strokes per control size (titlebar, tab close, reader,
+  graph, dictation).
+- Compact/mobile: explicit sizes promote consistently (`ControlSize::fit`),
+  check hidden controls and touch targets.
+- Regenerate the snapshot gallery and keep the visual review checklist in this
+  document up to date.

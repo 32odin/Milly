@@ -37,7 +37,7 @@ impl App {
                 Effect::None
             }
             Action::Wipe(wipe) => {
-                let (layer, confirm) = ConfirmDialog::new(&t(&wipe.key("clearTitle")), &t(&wipe.key("clearDescription")), &t("common.cancel"), &t(&wipe.key("clearConfirm")));
+                let (layer, confirm) = ConfirmDialog::danger(&t(&wipe.key("clearTitle")), &t(&wipe.key("clearDescription")), &t("common.cancel"), &t(&wipe.key("clearConfirm")));
                 root.add_layer(layer, Point::ORIGIN);
                 root.focus_on(Some(confirm.layer));
                 dialog.confirm = Some((confirm, crate::ui::settings::schema::ConfirmKind::Wipe(wipe)));
@@ -113,7 +113,7 @@ impl App {
             }
             Action::CatalogInstall(id) => self.install_catalog(&id),
             Action::CatalogRollback(id, version) => {
-                let (layer, confirm) = ConfirmDialog::new(
+                let (layer, confirm) = ConfirmDialog::danger(
                     &t("settings.plugins.rollbackTitle"),
                     &crate::i18n::t_with("settings.plugins.rollbackDescription", &[("id", &id), ("version", &version)]),
                     &t("common.cancel"),
@@ -125,7 +125,7 @@ impl App {
                 Effect::None
             }
             Action::CatalogClearCache => {
-                let (layer, confirm) = ConfirmDialog::new(
+                let (layer, confirm) = ConfirmDialog::danger(
                     &t("settings.plugins.clearCacheTitle"),
                     &t("settings.plugins.clearCacheDescription"),
                     &t("common.cancel"),

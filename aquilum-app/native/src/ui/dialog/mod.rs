@@ -41,7 +41,12 @@ pub struct Modal {
 }
 
 pub fn header(title: &str, close: Option<NewWidget<impl Widget>>) -> NewWidget<Flex> {
-    let title = label(title, |t| t.text_secondary, None, Leading::Px(size::SIZE_20 as f32));
+    let title = label(
+        title,
+        |t| t.text_primary,
+        Some(crate::ui::tokens::number::FONT_WEIGHT_UI_STRONG as f32),
+        Leading::Px(size::SIZE_20 as f32),
+    );
     let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(title, 1.0);
     if let Some(close) = close {
         row = row.with_fixed(close);

@@ -15,7 +15,7 @@ pub(super) fn snapshot(scene: &Scene) {
     for button in [ControlSize::L, ControlSize::M, ControlSize::S, ControlSize::Xs] {
         for icons in [false, true] {
             let mut row = Flex::row();
-            for variant in [Variant::Primary, Variant::Secondary, Variant::Ghost, Variant::Link] {
+            for variant in [Variant::Primary, Variant::Secondary, Variant::Ghost, Variant::Link, Variant::Danger] {
                 for pressed in [false, true] {
                     let widget = TextButton::new("Button", variant).size(button).pressed(pressed);
                     let widget = if icons { widget.icon_before(icons::FOLDER).icon_after(icons::ARROW_UP_RIGHT) } else { widget };

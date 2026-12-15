@@ -1,8 +1,6 @@
 use aquilum_core::text::matcher::{IGNORE_CASE, Matcher};
 use masonry::app::RenderRoot;
-use masonry::core::{ErasedAction, NewWidget, PropertySet, WidgetId};
-use masonry::layout::Length;
-use masonry::properties::Padding;
+use masonry::core::{ErasedAction, NewWidget, WidgetId};
 use crate::ui::editor::TextAction;
 
 use super::super::{App, Outcome, Popup};
@@ -12,7 +10,6 @@ use crate::ui::handle::Handle;
 use crate::ui::icons;
 use crate::ui::scroll::ScrollArea;
 use crate::ui::search::{empty_state_with, results_list, CardAction, CardData, CardKind, Marks, Placeholder, ResultCard};
-use crate::ui::tokens::size;
 use crate::ui::widgets::{ControlSize, Pressed, Slot, TextButton, Variant};
 
 fn marks(text: &str, query: &str) -> Marks {
@@ -40,7 +37,6 @@ impl App {
             state.cards.clear();
 
             let empty = empty_state_with(icons::FILE_TEXT, &label, Some(&hint), Some(create_btn.erased()));
-            let empty = empty.with_props(PropertySet::new().with(Padding::all(Length::px(size::SPACE_24))));
             let body = state.body;
             body.edit(root, |mut slot| Slot::set_child(&mut slot, empty.erased()));
             return;

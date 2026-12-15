@@ -65,8 +65,15 @@ pub(super) fn toolbar(query: &str) -> (NewWidget<Flex>, Toolbar) {
 }
 
 pub(super) fn empty_state() -> (NewWidget<Flex>, WidgetId) {
-    let icon = IconView::new(icons::FILE_TEXT, size::SIZE_40, size::SIZE_28, 1.4, |t| t.icon_muted);
+    let icon = IconView::new(
+        icons::FILE_TEXT,
+        size::EMPTY_STATE_ICON_CONTAINER,
+        size::EMPTY_STATE_ICON_SIZE,
+        1.4,
+        |t| t.icon_muted,
+    );
     let title = Label::new(&t("fileTree.empty"), |t| t.text_secondary)
+        .centered()
         .leading(Leading::Times(crate::ui::tokens::number::FONT_LINE_HEIGHT_SNUG as f32));
     let title = NewWidget::new(title);
     let button = NewWidget::new(TextButton::new(t("editor.createNote"), Variant::Primary));
@@ -80,7 +87,7 @@ pub(super) fn empty_state() -> (NewWidget<Flex>, WidgetId) {
     let state = NewWidget::new(state).with_props(
         PropertySet::new()
             .with(Gap::new(Length::px(size::EMPTY_STATE_GAP)))
-            .with(Padding::from_vh(Length::px(size::SPACE_16), Length::px(size::SPACE_8))),
+            .with(Padding::from_vh(Length::px(size::EMPTY_STATE_PADDING_Y), Length::px(size::SPACE_8))),
     );
     (state, id)
 }

@@ -14,12 +14,22 @@ pub struct ConfirmDialog;
 
 impl ConfirmDialog {
     pub fn new(title: &str, description: &str, cancel_label: &str, confirm_label: &str) -> (NewWidget<Modal>, DialogIds) {
+        Self::with_variant(title, description, cancel_label, confirm_label, Variant::Primary)
+    }
+
+    /// Destructive confirmation (delete, wipe, rollback, clear): the confirm
+    /// button uses the danger fill instead of the accent one.
+    pub fn danger(title: &str, description: &str, cancel_label: &str, confirm_label: &str) -> (NewWidget<Modal>, DialogIds) {
+        Self::with_variant(title, description, cancel_label, confirm_label, Variant::Danger)
+    }
+
+    fn with_variant(title: &str, description: &str, cancel_label: &str, confirm_label: &str, variant: Variant) -> (NewWidget<Modal>, DialogIds) {
         let label = |text: &str, paint| selectable(text, paint, None, Leading::Px(size::SIZE_20 as f32));
         let header = header(title, None::<NewWidget<Flex>>);
         let content = NewWidget::new(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(label(description, |t| t.text_secondary)))
             .with_props(PropertySet::new().with(Padding::all(Length::px(size::SPACE_24))));
         let cancel = NewWidget::new(TextButton::new(cancel_label, Variant::Ghost));
-        let confirm = NewWidget::new(TextButton::new(confirm_label, Variant::Primary));
+        let confirm = NewWidget::new(TextButton::new(confirm_label, variant));
         let (cancel_id, confirm_id) = (cancel.id(), confirm.id());
         let footer = NewWidget::new(
             Flex::row().main_axis_alignment(MainAxisAlignment::End).with_fixed(cancel).with_fixed(confirm),

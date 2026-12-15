@@ -5,13 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: W7.58 local developer folder: Settings → Plugins →
-  Developer pack folder loads one pack or a folder of packs as
-  `PluginSource::Dev` (not pinned in plugins.lock, not cached, overrides an
-  installed pack with the same id, Reload plugins / folder change rebuilds
-  the host). The plugin roadmap is complete (catalog track ADR-0035, safe
-  extension points ADR-0034).
-  Next: interface work on the app.
+- Last slice: UI slice U1 (design-system audit and first unification):
+  shared hover/selected row states, danger confirmations (`Variant::Danger`,
+  `ConfirmDialog::danger`), semibold dialog/settings headers, 32px segmented
+  control and field-styled dropdown, 24px chips, shared empty-state
+  geometry. Audit: [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md).
+  Next UI slice: U2 token hygiene and lint.
+- W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
+  cached packages, built-in production trust key) and W7.59 safe extension
+  points (API v5, ADR-0034) are done; the plugin roadmap is complete.
 - W7.56 **GitHub plugin source** (ADR-0033) is done: install and explicitly
   update `.millypack` releases from `owner/repo` or a GitHub URL, with a masked
   app-level token, release/asset confirmation, ETag API caching and GitHub
@@ -50,12 +52,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
      lock/cache/rollback;
    - W7.57 — done: update preview, permissions diff, enable/disable and
      plugin health;
-   - W7.58 — done: Lua hot reload (local developer source deferred);
+   - W7.58 — done: Lua hot reload and local developer folder;
    - W7.59 — done: safe extension points (ribbon, menus, file events,
      settings changed).
-6. **Catalog track** — delta updates and the production minisign trust key remain
-   (the GitHub source reuses the package cache/rollback but stays a separate
-   source).
+6. **Catalog track** — done (ADR-0035): conditional catalog refresh with
+   ETag/Last-Modified, cached package reuse, built-in production minisign
+   catalog key.
+7. **UI consistency and usability** — audit in [UI-AUDIT.md](UI-AUDIT.md),
+   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1 done, then U2 token
+   hygiene and lint, U3 settings controls, U4 typography, U5 dialogs, U6
+   feedback, U7 keyboard/focus, U8 menus, U9 screen polish.
 
 ## Do not
 

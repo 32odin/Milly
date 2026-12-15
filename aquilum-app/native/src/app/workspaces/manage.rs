@@ -85,7 +85,7 @@ impl App {
                 Command::Delete => {
                     let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
                     let description = t_with("workspaces.deleteDescription", &[("name", &name)]);
-                    let (layer, confirm) = ConfirmDialog::new(&t("workspaces.deleteTitle"), &description, &t("common.cancel"), &t("common.delete"));
+                    let (layer, confirm) = ConfirmDialog::danger(&t("workspaces.deleteTitle"), &description, &t("common.cancel"), &t("common.delete"));
                     root.add_layer(layer, Point::ORIGIN);
                     root.focus_on(Some(confirm.layer));
                     state.open = Open::Delete(confirm, vault);

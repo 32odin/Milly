@@ -47,14 +47,10 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
     let t = theme::current();
     let Look { hovered, drop_over } = look;
 
-    let background = if drop_over {
-        Some(t.bg_accent.multiply_alpha(0.05))
-    } else if row.selected {
-        Some(t.bg_accent.multiply_alpha(0.1))
-    } else if hovered {
-        Some(t.sidebar_item_hover_bg)
-    } else if row.active {
-        Some(t.sidebar_item_active_bg)
+    let background = if row.selected || row.active {
+        Some(crate::ui::widgets::row_fill(false, true))
+    } else if hovered || drop_over {
+        Some(crate::ui::widgets::row_fill(true, false))
     } else {
         None
     };
@@ -94,7 +90,7 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
         let layout = texts.count.layout(ctx, &items.to_string(), available, style);
         let width = f64::from(layout.width());
         let origin = Affine::translate((bounds.x1 - size::SIDEBAR_ITEM_PADDING - width, top));
-        render_text(painter, origin, layout, &[t.text_primary.multiply_alpha(0.4).into()], true);
+        render_text(painter, origin, layout, &[t.text_muted.into()], true);
         available = (available - width - size::SPACE_6).max(0.0);
     }
     let text_color = tint.unwrap_or(if row.selected { t.text_primary } else { t.sidebar_text });

@@ -130,10 +130,18 @@ impl Widget for ResultCard {
         let t = theme::current();
         let bounds = ctx.content_box();
         let shape = RoundedRect::from_rect(bounds.inflate(-0.5, -0.5), size::ROUNDED_XL);
-        let hot = self.selected || ctx.is_hovered();
         let template = self.kind == CardKind::Template;
-        if hot || !template {
-            painter.fill(shape, if hot { t.search_result_bg_hover } else { t.search_result_bg }).draw();
+        let fill = if self.selected {
+            Some(t.bg_accent_subtle)
+        } else if ctx.is_hovered() {
+            Some(t.search_result_bg_hover)
+        } else if template {
+            None
+        } else {
+            Some(t.search_result_bg)
+        };
+        if let Some(fill) = fill {
+            painter.fill(shape, fill).draw();
         }
         if !template {
             painter.stroke(&shape, &Stroke::new(size::BORDER_1), t.search_result_border).draw();

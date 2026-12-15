@@ -11,9 +11,9 @@ pub struct Segmented {
     shown: f64,
 }
 
-pub(super) const SEGMENT_PAD: f64 = 3.0;
-pub(super) const SEGMENT_GAP: f64 = 2.0;
-pub(super) const SEGMENT_HEIGHT: f64 = 24.0;
+pub(super) const SEGMENT_PAD: f64 = size::SPACE_4;
+pub(super) const SEGMENT_GAP: f64 = size::SPACE_2;
+pub(super) const SEGMENT_HEIGHT: f64 = size::SIZE_24;
 
 impl Segmented {
     pub fn new(options: Vec<String>, selected: usize) -> NewWidget<Self> {

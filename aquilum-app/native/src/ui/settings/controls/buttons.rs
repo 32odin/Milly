@@ -77,8 +77,9 @@ impl Widget for DropdownButton {
         let t = theme::current();
         let bounds = ctx.content_box();
         let active = ctx.is_hovered() || self.press.down || self.open;
-        let bg = if active { t.bg_surface_active } else { t.bg_surface_overlay };
-        painter.fill(RoundedRect::from_rect(bounds, size::RADIUS_XL), bg).draw();
+        let shape = RoundedRect::from_rect(bounds, size::RADIUS_XL);
+        painter.fill(shape, if active { t.bg_surface_overlay } else { t.bg_surface }).draw();
+        super::ring(painter, shape, if self.open { t.border_focus } else { t.border_default });
         let ((padding_x, padding_y), icon) = (self.size.field_padding(), self.size.field_icon());
         let text_width = bounds.width() - padding_x * 2.0 - icon - size::INPUT_GAP;
         let style = text::Style::ui(self.size.field_content());

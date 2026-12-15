@@ -1,0 +1,128 @@
+# UI audit and design-system rules
+
+Audit of the Milly desktop interface: token system, controls, screens,
+dialogs, states and feedback. Companion plan: [`UI-ROADMAP.md`](UI-ROADMAP.md).
+Sources: design tokens in `aquilum-app/native/assets/styles/tokens/*.tokens`
+(compiled by `native/build.rs` into `ui::tokens::{Theme, size, number, motion}`),
+widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
+`native/src/app/*`.
+
+## What already works
+
+- A mature token pipeline: ~227 theme colours/shadows, spacing/radius/size
+  scales, typography, motion and elevation tokens; light/dark themes and
+  accent recolouring; scoped per-vault themes.
+- Shared primitives exist and are used by the majority of screens:
+  `TextButton`/`IconButton` with `ControlSize`, `Modal`/`ConfirmDialog`,
+  `Menu`, `ScrollArea`, `Label`/`Caption`/`kbd`, `Tip`, `Slot`/`Collapse`.
+- Most layout spacing already references `size::SPACE_*`/`GAP_*` — literal
+  `Length::px(<number>)` appears only three times outside tests.
+- Visual token tests cover motion values, accent presets and theme contrast.
+
+## Priority findings
+
+1. **Hover and selection collapse into one state.**
+   `sidebar-item-hover-bg` and `sidebar-item-active-bg` are the same token
+   (`components.tokens`), so `ItemButton` and `DocumentItem` show identical
+   hover and active rows. The file tree uses a third treatment (`bg_accent`
+   × 0.1), `ResultCard` uses `search_result_bg_hover` for both hover and
+   keyboard selection, and `WorkspaceRow`/menu items have their own.
+2. **No destructive style, inconsistent confirmations.**
+   `ConfirmDialog` always uses the accent `Primary` button for confirm, even
+   for delete/wipe/rollback/clear-cache; several destructive actions have no
+   confirmation at all (forget workspace, dissolve folder, clear token), and
+   error/info dialogs reuse `ConfirmDialog`.
+3. **Three chip/tag scales and two `Chip` types.**
+   Shared `Chip` is 28px, dictation `Chip` and markdown tag pills are 24px,
+   each with different padding, typography and selected/hover fills.
+4. **Controls do not share one field/row rhythm.**
+   Settings trailing controls are 32px (`InputBox`, `TextButton`), 30px
+   (`Segmented`), 22px (`Switch`) or 20px (`IconButton::inline` stepper,
+   swatch); `DropdownButton` looks different from `InputBox` (filled overlay
+   vs surface + border, no focus/disabled state). Text inputs appear at 48,
+   32 and 28px heights (search box, `InputBox`, filter box).
+5. **A parallel raw-metrics layer bypasses tokens.**
+   128 numeric visual constants outside the diagram engine (284 including
+   Mermaid/math), e.g. `editor/markdown/metrics.rs` redefines spacing, radii
+   and heading sizes that tokens already provide; 31 literal alpha
+   multipliers (`multiply_alpha(0.4)`, ×0.1, ×0.15) instead of semantic roles;
+   20 numeric strokes and 12 copies of the `inset(-0.5)` border pattern.
+   Several component tokens are re-implemented in code (editor heading sizes,
+   `--q-graph-settings-width`, `--q-search-height`, `--q-editor-max-width`).
+6. **Typography hierarchy is flat and line heights ignore the UI font size.**
+   Dialog and settings titles are 14px regular; section headings are 14px/600;
+   panel headings 14px/500. Most one-line controls hard-code line height 20
+   (`Style::ui(SIZE_20)`) while the UI font size is configurable 12–32.
+7. **Dialog patterns differ.** Settings has a shared header plus a hand-built
+   sub-header (56px vs 44px, different gaps/paddings); lookups are headerless
+   search cards; confirm dialogs have no close button; error dialogs reuse the
+   confirm layout; `Splash` and `PluginView` hand-paint dialog-like cards;
+   `PluginView` closes on any pointer down inside.
+8. **Empty and error states are fragmented.** Shared search empty state
+   (48/48 icon, centred text, max width 250) vs file-tree empty state
+   (40/28, non-centred) vs new-tab links vs open-error page (`Caption`
+   tertiary text for errors); templates add a second 24px padding; save errors
+   are a 12px tertiary caption; update bar and dictation error share one
+   notice slot and clear each other.
+9. **Keyboard/focus coverage is uneven.** Only a few controls accept focus and
+   keys (`TextEditor`, `Menu`, `Slider`, `Segmented`, `Modal`, `SecretField`).
+   Buttons, switches, dropdowns, chips and rows have no visible focus ring and
+   cannot be reached by Tab; arrow-key navigation exists only for the main
+   `Popup::Menu`, not for file/tab/sort/windows/dropdown menus.
+10. **Menu/entry data is fragmented.** `Entry { label, icon, disabled, divided }`
+    has no shortcut/checked fields; settings action menus open icon-less
+    `Menu::new`; several callers reshape parallel vectors.
+11. **Icon metrics vary by control family.** Icon buttons use 16/1.6 or 20/1.2
+    depending on mode, menu items 20/1.2, the titlebar draws ~10px glyphs with
+    1.0–1.2 strokes, the reader uses 24/2.0, dictation 14/2.0.
+12. **No design-system documentation or lint.** No `DESIGN.md`; nothing
+    prevents new raw colour/size constants. The token headers still mention a
+    `variables.json` generator that is not in this repository.
+
+## Design rules (decisions)
+
+- **States are distinct.** Every row/card/menu-like item: idle = transparent;
+  hover = neutral surface hover; selected/current = accent tint
+  (`bg_accent_subtle`) and accent text/icon where appropriate; destructive =
+  danger fill. Use the shared `ui::widgets::row_fill(hovered, selected)`.
+- **One control scale.** Trailing settings controls are 32px high (`ControlSize::M`
+  field metrics); fields share the same surface, 1px border, radius 8, focus
+  ring and disabled look. Chips/tags are 24px high. Icons inside controls follow
+  `ICON_BUTTON_ICON_SIZE`/`BUTTON_ICON_SIZE` and their strokes.
+- **Dialogs:** one shared header (primary text, semibold, leading 20) and shared
+  card (radius 12, `dialog_border`, float shadow). Destructive confirmations use
+  `ConfirmDialog::danger` (danger confirm button). Informational/error dialogs
+  must not reuse the confirm wording — they get one dismiss button.
+- **Typography:** dialog/section titles are semibold primary text; labels are
+  14px base; captions are the 12px small scale; error text never uses muted or
+  caption styles. Line heights derive from the configured UI font size for
+  free-standing text; fixed-height rows keep their token heights and clip only
+  at the supported maximum.
+- **Empty states:** one shared composition (`search::empty_state_with`): 48px
+  icon, centred title/description (max width `EMPTY_STATE_WIDTH`), 12px gap,
+  24px vertical padding, optional single primary action.
+- **Feedback:** one notice channel with a queue (update bar and transient
+  errors never clear each other); form/row errors stay inline; blocking
+  failures use one error dialog with one dismiss action; mutation failures that
+  currently only `report!` get a visible notice.
+- **Tokens first:** visual values come from `ui::tokens` or component tokens.
+  Raw colours/sizes/strokes are allowed only in the diagram engines
+  (`editor/embed/mermaid/**`, `editor/embed/math/**`), brand/art modules
+  (`icons/logos.rs`, `book/draw.rs`, `book/thumb.rs`, `book/star.rs`, colour
+  picker math) and are guarded by a lint test.
+- **Keyboard parity:** every interactive control is focusable, shows a focus
+  ring, and supports Enter/Space; all popup menus support Up/Down/Enter/Esc.
+- **Intentional patterns are documented:** Spotlight-like headerless lookup
+  dialogs (Search, Goto, Replace, Templates) stay headerless with a search box
+  and footer hint row; they still need a consistent accessible title.
+
+## Measurements
+
+- `ui`/`app` non-test Rust: 920 `size::*` references, 42 `number::*`, 241
+  `Length::px(...)` (136 token, 102 computed, 3 numeric).
+- 31 `multiply_alpha(<literal>)`/`with_alpha(<literal>)`, 27 raw
+  `Color::WHITE/BLACK/TRANSPARENT`, 20 `Stroke::new(<numeric>)` (18 production),
+  12 copies of the `inset/inflate(-0.5)` inside-border pattern.
+- 17 dedicated ignored PNG-snapshot tests plus ~20 opportunistic `Harness::snapshot`
+  tests (when `AQ_OUT` is set); gallery: `cargo test -p aquilum-native
+  snapshot_tree_menu_dialog -- --ignored --nocapture` with `AQUILUM_SNAPSHOTS`.

@@ -87,7 +87,7 @@ impl App {
     }
 
     pub(in crate::app) fn confirm_reset_graph(&mut self, root: &mut RenderRoot) {
-        self.ask(root, crate::app::confirm::Confirmed::ResetGraph, &t("graph.resetTitle"), &t("graph.resetDescription"), &t("common.cancel"), &t("graph.resetConfirm"));
+        self.ask_danger(root, crate::app::confirm::Confirmed::ResetGraph, &t("graph.resetTitle"), &t("graph.resetDescription"), &t("common.cancel"), &t("graph.resetConfirm"));
     }
 
     pub(in crate::app) fn reset_graph_settings(&mut self, root: &mut RenderRoot) {

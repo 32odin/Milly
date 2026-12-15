@@ -28,7 +28,10 @@
   minisign catalog key, ADR-0035) and the local developer folder (W7.58:
   Settings → Plugins → Developer pack folder, source `Dev`, not pinned
   in plugins.lock, not cached, Reload plugins) are done too. The plugin
-  roadmap is complete; next is interface work.
+  roadmap is complete; interface work has started: UI audit in
+  [UI-AUDIT.md](UI-AUDIT.md), ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md),
+  U1 (states, danger confirmations, headers, control chrome, empty state)
+  is done; next is U2 token hygiene and lint.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

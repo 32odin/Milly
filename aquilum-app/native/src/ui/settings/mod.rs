@@ -126,7 +126,12 @@ pub fn card(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<F
     let close = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
     let close_sub = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.back")));
-    let title = label(&section.label(), |t| t.text_secondary, None, Leading::Px(size::SIZE_20 as f32));
+    let title = label(
+        &section.label(),
+        |t| t.text_primary,
+        Some(crate::ui::tokens::number::FONT_WEIGHT_UI_STRONG as f32),
+        Leading::Px(size::SIZE_20 as f32),
+    );
     let (close_id, close_sub_id, back_id, title_handle) = (close.id(), close_sub.id(), back.id(), Handle::of(&title));
     let sub = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(back).with(title, 1.0).with_fixed(close_sub);
     let sub = NewWidget::new(sub).with_props(
