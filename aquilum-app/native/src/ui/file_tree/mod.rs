@@ -64,8 +64,13 @@ pub struct FileTree {
 const SPAN: usize = 160;
 const MARGIN: usize = 40;
 
+pub(super) fn row_height() -> f64 {
+    let base = size::SIDEBAR_ITEM_PADDING * 2.0 + size::SIDEBAR_ICON_SIZE;
+    base.max(crate::ui::text::control_line_height(size::SIDEBAR_ICON_SIZE) + (base - size::SIDEBAR_ICON_SIZE))
+}
+
 fn step() -> f64 {
-    size::SIDEBAR_ITEM_PADDING * 2.0 + size::SIDEBAR_ICON_SIZE + size::SPACE_2
+    row_height() + size::SPACE_2
 }
 
 impl FileTree {

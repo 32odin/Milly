@@ -13,7 +13,7 @@ fn fit(layout: &mut Layout<BrushIndex>, width: Option<f32>, centered: bool) {
 }
 
 impl Label {
-    fn style(&self) -> (FontFamily<'static>, text::Style) {
+    pub(super) fn style(&self) -> (FontFamily<'static>, text::Style) {
         let (family, base, weight) = match self.font {
             Font::Ui => {
                 let font = theme::ui_font_settings();

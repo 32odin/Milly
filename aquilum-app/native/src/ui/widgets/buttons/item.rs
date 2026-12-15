@@ -64,7 +64,8 @@ impl Widget for ItemButton {
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
 
     fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
-        fixed_height(axis, len_req, size::SIZE_32, || size::SIZE_32)
+        let line = text::Style::ui(size::SIDEBAR_ICON_SIZE).line_height;
+        fixed_height(axis, len_req, size::SIZE_32.max(line + (size::SIZE_32 - size::SIDEBAR_ICON_SIZE)), || size::SIZE_32)
     }
 
     fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, _size: Size) {}
@@ -89,8 +90,9 @@ impl Widget for ItemButton {
 
         let text_x = pad + slot + size::SIDEBAR_ITEM_GAP;
         let available = (bounds.width() - text_x - pad).max(0.0);
-        let layout = self.line.layout(ctx, &self.text, available, text::Style::ui(slot));
-        let origin = Affine::translate((bounds.x0 + text_x, bounds.center().y - slot / 2.0));
+        let style = text::Style::ui(slot);
+        let layout = self.line.layout(ctx, &self.text, available, style);
+        let origin = Affine::translate((bounds.x0 + text_x, bounds.center().y - style.line_height / 2.0));
         render_text(painter, origin, layout, &[text_color.into()], true);
     }
 

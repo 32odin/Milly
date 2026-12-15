@@ -165,9 +165,10 @@ impl Widget for Chip {
 
     fn measure(&mut self, ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, _len_req: LenReq, _cross: Option<Length>) -> Length {
         let (fcx, lcx) = ctx.text_contexts();
+        let style = text::Style::ui(size::SIZE_20);
         Length::px(match axis {
-            Axis::Horizontal => self.line.width(fcx, lcx, &self.label, text::Style::ui(size::SIZE_20)).ceil() + size::SPACE_8 * 2.0,
-            Axis::Vertical => size::SIZE_20 + size::SPACE_2 * 2.0,
+            Axis::Horizontal => self.line.width(fcx, lcx, &self.label, style).ceil() + size::SPACE_8 * 2.0,
+            Axis::Vertical => style.line_height + size::SPACE_2 * 2.0,
         })
     }
 
@@ -184,9 +185,10 @@ impl Widget for Chip {
             (t.bg_surface_subtle, t.text_secondary)
         };
         painter.fill(RoundedRect::from_rect(bounds, bounds.height() / 2.0), bg).draw();
+        let style = text::Style::ui(size::SIZE_20);
         let width = (bounds.width() - size::SPACE_8 * 2.0).max(0.0);
-        let layout = self.line.layout(ctx, &self.label, width, text::Style::ui(size::SIZE_20));
-        render_text(painter, Affine::translate((bounds.x0 + size::SPACE_8, bounds.y0 + size::SPACE_2)), layout, &[color.into()], true);
+        let layout = self.line.layout(ctx, &self.label, width, style);
+        render_text(painter, Affine::translate((bounds.x0 + size::SPACE_8, bounds.center().y - style.line_height / 2.0)), layout, &[color.into()], true);
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {

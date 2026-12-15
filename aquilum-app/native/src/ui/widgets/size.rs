@@ -22,13 +22,27 @@ impl ControlSize {
         if DESKTOP { self } else { mobile }
     }
 
-    pub fn height(self) -> f64 {
+    fn line_token(self) -> f64 {
+        match self {
+            ControlSize::L => size::BUTTON_L_LINE_HEIGHT,
+            ControlSize::M => size::BUTTON_LINE_HEIGHT,
+            ControlSize::S => size::BUTTON_S_LINE_HEIGHT,
+            ControlSize::Xs => size::BUTTON_XS_LINE_HEIGHT,
+        }
+    }
+
+    fn height_token(self) -> f64 {
         match self {
             ControlSize::L => size::BUTTON_L_HEIGHT,
             ControlSize::M => size::BUTTON_HEIGHT,
             ControlSize::S => size::BUTTON_S_HEIGHT,
             ControlSize::Xs => size::BUTTON_XS_HEIGHT,
         }
+    }
+
+    pub fn height(self) -> f64 {
+        let token = self.height_token();
+        token.max(self.text().line_height + (token - self.line_token()))
     }
 
     pub fn padding(self) -> f64 {
@@ -54,13 +68,7 @@ impl ControlSize {
     }
 
     pub fn text(self) -> text::Style {
-        let line_height = match self {
-            ControlSize::L => size::BUTTON_L_LINE_HEIGHT,
-            ControlSize::M => size::BUTTON_LINE_HEIGHT,
-            ControlSize::S => size::BUTTON_S_LINE_HEIGHT,
-            ControlSize::Xs => size::BUTTON_XS_LINE_HEIGHT,
-        };
-        text::Style { size: size::BUTTON_FONT_SIZE as f32, weight: number::FONT_WEIGHT_UI_BASE as f32, line_height }
+        text::Style::ui(self.line_token())
     }
 
     pub fn chrome(self, icons: usize) -> f64 {
@@ -84,7 +92,7 @@ impl ControlSize {
     }
 
     pub fn field_content(self) -> f64 {
-        if self == ControlSize::L { size::INPUT_L_CONTENT_HEIGHT } else { size::INPUT_CONTENT_HEIGHT }
+        text::control_line_height(if self == ControlSize::L { size::INPUT_L_CONTENT_HEIGHT } else { size::INPUT_CONTENT_HEIGHT })
     }
 
     pub fn field_icon(self) -> f64 {

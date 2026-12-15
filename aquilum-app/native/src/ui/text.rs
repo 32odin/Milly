@@ -6,9 +6,67 @@ use masonry::imaging::Painter;
 use masonry::kurbo::{Point, Rect, RoundedRect};
 use masonry::parley::style::StyleProperty;
 use masonry::parley::{Affinity, Cursor, FontContext, FontFamily, FontWeight, Layout, LayoutContext, LineHeight, RangedBuilder, Selection};
+use masonry::peniko::Color;
 
 use super::theme;
-use super::tokens::{number, size};
+use super::tokens::{Theme, number, size};
+use super::widgets::{Label, Leading, Scale};
+
+/// Explicit UI typography levels. Each level owns its colour role, weight,
+/// scale and line-height ratio so panels, settings and dialogs read alike.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextRole {
+    Title,
+    Label,
+    Description,
+    Caption,
+    Error,
+}
+
+impl TextRole {
+    pub fn paint(self) -> fn(&Theme) -> Color {
+        match self {
+            TextRole::Title | TextRole::Label => |t| t.text_primary,
+            TextRole::Description => |t| t.text_muted,
+            TextRole::Caption => |t| t.text_tertiary,
+            TextRole::Error => |t| t.text_danger,
+        }
+    }
+
+    pub fn weight(self) -> Option<f32> {
+        match self {
+            TextRole::Title => Some(number::FONT_WEIGHT_UI_STRONG as f32),
+            _ => None,
+        }
+    }
+
+    pub fn scale(self) -> Scale {
+        match self {
+            TextRole::Caption => Scale::Small,
+            _ => Scale::Base,
+        }
+    }
+
+    pub fn leading(self) -> Leading {
+        let ratio = match self {
+            TextRole::Title => number::FONT_LINE_HEIGHT_TIGHT,
+            TextRole::Label => number::FONT_LINE_HEIGHT_SNUG,
+            TextRole::Description | TextRole::Error => number::FONT_LINE_HEIGHT_NORMAL,
+            TextRole::Caption => number::FONT_LINE_HEIGHT_SNUG,
+        };
+        Leading::Times(ratio as f32)
+    }
+}
+
+pub fn line_height(size: f32, ratio: f64) -> f64 {
+    (f64::from(size) * ratio).round()
+}
+
+/// Minimum line height for a single-line control: fixed-height rows keep
+/// their token height until the configured UI font outgrows it.
+pub fn control_line_height(minimum: f64) -> f64 {
+    minimum.max(line_height(theme::ui_font_settings().size, number::FONT_LINE_HEIGHT_TIGHT))
+}
 
 /// Начертание строки: кегль и вес (по умолчанию — из настроек шрифта интерфейса), высота строки.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,16 +77,16 @@ pub struct Style {
 }
 
 impl Style {
-    /// Шрифт интерфейса из настроек с заданной высотой строки.
+    /// Шрифт интерфейса из настроек с заданной минимальной высотой строки.
     pub fn ui(line_height: f64) -> Self {
         let font = theme::ui_font_settings();
-        Style { size: font.size, weight: font.weight, line_height }
+        Style { size: font.size, weight: font.weight, line_height: control_line_height(line_height) }
     }
 
     pub fn small() -> Self {
         let font = theme::ui_font_settings();
         let size = small(font.size);
-        Style { size, weight: font.weight, line_height: (f64::from(size) * number::FONT_LINE_HEIGHT_NORMAL).round() }
+        Style { size, weight: font.weight, line_height: line_height(size, number::FONT_LINE_HEIGHT_NORMAL) }
     }
 }
 
@@ -147,6 +205,11 @@ fn plain(text: &str, paint: super::widgets::Paint, weight: Option<f32>, leading:
         Some(weight) => label.weight(weight),
         None => label,
     }
+}
+
+/// One heading primitive for dialog, settings, panel and workspace sections.
+pub fn heading(text: &str) -> Label {
+    Label::role(text, TextRole::Title)
 }
 
 pub fn label(text: &str, paint: super::widgets::Paint, weight: Option<f32>, leading: super::widgets::Leading) -> masonry::core::NewWidget<super::widgets::Label> {

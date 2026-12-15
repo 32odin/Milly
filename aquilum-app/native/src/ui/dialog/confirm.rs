@@ -6,9 +6,9 @@ use masonry::properties::{Gap, Padding};
 use masonry::widgets::Flex;
 
 use super::{CardSize, DialogAnswer, Modal, card, header};
-use crate::ui::text::selectable;
+use crate::ui::text::TextRole;
 use crate::ui::tokens::size;
-use crate::ui::widgets::{Leading, Pressed, TextButton, Variant};
+use crate::ui::widgets::{Label, Pressed, TextButton, Variant};
 
 pub struct ConfirmDialog;
 
@@ -24,9 +24,9 @@ impl ConfirmDialog {
     }
 
     fn with_variant(title: &str, description: &str, cancel_label: &str, confirm_label: &str, variant: Variant) -> (NewWidget<Modal>, DialogIds) {
-        let label = |text: &str, paint| selectable(text, paint, None, Leading::Px(size::SIZE_20 as f32));
         let header = header(title, None::<NewWidget<Flex>>);
-        let content = NewWidget::new(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(label(description, |t| t.text_secondary)))
+        let description = NewWidget::new(Label::role(description, TextRole::Description).selectable());
+        let content = NewWidget::new(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(description))
             .with_props(PropertySet::new().with(Padding::all(Length::px(size::SPACE_24))));
         let cancel = NewWidget::new(TextButton::new(cancel_label, Variant::Ghost));
         let confirm = NewWidget::new(TextButton::new(confirm_label, variant));

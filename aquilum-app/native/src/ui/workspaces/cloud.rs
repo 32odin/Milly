@@ -6,9 +6,9 @@ use masonry::widgets::{Flex, SizedBox};
 
 use super::WorkspaceRow;
 use crate::i18n::{t, t_with};
-use crate::ui::text::{label, selectable};
+use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::size;
-use crate::ui::widgets::Leading;
+use crate::ui::widgets::Label;
 
 pub enum Cloud<'a> {
     Loading,
@@ -21,14 +21,13 @@ pub fn section(cloud: Cloud<'_>) -> (NewWidget<dyn Widget>, Vec<(WidgetId, Strin
     if matches!(cloud, Cloud::Vaults([])) {
         return (NewWidget::new(SizedBox::empty()).erased(), rows);
     }
-    let leading = Leading::Px(size::SIZE_20 as f32);
     let mut column = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
-        .with_fixed(label(&t("workspaces.cloud"), |t| t.text_secondary, Some(600.0), leading));
+        .with_fixed(NewWidget::new(text::heading(&t("workspaces.cloud"))));
     match cloud {
-        Cloud::Loading => column = column.with_fixed(label(&t("workspaces.cloudLoading"), |t| t.text_tertiary, None, leading)),
+        Cloud::Loading => column = column.with_fixed(NewWidget::new(Label::role(&t("workspaces.cloudLoading"), TextRole::Description))),
         Cloud::Failed(reason) => {
-            column = column.with_fixed(selectable(&t_with("workspaces.cloudFailed", &[("reason", reason)]), |t| t.text_danger, None, leading));
+            column = column.with_fixed(NewWidget::new(Label::role(&t_with("workspaces.cloudFailed", &[("reason", reason)]), TextRole::Error).selectable()));
         }
         Cloud::Vaults(names) => {
             for name in names {

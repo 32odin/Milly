@@ -31,9 +31,11 @@
   roadmap is complete; interface work has started: UI audit in
   [UI-AUDIT.md](UI-AUDIT.md), ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md),
   U1 (states, danger confirmations, headers, control chrome, empty state),
-  U2 (token hygiene and lint), U3 (platform appearance layer) and U4
+  U2 (token hygiene and lint), U3 (platform appearance layer), U4
   (settings controls and rows, including SecretField editing parity and the
-  unified InputBox find bar) are done; next is U5 typography scale.
+  unified InputBox find bar) and U5 (typography levels, UI-font-derived line
+  heights, non-clipping controls and editor heading tokens) are done; next is
+  U6 dialogs and modals.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

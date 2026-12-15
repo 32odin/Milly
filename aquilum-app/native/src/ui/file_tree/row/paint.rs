@@ -75,16 +75,17 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
     } else {
         t.sidebar_icon
     };
-    let top = bounds.y0 + size::SIDEBAR_ITEM_PADDING;
+    let style = text::Style::ui(size::SIDEBAR_ICON_SIZE);
+    let top = bounds.y0 + ((bounds.height() - style.line_height) / 2.0).max(0.0);
+    let icon_top = bounds.y0 + ((bounds.height() - size::SIDEBAR_ICON_SIZE) / 2.0).max(0.0);
     let x = bounds.x0 + icon_x(row.depth);
     if row.folder {
-        glyph(painter, if row.expanded { icons::CHEVRON_DOWN } else { icons::CHEVRON_RIGHT }, x, top, icon_color);
+        glyph(painter, if row.expanded { icons::CHEVRON_DOWN } else { icons::CHEVRON_RIGHT }, x, icon_top, icon_color);
     }
     if let Some(icon) = row.icon.and_then(icons::Icon::find) {
-        glyph(painter, icon, x + slot(), top, tint.unwrap_or(icon_color));
+        glyph(painter, icon, x + slot(), icon_top, tint.unwrap_or(icon_color));
     }
 
-    let style = text::Style::ui(size::SIDEBAR_ICON_SIZE);
     let mut available = (bounds.width() - text_x(row) - size::SIDEBAR_ITEM_PADDING).max(0.0);
     if let Some(items) = row.items {
         let layout = texts.count.layout(ctx, &items.to_string(), available, style);

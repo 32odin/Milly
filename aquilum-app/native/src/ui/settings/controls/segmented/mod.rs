@@ -46,6 +46,11 @@ impl Segmented {
         text::Style::ui(size::SIZE_20)
     }
 
+    fn segment_height() -> f64 {
+        let style = Self::style();
+        SEGMENT_HEIGHT.max(style.line_height + (SEGMENT_HEIGHT - size::SIZE_20))
+    }
+
     fn naturals(&mut self, fcx: &mut masonry::parley::FontContext, lcx: &mut masonry::parley::LayoutContext<masonry::core::BrushIndex>) -> Vec<f64> {
         self.lines.iter_mut().zip(&self.options).map(|(line, o)| line.width(fcx, lcx, o, Self::style()).ceil() + size::PADDING_XS * 2.0).collect()
     }
@@ -151,7 +156,7 @@ impl Widget for Segmented {
 
     fn measure(&mut self, ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
         match axis {
-            Axis::Vertical => Length::px(SEGMENT_HEIGHT + SEGMENT_PAD * 2.0),
+            Axis::Vertical => Length::px(Self::segment_height() + SEGMENT_PAD * 2.0),
             Axis::Horizontal => {
                 let (fcx, lcx) = ctx.text_contexts();
                 let natural = Self::total(&self.naturals(fcx, lcx));

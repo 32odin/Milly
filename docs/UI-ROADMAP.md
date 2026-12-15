@@ -13,7 +13,7 @@ new designs and OS differences are added as token/profile layers.
 | U2 | Token hygiene: raw metrics/colours to tokens, border helper, token lint test | L | done |
 | U3 | Platform appearance layer: `ui::platform` profile, per-OS token overrides, layered-look rules | S | done |
 | U4 | Settings controls and rows: one trailing scale, field parity, steppers, switch focus | M | done |
-| U5 | Typography scale: headings, captions, line heights that follow UI font size | M | |
+| U5 | Typography scale: headings, captions, line heights that follow UI font size | M | done |
 | U6 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | part 1 done |
 | U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | part 1 done |
 | U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | part 1 done |
@@ -91,16 +91,23 @@ Part 2: Switch track uses the 36x20 token size (16px handle, 2px inset); Switch 
   colour and hover/focus state.
 - Unify `find_bar` (InputBox-based) with the other fields where practical.
 
-## U5 — Typography scale
+## U5 — Typography scale (done)
 
-- Define explicit levels: dialog/section title (semibold primary), row label
-  (base), description (muted), caption (small), error (danger, not caption).
-- Make free-standing text line height derive from the configured UI font size;
-  fix controls that clip at large UI font sizes (12–32 range).
-- Use component tokens for editor headings; align backlinks/analysis/workspaces
-  headings with one heading primitive.
-- Audit muted/tertiary colour roles for list titles in panels, settings and
-  menus (one role per meaning).
+- Added explicit `ui::text::TextRole` levels (`Title`, `Label`, `Description`,
+  `Caption`, `Error`) exposed through `Label::role`; one `text::heading`
+  primitive now drives dialog/settings/backlinks/workspaces section headings
+  (semibold primary). Settings row labels are primary base, descriptions
+  muted, captions small, errors danger (including the open-error page).
+  Panel/list titles, menu items, workspace rows and search result titles use
+  the label role; secondary text is reserved for secondary actions.
+- Free-standing text line heights now derive from the configured UI font size
+  (`Label` default/roles, `Caption` small scale, search marked layouts and
+  snippets). Control line heights use `text::control_line_height` with token
+  minimums; buttons, fields, dropdowns/segmented, menus, chips, document and
+  workspace rows, search cards and file-tree rows grow instead of clipping
+  across the 12–32 UI font-size range.
+- Editor markdown headings read `EDITOR_HEADING_*_SIZE` component tokens
+  scaled by the configured editor font size, locked by a metrics test.
 
 ## U6 — Dialogs and modals (part 1)
 

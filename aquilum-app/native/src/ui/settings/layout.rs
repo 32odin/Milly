@@ -11,7 +11,7 @@ use super::control::{LEADING, control_widget, status};
 use super::row::SettingRow;
 use super::schema::{Block, Control, Row};
 use crate::ui::scroll::ScrollArea;
-use crate::ui::text::selectable;
+use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{Countdown, Font, Label, Leading, LogoView, Rule, Scale};
 use crate::ui::style;
@@ -29,7 +29,7 @@ pub(super) fn rows_column(rows: Vec<Row>, bindings: &mut HashMap<WidgetId, Bindi
 }
 
 pub(super) fn block_widget(block: Block, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<Flex> {
-    let title = NewWidget::new(Flex::row().with(selectable(&block.title, |t| t.text_secondary, Some(600.0), Leading::Px(size::SIZE_20 as f32)), 1.0))
+    let title = NewWidget::new(Flex::row().with(NewWidget::new(text::heading(&block.title).selectable()), 1.0))
         .with_props(PropertySet::new().with(Padding {
             top: Length::px(size::GAP_XL),
             bottom: Length::px(size::GAP_LG),
@@ -47,13 +47,13 @@ pub(super) fn block_widget(block: Block, bindings: &mut HashMap<WidgetId, Bindin
 fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<dyn Widget> {
     let code = row.code.clone();
     let mut text = Flex::column().main_axis_alignment(MainAxisAlignment::Center).cross_axis_alignment(CrossAxisAlignment::Stretch);
-    let name = selectable(&row.label, |t| t.text_secondary, None, LEADING);
+    let name = NewWidget::new(Label::role(&row.label, TextRole::Label).selectable());
     text = match &row.tag {
         Some((tag, tone)) => text.with_fixed(NewWidget::new(Flex::row().with_fixed(name).with_fixed(status(tag, *tone))).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_LG))))),
         None => text.with_fixed(name),
     };
     if let Some(description) = &row.description {
-        text = text.with_fixed(selectable(description, |t| t.text_muted, None, LEADING));
+        text = text.with_fixed(NewWidget::new(Label::role(description, TextRole::Description).selectable()));
     }
     if let Some(error) = &row.error {
         text = text.with_fixed(status(error, super::schema::Tone::Danger));

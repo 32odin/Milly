@@ -12,25 +12,28 @@ use super::schema::{self, Action, ButtonIcon, Control, Indicator, Row, Tone};
 use crate::i18n::t;
 use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
-use crate::ui::text::selectable;
-use crate::ui::tokens::size;
+use crate::ui::text::{self, TextRole, selectable};
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{ControlSize, IconButton, IconView, Label, Leading, Paint, TextButton, Variant, kbd};
 use crate::ui::{icons, style};
 
-pub(super) const LEADING: Leading = Leading::Times(1.21);
+pub(super) const LEADING: Leading = Leading::Times(number::FONT_LINE_HEIGHT_TIGHT as f32);
 
 pub(super) fn status(text: &str, tone: Tone) -> NewWidget<Label> {
+    if tone == Tone::Danger {
+        return NewWidget::new(Label::role(text, TextRole::Error).selectable());
+    }
     let paint: Paint = match tone {
         Tone::Muted => |t| t.text_muted,
         Tone::Secondary => |t| t.text_secondary,
-        Tone::Danger => |t| t.text_danger,
+        Tone::Danger => unreachable!(),
         Tone::Success => |t| t.icon_success,
     };
     selectable(text, paint, None, LEADING)
 }
 
 fn text_field(value: &str, centered: bool) -> NewWidget<TextEditor> {
-    let mut field = TextEditor::single_line(value).styled(|| style::ui_text(size::INPUT_CONTENT_HEIGHT as f32));
+    let mut field = TextEditor::single_line(value).styled(|| style::ui_text(text::control_line_height(size::INPUT_CONTENT_HEIGHT) as f32));
     if centered {
         field = field.centered();
     }

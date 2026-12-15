@@ -7,7 +7,7 @@ use masonry::kurbo::{Affine, Axis, Size};
 use masonry::layout::{LenReq, Length};
 
 use super::Paint;
-use crate::ui::tokens::size;
+use crate::ui::tokens::number;
 use crate::ui::{text, theme};
 
 pub struct Caption {
@@ -37,6 +37,12 @@ impl Caption {
     pub fn text(&self) -> &str {
         &self.text
     }
+
+    fn style() -> text::Style {
+        let font = theme::ui_font_settings();
+        let size = text::small(font.size);
+        text::Style { size, weight: font.weight, line_height: text::line_height(size, number::FONT_LINE_HEIGHT_SNUG) }
+    }
 }
 
 impl Widget for Caption {
@@ -45,24 +51,25 @@ impl Widget for Caption {
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         if matches!(event, Update::FontsChanged) {
             self.line.clear();
-            ctx.request_paint_only();
+            ctx.request_layout();
         }
     }
 
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
 
     fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
-        super::fixed_height(axis, len_req, size::SIZE_20, || 0.0)
+        super::fixed_height(axis, len_req, Self::style().line_height, || 0.0)
     }
 
     fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, _size: Size) {}
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let bounds = ctx.content_box();
-        let layout = self.line.layout(ctx, &self.text, bounds.width(), text::Style::ui(size::SIZE_20));
+        let style = Self::style();
+        let layout = self.line.layout(ctx, &self.text, bounds.width(), style);
         let room = (bounds.width() - f64::from(layout.width())).max(0.0);
         let x = bounds.x0 + if self.trailing { room } else { room / 2.0 };
-        let y = bounds.center().y - size::SIZE_20 / 2.0;
+        let y = bounds.center().y - style.line_height / 2.0;
         render_text(painter, Affine::translate((x, y)), layout, &[(self.paint)(&theme::current()).into()], true);
     }
 

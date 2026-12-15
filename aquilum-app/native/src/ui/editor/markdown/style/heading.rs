@@ -4,16 +4,11 @@ use masonry::core::{BrushIndex, StyleProperty};
 use masonry::parley::{FontWeight, RangedBuilder};
 
 use super::super::brushes::SYNTAX;
-use super::super::metrics::{Fonts, H1, H2};
+use super::super::metrics::{Fonts, heading_size};
 use super::builder::{hide, push};
 
 pub(super) fn style_heading(builder: &mut RangedBuilder<'_, BrushIndex>, text: &str, from: usize, level: u8, marker: usize, shown: bool, fonts: &Fonts) {
-    let scale = match level {
-        1 => H1,
-        2 => H2,
-        _ => 1.0,
-    };
-    push(builder, StyleProperty::FontSize(fonts.size * scale), from..text.len());
+    push(builder, StyleProperty::FontSize(heading_size(level, fonts.size)), from..text.len());
     push(builder, StyleProperty::FontWeight(FontWeight::BOLD), from..text.len());
     let closing = closing_hashes(text, from + marker);
     if shown {

@@ -11,17 +11,18 @@ use crate::i18n::t;
 use crate::ui::handle::Handle;
 use crate::ui::icons::Icon;
 use crate::ui::scroll::ScrollArea;
-use crate::ui::tokens::{number, size};
-use crate::ui::widgets::{IconView, Label, Leading, MaxWidth, Paint, Scale, kbd, spaced};
+use crate::ui::text::TextRole;
+use crate::ui::tokens::size;
+use crate::ui::widgets::{IconView, Label, MaxWidth, kbd, spaced};
 
 pub fn empty_state(icon: Icon, title: &str, description: &str) -> NewWidget<Flex> {
     empty_state_with(icon, title, Some(description), None)
 }
 
 pub fn empty_state_with(icon: Icon, title: &str, description: Option<&str>, action: Option<NewWidget<dyn Widget>>) -> NewWidget<Flex> {
-    let mut copy = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(centered(title, |t| t.text_secondary));
+    let mut copy = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(centered(title, TextRole::Label));
     if let Some(description) = description {
-        copy = copy.with_fixed(centered(description, |t| t.text_tertiary));
+        copy = copy.with_fixed(centered(description, TextRole::Description));
     }
     let copy = NewWidget::new(copy).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8))));
     let mut column = Flex::column()
@@ -39,12 +40,12 @@ pub fn empty_state_with(icon: Icon, title: &str, description: Option<&str>, acti
     )
 }
 
-fn centered(text: &str, paint: Paint) -> NewWidget<Label> {
-    NewWidget::new(Label::new(text, paint).leading(Leading::Times(number::FONT_LINE_HEIGHT_SNUG as f32)).centered())
+fn centered(text: &str, role: TextRole) -> NewWidget<Label> {
+    NewWidget::new(Label::role(text, role).centered())
 }
 
 fn hint(keys: &str, text: &str) -> NewWidget<Flex> {
-    let label = Label::new(text, |t| t.text_tertiary).scale(Scale::Small).nowrap();
+    let label = Label::role(text, TextRole::Caption).nowrap();
     let row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(kbd(keys, size::SPACE_2, |t| t.search_key_hint_color)).with_fixed(NewWidget::new(label));
     NewWidget::new(row).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4))))
 }

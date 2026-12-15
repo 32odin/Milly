@@ -55,9 +55,13 @@ widgets.
   `ConfirmDialog::{new,danger}`; info/error messages must not pretend to be a
   destructive confirmation. Spotlight-style lookup dialogs stay headerless
   (search box + footer hints).
-- **Typography:** dialog/section titles semibold primary; row labels base;
-  descriptions muted; captions small; errors use danger text, never muted or
-  caption styles.
+- **Typography:** use the explicit `text::TextRole` levels via
+  `Label::role` / `text::heading`: dialog/section titles semibold primary;
+  row labels primary base; descriptions muted; captions small (12px scale);
+  errors use danger text, never muted or caption styles. Free-standing line
+  heights derive from the configured UI font size; fixed-height controls use
+  token minimums and grow with the font size instead of clipping (12–32).
+  Editor markdown headings use `EDITOR_HEADING_*_SIZE` component tokens.
 - **Focus and keyboard:** interactive controls are focusable, show the shared
   focus ring (`outside_border` + `border_focus_ring`), and activate with
   Enter/Space. Do not steal dialog focus on pointer down (Esc must keep

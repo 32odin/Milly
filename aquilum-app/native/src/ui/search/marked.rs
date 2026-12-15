@@ -13,7 +13,7 @@ use crate::ui::tokens::{number, size};
 pub(super) fn marked_layout(ctx: &mut PaintCtx<'_>, text: &str, marks: &[(usize, usize)], line_height: f32, width: Option<f32>) -> Layout<BrushIndex> {
     let font = theme::ui_font_settings();
     let (font_cx, layout_cx) = ctx.text_contexts();
-    let style = Style { size: size::FONT_SIZE_UI_BASE as f32, weight: font.weight, line_height: f64::from(line_height) };
+    let style = Style { size: font.size, weight: font.weight, line_height: text::control_line_height(f64::from(line_height)) };
     let mut builder = builder(font_cx, layout_cx, text, theme::ui_font(&font.family), style);
     for &(start, end) in marks {
         builder.push(StyleProperty::Brush(BrushIndex(1)), start..end);
@@ -28,40 +28,43 @@ pub(super) fn paint_marked(painter: &mut Painter<'_>, layout: &Layout<BrushIndex
     render_text(painter, Affine::translate(origin.to_vec2()), layout, &[color.into(), theme::current().text_primary.into()], true);
 }
 
-pub(super) const LINE: f32 = size::SIZE_20 as f32;
+pub(super) fn line() -> f32 {
+    text::control_line_height(size::SIZE_20) as f32
+}
 
 pub(super) fn snippet_line() -> f32 {
-    (size::FONT_SIZE_UI_BASE * number::FONT_LINE_HEIGHT_SNUG) as f32
+    text::line_height(theme::ui_font_settings().size, number::FONT_LINE_HEIGHT_SNUG) as f32
 }
 
 pub(super) struct CardLayouts {
-    key: (f32, String, f32),
+    key: (f32, String, f32, f32),
     pub count: Layout<BrushIndex>,
     pub title: Layout<BrushIndex>,
     pub extension: Option<(Layout<BrushIndex>, Marks)>,
     pub snippet: Layout<BrushIndex>,
 }
 
-fn key(width: f32) -> (f32, String, f32) {
+fn key(width: f32) -> (f32, String, f32, f32) {
     let font = theme::ui_font_settings();
-    (width, font.family.clone(), font.weight)
+    (width, font.family.clone(), font.weight, font.size)
 }
 
 impl CardLayouts {
     pub fn fresh(&self, width: f32) -> bool {
         let font = theme::ui_font_settings();
-        self.key.0 == width && self.key.1 == font.family && self.key.2 == font.weight
+        self.key.0 == width && self.key.1 == font.family && self.key.2 == font.weight && self.key.3 == font.size
     }
 
     pub fn build(ctx: &mut PaintCtx<'_>, data: &CardData, width: f32) -> Self {
+        let line = line();
         let extension = (!data.extension.is_empty()).then(|| {
             let marks: Marks = data.extension_marks.iter().map(|(s, e)| (s + 1, e + 1)).collect();
-            (marked_layout(ctx, &format!(".{}", data.extension), &marks, LINE, None), marks)
+            (marked_layout(ctx, &format!(".{}", data.extension), &marks, line, None), marks)
         });
         Self {
             key: key(width),
-            count: marked_layout(ctx, &data.count, &[], LINE, None),
-            title: marked_layout(ctx, &data.title, &data.title_marks, LINE, None),
+            count: marked_layout(ctx, &data.count, &[], line, None),
+            title: marked_layout(ctx, &data.title, &data.title_marks, line, None),
             extension,
             snippet: marked_layout(ctx, &data.snippet, &data.snippet_marks, snippet_line(), Some(width)),
         }

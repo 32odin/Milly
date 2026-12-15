@@ -88,10 +88,19 @@ impl WorkspaceRow {
         Rect::new(x, y, x + MORE, y + MORE)
     }
 
+    pub(super) fn line_height() -> f64 {
+        text::Style::ui(size::SIZE_20).line_height
+    }
+
+    pub(super) fn row_height() -> f64 {
+        let base = size::WORKSPACE_ROW_HEIGHT + 2.0;
+        base.max(2.0 * Self::line_height() + (base - 2.0 * size::SIZE_20))
+    }
+
     fn text_span(&self, bounds: Rect) -> (f64, f64, f64) {
         let left = bounds.x0 + size::WORKSPACE_ROW_GUTTER + size::SIZE_20 + size::SPACE_8;
         let right = if self.has_menu() { Self::more_rect(bounds).x0 - size::SPACE_4 } else { bounds.x1 - size::WORKSPACE_ROW_GUTTER };
-        (left, (right - left).max(0.0), bounds.center().y - size::SIZE_20)
+        (left, (right - left).max(0.0), bounds.center().y - Self::line_height())
     }
 
     fn menu_at(ctx: &EventCtx<'_>) -> Point {
@@ -147,7 +156,7 @@ impl Widget for WorkspaceRow {
     }
 
     fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
-        fixed_height(axis, len_req, size::WORKSPACE_ROW_HEIGHT + 2.0, || 0.0)
+        fixed_height(axis, len_req, Self::row_height(), || 0.0)
     }
 
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, size: Size) {

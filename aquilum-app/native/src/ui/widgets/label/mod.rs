@@ -8,7 +8,8 @@ use masonry::core::{BrushIndex, NewWidget};
 use masonry::parley::{Layout, Selection};
 use masonry::peniko::Color;
 
-use crate::ui::tokens::{Theme, size};
+use crate::ui::text::TextRole;
+use crate::ui::tokens::{Theme, number};
 
 pub type Paint = fn(&Theme) -> Color;
 
@@ -55,7 +56,7 @@ impl Label {
             paint,
             background: None,
             weight: None,
-            leading: Leading::Px(size::SIZE_20 as f32),
+            leading: Leading::Times(number::FONT_LINE_HEIGHT_SNUG as f32),
             scale: Scale::Base,
             font: Font::Ui,
             centered: false,
@@ -64,6 +65,14 @@ impl Label {
             selection: Selection::default(),
             cached: None,
         }
+    }
+
+    pub fn role(text: &str, role: TextRole) -> Self {
+        let mut label = Label::new(text, role.paint());
+        label.weight = role.weight();
+        label.scale = role.scale();
+        label.leading = role.leading();
+        label
     }
 
     #[cfg(test)]

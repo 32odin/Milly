@@ -62,8 +62,9 @@ impl Widget for Placeholder {
         }
         let t = theme::current();
         let bounds = ctx.content_box();
-        let layout = marked_layout(ctx, &self.hint, &[], size::SIZE_20 as f32, None);
-        render_text(painter, Affine::translate((bounds.x0, bounds.center().y - size::SIZE_20 / 2.0)), &layout, &[t.text_tertiary.into()], true);
+        let line = text::control_line_height(size::SIZE_20) as f32;
+        let layout = marked_layout(ctx, &self.hint, &[], line, None);
+        render_text(painter, Affine::translate((bounds.x0, bounds.center().y - f64::from(line) / 2.0)), &layout, &[t.text_tertiary.into()], true);
     }
 
     fn accessibility_role(&self) -> Role {
@@ -87,6 +88,7 @@ pub struct SearchBox {
 pub fn field(query: &str, hint: String, height: f64) -> (NewWidget<Placeholder>, Handle<TextEditor>, Handle<Placeholder>) {
     let field = NewWidget::new(TextEditor::single_line(query).styled(|| style::ui_text(size::SIZE_20 as f32))).with_class(style::FIELD);
     let field_handle = Handle::of(&field);
+    let height = height.max(text::control_line_height(size::SIZE_20));
     let placeholder = NewWidget::new(Placeholder { field: field.to_pod(), hint, empty: query.is_empty(), height, hug: None });
     let placeholder_handle = Handle::of(&placeholder);
     (placeholder, field_handle, placeholder_handle)
@@ -146,7 +148,9 @@ fn row(query: &str, hint: String, clear: Option<NewWidget<IconButton>>, (height,
     if let Some(clear) = clear {
         row = row.with_fixed(clear);
     }
-    let content = if has_clear { size::SIZE_32 } else { size::SIZE_24 };
+    let line = text::control_line_height(size::SIZE_20);
+    let content = (if has_clear { size::SIZE_32 } else { size::SIZE_24 }).max(line);
+    let height = height.max(content + size::SPACE_24);
     let widget = NewWidget::new(row).with_props(
         PropertySet::new()
             .with(Gap::new(Length::px(size::SPACE_6)))

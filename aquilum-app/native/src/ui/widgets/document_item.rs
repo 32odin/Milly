@@ -104,7 +104,8 @@ impl Widget for DocumentItem {
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
 
     fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
-        super::fixed_height(axis, len_req, size::SIZE_32, || 0.0)
+        let line = text::Style::ui(size::SIZE_20).line_height;
+        super::fixed_height(axis, len_req, size::SIZE_32.max(line + (size::SIZE_32 - size::SIZE_20)), || 0.0)
     }
 
     fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, _size: Size) {}
@@ -115,7 +116,7 @@ impl Widget for DocumentItem {
         super::paint_item_bg(painter, bounds, self.selected, ctx.is_hovered());
         let pad = size::SPACE_6;
         let style = text::Style::ui(size::SIZE_20);
-        let y = bounds.center().y - size::SIZE_20 / 2.0;
+        let y = bounds.center().y - style.line_height / 2.0;
         let mut right = bounds.x1 - pad;
         if let Some(counter) = &self.counter {
             let layout = self.counter_line.layout(ctx, counter, bounds.width(), style);

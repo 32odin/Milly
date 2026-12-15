@@ -30,10 +30,10 @@ impl WorkspaceRow {
         let style = text::Style::ui(size::SIZE_20);
         if self.field.is_none() {
             let name = self.name_line.layout(ctx, &self.name, width, style);
-            render_text(painter, Affine::translate((text_x, top)), name, &[t.text_secondary.into()], true);
+            render_text(painter, Affine::translate((text_x, top)), name, &[t.text_primary.into()], true);
         }
         let detail = self.detail_line.layout(ctx, &self.detail, width, style);
-        render_text(painter, Affine::translate((text_x, top + size::SIZE_20)), detail, &[t.text_tertiary.into()], true);
+        render_text(painter, Affine::translate((text_x, top + Self::line_height())), detail, &[t.text_muted.into()], true);
         let alpha = if self.always { 1.0 } else { self.more.value() as f32 };
         if alpha > 0.0 && self.has_menu() {
             paint_icon(painter, Self::more_rect(bounds), icons::MORE_HORIZONTAL, self.more_hovered, alpha, None);

@@ -8,8 +8,9 @@ use masonry::widgets::{Flex, SizedBox};
 
 use crate::i18n::{t, t_with};
 use crate::ui::icons;
+use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::size;
-use crate::ui::widgets::{ControlSize, IconView, TextButton, Variant};
+use crate::ui::widgets::{ControlSize, IconView, Label, TextButton, Variant};
 
 pub struct SaveErrorIds {
     pub retry: WidgetId,
@@ -26,10 +27,7 @@ pub fn save_error_banner(text: &str) -> (NewWidget<Flex>, SaveErrorIds) {
     let retry = NewWidget::new(TextButton::new(t("editor.saveRetry"), Variant::Primary).size(ControlSize::Xs));
     let retry_id = retry.id();
 
-    let label = NewWidget::new(
-        crate::ui::widgets::Label::new(text, |t| t.text_danger)
-            .leading(crate::ui::widgets::Leading::Times(1.4)),
-    );
+    let label = NewWidget::new(Label::role(text, TextRole::Error));
     let mut row = Flex::row()
         .cross_axis_alignment(CrossAxisAlignment::Center)
         .main_axis_alignment(MainAxisAlignment::SpaceBetween);
@@ -62,8 +60,8 @@ pub fn open_error_page(path: &Path, error: &str) -> (NewWidget<Flex>, OpenErrorI
     let actions = NewWidget::new(actions).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8))));
 
     let icon = IconView::new(icons::FILE_X, size::SIZE_32, size::SIZE_16, 1.6, |t| t.icon_muted);
-    let title = NewWidget::new(crate::ui::widgets::Caption::new(&t("editor.openFailedTitle")));
-    let desc_w = NewWidget::new(crate::ui::widgets::Caption::new(&desc));
+    let title = NewWidget::new(text::heading(&t("editor.openFailedTitle")));
+    let desc_w = NewWidget::new(Label::role(&desc, TextRole::Error));
 
     let content = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Center)

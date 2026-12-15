@@ -23,6 +23,7 @@ pub fn outside_border(rect: Rect, radius: f64) -> RoundedRect {
 
 pub fn ui_text(line: f32) -> Vec<StyleProperty> {
     let font = theme::ui_font_settings();
+    let line = super::text::control_line_height(f64::from(line)) as f32;
     vec![StyleProperty::FontFamily(theme::ui_font(&font.family)), StyleProperty::FontSize(font.size), StyleProperty::LineHeight(LineHeight::Absolute(line))]
 }
 

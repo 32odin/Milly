@@ -13,9 +13,9 @@ use super::dialog::{CardSize, Modal, card, header};
 use super::editor::TextEditor;
 use super::handle::Handle;
 use super::scroll::ScrollArea;
-use super::text::selectable;
+use super::text::TextRole;
 use super::tokens::size;
-use super::widgets::{IconButton, Leading, Slot, TextButton, Variant, spaced};
+use super::widgets::{IconButton, Label, Slot, TextButton, Variant, spaced};
 use super::{icons, search};
 use crate::i18n::t;
 
@@ -65,7 +65,7 @@ pub fn dialog(list: NewWidget<dyn Widget>, cloud: bool) -> (NewWidget<Modal>, Wo
 pub fn rows(vaults: &[&str], current: Option<usize>, renaming: Option<usize>, error: Option<&str>, always: bool) -> (NewWidget<dyn Widget>, Rows) {
     let mut list = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     if let Some(error) = error {
-        list = list.with_fixed(selectable(error, |t| t.text_danger, None, Leading::Px(size::SIZE_20 as f32)));
+        list = list.with_fixed(NewWidget::new(Label::role(error, TextRole::Error).selectable()));
     }
     if vaults.is_empty() {
         list = list.with_fixed(search::empty_state(icons::LIBRARY, &t("workspaces.empty"), &t("workspaces.emptyHint")));

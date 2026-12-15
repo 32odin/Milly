@@ -7,7 +7,7 @@ use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Axis, Point, Rect, Size, Stroke};
 use masonry::layout::{LenReq, Length};
 
-use super::marked::{CardLayouts, paint_marked, snippet_line};
+use super::marked::{self, CardLayouts, paint_marked};
 use crate::ui::icons;
 use crate::ui::theme;
 use crate::ui::tokens::size;
@@ -39,9 +39,11 @@ pub enum CardKind {
 
 impl CardKind {
     pub fn height(self) -> f64 {
+        let title = f64::from(marked::line());
+        let snippet = f64::from(marked::snippet_line());
         match self {
-            CardKind::Result => size::SEARCH_RESULT_HEIGHT,
-            CardKind::Template => size::SIZE_44,
+            CardKind::Result => size::SEARCH_RESULT_HEIGHT.max(size::SPACE_12 * 2.0 + title + size::SPACE_6 + snippet * 3.0),
+            CardKind::Template => size::SIZE_44.max(size::SPACE_12 * 2.0 + title),
         }
     }
 }
@@ -162,17 +164,18 @@ impl Widget for ResultCard {
         let count_x = bounds.x1 - pad - f64::from(layouts.count.width());
         render_text(painter, Affine::translate((count_x, top)), &layouts.count, &[t.text_tertiary.into()], true);
 
+        let line = f64::from(marked::line());
         let name_x = bounds.x0 + pad + size::SIZE_20 + size::SPACE_6;
         let name_right = count_x - size::SPACE_12;
-        painter.push_fill_clip(Rect::new(name_x, top, name_right.max(name_x), top + size::SIZE_20));
-        paint_marked(painter, &layouts.title, &self.data.title_marks, Point::new(name_x, top), t.text_secondary);
+        painter.push_fill_clip(Rect::new(name_x, top, name_right.max(name_x), top + line));
+        paint_marked(painter, &layouts.title, &self.data.title_marks, Point::new(name_x, top), t.text_primary);
         if let Some((extension, marks)) = &layouts.extension {
             paint_marked(painter, extension, marks, Point::new(name_x + f64::from(layouts.title.width()), top), extension_color);
         }
         painter.pop_clip();
 
-        let snippet_y = top + size::SIZE_20 + size::SPACE_6;
-        let line_height = f64::from(snippet_line());
+        let snippet_y = top + line + size::SPACE_6;
+        let line_height = f64::from(marked::snippet_line());
         painter.push_fill_clip(Rect::new(snippet_x, snippet_y, bounds.x1 - pad, snippet_y + line_height * 3.0));
         paint_marked(painter, &layouts.snippet, &self.data.snippet_marks, Point::new(snippet_x, snippet_y), t.text_tertiary);
         painter.pop_clip();

@@ -25,9 +25,9 @@ use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::icons;
 use crate::ui::scroll::ScrollArea;
-use crate::ui::text::label;
+use crate::ui::text;
 use crate::ui::tokens::size;
-use crate::ui::widgets::{IconButton, ItemButton, Label, Leading, spaced};
+use crate::ui::widgets::{IconButton, ItemButton, Label, spaced};
 use layout::block_widget;
 pub use panes::{Pane, Panes};
 use schema::{Action, Context, Number, Section, Setter};
@@ -111,7 +111,9 @@ pub fn dialog(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget
 }
 
 fn nav(section: Section, compact: bool) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
-    let height = Length::px(if compact { size::SIZE_48 } else { size::SIZE_32 });
+    let line = text::Style::ui(size::SIDEBAR_ICON_SIZE).line_height;
+    let row = size::SIZE_32.max(line + (size::SIZE_32 - size::SIDEBAR_ICON_SIZE));
+    let height = Length::px(if compact { size::SIZE_48.max(row) } else { row });
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     let mut ids = Vec::new();
     for &item in Section::ALL {
@@ -126,12 +128,7 @@ pub fn card(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<F
     let close = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
     let close_sub = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.back")));
-    let title = label(
-        &section.label(),
-        |t| t.text_primary,
-        Some(crate::ui::tokens::number::FONT_WEIGHT_UI_STRONG as f32),
-        Leading::Px(size::SIZE_20 as f32),
-    );
+    let title = NewWidget::new(text::heading(&section.label()));
     let (close_id, close_sub_id, back_id, title_handle) = (close.id(), close_sub.id(), back.id(), Handle::of(&title));
     let sub = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(back).with(title, 1.0).with_fixed(close_sub);
     let sub = NewWidget::new(sub).with_props(

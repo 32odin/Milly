@@ -8,9 +8,9 @@ use masonry::kurbo::{Rect, Size};
 use masonry::properties::types::CrossAxisAlignment;
 use masonry::widgets::Flex;
 
-use super::text::label;
+use super::text;
 use super::tokens::size;
-use super::widgets::{Intro, Leading, Rule, spaced};
+use super::widgets::{Intro, Rule, spaced};
 
 pub use confirm::{ConfirmDialog, DialogIds};
 
@@ -41,12 +41,7 @@ pub struct Modal {
 }
 
 pub fn header(title: &str, close: Option<NewWidget<impl Widget>>) -> NewWidget<Flex> {
-    let title = label(
-        title,
-        |t| t.text_primary,
-        Some(crate::ui::tokens::number::FONT_WEIGHT_UI_STRONG as f32),
-        Leading::Px(size::SIZE_20 as f32),
-    );
+    let title = NewWidget::new(text::heading(title));
     let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(title, 1.0);
     if let Some(close) = close {
         row = row.with_fixed(close);

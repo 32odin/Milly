@@ -86,8 +86,12 @@ impl MenuItem {
         self.icon.is_some() || self.swatch.is_some()
     }
 
+    fn style() -> text::Style {
+        text::Style::ui(size::SIZE_20)
+    }
+
     pub(super) fn height() -> f64 {
-        size::PADDING_2XS * 2.0 + size::SIZE_20
+        size::PADDING_2XS * 2.0 + Self::style().line_height
     }
 }
 
@@ -134,7 +138,7 @@ impl Widget for MenuItem {
     fn measure(&mut self, ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
         fixed_height(axis, len_req, Self::height(), || {
             let (fcx, lcx) = ctx.text_contexts();
-            let width = self.line.width(fcx, lcx, &self.label, text::Style::ui(size::SIZE_20));
+            let width = self.line.width(fcx, lcx, &self.label, Self::style());
             let icon = if self.leads() { size::SIZE_20 + size::GAP_MD } else { 0.0 };
             let check = if self.checkable || self.kind == Kind::Parent { size::SIZE_20 + size::GAP_MD } else { 0.0 };
             width.ceil() + size::PADDING_XS * 2.0 + icon + check
@@ -150,13 +154,17 @@ impl Widget for MenuItem {
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
         let bounds = ctx.content_box();
+        let style = Self::style();
+        let line = style.line_height;
+        let top = bounds.y0 + size::PADDING_2XS;
+        let icon_top = top + (line - size::SIZE_20).max(0.0) / 2.0;
         let hovered = (ctx.is_hovered() || self.current) && !self.disabled;
         if hovered {
             painter.fill(RoundedRect::from_rect(bounds, size::RADIUS_LG), t.bg_accent).draw();
         }
         let lead = if self.leads() { size::SIZE_20 + size::GAP_MD } else { 0.0 };
         if let Some(color) = self.swatch {
-            let dot = Circle::new(Point::new(bounds.x0 + size::PADDING_XS + size::SIZE_20 / 2.0, bounds.center().y), size::SIZE_20 * 0.3);
+            let dot = Circle::new(Point::new(bounds.x0 + size::PADDING_XS + size::SIZE_20 / 2.0, top + line / 2.0), size::SIZE_20 * 0.3);
             match color {
                 Some(color) => painter.fill(dot, color).draw(),
                 None => painter.stroke(&dot, &Stroke::new(size::BORDER_1), t.icon_muted).draw(),
@@ -170,27 +178,27 @@ impl Widget for MenuItem {
             } else {
                 t.icon_muted
             };
-            icon.draw(painter, Point::new(bounds.x0 + size::PADDING_XS, bounds.y0 + size::PADDING_2XS), size::SIZE_20, 1.2, color);
+            icon.draw(painter, Point::new(bounds.x0 + size::PADDING_XS, icon_top), size::SIZE_20, 1.2, color);
         }
         let check = if self.checkable || self.kind == Kind::Parent { size::SIZE_20 + size::GAP_MD } else { 0.0 };
         let available = (bounds.width() - size::PADDING_XS * 2.0 - check - lead).max(0.0);
-        let layout = self.line.layout(ctx, &self.label, available, text::Style::ui(size::SIZE_20));
+        let layout = self.line.layout(ctx, &self.label, available, style);
         let color = if self.disabled {
             t.text_disabled
         } else if hovered {
             t.text_on_accent
         } else {
-            t.text_secondary
+            t.text_primary
         };
-        let (left, top) = (bounds.x0 + size::PADDING_XS + lead, bounds.y0 + size::PADDING_2XS);
+        let left = bounds.x0 + size::PADDING_XS + lead;
         if let Some(found) = &self.found {
             let x = |at, affinity| Cursor::from_byte_index(layout, at, affinity).geometry(layout, 0.0).x0;
-            let mark = Rect::new(left + x(found.start, Affinity::Downstream), top, left + x(found.end, Affinity::Upstream), top + size::SIZE_20);
+            let mark = Rect::new(left + x(found.start, Affinity::Downstream), top, left + x(found.end, Affinity::Upstream), top + line);
             painter.fill(RoundedRect::from_rect(mark, size::RADIUS_SM), t.search_match_bg).draw();
         }
         render_text(painter, Affine::translate((left, top)), layout, &[color.into()], true);
         if self.checked || self.kind == Kind::Parent {
-            let at = Point::new(bounds.x1 - size::PADDING_XS - size::SIZE_20, bounds.y0 + size::PADDING_2XS);
+            let at = Point::new(bounds.x1 - size::PADDING_XS - size::SIZE_20, icon_top);
             let color = if hovered { t.icon_on_accent } else { t.icon_muted };
             let icon = if self.kind == Kind::Parent { icons::CHEVRON_RIGHT } else { icons::CHECK };
             icon.draw(painter, at, size::SIZE_20, 1.6, color);

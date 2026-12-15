@@ -394,7 +394,7 @@ impl Widget for SecretField {
         match (axis, len_req) {
             (Axis::Horizontal, LenReq::MinContent) => Length::ZERO,
             (Axis::Horizontal, _) => Length::px(size::INPUT_WIDTH),
-            (Axis::Vertical, _) => Length::px(size::INPUT_CONTENT_HEIGHT),
+            (Axis::Vertical, _) => Length::px(text::control_line_height(size::INPUT_CONTENT_HEIGHT)),
         }
     }
 
