@@ -36,7 +36,7 @@ impl Popup {
 
 impl App {
     pub(in crate::app) fn back(&mut self, root: &mut RenderRoot) -> Outcome {
-        if let Some(Popup::HighlightPicker { layer, editor }) = self.popup.take() {
+        if let Some(Popup::HighlightPicker { layer, editor }) = self.popup.take_if(|popup| matches!(popup, Popup::HighlightPicker { .. })) {
             root.remove_layer(layer);
             if root.has_widget(editor) {
                 root.edit_widget(editor, |mut w| crate::ui::editor::TextEditor::cancel_highlight_preview(&mut w.downcast()));

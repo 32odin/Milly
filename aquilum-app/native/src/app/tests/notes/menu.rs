@@ -246,6 +246,20 @@ fn formatting_menu_custom_color_picker_applies_hex_and_shows_it_in_the_swatch() 
 }
 
 #[test]
+fn back_closes_only_the_highlight_picker_and_restores_the_editor() {
+    let (mut h, editor) = opened("hello world");
+    let fmt_layer = open_formatting(&mut h, 3);
+    h.act(fmt_layer, MenuChoice::Hover(4));
+    h.act(fmt_layer, MenuChoice::Sub(4, 7));
+    h.step();
+    assert!(matches!(h.app.popup, Some(Popup::HighlightPicker { .. })));
+    h.app.back(&mut h.root);
+    assert!(h.app.popup.is_none());
+    assert_eq!(h.body_text(), "hello world");
+    assert_eq!(h.root.focused_widget(), Some(editor));
+}
+
+#[test]
 fn formatting_menu_applies_bold_and_keeps_the_selection() {
     let (mut h, _) = opened("hello world");
     let word = caret_at(&mut h, 3);
