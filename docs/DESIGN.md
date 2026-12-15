@@ -203,6 +203,14 @@ widgets.
    (`AQUILUM_SNAPSHOTS=<dir> cargo test -p aquilum-native snapshot_tree_menu_dialog -- --ignored --nocapture`)
    and look at light and dark themes, desktop and compact. Keep before/after
    images on the local machine in the gitignored `screenshots/before/` and
-   `screenshots/after/` folders at the repo root; never commit screenshots.
-4. Update `docs/UI-ROADMAP.md` (slice status/notes) and, when a rule changes,
+   `screenshots/after/` folders at the repo root; never commit local review
+   screenshots.
+4. Visual regression: the committed reference frames live only in
+   `aquilum-app/native/testdata/visual/` (gallery plus key app screens in both
+   themes). CI runs `visual_regression`, compares pixels against them and
+   uploads `actual/`, red-marked `diff/` images and `report.txt`. After an
+   intentional UI change, refresh references with
+   `AQUILUM_VISUAL_UPDATE=1 cargo test -p aquilum-native --lib visual_regression -- --ignored --nocapture`
+   and commit the changed PNGs with the UI change.
+5. Update `docs/UI-ROADMAP.md` (slice status/notes) and, when a rule changes,
    this file and `UI-AUDIT.md` in the same commit.

@@ -59,7 +59,9 @@
   Formatting -> Highlight context-menu application/change/toggle/custom
   picker with live preview, Ctrl/Cmd+Shift+H highlight toggle, keyboard
   navigation of nested Highlight submenus, and custom-theme highlight token
-  overrides) are done. Remaining UI follow-up ideas live in the roadmap.
+  overrides) and visual regression CI (committed light/dark gallery and key
+  screen references, pixel comparison with diff artifacts/report, dedicated
+  workflow) are done. The UI roadmap is complete.
 - Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

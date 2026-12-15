@@ -42,6 +42,18 @@ cargo test -p aquilum-native settings
 cargo test --workspace --locked
 ```
 
+Visual regression (ignored by default, run by the dedicated CI workflow):
+
+```bash
+# compare the gallery and key app screens with committed references
+AQUILUM_VISUAL_OUT=../.artifacts/visual \
+  cargo test -p aquilum-native --lib visual_regression -- --ignored --nocapture
+
+# refresh the committed references after an intentional UI change
+AQUILUM_VISUAL_UPDATE=1 \
+  cargo test -p aquilum-native --lib visual_regression -- --ignored --nocapture
+```
+
 ## Quality gates
 
 ```bash

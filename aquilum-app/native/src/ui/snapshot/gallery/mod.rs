@@ -10,7 +10,7 @@ use std::path::Path;
 
 use masonry::app::RenderRoot;
 
-use super::{save, shell};
+use super::{capture, shell};
 use crate::ui::file_tree::FileTree;
 use crate::ui::theme;
 
@@ -18,6 +18,7 @@ struct Scene<'a> {
     vault: &'a Path,
     data: &'a Path,
     suffix: &'a str,
+    sink: &'a dyn Fn(&str, &[u8]),
 }
 
 impl Scene<'_> {
@@ -26,14 +27,13 @@ impl Scene<'_> {
     }
 
     fn save(&self, root: &mut RenderRoot, name: &str) {
-        save(root, &format!("{name}-{}", self.suffix));
+        let full = format!("{name}-{}.png", self.suffix);
+        let png = capture(root);
+        (self.sink)(&full, &png);
     }
 }
 
-#[test]
-#[ignore = "снимки для просмотра глазами"]
-fn snapshot_tree_menu_dialog() {
-    let _theme = theme::test_lock();
+pub(super) fn render(sink: &dyn Fn(&str, &[u8])) {
     let vault = crate::test_dir::tempdir();
     let data = crate::test_dir::tempdir();
     for dir in ["Проекты", "Архив"] {
@@ -47,7 +47,7 @@ fn snapshot_tree_menu_dialog() {
     for (dark, suffix) in [(true, "dark"), (false, "light")] {
         let mode = if dark { "dark" } else { "light" };
         theme::apply_setting(mode, false, "");
-        let scene = Scene { vault: vault.path(), data: data.path(), suffix };
+        let scene = Scene { vault: vault.path(), data: data.path(), suffix, sink };
         buttons::snapshot(&scene);
         tree::snapshots(&scene);
         panels::snapshots(&scene);
@@ -59,4 +59,16 @@ fn snapshot_tree_menu_dialog() {
         theme::apply_setting(mode, false, "");
         settings_dialog::snapshots(&scene, &config);
     }
+}
+
+#[test]
+#[ignore = "снимки для просмотра глазами"]
+fn snapshot_tree_menu_dialog() {
+    let dir = std::env::var_os("AQUILUM_SNAPSHOTS").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    super::render_gallery(&|name, png| {
+        let path = dir.join(name);
+        std::fs::write(&path, png).expect("снимок записан");
+        eprintln!("снимок: {}", path.display());
+    });
 }

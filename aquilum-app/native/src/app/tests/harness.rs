@@ -6,24 +6,48 @@ impl Harness {
     }
 
     pub(super) fn with(real_vault: Option<&std::path::Path>, scale: f64) -> Self {
+        let mode = std::env::var("AQUILUM_BENCH_THEME").unwrap_or_else(|_| "dark".into());
+        Self::with_theme(real_vault, scale, &mode)
+    }
+
+    pub(super) fn with_theme(real_vault: Option<&std::path::Path>, scale: f64, mode: &str) -> Self {
+        Self::build(real_vault, scale, mode, true, false)
+    }
+
+    pub(super) fn with_snapshot_theme(mode: &str, scale: f64) -> Self {
+        Self::build(None, scale, mode, false, true)
+    }
+
+    fn build(real_vault: Option<&std::path::Path>, scale: f64, mode: &str, system_fonts: bool, named_root: bool) -> Self {
         let theme = theme::test_lock();
         let vault = crate::test_dir::tempdir();
         let data = crate::test_dir::tempdir();
-        std::fs::write(vault.path().join("a.md"), "текст").unwrap();
+        let root = if named_root {
+            let root = vault.path().join("Milly");
+            std::fs::create_dir_all(&root).unwrap();
+            root
+        } else {
+            vault.path().to_path_buf()
+        };
+        std::fs::write(root.join("a.md"), "текст").unwrap();
         let mut config = AppConfig::default();
-        config.ui.theme = std::env::var("AQUILUM_BENCH_THEME").unwrap_or_else(|_| "dark".into());
+        config.ui.theme = mode.into();
         config.ui.language = "ru".into();
         std::fs::write(data.path().join("settings.json"), serde_json::to_string(&config).unwrap()).unwrap();
-        Self::assemble(vault, data, theme, real_vault, scale)
+        Self::assemble(vault, data, theme, Some(real_vault.unwrap_or(&root)), scale, system_fonts)
+    }
+
+    pub(super) fn vault_root(&self) -> std::path::PathBuf {
+        self.app.workspace.root.folder().unwrap_or_else(|| self.vault.path()).to_path_buf()
     }
 
     pub(super) fn restarted(self, scale: f64) -> Self {
         let Harness { app, root, vault, _data, _theme, .. } = self;
         drop((app, root));
-        Self::assemble(vault, _data, _theme, None, scale)
+        Self::assemble(vault, _data, _theme, None, scale, true)
     }
 
-    fn assemble(vault: tempfile::TempDir, data: tempfile::TempDir, theme: std::sync::MutexGuard<'static, ()>, real_vault: Option<&std::path::Path>, scale: f64) -> Self {
+    fn assemble(vault: tempfile::TempDir, data: tempfile::TempDir, theme: std::sync::MutexGuard<'static, ()>, real_vault: Option<&std::path::Path>, scale: f64, system_fonts: bool) -> Self {
         let workspace = Workspace::open(data.path(), Some(real_vault.unwrap_or(vault.path())), None, Arc::new(|| {})).unwrap();
         let mut app = App::new(workspace, String::new(), crate::session::DEFAULT_WINDOW_ID);
         let signals: Rc<RefCell<Vec<RenderRootSignal>>> = Rc::default();
@@ -31,11 +55,11 @@ impl Harness {
         let widget = app.root_widget(false);
         let options = RenderRootOptions {
             default_properties: Arc::new(theme::default_properties()),
-            use_system_fonts: true,
+            use_system_fonts: system_fonts,
             size_policy: WindowSizePolicy::User,
             size: bench_size().map_or(PhysicalSize::new((f64::from(W) * scale) as u32, (f64::from(H) * scale) as u32), |(w, h)| PhysicalSize::new(w, h)),
             scale_factor: scale,
-            test_font: None,
+            test_font: (!system_fonts).then(|| theme::bundled_fonts()[0].data.clone()),
         };
         let mut root = RenderRoot::new(widget, move |s| sink.borrow_mut().push(s), options);
         theme::register_fonts(&mut root);

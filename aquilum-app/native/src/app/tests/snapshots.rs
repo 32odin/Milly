@@ -1,89 +1,78 @@
 use super::*;
 
-#[test]
-#[ignore]
-fn chrome_snapshots() {
-    let out = std::path::PathBuf::from(std::env::var("AQ_OUT").unwrap());
+type Sink<'a> = &'a dyn Fn(&str, &[u8]);
+
+fn bench_theme() -> String {
+    std::env::var("AQUILUM_BENCH_THEME").unwrap_or_else(|_| "dark".into())
+}
+
+fn emit(h: &mut Harness, width: u16, height: u16, scale: f64, name: &str, sink: Sink<'_>) {
+    let (layers, _) = h.root.redraw();
+    let mut renderer = crate::render::Renderer::new(2);
+    renderer.render(&layers, width, height, scale, theme::background()).unwrap();
+    sink(name, &renderer.png());
+}
+
+fn render_chrome(mode: &str, sink: Sink<'_>) {
     let scale = 1.75;
-    let mut h = Harness::with(None, scale);
-    let note = h.vault.path().join("Заметка.md");
+    let mut h = Harness::with_snapshot_theme(mode, scale);
+    let note = h.vault_root().join("Заметка.md");
     std::fs::write(&note, "Текст заметки\n\nВторой абзац").unwrap();
     h.open(note);
     let (w, hh) = ((f64::from(W) * scale) as u16, (f64::from(H) * scale) as u16);
-    let shot = |h: &mut Harness, name: &str| {
-        let (layers, _) = h.root.redraw();
-        let mut r = crate::render::Renderer::new(2);
-        r.render(&layers, w, hh, scale, theme::background()).unwrap();
-        std::fs::write(out.join(name), r.png()).unwrap();
-    };
     h.root.handle_text_event(masonry::core::TextEvent::WindowFocusChange(true));
     h.root.focus_on(h.app.editor_id());
     h.key(Key::Named(NamedKey::End), Modifiers::empty());
-    shot(&mut h, "normal.png");
+    emit(&mut h, w, hh, scale, "normal.png", sink);
     h.app.toggle_focus_mode(&mut h.root);
     h.deliver();
-    shot(&mut h, "focus.png");
+    emit(&mut h, w, hh, scale, "focus.png", sink);
     h.app.toggle_focus_mode(&mut h.root);
     h.deliver();
-    shot(&mut h, "after.png");
+    emit(&mut h, w, hh, scale, "after.png", sink);
 }
 
-#[test]
-#[ignore]
-fn tree_toolbar_snapshot() {
-    let out = std::path::PathBuf::from(std::env::var("AQ_OUT").unwrap());
+fn render_tree_toolbar(mode: &str, sink: Sink<'_>) {
     let scale = 1.75;
-    let mut h = Harness::with(None, scale);
-    let folder = h.vault.path().join("Проекты");
+    let mut h = Harness::with_snapshot_theme(mode, scale);
+    let root = h.vault_root();
+    let folder = root.join("Проекты");
     std::fs::create_dir(&folder).unwrap();
     std::fs::write(folder.join("План.md"), "").unwrap();
-    std::fs::write(h.vault.path().join("Идеи.md"), "").unwrap();
-    h.app.tree.paths_changed(&mut h.root, &[folder.clone(), h.vault.path().join("Идеи.md")]);
+    std::fs::write(root.join("Идеи.md"), "").unwrap();
+    h.app.tree.paths_changed(&mut h.root, &[folder.clone(), root.join("Идеи.md")]);
     let (w, hh) = ((f64::from(W) * scale) as u16, (f64::from(H) * scale) as u16);
-    let shot = |h: &mut Harness, name: &str| {
-        let (layers, _) = h.root.redraw();
-        let mut r = crate::render::Renderer::new(2);
-        r.render(&layers, w, hh, scale, theme::background()).unwrap();
-        std::fs::write(out.join(name), r.png()).unwrap();
-    };
-    shot(&mut h, "tree-toolbar.png");
+    emit(&mut h, w, hh, scale, "tree-toolbar.png", sink);
     let [_, _, sort, _] = h.app.tree.toolbar_ids().unwrap();
     h.app.open_sort_menu(&mut h.root, sort);
-    shot(&mut h, "tree-sort-menu.png");
+    emit(&mut h, w, hh, scale, "tree-sort-menu.png", sink);
 }
 
-#[test]
-#[ignore]
-fn hotkeys_snapshot() {
-    let out = std::path::PathBuf::from(std::env::var("AQ_OUT").unwrap());
+fn render_settings_shortcuts(mode: &str, sink: Sink<'_>) {
     let scale = 1.75;
-    let mut h = Harness::with(None, scale);
+    let mut h = Harness::with_snapshot_theme(mode, scale);
     let (w, hh) = ((f64::from(W) * scale) as u16, (f64::from(H) * scale) as u16);
-    let shot = |h: &mut Harness, name: &str| {
-        let (layers, _) = h.root.redraw();
-        let mut r = crate::render::Renderer::new(2);
-        r.render(&layers, w, hh, scale, theme::background()).unwrap();
-        std::fs::write(out.join(name), r.png()).unwrap();
-    };
     h.app.interface.set_settings_section("shortcuts");
     h.app.open_settings(&mut h.root);
     for _ in 0..30 {
         h.root.handle_window_event(masonry::core::WindowEvent::AnimFrame(std::time::Duration::from_millis(16)));
         h.deliver();
     }
-    shot(&mut h, "settings-shortcuts.png");
-    let mut h = Harness::with(None, scale);
-    h.app.open_search(&mut h.root);
-    shot(&mut h, "search-footer.png");
+    emit(&mut h, w, hh, scale, "settings-shortcuts.png", sink);
 }
 
-#[test]
-#[ignore]
-fn markdown_snapshot() {
-    let out = std::path::PathBuf::from(std::env::var("AQ_OUT").unwrap());
+fn render_search_footer(mode: &str, sink: Sink<'_>) {
     let scale = 1.75;
-    let mut h = Harness::with(None, scale);
-    let note = h.vault.path().join("Разметка.md");
+    let mut h = Harness::with_snapshot_theme(mode, scale);
+    let (w, hh) = ((f64::from(W) * scale) as u16, (f64::from(H) * scale) as u16);
+    h.app.open_search(&mut h.root);
+    emit(&mut h, w, hh, scale, "search-footer.png", sink);
+}
+
+fn render_markdown(mode: &str, sink: Sink<'_>) {
+    let scale = 1.75;
+    let mut h = Harness::with_snapshot_theme(mode, scale);
+    let note = h.vault_root().join("Разметка.md");
     let body = "# Заголовок первого уровня
 ## Второй уровень
 ### Третий
@@ -110,22 +99,66 @@ fn main() {
     std::fs::write(&note, body).unwrap();
     h.open(note);
     let (w, hh) = ((f64::from(W) * scale) as u16, (f64::from(H) * scale) as u16);
-    let shot = |h: &mut Harness, name: &str| {
-        let (layers, _) = h.root.redraw();
-        let mut r = crate::render::Renderer::new(2);
-        r.render(&layers, w, hh, scale, theme::background()).unwrap();
-        std::fs::write(out.join(name), r.png()).unwrap();
-    };
-    shot(&mut h, "markdown.png");
+    emit(&mut h, w, hh, scale, "markdown.png", sink);
     h.root.handle_text_event(masonry::core::TextEvent::WindowFocusChange(true));
     h.root.focus_on(h.app.editor_id());
     h.key(Key::Named(NamedKey::ArrowDown), Modifiers::empty());
     h.key(Key::Named(NamedKey::ArrowDown), Modifiers::empty());
     h.key(Key::Named(NamedKey::ArrowDown), Modifiers::empty());
     h.key(Key::Named(NamedKey::End), Modifiers::empty());
-    shot(&mut h, "markdown-caret.png");
+    emit(&mut h, w, hh, scale, "markdown-caret.png", sink);
     h.key(Key::Named(NamedKey::End), crate::test_dir::command());
-    shot(&mut h, "markdown-end.png");
+    emit(&mut h, w, hh, scale, "markdown-end.png", sink);
+}
+
+#[test]
+#[ignore]
+fn chrome_snapshots() {
+    let out = std::path::PathBuf::from(std::env::var("AQ_OUT").unwrap());
+    render_chrome(&bench_theme(), &|name, png| std::fs::write(out.join(name), png).unwrap());
+}
+
+#[test]
+#[ignore]
+fn tree_toolbar_snapshot() {
+    let out = std::path::PathBuf::from(std::env::var("AQ_OUT").unwrap());
+    render_tree_toolbar(&bench_theme(), &|name, png| std::fs::write(out.join(name), png).unwrap());
+}
+
+#[test]
+#[ignore]
+fn hotkeys_snapshot() {
+    let out = std::path::PathBuf::from(std::env::var("AQ_OUT").unwrap());
+    let mode = bench_theme();
+    render_settings_shortcuts(&mode, &|name, png| std::fs::write(out.join(name), png).unwrap());
+    render_search_footer(&mode, &|name, png| std::fs::write(out.join(name), png).unwrap());
+}
+
+#[test]
+#[ignore]
+fn markdown_snapshot() {
+    let out = std::path::PathBuf::from(std::env::var("AQ_OUT").unwrap());
+    render_markdown(&bench_theme(), &|name, png| std::fs::write(out.join(name), png).unwrap());
+}
+
+#[test]
+#[ignore = "visual regression; run in CI or with AQUILUM_VISUAL_UPDATE=1"]
+fn visual_regression() {
+    use std::cell::RefCell;
+    let run = RefCell::new(crate::ui::snapshot::VisualRegression::start());
+    {
+        let sink = |name: &str, png: &[u8]| run.borrow_mut().record(name, png);
+        crate::ui::snapshot::render_gallery(&sink);
+        for mode in ["dark", "light"] {
+            let named = |name: &str, png: &[u8]| run.borrow_mut().record(&format!("screen-{mode}-{name}"), png);
+            render_chrome(mode, &named);
+            render_tree_toolbar(mode, &named);
+            render_settings_shortcuts(mode, &named);
+            render_search_footer(mode, &named);
+            render_markdown(mode, &named);
+        }
+    }
+    run.into_inner().finish();
 }
 
 #[test]

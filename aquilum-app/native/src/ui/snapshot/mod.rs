@@ -1,6 +1,9 @@
 mod gallery;
 mod rebuild;
 mod rescale;
+mod visual;
+
+pub(crate) use visual::VisualRegression;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -72,11 +75,11 @@ fn parts(text: &str) -> RootParts<'_> {
 fn options(size_scale: f64, scale_factor: f64) -> RenderRootOptions {
     RenderRootOptions {
         default_properties: Arc::new(theme::default_properties()),
-        use_system_fonts: true,
+        use_system_fonts: false,
         size_policy: WindowSizePolicy::User,
         size: PhysicalSize::new((f64::from(W) * size_scale) as u32, (f64::from(H) * size_scale) as u32),
         scale_factor,
-        test_font: None,
+        test_font: Some(theme::bundled_fonts()[0].data.clone()),
     }
 }
 
@@ -102,14 +105,27 @@ fn shell_with(vault: &Path, data: &Path, size_scale: f64, scale_factor: f64) -> 
     (open(widget.erased(), size_scale, scale_factor), tree)
 }
 
-fn save(root: &mut RenderRoot, name: &str) {
+fn capture(root: &mut RenderRoot) -> Vec<u8> {
     let (layers, _) = root.redraw();
     let mut renderer = Renderer::new(0);
     let size = root.size();
     let scale = f64::from(size.width) / f64::from(W);
-    renderer.render(&layers, size.width as u16, size.height as u16, scale, theme::background()).expect("кадр");
-    let dir = std::env::var_os("AQUILUM_SNAPSHOTS").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    let path = dir.join(format!("{name}.png"));
-    std::fs::write(&path, renderer.png()).expect("снимок записан");
-    eprintln!("снимок: {}", path.display());
+    renderer.render(&layers, size.width as u16, size.height as u16, scale, theme::background()).expect("render snapshot");
+    renderer.png()
+}
+
+struct Clock;
+
+impl Drop for Clock {
+    fn drop(&mut self) {
+        crate::render::live::freeze(None);
+    }
+}
+
+/// Render the full design-system gallery and pass every PNG to `sink`.
+pub(crate) fn render_gallery(sink: &dyn Fn(&str, &[u8])) {
+    let _theme = theme::test_lock();
+    crate::render::live::freeze(Some(0.0));
+    let _clock = Clock;
+    gallery::render(sink);
 }

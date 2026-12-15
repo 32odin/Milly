@@ -206,8 +206,9 @@ Part 4: regenerated the snapshot gallery in light/dark (local ignored `screensho
 - Compact/phone width: drawer/scrim behavior, hidden controls stashed, touch
   targets at least 40px where promoted, no clipped controls; also verify
   platform-specific window chrome decisions through `ui::platform`.
-- Keep screenshots local only (`screenshots/before/` and `screenshots/after/`
-  are gitignored); never commit images.
+- Keep review screenshots local only (`screenshots/before/` and
+  `screenshots/after/` are gitignored); never commit images other than the
+  visual-regression references under `aquilum-app/native/testdata/visual/`.
 
 ## U11 - Icon metric audit (done)
 
@@ -253,6 +254,25 @@ Added colored highlight syntax shared by editor and exporters through `milly-con
 
 Interactive assist reuses `widget/suggest`: typing `==` over a selection wraps it, an empty selection inserts `====` with the caret inside, and both open the variant menu; `=={` opens brace completion; Esc leaves defaults; Backspace on an empty pair removes both pairs; guards skip code/math/frontmatter/links and prose comparisons; pair + chosen marker collapse to one undo step. The suggestion menu uses `Entry::swatch` with the active theme's `theme::highlight` color for each of the seven options (default and six named colors), with a seven-row cap so all are visible. The editor context menu also has a Formatting entry with Bold/Italic/Strikethrough/Inline code and a nested Highlight color submenu using the same active-theme swatches plus a checked current color; choosing a color changes or unwraps an existing highlight and uses the same guards/undo behavior. The submenu's Custom color item opens the shared color picker seeded with the current highlight color and previews `{#rrggbb}` live while dragging; closing commits one undo step and Back restores the original highlight. `VaultTheme` now exports and accepts all seven `highlight_*` tokens. `Ctrl/Cmd+Shift+H` toggles the default highlight on a selection or word under the caret and removes any active colored highlight. Menus with submenus support full keyboard navigation: Up/Down moves inside an open submenu, Enter/Right enters a submenu or activates its focused item, and Left/Esc backs out one level before closing. Tests cover parser aliases/fallbacks/protected ranges, reveal behavior, distinct theme renders, auto-pair/selection/brace/Esc/Backspace/guards/undo, menu swatches matching the active theme tokens, Formatting -> Highlight apply/change/toggle/custom-picker actions, keyboard navigation through the color submenu, the highlight shortcut, custom-theme highlight overrides, and HTML/DOCX export.
 
+## Visual regression in CI (done)
+
+`visual_regression` renders the full design-system gallery and key app screens
+(Chrome normal/focus/after, tree toolbar + sort menu, shortcuts settings,
+search footer, Markdown editor/caret/end) in dark and light themes, comparing
+all 78 frames against committed references in
+`aquilum-app/native/testdata/visual`. Live cover animation time is frozen for
+the gallery run, so frames are reproducible. Changed frames produce red-on-grey
+diff PNGs, a per-frame report and failed test; CI uploads actual frames, diffs
+and the report as the `visual-snapshots` artifact and writes the report to the
+job summary. `AQUILUM_VISUAL_UPDATE=1` refreshes the committed references;
+manual `workflow_dispatch` can render and upload fresh references for
+cross-platform updates.
+
+- Committed light/dark references for the gallery and key app screens.
+- Pixel comparison test with channel tolerance, diff images and report.
+- Dedicated CI workflow on UI-affecting paths plus a refresh path.
+
 ## New ideas / deepening (after U10)
 
-- **Visual regression in CI**: render the snapshot gallery and key AQ_OUT screens in both themes and compare against committed references; review UI PRs by image diff.
+- No open items: UI roadmap U1-U14, colored Markdown highlights and visual
+  regression CI are complete.

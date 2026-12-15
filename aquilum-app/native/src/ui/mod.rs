@@ -42,7 +42,7 @@ mod sidebar;
 #[cfg(test)]
 mod lint;
 #[cfg(test)]
-mod snapshot;
+pub(crate) mod snapshot;
 
 use masonry::core::WidgetTag;
 

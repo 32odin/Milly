@@ -1,0 +1,89 @@
+name: Visual regression
+
+on:
+  pull_request:
+    paths:
+      - "aquilum-app/native/**"
+      - "aquilum-app/content/**"
+      - "aquilum-app/Cargo.toml"
+      - "aquilum-app/Cargo.lock"
+      - ".github/workflows/visual-regression.yml"
+  push:
+    branches: [main]
+    paths:
+      - "aquilum-app/native/**"
+      - "aquilum-app/content/**"
+      - "aquilum-app/Cargo.toml"
+      - "aquilum-app/Cargo.lock"
+      - ".github/workflows/visual-regression.yml"
+  workflow_dispatch:
+    inputs:
+      update-references:
+        description: "Render fresh references and upload them as the visual-references artifact"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: aquilum-app -> ../.artifacts/cargo-native
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libfontconfig1-dev libasound2-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+
+      - name: Render and compare UI snapshots
+        working-directory: aquilum-app
+        env:
+          AQUILUM_VISUAL_OUT: ${{ github.workspace }}/.artifacts/visual
+          AQUILUM_VISUAL_UPDATE: ${{ inputs.update-references && '1' || '' }}
+        run: cargo test --locked -p aquilum-native --lib visual_regression -- --ignored --nocapture
+
+      - name: Write summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Visual regression"
+            if [ -f .artifacts/visual/report.txt ]; then
+              echo '```text'
+              cat .artifacts/visual/report.txt
+              echo '```'
+            else
+              echo "No report was produced (the test did not start or crashed)."
+            fi
+            if find .artifacts/visual/diff -type f -name '*.png' -print -quit 2>/dev/null | grep -q .; then
+              echo "Changed frames are highlighted in red in the **visual-snapshots** artifact under \`diff/\` (actual frames in \`actual/\`, committed references in \`aquilum-app/native/testdata/visual\`)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload rendered snapshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-snapshots
+          path: |
+            .artifacts/visual/actual
+            .artifacts/visual/diff
+            .artifacts/visual/report.txt
+          if-no-files-found: warn
+
+      - name: Upload updated references
+        if: always() && inputs.update-references
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-references
+          path: aquilum-app/native/testdata/visual
+          if-no-files-found: warn

@@ -32,9 +32,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   (U13: export a complete starter `theme.toml` from the current palette and
   validate custom themes for invalid colours, contrast and missing tokens
   before applying); density profiles (U14: Comfortable / Compact named token
-  scale factors selectable in Settings → Appearance with live rescale). Audit:
-  [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md). Next UI
-  work is the remaining visual-regression follow-up in the roadmap.
+  scale factors selectable in Settings → Appearance with live rescale); visual
+  regression in CI (78 committed light/dark gallery + key-screen references
+  under `aquilum-app/native/testdata/visual`, pixel compare with diff artifacts
+  and report, refresh via `AQUILUM_VISUAL_UPDATE=1` or workflow dispatch).
+  Audit: [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md); the
+  UI roadmap is complete.
 - Colored Markdown highlights are done: `==...==` accepts Obsidian emoji
   prefixes (`🔴🟠🟡🔵🟢🟣`), brace aliases (English/Russian plus `{#rrggbb}`),
   hides markers in live preview/reading, reveals them on edit, and exports to
@@ -99,9 +102,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 6. **Catalog track** — done (ADR-0035): conditional catalog refresh with
    ETag/Last-Modified, cached package reuse, built-in production minisign
    catalog key.
-7. **UI consistency and usability** – audit in [UI-AUDIT.md](UI-AUDIT.md),
-   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U14 done; the remaining
-   follow-up is the visual regression CI idea in the roadmap.
+7. **UI consistency and usability** — audit in [UI-AUDIT.md](UI-AUDIT.md),
+   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U14, colored Markdown
+   highlights and visual regression CI are done.
 
 ## Do not
 
