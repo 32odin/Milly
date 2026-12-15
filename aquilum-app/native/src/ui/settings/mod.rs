@@ -15,12 +15,12 @@ use masonry::core::{NewWidget, PropertySet, WidgetId};
 use masonry::kurbo::Size;
 use masonry::layout::Length;
 use masonry::properties::types::CrossAxisAlignment;
-use masonry::properties::{Gap, Padding};
+use masonry::properties::Padding;
 use masonry::widgets::{Flex, SizedBox};
 
 use crate::i18n::t;
 use crate::interface::{Screen, WidthClass};
-use crate::ui::dialog::{CardSize, DialogIds, Modal, header, ruled};
+use crate::ui::dialog::{CardSize, DialogIds, Modal, header, header_with, ruled};
 use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::icons;
@@ -130,10 +130,7 @@ pub fn card(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<F
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.back")));
     let title = NewWidget::new(text::heading(&section.label()));
     let (close_id, close_sub_id, back_id, title_handle) = (close.id(), close_sub.id(), back.id(), Handle::of(&title));
-    let sub = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(back).with(title, 1.0).with_fixed(close_sub);
-    let sub = NewWidget::new(sub).with_props(
-        PropertySet::new().with(Gap::new(Length::px(size::GAP_LG))).with(Padding::from_vh(Length::px(size::GAP_MD), Length::px(size::GAP_LG))),
-    );
+    let sub = header_with(title, Some(back), Some(close_sub));
 
     let (column, nav_ids) = nav(section, false);
     let list = NewWidget::new(ScrollArea::new(column));

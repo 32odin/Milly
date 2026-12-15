@@ -4,11 +4,10 @@ use masonry::core::{
     RegisterCtx, UpdateCtx, Widget, WidgetId, WidgetMut, render_text,
 };
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size, Stroke};
+use masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size};
 use masonry::layout::{LenReq, Length};
 use masonry::widgets::Flex;
 
-use super::menu::box_shadow;
 use super::text::{Line, Style};
 use super::tokens::{number, size};
 use super::widgets::{ControlSize, IconButton, TextButton, Variant};
@@ -82,16 +81,13 @@ impl Widget for Splash {
         painter.fill(window, tm.dialog_overlay_bg).draw();
         let font = theme::ui_font_settings();
         let line = (f64::from(font.size) * number::FONT_LINE_HEIGHT_NORMAL).round();
-        let medium = Style { size: font.size, weight: number::FONT_WEIGHT_UI_MEDIUM as f32, line_height: line };
+        let medium = Style { size: font.size, weight: number::FONT_WEIGHT_UI_STRONG as f32, line_height: line };
         let pad = size::SPACE_24;
         let gap = size::SPACE_12;
-        let width = size::SIZE_256.max(240.0) + pad * 2.0;
+        let width = size::SPLASH_WIDTH + pad * 2.0;
         let height = pad * 2.0 + line * 2.0 + gap * 2.0 + size::SIZE_4;
         let card = Rect::from_origin_size(Point::new(((window.width() - width) / 2.0).round(), ((window.height() - height) / 2.0).round()), Size::new(width, height));
-        let shape = RoundedRect::from_rect(card, size::DIALOG_RADIUS);
-        box_shadow(painter, shape, tm.dialog_shadow);
-        painter.fill(shape, tm.dialog_bg).draw();
-        painter.stroke(&crate::ui::style::inside_border(card, size::DIALOG_RADIUS), &Stroke::new(size::BORDER_1), tm.dialog_border).draw();
+        crate::ui::dialog::paint_card(painter, card, &tm);
         let inner = card.width() - pad * 2.0;
         let mut y = card.y0 + pad;
         let [title, detail] = &mut self.lines;

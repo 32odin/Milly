@@ -32,7 +32,8 @@ pub(super) fn snapshot(scene: &Scene) {
         card("Чай и кофе", "Сравнение кофеина в чае и кофе, заметки с дегустаций и ссылки на источники.", "3 совпадения", false),
     ]);
     let search_box = search::search_box("кофе");
-    let column = dialog::card(search_box.widget, NewWidget::new(ScrollArea::new(list)), search::footer());
+    let (footer, _) = search::footer();
+    let column = dialog::card(search_box.widget, NewWidget::new(ScrollArea::new(list)), footer);
     let layer = Modal::new(column, "Поиск", CardSize::Window(search::card_size), Role::Dialog, false);
     root.add_layer(layer, Point::ORIGIN);
     scene.save(&mut root, "search");

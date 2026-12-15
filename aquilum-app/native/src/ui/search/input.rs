@@ -149,8 +149,9 @@ fn row(query: &str, hint: String, clear: Option<NewWidget<IconButton>>, (height,
         row = row.with_fixed(clear);
     }
     let line = text::control_line_height(size::SIZE_20);
-    let content = (if has_clear { size::SIZE_32 } else { size::SIZE_24 }).max(line);
-    let height = height.max(content + size::SPACE_24);
+    let base = if has_clear { size::SIZE_32 } else { size::SIZE_24 };
+    let content = base.max(line);
+    let height = height + (content - base);
     let widget = NewWidget::new(row).with_props(
         PropertySet::new()
             .with(Gap::new(Length::px(size::SPACE_6)))

@@ -7,7 +7,7 @@ use masonry::kurbo::Point;
 use super::{App, Popup};
 use crate::file_ops;
 use crate::i18n::{t, t_with};
-use crate::ui::dialog::{ConfirmDialog, DialogAnswer, DialogIds};
+use crate::ui::dialog::{ConfirmDialog, DialogAnswer, DialogIds, InfoDialog, InfoIds};
 
 pub(in crate::app) enum Confirmed {
     Delete(Vec<PathBuf>),
@@ -20,15 +20,16 @@ pub(in crate::app) enum Confirmed {
 }
 
 impl App {
-    pub(in crate::app) fn ask(&mut self, root: &mut RenderRoot, then: Confirmed, title: &str, description: &str, cancel: &str, confirm: &str) {
-        let (layer, dialog) = ConfirmDialog::new(title, description, cancel, confirm);
-        self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Confirm(dialog, then));
-    }
-
     /// Destructive confirmation with the danger confirm button.
     pub(in crate::app) fn ask_danger(&mut self, root: &mut RenderRoot, then: Confirmed, title: &str, description: &str, cancel: &str, confirm: &str) {
         let (layer, dialog) = ConfirmDialog::danger(title, description, cancel, confirm);
         self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Confirm(dialog, then));
+    }
+
+    /// Error/info notice with a single action; destructive choices stay in `ask_danger`/`ConfirmDialog`.
+    pub(in crate::app) fn inform(&mut self, root: &mut RenderRoot, then: Confirmed, title: &str, message: &str, action: &str, error: bool) {
+        let (layer, dialog) = if error { InfoDialog::error(title, message, action) } else { InfoDialog::new(title, message, action) };
+        self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Info(dialog, then));
     }
 
     pub(in crate::app) fn on_confirm(&mut self, root: &mut RenderRoot, dialog: DialogIds, then: Confirmed, id: WidgetId, action: &ErasedAction) {
@@ -40,6 +41,22 @@ impl App {
         if answer != DialogAnswer::Confirm {
             return;
         }
+        self.finish_dialog(root, then);
+    }
+
+    pub(in crate::app) fn on_info(&mut self, root: &mut RenderRoot, dialog: InfoIds, then: Confirmed, id: WidgetId, action: &ErasedAction) {
+        let Some(answer) = dialog.answer(id, action) else {
+            self.popup = Some(Popup::Info(dialog, then));
+            return;
+        };
+        crate::ui::dialog::close(root, dialog.layer);
+        if answer != DialogAnswer::Confirm {
+            return;
+        }
+        self.finish_dialog(root, then);
+    }
+
+    fn finish_dialog(&mut self, root: &mut RenderRoot, then: Confirmed) {
         match then {
             Confirmed::Delete(targets) => {
                 let Some(workspace) = self.tree.root().map(Path::to_path_buf) else { return };

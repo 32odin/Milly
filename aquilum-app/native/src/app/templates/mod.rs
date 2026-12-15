@@ -25,6 +25,7 @@ use starters::template_text;
 
 pub struct TemplatesState {
     pub layer: WidgetId,
+    pub(super) close: WidgetId,
     pub field: Handle<TextEditor>,
     pub placeholder: Handle<Placeholder>,
     pub query: String,
@@ -45,13 +46,15 @@ impl App {
         let search_box = search::find_box(t("templateDialog.find"));
         let body = Slot::fit(NewWidget::new(Flex::column()).erased());
         let body_handle = Handle::of(&body);
-        let card = card(search_box.widget, body, search::template_footer());
+        let (footer, close) = search::template_footer();
+        let card = card(search_box.widget, body, footer);
         let layer = super::search::show_layer(root, card, &t("templateDialog.title"), CardSize::Anchored(search::card_size), search_box.field.id());
 
         let templates = self.scan_templates();
         let filtered = (0..templates.len()).collect();
         self.popup = Some(Popup::Templates(TemplatesState {
             layer,
+            close,
             field: search_box.field,
             placeholder: search_box.placeholder,
             query: String::new(),

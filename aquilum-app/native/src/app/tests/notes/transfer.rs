@@ -128,9 +128,13 @@ fn a_failed_transfer_shows_a_dialog_and_keeps_the_workspace() {
 
     assert!(!titled);
     assert!(
-        matches!(&h.app.popup, Some(Popup::Confirm(..))),
+        matches!(&h.app.popup, Some(Popup::Info(..))),
         "ошибка переноса показана окном"
     );
+    let Some(Popup::Info(dialog, crate::app::confirm::Confirmed::TransferFailed(..))) = &h.app.popup else { unreachable!() };
+    let shown = super::texts(h.root.get_widget(dialog.layer).unwrap());
+    assert!(shown.contains(&crate::i18n::t("editor.transferFailedTitle")));
+    assert!(shown.contains(&"нет прав".to_owned()), "{shown:?}");
     assert_eq!(h.app.workspace.root, before, "база не сменилась");
     assert!(note.is_file(), "заметка осталась на месте");
 }

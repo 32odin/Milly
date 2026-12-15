@@ -10,6 +10,11 @@ impl Modal {
         NewWidget::new(Modal { card: card.to_pod(), title: title.to_owned(), size, role, enter_confirms, card_rect: Rect::ZERO, intro: Intro::new(NORMAL), closing: false, id: Default::default() })
     }
 
+    #[cfg(test)]
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
     pub fn close(this: &mut WidgetMut<'_, Self>) {
         if this.widget.closing {
             return;

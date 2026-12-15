@@ -27,6 +27,10 @@ impl App {
             self.close_lookup(root);
             return Outcome::default();
         }
+        if self.lookup_close() == Some(id) && action.downcast_ref::<Pressed>().is_some() {
+            self.close_lookup(root);
+            return Outcome::default();
+        }
         if matches!(self.popup, Some(Popup::Search(_))) {
             return self.on_search_action(root, id, &action);
         }

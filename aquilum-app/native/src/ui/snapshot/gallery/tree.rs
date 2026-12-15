@@ -1,7 +1,7 @@
 use masonry::kurbo::Point;
 
 use super::Scene;
-use crate::ui::dialog::ConfirmDialog;
+use crate::ui::dialog::{ConfirmDialog, InfoDialog};
 use crate::ui::file_tree::Decor;
 use crate::ui::menu::Menu;
 use crate::ui::snapshot::shell;
@@ -41,6 +41,15 @@ pub(super) fn snapshots(scene: &Scene) {
     );
     root.add_layer(dialog, Point::ORIGIN);
     scene.save(&mut root, "dialog");
+
+    let (mut root, _) = scene.shell();
+    let (dialog, _) = InfoDialog::error(
+        "Не удалось сохранить PDF",
+        "Папка назначения недоступна. Выберите другую папку и повторите.",
+        "Повторить",
+    );
+    root.add_layer(dialog, Point::ORIGIN);
+    scene.save(&mut root, "info-dialog");
 
     let (mut root, mut tree) = scene.shell();
     let painted = [scene.vault.join("Проекты"), scene.vault.join("Aquilum.md"), scene.vault.join("Уход от Tauri.md")];

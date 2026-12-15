@@ -21,12 +21,12 @@ use milly_api::Scene;
 
 use super::keymap::{self, Command, Scope};
 use super::scene_paint::{Draw, bounds, flatten};
-use super::tokens::size;
-use super::{text, theme};
+use super::tokens::{number, size};
+use super::{icons, text, theme};
 
 const MARGIN: f64 = size::SPACE_24;
 const PADDING: f64 = size::SPACE_16;
-const FALLBACK: Size = Size::new(360.0, 160.0);
+const FALLBACK: Size = Size::new(size::PLUGIN_VIEW_FALLBACK_WIDTH, size::PLUGIN_VIEW_FALLBACK_HEIGHT);
 
 #[derive(Debug)]
 pub struct PluginViewClosed;
@@ -75,6 +75,16 @@ impl PluginView {
             MARGIN,
             (room.width - MARGIN).max(MARGIN),
             (room.height - MARGIN).max(MARGIN),
+        )
+    }
+
+    fn close_rect(&self) -> Rect {
+        let (card, _) = self.card();
+        let side = size::SIZE_32;
+        let inset = size::SPACE_8;
+        Rect::from_origin_size(
+            Point::new(card.rect().x1 - side - inset, card.rect().y0 + inset),
+            Size::new(side, side),
         )
     }
 }
@@ -228,14 +238,11 @@ impl Widget for PluginView {
         event: &PointerEvent,
     ) {
         if let PointerEvent::Down(press) = event {
-            // Clicks inside the scene card belong to the plugin; only the
-            // backdrop dismisses the view (Esc also closes it).
-            let inside = self
-                .card()
-                .0
-                .rect()
-                .contains(ctx.local_position(press.state.position));
-            if !inside {
+            // Clicks inside the scene card belong to the plugin; the close
+            // button, the backdrop and Esc dismiss the view.
+            let local = ctx.local_position(press.state.position);
+            let inside = self.card().0.rect().contains(local);
+            if self.close_rect().contains(local) || !inside {
                 ctx.submit_action::<PluginViewClosed>(PluginViewClosed);
                 ctx.set_handled();
             }
@@ -296,6 +303,20 @@ impl Widget for PluginView {
         painter.with_fill_clip(card, |painter| {
             paint_draws(draws, painter, at, texts, &mut index, font_cx, layout_cx);
         });
+        let close = self.close_rect();
+        painter
+            .fill(
+                RoundedRect::from_rect(close, size::RADIUS_LG),
+                theme.bg_surface_overlay,
+            )
+            .draw();
+        icons::X.draw(
+            painter,
+            close.center() - (size::SIZE_16 / 2.0, size::SIZE_16 / 2.0),
+            size::SIZE_16,
+            number::BUTTON_ICON_STROKE,
+            theme.icon_primary,
+        );
     }
 
     fn accessibility_role(&self) -> Role {
@@ -345,6 +366,45 @@ mod tests {
             fill: Some(Brush::Color(ApiColor::rgb(10, 20, 30))),
             stroke: Some(ApiStroke::new(1.0, ApiColor::rgb(200, 0, 0))),
         }
+    }
+
+    #[test]
+    fn a_plugin_view_closes_from_its_button_and_backdrop_but_not_card_clicks() {
+        use masonry::app::RenderRootSignal;
+        use masonry::core::PointerEvent;
+        use crate::test_dir;
+
+        let _theme = theme::test_lock();
+        let mut scene = Scene::new();
+        scene.push(rect());
+        let view = PluginView::new(scene);
+        let id = view.id();
+        let (mut root, signals) = test_dir::watched(view.erased(), 640, 480);
+        let _ = root.redraw();
+        let closed = |signals: &test_dir::Signals| {
+            let signals = std::mem::take(&mut *signals.borrow_mut());
+            signals.into_iter().any(|signal| match signal {
+                RenderRootSignal::Action(action, _) => action.downcast_ref::<PluginViewClosed>().is_some(),
+                _ => false,
+            })
+        };
+        let click = |root: &mut masonry::app::RenderRoot, x: f64, y: f64| {
+            let state = test_dir::pointer_at(x, y, 1.0);
+            root.handle_pointer_event(test_dir::moved(test_dir::MOUSE, state.clone()));
+            root.handle_pointer_event(PointerEvent::Down(test_dir::primary(state)));
+            let _ = root.redraw();
+        };
+        let (close, card) = {
+            let widget = root.get_widget(id).unwrap();
+            let view = widget.downcast::<PluginView>().unwrap().inner();
+            (view.close_rect(), view.card().0.rect())
+        };
+        click(&mut root, card.center().x, card.center().y);
+        assert!(!closed(&signals), "клик внутри карточки закрыл просмотр");
+        click(&mut root, close.center().x, close.center().y);
+        assert!(closed(&signals), "кнопка закрытия не закрыла просмотр");
+        click(&mut root, 2.0, 2.0);
+        assert!(closed(&signals), "клик по фону не закрыл просмотр");
     }
 
     #[test]

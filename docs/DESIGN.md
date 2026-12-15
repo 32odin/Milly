@@ -50,11 +50,17 @@ widgets.
   field metrics); chips/tags are 24px; icon buttons are 32px (small 24px,
   inline steppers 28px). Settings rows keep controls beside the label when
   they fit in half the row.
-- **Dialogs:** shared `dialog::header` (primary semibold title), shared card
-  (radius 12, `dialog_border`, float shadow), confirmations use
-  `ConfirmDialog::{new,danger}`; info/error messages must not pretend to be a
-  destructive confirmation. Spotlight-style lookup dialogs stay headerless
-  (search box + footer hints).
+- **Dialogs:** shared `dialog::header_with` (optional leading control, primary
+  semibold title, optional close) and `dialog::paint_card` (radius 12,
+  `dialog_border`, float shadow; also used by `Splash`). Confirmations use
+  `ConfirmDialog::{new,danger}` with cancel + confirm (no header close; Esc and
+  the backdrop cancel, never confirm) and the `CONFIRM_DIALOG_WIDTH` token.
+  Info/error messages use `InfoDialog` (header close + one primary
+  close/retry/download action; `Role::AlertDialog` for errors) and never reuse
+  the confirm layout. Spotlight-style lookup dialogs (Search, Goto, Replace,
+  Templates) stay headerless (search box + footer hints) but keep an accessible
+  modal title and a footer close button. `PluginView` closes from its close
+  button, the backdrop or Esc, never from clicks inside the card.
 - **Typography:** use the explicit `text::TextRole` levels via
   `Label::role` / `text::heading`: dialog/section titles semibold primary;
   row labels primary base; descriptions muted; captions small (12px scale);

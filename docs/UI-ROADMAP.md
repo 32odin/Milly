@@ -14,7 +14,7 @@ new designs and OS differences are added as token/profile layers.
 | U3 | Platform appearance layer: `ui::platform` profile, per-OS token overrides, layered-look rules | S | done |
 | U4 | Settings controls and rows: one trailing scale, field parity, steppers, switch focus | M | done |
 | U5 | Typography scale: headings, captions, line heights that follow UI font size | M | done |
-| U6 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | part 1 done |
+| U6 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | done |
 | U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | part 1 done |
 | U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | part 1 done |
 | U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | part 1 done |
@@ -109,9 +109,11 @@ Part 2: Switch track uses the 36x20 token size (16px handle, 2px inset); Switch 
 - Editor markdown headings read `EDITOR_HEADING_*_SIZE` component tokens
   scaled by the configured editor font size, locked by a metrics test.
 
-## U6 — Dialogs and modals (part 1)
+## U6 — Dialogs and modals (done)
 
 Part 1: PluginView closes only on the backdrop or Esc; clicks inside the scene card belong to the plugin.
+
+Part 2: `dialog::header_with` is the one dialog/settings header (optional leading control, heading title, optional trailing close); `dialog::paint_card` is the shared card chrome used by both `Modal` and `Splash`. `InfoDialog` (role `Dialog`/`AlertDialog`, single primary action, header close) replaces the confirm layout for export, transfer and manual-update messages; confirmations keep cancel + confirm through `ConfirmDialog::{new,danger}` and the same `CONFIRM_DIALOG_WIDTH`. Lookup dialogs (Search, Goto Anything/Files, Replace, Templates) stay headerless search cards with an accessible modal title, a visible footer close button and their 48px search field. `PluginView` paints a close button and closes from it, the backdrop or Esc only; card clicks stay with the plugin. `Splash` uses a `--q-splash-width` token, `WorkspaceRow` uses `size::SIZE_24`, and plugin-view fallbacks use component tokens. Close affordances and outside-click rules are documented in `DESIGN.md`.
 
 - One dialog header everywhere (settings sub-header uses shared header).
 - Lookup dialogs keep the headerless search pattern but gain a consistent

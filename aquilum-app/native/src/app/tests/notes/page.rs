@@ -192,7 +192,10 @@ fn a_pdf_export_runs_under_a_splash_and_a_failed_write_is_shown() {
     assert!(h.app.popup.is_none(), "удачный экспорт показал окно");
     h.app.write_pdf(&mut h.root, crate::native_dialog::Destination::file(out.path().join("нет папки").join("a.pdf")));
     assert!(h.wait_for(|h| h.app.update.exporting.is_none()), "заставка не закрылась после ошибки");
-    assert!(matches!(h.app.popup, Some(Popup::Confirm(..))), "ошибка записи PDF не показана");
+    assert!(matches!(h.app.popup, Some(Popup::Info(..))), "ошибка записи PDF не показана");
+    let Some(Popup::Info(dialog, crate::app::confirm::Confirmed::ExportPdf)) = &h.app.popup else { unreachable!() };
+    let shown = super::texts(h.root.get_widget(dialog.layer).unwrap());
+    assert!(shown.contains(&crate::i18n::t("pdfExport.failed")));
 }
 
 #[test]

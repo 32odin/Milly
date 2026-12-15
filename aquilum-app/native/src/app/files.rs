@@ -25,6 +25,7 @@ const LIMIT: usize = 200;
 
 pub(in crate::app) struct FilesState {
     pub(super) layer: WidgetId,
+    pub(super) close: WidgetId,
     pub(super) field: Handle<TextEditor>,
     placeholder: Handle<Placeholder>,
     clear: Handle<crate::ui::widgets::IconButton>,
@@ -107,16 +108,18 @@ impl App {
         empty: &'static str,
     ) {
         let search_box = search::search_box_with("", hint);
+        let (footer, close) = search::files_footer();
         let (layer, body) = lookup_shell(
             root,
             search_box.widget,
             search_box.field.id(),
-            search::files_footer(),
+            footer,
             &title,
         );
         let results = Self::filter_files(&files, "");
         self.popup = Some(Popup::Files(FilesState {
             layer,
+            close,
             field: search_box.field,
             placeholder: search_box.placeholder,
             clear: search_box.clear,

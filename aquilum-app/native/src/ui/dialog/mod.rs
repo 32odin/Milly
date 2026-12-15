@@ -1,18 +1,21 @@
 mod confirm;
+mod info;
 mod modal;
 mod widget;
 
 use masonry::accesskit::Role;
 use masonry::core::{NewWidget, Widget, WidgetId, WidgetPod};
-use masonry::kurbo::{Rect, Size};
+use masonry::imaging::Painter;
+use masonry::kurbo::{Rect, RoundedRect, Size, Stroke};
 use masonry::properties::types::CrossAxisAlignment;
 use masonry::widgets::Flex;
 
 use super::text;
-use super::tokens::size;
+use super::tokens::{Theme, size};
 use super::widgets::{Intro, Rule, spaced};
 
 pub use confirm::{ConfirmDialog, DialogIds};
+pub use info::{InfoDialog, InfoIds};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DialogAnswer {
@@ -41,12 +44,30 @@ pub struct Modal {
 }
 
 pub fn header(title: &str, close: Option<NewWidget<impl Widget>>) -> NewWidget<Flex> {
-    let title = NewWidget::new(text::heading(title));
-    let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(title, 1.0);
+    header_with(NewWidget::new(text::heading(title)), None::<NewWidget<Flex>>, close)
+}
+
+/// Shared dialog header row: optional leading control, heading title and
+/// optional trailing close button with the same padding/gap everywhere.
+pub fn header_with<T: Widget, L: Widget, C: Widget>(title: NewWidget<T>, leading: Option<NewWidget<L>>, close: Option<NewWidget<C>>) -> NewWidget<Flex> {
+    let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
+    if let Some(leading) = leading {
+        row = row.with_fixed(leading);
+    }
+    row = row.with(title, 1.0);
     if let Some(close) = close {
         row = row.with_fixed(close);
     }
     spaced(row, size::GAP_XL, size::DIALOG_PADDING)
+}
+
+/// Shared dialog card chrome: radius, floating shadow, fill and 1px inner border.
+pub fn paint_card(painter: &mut Painter<'_>, rect: Rect, t: &Theme) {
+    let shape = RoundedRect::from_rect(rect, size::DIALOG_RADIUS);
+    super::menu::box_shadow(painter, shape, t.dialog_shadow);
+    painter.fill(shape, t.dialog_bg).draw();
+    let border = super::style::inside_border(rect, size::DIALOG_RADIUS);
+    painter.stroke(&border, &Stroke::new(size::BORDER_1), t.dialog_border).draw();
 }
 
 pub fn ruled(head: NewWidget<impl Widget + ?Sized>) -> Flex {
@@ -59,4 +80,32 @@ pub fn card(head: NewWidget<impl Widget + ?Sized>, body: NewWidget<impl Widget +
 
 pub fn close(root: &mut masonry::app::RenderRoot, layer: WidgetId) {
     root.edit_widget(layer, |mut widget| Modal::close(&mut widget.downcast()));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::icons;
+    use crate::ui::theme;
+    use crate::ui::widgets::IconButton;
+
+    #[test]
+    fn dialog_header_with_places_leading_and_close_around_the_title() {
+        let _theme = theme::test_lock();
+        let leading = NewWidget::new(IconButton::new(icons::ARROW_LEFT, "back"));
+        let close = NewWidget::new(IconButton::new(icons::X, "close"));
+        let (lead_id, close_id) = (leading.id(), close.id());
+        let title = NewWidget::new(text::heading("Title"));
+        let title_id = title.id();
+        let header = header_with(title, Some(leading), Some(close));
+        let (mut root, _signals) = crate::test_dir::watched(header.erased(), 400, 80);
+        let _ = root.redraw();
+        let bounds = |id| root.get_widget(id).unwrap().ctx().bounding_box();
+        let (lead, title, close) = (bounds(lead_id), bounds(title_id), bounds(close_id));
+        assert_eq!(lead.x0, size::DIALOG_PADDING, "leading control uses the shared header padding");
+        assert_eq!(400.0 - close.x1, size::DIALOG_PADDING, "close control uses the shared header padding");
+        assert_eq!(title.x0, lead.x1 + size::GAP_XL, "title follows the leading control with the shared gap");
+        assert_eq!(close.x0, title.x1 + size::GAP_XL, "close follows the title with the shared gap");
+        assert_eq!(lead.center().y, close.center().y, "header controls share one vertical centre");
+    }
 }

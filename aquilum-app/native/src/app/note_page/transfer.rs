@@ -65,13 +65,13 @@ impl App {
             }
             Err(reason) => {
                 report!("перенос в базу не выполнен: {reason}");
-                self.ask(
+                self.inform(
                     root,
                     Confirmed::TransferFailed(note, mode),
                     &t("editor.transferFailedTitle"),
                     &reason,
-                    &t("common.close"),
-                    &t("editor.transferRetry"),
+                    &t("common.retry"),
+                    true,
                 );
                 false
             }

@@ -107,7 +107,7 @@ impl App {
         super::super::update::splash(root, &mut self.update.exporting, None);
         if let Err(error) = written {
             report!("не экспортирован в HTML: {error}");
-            self.ask(root, Confirmed::ExportHtml, &t("editor.exportHtml"), &error, &t("common.close"), &t("editor.exportHtml"));
+            self.inform(root, Confirmed::ExportHtml, &t("editor.exportHtml"), &error, &t("common.retry"), true);
         }
     }
 
@@ -154,7 +154,7 @@ impl App {
         super::super::update::splash(root, &mut self.update.exporting, None);
         if let Err(error) = written {
             report!("не экспортирован в DOCX: {error}");
-            self.ask(root, Confirmed::ExportDocx, &t("editor.exportDocx"), &error, &t("common.close"), &t("editor.exportDocx"));
+            self.inform(root, Confirmed::ExportDocx, &t("editor.exportDocx"), &error, &t("common.retry"), true);
         }
     }
 
@@ -162,7 +162,7 @@ impl App {
         super::super::update::splash(root, &mut self.update.exporting, None);
         if let Err(error) = written {
             report!("не экспортирован в PDF: {error}");
-            self.ask(root, Confirmed::ExportPdf, &t("pdfExport.failed"), &error, &t("common.close"), &t("pdfExport.retry"));
+            self.inform(root, Confirmed::ExportPdf, &t("pdfExport.failed"), &error, &t("common.retry"), true);
         }
     }
 }

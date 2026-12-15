@@ -33,10 +33,12 @@
   U1 (states, danger confirmations, headers, control chrome, empty state),
   U2 (token hygiene and lint), U3 (platform appearance layer), U4
   (settings controls and rows, including SecretField editing parity and the
-  unified InputBox find bar) and U5 (typography levels, UI-font-derived line
-  heights, non-clipping controls and editor heading tokens) are done; next is
-  U6 dialogs and modals.
-- Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
+  unified InputBox find bar), U5 (typography levels, UI-font-derived line
+  heights, non-clipping controls and editor heading tokens) and U6 (shared
+  dialog header/card chrome, one-action InfoDialog, headerless lookup dialogs
+  with accessible titles and footer close, plugin view close button, tokenised
+  splash/fallback widths) are done; next is U7 feedback and errors.
+- Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done
 

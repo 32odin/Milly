@@ -4,14 +4,14 @@ use masonry::core::{
     UpdateCtx, Widget, WidgetPod,
 };
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size, Stroke};
+use masonry::kurbo::{Affine, Axis, Point, Rect, Size};
 use masonry::widgets::Flex;
 use masonry::layout::{LenReq, Length};
 
 use super::{CardSize, DialogAnswer, Modal};
 use crate::ui::keymap::{self, Command, Scope};
 use crate::render::fade::Fade;
-use crate::ui::menu::{box_shadow, shadow_reach};
+use crate::ui::menu::shadow_reach;
 use crate::ui::theme;
 use crate::ui::tokens::size;
 
@@ -122,11 +122,7 @@ impl Widget for Modal {
         if fullscreen {
             painter.fill(self.card_rect, t.dialog_bg).draw();
         } else {
-            let shape = RoundedRect::from_rect(self.card_rect, size::DIALOG_RADIUS);
-            box_shadow(painter, shape, t.dialog_shadow);
-            painter.fill(shape, t.dialog_bg).draw();
-            let border = crate::ui::style::inside_border(self.card_rect, size::DIALOG_RADIUS);
-            painter.stroke(&border, &Stroke::new(size::BORDER_1), t.dialog_border).draw();
+            super::paint_card(painter, self.card_rect, &t);
         }
     }
 

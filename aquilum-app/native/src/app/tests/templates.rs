@@ -134,3 +134,60 @@ fn a_template_chosen_with_no_open_note_keeps_its_text_after_the_new_note_opens()
     assert_eq!(h.app.text.to_string(), "Заготовка Книга.md");
     assert_eq!(std::fs::read_to_string(path).unwrap(), "Заготовка Книга.md");
 }
+
+fn lookup_title(h: &Harness) -> String {
+    let layer = match &h.app.popup {
+        Some(Popup::Search(state)) => state.layer,
+        Some(Popup::Files(state)) => state.layer,
+        Some(Popup::Replace(state)) => state.layer,
+        Some(Popup::Templates(state)) => state.layer,
+        _ => panic!("lookup-диалог не открыт"),
+    };
+    h.root
+        .get_widget(layer)
+        .unwrap()
+        .downcast::<crate::ui::dialog::Modal>()
+        .unwrap()
+        .inner()
+        .title()
+        .to_owned()
+}
+
+fn close_lookup_with_x(h: &mut Harness) {
+    let close = h.app.lookup_close().expect("крестик lookup-диалога");
+    let center = rect(h, close).center();
+    h.click(center.x, center.y);
+    h.settle();
+    assert!(h.app.popup.is_none(), "крестик не закрыл lookup-диалог");
+}
+
+#[test]
+fn lookup_dialogs_keep_their_accessible_title_and_close_button() {
+    let mut h = Harness::new();
+
+    h.app.open_search(&mut h.root);
+    h.settle();
+    let title = lookup_title(&h);
+    let scoped = crate::i18n::t("search.inScope");
+    let prefix = scoped.split("{{name}}").next().unwrap();
+    assert!(
+        title == crate::i18n::t("search.title") || (title.starts_with(prefix) && title.len() > prefix.len()),
+        "у поиска есть доступный заголовок: {title:?}"
+    );
+    close_lookup_with_x(&mut h);
+
+    h.app.open_files(&mut h.root);
+    h.settle();
+    assert_eq!(lookup_title(&h), crate::i18n::t("gotoAnything.title"));
+    close_lookup_with_x(&mut h);
+
+    h.app.open_replace(&mut h.root);
+    h.settle();
+    assert_eq!(lookup_title(&h), crate::i18n::t("replaceInFolder.title"));
+    close_lookup_with_x(&mut h);
+
+    h.app.open_templates(&mut h.root);
+    h.settle();
+    assert_eq!(lookup_title(&h), crate::i18n::t("templateDialog.title"));
+    close_lookup_with_x(&mut h);
+}

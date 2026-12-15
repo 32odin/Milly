@@ -13,8 +13,9 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
   scales, typography, motion and elevation tokens; light/dark themes and
   accent recolouring; scoped per-vault themes.
 - Shared primitives exist and are used by the majority of screens:
-  `TextButton`/`IconButton` with `ControlSize`, `Modal`/`ConfirmDialog`,
-  `Menu`, `ScrollArea`, `Label`/`Caption`/`kbd`, `Tip`, `Slot`/`Collapse`.
+  `TextButton`/`IconButton` with `ControlSize`, `Modal`/`ConfirmDialog`/
+  `InfoDialog`, `Menu`, `ScrollArea`, `Label`/`Caption`/`kbd`, `Tip`,
+  `Slot`/`Collapse`.
 - Most layout spacing already references `size::SPACE_*`/`GAP_*` — literal
   `Length::px(<number>)` appears only three times outside tests.
 - Visual token tests cover motion values, accent presets and theme contrast.
@@ -90,10 +91,12 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
   field metrics); fields share the same surface, 1px border, radius 8, focus
   ring and disabled look. Chips/tags are 24px high. Icons inside controls follow
   `ICON_BUTTON_ICON_SIZE`/`BUTTON_ICON_SIZE` and their strokes.
-- **Dialogs:** one shared header (primary text, semibold, leading 20) and shared
-  card (radius 12, `dialog_border`, float shadow). Destructive confirmations use
-  `ConfirmDialog::danger` (danger confirm button). Informational/error dialogs
-  must not reuse the confirm wording — they get one dismiss button.
+- **Dialogs:** one shared header (`dialog::header_with`: optional leading, primary
+  semibold title, optional close) and shared card (`dialog::paint_card`, radius 12,
+  `dialog_border`, float shadow). Destructive confirmations use
+  `ConfirmDialog::danger` (danger confirm button), confirmations keep cancel +
+  confirm, and informational/error dialogs use `InfoDialog` (header close + one
+  primary action). Esc/backdrop cancel confirmations, never confirm them.
 - **Typography:** dialog/section titles are semibold primary text; labels are
   14px base; captions are the 12px small scale; error text never uses muted or
   caption styles. Line heights derive from the configured UI font size for
@@ -114,8 +117,9 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
 - **Keyboard parity:** every interactive control is focusable, shows a focus
   ring, and supports Enter/Space; all popup menus support Up/Down/Enter/Esc.
 - **Intentional patterns are documented:** Spotlight-like headerless lookup
-  dialogs (Search, Goto, Replace, Templates) stay headerless with a search box
-  and footer hint row; they still need a consistent accessible title.
+  dialogs (Search, Goto, Replace, Templates) stay headerless with a search box,
+  footer hint row and footer close button, and keep a consistent accessible
+  modal title.
 - **Appearance is layered, not hard-coded.** The look of the app is assembled
   from ordered layers: base semantic tokens -> dark theme -> accent recolour ->
   per-platform token overrides (`assets/styles/platform/<os>.tokens`, compiled

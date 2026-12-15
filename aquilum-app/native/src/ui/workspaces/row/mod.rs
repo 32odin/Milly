@@ -43,7 +43,7 @@ pub struct WorkspaceRow {
     field: Option<WidgetPod<TextEditor>>,
 }
 
-const MORE: f64 = 24.0;
+const MORE: f64 = size::SIZE_24;
 
 impl WorkspaceRow {
     pub fn new(path: &str, current: bool, always: bool) -> NewWidget<Self> {

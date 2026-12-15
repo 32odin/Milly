@@ -27,6 +27,7 @@ pub(in crate::app) use input::{card_pick, lookup_field_action, picker_command, C
 
 pub(super) struct SearchState {
     pub(super) layer: WidgetId,
+    close: WidgetId,
     field: Handle<TextEditor>,
     placeholder: Handle<Placeholder>,
     clear: Handle<crate::ui::widgets::IconButton>,
@@ -115,10 +116,12 @@ impl App {
             .map(|name| t_with("search.inScope", &[("name", &name.to_string_lossy())]))
             .unwrap_or_else(|| t("search.title"));
         let search_box = search::search_box("");
-        let (layer, body) = lookup_shell(root, search_box.widget, search_box.field.id(), search::footer(), &title);
+        let (footer, close) = search::footer();
+        let (layer, body) = lookup_shell(root, search_box.widget, search_box.field.id(), footer, &title);
         let status = scope.as_ref().map(|w| self.workspace.core.search.status(Some(&w.to_string_lossy())));
         self.popup = Some(Popup::Search(SearchState {
             layer,
+            close,
             field: search_box.field,
             placeholder: search_box.placeholder,
             clear: search_box.clear,
@@ -143,6 +146,16 @@ impl App {
             Some(Popup::Files(state)) => Some(state.layer),
             Some(Popup::Replace(state)) => Some(state.layer),
             Some(Popup::Templates(state)) => Some(state.layer),
+            _ => None,
+        }
+    }
+
+    pub(super) fn lookup_close(&self) -> Option<WidgetId> {
+        match &self.popup {
+            Some(Popup::Search(state)) => Some(state.close),
+            Some(Popup::Files(state)) => Some(state.close),
+            Some(Popup::Replace(state)) => Some(state.close),
+            Some(Popup::Templates(state)) => Some(state.close),
             _ => None,
         }
     }

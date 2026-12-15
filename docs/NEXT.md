@@ -5,16 +5,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- UI slices U1–U5 are done: states/danger confirmations/headers/control
+- UI slices U1–U6 are done: states/danger confirmations/headers/control
   chrome/empty state (U1); ui::lint token guards, tokenised metrics and shared
   border helpers (U2); platform appearance layer and per-OS token overrides
   (U3); settings controls and rows (U4: row share, 28px steppers, swatch
   colour, dropdown/switch focus, disabled states and field sizes, SecretField
   editing parity, unified InputBox find bar); typography scale (U5: explicit
   TextRole levels, shared heading primitive, UI-font-derived line heights and
-  non-clipping controls 12–32, editor heading component tokens). Audit:
+  non-clipping controls 12–32, editor heading component tokens); dialogs and
+  modals (U6: shared header/card chrome, one-action InfoDialog for errors,
+  headerless lookup dialogs with accessible titles and footer close, plugin
+  view close button, tokenised splash/fallback widths). Audit:
   [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md). Next UI
-  slice: U6 dialogs and modals (part 1 pieces done).
+  slice: U7 feedback and errors (part 1 pieces done).
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension
   points (API v5, ADR-0034) are done; the plugin roadmap is complete.
@@ -63,9 +66,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    ETag/Last-Modified, cached package reuse, built-in production minisign
    catalog key.
 7. **UI consistency and usability** — audit in [UI-AUDIT.md](UI-AUDIT.md),
-   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U5 done; next U6
-   dialogs, then U7 feedback, U8 keyboard/focus, U9 menus, U10 screen polish
-   (U6–U9 part 1 pieces are already in).
+   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U6 done; next U7
+   feedback, then U8 keyboard/focus, U9 menus, U10 screen polish
+   (U7–U9 part 1 pieces are already in).
 
 ## Do not
 

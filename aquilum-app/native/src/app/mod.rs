@@ -57,7 +57,7 @@ use masonry::kurbo::{Point, Size};
 use crate::ui::editor::TextAction;
 
 use crate::i18n::{self, t};
-use crate::ui::dialog::{DialogAnswer, DialogIds};
+use crate::ui::dialog::{DialogAnswer, DialogIds, InfoIds};
 use crate::ui::file_tree::{FileTree, TreeAction};
 use crate::ui::menu::{Menu, MenuChoice};
 use crate::ui::theme::{self, UiFont};
@@ -92,6 +92,7 @@ pub(in crate::app) enum Popup {
     Templates(templates::TemplatesState),
     Workspaces(workspaces::WorkspacesState),
     Confirm(DialogIds, confirm::Confirmed),
+    Info(InfoIds, confirm::Confirmed),
 }
 
 pub(in crate::app) enum CatalogEvent {

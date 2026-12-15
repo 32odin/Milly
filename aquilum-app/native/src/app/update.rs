@@ -102,7 +102,7 @@ impl App {
 
     pub(in crate::app) fn show_manual_update_dialog(&mut self, root: &mut RenderRoot, version: &str, url: &str) {
         let description = t_with("update.manualDesc", &[("version", version)]);
-        self.ask(root, Confirmed::ManualUpdate(url.to_owned()), &t("update.manualTitle"), &description, &t("common.close"), &t("update.download"));
+        self.inform(root, Confirmed::ManualUpdate(url.to_owned()), &t("update.manualTitle"), &description, &t("update.download"), false);
     }
 }
 

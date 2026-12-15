@@ -9,11 +9,11 @@ use masonry::widgets::Flex;
 use super::card::{CardKind, ResultCard};
 use crate::i18n::t;
 use crate::ui::handle::Handle;
-use crate::ui::icons::Icon;
+use crate::ui::icons::{self, Icon};
 use crate::ui::scroll::ScrollArea;
 use crate::ui::text::TextRole;
 use crate::ui::tokens::size;
-use crate::ui::widgets::{IconView, Label, MaxWidth, kbd, spaced};
+use crate::ui::widgets::{IconButton, IconView, Label, MaxWidth, kbd};
 
 pub fn empty_state(icon: Icon, title: &str, description: &str) -> NewWidget<Flex> {
     empty_state_with(icon, title, Some(description), None)
@@ -50,12 +50,17 @@ fn hint(keys: &str, text: &str) -> NewWidget<Flex> {
     NewWidget::new(row).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4))))
 }
 
-fn hints(list: &[(String, String)]) -> NewWidget<Flex> {
+fn hints(list: &[(String, String)]) -> (NewWidget<Flex>, WidgetId) {
     let mut row = Flex::row().main_axis_alignment(MainAxisAlignment::Center).cross_axis_alignment(CrossAxisAlignment::Center);
     for (keys, text) in list {
         row = row.with_fixed(hint(keys, text));
     }
-    spaced(row, size::SPACE_12, size::DIALOG_PADDING)
+    let hints = NewWidget::new(row).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_12))));
+    let close = NewWidget::new(IconButton::new(icons::X, t("common.close")).small());
+    let close_id = close.id();
+    let row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(hints, 1.0).with_fixed(close);
+    let row = NewWidget::new(row).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_12))).with(Padding::all(Length::px(size::DIALOG_PADDING))));
+    (row, close_id)
 }
 
 fn key(command: Command) -> String {
@@ -66,7 +71,7 @@ fn arrows() -> String {
     format!("{} {}", key(Command::ListPrevious), key(Command::ListNext))
 }
 
-pub fn footer() -> NewWidget<Flex> {
+pub fn footer() -> (NewWidget<Flex>, WidgetId) {
     hints(&[
         (arrows(), t("search.navigate")),
         (key(Command::ListOpen), t("search.open")),
@@ -75,7 +80,7 @@ pub fn footer() -> NewWidget<Flex> {
     ])
 }
 
-pub fn files_footer() -> NewWidget<Flex> {
+pub fn files_footer() -> (NewWidget<Flex>, WidgetId) {
     hints(&[
         (arrows(), t("search.navigate")),
         (key(Command::ListOpen), t("search.open")),
@@ -83,11 +88,11 @@ pub fn files_footer() -> NewWidget<Flex> {
     ])
 }
 
-pub fn replace_footer() -> NewWidget<Flex> {
+pub fn replace_footer() -> (NewWidget<Flex>, WidgetId) {
     hints(&[(key(Command::ListOpen), t("replaceInFolder.apply")), (keymap::label(Scope::Dialog, Command::Close), t("templateDialog.close"))])
 }
 
-pub fn template_footer() -> NewWidget<Flex> {
+pub fn template_footer() -> (NewWidget<Flex>, WidgetId) {
     hints(&[(arrows(), t("search.navigate")), (key(Command::ListOpen), t("search.open")), (keymap::label(Scope::Dialog, Command::Close), t("templateDialog.close"))])
 }
 

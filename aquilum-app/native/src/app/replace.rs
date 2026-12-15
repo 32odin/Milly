@@ -24,6 +24,7 @@ use crate::ui::widgets::{DocumentItem, Slot};
 
 pub(in crate::app) struct ReplaceState {
     pub(super) layer: masonry::core::WidgetId,
+    pub(super) close: masonry::core::WidgetId,
     pub(super) field: Handle<TextEditor>,
     placeholder: Handle<Placeholder>,
     clear: Handle<crate::ui::widgets::IconButton>,
@@ -57,15 +58,17 @@ impl App {
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_fixed(find_box.widget)
             .with_fixed(replace_box.widget);
+        let (footer, close) = search::replace_footer();
         let (layer, body) = lookup_shell(
             root,
             NewWidget::new(fields),
             find_box.field.id(),
-            search::replace_footer(),
+            footer,
             &t("replaceInFolder.title"),
         );
         self.popup = Some(Popup::Replace(ReplaceState {
             layer,
+            close,
             field: find_box.field,
             placeholder: find_box.placeholder,
             clear: find_box.clear,

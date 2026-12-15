@@ -181,6 +181,9 @@
   --q-dialog-overlay-bg: var(--q-bg-overlay-subtle);
   --q-dialog-border: var(--q-border-subtle);
   --q-dialog-shadow: var(--q-elevation-float);
+  --q-splash-width: 16rem;
+  --q-plugin-view-fallback-width: 22.5rem;
+  --q-plugin-view-fallback-height: 10rem;
   --q-tooltip-bg: var(--q-bg-inverse-muted);
   --q-tooltip-text: var(--q-text-inverse);
   --q-tooltip-hint: var(--q-icon-inverse-muted);
