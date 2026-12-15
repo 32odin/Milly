@@ -20,6 +20,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - `NOTICE` and `AUTHORS` files (attribution).
 - `CHANGELOG.md` (this file).
+- Inline `#tags` from note bodies are counted in the Tags panel and included
+  when opening a tag's note menu. The scanner is shared by the editor and the
+  panel (`milly-content::tags`) and skips code, math, links, images, raw HTML
+  markup and Obsidian comments.
 - Open a single `.md` file without a vault (`Workspace::open` takes an
   `open_file` argument; `Root::SingleFile`).
 - "Move to vault…" / "Copy to vault…" in the note actions menu for notes that

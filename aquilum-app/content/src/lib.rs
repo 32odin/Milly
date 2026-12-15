@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 pub mod highlight;
+pub mod tags;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Align {

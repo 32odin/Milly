@@ -85,6 +85,31 @@ fn the_tags_panel_lists_tags_and_opens_their_notes() {
 }
 
 #[test]
+fn inline_tags_are_listed_and_open_their_notes() {
+    let mut h = Harness::new();
+    let inline = h.write_note("inline.md", "Текст #fiction и ` #code`");
+    h.write_note("front.md", "---\ntags: [fiction]\n---\n");
+    h.app.interface.set_right_open(true);
+    h.app.interface.set_panel_mode("tags");
+    h.app.request_panel(&mut h.root);
+    let listing = h.wait_listing();
+    let fiction = listing.items.iter().find(|item| item.title == "#fiction").expect("inline tag");
+    assert_eq!(fiction.counter.as_deref(), Some("2"), "the same tag from one note is counted once");
+    assert!(!listing.items.iter().any(|item| item.title == "#code"), "code spans are not tags");
+
+    h.app.open_tag_notes(&mut h.root, "fiction", masonry::kurbo::Rect::ZERO);
+    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
+        panic!("список заметок тега не открыт")
+    };
+    assert_eq!(commands.len(), 2);
+    let index = h.app.tag_notes.iter().position(|path| path == &inline).expect("inline note in tag menu");
+    let layer = *layer;
+    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
+    h.parked();
+    assert_eq!(h.app.tabs.active().path(), Some(inline.as_path()));
+}
+
+#[test]
 fn single_file_backlinks_stay_inside_the_file_folder() {
     let mut h = Harness::new();
     h.app.workspace.root = crate::workspace::Root::Empty;

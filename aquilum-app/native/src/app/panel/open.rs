@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use aquilum_core::bases::Elsewhere;
+use aquilum_core::files::document::read_text;
 use aquilum_core::files::gate;
 use aquilum_core::history::Source;
 use aquilum_core::search::paths::{is_markdown, is_plain_text};
@@ -52,7 +53,10 @@ impl App {
         };
         let mut notes: Vec<_> = milly_kernel::scan_notes(&scope)
             .into_iter()
-            .filter(|note| links::tag_matches(note, tag))
+            .filter(|note| {
+                let body = read_text(&scope.join(&note.path)).unwrap_or_default();
+                links::tag_matches(note, &body, tag)
+            })
             .collect();
         notes.sort_by(|left, right| left.title.to_lowercase().cmp(&right.title.to_lowercase()));
         if notes.is_empty() {

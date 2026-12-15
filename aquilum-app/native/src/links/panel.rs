@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use aquilum_core::files::document::read_text;
 use aquilum_core::Core;
 use aquilum_core::search::analysis::models::AnalysisMethod;
 use aquilum_core::wikixiv::models::SearchRequest;
@@ -40,7 +41,8 @@ pub fn run(core: &Core, request: &Request) -> Listing {
         (Mode::Tags, _) => {
             let mut found: BTreeMap<String, (String, usize)> = BTreeMap::new();
             for note in milly_kernel::scan_notes(&request.workspace) {
-                for tag in super::tags::of(&note) {
+                let body = read_text(&request.workspace.join(&note.path)).unwrap_or_default();
+                for tag in super::tags::of(&note, &body) {
                     let key = tag.to_lowercase();
                     found
                         .entry(key)
@@ -228,10 +230,11 @@ mod tests {
     }
 
     #[test]
-    fn tags_are_counted_from_frontmatter() {
+    fn tags_are_counted_from_frontmatter_and_inline_text() {
         let (vault, _data, core) = indexed(&[
             ("a.md", "---\ntags: [fiction, history]\n---\n"),
-            ("b.md", "---\ntags: [fiction]\n---\n"),
+            ("b.md", "---\ntags: [fiction, history]\n---\n#history и #inline/tag, но `#fiction` в коде не тег"),
+            ("c.md", "Текст #inline/tag\n\n```\n#fenced\n```\n"),
         ]);
         let request = Request {
             generation: 1,
@@ -246,7 +249,10 @@ mod tests {
         let fiction = listing.items.iter().find(|item| item.title == "#fiction").expect("fiction");
         assert_eq!(fiction.counter.as_deref(), Some("2"));
         let history = listing.items.iter().find(|item| item.title == "#history").expect("history");
-        assert_eq!(history.counter.as_deref(), Some("1"));
+        assert_eq!(history.counter.as_deref(), Some("2"), "frontmatter and inline are merged per note");
+        let inline = listing.items.iter().find(|item| item.title == "#inline/tag").expect("inline tag");
+        assert_eq!(inline.counter.as_deref(), Some("2"));
+        assert!(!listing.items.iter().any(|item| item.title == "#fenced"), "fenced code must not add tags");
         core.shutdown();
     }
 

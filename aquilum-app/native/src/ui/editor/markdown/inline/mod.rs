@@ -1,5 +1,4 @@
 mod marks;
-mod tags;
 mod urls;
 
 use std::ops::Range;
@@ -9,7 +8,7 @@ use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 use milly_content::highlight::HighlightColor;
 use crate::links::reader::is_reader;
 
-pub use tags::hashtags;
+pub use milly_content::tags::hashtags;
 pub use urls::bare_urls;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

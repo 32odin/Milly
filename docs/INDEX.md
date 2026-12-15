@@ -31,6 +31,7 @@ task explicitly needs it.
 | Plugin package v2 / assets | `docs/adr/ADR-0032-plugin-package-v2.md` | `api/src/manifest.rs`, `native/src/plugin_package.rs`, `native/src/plugin_catalog.rs` | `cargo test -p milly-api`, `cargo test -p aquilum-native --lib plugin_package`, `cargo test -p aquilum-native --lib plugin_catalog` |
 | GitHub plugin source (W7.56) | `docs/adr/ADR-0033-github-plugin-source.md` | `native/src/plugin_github.rs`, `native/src/app/settings/github.rs`, `native/src/ui/settings/schema/plugins.rs`, `docs/GITHUB-PLUGINS.md` | `cargo test -p aquilum-native --lib plugin_github`, `cargo test -p aquilum-native --lib github` |
 | Plugin platform expansion (W7.57+) | `docs/PLUGIN-ROADMAP.md` | `docs/NEXT.md` | per-slice filters (`ui::settings`, `app::tests::plugins`, `plugin_catalog`, `plugin_settings`) |
+| Inline tags / tag panel | `docs/adr/ADR-0036-inline-tags.md` | `content/src/tags.rs`, `native/src/links/tags.rs`, `native/src/links/panel.rs`, `native/src/app/panel/open.rs` | `cargo test -p milly-content`, `cargo test -p aquilum-native --lib links::tags` |
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 

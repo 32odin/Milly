@@ -207,7 +207,7 @@ pub fn spans(line: &str) -> Vec<Span> {
 }
 
 fn double(text: &str, at: usize) -> bool {
-    text[..at].chars().next_back() != Some('=') && text[at + 2..].chars().next() != Some('=')
+    !text[..at].ends_with('=') && !text[at + 2..].starts_with('=')
 }
 
 fn find_close(line: &str, after: usize, protected: &[Range<usize>]) -> Option<usize> {

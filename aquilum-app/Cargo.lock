@@ -2985,6 +2985,9 @@ dependencies = [
 [[package]]
 name = "milly-content"
 version = "0.1.0"
+dependencies = [
+ "pulldown-cmark",
+]
 
 [[package]]
 name = "milly-export"

@@ -210,8 +210,9 @@
   insert command as the EditorApi example.
 - **W5.3:** ADR-0015 adds a Tags panel mode: frontmatter tags counted per note,
   sorted by count/name, nested matching (`book` matches `book/fiction`), and a
-  note menu opened next to the clicked tag. Only frontmatter tags are counted;
-  inline `#tags` need a shared core parser later.
+  note menu opened next to the clicked tag. Frontmatter and inline `#tags` are
+  merged per note from the shared `milly-content` scanner (ADR-0036); the tag
+  menu uses the same set.
 - **W5.4:** ADR-0016 adds a link hover preview: `Document::link_hover_at` and
   `Resolver::preview` show `Title — first line` for relative/wiki links. Reads
   are capped at 512 KB, cached per note/target, and cleared on core events;
