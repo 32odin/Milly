@@ -355,7 +355,9 @@ fn near_the_bottom_right_the_edit_menu_opens_above_and_stays_on_screen() {
     let body = h.app.note_ids.as_ref().unwrap().body;
     h.root.focus_on(Some(body.id()));
     let right = body.get(&h.root).unwrap().ctx().bounding_box().x1;
-    let y = f64::from(H) - bars.y1 - 30.0;
+    let chrome = h.app.chrome.as_ref().unwrap();
+    let bottom = h.root.get_widget(chrome.pages.id()).unwrap().ctx().bounding_box().y1;
+    let y = bottom - 12.0;
     press(&mut h, Point::new(right - 30.0, y), PointerButton::Primary, 2);
     let (frame, _) = menu(&h).expect("двойной тап у нижнего края не открыл меню");
     let editor = body.get(&h.root).unwrap();
