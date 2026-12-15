@@ -48,6 +48,7 @@ mod plugin_github;
 mod plugin_lock;
 mod plugin_package;
 mod plugin_settings;
+mod plugin_update;
 mod paths;
 mod pdf;
 mod placeholders;

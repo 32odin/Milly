@@ -5,8 +5,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: W7.57 part 1: plugin health display and GitHub release notes;
-  the update diff and permission confirmation are next.
+- Last slice: W7.57: plugin health, GitHub release notes, update
+  version/permissions diff and mandatory confirmation for new permissions.
+  Next slice: W7.58 Lua hot reload and local developer source.
 - W7.56 **GitHub plugin source** (ADR-0033) is done: install and explicitly
   update `.millypack` releases from `owner/repo` or a GitHub URL, with a masked
   app-level token, release/asset confirmation, ETag API caching and GitHub
@@ -43,7 +44,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
      metadata;
    - W7.56 — done: GitHub plugin source with releases, `owner/repo`,
      lock/cache/rollback;
-   - W7.57 — update preview, permissions diff, enable/disable and plugin health;
+   - W7.57 — done: update preview, permissions diff, enable/disable and
+     plugin health;
    - W7.58 — Lua hot reload and local developer source;
    - W7.59 — safe extension points (ribbon, menus, file events, settings changed).
 6. **Catalog track** — delta updates and the production minisign trust key remain

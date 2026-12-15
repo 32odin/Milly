@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.56 done** (vault profiles, live
+- **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.57 done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server
   installer/catalog browser/updates, minisign, Obsidian theme import, HTML/DOCX
@@ -17,9 +17,10 @@
   window shortcuts, the window switcher, vault drag-and-drop, per-window panel
   layout, the settings plugin hub, richer declarative plugin settings,
   app-level secret storage, the `.millypack` package format and the GitHub
-  release source; W7.57 part 1 (plugin health display and GitHub release
-  notes) is done.
-  Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.57+), then catalog
+  release source; W7.57 (plugin health, GitHub release notes, update
+  version/permissions diff and mandatory confirmation for new permissions) is
+  done.
+  Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.58+), then catalog
   deltas and a production trust key.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.
 

@@ -429,6 +429,11 @@
         "broken": "Broken"
       },
       "releaseNotes": "Release notes",
+      "updateVersionChange": "Version change",
+      "updatePermissionsAdded": "New permissions",
+      "updatePermissionsRemoved": "Removed permissions",
+      "updateConfirmTitle": "Confirm update",
+      "updateConfirmDescription": "Update {{id}} from version {{from}} to version {{to}}. The new version adds permissions: {{permissions}}.",
       "permission": {
         "vaultRead": "Read notes",
         "vaultWrite": "Write notes",

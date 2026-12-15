@@ -259,6 +259,45 @@ fn github_preview_rows(ctx: &Context, target: Option<&str>) -> Vec<Row> {
         return rows;
     };
     rows.extend(github_asset_details(asset));
+    let mut added = Vec::new();
+    if let Some(installed) = target.and_then(|id| {
+        ctx.installed_plugins
+            .iter()
+            .find(|plugin| plugin.id == id)
+    }) {
+        added = crate::plugin_update::added_permissions(installed, &asset.manifest);
+        let removed = crate::plugin_update::removed_permissions(installed, &asset.manifest);
+        if installed.version != asset.manifest.version {
+            rows.push(info(
+                t("settings.plugins.updateVersionChange"),
+                None,
+                Control::Status {
+                    text: format!("{} → {}", installed.version, asset.manifest.version),
+                    tone: Tone::Muted,
+                },
+            ));
+        }
+        if !removed.is_empty() {
+            rows.push(info(
+                t("settings.plugins.updatePermissionsRemoved"),
+                None,
+                Control::Status {
+                    text: crate::plugin_update::labels(&removed),
+                    tone: Tone::Muted,
+                },
+            ));
+        }
+        if !added.is_empty() {
+            rows.push(info(
+                t("settings.plugins.updatePermissionsAdded"),
+                None,
+                Control::Status {
+                    text: crate::plugin_update::labels(&added),
+                    tone: Tone::Secondary,
+                },
+            ));
+        }
+    }
     let busy = matches!(
         ctx.github.status,
         GithubStatus::Checking | GithubStatus::Installing
@@ -268,8 +307,13 @@ fn github_preview_rows(ctx: &Context, target: Option<&str>) -> Vec<Row> {
     } else {
         t("settings.plugins.githubInstall")
     };
+    let install_action = if added.is_empty() {
+        Action::GithubInstall
+    } else {
+        Action::GithubInstallConfirm
+    };
     let buttons = vec![
-        Button::new(install_label, Action::GithubInstall).enabled(asset.can_install() && !busy),
+        Button::new(install_label, install_action).enabled(asset.can_install() && !busy),
         Button::new(t("common.cancel"), Action::GithubCancel).enabled(!busy),
     ];
     let control = if matches!(ctx.github.status, GithubStatus::Installing) {

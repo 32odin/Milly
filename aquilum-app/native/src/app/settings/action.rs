@@ -37,6 +37,9 @@ impl App {
                     crate::ui::settings::schema::ConfirmKind::ClearCache => {
                         effect = self.clear_catalog_cache();
                     }
+                    crate::ui::settings::schema::ConfirmKind::GithubUpdateConfirm { .. } => {
+                        effect = self.install_github();
+                    }
                 }
             }
             return self.keep(dialog, menu, effect, root);

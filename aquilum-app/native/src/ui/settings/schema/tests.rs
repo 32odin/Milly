@@ -513,6 +513,92 @@ fn github_plugin_detail_offers_update_check_and_rollback() {
 }
 
 #[test]
+fn github_update_shows_version_and_permission_diff_and_requires_confirmation() {
+    use milly_api::Permissions;
+
+    use crate::plugin_github::{Asset, AssetView, ReleaseView, RepoRef, SignatureStatus};
+    use crate::plugins::{GithubInfo, PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    let mut plugin = PluginInfo::new("demo.lua", "Lua demo", "1.0.0", PluginSource::GitHub, true);
+    plugin.permissions = Permissions { vault_read: true, ..Permissions::default() };
+    plugin.repository = Some("https://github.com/owner/repo".into());
+    plugin.github = Some(GithubInfo {
+        repo: "owner/repo".into(),
+        tag: Some("v1.0.0".into()),
+        commit: Some("old".into()),
+    });
+    ctx.installed_plugins = vec![plugin];
+    ctx.plugin_page = Some("demo.lua".into());
+    let asset = |permissions: &str| {
+        let manifest = milly_api::Manifest::parse(&format!(
+            "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"2.0.0\"\napi_version = 4\nentry = \"main.lua\"\n\n[permissions]\n{permissions}\n"
+        ))
+        .unwrap();
+        AssetView {
+            asset: Asset { id: 1, name: "demo.millypack".into(), size: 10 },
+            sha256: "abcdef".into(),
+            manifest,
+            signature_asset: None,
+            signature: SignatureStatus::Unsigned,
+            compatible: None,
+        }
+    };
+    ctx.github = GithubState {
+        status: GithubStatus::Ready,
+        error: None,
+        target: Some("demo.lua".into()),
+        release: Some(ReleaseView {
+            repo: RepoRef { owner: "owner".into(), name: "repo".into() },
+            tag: "v2.0.0".into(),
+            name: Some("Demo".into()),
+            commit: "new".into(),
+            body: None,
+            skipped: None,
+            assets: vec![asset("vault_read = true\nnetwork = true")],
+        }),
+        selected: Some(0),
+    };
+    let rows = |ctx: &Context| {
+        blocks(Section::Plugins, &config, ctx)
+            .into_iter()
+            .flat_map(|block| block.rows)
+            .collect::<Vec<_>>()
+    };
+    let found = rows(&ctx);
+    assert!(found.iter().any(|row| row.label == t("settings.plugins.updateVersionChange")
+        && matches!(&row.control, Control::Status { text, .. } if text.as_str() == "1.0.0 → 2.0.0")));
+    assert!(found.iter().any(|row| row.label == t("settings.plugins.updatePermissionsAdded")
+        && matches!(&row.control, Control::Status { text, .. } if text.as_str() == t("settings.plugins.permission.network").as_str())));
+    assert!(!found.iter().any(|row| row.label == t("settings.plugins.updatePermissionsRemoved")));
+    let confirm = found.iter().find(|row| row.label == t("settings.plugins.githubConfirm")).unwrap();
+    let Control::Buttons(buttons) = &confirm.control else {
+        panic!("confirmation buttons")
+    };
+    assert!(buttons.iter().any(|button| button.action == Action::GithubInstallConfirm && button.enabled));
+
+    // Same permissions as the installed version: a plain update, no extra dialog.
+    ctx.github.release.as_mut().unwrap().assets[0] = asset("vault_read = true");
+    let found = rows(&ctx);
+    assert!(!found.iter().any(|row| row.label == t("settings.plugins.updatePermissionsAdded")));
+    let confirm = found.iter().find(|row| row.label == t("settings.plugins.githubConfirm")).unwrap();
+    let Control::Buttons(buttons) = &confirm.control else {
+        panic!("confirmation buttons")
+    };
+    assert!(buttons.iter().any(|button| button.action == Action::GithubInstall));
+
+    // Dropping a permission is shown too.
+    ctx.github.release.as_mut().unwrap().assets[0] = asset("network = true");
+    let found = rows(&ctx);
+    assert!(found.iter().any(|row| row.label == t("settings.plugins.updatePermissionsRemoved")
+        && matches!(&row.control, Control::Status { text, .. } if text.as_str() == t("settings.plugins.permission.vaultRead").as_str())));
+    assert!(found.iter().any(|row| row.label == t("settings.plugins.updatePermissionsAdded")
+        && matches!(&row.control, Control::Status { text, .. } if text.as_str() == t("settings.plugins.permission.network").as_str())));
+}
+
+#[test]
 fn all_plugin_settings_filter_by_title_owner_and_description() {
     use milly_api::SettingValue;
     use milly_kernel::PluginSetting;

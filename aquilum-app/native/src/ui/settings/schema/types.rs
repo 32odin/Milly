@@ -159,6 +159,7 @@ pub enum Action {
     GithubCheckUpdate(String),
     GithubSelectAsset(usize),
     GithubInstall,
+    GithubInstallConfirm,
     GithubCancel,
     GithubTokenSave,
     GithubTokenClear,
@@ -189,6 +190,7 @@ pub enum ConfirmKind {
     Wipe(Wipe),
     Rollback { id: String, version: String },
     ClearCache,
+    GithubUpdateConfirm { id: String },
 }
 
 #[derive(Clone, Debug, PartialEq)]

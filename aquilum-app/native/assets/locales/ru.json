@@ -431,6 +431,11 @@
         "broken": "Сломан"
       },
       "releaseNotes": "Примечания релиза",
+      "updateVersionChange": "Изменение версии",
+      "updatePermissionsAdded": "Новые разрешения",
+      "updatePermissionsRemoved": "Удалённые разрешения",
+      "updateConfirmTitle": "Подтвердить обновление",
+      "updateConfirmDescription": "Обновить {{id}} с версии {{from}} на версию {{to}}. Новые разрешения: {{permissions}}.",
       "permission": {
         "vaultRead": "Чтение заметок",
         "vaultWrite": "Запись заметок",

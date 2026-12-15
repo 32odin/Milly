@@ -135,6 +135,56 @@ impl App {
             Action::GithubCheckUpdate(id) => self.check_github_update(&id),
             Action::GithubSelectAsset(index) => self.select_github_asset(index),
             Action::GithubInstall => self.install_github(),
+            Action::GithubInstallConfirm => {
+                let Some(id) = self.github.target.clone() else {
+                    return self.install_github();
+                };
+                let Some(plugin) = self
+                    .installed_plugins
+                    .iter()
+                    .find(|plugin| plugin.id == id)
+                    .cloned()
+                else {
+                    return self.install_github();
+                };
+                let Some(asset) = self
+                    .github
+                    .release
+                    .as_ref()
+                    .and_then(|release| {
+                        self.github
+                            .selected
+                            .and_then(|index| release.assets.get(index))
+                    })
+                    .cloned()
+                else {
+                    return self.install_github();
+                };
+                let added = crate::plugin_update::added_permissions(&plugin, &asset.manifest);
+                let permissions = crate::plugin_update::labels(&added);
+                let description = crate::i18n::t_with(
+                    "settings.plugins.updateConfirmDescription",
+                    &[
+                        ("id", id.as_str()),
+                        ("from", plugin.version.as_str()),
+                        ("to", asset.manifest.version.as_str()),
+                        ("permissions", permissions.as_str()),
+                    ],
+                );
+                let (layer, confirm) = ConfirmDialog::new(
+                    &t("settings.plugins.updateConfirmTitle"),
+                    &description,
+                    &t("common.cancel"),
+                    &t("settings.plugins.update"),
+                );
+                root.add_layer(layer, Point::ORIGIN);
+                root.focus_on(Some(confirm.layer));
+                dialog.confirm = Some((
+                    confirm,
+                    crate::ui::settings::schema::ConfirmKind::GithubUpdateConfirm { id },
+                ));
+                Effect::None
+            }
             Action::GithubCancel => self.cancel_github(),
             Action::GithubTokenSave => {
                 let draft = dialog.bindings.values().find_map(|binding| match binding {
