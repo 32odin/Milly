@@ -373,6 +373,22 @@ impl App {
                     self.popup = Some(Popup::PluginView { layer });
                 }
             }
+            Some(Popup::HighlightPicker { layer, editor }) => match action.downcast_ref::<crate::ui::settings::controls::Picked>() {
+                Some(crate::ui::settings::controls::Picked::Closed(hex)) => {
+                    if root.has_widget(layer) {
+                        root.remove_layer(layer);
+                    }
+                    root.focus_on(Some(editor));
+                    if let Some([r, g, b]) = crate::ui::theme::parse_hex(hex) {
+                        self.format_command(
+                            root,
+                            editor,
+                            crate::app::editor_requests::FormatCommand::Highlight(milly_content::highlight::HighlightColor::Custom([r, g, b])),
+                        );
+                    }
+                }
+                _ => self.popup = Some(Popup::HighlightPicker { layer, editor }),
+            },
             Some(popup @ (Popup::Settings { .. } | Popup::Search(_) | Popup::Files(_) | Popup::Replace(_) | Popup::Templates(_) | Popup::Workspaces(_))) => self.popup = Some(popup),
             None => {}
         }
@@ -393,11 +409,17 @@ impl App {
                 let colors: Vec<_> = std::iter::once(milly_content::highlight::HighlightColor::Default)
                     .chain(milly_content::highlight::HighlightColor::NAMED)
                     .collect();
-                if let Some(&MenuCommand::Format { editor, command: crate::app::editor_requests::FormatCommand::Highlight(_) }) = commands.get(at)
-                    && let Some(&color) = colors.get(index)
-                {
-                    root.remove_layer(layer);
-                    self.format_command(root, editor, crate::app::editor_requests::FormatCommand::Highlight(color));
+                if let Some(&MenuCommand::Format { editor, command: crate::app::editor_requests::FormatCommand::Highlight(_) }) = commands.get(at) {
+                    if let Some(&color) = colors.get(index) {
+                        root.remove_layer(layer);
+                        self.format_command(root, editor, crate::app::editor_requests::FormatCommand::Highlight(color));
+                    } else if index == colors.len() {
+                        let anchor = root.get_widget(layer).map(|w| w.ctx().bounding_box()).unwrap_or(Rect::from_points(Point::ZERO, Point::ZERO));
+                        root.remove_layer(layer);
+                        self.open_highlight_picker(root, editor, anchor);
+                    } else {
+                        self.popup = Some(Popup::Menu { layer, commands });
+                    }
                 } else {
                     self.popup = Some(Popup::Menu { layer, commands });
                 }

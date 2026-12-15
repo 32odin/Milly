@@ -87,6 +87,7 @@ pub(in crate::app) enum Popup {
     WindowsMenu { layer: WidgetId, button: WidgetId, ids: Vec<String> },
     Viewer { layer: WidgetId },
     PluginView { layer: WidgetId },
+    HighlightPicker { layer: WidgetId, editor: WidgetId },
     Search(search::SearchState),
     Files(files::FilesState),
     Replace(replace::ReplaceState),

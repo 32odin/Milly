@@ -176,6 +176,11 @@ widgets.
   assist and stays one undo step. Menu rows that open another menu use a
   disclosure chevron and a normal click/tap action so opening the context menu
   under the pointer never auto-opens the next level.
+- The Highlight submenu ends with **Custom color…**, which opens the shared
+  `ColorPicker` beside the menu seeded with the current highlight color. The
+  picked `#rrggbb` is applied on close as `=={#rrggbb}text==`, and reopening the
+  menu shows that custom color and check on the custom row. Custom themes also
+  accept all seven `highlight_*` colors; starter export includes them.
 
 ## Before you finish a UI change
 

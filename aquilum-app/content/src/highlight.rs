@@ -91,6 +91,9 @@ impl HighlightColor {
 
     /// The marker inserted by the interactive menu.
     pub fn marker(self, braces: bool) -> Option<String> {
+        if let HighlightColor::Custom([r, g, b]) = self {
+            return Some(format!("{{#{r:02x}{g:02x}{b:02x}}}"));
+        }
         if braces {
             self.alias().map(|alias| format!("{{{alias}}}"))
         } else {
@@ -384,5 +387,13 @@ mod tests {
             Some("{default}")
         );
         assert_eq!(HighlightColor::Default.marker(false), None);
+        assert_eq!(
+            HighlightColor::Custom([0x12, 0xab, 0x34]).marker(false).as_deref(),
+            Some("{#12ab34}")
+        );
+        assert_eq!(
+            HighlightColor::Custom([0x12, 0xab, 0x34]).marker(true).as_deref(),
+            Some("{#12ab34}")
+        );
     }
 }

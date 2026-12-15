@@ -84,6 +84,20 @@ pub struct Colors {
     pub bg_accent: Option<String>,
     #[serde(default)]
     pub icon_primary: Option<String>,
+    #[serde(default)]
+    pub highlight_default: Option<String>,
+    #[serde(default)]
+    pub highlight_red: Option<String>,
+    #[serde(default)]
+    pub highlight_orange: Option<String>,
+    #[serde(default)]
+    pub highlight_yellow: Option<String>,
+    #[serde(default)]
+    pub highlight_blue: Option<String>,
+    #[serde(default)]
+    pub highlight_green: Option<String>,
+    #[serde(default)]
+    pub highlight_purple: Option<String>,
 }
 
 impl VaultTheme {
@@ -189,6 +203,13 @@ impl VaultTheme {
             border_subtle: Some(hex(palette.border_subtle)),
             bg_accent: Some(hex(palette.bg_accent)),
             icon_primary: Some(hex(palette.icon_primary)),
+            highlight_default: Some(hex(palette.list_callout_highlight)),
+            highlight_red: Some(hex(palette.highlight_red)),
+            highlight_orange: Some(hex(palette.highlight_orange)),
+            highlight_yellow: Some(hex(palette.highlight_yellow)),
+            highlight_blue: Some(hex(palette.highlight_blue)),
+            highlight_green: Some(hex(palette.highlight_green)),
+            highlight_purple: Some(hex(palette.highlight_purple)),
         };
         VaultTheme {
             mode: if dark { ThemeMode::Dark } else { ThemeMode::Light },
@@ -270,7 +291,7 @@ impl VaultTheme {
 }
 
 impl Colors {
-    fn entries(&self) -> [(&'static str, Option<&str>); 13] {
+    fn entries(&self) -> [(&'static str, Option<&str>); 20] {
         [
             ("bg_canvas", self.bg_canvas.as_deref()),
             ("bg_surface", self.bg_surface.as_deref()),
@@ -285,6 +306,13 @@ impl Colors {
             ("border_subtle", self.border_subtle.as_deref()),
             ("bg_accent", self.bg_accent.as_deref()),
             ("icon_primary", self.icon_primary.as_deref()),
+            ("highlight_default", self.highlight_default.as_deref()),
+            ("highlight_red", self.highlight_red.as_deref()),
+            ("highlight_orange", self.highlight_orange.as_deref()),
+            ("highlight_yellow", self.highlight_yellow.as_deref()),
+            ("highlight_blue", self.highlight_blue.as_deref()),
+            ("highlight_green", self.highlight_green.as_deref()),
+            ("highlight_purple", self.highlight_purple.as_deref()),
         ]
     }
 }
@@ -316,6 +344,13 @@ fn set_color(theme: &mut Theme, name: &str, color: Color) {
         "border_subtle" => theme.border_subtle = color,
         "bg_accent" => theme.bg_accent = color,
         "icon_primary" => theme.icon_primary = color,
+        "highlight_default" => theme.list_callout_highlight = color,
+        "highlight_red" => theme.highlight_red = color,
+        "highlight_orange" => theme.highlight_orange = color,
+        "highlight_yellow" => theme.highlight_yellow = color,
+        "highlight_blue" => theme.highlight_blue = color,
+        "highlight_green" => theme.highlight_green = color,
+        "highlight_purple" => theme.highlight_purple = color,
         _ => {}
     }
 }
@@ -513,6 +548,21 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         assert!(VaultTheme::starter(false, &tokens::LIGHT).save(directory.path(), "dark").is_err());
         assert!(VaultTheme::starter(false, &tokens::LIGHT).save(directory.path(), "../escape").is_err());
+    }
+
+    #[test]
+    fn custom_themes_can_override_each_highlight_color() {
+        let _lock = theme::test_lock();
+        let before = theme::is_dark();
+        let mut colors = Colors::default();
+        colors.highlight_red = Some("#aa1122".into());
+        colors.highlight_blue = Some("#123456".into());
+        let theme = VaultTheme { mode: ThemeMode::Light, colors };
+        theme.apply("#1471eb");
+        let resolved = theme::current();
+        assert_eq!(resolved.highlight_red.to_rgba8().to_u8_array(), [0xaa, 0x11, 0x22, 0xff]);
+        assert_eq!(resolved.highlight_blue.to_rgba8().to_u8_array(), [0x12, 0x34, 0x56, 0xff]);
+        theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
     }
 
     #[test]

@@ -243,19 +243,24 @@ impl App {
         true
     }
 
-    fn open_format_menu(&mut self, root: &mut RenderRoot, editor: WidgetId, at: Point) {
+    pub(in crate::app) fn open_format_menu(&mut self, root: &mut RenderRoot, editor: WidgetId, at: Point) {
         let colors: Vec<HighlightColor> = std::iter::once(HighlightColor::Default).chain(HighlightColor::NAMED).collect();
+        let current = root.get_widget(editor).and_then(|w| w.downcast::<TextEditor>()).and_then(|w| w.inner().highlight_at_selection());
         let swatch_labels: Vec<String> = colors.iter().map(|color| highlight_label(*color)).collect();
-        let swatches: Vec<Swatch<'_>> = swatch_labels
+        let mut swatches: Vec<Swatch<'_>> = swatch_labels
             .iter()
             .zip(&colors)
             .map(|(label, color)| Swatch { label, color: Some(theme::highlight(*color)), icon: None })
             .collect();
-        let checked = root
-            .get_widget(editor)
-            .and_then(|w| w.downcast::<TextEditor>())
-            .and_then(|w| w.inner().highlight_at_selection())
+        let custom_label = highlight_label(HighlightColor::Custom([0, 0, 0]));
+        let custom_color = match current {
+            Some(color @ HighlightColor::Custom(_)) => Some(theme::highlight(color)),
+            _ => None,
+        };
+        swatches.push(Swatch { label: &custom_label, color: custom_color, icon: None });
+        let checked = current
             .and_then(|current| colors.iter().position(|color| *color == current))
+            .or_else(|| matches!(current, Some(HighlightColor::Custom(_))).then_some(colors.len()))
             .unwrap_or(usize::MAX);
         let labels = [
             t("settings.shortcuts.bold"),
@@ -282,6 +287,22 @@ impl App {
                 Menu::set_room(&mut menu, room - at.to_vec2(), Rect::from_points(at, at));
             }
         });
+    }
+
+    pub(in crate::app) fn open_highlight_picker(&mut self, root: &mut RenderRoot, editor: WidgetId, anchor: Rect) {
+        if root.get_widget(editor).is_none() {
+            return;
+        }
+        let current = root.get_widget(editor).and_then(|w| w.downcast::<TextEditor>()).and_then(|w| w.inner().highlight_at_selection());
+        let base = theme::highlight(current.unwrap_or(HighlightColor::Default));
+        let [r, g, b, _] = base.to_rgba8().to_u8_array();
+        let hex = format!("#{r:02x}{g:02x}{b:02x}");
+        let picker = crate::ui::settings::controls::ColorPicker::new(&hex, anchor);
+        let layer = picker.id();
+        root.add_layer(picker, Point::ZERO);
+        self.place_layer(root, layer, anchor);
+        root.focus_on(Some(layer));
+        self.popup = Some(Popup::HighlightPicker { layer, editor });
     }
 
     pub(in crate::app) fn format_command(&mut self, root: &mut RenderRoot, editor: WidgetId, command: FormatCommand) {

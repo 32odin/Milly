@@ -81,30 +81,30 @@ fn a_touch_selection_brings_up_the_edit_menu_under_it_and_its_items_keep_the_edi
     assert_eq!(h.body_text(), "первое слово\n\n строка\n\n");
 }
 
+fn open_formatting(h: &mut Harness, offset: usize) -> WidgetId {
+    let word = caret_at(h, offset);
+    press(h, word.center(), PointerButton::Secondary, 1);
+    assert!(menu(h).is_some(), "context menu");
+    let (layer, ..) = h.app.editor_menu.expect("selection menu");
+    let mut list = h.root.get_widget(layer).unwrap();
+    while list.children().len() == 1 {
+        list = list.children()[0];
+    }
+    let formatting = list.children().last().expect("formatting row").ctx().bounding_box().center();
+    press(h, formatting, PointerButton::Primary, 1);
+    h.deliver();
+    assert!(h.app.editor_menu.is_none(), "the context menu turns into the formatting menu");
+    match &h.app.popup {
+        Some(Popup::Menu { layer, commands }) => {
+            assert_eq!(commands.len(), 5);
+            *layer
+        }
+        _ => panic!("formatting menu is open"),
+    }
+}
+
 #[test]
 fn formatting_menu_highlights_with_active_theme_swatches_and_toggles() {
-    fn open_formatting(h: &mut Harness, offset: usize) -> WidgetId {
-        let word = caret_at(h, offset);
-        press(h, word.center(), PointerButton::Primary, 2);
-        assert!(menu(h).is_some(), "selection menu");
-        let (layer, ..) = h.app.editor_menu.expect("selection menu");
-        let mut list = h.root.get_widget(layer).unwrap();
-        while list.children().len() == 1 {
-            list = list.children()[0];
-        }
-        let formatting = list.children().last().expect("formatting row").ctx().bounding_box().center();
-        press(h, formatting, PointerButton::Primary, 1);
-        h.deliver();
-        assert!(h.app.editor_menu.is_none(), "the context menu turns into the formatting menu");
-        match &h.app.popup {
-            Some(Popup::Menu { layer, commands }) => {
-                assert_eq!(commands.len(), 5);
-                *layer
-            }
-            _ => panic!("formatting menu is open"),
-        }
-    }
-
     let (mut h, _) = opened("hello world");
     let fmt_layer = open_formatting(&mut h, 3);
     let theme = theme::current();
@@ -119,6 +119,7 @@ fn formatting_menu_highlights_with_active_theme_swatches_and_toggles() {
     ];
     let mut expected_swatches = vec![None; 5];
     expected_swatches.extend(expected.map(Some));
+    expected_swatches.push(None);
     assert_eq!(
         crate::ui::menu::Menu::swatches(&h.root, fmt_layer),
         expected_swatches,
@@ -143,6 +144,37 @@ fn formatting_menu_highlights_with_active_theme_swatches_and_toggles() {
     h.step();
     assert_eq!(h.body_text(), "hello world", "choosing the active color removes the highlight");
     assert!(h.app.popup.is_none());
+}
+
+#[test]
+fn formatting_menu_custom_color_picker_applies_hex_and_shows_it_in_the_swatch() {
+    use crate::ui::settings::controls::Picked;
+    use milly_content::highlight::HighlightColor as C;
+    let (mut h, _) = opened("hello world");
+    let fmt_layer = open_formatting(&mut h, 3);
+    h.act(fmt_layer, MenuChoice::Hover(4));
+    h.act(fmt_layer, MenuChoice::Sub(4, 7));
+    h.step();
+    let Some(Popup::HighlightPicker { layer, .. }) = &h.app.popup else { panic!("custom color picker is open") };
+    let picker = *layer;
+    assert_eq!(h.root.focused_widget(), Some(picker));
+    h.settle();
+    h.snapshot(&format!("highlight-picker-{}.png", if theme::is_dark() { "dark" } else { "light" }));
+    h.act(picker, Picked::Color("#12ab34".into()));
+    h.step();
+    assert_eq!(h.body_text(), "hello world", "hovering the picker previews without touching the note");
+    assert!(matches!(h.app.popup, Some(Popup::HighlightPicker { .. })));
+    h.act(picker, Picked::Closed("#12ab34".into()));
+    h.step();
+    assert_eq!(h.body_text(), "=={#12ab34}hello== world");
+    assert!(h.app.popup.is_none());
+    assert_eq!(h.root.focused_widget(), Some(h.app.editor_id().unwrap()));
+
+    let editor = h.app.editor_id().unwrap();
+    h.app.open_format_menu(&mut h.root, editor, Point::new(300.0, 200.0));
+    let Some(Popup::Menu { layer, .. }) = &h.app.popup else { panic!("formatting menu") };
+    let swatches = crate::ui::menu::Menu::swatches(&h.root, *layer);
+    assert_eq!(swatches.last().copied().flatten(), Some(theme::highlight(C::Custom([0x12, 0xab, 0x34]))));
 }
 
 #[test]

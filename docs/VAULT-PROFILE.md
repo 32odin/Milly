@@ -51,9 +51,18 @@ border_default = "#333333"
 border_subtle = "#2a2a2a"
 bg_accent = "#1471eb"
 icon_primary = "#cccccc"
+highlight_default = "#ebac02"
+highlight_red = "#ff3c29"
+highlight_orange = "#ff8400"
+highlight_yellow = "#ffea00"
+highlight_blue = "#1471eb"
+highlight_green = "#03c500"
+highlight_purple = "#9333ea"
 ```
 
-- `mode` picks the bundled light/dark base; `[colors]` patches individual tokens.
+- `mode` picks the bundled light/dark base; `[colors]` patches individual tokens,
+  including the seven Markdown highlight tones used by editor paint, exports,
+  the typing menu and Formatting -> Highlight swatches.
 - **Settings -> Appearance -> Export starter theme** writes
   `.milly/themes/starter/theme.toml` from the current light/dark palette with
   every supported colour filled in.

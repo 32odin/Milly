@@ -797,7 +797,8 @@
     "yellow": "Yellow",
     "blue": "Blue",
     "green": "Green",
-    "purple": "Purple"
+    "purple": "Purple",
+    "custom": "Custom color…"
   },
   "window": {
     "list": "Windows",

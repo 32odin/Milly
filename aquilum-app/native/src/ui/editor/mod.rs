@@ -90,7 +90,7 @@ pub fn highlight_label(color: milly_content::highlight::HighlightColor) -> Strin
         C::Blue => "highlight.blue",
         C::Green => "highlight.green",
         C::Purple => "highlight.purple",
-        C::Custom(_) => "highlight.default",
+        C::Custom(_) => "highlight.custom",
     };
     crate::i18n::t(key)
 }

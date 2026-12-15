@@ -29,12 +29,18 @@ impl Popup {
             Popup::Templates(state) => dialog(state.layer),
             Popup::Viewer { layer } => (*layer, Box::new(ViewerClosed)),
             Popup::PluginView { layer } => (*layer, Box::new(crate::ui::plugin_view::PluginViewClosed)),
+            Popup::HighlightPicker { layer, .. } => (*layer, Box::new(crate::ui::settings::controls::Picked::Closed(String::new()))),
         }
     }
 }
 
 impl App {
     pub(in crate::app) fn back(&mut self, root: &mut RenderRoot) -> Outcome {
+        if let Some(Popup::HighlightPicker { layer, editor }) = self.popup.take() {
+            root.remove_layer(layer);
+            root.focus_on(Some(editor));
+            return Outcome::default();
+        }
         if self.editor_menu.is_some() {
             self.close_editor_menu(root);
             return Outcome::default();
