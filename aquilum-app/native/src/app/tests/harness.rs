@@ -112,6 +112,10 @@ impl Harness {
                 let next = self.app.on_action(&mut self.root, id, action);
                 outcome.title |= next.title;
                 outcome.rescale |= next.rescale;
+                if outcome.window.is_none() {
+                    outcome.window = next.window;
+                }
+                outcome.new_window.extend(next.new_window);
             }
         }
     }

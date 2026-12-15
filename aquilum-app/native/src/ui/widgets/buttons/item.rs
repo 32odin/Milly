@@ -1,7 +1,7 @@
 use masonry::accesskit::{Action, Node, Role};
 use masonry::core::{
-    AccessCtx, AccessEvent, CursorIcon, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, Update, UpdateCtx,
-    Widget, WidgetMut, render_text,
+    AccessCtx, AccessEvent, CursorIcon, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, TextEvent, Update,
+    UpdateCtx, Widget, WidgetMut, render_text,
 };
 use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size};
@@ -50,9 +50,20 @@ impl Widget for ItemButton {
         Press::access(ctx, event);
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &TextEvent) {
+        if crate::ui::widgets::activates_key(event) {
+            ctx.submit_action::<Pressed>(Pressed);
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
+    }
+
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         match event {
-            Update::HoveredChanged(_) => ctx.request_paint_only(),
+            Update::HoveredChanged(_) | Update::FocusChanged(_) => ctx.request_paint_only(),
             Update::FontsChanged => {
                 self.line.clear();
                 ctx.request_layout();
@@ -94,6 +105,9 @@ impl Widget for ItemButton {
         let layout = self.line.layout(ctx, &self.text, available, style);
         let origin = Affine::translate((bounds.x0 + text_x, bounds.center().y - style.line_height / 2.0));
         render_text(painter, origin, layout, &[text_color.into()], true);
+        if ctx.has_focus_target() {
+            crate::ui::widgets::focus_ring(painter, bounds, size::SIDEBAR_ITEM_RADIUS);
+        }
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {

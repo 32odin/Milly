@@ -83,9 +83,9 @@ fn stepper_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schem
         .erased()
 }
 
-fn color_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schema::Setter>, hex: &str) -> NewWidget<dyn Widget> {
+fn color_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schema::Setter>, hex: &str, label: &str) -> NewWidget<dyn Widget> {
     let field = text_field(&hex.to_uppercase(), false);
-    let swatch = Swatch::new(hex);
+    let swatch = Swatch::new(hex, label);
     if let Some(setter) = setter {
         bindings.insert(field.id(), Binding::Text { setter, commit: false, value: hex.to_owned() });
         bindings.insert(swatch.id(), Binding::Color(setter));
@@ -198,7 +198,7 @@ pub(super) fn control_widget(row: &Row, bindings: &mut HashMap<WidgetId, Binding
             plain_input(bindings, text_field(value, false), binding, *commit)
         }
         Control::Secret { saved, available } => secret_input(bindings, setter, *saved, *available),
-        Control::Color(hex) => color_input(bindings, setter, hex),
+        Control::Color(hex) => color_input(bindings, setter, hex, &row.label),
         Control::Kbd(keys) => kbd(keys, size::SPACE_4, |t| t.search_key_hint_color).erased(),
     }
 }

@@ -16,7 +16,7 @@ new designs and OS differences are added as token/profile layers.
 | U5 | Typography scale: headings, captions, line heights that follow UI font size | M | done |
 | U6 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | done |
 | U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | done |
-| U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | part 1 done |
+| U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | done |
 | U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | part 1 done |
 | U10 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | |
 
@@ -140,9 +140,11 @@ Part 2: `app::notice::Notices` is one queued notice channel for the update bar, 
   export/import, settings writes) as notices.
 - Graph failure notice uses a real button widget (focusable/accessible).
 
-## U8 — Keyboard and focus (part 1)
+## U8 - Keyboard and focus (done)
 
 Part 1: TextButton and IconButton accept keyboard focus (Tab/AT), activate with Enter or Space and draw the shared focus ring; click handling stays unchanged so dialogs keep Esc.
+
+Part 2: one `widgets::focus_ring` helper and `widgets::activates_key` key check drive `TextButton`, `IconButton`, `DropdownButton`, `Switch`, `Swatch`, `ItemButton`, `DocumentItem`, shared and dictation `Chip`, `WorkspaceRow` and `WindowButton` (Enter/Space activation; non-interactive chips stay unfocusable). `Swatch` and `WindowButton` gained tooltips, `DropdownButton` and `Swatch` accessible labels. `Menu` now tracks enabled items and the current highlight for plain menus too (arrows wrap and skip disabled items; Enter chooses an item or opens a submenu; Esc closes). The host routes Up/Down/Enter to file, tab, sort, windows, settings and workspaces menus, and the focused `Menu` widget submits `MenuChoice::{Next,Previous,Open}` for direct key delivery; tests cover arrow stepping, disabled skipping, file/sort/tabs/windows/settings/workspaces menus and focus activation of every listed control.
 
 - Focusable controls with one focus ring: `TextButton`, `IconButton`,
   `ItemButton`, `DocumentItem`, `DropdownButton`, `Switch`, `Chip`,

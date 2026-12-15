@@ -81,6 +81,7 @@ impl Menu {
 
     fn build(label: &str, items: &[Entry<'_>], checked: Option<usize>, width: Option<f64>, subs: &[Submenu<'_>], hint: Option<&str>, query: &str) -> NewWidget<Self> {
         let rows: Vec<Row> = items.iter().map(|item| Row { label: item.label.to_owned(), icon: item.icon, disabled: item.disabled, divided: item.divided }).collect();
+        let enabled: Vec<usize> = rows.iter().enumerate().filter(|(_, row)| !row.disabled).map(|(index, _)| index).collect();
         let order: Vec<usize> = (0..rows.len()).collect();
         let kind = |index| {
             if subs.iter().any(|sub| sub.at == index) {
@@ -129,6 +130,8 @@ impl Menu {
             main: Size::ZERO,
             holds: None,
             search,
+            enabled,
+            current: None,
         })
     }
 }

@@ -15,6 +15,8 @@ mod sash;
 mod size;
 mod states;
 mod tip;
+#[cfg(test)]
+mod focus_tests;
 
 pub use buttons::*;
 pub use appear::*;
@@ -32,7 +34,32 @@ pub use states::row_fill;
 pub use tip::Tip;
 
 use masonry::accesskit::Action;
-use masonry::core::{AccessEvent, EventCtx, PointerButtonEvent, PointerEvent};
+use masonry::core::{AccessEvent, EventCtx, PointerButtonEvent, PointerEvent, TextEvent};
+
+/// One focus ring for every focusable control: a 2px focus ring just outside
+/// the control bounds.
+pub fn focus_ring(painter: &mut masonry::imaging::Painter<'_>, bounds: masonry::kurbo::Rect, radius: f64) {
+    let ring = crate::ui::style::outside_border(bounds, radius);
+    painter
+        .stroke(
+            &ring,
+            &masonry::kurbo::Stroke::new(crate::ui::tokens::size::BORDER_2),
+            crate::ui::theme::current().border_focus_ring,
+        )
+        .draw();
+}
+
+/// Whether a keyboard event is Enter or Space, the standard button activation.
+pub fn activates_key(event: &TextEvent) -> bool {
+    use masonry::core::keyboard::{Key, KeyState, NamedKey};
+    matches!(
+        event,
+        TextEvent::Keyboard(key)
+            if key.state == KeyState::Down
+                && (matches!(&key.key, Key::Named(NamedKey::Enter))
+                    || matches!(&key.key, Key::Character(text) if text.as_str() == " "))
+    )
+}
 
 /// Нажатие кнопки.
 #[derive(Debug)]

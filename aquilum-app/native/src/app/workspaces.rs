@@ -49,6 +49,13 @@ impl WorkspacesState {
     fn known(&self, id: Uuid) -> Option<&KnownWorkspace> {
         self.vaults.iter().find(|vault| vault.id == id)
     }
+
+    pub(super) fn menu_layer(&self) -> Option<WidgetId> {
+        match self.open {
+            Open::Menu(layer, _) => Some(layer),
+            _ => None,
+        }
+    }
 }
 
 impl App {

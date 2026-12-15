@@ -123,14 +123,7 @@ impl Widget for Switch {
         box_shadow(painter, rect, &[glow(1.0, t.shadow_sm), glow(3.0, t.shadow_md)]);
         painter.fill(handle, t.bg_static_white.multiply_alpha(alpha)).draw();
         if ctx.has_focus_target() && !disabled {
-            let ring = crate::ui::style::outside_border(bounds, bounds.height() / 2.0);
-            painter
-                .stroke(
-                    &ring,
-                    &Stroke::new(size::BORDER_2),
-                    t.border_focus_ring,
-                )
-                .draw();
+            crate::ui::widgets::focus_ring(painter, bounds, bounds.height() / 2.0);
         }
     }
 

@@ -185,15 +185,7 @@ impl Widget for TextButton {
         } else {
             self.draw(ctx, painter);
             if ctx.has_focus_target() {
-                let bounds = ctx.content_box();
-                let ring = crate::ui::style::outside_border(bounds, self.size.radius());
-                painter
-                    .stroke(
-                        &ring,
-                        &masonry::kurbo::Stroke::new(crate::ui::tokens::size::BORDER_2),
-                        crate::ui::theme::current().border_focus_ring,
-                    )
-                    .draw();
+                crate::ui::widgets::focus_ring(painter, ctx.content_box(), self.size.radius());
             }
         }
     }

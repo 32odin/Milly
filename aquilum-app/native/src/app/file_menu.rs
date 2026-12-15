@@ -236,6 +236,45 @@ impl App {
         self.show_layer(root, menu, origin, |layer| Popup::WindowsMenu { layer, button, ids });
     }
 
+    fn popup_menu_layer(&self) -> Option<WidgetId> {
+        match &self.popup {
+            Some(Popup::FileMenu { layer, .. })
+            | Some(Popup::SortMenu { layer, .. })
+            | Some(Popup::TabsMenu { layer, .. })
+            | Some(Popup::WindowsMenu { layer, .. }) => Some(*layer),
+            Some(Popup::Settings { menu: Some(menu), .. }) => Some(menu.layer),
+            Some(Popup::Workspaces(state)) => state.menu_layer(),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn popup_menu_key(&mut self, root: &mut RenderRoot, key: &masonry::core::keyboard::Key, modifiers: masonry::core::keyboard::Modifiers) -> Option<Outcome> {
+        use crate::ui::keymap::{self, Command, Scope};
+        let layer = self.popup_menu_layer()?;
+        match keymap::command(&[Scope::List, Scope::Dialog], key, modifiers)? {
+            Command::ListNext => {
+                crate::ui::menu::Menu::step(root, layer, true);
+                Some(Outcome::default())
+            }
+            Command::ListPrevious => {
+                crate::ui::menu::Menu::step(root, layer, false);
+                Some(Outcome::default())
+            }
+            Command::ListOpen => Some(self.open_menu_choice(root, layer)),
+            _ => None,
+        }
+    }
+
+    pub(super) fn open_menu_choice(&mut self, root: &mut RenderRoot, layer: WidgetId) -> Outcome {
+        let Some(item) = crate::ui::menu::Menu::chosen(root, layer) else { return Outcome::default() };
+        let has_sub = root
+            .get_widget(layer)
+            .and_then(|widget| widget.downcast::<crate::ui::menu::Menu>())
+            .is_some_and(|menu| menu.inner().has_sub(item));
+        let choice = if has_sub { MenuChoice::Hover(item) } else { MenuChoice::Item(item) };
+        self.on_action(root, layer, ErasedAction::from(Box::new(choice)))
+    }
+
     fn dropdown_answer(&mut self, root: &mut RenderRoot, layer: WidgetId, button: WidgetId, id: WidgetId, action: &ErasedAction) -> Option<Option<usize>> {
         if id == button && (action.downcast_ref::<crate::ui::widgets::Pressed>().is_some() || action.downcast_ref::<Changed>().is_some()) {
             root.remove_layer(layer);
@@ -249,7 +288,7 @@ impl App {
         mark_trigger(root, button, false);
         Some(match choice {
             MenuChoice::Item(index) => Some(*index),
-            MenuChoice::Dismissed | MenuChoice::Hover(_) | MenuChoice::Sub(..) => None,
+            MenuChoice::Dismissed | MenuChoice::Hover(_) | MenuChoice::Sub(..) | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open => None,
         })
     }
 
@@ -289,7 +328,7 @@ impl App {
                             return self.file_command(root, command, targets, clicked, tab);
                         }
                     }
-                    MenuChoice::Dismissed | MenuChoice::Hover(_) => {}
+                    MenuChoice::Dismissed | MenuChoice::Hover(_) | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open => {}
                 }
             }
             Some(Popup::Confirm(dialog, then)) => self.on_confirm(root, dialog, then, id, action),

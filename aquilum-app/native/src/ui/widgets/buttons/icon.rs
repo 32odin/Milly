@@ -144,14 +144,7 @@ impl Widget for IconButton {
         let bounds = ctx.content_box();
         if ctx.has_focus_target() {
             let radius = if self.white { size::RADIUS_LG } else { self.size.radius() };
-            let ring = crate::ui::style::outside_border(bounds, radius);
-            painter
-                .stroke(
-                    &ring,
-                    &masonry::kurbo::Stroke::new(size::BORDER_2),
-                    t.border_focus_ring,
-                )
-                .draw();
+            crate::ui::widgets::focus_ring(painter, bounds, radius);
         }
         if self.white {
             let shape = RoundedRect::from_rect(bounds, size::RADIUS_LG);

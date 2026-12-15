@@ -120,7 +120,9 @@ impl App {
                     root.focus_on(Some(dialog.layer));
                     self.popup = Some(Popup::Settings { dialog, menu: None });
                 }
-                None | Some(MenuChoice::Hover(_) | MenuChoice::Sub(..)) => self.popup = Some(Popup::Settings { dialog, menu: Some(menu) }),
+                None | Some(MenuChoice::Hover(_) | MenuChoice::Sub(..) | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open) => {
+                    self.popup = Some(Popup::Settings { dialog, menu: Some(menu) });
+                }
             }
             let outcome = self.finish(root, effect);
             if matches!(&self.popup, Some(Popup::Settings { menu: None, .. })) {

@@ -3,7 +3,7 @@ use std::time::{Duration, Instant, SystemTime};
 use masonry::accesskit::{Action, Node, Role};
 use masonry::core::{
     AccessCtx, AccessEvent, CursorIcon, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx,
-    PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, Update,
+    PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, TextEvent, Update,
     UpdateCtx, Widget, render_text,
 };
 use masonry::imaging::Painter;
@@ -150,9 +150,20 @@ impl Widget for Chip {
         Press::access(ctx, event);
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &TextEvent) {
+        if super::activates_key(event) {
+            ctx.submit_action::<Pressed>(Pressed);
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
+    }
+
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         match event {
-            Update::HoveredChanged(_) => ctx.request_paint_only(),
+            Update::HoveredChanged(_) | Update::FocusChanged(_) => ctx.request_paint_only(),
             Update::FontsChanged => {
                 self.line.clear();
                 ctx.request_layout();
@@ -189,6 +200,9 @@ impl Widget for Chip {
         let width = (bounds.width() - size::SPACE_8 * 2.0).max(0.0);
         let layout = self.line.layout(ctx, &self.label, width, style);
         render_text(painter, Affine::translate((bounds.x0 + size::SPACE_8, bounds.center().y - style.line_height / 2.0)), layout, &[color.into()], true);
+        if ctx.has_focus_target() {
+            super::focus_ring(painter, bounds, bounds.height() / 2.0);
+        }
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {

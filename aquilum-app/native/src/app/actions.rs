@@ -8,6 +8,20 @@ impl App {
     }
 
     fn handle_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: ErasedAction) -> Outcome {
+        if let Some(choice) = action.downcast_ref::<crate::ui::menu::MenuChoice>() {
+            match choice {
+                crate::ui::menu::MenuChoice::Next => {
+                    crate::ui::menu::Menu::step(root, id, true);
+                    return Outcome::default();
+                }
+                crate::ui::menu::MenuChoice::Previous => {
+                    crate::ui::menu::Menu::step(root, id, false);
+                    return Outcome::default();
+                }
+                crate::ui::menu::MenuChoice::Open => return self.open_menu_choice(root, id),
+                _ => {}
+            }
+        }
         if action.downcast_ref::<DialogAnswer>() == Some(&DialogAnswer::Closed) {
             root.remove_layer(id);
             return Outcome::default();

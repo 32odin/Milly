@@ -38,5 +38,8 @@ impl WorkspaceRow {
         if alpha > 0.0 && self.has_menu() {
             paint_icon(painter, Self::more_rect(bounds), icons::MORE_HORIZONTAL, self.more_hovered, alpha, None);
         }
+        if ctx.has_focus_target() && self.field.is_none() {
+            crate::ui::widgets::focus_ring(painter, bounds, size::WORKSPACE_ROW_RADIUS);
+        }
     }
 }

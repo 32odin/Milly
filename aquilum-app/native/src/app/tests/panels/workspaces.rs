@@ -68,6 +68,18 @@ pub(super) fn places(names: &[&str]) -> (tempfile::TempDir, Vec<PathBuf>) {
 }
 
 #[test]
+fn workspace_row_menu_moves_with_arrows_and_opens_rename() {
+    let mut h = Harness::new();
+    let first = h.vault.path().to_path_buf();
+    open_dialog(&mut h);
+    h.act(row(&h, &first), RowAction::Menu(masonry::kurbo::Point::new(200.0, 200.0)));
+    assert!(menu_layer(&h).is_some(), "workspace menu did not open");
+    h.key(masonry::core::keyboard::Key::Named(masonry::core::keyboard::NamedKey::ArrowDown), Modifiers::empty());
+    h.key(masonry::core::keyboard::Key::Named(masonry::core::keyboard::NamedKey::Enter), Modifiers::empty());
+    assert!(rename_field(&h).is_some(), "Enter on the first workspace command did not start rename");
+}
+
+#[test]
 fn workspace_dialog_switches_vaults() {
     let mut h = Harness::new();
     let first = h.vault.path().to_path_buf();

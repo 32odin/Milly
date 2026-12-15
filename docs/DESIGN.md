@@ -68,10 +68,13 @@ widgets.
   heights derive from the configured UI font size; fixed-height controls use
   token minimums and grow with the font size instead of clipping (12–32).
   Editor markdown headings use `EDITOR_HEADING_*_SIZE` component tokens.
-- **Focus and keyboard:** interactive controls are focusable, show the shared
-  focus ring (`outside_border` + `border_focus_ring`), and activate with
-  Enter/Space. Do not steal dialog focus on pointer down (Esc must keep
-  closing the dialog).
+- **Focus and keyboard:** interactive controls are focusable, show the one
+  shared `widgets::focus_ring` (`outside_border` + `border_focus_ring`), and
+  activate with Enter/Space (`widgets::activates_key`); non-interactive chips
+  do not take focus. Every popup menu (file, tab, sort, windows, dropdowns,
+  settings, workspaces) supports Up/Down/Enter/Esc with wrapping, skipping
+  disabled items. Icon-only controls keep accessible labels and tooltips. Do
+  not steal dialog focus on pointer down (Esc must keep closing the dialog).
 - **Feedback:** inline/status errors for forms; one queued notice channel for
   global errors, update offers and mutation failures (errors use
   `TextRole::Error` and never clear a queued update bar); blocking failures use

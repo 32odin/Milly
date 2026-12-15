@@ -16,11 +16,12 @@ pub struct WindowButton {
     kind: WindowButtonKind,
     maximized: bool,
     press: Press,
+    tip: Tip,
 }
 
 impl WindowButton {
     pub fn new(kind: WindowButtonKind, maximized: bool) -> NewWidget<Self> {
-        NewWidget::new(WindowButton { kind, maximized, press: Press::default() })
+        NewWidget::new(WindowButton { kind, maximized, press: Press::default(), tip: Tip::new(true) })
     }
 
     pub fn set_maximized(this: &mut WidgetMut<'_, Self>, maximized: bool) {
@@ -52,6 +53,7 @@ impl Widget for WindowButton {
     type Action = TitlebarAction;
 
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
+        self.tip.pointer(ctx, event);
         if self.press.pointer(ctx, event) {
             ctx.submit_action::<TitlebarAction>(self.action());
         }
@@ -63,10 +65,26 @@ impl Widget for WindowButton {
         }
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
+        if crate::ui::widgets::activates_key(event) {
+            ctx.submit_action::<TitlebarAction>(self.action());
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
+    }
+
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        if matches!(event, Update::HoveredChanged(_)) {
+        if matches!(event, Update::HoveredChanged(_) | Update::FocusChanged(_)) {
             ctx.request_paint_only();
         }
+        self.tip.update(ctx, event);
+    }
+
+    fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, _interval: u64) {
+        self.tip.anim_frame(ctx, &self.label());
     }
 
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
@@ -120,6 +138,9 @@ impl Widget for WindowButton {
                 cross.line_to(at(1.5, 10.5));
                 painter.stroke(&cross, &Stroke::new(1.2), color).draw();
             }
+        }
+        if ctx.has_focus_target() {
+            crate::ui::widgets::focus_ring(painter, bounds.inset(size::SPACE_2), size::RADIUS_MD);
         }
     }
 

@@ -28,7 +28,7 @@ use crate::ui::icons;
 use crate::ui::menu::box_shadow;
 use crate::ui::tokens::{Shadow, number, size};
 use crate::ui::motion::EASE_DEFAULT;
-use crate::ui::widgets::{ControlSize, MaxContent, Press, bezier, fit_height};
+use crate::ui::widgets::{ControlSize, MaxContent, Press, Tip, bezier, fit_height};
 use crate::ui::{motion, text, theme};
 
 #[derive(Clone, Debug, PartialEq)]

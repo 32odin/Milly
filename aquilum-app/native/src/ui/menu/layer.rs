@@ -47,6 +47,8 @@ pub struct Menu {
     pub(super) main: Size,
     pub(super) holds: Option<WidgetId>,
     pub(super) search: Option<Search>,
+    pub(super) enabled: Vec<usize>,
+    pub(super) current: Option<usize>,
 }
 
 impl Menu {
@@ -113,16 +115,40 @@ impl Menu {
     }
 
     pub fn chosen(root: &RenderRoot, layer: WidgetId) -> Option<usize> {
-        let search = root.get_widget(layer)?.downcast::<Menu>()?.inner().search.as_ref()?;
-        search.shown.get(search.current).copied()
+        let menu = root.get_widget(layer)?.downcast::<Menu>()?;
+        let menu = menu.inner();
+        if let Some(search) = &menu.search {
+            return search.shown.get(search.current).copied();
+        }
+        menu.current
+    }
+
+    pub fn has_sub(&self, index: usize) -> bool {
+        self.subs.iter().any(|sub| sub.at == index)
     }
 
     pub fn step(root: &mut RenderRoot, layer: WidgetId, down: bool) {
         let moved = root.edit_widget(layer, |mut menu| {
             let menu = menu.downcast::<Menu>();
-            let search = menu.widget.search.as_mut().filter(|search| !search.shown.is_empty())?;
-            search.current = crate::ui::keymap::cycle(search.current, search.shown.len(), down);
-            Some(search.current)
+            if let Some(search) = &mut menu.widget.search {
+                if search.shown.is_empty() {
+                    return None;
+                }
+                search.current = crate::ui::keymap::cycle(search.current, search.shown.len(), down);
+                return Some(search.shown[search.current]);
+            }
+            let enabled = &menu.widget.enabled;
+            if enabled.is_empty() {
+                return None;
+            }
+            let current = menu.widget.current.and_then(|current| enabled.iter().position(|&index| index == current));
+            let next = match current {
+                Some(position) => enabled[crate::ui::keymap::cycle(position, enabled.len(), down)],
+                None if down => enabled[0],
+                None => *enabled.last().expect("enabled menu item"),
+            };
+            menu.widget.current = Some(next);
+            Some(next)
         });
         if let Some(current) = moved {
             Self::point(root, layer, current);
@@ -133,11 +159,10 @@ impl Menu {
         let Some(list) = root.get_widget(layer).and_then(|menu| Some(menu.downcast::<Menu>()?.inner().list)) else { return };
         list.edit(root, |mut scroll| {
             let mut list = ScrollArea::child_mut(&mut scroll);
-            let mut at = 0;
             for index in 0..list.widget.len() {
                 if let Some(mut item) = Flex::get_mut(&mut list, index).try_downcast::<MenuItem>() {
-                    MenuItem::set_current(&mut item, at == current);
-                    at += 1;
+                    let marked = item.widget.index() == current;
+                    MenuItem::set_current(&mut item, marked);
                 }
             }
         });
@@ -179,7 +204,18 @@ impl Widget for Menu {
         if close {
             ctx.submit_action::<MenuChoice>(MenuChoice::Dismissed);
             ctx.remove_layer(ctx.widget_id());
+            return;
         }
+        let Some(nav) = (match keymap::pressed(&[Scope::List], event) {
+            Some(Command::ListNext) => Some(MenuChoice::Next),
+            Some(Command::ListPrevious) => Some(MenuChoice::Previous),
+            Some(Command::ListOpen) => Some(MenuChoice::Open),
+            _ => None,
+        }) else {
+            return;
+        };
+        ctx.submit_action::<MenuChoice>(nav);
+        ctx.set_handled();
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {

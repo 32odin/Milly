@@ -1,6 +1,6 @@
 use masonry::accesskit::{Action, Node, Role};
 use masonry::core::{
-    render_text, AccessCtx, AccessEvent, ChildrenIds, CursorIcon, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, Update,
+    render_text, AccessCtx, AccessEvent, ChildrenIds, CursorIcon, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, TextEvent, Update,
     UpdateCtx, Widget,
 };
 use masonry::imaging::Painter;
@@ -58,7 +58,21 @@ impl Widget for Chip {
         }
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &TextEvent) {
+        if self.press.is_some() && crate::ui::widgets::activates_key(event) {
+            ctx.submit_action::<Pressed>(Pressed);
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        self.press.is_some()
+    }
+
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
+        if matches!(event, Update::FocusChanged(_)) {
+            ctx.request_paint_only();
+        }
         self.line.refresh(ctx, event);
     }
 
@@ -99,6 +113,9 @@ impl Widget for Chip {
         render_text(painter, Affine::translate(Vec2::new(x, middle - style.line_height / 2.0)), layout, &[ink.into()], true);
         if let Some(tail) = self.tail {
             tail.draw(painter, Point::new(x + width + TAIL_GAP, middle - ICON / 2.0), ICON, ICON_STROKE, icon_ink);
+        }
+        if self.press.is_some() && ctx.has_focus_target() {
+            crate::ui::widgets::focus_ring(painter, bounds, bounds.height() / 2.0);
         }
     }
 

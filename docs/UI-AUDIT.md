@@ -115,8 +115,10 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
   (`editor/embed/mermaid/**`, `editor/embed/math/**`), brand/art modules
   (`icons/logos.rs`, `book/draw.rs`, `book/thumb.rs`, `book/star.rs`, colour
   picker math) and are guarded by a lint test.
-- **Keyboard parity:** every interactive control is focusable, shows a focus
-  ring, and supports Enter/Space; all popup menus support Up/Down/Enter/Esc.
+- **Keyboard parity:** every interactive control is focusable, shows the one
+  shared focus ring, and supports Enter/Space; all popup menus (file, tab,
+  sort, windows, dropdowns, settings, workspaces) support Up/Down/Enter/Esc
+  and skip disabled items; icon-only controls have labels and tooltips.
 - **Intentional patterns are documented:** Spotlight-like headerless lookup
   dialogs (Search, Goto, Replace, Templates) stay headerless with a search box,
   footer hint row and footer close button, and keep a consistent accessible

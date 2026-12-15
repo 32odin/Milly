@@ -20,6 +20,9 @@ pub enum MenuChoice {
     Hover(usize),
     Sub(usize, usize),
     Dismissed,
+    Next,
+    Previous,
+    Open,
 }
 
 pub struct Entry<'a> {

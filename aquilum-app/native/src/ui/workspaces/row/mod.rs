@@ -3,7 +3,7 @@ mod pointer;
 
 use masonry::accesskit::{Action, Node, Role};
 use masonry::core::{
-    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, Update,
+    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Update,
     UpdateCtx, Widget, WidgetPod,
 };
 use masonry::imaging::Painter;
@@ -124,6 +124,21 @@ impl Widget for WorkspaceRow {
         }
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &TextEvent) {
+        if self.field.is_none() && crate::ui::widgets::activates_key(event) {
+            if self.kind != Kind::Current {
+                ctx.submit_action::<RowAction>(RowAction::Open);
+            } else if self.has_menu() {
+                ctx.submit_action::<RowAction>(RowAction::Menu(Self::menu_at(ctx)));
+            }
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        self.field.is_none()
+    }
+
     fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, interval: u64) {
         if self.more.advance(interval) {
             ctx.request_anim_frame();
@@ -140,6 +155,7 @@ impl Widget for WorkspaceRow {
                 }
                 ctx.request_paint_only();
             }
+            Update::FocusChanged(_) => ctx.request_paint_only(),
             Update::FontsChanged => {
                 self.name_line.clear();
                 self.detail_line.clear();

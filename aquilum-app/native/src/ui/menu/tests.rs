@@ -130,6 +130,40 @@ fn any_menu_can_highlight_the_item_the_keys_point_at() {
 }
 
 #[test]
+fn plain_menus_move_their_highlight_with_arrows_and_skip_disabled_items() {
+    let entries = [
+        Entry { label: "Один", icon: None, disabled: false, divided: false },
+        Entry { label: "Нельзя", icon: None, disabled: true, divided: false },
+        Entry { label: "Три", icon: None, disabled: false, divided: false },
+    ];
+    let menu = Menu::entries("меню", &entries);
+    let layer = menu.id();
+    let mut root = RenderRoot::new(menu.erased(), |_| {}, crate::test_dir::options(300, 300, 1.0));
+    let _ = root.redraw();
+    assert_eq!(Menu::chosen(&root, layer), None);
+    Menu::step(&mut root, layer, true);
+    assert_eq!(Menu::chosen(&root, layer), Some(0));
+    Menu::step(&mut root, layer, true);
+    assert_eq!(Menu::chosen(&root, layer), Some(2), "disabled item must be skipped");
+    Menu::step(&mut root, layer, true);
+    assert_eq!(Menu::chosen(&root, layer), Some(0));
+    Menu::step(&mut root, layer, false);
+    assert_eq!(Menu::chosen(&root, layer), Some(2));
+    let current = |root: &RenderRoot| {
+        let mut found = Vec::new();
+        fn walk(widget: WidgetRef<'_, dyn Widget>, found: &mut Vec<bool>) {
+            if let Some(item) = widget.downcast::<MenuItem>() {
+                found.push(item.inner().current);
+            }
+            widget.children().into_iter().for_each(|child| walk(child, found));
+        }
+        walk(root.get_layer_root(0), &mut found);
+        found
+    };
+    assert_eq!(current(&root), [false, false, true]);
+}
+
+#[test]
 fn offered_items_mark_what_was_typed() {
     let labels = ["Проект Альфа", "Альфа", "Бета"];
     let menu = Menu::offered("подсказки", &labels, "АЛЬФ", Rule::separator().id());

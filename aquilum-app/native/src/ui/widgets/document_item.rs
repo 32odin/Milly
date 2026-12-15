@@ -1,7 +1,7 @@
 use masonry::accesskit::{Action, Node, Role};
 use masonry::core::{
     AccessCtx, AccessEvent, CursorIcon, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx,
-    PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, Update,
+    PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, TextEvent, Update,
     UpdateCtx, Widget, WidgetMut, render_text,
 };
 use masonry::imaging::Painter;
@@ -86,12 +86,24 @@ impl Widget for DocumentItem {
         }
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &TextEvent) {
+        if crate::ui::widgets::activates_key(event) {
+            ctx.submit_action::<ItemAction>(ItemAction::Open { new_tab: false });
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
+    }
+
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         match event {
             Update::HoveredChanged(hovered) => {
                 ctx.submit_action::<ItemAction>(ItemAction::Hover(*hovered));
                 ctx.request_paint_only();
             }
+            Update::FocusChanged(_) => ctx.request_paint_only(),
             Update::FontsChanged => {
                 self.line.clear();
                 self.counter_line.clear();
@@ -133,6 +145,9 @@ impl Widget for DocumentItem {
         let width = (right - left).max(0.0);
         let layout = self.line.layout(ctx, &self.label, width, style);
         render_text(painter, Affine::translate((left, y)), layout, &[t.text_link.into()], true);
+        if ctx.has_focus_target() {
+            super::focus_ring(painter, bounds, size::SIDEBAR_ITEM_RADIUS);
+        }
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {

@@ -111,6 +111,9 @@ impl Widget for DropdownButton {
         let focused = enabled && (ctx.has_focus_target() || self.open);
         let edge = if focused { t.border_focus } else { t.border_default };
         super::ring(painter, shape, edge.multiply_alpha(alpha));
+        if enabled && ctx.has_focus_target() {
+            crate::ui::widgets::focus_ring(painter, bounds, size::RADIUS_XL);
+        }
         let ((padding_x, padding_y), icon) = (self.size.field_padding(), self.size.field_icon());
         let text_width = bounds.width() - padding_x * 2.0 - icon - size::INPUT_GAP;
         let style = text::Style::ui(self.size.field_content());
@@ -131,6 +134,7 @@ impl Widget for DropdownButton {
     }
 
     fn accessibility(&mut self, ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
+        node.set_label(self.label.clone());
         node.set_value(self.label.clone());
         if ctx.is_disabled() {
             node.set_disabled();
@@ -144,19 +148,22 @@ impl Widget for DropdownButton {
     }
 }
 
-#[derive(Default)]
 pub struct Swatch {
     press: Press,
     color: Option<[u8; 3]>,
+    label: String,
+    tip: Tip,
 }
 
 impl Swatch {
     /// Colour chip showing the current value; falls back to the accent colour
     /// when the field is not a valid hex RGB value yet.
-    pub fn new(hex: &str) -> NewWidget<Self> {
+    pub fn new(hex: &str, label: &str) -> NewWidget<Self> {
         NewWidget::new(Swatch {
             press: Press::default(),
             color: theme::parse_hex(hex),
+            label: label.to_owned(),
+            tip: Tip::new(true),
         })
     }
 }
@@ -165,6 +172,7 @@ impl Widget for Swatch {
     type Action = Changed;
 
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
+        self.tip.pointer(ctx, event);
         if self.press.pointer(ctx, event) {
             open(ctx, Changed::OpenColor);
         }
@@ -186,6 +194,11 @@ impl Widget for Swatch {
         if let Update::FocusChanged(_) = event {
             ctx.request_paint_only();
         }
+        self.tip.update(ctx, event);
+    }
+
+    fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, _interval: u64) {
+        self.tip.anim_frame(ctx, &self.label);
     }
 
     fn accepts_focus(&self) -> bool {
@@ -210,11 +223,10 @@ impl Widget for Swatch {
         if ctx.is_hovered() {
             painter.fill(shape, t.bg_surface_overlay).draw();
         }
-        ring(
-            painter,
-            shape,
-            if ctx.has_focus_target() { t.border_focus } else { t.border_default },
-        );
+        ring(painter, shape, if self.press.down { t.border_focus } else { t.border_default });
+        if ctx.has_focus_target() {
+            crate::ui::widgets::focus_ring(painter, ctx.content_box(), size::RADIUS_MD);
+        }
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
@@ -226,6 +238,7 @@ impl Widget for Swatch {
     }
 
     fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
+        node.set_label(self.label.clone());
         node.add_action(Action::Click);
     }
 

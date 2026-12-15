@@ -39,8 +39,10 @@
   with accessible titles and footer close, plugin view close button, tokenised
   splash/fallback widths) and U7 (queued notice channel for update bar,
   dictation errors and mutation failures, danger error notices, one save/open
-  retry size, focusable graph notice button) are done; next is U8 keyboard
-  and focus.
+  retry size, focusable graph notice button) and U8 (shared focus ring and
+  Enter/Space activation for controls, arrow/Enter/Esc navigation for all
+  popup menus, accessibility labels and tooltips) are done; next is U9 menus
+  and popups.
 - Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

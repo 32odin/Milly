@@ -92,7 +92,7 @@ impl App {
         let Some(Popup::Menu { layer, commands }) = &self.popup else { return None };
         let (layer, slash) = (*layer, matches!(commands.first(), Some(MenuCommand::Slash { .. })));
         match keymap::command(&[Scope::List, Scope::Dialog], key, modifiers)? {
-            command @ (Command::ListNext | Command::ListPrevious) if Menu::chosen(root, layer).is_some() => Menu::step(root, layer, command == Command::ListNext),
+            command @ (Command::ListNext | Command::ListPrevious) => Menu::step(root, layer, command == Command::ListNext),
             Command::ListOpen => {
                 let item = Menu::chosen(root, layer)?;
                 let Some(Popup::Menu { commands, .. }) = self.popup.take() else { return None };

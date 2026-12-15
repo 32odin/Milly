@@ -74,6 +74,10 @@ impl MenuItem {
         MenuItem { parent, swatch: Some(swatch.color), ..Self::new(index, swatch.label, None, false, checked, true, Kind::Sub) }
     }
 
+    pub(super) fn index(&self) -> usize {
+        self.index
+    }
+
     fn choice(&self) -> Option<MenuChoice> {
         match self.kind {
             Kind::Parent => Some(MenuChoice::Hover(self.index)),
