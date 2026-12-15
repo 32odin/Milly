@@ -25,7 +25,7 @@ impl App {
         let has_workspace = self.note_scope().is_some();
         let Some(Popup::Search(state)) = &mut self.popup else { return };
         let regex = if state.regex && !state.query.trim().is_empty() {
-            super::regex::compile(&state.query).ok()
+            crate::patterns::compile(&state.query).ok()
         } else {
             None
         };

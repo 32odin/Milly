@@ -13,13 +13,15 @@ use super::icons;
 use super::search::{self, Placeholder};
 use super::settings::controls::InputBox;
 use super::tokens::{number, size};
-use super::widgets::{ControlSize, IconButton, IconView, Label};
+use super::widgets::{ControlSize, IconButton, IconView, Label, TextButton, Variant};
 use crate::i18n::t;
 
 pub struct FindBar {
     pub field: Handle<TextEditor>,
     pub placeholder: Handle<Placeholder>,
     pub counter: Handle<Label>,
+    pub regex: bool,
+    pub regex_toggle: WidgetId,
     pub prev: WidgetId,
     pub next: WidgetId,
     pub all: WidgetId,
@@ -41,7 +43,11 @@ fn field_input(hint: String, trailing: Option<NewWidget<dyn Widget>>) -> (NewWid
 pub fn find_bar() -> (NewWidget<dyn Widget>, FindBar) {
     let counter = NewWidget::new(Label::new("0/0", |t| t.text_muted).nowrap());
     let counter_handle = Handle::of(&counter);
-    let (input, field, placeholder_handle) = field_input(t("editor.find"), Some(search::after_gap(counter).erased()));
+    let regex = NewWidget::new(TextButton::new(t("search.regex"), Variant::Secondary).pressed(false));
+    let regex_toggle = regex.id();
+    let trailing = Flex::row().with_fixed(regex).with_fixed(counter);
+    let trailing = NewWidget::new(trailing).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4))));
+    let (input, field, placeholder_handle) = field_input(t("editor.find"), Some(search::after_gap(trailing).erased()));
     let button = |icon, label: &str| NewWidget::new(IconButton::new(icon, t(label)));
     let (prev, next, all, close) =
         (button(icons::ARROW_UP, "editor.prevMatch"), button(icons::ARROW_DOWN, "editor.nextMatch"), button(icons::TEXT_SELECT, "editor.selectAllMatches"), button(icons::X, "editor.closeSearch"));
@@ -51,6 +57,8 @@ pub fn find_bar() -> (NewWidget<dyn Widget>, FindBar) {
         field,
         placeholder: placeholder_handle,
         counter: counter_handle,
+        regex: false,
+        regex_toggle,
         prev: prev.id(),
         next: next.id(),
         all: all.id(),

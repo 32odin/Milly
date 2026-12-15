@@ -58,6 +58,7 @@
     "nextMatch": "Следующее совпадение",
     "selectAllMatches": "Выделить все совпадения",
     "closeSearch": "Закрыть поиск",
+    "regexError": "Ошибка regex",
     "insertBook": "Вставить книгу",
     "insertTable": "Вставить таблицу",
     "insertFrontmatter": "Вставить метаданные",

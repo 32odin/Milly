@@ -44,3 +44,8 @@ the existing editor/file history.
 ## Связанные документы
 
 - [ADR-0037](ADR-0037-regex-search.md) — regex search mode and pattern defaults.
+
+## Обновление (15 декабря 2026)
+
+Regex in the in-note find bar is added by [ADR-0039](ADR-0039-regex-find.md);
+the boundary about in-note regex is historical for this feature.

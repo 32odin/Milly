@@ -58,6 +58,7 @@
     "nextMatch": "Next match",
     "selectAllMatches": "Select all matches",
     "closeSearch": "Close search",
+    "regexError": "Regex error",
     "insertBook": "Insert book",
     "insertTable": "Insert table",
     "insertFrontmatter": "Insert metadata",

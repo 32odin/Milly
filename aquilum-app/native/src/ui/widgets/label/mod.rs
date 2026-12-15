@@ -90,6 +90,13 @@ impl Label {
         }
     }
 
+    pub fn set_paint(this: &mut masonry::core::WidgetMut<'_, Self>, paint: Paint) {
+        if this.widget.paint != paint {
+            this.widget.paint = paint;
+            this.ctx.request_paint_only();
+        }
+    }
+
     pub fn weight(mut self, weight: f32) -> Self {
         self.weight = Some(weight);
         self

@@ -132,12 +132,14 @@
 - **Search regex:** the vault search dialog has a `Regex` toggle. It scans saved
   Markdown bodies in the current scope in the background, skips YAML
   frontmatter, defaults to case-insensitive multiline matching with inline flags,
-  highlights results and reports invalid patterns. In-note regex is still out
-  of scope.
+  highlights results and reports invalid patterns.
 - **Replace regex:** Replace in folder (`Ctrl+H`) gains the same `Regex` toggle,
   preview counts, capture-group replacement (`$1`, `${name}`) and invalid-pattern
   state. The open note is replaced through the editor as one undo step; other
   files go through the file gate and undo journal.
+- **Find regex:** the in-note find bar (`Ctrl+F`) gains the same `Regex` toggle,
+  match highlighting and stepping, capture-group replacement, an invalid-pattern
+  state in the counter and one-step undo for Replace / Replace all.
 - **W3.1:** `api/` (`milly-api`) v0: `PluginId`, `Plugin`/`Host`/`Log`,
   `Subscription`, `Error`, `plugin.toml` parsing with an `api_version` check, and
   a neutral `Scene` display list. The crate depends only on std/serde/toml/

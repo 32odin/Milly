@@ -32,6 +32,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   toggle, preview counts regex matches, replacements expand capture groups
   (`$1`, `${name}`), invalid patterns show an error state and the open note is
   still undone as one editor step.
+- Regex mode in the in-note find bar (`Ctrl+F`): the same `Regex` toggle,
+  highlighted matches, capture-group replacement, a regex-error counter state
+  and one-step undo for Replace / Replace all.
 - Open a single `.md` file without a vault (`Workspace::open` takes an
   `open_file` argument; `Root::SingleFile`).
 - "Move to vault…" / "Copy to vault…" in the note actions menu for notes that

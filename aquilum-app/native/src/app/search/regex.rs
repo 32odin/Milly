@@ -7,19 +7,11 @@ use aquilum_core::search::models::{SearchIndexStatus, SearchResponse, SearchResu
 use aquilum_core::search::paths::{markdown_files, title};
 use aquilum_core::text::cancel::Cancel;
 use aquilum_core::text::utf16::utf16_len;
-use regex::{Regex, RegexBuilder};
+use crate::patterns::compile;
 
 const LIMIT: usize = 50;
 const BEFORE: usize = 72;
 const AFTER: usize = 188;
-
-pub(in crate::app) fn compile(pattern: &str) -> Result<Regex, String> {
-    RegexBuilder::new(pattern)
-        .case_insensitive(true)
-        .multi_line(true)
-        .build()
-        .map_err(|error| error.to_string())
-}
 
 pub(super) fn search(
     root: &Path,

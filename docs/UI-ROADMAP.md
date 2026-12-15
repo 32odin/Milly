@@ -322,6 +322,14 @@ replaced through the editor as one undo step; other notes use the file gate and
 undo journal. This reuses the existing lookup-dialog layout and the shared
 search box toggle.
 
+## Follow-up - Regex in the in-note find bar (done)
+
+The in-note find bar (`Ctrl+F`) has the same `Regex` toggle beside the match
+counter. Regex matches drive stepping and paragraph/table highlighting;
+`Replace` and `Replace all` expand capture groups and remain one editor undo
+step. An invalid pattern shows a short regex-error label in the counter. Regex
+compilation and replacement now live in the shared `patterns` module.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface

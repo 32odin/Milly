@@ -51,4 +51,5 @@ reuse the same scan path without changing the dialog contract.
 
 Regex replacement in the folder replace dialog is added by
 [ADR-0038](ADR-0038-regex-replace.md). The boundary above about replacement is
-historical for the search feature.
+historical for the search feature. In-note find regex is added by
+[ADR-0039](ADR-0039-regex-find.md).

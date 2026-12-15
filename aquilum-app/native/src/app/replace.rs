@@ -1,6 +1,5 @@
 //! "Replace in folder" (`Ctrl+H`): preview affected notes, then replace in all of them.
 
-use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use aquilum_core::Core;
@@ -16,7 +15,7 @@ use masonry::properties::types::CrossAxisAlignment;
 use masonry::widgets::Flex;
 use regex::Regex;
 
-use super::search::regex::compile as compile_regex;
+use crate::patterns::{changed_edits, compile as compile_regex};
 use super::search::lookup_shell;
 use super::{App, Outcome, Popup};
 use crate::file_ops::Step;
@@ -65,18 +64,6 @@ impl ReplaceState {
     }
 }
 
-fn regex_changes(text: &str, regex: &Regex, replacement: &str) -> Vec<(Range<usize>, String)> {
-    regex
-        .captures_iter(text)
-        .filter_map(|captures| {
-            let found = captures.get(0)?;
-            let mut replaced = String::new();
-            captures.expand(replacement, &mut replaced);
-            (replaced != found.as_str()).then(|| (found.range(), replaced))
-        })
-        .collect()
-}
-
 fn replace_file_regex(
     core: &Core,
     path: &Path,
@@ -87,7 +74,7 @@ fn replace_file_regex(
     let mut changed = false;
     gate::retrying(path, |hash| {
         before = std::fs::read_to_string(path)?;
-        let changes = regex_changes(&before, regex, replacement);
+        let changes = changed_edits(&before, regex, replacement);
         if changes.is_empty() {
             return Ok(());
         }
@@ -396,7 +383,7 @@ impl App {
                         .get(root)
                         .map(|body| body.inner().text())
                         .unwrap_or_default();
-                    let edits = regex_changes(&text, regex, &replacement);
+                    let edits = changed_edits(&text, regex, &replacement);
                     if !edits.is_empty() {
                         ids.body.edit(root, |mut body| {
                             TextEditor::replace_ranges(&mut body, edits);

@@ -8,9 +8,10 @@ use masonry::core::{ErasedAction, WidgetId};
 use crate::ui::editor::TextAction;
 
 use super::App;
+use crate::i18n::t;
 use crate::ui::editor::TextEditor;
 use crate::ui::search::Placeholder;
-use crate::ui::widgets::{Pressed, Slot};
+use crate::ui::widgets::{Pressed, Slot, TextButton};
 
 impl App {
     pub fn open_find(&mut self, root: &mut RenderRoot) {
@@ -31,10 +32,18 @@ impl App {
         root.focus_on(Some(ids.body.id()));
     }
 
-    fn show_status(&self, root: &mut RenderRoot, (current, total, more): crate::ui::editor::Status) {
+    fn show_status(&self, root: &mut RenderRoot, status: crate::ui::editor::Status) {
         if let Some(find) = &self.find {
-            let plus = if more { "+" } else { "" };
-            find.counter.edit(root, |mut c| crate::ui::widgets::Label::set_text(&mut c, &format!("{current}/{total}{plus}")));
+            let (text, paint) = if status.invalid {
+                (t("editor.regexError"), crate::ui::text::TextRole::Error.paint())
+            } else {
+                let plus = if status.more { "+" } else { "" };
+                (format!("{}/{}{}", status.current, status.total, plus), (|t| t.text_muted) as crate::ui::widgets::Paint)
+            };
+            find.counter.edit(root, |mut c| {
+                crate::ui::widgets::Label::set_text(&mut c, &text);
+                crate::ui::widgets::Label::set_paint(&mut c, paint);
+            });
         }
     }
 
@@ -84,11 +93,12 @@ impl App {
         let Some(find) = &self.find else { return false };
         let (field, placeholder, prev, next, all, close) = (find.field.id(), find.placeholder, find.prev, find.next, find.all, find.close);
         let (replace, replace_placeholder, replace_button, replace_all) = (find.replace, find.replace_placeholder, find.replace_button, find.replace_all);
+        let (regex_toggle, regex_mode) = (find.regex_toggle, find.regex);
         if id == field {
             if let Some(TextAction::Changed(query)) = action.downcast_ref::<TextAction>()
                 && let Some(ids) = &self.note_ids
             {
-                let status = ids.body.edit(root, |mut body| TextEditor::find(&mut body, query)).unwrap_or_default();
+                let status = ids.body.edit(root, |mut body| TextEditor::find_with_mode(&mut body, query, regex_mode)).unwrap_or_default();
                 placeholder.edit(root, |mut p| Placeholder::set_empty(&mut p, query.is_empty()));
                 self.show_status(root, status);
             }
@@ -98,6 +108,20 @@ impl App {
             if let Some(TextAction::Changed(text)) = action.downcast_ref::<TextAction>() {
                 replace_placeholder.edit(root, |mut p| Placeholder::set_empty(&mut p, text.is_empty()));
             }
+            return true;
+        }
+        if id == regex_toggle && action.downcast_ref::<Pressed>().is_some() {
+            let query = find.field.get(root).map(|field| field.inner().text()).unwrap_or_default();
+            let regex = !regex_mode;
+            if let Some(find) = &mut self.find {
+                find.regex = regex;
+            }
+            root.edit_widget(regex_toggle, |mut button| TextButton::set_pressed(&mut button.downcast(), regex));
+            if let Some(ids) = &self.note_ids {
+                let status = ids.body.edit(root, |mut body| TextEditor::find_with_mode(&mut body, &query, regex)).unwrap_or_default();
+                self.show_status(root, status);
+            }
+            root.focus_on(Some(field));
             return true;
         }
         if action.downcast_ref::<Pressed>().is_none() || ![prev, next, all, close, replace_button, replace_all].contains(&id) {

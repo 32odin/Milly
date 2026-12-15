@@ -73,3 +73,77 @@ fn replace_swaps_the_active_match_and_replace_all_swaps_every_match_undoably() {
     h.deliver();
     assert_eq!(h.body_text(), "пёс и Кот и кот", "замена всех отменяется одной командой");
 }
+
+#[test]
+fn regex_find_and_replace_uses_groups_and_undoes_in_one_step() {
+    use crate::ui::editor::TextAction;
+    use crate::ui::editor::TextEditor;
+    use crate::ui::widgets::Pressed;
+    use masonry::core::ErasedAction;
+
+    let mut h = Harness::new();
+    let note = h.write_note("Люди.md", "User: Alice\nUser: Bob");
+    h.open(note);
+    let _ = h.root.redraw();
+    h.app.open_find(&mut h.root);
+    let (field, toggle) = {
+        let find = h.app.find.as_ref().unwrap();
+        (find.field.id(), find.regex_toggle)
+    };
+    h.app.on_find_action(&mut h.root, toggle, &ErasedAction::from(Box::new(Pressed)));
+    h.app.on_find_action(
+        &mut h.root,
+        field,
+        &ErasedAction::from(Box::new(TextAction::Changed("user: ([A-Za-z]+)".into()))),
+    );
+    h.deliver();
+
+    let counter = h.app.find.as_ref().unwrap().counter.get(&h.root).unwrap().inner().text().to_owned();
+    assert_eq!(counter, "1/2");
+
+    let (replace, button, all) = {
+        let find = h.app.find.as_ref().unwrap();
+        (find.replace, find.replace_button, find.replace_all)
+    };
+    replace.edit(&mut h.root, |mut field| TextEditor::reset_text(&mut field, "Name: $1"));
+
+    h.app.on_find_action(&mut h.root, button, &ErasedAction::from(Box::new(Pressed)));
+    h.deliver();
+    assert_eq!(h.body_text(), "Name: Alice\nUser: Bob", "replace заменяет активное совпадение с группой");
+
+    h.app.on_find_action(&mut h.root, all, &ErasedAction::from(Box::new(Pressed)));
+    h.deliver();
+    assert_eq!(h.body_text(), "Name: Alice\nName: Bob");
+
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    body.edit(&mut h.root, |mut body| TextEditor::undo(&mut body, false));
+    h.deliver();
+    assert_eq!(h.body_text(), "Name: Alice\nUser: Bob", "replace all отменяется одной командой");
+}
+
+#[test]
+fn invalid_regex_in_find_shows_an_error_in_the_counter() {
+    use crate::ui::editor::TextAction;
+    use crate::ui::widgets::Pressed;
+    use masonry::core::ErasedAction;
+
+    let mut h = Harness::new();
+    let note = h.write_note("Ошибка.md", "текст");
+    h.open(note);
+    let _ = h.root.redraw();
+    h.app.open_find(&mut h.root);
+    let (field, toggle) = {
+        let find = h.app.find.as_ref().unwrap();
+        (find.field.id(), find.regex_toggle)
+    };
+    h.app.on_find_action(&mut h.root, toggle, &ErasedAction::from(Box::new(Pressed)));
+    h.app.on_find_action(
+        &mut h.root,
+        field,
+        &ErasedAction::from(Box::new(TextAction::Changed("[".into()))),
+    );
+    h.deliver();
+
+    let counter = h.app.find.as_ref().unwrap().counter.get(&h.root).unwrap().inner().text().to_owned();
+    assert_eq!(counter, crate::i18n::t("editor.regexError"));
+}

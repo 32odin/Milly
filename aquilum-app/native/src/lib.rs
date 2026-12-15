@@ -50,6 +50,7 @@ mod plugin_package;
 mod plugin_settings;
 mod plugin_update;
 mod paths;
+mod patterns;
 mod pdf;
 mod placeholders;
 mod plugins;
