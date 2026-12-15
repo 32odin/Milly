@@ -229,9 +229,10 @@ fn safe_area_keeps_the_layout_clear_of_system_bars() {
     h.app.fit_window(&mut h.root, h.app.window, Insets::new(0.0, 24.0, 0.0, 48.0));
     h.settle();
     let chrome = h.app.chrome.as_ref().unwrap();
-    let (strip, pages) = (bounds(&h, chrome.tab_strip.id()), bounds(&h, chrome.pages.id()));
+    let (strip, pages, bar) = (bounds(&h, chrome.tab_strip.id()), bounds(&h, chrome.pages.id()), bounds(&h, chrome.statusbar));
     assert!(strip.y0 >= 24.0, "заголовок под строкой состояния: {strip:?}");
-    assert_eq!(pages.y1, f64::from(H) - 48.0, "низ над панелью навигации и клавиатурой");
+    assert_eq!(pages.y1, bar.y0, "the page area ends above the plugin statusbar");
+    assert_eq!(bar.y1, f64::from(H) - 48.0, "низ над панелью навигации и клавиатурой");
     resize(&mut h, 900.0);
     h.app.fit_window(&mut h.root, h.app.window, Insets::new(30.0, 0.0, 0.0, 0.0));
     h.settle();

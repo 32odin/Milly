@@ -206,8 +206,9 @@ fn the_space_below_a_short_note_puts_the_caret_at_the_end_and_selects_upward() {
     h.open(note);
     let body = h.app.note_ids.as_ref().unwrap().body;
     let rect = h.root.get_widget(body.id()).unwrap().ctx().bounding_box();
-    assert!(rect.y1 >= f64::from(H) - 1.0, "редактор не занимает место под текстом: {rect:?}");
-    let below = (rect.center().x, f64::from(H) - 10.0);
+    let page = h.root.get_widget(h.app.chrome.as_ref().unwrap().note_page.id()).unwrap().ctx().bounding_box();
+    assert!((rect.y1 - page.y1).abs() < 0.5, "редактор не занимает место под текстом: {rect:?}");
+    let below = (rect.center().x, rect.y1 - 10.0);
     h.click(below.0, below.1);
     assert_eq!(caret(&h), text.len(), "щелчок под текстом не поставил каретку в конец");
     h.drag(below, (rect.center().x, rect.y0 - 10.0));
