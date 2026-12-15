@@ -68,6 +68,28 @@ impl Widget for Switch {
         }
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
+        use masonry::core::keyboard::{Key, KeyState, NamedKey};
+        if let masonry::core::TextEvent::Keyboard(key) = event
+            && key.state == KeyState::Down
+            && (matches!(&key.key, Key::Named(NamedKey::Enter))
+                || matches!(&key.key, Key::Character(text) if text.as_str() == " "))
+        {
+            self.toggle(ctx);
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        self.enabled
+    }
+
+    fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
+        if let Update::FocusChanged(_) = event {
+            ctx.request_paint_only();
+        }
+    }
+
     fn on_access_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &AccessEvent) {
         if event.action == Action::Click {
             self.toggle(ctx);
@@ -100,6 +122,16 @@ impl Widget for Switch {
         let glow = |blur, color: masonry::peniko::Color| Shadow { x: 0.0, y: 0.0, blur, spread: 0.0, color: color.multiply_alpha(alpha) };
         box_shadow(painter, rect, &[glow(1.0, t.shadow_sm), glow(3.0, t.shadow_md)]);
         painter.fill(handle, t.bg_static_white.multiply_alpha(alpha)).draw();
+        if ctx.has_focus_target() {
+            let ring = crate::ui::style::outside_border(bounds, bounds.height() / 2.0);
+            painter
+                .stroke(
+                    &ring,
+                    &Stroke::new(size::BORDER_2),
+                    t.border_focus_ring,
+                )
+                .draw();
+        }
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {

@@ -7,7 +7,9 @@ use masonry::layout::{LenReq, Length};
 use crate::ui::tokens::size;
 use crate::ui::widgets::MaxContent;
 
-const CONTROL_SHARE: f64 = 0.4;
+/// A control stays beside its label when its natural width fits in half the
+/// row; wider controls (multi-button groups, long fields) move below the text.
+const CONTROL_SHARE: f64 = 0.5;
 
 #[derive(Clone, Copy)]
 enum Part {

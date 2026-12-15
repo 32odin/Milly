@@ -67,16 +67,22 @@ fn stepper_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schem
         bindings.insert(minus_id, Binding::Step { field: field_id, direction: -1.0 });
         bindings.insert(plus_id, Binding::Step { field: field_id, direction: 1.0 });
     }
-    let inner = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(minus).with(field, 1.0).with_fixed(plus);
-    let inner = NewWidget::new(inner).with_props(PropertySet::new().with(Gap::new(Length::px(size::INPUT_GAP))));
     let control = ControlSize::M.fit();
-    let width = 4.0 * size::FONT_SIZE_UI_BASE * 0.6 + 2.0 * control.field_content() + 2.0 * size::INPUT_GAP + 2.0 * control.field_padding().0;
-    InputBox::new(inner, width.ceil()).erased()
+    let width = 4.0 * size::FONT_SIZE_UI_BASE * 0.6 + 2.0 * control.field_padding().0;
+    let input = InputBox::new(field, width.ceil());
+    let row = Flex::row()
+        .cross_axis_alignment(CrossAxisAlignment::Center)
+        .with_fixed(minus)
+        .with_fixed(input)
+        .with_fixed(plus);
+    NewWidget::new(row)
+        .with_props(PropertySet::new().with(Gap::new(Length::px(size::INPUT_GAP))))
+        .erased()
 }
 
 fn color_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schema::Setter>, hex: &str) -> NewWidget<dyn Widget> {
     let field = text_field(&hex.to_uppercase(), false);
-    let swatch = Swatch::new();
+    let swatch = Swatch::new(hex);
     if let Some(setter) = setter {
         bindings.insert(field.id(), Binding::Text { setter, commit: false, value: hex.to_owned() });
         bindings.insert(swatch.id(), Binding::Color(setter));

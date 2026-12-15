@@ -57,7 +57,7 @@ impl IconButton {
     }
 
     fn side(&self) -> f64 {
-        if self.inline { self.size.field_content() } else { self.size.height() }
+        if self.inline { size::SIZE_28 } else { self.size.height() }
     }
 
     pub fn set_label(this: &mut WidgetMut<'_, Self>, label: &str) {

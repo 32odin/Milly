@@ -44,6 +44,22 @@ impl Widget for DropdownButton {
         }
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
+        use masonry::core::keyboard::{Key, KeyState, NamedKey};
+        if let masonry::core::TextEvent::Keyboard(key) = event
+            && key.state == KeyState::Down
+            && (matches!(&key.key, Key::Named(NamedKey::Enter))
+                || matches!(&key.key, Key::Character(text) if text.as_str() == " "))
+        {
+            open(ctx, Changed::OpenMenu);
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
+    }
+
     fn on_access_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &AccessEvent) {
         if event.action == Action::Click {
             open(ctx, Changed::OpenMenu);
@@ -52,7 +68,7 @@ impl Widget for DropdownButton {
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         match event {
-            Update::HoveredChanged(_) => ctx.request_paint_only(),
+            Update::HoveredChanged(_) | Update::FocusChanged(_) => ctx.request_paint_only(),
             Update::FontsChanged => {
                 self.line.clear();
                 ctx.request_layout();
@@ -79,7 +95,8 @@ impl Widget for DropdownButton {
         let active = ctx.is_hovered() || self.press.down || self.open;
         let shape = RoundedRect::from_rect(bounds, size::RADIUS_XL);
         painter.fill(shape, if active { t.bg_surface_overlay } else { t.bg_surface }).draw();
-        super::ring(painter, shape, if self.open { t.border_focus } else { t.border_default });
+        let focused = ctx.has_focus_target() || self.open;
+        super::ring(painter, shape, if focused { t.border_focus } else { t.border_default });
         let ((padding_x, padding_y), icon) = (self.size.field_padding(), self.size.field_icon());
         let text_width = bounds.width() - padding_x * 2.0 - icon - size::INPUT_GAP;
         let style = text::Style::ui(self.size.field_content());
@@ -112,11 +129,17 @@ impl Widget for DropdownButton {
 #[derive(Default)]
 pub struct Swatch {
     press: Press,
+    color: Option<[u8; 3]>,
 }
 
 impl Swatch {
-    pub fn new() -> NewWidget<Self> {
-        NewWidget::new(Swatch::default())
+    /// Colour chip showing the current value; falls back to the accent colour
+    /// when the field is not a valid hex RGB value yet.
+    pub fn new(hex: &str) -> NewWidget<Self> {
+        NewWidget::new(Swatch {
+            press: Press::default(),
+            color: theme::parse_hex(hex),
+        })
     }
 }
 
@@ -127,6 +150,28 @@ impl Widget for Swatch {
         if self.press.pointer(ctx, event) {
             open(ctx, Changed::OpenColor);
         }
+    }
+
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
+        use masonry::core::keyboard::{Key, KeyState, NamedKey};
+        if let masonry::core::TextEvent::Keyboard(key) = event
+            && key.state == KeyState::Down
+            && (matches!(&key.key, Key::Named(NamedKey::Enter))
+                || matches!(&key.key, Key::Character(text) if text.as_str() == " "))
+        {
+            open(ctx, Changed::OpenColor);
+            ctx.set_handled();
+        }
+    }
+
+    fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
+        if let Update::FocusChanged(_) = event {
+            ctx.request_paint_only();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
     }
 
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
@@ -140,8 +185,18 @@ impl Widget for Swatch {
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
         let shape = RoundedRect::from_rect(ctx.content_box(), size::RADIUS_MD);
-        painter.fill(shape, t.bg_accent).draw();
-        ring(painter, shape, t.border_default);
+        let fill = self
+            .color
+            .map_or(t.bg_accent, |[r, g, b]| masonry::peniko::Color::from_rgb8(r, g, b));
+        painter.fill(shape, fill).draw();
+        if ctx.is_hovered() {
+            painter.fill(shape, t.bg_surface_overlay).draw();
+        }
+        ring(
+            painter,
+            shape,
+            if ctx.has_focus_target() { t.border_focus } else { t.border_default },
+        );
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {

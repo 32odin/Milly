@@ -15,7 +15,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   helpers replace hand-inset border shapes. U3 platform appearance layer is
   done: ui::platform profile centralises OS shell decisions and build.rs
   compiles assets/styles/platform/<os>.tokens per target. Next UI slice: U4
-  settings controls and rows.
+  settings controls and rows (U4 part 1 done: row share, stepper, swatch
+  colour, dropdown/switch focus and keyboard; part 2 remains).
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension
   points (API v5, ADR-0034) are done; the plugin roadmap is complete.
