@@ -333,6 +333,8 @@ fn plugin_detail_shows_permissions_settings_errors_and_back() {
     assert!(!description.contains(&t("settings.plugins.permission.vaultWrite")));
     assert!(rows.iter().any(|row| row.label == t("settings.plugins.detail.error")
         && matches!(&row.control, Control::Status { text, tone: Tone::Danger } if text == "main.lua: bad script")));
+    assert!(rows.iter().any(|row| row.label == t("settings.plugins.detail.health")
+        && matches!(&row.control, Control::Status { text, tone: Tone::Danger } if text.as_str() == t("settings.plugins.health.broken"))));
     assert!(rows.iter().any(|row| row.label == "Greeting" && matches!(row.setter, Some(Setter::Plugin(0)))));
     let main = rows.iter().find(|row| row.label == "Lua demo 1.2.0").unwrap();
     let buttons = match &main.control {
@@ -340,6 +342,44 @@ fn plugin_detail_shows_permissions_settings_errors_and_back() {
         _ => Vec::new(),
     };
     assert_eq!(buttons, vec![t("settings.plugins.update"), t("settings.plugins.rollback"), t("settings.plugins.detail.openSource")]);
+}
+
+#[test]
+fn plugin_detail_shows_health_status() {
+    use crate::plugins::{PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    let mut plugins = vec![
+        PluginInfo::new("demo.lua", "Lua demo", "1.0.0", PluginSource::VaultPack, true),
+        PluginInfo::new("off.lua", "Off", "1.0.0", PluginSource::VaultPack, false),
+    ];
+    let mut broken = PluginInfo::new("broken.lua", "Broken", "1.0.0", PluginSource::VaultPack, true);
+    broken.error = Some("boom".into());
+    plugins.push(broken);
+    ctx.installed_plugins = plugins.clone();
+    for plugin in &plugins {
+        let (expected_text, expected_tone) = if plugin.error.is_some() {
+            (t("settings.plugins.health.broken"), Tone::Danger)
+        } else if plugin.enabled {
+            (t("settings.plugins.health.active"), Tone::Success)
+        } else {
+            (t("settings.plugins.health.disabled"), Tone::Muted)
+        };
+        ctx.plugin_page = Some(plugin.id.clone());
+        let rows = blocks(Section::Plugins, &config, &ctx)
+            .into_iter()
+            .flat_map(|block| block.rows)
+            .collect::<Vec<_>>();
+        assert!(
+            rows.iter().any(|row| row.label == t("settings.plugins.detail.health")
+                && matches!(&row.control, Control::Status { text, tone }
+                    if text.as_str() == expected_text.as_str() && tone == &expected_tone)),
+            "health row for {}",
+            plugin.id
+        );
+    }
 }
 
 #[test]
@@ -379,6 +419,7 @@ fn github_section_shows_repo_token_release_and_confirmation() {
             tag: "v0.2.0".into(),
             name: Some("Demo".into()),
             commit: "deadbeef".into(),
+            body: Some("Release body".into()),
             skipped: None,
             assets: vec![asset],
         }),
@@ -397,6 +438,8 @@ fn github_section_shows_repo_token_release_and_confirmation() {
         if buttons.iter().any(|button| button.action == Action::GithubCheck))));
     assert!(github.rows.iter().any(|row| row.label == t("settings.plugins.githubChecksum")
         && row.description.as_deref() == Some("abcdef")));
+    assert!(github.rows.iter().any(|row| row.label == t("settings.plugins.releaseNotes")
+        && matches!(&row.control, Control::Status { text, .. } if text == "Release body")));
     assert!(github.rows.iter().any(|row| row.description.as_deref()
         == Some(t("settings.plugins.githubUnsignedWarning").as_str())));
     let confirm = github
@@ -464,6 +507,9 @@ fn github_plugin_detail_offers_update_check_and_rollback() {
     )));
     assert!(rows.iter().any(|row| row.label == t("settings.plugins.detail.id")
         && row.description.as_deref().is_some_and(|text| text.contains(&t("settings.plugins.github")))));
+    let health_row = rows.iter().find(|row| row.label == t("settings.plugins.detail.health")).unwrap();
+    assert!(health_row.description.as_deref()
+        .is_some_and(|text| text.contains("1.1.0")));
 }
 
 #[test]

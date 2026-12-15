@@ -5,7 +5,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: W7.56 **GitHub plugin source** (ADR-0033): install and explicitly
+- Last slice: W7.57 part 1: plugin health display and GitHub release notes;
+  the update diff and permission confirmation are next.
+- W7.56 **GitHub plugin source** (ADR-0033) is done: install and explicitly
   update `.millypack` releases from `owner/repo` or a GitHub URL, with a masked
   app-level token, release/asset confirmation, ETag API caching and GitHub
   provenance in `plugins.lock` and rollback.

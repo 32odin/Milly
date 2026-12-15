@@ -17,7 +17,8 @@
   window shortcuts, the window switcher, vault drag-and-drop, per-window panel
   layout, the settings plugin hub, richer declarative plugin settings,
   app-level secret storage, the `.millypack` package format and the GitHub
-  release source).
+  release source; W7.57 part 1 (plugin health display and GitHub release
+  notes) is done.
   Next: [plugin platform expansion](PLUGIN-ROADMAP.md) (W7.57+), then catalog
   deltas and a production trust key.
 - Everything is pushed to `32odin/Milly:main`. Run `git log -1` for the latest commit.

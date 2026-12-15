@@ -439,6 +439,7 @@ fn a_github_check_event_selects_a_single_asset_and_shows_preview() {
         tag: "v0.2.0".into(),
         name: Some("Demo".into()),
         commit: "deadbeef".into(),
+        body: None,
         skipped: None,
         assets: vec![AssetView {
             asset: Asset {
@@ -507,6 +508,7 @@ fn a_github_update_is_only_offered_when_the_release_changes() {
         tag: "v0.1.0".into(),
         name: Some("Demo".into()),
         commit: "commit-1".into(),
+        body: None,
         skipped: None,
         assets: vec![AssetView {
             asset: Asset {

@@ -49,6 +49,18 @@ fn permission_labels(permissions: &Permissions) -> String {
     labels.join(" · ")
 }
 
+/// Per-plugin health shown on the plugin detail page: active, disabled or
+/// broken (a load or activation error is reported by the error row).
+fn plugin_health(plugin: &PluginInfo) -> (String, Tone) {
+    if plugin.error.is_some() {
+        (t("settings.plugins.health.broken"), Tone::Danger)
+    } else if plugin.enabled {
+        (t("settings.plugins.health.active"), Tone::Success)
+    } else {
+        (t("settings.plugins.health.disabled"), Tone::Muted)
+    }
+}
+
 fn github_status_row(ctx: &Context) -> Row {
     if let Some(error) = &ctx.github.error {
         return info(
@@ -185,6 +197,18 @@ fn github_preview_rows(ctx: &Context, target: Option<&str>) -> Vec<Row> {
             )),
             Control::Status {
                 text: release.tag.clone(),
+                tone: Tone::Muted,
+            },
+        ));
+    }
+    if let Some(body) = &release.body
+        && !body.trim().is_empty()
+    {
+        rows.push(info(
+            t("settings.plugins.releaseNotes"),
+            None,
+            Control::Status {
+                text: body.clone(),
                 tone: Tone::Muted,
             },
         ));
@@ -506,6 +530,19 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
             Setter::PluginEnabled(index),
         ));
     }
+    let (health_text, health_tone) = plugin_health(plugin);
+    let rollback = plugin
+        .cached_version
+        .as_ref()
+        .filter(|cached| cached.as_str() != plugin.version.as_str())
+        .map(|cached| {
+            t_with("settings.plugins.detail.rollbackAvailable", &[("version", cached.as_str())])
+        });
+    rows.push(info(
+        t("settings.plugins.detail.health"),
+        rollback,
+        Control::Status { text: health_text, tone: health_tone },
+    ));
     let permissions = permission_labels(&plugin.permissions);
     if !permissions.is_empty() {
         rows.push(info(

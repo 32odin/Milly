@@ -421,8 +421,16 @@
         "error": "Ошибка загрузки",
         "back": "К списку плагинов",
         "settings": "Настройки",
-        "openSource": "Открыть исходники"
+        "openSource": "Открыть исходники",
+        "health": "Состояние",
+        "rollbackAvailable": "Откат доступен до версии {{version}}"
       },
+      "health": {
+        "active": "Активен",
+        "disabled": "Отключён",
+        "broken": "Сломан"
+      },
+      "releaseNotes": "Примечания релиза",
       "permission": {
         "vaultRead": "Чтение заметок",
         "vaultWrite": "Запись заметок",

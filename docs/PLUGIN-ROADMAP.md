@@ -21,9 +21,15 @@ plugin hub, richer declarative settings (ADR-0030) and app-level secret storage
 | W7.54 (done) | Secret storage | M | W7.53 (Secret control) |
 | W7.55 (done) | Package format v2: `.millypack` with assets + manifest metadata | M | — |
 | W7.56 (done) | GitHub plugin source (releases, lock, cache, rollback) | L | W7.52, W7.55; W7.54 for private repos |
-| W7.57 | Update preview and plugin transparency | M | W7.56 |
+| W7.57 (part 1 done) | Update preview and plugin transparency: plugin health and GitHub release notes; version/permissions diff and mandatory confirmation of new permissions remain | M | W7.56 |
 | W7.58 | Lua hot reload and local developer source | M | W7.55 |
 | W7.59 | Safe extension points (ribbon, menus, file events, settings changed) | M/L | — |
+
+Part of W7.57 is done: the plugin detail page shows a health row (active,
+disabled or broken, plus rollback availability) and GitHub release notes
+from the release body. The remaining W7.57 tasks (update version/permissions
+diff and mandatory confirmation when a new permission is required) are the
+next slice.
 
 After this plan: catalog delta updates and the production minisign trust key
 stay on the catalog track. Secret storage also unblocks private GitHub repos and
@@ -162,6 +168,12 @@ authority; the vault stays the source of truth.
 APIs, arbitrary DOM/widget access and silent auto-updates.
 
 ## W7.57 — Update preview and plugin transparency
+
+Part 1 (done): the plugin detail page shows a health row (active,
+disabled or broken, plus rollback availability) and GitHub release
+notes from the release body. The remaining tasks (update version and
+permissions diff, and mandatory confirmation when a new permission is
+required) are the next slice.
 
 **Why.** Installing from GitHub must show what changed, especially permissions,
 and users need a clear place to enable/disable plugins and diagnose failures.

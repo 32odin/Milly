@@ -103,6 +103,8 @@ pub struct Release {
     pub draft: bool,
     pub commitish: String,
     pub assets: Vec<Asset>,
+    /// Release notes (the GitHub release `body`).
+    pub body: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -137,6 +139,8 @@ pub struct ReleaseView {
     pub tag: String,
     pub name: Option<String>,
     pub commit: String,
+    /// Release notes (the GitHub release `body`).
+    pub body: Option<String>,
     /// Newest release skipped because no asset in it was compatible.
     pub skipped: Option<String>,
     pub assets: Vec<AssetView>,
@@ -265,6 +269,8 @@ struct ApiRelease {
     target_commitish: String,
     #[serde(default)]
     assets: Vec<ApiAsset>,
+    #[serde(default)]
+    body: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -292,6 +298,7 @@ impl From<ApiRelease> for Release {
                     size: asset.size,
                 })
                 .collect(),
+            body: release.body,
         }
     }
 }
@@ -382,6 +389,7 @@ pub fn resolve_latest(
                 tag: release.tag,
                 name: release.name,
                 commit,
+                body: release.body,
                 skipped,
                 assets,
             });
@@ -745,7 +753,16 @@ mod tests {
             draft: false,
             commitish: String::new(),
             assets,
+            body: None,
         }
+    }
+
+    #[test]
+    fn api_release_body_is_kept() {
+        let json = r#"{"tag_name":"v1.0.0","name":"Demo","prerelease":false,"draft":false,"target_commitish":"main","assets":[],"body":"Release notes"}"#;
+        let api: ApiRelease = serde_json::from_str(json).unwrap();
+        let release = Release::from(api);
+        assert_eq!(release.body.as_deref(), Some("Release notes"));
     }
 
     fn pack(id: &str, version: &str, api_version: u32, assets: &[(&str, &[u8])]) -> Vec<u8> {

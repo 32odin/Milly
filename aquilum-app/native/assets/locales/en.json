@@ -419,8 +419,16 @@
         "error": "Load error",
         "back": "Back to plugins",
         "settings": "Settings",
-        "openSource": "Open source"
+        "openSource": "Open source",
+        "health": "Health",
+        "rollbackAvailable": "Rollback available to {{version}}"
       },
+      "health": {
+        "active": "Active",
+        "disabled": "Disabled",
+        "broken": "Broken"
+      },
+      "releaseNotes": "Release notes",
       "permission": {
         "vaultRead": "Read notes",
         "vaultWrite": "Write notes",
