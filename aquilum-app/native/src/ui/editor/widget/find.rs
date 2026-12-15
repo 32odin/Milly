@@ -145,4 +145,14 @@ impl TextEditor {
         }
         count
     }
+
+    /// Replace the given ranges as one undo step.
+    pub fn replace_ranges(this: &mut WidgetMut<'_, Self>, edits: Vec<(Range<usize>, String)>) -> usize {
+        let count = edits.len();
+        if count > 0 {
+            this.widget.dispatch(edits, None, Kind::Typing);
+            Self::edited(this);
+        }
+        count
+    }
 }

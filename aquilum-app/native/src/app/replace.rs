@@ -1,8 +1,12 @@
 //! "Replace in folder" (`Ctrl+H`): preview affected notes, then replace in all of them.
 
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
+use aquilum_core::Core;
+use aquilum_core::files::gate;
 use aquilum_core::files::replace::replace_file;
+use aquilum_core::history::Source;
 use aquilum_core::search::paths::{markdown_files, same_path, slash_path};
 use aquilum_core::text::matcher::{IGNORE_CASE, Matcher};
 use masonry::app::RenderRoot;
@@ -10,7 +14,9 @@ use masonry::core::keyboard::{Key, Modifiers};
 use masonry::core::{ErasedAction, NewWidget, Widget};
 use masonry::properties::types::CrossAxisAlignment;
 use masonry::widgets::Flex;
+use regex::Regex;
 
+use super::search::regex::compile as compile_regex;
 use super::search::lookup_shell;
 use super::{App, Outcome, Popup};
 use crate::file_ops::Step;
@@ -33,6 +39,9 @@ pub(in crate::app) struct ReplaceState {
     body: Handle<Slot>,
     query: String,
     replacement: String,
+    regex: bool,
+    regex_toggle: masonry::core::WidgetId,
+    invalid_regex: bool,
     preview: Vec<(PathBuf, String, usize)>,
     #[cfg(test)]
     pub(super) preview_rows: Vec<masonry::core::WidgetId>,
@@ -46,6 +55,48 @@ impl ReplaceState {
             .find(|(found, ..)| same_path(found, path))
             .map(|(_, _, count)| *count)
     }
+
+    pub fn invalid_regex(&self) -> bool {
+        self.invalid_regex
+    }
+
+    pub fn toggle_id(&self) -> masonry::core::WidgetId {
+        self.regex_toggle
+    }
+}
+
+fn regex_changes(text: &str, regex: &Regex, replacement: &str) -> Vec<(Range<usize>, String)> {
+    regex
+        .captures_iter(text)
+        .filter_map(|captures| {
+            let found = captures.get(0)?;
+            let mut replaced = String::new();
+            captures.expand(replacement, &mut replaced);
+            (replaced != found.as_str()).then(|| (found.range(), replaced))
+        })
+        .collect()
+}
+
+fn replace_file_regex(
+    core: &Core,
+    path: &Path,
+    regex: &Regex,
+    replacement: &str,
+) -> Result<Option<String>, String> {
+    let mut before = String::new();
+    let mut changed = false;
+    gate::retrying(path, |hash| {
+        before = std::fs::read_to_string(path)?;
+        let changes = regex_changes(&before, regex, replacement);
+        if changes.is_empty() {
+            return Ok(());
+        }
+        gate::edit(core, path, &changes, Some(hash), Source::Me, Some("Replace"))?;
+        changed = true;
+        Ok(())
+    })
+    .map_err(|error| error.to_string())?;
+    Ok(changed.then_some(before))
 }
 
 impl App {
@@ -54,7 +105,7 @@ impl App {
             return;
         }
         self.commit_note();
-        let find_box = search::search_box_with("", t("replaceInFolder.findPlaceholder"));
+        let find_box = search::search_box_with_regex("", t("replaceInFolder.findPlaceholder"), false);
         let replace_box = search::find_box(t("replaceInFolder.replacePlaceholder"));
         let fields = Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
@@ -79,6 +130,9 @@ impl App {
             body,
             query: String::new(),
             replacement: String::new(),
+            regex: false,
+            regex_toggle: find_box.regex.expect("replace box has a regex toggle"),
+            invalid_regex: false,
             preview: Vec::new(),
             #[cfg(test)]
             preview_rows: Vec::new(),
@@ -86,15 +140,22 @@ impl App {
         self.render_replace(root);
     }
 
-    fn preview(scope: Option<&Path>, query: &str) -> Vec<(PathBuf, String, usize)> {
+    fn preview(scope: Option<&Path>, query: &str, regex_mode: bool) -> (Vec<(PathBuf, String, usize)>, bool) {
         let (Some(scope), false) = (scope, query.trim().is_empty()) else {
-            return Vec::new();
+            return (Vec::new(), false);
         };
-        let matcher = Matcher::new(query, IGNORE_CASE);
+        let pattern = regex_mode.then(|| compile_regex(query));
+        if pattern.as_ref().is_some_and(|pattern| pattern.is_err()) {
+            return (Vec::new(), true);
+        }
+        let matcher = (!regex_mode).then(|| Matcher::new(query, IGNORE_CASE));
         let mut preview: Vec<(PathBuf, String, usize)> = markdown_files(scope)
             .filter_map(|path| {
                 let text = std::fs::read_to_string(&path).ok()?;
-                let found = matcher.find_all(&text).len();
+                let found = match &pattern {
+                    Some(Ok(regex)) => regex.find_iter(&text).count(),
+                    _ => matcher.as_ref().map_or(0, |matcher| matcher.find_all(&text).len()),
+                };
                 (found > 0).then(|| {
                     (
                         path.clone(),
@@ -105,7 +166,7 @@ impl App {
             })
             .collect();
         preview.sort_by(|a, b| a.1.cmp(&b.1));
-        preview
+        (preview, false)
     }
 
     pub(super) fn render_replace(&mut self, root: &mut RenderRoot) {
@@ -129,6 +190,12 @@ impl App {
                 crate::ui::icons::SEARCH,
                 "replaceInFolder.title",
                 t("replaceInFolder.findPlaceholder"),
+            )
+        } else if state.invalid_regex {
+            empty(
+                crate::ui::icons::SEARCH_X,
+                "search.invalidRegex",
+                t("search.invalidRegexHint"),
             )
         } else if state.preview.is_empty() {
             empty(
@@ -189,6 +256,7 @@ impl App {
             return Outcome::default();
         };
         let (field, replace, clear) = (state.field.id(), state.replace.id(), state.clear.id());
+        let (toggle, query, regex_mode) = (state.regex_toggle, state.query.clone(), state.regex);
         if id == field {
             if let Some(crate::ui::editor::TextAction::Changed(query)) =
                 action.downcast_ref::<crate::ui::editor::TextAction>()
@@ -217,15 +285,32 @@ impl App {
                 root.focus_on(Some(state.field.id()));
             }
             self.set_replace_query(root, String::new());
+        } else if id == toggle
+            && action
+                .downcast_ref::<crate::ui::widgets::Pressed>()
+                .is_some()
+        {
+            let regex = !regex_mode;
+            if let Some(Popup::Replace(state)) = &mut self.popup {
+                state.regex = regex;
+            }
+            root.edit_widget(toggle, |mut button| {
+                crate::ui::widgets::TextButton::set_pressed(&mut button.downcast(), regex)
+            });
+            root.focus_on(Some(field));
+            self.set_replace_query(root, query);
         }
         Outcome::default()
     }
 
     fn set_replace_query(&mut self, root: &mut RenderRoot, query: String) {
         let scope = self.tree.root().map(Path::to_path_buf);
+        let regex = matches!(&self.popup, Some(Popup::Replace(state)) if state.regex);
+        let (preview, invalid_regex) = Self::preview(scope.as_deref(), &query, regex);
         if let Some(Popup::Replace(state)) = &mut self.popup {
-            state.preview = Self::preview(scope.as_deref(), &query);
+            state.preview = preview;
             state.query = query;
+            state.invalid_regex = invalid_regex;
         }
         self.render_replace(root);
     }
@@ -241,14 +326,21 @@ impl App {
         let Some(Popup::Replace(state)) = &self.popup else {
             return Outcome::default();
         };
-        let (query, replacement, preview) = (
+        let (query, replacement, preview, regex_mode) = (
             state.query.clone(),
             state.replacement.clone(),
             state.preview.clone(),
+            state.regex,
         );
-        if query.trim().is_empty() || preview.is_empty() || query == replacement {
+        if query.trim().is_empty() || preview.is_empty() || (!regex_mode && query == replacement) {
             return Outcome::default();
         }
+        let pattern = regex_mode.then(|| compile_regex(&query));
+        let regex = match pattern.as_ref() {
+            Some(Ok(regex)) => Some(regex),
+            Some(Err(_)) => return Outcome::default(),
+            None => None,
+        };
         self.close_lookup(root);
         let active = self.note.as_ref().map(|note| note.path.clone());
         let mut steps = Vec::new();
@@ -261,14 +353,28 @@ impl App {
             {
                 continue;
             }
-            match replace_file(&self.workspace.core, path, &query, &replacement) {
-                Ok(before) => {
-                    steps.push(Step::Replaced(path.clone(), before));
-                    replaced += 1;
+            if let Some(regex) = regex {
+                match replace_file_regex(&self.workspace.core, path, regex, &replacement) {
+                    Ok(Some(before)) => {
+                        steps.push(Step::Replaced(path.clone(), before));
+                        replaced += 1;
+                    }
+                    Ok(None) => {}
+                    Err(error) => {
+                        report!("{} не заменён: {error}", path.display());
+                        failed.push(format!("{}: {error}", path.display()));
+                    }
                 }
-                Err(error) => {
-                    report!("{} не заменён: {error}", path.display());
-                    failed.push(format!("{}: {error}", path.display()));
+            } else {
+                match replace_file(&self.workspace.core, path, &query, &replacement) {
+                    Ok(before) => {
+                        steps.push(Step::Replaced(path.clone(), before));
+                        replaced += 1;
+                    }
+                    Err(error) => {
+                        report!("{} не заменён: {error}", path.display());
+                        failed.push(format!("{}: {error}", path.display()));
+                    }
                 }
             }
         }
@@ -283,13 +389,28 @@ impl App {
                 .as_ref()
                 .is_some_and(|active| same_path(path, active))
         }) {
-            if let Some(ids) = &self.note_ids {
+            if let Some(regex) = regex {
+                if let Some(ids) = &self.note_ids {
+                    let text = ids
+                        .body
+                        .get(root)
+                        .map(|body| body.inner().text())
+                        .unwrap_or_default();
+                    let edits = regex_changes(&text, regex, &replacement);
+                    if !edits.is_empty() {
+                        ids.body.edit(root, |mut body| {
+                            TextEditor::replace_ranges(&mut body, edits);
+                        });
+                        replaced += 1;
+                    }
+                }
+            } else if let Some(ids) = &self.note_ids {
                 ids.body.edit(root, |mut body| {
                     TextEditor::find(&mut body, &query);
                     TextEditor::find_replace_all(&mut body, &replacement);
                 });
+                replaced += 1;
             }
-            replaced += 1;
         }
         report!("заменено файлов: {replaced}");
         Outcome::default()

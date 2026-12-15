@@ -46,3 +46,9 @@ reuse the same scan path without changing the dialog contract.
 
 - [ADR-0001](ADR-0001-architecture.md) — native search UI depends on core models
   and file helpers.
+
+## Обновление (15 декабря 2026)
+
+Regex replacement in the folder replace dialog is added by
+[ADR-0038](ADR-0038-regex-replace.md). The boundary above about replacement is
+historical for the search feature.

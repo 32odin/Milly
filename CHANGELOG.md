@@ -28,6 +28,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   note bodies in the current scope in the background, skips YAML frontmatter,
   highlights matches, reports invalid patterns and opens results at the first
   match.
+- Regex mode in Replace in folder (`Ctrl+H`): the find field has a `Regex`
+  toggle, preview counts regex matches, replacements expand capture groups
+  (`$1`, `${name}`), invalid patterns show an error state and the open note is
+  still undone as one editor step.
 - Open a single `.md` file without a vault (`Workspace::open` takes an
   `open_file` argument; `Root::SingleFile`).
 - "Move to vault…" / "Copy to vault…" in the note actions menu for notes that

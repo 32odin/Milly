@@ -172,16 +172,16 @@ pub fn menu_box(hint: String) -> FindBox {
     row("", hint, None, None, (size::SIZE_20 + 2.0 * size::PADDING_2XS, size::PADDING_2XS + size::PADDING_XS), true)
 }
 
-pub fn search_box(query: &str) -> SearchBox {
-    search_box_with(query, t("search.title"))
-}
-
 pub fn search_box_with(query: &str, hint: String) -> SearchBox {
     search_box_impl(query, hint, None)
 }
 
+pub fn search_box_with_regex(query: &str, hint: String, regex: bool) -> SearchBox {
+    search_box_impl(query, hint, Some(regex))
+}
+
 pub fn search_box_regex(query: &str, regex: bool) -> SearchBox {
-    search_box_impl(query, t("search.title"), Some(regex))
+    search_box_with_regex(query, t("search.title"), regex)
 }
 
 fn search_box_impl(query: &str, hint: String, regex: Option<bool>) -> SearchBox {

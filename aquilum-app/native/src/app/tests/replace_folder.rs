@@ -105,3 +105,88 @@ fn replace_in_folder_previews_and_rewrites_all_notes_undoably() {
         "открытая заметка отменяется редактором"
     );
 }
+
+#[test]
+fn regex_replace_previews_and_rewrites_with_groups_undoably() {
+    let mut h = Harness::new();
+    let a = h.write_note("a.md", "User: Alice\nUser: Bob");
+    let b = h.write_note("b.md", "User: Carol");
+    let c = h.write_note("c.md", "User: 42");
+    h.open(a.clone());
+
+    h.app.open_replace(&mut h.root);
+    let toggle = match &h.app.popup {
+        Some(Popup::Replace(state)) => state.toggle_id(),
+        _ => panic!("Replace in folder не открыт"),
+    };
+    h.send(toggle, crate::ui::widgets::Pressed);
+    let (field, replace) = match &h.app.popup {
+        Some(Popup::Replace(state)) => (state.field.id(), state.replace.id()),
+        _ => panic!("Replace in folder не открыт"),
+    };
+    set_field(&mut h, field, "User: ([A-Za-z]+)");
+    set_field(&mut h, replace, "Name: $1");
+
+    let Some(Popup::Replace(state)) = &h.app.popup else {
+        panic!("Replace in folder не открыт")
+    };
+    assert_eq!(state.preview_count(&a), Some(2));
+    assert_eq!(state.preview_count(&b), Some(1));
+    assert_eq!(state.preview_count(&c), None);
+
+    h.app.replace_key(
+        &mut h.root,
+        &Key::Named(NamedKey::Enter),
+        Modifiers::empty(),
+    );
+    h.deliver();
+    h.save_now();
+
+    assert_eq!(std::fs::read_to_string(&a).unwrap(), "Name: Alice\nName: Bob");
+    assert_eq!(std::fs::read_to_string(&b).unwrap(), "Name: Carol");
+    assert_eq!(std::fs::read_to_string(&c).unwrap(), "User: 42");
+
+    h.app
+        .files_undo
+        .undo(&h.app.workspace.core, h.vault.path().to_path_buf());
+    wait_until(100, 20, || std::fs::read_to_string(&b).unwrap() == "User: Carol");
+    assert_eq!(
+        std::fs::read_to_string(&b).unwrap(),
+        "User: Carol",
+        "журнал вернул файл вне открытой заметки"
+    );
+
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    body.edit(&mut h.root, |mut b| TextEditor::undo(&mut b, false));
+    h.deliver();
+    assert_eq!(
+        h.body_text(),
+        "User: Alice\nUser: Bob",
+        "открытая заметка отменяется редактором"
+    );
+}
+
+#[test]
+fn invalid_regex_in_replace_is_reported() {
+    let mut h = Harness::new();
+    let a = h.write_note("a.md", "текст");
+    h.open(a.clone());
+
+    h.app.open_replace(&mut h.root);
+    let toggle = match &h.app.popup {
+        Some(Popup::Replace(state)) => state.toggle_id(),
+        _ => panic!("Replace in folder не открыт"),
+    };
+    h.send(toggle, crate::ui::widgets::Pressed);
+    let field = match &h.app.popup {
+        Some(Popup::Replace(state)) => state.field.id(),
+        _ => panic!("Replace in folder не открыт"),
+    };
+    set_field(&mut h, field, "[");
+
+    let Some(Popup::Replace(state)) = &h.app.popup else {
+        panic!("Replace in folder не открыт")
+    };
+    assert!(state.invalid_regex(), "некорректный шаблон должен быть отмечен ошибкой");
+    assert_eq!(state.preview_count(&a), None);
+}

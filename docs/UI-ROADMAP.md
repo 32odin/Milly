@@ -313,6 +313,15 @@ highlighted matches and open at the first match; an invalid pattern shows a
 dedicated error state. The search index is not used in this mode. The gallery
 search fixture uses the same search box.
 
+## Follow-up - Regex replace in folder (done)
+
+Replace in folder (`Ctrl+H`) reuses the same `Regex` toggle in its find field.
+Preview counts regex matches, replacements expand captures (`$1`, `${name}`),
+and invalid patterns show the shared invalid-regex state. The open note is
+replaced through the editor as one undo step; other notes use the file gate and
+undo journal. This reuses the existing lookup-dialog layout and the shared
+search box toggle.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface

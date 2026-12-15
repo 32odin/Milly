@@ -1,6 +1,6 @@
 mod input;
 mod query;
-mod regex;
+pub(in crate::app) mod regex;
 mod render;
 mod worker;
 

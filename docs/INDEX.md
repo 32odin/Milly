@@ -33,6 +33,7 @@ task explicitly needs it.
 | Plugin platform expansion (W7.57+) | `docs/PLUGIN-ROADMAP.md` | `docs/NEXT.md` | per-slice filters (`ui::settings`, `app::tests::plugins`, `plugin_catalog`, `plugin_settings`) |
 | Inline tags / tag panel | `docs/adr/ADR-0036-inline-tags.md` | `content/src/tags.rs`, `native/src/links/tags.rs`, `native/src/links/panel.rs`, `native/src/app/panel/open.rs` | `cargo test -p milly-content`, `cargo test -p aquilum-native --lib links::tags` |
 | Regex search | `docs/adr/ADR-0037-regex-search.md` | `native/src/app/search/regex.rs`, `native/src/app/search/render.rs`, `native/src/ui/search/input.rs` | `cargo test -p aquilum-native --lib app::tests::panels::search`, `cargo test -p aquilum-native --lib app::search::regex::tests` |
+| Regex replace | `docs/adr/ADR-0038-regex-replace.md` | `native/src/app/replace.rs`, `native/src/ui/editor/widget/find.rs` | `cargo test -p aquilum-native --lib app::tests::replace_folder` |
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 

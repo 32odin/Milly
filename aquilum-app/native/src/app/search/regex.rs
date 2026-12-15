@@ -13,7 +13,7 @@ const LIMIT: usize = 50;
 const BEFORE: usize = 72;
 const AFTER: usize = 188;
 
-pub(super) fn compile(pattern: &str) -> Result<Regex, String> {
+pub(in crate::app) fn compile(pattern: &str) -> Result<Regex, String> {
     RegexBuilder::new(pattern)
         .case_insensitive(true)
         .multi_line(true)
