@@ -13,6 +13,7 @@ pub(super) enum NoticeKey {
     Update(String),
     Dictation(String),
     Flash(String),
+    Info(String),
 }
 
 #[derive(Clone, Copy, Default)]
@@ -59,6 +60,14 @@ impl Notices {
 
     pub(super) fn push_error(&mut self, text: String) {
         let key = NoticeKey::Flash(text);
+        if self.queue.contains(&key) {
+            return;
+        }
+        self.queue.push_front(key);
+    }
+
+    pub(super) fn push_info(&mut self, text: String) {
+        let key = NoticeKey::Info(text);
         if self.queue.contains(&key) {
             return;
         }
@@ -114,6 +123,13 @@ impl App {
                 slot.edit(root, |mut slot| Slot::set_child(&mut slot, card.erased()));
                 self.update.bar = None;
             }
+            Some(NoticeKey::Info(text)) => {
+                let close = NewWidget::new(TextButton::new(t("common.close"), Variant::Secondary).size(ControlSize::S));
+                ids.close = Some(close.id());
+                let card = crate::ui::notice::notice(text, |row| row.with_fixed(close));
+                slot.edit(root, |mut slot| Slot::set_child(&mut slot, card.erased()));
+                self.update.bar = None;
+            }
         }
         self.notices.rendered = head;
         self.notices.ids = ids;
@@ -126,6 +142,11 @@ impl App {
 
     pub(super) fn queue_error(&mut self, text: impl Into<String>) {
         self.notices.push_error(text.into());
+    }
+
+    pub(super) fn notify_info(&mut self, root: &mut RenderRoot, text: impl Into<String>) {
+        self.notices.push_info(text.into());
+        self.sync_notices(root);
     }
 
     pub(in crate::app) fn fail(&mut self, root: &mut RenderRoot, reason: impl std::fmt::Display) {
@@ -160,6 +181,7 @@ impl App {
                 self.spoken.error.take_if(|shown| *shown == text);
             }
             NoticeKey::Flash(_) => {}
+            NoticeKey::Info(_) => {}
         }
         self.sync_notices(root);
         true

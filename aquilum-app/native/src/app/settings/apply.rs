@@ -107,6 +107,23 @@ impl App {
                 crate::app::templates::write_starters(core, &schema::templates_path(&workspace, &core.settings.get_config().templates.folder));
                 Effect::Content
             }
+            Action::ExportTheme => {
+                let Some(workspace) = workspace else { return Effect::None };
+                let dark = crate::ui::theme::is_dark();
+                let palette = crate::ui::theme::current();
+                let theme = crate::vault_theme::VaultTheme::starter(dark, &palette);
+                match theme.save(&workspace, "starter") {
+                    Ok(path) => {
+                        let relative = path.strip_prefix(&workspace).unwrap_or(&path).display().to_string();
+                        self.notify_info(root, crate::i18n::t_with("settings.ui.exportThemeDone", &[("path", &relative)]));
+                    }
+                    Err(error) => {
+                        report!("theme export failed: {error}");
+                        self.fail(root, error);
+                    }
+                }
+                Effect::None
+            }
             Action::CheckUpdates => {
                 self.updater.check();
                 Effect::Content

@@ -56,6 +56,12 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     if ctx.workspace.is_some() {
         let page = Control::Text { value: ctx.home_page.clone(), commit: false };
         display.push(bound(t("settings.ui.homePage"), Some(t("settings.ui.homePageHint")), page, Setter::HomePage));
+        let starter = ".milly/themes/starter/theme.toml";
+        display.push(info(
+            t("settings.ui.exportTheme"),
+            Some(t_with("settings.ui.exportThemeHint", &[("path", starter)])),
+            Control::Buttons(vec![Button::new(t("settings.ui.exportThemeButton"), Action::ExportTheme)]),
+        ));
     }
     display.push(row(t("settings.ui.primaryColor"), None, Control::Color(config.ui.primary_color.clone()), |c, v| {
         if let Some([r, g, b]) = crate::ui::theme::parse_hex(&text(v)) {

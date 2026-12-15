@@ -5,7 +5,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- UI slices U1–U12 are done: states/danger confirmations/headers/control
+- UI slices U1–U13 are done: states/danger confirmations/headers/control
   chrome/empty state (U1); ui::lint token guards, tokenised metrics and shared
   border helpers (U2); platform appearance layer and per-OS token overrides
   (U3); settings controls and rows (U4: row share, 28px steppers, swatch
@@ -28,9 +28,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   icon metric audit (U11: one base `ICON_*` table with component aliases and a
   `ui::lint` guard against numeric icon size/stroke literals); plugin UI
   design guide (U12: [`PLUGIN-UI.md`](PLUGIN-UI.md) with slots, view bodies,
-  scene limits and host tokens kept in sync by a test). Audit:
-  [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md). Next UI
-  work is the remaining "New ideas / deepening" follow-ups in the roadmap.
+  scene limits and host tokens kept in sync by a test); theme authoring kit
+  (U13: export a complete starter `theme.toml` from the current palette and
+  validate custom themes for invalid colours, contrast and missing tokens
+  before applying). Audit: [UI-AUDIT.md](UI-AUDIT.md), plan:
+  [UI-ROADMAP.md](UI-ROADMAP.md). Next UI work is the remaining
+  "New ideas / deepening" follow-ups in the roadmap.
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension
   points (API v5, ADR-0034) are done; the plugin roadmap is complete.
@@ -79,9 +82,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    ETag/Last-Modified, cached package reuse, built-in production minisign
    catalog key.
 7. **UI consistency and usability** – audit in [UI-AUDIT.md](UI-AUDIT.md),
-   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U12 done; remaining
-   follow-ups are the visual regression CI, density profiles and theme
-   authoring kit ideas in the roadmap.
+   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U13 done; remaining
+   follow-ups are the visual regression CI and density profiles ideas in the
+   roadmap.
 
 ## Do not
 

@@ -298,7 +298,11 @@
       "homePageHint": "Note for the home button in this knowledge base; empty — no button",
       "primaryColor": "Accent color",
       "animations": "Animations",
-      "animationsHint": "Smooth dialogs, panels and tabs, switches, focus mode and graph transitions. When off, everything changes at once"
+      "animationsHint": "Smooth dialogs, panels and tabs, switches, focus mode and graph transitions. When off, everything changes at once",
+      "exportTheme": "Starter theme",
+      "exportThemeHint": "Writes {{path}} from the current light/dark palette with all supported colors filled in",
+      "exportThemeButton": "Export starter theme",
+      "exportThemeDone": "Starter theme saved: {{path}}"
     },
     "editor": {
       "lineHeight": "Line height",

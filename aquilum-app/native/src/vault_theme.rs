@@ -29,6 +29,7 @@ use masonry::peniko::Color;
 use serde::{Deserialize, Serialize};
 
 use crate::ui::theme;
+use crate::ui::tokens::{self, Theme};
 
 pub const FOLDER: &str = ".milly";
 pub const THEMES: &str = "themes";
@@ -104,7 +105,13 @@ impl VaultTheme {
         let path = Self::path(scope, name);
         match fs::read_to_string(&path) {
             Ok(text) => match toml::from_str(&text) {
-                Ok(theme) => (Some(theme), None),
+                Ok(theme) => {
+                    let theme: VaultTheme = theme;
+                    let validation = theme.validate();
+                    let issue = (!validation.errors.is_empty())
+                        .then(|| format!("{}: {}", path.display(), validation.errors.join("; ")));
+                    (Some(theme), issue)
+                }
                 Err(error) => (
                     None,
                     Some(format!("{}: {error}", path.display())),
@@ -163,50 +170,163 @@ impl VaultTheme {
         self.mode == ThemeMode::Dark
     }
 
+    /// Build a complete starter theme from a resolved palette (current light or
+    /// dark tokens, including accent recolouring). Every supported colour is
+    /// filled in so the file can be edited and validated without hidden
+    /// inheritance.
+    pub fn starter(dark: bool, palette: &Theme) -> Self {
+        let colors = Colors {
+            bg_canvas: Some(hex(palette.bg_canvas)),
+            bg_surface: Some(hex(palette.bg_surface)),
+            bg_surface_hover: Some(hex(palette.bg_surface_hover)),
+            bg_surface_active: Some(hex(palette.bg_surface_active)),
+            editor_bg: Some(hex(palette.editor_bg)),
+            editor_text: Some(hex(palette.editor_text)),
+            text_primary: Some(hex(palette.text_primary)),
+            text_secondary: Some(hex(palette.text_secondary)),
+            text_link: Some(hex(palette.text_link)),
+            border_default: Some(hex(palette.border_default)),
+            border_subtle: Some(hex(palette.border_subtle)),
+            bg_accent: Some(hex(palette.bg_accent)),
+            icon_primary: Some(hex(palette.icon_primary)),
+        };
+        VaultTheme {
+            mode: if dark { ThemeMode::Dark } else { ThemeMode::Light },
+            colors,
+        }
+    }
+
+    /// Check a custom theme before it is applied: invalid colours and low
+    /// contrast pairs are errors; omitted tokens are warnings because they
+    /// inherit the built-in palette.
+    pub fn validate(&self) -> ThemeValidation {
+        let mut validation = ThemeValidation::default();
+        let mut resolved = if self.dark() { tokens::DARK } else { tokens::LIGHT };
+        for (name, value) in self.colors.entries() {
+            match value {
+                None => validation
+                    .warnings
+                    .push(format!("colors.{name} is missing; inherits the built-in palette")),
+                Some(raw) => match parse_hex(raw) {
+                    Some([r, g, b]) => set_color(&mut resolved, name, Color::from_rgba8(r, g, b, 255)),
+                    None => validation
+                        .errors
+                        .push(format!("colors.{name}: invalid color `{raw}` (expected #rrggbb)")),
+                },
+            }
+        }
+        let pairs = [
+            ("text_primary on bg_canvas", resolved.text_primary, resolved.bg_canvas, 4.5, self.colors.text_primary.is_some() && self.colors.bg_canvas.is_some()),
+            ("editor_text on editor_bg", resolved.editor_text, resolved.editor_bg, 4.5, self.colors.editor_text.is_some() && self.colors.editor_bg.is_some()),
+            ("text_secondary on bg_canvas", resolved.text_secondary, resolved.bg_canvas, 3.0, self.colors.text_secondary.is_some() && self.colors.bg_canvas.is_some()),
+            ("text_link on bg_canvas", resolved.text_link, resolved.bg_canvas, 3.0, self.colors.text_link.is_some() && self.colors.bg_canvas.is_some()),
+        ];
+        for (label, foreground, background, minimum, checked) in pairs {
+            if !checked {
+                continue;
+            }
+            let ratio = theme::contrast(foreground, background);
+            if ratio + 0.005 < minimum {
+                validation
+                    .errors
+                    .push(format!("contrast {label}: {ratio:.2} (minimum {minimum:.1})"));
+            }
+        }
+        validation
+    }
+
+    /// Write this theme to `<scope>/.milly/themes/<name>/theme.toml` atomically.
+    pub fn save(&self, scope: &Path, name: &str) -> Result<PathBuf, String> {
+        if !safe_name(name) || is_builtin(name) {
+            return Err(format!("theme name must be one custom folder: {name}"));
+        }
+        let validation = self.validate();
+        if !validation.errors.is_empty() {
+            return Err(validation.errors.join("; "));
+        }
+        let path = Self::path(scope, name);
+        let parent = path.parent().ok_or_else(|| format!("invalid theme path: {}", path.display()))?;
+        fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
+        let text = toml::to_string_pretty(self).map_err(|error| error.to_string())?;
+        let temp = path.with_file_name(format!(".{FILE}.tmp"));
+        fs::write(&temp, text).map_err(|error| format!("{}: {error}", temp.display()))?;
+        if path.exists() {
+            fs::remove_file(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        }
+        fs::rename(&temp, &path).map_err(|error| format!("{}: {error}", path.display()))?;
+        Ok(path)
+    }
+
     /// Apply this custom theme; `accent` is the profile/app accent.
     pub fn apply(&self, accent: &str) {
         theme::apply_custom(self.dark(), accent, |theme| {
-            if let Some(color) = parse(self.colors.bg_canvas.as_deref()) {
-                theme.bg_canvas = color;
-            }
-            if let Some(color) = parse(self.colors.bg_surface.as_deref()) {
-                theme.bg_surface = color;
-            }
-            if let Some(color) = parse(self.colors.bg_surface_hover.as_deref()) {
-                theme.bg_surface_hover = color;
-            }
-            if let Some(color) = parse(self.colors.bg_surface_active.as_deref()) {
-                theme.bg_surface_active = color;
-            }
-            if let Some(color) = parse(self.colors.editor_bg.as_deref()) {
-                theme.editor_bg = color;
-            }
-            if let Some(color) = parse(self.colors.editor_text.as_deref()) {
-                theme.editor_text = color;
-            }
-            if let Some(color) = parse(self.colors.text_primary.as_deref()) {
-                theme.text_primary = color;
-            }
-            if let Some(color) = parse(self.colors.text_secondary.as_deref()) {
-                theme.text_secondary = color;
-            }
-            if let Some(color) = parse(self.colors.text_link.as_deref()) {
-                theme.text_link = color;
-            }
-            if let Some(color) = parse(self.colors.border_default.as_deref()) {
-                theme.border_default = color;
-            }
-            if let Some(color) = parse(self.colors.border_subtle.as_deref()) {
-                theme.border_subtle = color;
-            }
-            if let Some(color) = parse(self.colors.bg_accent.as_deref()) {
-                theme.bg_accent = color;
-            }
-            if let Some(color) = parse(self.colors.icon_primary.as_deref()) {
-                theme.icon_primary = color;
+            for (name, value) in self.colors.entries() {
+                if let Some(color) = parse(value) {
+                    set_color(theme, name, color);
+                }
             }
         });
     }
+}
+
+impl Colors {
+    fn entries(&self) -> [(&'static str, Option<&str>); 13] {
+        [
+            ("bg_canvas", self.bg_canvas.as_deref()),
+            ("bg_surface", self.bg_surface.as_deref()),
+            ("bg_surface_hover", self.bg_surface_hover.as_deref()),
+            ("bg_surface_active", self.bg_surface_active.as_deref()),
+            ("editor_bg", self.editor_bg.as_deref()),
+            ("editor_text", self.editor_text.as_deref()),
+            ("text_primary", self.text_primary.as_deref()),
+            ("text_secondary", self.text_secondary.as_deref()),
+            ("text_link", self.text_link.as_deref()),
+            ("border_default", self.border_default.as_deref()),
+            ("border_subtle", self.border_subtle.as_deref()),
+            ("bg_accent", self.bg_accent.as_deref()),
+            ("icon_primary", self.icon_primary.as_deref()),
+        ]
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ThemeValidation {
+    pub errors: Vec<String>,
+    pub warnings: Vec<String>,
+}
+
+impl ThemeValidation {
+    pub fn passed(&self) -> bool {
+        self.errors.is_empty()
+    }
+}
+
+fn set_color(theme: &mut Theme, name: &str, color: Color) {
+    match name {
+        "bg_canvas" => theme.bg_canvas = color,
+        "bg_surface" => theme.bg_surface = color,
+        "bg_surface_hover" => theme.bg_surface_hover = color,
+        "bg_surface_active" => theme.bg_surface_active = color,
+        "editor_bg" => theme.editor_bg = color,
+        "editor_text" => theme.editor_text = color,
+        "text_primary" => theme.text_primary = color,
+        "text_secondary" => theme.text_secondary = color,
+        "text_link" => theme.text_link = color,
+        "border_default" => theme.border_default = color,
+        "border_subtle" => theme.border_subtle = color,
+        "bg_accent" => theme.bg_accent = color,
+        "icon_primary" => theme.icon_primary = color,
+        _ => {}
+    }
+}
+
+fn hex(color: Color) -> String {
+    let [r, g, b, _] = color.to_rgba8().to_u8_array();
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+fn parse_hex(raw: &str) -> Option<[u8; 3]> {
+    theme::parse_hex(raw)
 }
 
 fn parse(raw: Option<&str>) -> Option<Color> {
@@ -370,6 +490,62 @@ mod tests {
     fn built_in_names_are_not_treated_as_custom_themes() {
         assert!(VaultTheme::load(Some(Path::new("/vault")), Some("dark")).0.is_none());
         assert!(VaultTheme::load(None, None).0.is_none());
+    }
+
+    #[test]
+    fn a_starter_theme_covers_the_whole_palette_and_round_trips() {
+        for dark in [false, true] {
+            let palette = if dark { tokens::DARK } else { tokens::LIGHT };
+            let theme = VaultTheme::starter(dark, &palette);
+            assert_eq!(theme.dark(), dark);
+            assert!(theme.colors.entries().iter().all(|(_, value)| value.is_some()));
+            let validation = theme.validate();
+            assert!(validation.passed(), "starter theme errors: {:?}", validation.errors);
+            assert!(validation.warnings.is_empty(), "starter theme warnings: {:?}", validation.warnings);
+
+            let directory = tempfile::tempdir().unwrap();
+            let path = theme.save(directory.path(), "work").unwrap();
+            assert!(path.is_file());
+            let (loaded, error) = VaultTheme::load(Some(directory.path()), Some("work"));
+            assert_eq!(error, None);
+            assert_eq!(loaded, Some(theme));
+        }
+        let directory = tempfile::tempdir().unwrap();
+        assert!(VaultTheme::starter(false, &tokens::LIGHT).save(directory.path(), "dark").is_err());
+        assert!(VaultTheme::starter(false, &tokens::LIGHT).save(directory.path(), "../escape").is_err());
+    }
+
+    #[test]
+    fn validation_reports_missing_tokens_invalid_colors_and_low_contrast() {
+        let partial = VaultTheme {
+            mode: ThemeMode::Light,
+            colors: Colors { bg_canvas: Some("#102030".into()), ..Colors::default() },
+        };
+        let validation = partial.validate();
+        assert!(validation.passed());
+        assert!(validation.warnings.iter().any(|warning| warning.contains("colors.editor_bg")));
+
+        let bad = VaultTheme {
+            mode: ThemeMode::Light,
+            colors: Colors {
+                bg_canvas: Some("#000000".into()),
+                text_primary: Some("#020202".into()),
+                text_secondary: Some("not-a-color".into()),
+                ..Colors::default()
+            },
+        };
+        let validation = bad.validate();
+        assert!(!validation.passed());
+        assert!(validation.errors.iter().any(|error| error.contains("contrast text_primary on bg_canvas")));
+        assert!(validation.errors.iter().any(|error| error.contains("colors.text_secondary: invalid color")));
+
+        let directory = tempfile::tempdir().unwrap();
+        let path = VaultTheme::path(directory.path(), "broken");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "mode = \"light\"\n\n[colors]\ntext_secondary = \"bad\"\n").unwrap();
+        let (loaded, error) = VaultTheme::load(Some(directory.path()), Some("broken"));
+        assert!(loaded.is_some(), "a theme with diagnostics is still readable");
+        assert!(error.unwrap().contains("invalid color"));
     }
 
     #[test]

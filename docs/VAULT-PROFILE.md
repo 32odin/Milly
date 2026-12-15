@@ -54,6 +54,13 @@ icon_primary = "#cccccc"
 ```
 
 - `mode` picks the bundled light/dark base; `[colors]` patches individual tokens.
+- **Settings -> Appearance -> Export starter theme** writes
+  `.milly/themes/starter/theme.toml` from the current light/dark palette with
+  every supported colour filled in.
+- Custom themes are validated before applying: invalid `#rrggbb` colours and
+  low-contrast explicit pairs (primary/editor text >= 4.5, secondary/link
+  >= 3.0) are errors; omitted tokens are warnings because they inherit the
+  built-in palette.
 - Missing or unsafe theme files fall back to the built-in theme and report an
   error; they never block opening the vault.
 - Theme files are watched live, like the profile.

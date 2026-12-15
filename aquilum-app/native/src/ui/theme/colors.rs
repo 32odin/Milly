@@ -126,7 +126,7 @@ fn luminance(color: Color) -> f64 {
     0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 }
 
-pub(super) fn contrast(text: Color, background: Color) -> f64 {
+pub(crate) fn contrast(text: Color, background: Color) -> f64 {
     let alpha = text.components[3];
     let shown = Color::new(std::array::from_fn(|i| if i == 3 { 1.0 } else { text.components[i] * alpha + background.components[i] * (1.0 - alpha) }));
     let (a, b) = (luminance(shown), luminance(background));

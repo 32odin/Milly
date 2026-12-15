@@ -21,6 +21,7 @@ new designs and OS differences are added as token/profile layers.
 | U10 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | done |
 | U11 | Icon metric audit: base icon tokens and lint enforcement | S | done |
 | U12 | Public design guide for plugin UI: slots, view bodies, scenes, tokens, limits | S | done |
+| U13 | Theme authoring kit: starter export from current palette, validation before applying | M | done |
 
 ## U1 — States, danger confirmations, headers, control chrome (done)
 
@@ -227,8 +228,17 @@ Added [`PLUGIN-UI.md`](PLUGIN-UI.md): static view bodies (`Text`/`Button`/`Row`)
 - Scene token list has one source (`HOST_UI_TOKENS`) checked against the guide.
 - Linked from the design guide, Lua plugin docs and docs index.
 
+## U13 - Theme authoring kit (done)
+
+Part 1: `VaultTheme::starter(dark, palette)` captures every supported colour from the current light/dark resolved palette (including accent recolouring) into `.milly/themes/<name>/theme.toml`; `VaultTheme::save` validates and writes the file atomically. Settings -> Appearance adds **Export starter theme**, which writes `.milly/themes/starter/theme.toml` and confirms the path in the queued notice channel.
+
+Part 2: `VaultTheme::validate` checks custom themes before applying: invalid colour values are errors, low-contrast text pairs (primary/editor >= 4.5, secondary/link >= 3.0 when both sides are explicit) are errors, and missing tokens are warnings because they inherit the built-in palette. `VaultTheme::load` now runs validation and returns diagnostics alongside the readable theme; the settings export refuses invalid themes. Tests cover starter completeness for both palettes, validation diagnostics, save/load round-trips, unsafe/built-in names and the live Settings action.
+
+- Starter theme export from the current light/dark palette with all colour tokens filled in.
+- Custom theme validation for invalid colours, contrast and missing tokens before applying.
+- Settings -> Appearance export action with a queued info confirmation.
+
 ## New ideas / deepening (after U10)
 
 - **Visual regression in CI**: render the snapshot gallery and key AQ_OUT screens in both themes and compare against committed references; review UI PRs by image diff.
 - **Density profiles**: Comfortable / Compact as a named profile layer (spacing + control sizes) selected per platform or per user setting, implemented on top of tokens rather than per-widget tweaks.
-- **Theme authoring kit**: export a starter .tokens/vault theme from the current light/dark palette and validate custom themes (contrast, missing tokens) before applying.

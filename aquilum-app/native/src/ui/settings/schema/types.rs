@@ -146,6 +146,7 @@ pub enum Action {
     Restore(String),
     TrashPage(usize),
     CreateTemplates,
+    ExportTheme,
     NewToken,
     Copy(usize, String),
     OpenUrl(String),
