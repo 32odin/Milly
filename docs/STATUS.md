@@ -47,8 +47,9 @@
   primitive, tokenised icon metrics, compact/touch size promotion with hidden
   control focus checks, regenerated gallery and visual review checklist) and
   U11 (base icon metric table with component aliases and a lint guard against
-  numeric icon size/stroke literals) are done. Remaining UI follow-up ideas
-  live in the roadmap.
+  numeric icon size/stroke literals) and U12 (public plugin UI design guide
+  with slots, view bodies, scenes, limits and host tokens kept in sync by a
+  test) are done. Remaining UI follow-up ideas live in the roadmap.
 - Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

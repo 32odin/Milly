@@ -479,4 +479,16 @@ mod tests {
         );
         assert_eq!(affine(Transform::identity()), Affine::IDENTITY);
     }
+
+    #[test]
+    fn the_plugin_ui_guide_lists_every_supported_scene_token() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/PLUGIN-UI.md");
+        let guide = std::fs::read_to_string(&path).expect("docs/PLUGIN-UI.md is readable");
+        for token in crate::ui::scene_paint::HOST_UI_TOKENS {
+            assert!(
+                guide.contains(&format!("`{token}`")),
+                "docs/PLUGIN-UI.md does not document scene token `{token}`"
+            );
+        }
+    }
 }

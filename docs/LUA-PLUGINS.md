@@ -87,7 +87,8 @@ milly.view("demo.view", "statusbar", "end", {
 
 Slots: `overlay`, `toolbar`, `note_header`, `statusbar`, `panel`. Placement:
 `start` or `end`. Command results can update a static view with
-`view_update = { id = "demo.view", body = { text = "…" } }`.
+`view_update = { id = "demo.view", body = { text = "…" } }`. For host layout,
+scene limits and accepted colour tokens, see [`PLUGIN-UI.md`](PLUGIN-UI.md).
 
 Events can observe and act. The callback receives `kind` and `path` and may
 return a table with `message`, `open`, `insert`, `replace` (`start`, `stop`,

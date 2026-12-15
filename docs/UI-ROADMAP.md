@@ -20,6 +20,7 @@ new designs and OS differences are added as token/profile layers.
 | U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | done |
 | U10 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | done |
 | U11 | Icon metric audit: base icon tokens and lint enforcement | S | done |
+| U12 | Public design guide for plugin UI: slots, view bodies, scenes, tokens, limits | S | done |
 
 ## U1 — States, danger confirmations, headers, control chrome (done)
 
@@ -218,9 +219,16 @@ Part 2: `ui::lint::icon_sizes_and_strokes_come_from_tokens` scans every `IconVie
   `ui::lint`.
 - Icon metrics documented in `DESIGN.md` and `UI-AUDIT.md`.
 
+## U12 - Public design guide for plugin UI (done)
+
+Added [`PLUGIN-UI.md`](PLUGIN-UI.md): static view bodies (`Text`/`Button`/`Row`), slots and structured `ViewEvent` hits, scene layout/chrome limits from `ui/plugin_view.rs` (margin, padding, card radius, no upscaling, close button/backdrop/Esc), supported `SceneItem` kinds, image rules (inline/absolute local, no network), and the exact `Brush::Token` palette accepted by `ui/scene_paint.rs`. `scene_paint::HOST_UI_TOKENS` is the canonical token list and a test keeps it in sync with the guide; `DESIGN.md`, `LUA-PLUGINS.md` and `INDEX.md` link to it.
+
+- Plugin author guide covering slots, scenes, view bodies and host tokens.
+- Scene token list has one source (`HOST_UI_TOKENS`) checked against the guide.
+- Linked from the design guide, Lua plugin docs and docs index.
+
 ## New ideas / deepening (after U10)
 
 - **Visual regression in CI**: render the snapshot gallery and key AQ_OUT screens in both themes and compare against committed references; review UI PRs by image diff.
 - **Density profiles**: Comfortable / Compact as a named profile layer (spacing + control sizes) selected per platform or per user setting, implemented on top of tokens rather than per-widget tweaks.
-- **Public design guide for plugin authors**: a short DESIGN.md excerpt for plugin UI (slots, scenes, view bodies) so packs match the host look, built from the same tokens/limits as ui/plugin_view.rs.
 - **Theme authoring kit**: export a starter .tokens/vault theme from the current light/dark palette and validate custom themes (contrast, missing tokens) before applying.

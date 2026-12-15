@@ -13,7 +13,7 @@ task explicitly needs it.
 | Commands / events / settings registry | `kernel/src/{command,event,settings}.rs` | `api/src/lib.rs` | `cargo test -p milly-kernel` |
 | Built-in plugin | `native/src/plugins.rs` | `native/src/app/{init,plugins}.rs` | `cargo test -p aquilum-native plugins` |
 | Vault Lua pack | `kernel/src/lua.rs` | `native/src/plugins.rs`, `docs/LUA-PLUGINS.md` | `cargo test -p milly-kernel lua`, `cargo test -p aquilum-native a_lua_pack` |
-| View slots / hits | `kernel/src/views.rs`, `api/src/lib.rs` | `native/src/app/root_ui.rs`, `native/src/ui/shell.rs` | `snapshot`, `plugins` |
+| View slots / hits | `kernel/src/views.rs`, `api/src/lib.rs` | `native/src/app/root_ui.rs`, `native/src/ui/shell.rs`, `docs/PLUGIN-UI.md` | `snapshot`, `plugins` |
 | Base view / requires | `plugins/bases/src/{base,lib,table}.rs` | `kernel/src/base_views.rs`, `docs/BASES.md` | `cargo test -p milly-plugin-bases`, `kernel views` |
 | Vault profile / lock | `native/src/{vault_profile,plugin_lock}.rs` | `native/src/app/{init,plugins}.rs`, `docs/VAULT-PROFILE.md` | `vault_profile`, `plugin_lock`, `plugins` |
 | Custom / Obsidian theme | `native/src/vault_theme.rs` | `native/src/ui/theme/*`, `docs/VAULT-PROFILE.md` | `cargo test -p aquilum-native vault_theme` |

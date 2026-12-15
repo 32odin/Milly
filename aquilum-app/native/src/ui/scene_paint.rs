@@ -265,8 +265,26 @@ pub(crate) fn glyph_list(run: &GlyphRun) -> Vec<masonry::imaging::record::Glyph>
         .collect()
 }
 
+/// Theme tokens a plugin scene may name through [`Brush::Token`]. The plugin UI
+/// guide (`docs/PLUGIN-UI.md`) must document every entry; a test keeps the list
+/// and the guide in sync.
+pub(crate) const HOST_UI_TOKENS: &[&str] = &[
+    "text",
+    "text-primary",
+    "foreground",
+    "text-muted",
+    "text-secondary",
+    "accent",
+    "link",
+    "surface",
+    "background",
+];
+
 fn token(name: &str) -> Color {
     let theme = theme::current();
+    if !HOST_UI_TOKENS.contains(&name) {
+        return theme.text_primary;
+    }
     match name {
         "text" | "text-primary" | "foreground" => theme.text_primary,
         "text-muted" | "text-secondary" => theme.text_secondary,

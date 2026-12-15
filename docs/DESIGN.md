@@ -2,7 +2,8 @@
 
 Mandatory reading before any UI change (widgets in `aquilum-app/native/src/ui/**`
 and `src/app/**`). Companion docs: [`UI-AUDIT.md`](UI-AUDIT.md) (findings and
-decisions), [`UI-ROADMAP.md`](UI-ROADMAP.md) (ordered slices U1–U10).
+decisions), [`UI-ROADMAP.md`](UI-ROADMAP.md) (ordered slices U1-U12),
+[`PLUGIN-UI.md`](PLUGIN-UI.md) (host look for plugin views and scenes).
 
 ## Appearance is layered
 
