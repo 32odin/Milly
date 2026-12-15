@@ -19,6 +19,8 @@ pub(in crate::app) enum FileCommand {
     Duplicate,
     Delete,
     Close,
+    CloseSelected,
+    CloseOthers,
     Color,
     Symbol,
     Undo,
@@ -39,7 +41,7 @@ impl FileCommand {
             commands.extend([Self::Rename, Self::Duplicate]);
             commands.extend(files.then_some([Self::Color, Self::Symbol]).into_iter().flatten());
             commands.push(Self::Delete);
-            commands.extend(tab.then_some(Self::Close));
+            commands.extend(tab.then_some([Self::Close, Self::CloseSelected, Self::CloseOthers]).into_iter().flatten());
         }
         commands.extend((undo && files).then_some(Self::Undo));
         commands
@@ -53,7 +55,7 @@ impl FileCommand {
             Self::Rename | Self::Duplicate => 3,
             Self::Color | Self::Symbol => 4,
             Self::Delete => 5,
-            Self::Close => 6,
+            Self::Close | Self::CloseSelected | Self::CloseOthers => 6,
             Self::Undo => 7,
             Self::Plugin(_) => 8,
         }
@@ -79,6 +81,8 @@ impl FileCommand {
             Self::Duplicate => (t("common.duplicate"), icons::COPY),
             Self::Delete => (t("common.delete"), icons::TRASH),
             Self::Close => (t("tabs.close"), icons::X),
+            Self::CloseSelected => (t("tabs.closeSelected"), icons::X),
+            Self::CloseOthers => (t("tabs.closeOthers"), icons::X),
             Self::Color => (t("palette.color"), icons::PALETTE),
             Self::Symbol => (t("fileTree.icon"), icons::STAR),
             Self::Undo => (t("fileTree.undo"), icons::UNDO),
@@ -192,6 +196,16 @@ impl App {
                     self.tabs.close(tab);
                     self.show_active(root);
                     return Outcome { title: true, ..Outcome::default() };
+                }
+            }
+            FileCommand::CloseSelected => {
+                if let Some(tab) = tab {
+                    return self.close_selected_tabs(root, tab);
+                }
+            }
+            FileCommand::CloseOthers => {
+                if let Some(tab) = tab {
+                    return self.close_other_tabs(root, tab);
                 }
             }
             FileCommand::Undo => {
@@ -484,6 +498,7 @@ impl App {
                     };
                 }
             }
+            Some(&MenuCommand::Tab(tab, command)) => return self.tab_command(root, tab, command),
             Some(&MenuCommand::Cover(action)) => self.cover_action(root, action),
             Some(&MenuCommand::Book(command)) => self.book_command(root, command),
             Some(&MenuCommand::Slash { editor, slash, index }) => self.slash_command(root, editor, slash, index),

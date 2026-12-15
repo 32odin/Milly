@@ -38,6 +38,8 @@ pub use window::*;
 #[derive(Clone, Debug, PartialEq)]
 pub enum TitlebarAction {
     Select(Uuid),
+    Toggle(Uuid),
+    Extend(Uuid),
     Close(Uuid),
     Menu(Uuid, Point),
     Reorder(usize, usize),

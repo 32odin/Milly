@@ -15,6 +15,7 @@ pub struct TabButton {
     id: Uuid,
     title: String,
     active: bool,
+    selected: bool,
     document: bool,
     icon: Option<icons::Icon>,
     line: text::Line,
@@ -24,11 +25,12 @@ pub struct TabButton {
 }
 
 impl TabButton {
-    pub fn new(id: Uuid, title: &str, active: bool, document: bool, icon: Option<icons::Icon>) -> NewWidget<Self> {
+    pub fn new(id: Uuid, title: &str, active: bool, selected: bool, document: bool, icon: Option<icons::Icon>) -> NewWidget<Self> {
         NewWidget::new(TabButton {
             id,
             title: title.to_owned(),
             active,
+            selected,
             document,
             icon,
             line: text::Line::default(),
@@ -48,6 +50,11 @@ impl TabButton {
 
     fn close_visible(&self, hovered: bool) -> bool {
         self.active || hovered
+    }
+
+    #[cfg(test)]
+    pub fn is_selected(&self) -> bool {
+        self.selected
     }
 }
 
@@ -75,7 +82,7 @@ impl Widget for TabButton {
                     self.down = Some((e.button, at.x, e.state.count == 0));
                     ctx.capture_pointer();
                     ctx.request_paint_only();
-                } else if pointer::context(e.button) && self.document {
+                } else if pointer::context(e.button) {
                     ctx.set_handled();
                     ctx.submit_action::<TitlebarAction>(TitlebarAction::Menu(self.id, ctx.to_window(at)));
                 }
@@ -92,7 +99,15 @@ impl Widget for TabButton {
                     return;
                 }
                 let close = pointer::close(button) || (self.close_visible(true) && self.close_rect(bounds).contains(at));
-                let action = if close { TitlebarAction::Close(self.id) } else { TitlebarAction::Select(self.id) };
+                let action = if close {
+                    TitlebarAction::Close(self.id)
+                } else if crate::ui::keymap::extend(e.state.modifiers) {
+                    TitlebarAction::Extend(self.id)
+                } else if pointer::toggle(e.state.modifiers) {
+                    TitlebarAction::Toggle(self.id)
+                } else {
+                    TitlebarAction::Select(self.id)
+                };
                 ctx.submit_action::<TitlebarAction>(action);
             }
             PointerEvent::Cancel(_) => self.down = None,
@@ -131,17 +146,17 @@ impl Widget for TabButton {
         let bounds = ctx.content_box();
         let body = tab_body(bounds);
         let hovered = ctx.is_hovered();
-        paint_tab(painter, body, self.active, hovered);
+        paint_tab(painter, body, self.active, self.selected, hovered);
         let style = tab_style();
         let mut left = body.x0 + size::PADDING_MD;
         if let Some(icon) = self.icon {
             let glyph = size::TAB_ICON_SIZE;
-            let color = if self.active { t.icon_primary } else { t.icon_secondary };
+            let color = if self.selected { t.icon_accent } else if self.active { t.icon_primary } else { t.icon_secondary };
             icon.draw(painter, Point::new(left, content_y(bounds) - glyph / 2.0), glyph, number::TAB_ICON_STROKE, color);
             left += glyph + size::TAB_GAP;
         }
         let width = (self.close_rect(bounds).x0 - size::TAB_GAP - left).max(0.0);
-        let color = if self.active { t.tab_text_active } else { t.tab_text };
+        let color = if self.selected { t.text_accent } else if self.active { t.tab_text_active } else { t.tab_text };
         let layout = self.line.layout(ctx, &self.title, width, style);
         let origin = Point::new(left, content_y(bounds) - style.line_height / 2.0);
         render_text(painter, Affine::translate(origin.to_vec2()), layout, &[color.into()], true);
@@ -163,7 +178,7 @@ impl Widget for TabButton {
 
     fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
         node.set_label(self.title.clone());
-        node.set_selected(self.active);
+        node.set_selected(self.active || self.selected);
         node.add_action(Action::Click);
     }
 

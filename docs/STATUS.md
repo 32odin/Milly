@@ -67,6 +67,10 @@
   changes; full workspace and visual regression are gates at the end of a series
   of slices, before release, or in CI, not per-push steps. `just test-slice
   <crate> <filter>` is the narrow loop; `just test-release` is the full gate.
+- **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
+  range without changing the active tab. Selected tabs use accent styling; the
+  tab menu has Close selected / Close others for document, graph, book and empty
+  tabs. Closing a group clears the selection and leaves a surviving neighbour.
 - Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

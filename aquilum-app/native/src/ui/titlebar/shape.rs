@@ -12,12 +12,13 @@ pub(super) fn hover(body: Rect) -> Rect {
     Rect { y1: body.y1 - size::PADDING_2XS, ..body } + Vec2::new(0.0, size::TAB_CONTENT_SHIFT)
 }
 
-pub(super) fn paint_tab(painter: &mut Painter<'_>, body: Rect, active: bool, hovered: bool) {
+pub(super) fn paint_tab(painter: &mut Painter<'_>, body: Rect, active: bool, selected: bool, hovered: bool) {
     let (t, r) = (theme::current(), size::TAB_RADIUS);
-    let (shape, bg) = match (active, hovered) {
-        (true, _) => (RoundedRect::from_rect(body, (r, r, 0.0, 0.0)), t.tab_bg_active),
-        (false, true) => (RoundedRect::from_rect(hover(body), r), t.tab_bg_hover),
-        (false, false) => return,
+    let (shape, bg) = match (active, selected, hovered) {
+        (true, _, _) => (RoundedRect::from_rect(body, (r, r, 0.0, 0.0)), t.tab_bg_active),
+        (false, true, _) => (RoundedRect::from_rect(hover(body), r), t.bg_accent_subtle),
+        (false, false, true) => (RoundedRect::from_rect(hover(body), r), t.tab_bg_hover),
+        (false, false, false) => return,
     };
     painter.fill(shape, bg).draw();
 }

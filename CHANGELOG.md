@@ -35,6 +35,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Regex mode in the in-note find bar (`Ctrl+F`): the same `Regex` toggle,
   highlighted matches, capture-group replacement, a regex-error counter state
   and one-step undo for Replace / Replace all.
+- Multi-select tabs with Ctrl/Cmd-click toggling and Shift-click range
+  selection. Selected tabs are highlighted; the tab menu can close selected
+  tabs or every other tab, including graph, book and empty tabs.
 - Open a single `.md` file without a vault (`Workspace::open` takes an
   `open_file` argument; `Root::SingleFile`).
 - "Move to vault…" / "Copy to vault…" in the note actions menu for notes that

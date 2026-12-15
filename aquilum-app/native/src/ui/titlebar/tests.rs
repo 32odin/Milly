@@ -4,7 +4,7 @@ use super::*;
 fn the_close_button_sits_four_pixels_inside_the_hover_and_the_active_tab() {
     let bounds = Rect::new(0.0, 0.0, 160.0, size::TABS_HEIGHT);
     for active in [false, true] {
-        let tab = TabButton::new(Uuid::nil(), "Заметка", active, true, None).widget;
+        let tab = TabButton::new(Uuid::nil(), "Заметка", active, false, true, None).widget;
         let close = tab.close_rect(bounds);
         let body = tab_body(bounds);
         let inner = if active { Rect::new(body.x0, body.y0 + size::BORDER_1, body.x1 - size::BORDER_1, body.y1) } else { hover(body) };

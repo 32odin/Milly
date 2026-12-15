@@ -35,6 +35,7 @@ task explicitly needs it.
 | Regex search | `docs/adr/ADR-0037-regex-search.md` | `native/src/app/search/regex.rs`, `native/src/app/search/render.rs`, `native/src/ui/search/input.rs` | `cargo test -p aquilum-native --lib app::tests::panels::search`, `cargo test -p aquilum-native --lib app::search::regex::tests` |
 | Regex replace | `docs/adr/ADR-0038-regex-replace.md` | `native/src/app/replace.rs`, `native/src/ui/editor/widget/find.rs` | `cargo test -p aquilum-native --lib app::tests::replace_folder` |
 | Regex find | `docs/adr/ADR-0039-regex-find.md` | `native/src/ui/editor/widget/find.rs`, `native/src/app/find.rs`, `native/src/patterns.rs` | `cargo test -p aquilum-native --lib app::tests::notes::find` |
+| Multi-select tabs | `docs/adr/ADR-0040-multi-select-tabs.md` | `native/src/tabs/mod.rs`, `native/src/ui/titlebar/tab.rs`, `native/src/app/tabs/titlebar.rs` | `cargo test -p aquilum-native --lib app::tests::dialogs::tabs`, `cargo test -p aquilum-native --lib tabs::tests` |
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 

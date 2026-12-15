@@ -111,6 +111,9 @@
     "renameAria": "New note name",
     "closeNamed": "Close the {{title}} tab",
     "close": "Close tab",
+    "closeSelected": "Close selected tabs",
+    "closeOthers": "Close other tabs",
+    "context": "Tab actions",
     "list": "All tabs",
     "actions": "Note actions"
   },

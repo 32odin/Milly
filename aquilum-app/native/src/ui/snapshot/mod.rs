@@ -22,8 +22,8 @@ const H: u32 = 600;
 
 fn parts(text: &str) -> RootParts<'_> {
     let tabs = vec![
-        TabButton::new(uuid::Uuid::new_v4(), "Заметка", true, true, None).erased(),
-        TabButton::new(uuid::Uuid::new_v4(), "Уход от Tauri", false, true, None).erased(),
+        TabButton::new(uuid::Uuid::new_v4(), "Заметка", true, false, true, None).erased(),
+        TabButton::new(uuid::Uuid::new_v4(), "Уход от Tauri", false, false, true, None).erased(),
     ];
     RootParts {
         workspace_name: "knowledge base",

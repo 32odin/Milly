@@ -146,3 +146,37 @@ fn a_deleted_note_comes_off_its_book_and_the_book_stays() {
     assert!(tabs.tabs().iter().filter(|tab| tab.book().is_some()).all(|tab| tab.document_id.is_none()), "сессия связала бы вкладку с удалённой заметкой");
     assert_eq!(tabs.tabs()[0].document(), None, "пустая вкладка не трогается");
 }
+
+#[test]
+fn modified_click_selection_extends_toggles_and_clears() {
+    let mut tabs = Tabs::default();
+    tabs.open("a.md".into());
+    tabs.open_new("b.md".into());
+    tabs.open_new("c.md".into());
+    tabs.open_new("d.md".into());
+    let ids: Vec<_> = tabs.tabs().iter().map(|tab| tab.id).collect();
+
+    tabs.plain_click(ids[0]);
+    assert!(tabs.selected().is_empty());
+    assert!(tabs.toggle_selected(ids[1]));
+    assert!(tabs.toggle_selected(ids[2]));
+    assert_eq!(tabs.selected(), [ids[1], ids[2]]);
+    assert!(tabs.extend_selection(ids[0]));
+    assert_eq!(tabs.selected(), [ids[0], ids[1], ids[2]]);
+    assert_eq!(tabs.active_id(), ids[0], "modified clicks do not activate a tab");
+    assert!(tabs.toggle_selected(ids[1]));
+    assert_eq!(tabs.selected(), [ids[0], ids[2]]);
+    assert!(tabs.extend_selection(ids[3]));
+    assert_eq!(tabs.selected(), [ids[1], ids[2], ids[3]]);
+
+    let old = tabs.selected()[0];
+    tabs.close(old);
+    assert!(!tabs.is_selected(old));
+    assert_eq!(tabs.selected(), [ids[2], ids[3]]);
+    tabs.select(ids[0]);
+    assert!(tabs.selected().is_empty(), "plain activation clears the selection");
+    assert!(tabs.ensure_selected(ids[2]));
+    assert_eq!(tabs.selected(), [ids[2]]);
+    assert!(tabs.ensure_selected(ids[3]));
+    assert_eq!(tabs.selected(), [ids[3]]);
+}

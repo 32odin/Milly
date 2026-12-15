@@ -89,12 +89,14 @@ impl Tab {
 pub struct Tabs {
     tabs: Vec<Tab>,
     active: Uuid,
+    selected: Vec<Uuid>,
+    anchor: Option<Uuid>,
 }
 
 impl Default for Tabs {
     fn default() -> Self {
         let tab = Tab::empty();
-        Tabs { active: tab.id, tabs: vec![tab] }
+        Tabs { active: tab.id, tabs: vec![tab], selected: Vec::new(), anchor: None }
     }
 }
 
@@ -104,7 +106,7 @@ impl Tabs {
             return Tabs::default();
         }
         let active = active.filter(|id| tabs.iter().any(|t| t.id == *id)).unwrap_or(tabs[0].id);
-        Tabs { tabs, active }
+        Tabs { tabs, active, selected: Vec::new(), anchor: None }
     }
 
     pub fn tabs(&self) -> &[Tab] {
@@ -123,6 +125,27 @@ impl Tabs {
         &self.tabs[self.active_index()]
     }
 
+    pub fn selected(&self) -> &[Uuid] {
+        &self.selected
+    }
+
+    pub fn is_selected(&self, id: Uuid) -> bool {
+        self.selected.contains(&id)
+    }
+
+    pub fn clear_selection(&mut self) -> bool {
+        let changed = !self.selected.is_empty();
+        self.selected.clear();
+        self.anchor = None;
+        changed
+    }
+
+    fn activate(&mut self, id: Uuid) {
+        self.active = id;
+        self.selected.clear();
+        self.anchor = Some(id);
+    }
+
     pub fn tab_mut(&mut self, id: Uuid) -> Option<&mut Tab> {
         self.tabs.iter_mut().find(|t| t.id == id)
     }
@@ -132,16 +155,60 @@ impl Tabs {
     }
 
     pub fn select(&mut self, id: Uuid) -> bool {
-        if self.active == id || !self.tabs.iter().any(|t| t.id == id) {
+        self.plain_click(id)
+    }
+
+    pub fn plain_click(&mut self, id: Uuid) -> bool {
+        if !self.tabs.iter().any(|t| t.id == id) {
             return false;
         }
-        self.active = id;
+        let changed = self.active != id || !self.selected.is_empty();
+        self.activate(id);
+        changed
+    }
+
+    pub fn toggle_selected(&mut self, id: Uuid) -> bool {
+        if !self.tabs.iter().any(|t| t.id == id) {
+            return false;
+        }
+        if let Some(index) = self.selected.iter().position(|selected| *selected == id) {
+            self.selected.remove(index);
+        } else {
+            self.selected.push(id);
+        }
+        self.anchor = Some(id);
+        true
+    }
+
+    pub fn extend_selection(&mut self, id: Uuid) -> bool {
+        let Some(target) = self.tabs.iter().position(|tab| tab.id == id) else { return false };
+        let anchor_id = self
+            .anchor
+            .filter(|anchor| self.tabs.iter().any(|tab| tab.id == *anchor))
+            .unwrap_or(self.active);
+        let Some(anchor) = self.tabs.iter().position(|tab| tab.id == anchor_id) else { return false };
+        let (from, to) = if anchor <= target { (anchor, target) } else { (target, anchor) };
+        let found: Vec<Uuid> = self.tabs[from..=to].iter().map(|tab| tab.id).collect();
+        let changed = found != self.selected;
+        self.selected = found;
+        self.anchor = Some(anchor_id);
+        changed
+    }
+
+    pub fn ensure_selected(&mut self, id: Uuid) -> bool {
+        if !self.tabs.iter().any(|tab| tab.id == id) || self.is_selected(id) {
+            return false;
+        }
+        self.selected.clear();
+        self.selected.push(id);
+        self.anchor = Some(id);
         true
     }
 
     pub fn open(&mut self, path: PathBuf) {
+        self.clear_selection();
         if let Some(id) = self.find_path(&path) {
-            self.active = id;
+            self.activate(id);
             return;
         }
         if self.tab_mut(self.active).is_none() {
@@ -153,22 +220,25 @@ impl Tabs {
     }
 
     pub fn replace(&mut self, id: Uuid, path: PathBuf) {
+        self.clear_selection();
         if let Some(tab) = self.tab_mut(id) {
             *tab = Tab { id, content: Content::Note(path), document_id: None };
         }
     }
 
     pub fn open_new(&mut self, path: PathBuf) {
+        self.clear_selection();
         if let Some(id) = self.find_path(&path) {
-            self.active = id;
+            self.activate(id);
             return;
         }
         self.push(Tab::new(Content::Note(path)));
     }
 
     pub fn open_graph(&mut self) {
+        self.clear_selection();
         if let Some(tab) = self.tabs.iter().find(|t| t.is_graph()) {
-            self.active = tab.id;
+            self.activate(tab.id);
             return;
         }
         self.push(Tab::new(Content::Graph));
@@ -183,13 +253,15 @@ impl Tabs {
     }
 
     pub fn open_book(&mut self, book: Book, new_tab: bool) {
+        self.clear_selection();
         let same = |tab: &Tab| tab.book().is_some_and(|open| open.file == book.file && open.quote.is_some() == book.quote.is_some());
-        if let Some(tab) = self.tabs.iter_mut().find(|tab| same(tab)) {
-            if tab.book().and_then(|open| open.page.as_ref()) != book.page.as_ref() {
-                tab.document_id = None;
+        if let Some(index) = self.tabs.iter().position(same) {
+            let id = self.tabs[index].id;
+            if self.tabs[index].book().and_then(|open| open.page.as_ref()) != book.page.as_ref() {
+                self.tabs[index].document_id = None;
             }
-            tab.content = Content::Book(Box::new(book));
-            self.active = tab.id;
+            self.tabs[index].content = Content::Book(Box::new(book));
+            self.activate(id);
             return;
         }
         let tab = Tab::new(Content::Book(Box::new(book)));
@@ -208,12 +280,18 @@ impl Tabs {
 
     fn push(&mut self, tab: Tab) {
         self.active = tab.id;
+        self.selected.clear();
+        self.anchor = Some(tab.id);
         self.tabs.push(tab);
     }
 
     pub fn close(&mut self, id: Uuid) {
         let Some(index) = self.tabs.iter().position(|t| t.id == id) else { return };
         self.tabs.remove(index);
+        self.selected.retain(|selected| *selected != id);
+        if self.anchor == Some(id) {
+            self.anchor = None;
+        }
         if self.tabs.is_empty() {
             self.tabs.push(Tab::empty());
         }

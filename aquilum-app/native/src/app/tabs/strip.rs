@@ -25,7 +25,7 @@ impl App {
                     crate::tabs::Content::Book(_) => Some(crate::ui::icons::BOOK_OPEN),
                     _ => None,
                 };
-                widgets.push(TabButton::new(tab.id, &title, tab.id == active, tab.path().is_some(), icon).erased());
+                widgets.push(TabButton::new(tab.id, &title, tab.id == active, self.tabs.is_selected(tab.id), tab.path().is_some(), icon).erased());
             }
         }
         widgets

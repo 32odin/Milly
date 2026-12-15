@@ -330,6 +330,16 @@ counter. Regex matches drive stepping and paragraph/table highlighting;
 step. An invalid pattern shows a short regex-error label in the counter. Regex
 compilation and replacement now live in the shared `patterns` module.
 
+## Follow-up - Multi-select tabs (done)
+
+Ctrl/Cmd-click toggles a tab in the selection and Shift-click extends the range
+from the anchor; modified clicks leave the active tab unchanged. Non-active
+selected tabs use the accent-subtle surface, and selected tabs use accent
+text/icon; the tab menu offers **Close selected tabs** and **Close other tabs**,
+including on graph, book and empty tabs. A plain click clears the selection,
+bulk close clears it and activates a surviving neighbour. The selection is
+transient and is not saved in sessions.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface
