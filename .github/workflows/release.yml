@@ -1,6 +1,8 @@
 # Release packages for Windows, macOS, Linux and Android: cargo-packager (NSIS, .app, DMG, AppImage), nfpm (deb, rpm) and Gradle (APK).
 # Run by hand. Every package is installed and launched on a clean machine before it is uploaded as an artifact;
 # the GitHub release is created from these artifacts by hand, so the updater never sees an unchecked build.
+# Before a public Milly release, complete docs/RELEASE.md. This workflow still
+# contains Aquilum artifact names, update checks and data paths.
 name: Release
 
 on:

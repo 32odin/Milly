@@ -120,3 +120,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 - Do not move/rename `aquilum-*` or patch `native/vendor/*`.
 - Do not run full workspace tests for a one-file change.
 - Do not change AGPL/API_VERSION without an ADR.
+
+## Before any public release
+
+At the very end, complete the [release checklist](RELEASE.md). In particular:
+switch or disable the Aquilum auto-update feed/key, rebrand the release workflow
+and installers, update user-facing links, choose the first Milly version/tag,
+sign the build and test a clean install/update/uninstall.
