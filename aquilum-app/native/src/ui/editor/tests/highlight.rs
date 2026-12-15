@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 
-use masonry::core::keyboard::NamedKey;
+use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 
-use super::support::{TAG, command_key, editor_id, focused, named, selected, text, typing};
+use super::support::{TAG, command_key, editor_id, focused, named, press, selected, text, typing};
 use crate::ui::editor::TextEditor;
 use crate::ui::editor::resolve::{Book, Fetch, Grid, Media, Request, Resolver, Suggestions};
 use milly_content::highlight::HighlightColor as C;
@@ -275,6 +275,32 @@ fn formatting_applies_changes_and_toggles_highlight_colors() {
     select(&mut root, 1, 6);
     format(&mut root, C::Red);
     assert_eq!(text(&root), "`hello`", "formatting stays literal inside inline code");
+}
+
+#[test]
+fn ctrl_shift_h_toggles_default_highlight_and_clears_colored_highlight() {
+    let _lang = crate::i18n::locked("en");
+    let toggle = |root: &mut masonry::app::RenderRoot| {
+        press(root, Key::Character("h".into()), crate::test_dir::command() | Modifiers::SHIFT);
+    };
+    let (mut root, _) = editor("hello world");
+    select(&mut root, 0, 5);
+    toggle(&mut root);
+    assert_eq!(text(&root), "==hello== world");
+    assert_eq!(selected(&root), "hello");
+    toggle(&mut root);
+    assert_eq!(text(&root), "hello world");
+    assert_eq!(selected(&root), "hello");
+
+    let (mut root, _) = editor("hello world");
+    select(&mut root, 2, 2);
+    toggle(&mut root);
+    assert_eq!(text(&root), "==hello== world", "the word under the caret is wrapped");
+
+    let (mut root, _) = editor("==🔴hello==");
+    select(&mut root, 6, 11);
+    toggle(&mut root);
+    assert_eq!(text(&root), "hello", "the shortcut removes any active highlight");
 }
 
 #[test]

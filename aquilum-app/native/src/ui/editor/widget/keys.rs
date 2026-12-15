@@ -53,6 +53,7 @@ impl TextEditor {
                 };
                 edited = self.toggle_mark(mark);
             }
+            (Some(Command::Highlight), _) if rich && !self.readonly => edited = self.toggle_highlight(),
             (Some(Command::Indent | Command::Outdent), _) if rich && !self.readonly && self.indents() => edited = self.indent(command == Some(Command::Indent)),
             (Some(Command::PageUp | Command::PageDown), _) if !self.single_line => {
                 ctx.submit_action::<TextAction>(TextAction::Page { down: command == Some(Command::PageDown), extend });

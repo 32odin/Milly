@@ -46,8 +46,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   swatch. The editor context menu's Formatting menu also has Bold/Italic/
   Strikethrough/Inline code and a Formatting -> Highlight submenu with the same
   theme swatches, checked current color, in-place color change, toggle-off and
-  a Custom color picker for `{#rrggbb}`; custom vault themes can override all
-  seven `highlight_*` tokens. See `DESIGN.md` and the follow-up section in
+  a Custom color picker for `{#rrggbb}`; `Ctrl/Cmd+Shift+H` toggles the
+  default highlight or removes an active one; custom vault themes can override
+  all seven `highlight_*` tokens. See `DESIGN.md` and the follow-up section in
   `UI-ROADMAP.md`.
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension

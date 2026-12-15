@@ -29,6 +29,11 @@ impl TextEditor {
         markdown::highlight_at(&text, local).map(|(_, _, color)| color)
     }
 
+    pub(super) fn toggle_highlight(&mut self) -> bool {
+        let color = self.highlight_at_selection().unwrap_or(HighlightColor::Default);
+        self.apply_highlight(color)
+    }
+
     pub(super) fn apply_highlight(&mut self, color: HighlightColor) -> bool {
         let range = self.selection();
         let (line_start, line_end) = (self.doc.line_at(range.start).start, self.doc.line_at(range.end).end);

@@ -181,6 +181,10 @@ widgets.
   picked `#rrggbb` is applied on close as `=={#rrggbb}text==`, and reopening the
   menu shows that custom color and check on the custom row. Custom themes also
   accept all seven `highlight_*` colors; starter export includes them.
+- `Ctrl/Cmd+Shift+H` in the Markdown editor toggles the default highlight on the
+  selection or word under the caret; pressing it inside any existing highlight
+  (default, named, custom) removes the highlight. It is listed in Settings ->
+  Shortcuts as Highlight / Подсветка.
 
 ## Before you finish a UI change
 

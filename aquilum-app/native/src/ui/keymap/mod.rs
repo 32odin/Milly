@@ -115,6 +115,7 @@ pub enum Command {
     Italic,
     Strike,
     Code,
+    Highlight,
     Indent,
     Outdent,
     LineBreak,
