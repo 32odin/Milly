@@ -119,6 +119,9 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
   shared focus ring, and supports Enter/Space; all popup menus (file, tab,
   sort, windows, dropdowns, settings, workspaces) support Up/Down/Enter/Esc
   and skip disabled items; icon-only controls have labels and tooltips.
+- **Menus and lists:** menu entries carry icon, disabled, divided, shortcut
+  and checked state through `Entry`'s builder; menu rows are 28px and list
+  rows 32px; settings action menus use icon-bearing entries.
 - **Intentional patterns are documented:** Spotlight-like headerless lookup
   dialogs (Search, Goto, Replace, Templates) stay headerless with a search box,
   footer hint row and footer close button, and keep a consistent accessible

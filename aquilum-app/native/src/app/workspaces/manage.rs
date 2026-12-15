@@ -45,7 +45,7 @@ impl App {
         let entries: Vec<Entry<'_>> = items
             .iter()
             .zip(COMMANDS)
-            .map(|((label, icon, disabled), command)| Entry { label, icon: Some(*icon), disabled: *disabled, divided: *command == Command::Delete })
+            .map(|((label, icon, disabled), command)| Entry::new(label).icon(*icon).disabled(*disabled).divided(*command == Command::Delete))
             .collect();
         let menu = Menu::entries(&t("workspaces.actions"), &entries);
         let layer = menu.id();

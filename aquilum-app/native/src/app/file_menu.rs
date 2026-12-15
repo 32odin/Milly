@@ -126,7 +126,12 @@ impl App {
         let items: Vec<crate::ui::menu::Entry<'_>> = labels
             .iter()
             .enumerate()
-            .map(|(index, (label, icon))| crate::ui::menu::Entry { label, icon: Some(*icon), disabled: disabled_flags[index], divided: index > 0 && commands[index].group() != commands[index - 1].group() })
+            .map(|(index, (label, icon))| {
+                crate::ui::menu::Entry::new(label)
+                    .icon(*icon)
+                    .disabled(disabled_flags[index])
+                    .divided(index > 0 && commands[index].group() != commands[index - 1].group())
+            })
             .collect();
         let names: Vec<String> = std::iter::once(t("palette.none")).chain(palette::NAMES.iter().map(|name| palette::label(name))).collect();
         let theme = crate::ui::theme::current();

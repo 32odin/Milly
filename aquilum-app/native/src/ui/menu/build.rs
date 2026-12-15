@@ -20,13 +20,17 @@ pub(super) struct Row {
     icon: Option<icons::Icon>,
     disabled: bool,
     divided: bool,
+    shortcut: Option<String>,
+    checked: Option<bool>,
 }
 
 pub(super) fn lay<'a>(rows: &'a [Row], order: &'a [usize], query: &str, checked: Option<usize>, current: Option<usize>, kind: impl Fn(usize) -> Kind + 'a) -> impl Iterator<Item = (bool, NewWidget<MenuItem>)> + 'a {
     let matcher = Matcher::new(query.trim(), IGNORE_CASE);
+    let checkable = checked.is_some() || rows.iter().any(|row| row.checked.is_some());
     order.iter().enumerate().map(move |(at, &index)| {
         let row = &rows[index];
-        let mut item = MenuItem::new(index, &row.label, row.icon, row.disabled, checked == Some(index), checked.is_some(), kind(index));
+        let selected = row.checked.unwrap_or(checked == Some(index));
+        let mut item = MenuItem::new(index, &row.label, row.icon, row.disabled, selected, checkable, kind(index), row.shortcut.as_deref());
         item.current = current == Some(at);
         item.found = (!matcher.is_empty()).then(|| matcher.first(&row.label)).flatten();
         (matcher.is_empty() && at > 0 && row.divided, NewWidget::new(item))
@@ -80,7 +84,17 @@ impl Menu {
     }
 
     fn build(label: &str, items: &[Entry<'_>], checked: Option<usize>, width: Option<f64>, subs: &[Submenu<'_>], hint: Option<&str>, query: &str) -> NewWidget<Self> {
-        let rows: Vec<Row> = items.iter().map(|item| Row { label: item.label.to_owned(), icon: item.icon, disabled: item.disabled, divided: item.divided }).collect();
+        let rows: Vec<Row> = items
+            .iter()
+            .map(|item| Row {
+                label: item.label.to_owned(),
+                icon: item.icon,
+                disabled: item.disabled,
+                divided: item.divided,
+                shortcut: item.shortcut.map(str::to_owned),
+                checked: item.checked,
+            })
+            .collect();
         let enabled: Vec<usize> = rows.iter().enumerate().filter(|(_, row)| !row.disabled).map(|(index, _)| index).collect();
         let order: Vec<usize> = (0..rows.len()).collect();
         let kind = |index| {
@@ -137,5 +151,5 @@ impl Menu {
 }
 
 fn plain_entries<'a>(items: &[&'a str]) -> Vec<Entry<'a>> {
-    items.iter().map(|&label| Entry { label, icon: None, disabled: false, divided: false }).collect()
+    items.iter().map(|&label| Entry::new(label)).collect()
 }

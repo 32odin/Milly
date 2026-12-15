@@ -50,6 +50,11 @@ widgets.
   field metrics); chips/tags are 24px; icon buttons are 32px (small 24px,
   inline steppers 28px). Settings rows keep controls beside the label when
   they fit in half the row.
+- **Menus and lists:** menu rows are compact 28px (`MENU_ROW_HEIGHT`,
+  `SUGGEST_ROW_HEIGHT`); list rows (settings, documents, file tree) are 32px.
+  Build menu entries with `menu::Entry::new(...)` and its icon/disabled/
+  divided/shortcut/checked builder methods; checked marks share one right-hand
+  column and shortcuts use the muted small style.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

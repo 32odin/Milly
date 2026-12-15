@@ -5,7 +5,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- UI slices U1–U8 are done: states/danger confirmations/headers/control
+- UI slices U1–U9 are done: states/danger confirmations/headers/control
   chrome/empty state (U1); ui::lint token guards, tokenised metrics and shared
   border helpers (U2); platform appearance layer and per-OS token overrides
   (U3); settings controls and rows (U4: row share, 28px steppers, swatch
@@ -18,11 +18,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   view close button, tokenised splash/fallback widths); feedback and errors
   (U7: queued notice channel for update bar/dictation/mutation failures,
   danger error notices, shared save/open retry size, graph notice real
-  focusable button); keyboard and focus (U8: one shared focus ring and
-  Enter/Space activation for listed controls, arrow/Enter/Esc navigation for
-  all popup menus, accessible labels and tooltips). Audit:
+  focusable button); keyboard and focus (U8: shared focus ring and
+  Enter/Space activation for controls, arrow/Enter/Esc navigation for all
+  popup menus); menus and popups (U9: Entry shortcut/checked data and builder,
+  icon-bearing settings menus, 28px menu rows vs 32px list rows). Audit:
   [UI-AUDIT.md](UI-AUDIT.md), plan: [UI-ROADMAP.md](UI-ROADMAP.md). Next UI
-  slice: U9 menus and popups (part 1 pieces done).
+  slice: U10 screen polish.
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
   cached packages, built-in production trust key) and W7.59 safe extension
   points (API v5, ADR-0034) are done; the plugin roadmap is complete.
@@ -71,8 +72,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    ETag/Last-Modified, cached package reuse, built-in production minisign
    catalog key.
 7. **UI consistency and usability** — audit in [UI-AUDIT.md](UI-AUDIT.md),
-   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U8 done; next U9
-   menus, then U10 screen polish (U9 part 1 pieces are already in).
+   ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U9 done; next U10
+   screen polish.
 
 ## Do not
 

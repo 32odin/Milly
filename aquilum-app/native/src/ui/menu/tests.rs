@@ -8,10 +8,7 @@ use crate::ui::tokens::size;
 use crate::ui::widgets::{Rule, beside};
 
 fn rows(divided: bool) -> Vec<(f64, bool)> {
-    let entries = [
-        Entry { label: "Отменить", icon: None, disabled: false, divided: false },
-        Entry { label: "Копировать", icon: None, disabled: false, divided },
-    ];
+    let entries = [Entry::new("Отменить"), Entry::new("Копировать").divided(divided)];
     let mut root = RenderRoot::new(Menu::entries("меню", &entries).erased(), |_| {}, crate::test_dir::options(300, 300, 1.0));
     let _ = root.redraw();
     let mut list: WidgetRef<'_, dyn Widget> = root.get_layer_root(0);
@@ -56,7 +53,7 @@ fn frame(widget: WidgetRef<'_, dyn Widget>) -> Rect {
 
 #[test]
 fn items_sit_four_pixels_inside_the_menu_and_layers_keep_fractional_positions() {
-    let entries = [Entry { label: "Копировать", icon: None, disabled: false, divided: false }, Entry { label: "Вставить", icon: None, disabled: false, divided: false }];
+    let entries = [Entry::new("Копировать"), Entry::new("Вставить")];
     let mut root = RenderRoot::new(Menu::entries("меню", &entries).erased(), |_| {}, crate::test_dir::options(300, 300, 1.0));
     let _ = root.redraw();
     let menu = root.get_layer_root(0);
@@ -78,11 +75,7 @@ fn count<W: Widget + masonry::core::FromDynWidget + ?Sized>(widget: WidgetRef<'_
 
 #[test]
 fn a_searchable_menu_filters_its_items_moves_with_arrows_and_keeps_the_indices() {
-    let entries = [
-        Entry { label: "Копировать", icon: None, disabled: false, divided: false },
-        Entry { label: "Вставить", icon: None, disabled: false, divided: true },
-        Entry { label: "Как текст вставить", icon: None, disabled: false, divided: false },
-    ];
+    let entries = [Entry::new("Копировать"), Entry::new("Вставить").divided(true), Entry::new("Как текст вставить")];
     let menu = Menu::searchable("меню", &entries, "Найти");
     let (layer, field) = (menu.id(), menu.widget.search_field());
     let mut root = RenderRoot::new(menu.erased(), |_| {}, crate::test_dir::options(300, 300, 1.0));
@@ -131,11 +124,7 @@ fn any_menu_can_highlight_the_item_the_keys_point_at() {
 
 #[test]
 fn plain_menus_move_their_highlight_with_arrows_and_skip_disabled_items() {
-    let entries = [
-        Entry { label: "Один", icon: None, disabled: false, divided: false },
-        Entry { label: "Нельзя", icon: None, disabled: true, divided: false },
-        Entry { label: "Три", icon: None, disabled: false, divided: false },
-    ];
+    let entries = [Entry::new("Один"), Entry::new("Нельзя").disabled(true), Entry::new("Три")];
     let menu = Menu::entries("меню", &entries);
     let layer = menu.id();
     let mut root = RenderRoot::new(menu.erased(), |_| {}, crate::test_dir::options(300, 300, 1.0));
@@ -184,7 +173,7 @@ fn offered_items_mark_what_was_typed() {
 #[test]
 fn a_searchable_menu_is_wide_enough_for_its_hint() {
     let width = |hint: &str| {
-        let entries = [Entry { label: "Дата", icon: None, disabled: false, divided: false }];
+        let entries = [Entry::new("Дата")];
         let mut root = RenderRoot::new(Menu::entries("основа", &entries).erased(), |_| {}, crate::test_dir::options(600, 300, 1.0));
         root.add_layer(Menu::searchable("меню", &entries, hint), Point::ZERO);
         let _ = root.redraw();
@@ -192,4 +181,28 @@ fn a_searchable_menu_is_wide_enough_for_its_hint() {
     };
     let (short, long) = (width("Найти"), width("Найти команду с очень длинной подсказкой"));
     assert!(long > short + 150.0, "меню не расширилось под подсказку: {short} и {long}");
+}
+
+#[test]
+fn entries_render_shortcuts_checked_marks_and_compact_menu_rows() {
+    let entries = [
+        Entry::new("Копировать").shortcut("Ctrl+C").checked(true),
+        Entry::new("Вставить").shortcut("Ctrl+V").checked(false),
+    ];
+    let menu = Menu::entries("меню", &entries);
+    let layer = menu.id();
+    let mut root = RenderRoot::new(menu.erased(), |_| {}, crate::test_dir::options(360, 300, 1.0));
+    let _ = root.redraw();
+    let mut items = Vec::new();
+    fn walk(widget: WidgetRef<'_, dyn Widget>, items: &mut Vec<(f64, bool, Option<String>)>) {
+        if let Some(item) = widget.downcast::<MenuItem>() {
+            items.push((item.ctx().bounding_box().height(), item.inner().checked(), item.inner().shortcut().map(str::to_owned)));
+        }
+        widget.children().into_iter().for_each(|child| walk(child, items));
+    }
+    walk(root.get_layer_root(0), &mut items);
+    assert_eq!(items, [(28.0, true, Some("Ctrl+C".into())), (28.0, false, Some("Ctrl+V".into()))], "menu rows are 28px and keep shortcut/checked data");
+    assert_eq!(size::MENU_ROW_HEIGHT, 28.0);
+    assert_eq!(size::SUGGEST_ROW_HEIGHT, 28.0);
+    assert!(Menu::chosen(&root, layer).is_none());
 }

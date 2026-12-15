@@ -32,8 +32,10 @@ pub(super) struct MenuItem {
     checked: bool,
     checkable: bool,
     kind: Kind,
+    shortcut: Option<String>,
     swatch: Option<Option<Color>>,
     line: text::Line,
+    shortcut_line: text::Line,
     press: Press,
     touch: bool,
     pub(super) current: bool,
@@ -42,7 +44,7 @@ pub(super) struct MenuItem {
 }
 
 impl MenuItem {
-    pub(super) fn new(index: usize, label: &str, icon: Option<icons::Icon>, disabled: bool, checked: bool, checkable: bool, kind: Kind) -> Self {
+    pub(super) fn new(index: usize, label: &str, icon: Option<icons::Icon>, disabled: bool, checked: bool, checkable: bool, kind: Kind, shortcut: Option<&str>) -> Self {
         MenuItem {
             index,
             parent: 0,
@@ -52,8 +54,10 @@ impl MenuItem {
             checked,
             checkable,
             kind,
+            shortcut: shortcut.map(str::to_owned),
             swatch: None,
             line: text::Line::default(),
+            shortcut_line: text::Line::default(),
             press: Press::default(),
             touch: false,
             current: false,
@@ -71,11 +75,21 @@ impl MenuItem {
     }
 
     pub(super) fn swatch(parent: usize, index: usize, swatch: &super::Swatch<'_>, checked: bool) -> Self {
-        MenuItem { parent, swatch: Some(swatch.color), ..Self::new(index, swatch.label, None, false, checked, true, Kind::Sub) }
+        MenuItem { parent, swatch: Some(swatch.color), ..Self::new(index, swatch.label, None, false, checked, true, Kind::Sub, None) }
     }
 
     pub(super) fn index(&self) -> usize {
         self.index
+    }
+
+    #[cfg(test)]
+    pub(super) fn checked(&self) -> bool {
+        self.checked
+    }
+
+    #[cfg(test)]
+    pub(super) fn shortcut(&self) -> Option<&str> {
+        self.shortcut.as_deref()
     }
 
     fn choice(&self) -> Option<MenuChoice> {
@@ -94,8 +108,13 @@ impl MenuItem {
         text::Style::ui(size::SIZE_20)
     }
 
+    fn shortcut_style() -> text::Style {
+        text::Style::small()
+    }
+
     pub(super) fn height() -> f64 {
-        size::PADDING_2XS * 2.0 + Self::style().line_height
+        let line = Self::style().line_height;
+        size::MENU_ROW_HEIGHT.max(line + (size::MENU_ROW_HEIGHT - size::SIZE_20))
     }
 }
 
@@ -131,6 +150,7 @@ impl Widget for MenuItem {
             }
             Update::FontsChanged => {
                 self.line.clear();
+                self.shortcut_line.clear();
                 ctx.request_layout();
             }
             _ => {}
@@ -143,9 +163,10 @@ impl Widget for MenuItem {
         fixed_height(axis, len_req, Self::height(), || {
             let (fcx, lcx) = ctx.text_contexts();
             let width = self.line.width(fcx, lcx, &self.label, Self::style());
+            let shortcut = self.shortcut.as_deref().map_or(0.0, |shortcut| self.shortcut_line.width(fcx, lcx, shortcut, Self::shortcut_style()).ceil() + size::GAP_MD);
             let icon = if self.leads() { size::SIZE_20 + size::GAP_MD } else { 0.0 };
             let check = if self.checkable || self.kind == Kind::Parent { size::SIZE_20 + size::GAP_MD } else { 0.0 };
-            width.ceil() + size::PADDING_XS * 2.0 + icon + check
+            width.ceil() + size::PADDING_XS * 2.0 + icon + shortcut + check
         })
     }
 
@@ -185,8 +206,6 @@ impl Widget for MenuItem {
             icon.draw(painter, Point::new(bounds.x0 + size::PADDING_XS, icon_top), size::SIZE_20, 1.2, color);
         }
         let check = if self.checkable || self.kind == Kind::Parent { size::SIZE_20 + size::GAP_MD } else { 0.0 };
-        let available = (bounds.width() - size::PADDING_XS * 2.0 - check - lead).max(0.0);
-        let layout = self.line.layout(ctx, &self.label, available, style);
         let color = if self.disabled {
             t.text_disabled
         } else if hovered {
@@ -194,6 +213,30 @@ impl Widget for MenuItem {
         } else {
             t.text_primary
         };
+        let shortcut_width = if let Some(shortcut) = &self.shortcut {
+            let style = Self::shortcut_style();
+            let layout = self.shortcut_line.layout(ctx, shortcut, bounds.width(), style);
+            let width = f64::from(layout.width());
+            let color = if self.disabled {
+                t.text_disabled
+            } else if hovered {
+                t.text_on_accent
+            } else {
+                t.text_muted
+            };
+            render_text(
+                painter,
+                Affine::translate((bounds.x1 - size::PADDING_XS - check - width, bounds.center().y - style.line_height / 2.0)),
+                layout,
+                &[color.into()],
+                true,
+            );
+            width + size::GAP_MD
+        } else {
+            0.0
+        };
+        let available = (bounds.width() - size::PADDING_XS * 2.0 - check - lead - shortcut_width).max(0.0);
+        let layout = self.line.layout(ctx, &self.label, available, style);
         let left = bounds.x0 + size::PADDING_XS + lead;
         if let Some(found) = &self.found {
             let x = |at, affinity| Cursor::from_byte_index(layout, at, affinity).geometry(layout, 0.0).x0;

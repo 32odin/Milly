@@ -144,7 +144,11 @@ impl App {
                     (MenuCommand::Note(NoteCommand::Redo), _) | (MenuCommand::Cover(_), MenuCommand::Note(_)) | (MenuCommand::Note(NoteCommand::Close), MenuCommand::Plugin(_))
                 )
         };
-        let entries: Vec<Entry<'_>> = items.iter().enumerate().map(|(index, (_, (label, icon), disabled))| Entry { label, icon: Some(*icon), disabled: *disabled, divided: divided(index) }).collect();
+        let entries: Vec<Entry<'_>> = items
+            .iter()
+            .enumerate()
+            .map(|(index, (_, (label, icon), disabled))| Entry::new(label).icon(*icon).disabled(*disabled).divided(divided(index)))
+            .collect();
         let menu = Menu::entries(&t("editor.noteActions"), &entries);
         let commands = items.iter().map(|&(command, ..)| command).collect();
         self.show_menu(root, menu, trigger, |layer| Popup::Menu { layer, commands });
@@ -154,7 +158,7 @@ impl App {
         let (wide, noted) = (self.interface.wide(), self.reader_has_note());
         let commands: Vec<NoteCommand> = [NoteCommand::BookNote, NoteCommand::Wide, NoteCommand::Reading].into_iter().filter(|&command| !(self.compact() && command == NoteCommand::Wide)).collect();
         let labels: Vec<_> = commands.iter().map(|command| command.entry(wide, noted, Mode::Live)).collect();
-        let entries: Vec<Entry<'_>> = labels.iter().enumerate().map(|(index, (label, icon))| Entry { label, icon: Some(*icon), disabled: false, divided: index == 1 }).collect();
+        let entries: Vec<Entry<'_>> = labels.iter().enumerate().map(|(index, (label, icon))| Entry::new(label).icon(*icon).divided(index == 1)).collect();
         let menu = Menu::entries(&t("reader.actions"), &entries);
         let commands = commands.into_iter().map(MenuCommand::Note).collect();
         self.show_menu(root, menu, trigger, |layer| Popup::Menu { layer, commands });

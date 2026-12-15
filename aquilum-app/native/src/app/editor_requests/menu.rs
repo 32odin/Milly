@@ -51,7 +51,11 @@ impl EditorCommand {
 impl App {
     pub(in crate::app) fn open_table_menu(&mut self, root: &mut RenderRoot, at: Point, commands: Vec<(TableCommand, bool)>) {
         let labels: Vec<String> = commands.iter().map(|(c, _)| t(c.label_key())).collect();
-        let entries: Vec<Entry<'_>> = commands.iter().zip(&labels).map(|((c, enabled), label)| Entry { label, icon: Some(c.icon()), disabled: !enabled, divided: false }).collect();
+        let entries: Vec<Entry<'_>> = commands
+            .iter()
+            .zip(&labels)
+            .map(|((command, enabled), label)| Entry::new(label).icon(command.icon()).disabled(!enabled))
+            .collect();
         let menu = Menu::entries(&t("editor.table.menuAria"), &entries);
         let commands = commands.into_iter().map(|(c, _)| MenuCommand::Table(c)).collect();
         self.show_menu(root, menu, Rect::from_points(at, at), |layer| Popup::Menu { layer, commands });
@@ -62,7 +66,7 @@ impl App {
         let transform = widget.ctx().window_transform();
         let offered: Vec<usize> = (0..slash::ALL.len()).filter(|&index| widget.inner().offers(&slash::ALL[index])).collect();
         let labels: Vec<String> = offered.iter().map(|&index| slash::ALL[index].name()).collect();
-        let entries: Vec<Entry<'_>> = labels.iter().map(|label| Entry { label, icon: None, disabled: false, divided: false }).collect();
+        let entries: Vec<Entry<'_>> = labels.iter().map(|label| Entry::new(label)).collect();
         let menu = Menu::searchable(&t("editor.commands"), &entries, &t("editor.findCommand"));
         let field = menu.widget.search_field();
         let commands = offered.into_iter().map(|index| MenuCommand::Slash { editor, slash, index }).collect();
@@ -151,7 +155,15 @@ impl App {
         self.remove_editor_menu(root);
         let has_frontmatter = self.has_frontmatter();
         let labels: Vec<(String, icons::Icon)> = commands.iter().map(|command| command.entry()).collect();
-        let entries: Vec<Entry<'_>> = commands.iter().zip(&labels).map(|(&command, (label, icon))| Entry { label, icon: Some(*icon), disabled: command == EditorCommand::InsertFrontmatter && has_frontmatter, divided: false }).collect();
+        let entries: Vec<Entry<'_>> = commands
+            .iter()
+            .zip(&labels)
+            .map(|(&command, (label, icon))| {
+                Entry::new(label)
+                    .icon(*icon)
+                    .disabled(command == EditorCommand::InsertFrontmatter && has_frontmatter)
+            })
+            .collect();
         let widget = Menu::holding(Menu::entries(&t("editor.actions"), &entries), editor);
         let layer = widget.id();
         root.add_layer(widget, keep_at.unwrap_or(Point::ZERO));

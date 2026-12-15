@@ -67,12 +67,7 @@ impl App {
         let entries: Vec<crate::ui::menu::Entry<'_>> = labels
             .iter()
             .enumerate()
-            .map(|(index, label)| crate::ui::menu::Entry {
-                label,
-                icon: Some(crate::ui::icons::FILE_TEXT),
-                disabled: false,
-                divided: index == 0,
-            })
+            .map(|(index, label)| crate::ui::menu::Entry::new(label).icon(crate::ui::icons::FILE_TEXT).divided(index == 0))
             .collect();
         let menu = crate::ui::menu::Menu::entries(&format!("#{tag}"), &entries);
         let commands: Vec<crate::app::MenuCommand> = (0..labels.len())

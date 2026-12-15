@@ -176,11 +176,10 @@ impl App {
                     };
                     let entries: Vec<crate::ui::menu::Entry<'_>> = items
                         .iter()
-                        .map(|item| crate::ui::menu::Entry {
-                            label: item.label.as_str(),
-                            icon: icon(item.icon),
-                            disabled: !item.enabled,
-                            divided: false,
+                        .map(|item| {
+                            crate::ui::menu::Entry::new(item.label.as_str())
+                                .icon(icon(item.icon))
+                                .disabled(!item.enabled)
                         })
                         .collect();
                     let list = Menu::entries("", &entries);

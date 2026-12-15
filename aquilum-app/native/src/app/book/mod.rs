@@ -85,8 +85,8 @@ impl App {
         let labels = [t("book.replaceFile"), t("book.removeFile")];
         let has_file = self.fields().is_some_and(|f| f.text(BOOK_FILE).is_some_and(|s| !s.trim().is_empty()));
         let entries = [
-            Entry { label: &labels[0], icon: Some(crate::ui::icons::UPLOAD), disabled: false, divided: false },
-            Entry { label: &labels[1], icon: Some(crate::ui::icons::TRASH), disabled: !has_file, divided: true },
+            Entry::new(&labels[0]).icon(crate::ui::icons::UPLOAD),
+            Entry::new(&labels[1]).icon(crate::ui::icons::TRASH).disabled(!has_file).divided(true),
         ];
         let menu = Menu::entries(&t("book.fileActions"), &entries);
         let trigger = root.get_widget(button).map_or(Rect::ZERO, |w| w.ctx().bounding_box());
@@ -119,7 +119,7 @@ impl App {
         let Some((_, ids)) = self.note_ids.as_ref().map(|n| &n.hero) else { return };
         let actions = ids.menu.clone();
         let labels: Vec<_> = actions.iter().map(|action| action.entry()).collect();
-        let entries: Vec<Entry<'_>> = labels.iter().map(|(label, icon)| Entry { label, icon: Some(*icon), disabled: false, divided: false }).collect();
+        let entries: Vec<Entry<'_>> = labels.iter().map(|(label, icon)| Entry::new(label).icon(*icon)).collect();
         let menu = Menu::entries(&t("book.coverActions"), &entries);
         let trigger = root.get_widget(button).map_or(Rect::ZERO, |w| w.ctx().bounding_box());
         let commands = actions.into_iter().map(MenuCommand::Cover).collect();

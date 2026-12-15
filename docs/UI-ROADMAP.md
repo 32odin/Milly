@@ -17,7 +17,7 @@ new designs and OS differences are added as token/profile layers.
 | U6 | Dialogs and modals: lookup titles, info/error dialog, widths, plugin view close, outside-click rules | M | done |
 | U7 | Feedback and errors: queued notices, prominent errors, log-only failures surfaced | M | done |
 | U8 | Keyboard and focus: focusable controls, focus rings, arrow-key menus | L | done |
-| U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | part 1 done |
+| U9 | Menus and popups: entry data (shortcut/checked), icons in settings menus, row rhythm | S | done |
 | U10 | Screen polish: inert replace rows, chips/icon metrics, compact-mode sizes, gallery review | M | |
 
 ## U1 — States, danger confirmations, headers, control chrome (done)
@@ -153,9 +153,11 @@ Part 2: one `widgets::focus_ring` helper and `widgets::activates_key` key check 
   tab, sort, windows, dropdown lists, settings menus, workspaces).
 - Tooltips for icon-only/truncated controls; accessibility roles/labels audit.
 
-## U9 — Menus and popups (part 1)
+## U9 - Menus and popups (done)
 
 Part 1: settings Action::Menu items use Menu::entries with their icons and disabled state.
+
+Part 2: `Entry` gains optional `shortcut` and `checked` data plus a builder (`Entry::new(...).icon(...).disabled(...).divided(...).shortcut(...).checked(...)`) used by file, note, book, editor, panel, dictation, workspace and settings menus in place of parallel tuple reshaping; per-row checked marks render in the shared check column and shortcuts draw as muted captions at the right edge. Menu rows use the `MENU_ROW_HEIGHT` component token (28px; `SUGGEST_ROW_HEIGHT` aligned to 28px), while list rows stay 32px, and the rule is documented in `DESIGN.md`.
 
 - Extend `Entry` with optional shortcut and checked fields; map settings
   `Action::Menu` to icon-bearing entries; unify menu row height (28px) vs

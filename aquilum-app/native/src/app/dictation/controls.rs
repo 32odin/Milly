@@ -113,9 +113,11 @@ impl App {
         let Some(trigger) = root.get_widget(id).map(|w| w.ctx().bounding_box()) else { return };
         let selected = self.workspace.core.settings.get_config().dictation.source;
         let labels: Vec<_> = Source::CHOICES.iter().map(|key| Source::mode_label(key)).collect();
-        let entries: Vec<_> = Source::CHOICES.iter().zip(&labels).map(|(&key, label)| Entry {
-            label, icon: (key == Source::key(&selected)).then_some(icons::CHECK), disabled: false, divided: false,
-        }).collect();
+        let entries: Vec<_> = Source::CHOICES
+            .iter()
+            .zip(&labels)
+            .map(|(&key, label)| Entry::new(label).icon((key == Source::key(&selected)).then_some(icons::CHECK)))
+            .collect();
         let menu = Menu::entries(&t("settings.dictation.source.label"), &entries);
         let commands = Source::CHOICES.iter().map(|key| MenuCommand::DictationSource(key)).collect();
         self.show_menu(root, menu, trigger, |layer| Popup::Menu { layer, commands });

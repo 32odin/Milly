@@ -25,9 +25,43 @@ pub enum MenuChoice {
     Open,
 }
 
+#[derive(Clone, Copy)]
 pub struct Entry<'a> {
     pub label: &'a str,
     pub icon: Option<icons::Icon>,
     pub disabled: bool,
     pub divided: bool,
+    pub shortcut: Option<&'a str>,
+    pub checked: Option<bool>,
+}
+
+impl<'a> Entry<'a> {
+    pub const fn new(label: &'a str) -> Self {
+        Entry { label, icon: None, disabled: false, divided: false, shortcut: None, checked: None }
+    }
+
+    pub fn icon(mut self, icon: impl Into<Option<icons::Icon>>) -> Self {
+        self.icon = icon.into();
+        self
+    }
+
+    pub const fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub const fn divided(mut self, divided: bool) -> Self {
+        self.divided = divided;
+        self
+    }
+
+    pub const fn shortcut(mut self, shortcut: &'a str) -> Self {
+        self.shortcut = Some(shortcut);
+        self
+    }
+
+    pub const fn checked(mut self, checked: bool) -> Self {
+        self.checked = Some(checked);
+        self
+    }
 }
