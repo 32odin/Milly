@@ -23,7 +23,8 @@ impl TextEditor {
         }
         let media = self.allows_media();
         let inserts = media && !self.table_active() && self.relay.is_none();
-        let menu = ContextMenu { around: transform.transform_rect_bbox(local), selected: bounds.is_some(), inserts, media };
+        let formatting = self.can_format();
+        let menu = ContextMenu { around: transform.transform_rect_bbox(local), selected: bounds.is_some(), inserts, media, formatting };
         self.menu = Menu::Shown(Some(local), menu, None);
         submit(TextAction::Menu(Some(menu)));
     }

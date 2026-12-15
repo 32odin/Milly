@@ -36,11 +36,12 @@ pub struct Entry<'a> {
     pub shortcut: Option<&'a str>,
     pub checked: Option<bool>,
     pub swatch: Option<Color>,
+    pub submenu: bool,
 }
 
 impl<'a> Entry<'a> {
     pub const fn new(label: &'a str) -> Self {
-        Entry { label, icon: None, disabled: false, divided: false, shortcut: None, checked: None, swatch: None }
+        Entry { label, icon: None, disabled: false, divided: false, shortcut: None, checked: None, swatch: None, submenu: false }
     }
 
     pub fn icon(mut self, icon: impl Into<Option<icons::Icon>>) -> Self {
@@ -70,6 +71,13 @@ impl<'a> Entry<'a> {
 
     pub const fn swatch(mut self, color: Color) -> Self {
         self.swatch = Some(color);
+        self
+    }
+
+    /// Marks the row as a submenu entry (chevron and hover intent) whose
+    /// target menu is opened by the host.
+    pub const fn submenu(mut self) -> Self {
+        self.submenu = true;
         self
     }
 }

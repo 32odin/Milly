@@ -3,11 +3,14 @@ use masonry::core::{ErasedAction, WidgetId};
 use masonry::kurbo::{Point, Rect};
 
 use super::super::{App, MenuCommand, Popup};
+use milly_content::highlight::HighlightColor;
+
 use crate::frontmatter;
 use crate::i18n::t;
-use crate::ui::editor::{ContextMenu, TableCommand, TextAction, TextEditor, slash};
+use crate::ui::editor::{ContextMenu, Mark, TableCommand, TextAction, TextEditor, highlight_label, slash};
 use crate::ui::icons;
-use crate::ui::menu::{Entry, Menu, MenuChoice};
+use crate::ui::menu::{Entry, Menu, MenuChoice, Submenu, Swatch};
+use crate::ui::theme;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EditorCommand {
@@ -32,6 +35,15 @@ const CARET: &[EditorCommand] = &[
 ];
 const MEDIA: &[EditorCommand] = &[EditorCommand::Paste, EditorCommand::SelectAll, EditorCommand::UploadImage];
 const PLAIN: &[EditorCommand] = &[EditorCommand::Paste, EditorCommand::SelectAll];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormatCommand {
+    Bold,
+    Italic,
+    Strike,
+    Code,
+    Highlight(HighlightColor),
+}
 
 impl EditorCommand {
     fn entry(self) -> (String, icons::Icon) {
@@ -111,7 +123,13 @@ impl App {
             command @ (Command::ListNext | Command::ListPrevious) => Menu::step(root, layer, command == Command::ListNext),
             Command::ListOpen => {
                 let item = Menu::chosen(root, layer)?;
+                let has_sub = root.get_widget(layer).and_then(|menu| menu.downcast::<Menu>()).is_some_and(|menu| menu.inner().has_sub(item));
                 let Some(Popup::Menu { commands, .. }) = self.popup.take() else { return None };
+                if has_sub {
+                    root.edit_widget(layer, |mut menu| Menu::show_sub(&mut menu.downcast(), item));
+                    self.popup = Some(Popup::Menu { layer, commands });
+                    return Some(super::super::Outcome::default());
+                }
                 return Some(self.menu_choice(root, layer, &commands, item));
             }
             Command::Close if slash => {
@@ -168,7 +186,7 @@ impl App {
         let has_frontmatter = self.has_frontmatter();
         let labels: Vec<(String, icons::Icon)> = commands.iter().map(|command| command.entry()).collect();
         let shortcuts: Vec<Option<String>> = commands.iter().map(|command| command.shortcut()).collect();
-        let entries: Vec<Entry<'_>> = commands
+        let mut entries: Vec<Entry<'_>> = commands
             .iter()
             .zip(&labels)
             .zip(&shortcuts)
@@ -182,6 +200,10 @@ impl App {
                 }
             })
             .collect();
+        let formatting_label = t("editor.formatting");
+        if menu.formatting {
+            entries.push(Entry::new(&formatting_label).icon(icons::TYPE).divided(true).submenu());
+        }
         let widget = Menu::holding(Menu::entries(&t("editor.actions"), &entries), editor);
         let layer = widget.id();
         root.add_layer(widget, keep_at.unwrap_or(Point::ZERO));
@@ -201,6 +223,15 @@ impl App {
             return false;
         }
         if let Some(MenuChoice::Item(index)) = action.downcast_ref::<MenuChoice>() {
+            if *index == commands.len() {
+                let at = root.get_widget(layer).map(|menu| menu.ctx().bounding_box().origin()).unwrap_or(Point::ZERO);
+                let can_format = root.get_widget(editor).and_then(|w| w.downcast::<TextEditor>()).is_some_and(|w| w.inner().can_format());
+                if can_format {
+                    self.close_editor_menu(root);
+                    self.open_format_menu(root, editor, at);
+                }
+                return true;
+            }
             let command = commands.get(*index).copied();
             if command != Some(EditorCommand::SelectAll) {
                 self.close_editor_menu(root);
@@ -210,6 +241,63 @@ impl App {
             }
         }
         true
+    }
+
+    fn open_format_menu(&mut self, root: &mut RenderRoot, editor: WidgetId, at: Point) {
+        let colors: Vec<HighlightColor> = std::iter::once(HighlightColor::Default).chain(HighlightColor::NAMED).collect();
+        let swatch_labels: Vec<String> = colors.iter().map(|color| highlight_label(*color)).collect();
+        let swatches: Vec<Swatch<'_>> = swatch_labels
+            .iter()
+            .zip(&colors)
+            .map(|(label, color)| Swatch { label, color: Some(theme::highlight(*color)), icon: None })
+            .collect();
+        let checked = root
+            .get_widget(editor)
+            .and_then(|w| w.downcast::<TextEditor>())
+            .and_then(|w| w.inner().highlight_at_selection())
+            .and_then(|current| colors.iter().position(|color| *color == current))
+            .unwrap_or(usize::MAX);
+        let labels = [
+            t("settings.shortcuts.bold"),
+            t("settings.shortcuts.italic"),
+            t("settings.shortcuts.strikethrough"),
+            t("settings.shortcuts.inlineCode"),
+            t("highlight.title"),
+        ];
+        let sub = Submenu { at: 4, items: &swatches, checked, columns: 1, search: None };
+        let entries: Vec<Entry<'_>> = labels.iter().map(|label| Entry::new(label)).collect();
+        let menu = Menu::holding(Menu::with_submenus(&t("editor.formatting"), &entries, std::slice::from_ref(&sub)), editor);
+        let commands = vec![
+            MenuCommand::Format { editor, command: FormatCommand::Bold },
+            MenuCommand::Format { editor, command: FormatCommand::Italic },
+            MenuCommand::Format { editor, command: FormatCommand::Strike },
+            MenuCommand::Format { editor, command: FormatCommand::Code },
+            MenuCommand::Format { editor, command: FormatCommand::Highlight(HighlightColor::Default) },
+        ];
+        let layer = menu.id();
+        self.show_layer(root, menu, at, |layer| Popup::Menu { layer, commands });
+        let room = self.room();
+        root.edit_widget(layer, |mut w| {
+            if let Some(mut menu) = w.try_downcast::<Menu>() {
+                Menu::set_room(&mut menu, room - at.to_vec2(), Rect::from_points(at, at));
+            }
+        });
+    }
+
+    pub(in crate::app) fn format_command(&mut self, root: &mut RenderRoot, editor: WidgetId, command: FormatCommand) {
+        if root.get_widget(editor).is_none() {
+            return;
+        }
+        root.focus_on(Some(editor));
+        match command {
+            FormatCommand::Bold => root.edit_widget(editor, |mut w| TextEditor::format_mark(&mut w.downcast(), Mark::Bold)),
+            FormatCommand::Italic => root.edit_widget(editor, |mut w| TextEditor::format_mark(&mut w.downcast(), Mark::Italic)),
+            FormatCommand::Strike => root.edit_widget(editor, |mut w| TextEditor::format_mark(&mut w.downcast(), Mark::Strike)),
+            FormatCommand::Code => root.edit_widget(editor, |mut w| TextEditor::format_mark(&mut w.downcast(), Mark::Code)),
+            FormatCommand::Highlight(color) => {
+                root.edit_widget(editor, |mut w| TextEditor::format_highlight(&mut w.downcast(), color));
+            }
+        }
     }
 
     #[cfg(any(target_os = "android", test))]

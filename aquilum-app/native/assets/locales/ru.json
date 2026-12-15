@@ -23,6 +23,7 @@
     "titleAria": "Название документа",
     "untitled": "Без названия",
     "actions": "Действия редактора",
+    "formatting": "Форматирование",
     "exportPdf": "Экспорт в PDF",
     "figureCaption": "Рис. {{number}}. {{caption}}",
     "figureRef": "Рис. {{number}}",

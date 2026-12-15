@@ -24,6 +24,7 @@ pub(super) struct Row {
     shortcut: Option<String>,
     checked: Option<bool>,
     swatch: Option<Color>,
+    submenu: bool,
 }
 
 pub(super) fn lay<'a>(rows: &'a [Row], order: &'a [usize], query: &str, checked: Option<usize>, current: Option<usize>, kind: impl Fn(usize) -> Kind + 'a) -> impl Iterator<Item = (bool, NewWidget<MenuItem>)> + 'a {
@@ -102,12 +103,15 @@ impl Menu {
                 shortcut: item.shortcut.map(str::to_owned),
                 checked: item.checked,
                 swatch: item.swatch,
+                submenu: item.submenu,
             })
             .collect();
         let enabled: Vec<usize> = rows.iter().enumerate().filter(|(_, row)| !row.disabled).map(|(index, _)| index).collect();
         let order: Vec<usize> = (0..rows.len()).collect();
-        let kind = |index| {
-            if subs.iter().any(|sub| sub.at == index) {
+        let kind = |index: usize| {
+            if rows[index].submenu {
+                Kind::Disclosure
+            } else if subs.iter().any(|sub| sub.at == index) {
                 Kind::Parent
             } else if subs.is_empty() {
                 Kind::Plain

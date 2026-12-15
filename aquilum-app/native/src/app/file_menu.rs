@@ -382,6 +382,27 @@ impl App {
     fn on_menu(&mut self, root: &mut RenderRoot, layer: WidgetId, commands: Vec<MenuCommand>, id: WidgetId, action: &ErasedAction) -> Outcome {
         match action.downcast_ref::<MenuChoice>() {
             Some(&MenuChoice::Item(item)) => self.menu_choice(root, layer, &commands, item),
+            Some(MenuChoice::Hover(index)) => {
+                if root.get_widget(layer).is_some_and(|menu| menu.downcast::<crate::ui::menu::Menu>().is_some_and(|menu| menu.inner().has_sub(*index))) {
+                    root.edit_widget(layer, |mut menu| crate::ui::menu::Menu::show_sub(&mut menu.downcast(), *index));
+                }
+                self.popup = Some(Popup::Menu { layer, commands });
+                Outcome::default()
+            }
+            Some(&MenuChoice::Sub(at, index)) => {
+                let colors: Vec<_> = std::iter::once(milly_content::highlight::HighlightColor::Default)
+                    .chain(milly_content::highlight::HighlightColor::NAMED)
+                    .collect();
+                if let Some(&MenuCommand::Format { editor, command: crate::app::editor_requests::FormatCommand::Highlight(_) }) = commands.get(at)
+                    && let Some(&color) = colors.get(index)
+                {
+                    root.remove_layer(layer);
+                    self.format_command(root, editor, crate::app::editor_requests::FormatCommand::Highlight(color));
+                } else {
+                    self.popup = Some(Popup::Menu { layer, commands });
+                }
+                Outcome::default()
+            }
             Some(MenuChoice::Dismissed) => {
                 if let Some(&MenuCommand::Slash { editor, .. }) = commands.first()
                     && root.focused_widget().is_none_or(|focused| !root.has_widget(focused))
@@ -425,6 +446,7 @@ impl App {
             Some(&MenuCommand::Cover(action)) => self.cover_action(root, action),
             Some(&MenuCommand::Book(command)) => self.book_command(root, command),
             Some(&MenuCommand::Slash { editor, slash, index }) => self.slash_command(root, editor, slash, index),
+            Some(&MenuCommand::Format { editor, command }) => self.format_command(root, editor, command),
             None => {}
         }
         Outcome::default()

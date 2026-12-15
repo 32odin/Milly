@@ -239,6 +239,45 @@ fn guards_skip_code_math_frontmatter_links_and_code_selections() {
 }
 
 #[test]
+fn formatting_applies_changes_and_toggles_highlight_colors() {
+    let _lang = crate::i18n::locked("en");
+    let (mut root, _) = editor("hello world");
+    select(&mut root, 0, 5);
+    let format = |root: &mut masonry::app::RenderRoot, color| {
+        let id = editor_id(root);
+        root.edit_widget(id, |mut w| TextEditor::format_highlight(&mut w.downcast(), color));
+        let _ = root.redraw();
+    };
+    format(&mut root, C::Red);
+    assert_eq!(text(&root), "==🔴hello== world");
+    assert_eq!(selected(&root), "hello");
+    format(&mut root, C::Blue);
+    assert_eq!(text(&root), "==🔵hello== world");
+    assert_eq!(selected(&root), "hello");
+    format(&mut root, C::Blue);
+    assert_eq!(text(&root), "hello world");
+    assert_eq!(selected(&root), "hello");
+
+    let (mut root, _) = editor("hello");
+    select(&mut root, 2, 2);
+    format(&mut root, C::Default);
+    assert_eq!(text(&root), "==hello==");
+    assert_eq!(caret(&root), 4);
+
+    let (mut root, _) = editor("=={red}hello==");
+    select(&mut root, 7, 12);
+    format(&mut root, C::Purple);
+    assert_eq!(text(&root), "=={purple}hello==");
+    format(&mut root, C::Default);
+    assert_eq!(text(&root), "==hello==");
+
+    let (mut root, _) = editor("`hello`");
+    select(&mut root, 1, 6);
+    format(&mut root, C::Red);
+    assert_eq!(text(&root), "`hello`", "formatting stays literal inside inline code");
+}
+
+#[test]
 fn undo_removes_the_pair_and_the_chosen_color_in_one_step() {
     let _lang = crate::i18n::locked("en");
     let (mut root, _) = editor("");

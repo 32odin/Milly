@@ -1,5 +1,4 @@
 use super::*;
-use crate::i18n::t;
 use milly_content::highlight::HighlightColor;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,17 +18,7 @@ const CHOICES: [HighlightColor; 7] = [
 ];
 
 fn label(color: HighlightColor) -> String {
-    let key = match color {
-        HighlightColor::Default => "highlight.default",
-        HighlightColor::Red => "highlight.red",
-        HighlightColor::Orange => "highlight.orange",
-        HighlightColor::Yellow => "highlight.yellow",
-        HighlightColor::Blue => "highlight.blue",
-        HighlightColor::Green => "highlight.green",
-        HighlightColor::Purple => "highlight.purple",
-        HighlightColor::Custom(_) => "highlight.default",
-    };
-    t(key)
+    crate::ui::editor::highlight_label(color)
 }
 
 fn filtered(query: &str) -> Vec<HighlightColor> {

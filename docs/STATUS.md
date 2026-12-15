@@ -55,8 +55,9 @@
   selected in Settings -> Appearance with live rescale) and colored Markdown
   highlights (emoji/brace aliases, `{#rrggbb}`, theme tokens, hidden/revealed
   markers, HTML/DOCX export, interactive `==` wrapping/auto-pair/brace
-  completion with active-theme menu swatches, guards and one-step undo) are
-  done. Remaining UI follow-up ideas live in the roadmap.
+  completion with active-theme menu swatches, guards and one-step undo, plus
+  Formatting -> Highlight context-menu application/change/toggle) are done.
+  Remaining UI follow-up ideas live in the roadmap.
 - Working branch: `main` targeting `32odin/Milly:main`. Run `git log -1` for the latest commit.
 
 ## Done

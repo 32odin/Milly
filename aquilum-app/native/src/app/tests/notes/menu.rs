@@ -5,6 +5,7 @@ use super::*;
 use crate::app::editor_requests::EditorCommand::{self, *};
 use crate::ui::editor::TextEditor;
 use crate::ui::keymap::Command;
+use crate::ui::menu::MenuChoice;
 use crate::ui::tokens::size;
 
 pub(super) const NOTE: &str = "первое слово\n\nвторая строка\n\n";
@@ -78,6 +79,91 @@ fn a_touch_selection_brings_up_the_edit_menu_under_it_and_its_items_keep_the_edi
     choose(&mut h, 0);
     assert_eq!(h.copied.as_deref(), Some("вторая"));
     assert_eq!(h.body_text(), "первое слово\n\n строка\n\n");
+}
+
+#[test]
+fn formatting_menu_highlights_with_active_theme_swatches_and_toggles() {
+    fn open_formatting(h: &mut Harness, offset: usize) -> WidgetId {
+        let word = caret_at(h, offset);
+        press(h, word.center(), PointerButton::Primary, 2);
+        assert!(menu(h).is_some(), "selection menu");
+        let (layer, ..) = h.app.editor_menu.expect("selection menu");
+        let mut list = h.root.get_widget(layer).unwrap();
+        while list.children().len() == 1 {
+            list = list.children()[0];
+        }
+        let formatting = list.children().last().expect("formatting row").ctx().bounding_box().center();
+        press(h, formatting, PointerButton::Primary, 1);
+        h.deliver();
+        assert!(h.app.editor_menu.is_none(), "the context menu turns into the formatting menu");
+        match &h.app.popup {
+            Some(Popup::Menu { layer, commands }) => {
+                assert_eq!(commands.len(), 5);
+                *layer
+            }
+            _ => panic!("formatting menu is open"),
+        }
+    }
+
+    let (mut h, _) = opened("hello world");
+    let fmt_layer = open_formatting(&mut h, 3);
+    let theme = theme::current();
+    let expected = [
+        theme.list_callout_highlight,
+        theme.highlight_red,
+        theme.highlight_orange,
+        theme.highlight_yellow,
+        theme.highlight_blue,
+        theme.highlight_green,
+        theme.highlight_purple,
+    ];
+    let mut expected_swatches = vec![None; 5];
+    expected_swatches.extend(expected.map(Some));
+    assert_eq!(
+        crate::ui::menu::Menu::swatches(&h.root, fmt_layer),
+        expected_swatches,
+        "each Formatting -> Highlight option shows the active theme color"
+    );
+    h.act(fmt_layer, MenuChoice::Hover(4));
+    h.settle();
+    h.snapshot(&format!("formatting-highlight-{}.png", if theme::is_dark() { "dark" } else { "light" }));
+    h.act(fmt_layer, MenuChoice::Sub(4, 1));
+    h.step();
+    assert_eq!(h.body_text(), "==🔴hello== world");
+    assert!(h.app.popup.is_none(), "choosing a highlight color closes the menu");
+    assert_eq!(h.root.focused_widget(), Some(h.app.editor_id().unwrap()));
+
+    // Reopen: choose blue, then reopen and choose blue again to toggle it off.
+    let fmt_layer = open_formatting(&mut h, 8);
+    h.act(fmt_layer, MenuChoice::Sub(4, 4));
+    h.step();
+    assert_eq!(h.body_text(), "==🔵hello== world");
+    let fmt_layer = open_formatting(&mut h, 8);
+    h.act(fmt_layer, MenuChoice::Sub(4, 4));
+    h.step();
+    assert_eq!(h.body_text(), "hello world", "choosing the active color removes the highlight");
+    assert!(h.app.popup.is_none());
+}
+
+#[test]
+fn formatting_menu_applies_bold_and_keeps_the_selection() {
+    let (mut h, _) = opened("hello world");
+    let word = caret_at(&mut h, 3);
+    press(&mut h, word.center(), PointerButton::Primary, 2);
+    assert!(menu(&h).is_some());
+    let (layer, ..) = h.app.editor_menu.unwrap();
+    let mut list = h.root.get_widget(layer).unwrap();
+    while list.children().len() == 1 {
+        list = list.children()[0];
+    }
+    let formatting = list.children().last().expect("formatting row").ctx().bounding_box().center();
+    press(&mut h, formatting, PointerButton::Primary, 1);
+    h.deliver();
+    let Some(Popup::Menu { layer, .. }) = &h.app.popup else { panic!("formatting menu") };
+    h.act(*layer, MenuChoice::Item(0));
+    h.step();
+    assert_eq!(h.body_text(), "**hello** world");
+    assert_eq!(h.root.focused_widget(), Some(h.app.editor_id().unwrap()));
 }
 
 #[test]

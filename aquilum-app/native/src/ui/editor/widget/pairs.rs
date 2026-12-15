@@ -28,7 +28,7 @@ pub fn is_matching_pair(open: char, close: char) -> bool {
 }
 
 impl TextEditor {
-    fn highlight_allowed(&self, range: &std::ops::Range<usize>) -> bool {
+    pub(super) fn highlight_allowed(&self, range: &std::ops::Range<usize>) -> bool {
         if self.single_line || self.doc.markdown.is_none() {
             return false;
         }

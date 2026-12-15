@@ -20,6 +20,7 @@ pub(super) enum Kind {
     Plain,
     Watched,
     Parent,
+    Disclosure,
     Sub,
 }
 
@@ -101,7 +102,7 @@ impl MenuItem {
         match self.kind {
             Kind::Parent => Some(MenuChoice::Hover(self.index)),
             Kind::Sub => Some(MenuChoice::Sub(self.parent, self.index)),
-            Kind::Plain | Kind::Watched => Some(MenuChoice::Item(self.index)),
+            Kind::Plain | Kind::Watched | Kind::Disclosure => Some(MenuChoice::Item(self.index)),
         }
     }
 
@@ -170,7 +171,7 @@ impl Widget for MenuItem {
             let width = self.line.width(fcx, lcx, &self.label, Self::style());
             let shortcut = self.shortcut.as_deref().map_or(0.0, |shortcut| self.shortcut_line.width(fcx, lcx, shortcut, Self::shortcut_style()).ceil() + size::GAP_MD);
             let icon = if self.leads() { size::SIZE_20 + size::GAP_MD } else { 0.0 };
-            let check = if self.checkable || self.kind == Kind::Parent { size::SIZE_20 + size::GAP_MD } else { 0.0 };
+            let check = if self.checkable || matches!(self.kind, Kind::Parent | Kind::Disclosure) { size::SIZE_20 + size::GAP_MD } else { 0.0 };
             width.ceil() + size::PADDING_XS * 2.0 + icon + shortcut + check
         })
     }
@@ -210,7 +211,7 @@ impl Widget for MenuItem {
             };
             icon.draw(painter, Point::new(bounds.x0 + size::PADDING_XS, icon_top), size::ICON_M_SIZE, number::ICON_M_STROKE, color);
         }
-        let check = if self.checkable || self.kind == Kind::Parent { size::SIZE_20 + size::GAP_MD } else { 0.0 };
+        let check = if self.checkable || matches!(self.kind, Kind::Parent | Kind::Disclosure) { size::SIZE_20 + size::GAP_MD } else { 0.0 };
         let color = if self.disabled {
             t.text_disabled
         } else if hovered {
@@ -249,10 +250,10 @@ impl Widget for MenuItem {
             painter.fill(RoundedRect::from_rect(mark, size::RADIUS_SM), t.search_match_bg).draw();
         }
         render_text(painter, Affine::translate((left, top)), layout, &[color.into()], true);
-        if self.checked || self.kind == Kind::Parent {
+        if self.checked || matches!(self.kind, Kind::Parent | Kind::Disclosure) {
             let at = Point::new(bounds.x1 - size::PADDING_XS - size::SIZE_20, icon_top);
             let color = if hovered { t.icon_on_accent } else { t.icon_muted };
-            let icon = if self.kind == Kind::Parent { icons::CHEVRON_RIGHT } else { icons::CHECK };
+            let icon = if matches!(self.kind, Kind::Parent | Kind::Disclosure) { icons::CHEVRON_RIGHT } else { icons::CHECK };
             icon.draw(painter, at, size::ICON_M_SIZE, number::ICON_M_STRONG_STROKE, color);
         }
     }

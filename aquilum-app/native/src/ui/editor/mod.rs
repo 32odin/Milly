@@ -16,6 +16,7 @@ mod widget;
 #[cfg(test)]
 mod tests;
 
+pub use markdown::Mark;
 pub use rename::rename_editor;
 pub use table::Command as TableCommand;
 pub use embed::media::media_line;
@@ -76,4 +77,20 @@ pub struct ContextMenu {
     pub selected: bool,
     pub inserts: bool,
     pub media: bool,
+    pub formatting: bool,
+}
+
+pub fn highlight_label(color: milly_content::highlight::HighlightColor) -> String {
+    use milly_content::highlight::HighlightColor as C;
+    let key = match color {
+        C::Default => "highlight.default",
+        C::Red => "highlight.red",
+        C::Orange => "highlight.orange",
+        C::Yellow => "highlight.yellow",
+        C::Blue => "highlight.blue",
+        C::Green => "highlight.green",
+        C::Purple => "highlight.purple",
+        C::Custom(_) => "highlight.default",
+    };
+    crate::i18n::t(key)
 }

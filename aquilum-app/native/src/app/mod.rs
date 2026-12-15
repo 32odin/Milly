@@ -132,6 +132,7 @@ pub(in crate::app) enum MenuCommand {
     Cover(crate::ui::book::CoverAction),
     Book(book::BookCommand),
     Slash { editor: WidgetId, slash: usize, index: usize },
+    Format { editor: WidgetId, command: editor_requests::FormatCommand },
 }
 
 #[derive(Default)]

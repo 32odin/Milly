@@ -23,6 +23,7 @@
     "titleAria": "Document title",
     "untitled": "Untitled",
     "actions": "Editor actions",
+    "formatting": "Formatting",
     "exportPdf": "Export to PDF",
     "figureCaption": "Figure {{number}}. {{caption}}",
     "figureRef": "Figure {{number}}",

@@ -166,6 +166,16 @@ widgets.
   without scrolling. Pair creation, completion and the chosen marker collapse
   into one undo step; base auto-pairing and the marker selection use the same
   suggestion keyboard contract (arrows, PageUp/Down, Enter, Esc).
+- The editor context menu appends **Formatting** in Markdown editors. It opens
+  the formatting menu (Bold, Italic, Strikethrough, Inline code, Highlight)
+  where Highlight carries a nested color submenu with the same active-theme
+  swatches and a check next to the current highlight color. Choosing another
+  color changes the marker in place (preserving emoji or brace style); choosing
+  the active color unwraps the highlight. Highlighting a selection or the word
+  under the caret uses the same code/math/frontmatter/link guards as typing
+  assist and stays one undo step. Menu rows that open another menu use a
+  disclosure chevron and a normal click/tap action so opening the context menu
+  under the pointer never auto-opens the next level.
 
 ## Before you finish a UI change
 
