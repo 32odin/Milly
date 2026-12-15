@@ -53,3 +53,6 @@ __pycache__/
 
 # Временные файлы предпросмотра Markdown (создаются просмотрщиком)
 _mdview_*.html
+
+# local before/after UI screenshots (never committed)
+/screenshots/

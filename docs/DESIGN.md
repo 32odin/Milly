@@ -72,6 +72,8 @@ widgets.
    (`ui::settings`, `ui::widgets`, `app::tests::dialogs`, etc.).
 3. Visual check: render the snapshot gallery or relevant `AQ_OUT` snapshots
    (`AQUILUM_SNAPSHOTS=<dir> cargo test -p aquilum-native snapshot_tree_menu_dialog -- --ignored --nocapture`)
-   and look at light and dark themes, desktop and compact.
+   and look at light and dark themes, desktop and compact. Keep before/after
+   images on the local machine in the gitignored `screenshots/before/` and
+   `screenshots/after/` folders at the repo root; never commit screenshots.
 4. Update `docs/UI-ROADMAP.md` (slice status/notes) and, when a rule changes,
    this file and `UI-AUDIT.md` in the same commit.
