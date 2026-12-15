@@ -2,6 +2,26 @@ use super::*;
 use crate::ui::editor::TextAction;
 use crate::ui::settings::Binding;
 
+fn theme_control(h: &Harness) -> masonry::core::WidgetId {
+    let choices: Vec<_> = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog
+            .bindings
+            .iter()
+            .filter_map(|(id, binding)| matches!(binding, Binding::Choice(_)).then_some(*id))
+            .collect(),
+        _ => panic!("настройки не открыты"),
+    };
+    choices
+        .into_iter()
+        .find(|id| {
+            h.root
+                .get_widget(*id)
+                .and_then(|widget| widget.downcast::<crate::ui::settings::controls::Segmented>())
+                .is_some_and(|widget| widget.inner().options().iter().any(|option| option == &crate::i18n::t("theme.light")))
+        })
+        .expect("переключатель темы")
+}
+
 fn color_field(h: &Harness) -> masonry::core::WidgetId {
     h.binding("поле основного цвета", |b| matches!(b, Binding::Text { value, .. } if value.starts_with('#')))
 }
@@ -101,7 +121,7 @@ fn the_night_theme_offers_its_own_list_and_remembers_the_choice() {
     let mut h = Harness::new();
     h.click(242.0, 578.0);
     let segment = |h: &mut Harness, index: usize| {
-        let themes = h.binding("переключатель темы", |b| matches!(b, Binding::Choice(_)));
+        let themes = theme_control(h);
         let widget = h.root.get_widget(themes).unwrap();
         let at = widget.downcast::<Segmented>().unwrap().inner().segment(index).unwrap().center() + widget.ctx().bounding_box().origin().to_vec2();
         h.click(at.x, at.y);
@@ -114,7 +134,7 @@ fn the_night_theme_offers_its_own_list_and_remembers_the_choice() {
 
     segment(&mut h, 3);
     assert_eq!(h.config().ui.theme, "night");
-    let themes = h.binding("переключатель темы", |b| matches!(b, Binding::Choice(_)));
+    let themes = theme_control(&h);
     let travel = h.root.get_widget(themes).unwrap().downcast::<Segmented>().unwrap().inner().travel();
     assert!(travel < 3.0, "выбор темы перескочил, а не доехал: {travel}");
     let list = nights(&h).expect("список ночных тем под темой");
@@ -166,6 +186,8 @@ fn color_picker_previews_live_and_saves_on_close() {
     let mut h = Harness::new();
     h.app.open_settings(&mut h.root);
     h.settle();
+    h.scroll((600.0, 400.0), 1.0, (0.0, -2000.0));
+    h.settle();
     let swatch = h.binding("образец цвета", |b| matches!(b, Binding::Color(_)));
     let rect = h.root.get_widget(swatch).unwrap().ctx().bounding_box();
     h.click(rect.center().x, rect.center().y);
@@ -194,6 +216,8 @@ fn color_picker_previews_live_and_saves_on_close() {
 fn a_preset_swatch_sets_the_accent_at_once_and_is_saved_on_close() {
     let mut h = Harness::new();
     h.app.open_settings(&mut h.root);
+    h.settle();
+    h.scroll((600.0, 400.0), 1.0, (0.0, -2000.0));
     h.settle();
     let swatch = h.binding("образец цвета", |b| matches!(b, Binding::Color(_)));
     let rect = h.root.get_widget(swatch).unwrap().ctx().bounding_box();

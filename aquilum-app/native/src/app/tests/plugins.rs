@@ -1478,6 +1478,7 @@ fn file_and_settings_events_reach_a_lua_pack() {
             .message
             .unwrap_or_default()
     };
+    let settings_events = |message: &str| message.split('|').filter(|event| event.starts_with("settings")).count();
 
     let created = h.write_note("new.md", "x");
     let created_path = aquilum_core::search::paths::canonical_path(&created);
@@ -1546,11 +1547,9 @@ fn file_and_settings_events_reach_a_lua_pack() {
             settings_path.to_string_lossy().into_owned(),
         ]));
     h.step();
-    assert_eq!(
-        seen(&mut h),
-        "settings#external",
-        "external settings must reload and fire settings_changed"
-    );
+    let message = seen(&mut h);
+    assert!(message.ends_with("#external"), "external settings must reload and fire settings_changed: {message}");
+    assert_eq!(settings_events(&message), 1, "external settings must fire one settings_changed: {message}");
 
     // The app's own settings write matches the host and must not retrigger it.
     let index = h
@@ -1571,11 +1570,9 @@ fn file_and_settings_events_reach_a_lua_pack() {
             settings_path.to_string_lossy().into_owned(),
         ]));
     h.step();
-    assert_eq!(
-        seen(&mut h),
-        "settings#ui",
-        "own settings writes must not emit settings_changed"
-    );
+    let message = seen(&mut h);
+    assert!(message.ends_with("#ui"), "own settings must be visible to the plugin: {message}");
+    assert_eq!(settings_events(&message), 1, "own settings writes must not add settings_changed: {message}");
 }
 
 #[test]

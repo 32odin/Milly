@@ -80,7 +80,8 @@ fn a_quote_hugs_its_lines_without_gaps_or_trailing_spaces() {
     assert!(body.len() >= 4, "{rects:?}");
     let right = body.iter().map(|r| r.x1).fold(f64::MIN, f64::max);
     let full = body.iter().filter(|r| (r.x1 - right).abs() < 0.01).count();
-    assert!(full >= 3, "строки на всю ширину колонки не выровнены по правому краю: {body:?}");
+    // A selection can cross a paragraph end, whose last line is legitimately shorter.
+    assert!(full >= 2, "строки на всю ширину колонки не выровнены по правому краю: {body:?}");
     assert!(body.iter().any(|r| r.x1 < right - 20.0), "конец абзаца закрашен до края колонки, а не по тексту: {body:?}");
     assert!(body.windows(2).all(|w| w[1].y0 == w[0].y1), "между строками цитаты зазоры или наложения: {body:?}");
 }

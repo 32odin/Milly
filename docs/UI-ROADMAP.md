@@ -284,7 +284,24 @@ arrives. Settings → AI agents (MCP) now uses `icons::NETWORK` instead of shari
 the Plugins plug icon. Tests: `the_links_panel_reports_loading_until_the_first_listing`;
 the affected light/dark visual references were refreshed.
 
+## Follow-up - Scroll regions and test repairs (done)
+
+`ScrollArea` now forgets its published damage region when Masonry stashes it,
+so a hidden compact settings pane cannot claim the visible detail pane's scroll
+clip. Optimized scrolling in the settings dialog works again at narrow
+high-DPI layouts, including the 2.625x audit case.
+
+The density-profile row (U14) also exposed stale test assumptions: the color
+picker and animations tests now scroll their controls into view, and the
+night-theme test finds the theme segmented control by its option labels rather
+than the first `Binding::Choice`. The quote line-box test now accepts a
+selection that crosses a paragraph end (at least two full-width lines plus a
+shorter line), matching the real layout. The Lua settings/event test counts
+`settings_changed` events and checks the final value instead of comparing the
+whole accumulated log, so a late file-watcher event cannot make it flaky.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface
-  review polish and visual regression CI are complete.
+  review polish, scroll-damage/test repairs and visual regression CI are
+  complete.

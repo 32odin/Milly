@@ -59,6 +59,12 @@ impl<W: Widget> Widget for ScrollArea<W> {
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
+        // Stashed widgets are not composed, so their old published region must not shadow a visible one.
+        if matches!(event, Update::StashedChanged(true))
+            && let Some(id) = self.published.take()
+        {
+            crate::render::scroll::forget(id);
+        }
         let before = self.offset;
         if let Update::ScrollBy(dy) = event
             && self.axis == Axis::Vertical
