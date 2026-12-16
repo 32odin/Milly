@@ -50,8 +50,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   models, progress counters/stages and persisted memory/large/size models; core
   sync modules re-export them while transport adapters, OAuth/account and worker
   stay in core; the remote trait/error contract, retrying HTTP transport/dialect,
-  SQLite records store and Dropbox block-content hashing also live in
-  `milly-sync`.
+  SQLite records store, local scan/path models and Dropbox block-content
+  hashing also live in `milly-sync`.
 - Moved the generic byte-content abstraction and Blake3/read/splice helpers into
   `milly-content::content`; core re-exports it under `text::content`.
 - Added the headless `milly-plugin-system` crate for portable plugin packages,

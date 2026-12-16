@@ -1,34 +1,15 @@
 use crate::files::trash::TRASH_FOLDER;
-use crate::history::store::{millis, AQUILUM_FOLDER, HISTORY_FOLDER};
+use crate::history::store::{AQUILUM_FOLDER, HISTORY_FOLDER};
 use crate::progress::PROGRESS_FOLDER;
 use crate::search::paths::{is_hidden, is_visible_entry};
 use crate::settings::models::SyncSettings;
-use std::fs::{self, Metadata};
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, UNIX_EPOCH};
 use walkdir::{DirEntry, WalkDir};
 
-#[derive(Clone)]
-pub struct LocalFile {
-    pub path: String,
-    pub size: u64,
-    pub modified: u64,
-}
-
-pub const UNKNOWN: LocalFile = LocalFile { path: String::new(), size: 0, modified: 0 };
-
-const CLOCK_STEP: u64 = 2_000;
-
-impl LocalFile {
-    pub fn settled(&self) -> bool {
-        millis(SystemTime::now()) > self.modified + CLOCK_STEP
-    }
-}
-
-pub(crate) fn key(path: &str) -> String {
-    milly_sync::records::key(path)
-}
+pub use milly_sync::scan::{LocalFile, UNKNOWN, absolute, key, relative, stat};
 
 impl SyncSettings {
     pub fn included(self, root: &Path, relative: &str) -> bool {
@@ -88,9 +69,6 @@ fn walk(
     Ok(())
 }
 
-pub fn stat(metadata: &Metadata) -> io::Result<LocalFile> {
-    Ok(LocalFile { path: String::new(), size: metadata.len(), modified: millis(metadata.modified()?) })
-}
 
 pub fn stamp(path: &Path, modified: u64) -> io::Result<()> {
     if modified == 0 {
@@ -99,11 +77,4 @@ pub fn stamp(path: &Path, modified: u64) -> io::Result<()> {
     fs::File::options().write(true).open(path)?.set_modified(UNIX_EPOCH + Duration::from_millis(modified))
 }
 
-pub fn relative(root: &Path, path: &Path) -> String {
-    let parts: Vec<_> = path.strip_prefix(root).unwrap_or(path).iter().map(|part| part.to_string_lossy()).collect();
-    parts.join("/")
-}
 
-pub fn absolute(root: &Path, relative: &str) -> PathBuf {
-    relative.split('/').fold(root.to_path_buf(), |path, part| path.join(part))
-}
