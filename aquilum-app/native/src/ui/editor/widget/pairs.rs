@@ -6,26 +6,7 @@ use aquilum_core::markdown::indent::Indent;
 use crate::ui::editor::history::Kind;
 use super::suggest::HighlightStyle;
 
-pub fn pair_close(c: char) -> Option<char> {
-    match c {
-        '(' => Some(')'),
-        '[' => Some(']'),
-        '{' => Some('}'),
-        '"' => Some('"'),
-        '\'' => Some('\''),
-        '`' => Some('`'),
-        '«' => Some('»'),
-        _ => None,
-    }
-}
-
-pub fn is_closing(c: char) -> bool {
-    matches!(c, ')' | ']' | '}' | '"' | '\'' | '`' | '»')
-}
-
-pub fn is_matching_pair(open: char, close: char) -> bool {
-    pair_close(open) == Some(close)
-}
+pub use milly_editor::pairs::{is_closing, is_matching_pair, pair_close};
 
 impl TextEditor {
     pub(super) fn highlight_allowed(&self, range: &std::ops::Range<usize>) -> bool {

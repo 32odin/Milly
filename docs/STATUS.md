@@ -85,7 +85,7 @@
   Markdown inline spans/marks/reveal rules, Markdown block
   classification/state/items/callouts/frames, and document indexing/checkpoint
   primitives (`Lines`, `Blocks`, `Heights`, `Sparse`, `Fold`, `Checkpoints`,
-  `Walker`, `Batcher`), plus outline/list editing and caret text primitives;
+  `Walker`, `Batcher`), plus outline/list editing, caret text and pairing helpers;
   shared Markdown grammar and embed detection live in `milly-content`.
   `milly-sync` now holds pure sync protocol primitives (remote trait/errors and
   descriptors, retrying HTTP dialect transport, decision table, record/view

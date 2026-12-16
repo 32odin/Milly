@@ -10,4 +10,5 @@ pub mod highlight;
 pub mod history;
 pub mod markdown;
 pub mod outline;
+pub mod pairs;
 pub mod table;
