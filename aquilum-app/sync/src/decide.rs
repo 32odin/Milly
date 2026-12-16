@@ -30,6 +30,34 @@ pub fn decide(local: Side, remote: Side, equal: bool) -> Option<Action> {
     }
 }
 
+use crate::records::Record;
+use crate::remote::RemoteFile;
+use crate::scan::LocalFile;
+
+/// Remap a decision when the vault is a backup copy of its cloud.
+pub fn copied(action: Action, local_present: bool, record_present: bool) -> Option<Action> {
+    match action {
+        Action::Pull if !local_present => record_present.then_some(Action::DeleteRemote),
+        Action::Pull | Action::Conflict | Action::DeleteLocal => Some(Action::Push),
+        action => Some(action),
+    }
+}
+
+/// Whether a remote file is the same version as the recorded one.
+pub fn same_version(file: &RemoteFile, recorded: &RemoteFile) -> bool {
+    file.rev == recorded.rev || !file.checksum.is_empty() && file.checksum == recorded.checksum
+}
+
+/// Whether local/remote metadata drifted from the recorded sync state.
+pub fn drifted(record: Option<&Record>, local: Option<&LocalFile>, remote: Option<&RemoteFile>) -> bool {
+    match (record, local, remote) {
+        (Some(record), Some(local), Some(remote)) => {
+            local.size != record.size || local.modified != record.modified || remote.rev != record.remote.rev
+        }
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,5 +76,30 @@ mod tests {
         assert_eq!(decide(Absent, Changed, false), Some(Pull));
         assert_eq!(decide(Absent, Same, false), Some(DeleteRemote));
         assert_eq!(decide(Same, Absent, false), Some(DeleteLocal));
+    }
+
+    #[test]
+    fn backup_remapping_and_version_helpers_match_sync_rules() {
+        use Action::*;
+        assert_eq!(copied(Pull, false, true), Some(DeleteRemote));
+        assert_eq!(copied(Pull, false, false), None);
+        assert_eq!(copied(Pull, true, true), Some(Push));
+        assert_eq!(copied(Conflict, true, true), Some(Push));
+        assert_eq!(copied(DeleteLocal, true, true), Some(Push));
+        assert_eq!(copied(Push, false, true), Some(Push));
+        let file = RemoteFile { path: "a".into(), id: "i".into(), rev: "r1".into(), checksum: "c1".into(), size: 1, modified: 2 };
+        let mut other = file.clone();
+        assert!(same_version(&file, &other));
+        other.rev = "r2".into();
+        other.checksum = "c2".into();
+        assert!(!same_version(&file, &other));
+        other.checksum = "c1".into();
+        assert!(same_version(&file, &other));
+        let record = Record { hash: "h".into(), size: 3, modified: 4, remote: file.clone() };
+        let local = LocalFile { path: "a".into(), size: 3, modified: 4 };
+        assert!(!drifted(Some(&record), Some(&local), Some(&file)));
+        let changed = LocalFile { modified: 5, ..local.clone() };
+        assert!(drifted(Some(&record), Some(&changed), Some(&file)));
+        assert!(!drifted(None, Some(&local), Some(&file)));
     }
 }

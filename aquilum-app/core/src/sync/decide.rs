@@ -1,6 +1,5 @@
 use super::cycle::{Facts, Vault};
 use super::records::{Record, Records};
-use super::remote::RemoteFile;
 use super::scan::{absolute, stat, LocalFile, UNKNOWN};
 use super::SyncError;
 use crate::files::content::FileContent;
@@ -11,28 +10,21 @@ use std::fs;
 use std::path::Path;
 
 pub use milly_sync::decide::{Action, Side};
-use milly_sync::decide::decide;
+use milly_sync::decide::{copied, decide, drifted, same_version};
 
 pub fn settle<'a>(vault: &Vault<'_>, mut facts: Facts<'a>) -> Result<Option<(Facts<'a>, Action)>, SyncError> {
     let (local, hash) = local_change(vault.root, facts.path, facts.local, facts.record)?;
     facts.hash = hash;
     let remote = remote_side(&facts);
     let equal = local == Side::Changed && remote == Side::Changed && equal(vault, &mut facts)?;
-    let action = decide(local, remote, equal).and_then(|action| if vault.backup { copied(action, &facts) } else { Some(action) });
+    let action = decide(local, remote, equal).and_then(|action| if vault.backup { copied(action, facts.local.is_some(), facts.record.is_some()) } else { Some(action) });
     Ok(match action {
         Some(action) => Some((facts, action)),
-        None if drifted(&facts) => Some((facts, Action::Match)),
+        None if drifted(facts.record, facts.local, facts.remote) => Some((facts, Action::Match)),
         None => None,
     })
 }
 
-fn copied(action: Action, facts: &Facts<'_>) -> Option<Action> {
-    match action {
-        Action::Pull if facts.local.is_none() => facts.record.map(|_| Action::DeleteRemote),
-        Action::Pull | Action::Conflict | Action::DeleteLocal => Some(Action::Push),
-        action => Some(action),
-    }
-}
 
 fn local_change(root: &Path, path: &str, local: Option<&LocalFile>, record: Option<&Record>) -> Result<(Side, Option<String>), SyncError> {
     let (Some(local), Some(record)) = (local, record) else {
@@ -71,9 +63,6 @@ fn remote_side(facts: &Facts<'_>) -> Side {
     }
 }
 
-fn same_version(file: &RemoteFile, recorded: &RemoteFile) -> bool {
-    file.rev == recorded.rev || !file.checksum.is_empty() && file.checksum == recorded.checksum
-}
 
 fn equal(vault: &Vault<'_>, facts: &mut Facts<'_>) -> Result<bool, SyncError> {
     let (Some(local), Some(remote)) = (facts.local, facts.remote) else {
@@ -92,11 +81,3 @@ fn equal(vault: &Vault<'_>, facts: &mut Facts<'_>) -> Result<bool, SyncError> {
     Ok(true)
 }
 
-fn drifted(facts: &Facts<'_>) -> bool {
-    match (facts.record, facts.local, facts.remote) {
-        (Some(record), Some(local), Some(remote)) => {
-            local.size != record.size || local.modified != record.modified || remote.rev != record.remote.rev
-        }
-        _ => false,
-    }
-}

@@ -46,7 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   and vault-TOML code; the full source-health audit (architecture boundaries,
   unused dependencies, dead code, duplicated blocks, gateways) is green.
 - Added the pure `milly-sync` crate for sync protocol primitives: remote file and
-  delta descriptors, local/remote decision table, record and full/delta view
+  delta descriptors, local/remote decision table/backup/version drift, record and full/delta view
   models, progress counters/stages and persisted memory/large/size models; core
   sync modules re-export them while transport adapters, OAuth/account and worker
   stay in core; the remote trait/error contract, retrying HTTP transport/dialect,
