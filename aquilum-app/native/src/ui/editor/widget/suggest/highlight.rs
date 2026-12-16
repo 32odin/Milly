@@ -1,21 +1,11 @@
 use super::*;
-use milly_content::highlight::HighlightColor;
+use milly_content::highlight::{CHOICES, HighlightColor};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::ui::editor::widget) enum HighlightStyle {
     Emoji,
     Brace,
 }
-
-const CHOICES: [HighlightColor; 7] = [
-    HighlightColor::Default,
-    HighlightColor::Red,
-    HighlightColor::Orange,
-    HighlightColor::Yellow,
-    HighlightColor::Blue,
-    HighlightColor::Green,
-    HighlightColor::Purple,
-];
 
 fn label(color: HighlightColor) -> String {
     match color {
@@ -26,26 +16,14 @@ fn label(color: HighlightColor) -> String {
     }
 }
 
+fn filtered(query: &str) -> Vec<HighlightColor> {
+    milly_content::highlight::matching(query, label)
+}
+
 fn custom_hex(query: &str) -> Option<HighlightColor> {
     milly_content::highlight::custom_hex(query)
 }
 
-fn filtered(query: &str) -> Vec<HighlightColor> {
-    let query = query.trim().to_lowercase();
-    CHOICES
-        .into_iter()
-        .filter(|color| {
-            if query.is_empty() {
-                return true;
-            }
-            color
-                .aliases()
-                .iter()
-                .any(|alias| alias.to_lowercase().starts_with(&query))
-                || label(*color).to_lowercase().starts_with(&query)
-        })
-        .collect()
-}
 
 impl TextEditor {
     pub(super) fn finish_highlight_session(&mut self, marker_len: usize) {

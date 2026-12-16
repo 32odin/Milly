@@ -163,6 +163,31 @@ fn alias(raw: &str) -> Option<HighlightColor> {
     })
 }
 
+/// Highlight colors offered by the live-preview color picker, in display order.
+pub const CHOICES: [HighlightColor; 7] = [
+    HighlightColor::Default,
+    HighlightColor::Red,
+    HighlightColor::Orange,
+    HighlightColor::Yellow,
+    HighlightColor::Blue,
+    HighlightColor::Green,
+    HighlightColor::Purple,
+];
+
+/// Filter picker choices by alias or localized label prefix.
+pub fn matching(query: &str, label: impl Fn(HighlightColor) -> String) -> Vec<HighlightColor> {
+    let query = query.trim().to_lowercase();
+    CHOICES
+        .into_iter()
+        .filter(|color| {
+            if query.is_empty() {
+                return true;
+            }
+            color.aliases().iter().any(|alias| alias.to_lowercase().starts_with(&query)) || label(*color).to_lowercase().starts_with(&query)
+        })
+        .collect()
+}
+
 /// One highlight found in a single line of Markdown source.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Span {
@@ -386,5 +411,24 @@ mod tests {
             HighlightColor::Custom([0x12, 0xab, 0x34]).marker(true).as_deref(),
             Some("{#12ab34}")
         );
+    }
+}
+
+#[cfg(test)]
+mod matching_tests {
+    use super::*;
+
+    fn label(color: HighlightColor) -> String {
+        color.key().to_owned()
+    }
+
+    #[test]
+    fn picker_choices_filter_by_alias_or_label_prefix() {
+        assert_eq!(matching("", label), CHOICES);
+        assert_eq!(matching("  RED ", label), vec![HighlightColor::Red]);
+        let aliases = matching("\u{043a}\u{0440}", label);
+        assert_eq!(aliases, vec![HighlightColor::Red]);
+        assert_eq!(matching("y", label), vec![HighlightColor::Yellow]);
+        assert!(matching("missing", label).is_empty());
     }
 }

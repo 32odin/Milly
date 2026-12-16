@@ -53,7 +53,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   SQLite records store, local scan/path models and Dropbox block-content
   hashing also live in `milly-sync`.
 - Moved the generic byte-content abstraction and Blake3/read/splice helpers into
-  `milly-content::content`; core re-exports it under `text::content`.
+  `milly-content::content`; core re-exports it under `text::content`. Highlight
+  picker choices and alias/label filtering moved into `milly-content::highlight`.
 - Added the headless `milly-plugin-system` crate for portable plugin packages,
   vault profile/lock/settings/TOML persistence, package cache, server
   catalog/trust, GitHub installation and the plugin runtime builder; native
