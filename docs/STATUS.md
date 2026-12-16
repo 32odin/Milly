@@ -83,8 +83,8 @@
   `change`/`history`, the Markdown table engine, the highlight tokenizer,
   Markdown inline spans/marks/reveal rules, Markdown block
   classification/state/items/callouts/frames, and document indexing/checkpoint
-  primitives (`Lines`, `Heights`, `Sparse`, `Fold`, `Checkpoints`, `Walker`,
-  `Batcher`); shared Markdown grammar and embed detection live in
+  primitives (`Lines`, `Blocks`, `Heights`, `Sparse`, `Fold`, `Checkpoints`,
+  `Walker`, `Batcher`); shared Markdown grammar and embed detection live in
   `milly-content`. Remaining architecture debt is UI layout/widget portions of
   `milly-editor` plus speech/sync engines.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the

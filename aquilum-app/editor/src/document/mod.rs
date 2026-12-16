@@ -1,6 +1,7 @@
 //! Pure document indexing primitives: line offsets, cached line heights and
 //! sparse per-line caches.
 
+mod blocks;
 mod checkpoints;
 mod heights;
 mod lines;
@@ -8,6 +9,7 @@ mod scan;
 mod sparse;
 mod walker;
 
+pub use blocks::Blocks;
 pub use checkpoints::Checkpoints;
 pub use heights::Heights;
 pub use lines::Lines;
