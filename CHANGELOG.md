@@ -76,6 +76,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- Release security hardening: `.gitignore` covers keystores/certificates/env
+  files, a health test blocks committed private keys and secret files, the
+  release workflow validates required secrets in a preflight job, Android
+  release signing uses a dedicated release keystore config instead of the debug
+  key, and a helper script uploads local secret files without printing them.
 - `NOTICE` and `AUTHORS` files (attribution).
 - `CHANGELOG.md` (this file).
 - Inline `#tags` from note bodies are counted in the Tags panel and included

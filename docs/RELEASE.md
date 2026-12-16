@@ -18,16 +18,50 @@ Auto-updates are never pointed at Aquilum.
       embedded in the source; the private key and password stay outside git.
 - [x] Rename the release signing secrets to `MILLY_UPDATE_SIGNING_KEY` and
       `MILLY_UPDATE_SIGNING_KEY_PASSWORD` in `.github/workflows/release.yml`.
-- [ ] Add the Milly signing key and password to repository secrets
-      (`MILLY_UPDATE_SIGNING_KEY`, `MILLY_UPDATE_SIGNING_KEY_PASSWORD`), plus
-      `ANDROID_CERT_SHA256` for the Milly Android signing certificate.
-      The locally generated keypair and password are in `.artifacts/release/`
-      (gitignored): `milly-update.key` is the base64 secret key,
-      `password.txt` is its password, and `milly-update.pub` is the public key
-      already embedded in `release.rs`. Never commit the private key.
+- [ ] Upload the prepared release secrets to GitHub. All values are ready in
+      `.artifacts/release/` on this machine (gitignored, ACL restricted to the
+      current user):
+      `milly-update.key` + `password.txt` for the updater keypair,
+      `milly-android-release.p12` / `android-keystore.b64` + passwords + alias
+      + `android-cert-sha256.txt` for Android. `milly-update.pub` is the public
+      updater key already embedded in `release.rs`. Back up the private key,
+      keystore and passwords outside the repository. Never commit them.
+      Install GitHub CLI, run `gh auth login`, then run
+      `aquilum-app/native/scripts/set-release-secrets.ps1` (or add the secrets
+      manually). The script never prints secret values.
 - [ ] Verify that an installed Milly never offers or installs an Aquilum update.
       A unit test guards the feed URL, key validity and key independence; the
       final check is the clean-install upgrade smoke test below.
+
+## Android release signing
+
+Android release builds now use a dedicated release signing config and fail
+before Gradle if the signing environment is missing. The workflow requires
+these repository secrets:
+
+- `ANDROID_KEYSTORE` ? base64 of the release keystore file
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+- `ANDROID_CERT_SHA256` ? lowercase SHA-256 digest from `keytool -list -v` or
+  `apksigner verify --print-certs`
+
+A dedicated Milly release keystore (PKCS12, RSA-4096, alias `milly`) and its
+matching values are prepared in `.artifacts/release/`:
+`milly-android-release.p12`, `android-keystore.b64`,
+`android-keystore-password.txt`, `android-key-alias.txt`,
+`android-key-password.txt` and `android-cert-sha256.txt`. Validate the first
+CI Android build against these values and back up the keystore + passwords
+outside the repository; losing them prevents APK updates.
+
+If the key needs to be rotated later, generate it on a machine with JDK:
+
+```bash
+keytool -genkeypair -v -keystore milly-release.jks -alias milly \
+  -keyalg RSA -keysize 4096 -validity 10000 -storetype PKCS12
+keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
+# base64 -w0 milly-release.jks > android-keystore.b64
+```
 
 ## Release pipeline and packaging
 
@@ -46,6 +80,18 @@ Auto-updates are never pointed at Aquilum.
       empty, with tests for both.
 - [ ] Make sure every artifact carries Milly's description, repository URL and
       AGPL attribution after one full release run.
+
+## Project security guards
+
+- [x] `.gitignore` excludes `*.key`, `*.p12`, `*.pfx`, `*.pem`, `*.jks`,
+      `*.keystore`, `.env*` and `.artifacts/`.
+- [x] `aquilum-app/health/tests/secrets.rs` fails if the repository contains
+      private-key markers, secret/signing file extensions, or loses a required
+      `.gitignore` exclusion.
+- [x] Release workflow has a `preflight` job that fails before packaging when
+      updater signing, Android keystore or certificate secrets are missing.
+- [x] Android release build uses the dedicated release signing config and no
+      longer silently signs release APKs with the debug key.
 
 ## User-facing links and documents
 

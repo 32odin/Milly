@@ -29,13 +29,19 @@ node_modules/
 coverage/
 *.tsbuildinfo
 
-# Signing keys must never enter the repo (Tauri updater keypair, code-signing certs)
+# Signing keys and local secrets must never enter the repo (updater keypair,
+# Android keystores, code-signing certificates, local env files)
 *.key
 *.key.pub
 *.pfx
 *.p12
+*.pem
+*.jks
+*.keystore
 .tauri/
 .env
+.env.*
+!.env.example
 
 # Сборка плагина Obsidian, лежит локально как справочный материал
 /dataview/

@@ -74,6 +74,14 @@
   startup migrates legacy `com.dmitriy.aquilum-app` (and older quantum) data into
   `dev.milly.app`. Remaining release tasks are tracked in `docs/RELEASE.md`
   (GitHub secrets, version/tag, signing, clean-install smoke).
+- **Security guards:** `.gitignore` blocks key/keystore/certificate/env files;
+  `aquilum-app/health/tests/secrets.rs` scans the tree for private-key markers
+  and forbidden secret filenames and checks required ignore rules; the release
+  workflow has a secret preflight job; Android release builds require a
+  dedicated release keystore (`ANDROID_KEYSTORE*` + `ANDROID_CERT_SHA256`)
+  instead of the debug key; local secret backups live in gitignored
+  `.artifacts/release/` with restricted ACL and can be uploaded with
+  `aquilum-app/native/scripts/set-release-secrets.ps1`.
 - **Architecture contract:** `docs/ARCHITECTURE.md` is the working layer map,
   data-ownership and debt document; `docs/ROADMAP.md` §14C records technical
   answers for questions 8-15. `health/tests/architecture.rs` enforces crate

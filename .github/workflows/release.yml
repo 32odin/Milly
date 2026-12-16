@@ -25,7 +25,32 @@ env:
   CARGO_PROFILE_RELEASE_STRIP: true
 
 jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check release secrets
+        env:
+          MILLY_UPDATE_SIGNING_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
+          MILLY_UPDATE_SIGNING_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
+        run: |
+          missing=0
+          for name in MILLY_UPDATE_SIGNING_KEY MILLY_UPDATE_SIGNING_KEY_PASSWORD ANDROID_KEYSTORE ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_CERT_SHA256; do
+            value="${!name}"
+            if [ -z "$value" ]; then
+              echo "::error::repository secret $name is missing"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
   windows:
+    needs: preflight
     strategy:
       fail-fast: false
       matrix:
@@ -151,6 +176,7 @@ jobs:
           retention-days: 7
 
   macos:
+    needs: preflight
     strategy:
       fail-fast: false
       matrix:
@@ -262,6 +288,7 @@ jobs:
           retention-days: 7
 
   linux:
+    needs: preflight
     runs-on: ubuntu-22.04
     timeout-minutes: 75
     steps:
@@ -420,11 +447,15 @@ jobs:
           retention-days: 7
 
   android:
+    needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       NDK_VERSION: 29.0.14206865
       BUILD_TOOLS: 36.0.0
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v7
@@ -463,9 +494,15 @@ jobs:
         env:
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
         run: |
-          test -n "$ANDROID_KEYSTORE" || { echo "secret ANDROID_KEYSTORE is missing"; exit 1; }
-          mkdir -p ~/.android
-          echo "$ANDROID_KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          test -n "$ANDROID_KEYSTORE" || { echo "::error::secret ANDROID_KEYSTORE is missing"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "::error::secret ANDROID_KEYSTORE_PASSWORD is missing"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "::error::secret ANDROID_KEY_ALIAS is missing"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::secret ANDROID_KEY_PASSWORD is missing"; exit 1; }
+          test -n "$ANDROID_CERT_SHA256" || { echo "::error::secret ANDROID_CERT_SHA256 is missing"; exit 1; }
+          install -d -m 700 "$RUNNER_TEMP/signing"
+          umask 077
+          echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/signing/milly-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/signing/milly-release.jks" >> "$GITHUB_ENV"
 
       - name: Build
         working-directory: aquilum-app
