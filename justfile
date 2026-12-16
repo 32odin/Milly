@@ -7,7 +7,7 @@ check:
     cd aquilum-app && cargo check --workspace
 
 test-fast:
-    cd aquilum-app && cargo test -p milly-api && cargo test -p milly-content && cargo test -p milly-kernel lua && cargo test -p milly-plugin-bases
+    cd aquilum-app && cargo test -p milly-api && cargo test -p milly-content && cargo test -p milly-kernel lua && cargo test -p milly-plugin-bases && cargo test -p milly-plugin-system
 
 # Architecture boundary and dependency checks (fast; run on architecture slices).
 architecture:

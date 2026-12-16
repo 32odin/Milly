@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 /// Folder inside the vault that holds Milly's own profile.
-pub const FOLDER: &str = ".milly";
+pub use milly_plugin_system::VAULT_FOLDER as FOLDER;
 /// Profile file name inside [`FOLDER`].
 pub const FILE: &str = "vault.toml";
 

@@ -174,20 +174,7 @@ impl PluginInfo {
 /// while a work vault runs only Bases and Dataview, and switching vaults swaps
 /// the whole set. Unknown ids in `enabled` simply match nothing.
 /// Built-in ids are reserved: a vault/server pack cannot replace them.
-pub fn is_builtin_id(id: &str) -> bool {
-    matches!(
-        id,
-        "milly.core"
-            | "milly.daily-notes"
-            | "milly.hello"
-            | "milly.mermaid"
-            | "milly.math"
-            | "milly.bases"
-            | "milly.dataview"
-            | "milly.speech"
-            | "milly.books"
-    )
-}
+pub use milly_plugin_system::is_builtin_id;
 
 fn builtin_manifests() -> Vec<Manifest> {
     vec![

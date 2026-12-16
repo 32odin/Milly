@@ -1109,13 +1109,13 @@ fn a_millypack_installs_assets_and_renders_a_scene() {
         description: None,
         signature: None,
     };
-    entry
-        .install_bytes(
-            h.vault.path(),
-            &bytes,
-            &crate::plugin_catalog::CatalogTrust::default(),
-        )
-        .unwrap();
+    crate::plugin_catalog::install_bytes(
+        &entry,
+        h.vault.path(),
+        &bytes,
+        &crate::plugin_catalog::CatalogTrust::default(),
+    )
+    .unwrap();
     h.app.install_plugins();
     h.open(h.write_note("pack.md", "# Pack\n\n```demo.img\n```\n"));
     h.settle();

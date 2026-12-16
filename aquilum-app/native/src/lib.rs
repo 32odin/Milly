@@ -46,6 +46,7 @@ mod plugin_catalog;
 mod plugin_cache;
 mod plugin_github;
 mod plugin_lock;
+#[cfg(test)]
 mod plugin_package;
 mod plugin_settings;
 mod plugin_update;

@@ -35,6 +35,7 @@ memory-probe = []
 aquilum-core = { path = "../core" }
 milly-api = { path = "../api" }
 milly-kernel = { path = "../kernel" }
+milly-plugin-system = { path = "../plugin-system" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }
 milly-plugin-hello = { path = "../plugins/hello" }
@@ -54,9 +55,7 @@ rayon = "1.12"
 hayro = { path = "vendor/hayro" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
-sha2 = "0.11"
 zip = { workspace = true, features = ["deflate-flate2"] }
-ureq = "2.12"
 toml = "1"
 uuid = { version = "1.23.5", features = ["v4"] }
 pulldown-cmark = { version = "0.13", default-features = false }

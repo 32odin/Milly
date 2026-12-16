@@ -8,6 +8,7 @@ on:
       - "aquilum-app/.cargo/**"
       - "aquilum-app/api/**"
       - "aquilum-app/kernel/**"
+      - "aquilum-app/plugin-system/**"
       - "aquilum-app/core/**"
       - "aquilum-app/health/**"
       - "aquilum-app/native/**"
@@ -55,8 +56,8 @@ jobs:
       - name: Clippy API and plugins
         working-directory: aquilum-app
         run: >
-          cargo clippy --locked
-          -p milly-api -p milly-content -p milly-export
+          cargo clippy --locked --no-deps
+          -p milly-api -p milly-content -p milly-export -p milly-plugin-system
           -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview
           -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math
           -p milly-plugin-bases

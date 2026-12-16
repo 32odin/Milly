@@ -11,6 +11,7 @@ task explicitly needs it.
 | --- | --- | --- | --- |
 | Architecture boundaries / debt | `docs/ARCHITECTURE.md` | `health/tests/architecture.rs`, `docs/ROADMAP.md` §14C | `cargo test -p aquilum-health --test architecture --test dependencies` |
 | Plugin contract / host API | `aquilum-app/api/src/lib.rs` | `kernel/src/lib.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
+| Plugin packages / lock / cache / catalog / GitHub | `aquilum-app/plugin-system/src/lib.rs` | `native/src/plugin_*.rs` adapters | `cargo test -p milly-plugin-system`, `cargo test -p aquilum-native plugins` |
 | Commands / events / settings registry | `kernel/src/{command,event,settings}.rs` | `api/src/lib.rs` | `cargo test -p milly-kernel` |
 | Built-in plugin | `native/src/plugins.rs` | `native/src/app/{init,plugins}.rs` | `cargo test -p aquilum-native plugins` |
 | Vault Lua pack | `kernel/src/lua.rs` | `native/src/plugins.rs`, `docs/LUA-PLUGINS.md` | `cargo test -p milly-kernel lua`, `cargo test -p aquilum-native a_lua_pack` |

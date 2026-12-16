@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Extracted shared helpers for duplicated UI, Lua-host, settings, plugin-cache
   and vault-TOML code; the full source-health audit (architecture boundaries,
   unused dependencies, dead code, duplicated blocks, gateways) is green.
+- Added the headless `milly-plugin-system` crate for portable plugin packages,
+  vault lock/settings/TOML persistence, package cache, server catalog/trust and
+  GitHub installation; native keeps thin adapters and the built-in runtime glue.
 - Updated user-facing branding strings: window title, dialogs, crash
   messages, autostart name, MCP messages, HTTP User-Agent.
 
