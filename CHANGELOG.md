@@ -42,7 +42,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   detection and pure Markdown grammar moved to `milly-content` (re-exported by
   `aquilum-core::markdown`). The native editor keeps thin adapters and UI-only
   layout/session code.
-- Added the `milly-editor-ui` presentation crate (ADR-0044) between pure `milly-editor` and native, starting with Masonry/Parley `Fonts` text metrics.
+- Added the `milly-editor-ui` presentation crate (ADR-0044) between pure `milly-editor` and native, with Masonry/Parley `Fonts` text metrics, frame layout math and paint geometry helpers.
 - Extracted shared helpers for duplicated UI, Lua-host, settings, plugin-cache
   and vault-TOML code; the full source-health audit (architecture boundaries,
   unused dependencies, dead code, duplicated blocks, gateways) is green.

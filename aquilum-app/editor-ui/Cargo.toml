@@ -9,6 +9,7 @@ publish = false
 workspace = ".."
 
 [dependencies]
+milly-editor = { path = "../editor" }
 masonry = { git = "https://github.com/linebender/xilem", rev = "271a27a6d4a930f7878d404f9014e3c50a3a9b88", default-features = false }
 
 [lints]

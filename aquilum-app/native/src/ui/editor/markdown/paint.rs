@@ -1,7 +1,7 @@
 use masonry::core::{BrushIndex, render_text};
 use masonry::imaging::{PaintSink, Painter};
 use masonry::kurbo::{Affine, BezPath, Cap, Circle, Join, Point, Rect, RoundedRect, Stroke, Vec2};
-use masonry::parley::{Affinity, Cursor, Layout, LineMetrics, Selection};
+use masonry::parley::{Affinity, Cursor, Layout};
 use masonry::peniko::{Brush, Color};
 
 use super::super::embed::media::draw_image;
@@ -19,23 +19,7 @@ const CODE_RADIUS: f64 = 2.0;
 const MARK_PAD_X: f64 = 1.0;
 const MARK_ALPHA: f32 = 0.2;
 
-pub fn range_rects(layout: &Layout<BrushIndex>, from: usize, to: usize) -> Vec<(Rect, usize)> {
-    let selection = Selection::new(Cursor::from_byte_index(layout, from, Affinity::Downstream), Cursor::from_byte_index(layout, to, Affinity::Upstream));
-    selection.geometry(layout).into_iter().map(|(b, line)| (Rect::new(b.x0, b.y0, b.x1, b.y1), line)).collect()
-}
-
-pub fn x_at(layout: &Layout<BrushIndex>, offset: usize) -> f64 {
-    Cursor::from_byte_index(layout, offset, Affinity::Downstream).geometry(layout, 0.0).x0
-}
-
-pub fn line_at(layout: &Layout<BrushIndex>, y: f64) -> Option<LineMetrics> {
-    let y = y as f32;
-    layout.lines().map(|l| *l.metrics()).find(|m| m.block_min_coord <= y && y < m.block_max_coord)
-}
-
-pub fn line_middle(layout: &Layout<BrushIndex>) -> f64 {
-    layout.lines().next().map_or(0.0, |l| f64::from(l.metrics().block_min_coord + l.metrics().block_max_coord) / 2.0)
-}
+pub use milly_editor_ui::paint::{line_at, line_middle, range_rects, x_at};
 
 fn fill_range(painter: &mut Painter<'_, impl PaintSink + ?Sized>, layout: &Layout<BrushIndex>, range: &std::ops::Range<usize>, origin: Vec2, pad_x: f64, color: Color) {
     for (bounds, _) in range_rects(layout, range.start, range.end) {
