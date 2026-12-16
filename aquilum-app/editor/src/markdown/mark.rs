@@ -79,6 +79,34 @@ pub fn toggle(line: &str, selection: &Range<usize>, mark: Mark) -> Option<Toggle
     Some(Toggle::Wrap { target, marker: mark.marker() })
 }
 
+pub enum HighlightChange {
+    Remove { whole: Range<usize>, inside: Range<usize> },
+    Recolor { whole: Range<usize>, inside: Range<usize>, marker: String },
+    Wrap { target: Range<usize>, open: String },
+}
+
+/// Decide how applying `color` changes the current highlight span or wraps the
+/// selected word/range.
+pub fn highlight_change(line: &str, selection: &Range<usize>, color: HighlightColor, allowed: impl Fn(&Range<usize>) -> bool) -> Option<HighlightChange> {
+    if let Some((whole, inside, current)) = highlight_at(line, selection.clone()) {
+        if current == color {
+            return Some(HighlightChange::Remove { whole, inside });
+        }
+        let existing = line.get(whole.start + 2..inside.start).unwrap_or("");
+        let marker = if color == HighlightColor::Default { String::new() } else { color.marker(existing.starts_with('{')).unwrap_or_default() };
+        return Some(HighlightChange::Recolor { whole, inside, marker });
+    }
+    let target = if selection.is_empty() { word_at(line, selection.start)? } else { selection.clone() };
+    if !allowed(&target) {
+        return None;
+    }
+    let open = match color.marker(false) {
+        Some(marker) => format!("=={marker}"),
+        None => "==".to_owned(),
+    };
+    Some(HighlightChange::Wrap { target, open })
+}
+
 pub fn word_at(line: &str, at: usize) -> Option<Range<usize>> {
     use unicode_segmentation::UnicodeSegmentation;
     line.split_word_bound_indices().map(|(start, word)| start..start + word.len()).find(|r| r.start <= at && at <= r.end && line[r.clone()].chars().any(char::is_alphanumeric))
@@ -129,6 +157,32 @@ mod tests {
         assert!(matches!(toggle("abc", &(0..0), Mark::Bold), Some(Toggle::Wrap { target, marker }) if target == (0..3) && marker == "**"));
         assert!(matches!(toggle("abc", &(0..2), Mark::Italic), Some(Toggle::Wrap { target, marker }) if target == (0..2) && marker == "*"));
         assert!(toggle("**", &(1..1), Mark::Bold).is_none());
+    }
+
+    #[test]
+    fn highlight_change_removes_recolors_or_wraps_with_allowed_check() {
+        assert!(matches!(
+            highlight_change("a ==x== b", &(4..4), HighlightColor::Default, |_| true),
+            Some(HighlightChange::Remove { .. })
+        ));
+        assert!(matches!(
+            highlight_change("a =={red}x== b", &(9..10), HighlightColor::Blue, |_| true),
+            Some(HighlightChange::Recolor { marker, .. }) if marker == "{blue}"
+        ));
+        assert!(matches!(
+            highlight_change("a =={red}x== b", &(9..10), HighlightColor::Custom([1, 2, 3]), |_| true),
+            Some(HighlightChange::Recolor { marker, .. }) if marker == "{#010203}"
+        ));
+        assert!(matches!(
+            highlight_change("word", &(1..1), HighlightColor::Yellow, |_| true),
+            Some(HighlightChange::Wrap { target, open }) if target == (0..4) && open.starts_with("==") && open.len() > 2
+        ));
+        assert!(matches!(
+            highlight_change("word", &(1..1), HighlightColor::Default, |_| true),
+            Some(HighlightChange::Wrap { open, .. }) if open == "=="
+        ));
+        assert!(highlight_change("word", &(0..4), HighlightColor::Red, |_| false).is_none());
+        assert!(highlight_change("**", &(1..1), HighlightColor::Red, |_| true).is_none());
     }
 
     #[test]

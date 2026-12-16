@@ -121,46 +121,28 @@ impl TextEditor {
         self.apply_highlight(color)
     }
 
+    fn remove_span(&mut self, line_start: usize, whole: Range<usize>, inside: Range<usize>) {
+        let (whole, inside) = (line_start + whole.start..line_start + whole.end, line_start + inside.start..line_start + inside.end);
+        self.dispatch(vec![(whole.start..inside.start, String::new()), (inside.end..whole.end, String::new())], None, Kind::Other);
+    }
+
     pub(super) fn apply_highlight(&mut self, color: HighlightColor) -> bool {
-        let (range, local, line_start, text) = self.selection_line();
-        if let Some((whole, inner, current)) = markdown::highlight_at(&text, local.clone()) {
-            let (whole_start, whole_end) = (line_start + whole.start, line_start + whole.end);
-            let (inner_start, inner_end) = (line_start + inner.start, line_start + inner.end);
-            if current == color {
-                self.dispatch(
-                    vec![
-                        (whole_start..inner_start, String::new()),
-                        (inner_end..whole_end, String::new()),
-                    ],
-                    None,
-                    Kind::Other,
-                );
-            } else {
-                let existing = self.doc.copy(whole_start + 2..inner_start);
-                let marker = if color == HighlightColor::Default {
-                    String::new()
-                } else {
-                    color.marker(existing.starts_with('{')).unwrap_or_default()
-                };
-                self.dispatch(vec![(whole_start + 2..inner_start, marker)], None, Kind::Other);
+        let (_, local, line_start, text) = self.selection_line();
+        let allowed = |target: &Range<usize>| self.highlight_allowed(&(line_start + target.start..line_start + target.end));
+        match markdown::highlight_change(&text, &local, color, allowed) {
+            Some(markdown::HighlightChange::Remove { whole, inside }) => self.remove_span(line_start, whole, inside),
+            Some(markdown::HighlightChange::Recolor { whole, inside, marker }) => {
+                let (whole, inside) = (line_start + whole.start, line_start + inside.start);
+                self.dispatch(vec![(whole + 2..inside, marker)], None, Kind::Other);
             }
-            return true;
+            Some(markdown::HighlightChange::Wrap { target, open }) => {
+                let target = line_start + target.start..line_start + target.end;
+                let shift = open.len();
+                let selection = (self.anchor + shift, self.focus + shift);
+                self.dispatch(vec![(target.start..target.start, open), (target.end..target.end, "==".to_owned())], Some(selection), Kind::Other);
+            }
+            None => return false,
         }
-        let Some(target) = self.highlight_target(&text, &local, line_start, range) else { return false };
-        let open = match color.marker(false) {
-            Some(marker) => format!("=={marker}"),
-            None => "==".to_owned(),
-        };
-        let shift = open.len();
-        let selection = (self.anchor + shift, self.focus + shift);
-        self.dispatch(
-            vec![
-                (target.start..target.start, open),
-                (target.end..target.end, "==".to_owned()),
-            ],
-            Some(selection),
-            Kind::Other,
-        );
         true
     }
 
@@ -170,10 +152,7 @@ impl TextEditor {
         let text = &self.doc.copy(line_start..line_end);
         let local = range.start - line_start..range.end - line_start;
         match markdown::toggle(text, &local, mark) {
-            Some(markdown::Toggle::Remove { whole, inside }) => {
-                let (whole, inside) = (line_start + whole.start..line_start + whole.end, line_start + inside.start..line_start + inside.end);
-                self.dispatch(vec![(whole.start..inside.start, String::new()), (inside.end..whole.end, String::new())], None, Kind::Other);
-            }
+            Some(markdown::Toggle::Remove { whole, inside }) => self.remove_span(line_start, whole, inside),
             Some(markdown::Toggle::Wrap { target, marker }) => {
                 let range = line_start + target.start..line_start + target.end;
                 let shift = |at: usize| at + marker.len();
