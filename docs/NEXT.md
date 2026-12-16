@@ -5,9 +5,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Current handoff
 
-- Last slice: added `caret::erase_range` in `milly-editor` to map line-local grapheme/word erases and line-boundary fallbacks with tests; native Document::erase delegates to it. Earlier closing-hash detection and editor-ui paint/media extraction were completed. Next: continue moving layout/widget primitives without theme/host dependencies into `milly-editor-ui`; speech engine remains deferred by decision. The working tree is clean after the slice commit; start at home with `git pull --ff-only`.
+- Last slice: release-identity preparation: auto-update now points at `32odin/Milly` with a Milly minisign key and guard test, legacy Aquilum desktop data migrates to `dev.milly.app`, release workflow/package metadata/README links/Android identity are rebranded to Milly (`Milly_*`, `milly` executable/package, `milly.desktop`), and `docs/RELEASE.md` records the remaining signing/secrets/smoke-test items. Next: add the generated Milly signing key/password and Android cert digest to GitHub secrets, then continue UI-bound layout/widget extraction into `milly-editor-ui`; speech engine remains deferred by decision. The working tree is clean after the slice commit; start at home with `git pull --ff-only`.
 - `UI-ROADMAP.md` has no open items: U1-U14, colored Markdown highlights and visual regression CI are complete. Plugin, catalog, multi-window, figure and reading roadmaps are also complete; the Bases version-constraint follow-up from ADR-0023 is now done. Pick the next feature or slice from `ROADMAP.md` / product backlog.
-- Verified locally on Windows for this slice: `cargo test -p milly-editor` (93 passed), `cargo clippy -p milly-editor --all-targets --no-deps -- -D warnings`, `cargo check -p aquilum-native --tests`, and `cargo test -p aquilum-health` (all five tests green). Earlier sync/editor/content/native checks and visual regression (78/78) remain green.
+- Verified locally on Windows for this slice: `cargo test -p aquilum-native --lib updater::` (8 passed, 1 ignored), `host::` (21 passed), `ui::lint` (3 passed), `cargo test -p aquilum-core --lib migration` (14 passed), `cargo check -p aquilum-native --tests`, and `cargo test -p aquilum-health` (all five tests green). Earlier sync/editor/content/native checks and visual regression (78/78) remain green.
 - Recent highlight/UI polish commits: `3825409` live-preview custom picker with one-step undo, `59419f9` nested Highlight submenu keyboard navigation, `b166303` visual regression references + CI workflow, `c8496e1` bottom-edge edit menu test fix, `eb235cb` custom `#rrggbb` brace completion.
 - Visual regression: 78 committed references in `aquilum-app/native/testdata/visual` (light/dark gallery and key app screens; system fonts disabled and live cover animation time frozen for reproducibility). Compare with `AQUILUM_VISUAL_OUT=../.artifacts/visual cargo test -p aquilum-native --lib visual_regression -- --ignored --nocapture`; refresh with `AQUILUM_VISUAL_UPDATE=1` in the same command. CI uploads actual/diff/report artifacts; if the Linux runner ever differs, run workflow_dispatch on **Visual regression** with `update-references` and commit the `visual-references` artifact.
 - Test policy: per-slice targeted checks; full workspace and visual regression are session/release gates or CI, not per-push steps. Use `just test-slice <crate> <filter>` for the narrow loop and `just test-release` for the full workspace.
@@ -128,7 +128,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Before any public release
 
-At the very end, complete the [release checklist](RELEASE.md). In particular:
-switch or disable the Aquilum auto-update feed/key, rebrand the release workflow
-and installers, update user-facing links, choose the first Milly version/tag,
-sign the build and test a clean install/update/uninstall.
+At the very end, complete the [release checklist](RELEASE.md). The feed/key and
+release branding are now Milly-owned; still to do: add the Milly signing key and
+Android certificate digest to repository secrets, choose the first Milly
+version/tag, run the release build and signature checks, and test clean
+install/update/uninstall plus Aquilum data migration.

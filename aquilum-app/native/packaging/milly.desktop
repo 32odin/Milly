@@ -1,9 +1,9 @@
 [Desktop Entry]
 Categories=Office;
 Comment=Fast local-first Markdown knowledge base
-Exec=aquilum-app
-StartupWMClass=aquilum-app
-Icon=aquilum-app
-Name=Aquilum
+Exec=milly
+StartupWMClass=milly
+Icon=milly
+Name=Milly
 Terminal=false
 Type=Application

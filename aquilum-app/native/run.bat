@@ -1,5 +1,5 @@
 @echo off
-rem Builds and runs the native Aquilum UI (release).
+rem Builds and runs the native Milly UI (release).
 rem No arguments: opens the last used knowledge base. Any arguments are passed
 rem to the window as is, e.g.: run.bat --vault "D:\Notes"
 rem The window runs from a copy, so a running window never blocks the build;
@@ -33,7 +33,7 @@ if not errorlevel 1 (
         tasklist /FI "IMAGENAME eq aquilum-native.exe" | find /I "aquilum-native.exe" >nul || goto closed
         ping -n 2 127.0.0.1 >nul
     )
-    echo The running Aquilum window did not close. Close it and run again.
+    echo The running Milly window did not close. Close it and run again.
     pause
     exit /b 1
 )

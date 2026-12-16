@@ -18,7 +18,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Renamed the project to **Milly** (the name "Aquilum" and its logo are not
   licensed for modified versions).
 - Changed the desktop application identifier from `com.dmitriy.aquilum-app`
-  to `dev.milly.app` (data directory, packaging identifier).
+  to `dev.milly.app` (data directory, packaging identifier) and the Android
+  application id to `dev.milly.app`; existing Aquilum desktop data is migrated
+  into `dev.milly.app` when the new directory is empty.
+- Release packaging and branding now use Milly identity: `Milly_*` artifacts,
+  `milly` executable, `milly` deb/rpm package and desktop entry, Milly install
+  directory/uninstall entry, `dev.milly.app` data directories, Milly Android
+  labels/API authority and Milly repository links.
+- Updated checks now use Milly's own GitHub Releases feed and a dedicated
+  minisign public key; release signing uses Milly-named secrets and never the
+  Aquilum feed/key. Added a guard test for the feed URL and key independence.
 - `RenderRequest` and `BaseViewRequest` now store one `RenderContext` instead of
   duplicating width/font size/measure/notes/plugins/dataview fields; existing
   accessors delegate to it and `API_VERSION` bumps to 7 (ADR-0042). Older
@@ -206,10 +215,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Deferred (planned, not yet done)
 
-- Android package rename (`com.dmitriy.aquilum` → …) and related identifiers.
-- Update-check URLs still point to the upstream repository until the Milly
-  repository and its releases exist.
-- Full rebranding of `README.md` / `README.ru.md` / `DEVELOPMENT.md` and the
-  CI workflows.
 - Packaging icons (`.ico` / `.icns` / sized PNGs) generated from the Milly
   logo.
+- GitHub repository secrets for Milly update signing and Android certificate
+  digest, first version/tag, release-run signature checks, and clean-install
+  upgrade/uninstall smoke tests (see `docs/RELEASE.md`).

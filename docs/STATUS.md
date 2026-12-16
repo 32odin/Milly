@@ -67,6 +67,13 @@
   changes; full workspace and visual regression are gates at the end of a series
   of slices, before release, or in CI, not per-push steps. `just test-slice
   <crate> <filter>` is the narrow loop; `just test-release` is the full gate.
+- **Release identity:** Milly auto-update feed/key is `32odin/Milly` + a Milly
+  minisign key with a guard test; release workflow, packaging (`milly`
+  executable/package/desktop entry), README/DEVELOPMENT links and Android
+  identity (`dev.milly.app`, Milly labels/API authority) are rebranded. Desktop
+  startup migrates legacy `com.dmitriy.aquilum-app` (and older quantum) data into
+  `dev.milly.app`. Remaining release tasks are tracked in `docs/RELEASE.md`
+  (GitHub secrets, version/tag, signing, clean-install smoke).
 - **Architecture contract:** `docs/ARCHITECTURE.md` is the working layer map,
   data-ownership and debt document; `docs/ROADMAP.md` §14C records technical
   answers for questions 8-15. `health/tests/architecture.rs` enforces crate

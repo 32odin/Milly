@@ -32,7 +32,7 @@ pub fn main(app: AndroidApp) {
 }
 
 fn run(app: AndroidApp) -> Result<(), String> {
-    let data_dir = app.internal_data_path().ok_or("нет каталога данных приложения")?.join("aquilum");
+    let data_dir = app.internal_data_path().ok_or("нет каталога данных приложения")?.join("milly");
     let first_run = !data_dir.exists();
     let mut args = crate::args::defaults();
     if let Some(home) = app.external_data_path() {

@@ -82,7 +82,7 @@ fn failure(error: &str) -> String {
 fn invoke(data_dir: &Path, method: &str, arguments: &str) -> Result<Value, String> {
     match method {
         "" => return Err("Не указан метод".into()),
-        "api_info" => return Ok(json!({ "authority": "com.dmitriy.aquilum.api", "package": "com.dmitriy.aquilum" })),
+        "api_info" => return Ok(json!({ "authority": "dev.milly.app.api", "package": "dev.milly.app" })),
         "list_tools" => return Ok(json!({ "tools": aquilum_core::mcp::tool_definitions() })),
         _ => {}
     }

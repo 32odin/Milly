@@ -11,7 +11,7 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "com.dmitriy.aquilum"
+        applicationId = "dev.milly.app"
         minSdk = 26
         targetSdk = 36
         versionName = appVersion

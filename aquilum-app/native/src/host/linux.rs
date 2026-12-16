@@ -4,7 +4,7 @@ use winit::platform::wayland::{ActiveEventLoopExtWayland, WindowAttributesWaylan
 use winit::platform::x11::WindowAttributesX11;
 use winit::window::WindowAttributes;
 
-const APP_ID: &str = "aquilum-app";
+const APP_ID: &str = "milly";
 
 pub(super) fn attributes(attributes: WindowAttributes, event_loop: &dyn ActiveEventLoop) -> WindowAttributes {
     if event_loop.is_wayland() {
@@ -20,7 +20,7 @@ mod tests {
 
     #[test]
     fn window_identity_matches_the_packaged_desktop_entry() {
-        let desktop = include_str!("../../packaging/aquilum-app.desktop");
+        let desktop = include_str!("../../packaging/milly.desktop");
         assert!(desktop.lines().any(|line| line == format!("StartupWMClass={APP_ID}")));
         assert!(desktop.lines().any(|line| line == format!("Icon={APP_ID}")));
         assert!(include_str!("../../packaging/nfpm.yaml").contains(&format!("/usr/share/applications/{APP_ID}.desktop")));

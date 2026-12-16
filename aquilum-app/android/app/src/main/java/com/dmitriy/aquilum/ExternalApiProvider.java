@@ -9,7 +9,7 @@ import android.os.Bundle;
 import java.io.File;
 
 public class ExternalApiProvider extends ContentProvider {
-    static final String PERMISSION = "com.dmitriy.aquilum.permission.ACCESS_API";
+    static final String PERMISSION = "dev.milly.app.permission.ACCESS_API";
 
     static {
         System.loadLibrary("aquilum");
@@ -24,9 +24,9 @@ public class ExternalApiProvider extends ContentProvider {
 
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
-        getContext().enforceCallingPermission(PERMISSION, "Нет разрешения на доступ к Aquilum");
+        getContext().enforceCallingPermission(PERMISSION, "Нет разрешения на доступ к Milly");
         String arguments = extras == null ? arg : extras.getString("arguments", arg);
-        String dataDir = new File(getContext().getFilesDir(), "aquilum").getAbsolutePath();
+        String dataDir = new File(getContext().getFilesDir(), "milly").getAbsolutePath();
         Bundle reply = new Bundle();
         reply.putString("json", call(dataDir, method == null ? "" : method, arguments == null ? "" : arguments));
         return reply;

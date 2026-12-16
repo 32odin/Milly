@@ -1,4 +1,4 @@
-name: aquilum
+name: milly
 arch: amd64
 platform: linux
 version: ${VERSION}
@@ -8,28 +8,28 @@ priority: optional
 maintainer: Dmitriy Chaplinskiy
 description: Fast local-first Markdown knowledge base
 vendor: Dmitriy Chaplinskiy
-homepage: https://github.com/Freaction/Aquilum
+homepage: https://github.com/32odin/Milly
 license: AGPL-3.0-only
 
 contents:
-  - src: packaging/stage/aquilum-app
-    dst: /usr/bin/aquilum-app
+  - src: packaging/stage/milly
+    dst: /usr/bin/milly
     file_info:
       mode: 0755
-  - src: packaging/aquilum-app.desktop
-    dst: /usr/share/applications/aquilum-app.desktop
+  - src: packaging/milly.desktop
+    dst: /usr/share/applications/milly.desktop
     file_info:
       mode: 0644
   - src: icons/32x32.png
-    dst: /usr/share/icons/hicolor/32x32/apps/aquilum-app.png
+    dst: /usr/share/icons/hicolor/32x32/apps/milly.png
     file_info:
       mode: 0644
   - src: icons/128x128.png
-    dst: /usr/share/icons/hicolor/128x128/apps/aquilum-app.png
+    dst: /usr/share/icons/hicolor/128x128/apps/milly.png
     file_info:
       mode: 0644
   - src: icons/128x128@2x.png
-    dst: /usr/share/icons/hicolor/256x256/apps/aquilum-app.png
+    dst: /usr/share/icons/hicolor/256x256/apps/milly.png
     file_info:
       mode: 0644
 

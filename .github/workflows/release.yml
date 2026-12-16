@@ -1,8 +1,9 @@
 # Release packages for Windows, macOS, Linux and Android: cargo-packager (NSIS, .app, DMG, AppImage), nfpm (deb, rpm) and Gradle (APK).
 # Run by hand. Every package is installed and launched on a clean machine before it is uploaded as an artifact;
 # the GitHub release is created from these artifacts by hand, so the updater never sees an unchecked build.
-# Before a public Milly release, complete docs/RELEASE.md. This workflow still
-# contains Aquilum artifact names, update checks and data paths.
+# Milly release artifacts. The updater trusts only the Milly update feed and
+# the Milly signing key; repository secrets MILLY_UPDATE_SIGNING_KEY and
+# MILLY_UPDATE_SIGNING_KEY_PASSWORD must be configured before running this.
 name: Release
 
 on:
@@ -59,15 +60,15 @@ jobs:
         shell: pwsh
         working-directory: aquilum-app
         env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
         run: |
           $release = "..\.artifacts\cargo-native\release"
           $dist = "$env:GITHUB_WORKSPACE\dist"
-          Copy-Item "$release\aquilum-native.exe" "$release\aquilum-app.exe" -Force
+          Copy-Item "$release\aquilum-native.exe" "$release\milly.exe" -Force
           cargo packager -p aquilum-native --release --formats nsis --out-dir $dist
           $setup = Get-ChildItem "$dist\*-setup.exe" | Select-Object -First 1
-          $name = $setup.Name -replace '^aquilum-app_', 'Aquilum_'
+          $name = $setup.Name -replace '^(aquilum-app|milly)_', 'Milly_'
           Move-Item $setup.FullName "$dist\$name"
           Move-Item "$($setup.FullName).sig" "$dist\$name.sig"
           Get-ChildItem $dist
@@ -88,34 +89,34 @@ jobs:
             $bmp.Save("shots\$name.png")
           }
           $version = (cargo metadata --no-deps --format-version 1 --manifest-path aquilum-app\Cargo.toml | ConvertFrom-Json).packages | Where-Object name -eq 'aquilum-native' | ForEach-Object version
-          $dir = "$env:LOCALAPPDATA\Aquilum"
+          $dir = "$env:LOCALAPPDATA\Milly"
           $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
-          $data = "$env:APPDATA\com.dmitriy.aquilum-app"
+          $data = "$env:APPDATA\dev.milly.app"
 
-          $previous = gh release view -R Freaction/Aquilum --json tagName --jq .tagName
-          gh release download $previous -R Freaction/Aquilum -p '*_x64-setup.exe' -D old
+          $previous = gh release view -R $env:GITHUB_REPOSITORY --json tagName --jq .tagName
+          gh release download $previous -R $env:GITHUB_REPOSITORY -p '*_x64-setup.exe' -D old
           $old = Get-ChildItem old\*_x64-setup.exe | Select-Object -First 1
           (Start-Process $old.FullName -ArgumentList '/S' -PassThru).WaitForExit()
-          $installed = (Get-ItemProperty "$uninstall\Aquilum").DisplayVersion
+          $installed = (Get-ItemProperty "$uninstall\Milly").DisplayVersion
           "installed before update: $installed"
           if ("v$installed" -ne $previous) { throw "$previous is not installed" }
           Add-Content -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Value "127.0.0.1 github.com`n127.0.0.1 api.github.com`n127.0.0.1 objects.githubusercontent.com"
-          Start-Process "$dir\aquilum-app.exe" | Out-Null
+          Start-Process "$dir\milly.exe" | Out-Null
           Start-Sleep -Seconds 10
 
           $setup = Get-ChildItem dist\*-setup.exe | Select-Object -First 1
           "installer: $($setup.Name) product version $((Get-Item $setup.FullName).VersionInfo.ProductVersion)"
           (Start-Process $setup.FullName -ArgumentList '/S', '/R', '/UPDATE', '/ARGS' -PassThru).WaitForExit()
-          $installed = (Get-ItemProperty "$uninstall\Aquilum").DisplayVersion
+          $installed = (Get-ItemProperty "$uninstall\Milly").DisplayVersion
           "installed after update: $installed"
           if ($installed -ne $version) { throw "expected $version" }
-          $entries = @(Get-ChildItem $uninstall | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq 'Aquilum' })
-          if ($entries.Count -ne 1) { throw "uninstall entries for Aquilum: $($entries.Count)" }
-          $built = (Get-FileHash ".artifacts\cargo-native\release\aquilum-native.exe").Hash
-          if ((Get-FileHash "$dir\aquilum-app.exe").Hash -ne $built) { throw "installed exe is not the one just built" }
+          $entries = @(Get-ChildItem $uninstall | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq 'Milly' })
+          if ($entries.Count -ne 1) { throw "uninstall entries for Milly: $($entries.Count)" }
+          $built = (Get-FileHash ".artifacts\cargo-native\release\milly.exe").Hash
+          if ((Get-FileHash "$dir\milly.exe").Hash -ne $built) { throw "installed exe is not the one just built" }
 
           $p = $null
-          for ($i = 0; $i -lt 30 -and -not $p; $i++) { Start-Sleep -Seconds 1; $p = Get-Process aquilum-app -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          for ($i = 0; $i -lt 30 -and -not $p; $i++) { Start-Sleep -Seconds 1; $p = Get-Process milly -ErrorAction SilentlyContinue | Select-Object -First 1 }
           if (-not $p) { throw "the installer did not start the app again (/R)" }
           Start-Sleep -Seconds 8
           $p.Refresh()
@@ -129,10 +130,10 @@ jobs:
           "window state saved on close"
 
           (Start-Process "$dir\uninstall.exe" -ArgumentList '/S' -PassThru).WaitForExit()
-          for ($i = 0; $i -lt 60 -and ((Test-Path "$dir\aquilum-app.exe") -or (Test-Path "$uninstall\Aquilum")); $i++) { Start-Sleep -Seconds 1 }
-          if (Test-Path "$dir\aquilum-app.exe") { throw "uninstall left the app" }
+          for ($i = 0; $i -lt 60 -and ((Test-Path "$dir\milly.exe") -or (Test-Path "$uninstall\Milly")); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path "$dir\milly.exe") { throw "uninstall left the app" }
           if (-not (Test-Path $data)) { throw "uninstall removed the app data" }
-          if (Test-Path "$uninstall\Aquilum") { throw "uninstall left the registry entry" }
+          if (Test-Path "$uninstall\Milly") { throw "uninstall left the registry entry" }
           "uninstalled, data kept"
 
       - uses: actions/upload-artifact@v7
@@ -185,17 +186,17 @@ jobs:
       - name: Package
         working-directory: aquilum-app
         env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
         run: |
           release=../.artifacts/cargo-native/${{ matrix.target }}/release
-          cp "$release/aquilum-native" "$release/aquilum-app"
+          cp "$release/aquilum-native" "$release/milly"
           cargo packager -p aquilum-native --release --target ${{ matrix.target }} --formats app,dmg --out-dir "$GITHUB_WORKSPACE/dist"
           cd "$GITHUB_WORKSPACE/dist"
-          mv Aquilum.app.tar.gz Aquilum_${{ matrix.arch }}.app.tar.gz
-          mv Aquilum.app.tar.gz.sig Aquilum_${{ matrix.arch }}.app.tar.gz.sig
-          tar -tzf Aquilum_${{ matrix.arch }}.app.tar.gz | head -3
-          tar -tzf Aquilum_${{ matrix.arch }}.app.tar.gz | head -1 | grep -q '^Aquilum.app/'
+          mv Milly.app.tar.gz Milly_${{ matrix.arch }}.app.tar.gz
+          mv Milly.app.tar.gz.sig Milly_${{ matrix.arch }}.app.tar.gz.sig
+          tar -tzf Milly_${{ matrix.arch }}.app.tar.gz | head -3
+          tar -tzf Milly_${{ matrix.arch }}.app.tar.gz | head -1 | grep -q '^Milly.app/'
           ls -la
 
       - name: Install from DMG, launch, quit with Cmd+Q
@@ -206,14 +207,14 @@ jobs:
             echo "::warning::Rosetta is not available, the Intel build is not launched"
             exit 0
           fi
-          hdiutil attach dist/Aquilum_*_${{ matrix.arch }}.dmg -nobrowse -mountpoint /tmp/aquilum-dmg
+          hdiutil attach dist/Milly_*_${{ matrix.arch }}.dmg -nobrowse -mountpoint /tmp/milly-dmg
           mkdir -p ~/Applications
-          cp -R /tmp/aquilum-dmg/Aquilum.app ~/Applications/
-          hdiutil detach /tmp/aquilum-dmg
-          app=~/Applications/Aquilum.app
+          cp -R /tmp/milly-dmg/Milly.app ~/Applications/
+          hdiutil detach /tmp/milly-dmg
+          app=~/Applications/Milly.app
           codesign --verify --deep --strict "$app"
           codesign -d --entitlements :- "$app" 2>/dev/null | grep -q disable-library-validation
-          file "$app/Contents/MacOS/aquilum-app"
+          file "$app/Contents/MacOS/milly"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist"
           cat > check.swift <<'EOF'
           import CoreGraphics
@@ -221,7 +222,7 @@ jobs:
           let start = Date()
           while Date().timeIntervalSince(start) < 30 {
               let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-              if windows.contains(where: { ["Aquilum", "aquilum-app"].contains(($0[kCGWindowOwnerName as String] as? String) ?? "") && ($0[kCGWindowLayer as String] as? Int) == 0 }) {
+              if windows.contains(where: { ["Milly", "milly"].contains(($0[kCGWindowOwnerName as String] as? String) ?? "") && ($0[kCGWindowLayer as String] as? Int) == 0 }) {
                   print(String(format: "Window visible after %.2f s", Date().timeIntervalSince(start)))
                   exit(0)
               }
@@ -231,12 +232,12 @@ jobs:
           exit(1)
           EOF
           swiftc -O check.swift -o check
-          data="$HOME/Library/Application Support/com.dmitriy.aquilum-app"
+          data="$HOME/Library/Application Support/dev.milly.app"
           open "$app"
           ./check
           sleep 5
           screencapture -x shots/macos-${{ matrix.arch }}.png || true
-          pid=$(pgrep -f "Aquilum.app/Contents/MacOS/aquilum-app" | head -1)
+          pid=$(pgrep -f "Milly.app/Contents/MacOS/milly" | head -1)
           echo "pid: $pid"
           rm -f "$data/window-state.json"
           osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true" -e 'tell application "System Events" to keystroke "q" using command down'
@@ -303,29 +304,29 @@ jobs:
       - name: Package
         working-directory: aquilum-app
         env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
           APPIMAGE_EXTRACT_AND_RUN: 1
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "aquilum-native") | .version')
           echo "VERSION=$version" >> "$GITHUB_ENV"
           release=../.artifacts/cargo-native/release
           dist="$GITHUB_WORKSPACE/dist"
-          cp "$release/aquilum-native" "$release/aquilum-app"
+          cp "$release/aquilum-native" "$release/milly"
           cargo packager -p aquilum-native --release --formats appimage --out-dir "$dist"
           image=$(ls "$dist"/*.AppImage)
-          mv "$image" "$dist/Aquilum_${version}_amd64.AppImage"
-          mv "$image.sig" "$dist/Aquilum_${version}_amd64.AppImage.sig"
+          mv "$image" "$dist/Milly_${version}_amd64.AppImage"
+          mv "$image.sig" "$dist/Milly_${version}_amd64.AppImage.sig"
           mkdir -p native/packaging/stage
-          cp "$release/aquilum-native" native/packaging/stage/aquilum-app
+          cp "$release/aquilum-native" native/packaging/stage/milly
           cd native
-          VERSION=$version nfpm package -f packaging/nfpm.yaml -p deb -t "$dist/Aquilum_${version}_amd64.deb"
-          VERSION=$version nfpm package -f packaging/nfpm.yaml -p rpm -t "$dist/Aquilum-${version}-1.x86_64.rpm"
-          cargo packager signer sign "$dist/Aquilum_${version}_amd64.deb"
-          cargo packager signer sign "$dist/Aquilum-${version}-1.x86_64.rpm"
+          VERSION=$version nfpm package -f packaging/nfpm.yaml -p deb -t "$dist/Milly_${version}_amd64.deb"
+          VERSION=$version nfpm package -f packaging/nfpm.yaml -p rpm -t "$dist/Milly-${version}-1.x86_64.rpm"
+          cargo packager signer sign "$dist/Milly_${version}_amd64.deb"
+          cargo packager signer sign "$dist/Milly-${version}-1.x86_64.rpm"
           ls -la "$dist"
-          dpkg-deb -I "$dist/Aquilum_${version}_amd64.deb"
-          dpkg-deb -c "$dist/Aquilum_${version}_amd64.deb"
+          dpkg-deb -I "$dist/Milly_${version}_amd64.deb"
+          dpkg-deb -c "$dist/Milly_${version}_amd64.deb"
 
       - name: AppImage under a window manager
         timeout-minutes: 10
@@ -337,7 +338,7 @@ jobs:
           sleep 2
           openbox &
           sleep 2
-          APPIMAGE_EXTRACT_AND_RUN=1 dist/Aquilum_${VERSION}_amd64.AppImage --metrics "$PWD/shots/metrics.json" --vault "$RUNNER_TEMP/vault" --data-dir "$RUNNER_TEMP/data" --open "$RUNNER_TEMP/vault/Проверка.md" > shots/appimage.log 2>&1 &
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/Milly_${VERSION}_amd64.AppImage --metrics "$PWD/shots/metrics.json" --vault "$RUNNER_TEMP/vault" --data-dir "$RUNNER_TEMP/data" --open "$RUNNER_TEMP/vault/Проверка.md" > shots/appimage.log 2>&1 &
           pid=$!
           for i in $(seq 1 30); do wmctrl -l | grep -q . && break; sleep 1; done
           sleep 5
@@ -357,11 +358,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          previous=$(gh release view -R Freaction/Aquilum --json tagName --jq .tagName)
-          gh release download "$previous" -R Freaction/Aquilum -p '*_amd64.deb' -D old
+          previous=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          gh release download "$previous" -R "$GITHUB_REPOSITORY" -p '*_amd64.deb' -D old
           cat > check.sh <<'EOF'
           set -e
-          missing=$(ldd /usr/bin/aquilum-app | grep 'not found' || true)
+          missing=$(ldd /usr/bin/milly | grep 'not found' || true)
           if [ -n "$missing" ]; then echo "$missing"; exit 1; fi
           for lib in libxkbcommon.so.0 libxkbcommon-x11.so.0 libX11.so.6 libX11-xcb.so.1 libXcursor.so.1 libXrandr.so.2 libXi.so.6 libxcb.so.1 libwayland-client.so.0; do
             ldconfig -p | grep -q "$lib" || { echo "missing $lib"; exit 1; }
@@ -375,7 +376,7 @@ jobs:
           printf '# Test\n' > /tmp/vault/Test.md
           Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
           sleep 2
-          DISPLAY=:99 aquilum-app --metrics /tmp/metrics.json --vault /tmp/vault --data-dir /tmp/data > /tmp/app.log 2>&1 &
+          DISPLAY=:99 milly --metrics /tmp/metrics.json --vault /tmp/vault --data-dir /tmp/data > /tmp/app.log 2>&1 &
           pid=$!
           sleep 12
           kill -0 $pid || { echo "the app exited"; tail -40 /tmp/app.log; exit 1; }
@@ -386,14 +387,14 @@ jobs:
           pids=()
           for image in ubuntu:22.04 ubuntu:24.04; do
             docker run --rm -v "$PWD/dist:/dist" -v "$PWD/check.sh:/check.sh" -e DEBIAN_FRONTEND=noninteractive "$image" bash -c \
-              "apt-get update -qq && apt-get install -y -qq /dist/Aquilum_${VERSION}_amd64.deb xvfb >/dev/null && dpkg-query -W aquilum && bash /check.sh" > "log-${image/:/-}.txt" 2>&1 &
+              "apt-get update -qq && apt-get install -y -qq /dist/Milly_${VERSION}_amd64.deb xvfb >/dev/null && dpkg-query -W milly && bash /check.sh" > "log-${image/:/-}.txt" 2>&1 &
             pids+=($!)
           done
           docker run --rm -v "$PWD/dist:/dist" -v "$PWD/old:/old" -e DEBIAN_FRONTEND=noninteractive ubuntu:22.04 bash -c \
-            "apt-get update -qq && apt-get install -y -qq /old/*_amd64.deb >/dev/null && dpkg-query -W aquilum && apt-get install -y -qq /dist/Aquilum_${VERSION}_amd64.deb >/dev/null && dpkg-query -W aquilum | grep -q '${VERSION}' && echo 'deb upgrade from $previous ok'" > log-upgrade.txt 2>&1 &
+            "apt-get update -qq && apt-get install -y -qq /old/*_amd64.deb >/dev/null && dpkg-query -W milly && apt-get install -y -qq /dist/Milly_${VERSION}_amd64.deb >/dev/null && dpkg-query -W milly | grep -q '${VERSION}' && echo 'deb upgrade from $previous ok'" > log-upgrade.txt 2>&1 &
           pids+=($!)
           docker run --rm -v "$PWD/dist:/dist" -v "$PWD/check.sh:/check.sh" fedora:latest bash -c \
-            "dnf install -y -q /dist/Aquilum-${VERSION}-1.x86_64.rpm xorg-x11-server-Xvfb >/dev/null && rpm -q aquilum && bash /check.sh" > log-fedora.txt 2>&1 &
+            "dnf install -y -q /dist/Milly-${VERSION}-1.x86_64.rpm xorg-x11-server-Xvfb >/dev/null && rpm -q milly && bash /check.sh" > log-fedora.txt 2>&1 &
           pids+=($!)
           failed=0
           for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
@@ -424,7 +425,7 @@ jobs:
     env:
       NDK_VERSION: 29.0.14206865
       BUILD_TOOLS: 36.0.0
-      CERT_SHA256: 9320626c669c4b0bb90685b40a3efb78c1b5473faa174b785cce06578f8c39f6
+      ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -474,19 +475,20 @@ jobs:
           cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build -p aquilum-android --release
           gradle -p android --quiet assembleRelease "-PappVersion=$version" -Pshrink
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/Aquilum_${version}_arm64.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/Milly_${version}_arm64.apk"
 
       - name: Same signer as the installed app
         run: |
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --print-certs "dist/Aquilum_${VERSION}_arm64.apk" | tee certs.txt
-          grep -q "SHA-256 digest: $CERT_SHA256" certs.txt
+          test -n "$ANDROID_CERT_SHA256" || { echo "secret ANDROID_CERT_SHA256 is missing"; exit 1; }
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --print-certs "dist/Milly_${VERSION}_arm64.apk" | tee certs.txt
+          grep -q "SHA-256 digest: $ANDROID_CERT_SHA256" certs.txt
 
       - name: Sign for the updater
         env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
         run: |
-          cargo packager signer sign "dist/Aquilum_${VERSION}_arm64.apk"
+          cargo packager signer sign "dist/Milly_${VERSION}_arm64.apk"
           ls -la dist
 
       - uses: actions/upload-artifact@v7
@@ -517,24 +519,24 @@ jobs:
           sudo apt-get install -y minisign
           version=$(grep -m1 '^version' aquilum-app/native/Cargo.toml | cut -d'"' -f2)
           key=$(grep -rho 'PUBLIC_KEY: &str = "[^"]*"' aquilum-app/native/src | head -n 1 | cut -d'"' -f2)
-          echo "$key" | base64 -d > aquilum.pub
+          echo "$key" | base64 -d > milly.pub
           cd dist
           ls -la
           for sig in *.sig; do
             file="${sig%.sig}"
             base64 -d "$sig" > "/tmp/$file.minisig"
-            minisign -Vm "$file" -x "/tmp/$file.minisig" -p ../aquilum.pub -q
+            minisign -Vm "$file" -x "/tmp/$file.minisig" -p ../milly.pub -q
             echo "signature ok: $file"
           done
-          url="https://github.com/Freaction/Aquilum/releases/download/v$version"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$version"
           entry() { printf '{"signature":"%s","url":"%s/%s"}' "$(cat "$1.sig")" "$url" "$1"; }
-          setup="Aquilum_${version}_x64-setup.exe"
-          setup_arm="Aquilum_${version}_arm64-setup.exe"
-          appimage="Aquilum_${version}_amd64.AppImage"
-          deb="Aquilum_${version}_amd64.deb"
-          rpm="Aquilum-${version}-1.x86_64.rpm"
-          apk="Aquilum_${version}_arm64.apk"
-          for f in "$setup" "$setup_arm" "$apk" Aquilum_aarch64.app.tar.gz Aquilum_x64.app.tar.gz "$appimage" "$deb" "$rpm" "Aquilum_${version}_aarch64.dmg" "Aquilum_${version}_x64.dmg"; do
+          setup="Milly_${version}_x64-setup.exe"
+          setup_arm="Milly_${version}_arm64-setup.exe"
+          appimage="Milly_${version}_amd64.AppImage"
+          deb="Milly_${version}_amd64.deb"
+          rpm="Milly-${version}-1.x86_64.rpm"
+          apk="Milly_${version}_arm64.apk"
+          for f in "$setup" "$setup_arm" "$apk" Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz "$appimage" "$deb" "$rpm" "Milly_${version}_aarch64.dmg" "Milly_${version}_x64.dmg"; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
           cat > latest.json <<EOF
@@ -547,10 +549,10 @@ jobs:
               "windows-x86_64-nsis": $(entry "$setup"),
               "windows-aarch64": $(entry "$setup_arm"),
               "windows-aarch64-nsis": $(entry "$setup_arm"),
-              "darwin-aarch64": $(entry Aquilum_aarch64.app.tar.gz),
-              "darwin-aarch64-app": $(entry Aquilum_aarch64.app.tar.gz),
-              "darwin-x86_64": $(entry Aquilum_x64.app.tar.gz),
-              "darwin-x86_64-app": $(entry Aquilum_x64.app.tar.gz),
+              "darwin-aarch64": $(entry Milly_aarch64.app.tar.gz),
+              "darwin-aarch64-app": $(entry Milly_aarch64.app.tar.gz),
+              "darwin-x86_64": $(entry Milly_x64.app.tar.gz),
+              "darwin-x86_64-app": $(entry Milly_x64.app.tar.gz),
               "linux-x86_64": $(entry "$appimage"),
               "linux-x86_64-appimage": $(entry "$appimage"),
               "linux-x86_64-deb": $(entry "$deb"),

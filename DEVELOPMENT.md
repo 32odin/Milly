@@ -1,6 +1,6 @@
-# Aquilum
+# Milly
 
-**Aquilum** — сверхбыстрый локальный (local-first) редактор персональной и командной базы знаний. Интерфейс нативный: **Rust**, **Masonry**, **winit** и **vello_cpu**, без WebView.
+**Milly** — сверхбыстрый локальный (local-first) редактор персональной и командной базы знаний. Интерфейс нативный: **Rust**, **Masonry**, **winit** и **vello_cpu**, без WebView.
 
 Приложение создано для тех, кто ценит максимальную производительность, приватность и удобство работы с мыслями, текстами и проектами.
 
@@ -106,7 +106,7 @@ cd aquilum-app
 npm run dev
 ```
 
-Собирает, открывает окно и перезапускает его после каждой правки кода, ядра, стилей или переводов. Каталог данных отдельный — `com.dmitriy.aquilum-app.native-dev`. В окне F12 включает подсветку перерисовки (в релизе её нет).
+Собирает, открывает окно и перезапускает его после каждой правки кода, ядра, стилей или переводов. Каталог данных отдельный — `dev.milly.app`. В окне F12 включает подсветку перерисовки (в релизе её нет).
 
 `aquilum-app\native\run.bat` собирает release и открывает окно с обычными данными.
 
@@ -125,7 +125,7 @@ cargo test --workspace
 
 Все пакеты собирает workflow `Release` в публичном репозитории (Actions → Release, запуск руками):
 
-- Windows — установщики NSIS `Aquilum_<версия>_x64-setup.exe` и `Aquilum_<версия>_arm64-setup.exe` (Windows на ARM);
+- Windows — установщики NSIS `Milly_<версия>_x64-setup.exe` и `Milly_<версия>_arm64-setup.exe` (Windows на ARM);
 - macOS — DMG и архивы `.app.tar.gz` для автообновления (Apple Silicon и Intel);
 - Linux — AppImage, `.deb` и `.rpm`;
 - `latest.json` для автообновления, все файлы подписаны тем же ключом minisign.
@@ -137,4 +137,4 @@ cargo test --workspace
 ## Автор
 - **Разработчик**: Dmitriy Chaplinskiy
 - **Telegram**: [@dmitriy_yiu](https://t.me/dmitriy_yiu)
-- **Лицензия**: [GNU AGPL-3.0-only](LICENSE). © 2026 Dmitriy Chaplinskiy. Публичная страница, исходники и релизы: [Freaction/Aquilum](https://github.com/Freaction/Aquilum).
+- **Лицензия**: [GNU AGPL-3.0-only](LICENSE). © 2026 Dmitriy Chaplinskiy. Публичная страница, исходники и релизы: [Milly](https://github.com/32odin/Milly).

@@ -1,7 +1,8 @@
 use base64::Engine;
 
-pub(super) const ENDPOINT: &str = "https://github.com/Freaction/Aquilum/releases/latest/download/latest.json";
-pub(super) const PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI4QTY0MzM1MDczQUNDMTQKUldRVXpEb0hOVU9tdUFCWnVMRWlBVTRGWmlFOW0wd2VteVlXd3luMFAyMmczWktQbkRvVmhTQSsK";
+/// Milly's own update feed; never point this at the Aquilum upstream.
+pub(super) const ENDPOINT: &str = "https://github.com/32odin/Milly/releases/latest/download/latest.json";
+pub(super) const PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFFMzNBQ0E4M0ZENzFGODcKUldTSEg5Yy9xS3d6cmdORmVqWENZckUwd0VxTDc5OXI0SktteGdTdjljdmJmSi9SNTltZWtGRUUK";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Release {

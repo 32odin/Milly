@@ -11,8 +11,8 @@ workspace = ".."
 productName = "Milly"
 identifier = "dev.milly.app"
 description = "Fast local-first Markdown knowledge base"
-homepage = "https://github.com/Freaction/Aquilum"
-binaries = [{ path = "aquilum-app", main = true }]
+homepage = "https://github.com/32odin/Milly"
+binaries = [{ path = "milly", main = true }]
 icons = ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
 
 [package.metadata.packager.nsis]

@@ -12,6 +12,8 @@ pub fn remove_tauri_leftovers(data_dir: &Path, webview_dir: Option<&Path>) {
     }
 }
 
+const LEGACY_DATA_DIRS: [&str; 2] = ["com.dmitriy.aquilum-app", "com.dmitriy.quantum-app"];
+
 pub fn migrate_legacy_data(target_dir: &Path) {
     if target_dir.join("ui-state.sqlite3").exists() || target_dir.join("settings.json").exists() {
         return;
@@ -19,14 +21,17 @@ pub fn migrate_legacy_data(target_dir: &Path) {
     let Some(parent) = target_dir.parent() else {
         return;
     };
-    let legacy_dir = parent.join("com.dmitriy.quantum-app");
-    if !legacy_dir.is_dir() {
+    let Some(legacy_dir) = LEGACY_DATA_DIRS
+        .iter()
+        .map(|name| parent.join(name))
+        .find(|path| path != target_dir && path.is_dir())
+    else {
         return;
-    }
+    };
     let entries = match std::fs::create_dir_all(target_dir).and_then(|()| std::fs::read_dir(&legacy_dir)) {
         Ok(entries) => entries,
         Err(error) => {
-            eprintln!("[aquilum:migration] данные quantum-app не перенесены: {error}");
+            eprintln!("[milly:migration] данные quantum-app не перенесены: {error}");
             return;
         }
     };
@@ -35,7 +40,7 @@ pub fn migrate_legacy_data(target_dir: &Path) {
             continue;
         }
         if let Err(error) = copy_entry(&entry, &target_dir.join(entry.file_name())) {
-            eprintln!("[aquilum:migration] не перенесено {}: {error}", entry.path().display());
+            eprintln!("[milly:migration] не перенесено {}: {error}", entry.path().display());
         }
     }
 }
@@ -86,7 +91,7 @@ mod tests {
     fn migrates_legacy_data_when_target_is_empty() {
         let root = tempdir().unwrap();
         let legacy = root.path().join("com.dmitriy.quantum-app");
-        let target = root.path().join("com.dmitriy.aquilum-app");
+        let target = root.path().join("dev.milly.app");
         std::fs::create_dir_all(&legacy).unwrap();
         std::fs::write(legacy.join("settings.json"), "{\"test\":true}").unwrap();
         std::fs::write(legacy.join("ui-state.sqlite3"), "mock-db").unwrap();
@@ -108,7 +113,7 @@ mod tests {
     fn does_not_overwrite_existing_target_data() {
         let root = tempdir().unwrap();
         let legacy = root.path().join("com.dmitriy.quantum-app");
-        let target = root.path().join("com.dmitriy.aquilum-app");
+        let target = root.path().join("dev.milly.app");
         std::fs::create_dir_all(&legacy).unwrap();
         std::fs::create_dir_all(&target).unwrap();
         std::fs::write(legacy.join("settings.json"), "legacy").unwrap();
@@ -120,5 +125,21 @@ mod tests {
             std::fs::read_to_string(target.join("settings.json")).unwrap(),
             "current"
         );
+    }
+
+    #[test]
+    fn migrates_aquilum_data_into_the_milly_data_directory() {
+        let root = tempdir().unwrap();
+        let legacy = root.path().join("com.dmitriy.aquilum-app");
+        let target = root.path().join("dev.milly.app");
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::write(legacy.join("settings.json"), "{\"updates\":{\"auto\":false}}").unwrap();
+        std::fs::write(legacy.join("ui-state.sqlite3"), "aquilum-db").unwrap();
+        std::fs::create_dir_all(&target).unwrap();
+
+        migrate_legacy_data(&target);
+
+        assert_eq!(std::fs::read_to_string(target.join("settings.json")).unwrap(), "{\"updates\":{\"auto\":false}}");
+        assert_eq!(std::fs::read_to_string(target.join("ui-state.sqlite3")).unwrap(), "aquilum-db");
     }
 }

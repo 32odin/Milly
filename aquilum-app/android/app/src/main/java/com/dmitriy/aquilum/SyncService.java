@@ -60,7 +60,7 @@ public class SyncService extends Service {
             start.run();
             return true;
         } catch (IllegalStateException refused) {
-            Log.w("Aquilum", "служба синхронизации не запущена", refused);
+            Log.w("Milly", "служба синхронизации не запущена", refused);
             return false;
         }
     }
@@ -70,7 +70,7 @@ public class SyncService extends Service {
         super.onCreate();
         String channelName = (title != null && !title.isEmpty()) ? title : "Sync";
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL, channelName, NotificationManager.IMPORTANCE_LOW));
-        awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aquilum:sync");
+        awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "milly:sync");
         awake.setReferenceCounted(false);
     }
 

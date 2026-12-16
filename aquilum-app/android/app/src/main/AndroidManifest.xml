@@ -14,15 +14,15 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 
     <permission
-        android:name="com.dmitriy.aquilum.permission.ACCESS_API"
+        android:name="dev.milly.app.permission.ACCESS_API"
         android:protectionLevel="dangerous"
         android:label="@string/api_permission_label"
         android:description="@string/api_permission_description" />
 
     <application
-        android:label="Aquilum"
+        android:label="Milly"
         android:icon="@mipmap/ic_launcher"
-        android:theme="@style/Theme.Aquilum"
+        android:theme="@style/Theme.Milly"
         android:enableOnBackInvokedCallback="true"
         android:resizeableActivity="true"
         android:requestLegacyExternalStorage="true">
@@ -80,11 +80,11 @@
 
         <provider
             android:name=".ExternalApiProvider"
-            android:authorities="com.dmitriy.aquilum.api"
+            android:authorities="dev.milly.app.api"
             android:exported="true"
-            android:permission="com.dmitriy.aquilum.permission.ACCESS_API">
+            android:permission="dev.milly.app.permission.ACCESS_API">
             <meta-data
-                android:name="com.dmitriy.aquilum.api_version"
+                android:name="dev.milly.app.api_version"
                 android:value="1" />
         </provider>
 

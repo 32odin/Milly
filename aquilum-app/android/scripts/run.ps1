@@ -12,4 +12,4 @@ $apk = if ($NoBuild) { Get-Item "$(Split-Path $PSScriptRoot)\app\build\outputs\a
 adb install -r $apk.FullName
 if ($LASTEXITCODE -ne 0) { throw 'adb install failed' }
 adb logcat -c
-adb shell am start -W -n com.dmitriy.aquilum/.MainActivity
+adb shell am start -W -n dev.milly.app/com.dmitriy.aquilum.MainActivity

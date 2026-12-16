@@ -1,4 +1,4 @@
-# Замер памяти и простоя нативного окна Aquilum.
+# Замер памяти и простоя нативного окна Milly.
 #
 #   powershell -File native\scripts\measure.ps1 [-Exe путь] [-Threads 0,2,4] [-Idle 10] [-File заметка.md]
 #
@@ -33,7 +33,7 @@ foreach ($t in $Threads) {
   $metricsPath = Join-Path $env:TEMP "aquilum-native-metrics-$t.json"
   Remove-Item $metricsPath -ErrorAction SilentlyContinue
   $argList = @("--size", $Size, "--threads", $t, "--metrics", "`"$metricsPath`"")
-  $argList += @("--data-dir", "`"$(Join-Path $env:APPDATA com.dmitriy.aquilum-app.native-dev)`"")
+  $argList += @("--data-dir", "`"$(Join-Path $env:APPDATA dev.milly.app.native-dev)`"")
   if ($File) { $argList += @("--file", "`"$File`"") }
   $argList += $ExtraArgs
 

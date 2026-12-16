@@ -1,4 +1,4 @@
-# Aquilum
+# Milly
 
 Нативное приложение: Rust, Masonry, winit и vello_cpu, без WebView. Код окна — `native/`, общее ядро (файлы, поиск, история, MCP) — `core/`.
 
@@ -32,7 +32,7 @@ cargo test -p aquilum-core
 ```powershell
 cargo install cargo-packager --version 0.11.8 --locked
 cargo build --release -p aquilum-native --features installed
-copy ..\.artifacts\cargo-native\release\aquilum-native.exe ..\.artifacts\cargo-native\release\aquilum-app.exe
+copy ..\.artifacts\cargo-native\release\aquilum-native.exe ..\.artifacts\cargo-native\release\milly.exe
 cargo packager -p aquilum-native --release --formats nsis --out-dir ..\.artifacts\packages
 ```
 

@@ -51,8 +51,8 @@ public class MainActivity extends DocumentActivity {
     private ImeView ime;
 
     private static final int MICROPHONE = 1;
-    private static final String NOTE = "com.dmitriy.aquilum.NOTE";
-    private static final String DICTATE = "com.dmitriy.aquilum.DICTATE";
+    private static final String NOTE = "dev.milly.app.NOTE";
+    private static final String DICTATE = "dev.milly.app.DICTATE";
 
     private static native void onLink(String link);
 
@@ -240,7 +240,7 @@ public class MainActivity extends DocumentActivity {
 
     public void copyText(String text) {
         ClipboardManager clipboard = getSystemService(ClipboardManager.class);
-        clipboard.setPrimaryClip(ClipData.newPlainText("Aquilum", text));
+        clipboard.setPrimaryClip(ClipData.newPlainText("Milly", text));
     }
 
     private ClipData.Item pasted() {
@@ -294,7 +294,7 @@ public class MainActivity extends DocumentActivity {
     public String updateFile() {
         File dir = new File(getCacheDir(), "updates");
         dir.mkdirs();
-        return new File(dir, "Aquilum.apk").getAbsolutePath();
+        return new File(dir, "Milly.apk").getAbsolutePath();
     }
 
     public void installApk(String path) {

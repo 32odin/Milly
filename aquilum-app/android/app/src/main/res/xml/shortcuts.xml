@@ -6,8 +6,8 @@
         android:shortcutShortLabel="@string/shortcut_note_short"
         android:shortcutLongLabel="@string/shortcut_note_long">
         <intent
-            android:action="com.dmitriy.aquilum.NOTE"
-            android:targetPackage="com.dmitriy.aquilum"
+            android:action="dev.milly.app.NOTE"
+            android:targetPackage="dev.milly.app"
             android:targetClass="com.dmitriy.aquilum.RelayActivity" />
     </shortcut>
     <shortcut
@@ -16,8 +16,8 @@
         android:shortcutShortLabel="@string/shortcut_dictate_short"
         android:shortcutLongLabel="@string/shortcut_dictate_long">
         <intent
-            android:action="com.dmitriy.aquilum.DICTATE"
-            android:targetPackage="com.dmitriy.aquilum"
+            android:action="dev.milly.app.DICTATE"
+            android:targetPackage="dev.milly.app"
             android:targetClass="com.dmitriy.aquilum.RelayActivity" />
     </shortcut>
 </shortcuts>

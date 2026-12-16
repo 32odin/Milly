@@ -4,6 +4,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use super::release::{ENDPOINT, PUBLIC_KEY, newer, verify};
 use super::{Status, Updater};
 
+
+#[test]
+fn milly_update_feed_and_key_are_independent_of_upstream() {
+    assert_eq!(ENDPOINT, "https://github.com/32odin/Milly/releases/latest/download/latest.json");
+    assert!(!ENDPOINT.contains("Freaction/Aquilum"));
+    use base64::Engine;
+    let decoded = base64::engine::general_purpose::STANDARD.decode(PUBLIC_KEY).expect("public key is base64");
+    let key = String::from_utf8(decoded).expect("public key box is UTF-8");
+    minisign_verify::PublicKey::decode(&key).expect("public key is a valid minisign key");
+    assert!(!key.contains("B8A64335073ACC14"), "must not reuse the Aquilum signing key");
+}
+
 #[test]
 fn versions_compare_numerically() {
     assert!(newer("0.2.10", "0.2.9"));
@@ -31,14 +43,14 @@ fn circuit_breaker_stops_loop_and_requires_manual_download() {
     assert_eq!(u1.status(), Status::Idle);
 
     // 2. Симулируем попытку применения обновления (попытка 1)
-    u1.record_attempt("99.0.0", "https://github.com/Freaction/Aquilum/releases/download/v99.0.0/setup.exe");
+    u1.record_attempt("99.0.0", "https://github.com/32odin/Milly/releases/download/v99.0.0/setup.exe");
 
     // 3. Перезапуск всё ещё на старой версии (попытка 1 < MAX_ATTEMPTS)
     let u2 = Updater::new(data_dir.clone(), Arc::clone(&wake));
     assert_eq!(u2.status(), Status::Idle);
 
     // 4. Вторая попытка применения обновления (попытка 2)
-    u2.record_attempt("99.0.0", "https://github.com/Freaction/Aquilum/releases/download/v99.0.0/setup.exe");
+    u2.record_attempt("99.0.0", "https://github.com/32odin/Milly/releases/download/v99.0.0/setup.exe");
 
     // 5. Перезапуск снова на старой версии: срабатывает предохранитель цикла (Circuit Breaker)!
     let u3 = Updater::new(data_dir.clone(), Arc::clone(&wake));
@@ -47,7 +59,7 @@ fn circuit_breaker_stops_loop_and_requires_manual_download() {
         status,
         Status::ManualRequired {
             version: "99.0.0".into(),
-            url: "https://github.com/Freaction/Aquilum/releases/download/v99.0.0/setup.exe".into(),
+            url: "https://github.com/32odin/Milly/releases/download/v99.0.0/setup.exe".into(),
         }
     );
 
@@ -57,7 +69,7 @@ fn circuit_breaker_stops_loop_and_requires_manual_download() {
         u3.status(),
         Status::ManualRequired {
             version: "99.0.0".into(),
-            url: "https://github.com/Freaction/Aquilum/releases/download/v99.0.0/setup.exe".into(),
+            url: "https://github.com/32odin/Milly/releases/download/v99.0.0/setup.exe".into(),
         }
     );
     assert_eq!(u3.take_ready(), None);
