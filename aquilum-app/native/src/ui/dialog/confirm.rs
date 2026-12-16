@@ -57,8 +57,8 @@ impl DialogIds {
     }
 
     pub fn answer(&self, id: WidgetId, action: &ErasedAction) -> Option<DialogAnswer> {
-        if id == self.layer {
-            return action.downcast_ref::<DialogAnswer>().copied().filter(|answer| *answer != DialogAnswer::Closed);
+        if let Some(answer) = super::layer_answer(self.layer, id, action) {
+            return answer;
         }
         action.downcast_ref::<Pressed>()?;
         if id == self.confirm {

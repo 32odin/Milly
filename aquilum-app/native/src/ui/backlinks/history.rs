@@ -4,7 +4,7 @@ use masonry::properties::types::CrossAxisAlignment;
 use masonry::properties::{CornerRadius, Padding};
 use masonry::widgets::Flex;
 
-use super::{heading_label, heading_row, muted, notice};
+use super::{bar_padding, heading_label, heading_row, muted, notice};
 use crate::i18n::t;
 use crate::ui::editor::{TextEditor, rename_editor};
 use crate::ui::handle::Handle;
@@ -39,12 +39,7 @@ fn rename_field(name: &str) -> (NewWidget<Flex>, Handle<TextEditor>) {
 }
 
 fn day_title(day: &str) -> NewWidget<Flex> {
-    NewWidget::new(Flex::row().with(muted(day), 1.0)).with_props(PropertySet::new().with(Padding {
-        top: Length::px(size::SPACE_8),
-        bottom: Length::px(size::SPACE_2),
-        left: Length::px(size::SPACE_6),
-        right: Length::px(size::SPACE_6),
-    }))
+    NewWidget::new(Flex::row().with(muted(day), 1.0)).with_props(bar_padding(size::SPACE_6))
 }
 
 pub fn history_body(current_selected: bool, days: Vec<(String, Vec<(usize, HistoryRow)>)>, empty: bool, more: bool) -> (NewWidget<dyn Widget>, HistoryBody) {

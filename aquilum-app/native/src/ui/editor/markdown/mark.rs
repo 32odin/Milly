@@ -32,35 +32,37 @@ impl Mark {
     }
 }
 
+fn select<'a>(spans: &'a [Span], kind: Kind, selection: &Range<usize>) -> Option<&'a Span> {
+    fn around(span: &Span, selection: &Range<usize>) -> bool {
+        if selection.is_empty() {
+            span.whole.start < selection.start && selection.start < span.whole.end
+        } else {
+            span.whole.start <= selection.start && selection.end <= span.whole.end
+        }
+    }
+    fn covered(span: &Span, selection: &Range<usize>) -> bool {
+        !selection.is_empty() && selection.start <= span.whole.start && span.whole.end <= selection.end
+    }
+    spans
+        .iter()
+        .filter(|span| span.kind == kind && around(span, selection))
+        .min_by_key(|span| span.whole.len())
+        .or_else(|| {
+            spans
+                .iter()
+                .filter(|span| span.kind == kind && covered(span, selection))
+                .max_by_key(|span| span.whole.len())
+        })
+}
+
 pub fn enclosing(line: &str, mark: Mark, selection: Range<usize>) -> Option<(Range<usize>, Range<usize>)> {
     let spans = inline(line);
-    let of = || spans.iter().filter(|s| s.kind == mark.kind());
-    let around = |s: &&Span| {
-        if selection.is_empty() {
-            s.whole.start < selection.start && selection.start < s.whole.end
-        } else {
-            s.whole.start <= selection.start && selection.end <= s.whole.end
-        }
-    };
-    let covered = |s: &&Span| !selection.is_empty() && selection.start <= s.whole.start && s.whole.end <= selection.end;
-    of().filter(around).min_by_key(|s| s.whole.len()).or_else(|| of().filter(covered).max_by_key(|s| s.whole.len())).map(|s| (s.whole.clone(), s.inner.clone()))
+    select(&spans, mark.kind(), &selection).map(|s| (s.whole.clone(), s.inner.clone()))
 }
 
 pub fn highlight_at(line: &str, selection: Range<usize>) -> Option<(Range<usize>, Range<usize>, HighlightColor)> {
     let spans = inline(line);
-    let around = |s: &&Span| {
-        if selection.is_empty() {
-            s.whole.start < selection.start && selection.start < s.whole.end
-        } else {
-            s.whole.start <= selection.start && selection.end <= s.whole.end
-        }
-    };
-    let covered = |s: &&Span| !selection.is_empty() && selection.start <= s.whole.start && s.whole.end <= selection.end;
-    let of = || spans.iter().filter(|s| s.kind == Kind::Highlight);
-    of().filter(around)
-        .min_by_key(|s| s.whole.len())
-        .or_else(|| of().filter(covered).max_by_key(|s| s.whole.len()))
-        .map(|s| (s.whole.clone(), s.inner.clone(), s.color))
+    select(&spans, Kind::Highlight, &selection).map(|s| (s.whole.clone(), s.inner.clone(), s.color))
 }
 
 pub fn word_at(line: &str, at: usize) -> Option<Range<usize>> {

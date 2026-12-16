@@ -251,8 +251,17 @@ fn load_or_create_key(_path: &Path) -> Result<[u8; 32], String> {
 }
 
 #[cfg(target_os = "windows")]
-fn protect(data: &[u8]) -> Result<Vec<u8>, String> {
+fn take_blob(output: &windows::Win32::Security::Cryptography::CRYPT_INTEGER_BLOB) -> Vec<u8> {
     use windows::Win32::Foundation::{HLOCAL, LocalFree};
+    let bytes = unsafe { std::slice::from_raw_parts(output.pbData, output.cbData as usize).to_vec() };
+    unsafe {
+        let _ = LocalFree(Some(HLOCAL(output.pbData as *mut core::ffi::c_void)));
+    }
+    bytes
+}
+
+#[cfg(target_os = "windows")]
+fn protect(data: &[u8]) -> Result<Vec<u8>, String> {
     use windows::Win32::Security::Cryptography::{
         CRYPT_INTEGER_BLOB, CryptProtectData,
     };
@@ -273,18 +282,11 @@ fn protect(data: &[u8]) -> Result<Vec<u8>, String> {
         )
         .map_err(|error| format!("OS key protection failed: {error}"))?;
     }
-    let result = unsafe {
-        std::slice::from_raw_parts(output.pbData, output.cbData as usize).to_vec()
-    };
-    unsafe {
-        let _ = LocalFree(Some(HLOCAL(output.pbData as *mut core::ffi::c_void)));
-    }
-    Ok(result)
+    Ok(take_blob(&output))
 }
 
 #[cfg(target_os = "windows")]
 fn unprotect(data: &[u8]) -> Result<Vec<u8>, String> {
-    use windows::Win32::Foundation::{HLOCAL, LocalFree};
     use windows::Win32::Security::Cryptography::{
         CRYPT_INTEGER_BLOB, CryptUnprotectData,
     };
@@ -297,13 +299,7 @@ fn unprotect(data: &[u8]) -> Result<Vec<u8>, String> {
         CryptUnprotectData(&input, None, None, None, None, 0, &mut output)
             .map_err(|error| format!("OS key unprotection failed: {error}"))?;
     }
-    let result = unsafe {
-        std::slice::from_raw_parts(output.pbData, output.cbData as usize).to_vec()
-    };
-    unsafe {
-        let _ = LocalFree(Some(HLOCAL(output.pbData as *mut core::ffi::c_void)));
-    }
-    Ok(result)
+    Ok(take_blob(&output))
 }
 
 #[cfg(test)]

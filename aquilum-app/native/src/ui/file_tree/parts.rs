@@ -84,11 +84,7 @@ pub(super) fn empty_state() -> (NewWidget<Flex>, WidgetId) {
         .with_fixed(icon)
         .with_fixed(title)
         .with_fixed(button);
-    let state = NewWidget::new(state).with_props(
-        PropertySet::new()
-            .with(Gap::new(Length::px(size::EMPTY_STATE_GAP)))
-            .with(Padding::from_vh(Length::px(size::EMPTY_STATE_PADDING_Y), Length::px(size::SPACE_8))),
-    );
+    let state = NewWidget::new(state).with_props(crate::ui::widgets::empty_state_props(Length::px(size::SPACE_8)));
     (state, id)
 }
 

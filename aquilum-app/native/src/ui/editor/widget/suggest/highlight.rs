@@ -63,18 +63,15 @@ impl TextEditor {
             return;
         }
         let inserted = self.doc.copy(session.start..end);
-        let step = crate::ui::editor::history::Step {
-            changes: vec![crate::ui::editor::change::Change {
-                at: session.start,
-                removed: session.selected,
-                inserted,
-            }],
-            before: session.before,
-            after: (self.anchor, self.focus),
-            kind: Kind::Other,
-            time: std::time::Instant::now(),
-        };
-        self.history.replace_since(session.history_len, step);
+        super::super::replace_highlight_step(
+            &mut self.history,
+            session.history_len,
+            session.start,
+            session.selected,
+            inserted,
+            session.before,
+            (self.anchor, self.focus),
+        );
     }
 
     /// True when the caret sits inside an empty `==|==` pair.

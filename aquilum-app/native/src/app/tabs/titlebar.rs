@@ -5,7 +5,7 @@ use uuid::Uuid;
 use super::super::{App, MenuCommand, Outcome, Popup, WindowCommand};
 use crate::i18n::t;
 use crate::ui::icons;
-use crate::ui::menu::{Entry, Menu};
+use crate::ui::menu::Menu;
 use crate::ui::titlebar::{TitlebarAction, WindowButton};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -16,7 +16,7 @@ pub(in crate::app) enum TabCommand {
 }
 
 impl TabCommand {
-    fn label(self) -> (String, icons::Icon) {
+    pub(in crate::app) fn label(self) -> (String, icons::Icon) {
         match self {
             Self::Close => (t("tabs.close"), icons::X),
             Self::CloseSelected => (t("tabs.closeSelected"), icons::X),
@@ -90,7 +90,7 @@ impl App {
     fn open_tab_menu(&mut self, root: &mut RenderRoot, id: Uuid, at: Point) {
         let commands = [TabCommand::Close, TabCommand::CloseSelected, TabCommand::CloseOthers];
         let labels: Vec<(String, icons::Icon)> = commands.iter().map(|command| command.label()).collect();
-        let items: Vec<Entry<'_>> = labels.iter().map(|(label, icon)| Entry::new(label).icon(*icon)).collect();
+        let items = crate::ui::menu::entries(&labels);
         let menu = Menu::with_submenus(&t("tabs.context"), &items, &[]);
         self.show_menu(root, menu, Rect::from_points(at, at), |layer| Popup::Menu {
             layer,

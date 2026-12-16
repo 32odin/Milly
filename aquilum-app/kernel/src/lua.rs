@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use milly_api::{
-    BaseViewRequest, Brush, Color, CommandMenu, CommandResult, CommandSpec, EditorApi, Error,
+    ActivePlugin, BaseViewRequest, Brush, Color, CommandMenu, CommandResult, CommandSpec, EditorApi, Error,
     Event, EventKind, EventReplace, EventResult, EventViewUpdate, FieldValue, Glyph, GlyphFont,
     GlyphRun, Host, Manifest, NoteEntry, PathSegment, Placement, Plugin, PluginId, Point, Rect,
     RenderRequest, Scene, SceneItem, SettingChoice, SettingCondition, SettingSpec, SettingValue,
@@ -78,6 +78,24 @@ struct Handler {
     lua: Arc<Mutex<Lua>>,
     budget: Arc<Mutex<Option<Instant>>>,
     settings: Vec<String>,
+}
+
+impl Handler {
+    fn new(
+        key: RegistryKey,
+        lua: &Arc<Mutex<Lua>>,
+        dir: &Arc<PathBuf>,
+        budget: &Arc<Mutex<Option<Instant>>>,
+        settings: &[String],
+    ) -> Self {
+        Handler {
+            key,
+            lua: Arc::clone(lua),
+            dir: Arc::clone(dir),
+            budget: Arc::clone(budget),
+            settings: settings.to_vec(),
+        }
+    }
 }
 
 impl LuaPlugin {
@@ -347,13 +365,7 @@ impl Plugin for LuaPlugin {
                 .base_views()
                 .ok_or_else(|| Error::Activation("host has no base views".into()))?;
             for view in self.base_views.drain(..) {
-                let handler = Handler {
-                    key: view.handler,
-                    lua: Arc::clone(&self.lua),
-                    dir: Arc::clone(&self.dir),
-                    budget: Arc::clone(&self.budget),
-                    settings: setting_keys.clone(),
-                };
+                let handler = Handler::new(view.handler, &self.lua, &self.dir, &self.budget, &setting_keys);
                 base_views.register_base_view(
                     milly_api::BaseViewKind::from(view.kind),
                     Arc::new(move |request| run_base_view(&handler, request)),
@@ -366,13 +378,7 @@ impl Plugin for LuaPlugin {
                 .events()
                 .ok_or_else(|| Error::Activation("host has no events".into()))?;
             for event in self.events.drain(..) {
-                let handler = Handler {
-                    key: event.handler,
-                    lua: Arc::clone(&self.lua),
-                    dir: Arc::clone(&self.dir),
-                    budget: Arc::clone(&self.budget),
-                    settings: setting_keys.clone(),
-                };
+                let handler = Handler::new(event.handler, &self.lua, &self.dir, &self.budget, &setting_keys);
                 events.subscribe_actions(
                     event.kind,
                     permissions.clone(),
@@ -385,13 +391,7 @@ impl Plugin for LuaPlugin {
                 .renderers()
                 .ok_or_else(|| Error::Activation("host has no renderers".into()))?;
             for block in self.blocks.drain(..) {
-                let handler = Handler {
-                    key: block.handler,
-                    lua: Arc::clone(&self.lua),
-                    dir: Arc::clone(&self.dir),
-                    budget: Arc::clone(&self.budget),
-                    settings: setting_keys.clone(),
-                };
+                let handler = Handler::new(block.handler, &self.lua, &self.dir, &self.budget, &setting_keys);
                 renderers.register_block(
                     block.language,
                     Arc::new(move |request| run_block(&handler, request)),
@@ -402,13 +402,7 @@ impl Plugin for LuaPlugin {
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
         for command in self.commands.drain(..) {
-            let handler = Handler {
-                key: command.handler,
-                lua: Arc::clone(&self.lua),
-                dir: Arc::clone(&self.dir),
-                budget: Arc::clone(&self.budget),
-                settings: setting_keys.clone(),
-            };
+            let handler = Handler::new(command.handler, &self.lua, &self.dir, &self.budget, &setting_keys);
             let spec = CommandSpec {
                 id: milly_api::CommandId::from(command.id),
                 title: command.title,
@@ -417,13 +411,7 @@ impl Plugin for LuaPlugin {
             };
             match command.check {
                 Some(key) => {
-                    let predicate = Handler {
-                        key,
-                        lua: Arc::clone(&self.lua),
-                        dir: Arc::clone(&self.dir),
-                        budget: Arc::clone(&self.budget),
-                        settings: setting_keys.clone(),
-                    };
+                    let predicate = Handler::new(key, &self.lua, &self.dir, &self.budget, &setting_keys);
                     commands.register_checked(
                         spec,
                         Box::new(move |host| run_check(&predicate, host)),
@@ -1029,32 +1017,39 @@ fn hex_color(text: &str) -> Option<[u8; 3]> {
     Some([byte(0)?, byte(2)?, byte(4)?])
 }
 
-fn run_block(handler: &Handler, request: &RenderRequest<'_>) -> Option<Scene> {
+fn render_value(
+    handler: &Handler,
+    make_context: impl FnOnce(&Lua) -> mlua::Result<Table>,
+) -> Option<Table> {
     let lua = handler.lua.lock().ok()?;
     let function: Function = lua.registry_value(&handler.key).ok()?;
-    let context = block_context(&lua, request).ok()?;
-    let value = with_budget(&handler.budget, COMMAND_BUDGET, || {
+    let context = make_context(&lua).ok()?;
+    with_budget(&handler.budget, COMMAND_BUDGET, || {
         function.call::<Option<Table>>(context).map_err(script)
     })
-    .ok()?;
-    let scene = value?.get::<Option<Table>>("scene").ok().flatten()?;
-    scene_from_table(&scene, &handler.dir).ok()
+    .ok()?
 }
 
-fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> {
+fn common_context(
+    lua: &Lua,
+    body: &str,
+    width: f64,
+    font_size: f32,
+    notes_slice: &[NoteEntry],
+    plugins_slice: &[ActivePlugin],
+) -> mlua::Result<Table> {
     let context = lua.create_table()?;
-    context.set("language", request.language)?;
-    context.set("body", request.body)?;
-    context.set("width", request.width())?;
-    context.set("font_size", request.font_size())?;
+    context.set("body", body)?;
+    context.set("width", width)?;
+    context.set("font_size", font_size)?;
     let notes = lua.create_table()?;
-    for (index, note) in request.notes().iter().enumerate() {
+    for (index, note) in notes_slice.iter().enumerate() {
         notes.set(index + 1, note_table(lua, note)?)?;
     }
     context.set("notes", notes)?;
     let plugins = lua.create_table()?;
     let versions = lua.create_table()?;
-    for (index, plugin) in request.plugins().iter().enumerate() {
+    for (index, plugin) in plugins_slice.iter().enumerate() {
         plugins.set(index + 1, plugin.id.clone())?;
         versions.set(plugin.id.as_str(), plugin.version.as_str())?;
     }
@@ -1063,36 +1058,40 @@ fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> 
     Ok(context)
 }
 
+fn run_block(handler: &Handler, request: &RenderRequest<'_>) -> Option<Scene> {
+    let value = render_value(handler, |lua| block_context(lua, request))?;
+    let scene = value.get::<Option<Table>>("scene").ok().flatten()?;
+    scene_from_table(&scene, &handler.dir).ok()
+}
+
+fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> {
+    let context = common_context(
+        lua,
+        request.body,
+        request.width(),
+        request.font_size(),
+        request.notes(),
+        request.plugins(),
+    )?;
+    context.set("language", request.language)?;
+    Ok(context)
+}
+
 fn run_base_view(handler: &Handler, request: &BaseViewRequest<'_>) -> Option<Scene> {
-    let lua = handler.lua.lock().ok()?;
-    let function: Function = lua.registry_value(&handler.key).ok()?;
-    let context = base_context(&lua, request).ok()?;
-    let value = with_budget(&handler.budget, COMMAND_BUDGET, || {
-        function.call::<Option<Table>>(context).map_err(script)
-    })
-    .ok()?;
+    let value = render_value(handler, |lua| base_context(lua, request));
     base_scene(value, request, &handler.dir)
 }
 
 fn base_context(lua: &Lua, request: &BaseViewRequest<'_>) -> mlua::Result<Table> {
-    let context = lua.create_table()?;
+    let context = common_context(
+        lua,
+        request.body,
+        request.width(),
+        request.font_size(),
+        request.notes(),
+        request.plugins(),
+    )?;
     context.set("kind", request.kind.as_str())?;
-    context.set("body", request.body)?;
-    context.set("width", request.width())?;
-    context.set("font_size", request.font_size())?;
-    let notes = lua.create_table()?;
-    for (index, note) in request.notes().iter().enumerate() {
-        notes.set(index + 1, note_table(lua, note)?)?;
-    }
-    context.set("notes", notes)?;
-    let plugins = lua.create_table()?;
-    let versions = lua.create_table()?;
-    for (index, plugin) in request.plugins().iter().enumerate() {
-        plugins.set(index + 1, plugin.id.clone())?;
-        versions.set(plugin.id.as_str(), plugin.version.as_str())?;
-    }
-    context.set("plugins", plugins)?;
-    context.set("plugin_versions", versions)?;
     Ok(context)
 }
 

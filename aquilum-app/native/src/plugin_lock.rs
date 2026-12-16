@@ -3,8 +3,6 @@
 //! `<vault>/.milly/plugins.lock` pins the plugin set used by that vault, so a
 //! base/view does not silently change when another device has a newer build.
 
-use std::fs;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -64,21 +62,7 @@ impl PluginLock {
         let Some(scope) = scope else {
             return (Self::default(), None);
         };
-        let path = Self::path(scope);
-        match fs::read_to_string(&path) {
-            Ok(text) => match toml::from_str(&text) {
-                Ok(lock) => (lock, None),
-                Err(error) => (
-                    Self::default(),
-                    Some(format!("{}: {error}", path.display())),
-                ),
-            },
-            Err(error) if error.kind() == ErrorKind::NotFound => (Self::default(), None),
-            Err(error) => (
-                Self::default(),
-                Some(format!("{}: {error}", path.display())),
-            ),
-        }
+        crate::vault_toml::load(&Self::path(scope))
     }
 
     /// Insert or replace one pinned entry.
@@ -91,17 +75,7 @@ impl PluginLock {
 
     /// Write the lock atomically inside the vault.
     pub fn save(&self, scope: &Path) -> Result<(), String> {
-        let path = Self::path(scope);
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
-        }
-        let text = toml::to_string_pretty(self).map_err(|error| error.to_string())?;
-        let temp = path.with_file_name(format!(".{FILE}.tmp"));
-        fs::write(&temp, text).map_err(|error| format!("{}: {error}", temp.display()))?;
-        if path.exists() {
-            fs::remove_file(&path).map_err(|error| format!("{}: {error}", path.display()))?;
-        }
-        fs::rename(&temp, &path).map_err(|error| format!("{}: {error}", path.display()))
+        crate::vault_toml::save(&Self::path(scope), self)
     }
 
     /// Compare the lock with the active `(id, version)` pairs. Empty means the

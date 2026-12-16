@@ -119,7 +119,7 @@ impl App {
         let Some((_, ids)) = self.note_ids.as_ref().map(|n| &n.hero) else { return };
         let actions = ids.menu.clone();
         let labels: Vec<_> = actions.iter().map(|action| action.entry()).collect();
-        let entries: Vec<Entry<'_>> = labels.iter().map(|(label, icon)| Entry::new(label).icon(*icon)).collect();
+        let entries = crate::ui::menu::entries(&labels);
         let menu = Menu::entries(&t("book.coverActions"), &entries);
         let trigger = root.get_widget(button).map_or(Rect::ZERO, |w| w.ctx().bounding_box());
         let commands = actions.into_iter().map(MenuCommand::Cover).collect();

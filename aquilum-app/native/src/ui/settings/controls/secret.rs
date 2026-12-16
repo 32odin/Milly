@@ -391,11 +391,7 @@ impl Widget for SecretField {
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
 
     fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
-        match (axis, len_req) {
-            (Axis::Horizontal, LenReq::MinContent) => Length::ZERO,
-            (Axis::Horizontal, _) => Length::px(size::INPUT_WIDTH),
-            (Axis::Vertical, _) => Length::px(text::control_line_height(size::INPUT_CONTENT_HEIGHT)),
-        }
+        super::field_measure(axis, len_req, Length::px(text::control_line_height(size::INPUT_CONTENT_HEIGHT)))
     }
 
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, size: Size) {

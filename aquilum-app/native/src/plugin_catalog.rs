@@ -37,12 +37,7 @@ pub fn cache_dir(data_dir: &Path) -> PathBuf {
 }
 
 pub fn clear_cache(data_dir: &Path) -> Result<(), String> {
-    let root = cache_dir(data_dir);
-    match std::fs::remove_dir_all(&root) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(format!("{}: {error}", root.display())),
-    }
+    crate::plugin_cache::remove_dir(&cache_dir(data_dir))
 }
 
 #[derive(Clone, Debug, Deserialize)]

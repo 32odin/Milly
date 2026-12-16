@@ -40,6 +40,14 @@ pub enum Changed {
     Value(f64),
 }
 
+pub(super) fn field_measure(axis: Axis, len_req: LenReq, height: Length) -> Length {
+    match (axis, len_req) {
+        (Axis::Horizontal, LenReq::MinContent) => Length::ZERO,
+        (Axis::Horizontal, _) => Length::px(size::INPUT_WIDTH),
+        (Axis::Vertical, _) => height,
+    }
+}
+
 pub(super) fn ring(painter: &mut Painter<'_>, shape: RoundedRect, color: masonry::peniko::Color) {
     let outer = crate::ui::style::outside_border(shape.rect(), shape.radii().top_left);
     painter.stroke(&outer, &Stroke::new(size::BORDER_1), color).draw();

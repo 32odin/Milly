@@ -32,16 +32,19 @@ impl App {
         self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Info(dialog, then));
     }
 
+    fn apply_dialog_answer(&mut self, root: &mut RenderRoot, layer: WidgetId, answer: DialogAnswer, then: Confirmed) {
+        crate::ui::dialog::close(root, layer);
+        if answer == DialogAnswer::Confirm {
+            self.finish_dialog(root, then);
+        }
+    }
+
     pub(in crate::app) fn on_confirm(&mut self, root: &mut RenderRoot, dialog: DialogIds, then: Confirmed, id: WidgetId, action: &ErasedAction) {
         let Some(answer) = dialog.answer(id, action) else {
             self.popup = Some(Popup::Confirm(dialog, then));
             return;
         };
-        crate::ui::dialog::close(root, dialog.layer);
-        if answer != DialogAnswer::Confirm {
-            return;
-        }
-        self.finish_dialog(root, then);
+        self.apply_dialog_answer(root, dialog.layer, answer, then);
     }
 
     pub(in crate::app) fn on_info(&mut self, root: &mut RenderRoot, dialog: InfoIds, then: Confirmed, id: WidgetId, action: &ErasedAction) {
@@ -49,11 +52,7 @@ impl App {
             self.popup = Some(Popup::Info(dialog, then));
             return;
         };
-        crate::ui::dialog::close(root, dialog.layer);
-        if answer != DialogAnswer::Confirm {
-            return;
-        }
-        self.finish_dialog(root, then);
+        self.apply_dialog_answer(root, dialog.layer, answer, then);
     }
 
     fn finish_dialog(&mut self, root: &mut RenderRoot, then: Confirmed) {

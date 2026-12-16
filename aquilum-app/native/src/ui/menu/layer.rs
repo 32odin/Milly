@@ -51,6 +51,15 @@ pub struct Menu {
     pub(super) current: Option<usize>,
 }
 
+fn mark_current(list: &mut WidgetMut<Flex>, current: usize) {
+    for index in 0..list.widget.len() {
+        if let Some(mut item) = Flex::get_mut(list, index).try_downcast::<MenuItem>() {
+            let marked = item.widget.index() == current;
+            MenuItem::set_current(&mut item, marked);
+        }
+    }
+}
+
 impl Menu {
     pub fn wanted(&self) -> Size {
         Size::new(self.main.width, self.natural.min(self.cap))
@@ -206,14 +215,7 @@ impl Menu {
     }
 
     fn point_sub(root: &mut RenderRoot, rows: Handle<Flex>, current: usize) {
-        rows.edit(root, |mut list| {
-            for index in 0..list.widget.len() {
-                if let Some(mut item) = Flex::get_mut(&mut list, index).try_downcast::<MenuItem>() {
-                    let marked = item.widget.index() == current;
-                    MenuItem::set_current(&mut item, marked);
-                }
-            }
-        });
+        rows.edit(root, |mut list| mark_current(&mut list, current));
     }
 
     fn step_sub(root: &mut RenderRoot, layer: WidgetId, down: bool) -> bool {
@@ -270,12 +272,7 @@ impl Menu {
         let Some(list) = root.get_widget(layer).and_then(|menu| Some(menu.downcast::<Menu>()?.inner().list)) else { return };
         list.edit(root, |mut scroll| {
             let mut list = ScrollArea::child_mut(&mut scroll);
-            for index in 0..list.widget.len() {
-                if let Some(mut item) = Flex::get_mut(&mut list, index).try_downcast::<MenuItem>() {
-                    let marked = item.widget.index() == current;
-                    MenuItem::set_current(&mut item, marked);
-                }
-            }
+            mark_current(&mut list, current);
         });
     }
 

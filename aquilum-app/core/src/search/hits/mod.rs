@@ -1,5 +1,7 @@
 mod excerpt;
 mod file;
+
+pub use excerpt::excerpt;
 mod jump;
 mod postings;
 

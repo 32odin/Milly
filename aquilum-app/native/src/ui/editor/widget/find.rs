@@ -44,6 +44,23 @@ impl TextEditor {
         self.find_status()
     }
 
+    fn search_in_background(&mut self, search: impl FnOnce(&crop::Rope) -> Vec<Range<usize>> + Send + 'static) {
+        let (tx, rx) = channel();
+        let (rope, wake) = (self.doc.rope(), self.wake.clone());
+        if aquilum_core::threads::background("поиск по заметке", move || {
+            let _zone = aq_trace::zone("фон: поиск по заметке");
+            if tx.send(search(&rope)).is_ok()
+                && let Some(wake) = wake
+            {
+                wake();
+            }
+        })
+        .is_ok()
+        {
+            self.find.pending = Some(rx);
+        }
+    }
+
     fn search(&mut self) {
         let cancel = self.find.generation.next();
         self.find.pending = None;
@@ -65,21 +82,11 @@ impl TextEditor {
                         let text = self.doc.whole();
                         self.find.matches = find_regex_in(&text, &regex, &cancel);
                     } else {
-                        let (tx, rx) = channel();
-                        let (rope, wake) = (self.doc.rope(), self.wake.clone());
-                        if aquilum_core::threads::background("поиск по заметке", move || {
-                            let _zone = aq_trace::zone("фон: поиск по заметке");
+                        let search_regex = regex.clone();
+                        self.search_in_background(move |rope| {
                             let text = rope.to_string();
-                            if tx.send(find_regex_in(&text, &regex, &cancel)).is_ok()
-                                && let Some(wake) = wake
-                            {
-                                wake();
-                            }
-                        })
-                        .is_ok()
-                        {
-                            self.find.pending = Some(rx);
-                        }
+                            find_regex_in(&text, &search_regex, &cancel)
+                        });
                     }
                 }
                 Err(_) => {
@@ -96,20 +103,7 @@ impl TextEditor {
             if matcher.is_empty() || base == 0 && end == self.doc.len() {
                 self.find.matches = self.doc.search(|text| matcher.find_all(text));
             } else {
-                let (tx, rx) = channel();
-                let (rope, wake) = (self.doc.rope(), self.wake.clone());
-                if aquilum_core::threads::background("поиск по заметке", move || {
-                    let _zone = aq_trace::zone("фон: поиск по заметке");
-                    if tx.send(find_in(&rope, &matcher, &cancel)).is_ok()
-                        && let Some(wake) = wake
-                    {
-                        wake();
-                    }
-                })
-                .is_ok()
-                {
-                    self.find.pending = Some(rx);
-                }
+                self.search_in_background(move |rope| find_in(rope, &matcher, &cancel));
             }
         }
         self.find.active = self.find.active.min(self.find.matches.len().saturating_sub(1));

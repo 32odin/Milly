@@ -48,15 +48,7 @@ impl Widget for DropdownButton {
     }
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
-        use masonry::core::keyboard::{Key, KeyState, NamedKey};
-        if ctx.is_disabled() {
-            return;
-        }
-        if let masonry::core::TextEvent::Keyboard(key) = event
-            && key.state == KeyState::Down
-            && (matches!(&key.key, Key::Named(NamedKey::Enter))
-                || matches!(&key.key, Key::Character(text) if text.as_str() == " "))
-        {
+        if !ctx.is_disabled() && crate::ui::widgets::activates_key(event) {
             open(ctx, Changed::OpenMenu);
             ctx.set_handled();
         }
@@ -76,24 +68,13 @@ impl Widget for DropdownButton {
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        match event {
-            Update::HoveredChanged(_) | Update::FocusChanged(_) => ctx.request_paint_only(),
-            Update::FontsChanged => {
-                self.line.clear();
-                ctx.request_layout();
-            }
-            _ => {}
-        }
+        self.line.refresh(ctx, event);
     }
 
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
 
     fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
-        match (axis, len_req) {
-            (Axis::Horizontal, LenReq::MinContent) => Length::ZERO,
-            (Axis::Horizontal, _) => Length::px(size::INPUT_WIDTH),
-            (Axis::Vertical, _) => Length::px(self.size.field_padding().1 * 2.0 + self.size.field_content()),
-        }
+        super::field_measure(axis, len_req, Length::px(self.size.field_padding().1 * 2.0 + self.size.field_content()))
     }
 
     fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, _size: Size) {}
@@ -179,12 +160,7 @@ impl Widget for Swatch {
     }
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
-        use masonry::core::keyboard::{Key, KeyState, NamedKey};
-        if let masonry::core::TextEvent::Keyboard(key) = event
-            && key.state == KeyState::Down
-            && (matches!(&key.key, Key::Named(NamedKey::Enter))
-                || matches!(&key.key, Key::Character(text) if text.as_str() == " "))
-        {
+        if crate::ui::widgets::activates_key(event) {
             open(ctx, Changed::OpenColor);
             ctx.set_handled();
         }

@@ -171,12 +171,7 @@ impl Github {
 }
 
 pub fn clear_cache(data_dir: &Path) -> Result<(), String> {
-    let root = data_dir.join(CACHE_FOLDER);
-    match fs::remove_dir_all(&root) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(format!("{}: {error}", root.display())),
-    }
+    crate::plugin_cache::remove_dir(&data_dir.join(CACHE_FOLDER))
 }
 
 impl Source for Github {

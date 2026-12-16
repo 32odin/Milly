@@ -87,8 +87,8 @@ cargo test -p aquilum-health
 
 `just architecture` runs the boundary check; `just health` runs the full audit.
 The dependency table and ownership invariants live in `docs/ARCHITECTURE.md`.
-Known duplicate-code debt in `no_copied_code` is tracked there and should be
-paid down by extracting shared helpers, not by growing an allowlist.
+The full audit is expected to stay green; when `no_copied_code` reports a new
+block, extract a shared helper rather than growing an allowlist.
 
 ## Quality gates
 

@@ -4,7 +4,7 @@ mod modal;
 mod widget;
 
 use masonry::accesskit::Role;
-use masonry::core::{NewWidget, Widget, WidgetId, WidgetPod};
+use masonry::core::{ErasedAction, NewWidget, Widget, WidgetId, WidgetPod};
 use masonry::imaging::Painter;
 use masonry::kurbo::{Rect, RoundedRect, Size, Stroke};
 use masonry::properties::types::CrossAxisAlignment;
@@ -22,6 +22,17 @@ pub enum DialogAnswer {
     Confirm,
     Cancel,
     Closed,
+}
+
+/// Answer submitted directly on the dialog layer (Esc/backdrop/enter);
+/// `Some(None)` means the layer handled it without a Confirm/Cancel answer.
+pub(super) fn layer_answer(layer: WidgetId, id: WidgetId, action: &ErasedAction) -> Option<Option<DialogAnswer>> {
+    (id == layer).then(|| {
+        action
+            .downcast_ref::<DialogAnswer>()
+            .copied()
+            .filter(|answer| *answer != DialogAnswer::Closed)
+    })
 }
 
 #[derive(Clone, Copy)]

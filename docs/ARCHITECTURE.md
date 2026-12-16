@@ -51,7 +51,8 @@ Hard rules:
 `cargo test -p aquilum-health --test architecture` enforces the dependency table
 and the source-level import boundaries. `health` also guards dead code, unused
 dependencies, copied blocks and duplicate SQLite/thread gateways; see
-`docs/TESTING.md` for the tier commands.
+`docs/TESTING.md` for the tier commands. The full audit is kept green: extract a
+shared helper when a block repeats instead of adding an allowlist.
 
 ## Ownership and invariants
 
@@ -134,12 +135,7 @@ The target is a thin core with small focused crates; the existing `native` and
 4. **Remove duplicated request fields.** `RenderRequest`/`BaseViewRequest`
    keep both fields and `context()` accessors; migrate callers and remove the
    duplicate fields in a planned API version.
-5. **`health` duplicate-code debt.** `no_copied_code` currently reports repeated
-   boilerplate blocks mostly in `native/src/ui` and a few in `kernel/src/lua.rs`.
-   Extract shared helpers (key activation, button/item rows, dialog headers,
-   Lua handler setup) until `cargo test -p aquilum-health` is fully green. Do
-   not suppress findings with a growing allowlist.
-6. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
+5. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
    `core`; move them behind plugin/host APIs when network/OAuth and model
    lifecycle contracts exist. Until then they are deliberately not exposed to
    untrusted plugins.

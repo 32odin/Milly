@@ -28,6 +28,11 @@ pub enum MenuChoice {
     Open,
 }
 
+/// Build menu entries from translated labels with their leading icons.
+pub fn entries<'a>(labels: &'a [(String, icons::Icon)]) -> Vec<Entry<'a>> {
+    labels.iter().map(|(label, icon)| Entry::new(label).icon(*icon)).collect()
+}
+
 #[derive(Clone, Copy)]
 pub struct Entry<'a> {
     pub label: &'a str,

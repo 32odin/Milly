@@ -109,6 +109,15 @@ impl Bar {
     }
 }
 
+fn caption_slot(text: Option<&str>, shown: bool) -> (Option<Handle<Caption>>, Option<NewWidget<Slot>>, Option<Handle<Slot>>) {
+    let Some(text) = text else { return (None, None, None) };
+    let caption = NewWidget::new(Caption::new(text));
+    let handle = Handle::of(&caption);
+    let slot = Slot::shown(caption, shown);
+    let shown = Handle::of(&slot);
+    (Some(handle), Some(slot), Some(shown))
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, actions: &str, words: Option<&str>, progress: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
     let focus = NewWidget::new(TextButton::new(t("editor.focusMode"), Variant::Ghost).keys(Command::FocusMode).size(ControlSize::Xs).pressed(focus_mode));
@@ -123,27 +132,15 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
     let caption = Slot::shown(caption, !focus_mode && !compact);
     let name_shown = Handle::of(&caption);
     let mut right = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(focus);
-    let (words_handle, words_shown) = match words {
-        Some(text) => {
-            let caption = NewWidget::new(Caption::new(text));
-            let handle = Handle::of(&caption);
-            let slot = Slot::shown(caption, !focus_mode && !compact);
-            let shown = Handle::of(&slot);
-            right = right.with_fixed(slot);
-            (Some(handle), Some(shown))
-        }
-        None => (None, None),
-    };
-    let (progress_handle, progress_shown) = if let Some(text) = progress {
-        let caption = NewWidget::new(Caption::new(text));
-        let handle = Handle::of(&caption);
-        let slot = Slot::shown(caption, !focus_mode && !compact);
-        let shown = Handle::of(&slot);
+    let shown = !focus_mode && !compact;
+    let (words_handle, words_slot, words_shown) = caption_slot(words, shown);
+    let (progress_handle, progress_slot, progress_shown) = caption_slot(progress, shown);
+    if let Some(slot) = words_slot {
         right = right.with_fixed(slot);
-        (Some(handle), Some(shown))
-    } else {
-        (None, None)
-    };
+    }
+    if let Some(slot) = progress_slot {
+        right = right.with_fixed(slot);
+    }
     if let Some(search) = search {
         right = right.with_fixed(search);
     }

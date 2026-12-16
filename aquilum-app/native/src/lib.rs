@@ -91,6 +91,7 @@ mod test_dir;
 mod vault_files;
 mod vault_profile;
 mod vault_theme;
+mod vault_toml;
 mod vsync;
 mod ui;
 mod updater;

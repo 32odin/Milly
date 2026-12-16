@@ -43,11 +43,26 @@ impl TextEditor {
         self.highlight_span_at_selection().map(|(_, _, color)| color)
     }
 
-    fn highlight_span_at_selection(&self) -> Option<(Range<usize>, Range<usize>, HighlightColor)> {
+    fn selection_line(&self) -> (Range<usize>, Range<usize>, usize, String) {
         let range = self.selection();
         let (line_start, line_end) = (self.doc.line_at(range.start).start, self.doc.line_at(range.end).end);
         let text = self.doc.copy(line_start..line_end);
         let local = range.start - line_start..range.end - line_start;
+        (range, local, line_start, text)
+    }
+
+    fn highlight_target(&self, text: &str, local: &Range<usize>, line_start: usize, range: Range<usize>) -> Option<Range<usize>> {
+        let target = if range.is_empty() {
+            let word = markdown::word_at(text, local.start)?;
+            line_start + word.start..line_start + word.end
+        } else {
+            range
+        };
+        self.highlight_allowed(&target).then_some(target)
+    }
+
+    fn highlight_span_at_selection(&self) -> Option<(Range<usize>, Range<usize>, HighlightColor)> {
+        let (_, local, line_start, text) = self.selection_line();
         markdown::highlight_at(&text, local).map(|(whole, inner, color)| {
             (line_start + whole.start..line_start + whole.end, line_start + inner.start..line_start + inner.end, color)
         })
@@ -67,25 +82,12 @@ impl TextEditor {
             return false;
         }
         if self.highlight_preview.is_none() {
-            let range = self.selection();
-            let (line_start, line_end) = (self.doc.line_at(range.start).start, self.doc.line_at(range.end).end);
-            let text = self.doc.copy(line_start..line_end);
-            let local = range.start - line_start..range.end - line_start;
-            let (start, removed) = if let Some((whole, _, _)) = markdown::highlight_at(&text, local) {
+            let (range, local, line_start, text) = self.selection_line();
+            let (start, removed) = if let Some((whole, _, _)) = markdown::highlight_at(&text, local.clone()) {
                 let whole = line_start + whole.start..line_start + whole.end;
                 (whole.start, self.doc.copy(whole))
             } else {
-                let target = if range.is_empty() {
-                    match markdown::word_at(&text, range.start - line_start) {
-                        Some(word) => line_start + word.start..line_start + word.end,
-                        None => return false,
-                    }
-                } else {
-                    range
-                };
-                if !self.highlight_allowed(&target) {
-                    return false;
-                }
+                let Some(target) = self.highlight_target(&text, &local, line_start, range) else { return false };
                 (target.start, self.doc.copy(target))
             };
             self.highlight_preview = Some(super::state::HighlightPreview {
@@ -100,29 +102,17 @@ impl TextEditor {
         }
         let Some((whole, _, _)) = self.highlight_span_at_selection() else { return true };
         let Some(session) = self.highlight_preview.as_ref() else { return true };
-        let start = session.start;
+        let (start, history_len, removed, before) = (session.start, session.history_len, session.removed.clone(), session.before);
         if whole.start != start || whole.end > self.doc.len() {
             return true;
         }
         let inserted = self.doc.copy(start..whole.end);
-        if inserted == session.removed {
-            let history_len = session.history_len;
+        if inserted == removed {
             self.highlight_preview = None;
             self.history.truncate(history_len);
             return true;
         }
-        let step = crate::ui::editor::history::Step {
-            changes: vec![crate::ui::editor::change::Change {
-                at: start,
-                removed: session.removed.clone(),
-                inserted,
-            }],
-            before: session.before,
-            after: (self.anchor, self.focus),
-            kind: Kind::Other,
-            time: std::time::Instant::now(),
-        };
-        self.history.replace_since(session.history_len, step);
+        super::replace_highlight_step(&mut self.history, history_len, start, removed, inserted, before, (self.anchor, self.focus));
         true
     }
 
@@ -132,11 +122,8 @@ impl TextEditor {
     }
 
     pub(super) fn apply_highlight(&mut self, color: HighlightColor) -> bool {
-        let range = self.selection();
-        let (line_start, line_end) = (self.doc.line_at(range.start).start, self.doc.line_at(range.end).end);
-        let text = self.doc.copy(line_start..line_end);
-        let local = range.start - line_start..range.end - line_start;
-        if let Some((whole, inner, current)) = markdown::highlight_at(&text, local) {
+        let (range, local, line_start, text) = self.selection_line();
+        if let Some((whole, inner, current)) = markdown::highlight_at(&text, local.clone()) {
             let (whole_start, whole_end) = (line_start + whole.start, line_start + whole.end);
             let (inner_start, inner_end) = (line_start + inner.start, line_start + inner.end);
             if current == color {
@@ -159,17 +146,7 @@ impl TextEditor {
             }
             return true;
         }
-        let target = if range.is_empty() {
-            match markdown::word_at(&text, range.start - line_start) {
-                Some(word) => line_start + word.start..line_start + word.end,
-                None => return false,
-            }
-        } else {
-            range
-        };
-        if !self.highlight_allowed(&target) {
-            return false;
-        }
+        let Some(target) = self.highlight_target(&text, &local, line_start, range) else { return false };
         let open = match color.marker(false) {
             Some(marker) => format!("=={marker}"),
             None => "==".to_owned(),

@@ -105,12 +105,7 @@ impl Widget for IconButton {
     }
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
-        use masonry::core::keyboard::{Key, KeyState, NamedKey};
-        if let masonry::core::TextEvent::Keyboard(key) = event
-            && key.state == KeyState::Down
-            && (matches!(&key.key, Key::Named(NamedKey::Enter))
-                || matches!(&key.key, Key::Character(text) if text.as_str() == " "))
-        {
+        if crate::ui::widgets::activates_key(event) {
             ctx.submit_action::<Pressed>(Pressed);
             ctx.set_handled();
         }

@@ -3,6 +3,24 @@ use aquilum_core::speech::Tier;
 use crate::ui::widgets::Label;
 use milly_api::SettingValue;
 
+fn show_confirm(
+    root: &mut RenderRoot,
+    dialog: &mut SettingsDialog,
+    (layer, confirm): (masonry::core::NewWidget<crate::ui::dialog::Modal>, crate::ui::dialog::DialogIds),
+    kind: crate::ui::settings::schema::ConfirmKind,
+) {
+    root.add_layer(layer, Point::ORIGIN);
+    root.focus_on(Some(confirm.layer));
+    dialog.confirm = Some((confirm, kind));
+}
+
+fn secret_draft(root: &RenderRoot, dialog: &SettingsDialog, matches: impl Fn(&Setter) -> bool) -> Option<String> {
+    dialog.bindings.values().find_map(|binding| match binding {
+        Binding::Secret { setter, field } if matches(setter) => field.get(root).map(|field| field.inner().text().to_owned()),
+        _ => None,
+    })
+}
+
 impl App {
     pub(super) fn press(&mut self, root: &mut RenderRoot, dialog: &mut SettingsDialog, action: Action) -> Effect {
         let core = &self.workspace.core;
@@ -41,10 +59,8 @@ impl App {
                 Effect::None
             }
             Action::Wipe(wipe) => {
-                let (layer, confirm) = ConfirmDialog::danger(&t(&wipe.key("clearTitle")), &t(&wipe.key("clearDescription")), &t("common.cancel"), &t(&wipe.key("clearConfirm")));
-                root.add_layer(layer, Point::ORIGIN);
-                root.focus_on(Some(confirm.layer));
-                dialog.confirm = Some((confirm, crate::ui::settings::schema::ConfirmKind::Wipe(wipe)));
+                let dialog_ui = ConfirmDialog::danger(&t(&wipe.key("clearTitle")), &t(&wipe.key("clearDescription")), &t("common.cancel"), &t(&wipe.key("clearConfirm")));
+                show_confirm(root, dialog, dialog_ui, crate::ui::settings::schema::ConfirmKind::Wipe(wipe));
                 Effect::None
             }
             Action::SyncConnect(cloud, backup) => {
@@ -140,27 +156,23 @@ impl App {
             }
             Action::CatalogInstall(id) => self.install_catalog(&id),
             Action::CatalogRollback(id, version) => {
-                let (layer, confirm) = ConfirmDialog::danger(
+                let dialog_ui = ConfirmDialog::danger(
                     &t("settings.plugins.rollbackTitle"),
                     &crate::i18n::t_with("settings.plugins.rollbackDescription", &[("id", &id), ("version", &version)]),
                     &t("common.cancel"),
                     &t("settings.plugins.rollback"),
                 );
-                root.add_layer(layer, Point::ORIGIN);
-                root.focus_on(Some(confirm.layer));
-                dialog.confirm = Some((confirm, crate::ui::settings::schema::ConfirmKind::Rollback { id, version }));
+                show_confirm(root, dialog, dialog_ui, crate::ui::settings::schema::ConfirmKind::Rollback { id, version });
                 Effect::None
             }
             Action::CatalogClearCache => {
-                let (layer, confirm) = ConfirmDialog::danger(
+                let dialog_ui = ConfirmDialog::danger(
                     &t("settings.plugins.clearCacheTitle"),
                     &t("settings.plugins.clearCacheDescription"),
                     &t("common.cancel"),
                     &t("settings.plugins.clearCache"),
                 );
-                root.add_layer(layer, Point::ORIGIN);
-                root.focus_on(Some(confirm.layer));
-                dialog.confirm = Some((confirm, crate::ui::settings::schema::ConfirmKind::ClearCache));
+                show_confirm(root, dialog, dialog_ui, crate::ui::settings::schema::ConfirmKind::ClearCache);
                 Effect::None
             }
             Action::GithubCheck => self.check_github(),
@@ -203,28 +215,18 @@ impl App {
                         ("permissions", permissions.as_str()),
                     ],
                 );
-                let (layer, confirm) = ConfirmDialog::new(
+                let dialog_ui = ConfirmDialog::new(
                     &t("settings.plugins.updateConfirmTitle"),
                     &description,
                     &t("common.cancel"),
                     &t("settings.plugins.update"),
                 );
-                root.add_layer(layer, Point::ORIGIN);
-                root.focus_on(Some(confirm.layer));
-                dialog.confirm = Some((
-                    confirm,
-                    crate::ui::settings::schema::ConfirmKind::GithubUpdateConfirm { id },
-                ));
+                show_confirm(root, dialog, dialog_ui, crate::ui::settings::schema::ConfirmKind::GithubUpdateConfirm { id });
                 Effect::None
             }
             Action::GithubCancel => self.cancel_github(),
             Action::GithubTokenSave => {
-                let draft = dialog.bindings.values().find_map(|binding| match binding {
-                    Binding::Secret { setter: Setter::GithubToken, field } => {
-                        field.get(root).map(|field| field.inner().text().to_owned())
-                    }
-                    _ => None,
-                });
+                let draft = secret_draft(root, dialog, |setter| matches!(setter, Setter::GithubToken));
                 let Some(draft) = draft.filter(|draft| !draft.is_empty()) else {
                     return Effect::None;
                 };
@@ -255,12 +257,7 @@ impl App {
                 Effect::Content
             }
             Action::PluginSecretSave(index) => {
-                let draft = dialog.bindings.values().find_map(|binding| match binding {
-                    Binding::Secret { setter: Setter::Plugin(at), field } if *at == index => {
-                        field.get(root).map(|field| field.inner().text().to_owned())
-                    }
-                    _ => None,
-                });
+                let draft = secret_draft(root, dialog, |setter| matches!(setter, Setter::Plugin(at) if *at == index));
                 let Some(draft) = draft.filter(|draft| !draft.is_empty()) else {
                     return Effect::None;
                 };

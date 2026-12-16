@@ -5,6 +5,7 @@ use masonry::core::{ErasedAction, NewWidget, WidgetId};
 
 use super::App;
 use crate::i18n::{t, t_with};
+use crate::ui::handle::Handle;
 use crate::ui::update::update_bar;
 use crate::ui::widgets::{ControlSize, Pressed, Slot, TextButton, Variant};
 
@@ -98,6 +99,18 @@ impl Notices {
 }
 
 impl App {
+    fn show_notice(&mut self, root: &mut RenderRoot, slot: Handle<Slot>, ids: &mut NoticeIds, text: &str, error: bool) {
+        let close = NewWidget::new(TextButton::new(t("common.close"), Variant::Secondary).size(ControlSize::S));
+        ids.close = Some(close.id());
+        let card = if error {
+            crate::ui::notice::error(text, |row| row.with_fixed(close))
+        } else {
+            crate::ui::notice::notice(text, |row| row.with_fixed(close))
+        };
+        slot.edit(root, |mut slot| Slot::set_child(&mut slot, card.erased()));
+        self.update.bar = None;
+    }
+
     pub(super) fn sync_notices(&mut self, root: &mut RenderRoot) {
         let Some(slot) = self.chrome.as_ref().map(|chrome| chrome.notice) else { return };
         let head = self.notices.head().cloned();
@@ -117,18 +130,10 @@ impl App {
                 self.update.bar = Some((version.clone(), bar_ids));
             }
             Some(NoticeKey::Dictation(text)) | Some(NoticeKey::Flash(text)) => {
-                let close = NewWidget::new(TextButton::new(t("common.close"), Variant::Secondary).size(ControlSize::S));
-                ids.close = Some(close.id());
-                let card = crate::ui::notice::error(text, |row| row.with_fixed(close));
-                slot.edit(root, |mut slot| Slot::set_child(&mut slot, card.erased()));
-                self.update.bar = None;
+                self.show_notice(root, slot, &mut ids, text, true);
             }
             Some(NoticeKey::Info(text)) => {
-                let close = NewWidget::new(TextButton::new(t("common.close"), Variant::Secondary).size(ControlSize::S));
-                ids.close = Some(close.id());
-                let card = crate::ui::notice::notice(text, |row| row.with_fixed(close));
-                slot.edit(root, |mut slot| Slot::set_child(&mut slot, card.erased()));
-                self.update.bar = None;
+                self.show_notice(root, slot, &mut ids, text, false);
             }
         }
         self.notices.rendered = head;

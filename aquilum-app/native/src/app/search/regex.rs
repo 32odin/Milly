@@ -3,6 +3,7 @@ use std::path::Path;
 use aquilum_core::files::document::read_text;
 use aquilum_core::search::analyzer::frontmatter;
 use aquilum_core::search::error::SearchError;
+use aquilum_core::search::hits::excerpt;
 use aquilum_core::search::models::{SearchIndexStatus, SearchResponse, SearchResult};
 use aquilum_core::search::paths::{markdown_files, title};
 use aquilum_core::text::cancel::Cancel;
@@ -10,8 +11,6 @@ use aquilum_core::text::utf16::utf16_len;
 use crate::patterns::compile;
 
 const LIMIT: usize = 50;
-const BEFORE: usize = 72;
-const AFTER: usize = 188;
 
 pub(super) fn search(
     root: &Path,
@@ -46,7 +45,7 @@ pub(super) fn search(
             path: path.to_string_lossy().into_owned(),
             title: title(&path),
             extension,
-            snippet: excerpt(body, first),
+            snippet: excerpt(body, first, true),
             match_count: count,
             match_offset: utf16_len(&text[..start + first]),
             heading: None,
@@ -67,25 +66,6 @@ pub(super) fn search(
         has_more,
         status: SearchIndexStatus::idle(),
     })
-}
-
-fn excerpt(text: &str, at: usize) -> String {
-    let start = text[..at]
-        .char_indices()
-        .rev()
-        .nth(BEFORE - 1)
-        .map_or(0, |(index, _)| index);
-    let end = text[at..]
-        .char_indices()
-        .nth(AFTER)
-        .map_or(text.len(), |(index, _)| at + index);
-    let shown = text[start..end]
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    let before = if start > 0 { "..." } else { "" };
-    let after = if end < text.len() { "..." } else { "" };
-    format!("{before}{shown}{after}")
 }
 
 #[cfg(test)]

@@ -36,12 +36,7 @@ pub fn version_view(heading: &str, can_revert: bool, can_restore: bool, lines: &
     let title = NewWidget::new(Label::role(heading, crate::ui::text::TextRole::Title).nowrap());
     let title = NewWidget::new(Flex::row().with(title, 1.0)).with_props(PropertySet::new().with(Padding::from_vh(Length::ZERO, Length::px(size::SPACE_12))));
     let bar = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(title).with_fixed(actions);
-    let bar = NewWidget::new(bar).with_props(PropertySet::new().with(Padding {
-        top: Length::px(size::SPACE_8),
-        bottom: Length::px(size::SPACE_2),
-        left: Length::px(size::SIZE_32 - size::SPACE_12),
-        right: Length::px(size::SIZE_32 - size::SPACE_12),
-    }));
+    let bar = NewWidget::new(bar).with_props(super::bar_padding(size::SIZE_32 - size::SPACE_12));
     let mut text = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     if let Some(notice) = notice {
         text = text.with_fixed(muted(notice));

@@ -37,6 +37,13 @@ pub fn fit_height(ctx: &mut LayoutCtx<'_>, pod: &mut WidgetPod<impl Widget + ?Si
     ctx.compute_size(pod, SizeDef::new(LenDef::FitContent(Length::px(width)), LenDef::MaxContent), room).height
 }
 
+/// Shared empty-state column spacing; callers choose the horizontal inset.
+pub fn empty_state_props(horizontal: Length) -> PropertySet {
+    PropertySet::new()
+        .with(Gap::new(Length::px(crate::ui::tokens::size::EMPTY_STATE_GAP)))
+        .with(Padding::from_vh(Length::px(crate::ui::tokens::size::EMPTY_STATE_PADDING_Y), horizontal))
+}
+
 pub fn spaced(flex: Flex, gap: f64, padding: f64) -> NewWidget<Flex> {
     NewWidget::new(flex).with_props(PropertySet::new().with(Gap::new(Length::px(gap))).with(Padding::all(Length::px(padding))))
 }

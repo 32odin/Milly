@@ -24,6 +24,25 @@ use super::document::Document;
 use super::markdown::Fonts;
 use super::history::History;
 
+pub(super) fn replace_highlight_step(
+    history: &mut History,
+    history_len: usize,
+    start: usize,
+    removed: String,
+    inserted: String,
+    before: (usize, usize),
+    after: (usize, usize),
+) {
+    let step = crate::ui::editor::history::Step {
+        changes: vec![crate::ui::editor::change::Change { at: start, removed, inserted }],
+        before,
+        after,
+        kind: Kind::Other,
+        time: std::time::Instant::now(),
+    };
+    history.replace_since(history_len, step);
+}
+
 mod api;
 mod build;
 mod block_bar;

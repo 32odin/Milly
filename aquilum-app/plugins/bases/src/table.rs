@@ -82,11 +82,13 @@ fn notice(request: &RenderRequest<'_>, message: &str, hint: &str) -> Scene {
     let size = request.font_size().max(12.0);
     let width = request.width().clamp(240.0, 520.0);
     let mut scene = Scene::new();
+    let fill = Some(Brush::Token("surface".into()));
+    let outline = Some(Stroke::new(1.0, Brush::Token("accent".into())));
     scene.push(SceneItem::Rect {
         rect: Rect::new(0.0, 0.0, width, 64.0),
         radius: 8.0,
-        fill: Some(Brush::Token("surface".into())),
-        stroke: Some(Stroke::new(1.0, Brush::Token("accent".into()))),
+        fill,
+        stroke: outline,
     });
     scene.push(SceneItem::Text {
         spans: vec![TextSpan::new(message.to_owned())],

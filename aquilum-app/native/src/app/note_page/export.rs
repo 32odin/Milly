@@ -37,7 +37,37 @@ fn stem(note: &Path) -> String {
     note.file_stem().unwrap_or_default().to_string_lossy().into_owned()
 }
 
+struct ExportLabels {
+    caption: Box<dyn Fn(usize, &str) -> String>,
+    reference: Box<dyn Fn(usize) -> String>,
+    figures: String,
+}
+
+impl ExportLabels {
+    fn new() -> Self {
+        ExportLabels {
+            caption: Box::new(|number, caption| {
+                let number = number.to_string();
+                t_with("editor.figureCaption", &[("number", &number), ("caption", caption)])
+            }),
+            reference: Box::new(|number| t_with("editor.figureRef", &[("number", &number.to_string())])),
+            figures: t("editor.figureList"),
+        }
+    }
+
+    fn labels(&self) -> milly_export::Labels<'_> {
+        milly_export::Labels { caption: &*self.caption, reference: &*self.reference, figures: &self.figures }
+    }
+}
+
 impl App {
+    fn export_source(&self) -> Option<(PathBuf, String, String, Option<PathBuf>)> {
+        let note = self.note.as_ref().map(|n| n.path.clone())?;
+        let body = self.body().to_string();
+        let title = stem(&note);
+        let vault_root = self.tree.root().map(Path::to_path_buf);
+        Some((note, body, title, vault_root))
+    }
     pub(in crate::app) fn export_pdf(&mut self, _root: &mut RenderRoot) {
         let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };
         let name = format!("{}.pdf", stem(&note));
@@ -64,11 +94,7 @@ impl App {
     }
 
     pub(in crate::app) fn write_html(&mut self, root: &mut RenderRoot, dest: Destination) {
-        let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };
-        let body = self.body().to_string();
-        let title = stem(&note);
-        let note_path = note.clone();
-        let vault_root = self.tree.root().map(Path::to_path_buf);
+        let Some((note_path, body, title, vault_root)) = self.export_source() else { return };
         let theme = theme::current();
         let colors = milly_export::Colors {
             bg: css(theme.bg_canvas),
@@ -85,25 +111,14 @@ impl App {
         };
         super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportHtml"), dest.to_string(), None)));
         self.own(jobs::deliver("Экспорт HTML", self.picked_tx.clone(), &self.workspace.wake, move || {
-            let caption = |number: usize, caption: &str| {
-                let number = number.to_string();
-                t_with(
-                    "editor.figureCaption",
-                    &[("number", &number), ("caption", caption)],
-                )
-            };
-            let reference = |number: usize| {
-                t_with("editor.figureRef", &[("number", &number.to_string())])
-            };
-            let figures = t("editor.figureList");
-            let labels = milly_export::Labels { caption: &caption, reference: &reference, figures: &figures };
+            let labels = ExportLabels::new();
             let written = milly_export::html(
                 &title,
                 &body,
                 &colors,
                 &note_path,
                 vault_root.as_deref(),
-                &labels,
+                &labels.labels(),
             )
             .and_then(|html| dest.write(&html));
             Some(Picked::HtmlExported(written.map_err(|error| format!("{dest}: {error}"))))
@@ -126,31 +141,16 @@ impl App {
     }
 
     pub(in crate::app) fn write_docx(&mut self, root: &mut RenderRoot, dest: Destination) {
-        let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };
-        let body = self.body().to_string();
-        let title = stem(&note);
-        let vault_root = self.tree.root().map(Path::to_path_buf);
-        let note_path = note.clone();
+        let Some((note_path, body, title, vault_root)) = self.export_source() else { return };
         super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportDocx"), dest.to_string(), None)));
         self.own(jobs::deliver("Экспорт DOCX", self.picked_tx.clone(), &self.workspace.wake, move || {
-            let caption = |number: usize, caption: &str| {
-                let number = number.to_string();
-                t_with(
-                    "editor.figureCaption",
-                    &[("number", &number), ("caption", caption)],
-                )
-            };
-            let reference = |number: usize| {
-                t_with("editor.figureRef", &[("number", &number.to_string())])
-            };
-            let figures = t("editor.figureList");
-            let labels = milly_export::Labels { caption: &caption, reference: &reference, figures: &figures };
+            let labels = ExportLabels::new();
             let written = milly_export::docx(
                 &title,
                 &body,
                 &note_path,
                 vault_root.as_deref(),
-                &labels,
+                &labels.labels(),
             )
             .and_then(|docx| dest.write(&docx));
             Some(Picked::DocxExported(written.map_err(|error| format!("{dest}: {error}"))))

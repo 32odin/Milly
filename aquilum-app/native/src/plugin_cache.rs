@@ -21,6 +21,15 @@ const FOLDER: &str = "plugin-cache";
 const PACKAGE: &str = "package.json";
 const META: &str = "meta.json";
 
+/// Remove an app-level cache folder; a missing folder is already clear.
+pub fn remove_dir(root: &Path) -> Result<(), String> {
+    match fs::remove_dir_all(root) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("{}: {error}", root.display())),
+    }
+}
+
 pub struct PackageCache {
     root: PathBuf,
 }
@@ -148,11 +157,7 @@ impl PackageCache {
     }
 
     pub fn clear(&self) -> Result<(), String> {
-        match fs::remove_dir_all(&self.root) {
-            Ok(()) => Ok(()),
-            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
-            Err(error) => Err(format!("{}: {error}", self.root.display())),
-        }
+        remove_dir(&self.root)
     }
 }
 

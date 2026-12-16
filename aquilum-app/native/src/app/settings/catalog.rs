@@ -209,6 +209,23 @@ impl App {
         Effect::Content
     }
 
+    fn catalog_result(&mut self, root: &mut RenderRoot, status: CatalogStatus, result: Result<(), String>) {
+        match result {
+            Ok(()) => {
+                self.catalog.status = status;
+                self.catalog.error = None;
+                self.install_plugins();
+                self.catalog.entries = self.catalog_rows();
+                self.refresh_cache_stats();
+                self.replace_root(root);
+            }
+            Err(error) => {
+                self.catalog.status = CatalogStatus::Idle;
+                self.catalog.error = Some(error);
+            }
+        }
+    }
+
     pub(super) fn refresh_cache_stats(&mut self) {
         let (count, bytes) = PackageCache::new(&self.workspace.data_dir).count_size();
         self.catalog.cache_count = count;
@@ -233,34 +250,12 @@ impl App {
                     self.catalog.status = CatalogStatus::Idle;
                     self.catalog.error = Some(error);
                 }
-                CatalogEvent::Installed { id, result } => match result {
-                    Ok(()) => {
-                        self.catalog.status = CatalogStatus::Installed(id);
-                        self.catalog.error = None;
-                        self.install_plugins();
-                        self.catalog.entries = self.catalog_rows();
-                        self.refresh_cache_stats();
-                        self.replace_root(root);
-                    }
-                    Err(error) => {
-                        self.catalog.status = CatalogStatus::Idle;
-                        self.catalog.error = Some(error);
-                    }
-                },
-                CatalogEvent::RolledBack { id, version, result } => match result {
-                    Ok(()) => {
-                        self.catalog.status = CatalogStatus::RolledBack { id, version };
-                        self.catalog.error = None;
-                        self.install_plugins();
-                        self.catalog.entries = self.catalog_rows();
-                        self.refresh_cache_stats();
-                        self.replace_root(root);
-                    }
-                    Err(error) => {
-                        self.catalog.status = CatalogStatus::Idle;
-                        self.catalog.error = Some(error);
-                    }
-                },
+                CatalogEvent::Installed { id, result } => {
+                    self.catalog_result(root, CatalogStatus::Installed(id), result);
+                }
+                CatalogEvent::RolledBack { id, version, result } => {
+                    self.catalog_result(root, CatalogStatus::RolledBack { id, version }, result);
+                }
             }
             self.refresh_section(root, Section::Plugins);
         }

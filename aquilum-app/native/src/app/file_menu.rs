@@ -80,15 +80,42 @@ impl FileCommand {
             Self::Rename => (t("common.rename"), icons::PENCIL),
             Self::Duplicate => (t("common.duplicate"), icons::COPY),
             Self::Delete => (t("common.delete"), icons::TRASH),
-            Self::Close => (t("tabs.close"), icons::X),
-            Self::CloseSelected => (t("tabs.closeSelected"), icons::X),
-            Self::CloseOthers => (t("tabs.closeOthers"), icons::X),
+            Self::Close => super::tabs::titlebar::TabCommand::Close.label(),
+            Self::CloseSelected => super::tabs::titlebar::TabCommand::CloseSelected.label(),
+            Self::CloseOthers => super::tabs::titlebar::TabCommand::CloseOthers.label(),
             Self::Color => (t("palette.color"), icons::PALETTE),
             Self::Symbol => (t("fileTree.icon"), icons::STAR),
             Self::Undo => (t("fileTree.undo"), icons::UNDO),
             Self::Plugin(_) => (String::new(), icons::ZAP),
         }
     }
+}
+
+fn dropdown_menu(
+    title: &str,
+    items: &[&str],
+    checked: usize,
+    trigger: Rect,
+    window: masonry::kurbo::Size,
+) -> (masonry::core::NewWidget<Menu>, masonry::kurbo::Point) {
+    let width = crate::ui::tokens::size::TAB_LIST_WIDTH;
+    let origin = Menu::dropdown_origin(trigger, window, width);
+    let menu = Menu::dropdown(title, items, checked, trigger, window, width);
+    (menu, origin)
+}
+
+fn preview_highlight_color(root: &mut RenderRoot, editor: WidgetId, hex: &str, finish: bool) -> bool {
+    let Some([r, g, b]) = crate::ui::theme::parse_hex(hex) else { return false };
+    if !root.has_widget(editor) {
+        return false;
+    }
+    root.edit_widget(editor, |mut w| {
+        TextEditor::preview_highlight(&mut w.downcast(), milly_content::highlight::HighlightColor::Custom([r, g, b]));
+        if finish {
+            TextEditor::finish_highlight_preview(&mut w.downcast());
+        }
+    });
+    true
 }
 
 impl App {
@@ -231,9 +258,7 @@ impl App {
         let titles: Vec<String> = self.tabs.tabs().iter().map(crate::tabs::Tab::label).collect();
         let items: Vec<&str> = titles.iter().map(String::as_str).collect();
         let checked = self.tabs.tabs().iter().position(|tab| tab.id == self.tabs.active_id()).unwrap_or(0);
-        let width = crate::ui::tokens::size::TAB_LIST_WIDTH;
-        let origin = Menu::dropdown_origin(trigger, self.window, width);
-        let menu = Menu::dropdown(&t("tabs.list"), &items, checked, trigger, self.window, width);
+        let (menu, origin) = dropdown_menu(&t("tabs.list"), &items, checked, trigger, self.window);
         mark_trigger(root, button, true);
         self.show_layer(root, menu, origin, |layer| Popup::TabsMenu { layer, button });
     }
@@ -247,9 +272,7 @@ impl App {
         let titles: Vec<String> = entries.iter().map(|entry| entry.label.clone()).collect();
         let items: Vec<&str> = titles.iter().map(String::as_str).collect();
         let checked = entries.iter().position(|entry| entry.id == self.window_id).unwrap_or(0);
-        let width = crate::ui::tokens::size::TAB_LIST_WIDTH;
-        let origin = Menu::dropdown_origin(trigger, self.window, width);
-        let menu = Menu::dropdown(&t("window.list"), &items, checked, trigger, self.window, width);
+        let (menu, origin) = dropdown_menu(&t("window.list"), &items, checked, trigger, self.window);
         let ids = entries.into_iter().map(|entry| entry.id).collect();
         mark_trigger(root, button, true);
         self.show_layer(root, menu, origin, |layer| Popup::WindowsMenu { layer, button, ids });
@@ -395,13 +418,7 @@ impl App {
             }
             Some(Popup::HighlightPicker { layer, editor }) => match action.downcast_ref::<crate::ui::settings::controls::Picked>() {
                 Some(crate::ui::settings::controls::Picked::Color(hex)) => {
-                    if let Some([r, g, b]) = crate::ui::theme::parse_hex(hex)
-                        && root.has_widget(editor)
-                    {
-                        root.edit_widget(editor, |mut w| {
-                            TextEditor::preview_highlight(&mut w.downcast(), milly_content::highlight::HighlightColor::Custom([r, g, b]));
-                        });
-                    }
+                    preview_highlight_color(root, editor, hex, false);
                     self.popup = Some(Popup::HighlightPicker { layer, editor });
                 }
                 Some(crate::ui::settings::controls::Picked::Closed(hex)) => {
@@ -409,14 +426,7 @@ impl App {
                         root.remove_layer(layer);
                     }
                     root.focus_on(Some(editor));
-                    if let Some([r, g, b]) = crate::ui::theme::parse_hex(hex)
-                        && root.has_widget(editor)
-                    {
-                        root.edit_widget(editor, |mut w| {
-                            TextEditor::preview_highlight(&mut w.downcast(), milly_content::highlight::HighlightColor::Custom([r, g, b]));
-                            TextEditor::finish_highlight_preview(&mut w.downcast());
-                        });
-                    } else if root.has_widget(editor) {
+                    if !preview_highlight_color(root, editor, hex, true) && root.has_widget(editor) {
                         root.edit_widget(editor, |mut w| TextEditor::cancel_highlight_preview(&mut w.downcast()));
                     }
                 }

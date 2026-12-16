@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   licensed for modified versions).
 - Changed the desktop application identifier from `com.dmitriy.aquilum-app`
   to `dev.milly.app` (data directory, packaging identifier).
+- Extracted shared helpers for duplicated UI, Lua-host, settings, plugin-cache
+  and vault-TOML code; the full source-health audit (architecture boundaries,
+  unused dependencies, dead code, duplicated blocks, gateways) is green.
 - Updated user-facing branding strings: window title, dialogs, crash
   messages, autostart name, MCP messages, HTTP User-Agent.
 

@@ -266,15 +266,7 @@ impl VaultTheme {
             return Err(validation.errors.join("; "));
         }
         let path = Self::path(scope, name);
-        let parent = path.parent().ok_or_else(|| format!("invalid theme path: {}", path.display()))?;
-        fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
-        let text = toml::to_string_pretty(self).map_err(|error| error.to_string())?;
-        let temp = path.with_file_name(format!(".{FILE}.tmp"));
-        fs::write(&temp, text).map_err(|error| format!("{}: {error}", temp.display()))?;
-        if path.exists() {
-            fs::remove_file(&path).map_err(|error| format!("{}: {error}", path.display()))?;
-        }
-        fs::rename(&temp, &path).map_err(|error| format!("{}: {error}", path.display()))?;
+        crate::vault_toml::save(&path, self)?;
         Ok(path)
     }
 

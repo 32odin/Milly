@@ -287,6 +287,16 @@ fn dev_packs(folder: &Path) -> Vec<VaultPack> {
     read_pack_folders(&folder)
 }
 
+fn add_info(infos: &mut Vec<PluginInfo>, info: PluginInfo) {
+    if let Some(known) = infos.iter_mut().find(|known| known.id == info.id) {
+        if let Some(error) = info.error {
+            known.fail(error);
+        }
+    } else {
+        infos.push(info);
+    }
+}
+
 fn plugin_infos(
     vault_scope: Option<&Path>,
     dev_folder: Option<&Path>,
@@ -318,13 +328,7 @@ fn plugin_infos(
                 info.fail(error);
             }
             dev_ids.push(info.id.clone());
-            if let Some(known) = infos.iter_mut().find(|known| known.id == info.id) {
-                if let Some(error) = info.error {
-                    known.fail(error);
-                }
-            } else {
-                infos.push(info);
-            }
+            add_info(&mut infos, info);
         }
     }
     let Some(scope) = vault_scope else {
@@ -371,13 +375,7 @@ fn plugin_infos(
         if let Some(error) = pack.error {
             info.fail(error);
         }
-        if let Some(known) = infos.iter_mut().find(|known| known.id == info.id) {
-            if let Some(error) = info.error {
-                known.fail(error);
-            }
-        } else {
-            infos.push(info);
-        }
+        add_info(&mut infos, info);
     }
     infos
 }

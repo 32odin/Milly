@@ -33,11 +33,7 @@ pub fn empty_state_with(icon: Icon, title: &str, description: Option<&str>, acti
     if let Some(action) = action {
         column = column.with_fixed(action);
     }
-    NewWidget::new(column).with_props(
-        PropertySet::new()
-            .with(Gap::new(Length::px(size::EMPTY_STATE_GAP)))
-            .with(Padding::from_vh(Length::px(size::EMPTY_STATE_PADDING_Y), Length::ZERO)),
-    )
+    NewWidget::new(column).with_props(crate::ui::widgets::empty_state_props(Length::ZERO))
 }
 
 fn centered(text: &str, role: TextRole) -> NewWidget<Label> {

@@ -29,6 +29,16 @@ fn heading_label(text: &str) -> NewWidget<Label> {
     NewWidget::new(text::heading(text))
 }
 
+/// Shared top bar geometry for history day headers and version views.
+fn bar_padding(left: f64) -> PropertySet {
+    PropertySet::new().with(Padding {
+        top: Length::px(size::SPACE_8),
+        bottom: Length::px(size::SPACE_2),
+        left: Length::px(left),
+        right: Length::px(left),
+    })
+}
+
 fn heading_row(row: Flex) -> NewWidget<Flex> {
     NewWidget::new(row).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8))).with(Padding {
         top: Length::px(size::SPACE_8),
