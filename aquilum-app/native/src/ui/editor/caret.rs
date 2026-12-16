@@ -4,7 +4,7 @@ use masonry::core::BrushIndex;
 use masonry::kurbo::Point;
 use masonry::parley::{Affinity, Cursor, Layout, Selection};
 
-pub use milly_editor::caret::{around, erase, nearest_boundary, on_boundary};
+pub use milly_editor::caret::{around, erase_range, nearest_boundary, on_boundary};
 
 pub fn hit(layout: &Layout<BrushIndex>, text: &str, at: Point) -> (usize, Affinity) {
     let cursor = Cursor::from_point(layout, at.x as f32, at.y as f32);

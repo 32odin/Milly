@@ -58,12 +58,7 @@ impl Document {
 
     pub fn erase(&self, at: usize, forward: bool, word: bool) -> Range<usize> {
         let line = self.line_at(at);
-        let local = caret::erase(&self.copy(line.clone()), at - line.start, forward, word);
-        match (local.is_empty(), forward) {
-            (false, _) => line.start + local.start..line.start + local.end,
-            (true, true) => at..(at + 1).min(self.len()),
-            (true, false) => at.saturating_sub(1)..at,
-        }
+        caret::erase_range(&self.copy(line.clone()), line.start, at, forward, word, self.len())
     }
 
     pub fn front(&self) -> usize {

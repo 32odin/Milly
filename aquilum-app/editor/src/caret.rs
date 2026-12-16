@@ -46,6 +46,17 @@ pub fn erase(text: &str, at: usize, forward: bool, word: bool) -> Range<usize> {
     }
 }
 
+/// Compute the document range removed by backspace/delete, falling back to a
+/// single byte at a line boundary when the line-local erase is empty.
+pub fn erase_range(line: &str, line_start: usize, at: usize, forward: bool, word: bool, len: usize) -> Range<usize> {
+    let local = erase(line, at.saturating_sub(line_start), forward, word);
+    match (local.is_empty(), forward) {
+        (false, _) => line_start + local.start..line_start + local.end,
+        (true, true) => at..(at + 1).min(len),
+        (true, false) => at.saturating_sub(1)..at.min(len),
+    }
+}
+
 pub fn around(selection: Range<usize>, before: usize, after: usize, len: usize, floor: impl Fn(usize) -> usize) -> [Range<usize>; 2] {
     [floor(selection.start.saturating_sub(before))..selection.start, selection.end..floor((selection.end + after).min(len))]
 }
@@ -62,7 +73,7 @@ pub fn excerpt(len: usize, caret: usize, anchor: usize, base: Option<usize>, flo
 
 #[cfg(test)]
 mod tests {
-    use super::{around, erase, excerpt};
+    use super::{around, erase, erase_range, excerpt};
 
     #[test]
     fn one_character_goes_whole_in_either_direction() {
@@ -88,6 +99,14 @@ mod tests {
         assert_eq!(erase("ab", 9, false, false), 1..2);
         assert_eq!(erase("яб", 1, true, false), 0..2);
     }
+    #[test]
+    fn erase_range_maps_line_local_erase_and_boundary_fallback() {
+        assert_eq!(erase_range("abc", 10, 12, false, false, 13), 11..12);
+        assert_eq!(erase_range("abc", 10, 10, false, false, 13), 9..10);
+        assert_eq!(erase_range("abc", 10, 13, true, false, 13), 13..13);
+        assert_eq!(erase_range("", 10, 10, true, false, 10), 10..10);
+    }
+
     #[test]
     fn around_and_excerpt_keep_offsets_local_to_the_window() {
         assert_eq!(around(6..8, 2, 3, 10, |at| at), [4..6, 8..10]);
