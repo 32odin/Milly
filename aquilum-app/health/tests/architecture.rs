@@ -61,6 +61,7 @@ fn allowed(name: &str) -> Option<&'static [&'static str]> {
         "milly-sync" => Some(&["milly-content"]),
         "milly-kernel" => Some(&["milly-api", "aquilum-core"]),
         "milly-editor" => Some(&["milly-content"]),
+        "milly-editor-ui" => Some(&["milly-editor", "milly-content"]),
         "milly-plugin-system" => Some(&["milly-api", "milly-kernel", "aquilum-core"]),
         "aquilum-android" => Some(&["aquilum-native"]),
         "aquilum-native" => Some(&[
@@ -68,6 +69,7 @@ fn allowed(name: &str) -> Option<&'static [&'static str]> {
             "milly-kernel",
             "milly-plugin-system",
             "milly-editor",
+            "milly-editor-ui",
             "milly-content",
             "milly-export",
             "aquilum-core",
@@ -114,6 +116,7 @@ fn pure_layers_do_not_reference_ui_or_host_crates() {
         ("export/", &["aquilum_core", "milly_kernel", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("kernel/", &["aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("editor/", &["aquilum_core", "milly_kernel", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
+        ("editor-ui/", &["aquilum_core", "milly_kernel", "milly_export", "aquilum_native", "milly_plugin"]),
         ("plugin-system/", &["milly_content", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("plugins/", &["aquilum_core", "milly_kernel", "milly_content", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu"]),
     ];

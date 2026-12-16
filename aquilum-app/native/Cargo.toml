@@ -36,6 +36,7 @@ aquilum-core = { path = "../core" }
 milly-api = { path = "../api" }
 milly-kernel = { path = "../kernel" }
 milly-editor = { path = "../editor" }
+milly-editor-ui = { path = "../editor-ui" }
 milly-plugin-system = { path = "../plugin-system" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }

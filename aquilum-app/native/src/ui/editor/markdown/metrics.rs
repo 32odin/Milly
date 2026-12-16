@@ -1,7 +1,6 @@
-use masonry::core::BrushIndex;
-use masonry::parley::{FontFamily, Layout};
-
 use crate::ui::tokens::size;
+
+pub use milly_editor_ui::Fonts;
 
 pub const LIST_START: f64 = size::SPACE_12;
 pub const LIST_LEVEL: f64 = size::SPACE_24;
@@ -31,25 +30,6 @@ pub(super) fn heading_size(level: u8, base: f32) -> f32 {
         _ => size::EDITOR_HEADING_3_SIZE,
     };
     base * token as f32 / reference
-}
-
-#[derive(Clone)]
-pub struct Fonts {
-    pub size: f32,
-    pub mono: FontFamily<'static>,
-    pub ch: f32,
-    pub mark: f32,
-    pub space: f32,
-    pub line: f32,
-    pub digits: std::sync::Arc<Vec<Layout<BrushIndex>>>,
-    pub callouts: bool,
-    pub tags: bool,
-}
-
-impl Fonts {
-    pub fn new(size: f32, callouts: bool, tags: bool) -> Fonts {
-        Fonts { size, mono: crate::ui::theme::editor_font("iA Writer Mono"), ch: 0.0, mark: 0.0, space: 0.0, line: 0.0, digits: Default::default(), callouts, tags }
-    }
 }
 
 #[cfg(test)]

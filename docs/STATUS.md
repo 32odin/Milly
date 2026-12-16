@@ -95,8 +95,10 @@
   byte-content abstraction; core keeps provider adapters, filesystem walk/settings
   and the sync worker. `milly-editor` owns pure layout height estimation, window
   geometry, line-range/fold queries with span merging and aligned-slot fill.
-  Remaining architecture debt is the remaining UI layout/widget portions of
-  `milly-editor`; the speech engine is deferred by product decision.
+  UI-bound presentation extraction started with `milly-editor-ui` (ADR-0044,
+  Masonry/Parley `Fonts` metrics); remaining architecture debt is the rest of
+  the UI layout/widget portions; the speech engine is deferred by product
+  decision.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
   range without changing the active tab. Selected tabs use accent styling; the
   tab menu has Close selected / Close others for document, graph, book and empty

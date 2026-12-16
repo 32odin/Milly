@@ -33,9 +33,10 @@ health (architecture and source checks only; no workspace dependencies)
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
 | `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
-| `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `content`, `export`, `core`, built-in plugins |
+| `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `editor`, `editor-ui`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
 | `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history/edit derivation, document line index/interned block cache/Fenwick heights/sparse cache/checkpoint tracking/line walker/scan batching, Markdown table model/parse/serialize/merge/move/column fitting/widget navigation/selection text/reorder gaps/context commands, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection/toggle/highlight-change helpers and reveal rules, Markdown block classification/state/items/callouts/frames, outline/list item continuation/renumbering helpers, caret text primitives (grapheme boundaries, erase, around, surrounding excerpt), bracket/quote pairing and suggestion-context helpers, pure layout height estimation, window geometry, line-range/fold queries including span merging and aligned-slot computation; layout and widgets still live in `native/src/ui/editor` | `content` |
+| `editor-ui` (`milly-editor-ui`) | Masonry/Parley-facing editor presentation primitives without app theme/token/host dependencies (ADR-0044); currently `Fonts` text metrics cache; native re-exports it | `editor`, `content` (optional) + masonry |
 | `health` (`aquilum-health`) | Repository checks: dependency direction, dead code, duplicates, single gateways, unfinished code | none |
 
 Hard rules:
@@ -140,7 +141,10 @@ The target is a thin core with small focused crates; the existing `native` and
    estimation, window geometry/offset projection, line-range/fold queries and
    span merging, aligned-slot fill) live in `milly-editor` (using `milly-content` for media
    classification, embed/HTML detection and pure Markdown grammar) with thin
-   native adapters. Next: the remaining UI-bound layout/widget extraction.
+   native adapters. UI-bound presentation primitives have a narrow
+   `milly-editor-ui` crate (ADR-0044), currently owning Masonry/Parley `Fonts`
+   text metrics; layout/widget code that needs app theme tokens or host
+   services stays in native for now.
 2. **Speech and sync engines.** Pure sync protocol pieces are being extracted
    into `milly-sync` (decision table, progress, remote contract/descriptors,
    retrying HTTP transport/dialect, record/view models, SQLite records store,

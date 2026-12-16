@@ -313,6 +313,7 @@ dependencies = [
  "milly-api",
  "milly-content",
  "milly-editor",
+ "milly-editor-ui",
  "milly-export",
  "milly-kernel",
  "milly-plugin-bases",
@@ -3002,6 +3003,13 @@ dependencies = [
  "serde",
  "serde_json",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "milly-editor-ui"
+version = "0.1.0"
+dependencies = [
+ "masonry",
 ]
 
 [[package]]
