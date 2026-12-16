@@ -73,6 +73,8 @@ fn render_markdown(mode: &str, sink: Sink<'_>) {
     let scale = 1.75;
     let mut h = Harness::with_snapshot_theme(mode, scale);
     let note = h.vault_root().join("Разметка.md");
+    // Resolve the wiki link deterministically regardless of async link-check timing.
+    std::fs::write(h.vault_root().join("Вики.md"), "").unwrap();
     let body = "# Заголовок первого уровня
 ## Второй уровень
 ### Третий
