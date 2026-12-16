@@ -4,6 +4,7 @@
 //! logic is extracted here first (ADR-0001, `docs/ARCHITECTURE.md`).
 
 pub mod change;
+pub mod document;
 pub mod highlight;
 pub mod history;
 pub mod markdown;

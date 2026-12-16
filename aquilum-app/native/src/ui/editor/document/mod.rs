@@ -43,17 +43,8 @@ use std::sync::Arc;
 use super::embed::View;
 use super::markdown::{self, Fonts};
 use super::resolve::{Resolver, Unresolved};
+pub use milly_editor::document::Fold;
 pub use paragraph::Paragraph;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Fold {
-    #[default]
-    None,
-    Head,
-    Member,
-    Above,
-    Below,
-}
 
 const NO_RUN: (usize, usize, usize) = (1, 0, 0);
 

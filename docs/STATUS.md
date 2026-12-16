@@ -80,10 +80,11 @@
   folds the shared renderer fields into `RenderRequest`/`BaseViewRequest`'s
   `RenderContext` (ADR-0042); API v8 adds cancellable `Subscription`s across
   every registrar (ADR-0043). `milly-editor` extraction has pure
-  `change`/`history`, the Markdown table engine, the highlight tokenizer and
-  Markdown inline spans/marks/reveal rules; remaining architecture debt is the
-  block parser/windowing and UI layout/widget portions of `milly-editor` plus
-  speech/sync engines.
+  `change`/`history`, the Markdown table engine, the highlight tokenizer,
+  Markdown inline spans/marks/reveal rules and document indexing primitives
+  (`Lines`, `Heights`, `Sparse`, `Fold`); remaining architecture debt is block
+  classification/checkpoints/windowing and UI layout/widget portions of
+  `milly-editor` plus speech/sync engines.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
   range without changing the active tab. Selected tabs use accent styling; the
   tab menu has Close selected / Close others for document, graph, book and empty

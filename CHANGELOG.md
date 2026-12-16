@@ -28,8 +28,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   registries remove matching entries and `API_VERSION` bumps to 8 (ADR-0043).
 - Added the pure `milly-editor` crate with document change mapping, undo/redo
   history, the Markdown table model/parser/serializer/structural operations, the
-  syntax-highlighting language table/tokenizer, and Markdown inline spans, extra
-  marks, bare URLs, mark selection helpers and reveal rules; content media
+  syntax-highlighting language table/tokenizer, Markdown inline spans, extra
+  marks, bare URLs, mark selection helpers and reveal rules, plus document line
+  offsets, Fenwick line heights, sparse per-line cache and `Fold`; content media
   classification/HTML-image detection moved to `milly-content`. The native
   editor keeps thin adapters and UI-only layout/session code.
 - Extracted shared helpers for duplicated UI, Lua-host, settings, plugin-cache
