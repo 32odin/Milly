@@ -46,12 +46,9 @@ impl TextEditor {
         } else if let Some(open) = self.continued(i) {
             (at..at, format!("\n{}{}", open.indent, open.next()))
         } else if p.frame.quote > 0 {
-            let quote = &line[..p.frame.marker];
-            if line.trim() == ">" {
-                (start..end, "\n".to_owned())
-            } else {
-                let quote = if quote.ends_with(' ') { quote.to_owned() } else { format!("{quote} ") };
-                (at..at, format!("\n{quote}"))
+            match milly_editor::outline::quote_break(line, p.frame.marker) {
+                milly_editor::outline::QuoteBreak::Remove => (start..end, "\n".to_owned()),
+                milly_editor::outline::QuoteBreak::Insert(text) => (at..at, text),
             }
         } else {
             return false;

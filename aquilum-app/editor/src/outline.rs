@@ -60,6 +60,22 @@ pub fn unmarked(line: &str) -> &str {
     content.unwrap_or(line).trim_end()
 }
 
+/// Result of pressing Enter inside a quoted line.
+pub enum QuoteBreak {
+    Remove,
+    Insert(String),
+}
+
+/// Compute the quote continuation for a non-list line inside a quote.
+pub fn quote_break(line: &str, marker: usize) -> QuoteBreak {
+    if line.trim() == ">" {
+        return QuoteBreak::Remove;
+    }
+    let quote = &line[..marker];
+    let quote = if quote.ends_with(' ') { quote.to_owned() } else { format!("{quote} ") };
+    QuoteBreak::Insert(format!("\n{quote}"))
+}
+
 /// Ordered-list renumbering state machine.
 #[derive(Default)]
 pub struct Numbering {
@@ -112,6 +128,20 @@ mod tests {
         assert_eq!(unmarked("  • pasted"), "pasted");
         assert_eq!(unmarked("12. item"), "item");
         assert_eq!(unmarked("  plain  "), "  plain");
+    }
+
+    #[test]
+    fn quote_break_removes_empty_marker_and_preserves_quote_prefix() {
+        assert!(matches!(quote_break(">", 1), QuoteBreak::Remove));
+        assert!(matches!(quote_break("  >", 3), QuoteBreak::Remove));
+        match quote_break("> text", 1) {
+            QuoteBreak::Insert(text) => assert_eq!(text, "\n> "),
+            QuoteBreak::Remove => panic!("expected insert"),
+        }
+        match quote_break("> > text", 4) {
+            QuoteBreak::Insert(text) => assert_eq!(text, "\n> > "),
+            QuoteBreak::Remove => panic!("expected insert"),
+        }
     }
 
     #[test]
