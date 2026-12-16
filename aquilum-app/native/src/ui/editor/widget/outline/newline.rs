@@ -22,38 +22,21 @@ impl TextEditor {
         let p = self.doc.paragraph(i);
         let Range { start, end } = p.range();
         let line = self.doc.slice(start..end);
-        if p.block.is_code() {
-            let lead = p.frame.lead;
-            if lead == 0 || at < start + lead {
-                return false;
-            }
-            self.replace(at..at, &format!("\n{}", &line[..lead]), Kind::Other);
-            return true;
-        }
         let item = Item::parse(line);
-        if item.as_ref().is_some_and(|item| at < start + item.content()) {
-            return false;
+        let code_lead = p.block.is_code().then_some(p.frame.lead);
+        let continued = if code_lead.is_none() && item.is_none() { self.continued(i) } else { None };
+        let quote_marker = (p.frame.quote > 0).then_some(p.frame.marker);
+        match milly_editor::outline::newline(line, at - start, hard, code_lead, item.as_ref(), continued.as_ref(), quote_marker) {
+            milly_editor::outline::Newline::None => false,
+            milly_editor::outline::Newline::Outdent => self.indent(false),
+            milly_editor::outline::Newline::Insert(text) => {
+                self.replace(at..at, &text, Kind::Other);
+                true
+            }
+            milly_editor::outline::Newline::Replace(text) => {
+                self.replace(start..end, &text, Kind::Other);
+                true
+            }
         }
-        let (range, insert) = if hard {
-            let Some(open) = item.or_else(|| self.continued(i)) else { return false };
-            (at..at, format!("\n{}", open.hanging()))
-        } else if let Some(item) = item {
-            match (line[item.content()..].trim().is_empty(), item.indent.is_empty()) {
-                (true, false) => return self.indent(false),
-                (true, true) => (start..end, String::new()),
-                (false, _) => (at..at, format!("\n{}{}", item.indent, item.next())),
-            }
-        } else if let Some(open) = self.continued(i) {
-            (at..at, format!("\n{}{}", open.indent, open.next()))
-        } else if p.frame.quote > 0 {
-            match milly_editor::outline::quote_break(line, p.frame.marker) {
-                milly_editor::outline::QuoteBreak::Remove => (start..end, "\n".to_owned()),
-                milly_editor::outline::QuoteBreak::Insert(text) => (at..at, text),
-            }
-        } else {
-            return false;
-        };
-        self.replace(range, &insert, Kind::Other);
-        true
     }
 }

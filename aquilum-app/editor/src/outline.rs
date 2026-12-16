@@ -85,6 +85,44 @@ pub fn indent_edits(start: usize, lines: &str, more: bool, deepest: impl Fn(usiz
     edits
 }
 
+/// Action produced by pressing Enter inside a document line.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Newline {
+    None,
+    Insert(String),
+    Replace(String),
+    Outdent,
+}
+
+/// Compute the line-local newline action without touching the document.
+pub fn newline(line: &str, local: usize, hard: bool, code_lead: Option<usize>, item: Option<&Item<'_>>, continued: Option<&Item<'_>>, quote_marker: Option<usize>) -> Newline {
+    if let Some(lead) = code_lead {
+        return if lead == 0 || local < lead { Newline::None } else { Newline::Insert(format!("\n{}", &line[..lead])) };
+    }
+    if item.is_some_and(|item| local < item.content()) {
+        return Newline::None;
+    }
+    if hard {
+        let Some(open) = item.or(continued) else { return Newline::None };
+        return Newline::Insert(format!("\n{}", open.hanging()));
+    }
+    if let Some(item) = item {
+        return match (line[item.content()..].trim().is_empty(), item.indent.is_empty()) {
+            (true, false) => Newline::Outdent,
+            (true, true) => Newline::Replace(String::new()),
+            (false, _) => Newline::Insert(format!("\n{}{}", item.indent, item.next())),
+        };
+    }
+    if let Some(open) = continued {
+        return Newline::Insert(format!("\n{}{}", open.indent, open.next()));
+    }
+    let Some(marker) = quote_marker else { return Newline::None };
+    match quote_break(line, marker) {
+        QuoteBreak::Remove => Newline::Replace("\n".to_owned()),
+        QuoteBreak::Insert(text) => Newline::Insert(text),
+    }
+}
+
 /// Result of pressing Enter inside a quoted line.
 pub enum QuoteBreak {
     Remove,
@@ -153,6 +191,25 @@ mod tests {
         assert_eq!(unmarked("  • pasted"), "pasted");
         assert_eq!(unmarked("12. item"), "item");
         assert_eq!(unmarked("  plain  "), "  plain");
+    }
+
+    #[test]
+    fn newline_actions_cover_code_lists_continuations_and_quotes() {
+        assert_eq!(newline("    code", 6, false, Some(4), None, None, None), Newline::Insert("\n    ".into()));
+        assert_eq!(newline("    code", 2, false, Some(4), None, None, None), Newline::None);
+        let item = Item::parse("  - a").unwrap();
+        assert_eq!(newline("  - a", 4, false, None, Some(&item), None, None), Newline::Insert("\n  - ".into()));
+        let empty = Item::parse("  - ").unwrap();
+        assert_eq!(newline("  - ", 4, false, None, Some(&empty), None, None), Newline::Outdent);
+        let top = Item::parse("- ").unwrap();
+        assert_eq!(newline("- ", 2, false, None, Some(&top), None, None), Newline::Replace(String::new()));
+        assert_eq!(newline("  - a", 2, true, None, Some(&item), None, None), Newline::None);
+        assert_eq!(newline("  - a", 4, true, None, Some(&item), None, None), Newline::Insert("\n    ".into()));
+        let cont = Item::parse("1. [ ] a").unwrap();
+        assert_eq!(newline("  text", 6, false, None, None, Some(&cont), None), Newline::Insert("\n2. [ ] ".into()));
+        assert_eq!(newline("> a", 3, false, None, None, None, Some(2)), Newline::Insert("\n> ".into()));
+        assert_eq!(newline(">", 1, false, None, None, None, Some(1)), Newline::Replace("\n".into()));
+        assert_eq!(newline("plain", 2, false, None, None, None, None), Newline::None);
     }
 
     #[test]
