@@ -1,6 +1,22 @@
 //! Pure line-range and fold-run queries shared with the document layout layer.
 
+use std::ops::Range;
+
 use super::Fold;
+
+/// Sort and coalesce overlapping or touching line ranges.
+pub fn merge(spans: impl IntoIterator<Item = Range<usize>>) -> Vec<Range<usize>> {
+    let mut sorted: Vec<Range<usize>> = spans.into_iter().collect();
+    sorted.sort_by_key(|range| range.start);
+    let mut merged: Vec<Range<usize>> = Vec::new();
+    for span in sorted {
+        match merged.last_mut() {
+            Some(last) if span.start <= last.end => last.end = last.end.max(span.end),
+            _ => merged.push(span),
+        }
+    }
+    merged
+}
 
 /// Find the contiguous run around `line` using predicate `same` and run-start
 /// predicate `starts`; edges are bounded by `len`.
@@ -43,6 +59,14 @@ mod tests {
         assert_eq!(around(flags.len(), 1, same, starts), (0, 1));
         assert_eq!(around(flags.len(), 4, same, starts), (3, 5));
         assert_eq!(around(0, 0, same, starts), (0, 0));
+    }
+
+    #[test]
+    fn merge_sorts_and_coalesces_overlapping_or_touching_ranges() {
+        assert_eq!(merge(Vec::<Range<usize>>::new()), Vec::<Range<usize>>::new());
+        assert_eq!(merge([4..6, 0..2, 2..3, 5..8, 10..11]), [0..3, 4..8, 10..11]);
+        assert_eq!(merge([3..7, 4..5]), vec![3..7]);
+        assert_eq!(merge([0..0, 0..0]), vec![0..0]);
     }
 
     #[test]

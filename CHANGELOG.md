@@ -36,7 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   walker and scan batching, outline/list item continuation and ordered-list
   renumbering primitives, and caret boundary/erase/around/surrounding-window
   helpers, pure layout height estimation, window geometry/offset projection,
-  line-range/fold queries and aligned-slot fill;
+  line-range/fold queries with span merging and aligned-slot fill;
   content media classification/HTML-image detection/embed
   detection and pure Markdown grammar moved to `milly-content` (re-exported by
   `aquilum-core::markdown`). The native editor keeps thin adapters and UI-only

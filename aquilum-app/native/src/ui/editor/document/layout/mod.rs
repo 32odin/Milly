@@ -6,6 +6,7 @@ use std::ops::Range;
 
 use masonry::core::{BrushIndex, StyleSet};
 use masonry::parley::{FontContext, LayoutContext};
+use milly_editor::document::ranges;
 
 use super::{Document, text};
 
@@ -50,14 +51,7 @@ impl Document {
             if !self.placed {
                 spans = vec![0..self.lines.count()];
             }
-            spans.sort_by_key(|r| r.start);
-            let mut merged: Vec<Range<usize>> = Vec::new();
-            for span in spans {
-                match merged.last_mut() {
-                    Some(last) if span.start <= last.end => last.end = last.end.max(span.end),
-                    _ => merged.push(span),
-                }
-            }
+            let merged = ranges::merge(spans);
             let measured = aq_trace::zone("вёрстка: высоты абзацев");
             let changed = self.measure(fcx, lcx, styles, compose, selection, rebreak, &merged, &pinned, stale.as_ref(), &mut wanted) || rebreak;
             drop(measured);
