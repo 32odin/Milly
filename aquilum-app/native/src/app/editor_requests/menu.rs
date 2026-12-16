@@ -7,7 +7,7 @@ use milly_content::highlight::HighlightColor;
 
 use crate::frontmatter;
 use crate::i18n::t;
-use crate::ui::editor::{ContextMenu, Mark, TableCommand, TextAction, TextEditor, highlight_label, slash};
+use crate::ui::editor::{CommandUi, ContextMenu, Mark, TableCommand, TextAction, TextEditor, highlight_label, slash};
 use crate::ui::icons;
 use crate::ui::menu::{Entry, Menu, MenuChoice, Submenu, Swatch};
 use crate::ui::theme;

@@ -18,7 +18,7 @@ mod tests;
 
 pub use markdown::Mark;
 pub use rename::rename_editor;
-pub use table::Command as TableCommand;
+pub use table::{CommandUi, Command as TableCommand};
 pub use embed::media::media_line;
 pub use change::Change;
 pub use widget::{Search, Smart, Status, TextEditor};

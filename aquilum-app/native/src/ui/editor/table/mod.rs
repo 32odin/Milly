@@ -13,7 +13,7 @@ mod cases;
 mod tests;
 
 pub use columns::{NARROWEST, fit as fit_columns, fit_with_minimum};
-pub use commands::Command;
+pub use commands::{Command, CommandUi};
 #[cfg(test)]
 pub use markdown::parse;
 pub use markdown::parse_with;

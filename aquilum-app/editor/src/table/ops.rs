@@ -1,6 +1,88 @@
 //! Pure table-widget navigation, selection text and reorder-gap helpers.
 
-use super::{Range2, Table};
+use super::{Align, Range2, Table};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    Copy,
+    Merge,
+    Unmerge,
+    AlignLeft,
+    AlignCenter,
+    AlignRight,
+    DeleteRow,
+    DeleteColumn,
+    DeleteTable,
+}
+
+/// Availability flags for the table context menu.
+pub fn command_context(model: &Table, range: Range2, cell: (usize, usize)) -> Vec<(Command, bool)> {
+    let (r, c) = cell;
+    let align = model.aligns.get(c).copied().flatten();
+    vec![
+        (Command::Copy, true),
+        (Command::Merge, !range.single() && model.can_merge(range) && model.merge_at(range.top, range.left) != Some(range)),
+        (Command::Unmerge, model.merge_at(r, c).is_some()),
+        (Command::AlignLeft, align != Some(Align::Left)),
+        (Command::AlignCenter, align != Some(Align::Center)),
+        (Command::AlignRight, align != Some(Align::Right)),
+        (Command::DeleteRow, model.rows() > 2),
+        (Command::DeleteColumn, model.cols() > 1),
+        (Command::DeleteTable, true),
+    ]
+}
+
+pub enum Applied {
+    None,
+    Copy(String),
+    Remove,
+    Written { model: Table, cell: (usize, usize), caret: usize },
+}
+
+/// Apply a table context-menu command to a model clone.
+pub fn apply_command(model: &Table, range: Option<Range2>, cell: (usize, usize), command: Command) -> Applied {
+    let (r, c) = cell;
+    let mut next = model.clone();
+    let (ar, ac) = next.anchor(r, c);
+    let resume = match command {
+        Command::Copy => return Applied::Copy(model.serialize()),
+        Command::Merge => {
+            let Some(range) = range else { return Applied::None };
+            if !next.merge(range) {
+                return Applied::None;
+            }
+            (range.top, range.left)
+        }
+        Command::Unmerge => {
+            next.unmerge(r, c);
+            (ar, ac)
+        }
+        Command::AlignLeft | Command::AlignCenter | Command::AlignRight => {
+            let align = match command {
+                Command::AlignLeft => Align::Left,
+                Command::AlignCenter => Align::Center,
+                _ => Align::Right,
+            };
+            next.set_align(ac, Some(align));
+            (0, ac)
+        }
+        Command::DeleteRow => {
+            if !next.delete_row(r) {
+                return Applied::None;
+            }
+            (r.min(next.rows() - 1), c.min(next.cols() - 1))
+        }
+        Command::DeleteColumn => {
+            if !next.delete_col(c) {
+                return Applied::None;
+            }
+            (r.min(next.rows() - 1), c.min(next.cols() - 1))
+        }
+        Command::DeleteTable => return Applied::Remove,
+    };
+    let caret = next.value(resume.0, resume.1).len();
+    Applied::Written { cell: next.anchor(resume.0, resume.1), model: next, caret }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Move {
@@ -73,6 +155,31 @@ mod tests {
         table.set(1, 0, "c");
         table.set(1, 1, "d");
         table
+    }
+
+    #[test]
+    fn command_context_and_apply_cover_merge_align_and_delete_rules() {
+        let mut table = table();
+        let ctx = command_context(&table, Range2::cell(0, 0), (0, 0));
+        assert!(ctx.iter().any(|(cmd, enabled)| *cmd == Command::Copy && *enabled));
+        assert!(ctx.iter().any(|(cmd, enabled)| *cmd == Command::DeleteColumn && *enabled));
+        assert!(!ctx.iter().any(|(cmd, enabled)| *cmd == Command::DeleteRow && *enabled));
+        assert_eq!(ctx.len(), 9);
+        let out = apply_command(&table, None, (0, 0), Command::AlignCenter);
+        match out {
+            Applied::Written { model, cell, caret } => {
+                assert_eq!(cell, (0, 0));
+                assert_eq!(caret, 1);
+                assert_eq!(model.aligns[0], Some(Align::Center));
+            }
+            _ => panic!("expected written"),
+        }
+        assert!(matches!(apply_command(&table, None, (0, 0), Command::Copy), Applied::Copy(_)));
+        assert!(matches!(apply_command(&table, None, (0, 0), Command::DeleteTable), Applied::Remove));
+        table.add_row();
+        table.add_row();
+        let out = apply_command(&table, None, (0, 0), Command::DeleteRow);
+        assert!(matches!(out, Applied::Written { model, .. } if model.rows() == 3));
     }
 
     #[test]
