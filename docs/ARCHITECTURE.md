@@ -34,7 +34,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
 | `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
-| `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history, Markdown table model/parse/serialize/merge/move/column fitting; layout and widgets still live in `native/src/ui/editor` | none |
+| `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history, Markdown table model/parse/serialize/merge/move/column fitting, syntax-highlighting language table and tokenizer; layout and widgets still live in `native/src/ui/editor` | none |
 | `health` (`aquilum-health`) | Repository checks: dependency direction, dead code, duplicates, single gateways, unfinished code | none |
 
 Hard rules:
@@ -122,12 +122,13 @@ shared helper when a block repeats instead of adding an allowlist.
 The target is a thin core with small focused crates; the existing `native` and
 `core` trees are moved by strangler-fig slices, never by wholesale moves.
 
-1. **`milly-editor` extraction (largest, last; in progress).** First pure slice
-   is done: `change` (mapping/narrowing; rope diff adapter stays in native),
-   `history` (undo/redo, merge, rebase) and the pure table engine (model,
-   Markdown parse/serialize, merges, structural edits, column fitting) live in
-   `milly-editor` with thin native adapters. Next: pure Markdown inline/block
-   parsing and document windowing, then UI-bound layout/widget extraction.
+1. **`milly-editor` extraction (largest, last; in progress).** Done so far:
+   `change` (mapping/narrowing; rope diff adapter stays in native), `history`
+   (undo/redo, merge, rebase), the pure table engine (model, Markdown
+   parse/serialize, merges, structural edits, column fitting) and the pure
+   highlight language table/tokenizer live in `milly-editor` with thin native
+   adapters. Next: pure Markdown inline/block parsing and document windowing,
+   then UI-bound layout/widget extraction.
 2. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
    `core`; move them behind plugin/host APIs when network/OAuth and model
    lifecycle contracts exist. Until then they are deliberately not exposed to
