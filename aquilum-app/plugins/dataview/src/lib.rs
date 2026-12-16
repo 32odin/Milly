@@ -65,12 +65,14 @@ mod tests {
         RenderRequest {
             language: "dataview",
             body: "TABLE file.name",
-            width: 400.0,
-            font_size: 14.0,
-            measure: &Approximate,
-            notes: &[],
-            dataview: Some(result),
-            plugins: &[],
+            context: milly_api::RenderContext {
+                width: 400.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &[],
+                dataview: Some(result),
+            },
             base_views: &milly_api::NoBaseViews,
         }
     }
@@ -95,12 +97,14 @@ mod tests {
         let request = RenderRequest {
             language: "dataview",
             body: "TABLE file.name",
-            width: 400.0,
-            font_size: 14.0,
-            measure: &Approximate,
-            notes: &[],
-            dataview: None,
-            plugins: &[],
+            context: milly_api::RenderContext {
+                width: 400.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &[],
+                dataview: None,
+            },
             base_views: &milly_api::NoBaseViews,
         };
         assert!(render(&request).is_none());

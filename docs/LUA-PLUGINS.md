@@ -54,7 +54,10 @@ plus availability predicates, file/document events and `settings_changed`
 
 API version 6 exposes active plugin versions to renderers: `ctx.plugins` stays
 the array of active ids and `ctx.plugin_versions` maps each active id to its
-manifest version (ADR-0041). Manifests with older `api_version` values keep
+manifest version (ADR-0041). API version 7 folds the shared renderer fields
+(width, font size, measure, notes, plugins, dataview) into one stored
+`RenderContext` on `RenderRequest`/`BaseViewRequest` (ADR-0042); Lua table
+contexts are unchanged. Manifests with older `api_version` values keep
 loading.
 
 ## `main.lua`

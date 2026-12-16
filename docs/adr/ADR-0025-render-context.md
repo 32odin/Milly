@@ -1,6 +1,6 @@
 # ADR-0025: Render context and typed ids
 
-**Status:** Implemented for API v1 (see ADR-0027)
+**Status:** Implemented for API v1 (see ADR-0027); render-request fields folded into `RenderContext` in API v7 (ADR-0042)
 **Date:** 2026-12-14
 
 ## Context
@@ -84,6 +84,9 @@ Subscriptions remain owned by each plugin registry; a full cancellable
    TOML/Lua boundary.
 5. `API_VERSION` is bumped to 1 for the field migration (ADR-0027). Manifests
    with version 0 keep loading.
+6. Remove the duplicated request fields in favor of one stored `RenderContext`
+   and bump `API_VERSION` to 7 (ADR-0042). Built-in plugins using accessors stay
+   source-compatible; request constructors move to `context:`.
 
 ## Consequences
 

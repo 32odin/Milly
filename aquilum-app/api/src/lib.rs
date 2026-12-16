@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 6.
+//! Milly plugin contracts, API version 7.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 6;
+pub const API_VERSION: u32 = 7;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -534,6 +534,7 @@ pub trait SecretsApi {
 
 /// Shared renderer services (ADR-0025). New renderer kinds should take this
 /// instead of duplicating width/measure/notes/plugins fields.
+#[derive(Clone, Copy)]
 pub struct RenderContext<'a> {
     pub width: f64,
     pub font_size: f32,
@@ -543,75 +544,55 @@ pub struct RenderContext<'a> {
     pub dataview: Option<&'a DataviewResult>,
 }
 
-impl RenderContext<'_> {
+impl<'a> RenderContext<'a> {
     /// Find an active plugin by id.
-    pub fn plugin(&self, id: &str) -> Option<&ActivePlugin> {
+    pub fn plugin(&self, id: &str) -> Option<&'a ActivePlugin> {
         self.plugins.iter().find(|plugin| plugin.id == id)
     }
 }
 
-/// What a block renderer receives: the fenced code body, the room it may use
-/// and (when the plugin declared `vault_read` and asked for them) notes in the
-/// active scope.
+/// What a block renderer receives: the fenced code body, the shared render
+/// context (ADR-0025, ADR-0042) and plugin-provided `.base` views.
 pub struct RenderRequest<'a> {
     pub language: &'a str,
     pub body: &'a str,
-    pub width: f64,
-    pub font_size: f32,
-    /// Host measurement for text the renderer lays out itself.
-    pub measure: &'a dyn TextMeasure,
-    /// Notes for queries; empty unless [`BlockNeeds::notes`] was requested.
-    pub notes: &'a [NoteEntry],
-    /// A pre-run Dataview query; set only when [`BlockNeeds::dataview`] was
-    /// requested.
-    pub dataview: Option<&'a DataviewResult>,
-    /// Active plugins in this vault with their manifest versions (ADR-0023,
-    /// ADR-0036). A base can check its `requires` list against them; the list
-    /// is per vault, not global.
-    pub plugins: &'a [ActivePlugin],
+    pub context: RenderContext<'a>,
     /// Plugin-provided `.base` views; `None` falls back to the built-in table.
     pub base_views: &'a dyn BaseViewLookup,
 }
 
 impl<'a> RenderRequest<'a> {
     pub fn context(&self) -> RenderContext<'a> {
-        RenderContext {
-            width: self.width,
-            font_size: self.font_size,
-            measure: self.measure,
-            notes: self.notes,
-            plugins: self.plugins,
-            dataview: self.dataview,
-        }
+        self.context
     }
 
     pub fn width(&self) -> f64 {
-        self.width
+        self.context.width
     }
 
     pub fn font_size(&self) -> f32 {
-        self.font_size
+        self.context.font_size
     }
 
     pub fn measure(&self) -> &'a dyn TextMeasure {
-        self.measure
+        self.context.measure
     }
 
     pub fn notes(&self) -> &'a [NoteEntry] {
-        self.notes
+        self.context.notes
     }
 
     pub fn plugins(&self) -> &'a [ActivePlugin] {
-        self.plugins
+        self.context.plugins
     }
 
     /// Find an active plugin by id.
     pub fn plugin(&self, id: &str) -> Option<&'a ActivePlugin> {
-        self.plugins.iter().find(|plugin| plugin.id == id)
+        self.context.plugin(id)
     }
 
     pub fn dataview(&self) -> Option<&'a DataviewResult> {
-        self.dataview
+        self.context.dataview
     }
 
     pub fn base_views(&self) -> &'a dyn BaseViewLookup {
@@ -620,52 +601,41 @@ impl<'a> RenderRequest<'a> {
 }
 
 /// What a plugin-provided `.base` view receives. The raw YAML is passed through
-/// so the plugin can read its own options; the host supplies notes and measure.
+/// so the plugin can read its own options; the host supplies the render context.
 pub struct BaseViewRequest<'a> {
     pub kind: &'a BaseViewKind,
     pub body: &'a str,
-    pub width: f64,
-    pub font_size: f32,
-    pub measure: &'a dyn TextMeasure,
-    pub notes: &'a [NoteEntry],
-    pub plugins: &'a [ActivePlugin],
+    pub context: RenderContext<'a>,
 }
 
 impl<'a> BaseViewRequest<'a> {
     pub fn context(&self) -> RenderContext<'a> {
-        RenderContext {
-            width: self.width,
-            font_size: self.font_size,
-            measure: self.measure,
-            notes: self.notes,
-            plugins: self.plugins,
-            dataview: None,
-        }
+        self.context
     }
 
     pub fn width(&self) -> f64 {
-        self.width
+        self.context.width
     }
 
     pub fn font_size(&self) -> f32 {
-        self.font_size
+        self.context.font_size
     }
 
     pub fn measure(&self) -> &'a dyn TextMeasure {
-        self.measure
+        self.context.measure
     }
 
     pub fn notes(&self) -> &'a [NoteEntry] {
-        self.notes
+        self.context.notes
     }
 
     pub fn plugins(&self) -> &'a [ActivePlugin] {
-        self.plugins
+        self.context.plugins
     }
 
     /// Find an active plugin by id.
     pub fn plugin(&self, id: &str) -> Option<&'a ActivePlugin> {
-        self.plugins.iter().find(|plugin| plugin.id == id)
+        self.context.plugin(id)
     }
 }
 
@@ -987,12 +957,14 @@ mod tests {
         let request = RenderRequest {
             language: "demo",
             body: "x",
-            width: 100.0,
-            font_size: 14.0,
-            measure: &Approximate,
-            notes: &[],
-            dataview: None,
-            plugins: &[],
+            context: RenderContext {
+                width: 100.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &[],
+                dataview: None,
+            },
             base_views: &NoBaseViews,
         };
         assert!(render(&request).is_some());
@@ -1005,11 +977,14 @@ mod tests {
         let base = BaseViewRequest {
             kind: &kind,
             body: "views:\n  - type: demo\n",
-            width: 100.0,
-            font_size: 14.0,
-            measure: &Approximate,
-            notes: &[],
-            plugins: &plugins,
+            context: RenderContext {
+                width: 100.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &plugins,
+                dataview: None,
+            },
         };
         assert_eq!(
             base.plugin("milly.calendar").map(|plugin| plugin.version.as_str()),
@@ -1022,12 +997,14 @@ mod tests {
         let request = RenderRequest {
             language: "demo",
             body: "x",
-            width: 100.0,
-            font_size: 14.0,
-            measure: &Approximate,
-            notes: &[],
-            dataview: None,
-            plugins: &plugins,
+            context: RenderContext {
+                width: 100.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &plugins,
+                dataview: None,
+            },
             base_views: &NoBaseViews,
         };
         assert_eq!(

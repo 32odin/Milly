@@ -128,10 +128,7 @@ The target is a thin core with small focused crates; the existing `native` and
    that currently has no UI dependencies.
 2. **Subscription cancellation.** `Subscription` is opaque and not cancelled;
    vault reload rebuilds the host. Add cancellation hooks per kernel registry.
-3. **Remove duplicated request fields.** `RenderRequest`/`BaseViewRequest`
-   keep both fields and `context()` accessors; migrate callers and remove the
-   duplicate fields in a planned API version.
-4. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
+3. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
    `core`; move them behind plugin/host APIs when network/OAuth and model
    lifecycle contracts exist. Until then they are deliberately not exposed to
    untrusted plugins.

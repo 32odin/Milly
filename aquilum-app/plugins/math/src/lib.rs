@@ -215,12 +215,14 @@ mod tests {
         RenderRequest {
             language: "math",
             body,
-            width: 400.0,
-            font_size: 16.0,
-            measure: &Approximate,
-            notes: &[],
-            dataview: None,
-            plugins: &[],
+            context: milly_api::RenderContext {
+                width: 400.0,
+                font_size: 16.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &[],
+                dataview: None,
+            },
             base_views: &milly_api::NoBaseViews,
         }
     }

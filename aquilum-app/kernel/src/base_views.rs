@@ -2,7 +2,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use milly_api::{
-    BaseViewKind, BaseViewLookup, BaseViewRegistrar, BaseViewRender, BaseViewRequest, Scene, Subscription,
+    BaseViewKind, BaseViewLookup, BaseViewRegistrar, BaseViewRender, BaseViewRequest, Scene,
+    Subscription,
 };
 
 /// Plugin-provided `.base` view types (ADR-0023). Cheap to clone: the app and
@@ -54,11 +55,14 @@ mod tests {
         BaseViewRequest {
             kind,
             body: "views:\n  - type: demo\n",
-            width: 320.0,
-            font_size: 14.0,
-            measure: &Approximate,
-            notes: &[],
-            plugins: &[],
+            context: milly_api::RenderContext {
+                width: 320.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &[],
+                dataview: None,
+            },
         }
     }
 

@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   licensed for modified versions).
 - Changed the desktop application identifier from `com.dmitriy.aquilum-app`
   to `dev.milly.app` (data directory, packaging identifier).
+- `RenderRequest` and `BaseViewRequest` now store one `RenderContext` instead of
+  duplicating width/font size/measure/notes/plugins/dataview fields; existing
+  accessors delegate to it and `API_VERSION` bumps to 7 (ADR-0042). Older
+  manifests keep loading.
 - Extracted shared helpers for duplicated UI, Lua-host, settings, plugin-cache
   and vault-TOML code; the full source-health audit (architecture boundaries,
   unused dependencies, dead code, duplicated blocks, gateways) is green.

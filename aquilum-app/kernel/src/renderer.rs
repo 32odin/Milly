@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use milly_api::{
     ActivePlugin, Approximate, BlockNeeds, BlockRender, DataviewResult, NoteEntry, Permissions,
-    RenderRequest, RendererRegistrar, Scene, Subscription, TextMeasure,
+    RenderContext, RenderRequest, RendererRegistrar, Scene, Subscription, TextMeasure,
 };
 
 use crate::base_views::BaseViewRegistry;
@@ -135,12 +135,14 @@ impl RendererRegistry {
         render(&RenderRequest {
             language,
             body,
-            width,
-            font_size,
-            measure: &*measure,
-            notes,
-            dataview,
-            plugins: &plugins,
+            context: RenderContext {
+                width,
+                font_size,
+                measure: &*measure,
+                notes,
+                plugins: &plugins,
+                dataview,
+            },
             base_views: &base_views,
         })
     }

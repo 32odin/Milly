@@ -55,7 +55,8 @@ checksums.toml     # optional metadata, preserved as-is
 API v4 adds optional `author`, `repo` (legacy `repository` accepted), `homepage`
 and `funding_url` fields; `api_version` is checked before anything is written.
 API v6 exposes active plugin versions to block/base renderers (`ctx.plugin_versions`),
-so Bases `requires` can check version ranges (ADR-0041); older manifests keep loading.
+so Bases `requires` can check version ranges (ADR-0041); API v7 folds duplicated
+render request fields into `RenderContext` (ADR-0042); older manifests keep loading.
 
 The installer still accepts the legacy JSON object with the manifest and the
 Lua source:

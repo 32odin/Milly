@@ -1470,11 +1470,14 @@ mod tests {
         let request = BaseViewRequest {
             kind: &kind,
             body: "views:\n  - type: calendar\n",
-            width: 400.0,
-            font_size: 14.0,
-            measure: &Approximate,
-            notes: &[],
-            plugins: &plugins,
+            context: milly_api::RenderContext {
+                width: 400.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &plugins,
+                dataview: None,
+            },
         };
         let scene = host
             .base_view_registry()

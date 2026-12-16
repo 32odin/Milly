@@ -18,7 +18,7 @@ pub const MANIFEST: &str = r#"
 id = "milly.bases"
 name = "Bases"
 version = "0.1.0"
-api_version = 6
+api_version = 7
 description = "Obsidian Bases v1 tables (filters, order, sort, limit)"
 
 [permissions]
@@ -60,11 +60,10 @@ fn render(request: &RenderRequest<'_>) -> Option<Scene> {
     let view = BaseViewRequest {
         kind: &kind_id,
         body: request.body,
-        width: request.width(),
-        font_size: request.font_size(),
-        measure: request.measure(),
-        notes: request.notes(),
-        plugins: request.plugins(),
+        context: milly_api::RenderContext {
+            dataview: None,
+            ..request.context()
+        },
     };
     request
         .base_views()
@@ -100,12 +99,14 @@ mod tests {
         RenderRequest {
             language: "base",
             body,
-            width: 400.0,
-            font_size: 14.0,
-            measure: &Approximate,
-            notes: &[],
-            dataview: None,
-            plugins: &[],
+            context: milly_api::RenderContext {
+                width: 400.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &[],
+                dataview: None,
+            },
             base_views,
         }
     }
@@ -147,12 +148,14 @@ mod tests {
         let request = RenderRequest {
             language: "base",
             body,
-            width: 400.0,
-            font_size: 14.0,
-            measure: &Approximate,
-            notes: &[],
-            dataview: None,
-            plugins: &plugins,
+            context: milly_api::RenderContext {
+                width: 400.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &plugins,
+                dataview: None,
+            },
             base_views: &NoBaseViews,
         };
         let scene = render(&request).expect("scene");
