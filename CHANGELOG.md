@@ -47,9 +47,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Added the pure `milly-sync` crate for sync protocol primitives: remote file and
   delta descriptors, local/remote decision table, record and full/delta view
   models, progress counters/stages and persisted memory/large/size models; core
-  sync modules re-export them while transport, OAuth, records SQLite and worker
-  stay in core; the remote trait/error contract, retrying HTTP transport/dialect
-  and Dropbox block-content hashing also live in `milly-sync`.
+  sync modules re-export them while transport adapters, OAuth/account and worker
+  stay in core; the remote trait/error contract, retrying HTTP transport/dialect,
+  SQLite records store and Dropbox block-content hashing also live in
+  `milly-sync`.
 - Moved the generic byte-content abstraction and Blake3/read/splice helpers into
   `milly-content::content`; core re-exports it under `text::content`.
 - Added the headless `milly-plugin-system` crate for portable plugin packages,

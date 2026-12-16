@@ -27,7 +27,7 @@ impl LocalFile {
 }
 
 pub(crate) fn key(path: &str) -> String {
-    path.to_lowercase()
+    milly_sync::records::key(path)
 }
 
 impl SyncSettings {
