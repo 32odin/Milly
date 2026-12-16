@@ -132,8 +132,22 @@ pub mod frame {
 
 pub mod paint {
     use masonry::core::BrushIndex;
-    use masonry::kurbo::Rect;
+    use masonry::imaging::{PaintSink, Painter};
+    use masonry::kurbo::{Rect, RoundedRect, Vec2};
     use masonry::parley::{Affinity, Cursor, Layout, LineMetrics, Selection};
+    use masonry::peniko::Color;
+
+    const CODE_PAD_Y: f64 = 2.0;
+    const CODE_RADIUS: f64 = 2.0;
+
+    pub fn fill_range(painter: &mut Painter<'_, impl PaintSink + ?Sized>, layout: &Layout<BrushIndex>, range: &std::ops::Range<usize>, origin: Vec2, pad_x: f64, color: Color) {
+        for (bounds, _) in range_rects(layout, range.start, range.end) {
+            let Some(m) = line_at(layout, (bounds.y0 + bounds.y1) / 2.0) else { continue };
+            let (top, bottom) = (f64::from(m.content_block_min_coord) - CODE_PAD_Y, f64::from(m.content_block_max_coord) + CODE_PAD_Y);
+            let shape = RoundedRect::new(bounds.x0 - pad_x, top, bounds.x1 + pad_x, bottom, CODE_RADIUS) + origin;
+            painter.fill(shape, color).draw();
+        }
+    }
 
     pub fn range_rects(layout: &Layout<BrushIndex>, from: usize, to: usize) -> Vec<(Rect, usize)> {
         let selection = Selection::new(Cursor::from_byte_index(layout, from, Affinity::Downstream), Cursor::from_byte_index(layout, to, Affinity::Upstream));
@@ -151,5 +165,31 @@ pub mod paint {
 
     pub fn line_middle(layout: &Layout<BrushIndex>) -> f64 {
         layout.lines().next().map_or(0.0, |l| f64::from(l.metrics().block_min_coord + l.metrics().block_max_coord) / 2.0)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use masonry::core::StyleSet;
+        use masonry::parley::{FontContext, LayoutContext};
+
+        #[test]
+        fn layout_geometry_maps_offsets_and_line_bounds() {
+            let mut fcx = FontContext::default();
+            let mut lcx = LayoutContext::new();
+            let styles = StyleSet::new(16.0);
+            let mut builder = lcx.ranged_builder(&mut fcx, "hello", 1.0, true);
+            for prop in styles.inner().values() {
+                builder.push_default(prop.to_owned());
+            }
+            let mut layout = builder.build("hello");
+            layout.break_all_lines(None);
+            let start = x_at(&layout, 0);
+            let end = x_at(&layout, 5);
+            assert!(end >= start, "{start} -> {end}");
+            assert!(!range_rects(&layout, 0, 3).is_empty());
+            let middle = line_middle(&layout);
+            assert!(line_at(&layout, middle).is_some());
+        }
     }
 }

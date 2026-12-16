@@ -2,7 +2,7 @@ use masonry::core::{BrushIndex, render_text};
 use masonry::imaging::{PaintSink, Painter};
 use masonry::kurbo::{Affine, BezPath, Cap, Circle, Join, Point, Rect, RoundedRect, Stroke, Vec2};
 use masonry::parley::{Affinity, Cursor, Layout};
-use masonry::peniko::{Brush, Color};
+use masonry::peniko::Brush;
 
 use super::super::embed::media::draw_image;
 use super::metrics::{BULLET, CHECKBOX_RADIUS, INLINE_CODE_PADDING, TAG_PADDING, WARNING_STROKE};
@@ -14,21 +14,10 @@ const TAG_PAD_X: f64 = TAG_PADDING as f64;
 const TAG_ALPHA: f32 = 0.1;
 const TAG_COLOR_ALPHA: f32 = 0.14;
 const CODE_PAD_X: f64 = INLINE_CODE_PADDING as f64;
-const CODE_PAD_Y: f64 = 2.0;
-const CODE_RADIUS: f64 = 2.0;
 const MARK_PAD_X: f64 = 1.0;
 const MARK_ALPHA: f32 = 0.2;
 
-pub use milly_editor_ui::paint::{line_at, line_middle, range_rects, x_at};
-
-fn fill_range(painter: &mut Painter<'_, impl PaintSink + ?Sized>, layout: &Layout<BrushIndex>, range: &std::ops::Range<usize>, origin: Vec2, pad_x: f64, color: Color) {
-    for (bounds, _) in range_rects(layout, range.start, range.end) {
-        let Some(m) = line_at(layout, (bounds.y0 + bounds.y1) / 2.0) else { continue };
-        let (top, bottom) = (f64::from(m.content_block_min_coord) - CODE_PAD_Y, f64::from(m.content_block_max_coord) + CODE_PAD_Y);
-        let shape = RoundedRect::new(bounds.x0 - pad_x, top, bounds.x1 + pad_x, bottom, CODE_RADIUS) + origin;
-        painter.fill(shape, color).draw();
-    }
-}
+pub use milly_editor_ui::paint::{fill_range, line_at, line_middle, range_rects, x_at};
 
 pub fn tag_chips(layout: &Layout<BrushIndex>, decor: &Decor, origin: Vec2) -> Vec<(RoundedRect, Option<usize>)> {
     decor
