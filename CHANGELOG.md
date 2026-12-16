@@ -29,7 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Added the pure `milly-editor` crate with document change mapping, undo/redo
   history, the Markdown table model/parser/serializer/structural operations, the
   syntax-highlighting language table/tokenizer, Markdown inline spans, extra
-  marks, bare URLs, mark selection/toggle/highlight-change helpers and reveal rules, table navigation/
+  marks, bare URLs, mark selection/toggle/highlight-change helpers, heading closing-hash detection and reveal rules, table navigation/
   selection/reorder-gap/context-command helpers, Markdown block
   classification/state/items/callouts/frames, plus document line offsets,
   Fenwick line heights, sparse per-line cache, interned per-line block cache,
