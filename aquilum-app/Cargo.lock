@@ -2998,6 +2998,7 @@ dependencies = [
  "foldhash 0.2.0",
  "milly-content",
  "pulldown-cmark",
+ "regex",
  "serde",
  "serde_json",
  "unicode-segmentation",

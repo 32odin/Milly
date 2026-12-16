@@ -15,17 +15,7 @@ pub(super) fn find_in(text: &crop::Rope, matcher: &Matcher, cancel: &Cancel) -> 
 }
 
 pub(super) fn find_regex_in(text: &str, regex: &Regex, cancel: &Cancel) -> Vec<Range<usize>> {
-    let mut found = Vec::new();
-    for (index, matched) in regex.find_iter(text).enumerate() {
-        if found.len() >= FIND.limit {
-            break;
-        }
-        if index % 512 == 0 && cancel.is_cancelled() {
-            break;
-        }
-        found.push(matched.start()..matched.end());
-    }
-    found
+    milly_editor::search::regex_ranges(text, regex, FIND.limit, || cancel.is_cancelled())
 }
 
 #[derive(Clone, Debug, Default)]
