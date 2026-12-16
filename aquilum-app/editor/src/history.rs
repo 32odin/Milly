@@ -22,6 +22,17 @@ pub struct Step {
     pub time: Instant,
 }
 
+impl Step {
+    /// Edits to apply for this step: forward for redo, reversed for undo.
+    pub fn edits(&self, redo: bool) -> Vec<(std::ops::Range<usize>, String)> {
+        if redo {
+            self.changes.iter().map(|change| (change.at..change.at + change.removed.len(), change.inserted.clone())).collect()
+        } else {
+            self.changes.iter().rev().map(|change| (change.at..change.at + change.inserted.len(), change.removed.clone())).collect()
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct History {
     undo: Vec<Step>,
@@ -132,6 +143,22 @@ mod tests {
 
     fn quiet(at: usize, removed: &str, inserted: &str) -> Change {
         Change { at, removed: removed.into(), inserted: inserted.into() }
+    }
+
+    #[test]
+    fn a_step_produces_forward_redo_edits_and_reversed_undo_edits() {
+        let step = Step {
+            changes: vec![
+                Change { at: 2, removed: "old".into(), inserted: "new".into() },
+                Change { at: 10, removed: String::new(), inserted: "!".into() },
+            ],
+            before: (0, 0),
+            after: (0, 0),
+            kind: Kind::Other,
+            time: Instant::now(),
+        };
+        assert_eq!(step.edits(true), vec![(2..5, "new".to_owned()), (10..10, "!".to_owned())]);
+        assert_eq!(step.edits(false), vec![(10..11, String::new()), (2..5, "old".to_owned())]);
     }
 
     #[test]

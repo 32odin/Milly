@@ -125,11 +125,7 @@ impl TextEditor {
 
     pub(super) fn rewind(&mut self, redo: bool) -> bool {
         let Some(step) = self.history.take(redo) else { return false };
-        let edits: Vec<(Range<usize>, String)> = if redo {
-            step.changes.into_iter().map(|c| (c.at..c.at + c.removed.len(), c.inserted)).collect()
-        } else {
-            step.changes.into_iter().rev().map(|c| (c.at..c.at + c.inserted.len(), c.removed)).collect()
-        };
+        let edits = step.edits(redo);
         if step.kind == Kind::Outside {
             self.doc.outside = edits;
             return true;
