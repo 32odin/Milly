@@ -73,12 +73,10 @@ fn render_markdown(mode: &str, sink: Sink<'_>) {
     let scale = 1.75;
     let mut h = Harness::with_snapshot_theme(mode, scale);
     let note = h.vault_root().join("Разметка.md");
-    // Resolve the wiki link deterministically regardless of async link-check timing.
-    std::fs::write(h.vault_root().join("Вики.md"), "").unwrap();
     let body = "# Заголовок первого уровня
 ## Второй уровень
 ### Третий
-Обычный текст с *курсивом*, **жирным**, ~~зачёркнутым~~ и `кодом в строке`, а ещё [ссылка](https://example.com) и [[Вики|алиас]].
+Обычный текст с *курсивом*, **жирным**, ~~зачёркнутым~~ и `кодом в строке`, а ещё [ссылка](https://example.com) и [[a|алиас]].
 
 - Пункт списка, достаточно длинный, чтобы перенестись на вторую строку и показать висячий отступ под текстом пункта
 	- Вложенный пункт

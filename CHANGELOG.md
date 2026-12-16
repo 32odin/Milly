@@ -10,8 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ### Fixed
 
 - Visual regression markdown snapshots are deterministic across platforms: the
-  fixture creates the target `Вики.md` note so wiki-link resolution no longer
-  races between normal and missing-link colors on Linux.
+  fixture wiki link points at the existing indexed `a.md` note so link
+  resolution no longer races between normal and missing-link colors on Linux.
 
 ### Changed
 
