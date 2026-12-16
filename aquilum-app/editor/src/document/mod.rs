@@ -3,6 +3,7 @@
 
 mod blocks;
 mod checkpoints;
+pub mod estimate;
 mod heights;
 mod lines;
 mod scan;
