@@ -1,8 +1,8 @@
 mod request;
 mod response;
 
-pub(crate) use request::Head;
-pub(crate) use response::Response;
+pub use request::Head;
+pub use response::Response;
 
 use request::Body;
 use std::io::{self, Read, Write};

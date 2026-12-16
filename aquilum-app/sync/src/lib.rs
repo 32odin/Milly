@@ -3,10 +3,12 @@
 //! Network transport, OAuth, SQLite records, filesystem scanning and the sync
 //! worker remain in `aquilum-core::sync`.
 
+pub mod account;
 pub mod decide;
 pub mod dropbox_hash;
 pub mod http;
 pub mod oauth;
+pub mod server;
 pub mod progress;
 pub mod records;
 pub mod remote;

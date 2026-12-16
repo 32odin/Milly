@@ -90,12 +90,13 @@
   `milly-sync` now holds pure sync protocol primitives (remote trait/errors and
   descriptors, retrying HTTP dialect transport, decision table, record/view
   models, SQLite records store, local scan descriptors/path helpers, progress
-  and memory models, Dropbox content hashing) and `milly-content` owns the
-  byte-content abstraction while core keeps OAuth/account,
-  records SQLite and the worker; `milly-editor` also owns pure layout height
-  estimation, window geometry, line-range/fold queries with span merging and
-  aligned-slot fill. Remaining architecture debt is the remaining UI layout/widget portions of
-  `milly-editor`, further sync extraction and the speech engine.
+  and memory models, Dropbox content hashing, full OAuth login/account
+  persistence and local HTTP server framing) and `milly-content` owns the
+  byte-content abstraction; core keeps provider adapters, filesystem walk/settings
+  and the sync worker. `milly-editor` owns pure layout height estimation, window
+  geometry, line-range/fold queries with span merging and aligned-slot fill.
+  Remaining architecture debt is the remaining UI layout/widget portions of
+  `milly-editor`; the speech engine is deferred by product decision.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
   range without changing the active tab. Selected tabs use accent styling; the
   tab menu has Close selected / Close others for document, graph, book and empty

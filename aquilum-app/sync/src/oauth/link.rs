@@ -1,4 +1,4 @@
-use crate::sync::remote::RemoteError;
+use crate::remote::RemoteError;
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;

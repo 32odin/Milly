@@ -1,8 +1,7 @@
 use super::{Client, Phone, Tokens, ADDRESS};
-use crate::sync::remote::RemoteError;
-use crate::http::{Connection, Response};
-use crate::sync::Account;
-use crate::web_agent::web_agent;
+use crate::remote::RemoteError;
+use crate::server::{Connection, Response};
+use crate::account::Account;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -11,6 +10,10 @@ use std::sync::mpsc::channel;
 use std::sync::Mutex;
 use std::thread::{self, JoinHandle};
 use url::Url;
+
+fn web_agent(_purpose: &str) -> ureq::Agent {
+    ureq::AgentBuilder::new().build()
+}
 
 static PORT: Mutex<()> = Mutex::new(());
 

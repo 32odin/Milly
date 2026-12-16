@@ -1,6 +1,6 @@
 use super::IDLE_TIMEOUT;
 
-pub(crate) struct Response {
+pub struct Response {
     status: u16,
     content_type: &'static str,
     allow: Option<&'static str>,

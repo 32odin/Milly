@@ -27,7 +27,7 @@ health (architecture and source checks only; no workspace dependencies)
 | --- | --- | --- |
 | `api` (`milly-api`) | Plugin contract: `Host`, commands, events, settings, views, blocks, documents, speech, scenes, manifests, `ActivePlugin` | none |
 | `content` (`milly-content`) | Pure Markdown content primitives shared by core, editor and exports: images/figures, media extension classification, HTML image detection, highlight syntax/choices/filtering, tags, embed detection, pure Markdown grammar (indent/fence/line/list/quote), generic byte-content abstraction + read/splice/collect/Blake3 hashing | blake3 |
-| `sync` (`milly-sync`) | Pure sync protocol primitives: remote trait/errors and file/delta descriptors, retrying HTTP transport/dialect/auth hook and stream copy, OAuth PKCE/state/reply helpers, local/remote decision table, record model, SQLite records store/migrations, local file descriptors/path normalization/scanning helpers, full/delta view lookup, progress counters/stages, persisted memory/large/size models and Dropbox block-content hashing | `content`, sha2, ureq, serde_json, rusqlite |
+| `sync` (`milly-sync`) | Pure sync protocol primitives: remote trait/errors and file/delta descriptors, retrying HTTP transport/dialect/auth hook and stream copy, full OAuth login (PKCE, loopback/app-link callbacks, token refresh) and token-account persistence, local HTTP server framing, local/remote decision table, record model, SQLite records store/migrations, local file descriptors/path normalization/scanning helpers, full/delta view lookup, progress counters/stages, persisted memory/large/size models and Dropbox block-content hashing | `content`, sha2, ureq, serde_json, rusqlite |
 | `export` (`milly-export`) | Pure HTML/DOCX rendering, figure captions, local image embedding, OOXML | `content` |
 | `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content` and pure sync protocol types from `sync` | `content`, `sync` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
@@ -145,7 +145,8 @@ The target is a thin core with small focused crates; the existing `native` and
    into `milly-sync` (decision table, progress, remote contract/descriptors,
    retrying HTTP transport/dialect, record/view models, SQLite records store,
    local scan descriptors/path helpers, memory models, Dropbox content
-   hashing); provider OAuth/account, filesystem walk/settings and the sync
+   hashing, OAuth login/account persistence and local HTTP server framing);
+   provider adapters, filesystem walk/settings and the sync
    worker remain in `core/src/sync`. `core/src/speech` stays in `core` until
    model/plugin contracts exist. Both remain deliberately unexposed to
    untrusted plugins.

@@ -3105,14 +3105,18 @@ dependencies = [
 name = "milly-sync"
 version = "0.1.0"
 dependencies = [
+ "atomic-write-file",
  "base64",
  "getrandom 0.4.4",
+ "httparse",
  "milly-content",
  "rusqlite",
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
  "ureq",
+ "url",
 ]
 
 [[package]]

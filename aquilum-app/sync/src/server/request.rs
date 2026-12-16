@@ -1,6 +1,6 @@
 use super::{refused, Failure};
 
-pub(crate) struct Head {
+pub struct Head {
     pub method: String,
     pub target: String,
     version: u8,

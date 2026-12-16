@@ -1,6 +1,6 @@
 use super::ADDRESS;
-use crate::http::{Connection, Response};
-use crate::sync::remote::RemoteError;
+use crate::server::{Connection, Response};
+use crate::remote::RemoteError;
 use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::net::{TcpListener, TcpStream};
