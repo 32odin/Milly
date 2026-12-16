@@ -3109,6 +3109,7 @@ dependencies = [
  "milly-content",
  "serde",
  "sha2",
+ "ureq",
 ]
 
 [[package]]

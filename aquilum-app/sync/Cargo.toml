@@ -12,6 +12,7 @@ workspace = ".."
 milly-content = { path = "../content" }
 serde.workspace = true
 sha2 = "0.11.1"
+ureq = "2.12"
 
 [lints]
 workspace = true
