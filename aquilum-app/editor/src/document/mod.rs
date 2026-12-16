@@ -1,6 +1,7 @@
 //! Pure document indexing primitives: line offsets, cached line heights and
 //! sparse per-line caches.
 
+pub mod align;
 mod blocks;
 mod checkpoints;
 pub mod estimate;

@@ -91,8 +91,8 @@
   Dropbox content hashing) and `milly-content` owns the byte-content abstraction
   while core keeps transport/OAuth,
   records SQLite and the worker; `milly-editor` also owns pure layout height
-  estimation, window geometry and line-range/fold queries. Remaining
-  architecture debt is the remaining UI layout/widget portions of
+  estimation, window geometry, line-range/fold queries and aligned-slot fill.
+  Remaining architecture debt is the remaining UI layout/widget portions of
   `milly-editor`, further sync extraction and the speech engine.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
   range without changing the active tab. Selected tabs use accent styling; the

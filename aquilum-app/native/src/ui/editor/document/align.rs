@@ -1,4 +1,5 @@
 use masonry::parley::{Alignment, AlignmentOptions};
+use milly_editor::document::align;
 
 use super::super::markdown::FrameLayout;
 use super::Document;
@@ -22,12 +23,7 @@ impl Document {
             (left > 0.0, left + p.laid().map_or(0.0, |layout| f64::from(layout.width())) + p.frame.right())
         };
         let lines: Vec<(bool, f64)> = (0..self.line_count()).map(extent).collect();
-        while self.slots.len() < lines.len() {
-            let (first, boxed) = (self.slots.len(), lines[self.slots.len()].0);
-            let run = lines[first..].iter().take_while(|line| line.0 == boxed);
-            let wide = if boxed { run.clone().map(|line| line.1).fold(0.0, f64::max).min(width) } else { width };
-            self.slots.extend(run.map(|_| ((width - wide) * share, wide)));
-        }
+        self.slots = align::fill(&lines, width, share);
         for (i, (boxed, _)) in lines.into_iter().enumerate() {
             if let Some(laid) = self.laid.get_mut(i) {
                 laid.layout.align(if boxed { Alignment::Start } else { self.align }, AlignmentOptions::default());
