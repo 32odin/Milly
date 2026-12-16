@@ -1,7 +1,5 @@
 use super::*;
-
-const AROUND: usize = 1900;
-const MARGIN: usize = 400;
+use milly_editor::caret::excerpt;
 
 impl TextEditor {
     pub fn multiline(&self) -> bool {
@@ -97,17 +95,11 @@ impl TextEditor {
     }
 }
 
-fn excerpt(len: usize, caret: usize, anchor: usize, base: Option<usize>, floor: impl Fn(usize) -> usize) -> (Range<usize>, usize, usize) {
-    let fits = |base: usize| base <= caret && (base == 0 || caret >= base + MARGIN) && (caret + MARGIN <= base + 2 * AROUND || base + 2 * AROUND >= len);
-    let start = floor(base.filter(|&base| fits(base)).unwrap_or(caret.saturating_sub(AROUND)));
-    let end = floor((start + 2 * AROUND).min(len));
-    let local = |at: usize| at.clamp(start, end) - start;
-    (start..end, local(caret), local(anchor))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const AROUND: usize = 1900;
 
     #[test]
     fn deleting_around_the_caret_keeps_the_selection() {
