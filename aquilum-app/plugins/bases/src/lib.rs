@@ -18,7 +18,7 @@ pub const MANIFEST: &str = r#"
 id = "milly.bases"
 name = "Bases"
 version = "0.1.0"
-api_version = 1
+api_version = 6
 description = "Obsidian Bases v1 tables (filters, order, sort, limit)"
 
 [permissions]
@@ -50,8 +50,8 @@ impl Plugin for Bases {
 
 fn render(request: &RenderRequest<'_>) -> Option<Scene> {
     let base = base::Base::parse(request.body)?;
-    if let Some(required) = base.missing(request.plugins()) {
-        return Some(table::missing(request, required));
+    if let Some(missing) = base.missing(request.plugins()) {
+        return Some(table::missing(request, missing));
     }
     let Some(kind) = base.view.as_deref().filter(|kind| *kind != "table") else {
         return Some(table::table(&base, request));
@@ -138,5 +138,25 @@ mod tests {
         assert!(texts(&scene)
             .iter()
             .any(|text| text == "Base view `calendar` is not available"));
+    }
+
+    #[test]
+    fn a_base_reports_an_incompatible_plugin_version() {
+        let plugins = [milly_api::ActivePlugin::new("milly.calendar", "0.1.0")];
+        let body = "requires:\n  - id: milly.calendar\n    version: '>=0.2'\n";
+        let request = RenderRequest {
+            language: "base",
+            body,
+            width: 400.0,
+            font_size: 14.0,
+            measure: &Approximate,
+            notes: &[],
+            dataview: None,
+            plugins: &plugins,
+            base_views: &NoBaseViews,
+        };
+        let scene = render(&request).expect("scene");
+        let text = texts(&scene).join(" ");
+        assert!(text.contains("Base requires milly.calendar >=0.2 (active 0.1.0)"), "{text}");
     }
 }

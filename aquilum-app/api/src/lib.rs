@@ -1,4 +1,4 @@
-//! Milly plugin contracts, version 0.
+//! Milly plugin contracts, API version 6.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,23 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 5;
+pub const API_VERSION: u32 = 6;
+
+/// An active plugin in the current vault: its manifest id and version.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ActivePlugin {
+    pub id: String,
+    pub version: String,
+}
+
+impl ActivePlugin {
+    pub fn new(id: impl Into<String>, version: impl Into<String>) -> Self {
+        ActivePlugin {
+            id: id.into(),
+            version: version.into(),
+        }
+    }
+}
 
 /// A plugin identifier (`Arc<str>`, not `&'static str`, so Lua plugins can use it).
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -523,8 +539,15 @@ pub struct RenderContext<'a> {
     pub font_size: f32,
     pub measure: &'a dyn TextMeasure,
     pub notes: &'a [NoteEntry],
-    pub plugins: &'a [String],
+    pub plugins: &'a [ActivePlugin],
     pub dataview: Option<&'a DataviewResult>,
+}
+
+impl RenderContext<'_> {
+    /// Find an active plugin by id.
+    pub fn plugin(&self, id: &str) -> Option<&ActivePlugin> {
+        self.plugins.iter().find(|plugin| plugin.id == id)
+    }
 }
 
 /// What a block renderer receives: the fenced code body, the room it may use
@@ -542,9 +565,10 @@ pub struct RenderRequest<'a> {
     /// A pre-run Dataview query; set only when [`BlockNeeds::dataview`] was
     /// requested.
     pub dataview: Option<&'a DataviewResult>,
-    /// Ids of the plugins active in this vault (ADR-0023). A base can check its
-    /// `requires` list against them; the list is per vault, not global.
-    pub plugins: &'a [String],
+    /// Active plugins in this vault with their manifest versions (ADR-0023,
+    /// ADR-0036). A base can check its `requires` list against them; the list
+    /// is per vault, not global.
+    pub plugins: &'a [ActivePlugin],
     /// Plugin-provided `.base` views; `None` falls back to the built-in table.
     pub base_views: &'a dyn BaseViewLookup,
 }
@@ -577,8 +601,13 @@ impl<'a> RenderRequest<'a> {
         self.notes
     }
 
-    pub fn plugins(&self) -> &'a [String] {
+    pub fn plugins(&self) -> &'a [ActivePlugin] {
         self.plugins
+    }
+
+    /// Find an active plugin by id.
+    pub fn plugin(&self, id: &str) -> Option<&'a ActivePlugin> {
+        self.plugins.iter().find(|plugin| plugin.id == id)
     }
 
     pub fn dataview(&self) -> Option<&'a DataviewResult> {
@@ -599,7 +628,7 @@ pub struct BaseViewRequest<'a> {
     pub font_size: f32,
     pub measure: &'a dyn TextMeasure,
     pub notes: &'a [NoteEntry],
-    pub plugins: &'a [String],
+    pub plugins: &'a [ActivePlugin],
 }
 
 impl<'a> BaseViewRequest<'a> {
@@ -630,8 +659,13 @@ impl<'a> BaseViewRequest<'a> {
         self.notes
     }
 
-    pub fn plugins(&self) -> &'a [String] {
+    pub fn plugins(&self) -> &'a [ActivePlugin] {
         self.plugins
+    }
+
+    /// Find an active plugin by id.
+    pub fn plugin(&self, id: &str) -> Option<&'a ActivePlugin> {
+        self.plugins.iter().find(|plugin| plugin.id == id)
     }
 }
 
@@ -962,6 +996,45 @@ mod tests {
             base_views: &NoBaseViews,
         };
         assert!(render(&request).is_some());
+    }
+
+    #[test]
+    fn active_plugins_expose_their_versions_to_renderers() {
+        let plugins = [ActivePlugin::new("milly.calendar", "0.2.1")];
+        let kind = BaseViewKind::from("demo");
+        let base = BaseViewRequest {
+            kind: &kind,
+            body: "views:\n  - type: demo\n",
+            width: 100.0,
+            font_size: 14.0,
+            measure: &Approximate,
+            notes: &[],
+            plugins: &plugins,
+        };
+        assert_eq!(
+            base.plugin("milly.calendar").map(|plugin| plugin.version.as_str()),
+            Some("0.2.1")
+        );
+        assert_eq!(
+            base.context().plugin("milly.calendar").map(|plugin| plugin.id.as_str()),
+            Some("milly.calendar")
+        );
+        let request = RenderRequest {
+            language: "demo",
+            body: "x",
+            width: 100.0,
+            font_size: 14.0,
+            measure: &Approximate,
+            notes: &[],
+            dataview: None,
+            plugins: &plugins,
+            base_views: &NoBaseViews,
+        };
+        assert_eq!(
+            request.plugins(),
+            [ActivePlugin::new("milly.calendar", "0.2.1")]
+        );
+        assert!(request.plugin("missing").is_none());
     }
 
     #[test]

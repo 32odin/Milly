@@ -256,6 +256,17 @@ require DOM/JS or weaken the sandbox.
 - A Lua pack can add a ribbon button, a note-menu command and react to file or
   settings changes with the same permission checks as other actions.
 
+## Bases requirement versions
+
+Done (API v6, ADR-0041): `ActivePlugin { id, version }` is passed through
+`RenderRequest`, `BaseViewRequest`, `RenderContext` and Lua
+`ctx.plugin_versions`; `ctx.plugins` stays the active id list. The Bases plugin
+checks `requires[].version` against active manifest versions with comma-separated
+comparators (`>=`, `>`, `<=`, `<`, `=`, `==`, `^`, `~`), exact versions and `*`,
+and reports missing, incompatible or invalid requirements explicitly. Active
+plugin versions come only from plugins that activated, and `plugins.lock` drift
+is compared against that active set.
+
 ## Out of scope / not planned
 
 - Executing Obsidian `main.js` plugins or bundling a JS/Node runtime.

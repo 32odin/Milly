@@ -468,8 +468,9 @@ pub struct PluginRuntime {
     pub plugins: Vec<PluginInfo>,
 }
 
-/// Build built-ins + vault Lua packs, activate them, publish active ids and
-/// compare versions with `plugins.lock`. Returns human-readable findings.
+/// Build built-ins + vault Lua packs, activate them, publish active plugins
+/// with versions and compare the active set with `plugins.lock`. Returns
+/// human-readable findings.
 pub fn build_runtime(
     core: Arc<aquilum_core::Core>,
     vault_scope: Option<&Path>,
@@ -515,7 +516,14 @@ pub fn build_runtime(
     let mut activation_errors = Vec::new();
     for (id, result) in registry.activate(&mut host) {
         match result {
-            Ok(()) => active.push(id.as_str().to_owned()),
+            Ok(()) => {
+                let version = registry
+                    .manifests()
+                    .find(|manifest| manifest.id == id.as_str())
+                    .map(|manifest| manifest.version.clone())
+                    .unwrap_or_default();
+                active.push(milly_api::ActivePlugin::new(id.as_str(), version));
+            }
             Err(error) => {
                 findings.push(format!("Плагин {id} не активирован: {error}"));
                 activation_errors.push((id.as_str().to_owned(), error.to_string()));
@@ -523,17 +531,17 @@ pub fn build_runtime(
         }
     }
     apply_errors(&mut infos, activation_errors);
+    let active_versions: Vec<(String, String)> = active
+        .iter()
+        .map(|plugin| (plugin.id.clone(), plugin.version.clone()))
+        .collect();
     host.set_active_plugins(active);
 
     if vault_scope.is_some() {
         if let Some(error) = lock_error {
             findings.push(format!("plugins.lock не загружен: {error}"));
         }
-        let versions: Vec<(String, String)> = registry
-            .manifests()
-            .map(|manifest| (manifest.id.clone(), manifest.version.clone()))
-            .collect();
-        findings.extend(lock.drift(&versions));
+        findings.extend(lock.drift(&active_versions));
     }
     (PluginRuntime { registry, host, plugins: infos }, findings)
 }

@@ -122,8 +122,9 @@ impl KernelHost {
         &self.renderers
     }
 
-    /// Tell renderers which plugins are active in this vault (ADR-0023).
-    pub fn set_active_plugins(&self, plugins: Vec<String>) {
+    /// Tell renderers which plugins are active in this vault, with versions
+    /// (ADR-0023, ADR-0036).
+    pub fn set_active_plugins(&self, plugins: Vec<milly_api::ActivePlugin>) {
         self.renderers.set_active_plugins(plugins);
     }
 

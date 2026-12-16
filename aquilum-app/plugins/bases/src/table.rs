@@ -4,7 +4,7 @@ use milly_api::{
     Brush, NoteEntry, Point, Rect, RenderRequest, Scene, SceneItem, Stroke, TextSpan,
 };
 
-use super::base::{Base, Requirement};
+use super::base::{Base, Missing, Requirement};
 use super::filter::value_of;
 
 pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
@@ -21,9 +21,44 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
     milly_api::table_scene(&headers, &cells, request.font_size(), request.measure())
 }
 
-/// A base that needs a plugin not active in this vault must say so instead of
-/// silently rendering a different table (ADR-0023).
-pub(crate) fn missing(request: &RenderRequest<'_>, required: &Requirement) -> Scene {
+/// A base that needs a plugin not active in this vault (or an incompatible
+/// version) must say so instead of silently rendering a different table
+/// (ADR-0023, ADR-0036).
+pub(crate) fn missing(request: &RenderRequest<'_>, missing: Missing<'_>) -> Scene {
+    match missing {
+        Missing::Absent(required) => absent(request, required),
+        Missing::Version {
+            requirement,
+            active,
+        } => {
+            let version = requirement
+                .version
+                .as_deref()
+                .map_or_else(String::new, |version| format!(" {version}"));
+            notice(
+                request,
+                &format!(
+                    "Base requires {}{version} (active {active})",
+                    requirement.id
+                ),
+                "Install a compatible version of the plugin",
+            )
+        }
+        Missing::Invalid { requirement } => {
+            let version = requirement.version.as_deref().unwrap_or_default();
+            notice(
+                request,
+                &format!(
+                    "Base requires {} with invalid version `{version}`",
+                    requirement.id
+                ),
+                "Use comma-separated comparators like >=0.2,<0.3",
+            )
+        }
+    }
+}
+
+fn absent(request: &RenderRequest<'_>, required: &Requirement) -> Scene {
     let version = required
         .version
         .as_deref()

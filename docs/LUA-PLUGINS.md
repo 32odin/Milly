@@ -52,6 +52,11 @@ button for the command, `menus = ["note", "file"]` chooses context menus
 plus availability predicates, file/document events and `settings_changed`
 (ADR-0034).
 
+API version 6 exposes active plugin versions to renderers: `ctx.plugins` stays
+the array of active ids and `ctx.plugin_versions` maps each active id to its
+manifest version (ADR-0041). Manifests with older `api_version` values keep
+loading.
+
 ## `main.lua`
 
 ```lua
@@ -226,9 +231,10 @@ end)
 ```
 
 Base view context: `kind`, `body`, `width`, `font_size`, `notes` (each with
-`path`, `title`, `fields`) and `plugins` (active ids). The returned table may
-contain `title`, `text`, `lines` or a `scene` list; the host turns those into a
-neutral `Scene`.
+`path`, `title`, `fields`), `plugins` (active ids) and `plugin_versions` (map
+from active plugin id to its manifest version). The returned table may contain
+`title`, `text`, `lines` or a `scene` list; the host turns those into a neutral
+`Scene`.
 
 A fenced block renderer works the same way:
 
@@ -240,9 +246,9 @@ milly.block("demo", function(ctx)
 end)
 ```
 
-Block context: `language`, `body`, `width`, `font_size`, `notes`, `plugins`.
-The manifest needs no extra permission for a renderer unless it reads notes
-(`vault_read`).
+Block context: `language`, `body`, `width`, `font_size`, `notes`, `plugins`,
+`plugin_versions`. The manifest needs no extra permission for a renderer
+unless it reads notes (`vault_read`).
 
 ## Command context
 

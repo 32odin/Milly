@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use milly_api::{
-    Approximate, BlockNeeds, BlockRender, DataviewResult, NoteEntry, Permissions, RenderRequest,
-    RendererRegistrar, Scene, Subscription, TextMeasure,
+    ActivePlugin, Approximate, BlockNeeds, BlockRender, DataviewResult, NoteEntry, Permissions,
+    RenderRequest, RendererRegistrar, Scene, Subscription, TextMeasure,
 };
 
 use crate::base_views::BaseViewRegistry;
@@ -26,7 +26,7 @@ struct Inner {
     blocks: BTreeMap<String, Entry>,
     measure: Arc<dyn TextMeasure>,
     permissions: Permissions,
-    plugins: Vec<String>,
+    plugins: Vec<ActivePlugin>,
     base_views: BaseViewRegistry,
     next: u64,
 }
@@ -97,9 +97,9 @@ impl RendererRegistry {
         }
     }
 
-    /// Publish the plugin ids active in the current vault (ADR-0023). Base
-    /// renderers use this to resolve their `requires` list.
-    pub fn set_active_plugins(&self, plugins: Vec<String>) {
+    /// Publish the active plugins with versions for the current vault
+    /// (ADR-0023, ADR-0036). Base renderers resolve `requires` against them.
+    pub fn set_active_plugins(&self, plugins: Vec<ActivePlugin>) {
         if let Ok(mut inner) = self.inner.lock() {
             inner.plugins = plugins;
         }
@@ -198,9 +198,12 @@ mod tests {
             None
         });
         registry.register_block("demo".into(), render);
-        registry.set_active_plugins(vec!["milly.bases".into()]);
+        registry.set_active_plugins(vec![ActivePlugin::new("milly.bases", "0.1.0")]);
 
         let _ = registry.render("demo", "", 100.0, 12.0, &[], None);
-        assert_eq!(*seen.lock().unwrap(), ["milly.bases"]);
+        assert_eq!(
+            *seen.lock().unwrap(),
+            [ActivePlugin::new("milly.bases", "0.1.0")]
+        );
     }
 }

@@ -149,6 +149,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Speech controls (ADR-0017): `SpeechApi` gains Toggle/Pause/Resume plus status
   (active/paused/ready/source); `plugins/speech` adds pause/resume and a status
   command. Streaming partial results are still native.
+- Active plugin versions in render requests (API v6, ADR-0041): renderers and
+  Lua contexts receive each active plugin's manifest version; Bases `requires`
+  checks version constraints (`>=0.2,<0.3`, comparators, `^`, `~`, `*`) and
+  reports missing, incompatible or invalid requirements explicitly. Lock drift
+  is compared against plugins that actually activated.
 
 ### Deferred (planned, not yet done)
 

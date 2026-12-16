@@ -5,9 +5,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Current handoff
 
-- Last slice: `eb235cb` (colored highlight custom-hex completion in brace assist). The working tree is clean, `main` is synced with `origin/main`; start at home with `git pull --ff-only`.
-- `UI-ROADMAP.md` has no open items: U1-U14, colored Markdown highlights and visual regression CI are complete. Plugin, catalog, multi-window, figure and reading roadmaps are also complete; pick the next feature or slice from `ROADMAP.md` / product backlog.
-- Verified locally on Windows at the handoff commit: `visual_regression` 78/78, `ui::editor::tests::highlight` 14/14, `app::tests::notes::menu::` 10/10, `app::tests::notes::menu_embeds::the_edit_menu_copies_an_image_line_and_table_cells` 1/1, `ui::lint` 3/3, `cargo check --workspace`.
+- Last slice: active plugin versions for Bases requirements (ADR-0041, API v6): `ActivePlugin` in render requests/base views/Lua contexts, version-constraint checking in `requires`, and lock drift against activated plugins only. The working tree is clean, `main` is synced with `origin/main`; start at home with `git pull --ff-only`.
+- `UI-ROADMAP.md` has no open items: U1-U14, colored Markdown highlights and visual regression CI are complete. Plugin, catalog, multi-window, figure and reading roadmaps are also complete; the Bases version-constraint follow-up from ADR-0023 is now done. Pick the next feature or slice from `ROADMAP.md` / product backlog.
+- Verified locally on Windows for this slice: `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p milly-plugin-bases`, the native Bases requirement test, `ui::lint`, `cargo check --workspace`. The earlier visual-regression and highlight checks remain green (`visual_regression` 78/78).
 - Recent highlight/UI polish commits: `3825409` live-preview custom picker with one-step undo, `59419f9` nested Highlight submenu keyboard navigation, `b166303` visual regression references + CI workflow, `c8496e1` bottom-edge edit menu test fix, `eb235cb` custom `#rrggbb` brace completion.
 - Visual regression: 78 committed references in `aquilum-app/native/testdata/visual` (light/dark gallery and key app screens; system fonts disabled and live cover animation time frozen for reproducibility). Compare with `AQUILUM_VISUAL_OUT=../.artifacts/visual cargo test -p aquilum-native --lib visual_regression -- --ignored --nocapture`; refresh with `AQUILUM_VISUAL_UPDATE=1` in the same command. CI uploads actual/diff/report artifacts; if the Linux runner ever differs, run workflow_dispatch on **Visual regression** with `update-references` and commit the `visual-references` artifact.
 - Test policy: per-slice targeted checks; full workspace and visual regression are session/release gates or CI, not per-push steps. Use `just test-slice <crate> <filter>` for the narrow loop and `just test-release` for the full workspace.
@@ -66,8 +66,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `highlight_*` tokens. See `DESIGN.md` and the follow-up section in
   `UI-ROADMAP.md`.
 - W7.58 local developer folder, catalog track (ADR-0035, delta refresh,
-  cached packages, built-in production trust key) and W7.59 safe extension
-  points (API v5, ADR-0034) are done; the plugin roadmap is complete.
+  cached packages, built-in production trust key), W7.59 safe extension
+  points (API v5, ADR-0034) and active plugin versions for Bases requirements
+  (API v6, ADR-0041) are done; the plugin roadmap is complete.
 - W7.56 **GitHub plugin source** (ADR-0033) is done: install and explicitly
   update `.millypack` releases from `owner/repo` or a GitHub URL, with a masked
   app-level token, release/asset confirmation, ETag API caching and GitHub
@@ -115,6 +116,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 7. **UI consistency and usability** — audit in [UI-AUDIT.md](UI-AUDIT.md),
    ordered plan in [UI-ROADMAP.md](UI-ROADMAP.md): U1–U14, colored Markdown
    highlights and visual regression CI are done.
+8. **Bases requirement versions** — done (ADR-0041, API v6): active plugin
+   versions reach renderers and Lua contexts; `requires` validates version
+   constraints; lock drift uses activated plugins only.
 
 ## Do not
 

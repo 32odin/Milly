@@ -1053,10 +1053,13 @@ fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> 
     }
     context.set("notes", notes)?;
     let plugins = lua.create_table()?;
-    for (index, id) in request.plugins().iter().enumerate() {
-        plugins.set(index + 1, id.clone())?;
+    let versions = lua.create_table()?;
+    for (index, plugin) in request.plugins().iter().enumerate() {
+        plugins.set(index + 1, plugin.id.clone())?;
+        versions.set(plugin.id.as_str(), plugin.version.as_str())?;
     }
     context.set("plugins", plugins)?;
+    context.set("plugin_versions", versions)?;
     Ok(context)
 }
 
@@ -1083,10 +1086,13 @@ fn base_context(lua: &Lua, request: &BaseViewRequest<'_>) -> mlua::Result<Table>
     }
     context.set("notes", notes)?;
     let plugins = lua.create_table()?;
-    for (index, id) in request.plugins().iter().enumerate() {
-        plugins.set(index + 1, id.clone())?;
+    let versions = lua.create_table()?;
+    for (index, plugin) in request.plugins().iter().enumerate() {
+        plugins.set(index + 1, plugin.id.clone())?;
+        versions.set(plugin.id.as_str(), plugin.version.as_str())?;
     }
     context.set("plugins", plugins)?;
+    context.set("plugin_versions", versions)?;
     Ok(context)
 }
 
@@ -1451,7 +1457,7 @@ mod tests {
             milly.base_view("calendar", function(ctx)
               return {
                 title = "Calendar",
-                text = ctx.kind .. ":" .. #ctx.notes,
+                text = ctx.kind .. ":" .. #ctx.notes .. ":" .. (ctx.plugin_versions["milly.calendar"] or "?") .. ":" .. tostring(ctx.plugins[1]),
               }
             end)
             "#,
@@ -1461,6 +1467,7 @@ mod tests {
         plugin.activate(&mut host).unwrap();
 
         let kind = milly_api::BaseViewKind::from("calendar");
+        let plugins = [milly_api::ActivePlugin::new("milly.calendar", "0.2.1")];
         let request = BaseViewRequest {
             kind: &kind,
             body: "views:\n  - type: calendar\n",
@@ -1468,7 +1475,7 @@ mod tests {
             font_size: 14.0,
             measure: &Approximate,
             notes: &[],
-            plugins: &[],
+            plugins: &plugins,
         };
         let scene = host
             .base_view_registry()
@@ -1477,7 +1484,7 @@ mod tests {
         assert!(scene.items.iter().any(|item| matches!(
             item,
             SceneItem::Text { spans, .. }
-                if spans.iter().any(|span| span.text == "calendar:0")
+                if spans.iter().any(|span| span.text == "calendar:0:0.2.1:milly.calendar")
         )));
     }
 
@@ -1732,7 +1739,7 @@ mod tests {
             r#"
             milly.block("demo", function(ctx)
               return { scene = {
-                { text = "block:" .. ctx.language, x = 0, y = 0, size = 12 },
+                { text = "block:" .. ctx.language .. ":" .. (ctx.plugin_versions["demo.dep"] or "?"), x = 0, y = 0, size = 12 },
               } }
             end)
             "#,
@@ -1740,6 +1747,7 @@ mod tests {
         let mut plugin = LuaPlugin::load(directory.path()).unwrap();
         let mut host = KernelHost::default();
         plugin.activate(&mut host).unwrap();
+        host.set_active_plugins(vec![milly_api::ActivePlugin::new("demo.dep", "1.2.3")]);
 
         let scene = host
             .block_renderers()
@@ -1747,7 +1755,7 @@ mod tests {
             .expect("scene");
         assert!(scene.items.iter().any(|item| matches!(
             item,
-            SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "block:demo")
+            SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "block:demo:1.2.3")
         )));
     }
 

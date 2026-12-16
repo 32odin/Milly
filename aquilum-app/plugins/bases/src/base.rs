@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 
-use milly_api::NoteEntry;
+use milly_api::{ActivePlugin, NoteEntry};
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::{Yaml, YamlLoader};
 
@@ -11,6 +11,148 @@ use super::filter::{self, Filter, Value};
 pub(crate) struct Requirement {
     pub(crate) id: String,
     pub(crate) version: Option<String>,
+}
+
+pub(crate) enum Missing<'a> {
+    Absent(&'a Requirement),
+    Version {
+        requirement: &'a Requirement,
+        active: &'a str,
+    },
+    Invalid {
+        requirement: &'a Requirement,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Version {
+    parts: [u64; 3],
+}
+
+impl Version {
+    fn parse(raw: &str) -> Option<Self> {
+        let trimmed = raw.trim();
+        let text = trimmed
+            .strip_prefix('v')
+            .or_else(|| trimmed.strip_prefix('V'))
+            .unwrap_or(trimmed);
+        let core = text.split(['-', '+']).next().unwrap_or("");
+        if core.is_empty() {
+            return None;
+        }
+        let mut parts = [0; 3];
+        for (index, piece) in core.split('.').enumerate() {
+            if index == 3 || piece.is_empty() {
+                return None;
+            }
+            parts[index] = piece.parse::<u64>().ok()?;
+        }
+        Some(Version { parts })
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Op {
+    Ge,
+    Gt,
+    Le,
+    Lt,
+    Eq,
+    Caret,
+    Tilde,
+}
+
+struct Comparator {
+    op: Op,
+    version: Version,
+}
+
+struct VersionRequirement {
+    comparators: Vec<Comparator>,
+}
+
+impl VersionRequirement {
+    fn parse(raw: &str) -> Option<Self> {
+        let raw = raw.trim();
+        if raw.is_empty() || raw == "*" {
+            return Some(VersionRequirement {
+                comparators: Vec::new(),
+            });
+        }
+        let mut comparators = Vec::new();
+        for term in raw.split(',') {
+            let term = term.trim();
+            if term.is_empty() {
+                return None;
+            }
+            if term == "*" {
+                continue;
+            }
+            let (op, rest) = if let Some(rest) = term.strip_prefix(">=") {
+                (Op::Ge, rest)
+            } else if let Some(rest) = term.strip_prefix("<=") {
+                (Op::Le, rest)
+            } else if let Some(rest) = term.strip_prefix("==") {
+                (Op::Eq, rest)
+            } else if let Some(rest) = term.strip_prefix('>') {
+                (Op::Gt, rest)
+            } else if let Some(rest) = term.strip_prefix('<') {
+                (Op::Lt, rest)
+            } else if let Some(rest) = term.strip_prefix('=') {
+                (Op::Eq, rest)
+            } else if let Some(rest) = term.strip_prefix('^') {
+                (Op::Caret, rest)
+            } else if let Some(rest) = term.strip_prefix('~') {
+                (Op::Tilde, rest)
+            } else {
+                (Op::Eq, term)
+            };
+            comparators.push(Comparator {
+                op,
+                version: Version::parse(rest)?,
+            });
+        }
+        Some(VersionRequirement { comparators })
+    }
+
+    fn matches(&self, version: Version) -> bool {
+        self.comparators.iter().all(|comparator| {
+            let wanted = comparator.version;
+            match comparator.op {
+                Op::Ge => version >= wanted,
+                Op::Gt => version > wanted,
+                Op::Le => version <= wanted,
+                Op::Lt => version < wanted,
+                Op::Eq => version == wanted,
+                Op::Caret => version >= wanted && version < caret_upper(wanted),
+                Op::Tilde => version >= wanted && version < tilde_upper(wanted),
+            }
+        })
+    }
+}
+
+fn caret_upper(version: Version) -> Version {
+    let [major, minor, patch] = version.parts;
+    if major > 0 {
+        Version {
+            parts: [major + 1, 0, 0],
+        }
+    } else if minor > 0 {
+        Version {
+            parts: [0, minor + 1, 0],
+        }
+    } else {
+        Version {
+            parts: [0, 0, patch + 1],
+        }
+    }
+}
+
+fn tilde_upper(version: Version) -> Version {
+    let [major, minor, _] = version.parts;
+    Version {
+        parts: [major, minor + 1, 0],
+    }
 }
 
 pub(crate) struct Base {
@@ -46,11 +188,34 @@ impl Base {
         })
     }
 
-    /// The first dependency that is not in the active plugin set (ADR-0023).
-    pub(crate) fn missing<'a>(&'a self, plugins: &[String]) -> Option<&'a Requirement> {
-        self.requires
-            .iter()
-            .find(|required| !plugins.iter().any(|id| id == &required.id))
+    /// The first dependency that is absent, incompatible, or has an invalid
+    /// version constraint (ADR-0023, ADR-0036).
+    pub(crate) fn missing<'a>(&'a self, plugins: &'a [ActivePlugin]) -> Option<Missing<'a>> {
+        for required in &self.requires {
+            let Some(active) = plugins.iter().find(|plugin| plugin.id == required.id) else {
+                return Some(Missing::Absent(required));
+            };
+            let Some(raw) = required
+                .version
+                .as_deref()
+                .map(str::trim)
+                .filter(|range| !range.is_empty())
+            else {
+                continue;
+            };
+            let Some(requirement) = VersionRequirement::parse(raw) else {
+                return Some(Missing::Invalid { requirement: required });
+            };
+            let compatible = Version::parse(&active.version)
+                .is_some_and(|version| requirement.matches(version));
+            if !compatible {
+                return Some(Missing::Version {
+                    requirement: required,
+                    active: &active.version,
+                });
+            }
+        }
+        None
     }
 
     pub(crate) fn rows<'a>(&self, notes: &'a [NoteEntry]) -> Vec<&'a NoteEntry> {
@@ -309,13 +474,83 @@ mod tests {
             "requires:\n  - milly.dataview\n  - id: milly.calendar\n    version: '>=0.2'\n",
         )
         .unwrap();
-        let active = vec!["milly.bases".to_owned(), "milly.dataview".to_owned()];
-        let missing = base.missing(&active).expect("calendar is not active");
-        assert_eq!(missing.id, "milly.calendar");
-        assert_eq!(missing.version.as_deref(), Some(">=0.2"));
+        let active = vec![
+            ActivePlugin::new("milly.bases", "0.1.0"),
+            ActivePlugin::new("milly.dataview", "0.1.0"),
+        ];
+        let Some(Missing::Absent(required)) = base.missing(&active) else {
+            panic!("calendar is not active");
+        };
+        assert_eq!(required.id, "milly.calendar");
+        assert_eq!(required.version.as_deref(), Some(">=0.2"));
         assert!(base
-            .missing(&["milly.dataview".into(), "milly.calendar".into()])
+            .missing(&[
+                ActivePlugin::new("milly.dataview", "0.1.0"),
+                ActivePlugin::new("milly.calendar", "0.2.0"),
+            ])
             .is_none());
+    }
+
+    #[test]
+    fn required_versions_must_satisfy_the_constraint() {
+        let base = Base::parse(
+            "requires:\n  - id: milly.calendar\n    version: '>=0.2,<0.3'\n",
+        )
+        .unwrap();
+        assert!(base
+            .missing(&[ActivePlugin::new("milly.calendar", "0.2.1")])
+            .is_none());
+        match base.missing(&[ActivePlugin::new("milly.calendar", "0.3.0")]) {
+            Some(Missing::Version {
+                requirement,
+                active,
+            }) => {
+                assert_eq!(requirement.id, "milly.calendar");
+                assert_eq!(active, "0.3.0");
+            }
+            _ => panic!("version mismatch must be reported"),
+        }
+        match base.missing(&[ActivePlugin::new("milly.calendar", "0.1.9")]) {
+            Some(Missing::Version { active, .. }) => assert_eq!(active, "0.1.9"),
+            _ => panic!("too old version must be reported"),
+        }
+    }
+
+    #[test]
+    fn version_constraints_support_comparators_wildcards_and_caret_tilde() {
+        let matches = |range: &str, version: &str| {
+            let base = Base::parse(&format!(
+                "requires:\n  - id: demo.plugin\n    version: '{range}'\n"
+            ))
+            .unwrap();
+            base.missing(&[ActivePlugin::new("demo.plugin", version)])
+                .is_none()
+        };
+        assert!(matches(">=0.2,<0.3", "0.2.9"));
+        assert!(!matches(">=0.2,<0.3", "0.3.0"));
+        assert!(matches("=0.2", "0.2.0"));
+        assert!(matches("0.2.0", "0.2.0"));
+        assert!(!matches("0.2.0", "0.2.1"));
+        assert!(matches(">0.1, <=0.2.0", "0.2"));
+        assert!(!matches(">0.2", "0.2.0"));
+        assert!(matches("*", "9.9.9"));
+        assert!(matches("^0.2.0", "0.2.5"));
+        assert!(!matches("^0.2.0", "0.3.0"));
+        assert!(matches("^1.2.0", "1.9.0"));
+        assert!(matches("~1.2.0", "1.2.9"));
+        assert!(!matches("~1.2.0", "1.3.0"));
+    }
+
+    #[test]
+    fn invalid_version_constraints_are_reported() {
+        let base = Base::parse(
+            "requires:\n  - id: milly.calendar\n    version: '>=nope'\n",
+        )
+        .unwrap();
+        assert!(matches!(
+            base.missing(&[ActivePlugin::new("milly.calendar", "0.2.0")]),
+            Some(Missing::Invalid { .. })
+        ));
     }
 
     #[test]

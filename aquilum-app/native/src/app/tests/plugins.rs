@@ -1169,6 +1169,44 @@ fn a_base_block_is_rendered_from_vault_notes() {
 }
 
 #[test]
+fn a_base_requirement_checks_the_active_plugin_version() {
+    let h = Harness::new();
+    let scene_text = |body: &str| {
+        let scene = h
+            .app
+            .plugin_host
+            .block_renderers()
+            .render("base", body, 400.0, 14.0, &[], None)
+            .expect("base scene");
+        scene
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                milly_api::SceneItem::Text { spans, .. } => Some(
+                    spans
+                        .iter()
+                        .map(|span| span.text.as_str())
+                        .collect::<String>(),
+                ),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let ok = scene_text(
+        "requires:\n  - id: milly.bases\n    version: '>=0.1,<0.2'\nviews:\n  - type: table\n",
+    );
+    assert!(!ok.contains("Base requires"), "{ok}");
+    let bad = scene_text(
+        "requires:\n  - id: milly.bases\n    version: '>=9.0'\nviews:\n  - type: table\n",
+    );
+    assert!(
+        bad.contains("Base requires milly.bases >=9.0 (active 0.1.0)"),
+        "{bad}"
+    );
+}
+
+#[test]
 fn a_dataview_block_is_rendered() {
     let mut h = Harness::new();
     std::fs::create_dir_all(h.vault.path().join("Books")).unwrap();

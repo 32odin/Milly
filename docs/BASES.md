@@ -93,14 +93,17 @@ A base may declare plugins it needs:
 requires:
   - milly.dataview
   - id: milly.calendar
-    version: ">=0.2"
+    version: ">=0.2,<0.3"
 ```
 
-The renderer checks `requires` against the plugin ids active in the current
-vault. If one is missing, it draws an explicit "Base requires …" notice instead
-of a table that might look different from the author's intent. The `version`
-field is parsed and reported, but range checking and `.milly/plugins.lock` are
-the next slice.
+The renderer checks `requires` against the plugins active in the current vault
+and their manifest versions (ADR-0041). If a plugin is missing, has an
+incompatible version, or the constraint is invalid, it draws an explicit
+"Base requires …" notice instead of a table that might look different from the
+author's intent. Supported constraints are comma-separated comparators (`>=`,
+`>`, `<=`, `<`, `=`, `==`, `^`, `~`), a bare exact version, or `*`; missing
+version components are zero (`0.2` equals `0.2.0`). A vault's
+`.milly/plugins.lock` reports drift against the active `(id, version)` pairs.
 
 ## Current limits
 
@@ -108,7 +111,6 @@ the next slice.
   and maps must arrive as plugin view types; only the small `hello` demo exists.
 - No formulas, summaries, grouping or per-view property formatting yet.
 - `.base` files are read-only; Milly does not write Obsidian's Bases format.
-- `requires` checks plugin presence, not a version range yet.
 
 ## Uniform output across devices
 

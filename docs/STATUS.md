@@ -557,6 +557,11 @@
   use ETag caching and package artifacts reuse the rollback cache. The plugin
   page shows GitHub provenance and offers explicit update checks and rollback;
   `plugins.lock` stores `source = "github"` with repo, tag and commit.
+- **Bases requirement versions (API v6, ADR-0041):** render requests and Lua
+  contexts expose active plugin versions (`ActivePlugin`, `ctx.plugin_versions`);
+  Bases `requires` checks version constraints (`>=0.2,<0.3`, comparators, exact,
+  `^`, `~`, `*`) and reports missing, incompatible or invalid requirements
+  explicitly. `plugins.lock` drift compares only plugins that actually activated.
 - **W1.1:** "Move to vault…" / "Copy to vault…" in the note actions menu. Shown
   only for notes opened from outside every known vault. Picks the vault and a
   folder inside it, transfers in the background, then switches to that vault and
@@ -579,8 +584,9 @@
 4. Plugin platform: paths, groups, images and glyphs are done, and events can
    return host actions (ADR-0028); persistent settings (ADR-0029), the plugin
    hub with all-settings search, richer declarative settings (ADR-0030),
-   secret storage (ADR-0031), package format v2 (ADR-0032) and the GitHub
-   release source (ADR-0033) are done.
+   secret storage (ADR-0031), package format v2 (ADR-0032), the GitHub
+   release source (ADR-0033) and active plugin versions for Bases requirements
+   (ADR-0041, API v6) are done.
 5. **Plugin platform expansion** - ordered plan in
    [`PLUGIN-ROADMAP.md`](PLUGIN-ROADMAP.md): W7.57 update preview and
    plugin transparency, W7.58 Lua hot reload/dev source, W7.59 safe extension

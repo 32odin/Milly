@@ -1,6 +1,6 @@
 # ADR-0023: Bases, plugin-provided views and dependencies
 
-**Status:** Implemented (base view registry + `requires`; version range/lock next)
+**Status:** Implemented (base view registry + `requires` versions; lock drift in ADR-0041)
 **Date:** 2026-12-14
 
 ## Context
