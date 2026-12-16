@@ -6,6 +6,7 @@ mod checkpoints;
 pub mod estimate;
 mod heights;
 mod lines;
+pub mod ranges;
 mod scan;
 mod sparse;
 mod walker;

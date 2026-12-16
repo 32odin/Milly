@@ -89,9 +89,9 @@
   `milly-sync` now holds pure sync protocol primitives (remote descriptors,
   decision table, progress and memory models) while core keeps transport/OAuth,
   records SQLite and the worker; `milly-editor` also owns pure layout height
-  estimation and window geometry. Remaining architecture debt is the remaining
-  UI layout/widget portions of `milly-editor`, further sync extraction and the
-  speech engine.
+  estimation, window geometry and line-range/fold queries. Remaining
+  architecture debt is the remaining UI layout/widget portions of
+  `milly-editor`, further sync extraction and the speech engine.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
   range without changing the active tab. Selected tabs use accent styling; the
   tab menu has Close selected / Close others for document, graph, book and empty

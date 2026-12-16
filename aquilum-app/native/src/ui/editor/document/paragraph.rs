@@ -4,6 +4,8 @@ use masonry::core::BrushIndex;
 use masonry::kurbo::Vec2;
 use masonry::parley::Layout;
 
+use milly_editor::document::ranges;
+
 use super::super::markdown::{Block, Decor, Frame};
 use super::laid::{Laid, PLAIN};
 use super::{Document, Embed, Fold};
@@ -73,15 +75,11 @@ impl Document {
     }
 
     pub fn extent(&self, line: usize) -> Option<(usize, usize)> {
-        let edges = |j: usize| match self.block(j) {
+        ranges::extent(self.lines.count(), line, |j| match self.block(j) {
             Block::Code { first, last, .. } | Block::Table { first, last } => Some((*first, *last)),
             Block::Image => Some((true, true)),
             _ => None,
-        };
-        edges(line)?;
-        let first = (0..=line).rev().find(|&j| edges(j).is_none_or(|e| e.0)).unwrap_or(line);
-        let last = (line..self.lines.count()).find(|&j| edges(j).is_none_or(|e| e.1)).unwrap_or(line);
-        Some((first, last))
+        })
     }
 
     pub fn frame(&self, line: usize) -> &Frame {
@@ -89,13 +87,12 @@ impl Document {
     }
 
     pub fn fold_head(&self, line: usize) -> Option<usize> {
-        let fold = |j: usize| self.heights.fold(j);
-        matches!(fold(line), Fold::Head | Fold::Member).then(|| (0..=line).rev().find(|&j| fold(j) == Fold::Head).unwrap_or(line))
+        ranges::fold_head(line, |j| self.heights.fold(j))
     }
 
     pub fn folded_end(&self, head: usize) -> usize {
-        let last = (head + 1..self.lines.count()).take_while(|&i| self.heights.fold(i) == Fold::Member).last();
-        self.base + self.lines.end(last.unwrap_or(head))
+        let last = ranges::folded_end(self.lines.count(), head, |j| self.heights.fold(j));
+        self.base + self.lines.end(last)
     }
 
     #[cfg(test)]

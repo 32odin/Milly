@@ -5,6 +5,7 @@ use masonry::parley::{FontContext, LayoutContext};
 
 use super::super::Document;
 use crate::ui::editor::markdown::{Block, Callout, Part, Reveal};
+use milly_editor::document::ranges;
 
 impl Document {
     pub fn invalidate(&mut self, offset: usize) {
@@ -19,9 +20,7 @@ impl Document {
     }
 
     pub fn around(&self, i: usize, same: impl Fn(usize) -> bool, starts: impl Fn(usize) -> bool) -> (usize, usize) {
-        let first = (0..=i).rev().find(|&j| starts(j) || j == 0 || !same(j - 1)).unwrap_or(i);
-        let last = (i..self.lines.count()).find(|&j| j + 1 == self.lines.count() || !same(j + 1) || starts(j + 1)).unwrap_or(i);
-        (first, last)
+        ranges::around(self.lines.count(), i, same, starts)
     }
 
     pub fn code_run(&self, i: usize) -> (usize, usize) {
