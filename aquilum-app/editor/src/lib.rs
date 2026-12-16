@@ -8,4 +8,5 @@ pub mod document;
 pub mod highlight;
 pub mod history;
 pub mod markdown;
+pub mod outline;
 pub mod table;

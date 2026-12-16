@@ -1,12 +1,6 @@
 use super::item::Item;
 use super::*;
-use aquilum_core::markdown::list as grammar;
-
-fn unmarked(line: &str) -> &str {
-    let bare = line.trim_start();
-    let content = bare.strip_prefix('•').map(str::trim_start).or_else(|| grammar::item(bare).map(|item| &bare[item.content..]));
-    content.unwrap_or(line).trim_end()
-}
+use milly_editor::outline::unmarked;
 
 impl TextEditor {
     pub(in super::super) fn pasted_items(&self, text: &str) -> Option<String> {

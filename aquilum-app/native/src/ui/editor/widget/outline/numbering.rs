@@ -1,5 +1,5 @@
-use super::item::Item;
 use super::*;
+use milly_editor::outline::Numbering;
 
 fn listed(doc: &Document, i: usize) -> bool {
     let p = doc.paragraph(i);
@@ -11,27 +11,19 @@ pub(in super::super) fn renumbered(doc: &Document, edited: Range<usize>) -> Vec<
     while i > 0 && listed(doc, i - 1) {
         i -= 1;
     }
-    let mut counters: Vec<Option<u64>> = Vec::new();
+    let mut numbering = Numbering::default();
     let mut out = Vec::new();
     while i < doc.line_count() && (i <= last || listed(doc, i)) {
         let p = doc.paragraph(i);
         match &p.block {
             Block::Item(item) => {
-                let level = item.level();
-                let previous = counters.get(level).copied().flatten();
-                counters.resize(level, None);
-                let number = item.ordered.then(|| Item::parse(doc.slice(p.range())).and_then(|found| found.number())).flatten();
-                counters.push(number.map(|(digits, number)| {
-                    let expected = previous.map_or(if level == 0 { number } else { 1 }, |previous| previous + 1);
-                    if number != expected {
-                        out.push((p.start + digits.start..p.start + digits.end, expected.to_string()));
-                    }
-                    expected
-                }));
+                if let Some(edit) = numbering.item(item.level(), item.ordered, doc.slice(p.range()), p.start) {
+                    out.push(edit);
+                }
             }
-            _ if let Some(nest) = p.frame.list => counters.truncate(nest.level + 1),
+            _ if let Some(nest) = p.frame.list => numbering.nest(nest.level),
             _ if listed(doc, i) => {}
-            _ => counters.clear(),
+            _ => numbering.clear(),
         }
         i += 1;
     }

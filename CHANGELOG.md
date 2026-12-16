@@ -33,7 +33,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   classification/state/items/callouts/frames, plus document line offsets,
   Fenwick line heights, sparse per-line cache, interned per-line block cache,
   `Fold`, background-scan checkpoint tracking, the line-driven block-state
-  walker and scan batching;
+  walker and scan batching, plus outline/list item continuation and ordered-list
+  renumbering primitives;
   content media classification/HTML-image detection/embed
   detection and pure Markdown grammar moved to `milly-content` (re-exported by
   `aquilum-core::markdown`). The native editor keeps thin adapters and UI-only

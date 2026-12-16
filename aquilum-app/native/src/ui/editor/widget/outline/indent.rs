@@ -1,12 +1,5 @@
 use super::*;
-use aquilum_core::markdown::indent::TAB;
-
-fn outdent_width(line: &str) -> usize {
-    if line.starts_with('\t') {
-        return 1;
-    }
-    line.bytes().take(TAB).take_while(|b| *b == b' ').count()
-}
+use milly_editor::outline::outdent_width;
 
 impl TextEditor {
     pub(in super::super) fn indents(&self) -> bool {
