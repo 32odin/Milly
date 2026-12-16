@@ -10,36 +10,8 @@ use crate::text::content;
 use std::fs;
 use std::path::Path;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Side {
-    Absent,
-    Same,
-    Changed,
-}
-
-#[derive(Clone, Copy)]
-pub enum Action {
-    Push,
-    Pull,
-    DeleteLocal,
-    DeleteRemote,
-    Conflict,
-    Match,
-    Forget,
-}
-
-fn decide(local: Side, remote: Side, equal: bool) -> Option<Action> {
-    match (local, remote) {
-        (Side::Same, Side::Same) => None,
-        (Side::Absent, Side::Absent) => Some(Action::Forget),
-        (Side::Changed, Side::Changed) if equal => Some(Action::Match),
-        (Side::Changed, Side::Changed) => Some(Action::Conflict),
-        (Side::Changed, _) => Some(Action::Push),
-        (_, Side::Changed) => Some(Action::Pull),
-        (Side::Absent, Side::Same) => Some(Action::DeleteRemote),
-        (Side::Same, Side::Absent) => Some(Action::DeleteLocal),
-    }
-}
+pub use milly_sync::decide::{Action, Side};
+use milly_sync::decide::decide;
 
 pub fn settle<'a>(vault: &Vault<'_>, mut facts: Facts<'a>) -> Result<Option<(Facts<'a>, Action)>, SyncError> {
     let (local, hash) = local_change(vault.root, facts.path, facts.local, facts.record)?;

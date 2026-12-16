@@ -86,8 +86,11 @@
   primitives (`Lines`, `Blocks`, `Heights`, `Sparse`, `Fold`, `Checkpoints`,
   `Walker`, `Batcher`), plus outline/list editing and caret text primitives;
   shared Markdown grammar and embed detection live in `milly-content`.
-  Remaining architecture debt is the remaining UI layout/widget portions of
-  `milly-editor` plus speech/sync engines.
+  `milly-sync` now holds pure sync protocol primitives (remote descriptors,
+  decision table, progress and memory models) while core keeps transport/OAuth,
+  records SQLite and the worker. Remaining architecture debt is the remaining
+  UI layout/widget portions of `milly-editor`, further sync extraction and the
+  speech engine.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
   range without changing the active tab. Selected tabs use accent styling; the
   tab menu has Close selected / Close others for document, graph, book and empty

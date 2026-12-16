@@ -27,8 +27,9 @@ health (architecture and source checks only; no workspace dependencies)
 | --- | --- | --- |
 | `api` (`milly-api`) | Plugin contract: `Host`, commands, events, settings, views, blocks, documents, speech, scenes, manifests, `ActivePlugin` | none |
 | `content` (`milly-content`) | Pure Markdown content primitives shared by core, editor and exports: images/figures, media extension classification, HTML image detection, highlight syntax, tags, embed detection, pure Markdown grammar (indent/fence/line/list/quote) | none |
+| `sync` (`milly-sync`) | Pure sync protocol primitives: remote file/delta descriptors, local/remote decision table, progress counters/stages and persisted memory/large/size models | none |
 | `export` (`milly-export`) | Pure HTML/DOCX rendering, figure captions, local image embedding, OOXML | `content` |
-| `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync, speech engine, MCP; re-exports shared Markdown grammar from `content` | `content` |
+| `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared Markdown grammar from `content` and pure sync protocol types from `sync` | `content`, `sync` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
 | `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
@@ -137,9 +138,11 @@ The target is a thin core with small focused crates; the existing `native` and
    (using `milly-content` for media classification, embed/HTML detection and
    pure Markdown grammar) with thin native adapters. Next: the remaining
    UI-bound layout/widget extraction.
-2. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
-   `core`; move them behind plugin/host APIs when network/OAuth and model
-   lifecycle contracts exist. Until then they are deliberately not exposed to
+2. **Speech and sync engines.** Pure sync protocol pieces are being extracted
+   into `milly-sync` (decision table, progress, remote descriptors, memory
+   models); network/OAuth, SQLite records, filesystem scanning and the sync
+   worker remain in `core/src/sync`. `core/src/speech` stays in `core` until
+   model/plugin contracts exist. Both remain deliberately unexposed to
    untrusted plugins.
 
 ## Related documents

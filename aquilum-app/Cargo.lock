@@ -250,6 +250,7 @@ dependencies = [
  "libloading 0.8.9",
  "memchr",
  "milly-content",
+ "milly-sync",
  "notify",
  "ort",
  "pulldown-cmark",
@@ -3098,6 +3099,13 @@ dependencies = [
  "ureq",
  "uuid",
  "zip",
+]
+
+[[package]]
+name = "milly-sync"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

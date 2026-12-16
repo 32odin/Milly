@@ -1,0 +1,14 @@
+//! Pure Milly sync protocol primitives shared with core.
+//!
+//! Network transport, OAuth, SQLite records, filesystem scanning and the sync
+//! worker remain in `aquilum-core::sync`.
+
+pub mod decide;
+pub mod progress;
+pub mod records;
+pub mod remote;
+
+pub use decide::{Action, Side, decide};
+pub use progress::{Count, Progress, Stage};
+pub use records::{Large, Memory, Size};
+pub use remote::{Delta, RemoteFile};
