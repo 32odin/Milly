@@ -1,34 +1,22 @@
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
+use milly_editor::document::Checkpoints as Points;
+
 use super::super::markdown::State;
 use super::Document;
 use super::scan::{scan, walk};
 
-type Edited = ((usize, usize), isize);
-
 #[derive(Default)]
 pub(super) struct Checkpoints {
-    points: Vec<(usize, State)>,
+    points: Points,
     rx: Option<Receiver<Vec<(usize, State)>>>,
-    edits: Vec<Edited>,
-    covered: usize,
-    wanted: usize,
-    until: usize,
-}
-
-fn moved(at: usize, &((from, to), delta): &Edited) -> Option<usize> {
-    match at {
-        at if at <= from => Some(at),
-        at if at > to => Some(at.wrapping_add_signed(delta)),
-        _ => None,
-    }
 }
 
 impl Checkpoints {
     fn start(&mut self, rope: crop::Rope, from: usize, state: State) {
+        let until = self.points.begin();
         let (tx, rx) = channel();
-        let until = self.wanted;
-        (self.rx, self.edits, self.until) = (Some(rx), Vec::new(), until);
+        self.rx = Some(rx);
         let _ = aquilum_core::threads::background("контрольные точки", move || {
             let _zone = aq_trace::zone("фон: контрольные точки разбора");
             scan(rope, from, state, until, tx);
@@ -40,43 +28,45 @@ impl Checkpoints {
         let before = self.points.len();
         let finished = loop {
             match rx.try_recv() {
-                Ok(batch) => {
-                    let edits = &self.edits;
-                    self.points.extend(batch.into_iter().filter_map(|(at, state)| Some((edits.iter().try_fold(at, moved)?, state))));
-                }
+                Ok(batch) => self.points.apply(batch),
                 Err(TryRecvError::Empty) => break false,
                 Err(TryRecvError::Disconnected) => break true,
             }
         };
         if finished {
-            (self.rx, self.edits) = (None, Vec::new());
-            self.covered = self.covered.max(self.until);
+            self.rx = None;
+            self.points.finish();
         }
         finished || self.points.len() != before
     }
 
     fn reached(&self, byte: usize) -> bool {
-        self.covered >= byte || self.points.last().is_some_and(|&(at, _)| at >= byte)
+        self.points.reached(byte)
     }
 
     fn before(&self, byte: usize) -> Option<(usize, State)> {
-        let at = self.points.partition_point(|(at, _)| *at <= byte);
-        at.checked_sub(1).map(|i| self.points[i])
+        self.points.before(byte)
+    }
+
+    fn last(&self) -> Option<(usize, State)> {
+        self.points.last()
+    }
+
+    fn wanted(&self) -> usize {
+        self.points.wanted()
+    }
+
+    fn request(&mut self, byte: usize) {
+        self.points.request(byte);
     }
 
     fn edited(&mut self, window: (usize, usize), delta: isize) {
-        let edit = (window, delta);
-        self.points.retain_mut(|(at, _)| moved(*at, &edit).map(|to| *at = to).is_some());
-        self.covered = moved(self.covered, &edit).unwrap_or(window.0);
-        if self.rx.is_some() {
-            self.edits.push(edit);
-        }
+        self.points.edited(window, delta);
     }
 
     fn cut(&mut self, from: usize) {
         self.rx = None;
-        self.points.retain(|(at, _)| *at < from);
-        self.covered = self.covered.min(from);
+        self.points.cut(from);
     }
 }
 
@@ -86,9 +76,9 @@ impl Document {
     }
 
     fn want(&mut self, byte: usize) {
-        self.points.wanted = self.points.wanted.max(byte);
-        if self.windowed && self.points.rx.is_none() && !self.points.reached(self.points.wanted) {
-            let (from, state) = self.points.points.last().copied().unwrap_or_default();
+        self.points.request(byte);
+        if self.windowed && self.points.rx.is_none() && !self.points.reached(self.points.wanted()) {
+            let (from, state) = self.points.last().unwrap_or_default();
             self.points.start(self.full.clone(), from, state);
         }
     }
@@ -129,24 +119,5 @@ impl Document {
         if exit_changed {
             self.rescan_from(window.0);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{Checkpoints, State, channel};
-
-    #[test]
-    fn points_of_a_running_scan_follow_later_edits_and_the_end_is_reached() {
-        let (tx, rx) = channel();
-        let mut points = Checkpoints { rx: Some(rx), until: 400, ..Checkpoints::default() };
-        points.edited((100, 200), 5);
-        tx.send([50, 150, 300].map(|at| (at, State::default())).to_vec()).unwrap();
-        assert!(points.poll());
-        assert_eq!(points.points.iter().map(|(at, _)| *at).collect::<Vec<_>>(), [50, 305]);
-        assert!(!points.reached(400));
-        drop(tx);
-        assert!(points.poll());
-        assert!(points.reached(400));
     }
 }

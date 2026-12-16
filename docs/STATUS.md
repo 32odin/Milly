@@ -82,11 +82,11 @@
   every registrar (ADR-0043). `milly-editor` extraction has pure
   `change`/`history`, the Markdown table engine, the highlight tokenizer,
   Markdown inline spans/marks/reveal rules, Markdown block
-  classification/state/items/callouts/frames, and document indexing primitives
-  (`Lines`, `Heights`, `Sparse`, `Fold`); shared Markdown grammar and embed
-  detection live in `milly-content`. Remaining architecture debt is pure
-  document checkpoints/windowing and UI layout/widget portions of
-  `milly-editor` plus speech/sync engines.
+  classification/state/items/callouts/frames, and document indexing/checkpoint
+  primitives (`Lines`, `Heights`, `Sparse`, `Fold`, `Checkpoints`); shared
+  Markdown grammar and embed detection live in `milly-content`. Remaining
+  architecture debt is rope-bound window scanning and UI layout/widget portions
+  of `milly-editor` plus speech/sync engines.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
   range without changing the active tab. Selected tabs use accent styling; the
   tab menu has Close selected / Close others for document, graph, book and empty

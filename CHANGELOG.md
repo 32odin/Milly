@@ -31,10 +31,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   syntax-highlighting language table/tokenizer, Markdown inline spans, extra
   marks, bare URLs, mark selection helpers and reveal rules, Markdown block
   classification/state/items/callouts/frames, plus document line offsets,
-  Fenwick line heights, sparse per-line cache and `Fold`; content media
-  classification/HTML-image detection/embed detection and pure Markdown grammar
-  moved to `milly-content` (re-exported by `aquilum-core::markdown`). The native
-  editor keeps thin adapters and UI-only layout/session code.
+  Fenwick line heights, sparse per-line cache, `Fold` and background-scan
+  checkpoint tracking; content media classification/HTML-image detection/embed
+  detection and pure Markdown grammar moved to `milly-content` (re-exported by
+  `aquilum-core::markdown`). The native editor keeps thin adapters and UI-only
+  layout/session code.
 - Extracted shared helpers for duplicated UI, Lua-host, settings, plugin-cache
   and vault-TOML code; the full source-health audit (architecture boundaries,
   unused dependencies, dead code, duplicated blocks, gateways) is green.
