@@ -9,6 +9,7 @@ mod lines;
 mod scan;
 mod sparse;
 mod walker;
+pub mod window;
 
 pub use blocks::Blocks;
 pub use checkpoints::Checkpoints;

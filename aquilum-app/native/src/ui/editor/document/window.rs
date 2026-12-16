@@ -1,39 +1,31 @@
-use super::{Document, classify, heights, lines};
+use milly_editor::document::window::{self, JUMP, MARGIN, SPAN_BYTES};
 
-const MARGIN: usize = 3000;
-const JUMP: usize = 256;
-const SPAN_BYTES: usize = 512 * 1024;
+use super::{Document, classify, heights, lines};
 
 impl Document {
     fn back(&self, from: usize, lines: usize) -> usize {
         let line = self.line_of(from);
-        let by_bytes = self.line_start(self.line_of(from.saturating_sub(SPAN_BYTES)));
-        self.line_start(line.saturating_sub(lines)).max(by_bytes)
+        let by_bytes = self.line_of(from.saturating_sub(SPAN_BYTES));
+        self.line_start(window::back_line(line, by_bytes, lines))
     }
 
     fn forth(&self, from: usize, lines: usize) -> usize {
         let line = self.line_of(from);
         let last = self.count() - 1;
-        let by_bytes = self.line_end(self.line_of((from + SPAN_BYTES).min(self.len())));
-        self.line_end(line.saturating_add(lines).min(last)).min(by_bytes)
+        let by_bytes = self.line_of((from + SPAN_BYTES).min(self.len()));
+        self.line_end(window::forth_line(line, by_bytes, lines, last))
     }
 
     pub fn y_of(&self, offset: usize) -> f64 {
         let (len, end, inner) = (self.len(), self.end(), self.heights.total());
-        match offset {
-            o if o < self.base => self.above * o as f64 / self.base as f64,
-            o if o > end && len > end => self.above + inner + self.below * (o - end) as f64 / (len - end) as f64,
-            o => self.top(self.at_offset(o)),
+        match window::outside_y(offset, self.base, end, len, self.above, inner, self.below) {
+            Some(y) => y,
+            None => self.top(self.at_offset(offset)),
         }
     }
 
     fn byte_at(&self, y: f64) -> usize {
-        let (len, end, inner) = (self.len(), self.end(), self.heights.total());
-        if y < self.above {
-            return (self.base as f64 * (y / self.above).clamp(0.0, 1.0)) as usize;
-        }
-        let below = if self.below > 0.0 { ((y - self.above - inner) / self.below).clamp(0.0, 1.0) } else { 0.0 };
-        end + ((len - end) as f64 * below) as usize
+        window::byte_at(y, self.base, self.end(), self.len(), self.heights.total(), self.above, self.below)
     }
 
     pub fn track(&mut self, view: (f64, f64)) -> bool {
@@ -99,8 +91,9 @@ impl Document {
     pub(super) fn aligned(&mut self) -> bool {
         let Some((line, y, total)) = self.jump.take() else { return false };
         let inner = self.heights.total();
-        self.above = if self.base > 0 { (y - self.heights.top(line)).max(0.0) } else { 0.0 };
-        self.below = if self.end() < self.len() { (total - self.above - inner).max(0.0) } else { 0.0 };
+        let (above, below) = window::aligned(self.base, self.end(), self.len(), inner, total, self.heights.top(line), y);
+        self.above = above;
+        self.below = below;
         true
     }
 
