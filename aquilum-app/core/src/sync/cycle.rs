@@ -2,7 +2,7 @@ use super::decide::{settle, Action};
 use super::halt::Halt;
 use super::progress::Progress;
 use super::measure::survey;
-use super::records::{Large, Record, Records, Size};
+use super::records::{Record, Records};
 use super::remote::{Remote, RemoteError, RemoteFile};
 use super::scan::{absolute, service, LocalFile};
 use super::transfer::{execute, fail, Net};
@@ -14,11 +14,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 
-pub trait Watch: Sync {
-    fn measured(&self, large: Vec<Large>, size: Size);
-    fn progress(&self, progress: Progress);
-    fn stopped(&self) -> bool;
-}
+pub use milly_sync::watch::Watch;
 
 pub struct Vault<'a> {
     pub core: &'a Core,

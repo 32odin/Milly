@@ -7,6 +7,7 @@ pub mod account;
 pub mod decide;
 pub mod dropbox;
 pub mod dropbox_hash;
+pub mod halt;
 pub mod http;
 pub mod oauth;
 pub mod server;
@@ -16,6 +17,7 @@ pub mod remote;
 pub mod scan;
 pub mod time;
 pub mod view;
+pub mod watch;
 pub mod yandex;
 
 #[cfg(test)]
