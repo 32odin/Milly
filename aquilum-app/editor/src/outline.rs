@@ -68,6 +68,23 @@ pub fn paste_items(text: &str, item: &Item<'_>) -> Option<String> {
     Some(lines.map(str::trim_start).filter(|line| !line.is_empty()).fold(first, |out, line| out + &marker + line))
 }
 
+/// Compute line-wise indent/outdent edits for a selected block of lines.
+pub fn indent_edits(start: usize, lines: &str, more: bool, deepest: impl Fn(usize) -> bool) -> Vec<(Range<usize>, String)> {
+    let several = lines.contains('\n');
+    let mut edits = Vec::new();
+    let mut at = start;
+    for line in lines.split('\n') {
+        if !more {
+            edits.push((at..at + outdent_width(line), String::new()));
+        } else if !(several && line.trim().is_empty() || deepest(at)) {
+            edits.push((at..at, "\t".to_owned()));
+        }
+        at += line.len() + 1;
+    }
+    edits.retain(|(range, text)| !range.is_empty() || !text.is_empty());
+    edits
+}
+
 /// Result of pressing Enter inside a quoted line.
 pub enum QuoteBreak {
     Remove,
@@ -136,6 +153,17 @@ mod tests {
         assert_eq!(unmarked("  • pasted"), "pasted");
         assert_eq!(unmarked("12. item"), "item");
         assert_eq!(unmarked("  plain  "), "  plain");
+    }
+
+    #[test]
+    fn indent_edits_indent_lines_and_skip_blank_or_deepest_ones() {
+        let edits = indent_edits(10, "a\n\nb", true, |_| false);
+        assert_eq!(edits, vec![(10..10, "\t".to_owned()), (13..13, "\t".to_owned())]);
+        let edits = indent_edits(10, "a\nb", true, |at| at == 12);
+        assert_eq!(edits, vec![(10..10, "\t".to_owned())]);
+        let edits = indent_edits(10, "\t a\n  b", false, |_| false);
+        assert_eq!(edits, vec![(10..11, String::new()), (14..16, String::new())]);
+        assert!(indent_edits(0, "", false, |_| false).is_empty());
     }
 
     #[test]
