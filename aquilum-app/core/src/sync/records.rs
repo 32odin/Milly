@@ -20,18 +20,11 @@ const RECORDS: &str = "CREATE TABLE IF NOT EXISTS records (
          base TEXT
      ) WITHOUT ROWID";
 
-pub struct Record {
-    pub hash: String,
-    pub size: u64,
-    pub modified: u64,
-    pub remote: RemoteFile,
-}
-
 pub struct Records {
     connection: Connection,
 }
 
-pub use milly_sync::records::{Large, Memory, Size};
+pub use milly_sync::records::{Large, Memory, Record, Size};
 
 impl Records {
     pub fn open(path: &Path) -> rusqlite::Result<Self> {

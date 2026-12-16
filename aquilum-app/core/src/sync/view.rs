@@ -1,39 +1,10 @@
 use super::cycle::Vault;
-use super::records::Record;
 use super::remote::RemoteFile;
 use super::scan::key;
 use super::SyncError;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
-pub enum View {
-    Full(HashMap<String, RemoteFile>),
-    Delta { changed: HashMap<String, RemoteFile>, removed: HashSet<String> },
-}
-
-impl View {
-    pub fn paths(&self) -> impl Iterator<Item = &String> {
-        match self {
-            Self::Full(files) | Self::Delta { changed: files, .. } => files.keys(),
-        }
-    }
-
-    pub fn get<'a>(&'a self, path: &str, record: Option<&'a Record>) -> Option<&'a RemoteFile> {
-        match self {
-            Self::Full(files) => files.get(path),
-            Self::Delta { changed, removed } => {
-                changed.get(path).or_else(|| record.filter(|_| !removed_with_folder(removed, path)).map(|record| &record.remote))
-            }
-        }
-    }
-
-    pub fn emptied(&self) -> bool {
-        matches!(self, Self::Full(files) if files.is_empty())
-    }
-}
-
-fn removed_with_folder(removed: &HashSet<String>, path: &str) -> bool {
-    !removed.is_empty() && path.match_indices('/').map(|(end, _)| &path[..end]).chain([path]).any(|prefix| removed.contains(prefix))
-}
+pub use milly_sync::view::View;
 
 pub fn observe(vault: &Vault<'_>) -> Result<(View, String), SyncError> {
     let same_scope = vault.records.state("scope")?.as_deref() == Some(vault.scope.fingerprint().as_str());

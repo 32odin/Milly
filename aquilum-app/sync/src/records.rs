@@ -1,5 +1,14 @@
 use serde::{Deserialize, Serialize};
 
+use crate::remote::RemoteFile;
+
+pub struct Record {
+    pub hash: String,
+    pub size: u64,
+    pub modified: u64,
+    pub remote: RemoteFile,
+}
+
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Memory {
     pub done: Option<u64>,
