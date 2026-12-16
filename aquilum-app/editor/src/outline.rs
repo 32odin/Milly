@@ -60,6 +60,14 @@ pub fn unmarked(line: &str) -> &str {
     content.unwrap_or(line).trim_end()
 }
 
+/// Reflow pasted multi-line text as continuation items of `item`.
+pub fn paste_items(text: &str, item: &Item<'_>) -> Option<String> {
+    let marker = format!("\n{}{}", item.indent, item.next());
+    let mut lines = text.lines().map(unmarked);
+    let first = lines.next()?.to_owned();
+    Some(lines.map(str::trim_start).filter(|line| !line.is_empty()).fold(first, |out, line| out + &marker + line))
+}
+
 /// Result of pressing Enter inside a quoted line.
 pub enum QuoteBreak {
     Remove,
@@ -128,6 +136,15 @@ mod tests {
         assert_eq!(unmarked("  • pasted"), "pasted");
         assert_eq!(unmarked("12. item"), "item");
         assert_eq!(unmarked("  plain  "), "  plain");
+    }
+
+    #[test]
+    fn pasted_lines_become_continuation_items_without_duplicate_markers() {
+        let item = Item::parse("  - first").unwrap();
+        assert_eq!(paste_items("one\ntwo\n\n  - three", &item).unwrap(), "one\n  - two\n  - three");
+        let ordered = Item::parse("3. [ ] a").unwrap();
+        assert_eq!(paste_items("x\n4. y", &ordered).unwrap(), "x\n4. [ ] y");
+        assert_eq!(paste_items("single", &item).unwrap(), "single");
     }
 
     #[test]

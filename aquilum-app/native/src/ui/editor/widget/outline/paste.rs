@@ -1,6 +1,5 @@
 use super::item::Item;
 use super::*;
-use milly_editor::outline::unmarked;
 
 impl TextEditor {
     pub(in super::super) fn pasted_items(&self, text: &str) -> Option<String> {
@@ -13,9 +12,6 @@ impl TextEditor {
         if range.start < p.start + item.content() {
             return None;
         }
-        let marker = format!("\n{}{}", item.indent, item.next());
-        let mut lines = text.lines().map(unmarked);
-        let first = lines.next()?.to_owned();
-        Some(lines.map(str::trim_start).filter(|line| !line.is_empty()).fold(first, |out, line| out + &marker + line))
+        milly_editor::outline::paste_items(text, &item)
     }
 }
