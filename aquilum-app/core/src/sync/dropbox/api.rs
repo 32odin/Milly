@@ -14,7 +14,7 @@ const RPC: &str = "https://api.dropboxapi.com/2/";
 pub const CONTENT: &str = "https://content.dropboxapi.com/2/";
 
 pub struct Api {
-    http: Http,
+    http: Http<Account>,
     rpc: &'static str,
 }
 

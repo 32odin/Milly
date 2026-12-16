@@ -27,7 +27,7 @@ health (architecture and source checks only; no workspace dependencies)
 | --- | --- | --- |
 | `api` (`milly-api`) | Plugin contract: `Host`, commands, events, settings, views, blocks, documents, speech, scenes, manifests, `ActivePlugin` | none |
 | `content` (`milly-content`) | Pure Markdown content primitives shared by core, editor and exports: images/figures, media extension classification, HTML image detection, highlight syntax, tags, embed detection, pure Markdown grammar (indent/fence/line/list/quote), generic byte-content abstraction + read/splice/collect/Blake3 hashing | blake3 |
-| `sync` (`milly-sync`) | Pure sync protocol primitives: remote trait/errors and file/delta descriptors, local/remote decision table, record model, full/delta view lookup, progress counters/stages, persisted memory/large/size models and Dropbox block-content hashing | `content`, sha2, ureq |
+| `sync` (`milly-sync`) | Pure sync protocol primitives: remote trait/errors and file/delta descriptors, retrying HTTP transport/dialect/auth hook and stream copy, local/remote decision table, record model, full/delta view lookup, progress counters/stages, persisted memory/large/size models and Dropbox block-content hashing | `content`, sha2, ureq, serde_json |
 | `export` (`milly-export`) | Pure HTML/DOCX rendering, figure captions, local image embedding, OOXML | `content` |
 | `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content` and pure sync protocol types from `sync` | `content`, `sync` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
@@ -141,8 +141,9 @@ The target is a thin core with small focused crates; the existing `native` and
    native adapters. Next: the remaining UI-bound layout/widget extraction.
 2. **Speech and sync engines.** Pure sync protocol pieces are being extracted
    into `milly-sync` (decision table, progress, remote contract/descriptors,
-   record/view models, memory models, Dropbox content hashing); network/OAuth
-   adapters, SQLite records store, filesystem scanning and the sync
+   retrying HTTP transport/dialect, record/view models, memory models, Dropbox
+   content hashing); provider OAuth/account, SQLite records store, filesystem
+   scanning and the sync
    worker remain in `core/src/sync`. `core/src/speech` stays in `core` until
    model/plugin contracts exist. Both remain deliberately unexposed to
    untrusted plugins.

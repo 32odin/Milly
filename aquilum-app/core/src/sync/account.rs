@@ -1,5 +1,6 @@
 use super::oauth::{Client, Tokens};
 use super::remote::RemoteError;
+use milly_sync::http::Auth;
 use crate::files::document::write_content_atomic;
 use crate::history::store::millis;
 use std::fs;
@@ -50,6 +51,16 @@ impl Account {
             saved
         };
         Ok(tokens.access.clone())
+    }
+}
+
+impl Auth for Account {
+    fn token(&self) -> Result<String, RemoteError> {
+        Account::token(self)
+    }
+
+    fn renew(&self) -> Result<String, RemoteError> {
+        Account::renew(self)
     }
 }
 

@@ -79,7 +79,7 @@ struct Failure {
 }
 
 pub struct Yandex {
-    http: Http,
+    http: Http<Account>,
     api: &'static str,
     root: String,
     pause: Duration,

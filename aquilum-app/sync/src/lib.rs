@@ -5,6 +5,7 @@
 
 pub mod decide;
 pub mod dropbox_hash;
+pub mod http;
 pub mod progress;
 pub mod records;
 pub mod remote;

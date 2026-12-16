@@ -87,9 +87,10 @@
   `Walker`, `Batcher`), plus outline/list editing and caret text primitives;
   shared Markdown grammar and embed detection live in `milly-content`.
   `milly-sync` now holds pure sync protocol primitives (remote trait/errors and
-  descriptors, decision table, record/view models, progress and memory models,
-  Dropbox content hashing) and `milly-content` owns the byte-content abstraction
-  while core keeps transport/OAuth,
+  descriptors, retrying HTTP dialect transport, decision table, record/view
+  models, progress and memory models, Dropbox content hashing) and
+  `milly-content` owns the byte-content abstraction while core keeps
+  OAuth/account,
   records SQLite and the worker; `milly-editor` also owns pure layout height
   estimation, window geometry, line-range/fold queries and aligned-slot fill.
   Remaining architecture debt is the remaining UI layout/widget portions of

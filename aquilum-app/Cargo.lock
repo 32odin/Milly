@@ -3108,6 +3108,7 @@ version = "0.1.0"
 dependencies = [
  "milly-content",
  "serde",
+ "serde_json",
  "sha2",
  "ureq",
 ]
