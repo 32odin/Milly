@@ -111,7 +111,8 @@ fn html_tags_and_backslash_escapes_become_spans() {
 #[test]
 fn marks_inside_taken_ranges_are_dropped() {
     let text = "`==код==` и ==да==";
-    let found = extra(text, &[0..text.find(" и").unwrap()]);
+    let range = 0..text.find(" и").unwrap();
+    let found = extra(text, std::slice::from_ref(&range));
     assert_eq!(found.len(), 1);
     assert_eq!(&text[found[0].inner.clone()], "да");
 }

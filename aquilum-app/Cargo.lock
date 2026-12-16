@@ -333,7 +333,6 @@ dependencies = [
  "objc2-core-video",
  "objc2-foundation 0.3.2",
  "png",
- "pulldown-cmark",
  "ratex-font",
  "ratex-katex-fonts",
  "ratex-layout",
@@ -2994,8 +2993,11 @@ dependencies = [
 name = "milly-editor"
 version = "0.1.0"
 dependencies = [
+ "milly-content",
+ "pulldown-cmark",
  "serde",
  "serde_json",
+ "unicode-segmentation",
 ]
 
 [[package]]

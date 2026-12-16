@@ -1,0 +1,9 @@
+//! Pure Markdown span/editing primitives. Rendering and layout stay in native.
+
+mod inline;
+mod mark;
+mod reveal;
+
+pub use inline::{Kind, Span, bare_urls, hashtags, inline, literal_ranges};
+pub use mark::{Mark, enclosing, highlight_at, word_at};
+pub use reveal::{Part, Reveal, touches};

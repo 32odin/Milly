@@ -28,7 +28,7 @@ pub(super) fn scripts(text: &str, symbol: char, kind: Kind) -> Vec<Span> {
         let close = lone
             .then(|| text[after..].find(|c: char| c == symbol || c.is_whitespace()).map(|i| after + i))
             .flatten()
-            .filter(|&at| at > after && text[at..].starts_with(symbol) && text[at + 1..].chars().next() != Some(symbol));
+            .filter(|&at| at > after && text[at..].starts_with(symbol) && !text[at + 1..].starts_with(symbol));
         match close {
             Some(close) => {
                 found.push(span(kind, open..close + 1, after..close));

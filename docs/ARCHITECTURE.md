@@ -26,7 +26,7 @@ health (architecture and source checks only; no workspace dependencies)
 | Crate | Responsibility | Internal dependencies allowed |
 | --- | --- | --- |
 | `api` (`milly-api`) | Plugin contract: `Host`, commands, events, settings, views, blocks, documents, speech, scenes, manifests, `ActivePlugin` | none |
-| `content` (`milly-content`) | Pure Markdown content primitives shared by editor and exports: images/figures, highlight syntax, tags, fence/image line helpers | none |
+| `content` (`milly-content`) | Pure Markdown content primitives shared by editor and exports: images/figures, media extension classification, HTML image detection, highlight syntax, tags, fence/image line helpers | none |
 | `export` (`milly-export`) | Pure HTML/DOCX rendering, figure captions, local image embedding, OOXML | `content` |
 | `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync, speech engine, MCP | none |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
@@ -34,7 +34,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
 | `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
-| `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history, Markdown table model/parse/serialize/merge/move/column fitting, syntax-highlighting language table and tokenizer; layout and widgets still live in `native/src/ui/editor` | none |
+| `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history, Markdown table model/parse/serialize/merge/move/column fitting, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection helpers and reveal rules; layout and widgets still live in `native/src/ui/editor` | `content` |
 | `health` (`aquilum-health`) | Repository checks: dependency direction, dead code, duplicates, single gateways, unfinished code | none |
 
 Hard rules:
@@ -125,10 +125,12 @@ The target is a thin core with small focused crates; the existing `native` and
 1. **`milly-editor` extraction (largest, last; in progress).** Done so far:
    `change` (mapping/narrowing; rope diff adapter stays in native), `history`
    (undo/redo, merge, rebase), the pure table engine (model, Markdown
-   parse/serialize, merges, structural edits, column fitting) and the pure
-   highlight language table/tokenizer live in `milly-editor` with thin native
-   adapters. Next: pure Markdown inline/block parsing and document windowing,
-   then UI-bound layout/widget extraction.
+   parse/serialize, merges, structural edits, column fitting), the pure
+   highlight language table/tokenizer, inline Markdown span parsing/marks/bare
+   URLs and reveal rules live in `milly-editor` (using `milly-content` for media
+   classification/HTML image detection) with thin native adapters. Next: pure
+   Markdown block parser and document windowing, then UI-bound layout/widget
+   extraction.
 2. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
    `core`; move them behind plugin/host APIs when network/OAuth and model
    lifecycle contracts exist. Until then they are deliberately not exposed to

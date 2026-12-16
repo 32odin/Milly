@@ -1,5 +1,5 @@
 fn run_is_double(text: &str, at: usize, symbol: char) -> bool {
-    text[..at].chars().next_back() != Some(symbol) && text[at + 2 * symbol.len_utf8()..].chars().next() != Some(symbol)
+    !text[..at].ends_with(symbol) && !text[at + 2 * symbol.len_utf8()..].starts_with(symbol)
 }
 
 pub(super) fn paired(text: &str, symbol: char, flanking: bool) -> Vec<(usize, usize)> {

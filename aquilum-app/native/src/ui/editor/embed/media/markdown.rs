@@ -52,10 +52,6 @@ pub fn is_embed(line: &str) -> bool {
     balanced && embeddable(&parse(line).src)
 }
 
-pub fn is_html_image(text: &str) -> bool {
-    text.get(..4).is_some_and(|start| start.eq_ignore_ascii_case("<img"))
-}
-
 pub fn parse(line: &str) -> EmbedLine {
     let spec = milly_content::parse_image(line);
     EmbedLine {
@@ -142,7 +138,7 @@ mod tests {
         let html = parse(r#"<img alt="x" src="Files/a b.png" width="150px" data-src="no" />"#);
         assert_eq!((html.src.as_str(), html.wiki, html.params.width, html.params.height), ("Files/a b.png", false, Some(150.0), None));
         assert_eq!(html.caption.as_deref(), Some("x"));
-        assert!(is_html_image("<IMG src=a.png>") && !is_html_image("<image>x"));
+        assert!(milly_content::is_html_image("<IMG src=a.png>") && !milly_content::is_html_image("<image>x"));
     }
 
     #[test]

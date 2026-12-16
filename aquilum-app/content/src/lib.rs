@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 pub mod highlight;
+pub mod media;
 pub mod tags;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -423,7 +424,8 @@ fn split_label(inner: &str) -> (&str, Option<&str>) {
     (target, label)
 }
 
-fn is_html_image(text: &str) -> bool {
+/// Whether a line starts with an `<img` HTML tag (case-insensitive).
+pub fn is_html_image(text: &str) -> bool {
     text.get(..4)
         .is_some_and(|start| start.eq_ignore_ascii_case("<img"))
 }

@@ -6,4 +6,5 @@
 pub mod change;
 pub mod highlight;
 pub mod history;
+pub mod markdown;
 pub mod table;

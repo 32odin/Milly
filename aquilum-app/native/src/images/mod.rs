@@ -8,10 +8,9 @@ use aquilum_core::recent::Recent;
 use masonry::peniko::{Blob, ImageAlphaType, ImageBrush, WeakBlob};
 
 mod decode;
-mod kind;
 mod shrink;
 
-pub use kind::{MediaKind, extension, kind};
+pub use milly_content::media::{EXTENSIONS, MediaKind, extension, kind};
 
 pub const MAX_WIDTH: u32 = 1600;
 const MIN_WIDTH: u32 = 320;
@@ -54,8 +53,6 @@ fn cache() -> std::sync::MutexGuard<'static, Cache> {
 fn modified(path: &Path) -> Option<SystemTime> {
     std::fs::metadata(path).ok().and_then(|m| m.modified().ok())
 }
-
-pub const EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
 
 pub fn show(width: f64) {
     SHOWN.store((width.ceil() as u32).clamp(MIN_WIDTH, MAX_WIDTH), Ordering::Relaxed);

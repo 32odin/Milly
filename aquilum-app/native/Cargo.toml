@@ -59,7 +59,6 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 zip = { workspace = true, features = ["deflate-flate2"] }
 toml = "1"
 uuid = { version = "1.23.5", features = ["v4"] }
-pulldown-cmark = { version = "0.13", default-features = false }
 regex = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 png = "0.18"
