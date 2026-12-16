@@ -7,5 +7,5 @@ mod reveal;
 
 pub use blocks::{Block, Callout, Frame, Item, Nest, State, classify};
 pub use inline::{Kind, Span, bare_urls, hashtags, inline, literal_ranges};
-pub use mark::{Mark, enclosing, highlight_at, word_at};
+pub use mark::{Mark, Toggle, enclosing, highlight_at, toggle, word_at};
 pub use reveal::{Part, Reveal, touches};

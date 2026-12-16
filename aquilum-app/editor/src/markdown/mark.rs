@@ -65,6 +65,20 @@ pub fn highlight_at(line: &str, selection: Range<usize>) -> Option<(Range<usize>
     select(&spans, Kind::Highlight, &selection).map(|s| (s.whole.clone(), s.inner.clone(), s.color))
 }
 
+pub enum Toggle {
+    Remove { whole: Range<usize>, inside: Range<usize> },
+    Wrap { target: Range<usize>, marker: &'static str },
+}
+
+/// Decide how toggling `mark` affects the current line-local selection.
+pub fn toggle(line: &str, selection: &Range<usize>, mark: Mark) -> Option<Toggle> {
+    if let Some((whole, inside)) = enclosing(line, mark, selection.clone()) {
+        return Some(Toggle::Remove { whole, inside });
+    }
+    let target = if selection.is_empty() { word_at(line, selection.start)? } else { selection.clone() };
+    Some(Toggle::Wrap { target, marker: mark.marker() })
+}
+
 pub fn word_at(line: &str, at: usize) -> Option<Range<usize>> {
     use unicode_segmentation::UnicodeSegmentation;
     line.split_word_bound_indices().map(|(start, word)| start..start + word.len()).find(|r| r.start <= at && at <= r.end && line[r.clone()].chars().any(char::is_alphanumeric))
@@ -107,6 +121,14 @@ mod tests {
         let (whole, inner, color) = highlight_at(plain, 0..plain.len()).unwrap();
         assert_eq!((&plain[whole], &plain[inner], color), ("==plain==", "plain", HighlightColor::Default));
         assert_eq!(highlight_at(plain, 0..0), None);
+    }
+
+    #[test]
+    fn toggle_removes_enclosing_mark_or_wraps_selection_and_word() {
+        assert!(matches!(toggle("a **b** c", &(4..5), Mark::Bold), Some(Toggle::Remove { whole, inside }) if whole == (2..7) && inside == (4..5)));
+        assert!(matches!(toggle("abc", &(0..0), Mark::Bold), Some(Toggle::Wrap { target, marker }) if target == (0..3) && marker == "**"));
+        assert!(matches!(toggle("abc", &(0..2), Mark::Italic), Some(Toggle::Wrap { target, marker }) if target == (0..2) && marker == "*"));
+        assert!(toggle("**", &(1..1), Mark::Bold).is_none());
     }
 
     #[test]
