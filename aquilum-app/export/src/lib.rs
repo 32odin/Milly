@@ -448,26 +448,21 @@ fn html_figures(body: &str, caption: &dyn Fn(usize, &str) -> String) -> String {
     let mut fence = None;
     for line in body.lines() {
         let trimmed = line.trim();
-        let first = trimmed.as_bytes().first().copied();
-        if let Some((ch, len)) = fence {
-            if trimmed.len() >= len && trimmed.bytes().take(len).all(|byte| byte == ch) {
+        if let Some(marker) = fence {
+            if milly_content::closes_fence(trimmed, marker) {
                 fence = None;
             }
             out.push_str(line);
             out.push('\n');
             continue;
         }
-        if let Some(byte) = first.filter(|byte| *byte == b'`' || *byte == b'~') {
-            let len = trimmed.bytes().take_while(|candidate| *candidate == byte).count();
-            if len >= 3 {
-                fence = Some((byte, len));
-                out.push_str(line);
-                out.push('\n');
-                continue;
-            }
+        if let Some(marker) = milly_content::fence_marker(trimmed) {
+            fence = Some(marker);
+            out.push_str(line);
+            out.push('\n');
+            continue;
         }
-        let image = (trimmed.starts_with("![") && trimmed.ends_with(')'))
-            || (trimmed.starts_with("![[") && trimmed.ends_with("]]"));
+        let image = milly_content::is_image_line(trimmed);
         if image {
             let parsed = milly_content::parse_image(trimmed);
             if let Some(figure_caption) = parsed.caption.as_deref().filter(|caption| !caption.trim().is_empty()) {
@@ -645,20 +640,17 @@ fn highlight_markdown(body: &str) -> String {
             continue;
         }
         first = false;
-        if let Some((byte, len)) = fence {
-            if trimmed.len() >= len && trimmed.bytes().take(len).all(|candidate| candidate == byte) {
+        if let Some(marker) = fence {
+            if milly_content::closes_fence(trimmed, marker) {
                 fence = None;
             }
             out.push_str(line);
             continue;
         }
-        if let Some(byte) = trimmed.bytes().next().filter(|byte| *byte == b'`' || *byte == b'~') {
-            let len = trimmed.bytes().take_while(|candidate| *candidate == byte).count();
-            if len >= 3 {
-                fence = Some((byte, len));
-                out.push_str(line);
-                continue;
-            }
+        if let Some(marker) = milly_content::fence_marker(trimmed) {
+            fence = Some(marker);
+            out.push_str(line);
+            continue;
         }
         let end = line.trim_end_matches(['\r', '\n']).len();
         let (content, newline) = line.split_at(end);

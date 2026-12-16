@@ -1,0 +1,132 @@
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use aquilum_health::source::{self, app_root};
+use aquilum_health::{tokens, verdict};
+use quote::ToTokens;
+
+fn workspace_members(root: &Path) -> BTreeMap<String, String> {
+    let text = std::fs::read_to_string(root.join("Cargo.toml")).expect("workspace Cargo.toml");
+    let manifest: toml::Table = text.parse().expect("workspace Cargo.toml");
+    let members = manifest
+        .get("workspace")
+        .and_then(|workspace| workspace.get("members"))
+        .and_then(toml::Value::as_array)
+        .expect("workspace members");
+    let mut packages = BTreeMap::new();
+    for member in members.iter().filter_map(toml::Value::as_str) {
+        let path = root.join(member).join("Cargo.toml");
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let manifest: toml::Table = text.parse().expect("member Cargo.toml");
+        let name = manifest
+            .get("package")
+            .and_then(|package| package.get("name"))
+            .and_then(toml::Value::as_str)
+            .expect("member package name");
+        packages.insert(name.to_owned(), member.replace('\\', "/"));
+    }
+    packages
+}
+
+fn internal_dependencies(root: &Path, member: &str, workspace: &BTreeSet<String>) -> BTreeSet<String> {
+    let path = root.join(member).join("Cargo.toml");
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let manifest: toml::Table = text.parse().expect("member Cargo.toml");
+    let mut tables: Vec<&toml::Table> = ["dependencies", "build-dependencies", "dev-dependencies"]
+        .iter()
+        .filter_map(|key| manifest.get(*key)?.as_table())
+        .collect();
+    if let Some(targets) = manifest.get("target").and_then(toml::Value::as_table) {
+        for target in targets.values().filter_map(toml::Value::as_table) {
+            tables.extend(
+                ["dependencies", "build-dependencies", "dev-dependencies"]
+                    .iter()
+                    .filter_map(|key| target.get(*key)?.as_table()),
+            );
+        }
+    }
+    tables
+        .iter()
+        .flat_map(|table| table.keys())
+        .filter(|name| workspace.contains(*name))
+        .cloned()
+        .collect()
+}
+
+fn allowed(name: &str) -> Option<&'static [&'static str]> {
+    match name {
+        "milly-api" | "aquilum-health" | "milly-content" | "aquilum-core" => Some(&[]),
+        "milly-export" => Some(&["milly-content"]),
+        "milly-kernel" => Some(&["milly-api", "aquilum-core"]),
+        "aquilum-android" => Some(&["aquilum-native"]),
+        "aquilum-native" => Some(&[
+            "milly-api",
+            "milly-kernel",
+            "milly-content",
+            "milly-export",
+            "aquilum-core",
+            "milly-plugin-hello",
+            "milly-plugin-mermaid",
+            "milly-plugin-math",
+            "milly-plugin-bases",
+            "milly-plugin-dataview",
+            "milly-plugin-speech",
+            "milly-plugin-books",
+        ]),
+        _ if name.starts_with("milly-plugin-") => Some(&["milly-api"]),
+        _ => None,
+    }
+}
+
+#[test]
+fn workspace_dependencies_follow_the_architecture_layers() {
+    let root = app_root();
+    let packages = workspace_members(&root);
+    let workspace: BTreeSet<String> = packages.keys().cloned().collect();
+    let mut findings = Vec::new();
+    for (name, member) in &packages {
+        let deps = internal_dependencies(&root, member, &workspace);
+        let Some(allowed) = allowed(name) else {
+            findings.push(format!("{member}/Cargo.toml: crate `{name}` is not classified in the architecture boundary table"));
+            continue;
+        };
+        for dep in deps {
+            if !allowed.contains(&dep.as_str()) {
+                findings.push(format!("{member}/Cargo.toml: `{name}` must not depend on `{dep}`"));
+            }
+        }
+    }
+    verdict("архитектурные слои", findings);
+}
+
+#[test]
+fn pure_layers_do_not_reference_ui_or_host_crates() {
+    let forbidden: &[(&str, &[&str])] = &[
+        ("api/", &["aquilum_core", "milly_kernel", "milly_content", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
+        ("content/", &["aquilum_core", "milly_kernel", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
+        ("export/", &["aquilum_core", "milly_kernel", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
+        ("kernel/", &["aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
+        ("plugins/", &["aquilum_core", "milly_kernel", "milly_content", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu"]),
+    ];
+    let sources = source::load();
+    let mut findings = Vec::new();
+    for source in source::production(&sources) {
+        for (prefix, banned) in forbidden {
+            if !source.path.starts_with(prefix) {
+                continue;
+            }
+            let mut words = Vec::new();
+            tokens::words(source.file.to_token_stream(), |word| words.push(word));
+            for word in words {
+                for name in *banned {
+                    if word == *name || word.starts_with(&format!("{name}_")) {
+                        findings.push(format!("{}: `{}` must stay behind the {prefix} boundary", source.path, name));
+                    }
+                }
+            }
+        }
+    }
+    findings.sort();
+    findings.dedup();
+    verdict("границы модулей", findings);
+}

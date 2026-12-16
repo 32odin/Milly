@@ -19,7 +19,6 @@ pub fn close(button: Option<PointerButton>) -> bool {
     button == Some(PointerButton::Auxiliary)
 }
 
-#[cfg(target_os = "linux")]
 pub fn paste_selection(button: Option<PointerButton>) -> bool {
     button == Some(PointerButton::Auxiliary)
 }

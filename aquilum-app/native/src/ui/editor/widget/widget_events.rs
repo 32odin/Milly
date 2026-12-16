@@ -65,8 +65,9 @@ impl TextEditor {
             self.hover_text(ctx, ctx.local_position(update.current.position));
         }
         self.tip.pointer(ctx, event);
-        #[cfg(target_os = "linux")]
-        if self.paste_primary(ctx, event) {
+        if crate::ui::platform::Platform::CURRENT.primary_selection()
+            && self.paste_primary(ctx, event)
+        {
             return;
         }
         if let PointerEvent::Down(_) = event {
@@ -145,8 +146,9 @@ impl TextEditor {
                     _ => None,
                 };
                 self.release_grips(ctx, up.map(|(_, pointer)| pointer));
-                #[cfg(target_os = "linux")]
-                self.select_primary();
+                if crate::ui::platform::Platform::CURRENT.primary_selection() {
+                    self.select_primary();
+                }
                 self.release_menu(ctx, up);
             }
             PointerEvent::Scroll(scroll) => {

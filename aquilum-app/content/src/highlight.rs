@@ -137,6 +137,18 @@ pub fn marker(inner: &str) -> Option<Marker> {
     })
 }
 
+/// Parse an explicit `#rrggbb` custom highlight color. Named aliases and
+/// malformed values return `None`; the result is shared by the parser and the
+/// editor's brace completion.
+pub fn custom_hex(raw: &str) -> Option<HighlightColor> {
+    let digits = raw.trim().strip_prefix('#')?;
+    if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    let byte = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
+    Some(HighlightColor::Custom([byte(0)?, byte(2)?, byte(4)?]))
+}
+
 fn alias(raw: &str) -> Option<HighlightColor> {
     let name = raw.trim().to_lowercase();
     Some(match name.as_str() {
@@ -147,14 +159,7 @@ fn alias(raw: &str) -> Option<HighlightColor> {
         "blue" | "синий" => HighlightColor::Blue,
         "green" | "зеленый" | "зелёный" => HighlightColor::Green,
         "purple" | "фиолетовый" => HighlightColor::Purple,
-        hex => {
-            let digits = hex.strip_prefix('#')?;
-            if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-                return None;
-            }
-            let byte = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
-            HighlightColor::Custom([byte(0)?, byte(2)?, byte(4)?])
-        }
+        hex => custom_hex(hex)?,
     })
 }
 
@@ -236,8 +241,8 @@ fn protected_ranges(line: &str) -> Vec<Range<usize>> {
     while at < bytes.len() {
         let rest = &line[at..];
         let byte = bytes[at];
-        if byte == b'`' {
-            let run = rest.bytes().take_while(|b| *b == b'`').count();
+        if byte == b'`' || byte == b'$' {
+            let run = rest.bytes().take_while(|b| *b == byte).count();
             let delimiter = &line[at..at + run];
             if let Some(close) = line[at + run..]
                 .find(delimiter)
@@ -245,23 +250,9 @@ fn protected_ranges(line: &str) -> Vec<Range<usize>> {
             {
                 ranges.push(at..close);
                 at = close;
-                continue;
+            } else {
+                at += run;
             }
-            at += run;
-            continue;
-        }
-        if byte == b'$' {
-            let run = rest.bytes().take_while(|b| *b == b'$').count();
-            let delimiter = &line[at..at + run];
-            if let Some(close) = line[at + run..]
-                .find(delimiter)
-                .map(|offset| at + run + offset + run)
-            {
-                ranges.push(at..close);
-                at = close;
-                continue;
-            }
-            at += run;
             continue;
         }
         if byte == b'[' || (byte == b'!' && bytes.get(at + 1) == Some(&b'[')) {

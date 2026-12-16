@@ -11,4 +11,6 @@ workspace = ".."
 syn = { version = "2", default-features = false, features = ["full", "parsing", "printing", "visit", "visit-mut"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 quote = "1"
+
+[dev-dependencies]
 toml = "1"

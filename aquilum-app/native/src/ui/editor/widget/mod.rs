@@ -50,7 +50,6 @@ mod pages;
 mod pairs;
 mod paste;
 mod pointer;
-#[cfg(target_os = "linux")]
 mod primary;
 pub use paste::Smart;
 #[cfg(any(target_os = "android", test))]

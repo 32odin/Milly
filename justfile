@@ -9,6 +9,14 @@ check:
 test-fast:
     cd aquilum-app && cargo test -p milly-api && cargo test -p milly-content && cargo test -p milly-kernel lua && cargo test -p milly-plugin-bases
 
+# Architecture boundary and dependency checks (fast; run on architecture slices).
+architecture:
+    cd aquilum-app && cargo test -p aquilum-health --test architecture --test dependencies
+
+# Full source-health audit (includes duplicate-code debt; see docs/ARCHITECTURE.md).
+health:
+    cd aquilum-app && cargo test -p aquilum-health
+
 # Narrow per-slice loop. Example: just test-slice aquilum-native app::search
 test-slice crate filter:
     cd aquilum-app && cargo check -p {{crate}} --tests && cargo test -p {{crate}} --lib {{filter}}

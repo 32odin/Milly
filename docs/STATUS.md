@@ -67,6 +67,12 @@
   changes; full workspace and visual regression are gates at the end of a series
   of slices, before release, or in CI, not per-push steps. `just test-slice
   <crate> <filter>` is the narrow loop; `just test-release` is the full gate.
+- **Architecture contract:** `docs/ARCHITECTURE.md` is the working layer map,
+  data-ownership and debt document; `docs/ROADMAP.md` §14C records technical
+  answers for questions 8-15. `health/tests/architecture.rs` enforces crate
+  dependency direction and source import boundaries, and `just architecture`
+  runs it with the unused-dependency check. Remaining duplicate-code debt in
+  `no_copied_code` is tracked there and paid down by extraction.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
   range without changing the active tab. Selected tabs use accent styling; the
   tab menu has Close selected / Close others for document, graph, book and empty

@@ -75,6 +75,21 @@ AQUILUM_VISUAL_UPDATE=1 \
   cargo test -p aquilum-native --lib visual_regression -- --ignored --nocapture
 ```
 
+## Architecture checks
+
+```bash
+# layer dependency direction + source import boundaries
+cargo test -p aquilum-health --test architecture --test dependencies
+
+# full source-health audit (dead code, duplicates, gateways, unfinished code)
+cargo test -p aquilum-health
+```
+
+`just architecture` runs the boundary check; `just health` runs the full audit.
+The dependency table and ownership invariants live in `docs/ARCHITECTURE.md`.
+Known duplicate-code debt in `no_copied_code` is tracked there and should be
+paid down by extracting shared helpers, not by growing an allowlist.
+
 ## Quality gates
 
 ```bash

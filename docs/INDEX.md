@@ -9,6 +9,7 @@ task explicitly needs it.
 
 | Task | Read first | Then | Tests |
 | --- | --- | --- | --- |
+| Architecture boundaries / debt | `docs/ARCHITECTURE.md` | `health/tests/architecture.rs`, `docs/ROADMAP.md` §14C | `cargo test -p aquilum-health --test architecture --test dependencies` |
 | Plugin contract / host API | `aquilum-app/api/src/lib.rs` | `kernel/src/lib.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
 | Commands / events / settings registry | `kernel/src/{command,event,settings}.rs` | `api/src/lib.rs` | `cargo test -p milly-kernel` |
 | Built-in plugin | `native/src/plugins.rs` | `native/src/app/{init,plugins}.rs` | `cargo test -p aquilum-native plugins` |
@@ -37,6 +38,7 @@ task explicitly needs it.
 | Regex replace | `docs/adr/ADR-0038-regex-replace.md` | `native/src/app/replace.rs`, `native/src/ui/editor/widget/find.rs` | `cargo test -p aquilum-native --lib app::tests::replace_folder` |
 | Regex find | `docs/adr/ADR-0039-regex-find.md` | `native/src/ui/editor/widget/find.rs`, `native/src/app/find.rs`, `native/src/patterns.rs` | `cargo test -p aquilum-native --lib app::tests::notes::find` |
 | Multi-select tabs | `docs/adr/ADR-0040-multi-select-tabs.md` | `native/src/tabs/mod.rs`, `native/src/ui/titlebar/tab.rs`, `native/src/app/tabs/titlebar.rs` | `cargo test -p aquilum-native --lib app::tests::dialogs::tabs`, `cargo test -p aquilum-native --lib tabs::tests` |
+| Active plugin versions (API v6) | `docs/adr/ADR-0041-active-plugin-versions.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,base_views}.rs`, `plugins/bases/src/{base,table}.rs`, `native/src/plugins.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p milly-plugin-bases`, `cargo test -p aquilum-native --lib app::tests::plugins::a_base_requirement` |
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 

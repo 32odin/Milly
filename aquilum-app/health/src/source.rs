@@ -4,10 +4,30 @@ use quote::ToTokens;
 use syn::visit_mut::VisitMut;
 use syn::{Attribute, Item, Meta};
 
-const ROOTS: [&str; 7] = ["native/src/lib.rs", "native/src/main.rs", "native/build.rs", "core/src/lib.rs", "android/src/lib.rs", "api/src/lib.rs", "kernel/src/lib.rs"];
+const ROOTS: [&str; 9] = [
+    "native/src/lib.rs",
+    "native/src/main.rs",
+    "native/build.rs",
+    "core/src/lib.rs",
+    "android/src/lib.rs",
+    "api/src/lib.rs",
+    "kernel/src/lib.rs",
+    "content/src/lib.rs",
+    "export/src/lib.rs",
+];
 const CHECKS: &str = "health/src/lib.rs";
 const CHECK_TESTS: &str = "health/tests";
-const SOURCE_DIRS: [&str; 7] = ["native/src", "core/src", "android/src", "health/src", "health/tests", "api/src", "kernel/src"];
+const SOURCE_DIRS: [&str; 9] = [
+    "native/src",
+    "core/src",
+    "android/src",
+    "health/src",
+    "health/tests",
+    "api/src",
+    "kernel/src",
+    "content/src",
+    "export/src",
+];
 
 /// Plugin crates are discovered from `plugins/*/src/lib.rs`, so a new plugin
 /// does not have to be added to a health-gate table by hand.

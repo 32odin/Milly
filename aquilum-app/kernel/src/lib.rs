@@ -197,7 +197,8 @@ impl KernelHost {
         self.settings.set_owner(owner);
     }
 
-    /// Plugin-provided `.base` view types (ADR-0023).
+    /// Plugin-provided `.base` view types (ADR-0023), for renderer tests.
+    #[cfg(test)]
     pub fn base_view_registry(&self) -> &BaseViewRegistry {
         &self.base_views
     }

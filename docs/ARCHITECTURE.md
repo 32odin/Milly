@@ -1,75 +1,154 @@
-# Milly architecture (working map)
+# Milly architecture
 
-Milly is a fork of Aquilum reworked toward a modular core and a plugin platform.
-This document records the intended boundaries and the current reality; ADRs hold
-the decisions.
+This document is the architecture contract for Milly: the boundaries, the data
+ownership rules and the debt we are deliberately paying down. Decisions that
+change a contract live in `docs/adr/`; this file records the working model.
 
-## Intended layers
+Milly is a fork of Aquilum reworked toward a thin core and a plugin platform.
+The source of truth is always plain Markdown on disk. The architecture exists to
+keep that invariant while letting the app grow through plugins instead of
+through vendor patches.
+
+## Layer map
 
 ```text
-plugins/*  ──►  api  ◄──  kernel  ◄──  editor  ◄──  native
-   │                         │
-   └──────── only `api` ─────┘
+plugins/*  ──►  api  ◄──  kernel  ◄──  editor (target)  ◄──  native  ◄──  android
+                  ▲          │
+                  │          └── core (upstream engine: files, search, merge, sync, speech, MCP)
+                  │
+             content ◄── export
+
+health (architecture and source checks only; no workspace dependencies)
 ```
 
-- `api` — stable plugin contract (`Host`, commands, views, bases, documents,
-  speech, editor, scene, manifest).
-- `kernel` — headless registries: manifests, commands, events, settings, views,
-  base views, renderers, documents, speech, Lua packs.
-- `editor` — markdown document model and editor-facing logic (target crate; today
-  much of it still lives in `native/src/ui/editor`).
-- `native` — Masonry/vello UI, OS integration, file pickers, jobs.
-- `core` — upstream Aquilum engine (files, search, history, merge, sync, MCP).
-- `plugins/*` — compile-time plugins; must depend on `api` only (own renderer
-  engine is allowed).
+### Crates and responsibilities
 
-## Current reality / debt
+| Crate | Responsibility | Internal dependencies allowed |
+| --- | --- | --- |
+| `api` (`milly-api`) | Plugin contract: `Host`, commands, events, settings, views, blocks, documents, speech, scenes, manifests, `ActivePlugin` | none |
+| `content` (`milly-content`) | Pure Markdown content primitives shared by editor and exports: images/figures, highlight syntax, tags, fence/image line helpers | none |
+| `export` (`milly-export`) | Pure HTML/DOCX rendering, figure captions, local image embedding, OOXML | `content` |
+| `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync, speech engine, MCP | none |
+| `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
+| `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
+| `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs | `api`, `kernel`, `content`, `export`, `core`, built-in plugins |
+| `android` | Mobile wrapper | `native` |
+| `editor` (`milly-editor`) | Target crate for the pure editor model/layout; today much of it still lives in `native/src/ui/editor` | planned: `api`, `kernel` |
+| `health` (`aquilum-health`) | Repository checks: dependency direction, dead code, duplicates, single gateways, unfinished code | none |
 
-- `content` (`milly-content`) is the first extracted pure crate: image syntax,
-  captions, labels, parameters and `FigureIndex` numbering/references. Editor and
-  export now share it.
-- `native/src` is still a monolith: UI, editor, reader, settings, exports,
-  catalog, themes. ~90k lines, 940 files.
-- `Host` owns `HashMap<WindowId, WindowHost>` plus one shared `Core`/`EventHub`
-  and a multi-root watcher: desktop windows each show one vault (ADR-0026). Every
-  per-window piece (App, render root, renderer, input/IME, window state, plugin
-  host, appearance) lives on `WindowHost`; the process exits with the last window.
-- `milly-export` now owns pure HTML/DOCX: markdown rendering, figure captions,
-  local image embedding, OOXML tables/links/images. Native `export.rs` only keeps
-  file pickers, background jobs, splash/retry and PDF layout.
-- Figure numbering: `milly-content::FigureIndex` scans source (skipping fenced
-  code) and resolves labels. HTML/DOCX replace `[[#fig:name]]` before rendering;
-  the editor caches the same index in `Document` and paints rule-aware inline
-  reference boxes. HTML/DOCX also append the `entries()` figure list. The editor
-  still numbers captions for layout through `Document::figure_number`; keep the
-  two scans aligned when the image syntax changes.
-- Plugin lifecycle now has one builder (`native/src/plugins.rs::build_runtime`:
-  built-ins + vault packs + activation + lock check). `App::install_plugins` only
-  swaps the result; catalog/profile reload still call the same builder.
-- `Subscription` is opaque and not cancelled; vault reload rebuilds the host.
-- Commands/views/settings/base kinds are stringly typed in the public fields and
-  manifests; specs expose typed-id accessors, and the kernel registries key by
-  `CommandId`/`ViewId`/`SettingKey`/`BaseViewKind`.
-- `RenderRequest` and `BaseViewRequest` expose `context()` and accessors
-  (`width()`, `notes()`, …); the kernel and built-in plugins use them. The fields
-  still duplicate context until the API-versioned removal.
+Hard rules:
 
-## Invariants
+- Dependencies point **down** the layer map only. An upward reference or a
+  plugin importing `kernel`/`native` is an architecture failure, not a style
+  preference.
+- `plugins/*` never receive Masonry widgets or raw coordinates; they return
+  declarative `Scene`/`ViewBody` data through `api`.
+- `api` changes require a new ADR and an `API_VERSION` bump. Additive defaults
+  keep older manifests loading.
+- No mass moves and no vendor patches. Extract a new crate beside the old code
+  and keep a thin adapter in `native`.
 
-- No mass moves; no vendor patches; add new crates alongside old code.
-- Plugins never get Masonry widgets or raw coordinates; hits are structured.
-- Host services are optional; a missing capability returns `None`/clear error.
-- AGPL-3.0-only; `API_VERSION` only with an ADR.
-- New code comments are English.
+`cargo test -p aquilum-health --test architecture` enforces the dependency table
+and the source-level import boundaries. `health` also guards dead code, unused
+dependencies, copied blocks and duplicate SQLite/thread gateways; see
+`docs/TESTING.md` for the tier commands.
 
-## Refactor strategy
+## Ownership and invariants
 
-Strangler fig: create a new crate, move one vertical slice, keep a thin adapter in
-`native`, run targeted tests, repeat. Do not reformat upstream code.
+### Vault and disk
 
-Suggested order:
+- Markdown files, attachments, `.milly/vault.toml`, `.milly/themes/<name>/theme.toml`,
+  `.milly/plugins/<id>/` and `.milly/plugins.lock` are **vault-portable**. They
+  travel with Syncthing, git or a USB stick.
+- App data (`settings.json`, `ui-state.sqlite3`, search index/metadata, caches,
+  secrets, sync records) is **device-local** and never copied into the vault.
+- The vault is the source of truth. The search index and metadata are
+  rebuildable caches: SQLite stores `PRAGMA user_version` and every schema change
+  ships with a migration and a migration test; Tantivy indexes live beside the
+  metadata in app data.
+- Hidden and service folders (`.git`, `.obsidian`, `.milly`, `.trash`, history
+  folders, conflict copies) are excluded from indexing and link scans.
+- External file changes are reconciled through the watcher, history snapshots
+  and conflict copies; keep the note text authoritative instead of adding a
+  private document format.
 
-1. `milly-content`: markdown/image/figure model and numbering.
-2. `milly-export`: HTML/DOCX rendering, fixtures.
-3. `milly-plugin-system`: built-ins/vault/catalog/lock lifecycle.
-4. `milly-editor`: document/editor logic (large; last).
+### Plugins
+
+- `kernel::PluginRegistry` validates manifests (`api_version`, unique ids,
+  plugin/manifest id match) before activation and isolates activation failures.
+- `Host` capabilities are optional methods returning `None`/clear errors; new
+  capabilities are added as default methods when possible.
+- Permissions (`vault_read`, `vault_write`, `network`, `filesystem`,
+  `microphone`) are enforced in the kernel/host while the owning plugin runs.
+- `native/src/plugins.rs::build_runtime` is the single place that builds
+  built-ins + vault packs + developer packs, activates them, publishes active
+  plugins with versions and checks `plugins.lock` drift.
+- Plugins are compile-time Rust crates or sandboxed Lua packs (plus `.millypack`
+  archives); there is no native dylib loading or Obsidian JavaScript execution.
+- A base requirement must fail explicitly (missing plugin, incompatible version,
+  invalid constraint) instead of silently rendering a different table.
+
+### Editor and UI
+
+- The editor is a UI/view over the document model: Markdown lives in `content`
+  for shared pure syntax and in `native/src/ui/editor` for layout/interaction
+  until the `milly-editor` extraction lands. Keep pure parsers/scanners in
+  `content` instead of duplicating them in the editor.
+- Plugin block/base renderers produce neutral `Scene` values; the editor and PDF
+  paint them through the same renderer registry.
+- UI appearance uses semantic tokens (`ui::theme`, `ui::tokens`), platform
+  decisions go through `ui::platform`, and controls use shared widgets. Rules
+  are in `docs/DESIGN.md`; `ui::lint` guards them.
+
+### Change protocol
+
+1. A slice is one vertical result: code + targeted tests + docs + one commit.
+2. Start with `cargo check -p <crate> --tests`, then the narrow test filter
+   (`just test-slice <crate> <filter>`). No two cargo commands against the same
+   target directory at once.
+3. Full workspace and visual regression are session/release/CI gates, not
+   per-slice steps. Run visual regression only for screens covered by committed
+   references (`docs/TESTING.md`).
+4. API/format changes get an ADR and an `API_VERSION` update; architecture
+   answers and decisions are recorded in `docs/ROADMAP.md` §14C or an ADR, not
+   only in chat.
+5. Before commit: `git diff --check`, targeted tests, architecture check, clean
+   `git status`.
+
+## Known debt and extraction order
+
+The target is a thin core with small focused crates; the existing `native` and
+`core` trees are moved by strangler-fig slices, never by wholesale moves.
+
+1. **`milly-editor` extraction (largest, last).** Move pure document model,
+   layout inputs and editor-facing logic out of `native/src/ui/editor` into an
+   `editor` crate behind `api`/`kernel`. Start with pure document/text logic
+   that currently has no UI dependencies.
+2. **Plugin lifecycle crate (`milly-plugin-system`).** `native/src/plugins.rs`,
+   `plugin_lock.rs`, `plugin_settings.rs` and catalog/GitHub installation still
+   live in `native`; move the headless parts behind `kernel` so registration,
+   lock, permissions and catalog policy are testable without Masonry.
+3. **Subscription cancellation.** `Subscription` is opaque and not cancelled;
+   vault reload rebuilds the host. Add cancellation hooks per registry once the
+   plugin-system crate exists.
+4. **Remove duplicated request fields.** `RenderRequest`/`BaseViewRequest`
+   keep both fields and `context()` accessors; migrate callers and remove the
+   duplicate fields in a planned API version.
+5. **`health` duplicate-code debt.** `no_copied_code` currently reports repeated
+   boilerplate blocks mostly in `native/src/ui` and a few in `kernel/src/lua.rs`.
+   Extract shared helpers (key activation, button/item rows, dialog headers,
+   Lua handler setup) until `cargo test -p aquilum-health` is fully green. Do
+   not suppress findings with a growing allowlist.
+6. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
+   `core`; move them behind plugin/host APIs when network/OAuth and model
+   lifecycle contracts exist. Until then they are deliberately not exposed to
+   untrusted plugins.
+
+## Related documents
+
+- [`ROADMAP.md`](ROADMAP.md) §14C — recorded answers to the Aquilum author
+  architecture questions.
+- [`DESIGN.md`](DESIGN.md) — UI design system and visual rules.
+- [`TESTING.md`](TESTING.md) — test tiers, slices and gates.
+- [`adr/`](adr/) — accepted architecture decisions (API versions, plugin
+  boundaries, multi-window, vault profile, Bases views).

@@ -39,10 +39,18 @@ pub fn select(text: String) {
     with(|clipboard| clipboard.set().clipboard(Primary).text(text));
 }
 
+#[cfg(not(target_os = "linux"))]
+pub fn select(_text: String) {}
+
 #[cfg(target_os = "linux")]
 pub fn selection() -> Option<String> {
     use arboard::{GetExtLinux, LinuxClipboardKind::Primary};
     with(|clipboard| clipboard.get().clipboard(Primary).text())
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn selection() -> Option<String> {
+    None
 }
 
 pub fn html() -> Option<String> {

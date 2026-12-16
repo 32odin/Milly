@@ -19,6 +19,7 @@ pub enum Platform {
 impl Platform {
     pub const CURRENT: Platform = current();
 
+    #[cfg(test)]
     pub fn from_os(os: &str) -> Self {
         match os {
             "windows" => Platform::Windows,

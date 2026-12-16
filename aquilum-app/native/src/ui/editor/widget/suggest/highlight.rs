@@ -27,12 +27,7 @@ fn label(color: HighlightColor) -> String {
 }
 
 fn custom_hex(query: &str) -> Option<HighlightColor> {
-    let digits = query.strip_prefix('#')?;
-    if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return None;
-    }
-    let byte = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
-    Some(HighlightColor::Custom([byte(0)?, byte(2)?, byte(4)?]))
+    milly_content::highlight::custom_hex(query)
 }
 
 fn filtered(query: &str) -> Vec<HighlightColor> {

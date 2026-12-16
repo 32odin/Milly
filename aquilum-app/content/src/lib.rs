@@ -199,16 +199,16 @@ impl FigureIndex {
             offset += line.len();
             let trimmed = line.trim();
             if let Some((ch, len)) = fence {
-                if trimmed.len() >= len && trimmed.bytes().take(len).all(|byte| byte == ch) {
+                if closes_fence(trimmed, (ch, len)) {
                     fence = None;
                 }
                 continue;
             }
-            if let Some((ch, len)) = fence_marker(trimmed) {
-                fence = Some((ch, len));
+            if let Some(marker) = fence_marker(trimmed) {
+                fence = Some(marker);
                 continue;
             }
-            if !image_line(trimmed) {
+            if !is_image_line(trimmed) {
                 continue;
             }
             let image = parse_image(line);
@@ -245,14 +245,14 @@ impl FigureIndex {
         for line in body.split_inclusive('\n') {
             let trimmed = line.trim_start();
             if let Some((ch, len)) = fence {
-                if trimmed.len() >= len && trimmed.bytes().take(len).all(|byte| byte == ch) {
+                if closes_fence(trimmed, (ch, len)) {
                     fence = None;
                 }
                 out.push_str(line);
                 continue;
             }
-            if let Some((ch, len)) = fence_marker(trimmed) {
-                fence = Some((ch, len));
+            if let Some(marker) = fence_marker(trimmed) {
+                fence = Some(marker);
                 out.push_str(line);
                 continue;
             }
@@ -282,7 +282,8 @@ impl FigureIndex {
     }
 }
 
-fn fence_marker(trimmed: &str) -> Option<(u8, usize)> {
+/// Opening Markdown code fence marker (` ``` ` or `~~~`) on a trimmed line.
+pub fn fence_marker(trimmed: &str) -> Option<(u8, usize)> {
     let byte = *trimmed.as_bytes().first()?;
     if byte != b'`' && byte != b'~' {
         return None;
@@ -291,7 +292,13 @@ fn fence_marker(trimmed: &str) -> Option<(u8, usize)> {
     (len >= 3).then_some((byte, len))
 }
 
-fn image_line(trimmed: &str) -> bool {
+/// Whether a trimmed line closes an open code fence.
+pub fn closes_fence(trimmed: &str, (byte, len): (u8, usize)) -> bool {
+    trimmed.len() >= len && trimmed.bytes().take(len).all(|candidate| candidate == byte)
+}
+
+/// Standalone Markdown image line (`![alt](src)` or `![[embed]]`).
+pub fn is_image_line(trimmed: &str) -> bool {
     (trimmed.starts_with("![") && trimmed.ends_with(')'))
         || (trimmed.starts_with("![[") && trimmed.ends_with("]]"))
 }
@@ -358,27 +365,6 @@ fn caption_with_label(spec: &ImageSpec) -> Option<String> {
         parts.push(format!("{{#{label}}}"));
     }
     (!parts.is_empty()).then(|| parts.join(" "))
-}
-
-/// Per-document figure counter. Numbers are never stored in the source.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Figures {
-    next: usize,
-}
-
-impl Figures {
-    pub fn new() -> Self {
-        Figures::default()
-    }
-
-    pub fn next_number(&mut self) -> usize {
-        self.next += 1;
-        self.next
-    }
-
-    pub fn count(&self) -> usize {
-        self.next
-    }
 }
 
 type ParsedParts = (Option<f64>, Option<f64>, Align, Option<[f64; 4]>, Option<String>);
@@ -495,14 +481,6 @@ mod tests {
         assert_eq!(spec.src, "Files/a b.png");
         assert_eq!(spec.caption.as_deref(), Some("Схема"));
         assert_eq!((spec.width, spec.height), (Some(150.0), Some(80.0)));
-    }
-
-    #[test]
-    fn figures_count_without_touching_the_source() {
-        let mut figures = Figures::new();
-        assert_eq!(figures.next_number(), 1);
-        assert_eq!(figures.next_number(), 2);
-        assert_eq!(figures.count(), 2);
     }
 
     #[test]
