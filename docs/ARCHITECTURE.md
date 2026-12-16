@@ -30,9 +30,9 @@ health (architecture and source checks only; no workspace dependencies)
 | `export` (`milly-export`) | Pure HTML/DOCX rendering, figure captions, local image embedding, OOXML | `content` |
 | `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync, speech engine, MCP | none |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
-| `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source | `api`, `kernel`, `core` |
+| `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
-| `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in registration/runtime wiring | `api`, `kernel`, `plugin-system`, `content`, `export`, `core`, built-in plugins |
+| `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
 | `editor` (`milly-editor`) | Target crate for the pure editor model/layout; today much of it still lives in `native/src/ui/editor` | planned: `api`, `kernel` |
 | `health` (`aquilum-health`) | Repository checks: dependency direction, dead code, duplicates, single gateways, unfinished code | none |
@@ -126,20 +126,12 @@ The target is a thin core with small focused crates; the existing `native` and
    layout inputs and editor-facing logic out of `native/src/ui/editor` into an
    `editor` crate behind `api`/`kernel`. Start with pure document/text logic
    that currently has no UI dependencies.
-2. **Plugin runtime builder.** `milly-plugin-system` now owns packages,
-   lock/settings persistence, cache, catalog and GitHub installation; native
-   keeps thin adapters. `native/src/plugins.rs` still builds built-in
-   registration and `PluginRuntime` because built-in command strings live in
-   `i18n` and the host uses the native `TextMeasure`. Next pass: pass built-ins
-   and text measure through host wiring so pack discovery/activation can move
-   into `milly-plugin-system`.
-3. **Subscription cancellation.** `Subscription` is opaque and not cancelled;
-   vault reload rebuilds the host. `milly-plugin-system` now exists; add
-   cancellation hooks per kernel registry.
-4. **Remove duplicated request fields.** `RenderRequest`/`BaseViewRequest`
+2. **Subscription cancellation.** `Subscription` is opaque and not cancelled;
+   vault reload rebuilds the host. Add cancellation hooks per kernel registry.
+3. **Remove duplicated request fields.** `RenderRequest`/`BaseViewRequest`
    keep both fields and `context()` accessors; migrate callers and remove the
    duplicate fields in a planned API version.
-5. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
+4. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
    `core`; move them behind plugin/host APIs when network/OAuth and model
    lifecycle contracts exist. Until then they are deliberately not exposed to
    untrusted plugins.

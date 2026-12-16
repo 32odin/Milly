@@ -1,15 +1,18 @@
-//! Headless plugin system: portable packages, vault lock/settings persistence,
-//! package cache, catalog and GitHub release installation.
+//! Headless plugin system: portable packages, vault lock/settings/profile
+//! persistence, package cache, catalog/GitHub installation and runtime build.
 //!
 //! This crate has no UI or Masonry dependencies. The native adapter keeps only
-//! the built-in plugin registration, i18n strings and host wiring.
+//! the built-in plugin implementations/i18n strings and supplies the native
+//! text measure to the runtime builder.
 
 pub mod plugin_cache;
 pub mod plugin_catalog;
 pub mod plugin_github;
 pub mod plugin_lock;
 pub mod plugin_package;
+pub mod plugin_runtime;
 pub mod plugin_settings;
+pub mod vault_profile;
 pub mod vault_toml;
 
 /// Folder inside a vault that holds portable Milly configuration and packs.

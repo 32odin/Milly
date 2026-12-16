@@ -74,10 +74,11 @@
   runs it with the unused-dependency check. The full `aquilum-health` audit is
   green after extracting shared helpers for duplicated code; keep it green by
   extracting helpers rather than adding allowlists. `milly-plugin-system` now
-  owns headless plugin packages, vault lock/settings/TOML persistence, cache,
-  catalog and GitHub installation, with thin native adapters; remaining
-  architecture debt is the plugin runtime builder, `milly-editor`, subscription
-  cancellation, duplicated request fields and speech/sync.
+  owns headless plugin packages, vault profile/lock/settings/TOML persistence,
+  cache, catalog, GitHub installation and the runtime builder (built-ins,
+  vault/dev packs, activation, lock drift), with thin native adapters; remaining
+  architecture debt is `milly-editor`, subscription cancellation, duplicated
+  request fields and speech/sync.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
   range without changing the active tab. Selected tabs use accent styling; the
   tab menu has Close selected / Close others for document, graph, book and empty
