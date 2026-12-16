@@ -4,12 +4,14 @@
 //! worker remain in `aquilum-core::sync`.
 
 pub mod decide;
+pub mod dropbox_hash;
 pub mod progress;
 pub mod records;
 pub mod remote;
 pub mod view;
 
 pub use decide::{Action, Side, decide};
+pub use dropbox_hash::{content_hash, hex};
 pub use progress::{Count, Progress, Stage};
 pub use records::{Large, Memory, Record, Size};
 pub use remote::{Delta, RemoteFile};

@@ -2988,6 +2988,7 @@ dependencies = [
 name = "milly-content"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "pulldown-cmark",
 ]
 
@@ -3105,7 +3106,9 @@ dependencies = [
 name = "milly-sync"
 version = "0.1.0"
 dependencies = [
+ "milly-content",
  "serde",
+ "sha2",
 ]
 
 [[package]]

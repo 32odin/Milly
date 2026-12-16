@@ -210,7 +210,6 @@ impl io::Read for ContentReader<'_> {
     }
 }
 
-#[cfg(test)]
 pub fn collect(content: &dyn Content) -> String {
     read_string(content, 0..content.byte_len()).unwrap()
 }

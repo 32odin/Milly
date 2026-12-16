@@ -10,6 +10,7 @@ workspace = ".."
 
 [dependencies]
 pulldown-cmark.workspace = true
+blake3 = "1.8.5"
 
 [lints]
 workspace = true

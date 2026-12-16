@@ -9,7 +9,9 @@ publish = false
 workspace = ".."
 
 [dependencies]
+milly-content = { path = "../content" }
 serde.workspace = true
+sha2 = "0.11.1"
 
 [lints]
 workspace = true

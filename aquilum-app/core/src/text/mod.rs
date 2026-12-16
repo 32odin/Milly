@@ -1,7 +1,7 @@
 pub mod calendar;
 pub mod cancel;
 pub mod collate;
-pub mod content;
+pub use milly_content::content;
 pub mod matcher;
 pub mod pieces;
 pub mod utf16;

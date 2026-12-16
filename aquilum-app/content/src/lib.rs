@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 
+pub mod content;
 pub mod highlight;
 pub mod markdown;
 pub mod media;

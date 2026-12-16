@@ -1,5 +1,4 @@
 use super::api::{ascii_json, Api, Body};
-use super::hash::content_hash;
 use super::{account_id, folders, timestamp, wait_for_changes, Dropbox, CLIENT};
 use crate::search::note_date::parse_at;
 use crate::sync::mock::{self, untouched, Reply, Request, BROKEN, BUSY};
@@ -75,14 +74,6 @@ fn an_upload_is_not_repeated_after_a_broken_connection() {
 
     assert!(matches!(sent, Err(RemoteError::Offline(_))), "{:?}", sent.err());
     assert_eq!(untouched(server), 1);
-}
-
-#[test]
-fn the_content_hash_follows_the_dropbox_block_scheme() {
-    let data: Vec<u8> = (0..9_000_003u32).map(|index| (index % 251) as u8).collect();
-
-    assert_eq!(content_hash(&data.as_slice()).unwrap(), "3059bcac3d0b8a504296934f7b4cc3b6d88cb1e64b003970498407e2ffc4eba2");
-    assert_eq!(content_hash(&&[][..]).unwrap(), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 }
 
 #[test]

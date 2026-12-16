@@ -21,7 +21,8 @@ task explicitly needs it.
 | Vault profile / lock | `native/src/{vault_profile,plugin_lock}.rs` | `native/src/app/{init,plugins}.rs`, `docs/VAULT-PROFILE.md` | `vault_profile`, `plugin_lock`, `plugins` |
 | Custom / Obsidian theme | `native/src/vault_theme.rs` | `native/src/ui/theme/*`, `docs/VAULT-PROFILE.md` | `cargo test -p aquilum-native vault_theme` |
 | Catalog / install | `native/src/plugin_catalog.rs` | `native/src/app/settings/catalog.rs`, `docs/PLUGIN-CATALOG.md` | `plugin_catalog`, `settings` |
-| Pure sync protocol primitives | `aquilum-app/sync/src/lib.rs` | `core/src/sync/{remote,decide,progress,records,view}.rs` re-exports/adapters | `cargo test -p milly-sync`, `cargo test -p aquilum-core --lib sync::` |
+| Pure sync protocol primitives | `aquilum-app/sync/src/lib.rs` | `core/src/sync/{remote,decide,progress,records,view}.rs`, `core/src/sync/dropbox/hash.rs` re-exports/adapters | `cargo test -p milly-sync`, `cargo test -p aquilum-core --lib sync::` |
+| Byte-content abstraction / hashing | `aquilum-app/content/src/content.rs` | `core/src/text/mod.rs` re-export, `native/src/rope.rs` Content impl | `cargo test -p milly-content`, `cargo test -p aquilum-core text::` |
 | Image captions / figures | `content/src/lib.rs` | `native/src/ui/editor/embed/media/*`, `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p milly-content`, `cargo test -p aquilum-native embed::media` |
 | HTML/DOCX export | `export/src/lib.rs` | `native/src/app/note_page/export.rs`, `native/src/app/note_page/menu.rs` | `cargo test -p milly-export`, native `html_export`/`docx_export` filters |
 | Settings UI | `native/src/ui/settings/schema/*` | `native/src/app/settings/*` | `cargo test -p aquilum-native settings` |
