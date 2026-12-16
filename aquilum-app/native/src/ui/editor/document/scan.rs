@@ -1,11 +1,8 @@
 use std::sync::mpsc::Sender;
 
-use milly_editor::document::Walker;
+use milly_editor::document::{Batcher, Walker};
 
 use super::super::markdown::State;
-
-const EVERY: usize = 1024;
-const BATCH: usize = 64;
 
 pub(super) fn walk(text: &crop::Rope, from: usize, state: State, front: usize, mut visit: impl FnMut(usize, &State) -> bool) -> State {
     let mut walker = Walker::new(from, state, front);
@@ -15,19 +12,8 @@ pub(super) fn walk(text: &crop::Rope, from: usize, state: State, front: usize, m
 
 pub(super) fn scan(rope: crop::Rope, from: usize, state: State, until: usize, tx: Sender<Vec<(usize, State)>>) {
     let front = if from == 0 { crate::frontmatter::bounds_of(&crate::rope::Text(&rope)).map_or(0, |found| found.body) } else { 0 };
-    let (mut batch, mut lines) = (Vec::new(), 0usize);
-    walk(&rope, from, state, front, |start, state| {
-        if lines % EVERY == 0 {
-            batch.push((start, *state));
-            if start >= until {
-                return false;
-            }
-            if batch.len() == BATCH && tx.send(std::mem::take(&mut batch)).is_err() {
-                return false;
-            }
-        }
-        lines += 1;
-        true
-    });
-    let _ = tx.send(batch);
+    let mut batcher = Batcher::new(until);
+    let mut send = |batch: Vec<(usize, State)>| tx.send(batch).is_ok();
+    walk(&rope, from, state, front, |start, state| batcher.visit(start, *state, &mut send));
+    batcher.finish(&mut send);
 }

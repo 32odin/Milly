@@ -32,8 +32,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   marks, bare URLs, mark selection helpers and reveal rules, Markdown block
   classification/state/items/callouts/frames, plus document line offsets,
   Fenwick line heights, sparse per-line cache, `Fold`, background-scan
-  checkpoint tracking and the line-driven block-state walker; content media
-  classification/HTML-image detection/embed
+  checkpoint tracking, the line-driven block-state walker and scan batching;
+  content media classification/HTML-image detection/embed
   detection and pure Markdown grammar moved to `milly-content` (re-exported by
   `aquilum-core::markdown`). The native editor keeps thin adapters and UI-only
   layout/session code.

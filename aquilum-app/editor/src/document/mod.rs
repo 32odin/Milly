@@ -4,12 +4,14 @@
 mod checkpoints;
 mod heights;
 mod lines;
+mod scan;
 mod sparse;
 mod walker;
 
 pub use checkpoints::Checkpoints;
 pub use heights::Heights;
 pub use lines::Lines;
+pub use scan::Batcher;
 pub use sparse::Sparse;
 pub use walker::Walker;
 
