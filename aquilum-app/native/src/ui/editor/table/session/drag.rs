@@ -1,7 +1,7 @@
 use masonry::kurbo::Point;
 
 use super::{Drag, Outcome, Session};
-use crate::ui::editor::table::model::{MIN_COL, MIN_ROW, Range2, Table};
+use crate::ui::editor::table::model::{MIN_COL, MIN_ROW, Range2};
 use crate::ui::editor::table::view::{Hit, Line, TableView};
 use crate::ui::keymap::gesture::DRAG_SLOP;
 
@@ -40,7 +40,7 @@ impl Session {
                 let along = if rows { p.y } else { p.x };
                 let count = if rows { view.model.rows() } else { view.model.cols() };
                 let raw = view.gap(along, rows, self.scroll_x);
-                let gap = valid_gap(&view.model, rows, block, raw, count);
+                let gap = milly_editor::table::valid_gap(&view.model, rows, block, raw, count);
                 self.drag = Drag::Strip { rows, block, at, moved: true, gap };
                 let line = match gap {
                     Some(g) => view.gap_line(g, rows, self.scroll_x, true),
@@ -88,20 +88,4 @@ impl Session {
         }
         Outcome::Repaint
     }
-}
-
-fn valid_gap(model: &Table, rows: bool, block: (usize, usize), raw: usize, count: usize) -> Option<usize> {
-    let ok = |g: usize| {
-        if g == block.0 || g == block.1 + 1 {
-            return false;
-        }
-        if g > block.0 && g <= block.1 {
-            return false;
-        }
-        !model.merges.iter().any(|m| if rows { m.top < g && g <= m.bottom } else { m.left < g && g <= m.right })
-    };
-    if ok(raw) {
-        return Some(raw);
-    }
-    (1..=count).find_map(|d| [raw.checked_sub(d), Some(raw + d).filter(|g| *g <= count)].into_iter().flatten().find(|g| ok(*g)))
 }

@@ -80,7 +80,8 @@
   folds the shared renderer fields into `RenderRequest`/`BaseViewRequest`'s
   `RenderContext` (ADR-0042); API v8 adds cancellable `Subscription`s across
   every registrar (ADR-0043). `milly-editor` extraction has pure
-  `change`/`history`, the Markdown table engine, the highlight tokenizer,
+  `change`/`history`, the Markdown table engine (including pure widget
+  navigation/selection/reorder-gap helpers), the highlight tokenizer,
   Markdown inline spans/marks/reveal rules, Markdown block
   classification/state/items/callouts/frames, and document indexing/checkpoint
   primitives (`Lines`, `Blocks`, `Heights`, `Sparse`, `Fold`, `Checkpoints`,

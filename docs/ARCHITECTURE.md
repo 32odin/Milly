@@ -35,7 +35,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
 | `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
-| `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history, document line index/interned block cache/Fenwick heights/sparse cache/checkpoint tracking/line walker/scan batching, Markdown table model/parse/serialize/merge/move/column fitting, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection helpers and reveal rules, Markdown block classification/state/items/callouts/frames, outline/list item continuation/renumbering helpers, caret text primitives (grapheme boundaries, erase, around, surrounding excerpt), pure layout height estimation, window geometry, line-range/fold queries including span merging and aligned-slot computation; layout and widgets still live in `native/src/ui/editor` | `content` |
+| `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history, document line index/interned block cache/Fenwick heights/sparse cache/checkpoint tracking/line walker/scan batching, Markdown table model/parse/serialize/merge/move/column fitting/widget navigation/selection text/reorder gaps, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection helpers and reveal rules, Markdown block classification/state/items/callouts/frames, outline/list item continuation/renumbering helpers, caret text primitives (grapheme boundaries, erase, around, surrounding excerpt), pure layout height estimation, window geometry, line-range/fold queries including span merging and aligned-slot computation; layout and widgets still live in `native/src/ui/editor` | `content` |
 | `health` (`aquilum-health`) | Repository checks: dependency direction, dead code, duplicates, single gateways, unfinished code | none |
 
 Hard rules:
@@ -126,7 +126,8 @@ The target is a thin core with small focused crates; the existing `native` and
 1. **`milly-editor` extraction (largest, last; in progress).** Done so far:
    `change` (mapping/narrowing; rope diff adapter stays in native), `history`
    (undo/redo, merge, rebase), the pure table engine (model, Markdown
-   parse/serialize, merges, structural edits, column fitting), the pure
+   parse/serialize, merges, structural edits, column fitting, widget navigation/
+   selection/reorder-gap helpers), the pure
    highlight language table/tokenizer, inline Markdown span parsing/marks/bare
    URLs, reveal rules, Markdown block classification/state/items/callouts/frames,
    and the document windowing primitives (line offsets, Fenwick line heights,
