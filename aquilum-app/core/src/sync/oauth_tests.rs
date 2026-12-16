@@ -1,4 +1,4 @@
-use super::{challenge, Client, Phone, Tokens, ADDRESS};
+use super::{Client, Phone, Tokens, ADDRESS};
 use crate::sync::remote::RemoteError;
 use crate::http::{Connection, Response};
 use crate::sync::Account;
@@ -36,11 +36,6 @@ const SCHEME: &str = "cloud-aquilum:///auth/finish?platform=android";
 
 fn redirecting(token: &'static str) -> Client {
     Client { phone: Phone::Redirect(SCHEME), ..client(token) }
-}
-
-#[test]
-fn the_challenge_matches_rfc_7636() {
-    assert_eq!(challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
 }
 
 #[test]

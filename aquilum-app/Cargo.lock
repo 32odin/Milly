@@ -244,7 +244,6 @@ dependencies = [
  "base64",
  "blake3",
  "bzip2",
- "getrandom 0.4.4",
  "httparse",
  "levenshtein_automata",
  "libloading 0.8.9",
@@ -3106,6 +3105,8 @@ dependencies = [
 name = "milly-sync"
 version = "0.1.0"
 dependencies = [
+ "base64",
+ "getrandom 0.4.4",
  "milly-content",
  "rusqlite",
  "serde",

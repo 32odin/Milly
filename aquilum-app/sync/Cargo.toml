@@ -9,6 +9,8 @@ publish = false
 workspace = ".."
 
 [dependencies]
+base64 = "0.22.1"
+getrandom = { version = "0.4.3", features = ["std"] }
 milly-content = { path = "../content" }
 rusqlite = { version = "0.40.1", features = ["bundled"] }
 serde.workspace = true

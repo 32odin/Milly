@@ -1,10 +1,7 @@
 use super::remote::RemoteError;
 use crate::history::store::millis;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use base64::Engine;
+use milly_sync::oauth::{challenge, random, reply};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
-use std::collections::HashMap;
 use std::io::{self, ErrorKind};
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -156,24 +153,8 @@ fn parse(url: &str) -> io::Result<Url> {
     Url::parse(url).map_err(|error| io::Error::new(ErrorKind::InvalidInput, error))
 }
 
-fn reply(query: &HashMap<String, String>, state: &str) -> Result<Option<String>, RemoteError> {
-    match (query.get("code"), query.get("error")) {
-        (Some(code), _) if query.get("state").map(String::as_str) == Some(state) => Ok(Some(code.clone())),
-        (Some(_), _) => Err(RemoteError::Failed("ответ входа не совпал с запросом".into())),
-        (None, Some(error)) => Err(RemoteError::Failed(format!("облако отказало во входе: {error}"))),
-        (None, None) => Ok(None),
-    }
-}
 
-fn random() -> io::Result<String> {
-    let mut bytes = [0u8; 32];
-    getrandom::fill(&mut bytes)?;
-    Ok(URL_SAFE_NO_PAD.encode(bytes))
-}
 
-fn challenge(verifier: &str) -> String {
-    URL_SAFE_NO_PAD.encode(Sha256::digest(verifier))
-}
 
 #[cfg(test)]
 #[path = "oauth_tests.rs"]
