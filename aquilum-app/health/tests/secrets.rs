@@ -63,6 +63,7 @@ fn no_private_keys_or_secret_files_are_committed() {
         ["-----BEGIN OPENSSH ", "PRIVATE KEY-----"].concat(),
         ["-----BEGIN ENCRYPTED ", "PRIVATE KEY-----"].concat(),
         ["untrusted comment: minisign encrypted ", "secret key"].concat(),
+        ["untrusted comment: rsign encrypted ", "secret key"].concat(),
     ];
     let mut findings = Vec::new();
     for path in files {
