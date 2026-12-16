@@ -34,7 +34,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
 | `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
-| `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history, document line index/Fenwick heights/sparse cache/checkpoint tracking, Markdown table model/parse/serialize/merge/move/column fitting, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection helpers and reveal rules, Markdown block classification/state/items/callouts/frames; layout and widgets still live in `native/src/ui/editor` | `content` |
+| `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history, document line index/Fenwick heights/sparse cache/checkpoint tracking/line walker, Markdown table model/parse/serialize/merge/move/column fitting, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection helpers and reveal rules, Markdown block classification/state/items/callouts/frames; layout and widgets still live in `native/src/ui/editor` | `content` |
 | `health` (`aquilum-health`) | Repository checks: dependency direction, dead code, duplicates, single gateways, unfinished code | none |
 
 Hard rules:
@@ -129,10 +129,11 @@ The target is a thin core with small focused crates; the existing `native` and
    highlight language table/tokenizer, inline Markdown span parsing/marks/bare
    URLs, reveal rules, Markdown block classification/state/items/callouts/frames,
    and the document windowing primitives (line offsets, Fenwick line heights,
-   sparse per-line cache, `Fold`, checkpoint point/edit tracking) live in
-   `milly-editor` (using `milly-content` for media classification, embed/HTML
-   detection and pure Markdown grammar) with thin native adapters. Next:
-   rope-bound window scanning and UI-bound layout/widget extraction.
+   sparse per-line cache, `Fold`, checkpoint point/edit tracking and the
+   line-driven block-state walker) live in `milly-editor` (using `milly-content`
+   for media classification, embed/HTML detection and pure Markdown grammar)
+   with thin native adapters. Next: rope frontmatter scanning batching and
+   UI-bound layout/widget extraction.
 2. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
    `core`; move them behind plugin/host APIs when network/OAuth and model
    lifecycle contracts exist. Until then they are deliberately not exposed to

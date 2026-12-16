@@ -5,11 +5,13 @@ mod checkpoints;
 mod heights;
 mod lines;
 mod sparse;
+mod walker;
 
 pub use checkpoints::Checkpoints;
 pub use heights::Heights;
 pub use lines::Lines;
 pub use sparse::Sparse;
+pub use walker::Walker;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Fold {
