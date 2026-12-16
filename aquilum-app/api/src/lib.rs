@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 7.
+//! Milly plugin contracts, API version 8.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 7;
+pub const API_VERSION: u32 = 8;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,7 +142,8 @@ typed_id!(BaseViewKind);
 
 /// One entry point: the host hands over its registries and the plugin wires
 /// itself in. Each registration returns a [`Subscription`] token identifying it;
-/// the token itself carries no drop hook.
+/// the token itself carries no drop hook and is released through the owning
+/// registrar's `cancel` method.
 pub trait Plugin: Send + 'static {
     fn id(&self) -> PluginId;
     fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error>;
@@ -221,6 +222,12 @@ pub trait Host {
 
 pub trait CommandRegistrar {
     fn register(&mut self, spec: CommandSpec, run: CommandRun) -> Subscription;
+
+    /// Cancel a command registration by token. Tokens are scoped to this
+    /// registrar; returns false when the token is unknown or already cancelled.
+    fn cancel(&mut self, _subscription: Subscription) -> bool {
+        false
+    }
 
     /// Like [`register`], and the host asks `check` before listing or running
     /// the command: it is available only when the predicate returns true
@@ -384,6 +391,11 @@ pub type EventActionHandler = Box<dyn FnMut(&Event) -> EventResult + Send>;
 pub trait EventBus {
     fn subscribe(&mut self, kind: EventKind, handler: EventHandler) -> Subscription;
 
+    /// Cancel an event handler or action subscription by token.
+    fn cancel(&mut self, _subscription: Subscription) -> bool {
+        false
+    }
+
     /// Like [`subscribe`], but the handler can return [`EventResult`] actions
     /// that the host applies after it returns. `permissions` lets the host
     /// reject note edits from a plugin that did not declare `vault_write`.
@@ -511,6 +523,10 @@ impl SettingSpec {
 /// Plugin settings. Registration stores specs; hosts own persistence and the UI.
 pub trait SettingsApi {
     fn register(&mut self, spec: SettingSpec) -> Subscription;
+    /// Cancel a setting registration by token.
+    fn cancel(&mut self, _subscription: Subscription) -> bool {
+        false
+    }
     fn get(&self, key: &str) -> Option<SettingValue>;
     fn set(&mut self, key: &str, value: SettingValue) -> Result<(), Error>;
     /// True for a registered `secret` setting (its value is a reference).
@@ -652,6 +668,10 @@ pub type BaseViewRender =
 /// it returns a neutral [`Scene`] and never touches the reader or Masonry.
 pub trait BaseViewRegistrar {
     fn register_base_view(&mut self, kind: BaseViewKind, render: BaseViewRender) -> Subscription;
+    /// Cancel a `.base` view registration by token.
+    fn cancel(&mut self, _subscription: Subscription) -> bool {
+        false
+    }
 }
 
 /// Host-side lookup used by the Bases dispatcher.
@@ -698,6 +718,10 @@ pub trait RendererRegistrar {
         needs: BlockNeeds,
         render: BlockRender,
     ) -> Subscription;
+    /// Cancel a block renderer registration by token.
+    fn cancel(&mut self, _subscription: Subscription) -> bool {
+        false
+    }
 }
 
 /// The active note as the host sees it. Insertions replace the selection and
@@ -774,6 +798,10 @@ pub trait SpeechApi {
     /// Observe partial/final dictation results (ADR-0018). Observation only:
     /// subscribers must not insert text; the host owns insertion.
     fn subscribe(&mut self, handler: SpeechHandler) -> Subscription;
+    /// Cancel a speech observer subscription by token.
+    fn cancel(&mut self, _subscription: Subscription) -> bool {
+        false
+    }
 }
 
 /// A fixed place a plugin view can live in (ADR-0020).
@@ -857,6 +885,10 @@ pub trait ViewRegistrar {
     fn update(&mut self, id: &ViewId, body: ViewBody) -> bool;
     /// Observe hits in this plugin's views.
     fn subscribe(&mut self, handler: ViewHandler) -> Subscription;
+    /// Cancel a view or view-hit handler registration by token.
+    fn cancel(&mut self, _subscription: Subscription) -> bool {
+        false
+    }
 }
 
 pub trait Log {
@@ -867,7 +899,8 @@ pub trait Log {
 
 /// Opaque registration handle token. The host decides what it points at. The
 /// token is plain data (no drop hook), so keeping or dropping it has no
-/// host-side effect by itself.
+/// host-side effect by itself; pass it to the matching registrar's `cancel`
+/// method to release the registration.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Subscription(u64);
 

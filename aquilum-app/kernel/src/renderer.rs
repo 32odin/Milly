@@ -20,6 +20,7 @@ struct Entry {
     render: BlockRender,
     needs_notes: bool,
     needs_dataview: bool,
+    subscription: Subscription,
 }
 
 struct Inner {
@@ -170,9 +171,23 @@ impl RendererRegistrar for RendererRegistry {
                 render,
                 needs_notes,
                 needs_dataview,
+                subscription,
             },
         );
         subscription
+    }
+
+    fn cancel(&mut self, subscription: Subscription) -> bool {
+        let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(language) = inner
+            .blocks
+            .iter()
+            .find_map(|(language, entry)| (entry.subscription == subscription).then(|| language.clone()))
+        else {
+            return false;
+        };
+        inner.blocks.remove(&language);
+        true
     }
 }
 
@@ -189,6 +204,17 @@ mod tests {
     use super::*;
     use milly_api::{BlockRender, RendererRegistrar};
     use std::sync::Mutex;
+
+    #[test]
+    fn cancelling_a_block_renderer_removes_it() {
+        let mut registry = RendererRegistry::new();
+        let subscription = registry.register_block("demo".into(), Arc::new(|_| Some(Scene::new())));
+        assert!(registry.can_render("demo"));
+        assert!(registry.cancel(subscription));
+        assert!(!registry.cancel(subscription));
+        assert!(!registry.can_render("demo"));
+        assert!(registry.render("demo", "", 100.0, 12.0, &[], None).is_none());
+    }
 
     #[test]
     fn renderers_see_the_active_plugins_of_the_vault() {

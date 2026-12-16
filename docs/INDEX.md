@@ -40,6 +40,7 @@ task explicitly needs it.
 | Multi-select tabs | `docs/adr/ADR-0040-multi-select-tabs.md` | `native/src/tabs/mod.rs`, `native/src/ui/titlebar/tab.rs`, `native/src/app/tabs/titlebar.rs` | `cargo test -p aquilum-native --lib app::tests::dialogs::tabs`, `cargo test -p aquilum-native --lib tabs::tests` |
 | Active plugin versions (API v6) | `docs/adr/ADR-0041-active-plugin-versions.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,base_views}.rs`, `plugins/bases/src/{base,table}.rs`, `native/src/plugins.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p milly-plugin-bases`, `cargo test -p aquilum-native --lib app::tests::plugins::a_base_requirement` |
 | Render context wrapper (API v7) | `docs/adr/ADR-0042-render-context-wrapper.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,base_views}.rs`, `plugins/*/src/lib.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p milly-plugin-bases` |
+| Cancellable subscriptions (API v8) | `docs/adr/ADR-0043-cancellable-subscriptions.md` | `api/src/lib.rs`, `kernel/src/{command,event,settings,views,base_views,renderer,speech}.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 
@@ -86,6 +87,6 @@ cargo deny check
   mass moves.
 - Figure numbering lives in `milly-content` (`FigureIndex`) for exports; the
   editor still has its own `Document::figure_number`. Keep the two scans aligned.
-- Plugin lifecycle/subscriptions are fragmented; a `PluginSystem` service is the
-  intended refactor.
+- Plugin lifecycle/subscriptions are owned by `milly-plugin-system` and the
+  kernel registries; subscriptions are cancellable tokens (API v8, ADR-0043).
 | Design system for agents | `docs/DESIGN.md` | `docs/UI-AUDIT.md`, `docs/UI-ROADMAP.md` | `cargo test -p aquilum-native --lib ui::lint` |

@@ -68,8 +68,8 @@ pub struct BaseViewKind(Arc<str>);
 
 Add `Plugin::deactivate(&mut self, host: &mut dyn Host)` (default no-op), called by
 `PluginRegistry::deactivate` when a vault is switched or the runtime is replaced.
-Subscriptions remain owned by each plugin registry; a full cancellable
-`Subscription` implementation is a follow-up.
+Subscriptions remain owned by each plugin registry; cancellable tokens are
+implemented in API v8 (ADR-0043).
 
 ## Migration order
 

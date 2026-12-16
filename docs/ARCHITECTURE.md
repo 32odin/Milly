@@ -126,9 +126,7 @@ The target is a thin core with small focused crates; the existing `native` and
    layout inputs and editor-facing logic out of `native/src/ui/editor` into an
    `editor` crate behind `api`/`kernel`. Start with pure document/text logic
    that currently has no UI dependencies.
-2. **Subscription cancellation.** `Subscription` is opaque and not cancelled;
-   vault reload rebuilds the host. Add cancellation hooks per kernel registry.
-3. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
+2. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
    `core`; move them behind plugin/host APIs when network/OAuth and model
    lifecycle contracts exist. Until then they are deliberately not exposed to
    untrusted plugins.

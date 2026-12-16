@@ -15,7 +15,7 @@ pub struct BaseViewRegistry {
 
 #[derive(Default)]
 struct Inner {
-    views: BTreeMap<BaseViewKind, BaseViewRender>,
+    views: BTreeMap<BaseViewKind, (Subscription, BaseViewRender)>,
     next: u64,
 }
 
@@ -30,7 +30,7 @@ impl BaseViewLookup for BaseViewRegistry {
         let key = BaseViewKind::from(kind.as_str().to_ascii_lowercase());
         let render = {
             let inner = self.inner.lock().ok()?;
-            inner.views.get(&key)?.clone()
+            inner.views.get(&key)?.1.clone()
         };
         render(request)
     }
@@ -41,8 +41,23 @@ impl BaseViewRegistrar for BaseViewRegistry {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         inner.next += 1;
         let subscription = Subscription::new(inner.next);
-        inner.views.insert(BaseViewKind::from(kind.as_str().to_ascii_lowercase()), render);
+        inner
+            .views
+            .insert(BaseViewKind::from(kind.as_str().to_ascii_lowercase()), (subscription, render));
         subscription
+    }
+
+    fn cancel(&mut self, subscription: Subscription) -> bool {
+        let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(key) = inner
+            .views
+            .iter()
+            .find_map(|(kind, (token, _))| (*token == subscription).then(|| kind.clone()))
+        else {
+            return false;
+        };
+        inner.views.remove(&key);
+        true
     }
 }
 
@@ -64,6 +79,16 @@ mod tests {
                 dataview: None,
             },
         }
+    }
+
+    #[test]
+    fn cancelling_a_base_view_removes_it() {
+        let mut registry = BaseViewRegistry::new();
+        let kind = BaseViewKind::from("demo");
+        let subscription = registry.register_base_view(kind.clone(), Arc::new(|_| Some(Scene::new())));
+        assert!(registry.cancel(subscription));
+        assert!(!registry.cancel(subscription));
+        assert!(registry.render_base_view(&kind, &request(&kind)).is_none());
     }
 
     #[test]

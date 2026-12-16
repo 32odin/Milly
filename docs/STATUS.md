@@ -78,8 +78,9 @@
   cache, catalog, GitHub installation and the runtime builder (built-ins,
   vault/dev packs, activation, lock drift), with thin native adapters; API v7
   folds the shared renderer fields into `RenderRequest`/`BaseViewRequest`'s
-  `RenderContext` (ADR-0042). Remaining architecture debt is `milly-editor`,
-  subscription cancellation and speech/sync.
+  `RenderContext` (ADR-0042); API v8 adds cancellable `Subscription`s across
+  every registrar (ADR-0043). Remaining architecture debt is `milly-editor` and
+  speech/sync engines.
 - **Multi-select tabs:** Ctrl/Cmd-click toggles tabs and Shift-click extends the
   range without changing the active tab. Selected tabs use accent styling; the
   tab menu has Close selected / Close others for document, graph, book and empty

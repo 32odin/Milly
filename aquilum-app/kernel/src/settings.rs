@@ -101,6 +101,7 @@ pub struct PluginSettingValue {
 struct Registered {
     owner: Option<PluginId>,
     spec: SettingSpec,
+    subscription: Subscription,
 }
 
 /// Plugin settings kept in memory for the running host. Native seeds saved
@@ -261,9 +262,27 @@ impl SettingsApi for SettingsRegistry {
             Registered {
                 owner: self.owner.clone(),
                 spec,
+                subscription,
             },
         );
         subscription
+    }
+
+    fn cancel(&mut self, subscription: Subscription) -> bool {
+        let Some(key) = self.specs.iter().find_map(|(key, registered)| {
+            (registered.subscription == subscription).then(|| key.clone())
+        }) else {
+            return false;
+        };
+        let Some(registered) = self.specs.remove(&key) else {
+            return false;
+        };
+        self.values.remove(&key);
+        self.errors.remove(&key);
+        if let Some(owner) = registered.owner {
+            self.saved.remove(&(owner.as_str().to_owned(), key.as_str().to_owned()));
+        }
+        true
     }
 
     fn get(&self, key: &str) -> Option<SettingValue> {
@@ -331,6 +350,18 @@ mod tests {
 
     fn spec() -> SettingSpec {
         SettingSpec::new("demo.count", "Demo count", SettingValue::Number(1.0))
+    }
+
+    #[test]
+    fn cancelling_a_setting_removes_its_registration() {
+        let mut settings = SettingsRegistry::default();
+        settings.set_owner(Some(PluginId::from("demo.lua")));
+        let subscription = settings.register(spec());
+        assert!(settings.get("demo.count").is_some());
+        assert!(settings.cancel(subscription));
+        assert!(!settings.cancel(subscription));
+        assert!(settings.get("demo.count").is_none());
+        assert!(settings.snapshot().is_empty());
     }
 
     #[test]

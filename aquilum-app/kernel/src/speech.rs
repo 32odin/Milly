@@ -24,7 +24,7 @@ struct State {
 /// still read `active()`/`source()` without a deadlock.
 #[derive(Default)]
 struct Subscribers {
-    handlers: Vec<SpeechHandler>,
+    handlers: Vec<(Subscription, SpeechHandler)>,
     next: u64,
 }
 
@@ -59,7 +59,7 @@ impl SpeechQueue {
     /// only: the host still inserts the text into the editor.
     pub fn emit(&self, event: &SpeechEvent) {
         if let Ok(mut subscribers) = self.subscribers.lock() {
-            for handler in &mut subscribers.handlers {
+            for (_, handler) in &mut subscribers.handlers {
                 handler(event);
             }
         }
@@ -101,8 +101,15 @@ impl SpeechApi for SpeechQueue {
         let mut subscribers = self.subscribers.lock().unwrap_or_else(|error| error.into_inner());
         subscribers.next += 1;
         let subscription = Subscription::new(subscribers.next);
-        subscribers.handlers.push(handler);
+        subscribers.handlers.push((subscription, handler));
         subscription
+    }
+
+    fn cancel(&mut self, subscription: Subscription) -> bool {
+        let mut subscribers = self.subscribers.lock().unwrap_or_else(|error| error.into_inner());
+        let before = subscribers.handlers.len();
+        subscribers.handlers.retain(|(token, _)| *token != subscription);
+        subscribers.handlers.len() != before
     }
 }
 
@@ -129,6 +136,23 @@ mod tests {
             [SpeechAction::Resume, SpeechAction::Toggle]
         );
         assert!(speech.take_actions().is_empty());
+    }
+
+    #[test]
+    fn cancelled_speech_subscribers_stop_receiving_results() {
+        let speech = SpeechQueue::new();
+        let seen = Arc::new(AtomicUsize::new(0));
+        let sink = Arc::clone(&seen);
+        let subscription = speech.clone().subscribe(Box::new(move |_event: &SpeechEvent| {
+            sink.fetch_add(1, Ordering::SeqCst);
+        }));
+        assert!(speech.clone().cancel(subscription));
+        assert!(!speech.clone().cancel(subscription));
+        speech.emit(&SpeechEvent {
+            text: "hello".into(),
+            is_final: true,
+        });
+        assert_eq!(seen.load(Ordering::SeqCst), 0);
     }
 
     #[test]

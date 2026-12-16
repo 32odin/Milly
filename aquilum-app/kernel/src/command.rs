@@ -11,6 +11,7 @@ pub(crate) struct CommandEntry {
     pub(crate) check: Option<CommandCheck>,
     pub(crate) permissions: Permissions,
     pub(crate) owner: Option<PluginId>,
+    subscription: Subscription,
 }
 
 /// Commands registered by activated plugins. The registry is the kernel-side
@@ -71,6 +72,16 @@ impl CommandRegistrar for CommandRegistry {
     ) -> Subscription {
         self.insert(spec, Some(check), run)
     }
+
+    fn cancel(&mut self, subscription: Subscription) -> bool {
+        let Some(id) = self.entries.iter().find_map(|(id, entry)| {
+            (entry.subscription == subscription).then(|| id.clone())
+        }) else {
+            return false;
+        };
+        self.entries.remove(&id);
+        true
+    }
 }
 
 impl CommandRegistry {
@@ -88,8 +99,27 @@ impl CommandRegistry {
                 check,
                 permissions,
                 owner,
+                subscription,
             },
         );
         subscription
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cancelling_a_command_removes_only_its_token() {
+        let mut registry = CommandRegistry::new();
+        let first = registry.register(CommandSpec::new("demo.one", "One"), Box::new(|_| Ok(Default::default())));
+        let second = registry.register(CommandSpec::new("demo.two", "Two"), Box::new(|_| Ok(Default::default())));
+        assert!(registry.cancel(first));
+        assert!(!registry.cancel(first));
+        assert_eq!(registry.len(), 1);
+        assert_eq!(registry.list()[0].id.as_str(), "demo.two");
+        assert!(registry.cancel(second));
+        assert!(registry.is_empty());
     }
 }

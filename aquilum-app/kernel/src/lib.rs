@@ -256,9 +256,9 @@ impl KernelHost {
         self.push(Level::Info, &label);
         self.events.emit(&event);
         let mut actions = self.events.take_actions(kind);
-        for (permissions, handler) in &mut actions {
+        for (_, permissions, handler) in &mut actions {
             let result = handler(&event);
-            self.apply_event_result(&permissions, result);
+            self.apply_event_result(permissions, result);
         }
         self.events.restore_actions(kind, actions);
     }

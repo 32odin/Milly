@@ -17,6 +17,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   duplicating width/font size/measure/notes/plugins/dataview fields; existing
   accessors delegate to it and `API_VERSION` bumps to 7 (ADR-0042). Older
   manifests keep loading.
+- `Subscription` tokens are now cancellable through every registrar's `cancel`
+  method; kernel command/event/settings/view/base-view/renderer/speech
+  registries remove matching entries and `API_VERSION` bumps to 8 (ADR-0043).
 - Extracted shared helpers for duplicated UI, Lua-host, settings, plugin-cache
   and vault-TOML code; the full source-health audit (architecture boundaries,
   unused dependencies, dead code, duplicated blocks, gateways) is green.
