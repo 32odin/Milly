@@ -1,12 +1,6 @@
 use super::*;
 
-fn word_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '_' || c == '-'
-}
-
-fn key_char(c: char) -> bool {
-    word_char(c) || c == ' '
-}
+use milly_editor::suggest::{key_char, link_stop, word_char};
 
 impl TextEditor {
     fn in_frontmatter(&self) -> bool {
@@ -84,7 +78,7 @@ impl TextEditor {
                     return None;
                 }
                 let after = self.doc.slice(caret..line_end);
-                let stop = after.char_indices().find(|&(at, c)| matches!(c, '|' | '#') || after[at..].starts_with(CLOSE)).map(|(at, _)| at);
+                let stop = link_stop(after);
                 return Some((line_start + open + OPEN.len(), caret + stop.unwrap_or(0), query.to_owned(), Source::Link { wrap: false, close: stop.is_none() }));
             }
         }
