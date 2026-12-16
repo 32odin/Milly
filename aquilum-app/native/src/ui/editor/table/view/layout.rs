@@ -19,8 +19,13 @@ pub trait Typeset {
     fn fit(&mut self, doc: &mut Document, width: Option<f64>);
 }
 
-impl Table {
-    pub fn alignment(&self, c: usize) -> Alignment {
+pub trait TableLayout {
+    fn alignment(&self, c: usize) -> Alignment;
+    fn layout(&self, available: f64, editing: Option<((usize, usize), f64)>, print: bool, set: &mut impl Typeset) -> TableView;
+}
+
+impl TableLayout for Table {
+    fn alignment(&self, c: usize) -> Alignment {
         match self.aligns[c] {
             Some(Align::Center) => Alignment::Center,
             Some(Align::Right) => Alignment::End,
@@ -28,7 +33,7 @@ impl Table {
         }
     }
 
-    pub fn layout(&self, available: f64, editing: Option<((usize, usize), f64)>, print: bool, set: &mut impl Typeset) -> TableView {
+    fn layout(&self, available: f64, editing: Option<((usize, usize), f64)>, print: bool, set: &mut impl Typeset) -> TableView {
         let (n, m) = (self.rows(), self.cols());
         let numbers: Vec<Layout<BrushIndex>> = (0..n).map(|r| set.label(&(r + 1).to_string())).collect();
         let columns: Vec<Layout<BrushIndex>> = (0..m).map(|c| set.label(&letters(c))).collect();

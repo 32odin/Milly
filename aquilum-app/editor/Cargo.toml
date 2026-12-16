@@ -1,0 +1,16 @@
+[package]
+name = "milly-editor"
+version = "0.1.0"
+description = "Pure Milly editor primitives: document changes, undo/redo history and the Markdown table model"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[dependencies]
+serde.workspace = true
+serde_json = "1"
+
+[lints]
+workspace = true

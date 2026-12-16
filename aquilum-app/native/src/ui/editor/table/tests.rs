@@ -3,7 +3,7 @@ use masonry::parley::{Alignment, Layout};
 
 use super::markdown::parse;
 use super::model::{Align, DEFAULT_COL, Range2, Table};
-use super::view::{Laid, TableView, Typeset, letters};
+use super::view::{Laid, TableLayout, TableView, Typeset, letters};
 use crate::ui::editor::document::Document;
 
 pub(super) struct Blank;

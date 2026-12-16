@@ -9,7 +9,7 @@ mod hit;
 mod layout;
 mod paint;
 
-pub use layout::{Laid, Typeset};
+pub use layout::{Laid, TableLayout, Typeset};
 
 use crate::ui::tokens::size;
 

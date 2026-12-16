@@ -311,6 +311,7 @@ dependencies = [
  "mermaid-rs-renderer 0.3.1",
  "milly-api",
  "milly-content",
+ "milly-editor",
  "milly-export",
  "milly-kernel",
  "milly-plugin-bases",
@@ -2987,6 +2988,14 @@ name = "milly-content"
 version = "0.1.0"
 dependencies = [
  "pulldown-cmark",
+]
+
+[[package]]
+name = "milly-editor"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

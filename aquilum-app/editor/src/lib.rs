@@ -1,0 +1,8 @@
+//! Pure editor model primitives shared without UI dependencies.
+//!
+//! The native editor still owns layout, painting and widgets; pure document
+//! logic is extracted here first (ADR-0001, `docs/ARCHITECTURE.md`).
+
+pub mod change;
+pub mod history;
+pub mod table;

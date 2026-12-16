@@ -20,9 +20,9 @@ impl Table {
     pub(super) fn sync(&mut self) {
         for m in self.merges.clone() {
             let value = self.cells[m.top][m.left].clone();
-            for r in m.top..=m.bottom {
-                for c in m.left..=m.right {
-                    self.cells[r][c] = value.clone();
+            for row in &mut self.cells[m.top..=m.bottom] {
+                for cell in &mut row[m.left..=m.right] {
+                    *cell = value.clone();
                 }
             }
         }
@@ -45,10 +45,10 @@ impl Table {
 
     pub fn unmerge(&mut self, r: usize, c: usize) -> bool {
         let Some(m) = self.merge_at(r, c) else { return false };
-        for rr in m.top..=m.bottom {
-            for cc in m.left..=m.right {
+        for (rr, row) in self.cells.iter_mut().enumerate().take(m.bottom + 1).skip(m.top) {
+            for (cc, cell) in row.iter_mut().enumerate().take(m.right + 1).skip(m.left) {
                 if (rr, cc) != (m.top, m.left) {
-                    self.cells[rr][cc].clear();
+                    cell.clear();
                 }
             }
         }

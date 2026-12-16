@@ -1,6 +1,7 @@
 use masonry::core::{ActionCtx, ErasedAction, LayoutCtx, RawCtx, TextEvent, WidgetId, WidgetPod};
 
 use super::*;
+use crate::ui::editor::table::TableLayout;
 use crate::ui::keymap::{self, Command as Key, Scope};
 
 #[derive(Default)]

@@ -1,6 +1,6 @@
 [workspace]
-members = ["api", "kernel", "content", "export", "core", "plugin-system", "native", "android", "health", "plugins/hello", "plugins/mermaid", "plugins/math", "plugins/bases", "plugins/dataview", "plugins/speech", "plugins/books"]
-default-members = ["api", "kernel", "content", "export", "core", "plugin-system", "native", "health"]
+members = ["api", "kernel", "content", "export", "core", "plugin-system", "editor", "native", "android", "health", "plugins/hello", "plugins/mermaid", "plugins/math", "plugins/bases", "plugins/dataview", "plugins/speech", "plugins/books"]
+default-members = ["api", "kernel", "content", "export", "core", "plugin-system", "editor", "native", "health"]
 resolver = "2"
 
 # Shared versions for new Milly code (api, kernel, plugins). Upstream core/native

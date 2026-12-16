@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - `Subscription` tokens are now cancellable through every registrar's `cancel`
   method; kernel command/event/settings/view/base-view/renderer/speech
   registries remove matching entries and `API_VERSION` bumps to 8 (ADR-0043).
+- Added the pure `milly-editor` crate with document change mapping, undo/redo
+  history and the Markdown table model/parser/serializer/structural operations;
+  the native editor keeps thin adapters and UI-only layout/session code.
 - Extracted shared helpers for duplicated UI, Lua-host, settings, plugin-cache
   and vault-TOML code; the full source-health audit (architecture boundaries,
   unused dependencies, dead code, duplicated blocks, gateways) is green.

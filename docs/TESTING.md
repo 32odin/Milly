@@ -34,6 +34,7 @@ cargo test -p milly-content
 cargo test -p milly-export
 cargo test -p milly-kernel lua
 cargo test -p milly-plugin-bases
+cargo test -p milly-editor
 ```
 
 ## Tier 2 — focused native behavior

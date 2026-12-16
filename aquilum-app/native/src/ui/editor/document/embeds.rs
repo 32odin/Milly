@@ -13,7 +13,7 @@ use super::super::embed::media;
 use super::super::highlight::Lang;
 use super::super::resolve::{Fetch, Grid, Media, Resolver};
 use super::super::markdown::{self, Block, Callout, Fonts};
-use super::super::table::{self, TableView, Typeset};
+use super::super::table::{self, TableLayout, TableView, Typeset};
 use super::{Document, Embed, fence_language, text};
 
 const LABEL_SIZE: u8 = 12;

@@ -1,10 +1,8 @@
 mod columns;
 mod commands;
 mod markdown;
-mod merge;
 mod model;
 mod session;
-mod structure;
 mod syntax;
 mod view;
 
@@ -21,4 +19,4 @@ pub use markdown::parse_with;
 pub use syntax::{is_meta, is_row, is_separator};
 pub use model::Table;
 pub use session::{Drag, Outcome, Session};
-pub use view::{Hit, Laid, Overlay, TableView, Typeset};
+pub use view::{Hit, Laid, Overlay, TableLayout, TableView, Typeset};
