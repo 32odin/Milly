@@ -4,6 +4,8 @@
 //! This crate may depend on Masonry/Parley and `milly-editor`, but never on the
 //! native app, theme tokens, host services or plugin APIs.
 
+pub mod media;
+
 use std::borrow::Cow;
 use std::sync::Arc;
 
