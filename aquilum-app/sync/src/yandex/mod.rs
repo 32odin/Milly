@@ -1,8 +1,8 @@
-use super::dropbox::hash::hex;
-use super::http::{copy, json, Body, Dialect, Http, FIRST_PAUSE};
-use super::{Account, Client, Delta, Phone, Remote, RemoteError, RemoteFile, RemoteResult};
-use crate::search::note_date::parse_at;
-use crate::text::content::Content;
+use crate::dropbox_hash::hex;
+use crate::http::{copy, json, Body, Dialect, Http, FIRST_PAUSE};
+use crate::{Account, Client, Delta, Phone, Remote, RemoteError, RemoteFile, RemoteResult};
+use crate::time::parse_at;
+use milly_content::content::Content;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};

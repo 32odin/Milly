@@ -51,8 +51,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   sync modules re-export them while transport adapters, OAuth/account and worker
   stay in core; the remote trait/error contract, retrying HTTP transport/dialect,
   SQLite records store, local scan/path models, Dropbox block-content hashing,
-  full OAuth login/token persistence and local HTTP server framing also live in
-  `milly-sync`.
+  full OAuth login/token persistence, local HTTP server framing, Dropbox/Yandex
+  provider clients and civil time conversion also live in `milly-sync`.
 - Moved the generic byte-content abstraction and Blake3/read/splice helpers into
   `milly-content::content`; core re-exports it under `text::content`. Highlight
   picker choices and alias/label filtering moved into `milly-content::highlight`.

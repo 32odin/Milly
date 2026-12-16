@@ -1,9 +1,9 @@
 use super::api::{ascii_json, Api, Body};
 use super::{account_id, folders, timestamp, wait_for_changes, Dropbox, CLIENT};
-use crate::search::note_date::parse_at;
-use crate::sync::mock::{self, untouched, Reply, Request, BROKEN, BUSY};
-use crate::sync::{Account, RemoteError};
-use crate::web_agent::web_agent;
+use crate::time::parse_at;
+use crate::mock::{self, untouched, Reply, Request, BROKEN, BUSY};
+use crate::{Account, RemoteError};
+use crate::http::web_agent;
 use serde_json::{json, Value};
 use std::net::TcpListener;
 use std::path::Path;

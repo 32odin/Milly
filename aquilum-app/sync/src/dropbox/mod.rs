@@ -1,14 +1,13 @@
 mod api;
-pub(super) mod hash;
 mod types;
 
 use self::api::{copy, json, Api, Body, CONTENT};
-use self::hash::content_hash;
+use crate::dropbox_hash::content_hash;
 use self::types::{Cursor, Entry, Metadata, Notice, Owner, Session};
-use super::scan::key;
-use super::{Account, Client, Delta, Phone, Remote, RemoteError, RemoteFile, RemoteResult};
-use crate::search::note_date::{parse_at, to_civil_at};
-use crate::text::content::Content;
+use crate::scan::key;
+use crate::{Account, Client, Delta, Phone, Remote, RemoteError, RemoteFile, RemoteResult};
+use crate::time::{parse_at, to_civil_at};
+use milly_content::content::Content;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::io::{self, Write};
@@ -41,7 +40,6 @@ impl Dropbox {
         Self { api: Api::new(account, agent), root: if folder.is_empty() { String::new() } else { format!("/{folder}") } }
     }
 
-    #[cfg(test)]
     pub fn remove(&self) -> RemoteResult<()> {
         self.api.rpc::<serde_json::Value>("files/delete_v2", &json!({ "path": self.root })).map(drop)
     }
@@ -195,7 +193,7 @@ pub fn vaults(account: Account, agent: Agent) -> RemoteResult<Vec<String>> {
 }
 
 fn wait_for_changes(notify: &str, cursor: &str) -> RemoteResult<bool> {
-    let agent = crate::web_agent::agent("sync", Duration::from_secs(LISTEN + JITTER + 30));
+    let agent = crate::http::agent("sync", Duration::from_secs(LISTEN + JITTER + 30));
     let request = agent.post(notify).set("Content-Type", "application/json");
     let notice: Notice = match request.send_string(&json!({ "cursor": cursor, "timeout": LISTEN }).to_string()) {
         Ok(response) => json(response)?,
@@ -219,9 +217,8 @@ fn folders(api: &Api) -> RemoteResult<Vec<String>> {
     let mut names = Vec::new();
     let first = api.rpc("files/list_folder", &json!({ "path": "", "recursive": false }))?;
     api.pages(first, |entry| {
-        match entry {
-            Entry::Folder { name } => names.push(name),
-            _ => {}
+        if let Entry::Folder { name } = entry {
+            names.push(name);
         }
         Ok(())
     })?;

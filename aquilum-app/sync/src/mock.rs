@@ -1,6 +1,6 @@
-use crate::http::{Connection, Response};
-use crate::sync::{Account, Client, Tokens};
-use crate::web_agent::web_agent;
+use crate::server::{Connection, Response};
+use crate::{Account, Client, Tokens};
+use crate::http::web_agent;
 use std::io::{ErrorKind, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::Path;

@@ -1,7 +1,7 @@
 use super::{app_folder, folders, Yandex, CLIENT};
-use crate::sync::mock::{self, untouched, Reply, Request};
-use crate::sync::{Remote, RemoteError, RemoteFile};
-use crate::web_agent::web_agent;
+use crate::mock::{self, untouched, Reply, Request};
+use crate::{Remote, RemoteError, RemoteFile};
+use crate::http::web_agent;
 use std::collections::HashMap;
 use std::time::Duration;
 

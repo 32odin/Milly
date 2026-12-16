@@ -14,6 +14,14 @@ pub const FIRST_PAUSE: Duration = Duration::from_secs(1);
 const LONGEST_PAUSE: Duration = Duration::from_secs(60);
 const COPY_BLOCK: usize = 64 * 1024;
 
+pub fn agent(_purpose: &str, timeout: Duration) -> Agent {
+    ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(5)).timeout_read(timeout).user_agent("Milly").build()
+}
+
+pub fn web_agent(_purpose: &str) -> Agent {
+    agent(_purpose, Duration::from_secs(60))
+}
+
 pub trait Auth {
     fn token(&self) -> RemoteResult<String>;
     fn renew(&self) -> RemoteResult<String>;

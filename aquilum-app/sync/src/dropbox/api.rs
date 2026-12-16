@@ -1,6 +1,6 @@
 use super::types::{Entry, Page};
-use crate::sync::http::{Dialect, Http, FIRST_PAUSE};
-use crate::sync::{Account, RemoteError, RemoteResult};
+use crate::http::{Dialect, Http, FIRST_PAUSE};
+use crate::{Account, RemoteError, RemoteResult};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 use std::time::Duration;
 use ureq::{Agent, Response};
 
-pub use crate::sync::http::{copy, json, Body};
+pub use crate::http::{copy, json, Body};
 
 const RPC: &str = "https://api.dropboxapi.com/2/";
 pub const CONTENT: &str = "https://content.dropboxapi.com/2/";

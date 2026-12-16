@@ -8,10 +8,7 @@ mod decide;
 pub mod dropbox;
 pub mod yandex;
 mod halt;
-mod http;
 mod measure;
-#[cfg(test)]
-mod mock;
 mod oauth;
 mod progress;
 mod records;
