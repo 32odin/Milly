@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 pub mod highlight;
+pub mod markdown;
 pub mod media;
 pub mod tags;
 
@@ -422,6 +423,41 @@ fn split_label(inner: &str) -> (&str, Option<&str>) {
     };
     let target = target.split_once('#').map_or(target, |(target, _)| target).trim();
     (target, label)
+}
+
+fn embeddable(source: &str) -> bool {
+    media::kind(source).is_some() || media::extension(source).is_none()
+}
+
+fn wiki_note(raw: &str) -> &str {
+    let head = match raw.find('|') {
+        Some(at) => &raw[..if raw[..at].ends_with('\\') { at - 1 } else { at }],
+        None => raw,
+    };
+    head.split_once('#').map_or(head, |(note, _)| note).trim()
+}
+
+/// Whether a whole line is an image/media embed (Markdown or wiki syntax).
+pub fn is_embed(line: &str) -> bool {
+    let line = line.trim();
+    if let Some(inner) = line.strip_prefix("![[").and_then(|l| l.strip_suffix("]]")) {
+        return !inner.contains(['[', ']']) && media::kind(wiki_note(inner)).is_some();
+    }
+    let Some(rest) = line.strip_prefix("![") else {
+        return false;
+    };
+    let Some(close) = rest.find(']') else {
+        return false;
+    };
+    let Some(body) = rest[close + 1..].strip_prefix('(').and_then(|b| b.strip_suffix(')')) else {
+        return false;
+    };
+    let body = body.trim();
+    let balanced = match body.strip_prefix('<').and_then(|b| b.strip_suffix('>')) {
+        Some(source) => !source.is_empty() && !source.contains(['<', '>']),
+        None => !body.is_empty() && !body.contains(['(', ')']),
+    };
+    balanced && embeddable(&parse_image(line).src)
 }
 
 /// Whether a line starts with an `<img` HTML tag (case-insensitive).

@@ -2,7 +2,7 @@ use masonry::core::StyleSet;
 use masonry::parley::{Alignment, FontContext, LayoutContext};
 
 use super::Document;
-use crate::ui::editor::markdown::{self, Fonts};
+use crate::ui::editor::markdown::{self, Fonts, FrameLayout};
 
 const WIDTH: f64 = 300.0;
 

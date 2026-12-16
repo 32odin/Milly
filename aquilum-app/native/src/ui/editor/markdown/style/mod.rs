@@ -12,7 +12,7 @@ use masonry::parley::{FontStyle, Layout, RangedBuilder};
 
 use super::super::embed::panel::{KINDS, PAD};
 use super::super::resolve::{Resolver, Unresolved};
-use super::blocks::{Block, Callout, Frame};
+use super::blocks::{Block, Callout, Frame, FrameLayout};
 use super::brushes::{HIDDEN, MUTED, SYNTAX};
 use super::metrics::{Fonts, LIST_LEVEL, TAB_SIZE};
 use super::reveal::Part;

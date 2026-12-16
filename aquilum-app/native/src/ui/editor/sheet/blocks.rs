@@ -4,7 +4,7 @@ use masonry::peniko::Brush;
 
 use super::{Clips, Sheet};
 use crate::ui::editor::embed::panel::{self, Header};
-use crate::ui::editor::markdown::{self, Block, Callout, LIST_START, Part, QUOTE_BAR, QUOTE_INSET, line_middle, x_at};
+use crate::ui::editor::markdown::{self, Block, Callout, FrameLayout, LIST_START, Part, QUOTE_BAR, QUOTE_INSET, line_middle, x_at};
 use crate::ui::theme;
 
 const CALLOUT_RADIUS: f64 = 4.0;

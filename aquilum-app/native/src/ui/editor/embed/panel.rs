@@ -28,29 +28,36 @@ pub enum Tone {
 }
 
 pub struct Kind {
-    pub names: &'static [&'static str],
     pub icon: Icon,
     pub tone: Tone,
 }
 
+/// Panel presentation for each callout kind; the names/order live in
+/// `milly_editor::markdown::blocks::CALLOUT_KINDS`.
 pub const KINDS: &[Kind] = &[
-    Kind { names: &["note"], icon: icons::PENCIL, tone: Tone::Accent },
-    Kind { names: &["abstract", "summary", "tldr"], icon: icons::CLIPBOARD_LIST, tone: Tone::Info },
-    Kind { names: &["info"], icon: icons::INFO, tone: Tone::Accent },
-    Kind { names: &["todo"], icon: icons::CIRCLE_CHECK, tone: Tone::Accent },
-    Kind { names: &["tip", "hint", "important"], icon: icons::FLAME, tone: Tone::Info },
-    Kind { names: &["success", "check", "done"], icon: icons::CHECK, tone: Tone::Success },
-    Kind { names: &["question", "help", "faq"], icon: icons::CIRCLE_HELP, tone: Tone::Warning },
-    Kind { names: &["warning", "caution", "attention"], icon: icons::TRIANGLE_ALERT, tone: Tone::Warning },
-    Kind { names: &["failure", "fail", "missing"], icon: icons::X, tone: Tone::Danger },
-    Kind { names: &["danger", "error"], icon: icons::ZAP, tone: Tone::Danger },
-    Kind { names: &["bug"], icon: icons::BUG, tone: Tone::Danger },
-    Kind { names: &["example"], icon: icons::LIST, tone: Tone::Idea },
-    Kind { names: &["cite"], icon: icons::QUOTE, tone: Tone::Surface },
+    Kind { icon: icons::PENCIL, tone: Tone::Accent },
+    Kind { icon: icons::CLIPBOARD_LIST, tone: Tone::Info },
+    Kind { icon: icons::INFO, tone: Tone::Accent },
+    Kind { icon: icons::CIRCLE_CHECK, tone: Tone::Accent },
+    Kind { icon: icons::FLAME, tone: Tone::Info },
+    Kind { icon: icons::CHECK, tone: Tone::Success },
+    Kind { icon: icons::CIRCLE_HELP, tone: Tone::Warning },
+    Kind { icon: icons::TRIANGLE_ALERT, tone: Tone::Warning },
+    Kind { icon: icons::X, tone: Tone::Danger },
+    Kind { icon: icons::ZAP, tone: Tone::Danger },
+    Kind { icon: icons::BUG, tone: Tone::Danger },
+    Kind { icon: icons::LIST, tone: Tone::Idea },
+    Kind { icon: icons::QUOTE, tone: Tone::Surface },
 ];
 
-pub fn kind(name: &str) -> u8 {
-    KINDS.iter().position(|kind| kind.names.contains(&name)).unwrap_or(0) as u8
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn panel_kinds_line_up_with_editor_callout_kinds() {
+        assert_eq!(KINDS.len(), milly_editor::markdown::blocks::CALLOUT_KINDS.len());
+    }
 }
 
 impl Tone {

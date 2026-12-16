@@ -249,6 +249,7 @@ dependencies = [
  "levenshtein_automata",
  "libloading 0.8.9",
  "memchr",
+ "milly-content",
  "notify",
  "ort",
  "pulldown-cmark",

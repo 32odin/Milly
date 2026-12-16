@@ -3,7 +3,7 @@ use masonry::kurbo::Rect;
 
 use super::Sheet;
 use crate::ui::editor::embed::panel;
-use crate::ui::editor::markdown::{BULLET, Fonts, Item, LIST_LEVEL, LIST_START, QUOTE_INSET, line_middle, x_at};
+use crate::ui::editor::markdown::{BULLET, Fonts, FrameLayout, Item, LIST_LEVEL, LIST_START, QUOTE_INSET, line_middle, x_at};
 use crate::ui::theme;
 use crate::ui::tokens::size;
 

@@ -7,7 +7,7 @@ mod view;
 
 pub use format::{format, media_line};
 pub use hit::{MediaHit, MediaOverlay};
-pub use markdown::{EmbedLine, is_embed, parse};
+pub use markdown::{EmbedLine, parse};
 pub use paint::draw_image;
 pub use view::MediaView;
 

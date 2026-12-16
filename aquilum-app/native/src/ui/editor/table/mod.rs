@@ -3,6 +3,7 @@ mod commands;
 mod markdown;
 mod model;
 mod session;
+#[cfg(test)]
 mod syntax;
 mod view;
 
@@ -16,7 +17,6 @@ pub use commands::Command;
 #[cfg(test)]
 pub use markdown::parse;
 pub use markdown::parse_with;
-pub use syntax::{is_meta, is_row, is_separator};
 pub use model::Table;
 pub use session::{Drag, Outcome, Session};
 pub use view::{Hit, Laid, Overlay, TableLayout, TableView, Typeset};

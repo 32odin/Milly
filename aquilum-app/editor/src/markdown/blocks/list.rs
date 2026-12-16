@@ -1,12 +1,13 @@
 use std::ops::Range;
 
-use aquilum_core::markdown::fence::INDENT_LIMIT;
-use aquilum_core::markdown::indent::TAB;
-use aquilum_core::markdown::list as grammar;
-
-use super::super::brushes::LIST_CALLOUTS;
+use milly_content::markdown::fence::INDENT_LIMIT;
+use milly_content::markdown::indent::TAB;
+use milly_content::markdown::list as grammar;
 
 const DEPTH: usize = 8;
+
+/// List-callout symbols, in the same order as the native panel kinds.
+pub const LIST_CALLOUT_SYMBOLS: [char; 7] = ['!', '?', '&', '~', '@', '$', '%'];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Item {
@@ -22,7 +23,7 @@ pub struct Item {
 
 fn tone(after: &str) -> Option<u8> {
     let symbol = after.chars().next()?;
-    let position = LIST_CALLOUTS.iter().position(|(c, _)| *c == symbol)?;
+    let position = LIST_CALLOUT_SYMBOLS.iter().position(|c| *c == symbol)?;
     after[symbol.len_utf8()..].starts_with(' ').then_some(position as u8)
 }
 

@@ -1,7 +1,7 @@
-use aquilum_core::markdown::fence::{Fence, INDENT_LIMIT};
-use aquilum_core::markdown::indent::Indent;
+use milly_content::markdown::fence::{Fence, INDENT_LIMIT};
+use milly_content::markdown::indent::Indent;
 
-use super::super::super::highlight::Lang;
+use crate::highlight::Lang;
 use super::list::Levels;
 use super::{Block, Frame, State};
 

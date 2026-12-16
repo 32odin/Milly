@@ -1,5 +1,6 @@
 use masonry::parley::{Alignment, AlignmentOptions};
 
+use super::super::markdown::FrameLayout;
 use super::Document;
 
 impl Document {

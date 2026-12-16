@@ -1,13 +1,12 @@
-use aquilum_core::markdown::fence::INDENT_LIMIT;
-use aquilum_core::markdown::indent::Indent;
-use aquilum_core::markdown::list as grammar;
-use aquilum_core::markdown::quote as syntax;
+use milly_content::markdown::fence::INDENT_LIMIT;
+use milly_content::markdown::indent::Indent;
+use milly_content::markdown::list as grammar;
+use milly_content::markdown::quote as syntax;
 
-use super::super::super::embed::panel;
-use super::{Block, Callout};
+use super::{Block, Callout, callout_kind};
 
 pub fn heading(line: &str) -> Option<Block> {
-    aquilum_core::markdown::line::heading(line).map(|(level, marker)| Block::Heading { level, marker })
+    milly_content::markdown::line::heading(line).map(|(level, marker)| Block::Heading { level, marker })
 }
 
 pub fn rule(line: &str) -> bool {
@@ -45,7 +44,7 @@ pub fn callout(line: &str, marker: usize) -> Option<Block> {
     let kind = match found.name.as_str() {
         "quote" => Callout::Quote,
         "book" => Callout::Book,
-        name => Callout::Typed(panel::kind(name)),
+        name => Callout::Typed(callout_kind(name)),
     };
     Some(Block::Callout { range: found.range, kind })
 }

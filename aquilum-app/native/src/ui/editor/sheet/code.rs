@@ -11,7 +11,7 @@ use crate::ui::editor::document::Fold;
 use crate::ui::editor::embed::View;
 use crate::ui::editor::embed::panel::{self, PAD};
 use crate::ui::editor::highlight::Lang;
-use crate::ui::editor::markdown::{Block, Fonts};
+use crate::ui::editor::markdown::{Block, Fonts, FrameLayout};
 
 pub struct Code {
     pub first: usize,

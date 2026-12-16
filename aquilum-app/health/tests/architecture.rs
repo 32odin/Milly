@@ -55,7 +55,8 @@ fn internal_dependencies(root: &Path, member: &str, workspace: &BTreeSet<String>
 
 fn allowed(name: &str) -> Option<&'static [&'static str]> {
     match name {
-        "milly-api" | "aquilum-health" | "milly-content" | "aquilum-core" => Some(&[]),
+        "milly-api" | "aquilum-health" | "milly-content" => Some(&[]),
+        "aquilum-core" => Some(&["milly-content"]),
         "milly-export" => Some(&["milly-content"]),
         "milly-kernel" => Some(&["milly-api", "aquilum-core"]),
         "milly-editor" => Some(&["milly-content"]),

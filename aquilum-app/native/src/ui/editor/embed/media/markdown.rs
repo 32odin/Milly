@@ -1,7 +1,4 @@
-use aquilum_core::search::wiki::target::split;
 use masonry::parley::Alignment;
-
-use crate::images;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImageParams {
@@ -30,28 +27,6 @@ pub struct EmbedLine {
     pub title: String,
 }
 
-fn embeddable(source: &str) -> bool {
-    images::kind(source).is_some() || images::extension(source).is_none()
-}
-
-pub fn is_embed(line: &str) -> bool {
-    let line = line.trim();
-    if let Some(inner) = line.strip_prefix("![[").and_then(|l| l.strip_suffix("]]")) {
-        return !inner.contains(['[', ']']) && images::kind(split(inner).note).is_some();
-    }
-    let Some(rest) = line.strip_prefix("![") else { return false };
-    let Some(close) = rest.find(']') else { return false };
-    let Some(body) = rest[close + 1..].strip_prefix('(').and_then(|b| b.strip_suffix(')')) else {
-        return false;
-    };
-    let body = body.trim();
-    let balanced = match body.strip_prefix('<').and_then(|b| b.strip_suffix('>')) {
-        Some(source) => !source.is_empty() && !source.contains(['<', '>']),
-        None => !body.is_empty() && !body.contains(['(', ')']),
-    };
-    balanced && embeddable(&parse(line).src)
-}
-
 pub fn parse(line: &str) -> EmbedLine {
     let spec = milly_content::parse_image(line);
     EmbedLine {
@@ -77,6 +52,7 @@ pub fn parse(line: &str) -> EmbedLine {
 mod tests {
     use super::super::format;
     use super::*;
+    use milly_content::is_embed;
 
     #[test]
     fn round_trips_both_forms() {

@@ -55,14 +55,16 @@ fn diagram(tm: &Theme) -> [Color; 1 + HUES * 2] {
     ]
 }
 
+use super::LIST_CALLOUT_SYMBOLS;
+
 pub(super) const LIST_CALLOUTS: [(char, fn(&Theme) -> Color); 7] = [
-    ('!', |t| t.list_callout_important),
-    ('?', |t| t.list_callout_question),
-    ('&', |t| t.list_callout_highlight),
-    ('~', |t| t.list_callout_idea),
-    ('@', |t| t.list_callout_info),
-    ('$', |t| t.list_callout_success),
-    ('%', |t| t.list_callout_muted),
+    (LIST_CALLOUT_SYMBOLS[0], |t| t.list_callout_important),
+    (LIST_CALLOUT_SYMBOLS[1], |t| t.list_callout_question),
+    (LIST_CALLOUT_SYMBOLS[2], |t| t.list_callout_highlight),
+    (LIST_CALLOUT_SYMBOLS[3], |t| t.list_callout_idea),
+    (LIST_CALLOUT_SYMBOLS[4], |t| t.list_callout_info),
+    (LIST_CALLOUT_SYMBOLS[5], |t| t.list_callout_success),
+    (LIST_CALLOUT_SYMBOLS[6], |t| t.list_callout_muted),
 ];
 
 pub fn palette(tm: &Theme, text: Color) -> Vec<Brush> {

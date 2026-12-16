@@ -11,7 +11,7 @@ mod style;
 #[cfg(test)]
 mod tests;
 
-pub use blocks::{Block, Callout, Frame, Item, State};
+pub use blocks::{Block, Callout, Frame, FrameLayout, Item, LIST_CALLOUT_SYMBOLS, State};
 #[cfg(test)]
 pub use blocks::classify;
 pub use brushes::{ACCENT, DANGER, DIAGRAM_MUTED, IDEA, INFO, LINK, MUTED, ON_ACCENT, SECONDARY, SUCCESS, SYNTAX, TEXT, WARNING, hue_ink, palette, tone};

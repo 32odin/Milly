@@ -13,6 +13,7 @@ use masonry::peniko::{Brush, Color};
 use super::document::{Document, Embed, Fold};
 use super::embed::MediaOverlay;
 use super::markdown;
+use super::markdown::FrameLayout;
 use super::table::Overlay;
 
 pub(super) use code::Code;

@@ -26,15 +26,15 @@ health (architecture and source checks only; no workspace dependencies)
 | Crate | Responsibility | Internal dependencies allowed |
 | --- | --- | --- |
 | `api` (`milly-api`) | Plugin contract: `Host`, commands, events, settings, views, blocks, documents, speech, scenes, manifests, `ActivePlugin` | none |
-| `content` (`milly-content`) | Pure Markdown content primitives shared by editor and exports: images/figures, media extension classification, HTML image detection, highlight syntax, tags, fence/image line helpers | none |
+| `content` (`milly-content`) | Pure Markdown content primitives shared by core, editor and exports: images/figures, media extension classification, HTML image detection, highlight syntax, tags, embed detection, pure Markdown grammar (indent/fence/line/list/quote) | none |
 | `export` (`milly-export`) | Pure HTML/DOCX rendering, figure captions, local image embedding, OOXML | `content` |
-| `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync, speech engine, MCP | none |
+| `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync, speech engine, MCP; re-exports shared Markdown grammar from `content` | `content` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
 | `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
 | `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
-| `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history, document line index/Fenwick heights/sparse cache, Markdown table model/parse/serialize/merge/move/column fitting, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection helpers and reveal rules; layout and widgets still live in `native/src/ui/editor` | `content` |
+| `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history, document line index/Fenwick heights/sparse cache, Markdown table model/parse/serialize/merge/move/column fitting, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection helpers and reveal rules, Markdown block classification/state/items/callouts/frames; layout and widgets still live in `native/src/ui/editor` | `content` |
 | `health` (`aquilum-health`) | Repository checks: dependency direction, dead code, duplicates, single gateways, unfinished code | none |
 
 Hard rules:
@@ -92,10 +92,10 @@ shared helper when a block repeats instead of adding an allowlist.
 
 ### Editor and UI
 
-- The editor is a UI/view over the document model: Markdown lives in `content`
-  for shared pure syntax and in `native/src/ui/editor` for layout/interaction
-  until the `milly-editor` extraction lands. Keep pure parsers/scanners in
-  `content` instead of duplicating them in the editor.
+- The editor is a UI/view over the document model: shared pure Markdown syntax
+  lives in `content`, pure editor parsing/model primitives in `milly-editor`,
+  and layout/interaction in `native/src/ui/editor`. Keep pure parsers/scanners
+  in those crates instead of duplicating them in the editor.
 - Plugin block/base renderers produce neutral `Scene` values; the editor and PDF
   paint them through the same renderer registry.
 - UI appearance uses semantic tokens (`ui::theme`, `ui::tokens`), platform
@@ -127,11 +127,12 @@ The target is a thin core with small focused crates; the existing `native` and
    (undo/redo, merge, rebase), the pure table engine (model, Markdown
    parse/serialize, merges, structural edits, column fitting), the pure
    highlight language table/tokenizer, inline Markdown span parsing/marks/bare
-   URLs, reveal rules, and the document windowing primitives (line offsets,
-   Fenwick line heights, sparse per-line cache, `Fold`) live in `milly-editor`
-   (using `milly-content` for media classification/HTML image detection) with
-   thin native adapters. Next: pure Markdown block classification/checkpoints,
-   then UI-bound layout/widget extraction.
+   URLs, reveal rules, Markdown block classification/state/items/callouts/frames,
+   and the document windowing primitives (line offsets, Fenwick line heights,
+   sparse per-line cache, `Fold`) live in `milly-editor` (using `milly-content`
+   for media classification, embed/HTML detection and pure Markdown grammar)
+   with thin native adapters. Next: pure document checkpoints/windowing, then
+   UI-bound layout/widget extraction.
 2. **Speech and sync engines.** `core/src/speech` and `core/src/sync` remain in
    `core`; move them behind plugin/host APIs when network/OAuth and model
    lifecycle contracts exist. Until then they are deliberately not exposed to

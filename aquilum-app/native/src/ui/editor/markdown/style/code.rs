@@ -4,7 +4,7 @@ use masonry::parley::{FontStyle, RangedBuilder};
 use super::super::super::embed::panel::{self, PAD};
 use super::super::super::highlight::{self, Lang, Token};
 use super::super::Decor;
-use super::super::blocks::Frame;
+use super::super::blocks::{Frame, FrameLayout};
 use super::super::brushes::{SECONDARY, SYNTAX, token_brush};
 use super::{Context, indent};
 use super::builder::{hide, push};
