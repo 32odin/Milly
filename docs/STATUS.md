@@ -73,7 +73,7 @@
   identity (`dev.milly.app`, Milly labels/API authority) are rebranded. Desktop
   startup migrates legacy `com.dmitriy.aquilum-app` (and older quantum) data into
   `dev.milly.app`. Remaining release tasks are tracked in `docs/RELEASE.md`
-  (GitHub secrets, version/tag, signing, clean-install smoke).
+  (GitHub secrets, tag/release notes, signing, clean-install smoke). First version chosen: `0.4.0`.
 - **Security guards:** `.gitignore` blocks key/keystore/certificate/env files;
   `aquilum-app/health/tests/secrets.rs` scans the tree for private-key markers
   and forbidden secret filenames and checks required ignore rules; the release

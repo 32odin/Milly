@@ -106,8 +106,8 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
 
 ## Version and release
 
-- [ ] Choose Milly's first version. The current `0.3.44` is inherited from
-      Aquilum; record the chosen version in Cargo metadata and package files.
+- [x] Choose Milly's first version: `0.4.0` (tag `v0.4.0`). Recorded in
+      `aquilum-app/{core,native,android}/Cargo.toml` and `aquilum-app/package.json`.
 - [ ] Create the tag and GitHub Release with release notes, title and
       description.
 - [ ] Decide what is promised for the first public build (alpha/beta/stable).

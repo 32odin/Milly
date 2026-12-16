@@ -5,10 +5,15 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+$gh = (Get-Command gh -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source)
+if (-not $gh) {
+    $fallback = Join-Path $env:ProgramFiles "GitHub CLI\gh.exe"
+    if (Test-Path $fallback) { $gh = $fallback }
+}
+if (-not $gh) {
     throw "GitHub CLI (gh) is required. Install it, run 'gh auth login', then rerun this script."
 }
-& gh auth status *> $null
+& $gh auth status *> $null
 if ($LASTEXITCODE -ne 0) {
     throw "GitHub CLI is not authenticated. Run 'gh auth login' first."
 }
@@ -34,7 +39,7 @@ foreach ($entry in $secrets.GetEnumerator()) {
     if ([string]::IsNullOrWhiteSpace($value)) {
         throw "Secret file is empty: $path"
     }
-    $value.Trim() | & gh secret set $entry.Key --repo $Repo
+    $value.Trim() | & $gh secret set $entry.Key --repo $Repo
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to set GitHub secret $($entry.Key)"
     }
