@@ -155,6 +155,7 @@ impl App {
             active_tab: self.tabs.active_index(),
             tab_title: &tab_title,
             page: self.page(),
+            onboarding: (!self.interface.onboarding_done()).then_some(self.interface.onboarding_steps()),
             vault_error: self.vault_error.as_deref(),
             panel_open: target.1,
             panel_from: from.1,

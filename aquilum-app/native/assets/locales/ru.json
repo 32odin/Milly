@@ -1127,6 +1127,26 @@
     "cloudHint": "Скачать из облака",
     "cloudFailed": "Не удалось получить список баз из облака: {{reason}}"
   },
+  "onboarding": {
+    "title": "Знакомство с Milly",
+    "subtitle": "Пять коротких шагов на ваших заметках.",
+    "progress": "Пройдено {{done}} из {{total}}",
+    "hide": "Скрыть",
+    "noteTitle": "Начните с заметки",
+    "noteHint": "Создайте заметку или откройте файл .md.",
+    "searchTitle": "Найдите что угодно",
+    "searchHint": "{{shortcut}} ищет по вашим заметкам.",
+    "searchAction": "Поиск",
+    "tagsTitle": "Разберите теги",
+    "tagsHint": "Теги ваших заметок — в панели.",
+    "tagsAction": "Показать теги",
+    "graphTitle": "Увидьте связи",
+    "graphHint": "Ссылки между заметками — на графе.",
+    "graphAction": "Открыть граф",
+    "pluginsTitle": "Расширьте Milly",
+    "pluginsHint": "Плагины добавляют команды и темы.",
+    "pluginsAction": "Открыть плагины"
+  },
   "emptyState": {
     "whatCanDo": "Что здесь можно сделать"
   },

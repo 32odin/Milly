@@ -184,9 +184,13 @@ impl App {
                 self.toggle_panel(root);
                 return Some(Outcome::default());
             }
-            if let Some(&(_, mode)) = chrome.panel_parts.modes.iter().find(|(b, _)| b.id() == id) {
+            let clicked_mode = chrome.panel_parts.modes.iter().find(|(b, _)| b.id() == id).map(|&(_, mode)| mode);
+            if let Some(mode) = clicked_mode {
                 self.interface.set_panel_mode(mode.key());
                 self.request_panel(root);
+                if mode == Mode::Tags {
+                    self.record_onboarding(root, crate::interface::OnboardingStep::Tags);
+                }
                 return Some(Outcome::default());
             }
             if let Some(&(_, method)) = self.panel_body.as_ref()?.chips.iter().find(|(chip, _)| *chip == id) {

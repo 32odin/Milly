@@ -101,6 +101,17 @@
   subpages show breadcrumbs (`Plugins / Installed plugins / name`) with hub and
   installed-list links; compact back navigation follows the same trail. New
   `Action::{PluginInstalled,PluginHome}` and `schema::breadcrumbs` cover it.
+- **Onboarding list:** a fresh window shows a five-step onboarding card on an
+  empty tab (note, search, tags, graph, plugins) with localized progress and
+  real actions into the current vault: opening/creating a note, search, the tags
+  panel/drawer, graph and the Plugins settings section mark their steps.
+  Completing all five or pressing `Hide` returns the plain new-tab empty state;
+  progress and dismissal persist in `interface.json` through `OnboardingStep`,
+  while existing interface files keep onboarding off. `ui::new_tab` uses
+  `--q-onboarding-width`, circle/check icons and a scrolling wrapper for short
+  or compact windows; app and interface tests cover fresh, completion, hide,
+  restart and compact-drawer flows. Eight app-screen visual references now
+  include the onboarding new tab behind menus/dialogs/search.
 - **Repo housekeeping:** local branches were consolidated into `main`; Craft
   Anything artifacts and duplicate skill instruction wrappers were removed and
   ignored; app icons for Windows, macOS, Linux, Android and the window use

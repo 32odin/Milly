@@ -120,6 +120,28 @@ impl App {
                 self.open_file_dialog();
                 return Outcome::default();
             }
+            if let Some(onboarding) = chrome.onboarding {
+                if id == onboarding.hide {
+                    self.hide_onboarding(root);
+                    return Outcome::default();
+                }
+                if id == onboarding.search {
+                    self.open_search(root);
+                    return Outcome::default();
+                }
+                if id == onboarding.tags {
+                    self.open_onboarding_tags(root);
+                    return Outcome::default();
+                }
+                if id == onboarding.graph {
+                    self.open_graph(root);
+                    return Outcome::default();
+                }
+                if id == onboarding.plugins {
+                    self.show_settings(root, crate::ui::settings::schema::Section::Plugins);
+                    return Outcome::default();
+                }
+            }
             if id == chrome.workspaces {
                 self.open_workspaces(root);
                 return Outcome::default();

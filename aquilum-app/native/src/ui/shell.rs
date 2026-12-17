@@ -10,7 +10,7 @@ use masonry::widgets::{ChildAlignment, Flex, IndexedStack, SizedBox, ZStack};
 
 use super::handle::Handle;
 use super::header::titlebar;
-use super::new_tab::new_tab_view;
+use super::new_tab::{self, new_tab_view};
 use super::rail::rail;
 use super::sidebar::sidebar;
 use super::settings::controls::DropdownButton;
@@ -52,6 +52,8 @@ pub struct Chrome {
     pub sidebar: Handle<Collapse>,
     pub sidebar_sash: WidgetId,
     pub note_page: Handle<Slot>,
+    pub empty_page: Handle<Slot>,
+    pub onboarding: Option<new_tab::OnboardingIds>,
     pub rail: Handle<Collapse>,
     pub rail_settings: WidgetId,
     pub search_button: WidgetId,
@@ -94,6 +96,7 @@ pub struct RootParts<'a> {
     pub active_tab: usize,
     pub tab_title: &'a str,
     pub page: Page,
+    pub onboarding: Option<u8>,
     pub vault_error: Option<&'a str>,
     pub panel_open: bool,
     pub panel_from: bool,
@@ -110,7 +113,7 @@ pub struct RootParts<'a> {
 }
 
 pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<impl Widget>, Chrome) {
-    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, dictation, ribbon, statusbar, overlay, screen } = parts;
+    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, onboarding, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, dictation, ribbon, statusbar, overlay, screen } = parts;
 
     let rail = rail(sidebar_open, home, focus_mode);
     let sidebar = sidebar(tree, workspace_name, sidebar_width, sidebar_open && !focus_mode, sidebar_from);
@@ -120,7 +123,10 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
     let titlebar = titlebar(tabs, active_tab, tab_title, panel_open, panel_from, focus_mode, screen.compact, ribbon);
     let focus_hidden = vec![titlebar.toggle_shown];
     let (panel, panel_handle, panel_parts) = backlinks::panel(panel_mode, has_analysis, panel_width, panel_open, panel_from);
-    let (empty, create_note, open_file) = new_tab_view();
+    let (empty, new_tab) = new_tab_view(onboarding);
+    let (create_note, open_file, onboarding_ids) = (new_tab.create, new_tab.open, new_tab.onboarding);
+    let empty_page = Slot::new(empty);
+    let empty_handle = Handle::of(&empty_page);
     let version_page = Slot::new(NewWidget::new(Flex::column()).erased());
     let version_handle = Handle::of(&version_page);
     let (no_vault, vault_buttons) = workspaces::no_vault(vault_error);
@@ -128,7 +134,7 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
     let graph_handle = Handle::of(&graph_page);
     let reader_page = Slot::new(NewWidget::new(SizedBox::empty()).erased());
     let reader_handle = Handle::of(&reader_page);
-    let pages = IndexedStack::new().with(note_page).with(empty).with(version_page).with(no_vault).with(graph_page).with(reader_page).with_active_child(page as usize);
+    let pages = IndexedStack::new().with(note_page).with(empty_page).with(version_page).with(no_vault).with(graph_page).with(reader_page).with_active_child(page as usize);
     let pages = NewWidget::new(pages).with_props(PropertySet::new().with(Dimensions::STRETCH));
     let pages_handle = Handle::of(&pages);
     let dictation = Slot::fit(dictation).with_props(PropertySet::new().with(Dimensions::new(Dim::Stretch, Dim::MaxContent)));
@@ -170,6 +176,8 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
         sidebar: sidebar.handle,
         sidebar_sash: sidebar.sash,
         note_page: note_handle,
+        empty_page: empty_handle,
+        onboarding: onboarding_ids,
         rail: rail.handle,
         rail_settings: titlebar.settings,
         search_button: rail.search_button,

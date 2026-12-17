@@ -35,7 +35,7 @@ pub mod workspaces;
 
 mod frame;
 mod header;
-mod new_tab;
+pub(crate) mod new_tab;
 mod rail;
 mod shell;
 mod sidebar;

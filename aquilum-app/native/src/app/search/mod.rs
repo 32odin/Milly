@@ -119,6 +119,7 @@ impl App {
         if matches!(self.popup, Some(Popup::Search(_))) {
             return;
         }
+        self.record_onboarding(root, crate::interface::OnboardingStep::Search);
         self.commit_note();
         let scope = self.note_scope();
         let title = scope

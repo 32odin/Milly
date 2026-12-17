@@ -121,6 +121,9 @@ impl App {
     }
 
     fn present_settings(&mut self, root: &mut RenderRoot, section: Section, listing: bool) {
+        if section == Section::Plugins {
+            self.record_onboarding(root, crate::interface::OnboardingStep::Plugins);
+        }
         self.plugin_page = None;
         self.plugin_installed = false;
         self.plugin_search.clear();

@@ -172,6 +172,7 @@
 
   --q-empty-state-width: 15.625rem;
   --q-empty-state-guide-width: 26.25rem;
+  --q-onboarding-width: 34rem;
   --q-empty-state-padding-y: var(--q-space-24);
   --q-empty-state-gap: var(--q-space-12);
   --q-empty-state-icon-container: var(--q-size-48);

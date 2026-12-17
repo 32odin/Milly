@@ -50,6 +50,15 @@ widgets.
   here” tips panel, optional action); settings-only guidance uses
   `Control::Note` rows in a block. New variants belong in the shared widget, not
   in a screen.
+- **Onboarding:** a fresh window's empty new tab shows `ui::new_tab`'s
+  onboarding card (`--q-onboarding-width`): five short rows (note, search, tags,
+  graph, plugins) with circle/check state icons (`icon_success`), a localized
+  progress caption, per-step action buttons and the shared create/open footer.
+  Steps tick off through real workspace actions and persist in
+  `interface.json` (`OnboardingStep`); completing all five returns the plain
+  new-tab empty state, `Hide` dismisses it for good, and existing interface
+  files without onboarding fields keep it off. The page uses
+  `ScrollArea::fill(true)` so short/compact windows scroll instead of clipping.
 - **Control scale:** fields/buttons/segmented are 32px high (`ControlSize::M/S`
   field metrics); chips/tags are 24px; icon buttons are 32px (small 24px,
   inline steppers 28px). Settings rows keep controls beside the label when
