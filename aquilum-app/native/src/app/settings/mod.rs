@@ -56,6 +56,32 @@ impl App {
         self.present_settings(root, section, true);
     }
 
+    /// Open Settings and put the keyboard focus into the settings search. If
+    /// Settings is already open, just refocus the field (keeping the query and
+    /// the current section); on compact screens bring the list pane back first.
+    pub(super) fn open_settings_search(&mut self, root: &mut RenderRoot) {
+        if let Some(Popup::Settings { dialog, menu }) = &mut self.popup {
+            if let Some(menu) = menu.take()
+                && root.has_widget(menu.layer)
+            {
+                root.remove_layer(menu.layer);
+            }
+            if self.interface.screen().compact && !dialog.listing {
+                dialog.listing = true;
+                dialog.show_list(root, true);
+            }
+            let search = dialog.search.id();
+            root.focus_on(Some(search));
+            return;
+        }
+        let section = self.interface.settings_section().and_then(Section::from_key).unwrap_or(Section::Ui);
+        self.present_settings(root, section, true);
+        if let Some(Popup::Settings { dialog, .. }) = &mut self.popup {
+            let search = dialog.search.id();
+            root.focus_on(Some(search));
+        }
+    }
+
     fn settings_context(&self, section: Section, copied: Option<usize>, trash_page: usize) -> Context {
         self.dictation.watch(section == Section::Dictation);
         let workspace = self.tree.root().map(Path::to_path_buf);

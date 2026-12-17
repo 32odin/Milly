@@ -40,6 +40,8 @@ pub const BINDINGS: &[Binding] = &[
     bind(Scope::Global, Back, "back", &[named(K::ArrowLeft).alt().only(Os::Other), letter('[').action().only(Os::Mac)]).hidden(&[named(K::BrowserBack)]).on(&[Gesture::MouseBack]),
     bind(Scope::Global, Forward, "forward", &[named(K::ArrowRight).alt().only(Os::Other), letter(']').action().only(Os::Mac)]).hidden(&[named(K::BrowserForward)]).on(&[Gesture::MouseForward]),
     bind(Scope::Global, ContextMenu, "contextMenu", &[]).on(&[Gesture::LongPress]),
+    bind(Scope::Global, OpenSettings, "openSettings", &[letter(',').action()]),
+    bind(Scope::Global, FindSetting, "findSetting", &[letter(',').action().shift()]),
     bind(Scope::Global, QuickOpen, "globalSearch", &[letter('o').action()]),
     bind(Scope::Global, OpenFile, "openFile", &[letter('o').action().shift()]),
     bind(Scope::Global, GotoAnything, "gotoAnything", &[letter('p').action()]),

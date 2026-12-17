@@ -39,6 +39,46 @@ fn back(h: &mut Harness) {
 }
 
 #[test]
+fn settings_search_commands_open_focused_and_refocus_when_already_open() {
+    let mut h = at_width(1000.0);
+    h.open(h.write_note("a.md", "body"));
+    h.focus_editor();
+    h.app.command(&mut h.root, Command::OpenSettings).expect("settings command handled");
+    h.deliver();
+    h.settle();
+    assert!(matches!(h.app.popup, Some(Popup::Settings { .. })), "Ctrl/Cmd+, opens settings");
+    assert_eq!(
+        h.root.focused_widget(),
+        Some(dialog(&h).search.id()),
+        "the settings search is focused immediately"
+    );
+    h.type_text("тема");
+    h.settle();
+    assert_eq!(dialog(&h).query, "тема");
+
+    h.app.command(&mut h.root, Command::FindSetting).expect("find setting handled while open");
+    h.deliver();
+    h.settle();
+    let d = dialog(&h);
+    assert_eq!(d.query, "тема", "jumping back to search keeps the query");
+    assert_eq!(h.root.focused_widget(), Some(d.search.id()));
+}
+
+#[test]
+fn compact_find_setting_returns_to_the_list_pane_with_search_focused() {
+    let mut h = at_width(360.0);
+    h.app.open_settings(&mut h.root);
+    h.settle();
+    h.open_section(Section::Editor);
+    assert!(matches!(&h.app.popup, Some(Popup::Settings { dialog, .. }) if !dialog.listing));
+    h.app.command(&mut h.root, Command::FindSetting).expect("find setting handled");
+    h.deliver();
+    h.settle();
+    assert!(matches!(&h.app.popup, Some(Popup::Settings { dialog, .. }) if dialog.listing));
+    assert_eq!(h.root.focused_widget(), Some(dialog(&h).search.id()));
+}
+
+#[test]
 fn wide_settings_search_finds_a_setting_and_opens_its_section() {
     let mut h = opened(1000.0);
     assert!(!dialog(&h).searching());

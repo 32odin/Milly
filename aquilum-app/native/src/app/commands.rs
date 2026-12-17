@@ -7,7 +7,12 @@ impl App {
     pub fn command(&mut self, root: &mut RenderRoot, command: Command) -> Option<Outcome> {
         let zoom = matches!(command, Command::ZoomIn | Command::ZoomOut | Command::ZoomReset);
         if zoom && self.reader_zoom(root, command) { return Some(Outcome::default()); }
-        if self.popup.is_some() && !zoom && command != Command::Back {
+        let settings_command = matches!(command, Command::OpenSettings | Command::FindSetting);
+        if self.popup.is_some()
+            && !zoom
+            && command != Command::Back
+            && !(settings_command && matches!(self.popup, Some(super::Popup::Settings { .. })))
+        {
             return None;
         }
         let done = Outcome::default();
@@ -52,6 +57,10 @@ impl App {
             }
             Command::FindInNote => {
                 self.open_find(root);
+                done
+            }
+            Command::OpenSettings | Command::FindSetting => {
+                self.open_settings_search(root);
                 done
             }
             Command::FocusMode => {

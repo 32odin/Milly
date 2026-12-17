@@ -743,6 +743,8 @@
       "back": "Назад",
       "forward": "Вперёд",
       "contextMenu": "Контекстное меню",
+      "openSettings": "Открыть настройки",
+      "findSetting": "Найти настройку",
       "globalSearch": "Поиск по базе",
       "openFile": "Открыть заметку с диска",
       "gotoAnything": "Перейти к файлу по имени",

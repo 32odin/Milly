@@ -5,11 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last feature slice: **settings search, grouped navigation and motion profiles**
-  (commit `7342be26` on `main`). Settings search covers every section, sections
-  are grouped into four groups, the detail pane/list shows live results, and
-  `Reveal` + item-fill motion profiles (`swift` / `balanced` / `gentle`) sit
-  over the existing `ui.animations` switch. Product vision is in
+- Last slice: **Find a setting command** — `Ctrl/Cmd+,` opens Settings with the
+  search field focused from anywhere in the main window, and
+  `Ctrl/Cmd+Shift+,` refocuses/jumps to Settings search (also when Settings is
+  already open, including compact detail → list); physical comma works on any
+  layout.
+- Previous feature slice: **settings search, grouped navigation and motion
+  profiles** (commit `7342be26` on `main`). Settings search covers every
+  section, sections are grouped into four groups, the detail pane/list shows
+  live results, and `Reveal` + item-fill motion profiles (`swift` / `balanced`
+  / `gentle`) sit over the existing `ui.animations` switch. Product vision is in
   [`VISION.ru.md`](VISION.ru.md).
 - Repo housekeeping: local branches were consolidated into `main`; Craft
   Anything artifacts are removed and ignored; app icons (Windows `.ico`, macOS
@@ -27,8 +32,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.
 2. **Next product/UI slice**: pick from [`ROADMAP.md`](ROADMAP.md) and
-   [`VISION.ru.md`](VISION.ru.md) (e.g. keyboard shortcut to settings search,
-   first-run hints, remaining motion polish).
+   [`VISION.ru.md`](VISION.ru.md) (e.g. first-run hints/empty states, settings
+   section cards, motion audit, remaining P1 items).
 3. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.

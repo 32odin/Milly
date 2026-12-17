@@ -88,6 +88,23 @@ fn ctrl_e_switches_between_live_and_source_and_ctrl_shift_e_keeps_inline_code() 
 }
 
 #[test]
+fn ctrl_comma_opens_settings_and_ctrl_shift_comma_finds_a_setting() {
+    let action = crate::test_dir::command();
+    let comma = Key::Character(",".into());
+    assert_eq!(command(&[Scope::Global], &comma, action), Some(Command::OpenSettings));
+    assert_eq!(
+        command(&[Scope::Global], &comma, action | Modifiers::SHIFT),
+        Some(Command::FindSetting)
+    );
+    let physical = super::shortcut_key(Key::Character("<".into()), Code::Comma, action | Modifiers::SHIFT);
+    assert_eq!(physical, comma);
+    assert_eq!(
+        command(&[Scope::Global], &physical, action | Modifiers::SHIFT),
+        Some(Command::FindSetting)
+    );
+}
+
+#[test]
 fn ctrl_shift_o_opens_a_file_and_ctrl_o_searches_the_base() {
     let action = crate::test_dir::command();
     let o = Key::Character("o".into());

@@ -88,7 +88,9 @@ widgets.
   `ui.animations` master switch plus the `ui.motion` profile (`swift`, `balanced`,
   `gentle`) applied through `motion::apply`; new transitions must use `motion::travel`
   and the motion tokens, never raw milliseconds. Search results do not replay
-  transitions on each keystroke.
+  transitions on each keystroke. `Ctrl/Cmd+,` opens Settings with search focused;
+  `Ctrl/Cmd+Shift+,` refocuses search (keeping the query and revealing the list
+  pane on compact screens).
 - **Compact and touch:** explicit control sizes promote through
   `ControlSize::fit()/touch()/touch_target()`: small icon buttons promote to the
   40px touch control size, steppers keep 28px on desktop and get a 40px touch

@@ -19,6 +19,11 @@ pub fn shortcut_key(key: Key, code: Code, modifiers: Modifiers) -> Key {
     if action(modifiers) && code == Code::Backquote {
         return Key::Character("`".into());
     }
+    // Ctrl/Cmd+, and Ctrl/Cmd+Shift+, are physical so they also work on
+    // non-Latin layouts and when Shift turns the logical key into `<`.
+    if action(modifiers) && code == Code::Comma {
+        return Key::Character(",".into());
+    }
     const LETTERS: [Code; 26] = [
         Code::KeyA, Code::KeyB, Code::KeyC, Code::KeyD, Code::KeyE, Code::KeyF, Code::KeyG, Code::KeyH, Code::KeyI,
         Code::KeyJ, Code::KeyK, Code::KeyL, Code::KeyM, Code::KeyN, Code::KeyO, Code::KeyP, Code::KeyQ, Code::KeyR,
@@ -94,6 +99,8 @@ pub enum Command {
     RecentFiles,
     Templates,
     FindInNote,
+    OpenSettings,
+    FindSetting,
     FocusMode,
     WideMode,
     ToggleSource,

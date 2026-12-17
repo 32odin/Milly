@@ -68,6 +68,11 @@
   changes; full workspace and visual regression are gates at the end of a series
   of slices, before release, or in CI, not per-push steps. `just test-slice
   <crate> <filter>` is the narrow loop; `just test-release` is the full gate.
+- **Find a setting shortcut:** `Ctrl/Cmd+,` opens Settings with the search field
+  focused from the main window; `Ctrl/Cmd+Shift+,` jumps/refocuses settings
+  search, preserving the query and returning compact detail views to the list
+  pane. Physical `Code::Comma` normalization keeps both shortcuts working on
+  non-Latin layouts; keymap and app search tests cover the flow.
 - **Repo housekeeping:** local branches were consolidated into `main`; Craft
   Anything artifacts and duplicate skill instruction wrappers were removed and
   ignored; app icons for Windows, macOS, Linux, Android and the window use
