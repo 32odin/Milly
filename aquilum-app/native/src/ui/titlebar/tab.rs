@@ -1,4 +1,5 @@
 use super::*;
+use crate::ui::widgets::{EASE_OUT, FAST, Tween};
 
 pub(super) fn tab_style() -> text::Style {
     text::Style { size: size::TABS_FONT_SIZE as f32, weight: crate::ui::tokens::number::FONT_WEIGHT_UI_BASE as f32, line_height: size::TAB_CONTENT_HEIGHT }
@@ -20,6 +21,7 @@ pub struct TabButton {
     icon: Option<icons::Icon>,
     line: text::Line,
     close_hovered: bool,
+    hover: Tween,
     down: Option<(Option<PointerButton>, f64, bool)>,
     tip: Tip,
 }
@@ -35,6 +37,7 @@ impl TabButton {
             icon,
             line: text::Line::default(),
             close_hovered: false,
+            hover: Tween::new(0.0, FAST, EASE_OUT),
             down: None,
             tip: Tip::new(false),
         })
@@ -121,11 +124,20 @@ impl Widget for TabButton {
         }
     }
 
-    fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, _interval: u64) {
+    fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, interval: u64) {
         self.tip.anim_frame(ctx, &self.title);
+        if self.hover.advance(interval) {
+            ctx.request_anim_frame();
+        }
+        ctx.request_paint_only();
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
+        if let Update::HoveredChanged(hovered) = event
+            && self.hover.set(if *hovered { 1.0 } else { 0.0 })
+        {
+            ctx.request_anim_frame();
+        }
         self.tip.update(ctx, event);
         self.line.refresh(ctx, event);
     }
@@ -145,8 +157,8 @@ impl Widget for TabButton {
         let t = theme::current();
         let bounds = ctx.content_box();
         let body = tab_body(bounds);
-        let hovered = ctx.is_hovered();
-        paint_tab(painter, body, self.active, self.selected, hovered);
+        let hover = self.hover.value().clamp(0.0, 1.0) as f32;
+        paint_tab(painter, body, self.active, self.selected, hover);
         let style = tab_style();
         let mut left = body.x0 + size::PADDING_MD;
         if let Some(icon) = self.icon {
@@ -162,8 +174,13 @@ impl Widget for TabButton {
         render_text(painter, Affine::translate(origin.to_vec2()), layout, &[color.into()], true);
         self.tip.label = self.line.truncated(width);
 
-        if self.close_visible(hovered) {
-            let (background, color) = if self.close_hovered { (Some(t.icon_button_bg_hover), t.icon_button_icon_hover) } else { (None, t.icon_muted) };
+        let close_alpha = if self.active { 1.0 } else { hover };
+        if self.close_visible(self.active || hover > 0.0) && close_alpha > 0.0 {
+            let (background, color) = if self.close_hovered {
+                (Some(t.icon_button_bg_hover.multiply_alpha(close_alpha)), t.icon_button_icon_hover.multiply_alpha(close_alpha))
+            } else {
+                (None, t.icon_muted.multiply_alpha(close_alpha))
+            };
             paint_glyph(painter, self.close_rect(bounds), icons::X, background, color, size::TAB_ICON_SIZE, number::TAB_ICON_STROKE);
         }
     }

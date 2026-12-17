@@ -363,6 +363,17 @@ Schema tests check both languages, action states and platform conditions, app
 tests cover quick-action execution, and the Settings shortcut visual references
 were refreshed.
 
+## Follow-up - Motion audit (done)
+
+Menu rows and icon submenus animate hover/current highlight, workspace rows
+fade their hover surface, and tabs fade hover and close controls using
+`motion::FAST` and the master motion switch. Dialog lift uses
+`motion::travel(SPACE_8)`; graph fades/camera settle and the busy spinner use
+motion tokens. A new `ui::lint::animations_use_motion_tokens` check rejects raw
+`Duration::from_*` literals and numeric animation timings/distances, with a
+small explicit whitelist for gesture thresholds, timers, caret/copy feedback and
+test snapshots.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface

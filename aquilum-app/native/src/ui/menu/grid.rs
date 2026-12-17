@@ -8,7 +8,7 @@ use super::MenuChoice;
 use super::item::MenuItem;
 use crate::ui::icons::{self, Icon};
 use crate::ui::tokens::{number, size};
-use crate::ui::widgets::Press;
+use crate::ui::widgets::{EASE_OUT, FAST, Press, Tween};
 use crate::ui::theme;
 
 pub(super) struct IconGrid {
@@ -19,6 +19,7 @@ pub(super) struct IconGrid {
     checked: usize,
     columns: usize,
     hovered: Option<usize>,
+    hover: Tween,
     press: Press,
 }
 
@@ -28,7 +29,7 @@ fn step() -> f64 {
 
 impl IconGrid {
     pub(super) fn new(parent: usize, lead: Vec<Icon>, catalog: bool, checked: usize, columns: usize) -> Self {
-        let mut grid = IconGrid { parent, lead, catalog, shown: Vec::new(), checked, columns: columns.max(1), hovered: None, press: Press::default() };
+        let mut grid = IconGrid { parent, lead, catalog, shown: Vec::new(), checked, columns: columns.max(1), hovered: None, hover: Tween::new(0.0, FAST, EASE_OUT), press: Press::default() };
         grid.filter("");
         grid
     }
@@ -42,7 +43,18 @@ impl IconGrid {
     pub(super) fn set_query(this: &mut WidgetMut<'_, Self>, query: &str) {
         this.widget.filter(query);
         this.widget.hovered = None;
+        this.widget.hover.set(0.0);
         this.ctx.request_layout();
+    }
+
+    fn hover_at(&mut self, ctx: &mut EventCtx<'_>, hovered: Option<usize>) {
+        if self.hovered != hovered {
+            self.hovered = hovered;
+            if self.hover.set(if hovered.is_some() { 1.0 } else { 0.0 }) {
+                ctx.request_anim_frame();
+            }
+            ctx.request_paint_only();
+        }
     }
 
     fn icon(&self, index: usize) -> Icon {
@@ -67,10 +79,7 @@ impl Widget for IconGrid {
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
         if let PointerEvent::Move(update) = event {
             let hovered = self.at(ctx.local_position(update.current.position));
-            if hovered != self.hovered {
-                self.hovered = hovered;
-                ctx.request_paint_only();
-            }
+            self.hover_at(ctx, hovered);
         }
         if let Some(click) = self.press.click(ctx, event)
             && let Some(at) = self.at(ctx.local_position(click.state.position))
@@ -82,8 +91,18 @@ impl Widget for IconGrid {
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         if matches!(event, Update::HoveredChanged(false)) {
             self.hovered = None;
+            if self.hover.set(0.0) {
+                ctx.request_anim_frame();
+            }
             ctx.request_paint_only();
         }
+    }
+
+    fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, interval: u64) {
+        if self.hover.advance(interval) {
+            ctx.request_anim_frame();
+        }
+        ctx.request_paint_only();
     }
 
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
@@ -100,10 +119,16 @@ impl Widget for IconGrid {
 
     fn paint(&mut self, _ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
+        let hover_alpha = self.hover.value().clamp(0.0, 1.0) as f32;
         for (at, &index) in self.shown.iter().enumerate() {
             let (cell, hovered) = (self.cell(at), self.hovered == Some(at));
-            if hovered || index == self.checked {
-                painter.fill(RoundedRect::from_rect(cell, size::RADIUS_LG), if hovered { t.bg_accent } else { t.bg_accent_subtle }).draw();
+            let shape = RoundedRect::from_rect(cell, size::RADIUS_LG);
+            if index == self.checked || (hovered && hover_alpha > 0.0) {
+                let base = if index == self.checked { t.bg_accent_subtle } else { t.bg_accent.multiply_alpha(hover_alpha) };
+                painter.fill(shape, base).draw();
+                if hovered && index == self.checked && hover_alpha > 0.0 {
+                    painter.fill(shape, t.bg_accent.multiply_alpha(hover_alpha)).draw();
+                }
             }
             let origin = cell.center() - (size::SIZE_20 / 2.0, size::SIZE_20 / 2.0);
             self.icon(index).draw(painter, origin, size::ICON_M_SIZE, number::ICON_M_STROKE, if hovered { t.icon_on_accent } else { t.icon_muted });

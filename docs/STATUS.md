@@ -87,6 +87,13 @@
   current knowledge-base folder; plugin detail pages skip the generic card.
   Schema/app tests cover localized descriptions, action state and quick-action
   binding; updated Settings shortcut visual references cover the card layout.
+- **Motion audit:** menu items and icon submenus animate hover/current
+  highlight, workspace rows fade hover surface, tabs fade hover and close
+  controls, dialog lift uses `motion::travel(SPACE_8)`, graph fades/camera
+  settle and spinner use motion tokens. `ui::lint::animations_use_motion_tokens`
+  rejects raw `Duration::from_*` literals and numeric animation timings or
+  distances outside explicit timer/gesture/feedback whitelists; menu highlight
+  test covers motion-off immediacy.
 - **Repo housekeeping:** local branches were consolidated into `main`; Craft
   Anything artifacts and duplicate skill instruction wrappers were removed and
   ignored; app icons for Windows, macOS, Linux, Android and the window use

@@ -37,6 +37,7 @@ pub struct WorkspaceRow {
     always: bool,
     more_hovered: bool,
     more: Tween,
+    hover: Tween,
     press: Press,
     name_line: text::Line,
     detail_line: text::Line,
@@ -71,6 +72,7 @@ impl WorkspaceRow {
             always,
             more_hovered: false,
             more: Tween::new(0.0, FAST, EASE_OUT),
+            hover: Tween::new(0.0, FAST, EASE_OUT),
             press: Press::default(),
             name_line: text::Line::default(),
             detail_line: text::Line::default(),
@@ -140,7 +142,7 @@ impl Widget for WorkspaceRow {
     }
 
     fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, interval: u64) {
-        if self.more.advance(interval) {
+        if self.more.advance(interval) | self.hover.advance(interval) {
             ctx.request_anim_frame();
         }
         ctx.request_paint_only();
@@ -150,7 +152,8 @@ impl Widget for WorkspaceRow {
         match event {
             Update::HoveredChanged(hovered) => {
                 self.more_hovered = false;
-                if self.more.set(if *hovered { 1.0 } else { 0.0 }) {
+                let target = if *hovered { 1.0 } else { 0.0 };
+                if self.more.set(target) | self.hover.set(target) {
                     ctx.request_anim_frame();
                 }
                 ctx.request_paint_only();

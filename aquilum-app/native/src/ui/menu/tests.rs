@@ -123,6 +123,40 @@ fn any_menu_can_highlight_the_item_the_keys_point_at() {
 }
 
 #[test]
+fn menu_item_highlight_animates_with_motion_tokens_and_finishes_when_motion_is_off() {
+    use std::time::Duration;
+
+    let menu = Menu::new("Меню", &["Первая", "Вторая"]);
+    let layer = menu.id();
+    let mut root = RenderRoot::new(menu.erased(), |_| {}, crate::test_dir::options(300, 300, 1.0));
+    let _ = root.redraw();
+    let highlight = |root: &RenderRoot| {
+        let mut value = None;
+        fn walk(widget: WidgetRef<'_, dyn Widget>, value: &mut Option<f64>) {
+            if value.is_none()
+                && let Some(item) = widget.downcast::<MenuItem>()
+            {
+                *value = Some(item.inner().highlight());
+            }
+            widget.children().into_iter().for_each(|child| walk(child, value));
+        }
+        walk(root.get_layer_root(0), &mut value);
+        value.expect("menu item")
+    };
+    assert_eq!(highlight(&root), 0.0);
+    Menu::point(&mut root, layer, 0);
+    assert_eq!(highlight(&root), 0.0, "highlight starts from zero before the first animation frame");
+    root.handle_window_event(masonry::core::WindowEvent::AnimFrame(Duration::from_millis(16)));
+    let _ = root.redraw();
+    let mid = highlight(&root);
+    assert!(mid > 0.0 && mid < 1.0, "highlight should be mid-transition: {mid}");
+    crate::ui::motion::set(false);
+    let _ = root.redraw();
+    assert_eq!(highlight(&root), 1.0, "motion off finishes the highlight immediately");
+    crate::ui::motion::set(true);
+}
+
+#[test]
 fn plain_menus_move_their_highlight_with_arrows_and_skip_disabled_items() {
     let entries = [Entry::new("Один"), Entry::new("Нельзя").disabled(true), Entry::new("Три")];
     let menu = Menu::entries("меню", &entries);

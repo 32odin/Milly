@@ -28,8 +28,11 @@ pub struct IconView {
     spin: bool,
 }
 
-const SPIN_SECONDS: f64 = 1.0;
-const SPIN_FRAME: Duration = Duration::from_millis(33);
+const SPIN_FRAMES: f64 = 36.0;
+
+fn spin_frame() -> Duration {
+    Duration::from_secs_f64(crate::ui::motion::LOOP / SPIN_FRAMES)
+}
 
 impl IconView {
     pub fn new(icon: Icon, container: f64, size: f64, stroke: f64, color: Paint) -> NewWidget<Self> {
@@ -47,7 +50,8 @@ impl IconView {
 
     fn turn(&self) -> f64 {
         let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default();
-        if self.spins() { now.as_secs_f64() % SPIN_SECONDS / SPIN_SECONDS * std::f64::consts::TAU } else { 0.0 }
+        let period = crate::ui::motion::LOOP;
+        if self.spins() { now.as_secs_f64() % period / period * std::f64::consts::TAU } else { 0.0 }
     }
 }
 
@@ -65,7 +69,7 @@ impl Widget for IconView {
     fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, _interval: u64) {
         if self.spins() {
             ctx.request_paint_only();
-            crate::ui::timer::wake(ctx.widget_id(), Instant::now() + SPIN_FRAME);
+            crate::ui::timer::wake(ctx.widget_id(), Instant::now() + spin_frame());
         }
     }
 

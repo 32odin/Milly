@@ -13,7 +13,7 @@ use crate::ui::text::Line;
 use crate::ui::theme;
 use crate::ui::tokens::{number, size};
 use crate::ui::widgets::Pressed;
-use super::{CAMERA_SETTLE, Drag, GraphAction, GraphView, NoticeAction, PANEL_PADDING, SETTINGS_WIDTH, Status};
+use super::{Drag, GraphAction, GraphView, NoticeAction, PANEL_PADDING, SETTINGS_WIDTH, Status};
 use crate::i18n::t;
 
 impl Widget for GraphView {
@@ -43,7 +43,7 @@ impl Widget for GraphView {
         let (fcx, lcx) = ctx.text_contexts();
         busy |= self.step_labels(seconds, fcx, lcx);
         if let Some(at) = self.moved_at
-            && now.duration_since(at) >= CAMERA_SETTLE
+            && now.duration_since(at).as_secs_f64() >= crate::ui::motion::SLOWER
         {
             self.moved_at = None;
             let s = self.display.spread;

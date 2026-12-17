@@ -90,7 +90,10 @@ widgets.
   `motion::NORMAL` and `motion::travel(SPACE_8)`. Motion is governed by the
   `ui.animations` master switch plus the `ui.motion` profile (`swift`, `balanced`,
   `gentle`) applied through `motion::apply`; new transitions must use `motion::travel`
-  and the motion tokens, never raw milliseconds. Search results do not replay
+  and the motion tokens, never raw milliseconds. `ui::lint` rejects raw duration
+  literals and numeric animation timings/distances outside the explicit timer,
+  gesture and feedback whitelist; menu/row/tab hover responses use the FAST
+  motion token and respect the master switch. Search results do not replay
   transitions on each keystroke. `Ctrl/Cmd+,` opens Settings with search focused;
   `Ctrl/Cmd+Shift+,` refocuses search (keeping the query and revealing the list
   pane on compact screens). Each section page opens with the shared intro card

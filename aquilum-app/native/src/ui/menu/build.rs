@@ -34,7 +34,7 @@ pub(super) fn lay<'a>(rows: &'a [Row], order: &'a [usize], query: &str, checked:
         let row = &rows[index];
         let selected = row.checked.unwrap_or(checked == Some(index));
         let mut item = MenuItem::new(index, &row.label, row.icon, row.disabled, selected, checkable, kind(index), row.shortcut.as_deref(), row.swatch);
-        item.current = current == Some(at);
+        item.set_initial_current(current == Some(at));
         item.found = (!matcher.is_empty()).then(|| matcher.first(&row.label)).flatten();
         (matcher.is_empty() && at > 0 && row.divided, NewWidget::new(item))
     })

@@ -5,12 +5,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Settings section intro cards** — each settings section opens
-  with a short localized page description and up to two contextual quick
-  actions via `schema::intro` + `layout::intro_widget` (open folder, create
-  templates, refresh/reload plugins, check updates, export theme, open trash,
-  dictation download/cancel); plugin detail pages skip the generic card.
-- Previous feature slice: **Guided empty states and hints** (commit `ee662f54`
+- Last slice: **Motion audit** — menu items/submenus, knowledge-base rows and
+  tabs now animate hover/selection with `motion::FAST`; dialog lift uses
+  `motion::travel(SPACE_8)`; graph fades/camera settle and spinner use motion
+  tokens; `ui::lint` rejects raw duration literals and numeric animation
+  timings/distances outside explicit timer/gesture/feedback whitelists.
+- Previous feature slice: **Settings section intro cards** (commit `7767cf6c`
+  on `main`) — each settings section opens with a short localized description
+  and up to two contextual quick actions via `schema::intro` +
+  `layout::intro_widget` (open folder, create templates, refresh/reload
+  plugins, check updates, export theme, open trash, dictation
+  download/cancel); plugin detail pages skip the generic card.
+- Earlier feature slice: **Guided empty states and hints** (commit `ee662f54`
   on `main`) — bases, templates and plugins show a shared “What can you do
   here” block with concrete examples via `search::empty_state_guided`; plugin
   settings add `Control::Note` guidance and empty states for the catalog,
@@ -41,8 +47,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.
 2. **Next product/UI slice**: pick from [`ROADMAP.md`](ROADMAP.md) and
-   [`VISION.ru.md`](VISION.ru.md) (e.g. motion audit, plugin settings subpages,
-   remaining P1 items).
+   [`VISION.ru.md`](VISION.ru.md) (e.g. plugin settings subpages, remaining P1
+   items).
 3. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.

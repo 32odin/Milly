@@ -12,9 +12,10 @@ impl WorkspaceRow {
         let t = theme::current();
         let bounds = ctx.content_box();
         let shape = crate::ui::style::inside_border(bounds, size::WORKSPACE_ROW_RADIUS);
-        if ctx.is_hovered() {
-            painter.fill(shape, t.workspace_row_bg_hover).draw();
-            painter.stroke(&shape, &Stroke::new(size::BORDER_1), t.workspace_row_border).draw();
+        let hover = self.hover.value().clamp(0.0, 1.0) as f32;
+        if hover > 0.0 {
+            painter.fill(shape, t.workspace_row_bg_hover.multiply_alpha(hover)).draw();
+            painter.stroke(&shape, &Stroke::new(size::BORDER_1), t.workspace_row_border.multiply_alpha(hover)).draw();
         }
         let gutter = size::WORKSPACE_ROW_GUTTER;
         let icon = size::ICON_M_SIZE;

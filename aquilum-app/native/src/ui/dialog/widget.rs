@@ -12,10 +12,9 @@ use super::{CardSize, DialogAnswer, Modal};
 use crate::ui::keymap::{self, Command, Scope};
 use crate::render::fade::Fade;
 use crate::ui::menu::shadow_reach;
-use crate::ui::theme;
+use crate::ui::{motion, theme};
 use crate::ui::tokens::size;
 
-const LIFT: f64 = 8.0;
 const SHRINK: f64 = 0.02;
 
 impl Widget for Modal {
@@ -106,7 +105,8 @@ impl Widget for Modal {
                 let v = if self.closing { self.intro.reversed() } else { self.intro.value() };
                 let center = self.card_rect.center().to_vec2();
                 let scale = 1.0 - SHRINK * (1.0 - v);
-                let transform = Affine::translate((0.0, LIFT * (1.0 - v))) * Affine::translate(center) * Affine::scale(scale) * Affine::translate(-center);
+                let lift = motion::travel(size::SPACE_8) * (1.0 - v);
+                let transform = Affine::translate((0.0, lift)) * Affine::translate(center) * Affine::scale(scale) * Affine::translate(-center);
                 let bounds = self.card_rect.inflate(shadow_reach(t.dialog_shadow), shadow_reach(t.dialog_shadow));
                 crate::render::fade::publish_fade(id, Fade { backdrop: t.dialog_overlay_bg.multiply_alpha(v as f32), bounds, transform, alpha: v as f32 });
             }

@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use masonry::core::{BrushIndex, EventCtx, PaintCtx, PointerEvent, PointerScrollEvent, ScrollDelta, Widget, WidgetPod, render_text};
 use masonry::imaging::Painter;
@@ -30,9 +30,8 @@ mod widget;
 use labels::Label;
 
 const LABEL_GAP: f64 = crate::ui::tokens::size::SPACE_4;
-const FADE: f64 = 0.07;
+const FADE: f64 = crate::ui::motion::FAST;
 const SETTLED: f64 = 0.02;
-const CAMERA_SETTLE: Duration = Duration::from_millis(400);
 const SETTINGS_WIDTH: f64 = crate::ui::tokens::size::GRAPH_SETTINGS_WIDTH;
 pub const PANEL_PADDING: f64 = crate::ui::tokens::size::SPACE_16;
 

@@ -12,7 +12,7 @@ use std::ops::Range;
 
 use super::MenuChoice;
 use crate::ui::tokens::{number, size};
-use crate::ui::widgets::{Press, fixed_height};
+use crate::ui::widgets::{EASE_OUT, FAST, Press, Tween, fixed_height};
 use crate::ui::{icons, text, theme};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -39,9 +39,11 @@ pub(super) struct MenuItem {
     shortcut_line: text::Line,
     press: Press,
     touch: bool,
+    hovered: bool,
     pub(super) current: bool,
     pub(super) found: Option<Range<usize>>,
     reveal: bool,
+    highlight: Tween,
 }
 
 impl MenuItem {
@@ -61,9 +63,19 @@ impl MenuItem {
             shortcut_line: text::Line::default(),
             press: Press::default(),
             touch: false,
+            hovered: false,
             current: false,
             found: None,
             reveal: false,
+            highlight: Tween::new(0.0, FAST, EASE_OUT),
+        }
+    }
+
+    pub(super) fn set_initial_current(&mut self, current: bool) {
+        self.current = current;
+        if current {
+            self.highlight.set(1.0);
+            self.highlight.finish();
         }
     }
 
@@ -71,6 +83,9 @@ impl MenuItem {
         if this.widget.current != current {
             this.widget.current = current;
             this.widget.reveal = current;
+            let target = if current || this.widget.hovered { 1.0 } else { 0.0 };
+            this.widget.highlight.set(target);
+            this.ctx.request_anim_frame();
             this.ctx.request_layout();
         }
     }
@@ -96,6 +111,11 @@ impl MenuItem {
     #[cfg(test)]
     pub(super) fn swatch_color(&self) -> Option<Color> {
         self.swatch.flatten()
+    }
+
+    #[cfg(test)]
+    pub(super) fn highlight(&self) -> f64 {
+        self.highlight.value()
     }
 
     fn choice(&self) -> Option<MenuChoice> {
@@ -149,6 +169,11 @@ impl Widget for MenuItem {
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         match event {
             Update::HoveredChanged(hovered) => {
+                self.hovered = *hovered;
+                let target = if self.hovered || self.current { 1.0 } else { 0.0 };
+                if self.highlight.set(target) {
+                    ctx.request_anim_frame();
+                }
                 ctx.request_paint_only();
                 if *hovered && !self.touch && matches!(self.kind, Kind::Watched | Kind::Parent) {
                     ctx.submit_action::<MenuChoice>(MenuChoice::Hover(self.index));
@@ -161,6 +186,13 @@ impl Widget for MenuItem {
             }
             _ => {}
         }
+    }
+
+    fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, interval: u64) {
+        if self.highlight.advance(interval) {
+            ctx.request_anim_frame();
+        }
+        ctx.request_paint_only();
     }
 
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
@@ -189,9 +221,10 @@ impl Widget for MenuItem {
         let line = style.line_height;
         let top = bounds.y0 + size::PADDING_2XS;
         let icon_top = top + (line - size::SIZE_20).max(0.0) / 2.0;
-        let hovered = (ctx.is_hovered() || self.current) && !self.disabled;
-        if hovered {
-            painter.fill(RoundedRect::from_rect(bounds, size::RADIUS_LG), t.bg_accent).draw();
+        let hovered = (self.hovered || self.current) && !self.disabled;
+        let alpha = self.highlight.value().clamp(0.0, 1.0) as f32;
+        if alpha > 0.0 && !self.disabled {
+            painter.fill(RoundedRect::from_rect(bounds, size::RADIUS_LG), t.bg_accent.multiply_alpha(alpha)).draw();
         }
         let lead = if self.leads() { size::SIZE_20 + size::GAP_MD } else { 0.0 };
         if let Some(color) = self.swatch {

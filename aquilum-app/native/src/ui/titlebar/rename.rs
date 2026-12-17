@@ -42,7 +42,7 @@ impl Widget for TabRename {
     }
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
-        paint_tab(painter, tab_body(ctx.content_box()), true, false, false);
+        paint_tab(painter, tab_body(ctx.content_box()), true, false, 0.0);
     }
 
     fn accessibility_role(&self) -> Role {

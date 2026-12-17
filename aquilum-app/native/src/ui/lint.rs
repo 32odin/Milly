@@ -185,6 +185,120 @@ fn icon_sizes_and_strokes_come_from_tokens() {
     );
 }
 
+/// Files where a `Duration` literal is a timer, gesture threshold or feedback
+/// lifetime rather than an interface transition.
+const TIMED_EFFECTS: &[&str] = &[
+    "ui/keymap/gesture.rs",
+    "ui/dictation/",
+    "ui/editor/widget/code.rs",
+    "ui/editor/widget/selection_highlight.rs",
+    "ui/editor/widget/widget_events.rs",
+    "ui/reader/mod.rs",
+    "ui/snapshot/",
+    "app/embeds/",
+    "app/mod.rs",
+    "app/note_page/edit.rs",
+    "app/note_page/export.rs",
+    "app/note_page/view.rs",
+    "app/plugins.rs",
+    "app/search/worker.rs",
+];
+
+const DURATION_CALLS: &[&str] = &[
+    "Duration::from_millis(",
+    "Duration::from_micros(",
+    "Duration::from_secs(",
+    "Duration::from_secs_f64(",
+];
+
+/// Transition calls whose duration or travel arguments must come from motion
+/// tokens (`ui::motion::*`, `ui::tokens::size::*`).
+const MOTION_CALLS: &[(&str, &[usize])] = &[
+    ("Intro::new(", &[0]),
+    ("Tween::new(", &[1]),
+    ("Reveal::new(", &[1, 2]),
+    ("Slot::appear(", &[1]),
+    ("motion::travel(", &[0]),
+    ("motion::progress(", &[1]),
+    ("motion::running(", &[1]),
+    ("motion::step(", &[1]),
+];
+
+fn timed_effect(rel: &str) -> bool {
+    TIMED_EFFECTS.iter().any(|prefix| rel.starts_with(prefix) || rel == *prefix)
+}
+
+fn starts_with_number(arg: &str) -> bool {
+    let arg = arg.trim_start();
+    let bytes = arg.as_bytes();
+    bytes.first().is_some_and(u8::is_ascii_digit)
+        || (bytes.first() == Some(&b'.') && bytes.get(1).is_some_and(u8::is_ascii_digit))
+        || (bytes.first() == Some(&b'-')
+            && (bytes.get(1).is_some_and(u8::is_ascii_digit)
+                || (bytes.get(1) == Some(&b'.') && bytes.get(2).is_some_and(u8::is_ascii_digit))))
+}
+
+fn line_of(code: &str, at: usize) -> usize {
+    code[..at].matches('\n').count() + 1
+}
+
+fn in_comment(code: &str, at: usize) -> bool {
+    let start = code[..at].rfind('\n').map_or(0, |index| index + 1);
+    let trimmed = code[start..at].trim_start();
+    trimmed.starts_with("//") || trimmed.starts_with('*')
+}
+
+#[test]
+fn animations_use_motion_tokens() {
+    let root = src_root();
+    let mut files = Vec::new();
+    collect(&root.join("ui"), &root, &mut files);
+    collect(&root.join("app"), &root, &mut files);
+    let mut violations = Vec::new();
+    for (rel, path) in files {
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        let code = text.split("#[cfg(test)]").next().unwrap_or(&text);
+        if !timed_effect(&rel) {
+            for call in DURATION_CALLS {
+                let mut from = 0;
+                while let Some(found) = code[from..].find(call) {
+                    let at = from + found;
+                    from = at + call.len();
+                    if in_comment(code, at) {
+                        continue;
+                    }
+                    let open = at + call.len() - 1;
+                    if call_args(code, open).and_then(|args| args.first().copied()).is_some_and(starts_with_number) {
+                        violations.push(format!("{}:{}: raw duration in {}", rel, line_of(code, at), call.trim_end_matches('(')));
+                    }
+                }
+            }
+        }
+        for (call, checked) in MOTION_CALLS {
+            let mut from = 0;
+            while let Some(found) = code[from..].find(call) {
+                let at = from + found;
+                from = at + call.len();
+                if in_comment(code, at) {
+                    continue;
+                }
+                let open = at + call.len() - 1;
+                let Some(args) = call_args(code, open) else { continue };
+                for &index in *checked {
+                    if args.get(index).is_some_and(|arg| starts_with_number(arg)) {
+                        violations.push(format!("{}:{}: raw animation value in {}", rel, line_of(code, at), call.trim_end_matches('(')));
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        violations.is_empty(),
+        "animations must use ui::motion / size tokens instead of raw durations or distances:\n{}",
+        violations.join("\n")
+    );
+}
+
 fn call_args(code: &str, open: usize) -> Option<Vec<&str>> {
     let bytes = code.as_bytes();
     let (mut depth, mut start, mut quote) = (0usize, open + 1, None::<u8>);

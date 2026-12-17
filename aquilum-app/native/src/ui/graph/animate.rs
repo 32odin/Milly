@@ -1,7 +1,5 @@
 use super::*;
 
-const HIGHLIGHT_FADE: f64 = 0.055;
-
 impl GraphView {
     pub(super) fn step(&mut self, seconds: f64) -> bool {
         let mut busy = self.camera.advance(seconds);
@@ -17,7 +15,7 @@ impl GraphView {
                 self.morph = None;
             }
         }
-        let fade = crate::ui::motion::eased(approach(seconds, HIGHLIGHT_FADE)) as f32;
+        let fade = crate::ui::motion::eased(approach(seconds, crate::ui::motion::FAST)) as f32;
         let gap = self.dimming_target - self.dimming;
         self.dimming = if gap.abs() < 1.0 / 255.0 { self.dimming_target } else { self.dimming + gap * f64::from(fade) };
         busy |= self.dimming != self.dimming_target;
