@@ -9,6 +9,7 @@ use masonry::widgets::{Flex, ScrollBar};
 
 use aquilum_core::recent::Recent;
 
+use super::Contrast;
 use crate::ui::tokens::{self, Theme};
 
 static CURRENT: RwLock<Option<Arc<Theme>>> = RwLock::new(None);
@@ -157,6 +158,10 @@ pub(super) fn themed(dark: bool, rgb: [u8; 3]) -> Arc<Theme> {
 }
 
 pub fn apply_setting(setting: &str, system_dark: bool, primary: &str) {
+    apply_setting_with_contrast(setting, system_dark, primary, Contrast::Standard.key());
+}
+
+pub fn apply_setting_with_contrast(setting: &str, system_dark: bool, primary: &str, contrast: &str) {
     let dark = match setting {
         "dark" | "night" => true,
         "light" => false,
@@ -164,16 +169,57 @@ pub fn apply_setting(setting: &str, system_dark: bool, primary: &str) {
     };
     let rgb = parse_hex(primary).unwrap_or(DEFAULT_PRIMARY);
     *PRIMARY.lock().unwrap_or_else(|e| e.into_inner()) = rgb;
-    publish(themed(dark, rgb), dark);
+    publish(resolved(dark, rgb, Contrast::from_setting(contrast)), dark);
+}
+
+fn resolved(dark: bool, rgb: [u8; 3], contrast: Contrast) -> Arc<Theme> {
+    let theme = themed(dark, rgb);
+    if contrast == Contrast::Standard {
+        return theme;
+    }
+    let mut high = *theme;
+    apply_high_contrast(&mut high, dark);
+    Arc::new(high)
+}
+
+fn apply_high_contrast(theme: &mut Theme, dark: bool) {
+    let palette = if dark { &tokens::DARK } else { &tokens::LIGHT };
+    theme.text_primary = palette.contrast_text_primary;
+    theme.text_secondary = palette.contrast_text_secondary;
+    theme.text_tertiary = palette.contrast_text_muted;
+    theme.text_muted = palette.contrast_text_muted;
+    theme.editor_text = palette.contrast_editor_text;
+    theme.icon_primary = palette.contrast_icon_primary;
+    theme.icon_secondary = palette.contrast_icon_secondary;
+    theme.icon_tertiary = palette.contrast_icon_muted;
+    theme.icon_muted = palette.contrast_icon_muted;
+    theme.border_default = palette.contrast_border_default;
+    theme.border_subtle = palette.contrast_border_subtle;
+    theme.border_emphasis = palette.contrast_border_emphasis;
+    theme.sidebar_text = palette.contrast_text_secondary;
+    theme.sidebar_icon = palette.contrast_icon_muted;
+    theme.sidebar_border = palette.contrast_border_default;
+    theme.sidebar_tree_guide = palette.contrast_border_emphasis;
+    theme.tab_text = palette.contrast_text_muted;
+    theme.tab_text_active = palette.contrast_text_primary;
+    theme.button_secondary_text = palette.contrast_text_secondary;
+    theme.search_key_hint_color = palette.contrast_text_secondary;
+    theme.search_result_border = palette.contrast_border_default;
+    theme.dialog_border = palette.contrast_border_default;
+    theme.workspace_row_border = palette.contrast_border_default;
+    theme.block_border = palette.contrast_border_default;
 }
 
 /// Apply a vault theme: start from the light/dark base + accent, then let the
 /// caller patch individual tokens. Used by `.milly/themes/<name>/theme.toml`.
-pub fn apply_custom(dark: bool, primary: &str, customize: impl FnOnce(&mut Theme)) {
+pub fn apply_custom_with_contrast(dark: bool, primary: &str, contrast: &str, customize: impl FnOnce(&mut Theme)) {
     let rgb = parse_hex(primary).unwrap_or(DEFAULT_PRIMARY);
     *PRIMARY.lock().unwrap_or_else(|e| e.into_inner()) = rgb;
     let mut theme = *themed(dark, rgb);
     customize(&mut theme);
+    if Contrast::from_setting(contrast) == Contrast::High {
+        apply_high_contrast(&mut theme, dark);
+    }
     publish(Arc::new(theme), dark);
 }
 

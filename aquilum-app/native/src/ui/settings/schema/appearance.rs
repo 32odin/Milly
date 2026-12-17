@@ -1,6 +1,37 @@
+use aquilum_core::settings::models::ReadingSettings;
+
 use super::*;
 use crate::render::night;
 use crate::ui::keymap;
+use crate::ui::theme::CONTRASTS;
+
+#[derive(Clone, Copy)]
+struct ReadingPreset {
+    label: &'static str,
+    size: u32,
+    line_height: f32,
+    max_width_ch: u32,
+}
+
+const READING_PRESETS: [ReadingPreset; 3] = [
+    ReadingPreset { label: "settings.reading.presetCompact", size: 16, line_height: 1.7, max_width_ch: 78 },
+    ReadingPreset { label: "settings.reading.presetBalanced", size: 18, line_height: 1.9, max_width_ch: 65 },
+    ReadingPreset { label: "settings.reading.presetCalm", size: 20, line_height: 2.1, max_width_ch: 58 },
+];
+
+impl ReadingPreset {
+    fn matches(self, settings: &ReadingSettings) -> bool {
+        settings.font.font_size_base == self.size
+            && (settings.line_height - self.line_height).abs() < 0.001
+            && settings.max_width_ch == self.max_width_ch
+    }
+
+    fn apply(self, config: &mut AppConfig) {
+        config.reading.font.font_size_base = self.size;
+        config.reading.line_height = self.line_height;
+        config.reading.max_width_ch = self.max_width_ch;
+    }
+}
 
 pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     let scale = ctx.scale;
@@ -26,6 +57,18 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             selected: position(&THEMES, &config.ui.theme.as_str()),
         },
         |c, v| c.ui.theme = THEMES[index(v).min(THEMES.len() - 1)].to_owned(),
+    );
+    let contrast = row(
+        t("settings.ui.contrast"),
+        Some(t("settings.ui.contrastHint")),
+        Control::Segmented {
+            options: CONTRASTS
+                .iter()
+                .map(|key| t(match *key { "high" => "settings.ui.contrastHigh", _ => "settings.ui.contrastStandard" }))
+                .collect(),
+            selected: position(&CONTRASTS, &config.ui.contrast.as_str()),
+        },
+        |c, v| c.ui.contrast = CONTRASTS[index(v).min(CONTRASTS.len() - 1)].to_owned(),
     );
     let language = row(
         t("settings.ui.language"),
@@ -55,7 +98,7 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         |c, v| c.ui.font.font_weight = pick(&WEIGHTS, v),
         |c, v| c.ui.font.font_size_base = font_size(v, 14),
     );
-    let mut display = vec![scale_row, theme];
+    let mut display = vec![scale_row, theme, contrast];
     if config.ui.theme == "night" {
         display.push(row(
             t("settings.ui.night"),
@@ -163,6 +206,24 @@ pub(super) fn editor(config: &AppConfig) -> Vec<Block> {
 
 pub(super) fn reading(config: &AppConfig) -> Vec<Block> {
     let r = &config.reading;
+    let selected = READING_PRESETS.iter().position(|preset| preset.matches(r)).unwrap_or(READING_PRESETS.len());
+    let preset = row(
+        t("settings.reading.preset"),
+        Some(t("settings.reading.presetHint")),
+        Control::Dropdown {
+            options: READING_PRESETS
+                .iter()
+                .map(|preset| t(preset.label))
+                .chain(std::iter::once(t("settings.reading.presetCustom")))
+                .collect(),
+            selected,
+        },
+        |c, v| {
+            if let Some(preset) = READING_PRESETS.get(index(v)) {
+                preset.apply(c);
+            }
+        },
+    );
     let mut fonts = font_rows(
         &r.font,
         &families(&READER_FAMILIES),
@@ -177,6 +238,7 @@ pub(super) fn reading(config: &AppConfig) -> Vec<Block> {
         |c, v| c.reading.line_height = number(v) as f32,
     ));
     vec![
+        Block { title: t("settings.reading.presetSection"), rows: vec![preset] },
         Block { title: t("settings.font.section"), rows: fonts },
         Block {
             title: t("settings.reading.layout"),

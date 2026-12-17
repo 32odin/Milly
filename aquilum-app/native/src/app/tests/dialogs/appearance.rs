@@ -78,6 +78,48 @@ fn compact_density_scales_layout_and_requests_rescale() {
 }
 
 #[test]
+fn reading_preset_updates_reading_typography() {
+    let mut h = Harness::new();
+    h.app.open_settings(&mut h.root);
+    h.settle();
+    h.open_section(Section::Reading);
+    assert_eq!(h.section(), Some(Section::Reading));
+    let calm = crate::i18n::t("settings.reading.presetCalm");
+    let preset = h.binding("reading preset", |b| matches!(b, Binding::Dropdown { options, .. } if options.contains(&calm)));
+    let center = h.root.get_widget(preset).unwrap().ctx().bounding_box().center();
+    h.click(center.x, center.y);
+    assert!(h.menu_open());
+    h.choose(2);
+    assert!(!h.menu_open());
+    let config = h.config();
+    assert_eq!(config.reading.font.font_size_base, 20);
+    assert!((config.reading.line_height - 2.1).abs() < 0.001);
+    assert_eq!(config.reading.max_width_ch, 58);
+    assert_eq!(theme::reading_font_settings().size, 20.0);
+    assert_eq!(theme::reading_font_settings().max_width_ch, 58);
+    let quiet = crate::i18n::t("settings.reading.presetCompact");
+    let row = h.binding("reading preset", |b| matches!(b, Binding::Dropdown { options, .. } if options.contains(&quiet)));
+    assert!(h.root.has_widget(row), "refreshed preset control should stay in the dialog");
+}
+
+#[test]
+fn high_contrast_profile_restyles_live() {
+    use crate::ui::settings::schema::{Setter, Value};
+    let mut h = Harness::new();
+    let standard = theme::current();
+    let effect = h.app.apply(Setter::Config(|c, _| c.ui.contrast = "high".into()), Value::Index(1));
+    h.app.finish(&mut h.root, effect);
+    assert_eq!(h.config().ui.contrast, "high");
+    let high = theme::current();
+    assert_ne!(high.text_primary, standard.text_primary);
+    assert_ne!(high.border_default, standard.border_default);
+    assert_eq!(high.text_primary.to_rgba8().to_u8_array()[3], 255);
+    let effect = h.app.apply(Setter::Config(|c, _| c.ui.contrast = "standard".into()), Value::Index(0));
+    h.app.finish(&mut h.root, effect);
+    assert_eq!(theme::current().text_primary, standard.text_primary);
+}
+
+#[test]
 fn motion_profile_changes_the_shared_motion_style() {
     use crate::ui::motion::{self, Style};
     use crate::ui::settings::schema::{Setter, Value};

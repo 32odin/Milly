@@ -112,6 +112,17 @@
   or compact windows; app and interface tests cover fresh, completion, hide,
   restart and compact-drawer flows. Eight app-screen visual references now
   include the onboarding new tab behind menus/dialogs/search.
+- **Reading presets and high-contrast profile:** Reading settings start with a
+  preset dropdown (Compact / Balanced / Calm / Custom) that writes text size,
+  line height and column width while leaving family and weight untouched;
+  edited values show Custom. Appearance adds a Standard / High contrast
+  segmented row (`ui.contrast`); `ui::theme::Contrast` applies the
+  `--q-contrast-*` tokens after accent recolouring and custom vault theme
+  overrides, strengthening primary/secondary/muted text, editor/sidebar/tab
+  text, icons and borders for light and dark themes. Standard remains the
+  default and existing visual references stay unchanged. Tests cover preset
+  selection/custom reporting, live reading font updates, schema/search rows,
+  contrast ratios, custom-theme high contrast and the settings toggle.
 - **Repo housekeeping:** local branches were consolidated into `main`; Craft
   Anything artifacts and duplicate skill instruction wrappers were removed and
   ignored; app icons for Windows, macOS, Linux, Android and the window use

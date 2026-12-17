@@ -5,13 +5,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Onboarding list** — a fresh window shows a five-step
-  onboarding card on the new tab (note, search, tags, graph, plugins) with
-  localized progress, real actions into the current vault, and `Hide`;
-  steps tick off from actual actions, completing all five or hiding returns
-  the plain new-tab empty state, and progress/dismissal persist in
-  `interface.json` while existing profiles keep onboarding off.
-- Previous feature slice: **Plugin settings subpages** (commit `d572f58a` on
+- Last slice: **Reading presets and high-contrast profile** — Settings ->
+  Reading starts with a Compact / Balanced / Calm / Custom preset dropdown that
+  updates text size, line height and column width while keeping the chosen
+  family and weight; Appearance adds a Standard / High contrast segmented
+  control stored in `ui.contrast`, which applies stronger text, icon and border
+  tokens over light, dark and custom themes via `ui::theme::Contrast` and
+  restyles live. Standard remains the default palette.
+- Previous feature slice: **Onboarding list** (commit `bfcfbe29` on `main`) —
+  a fresh window shows a five-step card on the new tab (note, search, tags,
+  graph, plugins) with real vault actions, persisted per-step progress and
+  `Hide`; existing interfaces keep the plain new tab.
+- Earlier feature slice: **Plugin settings subpages** (commit `d572f58a` on
   `main`) — the Plugins hub links to an Installed plugins subpage with search
   across plugin metadata and their settings (naming matched settings); plugin
   detail pages filter and group their settings, and breadcrumbs (`Plugins /
@@ -61,9 +66,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 1. **Public release**: work through [`RELEASE.md`](RELEASE.md) — tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.
-2. **Next product/UI slice**: P1 and the P2 onboarding list are complete; pick
-   the next step from [`ROADMAP.md`](ROADMAP.md), [`VISION.ru.md`](VISION.ru.md)
-   (remaining P2 ideas) or start the release checklist.
+2. **Next product/UI slice**: release is not started yet; pick the next P2
+   idea from [`VISION.ru.md`](VISION.ru.md) (e.g. calm colour themes, the
+   “What's new” screen, local product measurements) or [`ROADMAP.md`](ROADMAP.md).
 3. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.

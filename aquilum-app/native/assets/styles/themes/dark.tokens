@@ -41,6 +41,18 @@
     --q-text-secondary: var(--q-white-alpha-80);
     --q-text-tertiary: var(--q-white-alpha-60);
 
+    /* High-contrast profile tokens */
+    --q-contrast-text-primary: var(--q-white-alpha-main);
+    --q-contrast-text-secondary: var(--q-white-alpha-90);
+    --q-contrast-text-muted: var(--q-white-alpha-70);
+    --q-contrast-editor-text: var(--q-white-alpha-main);
+    --q-contrast-icon-primary: var(--q-white-alpha-main);
+    --q-contrast-icon-secondary: var(--q-white-alpha-90);
+    --q-contrast-icon-muted: var(--q-white-alpha-90);
+    --q-contrast-border-default: var(--q-white-alpha-40);
+    --q-contrast-border-subtle: var(--q-white-alpha-30);
+    --q-contrast-border-emphasis: var(--q-white-alpha-50);
+
     /* App dark overrides (component chrome) */
     --q-icon-tertiary: var(--q-white-alpha-60);
     --q-scrollbar-thumb: var(--q-white-alpha-10);

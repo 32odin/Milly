@@ -182,6 +182,8 @@ pub struct UiSettings {
     pub motion: String,
     /// Named density profile: `comfortable` (default) or `compact`.
     pub density: String,
+    /// Contrast profile: `standard` (default) or `high`.
+    pub contrast: String,
     #[serde(flatten)]
     pub font: FontSettings,
 }
@@ -196,6 +198,7 @@ impl Default for UiSettings {
             animations: true,
             motion: "balanced".to_string(),
             density: "comfortable".to_string(),
+            contrast: "standard".to_string(),
             font: FontSettings {
                 font_family: "Inter".to_string(),
                 font_weight: 400,

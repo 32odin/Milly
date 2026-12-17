@@ -82,11 +82,12 @@ impl App {
         let accent = primary
             .or(profile.accent.as_deref())
             .unwrap_or(&config.ui.primary_color);
+        let contrast = &config.ui.contrast;
         let night = if let Some(custom) = &self.vault_theme {
-            custom.apply(accent);
+            custom.apply_with_contrast(accent, contrast);
             if custom.dark() { "dark" } else { "light" }
         } else {
-            theme::apply_setting(theme, self.system_dark, accent);
+            theme::apply_setting_with_contrast(theme, self.system_dark, accent, contrast);
             theme
         };
         crate::render::night::apply(night, &config.ui.night);

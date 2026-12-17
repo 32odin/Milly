@@ -248,6 +248,85 @@ fn reading_has_its_own_typography_section() {
 }
 
 #[test]
+fn reading_presets_apply_typography_and_report_custom_values() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let ctx = Context::new(1.0);
+    let preset = |config: &AppConfig| {
+        blocks(Section::Reading, config, &ctx)
+            .into_iter()
+            .flat_map(|block| block.rows)
+            .find(|row| row.label == t("settings.reading.preset"))
+            .expect("reading preset row")
+    };
+    let row = preset(&config);
+    let Control::Dropdown { options, selected } = &row.control else { panic!("preset is a dropdown") };
+    assert_eq!(
+        options,
+        &[
+            t("settings.reading.presetCompact"),
+            t("settings.reading.presetBalanced"),
+            t("settings.reading.presetCalm"),
+            t("settings.reading.presetCustom"),
+        ]
+    );
+    assert_eq!(*selected, 1, "default reading settings match Balanced");
+    let Some(Setter::Config(set)) = row.setter else { panic!("preset writes config") };
+
+    let mut calm = config.clone();
+    set(&mut calm, &Value::Index(2));
+    assert_eq!(calm.reading.font.font_size_base, 20);
+    assert!((calm.reading.line_height - 2.1).abs() < 0.001);
+    assert_eq!(calm.reading.max_width_ch, 58);
+    let Control::Dropdown { selected, .. } = &preset(&calm).control else { panic!("preset is a dropdown") };
+    assert_eq!(*selected, 2);
+
+    let mut compact = config.clone();
+    set(&mut compact, &Value::Index(0));
+    assert_eq!((compact.reading.font.font_size_base, compact.reading.max_width_ch), (16, 78));
+    assert!((compact.reading.line_height - 1.7).abs() < 0.001);
+
+    let mut custom = config.clone();
+    custom.reading.font.font_size_base = 19;
+    let row = preset(&custom);
+    let Control::Dropdown { selected, .. } = &row.control else { panic!("preset is a dropdown") };
+    assert_eq!(*selected, 3, "edited values show Custom");
+    let Some(Setter::Config(set)) = row.setter else { panic!("preset writes config") };
+    set(&mut custom, &Value::Index(3));
+    assert_eq!(custom.reading.font.font_size_base, 19, "choosing Custom keeps the values");
+}
+
+#[test]
+fn contrast_profile_row_selects_high_contrast() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let ctx = Context::new(1.0);
+    let row = blocks(Section::Ui, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .find(|row| row.label == t("settings.ui.contrast"))
+        .expect("contrast row");
+    let Control::Segmented { options, selected } = &row.control else { panic!("contrast row is segmented") };
+    assert_eq!(options, &[t("settings.ui.contrastStandard"), t("settings.ui.contrastHigh")]);
+    assert_eq!(*selected, 0);
+    let Some(Setter::Config(set)) = row.setter else { panic!("contrast writes config") };
+    let mut high = config.clone();
+    set(&mut high, &Value::Index(1));
+    assert_eq!(high.ui.contrast, "high");
+    let Control::Segmented { selected, .. } = blocks(Section::Ui, &high, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .find(|row| row.label == t("settings.ui.contrast"))
+        .unwrap()
+        .control
+    else {
+        panic!("contrast row is segmented")
+    };
+    assert_eq!(selected, 1);
+    assert!(crate::ui::settings::find(&high, &ctx, "contrast").iter().any(|hit| hit.section == Section::Ui));
+}
+
+#[test]
 fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25f() {
     let _lock = crate::i18n::locked("ru");
     let config = AppConfig::default();
@@ -309,7 +388,12 @@ fn language_is_automatic_by_default_and_writes_language_codes() {
     let _lock = i18n::locked("ru");
     let mut config = AppConfig::default();
     let ctx = Context::new(1.0);
-    let language = ui(&config, &ctx).remove(0).rows.remove(2);
+    let language = ui(&config, &ctx)
+        .remove(0)
+        .rows
+        .into_iter()
+        .find(|row| row.label == t("settings.ui.language"))
+        .expect("language dropdown");
     let Control::Dropdown { options, selected } = &language.control else { panic!("язык — выпадающий список") };
     assert_eq!(options[0], t("settings.ui.languageAuto"));
     assert_eq!((options.len(), *selected), (i18n::LANGUAGES.len() + 1, 0));

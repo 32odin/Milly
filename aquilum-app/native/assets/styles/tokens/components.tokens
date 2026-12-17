@@ -7,6 +7,18 @@
   --q-density-comfortable: 1;
   --q-density-compact: 0.9;
 
+  /* High-contrast profile tokens (applied by ui::theme::Contrast). */
+  --q-contrast-text-primary: var(--q-black-alpha-main);
+  --q-contrast-text-secondary: var(--q-black-alpha-90);
+  --q-contrast-text-muted: var(--q-black-alpha-70);
+  --q-contrast-editor-text: var(--q-black-alpha-main);
+  --q-contrast-icon-primary: var(--q-black-alpha-main);
+  --q-contrast-icon-secondary: var(--q-black-alpha-90);
+  --q-contrast-icon-muted: var(--q-black-alpha-70);
+  --q-contrast-border-default: var(--q-black-alpha-40);
+  --q-contrast-border-subtle: var(--q-black-alpha-30);
+  --q-contrast-border-emphasis: var(--q-black-alpha-50);
+
   /* Icon metric table: size and stroke in the 24-unit Lucide grid. */
   --q-icon-xs-size: var(--q-size-12);
   --q-icon-xs-stroke: 1.2;

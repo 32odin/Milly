@@ -272,7 +272,12 @@ impl VaultTheme {
 
     /// Apply this custom theme; `accent` is the profile/app accent.
     pub fn apply(&self, accent: &str) {
-        theme::apply_custom(self.dark(), accent, |theme| {
+        self.apply_with_contrast(accent, "standard");
+    }
+
+    /// Apply this custom theme with the selected contrast profile.
+    pub fn apply_with_contrast(&self, accent: &str, contrast: &str) {
+        theme::apply_custom_with_contrast(self.dark(), accent, contrast, |theme| {
             for (name, value) in self.colors.entries() {
                 if let Some(color) = parse(value) {
                     set_color(theme, name, color);
@@ -554,6 +559,21 @@ mod tests {
         let resolved = theme::current();
         assert_eq!(resolved.highlight_red.to_rgba8().to_u8_array(), [0xaa, 0x11, 0x22, 0xff]);
         assert_eq!(resolved.highlight_blue.to_rgba8().to_u8_array(), [0x12, 0x34, 0x56, 0xff]);
+        theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
+    }
+
+    #[test]
+    fn high_contrast_profile_strengthens_custom_themes_too() {
+        let _lock = theme::test_lock();
+        let before = theme::is_dark();
+        let mut colors = Colors::default();
+        colors.text_primary = Some("#777777".into());
+        colors.border_default = Some("#eeeeee".into());
+        let theme = VaultTheme { mode: ThemeMode::Light, colors };
+        theme.apply_with_contrast("#1471eb", "high");
+        let resolved = theme::current();
+        assert_eq!(resolved.text_primary.to_rgba8().to_u8_array(), [0, 0, 0, 255]);
+        assert_eq!(resolved.border_default.to_rgba8().to_u8_array()[3], 102);
         theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
     }
 

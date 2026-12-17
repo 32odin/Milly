@@ -397,6 +397,19 @@ interface files without onboarding fields keep it off. `ui::new_tab` uses
 `--q-onboarding-width` and scrolls on short/compact windows; app and interface
 tests cover the full flow.
 
+## Follow-up - Reading presets and high-contrast profile (done)
+
+Settings -> Reading opens with a preset dropdown (Compact / Balanced / Calm /
+Custom) that applies text size, line height and column width while keeping the
+font family and weight; manually edited values report Custom. Settings ->
+Appearance adds Standard / High contrast (`ui.contrast`), backed by
+`ui::theme::Contrast` and `--q-contrast-*` tokens applied after accent
+recolouring and custom theme overrides; text, icons, borders and component
+text/border tokens are strengthened for light and dark without changing the
+standard palette or committed references. Tests cover preset selection and
+custom state, live reading typography, schema/search rows, contrast ratios,
+custom themes and the live toggle.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface

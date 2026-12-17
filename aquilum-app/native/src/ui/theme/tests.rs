@@ -157,6 +157,30 @@ fn highlight_colors_have_light_and_dark_tokens_and_a_custom_hex_path() {
 }
 
 #[test]
+fn high_contrast_profile_strengthens_text_icons_and_borders() {
+    use super::colors::contrast;
+    use super::{apply_setting_with_contrast, current, test_lock};
+    let _lock = test_lock();
+    let before = super::is_dark();
+    for dark in [false, true] {
+        let setting = if dark { "dark" } else { "light" };
+        apply_setting_with_contrast(setting, dark, "#1471eb", "standard");
+        let standard = current();
+        apply_setting_with_contrast(setting, dark, "#1471eb", "high");
+        let high = current();
+        assert_eq!(high.text_primary.to_rgba8().to_u8_array()[3], 255, "high contrast primary text is opaque");
+        assert!(contrast(high.text_primary, high.bg_canvas) > contrast(standard.text_primary, standard.bg_canvas));
+        assert!(contrast(high.text_muted, high.bg_canvas) > contrast(standard.text_muted, standard.bg_canvas));
+        assert!(contrast(high.icon_muted, high.bg_canvas) > contrast(standard.icon_muted, standard.bg_canvas));
+        assert!(contrast(high.border_default, high.bg_canvas) > contrast(standard.border_default, standard.bg_canvas));
+        assert_eq!(high.editor_text, high.text_primary);
+        assert_eq!(high.sidebar_text, high.text_secondary);
+        assert_eq!(high.dialog_border, high.border_default);
+    }
+    apply_setting_with_contrast(if before { "dark" } else { "light" }, before, "#1471eb", "standard");
+}
+
+#[test]
 fn a_scoped_theme_wins_over_the_shared_one_and_is_restored() {
     use super::{apply_setting, current, is_dark, test_lock, with_scope};
     let _lock = test_lock();

@@ -127,6 +127,14 @@ widgets.
   without per-widget branches; switching requests a window rescale. Keep
   Comfortable as the default on touch platforms. Do not implement density by
   editing individual widgets or spacing constants.
+- **Contrast profiles:** `ui.contrast` selects `standard` (default) or `high`
+  via `ui::theme::Contrast` and the Appearance segmented row. High contrast
+  applies the `--q-contrast-*` text/editor/icon/border tokens after light/dark
+  accent recolouring and custom vault theme overrides, strengthening the
+  resolved theme without mutating the standard palette; changing it restyles
+  live. Reading presets in Settings -> Reading (Compact / Balanced / Calm /
+  Custom) set size, line height and column width while preserving the chosen
+  family and weight; edited values report Custom.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

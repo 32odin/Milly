@@ -1,10 +1,12 @@
 mod colors;
+mod contrast;
 mod density;
 mod fonts;
 #[cfg(test)]
 mod tests;
 
 pub use colors::*;
+pub use contrast::*;
 pub use density::*;
 pub use fonts::*;
 
