@@ -8,6 +8,7 @@ use masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size};
 use masonry::layout::{LenReq, Length};
 
 use crate::ui::icons::Icon;
+use crate::ui::motion;
 use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{Press, Pressed, fixed_height};
 use crate::ui::{text, theme};
@@ -18,21 +19,24 @@ pub struct ItemButton {
     line: text::Line,
     press: Press,
     active: bool,
+    selection: f64,
 }
 
 impl ItemButton {
     pub fn new(icon: Icon, text: impl Into<String>) -> Self {
-        ItemButton { icon, text: text.into(), line: text::Line::default(), press: Press::default(), active: false }
+        ItemButton { icon, text: text.into(), line: text::Line::default(), press: Press::default(), active: false, selection: 0.0 }
     }
 
     pub fn active(mut self, active: bool) -> Self {
         self.active = active;
+        self.selection = if active { 1.0 } else { 0.0 };
         self
     }
 
     pub fn set_active(this: &mut WidgetMut<'_, Self>, active: bool) {
         if this.widget.active != active {
             this.widget.active = active;
+            this.ctx.request_anim_frame();
             this.ctx.request_paint_only();
             this.ctx.request_accessibility_update();
         }
@@ -65,6 +69,18 @@ impl Widget for ItemButton {
         self.line.refresh(ctx, event);
     }
 
+    fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, interval: u64) {
+        let goal = if self.active { 1.0 } else { 0.0 };
+        let previous = self.selection;
+        self.selection = motion::approach(self.selection, goal, motion::step(interval as f64 / 1e9, motion::FAST));
+        if self.selection != previous {
+            ctx.request_paint_only();
+        }
+        if self.selection != goal {
+            ctx.request_anim_frame();
+        }
+    }
+
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
 
     fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
@@ -78,7 +94,13 @@ impl Widget for ItemButton {
         let t = theme::current();
         let bounds = ctx.content_box();
         let hovered = ctx.is_hovered() || self.press.down;
-        paint_item_bg(painter, bounds, self.active, hovered);
+        let shape = RoundedRect::from_rect(bounds, size::SIDEBAR_ITEM_RADIUS);
+        if hovered && !self.active {
+            painter.fill(shape, t.bg_surface_hover).draw();
+        }
+        if self.selection > 0.0 {
+            painter.fill(shape, t.bg_accent_subtle.multiply_alpha(self.selection as f32)).draw();
+        }
         let pad = size::SIDEBAR_ITEM_PADDING;
         let slot = size::SIDEBAR_ICON_SIZE;
         let glyph = size::ICON_S_SIZE;

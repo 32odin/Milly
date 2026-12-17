@@ -239,6 +239,53 @@ fn language_is_automatic_by_default_and_writes_language_codes() {
 }
 
 #[test]
+fn navigation_groups_cover_every_section_once() {
+    let _lock = crate::i18n::locked("en");
+    let mut seen = Vec::new();
+    for (key, items) in Section::GROUPS {
+        assert!(!t(key).is_empty(), "group heading {key} is translated");
+        seen.extend_from_slice(items);
+    }
+    assert_eq!(seen.len(), Section::ALL.len());
+    for section in Section::ALL {
+        assert_eq!(seen.iter().filter(|item| *item == section).count(), 1, "{} is in one group", section.key());
+    }
+}
+
+#[test]
+fn motion_row_offers_three_profiles_and_writes_the_setting() {
+    let _lock = crate::i18n::locked("en");
+    let mut config = AppConfig::default();
+    let ctx = Context::new(1.0);
+    assert_eq!(config.ui.motion, "balanced");
+    let motion = ui(&config, &ctx)
+        .remove(0)
+        .rows
+        .into_iter()
+        .find(|row| row.label == t("settings.ui.motion"))
+        .expect("motion row");
+    let Control::Segmented { options, selected } = &motion.control else { panic!("motion row is segmented") };
+    assert_eq!(options, &[t("settings.ui.motionSwift"), t("settings.ui.motionBalanced"), t("settings.ui.motionGentle")]);
+    assert_eq!(*selected, 1);
+    let Some(Setter::Config(set)) = motion.setter else { panic!("motion row has a config setter") };
+    set(&mut config, &Value::Index(0));
+    assert_eq!(config.ui.motion, "swift");
+    set(&mut config, &Value::Index(2));
+    assert_eq!(config.ui.motion, "gentle");
+}
+
+#[test]
+fn settings_search_finds_rows_by_label_description_and_section_name() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let ctx = Context::new(1.0);
+    let hits = crate::ui::settings::find(&config, &ctx, "motion");
+    assert!(hits.iter().any(|hit| hit.section == Section::Ui && hit.label == t("settings.ui.motion")));
+    assert!(crate::ui::settings::find(&config, &ctx, "interface scale").iter().any(|hit| hit.section == Section::Ui));
+    assert!(crate::ui::settings::find(&config, &ctx, "no such setting").is_empty());
+}
+
+#[test]
 fn density_row_selects_the_compact_profile() {
     let _lock = crate::i18n::locked("en");
     let mut config = AppConfig::default();

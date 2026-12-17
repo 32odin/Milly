@@ -26,6 +26,24 @@ fn color_field(h: &Harness) -> masonry::core::WidgetId {
     h.binding("поле основного цвета", |b| matches!(b, Binding::Text { value, .. } if value.starts_with('#')))
 }
 
+fn scroll_into_view(h: &mut Harness, id: masonry::core::WidgetId) {
+    let Some(Popup::Settings { dialog, .. }) = &h.app.popup else { panic!("настройки не открыты") };
+    let view = h.root.get_widget(dialog.content.id()).unwrap().ctx().bounding_box();
+    let row = h.root.get_widget(id).unwrap().ctx().bounding_box();
+    let margin = 24.0;
+    let delta = if row.y1 > view.y1 {
+        -(row.y1 - view.y1 + margin)
+    } else if row.y0 < view.y0 {
+        view.y0 - row.y0 + margin
+    } else {
+        0.0
+    };
+    if delta != 0.0 {
+        h.scroll((view.center().x, view.center().y), 1.0, (0.0, delta));
+        h.settle();
+    }
+}
+
 #[test]
 fn primary_color_field_updates_settings() {
     let mut h = Harness::new();
@@ -57,6 +75,23 @@ fn compact_density_scales_layout_and_requests_rescale() {
     let outcome = h.app.finish(&mut h.root, effect);
     assert!(outcome.rescale);
     assert_eq!(h.app.scale(), base);
+}
+
+#[test]
+fn motion_profile_changes_the_shared_motion_style() {
+    use crate::ui::motion::{self, Style};
+    use crate::ui::settings::schema::{Setter, Value};
+    let mut h = Harness::new();
+    let effect = h.app.apply(Setter::Config(|c, _| c.ui.motion = "swift".into()), Value::Index(0));
+    h.app.finish(&mut h.root, effect);
+    assert_eq!(h.config().ui.motion, "swift");
+    assert_eq!(motion::style(), Style::Swift);
+    let effect = h.app.apply(Setter::Config(|c, _| c.ui.motion = "gentle".into()), Value::Index(2));
+    h.app.finish(&mut h.root, effect);
+    assert_eq!(motion::style(), Style::Gentle);
+    let effect = h.app.apply(Setter::Config(|c, _| c.ui.motion = "balanced".into()), Value::Index(1));
+    h.app.finish(&mut h.root, effect);
+    assert_eq!(motion::style(), Style::Balanced);
 }
 
 #[test]
@@ -186,9 +221,8 @@ fn color_picker_previews_live_and_saves_on_close() {
     let mut h = Harness::new();
     h.app.open_settings(&mut h.root);
     h.settle();
-    h.scroll((600.0, 400.0), 1.0, (0.0, -2000.0));
-    h.settle();
     let swatch = h.binding("образец цвета", |b| matches!(b, Binding::Color(_)));
+    scroll_into_view(&mut h, swatch);
     let rect = h.root.get_widget(swatch).unwrap().ctx().bounding_box();
     h.click(rect.center().x, rect.center().y);
     assert!(h.menu_open(), "колорпикер не открылся");
@@ -217,9 +251,8 @@ fn a_preset_swatch_sets_the_accent_at_once_and_is_saved_on_close() {
     let mut h = Harness::new();
     h.app.open_settings(&mut h.root);
     h.settle();
-    h.scroll((600.0, 400.0), 1.0, (0.0, -2000.0));
-    h.settle();
     let swatch = h.binding("образец цвета", |b| matches!(b, Binding::Color(_)));
+    scroll_into_view(&mut h, swatch);
     let rect = h.root.get_widget(swatch).unwrap().ctx().bounding_box();
     h.click(rect.center().x, rect.center().y);
     assert!(h.menu_open(), "колорпикер не открылся");

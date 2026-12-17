@@ -18,6 +18,7 @@ impl Popup {
             Popup::Settings { dialog: settings, .. } => match &settings.confirm {
                 Some((confirm, _)) => dialog(confirm.layer),
                 None if settings.pane() == Pane::Detail => (settings.back, Box::new(Pressed)),
+                None if settings.pane() == Pane::List && settings.searching() => (settings.search_clear.id(), Box::new(Pressed)),
                 None => dialog(settings.layer),
             },
             Popup::Confirm(ids, _) => dialog(ids.layer),

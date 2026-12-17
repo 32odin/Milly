@@ -82,6 +82,24 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         }
     }));
     display.push(row(t("settings.ui.animations"), Some(t("settings.ui.animationsHint")), Control::Switch(config.ui.animations), |c, v| c.ui.animations = flag(v)));
+    display.push(row(
+        t("settings.ui.motion"),
+        Some(t("settings.ui.motionHint")),
+        Control::Segmented {
+            options: MOTION_STYLES
+                .iter()
+                .map(|key| {
+                    t(match *key {
+                        "swift" => "settings.ui.motionSwift",
+                        "gentle" => "settings.ui.motionGentle",
+                        _ => "settings.ui.motionBalanced",
+                    })
+                })
+                .collect(),
+            selected: position(&MOTION_STYLES, &config.ui.motion.as_str()),
+        },
+        |c, v| c.ui.motion = pick(&MOTION_STYLES, v).to_owned(),
+    ));
     vec![
         Block { title: t("settings.ui.display"), rows: display },
         Block { title: t("settings.font.section"), rows: fonts },

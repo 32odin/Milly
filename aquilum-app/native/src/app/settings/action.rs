@@ -45,6 +45,21 @@ impl App {
             return self.keep(dialog, menu, effect, root);
         }
 
+        if let Some(text_action) = action.downcast_ref::<crate::ui::editor::TextAction>()
+            && id == dialog.search.id()
+        {
+            if let crate::ui::editor::TextAction::Changed(text) | crate::ui::editor::TextAction::Entered(text) = text_action {
+                self.apply_settings_query(root, &mut dialog, text);
+            }
+            self.popup = Some(Popup::Settings { dialog, menu });
+            return Outcome::default();
+        }
+        if id == dialog.search_clear.id() && action.downcast_ref::<Pressed>().is_some() {
+            self.reset_settings_search(root, &mut dialog);
+            self.popup = Some(Popup::Settings { dialog, menu });
+            return Outcome::default();
+        }
+
         if let Some(picked) = action.downcast_ref::<Picked>() {
             let Some(menu) = menu else {
                 self.popup = Some(Popup::Settings { dialog, menu: None });
@@ -145,12 +160,22 @@ impl App {
                 self.keep(dialog, menu, effect, root);
                 return Outcome::default();
             }
-            let section = dialog.nav.iter().find(|(nav, _)| *nav == id).map(|&(_, section)| section);
+            let section = dialog.nav.iter().chain(dialog.results.iter()).find(|(nav, _)| *nav == id).map(|&(_, section)| section);
+            let searching = dialog.searching();
             if let Some(section) = section {
+                if searching {
+                    self.clear_settings_search(root, &mut dialog);
+                }
                 self.select_section(root, &mut dialog, section);
+                dialog.show_list(root, false);
+                if searching {
+                    root.focus_on(Some(dialog.layer));
+                }
+                self.popup = Some(Popup::Settings { dialog, menu: None });
+                return Outcome::default();
             }
-            if section.is_some() || id == dialog.back {
-                dialog.show_list(root, section.is_none());
+            if id == dialog.back {
+                dialog.show_list(root, true);
                 self.popup = Some(Popup::Settings { dialog, menu: None });
                 return Outcome::default();
             }

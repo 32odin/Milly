@@ -5,6 +5,7 @@ mod control;
 mod layout;
 mod panes;
 mod row;
+mod search;
 
 use std::collections::HashMap;
 
@@ -24,12 +25,15 @@ use crate::ui::dialog::{CardSize, DialogIds, Modal, header, header_with, ruled};
 use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::icons;
+use crate::ui::motion;
 use crate::ui::scroll::ScrollArea;
-use crate::ui::text;
-use crate::ui::tokens::size;
-use crate::ui::widgets::{IconButton, ItemButton, Label, spaced};
+use crate::ui::search as ui_search;
+use crate::ui::text::{self, TextRole};
+use crate::ui::tokens::{number, size};
+use crate::ui::widgets::{IconButton, ItemButton, Label, Reveal, Slot, spaced};
 use layout::block_widget;
 pub use panes::{Pane, Panes};
+pub use search::Hit;
 use schema::{Action, Context, Number, Section, Setter};
 
 use controls::SecretField;
@@ -56,7 +60,15 @@ pub struct SettingsDialog {
     pub panes: Handle<Panes>,
     pub list: Handle<ScrollArea<Flex>>,
     pub content: Handle<ScrollArea<Flex>>,
+    pub reveal: Handle<Reveal>,
+    pub search: Handle<TextEditor>,
+    pub search_placeholder: Handle<ui_search::Placeholder>,
+    pub search_clear: Handle<IconButton>,
+    pub search_slot: Handle<Slot>,
     pub nav: Vec<(WidgetId, Section)>,
+    pub results: Vec<(WidgetId, Section)>,
+    pub query: String,
+    pub hits: Vec<Hit>,
     pub section: Section,
     pub listing: bool,
     pub screen: Screen,
@@ -71,11 +83,20 @@ impl SettingsDialog {
         Pane::of(self.screen.compact, self.listing)
     }
 
+    pub fn searching(&self) -> bool {
+        !self.query.trim().is_empty()
+    }
+
     pub fn fit(&mut self, root: &mut RenderRoot, screen: Screen) {
         if screen.compact != self.screen.compact {
-            let (column, ids) = nav(self.section, screen.compact);
+            let (column, ids) = sidebar_column(self.section, screen.compact, &self.query, &self.hits);
             self.list.edit(root, |mut area| ScrollArea::set_child(&mut area, column));
-            self.nav = ids;
+            if screen.compact && self.searching() {
+                self.nav.clear();
+                self.results = ids;
+            } else {
+                self.nav = ids;
+            }
         }
         self.screen = screen;
         self.show_list(root, self.listing);
@@ -110,21 +131,72 @@ pub fn dialog(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget
     (layer, dialog)
 }
 
-fn nav(section: Section, compact: bool) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
+/// Small strong caption used for navigation groups and search result groups.
+pub(super) fn caption_heading(title: &str, top: f64) -> NewWidget<Flex> {
+    let label = Label::role(title, TextRole::Caption).weight(number::FONT_WEIGHT_UI_STRONG as f32);
+    NewWidget::new(Flex::row().with_fixed(NewWidget::new(label))).with_props(PropertySet::new().with(Padding {
+        top: Length::px(top),
+        bottom: Length::px(size::GAP_XS),
+        left: Length::px(size::SPACE_6),
+        right: Length::ZERO,
+    }))
+}
+
+/// Sidebar row height: 48px on touch/compact screens, the regular 32px list row elsewhere.
+pub(super) fn nav_row_height(compact: bool) -> Length {
     let line = text::Style::ui(size::SIDEBAR_ICON_SIZE).line_height;
     let row = size::SIZE_32.max(line + (size::SIZE_32 - size::SIDEBAR_ICON_SIZE));
-    let height = Length::px(if compact { size::SIZE_48.max(row) } else { row });
+    Length::px(if compact { size::SIZE_48.max(row) } else { row })
+}
+
+/// Grouped section navigation (Core, Knowledge, Connections, System) with a
+/// compact 48px row on touch screens and the regular 32px list row elsewhere.
+fn nav_column(section: Section, compact: bool) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
+    let height = nav_row_height(compact);
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     let mut ids = Vec::new();
-    for &item in Section::ALL {
-        let button = NewWidget::new(ItemButton::new(item.icon(), item.label()).active(item == section));
-        ids.push((button.id(), item));
-        column = column.with_fixed(NewWidget::new(SizedBox::new(button).height(height)));
+    for (key, items) in Section::GROUPS {
+        column = column.with_fixed(caption_heading(&t(key), size::GAP_SM));
+        for &item in items {
+            let button = NewWidget::new(ItemButton::new(item.icon(), item.label()).active(item == section));
+            ids.push((button.id(), item));
+            column = column.with_fixed(NewWidget::new(SizedBox::new(button).height(height)));
+        }
     }
     (spaced(column, size::SPACE_2, size::SPACE_8), ids)
 }
 
+/// Sidebar content: grouped navigation normally, matching rows while searching
+/// the compact section list.
+pub fn sidebar_column(section: Section, compact: bool, query: &str, hits: &[Hit]) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
+    if compact && !query.trim().is_empty() {
+        search::results_column(hits, compact, size::SPACE_8, query)
+    } else {
+        nav_column(section, compact)
+    }
+}
+
+/// Find setting rows across every section for the search field.
+pub fn find(config: &AppConfig, ctx: &Context, query: &str) -> Vec<Hit> {
+    search::find(config, ctx, query)
+}
+
+/// Matching rows for the detail pane on wide windows.
+pub fn results_content(hits: &[Hit], query: &str) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
+    search::results_content(hits, query)
+}
+
 pub fn card(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<Flex>, impl FnOnce(WidgetId) -> SettingsDialog) {
+    card_with(config, ctx, section, "", &[])
+}
+
+pub fn card_with(
+    config: &AppConfig,
+    ctx: &Context,
+    section: Section,
+    query: &str,
+    hits: &[Hit],
+) -> (NewWidget<Flex>, impl FnOnce(WidgetId) -> SettingsDialog) {
     let close = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
     let close_sub = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.back")));
@@ -132,16 +204,41 @@ pub fn card(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<F
     let (close_id, close_sub_id, back_id, title_handle) = (close.id(), close_sub.id(), back.id(), Handle::of(&title));
     let sub = header_with(title, Some(back), Some(close_sub));
 
-    let (column, nav_ids) = nav(section, false);
-    let list = NewWidget::new(ScrollArea::new(column));
-    let (blocks, bindings) = content(config, ctx, section);
-    let content = NewWidget::new(ScrollArea::new(blocks));
-    let (list_handle, content_handle) = (Handle::of(&list), Handle::of(&content));
-    let panes = Panes::new(NewWidget::new(ruled(header(&t("settings.title"), Some(close)))), NewWidget::new(ruled(sub)), list, content);
+    let ui_search::FilterBox { widget: filter, field: search_field, placeholder: search_placeholder, clear: search_clear, clear_slot: search_slot } =
+        ui_search::filter_box(query, t("settings.search.placeholder"));
+    let filter = NewWidget::new(SizedBox::new(filter)).with_props(PropertySet::new().with(Padding::from_vh(
+        Length::px(size::GAP_SM),
+        Length::px(size::SPACE_8),
+    )));
+    let (column, nav_ids) = sidebar_column(section, false, "", &[]);
+    let tail_section = matches!(section, Section::Plugins | Section::Mcp | Section::Dictation | Section::Shortcuts | Section::System);
+    let list = NewWidget::new(ScrollArea::new(column).at(if tail_section { size::SETTINGS_MAX_HEIGHT } else { 0.0 }));
+    let list_handle = Handle::of(&list);
+    let sidebar = NewWidget::new(
+        Flex::column()
+            .cross_axis_alignment(CrossAxisAlignment::Stretch)
+            .with_fixed(filter)
+            .with(list, 1.0),
+    );
+
+    let (body, bindings, results) = if query.trim().is_empty() {
+        let (blocks, bindings) = content(config, ctx, section);
+        (blocks, bindings, Vec::new())
+    } else {
+        let (results, ids) = search::results_content(hits, query);
+        (results, HashMap::new(), ids)
+    };
+    let scroll = NewWidget::new(ScrollArea::new(body));
+    let content_handle = Handle::of(&scroll);
+    let detail = Reveal::new(scroll, motion::NORMAL, size::SPACE_8);
+    let reveal_handle = Handle::of(&detail);
+    let panes = Panes::new(NewWidget::new(ruled(header(&t("settings.title"), Some(close)))), NewWidget::new(ruled(sub)), sidebar, detail);
     let panes_handle = Handle::of(&panes);
 
     let card = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with(panes, 1.0);
     let (copied, trash_page) = (ctx.copied, ctx.trash_page);
+    let query = query.to_owned();
+    let hits = hits.to_vec();
     let finish = move |layer| SettingsDialog {
         layer,
         close: close_id,
@@ -151,7 +248,15 @@ pub fn card(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<F
         panes: panes_handle,
         list: list_handle,
         content: content_handle,
+        reveal: reveal_handle,
+        search: search_field,
+        search_placeholder,
+        search_clear,
+        search_slot,
         nav: nav_ids,
+        results,
+        query,
+        hits,
         section,
         listing: true,
         screen: Screen::default(),

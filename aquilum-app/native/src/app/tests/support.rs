@@ -173,8 +173,27 @@ impl Harness {
     }
 
     pub(super) fn open_section(&mut self, section: Section) {
+        let list = match &self.app.popup {
+            Some(Popup::Settings { dialog, .. }) => dialog.list.id(),
+            _ => panic!("настройки не открыты"),
+        };
+        let view = self.root.get_widget(list).unwrap().ctx().bounding_box();
+        let row = self.root.get_widget(self.nav(section)).unwrap().ctx().bounding_box();
+        let pad = crate::ui::tokens::size::SPACE_8;
+        let delta = if row.y1 > view.y1 {
+            -(row.y1 - view.y1 + pad)
+        } else if row.y0 < view.y0 {
+            view.y0 - row.y0 + pad
+        } else {
+            0.0
+        };
+        if delta != 0.0 {
+            self.scroll((view.center().x, view.center().y), 1.0, (0.0, delta));
+            self.settle();
+        }
         let center = self.root.get_widget(self.nav(section)).unwrap().ctx().bounding_box().center();
         self.click(center.x, center.y);
+        self.settle();
     }
 
     pub(super) fn nav(&self, section: Section) -> WidgetId {

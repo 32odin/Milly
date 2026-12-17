@@ -268,6 +268,12 @@
     "title": "Settings",
     "close": "Close settings",
     "back": "Back to sections",
+    "groups": {
+      "core": "Core",
+      "knowledge": "Knowledge base",
+      "connections": "Connections",
+      "system": "System"
+    },
     "nav": {
       "ui": "Interface",
       "editor": "Editor",
@@ -310,6 +316,11 @@
       "primaryColor": "Accent color",
       "animations": "Animations",
       "animationsHint": "Smooth dialogs, panels and tabs, switches, focus mode and graph transitions. When off, everything changes at once",
+      "motion": "Motion character",
+      "motionHint": "Sets the pace and depth of transitions: crisp is quicker and shallower, soft is calmer and deeper",
+      "motionSwift": "Crisp",
+      "motionBalanced": "Balanced",
+      "motionGentle": "Soft",
       "density": "Interface density",
       "densityHint": "Comfortable keeps the standard spacing; Compact scales spacing and controls to 90% for dense desktop layouts",
       "densityComfortable": "Comfortable",
@@ -369,6 +380,9 @@
       "hyphenateHint": "Break long words by syllables"
     },
     "search": {
+      "placeholder": "Search settings",
+      "empty": "Nothing found",
+      "emptyHint": "No setting matches “{{query}}”. Try another word or clear the search.",
       "candidatePool": "How many notes to compare",
       "candidatePoolHint": "For similar notes: more is more accurate but slower",
       "maxQueryTerms": "How many words of the note to use",

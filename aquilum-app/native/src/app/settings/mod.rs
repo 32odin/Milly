@@ -19,6 +19,7 @@ mod catalog;
 mod cleanup;
 mod github;
 mod refresh;
+mod search;
 
 use crate::system;
 use crate::i18n::t;
@@ -105,6 +106,14 @@ impl App {
 
     pub(in crate::app) fn fit_settings(&mut self, root: &mut RenderRoot) {
         let screen = self.interface.screen();
+        let reload = matches!(
+            &self.popup,
+            Some(Popup::Settings { dialog, .. }) if dialog.screen.compact != screen.compact && dialog.searching()
+        );
+        if reload {
+            self.reload_settings(root);
+            return;
+        }
         if let Some(Popup::Settings { dialog, .. }) = &mut self.popup {
             dialog.fit(root, screen);
         }

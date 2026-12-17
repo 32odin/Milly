@@ -90,7 +90,7 @@ impl App {
             theme
         };
         crate::render::night::apply(night, &config.ui.night);
-        crate::ui::motion::set(config.ui.animations);
+        crate::ui::motion::apply(config.ui.animations, &config.ui.motion);
         i18n::set_language(&config.ui.language);
         theme::set_ui_font(UiFont {
             family: config.ui.font.font_family.clone(),

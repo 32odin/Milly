@@ -80,6 +80,15 @@ widgets.
   (replace-in-folder) use `DocumentItem::plain`: no hover fill, pointer cursor,
   focus target or click/Enter/context actions. Only rows that actually navigate
   use interactive `DocumentItem::new`.
+- **Settings and motion:** Settings uses a fixed search field over grouped
+  navigation (Core, Knowledge base, Connections, System). Wide windows show
+  matching rows in the detail pane; compact windows replace the section list with
+  results. Switching sections fades and slides the pane through `Reveal` using
+  `motion::NORMAL` and `motion::travel(SPACE_8)`. Motion is governed by the
+  `ui.animations` master switch plus the `ui.motion` profile (`swift`, `balanced`,
+  `gentle`) applied through `motion::apply`; new transitions must use `motion::travel`
+  and the motion tokens, never raw milliseconds. Search results do not replay
+  transitions on each keystroke.
 - **Compact and touch:** explicit control sizes promote through
   `ControlSize::fit()/touch()/touch_target()`: small icon buttons promote to the
   40px touch control size, steppers keep 28px on desktop and get a 40px touch

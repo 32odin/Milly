@@ -421,8 +421,9 @@ impl App {
                 let methods_toggled = crate::links::Method::enabled(&before).is_empty() != crate::links::Method::enabled(&after).is_empty();
                 let smart = crate::ui::editor::Smart::from_config(&after);
                 let smart_changed = smart != crate::ui::editor::Smart::from_config(&before);
-                crate::ui::motion::set(after.ui.animations);
+                crate::ui::motion::apply(after.ui.animations, &after.ui.motion);
                 let rows_changed = before.ui.animations != after.ui.animations
+                    || before.ui.motion != after.ui.motion
                     || (before.ui.theme == "night") != (after.ui.theme == "night")
                     || before.analysis.enable_bm25f != after.analysis.enable_bm25f
                     || before.updates.auto != after.updates.auto

@@ -178,6 +178,8 @@ pub struct UiSettings {
     pub language: String,
     pub primary_color: String,
     pub animations: bool,
+    /// Motion character while animations are on: `swift`, `balanced` (default) or `gentle`.
+    pub motion: String,
     /// Named density profile: `comfortable` (default) or `compact`.
     pub density: String,
     #[serde(flatten)]
@@ -192,6 +194,7 @@ impl Default for UiSettings {
             language: String::new(),
             primary_color: "#1471eb".to_string(),
             animations: true,
+            motion: "balanced".to_string(),
             density: "comfortable".to_string(),
             font: FontSettings {
                 font_family: "Inter".to_string(),

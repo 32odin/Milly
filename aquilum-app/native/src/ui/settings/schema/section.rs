@@ -20,6 +20,14 @@ pub enum Section {
 }
 
 impl Section {
+    /// Navigation groups in sidebar order, like Obsidian's Settings categories.
+    pub const GROUPS: [(&'static str, &'static [Section]); 4] = [
+        ("settings.groups.core", &[Section::Ui, Section::Editor, Section::Reading, Section::Reader]),
+        ("settings.groups.knowledge", &[Section::Data, Section::Analysis, Section::History, Section::Trash]),
+        ("settings.groups.connections", &[Section::Sync, Section::Plugins, Section::Mcp, Section::Dictation]),
+        ("settings.groups.system", &[Section::Shortcuts, Section::System]),
+    ];
+
     pub const ALL: &[Section] = &[
         Section::Ui,
         Section::Editor,
