@@ -25,7 +25,7 @@ pub(super) fn bound(label: String, description: Option<String>, control: Control
 }
 
 pub(super) fn info(label: String, description: Option<String>, control: Control) -> Row {
-    Row { label, description, error: None, control, setter: None, code: None, countdown: None, logo: None, tag: None }
+    Row { label, description, error: None, control, setter: None, code: None, countdown: None, logo: None, tag: None, extra: Vec::new() }
 }
 
 pub(super) fn index(value: &Value) -> usize {

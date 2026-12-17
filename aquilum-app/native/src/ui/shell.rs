@@ -10,7 +10,7 @@ use masonry::widgets::{ChildAlignment, Flex, IndexedStack, SizedBox, ZStack};
 
 use super::handle::Handle;
 use super::header::titlebar;
-use super::new_tab::{self, new_tab_view};
+use super::new_tab::new_tab_view;
 use super::rail::rail;
 use super::sidebar::sidebar;
 use super::settings::controls::DropdownButton;

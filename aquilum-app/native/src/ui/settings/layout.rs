@@ -8,8 +8,9 @@ use masonry::widgets::Flex;
 
 use super::Binding;
 use super::control::{LEADING, button_widget, control_widget, status};
+use super::controls::Segmented;
 use super::row::SettingRow;
-use super::schema::{Block, Control, Crumb, Row, SectionIntro};
+use super::schema::{Block, Control, Crumb, Row, SectionIntro, Tabs};
 use crate::ui::scroll::ScrollArea;
 use crate::ui::style;
 use crate::ui::text::{self, TextRole};
@@ -40,6 +41,18 @@ pub(super) fn breadcrumb_widget(crumbs: Vec<Crumb>, bindings: &mut HashMap<Widge
         bottom: Length::ZERO,
         left: Length::px(size::GAP_LG),
         right: Length::ZERO,
+    }))
+}
+
+pub(super) fn tabs_widget(tabs: Tabs, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<Flex> {
+    let widget = Segmented::new(tabs.options, tabs.selected);
+    bindings.insert(widget.id(), Binding::Choice(tabs.setter));
+    let row = NewWidget::new(Flex::row().with_fixed(widget));
+    NewWidget::new(Flex::column().cross_axis_alignment(CrossAxisAlignment::Start).with_fixed(row)).with_props(PropertySet::new().with(Padding {
+        top: Length::ZERO,
+        bottom: Length::px(size::GAP_MD),
+        left: Length::px(size::GAP_LG),
+        right: Length::px(size::GAP_LG),
     }))
 }
 
@@ -114,7 +127,19 @@ fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<
         Some(logo) => NewWidget::new(Flex::row().with_fixed(LogoView::new(logo)).with(text, 1.0)).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_LG)))),
         None => text,
     };
-    let line = SettingRow::new(text, control_widget(&row, bindings));
+    let mut control = control_widget(&row, bindings);
+    if !row.extra.is_empty() {
+        let mut group = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(control);
+        for button in &row.extra {
+            let (widget, grow) = button_widget(button, bindings);
+            let _ = grow;
+            group = group.with_fixed(widget);
+        }
+        control = NewWidget::new(group)
+            .with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_MD))))
+            .erased();
+    }
+    let line = SettingRow::new(text, control);
     let Some(code) = code else {
         return line.with_props(PropertySet::new().with(Padding::from_vh(Length::px(size::GAP_XL), Length::ZERO))).erased();
     };

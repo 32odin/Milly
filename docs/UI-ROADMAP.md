@@ -384,6 +384,18 @@ with the same query. `schema::breadcrumbs` renders `Plugins / Installed plugins
 / name` trails with `PluginHome` and `PluginInstalled` actions, and compact
 back navigation follows hub → installed list → plugin detail.
 
+## Follow-up - Available plugins and Advanced tab (done)
+
+The Plugins section opens with two tabs (`Available` / `Advanced`). `Available`
+merges installed plugins and catalog entries with state tags (enabled, disabled,
+error, not installed), search across metadata and settings, an inline
+enable/disable switch and a Settings button per installed row; catalog-only rows
+offer Install/Update/Rollback. `Advanced` groups the GitHub source, catalog URL,
+trust key, signature policy, developer folder, cache and reload controls. Plugin
+detail pages use `Available / name` breadcrumbs, group settings without owner/key
+noise (with the secret note once per group) and move id, source, permissions and
+health into a Details block.
+
 ## Follow-up - Onboarding list (removed)
 
 The first-run onboarding card was removed as unnecessary: the new tab always

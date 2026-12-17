@@ -99,10 +99,16 @@ widgets.
   pane on compact screens). Each section page opens with the shared intro card
   (`schema::intro` + `layout::intro_widget`): a short localized description and
   up to two contextual quick actions bound like ordinary settings buttons.
-  Plugins use subpages: the hub links to Installed plugins with search across
-  plugin metadata and settings; each plugin detail page filters/groups its
-  settings; both subpages show `schema::breadcrumbs` (`Plugins / Installed
-  plugins / name`) and follow the same trail with compact back navigation.
+  Plugins use two tabs (`Available` / `Advanced`): `Available` is one unified
+  list of installed and catalog plugins with state tags (enabled, disabled,
+  error, not installed), an inline enable switch and a Settings button on each
+  installed row; catalog-only rows offer Install/Update/Rollback.
+  `Advanced` holds GitHub install plus catalog URL, trust key, signature policy,
+  developer folder, cache and reload controls. Plugin detail pages are reached
+  from `Available`, show `schema::breadcrumbs` (`Available / name`) with compact
+  back navigation, group their settings without repeated owner/key metadata
+  (secrets are explained once per group) and keep id, source, permissions and
+  health in a separate Details block.
 - **Compact and touch:** explicit control sizes promote through
   `ControlSize::fit()/touch()/touch_target()`: small icon buttons promote to the
   40px touch control size, steppers keep 28px on desktop and get a 40px touch

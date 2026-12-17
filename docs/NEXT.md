@@ -5,11 +5,20 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Onboarding removed** — the first-run five-step card, persisted
-  `OnboardingStep` progress, locale keys, `--q-onboarding-width` token and tests
-  were deleted; the new tab always shows the plain empty state and old
-  `interface.json` files stay compatible.
-- Previous feature slice: **Reading presets and high-contrast profile** —
+- Last slice: **Available plugins and Advanced tab** — the Plugins section now
+  opens on `Available`: one list of installed and catalog plugins with state
+  tags (enabled, disabled, error, not installed), search across metadata and
+  settings, an inline enable/disable switch per installed row and a Settings
+  button; catalog-only rows show Install/Update/Rollback. `Advanced` holds the
+  GitHub source, catalog URL, trust/signature settings, developer folder, cache
+  and reload controls. Detail pages use `Available / name` breadcrumbs, clean
+  setting rows (no owner/key noise; secret note once per group) and a Details
+  block for id, source, permissions and health.
+- Previous slice: **Onboarding removed** — the first-run five-step card,
+  persisted `OnboardingStep` progress, locale keys, `--q-onboarding-width`
+  token and tests were deleted; the new tab always shows the plain empty state
+  and old `interface.json` files stay compatible.
+- Earlier feature slice: **Reading presets and high-contrast profile** —
   Settings -> Reading starts with a Compact / Balanced / Calm / Custom preset
   dropdown that updates text size, line height and column width while keeping
   the chosen family and weight; Appearance adds a Standard / High contrast

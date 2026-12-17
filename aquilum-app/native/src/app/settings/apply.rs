@@ -1,5 +1,6 @@
 use super::*;
 use aquilum_core::speech::Tier;
+use crate::ui::settings::schema::PluginTab;
 use crate::ui::widgets::Label;
 use milly_api::SettingValue;
 
@@ -253,30 +254,14 @@ impl App {
             Action::PluginOpen(id) => {
                 let name = self.installed_plugins.iter().find(|plugin| plugin.id == id).map_or_else(|| id.clone(), |plugin| plugin.name.clone());
                 self.plugin_page = Some(id);
-                self.plugin_installed = true;
+                self.plugin_search.clear();
                 dialog.title.edit(root, |mut title| Label::set_text(&mut title, &name));
-                dialog.show_list(root, false);
-                Effect::Content
-            }
-            Action::PluginInstalled => {
-                self.plugin_page = None;
-                self.plugin_installed = true;
-                let label = t("settings.plugins.installedSection");
-                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
                 dialog.show_list(root, false);
                 Effect::Content
             }
             Action::PluginBack => {
                 self.plugin_page = None;
-                self.plugin_installed = true;
-                let label = t("settings.plugins.installedSection");
-                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
-                dialog.show_list(root, false);
-                Effect::Content
-            }
-            Action::PluginHome => {
-                self.plugin_page = None;
-                self.plugin_installed = false;
+                self.plugin_tab = Default::default();
                 let label = dialog.section.label();
                 dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
                 dialog.show_list(root, false);
@@ -349,6 +334,17 @@ impl App {
                     return Effect::None;
                 }
                 self.plugin_search = query;
+                Effect::Content
+            }
+            Setter::PluginTab => {
+                let Value::Index(index) = value else { return Effect::None };
+                let tab = if index == 1 { PluginTab::Advanced } else { PluginTab::Available };
+                if self.plugin_tab == tab && self.plugin_page.is_none() {
+                    return Effect::None;
+                }
+                self.plugin_tab = tab;
+                self.plugin_page = None;
+                self.plugin_search.clear();
                 Effect::Content
             }
             Setter::GithubRepo => {

@@ -31,7 +31,7 @@ use crate::ui::search as ui_search;
 use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{IconButton, ItemButton, Label, Reveal, Slot, spaced};
-use layout::{block_widget, breadcrumb_widget, intro_widget};
+use layout::{block_widget, breadcrumb_widget, intro_widget, tabs_widget};
 pub use panes::{Pane, Panes};
 pub use search::Hit;
 use schema::{Action, Context, Number, Section, Setter};
@@ -268,14 +268,34 @@ pub fn card_with(
     (NewWidget::new(card), finish)
 }
 
+/// Tab strip for a settings section (currently only Plugins).
+pub fn tabs(section: Section, ctx: &Context) -> Option<schema::Tabs> {
+    if section != Section::Plugins || ctx.plugin_page.is_some() {
+        return None;
+    }
+    let options = vec![
+        t("settings.plugins.tab.available"),
+        t("settings.plugins.tab.advanced"),
+    ];
+    let selected = match ctx.plugin_tab {
+        schema::PluginTab::Available => 0,
+        schema::PluginTab::Advanced => 1,
+    };
+    Some(schema::Tabs { options, selected, setter: Setter::PluginTab })
+}
+
 pub fn content(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<Flex>, HashMap<WidgetId, Binding>) {
     let mut bindings = HashMap::new();
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     let crumbs = schema::breadcrumbs(section, ctx);
     let intro = schema::intro(section, config, ctx);
-    let top = if intro.is_some() || !crumbs.is_empty() { size::GAP_XL } else { 0.0 };
+    let tabs = tabs(section, ctx);
+    let top = if intro.is_some() || !crumbs.is_empty() || tabs.is_some() { size::GAP_XL } else { 0.0 };
     if !crumbs.is_empty() {
         column = column.with_fixed(breadcrumb_widget(crumbs, &mut bindings));
+    }
+    if let Some(tabs) = tabs {
+        column = column.with_fixed(tabs_widget(tabs, &mut bindings));
     }
     if let Some(intro) = intro {
         column = column.with_fixed(intro_widget(intro, &mut bindings));

@@ -109,7 +109,7 @@ impl App {
             plugin_settings: self.plugin_host.plugin_settings(),
             installed_plugins: self.installed_plugins.clone(),
             plugin_page: self.plugin_page.clone(),
-            plugin_installed: self.plugin_installed,
+            plugin_tab: self.plugin_tab,
             plugin_query: self.plugin_search.clone(),
             secret_names: self.secrets.names(),
             secrets_warning: self.secrets.warning().map(str::to_owned),
@@ -122,7 +122,7 @@ impl App {
 
     fn present_settings(&mut self, root: &mut RenderRoot, section: Section, listing: bool) {
         self.plugin_page = None;
-        self.plugin_installed = false;
+        self.plugin_tab = Default::default();
         self.plugin_search.clear();
         let config = self.workspace.core.settings.get_config();
         let ctx = self.settings_context(section, None, 0);

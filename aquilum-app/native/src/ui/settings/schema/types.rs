@@ -16,6 +16,13 @@ pub enum Value {
     Text(String),
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PluginTab {
+    #[default]
+    Available,
+    Advanced,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CatalogState {
     pub status: CatalogStatus,
@@ -76,6 +83,7 @@ pub enum Setter {
     Plugin(usize),
     PluginEnabled(usize),
     PluginSearch,
+    PluginTab,
     GithubRepo,
     GithubToken,
     Scale,
@@ -116,9 +124,9 @@ pub struct Context {
     pub installed_plugins: Vec<crate::plugins::PluginInfo>,
     /// Non-empty when the settings detail pane shows one plugin's page.
     pub plugin_page: Option<String>,
-    /// True when the Plugins section shows the installed-plugins subpage.
-    pub plugin_installed: bool,
-    /// Live query for the installed plugins and plugin settings search.
+    /// Active tab inside the Plugins section.
+    pub plugin_tab: PluginTab,
+    /// Live query for the available plugins and plugin settings search.
     pub plugin_query: String,
     /// Secret names present in the app-level store (never their values).
     pub secret_names: Vec<String>,
@@ -129,7 +137,7 @@ pub struct Context {
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_installed: false, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
+        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
     }
 }
 
@@ -170,9 +178,7 @@ pub enum Action {
     GithubTokenSave,
     GithubTokenClear,
     PluginOpen(String),
-    PluginInstalled,
     PluginBack,
-    PluginHome,
     PluginSecretSave(usize),
     PluginSecretClear(usize),
     DictationDownload,
@@ -319,9 +325,19 @@ pub struct Row {
     pub countdown: Option<(Instant, fn(u64) -> String)>,
     pub logo: Option<&'static Logo>,
     pub tag: Option<(String, Tone)>,
+    /// Optional buttons rendered next to the main control (for example a
+    /// switch plus a link into the plugin detail page).
+    pub extra: Vec<Button>,
 }
 
 pub struct Block {
     pub title: String,
     pub rows: Vec<Row>,
+}
+
+#[derive(Clone)]
+pub struct Tabs {
+    pub options: Vec<String>,
+    pub selected: usize,
+    pub setter: Setter,
 }

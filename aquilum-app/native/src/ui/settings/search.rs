@@ -28,7 +28,7 @@ pub fn find(config: &AppConfig, ctx: &Context, query: &str) -> Vec<Hit> {
     for &section in Section::ALL {
         let section_name = section.label().to_lowercase();
         let key = section.key();
-        for block in schema::blocks(section, config, ctx) {
+        for block in schema::search_blocks(section, config, ctx) {
             let block_title = block.title.to_lowercase();
             for row in block.rows {
                 let description = row.description.as_deref().unwrap_or("");

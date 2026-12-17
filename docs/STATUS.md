@@ -94,13 +94,20 @@
   rejects raw `Duration::from_*` literals and numeric animation timings or
   distances outside explicit timer/gesture/feedback whitelists; menu highlight
   test covers motion-off immediacy.
-- **Plugin settings subpages:** the Plugins hub keeps catalog, GitHub and
-  developer controls and links to an Installed plugins subpage; search filters
-  installed plugins by metadata and their settings, naming the matching
-  settings. Plugin detail pages filter/group their own settings, and both
-  subpages show breadcrumbs (`Plugins / Installed plugins / name`) with hub and
-  installed-list links; compact back navigation follows the same trail. New
-  `Action::{PluginInstalled,PluginHome}` and `schema::breadcrumbs` cover it.
+- **Available plugins and Advanced tab:** the Plugins section opens with two
+  tabs (Available / Advanced). Available merges installed plugins and catalog
+  entries with state tags (enabled, disabled, error, not installed), search over
+  metadata and plugin settings, an inline enable/disable switch on every
+  installed row, a Settings button into the detail page, and Install/Update/
+  Rollback buttons for catalog packages. Advanced holds GitHub install, catalog
+  URL, trust key, signature policy, developer folder, cache and reload controls.
+  Detail pages use `Available / name` breadcrumbs, keep the header actions and
+  enable switch, group settings without repeated owner/key text or tags, show
+  the secret-storage note once per group and move id/source/permissions/health
+  into a Details block. Schema, layout (tab strip + row extra actions), app and
+  plugin tests cover the flow.
+- **Plugin settings subpages (superseded):** the earlier hub/Installed plugins
+  subpage pair was folded into the Available/Advanced tabs above.
 - **Onboarding removed:** the first-run onboarding card and its persisted
   `OnboardingStep` progress were removed; the new tab always uses the shared
   plain empty state with create/open actions. Unused onboarding locale keys,

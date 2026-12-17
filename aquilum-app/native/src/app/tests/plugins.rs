@@ -413,11 +413,6 @@ fn a_plugin_secret_is_saved_in_the_app_store_masked_and_not_in_the_vault() {
 
     h.app.show_settings(&mut h.root, Section::Plugins);
     let _ = h.root.redraw();
-    let installed = h.binding("the installed plugins subpage button", |binding| {
-        matches!(binding, Binding::Button(Action::PluginInstalled))
-    });
-    h.send(installed, crate::ui::widgets::Pressed);
-    let _ = h.root.redraw();
     let open = h.binding("the plugin open button", |binding| {
         matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "demo.lua")
     });
@@ -472,6 +467,10 @@ fn a_github_token_is_saved_in_the_app_secret_store() {
     h.app.secrets = crate::secrets::SecretStore::open_with_key(h._data.path(), [7u8; 32]);
     h.app.show_settings(&mut h.root, Section::Plugins);
     let _ = h.root.redraw();
+    let tab = h.binding("the Advanced plugins tab", |binding| {
+        matches!(binding, Binding::Choice(Setter::PluginTab))
+    });
+    h.act(tab, crate::ui::settings::controls::Changed::Choice(1));
     let field = h.binding("the GitHub token field", |binding| {
         matches!(binding, Binding::Secret { setter: Setter::GithubToken, .. })
     });
@@ -560,6 +559,11 @@ fn a_github_check_event_selects_a_single_asset_and_shows_preview() {
 
     let mut h = Harness::new();
     h.app.show_settings(&mut h.root, Section::Plugins);
+    let _ = h.root.redraw();
+    let tab = h.binding("the Advanced plugins tab", |binding| {
+        matches!(binding, Binding::Choice(crate::ui::settings::schema::Setter::PluginTab))
+    });
+    h.act(tab, crate::ui::settings::controls::Changed::Choice(1));
     let manifest = milly_api::Manifest::parse(
         "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.2.0\"\napi_version = 4\nentry = \"main.lua\"\n",
     )
@@ -1310,50 +1314,67 @@ fn the_plugin_hub_toggle_persists_the_vault_profile_and_rebuilds_the_host() {
 }
 
 #[test]
-fn the_plugin_hub_opens_a_detail_page_and_live_searches_settings() {
+fn the_plugin_available_list_toggles_opens_detail_and_switches_tabs() {
     use crate::ui::settings::Binding;
-    use crate::ui::settings::schema::{Action, Setter};
+    use crate::ui::settings::schema::{Action, PluginTab, Setter};
 
     let mut h = Harness::new();
     h.app.show_settings(&mut h.root, Section::Plugins);
     let _ = h.root.redraw();
+    assert_eq!(h.app.plugin_tab, PluginTab::Available);
 
-    let installed = h.binding("the installed plugins subpage button", |binding| {
-        matches!(binding, Binding::Button(Action::PluginInstalled))
-    });
     fn has_action(h: &Harness, action: Action) -> bool {
         matches!(&h.app.popup, Some(Popup::Settings { dialog, .. }) if dialog
             .bindings
             .values()
             .any(|binding| matches!(binding, Binding::Button(found) if *found == action)))
     }
-    h.send(installed, crate::ui::widgets::Pressed);
-    assert!(h.app.plugin_installed);
-    h.settle();
-    h.snapshot("plugin-installed.png");
-    assert!(has_action(&h, Action::PluginHome), "the installed list breadcrumb links back to the hub");
-
-    let open = h.binding("a built-in plugin row", |binding| {
-        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "milly.hello")
+    let index = h
+        .app
+        .installed_plugins
+        .iter()
+        .position(|plugin| plugin.id == "milly.hello")
+        .expect("built-in plugin");
+    let toggle = h.binding("the inline plugin switch", |binding| {
+        matches!(binding, Binding::Switch(Setter::PluginEnabled(at)) if *at == index)
     });
-    h.send(open, crate::ui::widgets::Pressed);
-    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.hello"));
-    h.settle();
-    h.snapshot("plugin-detail.png");
-    assert!(has_action(&h, Action::PluginHome) && has_action(&h, Action::PluginInstalled), "plugin crumbs link to hub and installed list");
-
-    let back = h.binding("the plugin page back button", |binding| matches!(binding, Binding::Button(Action::PluginBack)));
-    h.send(back, crate::ui::widgets::Pressed);
-    assert_eq!(h.app.plugin_page, None);
-    assert!(h.app.plugin_installed, "back from a plugin returns to the installed list");
-    let _ = h.root.redraw();
-
-    let search = h.binding("the installed plugins search field", |binding| {
+    h.act(toggle, crate::ui::settings::controls::Changed::Bool(false));
+    assert!(!h.app.installed_plugins.iter().find(|plugin| plugin.id == "milly.hello").unwrap().enabled);
+    let toggle = h.binding("the inline plugin switch", |binding| {
+        matches!(binding, Binding::Switch(Setter::PluginEnabled(at)) if *at == index)
+    });
+    h.act(toggle, crate::ui::settings::controls::Changed::Bool(true));
+    assert!(h.app.installed_plugins.iter().find(|plugin| plugin.id == "milly.hello").unwrap().enabled);
+    let search = h.binding("the available plugins search field", |binding| {
         matches!(binding, Binding::Text { setter: Setter::PluginSearch, .. })
     });
     h.root.focus_on(Some(search));
     h.type_text("hello");
     assert_eq!(h.app.plugin_search, "hello");
+    let open = h.binding("a built-in plugin row", |binding| {
+        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "milly.hello")
+    });
+    h.send(open, crate::ui::widgets::Pressed);
+    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.hello"));
+    assert!(h.app.plugin_search.is_empty(), "opening a plugin resets the list search");
+    h.settle();
+    h.snapshot("plugin-detail.png");
+    assert!(has_action(&h, Action::PluginBack), "plugin crumbs link back to the available list");
+
+    let back = h.binding("the plugin page back button", |binding| matches!(binding, Binding::Button(Action::PluginBack)));
+    h.send(back, crate::ui::widgets::Pressed);
+    assert_eq!(h.app.plugin_page, None);
+    assert_eq!(h.app.plugin_tab, PluginTab::Available);
+    let _ = h.root.redraw();
+
+    let tab = h.binding("the Advanced plugins tab", |binding| {
+        matches!(binding, Binding::Choice(Setter::PluginTab))
+    });
+    h.act(tab, crate::ui::settings::controls::Changed::Choice(1));
+    assert_eq!(h.app.plugin_tab, PluginTab::Advanced);
+    let _ = h.binding("the GitHub repository field", |binding| {
+        matches!(binding, Binding::Text { setter: Setter::GithubRepo, .. })
+    });
 }
 
 #[test]

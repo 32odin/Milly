@@ -64,3 +64,14 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
         Section::Shortcuts => shortcuts(),
     }
 }
+
+/// Rows indexable by the global settings search: the Plugins section searches
+/// both the Available and Advanced tabs when it is not showing a detail page.
+pub fn search_blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block> {
+    if section == Section::Plugins && ctx.plugin_page.is_none() {
+        let mut out = plugins_for_tab(config, ctx, PluginTab::Available);
+        out.extend(plugins_for_tab(config, ctx, PluginTab::Advanced));
+        return out;
+    }
+    blocks(section, config, ctx)
+}
