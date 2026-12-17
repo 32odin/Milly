@@ -68,7 +68,18 @@ pub fn rows(vaults: &[&str], current: Option<usize>, renaming: Option<usize>, er
         list = list.with_fixed(NewWidget::new(Label::role(error, TextRole::Error).selectable()));
     }
     if vaults.is_empty() {
-        list = list.with_fixed(search::empty_state(icons::LIBRARY, &t("workspaces.empty"), &t("workspaces.emptyHint")));
+        let tips = vec![
+            t("workspaces.guideCreate"),
+            t("workspaces.guideOpen"),
+            t("workspaces.guideManage"),
+        ];
+        list = list.with_fixed(search::empty_state_guided(
+            icons::LIBRARY,
+            &t("workspaces.empty"),
+            Some(&t("workspaces.emptyHint")),
+            &tips,
+            None,
+        ));
     }
     let mut rows = Rows { ids: Vec::new(), rename: None };
     for (index, path) in vaults.iter().enumerate() {
@@ -92,7 +103,18 @@ fn card_size(room: Size) -> Size {
 
 pub fn no_vault(error: Option<&str>) -> (NewWidget<Flex>, Buttons) {
     let (buttons, ids) = buttons();
-    (search::empty_state_with(icons::LIBRARY, &t("fileTree.noFolder"), error, Some(buttons.erased())), ids)
+    let description = error.map(str::to_owned).unwrap_or_else(|| t("workspaces.noVaultHint"));
+    let tips = vec![t("workspaces.guideCreate"), t("workspaces.guideOpen")];
+    (
+        search::empty_state_guided(
+            icons::LIBRARY,
+            &t("fileTree.noFolder"),
+            Some(&description),
+            &tips,
+            Some(buttons.erased()),
+        ),
+        ids,
+    )
 }
 
 fn buttons() -> (NewWidget<Flex>, Buttons) {

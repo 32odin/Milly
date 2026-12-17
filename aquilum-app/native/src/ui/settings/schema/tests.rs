@@ -395,6 +395,49 @@ fn installed_plugins_are_listed_and_open_a_detail_page() {
 }
 
 #[test]
+fn plugins_explain_what_to_do_and_fill_empty_sections() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    let found = blocks(Section::Plugins, &config, &ctx);
+    let guide = found
+        .iter()
+        .find(|block| block.title == t("emptyState.whatCanDo"))
+        .expect("plugin guidance block");
+    let labels: Vec<_> = guide.rows.iter().map(|row| row.label.as_str()).collect();
+    assert_eq!(
+        labels,
+        vec![
+            t("settings.plugins.guideCatalog").as_str(),
+            t("settings.plugins.guideGithub").as_str(),
+            t("settings.plugins.guideDev").as_str(),
+        ]
+    );
+    assert!(guide.rows.iter().all(|row| row.control == Control::Note && row.description.is_some()));
+
+    let has_empty = |block: &str, label: &str| {
+        found
+            .iter()
+            .find(|item| item.title == t(block))
+            .is_some_and(|item| item.rows.iter().any(|row| row.control == Control::Note && row.label == t(label)))
+    };
+    assert!(has_empty("settings.plugins.section", "settings.plugins.emptyCatalog"));
+    assert!(has_empty("settings.plugins.installedSection", "settings.plugins.emptyInstalled"));
+    assert!(has_empty("settings.plugins.settingsSection", "settings.plugins.emptySettings"));
+
+    ctx.plugin_query = "missing".into();
+    let searched = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .find(|block| block.title == t("settings.plugins.settingsSection"))
+        .expect("all settings block");
+    let empty = searched.rows.last().expect("empty search note");
+    assert_eq!(empty.label, t("settings.plugins.noMatchingSettings"));
+    assert_eq!(empty.control, Control::Note);
+    let expected = t_with("settings.plugins.noMatchingSettingsHint", &[("query", "missing")]);
+    assert_eq!(empty.description.as_deref(), Some(expected.as_str()));
+}
+
+#[test]
 fn plugin_detail_shows_permissions_settings_errors_and_back() {
     use milly_api::{Permissions, SettingValue};
     use milly_kernel::PluginSetting;

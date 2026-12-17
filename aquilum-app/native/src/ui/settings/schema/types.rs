@@ -301,6 +301,7 @@ pub enum Control {
     Buttons(Vec<Button>),
     Indicated(Vec<Button>, Indicator),
     Status { text: String, tone: Tone },
+    Note,
 }
 
 pub struct Row {

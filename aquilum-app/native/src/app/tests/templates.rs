@@ -88,10 +88,21 @@ fn without_templates_the_window_offers_to_create_the_starter_folder() {
     let mut h = Harness::new();
     h.app.open_templates(&mut h.root);
     h.settle();
-    let button = match &h.app.popup {
-        Some(Popup::Templates(state)) => state.create_button.expect("кнопка создания папки с шаблонами"),
+    let (button, body) = match &h.app.popup {
+        Some(Popup::Templates(state)) => (
+            state.create_button.expect("кнопка создания папки с шаблонами"),
+            state.body.id(),
+        ),
         _ => panic!("окно шаблонов не открыто"),
     };
+    let shown = texts(h.root.get_widget(body).unwrap());
+    assert!(shown.iter().any(|line| line == &crate::i18n::t("emptyState.whatCanDo")), "в пустом окне нет подсказки: {shown:?}");
+    assert!(
+        shown.iter().any(|line| line == &crate::i18n::t("templateDialog.guideChoose")),
+        "в пустом окне шаблонов нет примера использования: {shown:?}"
+    );
+    let folder_hint = crate::i18n::t_with("templateDialog.guideFolder", &[("folder", "Templates")]);
+    assert!(shown.iter().any(|line| line == &folder_hint), "нет подсказки о папке шаблонов: {shown:?}");
     if let Ok(out) = std::env::var("AQ_OUT") {
         std::fs::write(std::path::Path::new(&out).join("templates-empty.png"), h.frame(W as u16, H as u16, 1.0).png()).unwrap();
     }

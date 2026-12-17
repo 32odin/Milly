@@ -9,7 +9,7 @@ use crate::i18n::{t, t_with};
 use crate::ui::handle::Handle;
 use crate::ui::icons;
 use crate::ui::scroll::ScrollArea;
-use crate::ui::search::{empty_state_with, results_list, CardAction, CardData, CardKind, Marks, Placeholder, ResultCard};
+use crate::ui::search::{empty_state_guided, results_list, CardAction, CardData, CardKind, Marks, Placeholder, ResultCard};
 use crate::ui::widgets::{ControlSize, Pressed, Slot, TextButton, Variant};
 
 fn marks(text: &str, query: &str) -> Marks {
@@ -31,12 +31,16 @@ impl App {
             let label = t("templateDialog.empty");
             let folder_name = dir.and_then(|d| d.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_else(|| "Templates".to_owned());
             let hint = t_with("templateDialog.emptyHint", &[("folder", &folder_name)]);
+            let tips = vec![
+                t("templateDialog.guideChoose"),
+                t_with("templateDialog.guideFolder", &[("folder", &folder_name)]),
+            ];
             let create_btn = NewWidget::new(TextButton::new(t("templateDialog.createFolder"), Variant::Primary).size(ControlSize::S));
             let btn_id = create_btn.id();
             state.create_button = Some(btn_id);
             state.cards.clear();
 
-            let empty = empty_state_with(icons::FILE_TEXT, &label, Some(&hint), Some(create_btn.erased()));
+            let empty = empty_state_guided(icons::FILE_TEXT, &label, Some(&hint), &tips, Some(create_btn.erased()));
             let body = state.body;
             body.edit(root, |mut slot| Slot::set_child(&mut slot, empty.erased()));
             return;

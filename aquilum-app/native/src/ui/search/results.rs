@@ -3,7 +3,7 @@ use crate::ui::keymap::{self, Command, Scope};
 use masonry::kurbo::Size;
 use masonry::layout::Length;
 use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
-use masonry::properties::{Gap, Padding};
+use masonry::properties::{CornerRadius, Gap, Padding};
 use masonry::widgets::Flex;
 
 use super::card::{CardKind, ResultCard};
@@ -11,6 +11,7 @@ use crate::i18n::t;
 use crate::ui::handle::Handle;
 use crate::ui::icons::{self, Icon};
 use crate::ui::scroll::ScrollArea;
+use crate::ui::style;
 use crate::ui::text::TextRole;
 use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{IconButton, IconView, Label, MaxWidth, kbd};
@@ -20,20 +21,61 @@ pub fn empty_state(icon: Icon, title: &str, description: &str) -> NewWidget<Flex
 }
 
 pub fn empty_state_with(icon: Icon, title: &str, description: Option<&str>, action: Option<NewWidget<dyn Widget>>) -> NewWidget<Flex> {
+    empty_state_guided(icon, title, description, &[], action)
+}
+
+pub fn empty_state_guided(
+    icon: Icon,
+    title: &str,
+    description: Option<&str>,
+    tips: &[String],
+    action: Option<NewWidget<dyn Widget>>,
+) -> NewWidget<Flex> {
     let mut copy = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(centered(title, TextRole::Label));
     if let Some(description) = description {
         copy = copy.with_fixed(centered(description, TextRole::Description));
     }
+    if !tips.is_empty() {
+        copy = copy.with_fixed(guide(tips));
+    }
     let copy = NewWidget::new(copy).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8))));
+    let width = if tips.is_empty() { size::EMPTY_STATE_WIDTH } else { size::EMPTY_STATE_GUIDE_WIDTH };
     let mut column = Flex::column()
         .main_axis_alignment(MainAxisAlignment::Center)
         .cross_axis_alignment(CrossAxisAlignment::Center)
         .with_fixed(IconView::new(icon, size::EMPTY_STATE_ICON_CONTAINER, size::EMPTY_STATE_ICON_SIZE, number::EMPTY_STATE_ICON_STROKE, |t| t.icon_muted))
-        .with_fixed(MaxWidth::new(copy, size::EMPTY_STATE_WIDTH));
+        .with_fixed(MaxWidth::new(copy, width));
     if let Some(action) = action {
         column = column.with_fixed(action);
     }
-    NewWidget::new(column).with_props(crate::ui::widgets::empty_state_props(Length::ZERO))
+    let props = if tips.is_empty() {
+        crate::ui::widgets::empty_state_props(Length::ZERO)
+    } else {
+        PropertySet::new()
+            .with(Gap::new(Length::px(size::SPACE_8)))
+            .with(Padding::from_vh(Length::px(size::SPACE_16), Length::ZERO))
+    };
+    NewWidget::new(column).with_props(props)
+}
+
+fn guide(tips: &[String]) -> NewWidget<Flex> {
+    let mut column = Flex::column()
+        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+        .with_fixed(NewWidget::new(Label::role(&t("emptyState.whatCanDo"), TextRole::Label)));
+    for tip in tips {
+        let bullet = NewWidget::new(Label::role("•", TextRole::Description));
+        let text = NewWidget::new(Label::role(tip, TextRole::Description));
+        let row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Start).with_fixed(bullet).with(text, 1.0);
+        column = column.with_fixed(NewWidget::new(row).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8)))));
+    }
+    NewWidget::new(column)
+        .with_props(
+            PropertySet::new()
+                .with(Gap::new(Length::px(size::GAP_XS)))
+                .with(Padding::all(Length::px(size::GAP_LG)))
+                .with(CornerRadius { radius: Length::px(size::RADIUS_XL) }),
+        )
+        .with_class(style::CARD)
 }
 
 fn centered(text: &str, role: TextRole) -> NewWidget<Label> {

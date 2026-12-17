@@ -127,8 +127,19 @@ fn deleting_the_open_vault_moves_on_and_the_last_one_leaves_the_empty_screen() {
     assert!(!vaults[1].exists());
     assert!(h.app.tree.root().is_none());
     assert!(rows(&h).is_empty());
+    let dialog = state(&h).dialog.layer;
+    let shown = texts(h.root.get_widget(dialog).unwrap());
+    assert!(shown.iter().any(|line| line == &t("emptyState.whatCanDo")), "пустой список баз не объясняет, что здесь можно сделать: {shown:?}");
+    for key in ["workspaces.guideCreate", "workspaces.guideOpen", "workspaces.guideManage"] {
+        assert!(shown.iter().any(|line| line == &t(key)), "{key} missing: {shown:?}");
+    }
     h.escape();
     assert!(h.app.popup.is_none());
+    let pages = h.root.get_widget(h.app.chrome.as_ref().unwrap().pages.id()).unwrap();
+    let no_vault = pages.children().into_iter().nth(3).expect("страница без базы");
+    let shown = texts(no_vault);
+    assert!(shown.iter().any(|line| line == &t("workspaces.noVaultHint")), "пустая страница базы не объясняет её роль: {shown:?}");
+    assert!(shown.iter().any(|line| line == &t("workspaces.guideCreate")), "пустая страница базы не предлагает создать базу: {shown:?}");
     h.snapshot("no-vault.png");
 }
 

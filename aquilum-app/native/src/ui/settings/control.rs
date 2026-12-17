@@ -172,7 +172,7 @@ pub(super) fn control_widget(row: &Row, bindings: &mut HashMap<WidgetId, Binding
         Control::Locked(on) => Switch::locked(*on, &row.label).erased(),
         Control::Buttons(buttons) => buttons_row(buttons, None, bindings),
         Control::Indicated(buttons, indicator) => buttons_row(buttons, Some(*indicator), bindings),
-        Control::Status { .. } => NewWidget::new(SizedBox::empty()).erased(),
+        Control::Status { .. } | Control::Note => NewWidget::new(SizedBox::empty()).erased(),
         Control::Segmented { options, selected } => {
             let widget = Segmented::new(options.clone(), *selected);
             if let Some(setter) = setter {

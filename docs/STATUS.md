@@ -73,6 +73,12 @@
   search, preserving the query and returning compact detail views to the list
   pane. Physical `Code::Comma` normalization keeps both shortcuts working on
   non-Latin layouts; keymap and app search tests cover the flow.
+- **Guided empty states and hints:** the no-vault page, empty knowledge-base
+  list and empty templates dialog use the shared “What can you do here” panel
+  (`search::empty_state_guided`) with concrete examples. Plugin settings add a
+  guidance block and `Control::Note` empty notes for the catalog, installed
+  plugins, all plugin settings and empty search matches; app/schema tests and
+  the refreshed `no-vault` visual references cover it.
 - **Repo housekeeping:** local branches were consolidated into `main`; Craft
   Anything artifacts and duplicate skill instruction wrappers were removed and
   ignored; app icons for Windows, macOS, Linux, Android and the window use

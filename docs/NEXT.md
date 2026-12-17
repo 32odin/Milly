@@ -5,12 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Find a setting command** — `Ctrl/Cmd+,` opens Settings with the
-  search field focused from anywhere in the main window, and
-  `Ctrl/Cmd+Shift+,` refocuses/jumps to Settings search (also when Settings is
-  already open, including compact detail → list); physical comma works on any
-  layout.
-- Previous feature slice: **settings search, grouped navigation and motion
+- Last slice: **Guided empty states and hints** — bases, templates and plugins
+  now show a shared “What can you do here” block with concrete examples via
+  `search::empty_state_guided`; plugin settings add `Control::Note` guidance and
+  explain empty catalog, installed plugins and plugin settings states (including
+  empty search matches).
+- Previous feature slice: **Find a setting command** (commit `a4b5506f` on
+  `main`) — `Ctrl/Cmd+,` opens Settings with search focused from anywhere, and
+  `Ctrl/Cmd+Shift+,` refocuses/jumps to Settings search (including compact
+  detail → list); physical comma works on any layout.
+- Earlier feature slice: **settings search, grouped navigation and motion
   profiles** (commit `7342be26` on `main`). Settings search covers every
   section, sections are grouped into four groups, the detail pane/list shows
   live results, and `Reveal` + item-fill motion profiles (`swift` / `balanced`
@@ -32,8 +36,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.
 2. **Next product/UI slice**: pick from [`ROADMAP.md`](ROADMAP.md) and
-   [`VISION.ru.md`](VISION.ru.md) (e.g. first-run hints/empty states, settings
-   section cards, motion audit, remaining P1 items).
+   [`VISION.ru.md`](VISION.ru.md) (e.g. settings section cards, motion audit,
+   plugin settings subpages, remaining P1 items).
 3. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.

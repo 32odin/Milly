@@ -495,6 +495,13 @@ fn catalog_description(entry: &CatalogRow) -> String {
 }
 
 fn installed_rows(ctx: &Context) -> Vec<Row> {
+    if ctx.installed_plugins.is_empty() {
+        return vec![info(
+            t("settings.plugins.emptyInstalled"),
+            Some(t("settings.plugins.emptyInstalledHint")),
+            Control::Note,
+        )];
+    }
     ctx.installed_plugins
         .iter()
         .map(|plugin| {
@@ -666,7 +673,8 @@ fn all_settings_blocks(ctx: &Context) -> Vec<Block> {
             },
         ));
     }
-    let query = ctx.plugin_query.trim().to_lowercase();
+    let raw_query = ctx.plugin_query.trim();
+    let query = raw_query.to_lowercase();
     let mut settings = ctx
         .plugin_settings
         .iter()
@@ -679,6 +687,7 @@ fn all_settings_blocks(ctx: &Context) -> Vec<Block> {
             .then_with(|| left.group.cmp(&right.group))
             .then_with(|| left.order.unwrap_or(i32::MAX).cmp(&right.order.unwrap_or(i32::MAX)))
     });
+    let mut matched = false;
     for (index, setting) in settings {
         let info = ctx.installed_plugins.iter().find(|info| info.id == setting.plugin);
         let name = owner_label(ctx, &setting.plugin);
@@ -706,7 +715,23 @@ fn all_settings_blocks(ctx: &Context) -> Vec<Block> {
         if !query.is_empty() && !haystack.contains(&query) {
             continue;
         }
+        matched = true;
         rows.push(setting_row(ctx, setting, index));
+    }
+    if !matched {
+        rows.push(info(
+            if raw_query.is_empty() {
+                t("settings.plugins.emptySettings")
+            } else {
+                t("settings.plugins.noMatchingSettings")
+            },
+            Some(if raw_query.is_empty() {
+                t("settings.plugins.emptySettingsHint")
+            } else {
+                t_with("settings.plugins.noMatchingSettingsHint", &[("query", raw_query)])
+            }),
+            Control::Note,
+        ));
     }
     vec![Block { title: t("settings.plugins.settingsSection"), rows }]
 }
@@ -806,6 +831,13 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     for entry in &ctx.catalog.entries {
         rows.push(info(titled(&entry.name, &entry.version), Some(catalog_description(entry)), catalog_buttons(ctx, entry)));
     }
+    if ctx.catalog.entries.is_empty() {
+        rows.push(info(
+            t("settings.plugins.emptyCatalog"),
+            Some(t("settings.plugins.emptyCatalogHint")),
+            Control::Note,
+        ));
+    }
     if ctx.catalog.cache_count > 0 {
         let size = super::trash::format_size(ctx.catalog.cache_bytes);
         rows.push(info(
@@ -815,10 +847,31 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         ));
     }
     let mut blocks = vec![
+        Block { title: t("emptyState.whatCanDo"), rows: plugin_guide_rows() },
         Block { title: t("settings.plugins.section"), rows },
         Block { title: t("settings.plugins.githubSection"), rows: github_install_rows(ctx) },
         Block { title: t("settings.plugins.installedSection"), rows: installed_rows(ctx) },
     ];
     blocks.extend(all_settings_blocks(ctx));
     blocks
+}
+
+fn plugin_guide_rows() -> Vec<Row> {
+    vec![
+        info(
+            t("settings.plugins.guideCatalog"),
+            Some(t("settings.plugins.guideCatalogHint")),
+            Control::Note,
+        ),
+        info(
+            t("settings.plugins.guideGithub"),
+            Some(t("settings.plugins.guideGithubHint")),
+            Control::Note,
+        ),
+        info(
+            t("settings.plugins.guideDev"),
+            Some(t("settings.plugins.guideDevHint")),
+            Control::Note,
+        ),
+    ]
 }

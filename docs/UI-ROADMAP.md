@@ -340,6 +340,17 @@ including on graph, book and empty tabs. A plain click clears the selection,
 bulk close clears it and activates a surviving neighbour. The selection is
 transient and is not saved in sessions.
 
+## Follow-up - Guided empty states and hints (done)
+
+The shared `search::empty_state_guided` component adds a left-aligned “What can
+you do here” tips panel inside centered empty states and uses the
+`EMPTY_STATE_GUIDE_WIDTH` token. The no-vault page, empty knowledge-base dialog
+and empty templates dialog now explain concrete next steps. Settings gains a
+non-interactive `Control::Note` row used by the Plugins guidance block and empty
+states for an empty catalog, no loaded plugins, no plugin settings and no
+matching plugin settings. Targeted app/schema tests and the light/dark
+`no-vault` visual references were updated.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface

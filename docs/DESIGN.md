@@ -45,8 +45,11 @@ widgets.
 - **Shared controls first:** before building a button, row, input, switch,
   dropdown, dialog, menu or empty state, reuse the shared widget from
   `ui/widgets/*`, `ui/settings/controls/*`, `ui/dialog/*`, `ui/menu/*`,
-  `search::empty_state_with`. New variants belong in the shared widget, not in
-  a screen.
+  `search::empty_state_with`. Empty states that explain a feature use
+  `search::empty_state_guided` (title, description, shared “What can you do
+  here” tips panel, optional action); settings-only guidance uses
+  `Control::Note` rows in a block. New variants belong in the shared widget, not
+  in a screen.
 - **Control scale:** fields/buttons/segmented are 32px high (`ControlSize::M/S`
   field metrics); chips/tags are 24px; icon buttons are 32px (small 24px,
   inline steppers 28px). Settings rows keep controls beside the label when
