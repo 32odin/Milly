@@ -134,6 +134,7 @@ impl Context {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
     OpenTrash,
+    OpenVaultFolder,
     Wipe(Wipe),
     SyncConnect(Cloud, bool),
     SyncDisconnect(Cloud),

@@ -13,6 +13,7 @@ use crate::interface::{MAX_SCALE, MIN_SCALE, SCALE_STEP};
 mod appearance;
 mod data;
 mod dictation;
+mod intro;
 mod mcp;
 mod plugins;
 mod section;
@@ -26,6 +27,7 @@ mod types;
 
 pub use data::templates_path;
 pub use dictation::DictationState;
+pub use intro::{intro, SectionIntro};
 pub use mcp::new_token;
 pub use section::Section;
 #[cfg(test)]

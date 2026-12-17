@@ -1,4 +1,5 @@
 use super::*;
+use masonry::core::WidgetId;
 use crate::ui::settings::Binding;
 use crate::ui::settings::schema::{Action, Wipe};
 
@@ -31,13 +32,17 @@ fn settings_dialog_applies_changes() {
     assert_eq!(h.config().ui.theme, "light");
     assert_eq!(h.section(), Some(Section::Ui));
 
-    let outcome = h.click(893.0, 173.0);
+    let scale_plus = h.binding("scale plus", |b| matches!(b, Binding::Step { direction, .. } if *direction > 0.0));
+    let center = super::super::adaptive::bounds(&h, scale_plus).center();
+    let outcome = h.click(center.x, center.y);
     assert!(outcome.rescale);
     assert_eq!(h.app.interface.scale(), 1.05);
 
     h.open_section(Section::History);
     assert_eq!(h.section(), Some(Section::History));
-    h.click(816.0, 173.0);
+    let retention = h.binding("history retention", |b| matches!(b, Binding::Dropdown { .. }));
+    let center = super::super::adaptive::bounds(&h, retention).center();
+    h.click(center.x, center.y);
     assert!(h.menu_open());
     h.choose(1);
     assert!(!h.menu_open());
@@ -46,13 +51,53 @@ fn settings_dialog_applies_changes() {
     h.open_section(Section::Analysis);
     assert_eq!(h.section(), Some(Section::Analysis));
     assert!(h.config().analysis.enable_bm25f);
-    h.click(891.0, 173.0);
+    let mut switches: Vec<(f64, WidgetId)> = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog
+            .bindings
+            .iter()
+            .filter(|(_, binding)| matches!(binding, Binding::Switch(_)))
+            .map(|(id, _)| (h.root.get_widget(*id).unwrap().ctx().bounding_box().y0, *id))
+            .collect(),
+        _ => panic!("settings are not open"),
+    };
+    switches.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let center = super::super::adaptive::bounds(&h, switches[0].1).center();
+    h.click(center.x, center.y);
     assert!(!h.config().analysis.enable_bm25f);
 
     h.escape();
     assert_eq!(h.section(), None);
     h.click(242.0, 578.0);
     assert_eq!(h.section(), Some(Section::Analysis));
+}
+
+#[test]
+fn section_intro_quick_action_creates_the_templates_folder() {
+    let mut h = Harness::new();
+    h.app.show_settings(&mut h.root, Section::Data);
+    h.settle();
+    let actions: Vec<WidgetId> = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog
+            .bindings
+            .iter()
+            .filter_map(|(id, binding)| matches!(binding, Binding::Button(Action::CreateTemplates)).then_some(*id))
+            .collect(),
+        _ => panic!("settings are not open"),
+    };
+    assert_eq!(actions.len(), 2, "the intro quick action and the data row both offer templates");
+    h.snapshot("settings-intro-data.png");
+    let quick = actions
+        .into_iter()
+        .min_by(|a, b| {
+            let (ay, by) = (h.root.get_widget(*a).unwrap().ctx().bounding_box().y0, h.root.get_widget(*b).unwrap().ctx().bounding_box().y0);
+            ay.total_cmp(&by)
+        })
+        .unwrap();
+    let center = super::super::adaptive::bounds(&h, quick).center();
+    h.click(center.x, center.y);
+    h.settle();
+    let dir = h.app.templates_dir().expect("templates folder");
+    assert!(dir.join("Note.md").is_file() && dir.join("Book.md").is_file(), "starter templates were not created: {}", dir.display());
 }
 
 #[test]

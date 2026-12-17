@@ -7,14 +7,32 @@ use masonry::properties::{BorderWidth, CornerRadius, Gap, Padding};
 use masonry::widgets::Flex;
 
 use super::Binding;
-use super::control::{LEADING, control_widget, status};
+use super::control::{LEADING, button_widget, control_widget, status};
 use super::row::SettingRow;
-use super::schema::{Block, Control, Row};
+use super::schema::{Block, Control, Row, SectionIntro};
 use crate::ui::scroll::ScrollArea;
 use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::{number, size};
-use crate::ui::widgets::{Countdown, Font, Label, Leading, LogoView, Rule, Scale};
+use crate::ui::widgets::{Countdown, Font, Label, Leading, LogoView, Rule, Scale, Wrap};
 use crate::ui::style;
+
+pub(super) fn intro_widget(intro: SectionIntro, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<Flex> {
+    let mut column = Flex::column()
+        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+        .with_fixed(NewWidget::new(Label::role(&intro.description, TextRole::Description).selectable()));
+    if !intro.actions.is_empty() {
+        let buttons = intro.actions.iter().map(|button| button_widget(button, bindings).0).collect();
+        column = column.with_fixed(Wrap::new(buttons, size::GAP_SM));
+    }
+    NewWidget::new(column)
+        .with_class(style::CARD)
+        .with_props(
+            PropertySet::new()
+                .with(Gap::new(Length::px(size::GAP_LG)))
+                .with(Padding::all(Length::px(size::GAP_XL)))
+                .with(CornerRadius { radius: Length::px(size::RADIUS_2XL) }),
+        )
+}
 
 pub(super) fn rows_column(rows: Vec<Row>, bindings: &mut HashMap<WidgetId, Binding>) -> Flex {
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);

@@ -5,12 +5,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Guided empty states and hints** — bases, templates and plugins
-  now show a shared “What can you do here” block with concrete examples via
-  `search::empty_state_guided`; plugin settings add `Control::Note` guidance and
-  explain empty catalog, installed plugins and plugin settings states (including
-  empty search matches).
-- Previous feature slice: **Find a setting command** (commit `a4b5506f` on
+- Last slice: **Settings section intro cards** — each settings section opens
+  with a short localized page description and up to two contextual quick
+  actions via `schema::intro` + `layout::intro_widget` (open folder, create
+  templates, refresh/reload plugins, check updates, export theme, open trash,
+  dictation download/cancel); plugin detail pages skip the generic card.
+- Previous feature slice: **Guided empty states and hints** (commit `ee662f54`
+  on `main`) — bases, templates and plugins show a shared “What can you do
+  here” block with concrete examples via `search::empty_state_guided`; plugin
+  settings add `Control::Note` guidance and empty states for the catalog,
+  installed plugins, plugin settings and empty search matches.
+- Earlier feature slice: **Find a setting command** (commit `a4b5506f` on
   `main`) — `Ctrl/Cmd+,` opens Settings with search focused from anywhere, and
   `Ctrl/Cmd+Shift+,` refocuses/jumps to Settings search (including compact
   detail → list); physical comma works on any layout.
@@ -36,8 +41,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.
 2. **Next product/UI slice**: pick from [`ROADMAP.md`](ROADMAP.md) and
-   [`VISION.ru.md`](VISION.ru.md) (e.g. settings section cards, motion audit,
-   plugin settings subpages, remaining P1 items).
+   [`VISION.ru.md`](VISION.ru.md) (e.g. motion audit, plugin settings subpages,
+   remaining P1 items).
 3. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.

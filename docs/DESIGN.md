@@ -93,7 +93,10 @@ widgets.
   and the motion tokens, never raw milliseconds. Search results do not replay
   transitions on each keystroke. `Ctrl/Cmd+,` opens Settings with search focused;
   `Ctrl/Cmd+Shift+,` refocuses search (keeping the query and revealing the list
-  pane on compact screens).
+  pane on compact screens). Each section page opens with the shared intro card
+  (`schema::intro` + `layout::intro_widget`): a short localized description and
+  up to two contextual quick actions bound like ordinary settings buttons;
+  plugin detail pages skip the generic card and keep their own header.
 - **Compact and touch:** explicit control sizes promote through
   `ControlSize::fit()/touch()/touch_target()`: small icon buttons promote to the
   40px touch control size, steppers keep 28px on desktop and get a 40px touch

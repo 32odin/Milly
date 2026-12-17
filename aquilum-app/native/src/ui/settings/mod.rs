@@ -31,7 +31,7 @@ use crate::ui::search as ui_search;
 use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{IconButton, ItemButton, Label, Reveal, Slot, spaced};
-use layout::block_widget;
+use layout::{block_widget, intro_widget};
 pub use panes::{Pane, Panes};
 pub use search::Hit;
 use schema::{Action, Context, Number, Section, Setter};
@@ -271,11 +271,16 @@ pub fn card_with(
 pub fn content(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<Flex>, HashMap<WidgetId, Binding>) {
     let mut bindings = HashMap::new();
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
+    let intro = schema::intro(section, config, ctx);
+    let top = if intro.is_some() { size::GAP_XL } else { 0.0 };
+    if let Some(intro) = intro {
+        column = column.with_fixed(intro_widget(intro, &mut bindings));
+    }
     for block in schema::blocks(section, config, ctx) {
         column = column.with_fixed(block_widget(block, &mut bindings));
     }
     let column = NewWidget::new(column).with_props(PropertySet::new().with(Padding {
-        top: Length::ZERO,
+        top: Length::px(top),
         bottom: Length::px(size::GAP_XL),
         left: Length::px(size::GAP_XL),
         right: Length::px(size::GAP_XL),

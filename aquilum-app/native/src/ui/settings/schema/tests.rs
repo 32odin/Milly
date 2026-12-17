@@ -29,6 +29,90 @@ fn setters_write_config() {
 }
 
 #[test]
+fn every_section_has_a_localized_intro_and_contextual_quick_actions() {
+    use crate::dictation::Progress;
+    use crate::updater::Status;
+    use aquilum_core::speech::Tier;
+
+    let config = AppConfig::default();
+    for language in ["en", "ru"] {
+        let _lock = crate::i18n::locked(language);
+        let ctx = Context::new(1.0);
+        for &section in Section::ALL {
+            let intro = intro(section, &config, &ctx).expect("section intro");
+            assert!(!intro.description.is_empty(), "{section:?} has no description");
+            assert_ne!(intro.description, format!("settings.intro.{}", section.key()));
+            assert!(intro.actions.len() <= 2, "{section:?} has too many quick actions");
+        }
+        let apps = intro(Section::Mcp, &config, &ctx).unwrap();
+        let key = if crate::system::DESKTOP { "settings.intro.mcp" } else { "settings.intro.apps" };
+        assert_eq!(apps.description, t(key));
+        for section in [Section::Editor, Section::Reading, Section::Reader, Section::Analysis, Section::Mcp, Section::History, Section::Sync, Section::Shortcuts] {
+            assert!(intro(section, &config, &ctx).unwrap().actions.is_empty(), "{section:?} has unexpected actions");
+        }
+    }
+
+    let _lock = crate::i18n::locked("en");
+    let mut ctx = Context::new(1.0);
+    let ui = intro(Section::Ui, &config, &ctx).unwrap();
+    assert_eq!(ui.actions[0].action, Action::ExportTheme);
+    assert!(!ui.actions[0].enabled, "theme export needs a workspace");
+
+    let dir = crate::test_dir::tempdir();
+    ctx.workspace = Some(dir.path().to_path_buf());
+    let ui = intro(Section::Ui, &config, &ctx).unwrap();
+    assert!(ui.actions[0].enabled);
+    let data = intro(Section::Data, &config, &ctx).unwrap();
+    let expected = if crate::system::DESKTOP {
+        vec![Action::OpenVaultFolder, Action::CreateTemplates]
+    } else {
+        vec![Action::CreateTemplates]
+    };
+    assert_eq!(data.actions.iter().map(|b| b.action.clone()).collect::<Vec<_>>(), expected);
+    std::fs::create_dir(dir.path().join("Templates")).unwrap();
+    let data = intro(Section::Data, &config, &ctx).unwrap();
+    let expected = if crate::system::DESKTOP { vec![Action::OpenVaultFolder] } else { Vec::new() };
+    assert_eq!(data.actions.iter().map(|b| b.action.clone()).collect::<Vec<_>>(), expected);
+
+    let plugins = intro(Section::Plugins, &config, &ctx).unwrap();
+    assert_eq!(plugins.actions.iter().map(|b| b.action.clone()).collect::<Vec<_>>(), vec![Action::CatalogRefresh, Action::PluginReload]);
+    ctx.plugin_page = Some("demo.lua".into());
+    assert!(intro(Section::Plugins, &config, &ctx).is_none(), "plugin detail keeps its own page");
+    ctx.plugin_page = None;
+
+    let trash = intro(Section::Trash, &config, &ctx).unwrap();
+    if crate::system::DESKTOP {
+        assert_eq!(trash.actions.iter().map(|b| b.action.clone()).collect::<Vec<_>>(), vec![Action::OpenTrash]);
+        assert!(trash.actions[0].enabled);
+    } else {
+        assert!(trash.actions.is_empty());
+    }
+
+    ctx.update = None;
+    let system = intro(Section::System, &config, &ctx).unwrap();
+    assert_eq!(system.actions[0].action, Action::CheckUpdates);
+    assert!(!system.actions[0].enabled);
+    ctx.update = Some(Status::Idle);
+    let system = intro(Section::System, &config, &ctx).unwrap();
+    assert_eq!(system.actions[0].action, Action::CheckUpdates);
+    assert!(system.actions[0].enabled);
+    ctx.update = Some(Status::Checking);
+    assert!(!intro(Section::System, &config, &ctx).unwrap().actions[0].enabled);
+    ctx.update = Some(Status::ManualRequired { version: "1.0.0".into(), url: "https://example.com/app".into() });
+    assert_eq!(
+        intro(Section::System, &config, &ctx).unwrap().actions[0].action,
+        Action::OpenUrl("https://example.com/app".into())
+    );
+
+    ctx.dictation = Some(DictationState { english: false, installed: None, progress: Progress::Idle, disk: 0, devices: Default::default() });
+    assert_eq!(intro(Section::Dictation, &config, &ctx).unwrap().actions[0].action, Action::DictationDownload);
+    ctx.dictation.as_mut().unwrap().installed = Some(Tier::from_key(&config.dictation.model));
+    assert!(intro(Section::Dictation, &config, &ctx).unwrap().actions.is_empty());
+    ctx.dictation.as_mut().unwrap().progress = Progress::Running { done: 1, total: 2 };
+    assert_eq!(intro(Section::Dictation, &config, &ctx).unwrap().actions[0].action, Action::DictationCancel);
+}
+
+#[test]
 fn templates_path_and_trash_size() {
     let workspace = Path::new("/kb");
     assert_eq!(templates_path(workspace, ""), workspace.join("Templates"));

@@ -58,6 +58,13 @@ impl App {
                 }
                 Effect::None
             }
+            Action::OpenVaultFolder => {
+                if let Some(workspace) = workspace {
+                    let target = workspace.to_string_lossy();
+                    system::open(&target);
+                }
+                Effect::None
+            }
             Action::Wipe(wipe) => {
                 let dialog_ui = ConfirmDialog::danger(&t(&wipe.key("clearTitle")), &t(&wipe.key("clearDescription")), &t("common.cancel"), &t(&wipe.key("clearConfirm")));
                 show_confirm(root, dialog, dialog_ui, crate::ui::settings::schema::ConfirmKind::Wipe(wipe));

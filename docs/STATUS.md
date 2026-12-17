@@ -79,6 +79,14 @@
   guidance block and `Control::Note` empty notes for the catalog, installed
   plugins, all plugin settings and empty search matches; app/schema tests and
   the refreshed `no-vault` visual references cover it.
+- **Settings section intro cards:** every settings section starts with a
+  short localized description and up to two contextual quick actions
+  (`schema::intro` + `layout::intro_widget`): open folder/create templates,
+  refresh/reload plugins, open trash, check updates, export starter theme and
+  dictation download/cancel. The new `Action::OpenVaultFolder` opens the
+  current knowledge-base folder; plugin detail pages skip the generic card.
+  Schema/app tests cover localized descriptions, action state and quick-action
+  binding; updated Settings shortcut visual references cover the card layout.
 - **Repo housekeeping:** local branches were consolidated into `main`; Craft
   Anything artifacts and duplicate skill instruction wrappers were removed and
   ignored; app icons for Windows, macOS, Linux, Android and the window use

@@ -123,6 +123,30 @@ fn secret_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schema
     NewWidget::new(row).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_MD)))).erased()
 }
 
+pub(super) fn button_widget(button: &schema::Button, bindings: &mut HashMap<WidgetId, Binding>) -> (NewWidget<dyn Widget>, f64) {
+    let (widget, grow) = match button.icon {
+        Some(icon) => {
+            let icon = match icon {
+                ButtonIcon::Folder => icons::FOLDER,
+                ButtonIcon::Trash => icons::TRASH,
+                ButtonIcon::Upload => icons::UPLOAD,
+                ButtonIcon::Copy => icons::COPY,
+                ButtonIcon::Copied => icons::CHECK,
+                ButtonIcon::More => icons::MORE_HORIZONTAL,
+                ButtonIcon::Undo => icons::UNDO,
+            };
+            (NewWidget::new(IconButton::new(icon, &button.label)).disabled(!button.enabled).erased(), 0.0)
+        }
+        None => {
+            let text = TextButton::new(&button.label, Variant::Secondary);
+            let text = if matches!(button.action, Action::OpenUrl(_)) { text.icon_after(icons::ARROW_UP_RIGHT) } else { text };
+            (NewWidget::new(text).disabled(!button.enabled).erased(), 1.0)
+        }
+    };
+    bindings.insert(widget.id(), Binding::Button(button.action.clone()));
+    (widget, grow)
+}
+
 fn buttons_row(buttons: &[schema::Button], indicator: Option<Indicator>, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<dyn Widget> {
     let mut flex = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
     if let Some(indicator) = indicator {
@@ -134,26 +158,7 @@ fn buttons_row(buttons: &[schema::Button], indicator: Option<Indicator>, binding
         flex = flex.with_fixed(if indicator == Indicator::Syncing { IconView::spinning(view) } else { view });
     }
     for button in buttons {
-        let (widget, grow) = match button.icon {
-            Some(icon) => {
-                let icon = match icon {
-                    ButtonIcon::Folder => icons::FOLDER,
-                    ButtonIcon::Trash => icons::TRASH,
-                    ButtonIcon::Upload => icons::UPLOAD,
-                    ButtonIcon::Copy => icons::COPY,
-                    ButtonIcon::Copied => icons::CHECK,
-                    ButtonIcon::More => icons::MORE_HORIZONTAL,
-                    ButtonIcon::Undo => icons::UNDO,
-                };
-                (NewWidget::new(IconButton::new(icon, &button.label)).disabled(!button.enabled).erased(), 0.0)
-            }
-            None => {
-                let text = TextButton::new(&button.label, Variant::Secondary);
-                let text = if matches!(button.action, Action::OpenUrl(_)) { text.icon_after(icons::ARROW_UP_RIGHT) } else { text };
-                (NewWidget::new(text).disabled(!button.enabled).erased(), 1.0)
-            }
-        };
-        bindings.insert(widget.id(), Binding::Button(button.action.clone()));
+        let (widget, grow) = button_widget(button, bindings);
         flex = flex.with(widget, FlexParams::new(grow, FlexBasis::Auto, None));
     }
     NewWidget::new(flex).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_MD)))).erased()

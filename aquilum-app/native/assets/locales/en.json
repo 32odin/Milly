@@ -291,6 +291,23 @@
       "system": "System",
       "shortcuts": "Keyboard shortcuts"
     },
+    "intro": {
+      "ui": "Choose the theme, scale, accent color and motion. Interface fonts are shared with notes.",
+      "editor": "Tune editing: font, line height, column width and Markdown helpers.",
+      "reading": "Set up reading view typography, column width and progress display.",
+      "reader": "Set up book reading: font, page flow, margins and typesetting.",
+      "data": "Choose where templates, new notes and attachments live inside the knowledge base.",
+      "analysis": "Tune search ranking and graph features such as BM25F and link analysis.",
+      "plugins": "Browse the catalog, add plugins from GitHub and manage installed extensions.",
+      "mcp": "Connect AI assistants to the knowledge base over a local MCP server and manage access.",
+      "apps": "Allow other apps on this device to search and read notes, and choose what they can change.",
+      "history": "Choose how long note versions are kept and clear saved history.",
+      "trash": "Set how long deleted notes stay recoverable and review what is in the trash.",
+      "sync": "Connect cloud storage and choose what is synced for this knowledge base.",
+      "dictation": "Pick the speech model, sound source and microphone for voice input.",
+      "system": "Control startup, updates, version information and links to the project.",
+      "shortcuts": "Review every keyboard shortcut and the keys currently assigned to it."
+    },
     "font": {
       "section": "Fonts",
       "family": "Font",

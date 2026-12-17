@@ -351,6 +351,18 @@ states for an empty catalog, no loaded plugins, no plugin settings and no
 matching plugin settings. Targeted app/schema tests and the light/dark
 `no-vault` visual references were updated.
 
+## Follow-up - Settings section intro cards (done)
+
+Each settings section now opens with a shared intro card (`schema::intro` and
+`layout::intro_widget`) containing a short localized page description and up to
+two contextual quick actions. Actions cover opening the knowledge-base folder
+(new `Action::OpenVaultFolder`), creating starter templates, refreshing/reloading
+plugins, opening the trash folder, checking updates, exporting a starter theme
+and dictation model download/cancel; plugin detail pages skip the generic card.
+Schema tests check both languages, action states and platform conditions, app
+tests cover quick-action execution, and the Settings shortcut visual references
+were refreshed.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface
