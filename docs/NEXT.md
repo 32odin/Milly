@@ -48,6 +48,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `.icns`, Linux/Android PNGs, window icon) use Milly's brand icon instead of
   the old Aquilum icon; agent instructions are consolidated in `AGENTS.md` and
   `docs/DESIGN.md` (duplicate skill wrappers removed).
+- Test maintenance: the two settings-dropdown tests (`menu_keys`, `misc`) now
+  locate the History retention dropdown through its binding instead of stale
+  click coordinates, so they pass with the section intro-card layout.
 - Status: plugin platform W7.52–W7.59 and the catalog track are done; UI
   roadmap U1–U14, colored Markdown highlights and visual regression CI are
   complete (78 committed references under `native/testdata/visual`). Working

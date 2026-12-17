@@ -1,5 +1,6 @@
 use super::*;
 use crate::ui::editor::resolve::{Fetch, Resolver};
+use crate::ui::settings::Binding;
 
 fn cached(h: &Harness) -> usize {
     h.app.embeds.as_ref().unwrap().cached_media()
@@ -78,12 +79,14 @@ fn settings_dropdown_toggles_like_web() {
     h.click(242.0, 578.0);
     h.open_section(Section::History);
     assert_eq!(h.section(), Some(Section::History));
-    h.click(816.0, 173.0);
+    let retention = h.binding("history retention", |b| matches!(b, Binding::Dropdown { .. }));
+    let center = h.root.get_widget(retention).unwrap().ctx().bounding_box().center();
+    h.click(center.x, center.y);
     assert!(h.menu_open());
     h.snapshot("dropdown.png");
-    h.click(816.0, 173.0);
+    h.click(center.x, center.y);
     assert!(!h.menu_open(), "повторный щелчок по полю не закрыл список");
-    h.click(816.0, 173.0);
+    h.click(center.x, center.y);
     assert!(h.menu_open());
     h.escape();
     assert!(!h.menu_open());

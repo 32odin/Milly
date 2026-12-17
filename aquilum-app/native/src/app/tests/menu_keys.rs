@@ -6,6 +6,7 @@ use masonry::kurbo::Point;
 use super::*;
 use crate::app::WindowCommand;
 use crate::ui::file_tree::Sort;
+use crate::ui::settings::Binding;
 use crate::window_directory::{WindowDirectory, WindowEntry};
 
 fn key(h: &mut Harness, named: NamedKey) -> Outcome {
@@ -88,7 +89,9 @@ fn settings_dropdown_menu_moves_with_arrows_and_enter() {
     let mut h = Harness::new();
     h.click(242.0, 578.0);
     h.open_section(Section::History);
-    h.click(816.0, 173.0);
+    let retention = h.binding("history retention", |b| matches!(b, Binding::Dropdown { .. }));
+    let center = h.root.get_widget(retention).unwrap().ctx().bounding_box().center();
+    h.click(center.x, center.y);
     assert!(h.menu_open());
     key(&mut h, NamedKey::ArrowDown);
     key(&mut h, NamedKey::ArrowDown);
