@@ -455,27 +455,60 @@ fn installed_plugins_are_listed_and_open_a_detail_page() {
         PluginInfo::new("demo.lua", "Lua demo", "1.2.0", PluginSource::VaultPack, true),
         PluginInfo::new("milly.hello", "Hello", "0.1.0", PluginSource::BuiltIn, false),
     ];
+    ctx.plugin_installed = true;
     let blocks = blocks(Section::Plugins, &config, &ctx);
     let installed = blocks
         .iter()
         .find(|block| block.title == t("settings.plugins.installedSection"))
         .expect("installed plugins block");
-    assert_eq!(installed.rows.len(), 2);
-    assert_eq!(installed.rows[0].label, "Lua demo 1.2.0");
-    assert_eq!(installed.rows[1].label, "Hello 0.1.0");
+    assert_eq!(installed.rows.len(), 3);
+    assert_eq!(installed.rows[0].label, t("settings.plugins.searchInstalled"));
+    assert!(matches!(installed.rows[0].setter, Some(Setter::PluginSearch)));
+    assert_eq!(installed.rows[1].label, "Lua demo 1.2.0");
+    assert_eq!(installed.rows[2].label, "Hello 0.1.0");
     let buttons = |row: &Row| match &row.control {
         Control::Buttons(buttons) => buttons.iter().map(|button| button.label.clone()).collect::<Vec<_>>(),
         _ => Vec::new(),
     };
-    assert_eq!(buttons(&installed.rows[0]), vec![t("settings.plugins.open")]);
+    assert_eq!(buttons(&installed.rows[1]), vec![t("settings.plugins.open")]);
     assert_eq!(
-        installed.rows[0].tag.as_ref().map(|(tag, tone)| (tag.clone(), *tone)),
+        installed.rows[1].tag.as_ref().map(|(tag, tone)| (tag.clone(), *tone)),
         Some((t("settings.plugins.enabled"), Tone::Success))
     );
     assert_eq!(
-        installed.rows[1].tag.as_ref().map(|(tag, tone)| (tag.clone(), *tone)),
+        installed.rows[2].tag.as_ref().map(|(tag, tone)| (tag.clone(), *tone)),
         Some((t("settings.plugins.disabled"), Tone::Muted))
     );
+}
+
+#[test]
+fn plugin_subpages_carry_breadcrumbs_back_to_the_hub_and_installed_list() {
+    use crate::plugins::{PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let mut ctx = Context::new(1.0);
+    ctx.installed_plugins = vec![PluginInfo::new("demo.lua", "Lua demo", "1.0.0", PluginSource::VaultPack, true)];
+    assert!(breadcrumbs(Section::Plugins, &ctx).is_empty(), "the hub itself is the root");
+    assert!(breadcrumbs(Section::Ui, &ctx).is_empty());
+
+    ctx.plugin_installed = true;
+    let installed = breadcrumbs(Section::Plugins, &ctx);
+    assert_eq!(
+        installed.iter().map(|crumb| (crumb.label.as_str(), crumb.action.clone())).collect::<Vec<_>>(),
+        vec![
+            (t("settings.nav.plugins").as_str(), Some(Action::PluginHome)),
+            (t("settings.plugins.installedSection").as_str(), None),
+        ]
+    );
+
+    ctx.plugin_page = Some("demo.lua".into());
+    let detail = breadcrumbs(Section::Plugins, &ctx);
+    assert_eq!(detail.len(), 3);
+    assert_eq!(detail[0].action, Some(Action::PluginHome));
+    assert_eq!(detail[1].label, t("settings.plugins.installedSection"));
+    assert_eq!(detail[1].action, Some(Action::PluginInstalled));
+    assert_eq!(detail[2].label, "Lua demo");
+    assert_eq!(detail[2].action, None);
 }
 
 #[test]
@@ -499,26 +532,40 @@ fn plugins_explain_what_to_do_and_fill_empty_sections() {
     );
     assert!(guide.rows.iter().all(|row| row.control == Control::Note && row.description.is_some()));
 
-    let has_empty = |block: &str, label: &str| {
+    let has_empty = |found: &[Block], block: &str, label: &str| {
         found
             .iter()
             .find(|item| item.title == t(block))
             .is_some_and(|item| item.rows.iter().any(|row| row.control == Control::Note && row.label == t(label)))
     };
-    assert!(has_empty("settings.plugins.section", "settings.plugins.emptyCatalog"));
-    assert!(has_empty("settings.plugins.installedSection", "settings.plugins.emptyInstalled"));
-    assert!(has_empty("settings.plugins.settingsSection", "settings.plugins.emptySettings"));
+    assert!(has_empty(&found, "settings.plugins.section", "settings.plugins.emptyCatalog"));
+    let installed_entry = found
+        .iter()
+        .find(|item| item.title == t("settings.plugins.installedSection"))
+        .expect("installed plugins entry block");
+    assert!(installed_entry.rows.iter().any(|row| matches!(
+        &row.control,
+        Control::Buttons(buttons) if buttons.iter().any(|button| button.action == Action::PluginInstalled)
+    )));
 
+    ctx.plugin_installed = true;
+    let installed = blocks(Section::Plugins, &config, &ctx);
+    assert!(has_empty(&installed, "settings.plugins.installedSection", "settings.plugins.emptyInstalled"));
+    ctx.installed_plugins = vec![crate::plugins::PluginInfo::new(
+        "demo.lua",
+        "Lua demo",
+        "1.0.0",
+        crate::plugins::PluginSource::VaultPack,
+        true,
+    )];
     ctx.plugin_query = "missing".into();
-    let searched = blocks(Section::Plugins, &config, &ctx)
-        .into_iter()
-        .find(|block| block.title == t("settings.plugins.settingsSection"))
-        .expect("all settings block");
-    let empty = searched.rows.last().expect("empty search note");
-    assert_eq!(empty.label, t("settings.plugins.noMatchingSettings"));
-    assert_eq!(empty.control, Control::Note);
-    let expected = t_with("settings.plugins.noMatchingSettingsHint", &[("query", "missing")]);
-    assert_eq!(empty.description.as_deref(), Some(expected.as_str()));
+    let installed = blocks(Section::Plugins, &config, &ctx);
+    let no_match = installed
+        .iter()
+        .find(|item| item.title == t("settings.plugins.installedSection"))
+        .and_then(|item| item.rows.iter().find(|row| row.label == t("settings.plugins.noMatchingPlugins")));
+    let expected = t_with("settings.plugins.noMatchingPluginsHint", &[("query", "missing")]);
+    assert!(no_match.is_some_and(|row| row.control == Control::Note && row.description.as_deref() == Some(expected.as_str())));
 }
 
 #[test]
@@ -863,25 +910,30 @@ fn all_plugin_settings_filter_by_title_owner_and_description() {
             SettingValue::Bool(true),
         ),
     ];
+    ctx.plugin_installed = true;
     let block = |ctx: &Context| {
         blocks(Section::Plugins, &config, ctx)
             .into_iter()
-            .find(|block| block.title == t("settings.plugins.settingsSection"))
-            .expect("all plugin settings block")
+            .find(|block| block.title == t("settings.plugins.installedSection"))
+            .expect("installed plugins block")
     };
     let first = block(&ctx);
     assert_eq!(first.rows.len(), 3);
     assert!(matches!(first.rows[0].setter, Some(Setter::PluginSearch)));
-    assert!(first.rows[1].description.as_deref().is_some_and(|text| text.contains("Lua demo") && text.contains("demo.greeting")));
+    assert_eq!(first.rows[1].label, "Lua demo 1.2.0");
+    assert_eq!(first.rows[2].label, "Silent tools 1.0.0");
     ctx.plugin_query = "silent".into();
     let found = block(&ctx);
-    assert_eq!(found.rows.len(), 2, "the plugin name matches even when the setting title does not");
-    assert_eq!(found.rows[1].label, "Flag");
-    assert!(matches!(found.rows[1].setter, Some(Setter::Plugin(1))));
+    assert_eq!(found.rows.len(), 2, "the plugin name matches even when no setting title does");
+    assert_eq!(found.rows[1].label, "Silent tools 1.0.0");
     ctx.plugin_query = "background".into();
-    assert_eq!(block(&ctx).rows[1].label, "Flag", "the plugin description is searchable");
+    assert_eq!(block(&ctx).rows[1].label, "Silent tools 1.0.0", "the plugin description is searchable");
     ctx.plugin_query = "greeting".into();
-    assert_eq!(block(&ctx).rows[1].label, "Greeting", "the setting title is searchable");
+    let found = block(&ctx);
+    assert_eq!(found.rows.len(), 2);
+    assert_eq!(found.rows[1].label, "Lua demo 1.2.0");
+    let matching = t_with("settings.plugins.matchingSettings", &[("settings", "Greeting")]);
+    assert!(found.rows[1].description.as_deref().is_some_and(|text| text.contains(&matching)), "the matching setting is named");
 }
 
 #[test]
@@ -889,9 +941,19 @@ fn plugin_settings_get_text_number_and_switch_rows() {
     use milly_api::SettingValue;
     use milly_kernel::PluginSetting;
 
+    use crate::plugins::{PluginInfo, PluginSource};
+
     let _lock = crate::i18n::locked("en");
     let config = AppConfig::default();
     let mut ctx = Context::new(1.0);
+    ctx.installed_plugins = vec![PluginInfo::new(
+        "demo.lua",
+        "Lua demo",
+        "1.0.0",
+        PluginSource::VaultPack,
+        true,
+    )];
+    ctx.plugin_page = Some("demo.lua".into());
     ctx.plugin_settings = vec![
         PluginSetting::new(
             "demo.lua",
@@ -913,17 +975,15 @@ fn plugin_settings_get_text_number_and_switch_rows() {
         ),
     ];
 
-    let block = blocks(Section::Plugins, &config, &ctx)
-        .into_iter()
-        .find(|block| block.title == t("settings.plugins.settingsSection"))
-        .expect("plugin settings block");
-    assert_eq!(block.rows.len(), 4, "the search field leads the flat settings list");
-    assert!(matches!(block.rows[0].setter, Some(Setter::PluginSearch)));
-    assert!(matches!(block.rows[1].control, Control::Text { commit: true, .. }));
-    assert!(matches!(block.rows[2].control, Control::Switch(true)));
-    assert!(matches!(block.rows[3].control, Control::Number(_)));
-    assert!(matches!(block.rows[1].setter, Some(Setter::Plugin(0))));
-    assert!(matches!(block.rows[3].setter, Some(Setter::Plugin(2))));
+    let blocks = blocks(Section::Plugins, &config, &ctx);
+    assert!(blocks[0].rows.iter().any(|row| matches!(row.setter, Some(Setter::PluginSearch))));
+    let rows: Vec<_> = blocks.iter().flat_map(|block| &block.rows).collect();
+    let setting = |label: &str| rows.iter().find(|row| row.label == label).copied().unwrap();
+    assert!(matches!(setting("Greeting").control, Control::Text { commit: true, .. }));
+    assert!(matches!(setting("Flag").control, Control::Switch(true)));
+    assert!(matches!(setting("Count").control, Control::Number(_)));
+    assert!(matches!(setting("Greeting").setter, Some(Setter::Plugin(0))));
+    assert!(matches!(setting("Count").setter, Some(Setter::Plugin(2))));
 }
 
 #[test]
@@ -1020,22 +1080,21 @@ fn rich_plugin_settings_render_select_groups_show_if_and_field_errors() {
     ));
     assert_eq!(count_row.error.as_deref(), Some("must be at most 4"));
 
-    ctx.plugin_page = None;
     ctx.plugin_query = "behaves".into();
-    let searched = blocks(Section::Plugins, &config, &ctx)
-        .into_iter()
-        .find(|block| block.title == t("settings.plugins.settingsSection"))
-        .unwrap();
-    assert_eq!(searched.rows.len(), 2);
-    assert_eq!(searched.rows[1].label, "Mode", "setting description is searchable");
+    let searched = blocks(Section::Plugins, &config, &ctx);
+    let labels: Vec<_> = searched.iter().flat_map(|block| block.rows.iter().map(|row| row.label.as_str())).collect();
+    assert!(labels.contains(&"Mode"), "setting description is searchable");
+    assert!(!labels.contains(&"Count"), "non-matching settings are hidden");
     ctx.plugin_query = "limits".into();
-    let searched = blocks(Section::Plugins, &config, &ctx)
-        .into_iter()
-        .find(|block| block.title == t("settings.plugins.settingsSection"))
-        .unwrap();
-    assert_eq!(searched.rows.len(), 2);
-    assert_eq!(searched.rows[1].label, "Detail", "group name is searchable");
-    assert!(searched.rows[1].error.is_none());
+    let searched = blocks(Section::Plugins, &config, &ctx);
+    let detail = searched.iter().find(|block| block.title == "Limits").expect("matching group");
+    assert_eq!(detail.rows.len(), 1);
+    assert_eq!(detail.rows[0].label, "Detail", "group name is searchable");
+    assert!(detail.rows[0].error.is_none());
+    ctx.plugin_query = "zzz".into();
+    let searched = blocks(Section::Plugins, &config, &ctx);
+    let rows: Vec<_> = searched.iter().flat_map(|block| &block.rows).collect();
+    assert!(rows.iter().any(|row| row.label == t("settings.plugins.noMatchingSettings") && row.control == Control::Note));
 }
 
 #[test]
@@ -1043,9 +1102,19 @@ fn secret_plugin_settings_mask_values_and_show_the_storage_warning() {
     use milly_api::SettingValue;
     use milly_kernel::PluginSetting;
 
+    use crate::plugins::{PluginInfo, PluginSource};
+
     let _lock = crate::i18n::locked("en");
     let config = AppConfig::default();
     let mut ctx = Context::new(1.0);
+    ctx.installed_plugins = vec![PluginInfo::new(
+        "demo.lua",
+        "Lua demo",
+        "1.0.0",
+        PluginSource::VaultPack,
+        true,
+    )];
+    ctx.plugin_page = Some("demo.lua".into());
     ctx.secret_names = vec!["demo.token".into()];
     let mut setting = PluginSetting::new(
         "demo.lua",
@@ -1055,32 +1124,28 @@ fn secret_plugin_settings_mask_values_and_show_the_storage_warning() {
     );
     setting.secret = true;
     ctx.plugin_settings = vec![setting];
-    let row = blocks(Section::Plugins, &config, &ctx)
+    let rows: Vec<_> = blocks(Section::Plugins, &config, &ctx)
         .into_iter()
-        .find(|block| block.title == t("settings.plugins.settingsSection"))
-        .unwrap()
-        .rows
-        .into_iter()
-        .find(|row| row.label == "API token")
-        .unwrap();
+        .flat_map(|block| block.rows)
+        .collect();
+    let row = rows.iter().find(|row| row.label == "API token").unwrap();
     assert!(matches!(row.control, Control::Secret { saved: true, available: true }));
     let description = row.description.as_deref().unwrap_or_default();
     assert!(description.contains(&t("settings.plugins.secretHint")));
     assert!(!description.contains("secret:demo.token"));
 
     ctx.secrets_warning = Some("no secure backend".into());
-    let blocks = blocks(Section::Plugins, &config, &ctx);
-    let all = blocks
-        .iter()
-        .find(|block| block.title == t("settings.plugins.settingsSection"))
-        .unwrap();
-    let warning = all.rows.iter().find(|row| row.label == t("settings.plugins.secretStorage")).unwrap();
+    let rows: Vec<_> = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect();
+    let warning = rows.iter().find(|row| row.label == t("settings.plugins.secretStorage")).unwrap();
     assert!(matches!(
         &warning.control,
         Control::Status { text, tone: Tone::Danger }
             if text.contains("no secure backend")
     ));
-    let secret = all.rows.iter().find(|row| row.label == "API token").unwrap();
+    let secret = rows.iter().find(|row| row.label == "API token").unwrap();
     assert!(matches!(secret.control, Control::Secret { saved: true, available: false }));
     assert!(secret.error.as_deref().is_some_and(|error| error.contains("no secure backend")));
 }

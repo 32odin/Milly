@@ -94,6 +94,13 @@
   rejects raw `Duration::from_*` literals and numeric animation timings or
   distances outside explicit timer/gesture/feedback whitelists; menu highlight
   test covers motion-off immediacy.
+- **Plugin settings subpages:** the Plugins hub keeps catalog, GitHub and
+  developer controls and links to an Installed plugins subpage; search filters
+  installed plugins by metadata and their settings, naming the matching
+  settings. Plugin detail pages filter/group their own settings, and both
+  subpages show breadcrumbs (`Plugins / Installed plugins / name`) with hub and
+  installed-list links; compact back navigation follows the same trail. New
+  `Action::{PluginInstalled,PluginHome}` and `schema::breadcrumbs` cover it.
 - **Repo housekeeping:** local branches were consolidated into `main`; Craft
   Anything artifacts and duplicate skill instruction wrappers were removed and
   ignored; app icons for Windows, macOS, Linux, Android and the window use

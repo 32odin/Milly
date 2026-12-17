@@ -5,12 +5,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Motion audit** — menu items/submenus, knowledge-base rows and
-  tabs now animate hover/selection with `motion::FAST`; dialog lift uses
-  `motion::travel(SPACE_8)`; graph fades/camera settle and spinner use motion
-  tokens; `ui::lint` rejects raw duration literals and numeric animation
-  timings/distances outside explicit timer/gesture/feedback whitelists.
-- Previous feature slice: **Settings section intro cards** (commit `7767cf6c`
+- Last slice: **Plugin settings subpages** — the Plugins hub now links to an
+  Installed plugins subpage with search across plugin metadata and their
+  settings (naming matched settings), and each plugin detail page filters and
+  groups its settings; breadcrumbs (`Plugins / Installed plugins / name`) and
+  compact back navigation follow the hub → installed → plugin trail.
+- Previous feature slice: **Motion audit** (commit `22beb224` on `main`) —
+  menu items/submenus, knowledge-base rows and tabs animate hover/selection
+  with `motion::FAST`; dialog lift uses `motion::travel(SPACE_8)`; graph
+  fades/camera settle and spinner use motion tokens; `ui::lint` rejects raw
+  duration literals and numeric animation timings/distances outside explicit
+  timer/gesture/feedback whitelists.
+- Earlier feature slice: **Settings section intro cards** (commit `7767cf6c`
   on `main`) — each settings section opens with a short localized description
   and up to two contextual quick actions via `schema::intro` +
   `layout::intro_widget` (open folder, create templates, refresh/reload
@@ -46,9 +52,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 1. **Public release**: work through [`RELEASE.md`](RELEASE.md) — tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.
-2. **Next product/UI slice**: pick from [`ROADMAP.md`](ROADMAP.md) and
-   [`VISION.ru.md`](VISION.ru.md) (e.g. plugin settings subpages, remaining P1
-   items).
+2. **Next product/UI slice**: P1 product-vision items are complete; pick the
+   next step from [`ROADMAP.md`](ROADMAP.md), [`VISION.ru.md`](VISION.ru.md)
+   (P2 ideas) or start the release checklist.
 3. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.

@@ -494,33 +494,135 @@ fn catalog_description(entry: &CatalogRow) -> String {
     description
 }
 
-fn installed_rows(ctx: &Context) -> Vec<Row> {
+fn plugin_haystack(plugin: &PluginInfo) -> String {
+    format!(
+        "{} {} {} {} {}",
+        plugin.name,
+        plugin.id,
+        plugin.description,
+        source_label(plugin.source),
+        if plugin.enabled { "enabled" } else { "disabled" }
+    )
+    .to_lowercase()
+}
+
+fn setting_haystack(ctx: &Context, setting: &PluginSetting) -> String {
+    let info = ctx.installed_plugins.iter().find(|info| info.id == setting.plugin);
+    let name = owner_label(ctx, &setting.plugin);
+    let plugin_description = info.map_or_else(String::new, |info| info.description.clone());
+    let setting_description = setting.description.clone().unwrap_or_default();
+    let group = setting.group.clone().unwrap_or_default();
+    let choices = setting
+        .choices
+        .iter()
+        .map(|choice| format!("{} {}", choice.value, choice.label))
+        .collect::<Vec<_>>()
+        .join(" ");
+    format!(
+        "{} {} {} {} {} {} {} {}",
+        setting.title,
+        setting.key,
+        name,
+        setting.plugin,
+        plugin_description,
+        setting_description,
+        group,
+        choices
+    )
+    .to_lowercase()
+}
+
+fn setting_matches(ctx: &Context, setting: &PluginSetting, query: &str) -> bool {
+    query.is_empty() || setting_haystack(ctx, setting).contains(query)
+}
+
+fn visible_settings<'a>(ctx: &'a Context, plugin_id: &str) -> Vec<(usize, &'a PluginSetting)> {
+    let mut settings = ctx
+        .plugin_settings
+        .iter()
+        .enumerate()
+        .filter(|(_, setting)| setting.plugin == plugin_id && setting_visible(setting, &ctx.plugin_settings))
+        .collect::<Vec<_>>();
+    settings.sort_by(|(_, left), (_, right)| {
+        left.order
+            .unwrap_or(i32::MAX)
+            .cmp(&right.order.unwrap_or(i32::MAX))
+            .then_with(|| left.key.cmp(&right.key))
+    });
+    settings
+}
+
+fn plugin_matches(ctx: &Context, plugin: &PluginInfo, query: &str) -> bool {
+    if query.is_empty() || plugin_haystack(plugin).contains(query) {
+        return true;
+    }
+    visible_settings(ctx, &plugin.id)
+        .into_iter()
+        .any(|(_, setting)| setting_matches(ctx, setting, query))
+}
+
+fn installed_row(ctx: &Context, plugin: &PluginInfo, query: &str) -> Row {
+    let mut description = format!("{} · {}", plugin.id, source_label(plugin.source));
+    if let Some(error) = &plugin.error {
+        description = format!("{description} · {error}");
+    }
+    if !query.is_empty() {
+        let matched: Vec<String> = visible_settings(ctx, &plugin.id)
+            .into_iter()
+            .filter(|(_, setting)| setting_matches(ctx, setting, query))
+            .map(|(_, setting)| setting.title.clone())
+            .collect();
+        if !matched.is_empty() {
+            description = format!(
+                "{description} · {}",
+                t_with("settings.plugins.matchingSettings", &[("settings", &matched.join(", "))])
+            );
+        }
+    }
+    let mut row = info(
+        titled(&plugin.name, &plugin.version),
+        Some(description),
+        Control::Buttons(vec![Button::new(t("settings.plugins.open"), Action::PluginOpen(plugin.id.clone()))]),
+    );
+    row.tag = Some((
+        if plugin.enabled { t("settings.plugins.enabled") } else { t("settings.plugins.disabled") },
+        if plugin.enabled { Tone::Success } else { Tone::Muted },
+    ));
+    row
+}
+
+fn installed_page_blocks(ctx: &Context) -> Vec<Block> {
+    let raw_query = ctx.plugin_query.trim();
+    let query = raw_query.to_lowercase();
+    let mut rows = vec![bound(
+        t("settings.plugins.searchInstalled"),
+        Some(t("settings.plugins.searchInstalledHint")),
+        Control::Text { value: ctx.plugin_query.clone(), commit: false },
+        Setter::PluginSearch,
+    )];
     if ctx.installed_plugins.is_empty() {
-        return vec![info(
+        rows.push(info(
             t("settings.plugins.emptyInstalled"),
             Some(t("settings.plugins.emptyInstalledHint")),
             Control::Note,
-        )];
-    }
-    ctx.installed_plugins
-        .iter()
-        .map(|plugin| {
-            let mut description = format!("{} · {}", plugin.id, source_label(plugin.source));
-            if let Some(error) = &plugin.error {
-                description = format!("{description} · {error}");
-            }
-            let mut row = info(
-                titled(&plugin.name, &plugin.version),
-                Some(description),
-                Control::Buttons(vec![Button::new(t("settings.plugins.open"), Action::PluginOpen(plugin.id.clone()))]),
-            );
-            row.tag = Some((
-                if plugin.enabled { t("settings.plugins.enabled") } else { t("settings.plugins.disabled") },
-                if plugin.enabled { Tone::Success } else { Tone::Muted },
+        ));
+    } else {
+        let matching: Vec<&PluginInfo> = ctx
+            .installed_plugins
+            .iter()
+            .filter(|plugin| plugin_matches(ctx, plugin, &query))
+            .collect();
+        if matching.is_empty() {
+            rows.push(info(
+                t("settings.plugins.noMatchingPlugins"),
+                Some(t_with("settings.plugins.noMatchingPluginsHint", &[("query", raw_query)])),
+                Control::Note,
             ));
-            row
-        })
-        .collect()
+        } else {
+            rows.extend(matching.into_iter().map(|plugin| installed_row(ctx, plugin, &query)));
+        }
+    }
+    vec![Block { title: t("settings.plugins.installedSection"), rows }]
 }
 
 fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec<Block> {
@@ -566,6 +668,16 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
     } else {
         Control::Buttons(buttons)
     };
+    let raw_query = ctx.plugin_query.trim();
+    let query = raw_query.to_lowercase();
+    let all_settings = visible_settings(ctx, &plugin.id);
+    let has_settings = !all_settings.is_empty();
+    let filtering = !query.is_empty() && !plugin_haystack(plugin).contains(&query);
+    let settings: Vec<_> = all_settings
+        .into_iter()
+        .filter(|(_, setting)| !filtering || setting_matches(ctx, setting, &query))
+        .collect();
+    let no_matches = has_settings && filtering && settings.is_empty();
     let mut main = info(titled(&plugin.name, &plugin.version), (!plugin.description.is_empty()).then(|| plugin.description.clone()), control);
     main.tag = Some((
         if plugin.enabled { t("settings.plugins.enabled") } else { t("settings.plugins.disabled") },
@@ -616,23 +728,36 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
         ));
     }
     rows.extend(github_preview_rows(ctx, Some(&plugin.id)));
+    if let Some(reason) = &ctx.secrets_warning {
+        rows.push(info(
+            t("settings.plugins.secretStorage"),
+            None,
+            Control::Status {
+                text: t_with("settings.plugins.secretsUnavailable", &[("reason", reason)]),
+                tone: Tone::Danger,
+            },
+        ));
+    }
+    if has_settings {
+        rows.push(bound(
+            t("settings.plugins.search"),
+            Some(t("settings.plugins.searchHint")),
+            Control::Text { value: ctx.plugin_query.clone(), commit: false },
+            Setter::PluginSearch,
+        ));
+    }
+    if no_matches {
+        rows.push(info(
+            t("settings.plugins.noMatchingSettings"),
+            Some(t_with("settings.plugins.noMatchingSettingsHint", &[("query", raw_query)])),
+            Control::Note,
+        ));
+    }
     rows.push(info(
         t("settings.plugins.detail.back"),
         None,
         Control::Buttons(vec![Button::new(t("settings.plugins.detail.back"), Action::PluginBack)]),
     ));
-    let mut settings = ctx
-        .plugin_settings
-        .iter()
-        .enumerate()
-        .filter(|(_, setting)| setting.plugin == plugin.id && setting_visible(setting, &ctx.plugin_settings))
-        .collect::<Vec<_>>();
-    settings.sort_by(|(_, left), (_, right)| {
-        left.order
-            .unwrap_or(i32::MAX)
-            .cmp(&right.order.unwrap_or(i32::MAX))
-            .then_with(|| left.key.cmp(&right.key))
-    });
     let mut blocks = vec![Block { title: plugin.name.clone(), rows }];
     let mut groups: Vec<(Option<String>, Vec<Row>)> = Vec::new();
     for (index, setting) in settings {
@@ -656,91 +781,14 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
     blocks
 }
 
-fn all_settings_blocks(ctx: &Context) -> Vec<Block> {
-    let mut rows = vec![bound(
-        t("settings.plugins.search"),
-        Some(t("settings.plugins.searchHint")),
-        Control::Text { value: ctx.plugin_query.clone(), commit: false },
-        Setter::PluginSearch,
-    )];
-    if let Some(reason) = &ctx.secrets_warning {
-        rows.push(info(
-            t("settings.plugins.secretStorage"),
-            None,
-            Control::Status {
-                text: t_with("settings.plugins.secretsUnavailable", &[("reason", reason)]),
-                tone: Tone::Danger,
-            },
-        ));
-    }
-    let raw_query = ctx.plugin_query.trim();
-    let query = raw_query.to_lowercase();
-    let mut settings = ctx
-        .plugin_settings
-        .iter()
-        .enumerate()
-        .filter(|(_, setting)| setting_visible(setting, &ctx.plugin_settings))
-        .collect::<Vec<_>>();
-    settings.sort_by(|(_, left), (_, right)| {
-        left.plugin
-            .cmp(&right.plugin)
-            .then_with(|| left.group.cmp(&right.group))
-            .then_with(|| left.order.unwrap_or(i32::MAX).cmp(&right.order.unwrap_or(i32::MAX)))
-    });
-    let mut matched = false;
-    for (index, setting) in settings {
-        let info = ctx.installed_plugins.iter().find(|info| info.id == setting.plugin);
-        let name = owner_label(ctx, &setting.plugin);
-        let plugin_description = info.map_or_else(String::new, |info| info.description.clone());
-        let setting_description = setting.description.clone().unwrap_or_default();
-        let group = setting.group.clone().unwrap_or_default();
-        let choices = setting
-            .choices
-            .iter()
-            .map(|choice| format!("{} {}", choice.value, choice.label))
-            .collect::<Vec<_>>()
-            .join(" ");
-        let haystack = format!(
-            "{} {} {} {} {} {} {} {}",
-            setting.title,
-            setting.key,
-            name,
-            setting.plugin,
-            plugin_description,
-            setting_description,
-            group,
-            choices
-        )
-        .to_lowercase();
-        if !query.is_empty() && !haystack.contains(&query) {
-            continue;
-        }
-        matched = true;
-        rows.push(setting_row(ctx, setting, index));
-    }
-    if !matched {
-        rows.push(info(
-            if raw_query.is_empty() {
-                t("settings.plugins.emptySettings")
-            } else {
-                t("settings.plugins.noMatchingSettings")
-            },
-            Some(if raw_query.is_empty() {
-                t("settings.plugins.emptySettingsHint")
-            } else {
-                t_with("settings.plugins.noMatchingSettingsHint", &[("query", raw_query)])
-            }),
-            Control::Note,
-        ));
-    }
-    vec![Block { title: t("settings.plugins.settingsSection"), rows }]
-}
-
 pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     if let Some(id) = &ctx.plugin_page
         && let Some(plugin) = ctx.installed_plugins.iter().find(|plugin| &plugin.id == id)
     {
         return detail_blocks(config, ctx, plugin);
+    }
+    if ctx.plugin_installed {
+        return installed_page_blocks(ctx);
     }
     let p = &config.plugins;
     let mut rows = vec![
@@ -846,14 +894,23 @@ pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             Control::Buttons(vec![Button::new(t("settings.plugins.clearCache"), Action::CatalogClearCache).icon(ButtonIcon::Trash)]),
         ));
     }
-    let mut blocks = vec![
+    let installed = Block {
+        title: t("settings.plugins.installedSection"),
+        rows: vec![info(
+            t("settings.plugins.installedSummary"),
+            Some(t_with(
+                "settings.plugins.installedCount",
+                &[("count", &ctx.installed_plugins.len().to_string())],
+            )),
+            Control::Buttons(vec![Button::new(t("settings.plugins.open"), Action::PluginInstalled)]),
+        )],
+    };
+    vec![
         Block { title: t("emptyState.whatCanDo"), rows: plugin_guide_rows() },
+        installed,
         Block { title: t("settings.plugins.section"), rows },
         Block { title: t("settings.plugins.githubSection"), rows: github_install_rows(ctx) },
-        Block { title: t("settings.plugins.installedSection"), rows: installed_rows(ctx) },
-    ];
-    blocks.extend(all_settings_blocks(ctx));
-    blocks
+    ]
 }
 
 fn plugin_guide_rows() -> Vec<Row> {

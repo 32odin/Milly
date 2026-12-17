@@ -155,8 +155,9 @@ impl App {
         }
 
         if action.downcast_ref::<Pressed>().is_some() {
-            if id == dialog.back && self.plugin_page.is_some() {
-                let effect = self.press(root, &mut dialog, Action::PluginBack);
+            if id == dialog.back && (self.plugin_page.is_some() || self.plugin_installed) {
+                let action = if self.plugin_page.is_some() { Action::PluginBack } else { Action::PluginHome };
+                let effect = self.press(root, &mut dialog, action);
                 self.keep(dialog, menu, effect, root);
                 return Outcome::default();
             }

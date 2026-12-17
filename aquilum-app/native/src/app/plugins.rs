@@ -63,6 +63,7 @@ impl App {
         self.installed_plugins = runtime.plugins;
         if self.plugin_page.as_deref().is_some_and(|id| !self.installed_plugins.iter().any(|plugin| plugin.id == id)) {
             self.plugin_page = None;
+            self.plugin_installed = true;
         }
         self.plugin_menu.clear();
         self.view_buttons.clear();

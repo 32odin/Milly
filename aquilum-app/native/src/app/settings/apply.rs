@@ -253,14 +253,33 @@ impl App {
             Action::PluginOpen(id) => {
                 let name = self.installed_plugins.iter().find(|plugin| plugin.id == id).map_or_else(|| id.clone(), |plugin| plugin.name.clone());
                 self.plugin_page = Some(id);
+                self.plugin_installed = true;
                 dialog.title.edit(root, |mut title| Label::set_text(&mut title, &name));
+                dialog.show_list(root, false);
+                Effect::Content
+            }
+            Action::PluginInstalled => {
+                self.plugin_page = None;
+                self.plugin_installed = true;
+                let label = t("settings.plugins.installedSection");
+                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
                 dialog.show_list(root, false);
                 Effect::Content
             }
             Action::PluginBack => {
                 self.plugin_page = None;
-                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &dialog.section.label()));
-                dialog.show_list(root, true);
+                self.plugin_installed = true;
+                let label = t("settings.plugins.installedSection");
+                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
+                dialog.show_list(root, false);
+                Effect::Content
+            }
+            Action::PluginHome => {
+                self.plugin_page = None;
+                self.plugin_installed = false;
+                let label = dialog.section.label();
+                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
+                dialog.show_list(root, false);
                 Effect::Content
             }
             Action::PluginSecretSave(index) => {

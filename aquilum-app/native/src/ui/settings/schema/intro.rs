@@ -11,7 +11,7 @@ pub struct SectionIntro {
 }
 
 pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<SectionIntro> {
-    if section == Section::Plugins && ctx.plugin_page.is_some() {
+    if section == Section::Plugins && (ctx.plugin_page.is_some() || ctx.plugin_installed) {
         return None;
     }
     let description_key = if section == Section::Mcp && !crate::system::DESKTOP {

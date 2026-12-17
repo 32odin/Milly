@@ -374,6 +374,16 @@ motion tokens. A new `ui::lint::animations_use_motion_tokens` check rejects raw
 small explicit whitelist for gesture thresholds, timers, caret/copy feedback and
 test snapshots.
 
+## Follow-up - Plugin settings subpages (done)
+
+The Plugins settings section is now a hub for catalog, GitHub and developer
+controls, with a dedicated Installed plugins subpage. Its search filters
+plugins by name/id/description/source and by their settings, naming matching
+settings in the row; plugin detail pages filter and group their own settings
+with the same query. `schema::breadcrumbs` renders `Plugins / Installed plugins
+/ name` trails with `PluginHome` and `PluginInstalled` actions, and compact
+back navigation follows hub → installed list → plugin detail.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface

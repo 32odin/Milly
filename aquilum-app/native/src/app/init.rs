@@ -75,6 +75,7 @@ impl App {
             secrets,
             installed_plugins: Vec::new(),
             plugin_page: None,
+            plugin_installed: false,
             plugin_search: String::new(),
             plugin_menu: Vec::new(),
             view_buttons: Vec::new(),

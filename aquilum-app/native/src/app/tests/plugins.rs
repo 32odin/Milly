@@ -413,6 +413,11 @@ fn a_plugin_secret_is_saved_in_the_app_store_masked_and_not_in_the_vault() {
 
     h.app.show_settings(&mut h.root, Section::Plugins);
     let _ = h.root.redraw();
+    let installed = h.binding("the installed plugins subpage button", |binding| {
+        matches!(binding, Binding::Button(Action::PluginInstalled))
+    });
+    h.send(installed, crate::ui::widgets::Pressed);
+    let _ = h.root.redraw();
     let open = h.binding("the plugin open button", |binding| {
         matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "demo.lua")
     });
@@ -1313,19 +1318,37 @@ fn the_plugin_hub_opens_a_detail_page_and_live_searches_settings() {
     h.app.show_settings(&mut h.root, Section::Plugins);
     let _ = h.root.redraw();
 
+    let installed = h.binding("the installed plugins subpage button", |binding| {
+        matches!(binding, Binding::Button(Action::PluginInstalled))
+    });
+    fn has_action(h: &Harness, action: Action) -> bool {
+        matches!(&h.app.popup, Some(Popup::Settings { dialog, .. }) if dialog
+            .bindings
+            .values()
+            .any(|binding| matches!(binding, Binding::Button(found) if *found == action)))
+    }
+    h.send(installed, crate::ui::widgets::Pressed);
+    assert!(h.app.plugin_installed);
+    h.settle();
+    h.snapshot("plugin-installed.png");
+    assert!(has_action(&h, Action::PluginHome), "the installed list breadcrumb links back to the hub");
+
     let open = h.binding("a built-in plugin row", |binding| {
         matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "milly.hello")
     });
     h.send(open, crate::ui::widgets::Pressed);
     assert_eq!(h.app.plugin_page.as_deref(), Some("milly.hello"));
-    let _ = h.root.redraw();
+    h.settle();
+    h.snapshot("plugin-detail.png");
+    assert!(has_action(&h, Action::PluginHome) && has_action(&h, Action::PluginInstalled), "plugin crumbs link to hub and installed list");
 
     let back = h.binding("the plugin page back button", |binding| matches!(binding, Binding::Button(Action::PluginBack)));
     h.send(back, crate::ui::widgets::Pressed);
     assert_eq!(h.app.plugin_page, None);
+    assert!(h.app.plugin_installed, "back from a plugin returns to the installed list");
     let _ = h.root.redraw();
 
-    let search = h.binding("the all-settings search field", |binding| {
+    let search = h.binding("the installed plugins search field", |binding| {
         matches!(binding, Binding::Text { setter: Setter::PluginSearch, .. })
     });
     h.root.focus_on(Some(search));

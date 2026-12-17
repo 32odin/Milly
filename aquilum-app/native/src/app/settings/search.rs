@@ -25,6 +25,7 @@ impl App {
         let config = self.workspace.core.settings.get_config();
         let mut ctx = self.settings_context(Section::Ui, None, 0);
         ctx.plugin_page = None;
+        ctx.plugin_installed = false;
         ctx.plugin_query.clear();
         if aquilum_core::speech::supported() {
             ctx.dictation = Some(self.dictation_state());
