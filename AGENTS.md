@@ -1,27 +1,26 @@
 # AGENTS.md — правила для ИИ-агентов
 
 Этот файл читают ИИ-агенты (OpenCode, Cursor, Copilot и др.) перед работой над Milly.
-Соблюдение этих правил — обязательное условие приёмки изменений.
+Соблюдение правил — обязательное условие приёмки изменений.
 
-## Быстрый старт агента (экономия контекста)
+## Быстрый старт
 
-1. Прочитать `docs/NEXT.md` (20–30 строк), затем `docs/INDEX.md` для маршрута.
-2. Для рецепта — `docs/COOKBOOK.md`; не читать весь `native` и историю без нужды.
-3. Не читать `native/vendor/**`, `.artifacts/**`, `core/**` (если задача не про core).
-4. Сначала `cargo check -p <crate> --tests`, затем точечный тест. Полный workspace и
-   visual regression — в конце серии срезов/перед релизом или в CI, не на каждый push.
-5. Обновить `docs/NEXT.md`/`docs/STATUS.md` только фактическим результатом.
-6. Один вертикальный срез = код + тесты + docs + один коммит.
+1. Прочитать `docs/NEXT.md` (короткий handoff), затем `docs/INDEX.md` для маршрута по задаче.
+2. Для рецепта — `docs/COOKBOOK.md`, для тестов — `docs/TESTING.md`; не читать весь `native`, историю и `core/**` без нужды.
+3. Перед любой правкой интерфейса обязательно прочитать `docs/DESIGN.md` (токены, слои, состояния, контролы, диалоги, чек-лист).
+4. Не читать `native/vendor/**` и `.artifacts/**`.
+5. Сначала `cargo check -p <crate> --tests`, затем точечный фильтр тестов. Полный workspace и visual regression — в конце серии срезов, перед релизом или в CI, не на каждый push.
+6. Один вертикальный срез = код + тесты + docs + один коммит. Не смешивать несвязанные изменения.
+7. Обновлять `docs/NEXT.md`/`docs/STATUS.md` только фактическим результатом.
 
 Быстрые команды: `just check`, `just test-fast`, `just test-slice <crate> <filter>`,
-`just test-release`, `just test-native`, `just test-slow`, `just clippy-new`,
-`just deny` (или те же команды из `docs/TESTING.md`).
+`just test-release`, `just test-native`, `just test-slow`, `just clippy-new`, `just deny`
+(или те же команды из `docs/TESTING.md`).
 
-DoD среза: `cargo check -p <crate> --tests`, точечные тесты, `ui::lint` при
-UI-правках, чистый `git status`. `cargo check --workspace`,
-`cargo test --workspace --locked` и `cargo deny check` при смене зависимостей —
-в конце серии срезов, перед релизом или в CI, не на каждый срез. Visual
-regression — только для затронутых эталонных экранов, один раз после заморозки UI.
+DoD среза: `cargo check -p <crate> --tests`, точечные тесты, `ui::lint` при UI-правках,
+чистый `git status`. `cargo check --workspace`, `cargo test --workspace --locked` и
+`cargo deny check` при смене зависимостей — в конце серии срезов, перед релизом или в CI.
+Visual regression — только для затронутых эталонных экранов, один раз после заморозки UI.
 
 ## Что такое Milly
 
@@ -50,17 +49,24 @@ Milly — форк Aquilum (локальный редактор Markdown на Ru
   зафиксированы (`rust-toolchain.toml`, `Cargo.lock`, пиннутые ревизии).
 - **Не понял = спроси = не гадай.** Не выдумывай API и не молчи о неоднозначности.
 - Решения фиксируй в `docs/adr/`, а не в переписке.
+- Новые комментарии в коде — на английском; существующие русские комментарии не переводить.
 
-## Гейты (должны проходить до merge)
+## Дизайн-система и UI
 
-Обязательно в CI (см. `.github/workflows/`):
+- Только семантические токены (`ui::tokens`, `Theme`), платформа через `ui::platform`,
+  общие контролы из `ui/widgets`, `ui/settings/controls`, `ui/dialog`, `ui/menu`.
+- `ui::lint` должен оставаться зелёным; не расширять whitelist ради нового кода.
+- Визуальная проверка — галерея/снапшоты; эталоны обновлять только для затронутых экранов.
+- Аудит: `docs/UI-AUDIT.md`, план: `docs/UI-ROADMAP.md`.
+
+## Гейты CI
 
 ```bash
 cargo test --workspace --locked
 cargo deny check
 ```
 
-Для **нового** кода (`milly-*`, новые модули) дополнительно:
+Для нового кода (`milly-*`, новые модули) дополнительно:
 
 ```bash
 cargo fmt --check
@@ -72,23 +78,11 @@ cargo clippy --workspace -- -D warnings
 
 ## Полезные файлы
 
-- `docs/ROADMAP.md` — план и дорожная карта (срезы W0–W8).
+- `docs/NEXT.md` — короткий текущий handoff и следующие шаги.
+- `docs/ROADMAP.md` — план и дорожная карта.
+- `docs/TESTING.md` — уровни и команды тестов.
+- `docs/COOKBOOK.md` — рецепты типовых изменений.
 - `docs/adr/` — принятые архитектурные решения.
 - `CONTRIBUTING.md` — правила для людей (DCO).
 - `NOTICE`, `AUTHORS`, `LICENSE` — атрибуция и лицензия.
 - `THIRD_PARTY_NOTICES.md` — лицензии зависимостей и ассетов.
-
-## DeepSeek Harness (DSH)
-
-- Рабочая зона сессии — корень этого репозитория (`Choose workspace` в GUI).
-- Проектные скилы: `.dsh/skills/milly-dev/SKILL.md` (перед срезом) и
-  `.dsh/skills/milly-review/SKILL.md` (перед ревью); вызываются инструментом `skill`.
-- По умолчанию один писатель; ревью и исследование — субагентом;
-  параллельные срезы — только через `git worktree` и непересекающиеся файлы.
-- Кэш сборки: `.artifacts/cargo-native` (задан в `aquilum-app/.cargo/config.toml`).
-
-## Дизайн-система и UI
-
-- Перед любой правкой интерфейса обязательно прочитать `docs/DESIGN.md` (слои оформления, токены, состояния, контролы, диалоги, платформенный профиль, чек-лист).
-- Правила обязательны для ИИ-агентов: только семантические токены (`ui::lint`), платформа через `ui::platform`, общие контролы; визуальная проверка — галерея/снапшоты.
-- Аудит: `docs/UI-AUDIT.md`, план: `docs/UI-ROADMAP.md`, скилл: `.dsh/skills/milly-design/SKILL.md`.

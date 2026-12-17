@@ -68,6 +68,11 @@
   changes; full workspace and visual regression are gates at the end of a series
   of slices, before release, or in CI, not per-push steps. `just test-slice
   <crate> <filter>` is the narrow loop; `just test-release` is the full gate.
+- **Repo housekeeping:** local branches were consolidated into `main`; Craft
+  Anything artifacts and duplicate skill instruction wrappers were removed and
+  ignored; app icons for Windows, macOS, Linux, Android and the window use
+  Milly's brand icon instead of the old Aquilum icon (fixes the stale app icon
+  that survived the rebrand).
 - **Release identity:** Milly auto-update feed/key is `32odin/Milly` + a Milly
   minisign key with a guard test; release workflow, packaging (`milly`
   executable/package/desktop entry), README/DEVELOPMENT links and Android
