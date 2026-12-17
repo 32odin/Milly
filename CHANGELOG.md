@@ -73,6 +73,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   wiring.
 - Updated user-facing branding strings: window title, dialogs, crash
   messages, autostart name, MCP messages, HTTP User-Agent.
+- Rewrote `README.md` and `README.ru.md` as concise standalone Milly landing
+  pages with five fresh light-theme screenshots of a demo vault.
 
 ### Added
 

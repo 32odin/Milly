@@ -18,17 +18,17 @@ Auto-updates are never pointed at Aquilum.
       embedded in the source; the private key and password stay outside git.
 - [x] Rename the release signing secrets to `MILLY_UPDATE_SIGNING_KEY` and
       `MILLY_UPDATE_SIGNING_KEY_PASSWORD` in `.github/workflows/release.yml`.
-- [ ] Upload the prepared release secrets to GitHub. All values are ready in
-      `.artifacts/release/` on this machine (gitignored, ACL restricted to the
-      current user):
+- [x] Upload the prepared release secrets to GitHub. All seven repository
+      secrets are present and were verified with `gh secret list` on
+      2026-12-17. The values are also kept in `.artifacts/release/` on this
+      machine (gitignored, ACL restricted to the current user):
       `milly-update.key` + `password.txt` for the updater keypair,
       `milly-android-release.p12` / `android-keystore.b64` + passwords + alias
       + `android-cert-sha256.txt` for Android. `milly-update.pub` is the public
       updater key already embedded in `release.rs`. Back up the private key,
       keystore and passwords outside the repository. Never commit them.
-      Install GitHub CLI, run `gh auth login`, then run
-      `aquilum-app/native/scripts/set-release-secrets.ps1` (or add the secrets
-      manually). The script never prints secret values.
+      Re-upload with `aquilum-app/native/scripts/set-release-secrets.ps1`; the
+      script never prints secret values.
 - [ ] Verify that an installed Milly never offers or installs an Aquilum update.
       A unit test guards the feed URL, key validity and key independence; the
       final check is the clean-install upgrade smoke test below.

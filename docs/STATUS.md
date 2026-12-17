@@ -73,7 +73,16 @@
   identity (`dev.milly.app`, Milly labels/API authority) are rebranded. Desktop
   startup migrates legacy `com.dmitriy.aquilum-app` (and older quantum) data into
   `dev.milly.app`. Remaining release tasks are tracked in `docs/RELEASE.md`
-  (GitHub secrets, tag/release notes, signing, clean-install smoke). First version chosen: `0.4.0`.
+  (GitHub secrets now verified; tag/release notes, signing, clean-install smoke). First version chosen: `0.4.0`.
+- **Trial build and README:** the first local Windows release trial (0.4.0) was
+  built from `main` and launched from an isolated English/light demo profile.
+  Startup, the Markdown table/tasks note, file tree, tabs and global search were
+  smoke-checked; graph, tags and settings were exercised through the same render
+  path. No application-code blockers were found. `README.md` and `README.ru.md`
+  now present Milly as a concise standalone product with five fresh light-theme
+  screenshots in `docs/assets/screenshots/readme/`. Release gate: `cargo test
+  --workspace --locked` passed (native 1112 passed, 49 ignored; core 907 passed,
+  12 ignored); visual regression passed 78/78.
 - **Security guards:** `.gitignore` blocks key/keystore/certificate/env files;
   `aquilum-app/health/tests/secrets.rs` scans the tree for private-key markers
   and forbidden secret filenames and checks required ignore rules; the release
