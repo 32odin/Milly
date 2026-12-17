@@ -384,18 +384,12 @@ with the same query. `schema::breadcrumbs` renders `Plugins / Installed plugins
 / name` trails with `PluginHome` and `PluginInstalled` actions, and compact
 back navigation follows hub → installed list → plugin detail.
 
-## Follow-up - Onboarding list (done)
+## Follow-up - Onboarding list (removed)
 
-A fresh window's empty new tab shows a five-step onboarding card: start with a
-note, search, tags, graph and plugins. Each step has a short localized hint,
-the shared circle/check progress icons and an action into the real workspace
-(open search, show the tags panel or compact drawer, open graph, open Plugins
-settings); opening or creating a note ticks the first step. Progress persists
-in `interface.json` (`OnboardingStep` bits), completing all five returns the
-plain new-tab empty state, and `Hide` dismisses the list for good; existing
-interface files without onboarding fields keep it off. `ui::new_tab` uses
-`--q-onboarding-width` and scrolls on short/compact windows; app and interface
-tests cover the full flow.
+The first-run onboarding card was removed as unnecessary: the new tab always
+shows the shared plain empty state with create/open actions. Its step state,
+locale keys, `--q-onboarding-width` token and tests are gone; old interface
+files remain compatible because unknown JSON fields are ignored.
 
 ## Follow-up - Reading presets and high-contrast profile (done)
 

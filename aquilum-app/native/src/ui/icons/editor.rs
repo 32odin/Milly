@@ -19,7 +19,6 @@ pub const PENCIL: Icon = Icon::named("pencil");
 pub const SQUARE_PEN: Icon = Icon::named("square-pen");
 pub const TAG: Icon = Icon::named("tag");
 pub const INFO: Icon = Icon::named("info");
-pub const CIRCLE: Icon = Icon::named("circle");
 pub const CIRCLE_CHECK: Icon = Icon::named("circle-check");
 pub const FLAME: Icon = Icon::named("flame");
 pub const CIRCLE_HELP: Icon = Icon::named("circle-help");

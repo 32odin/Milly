@@ -1126,26 +1126,6 @@
     "cloudHint": "Download from the cloud",
     "cloudFailed": "Could not get the list of bases from the cloud: {{reason}}"
   },
-  "onboarding": {
-    "title": "Get to know Milly",
-    "subtitle": "Five short steps on your own notes.",
-    "progress": "{{done}} of {{total}} done",
-    "hide": "Hide",
-    "noteTitle": "Start with a note",
-    "noteHint": "Create a note or open a Markdown file.",
-    "searchTitle": "Find anything with search",
-    "searchHint": "{{shortcut}} searches your own notes.",
-    "searchAction": "Search",
-    "tagsTitle": "Browse your tags",
-    "tagsHint": "Your notes' tags live in the side panel.",
-    "tagsAction": "Show tags",
-    "graphTitle": "See how notes connect",
-    "graphHint": "Graph maps links between your notes.",
-    "graphAction": "Open graph",
-    "pluginsTitle": "Extend Milly with plugins",
-    "pluginsHint": "Plugins add commands, views and themes.",
-    "pluginsAction": "Open plugins"
-  },
   "emptyState": {
     "whatCanDo": "What can you do here"
   },

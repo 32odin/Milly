@@ -21,7 +21,6 @@ mod misc;
 mod navigation;
 mod notices;
 mod notes;
-mod onboarding;
 mod open_file;
 mod panels;
 mod plugins;

@@ -193,7 +193,6 @@ impl App {
         } else {
             self.tabs.open(path.clone());
         }
-        self.record_onboarding(root, crate::interface::OnboardingStep::Note);
         self.show_active(root);
         if self.workspace.core.root_of(&path).is_none() {
             self.prepare_note_scope(&path);

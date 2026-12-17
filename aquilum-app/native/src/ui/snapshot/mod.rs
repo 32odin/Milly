@@ -58,7 +58,6 @@ fn parts(text: &str) -> RootParts<'_> {
         graph: None,
         dictation: masonry::core::NewWidget::new(masonry::widgets::SizedBox::empty()).erased(),
         page: crate::ui::Page::Note,
-        onboarding: None,
         vault_error: None,
         focus_mode: false,
         home: true,

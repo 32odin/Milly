@@ -22,7 +22,6 @@ mod lifecycle;
 mod media;
 mod note_page;
 mod notice;
-mod onboarding;
 mod open_file;
 mod panel;
 mod plugins;

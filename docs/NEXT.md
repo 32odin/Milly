@@ -5,17 +5,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Reading presets and high-contrast profile** — Settings ->
-  Reading starts with a Compact / Balanced / Calm / Custom preset dropdown that
-  updates text size, line height and column width while keeping the chosen
-  family and weight; Appearance adds a Standard / High contrast segmented
-  control stored in `ui.contrast`, which applies stronger text, icon and border
-  tokens over light, dark and custom themes via `ui::theme::Contrast` and
-  restyles live. Standard remains the default palette.
-- Previous feature slice: **Onboarding list** (commit `bfcfbe29` on `main`) —
-  a fresh window shows a five-step card on the new tab (note, search, tags,
-  graph, plugins) with real vault actions, persisted per-step progress and
-  `Hide`; existing interfaces keep the plain new tab.
+- Last slice: **Onboarding removed** — the first-run five-step card, persisted
+  `OnboardingStep` progress, locale keys, `--q-onboarding-width` token and tests
+  were deleted; the new tab always shows the plain empty state and old
+  `interface.json` files stay compatible.
+- Previous feature slice: **Reading presets and high-contrast profile** —
+  Settings -> Reading starts with a Compact / Balanced / Calm / Custom preset
+  dropdown that updates text size, line height and column width while keeping
+  the chosen family and weight; Appearance adds a Standard / High contrast
+  segmented control stored in `ui.contrast`, which applies stronger text, icon
+  and border tokens over light, dark and custom themes via
+  `ui::theme::Contrast` and restyles live.
 - Earlier feature slice: **Plugin settings subpages** (commit `d572f58a` on
   `main`) — the Plugins hub links to an Installed plugins subpage with search
   across plugin metadata and their settings (naming matched settings); plugin

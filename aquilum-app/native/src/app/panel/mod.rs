@@ -188,9 +188,6 @@ impl App {
             if let Some(mode) = clicked_mode {
                 self.interface.set_panel_mode(mode.key());
                 self.request_panel(root);
-                if mode == Mode::Tags {
-                    self.record_onboarding(root, crate::interface::OnboardingStep::Tags);
-                }
                 return Some(Outcome::default());
             }
             if let Some(&(_, method)) = self.panel_body.as_ref()?.chips.iter().find(|(chip, _)| *chip == id) {

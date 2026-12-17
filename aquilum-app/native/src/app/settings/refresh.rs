@@ -72,9 +72,6 @@ impl App {
         self.plugin_installed = false;
         self.plugin_search.clear();
         self.interface.set_settings_section(section.key());
-        if section == Section::Plugins {
-            self.record_onboarding(root, crate::interface::OnboardingStep::Plugins);
-        }
         self.render_settings_section(root, dialog, section);
     }
 

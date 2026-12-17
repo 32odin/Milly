@@ -130,7 +130,6 @@ impl App {
     }
 
     pub(super) fn open_graph(&mut self, root: &mut RenderRoot) {
-        self.record_onboarding(root, crate::interface::OnboardingStep::Graph);
         self.tabs.open_graph();
         self.show_active(root);
     }

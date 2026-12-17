@@ -101,17 +101,11 @@
   subpages show breadcrumbs (`Plugins / Installed plugins / name`) with hub and
   installed-list links; compact back navigation follows the same trail. New
   `Action::{PluginInstalled,PluginHome}` and `schema::breadcrumbs` cover it.
-- **Onboarding list:** a fresh window shows a five-step onboarding card on an
-  empty tab (note, search, tags, graph, plugins) with localized progress and
-  real actions into the current vault: opening/creating a note, search, the tags
-  panel/drawer, graph and the Plugins settings section mark their steps.
-  Completing all five or pressing `Hide` returns the plain new-tab empty state;
-  progress and dismissal persist in `interface.json` through `OnboardingStep`,
-  while existing interface files keep onboarding off. `ui::new_tab` uses
-  `--q-onboarding-width`, circle/check icons and a scrolling wrapper for short
-  or compact windows; app and interface tests cover fresh, completion, hide,
-  restart and compact-drawer flows. Eight app-screen visual references now
-  include the onboarding new tab behind menus/dialogs/search.
+- **Onboarding removed:** the first-run onboarding card and its persisted
+  `OnboardingStep` progress were removed; the new tab always uses the shared
+  plain empty state with create/open actions. Unused onboarding locale keys,
+  the `--q-onboarding-width` token, UI hooks and tests were deleted, and old
+  `interface.json` files still load because unknown fields are ignored.
 - **Reading presets and high-contrast profile:** Reading settings start with a
   preset dropdown (Compact / Balanced / Calm / Custom) that writes text size,
   line height and column width while leaving family and weight untouched;

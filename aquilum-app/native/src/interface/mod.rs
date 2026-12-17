@@ -17,36 +17,6 @@ pub const MAX_SCALE: f64 = 1.5;
 pub const SCALE_STEP: f64 = 0.05;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OnboardingStep {
-    Note,
-    Search,
-    Tags,
-    Graph,
-    Plugins,
-}
-
-impl OnboardingStep {
-    pub const ALL: [OnboardingStep; 5] = [
-        OnboardingStep::Note,
-        OnboardingStep::Search,
-        OnboardingStep::Tags,
-        OnboardingStep::Graph,
-        OnboardingStep::Plugins,
-    ];
-    pub const ALL_BITS: u8 = 0b11111;
-
-    pub fn bit(self) -> u8 {
-        match self {
-            OnboardingStep::Note => 1 << 0,
-            OnboardingStep::Search => 1 << 1,
-            OnboardingStep::Tags => 1 << 2,
-            OnboardingStep::Graph => 1 << 3,
-            OnboardingStep::Plugins => 1 << 4,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
     Sidebar,
     Panel,
@@ -76,8 +46,6 @@ struct State {
     wide: bool,
     graph: GraphPrefs,
     dismissed_update: Option<String>,
-    onboarding_done: bool,
-    onboarding_steps: u8,
 }
 
 impl Default for State {
@@ -97,8 +65,6 @@ impl Default for State {
             wide: false,
             graph: GraphPrefs::default(),
             dismissed_update: None,
-            onboarding_done: true,
-            onboarding_steps: 0,
         }
     }
 }
@@ -128,47 +94,11 @@ impl Interface {
             let state = crate::state_file::load::<State>(&path).or_else(|| crate::state_file::load::<State>(&shared));
             (path, state)
         };
-        let fresh = state.is_none();
         let mut state = state.unwrap_or_default();
-        if fresh {
-            state.onboarding_done = false;
-            state.onboarding_steps = 0;
-        }
         if !(MIN_SCALE..=MAX_SCALE).contains(&state.scale) {
             state.scale = 1.0;
         }
         Interface { path, state, screen: Screen::default() }
-    }
-
-    pub fn onboarding_done(&self) -> bool {
-        self.state.onboarding_done
-    }
-
-    pub fn onboarding_steps(&self) -> u8 {
-        self.state.onboarding_steps
-    }
-
-    /// Record a first-run step; returns true when the visible list changed.
-    pub fn mark_onboarding(&mut self, step: OnboardingStep) -> bool {
-        if self.state.onboarding_done || self.state.onboarding_steps & step.bit() != 0 {
-            return false;
-        }
-        self.state.onboarding_steps |= step.bit();
-        if self.state.onboarding_steps & OnboardingStep::ALL_BITS == OnboardingStep::ALL_BITS {
-            self.state.onboarding_done = true;
-        }
-        self.save();
-        true
-    }
-
-    /// Hide the onboarding list for good.
-    pub fn finish_onboarding(&mut self) -> bool {
-        if self.state.onboarding_done {
-            return false;
-        }
-        self.state.onboarding_done = true;
-        self.save();
-        true
     }
 
     pub fn right_open(&self) -> bool {
