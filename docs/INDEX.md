@@ -30,7 +30,7 @@ task explicitly needs it.
 | Keyboard/pointer/gesture command mapping | `aquilum-app/keymap/src/lib.rs` | `native/src/ui/keymap.rs` adapter, `native/src/host/{keyboard,pointer,touch}`, `native/src/ui/settings/schema/data.rs` | `cargo test -p milly-keymap`, `cargo test -p aquilum-native --lib ui::keymap` |
 | Encrypted app-level secret store (envelope, atomic persistence) | `aquilum-app/secrets/src/lib.rs` | `native/src/secrets.rs` DPAPI adapter, `native/src/app/{init,plugins}.rs`, `native/src/app/settings/github.rs` | `cargo test -p milly-secrets`, `cargo test -p aquilum-native secret` |
 | Book parsing / reading flow (DOM, FB2/EPUB/MOBI, CFI, hyphenation) | `aquilum-app/reader/src/lib.rs` | `native/src/reader/mod.rs` adapter, `native/src/reader/{page,pdf,quotes,session}/*` | `cargo test -p milly-reader`, `cargo test -p aquilum-native reader` |
-| Cover pattern CSS parser/model (colors, calc, gradients, catalogue) | `aquilum-app/cover/src/lib.rs` | `native/src/cover/css.rs` adapter, `native/src/cover/{mod,raster,motion,jobs}.rs` | `cargo test -p milly-cover`, `cargo test -p aquilum-native cover` |
+| Cover pattern CSS parser/rasterizer (colors, calc, gradients, catalogue, tiling) | `aquilum-app/cover/src/lib.rs` | `native/src/cover/raster.rs` adapter, `native/src/cover/{mod,motion,jobs}.rs` | `cargo test -p milly-cover`, `cargo test -p aquilum-native cover` |
 | Pure sync protocol primitives | `aquilum-app/sync/src/lib.rs` | `core/src/sync/{remote,decide,progress,records,view,scan,oauth,account,dropbox,yandex}.rs`, `core/src/lib.rs` server alias; `core/src/search/note_date.rs` time delegate, `core/src/sync/dropbox/hash.rs` re-exports/adapters (remote contract/errors, HTTP retry/dialect and SQLite records store included) | `cargo test -p milly-sync`, `cargo test -p aquilum-core --lib sync::` |
 | Byte-content abstraction / hashing | `aquilum-app/content/src/content.rs` | `core/src/text/mod.rs` re-export, `native/src/rope.rs` Content impl | `cargo test -p milly-content`, `cargo test -p aquilum-core text::` |
 | Image captions / figures | `content/src/lib.rs` | `native/src/ui/editor/embed/media/*`, `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p milly-content`, `cargo test -p aquilum-native embed::media` |
@@ -102,7 +102,7 @@ cargo deny check
   `milly-reader` / `milly-cover` / `milly-plugin-system`) alongside it, not by
   mass moves; `native/src/{graph,fling,ime_sync,dates,placeholders,secrets}.rs`,
   `native/src/ui/keymap.rs`, `native/src/reader/mod.rs` and
-  `native/src/cover/css.rs` are the thin adapters for the extracted crates.
+  `native/src/cover/raster.rs` are the thin adapters for the extracted crates.
 - Figure numbering lives in `milly-content` (`FigureIndex`) for exports; the
   editor still has its own `Document::figure_number`. Keep the two scans aligned.
 - Plugin lifecycle/subscriptions are owned by `milly-plugin-system` and the

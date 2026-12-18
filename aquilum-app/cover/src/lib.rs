@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 pub mod css;
+pub mod raster;
 
 pub const PATTERN_IDS: &[&str] = &[
     "origami",

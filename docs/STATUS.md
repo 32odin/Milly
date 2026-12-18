@@ -64,6 +64,14 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Cover rasterizer in `milly-cover`:** pattern preparation, gradient/conic
+  sampling, tiling, cell rendering and scanline rasterization moved from
+  `native/src/cover/raster` into `milly-cover::raster`; `aquilum_core::threads`
+  was replaced by scoped `std` workers capped at two from
+  `available_parallelism`. The native `cover/css.rs` adapter was removed and
+  `native/src/cover/raster.rs` is the re-export adapter; jobs, motion, caches
+  and UI stay native. `milly-cover` fmt/clippy/2 tests, the native
+  multithreaded cover render test and the full health audit pass.
 - **Cover CSS crate (`milly-cover`):** the cover pattern CSS parser/model
   (calc, colors, gradients, backgrounds, pattern rules), `PATTERN_IDS`,
   embedded `CSS`/`patterns()` and pattern assets moved into the pure

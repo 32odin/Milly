@@ -36,7 +36,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `keymap` (`milly-keymap`) | Masonry-facing input mapping without widgets/theme/host (ADR-0049): command table, chord matching and labels, layout-independent shortcut keys, pointer helpers and gesture constants; `installed` feature gates developer commands | masonry (input types) |
 | `secrets` (`milly-secrets`) | Pure encrypted app-level secret store (ADR-0050): authenticated versioned envelope (BLAKE3 stream key/MAC), named values with rollback on write failure, atomic persistence and an explicit unavailable-store state; OS key protection stays in native | serde, serde_json, base64, blake3, uuid, atomic-write-file |
 | `reader` (`milly-reader`) | Pure book parsing and reading-flow primitives (ADR-0051): FB2/EPUB/MOBI/AZW book opening and lazy chapter DOMs, XML/HTML DOM, minimal ZIP/PalmDOC/CP1251 decoders, EPUB CFI parse/format/resolve, neutral flow blocks, hyphenation assets and title extraction; native keeps pages/layout/sessions/quotes/PDF/UI | base64, flate2, roxmltree |
-| `cover` (`milly-cover`) | Pure cover pattern CSS parser and model (ADR-0052): pattern catalogue and embedded pattern stylesheet, `calc()` values, hex/rgb/hsl colors, linear/radial/conic gradients, backgrounds and pattern rules; native keeps raster/motion/jobs/UI | none |
+| `cover` (`milly-cover`) | Pure cover pattern parser and rasterizer (ADR-0052, ADR-0053): pattern catalogue and embedded stylesheet, `calc()`/color/gradient/background/rule parsing, premultiplied tiling, cell rendering and scoped-worker scanline rasterization; native keeps async jobs, motion, caches, selection and UI | none |
 | `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync` and localized calendar names from `time` | `content`, `sync`, `time` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
 | `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
@@ -189,12 +189,12 @@ The target is a thin core with small focused crates; the existing `native` and
    `native/src/reader/mod.rs` re-exporting the crate and keeping pages, PDF,
    quotes, sessions and UI; and shared regex compilation/replacement helpers
    moved into `milly-editor::patterns`, with `native/src/patterns.rs` as a
-   thin re-export adapter; and the cover pattern CSS parser/model plus pattern
-   catalogue/assets in `milly-cover` (ADR-0052), with `native/src/cover/css.rs`
-   as a re-export adapter while raster/motion/jobs/UI stay in `native`. Next:
-   move the cover pattern rasterizer into `milly-cover` (replacing
-   `aquilum_core::threads` with local/rayon workers) and continue with other
-   host-independent modules.
+   thin re-export adapter; and the cover pattern parser, catalogue/assets and
+   rasterizer in `milly-cover` (ADR-0052, ADR-0053), with
+   `native/src/cover/raster.rs` as a re-export adapter while async jobs,
+   motion/caches/selection/UI stay in `native`. Next: extract the pure
+   `vault_theme` parsing/validation layer (including Obsidian CSS import) and
+   continue with other host-independent modules.
 
 ## Related documents
 

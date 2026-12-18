@@ -11,16 +11,21 @@ Pure cover-pattern CSS parser and pattern model for Milly.
   gradient and background parser, pattern rule parser and the neutral
   `Background`, `Layer`, `Gradient`, `Kind`, `RadialSize`, `Extent`, `Stop`,
   `Val`, `Rgba` and `Pattern` types.
+- `raster`: pattern tiling (`tile`), cell rendering (`render`), multithreaded
+  scanline rasterizer capped at two scoped `std` workers (`rasterize`) and
+  test/reference expansion (`expand`); rendering uses premultiplied RGBA and
+  four-sample antialiasing per pixel.
 
 ## Boundaries
 
 - Dependencies: `std` only. The crate must not depend on `aquilum-core`,
   `milly-kernel`, `milly-export`, `milly-plugin-system`, plugins, Masonry,
   winit, vello or `aquilum-native`.
-- Rasterization, tile caching, comic/dreams/tunnel motion, async cover jobs,
-  pattern selection/suggestions and UI stay in `native/src/cover`;
-  `native/src/cover/css.rs` re-exports this crate so existing
-  `crate::cover::css::*` paths stay source-compatible.
+- Async cover jobs, tile/image caches, comic/dreams/tunnel motion, pattern
+  selection/suggestions, theme/color conversion and UI stay in
+  `native/src/cover`.
+- `native/src/cover/raster.rs` re-exports the rasterizer so existing
+  `crate::cover::*` paths stay source-compatible.
 - No plugin API or persistence format changes are involved.
 
 ## Tests

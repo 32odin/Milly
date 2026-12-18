@@ -5,7 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Cover CSS crate extraction** — the cover pattern CSS parser
+- Last slice: **Cover rasterizer into `milly-cover`** — pattern preparation,
+  gradient/conic sampling, tiling, cell rendering and scanline rasterization
+  moved from `native/src/cover/raster` into `milly-cover::raster`; core thread
+  helpers were replaced by up to two scoped `std` workers from
+  `available_parallelism`, without `unsafe`/priority lowering. The old
+  `cover/css.rs` adapter is gone and `native/src/cover/raster.rs` re-exports
+  the rasterizer; jobs, motion, caches and UI stay native. `milly-cover`
+  fmt/clippy/2 tests, the native multithreaded cover render test and the full
+  health audit pass.
+- Previous slice: **Cover CSS crate extraction** — the cover pattern CSS parser
   and model (`calc()`, colors, gradients, backgrounds, rules) plus
   `PATTERN_IDS`, embedded `CSS`/`patterns()` and pattern assets moved from
   `native/src/cover` into the pure dependency-free `milly-cover` crate
@@ -250,12 +259,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move the cover pattern rasterizer
-   (`native/src/cover/raster`) into `milly-cover`, replacing
-   `aquilum_core::threads` with local/rayon workers and keeping async jobs,
-   motion and UI in `native`; then inspect remaining host-independent helpers
-   (for example `vault_theme` parsing/validation). See
-   [`ARCHITECTURE.md`](ARCHITECTURE.md).
+1. **Continue unloading `native`**: next extract the pure `vault_theme`
+   parsing/validation layer (theme TOML model, color validation/contrast
+   checks and Obsidian CSS import) into a focused crate, keeping token
+   application and theme UI in `native`; then inspect other
+   host-independent helpers. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.
