@@ -152,6 +152,7 @@ impl App {
                 self.updater.check();
                 Effect::Content
             }
+            Action::WhatsNew => Effect::None,
             Action::InstallUpdate => {
                 self.updater.install();
                 Effect::Content

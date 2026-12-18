@@ -136,6 +136,7 @@ fn every_section_has_a_localized_intro_and_contextual_quick_actions() {
     let system = intro(Section::System, &config, &ctx).unwrap();
     assert_eq!(system.actions[0].action, Action::CheckUpdates);
     assert!(system.actions[0].enabled);
+    assert!(system.actions.iter().any(|button| button.action == Action::WhatsNew), "System offers What's new");
     ctx.update = Some(Status::Checking);
     assert!(!intro(Section::System, &config, &ctx).unwrap().actions[0].enabled);
     ctx.update = Some(Status::ManualRequired { version: "1.0.0".into(), url: "https://example.com/app".into() });

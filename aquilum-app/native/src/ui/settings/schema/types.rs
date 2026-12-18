@@ -180,6 +180,7 @@ pub enum Action {
     AppSettings(String),
     CheckUpdates,
     InstallUpdate,
+    WhatsNew,
     CatalogRefresh,
     CatalogInstall(String),
     CatalogRollback(String, String),

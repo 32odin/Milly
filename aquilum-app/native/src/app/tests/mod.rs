@@ -42,6 +42,7 @@ mod tree_focus;
 mod tree_pins;
 mod tree_toolbar;
 mod updater;
+mod whats_new;
 mod wide;
 mod wiki;
 mod window_drag;

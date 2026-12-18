@@ -39,6 +39,7 @@ mod tabs;
 mod templates;
 mod widths;
 mod update;
+mod whats_new;
 mod windows;
 mod workspaces;
 #[cfg(test)]
@@ -96,6 +97,7 @@ pub(in crate::app) enum Popup {
     Workspaces(workspaces::WorkspacesState),
     Confirm(DialogIds, confirm::Confirmed),
     Info(InfoIds, confirm::Confirmed),
+    WhatsNew(crate::ui::whats_new::WhatsNewIds),
 }
 
 pub(in crate::app) enum CatalogEvent {

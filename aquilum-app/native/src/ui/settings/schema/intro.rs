@@ -62,7 +62,7 @@ pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<Sect
         Section::Trash if crate::system::DESKTOP => vec![
             Button::new(t("settings.trash.open"), Action::OpenTrash).enabled(ctx.workspace.is_some()),
         ],
-        Section::System => vec![update_action(ctx)],
+        Section::System => vec![update_action(ctx), Button::new(t("whatsNew.open"), Action::WhatsNew)],
         Section::Dictation => dictation_actions(config, ctx),
         _ => Vec::new(),
     };

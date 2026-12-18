@@ -5,7 +5,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Daily notes feed tab** — a calendar button in the rail (only
+- Last slice: **What's new dialog** — Settings → System now has a What's new
+  button that opens a scrollable modal with the latest non-empty section of
+  the embedded `CHANGELOG.md`, localized section headings and no deferred
+  items; it closes with the Done button, header close or Escape, and keeps the
+  changelog content out of runtime file reads.
+- Previous slice: **Daily notes feed tab** — a calendar button in the rail (only
   while the Daily notes plugin is enabled) opens a `Feed` tab listing daily
   notes from the current vault root, grouped by date newest-first with
   localized date headings, previews from note bodies, and click-to-open in a

@@ -32,6 +32,7 @@ pub mod viewer;
 pub mod tokens;
 pub mod widgets;
 pub mod workspaces;
+pub mod whats_new;
 
 mod frame;
 mod header;

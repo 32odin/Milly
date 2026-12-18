@@ -976,6 +976,17 @@
     "emptyTitle": "No daily notes yet",
     "emptyHint": "Open today's note and it will appear here grouped by date."
   },
+  "whatsNew": {
+    "open": "What's new",
+    "titleVersion": "What's new in {{version}}",
+    "done": "Got it",
+    "fixed": "Fixed",
+    "changed": "Changed",
+    "added": "Added",
+    "removed": "Removed",
+    "deprecated": "Deprecated",
+    "security": "Security"
+  },
   "titlebar": {
     "hideRightSidebar": "Hide the right sidebar",
     "showRightSidebar": "Show the right sidebar"

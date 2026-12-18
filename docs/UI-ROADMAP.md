@@ -462,6 +462,14 @@ frontmatter; YAML hidden/source and inline title/counter changes rebuild the
 note live; spellcheck drives the system IME hint. Visual references for the
 editor settings page and note screens were refreshed.
 
+## Follow-up - What's new dialog (done)
+
+Settings → System adds a What's new button that opens a scrollable modal with
+the latest non-empty section of the embedded `CHANGELOG.md`. Section headings
+are localized, deferred items are omitted, and the dialog closes from its Done
+button, header close or Escape; tests cover the changelog section selection,
+localization, opening from Settings and both close paths.
+
 ## Follow-up - Daily notes feed (done)
 
 The left rail gains a calendar button when the built-in Daily notes plugin is

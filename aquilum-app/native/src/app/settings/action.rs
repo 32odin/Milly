@@ -181,6 +181,22 @@ impl App {
             }
         }
 
+        if action.downcast_ref::<Pressed>().is_some()
+            && matches!(dialog.bindings.get(&id), Some(Binding::Button(Action::WhatsNew)))
+        {
+            if let Some(menu) = menu {
+                if root.has_widget(menu.layer) {
+                    root.remove_layer(menu.layer);
+                }
+            }
+            if root.has_widget(dialog.layer) {
+                root.remove_layer(dialog.layer);
+            }
+            self.dictation.watch(false);
+            self.open_whats_new(root);
+            return Outcome::default();
+        }
+
         let (mut effect, mut menu) = self.on_binding(root, &mut dialog.bindings, id, action);
         if action.downcast_ref::<Pressed>().is_some()
             && let Some(Binding::Button(button)) = dialog.bindings.get(&id)
