@@ -221,6 +221,87 @@ pub fn plan(
     })
 }
 
+/// How files are brought into the vault.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransferMode {
+    /// Move: the originals are removed after the transfer.
+    Move,
+    /// Copy: the originals stay where they are.
+    Copy,
+}
+
+/// What a successful transfer produced.
+#[derive(Clone, Debug)]
+pub struct TransferReport {
+    /// Path of the note inside the vault.
+    pub note: PathBuf,
+    /// Paths of the attachments now inside the vault.
+    pub attachments: Vec<PathBuf>,
+    /// Non-fatal cleanup failures (for example a source file that could not
+    /// be removed after a move); the note is already safe in the vault.
+    pub warnings: Vec<String>,
+}
+
+/// Transfer `note` and the files it references into `folder` inside `vault`.
+///
+/// The plan is computed by [`plan`]. Everything is copied first and the
+/// originals are removed last ([`TransferMode::Move`]), so a failure part-way
+/// through never leaves the note pointing at missing files.
+pub fn transfer_note(
+    note: &Path,
+    vault: &Path,
+    folder: &Path,
+    mode: TransferMode,
+) -> Result<TransferReport, String> {
+    let source =
+        std::fs::read_to_string(note).map_err(|error| format!("{}: {error}", note.display()))?;
+    let plan = plan(note, &source, vault, folder)?;
+    execute(&plan, note, mode)
+}
+
+fn execute(
+    plan: &TransferPlan,
+    source_note: &Path,
+    mode: TransferMode,
+) -> Result<TransferReport, String> {
+    std::fs::create_dir_all(&plan.attachments_dir)
+        .map_err(|error| format!("{}: {error}", plan.attachments_dir.display()))?;
+
+    let mut placed = Vec::with_capacity(plan.files.len());
+    for file in &plan.files {
+        std::fs::copy(&file.from, &file.to)
+            .map_err(|error| format!("{}: {error}", file.from.display()))?;
+        placed.push(file.to.clone());
+    }
+
+    crate::files::document::write_content_atomic(&plan.note, &plan.text, None)
+        .map_err(|error| format!("{}: {error}", plan.note.display()))?;
+
+    let mut warnings = Vec::new();
+    if mode == TransferMode::Move {
+        // The note is safe in the vault; a failed cleanup only leaves a duplicate behind.
+        if let Err(error) = std::fs::remove_file(source_note) {
+            warnings.push(format!(
+                "прежнее расположение не удалено {}: {error}",
+                source_note.display()
+            ));
+        }
+        for file in &plan.files {
+            if let Err(error) = std::fs::remove_file(&file.from) {
+                warnings.push(format!(
+                    "прежнее расположение не удалено {}: {error}",
+                    file.from.display()
+                ));
+            }
+        }
+    }
+    Ok(TransferReport {
+        note: plan.note.clone(),
+        attachments: placed,
+        warnings,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -329,5 +410,167 @@ mod tests {
             plan.files[0].to,
             vault.path().join("attachments").join("book.epub")
         );
+    }
+
+    #[test]
+    fn transfer_copy_copies_note_and_attachments() {
+        let source_dir = tempfile::tempdir().unwrap();
+        let vault = tempfile::tempdir().unwrap();
+        std::fs::create_dir(source_dir.path().join("Files")).unwrap();
+        std::fs::write(source_dir.path().join("Files").join("pic.png"), b"px").unwrap();
+        std::fs::write(
+            source_dir.path().join("Note.md"),
+            "See ![p](Files/pic.png)",
+        )
+        .unwrap();
+
+        let report = transfer_note(
+            &source_dir.path().join("Note.md"),
+            vault.path(),
+            vault.path(),
+            TransferMode::Copy,
+        )
+        .unwrap();
+
+        assert!(report.note.is_file(), "note copied into the vault");
+        assert_eq!(report.attachments.len(), 1);
+        assert!(report.attachments[0].is_file());
+        assert!(report.warnings.is_empty());
+        assert_eq!(
+            std::fs::read_to_string(&report.note).unwrap(),
+            "See ![p](attachments/pic.png)"
+        );
+        assert!(source_dir.path().join("Note.md").is_file());
+    }
+
+    #[test]
+    fn transfer_note_in_subfolder_links_back_to_attachments() {
+        let source_dir = tempfile::tempdir().unwrap();
+        let vault = tempfile::tempdir().unwrap();
+        let sub = vault.path().join("Notes");
+        std::fs::create_dir(&sub).unwrap();
+        std::fs::create_dir(source_dir.path().join("Files")).unwrap();
+        std::fs::write(source_dir.path().join("Files").join("pic.png"), b"px").unwrap();
+        std::fs::write(
+            source_dir.path().join("Note.md"),
+            "See ![p](Files/pic.png)",
+        )
+        .unwrap();
+
+        let report = transfer_note(
+            &source_dir.path().join("Note.md"),
+            vault.path(),
+            &sub,
+            TransferMode::Copy,
+        )
+        .unwrap();
+
+        assert!(crate::search::paths::same_path(
+            &report.note,
+            &sub.join("Note.md")
+        ));
+        assert_eq!(
+            std::fs::read_to_string(&report.note).unwrap(),
+            "See ![p](../attachments/pic.png)"
+        );
+        assert!(report.attachments[0].ends_with("attachments/pic.png"));
+    }
+
+    #[test]
+    fn transfer_folder_outside_vault_is_rejected_and_source_stays() {
+        let source_dir = tempfile::tempdir().unwrap();
+        let vault = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let note = source_dir.path().join("Note.md");
+        std::fs::write(&note, "text").unwrap();
+
+        let result = transfer_note(&note, vault.path(), outside.path(), TransferMode::Move);
+
+        assert!(result.is_err(), "a folder outside the vault is refused");
+        assert!(note.is_file());
+        assert!(
+            std::fs::read_dir(vault.path()).unwrap().next().is_none(),
+            "the vault is untouched"
+        );
+    }
+
+    #[test]
+    fn transfer_move_removes_originals() {
+        let source_dir = tempfile::tempdir().unwrap();
+        let vault = tempfile::tempdir().unwrap();
+        std::fs::create_dir(source_dir.path().join("Files")).unwrap();
+        std::fs::write(source_dir.path().join("Files").join("pic.png"), b"px").unwrap();
+        std::fs::write(
+            source_dir.path().join("Note.md"),
+            "See ![p](Files/pic.png)",
+        )
+        .unwrap();
+
+        let report = transfer_note(
+            &source_dir.path().join("Note.md"),
+            vault.path(),
+            vault.path(),
+            TransferMode::Move,
+        )
+        .unwrap();
+
+        assert!(report.note.is_file());
+        assert!(report.warnings.is_empty());
+        assert!(!source_dir.path().join("Note.md").exists());
+        assert!(!source_dir.path().join("Files").join("pic.png").exists());
+    }
+
+    #[test]
+    fn transfer_book_from_frontmatter_travels_with_note() {
+        let source_dir = tempfile::tempdir().unwrap();
+        let vault = tempfile::tempdir().unwrap();
+        std::fs::create_dir(source_dir.path().join("Files")).unwrap();
+        std::fs::write(
+            source_dir.path().join("Files").join("book.epub"),
+            b"book",
+        )
+        .unwrap();
+        let note = source_dir.path().join("Book.md");
+        std::fs::write(
+            &note,
+            "---\nbook_file: Files/book.epub\n---\nnotes\n",
+        )
+        .unwrap();
+
+        let report = transfer_note(&note, vault.path(), vault.path(), TransferMode::Move).unwrap();
+
+        assert_eq!(
+            report.attachments,
+            [vault.path().join("attachments").join("book.epub")]
+        );
+        assert_eq!(
+            std::fs::read_to_string(&report.note).unwrap(),
+            "---\nbook_file: attachments/book.epub\n---\nnotes\n"
+        );
+        assert!(!source_dir.path().join("Files").join("book.epub").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn transfer_failed_write_keeps_originals() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let source_dir = tempfile::tempdir().unwrap();
+        let vault = tempfile::tempdir().unwrap();
+        let folder = vault.path().join("locked");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::create_dir(source_dir.path().join("Files")).unwrap();
+        let attachment = source_dir.path().join("Files").join("pic.png");
+        let note = source_dir.path().join("Note.md");
+        std::fs::write(&attachment, b"px").unwrap();
+        std::fs::write(&note, "See ![p](Files/pic.png)").unwrap();
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).unwrap();
+
+        let result = transfer_note(&note, vault.path(), &folder, TransferMode::Move);
+
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(result.is_err(), "a read-only folder refuses the note");
+        assert!(note.is_file());
+        assert!(attachment.is_file());
     }
 }

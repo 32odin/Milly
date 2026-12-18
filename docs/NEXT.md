@@ -5,7 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Replay/metrics crate extraction** — measurement summaries
+- Last slice: **Transfer execution in core** — standalone-note transfer
+  execution (`TransferMode`, `TransferReport`, `transfer_note`, copy/move
+  ordering and cleanup warnings) moved from `native/src/transfer.rs` into
+  `aquilum-core::files::transfer` beside the existing plan; native is now a
+  thin adapter forwarding non-fatal cleanup warnings to the notice channel.
+  Core transfer tests (11), native transfer tests (4) and the full health
+  audit pass.
+- Previous slice: **Replay/metrics crate extraction** — measurement summaries
   (`mean`, `percentiles`, `mb`) and deterministic replay scenarios (`Replay`,
   `Kind`, `Step`, frame accumulation and JSON summary) moved from
   `native/src/{stats,replay}.rs` into the dependency-free `milly-replay`
@@ -287,10 +294,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move standalone-note transfer
-   execution (`native/src/transfer.rs`) into `aquilum-core::files::transfer`
-   alongside the existing plan, keeping a thin native adapter; then inspect
-   other host-independent helpers. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
+1. **Continue unloading `native`**: next move cover motion
+   (`native/src/cover/motion`: city/dreams/tunnel animation) into
+   `milly-cover`, replacing its `aquilum_core`/`native::render` dependencies
+   with crate-local helpers; then inspect other host-independent helpers. See
+   [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.

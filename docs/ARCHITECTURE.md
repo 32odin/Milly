@@ -40,7 +40,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `theme` (`milly-theme`) | Pure per-vault custom theme model and validation (ADR-0054): TOML load/save, path/name rules, Obsidian CSS import, palette resolution, color parse and WCAG contrast helpers, validation diagnostics; native keeps token palettes, starter/apply and theme UI | serde, toml, atomic-write-file |
 | `motion` (`milly-motion`) | Pure UI animation profile runtime (ADR-0055): transition character (`Swift`/`Balanced`/`Gentle`/`Off`), thread-local active style, duration/travel scaling and progress/running/step/eased/approach helpers; native keeps token timings/easing and widget animation code | none |
 | `replay` (`milly-replay`) | Pure measurement summaries (`mean`, `percentiles`, `mb`) and deterministic replay scenario driver (`Replay`, `Kind`, `Step`, frame accumulation and JSON summary) for frame benchmarks; native keeps CLI/host wiring and scripts | none |
-| `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync` and localized calendar names from `time` | `content`, `sync`, `time` |
+| `core` (`aquilum-core`) | Upstream engine: files (including standalone-note transfer planning and execution into a vault), SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync` and localized calendar names from `time` | `content`, `sync`, `time` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
 | `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, update permission diffs, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
@@ -205,10 +205,11 @@ The target is a thin core with small focused crates; the existing `native` and
    `native/src/ui/motion.rs` re-exporting it beside design-token constants plus
    `#[cfg(test)]` setter; and the dev measurement/replay helpers in
    `milly-replay` (ADR-0056), with `native/src/{stats,replay}.rs` as thin
-   re-export adapters. Next: move standalone-note transfer execution
-   (`native/src/transfer.rs`) into `aquilum-core::files::transfer` alongside
-   the existing plan, keeping a thin native adapter; then continue with other
-   host-independent helpers.
+   re-export adapters; and standalone-note transfer execution moved into
+   `aquilum-core::files::transfer` beside the existing plan, with
+   `native/src/transfer.rs` forwarding cleanup warnings. Next: move cover
+   motion (`city`/`dreams`/`tunnel`) from `native/src/cover/motion` into
+   `milly-cover`, keeping the cover jobs/cache/UI in `native`.
 
 ## Related documents
 
