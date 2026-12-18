@@ -22,6 +22,13 @@ impl Document {
 
     /// Empty source lines are hidden in Markdown preview unless the user
     /// allows double line separators between paragraphs.
+    pub fn set_table_coordinates(&mut self, on: bool) {
+        if self.coordinates != on {
+            self.coordinates = on;
+            self.invalidate_all();
+        }
+    }
+
     pub(super) fn collapses_blank(&self, line: usize) -> bool {
         self.markdown.is_some()
             && !self.plain

@@ -4,7 +4,7 @@ use masonry::kurbo::{Affine, Axis, BezPath, Point, Rect, RoundedRect, Stroke, Ve
 use masonry::parley::Layout;
 use masonry::peniko::Brush;
 
-use super::{ADD, Hit, Line, Overlay, PAD_Y, PLUS, STRIP, TOP, TableView};
+use super::{ADD, Hit, Line, Overlay, PAD_Y, PLUS, STRIP, TableView};
 use crate::ui::editor::sheet::Sheet;
 use crate::ui::scroll::bar::{Scrollbar, Span};
 use crate::ui::theme;
@@ -17,11 +17,15 @@ impl TableView {
         let s = overlay.scroll_x;
         let n = self.ys.len() - 1;
         let tx = self.table_x(s);
-        let bottom = TOP + self.ys[n];
+        let bottom = self.top + self.ys[n];
         let stroke = Stroke::new(size::BORDER_1);
         let hover = |hit: Hit| (overlay.hover == Some(hit)).then_some(tm.bg_surface_hover);
         painter.push_fill_clip(self.viewport() + Vec2::new(x, y));
-        if !overlay.print {
+        if let Some(&first) = self.ys.get(1) {
+            let header = Rect::new(tx + self.xs[0], self.top, tx + self.xs[self.xs.len() - 1], self.top + first) + Vec2::new(x, y);
+            painter.fill(header, tm.editor_table_header_bg).draw();
+        }
+        if !overlay.print && self.labels {
             for (c, label) in self.columns.iter().enumerate() {
                 let rect = Rect::new(tx + self.xs[c], PAD_Y, tx + self.xs[c + 1], PAD_Y + STRIP) + Vec2::new(x, y);
                 header(painter, rect, label, hover(Hit::Column(c)), palette);
@@ -29,7 +33,7 @@ impl TableView {
         }
         let mut seen = 0;
         for cell in &self.cells {
-            let r = Rect::new(tx + cell.rect.x0, TOP + cell.rect.y0, tx + cell.rect.x1, TOP + cell.rect.y1);
+            let r = Rect::new(tx + cell.rect.x0, self.top + cell.rect.y0, tx + cell.rect.x1, self.top + cell.rect.y1);
             let px = Rect::new(x + r.x0.round() + 0.5, y + r.y0.round() + 0.5, x + r.x1.round() + 0.5, y + r.y1.round() + 0.5);
             painter.stroke(px, &stroke, tm.editor_table_border).draw();
             let found: Vec<_> = overlay.search.iter().flat_map(|search| search.ranges(self.model.value(cell.row, cell.col), &mut seen)).collect();
@@ -44,10 +48,10 @@ impl TableView {
             painter.stroke(r.inset(-1.0), &Stroke::new(2.0), tm.border_accent).draw();
         }
         painter.pop_clip();
-        if !overlay.print {
-            painter.with_fill_clip(Rect::new(x, y + TOP, x + self.corner, y + bottom), |painter| {
+        if !overlay.print && self.labels {
+            painter.with_fill_clip(Rect::new(x, y + self.top, x + self.corner, y + bottom), |painter| {
                 for (r, label) in self.numbers.iter().enumerate() {
-                    let rect = Rect::new(0.0, TOP + self.ys[r], self.corner, TOP + self.ys[r + 1]) + Vec2::new(x, y);
+                    let rect = Rect::new(0.0, self.top + self.ys[r], self.corner, self.top + self.ys[r + 1]) + Vec2::new(x, y);
                     header(painter, rect, label, hover(Hit::Row(r)), palette);
                 }
             });

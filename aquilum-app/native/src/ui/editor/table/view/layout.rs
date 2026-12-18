@@ -15,8 +15,11 @@ pub type Laid = (Document, Option<f64>);
 
 pub trait Typeset {
     fn label(&mut self, text: &str) -> Layout<BrushIndex>;
-    fn cell(&mut self, text: &str, align: Alignment) -> Laid;
+    fn cell(&mut self, text: &str, align: Alignment, header: bool) -> Laid;
     fn fit(&mut self, doc: &mut Document, width: Option<f64>);
+    fn coordinates(&self) -> bool {
+        true
+    }
 }
 
 pub trait TableLayout {
@@ -35,9 +38,16 @@ impl TableLayout for Table {
 
     fn layout(&self, available: f64, editing: Option<((usize, usize), f64)>, print: bool, set: &mut impl Typeset) -> TableView {
         let (n, m) = (self.rows(), self.cols());
-        let numbers: Vec<Layout<BrushIndex>> = (0..n).map(|r| set.label(&(r + 1).to_string())).collect();
-        let columns: Vec<Layout<BrushIndex>> = (0..m).map(|c| set.label(&letters(c))).collect();
-        let corner = numbers.iter().map(|l| f64::from(l.width()) + STRIP_PAD * 2.0).fold(STRIP, f64::max);
+        let labels = print || set.coordinates();
+        let (numbers, columns, corner) = if labels {
+            let numbers: Vec<Layout<BrushIndex>> = (0..n).map(|r| set.label(&(r + 1).to_string())).collect();
+            let columns: Vec<Layout<BrushIndex>> = (0..m).map(|c| set.label(&letters(c))).collect();
+            let corner = numbers.iter().map(|l| f64::from(l.width()) + STRIP_PAD * 2.0).fold(STRIP, f64::max);
+            (numbers, columns, corner)
+        } else {
+            (Vec::new(), Vec::new(), 0.0)
+        };
+        let top = if labels { TOP } else { PAD_Y };
         let scroll_w = (available - ADD).max(STRIP * 2.0);
         let pad = size::EDITOR_TABLE_CELL_PADDING;
         let mut natural = vec![DEFAULT_COL; m];
@@ -48,7 +58,7 @@ impl TableLayout for Table {
                 if (region.top, region.left) != (r, c) {
                     continue;
                 }
-                let (mut doc, mut width) = set.cell(&self.cells[r][c], self.alignment(c));
+                let (mut doc, mut width) = set.cell(&self.cells[r][c], self.alignment(c), r == 0);
                 if !self.explicit && region.right == c {
                     if width.is_none() {
                         set.fit(&mut doc, None);
@@ -84,7 +94,7 @@ impl TableLayout for Table {
             .map(|(row, col, region, doc, natural)| Cell { row, col, rect: Rect::new(xs[col], ys[row], xs[region.right + 1], ys[region.bottom + 1]), doc, natural })
             .collect();
         let bar = if layout_w > scroll_w { size::SCROLLBAR_WIDTH } else { 0.0 };
-        TableView { model: self.clone(), height: TOP + ys[n] + ADD + bar + PAD_Y, corner, scroll_w, layout_w, xs, ys, cells, columns, numbers }
+        TableView { model: self.clone(), height: top + ys[n] + ADD + bar + PAD_Y, top, corner, scroll_w, layout_w, xs, ys, cells, labels, columns, numbers }
     }
 }
 
@@ -108,7 +118,7 @@ impl TableView {
     }
 
     pub fn bar_track(&self) -> Option<Rect> {
-        let bottom = TOP + self.ys[self.ys.len() - 1] + ADD;
+        let bottom = self.top + self.ys[self.ys.len() - 1] + ADD;
         (self.max_scroll() > 0.0).then(|| Rect::new(0.0, bottom, self.scroll_w, bottom + size::SCROLLBAR_WIDTH))
     }
 
@@ -128,7 +138,7 @@ impl TableView {
 
     pub fn cell_origin(&self, cell: &Cell, scroll_x: f64) -> Point {
         let pad = size::EDITOR_TABLE_CELL_PADDING;
-        Point::new(self.table_x(scroll_x) + cell.rect.x0 + pad, TOP + cell.rect.y0 + pad)
+        Point::new(self.table_x(scroll_x) + cell.rect.x0 + pad, self.top + cell.rect.y0 + pad)
     }
 
     pub fn cell(&self, r: usize, c: usize) -> Option<&Cell> {
@@ -138,7 +148,7 @@ impl TableView {
 
     pub fn range_rect(&self, range: Range2, scroll_x: f64) -> Rect {
         let x = self.table_x(scroll_x);
-        Rect::new(x + self.xs[range.left], TOP + self.ys[range.top], x + self.xs[range.right + 1], TOP + self.ys[range.bottom + 1])
+        Rect::new(x + self.xs[range.left], self.top + self.ys[range.top], x + self.xs[range.right + 1], self.top + self.ys[range.bottom + 1])
     }
 
     pub fn widths(&self) -> Vec<f64> {

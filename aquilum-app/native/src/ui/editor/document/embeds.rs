@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use aquilum_core::search::paths::strip_markdown_extension;
 use aquilum_core::search::wiki::target::split;
-use masonry::core::{BrushIndex, StyleSet};
-use masonry::parley::{Alignment, FontContext, Layout, LayoutContext};
+use masonry::core::{BrushIndex, StyleProperty, StyleSet};
+use masonry::parley::{Alignment, FontContext, FontWeight, Layout, LayoutContext};
 
 use super::super::embed::{self, Font, MediaView, Spec, View};
 use super::super::embed::media;
@@ -34,6 +34,7 @@ struct Cells<'a> {
     fonts: &'a Fonts,
     resolver: Option<Arc<dyn Resolver>>,
     print: bool,
+    coordinates: bool,
     laid: HashMap<String, Vec<table::Laid>>,
 }
 
@@ -42,15 +43,25 @@ impl Typeset for Cells<'_> {
         text::spec_layout(self.fcx, self.lcx, self.styles, self.fonts, &Spec::plain(text, Font::Mono(LABEL_SIZE), markdown::SYNTAX))
     }
 
-    fn cell(&mut self, text: &str, align: Alignment) -> table::Laid {
-        if let Some(laid) = self.laid.get_mut(text).and_then(Vec::pop).filter(|(doc, _)| doc.align == align) {
+    fn cell(&mut self, text: &str, align: Alignment, header: bool) -> table::Laid {
+        if let Some(laid) = self.laid.get_mut(text).and_then(Vec::pop).filter(|(doc, _)| doc.align == align && doc.header == header) {
             return laid;
         }
-        (Document::cell(text, self.fonts.clone(), self.resolver.clone(), align, self.print), None)
+        (Document::cell(text, self.fonts.clone(), self.resolver.clone(), align, self.print, header), None)
     }
 
     fn fit(&mut self, doc: &mut Document, width: Option<f64>) {
-        doc.layout(self.fcx, self.lcx, self.styles, width.map(|w| w as f32), None, None);
+        if doc.header {
+            let mut styles = self.styles.clone();
+            styles.insert(StyleProperty::FontWeight(FontWeight::new(crate::ui::tokens::number::FONT_WEIGHT_BOLD as f32)));
+            doc.layout(self.fcx, self.lcx, &styles, width.map(|w| w as f32), None, None);
+        } else {
+            doc.layout(self.fcx, self.lcx, self.styles, width.map(|w| w as f32), None, None);
+        }
+    }
+
+    fn coordinates(&self) -> bool {
+        self.coordinates
     }
 }
 
@@ -64,10 +75,10 @@ fn book_header(header: &str) -> (bool, String, String) {
 }
 
 impl Document {
-    pub fn cell(text: &str, fonts: Fonts, resolver: Option<Arc<dyn Resolver>>, align: Alignment, print: bool) -> Document {
+    pub fn cell(text: &str, fonts: Fonts, resolver: Option<Arc<dyn Resolver>>, align: Alignment, print: bool, header: bool) -> Document {
         let mut doc = Document::new(text);
         doc.set_markdown(Some(fonts));
-        (doc.resolver, doc.cell, doc.align, doc.print, doc.keep) = (resolver, true, align, print, (f64::NEG_INFINITY, f64::INFINITY));
+        (doc.resolver, doc.cell, doc.align, doc.print, doc.header, doc.keep) = (resolver, true, align, print, header, (f64::NEG_INFINITY, f64::INFINITY));
         doc
     }
 
@@ -172,6 +183,7 @@ impl Document {
         source.hash(&mut hasher);
         available.to_bits().hash(&mut hasher);
         editing.map(|(cell, height)| (cell, height.to_bits())).hash(&mut hasher);
+        self.coordinates.hash(&mut hasher);
         (self.uncropped == Some(start)).hash(&mut hasher);
         self.resized.filter(|(at, _)| *at == start).map(|(_, w)| w.to_bits()).hash(&mut hasher);
         stamp.hash(&mut hasher);
@@ -188,7 +200,7 @@ impl Document {
                 if let Some(Embed { view: View::Table(old), .. }) = self.embeds.remove(first) {
                     old.into_laid(&mut laid);
                 }
-                let mut cells = Cells { fcx, lcx, styles, fonts, resolver: self.resolver.clone(), print: self.print, laid };
+                let mut cells = Cells { fcx, lcx, styles, fonts, resolver: self.resolver.clone(), print: self.print, coordinates: self.coordinates, laid };
                 View::Table(model.layout(available, editing, self.print, &mut cells))
             }
             Fetched::Grid(grid) => View::Drawing(embed::dataview(&grid, available, self.print, &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec))),

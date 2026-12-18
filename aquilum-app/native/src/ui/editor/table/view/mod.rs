@@ -81,12 +81,14 @@ pub struct Overlay {
 pub struct TableView {
     pub model: Table,
     pub height: f64,
+    pub top: f64,
     pub corner: f64,
     pub scroll_w: f64,
     pub layout_w: f64,
     pub xs: Vec<f64>,
     pub ys: Vec<f64>,
     pub cells: Vec<Cell>,
+    pub labels: bool,
     columns: Vec<Layout<BrushIndex>>,
     numbers: Vec<Layout<BrushIndex>>,
 }

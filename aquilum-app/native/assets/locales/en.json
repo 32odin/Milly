@@ -368,6 +368,8 @@
       "lineNumbersHint": "Show line numbers in the editor gutter",
       "indentGuides": "Indent guides",
       "indentGuidesHint": "Show vertical guides for nested lists",
+      "tableCoordinates": "Table row and column labels",
+      "tableCoordinatesHint": "Show row numbers and column letters around tables",
       "inlineTitle": "Inline title",
       "inlineTitleHint": "Show the note name as an editable title above the text",
       "showCounter": "Word and character counter",

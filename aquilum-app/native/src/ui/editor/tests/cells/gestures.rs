@@ -8,10 +8,10 @@ fn clicks_taps_and_double_clicks_land_on_the_same_places_in_a_cell_as_in_a_note(
         for (name, gesture) in gestures {
             for x in [6, 40, 90, 180] {
                 let run = |cell: bool| {
-                    let (mut root, probe) = entered(value, cell);
+                    let (mut root, probe) = entered_body(value, cell);
                     let (wx, wy) = at(&root, f64::from(x));
                     gesture(&mut root, wx, wy);
-                    outcome(&root, &probe, cell)
+                    outcome_body(&root, &probe, cell)
                 };
                 assert_eq!(run(true), run(false), "{name} в {x} по {value:?}");
             }
@@ -25,10 +25,10 @@ fn dragging_inside_a_cell_selects_text_like_a_note() {
         for (from, to) in [(4, 60), (60, 4), (20, 150), (150, 0), (40, 380)] {
             for touch in [false, true] {
                 let run = |cell: bool| {
-                    let (mut root, probe) = entered(value, cell);
+                    let (mut root, probe) = entered_body(value, cell);
                     let (a, b) = (at(&root, f64::from(from)), at(&root, f64::from(to)));
                     if touch { drag_touch(&mut root, a, b) } else { drag(&mut root, a, b) }
-                    outcome(&root, &probe, cell)
+                    outcome_body(&root, &probe, cell)
                 };
                 assert_eq!(run(true), run(false), "протяжка {from}→{to} касанием {touch} по {value:?}");
             }

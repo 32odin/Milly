@@ -14,6 +14,7 @@ pub struct Smart {
     pub indent_guides: bool,
     pub double_line_break: bool,
     pub spellcheck: bool,
+    pub table_coordinates: bool,
 }
 
 impl Default for Smart {
@@ -29,6 +30,7 @@ impl Default for Smart {
             indent_guides: true,
             double_line_break: false,
             spellcheck: true,
+            table_coordinates: true,
         }
     }
 }
@@ -47,6 +49,7 @@ impl Smart {
             indent_guides: editor.indent_guides,
             double_line_break: editor.double_line_break,
             spellcheck: editor.spellcheck,
+            table_coordinates: editor.table_coordinates,
         }
     }
 }
@@ -70,6 +73,7 @@ impl TextEditor {
     pub fn with_smart(mut self, smart: Smart) -> Self {
         self.smart = smart;
         self.doc.set_flavors(smart.callouts, smart.tags, smart.double_line_break);
+        self.doc.set_table_coordinates(smart.table_coordinates);
         self
     }
 
@@ -77,6 +81,7 @@ impl TextEditor {
         if this.widget.smart != smart {
             this.widget.smart = smart;
             this.widget.doc.set_flavors(smart.callouts, smart.tags, smart.double_line_break);
+            this.widget.doc.set_table_coordinates(smart.table_coordinates);
             Self::repaint(this);
         }
     }

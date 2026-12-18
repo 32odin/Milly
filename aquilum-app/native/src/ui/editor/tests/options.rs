@@ -51,6 +51,20 @@ fn indent_guides_can_be_turned_off() {
 }
 
 #[test]
+fn table_labels_toggle_and_the_header_row_has_its_own_background() {
+    let source = "| Name | Value |\n| --- | --- |\n| alpha | 1 |";
+    let on = render(TextEditor::new(source).markdown(), "table-labels-on.png");
+    let off = render(
+        TextEditor::new(source).markdown().with_smart(Smart { table_coordinates: false, ..Smart::default() }),
+        "table-labels-off.png",
+    );
+    let diff = on.iter().zip(&off).filter(|(a, b)| a != b).count();
+    assert!(diff > 500, "row and column labels change the table rendering: {diff} pixels");
+    let pixel = |x: usize, y: usize| on[y * WIDTH as usize + x];
+    assert_ne!(pixel(150, 50), pixel(150, 90), "the header row is painted with its semantic background");
+}
+
+#[test]
 fn auto_pairs_can_be_turned_off_while_highlights_still_work() {
     let mut root = markdown_root_with("", Smart { pairs: false, ..Smart::default() });
     typing(&mut root, "(");

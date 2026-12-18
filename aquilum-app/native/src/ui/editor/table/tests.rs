@@ -13,11 +13,31 @@ impl Typeset for Blank {
         Layout::default()
     }
 
-    fn cell(&mut self, text: &str, _: Alignment) -> Laid {
+    fn cell(&mut self, text: &str, _: Alignment, _: bool) -> Laid {
         (Document::new(text), None)
     }
 
     fn fit(&mut self, _: &mut Document, _: Option<f64>) {}
+}
+
+pub(super) struct NoLabels;
+
+impl Typeset for NoLabels {
+    fn label(&mut self, text: &str) -> Layout<BrushIndex> {
+        Blank.label(text)
+    }
+
+    fn cell(&mut self, text: &str, align: Alignment, header: bool) -> Laid {
+        Blank.cell(text, align, header)
+    }
+
+    fn fit(&mut self, doc: &mut Document, width: Option<f64>) {
+        Blank.fit(doc, width)
+    }
+
+    fn coordinates(&self) -> bool {
+        false
+    }
 }
 
 pub(super) fn table(text: &str) -> Table {
@@ -77,6 +97,26 @@ fn the_last_border_stays_visible_when_a_wide_embed_scrolls_to_its_end() {
     let end = view.max_scroll();
     assert!(end > 0.0);
     assert!(view.range_rect(Range2::span((0, 9), (0, 9)), end).x1 < view.scroll_w);
+}
+
+#[test]
+fn table_labels_can_be_hidden_without_reserving_space() {
+    use super::view::Hit;
+    use masonry::kurbo::Point;
+    let model = table("| a | b |\n| --- | --- |\n| 1 | 2 |");
+    let labelled = model.layout(500.0, None, false, &mut Blank);
+    let hidden = model.layout(500.0, None, false, &mut NoLabels);
+    assert!(labelled.labels && labelled.corner > 0.0);
+    assert!(!hidden.labels);
+    assert_eq!(hidden.corner, 0.0);
+    assert!(hidden.top < labelled.top && hidden.height < labelled.height, "no strip space is reserved");
+    let grip = crate::ui::keymap::gesture::GRIP;
+    assert_eq!(labelled.hit(Point::new(4.0, labelled.top + 10.0), 0.0, grip), Hit::Row(0));
+    assert!(!matches!(hidden.hit(Point::new(4.0, hidden.top + 10.0), 0.0, grip), Hit::Row(_)), "no row strip hit area");
+    assert!(matches!(labelled.hit(Point::new(labelled.corner + 20.0, 18.0), 0.0, grip), Hit::Column(0)));
+    assert!(!matches!(hidden.hit(Point::new(20.0, 18.0), 0.0, grip), Hit::Column(_)), "no column strip hit area");
+    let printed = model.layout(500.0, None, true, &mut NoLabels);
+    assert_eq!((printed.top, printed.corner, printed.height), (labelled.top, labelled.corner, labelled.height), "print layout is unchanged");
 }
 
 #[test]

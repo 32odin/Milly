@@ -1,13 +1,13 @@
 use masonry::kurbo::{Axis, Point};
 
-use super::{ADD, GAP, Hit, Line, PAD_Y, TOP, TableView};
+use super::{ADD, GAP, Hit, Line, PAD_Y, TableView};
 use crate::ui::scroll::bar::Scrollbar;
 
 impl TableView {
     pub fn hit(&self, p: Point, scroll_x: f64, grip: f64) -> Hit {
         let (n, m) = (self.ys.len() - 1, self.xs.len() - 1);
         let tx = self.table_x(scroll_x);
-        let table_bottom = TOP + self.ys[n];
+        let table_bottom = self.top + self.ys[n];
         if self.bar_track().is_some_and(|t| t.contains(p)) {
             let thumb = self.bar_span(scroll_x).is_some_and(|span| Scrollbar::new(Axis::Horizontal).over(p, &span));
             return if thumb { Hit::Thumb } else { Hit::Bar };
@@ -21,9 +21,9 @@ impl TableView {
         if p.x > self.edge() {
             return Hit::Empty;
         }
-        let on_row_strip = p.x < self.corner;
-        let on_col_strip = p.y < TOP - GAP;
-        let row_border = (1..=n).map(|r| (r, (p.y - (TOP + self.ys[r])).abs())).filter(|(_, d)| *d <= grip).min_by(|a, b| a.1.total_cmp(&b.1));
+        let on_row_strip = self.labels && p.x < self.corner;
+        let on_col_strip = self.labels && p.y < self.top - GAP;
+        let row_border = (1..=n).map(|r| (r, (p.y - (self.top + self.ys[r])).abs())).filter(|(_, d)| *d <= grip).min_by(|a, b| a.1.total_cmp(&b.1));
         let col_border = (1..=m).map(|c| (c, (p.x - (tx + self.xs[c])).abs())).filter(|(_, d)| *d <= grip).min_by(|a, b| a.1.total_cmp(&b.1));
         match (row_border, col_border) {
             (Some((r, dr)), Some((c, dc))) => {
@@ -44,12 +44,12 @@ impl TableView {
         if p.y >= PAD_Y && on_col_strip && p.x >= tx {
             return (0..m).find(|c| p.x >= tx + self.xs[*c] && p.x < tx + self.xs[c + 1]).map_or(Hit::Empty, Hit::Column);
         }
-        if on_row_strip && p.y >= TOP && p.y < table_bottom {
-            return (0..n).find(|r| p.y >= TOP + self.ys[*r] && p.y < TOP + self.ys[r + 1]).map_or(Hit::Empty, Hit::Row);
+        if on_row_strip && p.y >= self.top && p.y < table_bottom {
+            return (0..n).find(|r| p.y >= self.top + self.ys[*r] && p.y < self.top + self.ys[r + 1]).map_or(Hit::Empty, Hit::Row);
         }
-        if p.x >= tx && p.y >= TOP && p.y < table_bottom {
+        if p.x >= tx && p.y >= self.top && p.y < table_bottom {
             let c = (0..m).find(|c| p.x >= tx + self.xs[*c] && p.x < tx + self.xs[c + 1]);
-            let r = (0..n).find(|r| p.y >= TOP + self.ys[*r] && p.y < TOP + self.ys[r + 1]);
+            let r = (0..n).find(|r| p.y >= self.top + self.ys[*r] && p.y < self.top + self.ys[r + 1]);
             if let (Some(r), Some(c)) = (r, c) {
                 let (ar, ac) = self.model.anchor(r, c);
                 if let Some(cell) = self.cell(ar, ac) {
@@ -63,7 +63,7 @@ impl TableView {
     pub fn gap(&self, along: f64, rows: bool, scroll_x: f64) -> usize {
         if rows {
             let n = self.ys.len() - 1;
-            (0..n).find(|r| along < TOP + (self.ys[*r] + self.ys[r + 1]) / 2.0).unwrap_or(n)
+            (0..n).find(|r| along < self.top + (self.ys[*r] + self.ys[r + 1]) / 2.0).unwrap_or(n)
         } else {
             let m = self.xs.len() - 1;
             let tx = self.table_x(scroll_x);
@@ -72,12 +72,12 @@ impl TableView {
     }
 
     pub fn gap_line(&self, gap: usize, rows: bool, scroll_x: f64, valid: bool) -> Line {
-        if rows { Line::Row(TOP + self.ys[gap], valid) } else { Line::Col(self.table_x(scroll_x) + self.xs[gap], valid) }
+        if rows { Line::Row(self.top + self.ys[gap], valid) } else { Line::Col(self.table_x(scroll_x) + self.xs[gap], valid) }
     }
 
     pub fn border_line(&self, hit: Hit, scroll_x: f64) -> Line {
         match hit {
-            Hit::RowBorder(r) => Line::Row(TOP + self.ys[r + 1], true),
+            Hit::RowBorder(r) => Line::Row(self.top + self.ys[r + 1], true),
             Hit::ColumnBorder(c) => Line::Col(self.table_x(scroll_x) + self.xs[c + 1], true),
             _ => Line::None,
         }

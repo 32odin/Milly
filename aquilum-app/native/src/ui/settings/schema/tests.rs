@@ -43,6 +43,7 @@ fn editor_settings_expose_switches_for_editor_features() {
     for (key, read) in [
         ("settings.editor.lineNumbers", (|c: &AppConfig| c.editor.line_numbers) as fn(&AppConfig) -> bool),
         ("settings.editor.indentGuides", |c| c.editor.indent_guides),
+        ("settings.editor.tableCoordinates", |c| c.editor.table_coordinates),
         ("settings.editor.inlineTitle", |c| c.editor.inline_title),
         ("settings.editor.showCounter", |c| c.editor.show_counter),
         ("settings.editor.autoPairs", |c| c.editor.auto_pairs),

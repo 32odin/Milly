@@ -166,6 +166,7 @@
   --q-editor-table-add-border: var(--q-border-default);
   --q-editor-table-handle: var(--q-icon-faint);
   --q-editor-table-selection-bg: var(--q-selection-bg);
+  --q-editor-table-header-bg: var(--q-bg-surface-subtle);
   --q-editor-heading-font: var(--q-font-family-heading);
   --q-editor-heading-weight: var(--q-font-weight-bold);
   --q-editor-heading-1-size: calc(var(--q-editor-font-size) * 24 / 14);

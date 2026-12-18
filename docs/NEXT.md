@@ -5,7 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **BM25F and tunable setting explanations** — Analysis method
+- Last slice: **Table header row and coordinates toggle** — the first table row
+  is now visually the header (subtle semantic `editor_table_header_bg` token
+  and bold header cell text, including when editing a header cell), and the new
+  Settings → Editor → Layout switch "Table row and column labels"
+  (`editor.table_coordinates`, on by default) hides row/column strips, their
+  layout space and hit areas while also applying live to an open note; print
+  layout is unchanged. Tests cover layout geometry, hit testing, document
+  relayout and rendered pixels.
+- Previous slice: **BM25F and tunable setting explanations** — Analysis method
   switches and the BM25F parameters (`k1`, `k3`, title/text `b`, title weight)
   now have en/ru hints describing what each value does; the accent color field
   explains `#rrggbb`, MCP port explains the local endpoint, and the dictation

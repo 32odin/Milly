@@ -101,6 +101,8 @@ pub struct EditorSettings {
     pub spellcheck: bool,
     /// Show vertical indent guides for nested lists.
     pub indent_guides: bool,
+    /// Show row numbers and column letters around tables.
+    pub table_coordinates: bool,
     /// Default editor mode for a new note tab: `live`, `source` or `reading`.
     pub mode: String,
     #[serde(flatten)]
@@ -128,6 +130,7 @@ impl Default for EditorSettings {
             auto_pairs: true,
             spellcheck: true,
             indent_guides: true,
+            table_coordinates: true,
             mode: "live".to_string(),
             font: FontSettings {
                 font_family: "iA Writer Mono".to_string(),

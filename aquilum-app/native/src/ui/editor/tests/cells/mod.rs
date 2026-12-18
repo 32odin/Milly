@@ -118,6 +118,36 @@ fn outcome(root: &RenderRoot, probe: &Probe, cell: bool) -> ((String, usize, Str
     (focus, probe.seen())
 }
 
+fn body_table(value: &str) -> String {
+    format!("| h | h |\n| --- | --- |\n| {value}{TAIL}")
+}
+
+fn entered_body(value: &str, cell: bool) -> (RenderRoot, Arc<Probe>) {
+    let (mut root, probe) = bench(&if cell { body_table(value) } else { value.to_owned() });
+    if cell {
+        click(&mut root, 420.0, 93.0);
+    } else {
+        let id = editor_id(&root);
+        root.edit_widget(id, |mut w| TextEditor::select_byte_range(&mut w.downcast(), value.len(), value.len()));
+        let _ = root.redraw();
+    }
+    assert_eq!(focus(&root), (value.to_owned(), value.len(), String::new()), "каретка не встала в конец {value:?}");
+    assert_eq!(in_cell(&root), cell);
+    probe.seen();
+    (root, probe)
+}
+
+fn outcome_body(root: &RenderRoot, probe: &Probe, cell: bool) -> ((String, usize, String), Vec<String>) {
+    let focus = focus(root);
+    if cell {
+        let source = text(root);
+        let lines: Vec<&str> = source.lines().take_while(|line| *line != "после").collect();
+        let value = crate::ui::editor::table::parse(&lines).expect("таблица разобралась").value(1, 0).to_owned();
+        assert_eq!(value, focus.0, "ячейка в файле разошлась с открытой ячейкой");
+    }
+    (focus, probe.seen())
+}
+
 const VALUES: [&str; 6] = ["[[Цель]] и текст", "- [ ] дело", "**жирный** и `код`", "[сайт](https://example.com) хвост", "1. пункт", "> цитата"];
 
 const GRID: &str = "| a | b |\n| --- | --- |\n| 1 | [[Цель]] |\n| x | y |\n<!--q-table:{\"merges\":[],\"cols\":[150,150]}-->\nпосле";

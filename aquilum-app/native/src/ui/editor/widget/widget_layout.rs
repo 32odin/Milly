@@ -15,6 +15,11 @@ impl TextEditor {
                         self.styles.insert(property);
                     }
                 }
+                if self.doc.header {
+                    self.styles.insert(masonry::core::StyleProperty::FontWeight(masonry::parley::FontWeight::new(
+                        crate::ui::tokens::number::FONT_WEIGHT_BOLD as f32,
+                    )));
+                }
                 self.doc.fonts_changed();
                 ctx.request_layout();
             }

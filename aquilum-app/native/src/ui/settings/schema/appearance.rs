@@ -190,6 +190,7 @@ pub(super) fn editor(config: &AppConfig) -> Vec<Block> {
                 ),
                 switch("lineNumbers", e.line_numbers, |c, v| c.editor.line_numbers = flag(v)),
                 switch("indentGuides", e.indent_guides, |c, v| c.editor.indent_guides = flag(v)),
+                switch("tableCoordinates", e.table_coordinates, |c, v| c.editor.table_coordinates = flag(v)),
                 switch("inlineTitle", e.inline_title, |c, v| c.editor.inline_title = flag(v)),
                 switch("showCounter", e.show_counter, |c, v| c.editor.show_counter = flag(v)),
                 yaml,

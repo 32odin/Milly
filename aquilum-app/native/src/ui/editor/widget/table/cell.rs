@@ -15,13 +15,17 @@ impl TextEditor {
         masonry::core::NewWidget::new(TextEditor { relay: Some(Relay::default()), ..TextEditor::new("") }).with_class(crate::ui::style::EDITOR_TEXT).to_pod()
     }
 
-    fn cell_editor(&self, value: &str, align: masonry::parley::Alignment, focused: bool) -> TextEditor {
-        let mut editor = TextEditor { styles: self.styles.clone(), style: self.style, smart: self.smart, relay: Some(Relay::default()), wake: self.wake.clone(), focused, ..TextEditor::new(value) }.markdown().with_resolver(self.doc.resolver.clone());
-        (editor.doc.cell, editor.doc.align) = (true, align);
+    fn cell_editor(&self, value: &str, align: masonry::parley::Alignment, focused: bool, header: bool) -> TextEditor {
+        let mut styles = self.styles.clone();
+        if header {
+            styles.insert(masonry::core::StyleProperty::FontWeight(masonry::parley::FontWeight::new(crate::ui::tokens::number::FONT_WEIGHT_BOLD as f32)));
+        }
+        let mut editor = TextEditor { styles, style: self.style, smart: self.smart, relay: Some(Relay::default()), wake: self.wake.clone(), focused, ..TextEditor::new(value) }.markdown().with_resolver(self.doc.resolver.clone());
+        (editor.doc.cell, editor.doc.align, editor.doc.header) = (true, align, header);
         editor
     }
 
-    fn cell_frame(&self) -> Option<(Rect, Rect, String, masonry::parley::Alignment)> {
+    fn cell_frame(&self) -> Option<(Rect, Rect, String, masonry::parley::Alignment, bool)> {
         let session = self.table.as_ref()?;
         let (r, c) = session.active?;
         let (range, view) = self.doc.table_at(session.start)?;
@@ -30,13 +34,13 @@ impl TextEditor {
         let at = view.cell_origin(cell, session.scroll_x) + origin;
         let inner = cell.rect.inset(-size::EDITOR_TABLE_CELL_PADDING);
         let rect = Rect::new(at.x - size::CARET_WIDTH, at.y, at.x + inner.width() + size::CARET_WIDTH, at.y + inner.height());
-        Some((rect, view.viewport() + origin, view.model.value(r, c).to_owned(), view.model.alignment(c)))
+        Some((rect, view.viewport() + origin, view.model.value(r, c).to_owned(), view.model.alignment(c), cell.row == 0))
     }
 
     pub(in super::super) fn fit_cell(&mut self, (editor, mut raw): (&mut TextEditor, RawCtx<'_>)) -> bool {
-        let Some((rect, clip, value, align)) = self.cell_frame() else { return false };
+        let Some((rect, clip, value, align, header)) = self.cell_frame() else { return false };
         if let Some((anchor, focus)) = self.table.as_mut().and_then(|s| s.entry.take()) {
-            *editor = self.cell_editor(&value, align, editor.focused);
+            *editor = self.cell_editor(&value, align, editor.focused, header);
             let len = editor.doc.len();
             (editor.anchor, editor.focus) = (editor.doc.floor(anchor.min(len)), editor.doc.floor(focus.min(len)));
             editor.follow_caret = true;

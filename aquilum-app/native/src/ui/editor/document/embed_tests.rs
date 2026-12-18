@@ -48,6 +48,29 @@ fn a_dataviewjs_block_stays_code_and_is_not_run_as_a_query() {
 }
 
 #[test]
+fn the_first_table_row_is_marked_as_the_header() {
+    let doc = laid(markdown("| Заголовок |\n| --- |\n| текст |"));
+    let (_, view) = doc.table_at(0).expect("таблица свёрстана");
+    assert!(view.labels);
+    assert!(view.cell(0, 0).unwrap().doc.header, "row 0 is the header");
+    assert!(!view.cell(1, 0).unwrap().doc.header, "body rows stay regular");
+}
+
+#[test]
+fn table_labels_can_be_turned_off_in_the_document() {
+    let mut doc = markdown("| a | b |\n| --- | --- |\n| 1 | 2 |");
+    let (mut fcx, mut lcx, styles) = (FontContext::default(), LayoutContext::new(), StyleSet::new(16.0));
+    doc.layout(&mut fcx, &mut lcx, &styles, Some(600.0), None, None);
+    let labels = doc.table_at(0).expect("table").1;
+    let labelled = labels.height;
+    assert!(labels.labels && labels.corner > 0.0);
+    doc.set_table_coordinates(false);
+    doc.layout(&mut fcx, &mut lcx, &styles, Some(600.0), None, None);
+    let hidden = doc.table_at(0).expect("table").1;
+    assert!(!hidden.labels && hidden.corner == 0.0 && hidden.height < labelled, "coordinates toggle relayouts the embed");
+}
+
+#[test]
 fn table_cells_use_editor_markdown() {
     let doc = laid(markdown("| **жирный** | [[Заметка\\|алиас]] |\n| --- | --- |\n| `код` | #тег и [сайт](https://e.com) |"));
     let (_, view) = doc.table_at(0).expect("таблица свёрстана");
