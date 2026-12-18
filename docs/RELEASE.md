@@ -28,7 +28,9 @@ Auto-updates are never pointed at Aquilum.
       updater key already embedded in `release.rs`. Back up the private key,
       keystore and passwords outside the repository. Never commit them.
       Re-upload with `aquilum-app/native/scripts/set-release-secrets.ps1`; the
-      script never prints secret values.
+      script passes trimmed values via `gh secret set --body` (PowerShell
+      piping added CRLF endings that broke base64 decoding and cargo-packager
+      signing) and never prints secret values.
 - [ ] Verify that an installed Milly never offers or installs an Aquilum update.
       A unit test guards the feed URL, key validity and key independence; the
       final check is the clean-install upgrade smoke test below.

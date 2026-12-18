@@ -78,8 +78,12 @@
   binary builds with `--features installed` and migration tests pass (14/14).
   Release workflow now skips previous-release downloads for the first beta
   (Windows clean-install/update branch; Linux deb upgrade check only when a
-  prior release exists). Tag `v0.5.0`, GitHub Release, workflow artifacts and
-  clean-install/update smoke checks remain for publishing.
+  prior release exists). The first workflow run exposed CRLF endings added by
+  the PowerShell secret upload, which broke Android base64 decoding and
+  cargo-packager signing; `set-release-secrets.ps1` now uses
+  `gh secret set --body` with trimmed values and all secrets were re-uploaded.
+  Tag `v0.5.0`, GitHub Release, workflow artifacts and clean-install/update
+  smoke checks remain for publishing.
 - **Native unloading final gate:** `cargo test --workspace --locked` and
   `clippy-new` pass; the crates created during the unloading series are
   `cargo fmt --check` clean. `milly-api`, `milly-content` and `milly-export`

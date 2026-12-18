@@ -39,7 +39,7 @@ foreach ($entry in $secrets.GetEnumerator()) {
     if ([string]::IsNullOrWhiteSpace($value)) {
         throw "Secret file is empty: $path"
     }
-    $value.Trim() | & $gh secret set $entry.Key --repo $Repo
+    & $gh secret set $entry.Key --repo $Repo --body $value.Trim()
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to set GitHub secret $($entry.Key)"
     }
