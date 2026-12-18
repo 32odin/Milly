@@ -5,7 +5,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Frame metrics into `milly-replay`** — `Metrics` (window
+- Last slice: **Path helpers in core** — `join`, `relative`, `absolute` and
+  `tree_folder` moved from `native/src/paths.rs` into `aquilum-core::paths`
+  beside `percent_decode`; `tree_folder` is now available on every platform
+  and native keeps a thin re-export adapter (`tree_folder` only on Android).
+  Core path tests (3) and the full health audit pass.
+- Previous slice: **Frame metrics into `milly-replay`** — `Metrics` (window
   creation, frame timings, live FPS summary, JSON output) moved from
   `native/src/metrics.rs` into `milly-replay::metrics`; the crate gained an
   `installed` feature forwarded from native so live metrics remain compiled
@@ -332,10 +337,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move native path helpers (`join`,
-   `relative`, `absolute`, `tree_folder` from `native/src/paths.rs`) into
-   `aquilum-core::paths` alongside `percent_decode`, keeping a thin native
-   re-export; then inspect other host-independent helpers. See
+1. **Continue unloading `native`**: next move `native/src/rank.rs` into
+   `aquilum-core::text` beside the matcher, keeping a thin native re-export;
+   then inspect other host-independent helpers. See
    [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data

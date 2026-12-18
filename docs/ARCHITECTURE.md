@@ -41,7 +41,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `motion` (`milly-motion`) | Pure UI animation profile runtime (ADR-0055): transition character (`Swift`/`Balanced`/`Gentle`/`Off`), thread-local active style, duration/travel scaling and progress/running/step/eased/approach helpers; native keeps token timings/easing and widget animation code | none |
 | `replay` (`milly-replay`) | Pure measurement summaries (`mean`, `percentiles`, `mb`), frame metrics (`Metrics`, live FPS summary gated by the `installed` feature, JSON output) and deterministic replay scenario driver (`Replay`, `Kind`, `Step`, frame accumulation and JSON summary); native keeps CLI/host wiring and scripts | none |
 | `i18n` (`milly-i18n`) | Pure localization runtime (ADR-0058): embedded Russian/English locale JSON, language selection from setting/system locale, lookup/fallback/interpolation and plurals; native keeps the theme-test lock helper and UI | serde_json, sys-locale |
-| `core` (`aquilum-core`) | Upstream engine: files (including standalone-note transfer planning and execution into a vault), SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync` and localized calendar names from `time` | `content`, `sync`, `time` |
+| `core` (`aquilum-core`) | Upstream engine: files (including standalone-note transfer planning/execution and path join/relative/absolute/tree helpers), SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync` and localized calendar names from `time` | `content`, `sync`, `time` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
 | `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, update permission diffs, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
@@ -223,10 +223,11 @@ The target is a thin core with small focused crates; the existing `native` and
    `native/src/i18n.rs` re-exporting it and keeping theme-test locking; and
    frame metrics moved into `milly-replay::metrics` with the `installed`
    feature forwarded from native, leaving `native/src/metrics.rs` as a
-   re-export adapter. Next: move native path helpers (`join`, `relative`,
-   `absolute`, `tree_folder` from `native/src/paths.rs`) into
-   `aquilum-core::paths` alongside `percent_decode`, keeping a thin native
-   re-export.
+   re-export adapter; and path helpers (`join`, `relative`, `absolute`,
+   `tree_folder`) moved into `aquilum-core::paths` alongside `percent_decode`,
+   with `native/src/paths.rs` as a thin re-export adapter. Next: move
+   `native/src/rank.rs` into `aquilum-core::text` beside the matcher, keeping
+   a thin native re-export.
 
 ## Related documents
 
