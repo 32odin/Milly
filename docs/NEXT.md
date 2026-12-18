@@ -5,7 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Cover motion into `milly-cover`** — animated cover motion
+- Last slice: **Cover selection/rendering helpers into `milly-cover`** —
+  `DEFAULT_PATTERN`, `pattern_id` (including `pattern:` and legacy
+  `builtin:` resolution), `random_pattern`, `centered`, `base_color` and
+  `render_pattern` moved from `native/src/cover/mod.rs` into `milly-cover`,
+  with selection tests added to the crate. Native keeps `suggest_patterns`
+  ranking, async jobs, brush cache, `Color` conversion and UI; unused native
+  adapter imports were cleaned. `milly-cover` fmt/clippy/4 tests, native
+  suggestion tests (9) and the full health audit pass.
+- Previous slice: **Cover motion into `milly-cover`** — animated cover motion
   (`city`/`dreams`/`tunnel`, city PNG asset, `Target`/`Pixels` and pixel
   `over`/`canvas_order` helpers) moved from `native/src/cover/motion` into
   `milly-cover::motion`; `aquilum_core::recent` was replaced by a
@@ -302,11 +310,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move the remaining pure cover
-   pattern selection/rendering helpers (`pattern_id`, `render_pattern`,
-   `centered`, `base_color`) from `native/src/cover/mod.rs` into `milly-cover`,
-   keeping async jobs, cache and UI in `native`; then inspect other
-   host-independent helpers. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
+1. **Continue unloading `native`**: next move the `Contrast`/`Density` theme
+   profile helpers from `native/src/ui/theme` into `milly-theme`, keeping
+   design-token density factors checked in native and app/UI wiring
+   unchanged; then inspect other host-independent helpers. See
+   [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.

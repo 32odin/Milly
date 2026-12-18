@@ -3,7 +3,6 @@ mod motion;
 mod raster;
 
 pub use jobs::{Key, Pattern, image, set_waker, take_finished, trim};
-pub use raster::Cell;
 #[cfg(test)]
 pub use raster::expand;
 
@@ -11,39 +10,12 @@ pub use motion::{Pixels as MotionPixels, Target as MotionTarget, animated, forge
 
 use masonry::peniko::Color;
 
-pub use milly_cover::PATTERN_IDS;
+pub use milly_cover::{
+    DEFAULT_PATTERN, PATTERN_IDS, centered, pattern_id, random_pattern, render_pattern,
+};
+#[cfg(test)]
 pub(crate) use milly_cover::patterns;
-
-pub fn render_pattern(id: &str, width: u32, height: u32, scale: f64) -> Option<Cell> {
-    let pattern = patterns().get(id)?;
-    Some(raster::render(&[&pattern.base, &pattern.overlay], width, height, scale))
-}
-
-pub const DEFAULT_PATTERN: &str = "origami";
-const PREFIX: &str = "pattern:";
-const LEGACY_PREFIX: &str = "builtin:";
-
-pub fn pattern_id(value: Option<&str>) -> Option<&'static str> {
-    let value = value.map(str::trim).unwrap_or_default();
-    if value.is_empty() {
-        return Some(DEFAULT_PATTERN);
-    }
-    if let Some(id) = value.strip_prefix(PREFIX) {
-        return Some(named_pattern(id).unwrap_or(DEFAULT_PATTERN));
-    }
-    if let Some(id) = named_pattern(value) {
-        return Some(id);
-    }
-    if let Some(legacy) = value.strip_prefix(LEGACY_PREFIX) {
-        let hash = legacy.encode_utf16().fold(0u64, |h, c| (h * 31 + u64::from(c)) % 1_000_003);
-        return Some(PATTERN_IDS[(hash % PATTERN_IDS.len() as u64) as usize]);
-    }
-    None
-}
-
-fn named_pattern(name: &str) -> Option<&'static str> {
-    PATTERN_IDS.iter().copied().find(|p| p.eq_ignore_ascii_case(name.trim()))
-}
+use milly_cover::PREFIX;
 
 pub fn suggest_patterns(query: &str) -> Vec<String> {
     let query = query.trim().to_lowercase();
@@ -51,20 +23,8 @@ pub fn suggest_patterns(query: &str) -> Vec<String> {
     crate::rank::rank(PATTERN_IDS, query)
 }
 
-pub fn random_pattern(current: Option<&str>) -> String {
-    let current = pattern_id(current);
-    let pool: Vec<&str> = PATTERN_IDS.iter().copied().filter(|id| Some(*id) != current).collect();
-    let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos() as usize).unwrap_or_default();
-    format!("{PREFIX}{}", pool[seed % pool.len()])
-}
-
-pub fn centered(id: &str) -> bool {
-    matches!(id, "city" | "dreams")
-}
-
 pub fn base_color(id: &str) -> Color {
-    let c = patterns().get(id).map(|p| p.base.color).unwrap_or([0.0; 4]);
-    Color::new([c[0] as f32, c[1] as f32, c[2] as f32, c[3] as f32])
+    Color::new(milly_cover::base_color(id))
 }
 
 #[cfg(test)]

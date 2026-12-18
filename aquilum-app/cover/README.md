@@ -18,14 +18,18 @@ Pure cover-pattern CSS parser and pattern model for Milly.
 
 - `motion`: animated cover covers (`city`, `dreams`, `tunnel`), target pixel
   rows and the shared premultiplied `over` / canvas byte-order helpers.
+- Selection/rendering: `DEFAULT_PATTERN`, `pattern_id` (`pattern:`/legacy
+  `builtin:` resolution), `random_pattern`, `centered`, `base_color` and
+  `render_pattern`.
 
 ## Boundaries
 
 - Dependencies: `std` and `image` (city PNG decode/resize). The crate must
   not depend on `aquilum-core`, `milly-kernel`, `milly-export`,
   `milly-plugin-system`, plugins, Masonry, winit, vello or `aquilum-native`.
-- Async cover jobs, tile/image brush caches, pattern selection/suggestions,
-  theme/color conversion and UI stay in `native/src/cover`.
+- Async cover jobs, tile/image brush caches, ranked pattern suggestions
+  (which use the host matcher), `Color` conversion and UI stay in
+  `native/src/cover`.
 - `native/src/cover/raster.rs` and `native/src/cover/motion.rs` re-export the
   rasterizer and motion so existing `crate::cover::*` paths stay
   source-compatible; native `render::{over,in_canvas_order}` delegate to the

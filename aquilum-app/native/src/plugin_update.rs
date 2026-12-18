@@ -3,9 +3,7 @@
 //! The pure permission diff lives in `milly-plugin-system`; localized labels
 //! and UI formatting stay here.
 
-pub use milly_plugin_system::plugin_update::{
-    PERMISSION_IDS, added_permissions, removed_permissions,
-};
+pub use milly_plugin_system::plugin_update::{added_permissions, removed_permissions};
 
 /// Human label for a permission id (used in the update confirmation text).
 pub fn permission_label(id: &str) -> String {

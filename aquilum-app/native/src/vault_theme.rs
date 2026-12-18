@@ -11,7 +11,7 @@ use masonry::peniko::Color;
 use crate::ui::theme;
 use crate::ui::tokens::{self, Theme};
 
-pub use milly_theme::{Colors, ThemeBases, ThemeMode, ThemeValidation, VaultTheme};
+pub use milly_theme::{Colors, ThemeBases, ThemeMode, VaultTheme};
 
 fn hex(color: Color) -> String {
     let [r, g, b, _] = color.to_rgba8().to_u8_array();
@@ -70,7 +70,7 @@ pub fn load(scope: Option<&Path>, name: Option<&str>) -> (Option<VaultTheme>, Op
 }
 
 #[cfg(test)]
-pub fn validate(theme: &VaultTheme) -> ThemeValidation {
+pub fn validate(theme: &VaultTheme) -> milly_theme::ThemeValidation {
     theme.validate(&bases())
 }
 
