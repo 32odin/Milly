@@ -5,7 +5,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Counter avoids the dictation capsule** — the note word/character
+- Last slice: **BM25F and tunable setting explanations** — Analysis method
+  switches and the BM25F parameters (`k1`, `k3`, title/text `b`, title weight)
+  now have en/ru hints describing what each value does; the accent color field
+  explains `#rrggbb`, MCP port explains the local endpoint, and the dictation
+  button switch explains what it shows. Hints are part of settings search.
+- Previous slice: **Counter avoids the dictation capsule** — the note word/character
   counter lifts above the bottom-right dictation capsule whenever the capsule is
   visible (idle or active), recalculated on dictation state changes and note
   rebuilds; a test asserts the painted counter rect and capsule rect do not

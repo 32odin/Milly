@@ -75,7 +75,7 @@ pub(super) fn mcp(config: &AppConfig, ctx: &Context) -> Vec<Block> {
                 }
             }),
             info(t("settings.mcp.status"), None, status),
-            row(t("settings.mcp.port"), None, Control::Number(port), |c, v| c.mcp.port = number(v) as u16),
+            row(t("settings.mcp.port"), Some(t("settings.mcp.portHint")), Control::Number(port), |c, v| c.mcp.port = number(v) as u16),
             row(
                 t("settings.mcp.token"),
                 Some(t("settings.mcp.tokenHint")),

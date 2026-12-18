@@ -119,7 +119,7 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             Control::Buttons(vec![Button::new(t("settings.ui.exportThemeButton"), Action::ExportTheme)]),
         ));
     }
-    display.push(row(t("settings.ui.primaryColor"), None, Control::Color(config.ui.primary_color.clone()), |c, v| {
+    display.push(row(t("settings.ui.primaryColor"), Some(t("settings.ui.primaryColorHint")), Control::Color(config.ui.primary_color.clone()), |c, v| {
         if let Some([r, g, b]) = crate::ui::theme::parse_hex(&text(v)) {
             c.ui.primary_color = format!("#{r:02x}{g:02x}{b:02x}");
         }

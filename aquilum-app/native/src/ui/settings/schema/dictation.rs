@@ -34,7 +34,7 @@ pub(super) fn dictation(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     );
     let microphone = device("microphone", "systemDefault", &state.devices.inputs, &config.dictation.microphone, Setter::Microphone);
     let playback = device("playback", "allOutputs", &state.devices.outputs, &config.dictation.playback, Setter::Playback);
-    let button = row(t("settings.dictation.showButton"), None, Control::Switch(config.dictation.show_button), |c, value| c.dictation.show_button = flag(value));
+    let button = row(t("settings.dictation.showButton"), Some(t("settings.dictation.showButtonHint")), Control::Switch(config.dictation.show_button), |c, value| c.dictation.show_button = flag(value));
     let mut rows = vec![model, files(state, tier)];
     if Source::CHOICES.len() > 1 { rows.push(source); }
     rows.push(microphone);

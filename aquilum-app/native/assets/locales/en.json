@@ -338,6 +338,7 @@
       "homePage": "Home page",
       "homePageHint": "Note for the home button in this knowledge base; empty — no button",
       "primaryColor": "Accent color",
+      "primaryColorHint": "Color in #rrggbb format, for example #e05a2b — pick it in the palette or type the value",
       "animations": "Animations",
       "animationsHint": "Smooth dialogs, panels and tabs, switches, focus mode and graph transitions. When off, everything changes at once",
       "motion": "Motion character",
@@ -445,12 +446,20 @@
     "analysis": {
       "methods": "Analysis methods",
       "bm25f": "BM25F — text similarity",
+      "bm25fHint": "Ranks related notes by how well their title and text match the words of the open note",
       "adamicAdar": "Adamic-Adar — link graph",
+      "adamicAdarHint": "Finds related notes through shared links: notes linked by the same notes score higher",
       "wiki": "Wiki — Wikipedia search",
+      "wikiHint": "Searches Wikipedia by the text of the open note and lists matching articles as links",
       "bm25fParams": "BM25F parameters",
+      "k1Hint": "How fast repeated words stop raising the score: lower values reach the ceiling sooner, higher values reward word frequency longer",
+      "k3Hint": "How much repeated words in the search query raise the score: the higher the value, the more they count",
       "bTitle": "b (title)",
+      "bTitleHint": "Normalizes title matches by title length: 0 does not penalize long titles, 1 makes a long title weaken the match the most",
       "bBody": "b (text)",
-      "titleWeight": "Title weight"
+      "bBodyHint": "Normalizes text matches by note length: 0 does not penalize long notes, 1 makes a long note weaken the match the most",
+      "titleWeight": "Title weight",
+      "titleWeightHint": "How many times a match in the title outweighs a match in the text"
     },
     "mcp": {
       "section": "MCP server",
@@ -461,6 +470,7 @@
       "starting": "Starting…",
       "off": "Off",
       "port": "Port",
+      "portHint": "Local server port on 127.0.0.1. If the port is busy, pick a free one and reconnect AI agents",
       "token": "Access token",
       "tokenHint": "Sent in the Authorization header",
       "newToken": "New token",
@@ -658,6 +668,7 @@
       "title": "Dictation",
       "model": "Model",
       "showButton": "Show dictation button in notes",
+      "showButtonHint": "Shows the dictation button in the corner of notes; while dictating, it is replaced by the recording controls",
       "modelHint": "Light is faster and suits slow computers. Accurate adds punctuation and understands speech better.",
       "tier": {
         "light": "Light",

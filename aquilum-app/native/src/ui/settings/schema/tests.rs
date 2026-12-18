@@ -381,6 +381,59 @@ fn contrast_profile_row_selects_high_contrast() {
 }
 
 #[test]
+fn bm25f_and_tunable_settings_explain_their_meaning() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let ctx = Context::new(1.0);
+    let rows = |section: Section| blocks(section, &config, &ctx).into_iter().flat_map(|block| block.rows).collect::<Vec<_>>();
+    let analysis = rows(Section::Analysis);
+    for label in [
+        "settings.analysis.bm25f",
+        "settings.analysis.adamicAdar",
+        "settings.analysis.wiki",
+        "settings.analysis.bTitle",
+        "settings.analysis.bBody",
+        "settings.analysis.titleWeight",
+    ] {
+        let row = analysis.iter().find(|row| row.label == t(label)).unwrap_or_else(|| panic!("missing {label}"));
+        assert!(row.description.as_deref().is_some_and(|description| !description.trim().is_empty()), "{label} has no explanation");
+    }
+    for label in ["k1", "k3"] {
+        let row = analysis.iter().find(|row| row.label == label).unwrap_or_else(|| panic!("missing {label}"));
+        assert_eq!(row.description.as_deref(), Some(t(&format!("settings.analysis.{label}Hint")).as_str()), "{label} is explained");
+    }
+    let accent = rows(Section::Ui)
+        .into_iter()
+        .find(|row| row.label == t("settings.ui.primaryColor"))
+        .expect("accent row");
+    assert!(accent.description.as_deref().is_some_and(|description| description.contains("#rrggbb")), "accent color explains the hex format");
+    if crate::system::DESKTOP {
+        let port = rows(Section::Mcp).into_iter().find(|row| row.label == t("settings.mcp.port")).expect("MCP port row");
+        assert!(port.description.as_deref().is_some_and(|description| description.contains("127.0.0.1")), "port explains where the server listens");
+    }
+    let mut ctx = Context::new(1.0);
+    ctx.dictation = Some(DictationState {
+        english: false,
+        installed: None,
+        progress: crate::dictation::Progress::Idle,
+        disk: 0,
+        devices: Default::default(),
+    });
+    let button = blocks(Section::Dictation, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .find(|row| row.label == t("settings.dictation.showButton"))
+        .expect("dictation button row");
+    assert!(button.description.as_deref().is_some_and(|description| !description.trim().is_empty()), "dictation button explains what it toggles");
+    for query in ["#rrggbb", "word frequency"] {
+        assert!(
+            crate::ui::settings::find(&config, &ctx, query).iter().any(|hit| matches!(hit.section, Section::Ui | Section::Analysis)),
+            "hints are searchable: {query}"
+        );
+    }
+}
+
+#[test]
 fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25f() {
     let _lock = crate::i18n::locked("ru");
     let config = AppConfig::default();

@@ -15,19 +15,34 @@ pub(super) fn analysis(config: &AppConfig) -> Vec<Block> {
     let methods = Block {
         title: t("settings.analysis.methods"),
         rows: vec![
-            row(t("settings.analysis.bm25f"), None, Control::Switch(a.enable_bm25f), |c, v| c.analysis.enable_bm25f = flag(v)),
-            row(t("settings.analysis.adamicAdar"), None, Control::Switch(a.enable_adamic_adar), |c, v| {
-                c.analysis.enable_adamic_adar = flag(v);
-            }),
-            row(t("settings.analysis.wiki"), None, Control::Switch(a.enable_wikixiv), |c, v| c.analysis.enable_wikixiv = flag(v)),
+            row(
+                t("settings.analysis.bm25f"),
+                Some(t("settings.analysis.bm25fHint")),
+                Control::Switch(a.enable_bm25f),
+                |c, v| c.analysis.enable_bm25f = flag(v),
+            ),
+            row(
+                t("settings.analysis.adamicAdar"),
+                Some(t("settings.analysis.adamicAdarHint")),
+                Control::Switch(a.enable_adamic_adar),
+                |c, v| {
+                    c.analysis.enable_adamic_adar = flag(v);
+                },
+            ),
+            row(
+                t("settings.analysis.wiki"),
+                Some(t("settings.analysis.wikiHint")),
+                Control::Switch(a.enable_wikixiv),
+                |c, v| c.analysis.enable_wikixiv = flag(v),
+            ),
         ],
     };
     if !a.enable_bm25f {
         return vec![methods];
     }
     let p = &a.bm25f_params;
-    let param = |label: String, value: f32, min, max, step, set: fn(&mut AppConfig, &Value)| {
-        row(label, None, Control::Number(Number::new(round2(f64::from(value)), min, max, step)), set)
+    let param = |label: String, hint: String, value: f32, min, max, step, set: fn(&mut AppConfig, &Value)| {
+        row(label, Some(hint), Control::Number(Number::new(round2(f64::from(value)), min, max, step)), set)
     };
     let s = &config.search;
     let params = Block {
@@ -45,11 +60,15 @@ pub(super) fn analysis(config: &AppConfig) -> Vec<Block> {
                 Control::Number(Number::new(s.max_query_terms as f64, 8.0, 128.0, 1.0)),
                 |c, v| c.search.max_query_terms = number(v) as usize,
             ),
-            param("k1".into(), p.k1, 0.1, 3.0, 0.1, |c, v| c.analysis.bm25f_params.k1 = number(v) as f32),
-            param("k3".into(), p.k3, 1.0, 20.0, 0.5, |c, v| c.analysis.bm25f_params.k3 = number(v) as f32),
-            param(t("settings.analysis.bTitle"), p.b_title, 0.0, 1.0, 0.05, |c, v| c.analysis.bm25f_params.b_title = number(v) as f32),
-            param(t("settings.analysis.bBody"), p.b_body, 0.0, 1.0, 0.05, |c, v| c.analysis.bm25f_params.b_body = number(v) as f32),
-            param(t("settings.analysis.titleWeight"), p.title_weight, 0.5, 10.0, 0.1, |c, v| {
+            param("k1".into(), t("settings.analysis.k1Hint"), p.k1, 0.1, 3.0, 0.1, |c, v| c.analysis.bm25f_params.k1 = number(v) as f32),
+            param("k3".into(), t("settings.analysis.k3Hint"), p.k3, 1.0, 20.0, 0.5, |c, v| c.analysis.bm25f_params.k3 = number(v) as f32),
+            param(t("settings.analysis.bTitle"), t("settings.analysis.bTitleHint"), p.b_title, 0.0, 1.0, 0.05, |c, v| {
+                c.analysis.bm25f_params.b_title = number(v) as f32;
+            }),
+            param(t("settings.analysis.bBody"), t("settings.analysis.bBodyHint"), p.b_body, 0.0, 1.0, 0.05, |c, v| {
+                c.analysis.bm25f_params.b_body = number(v) as f32;
+            }),
+            param(t("settings.analysis.titleWeight"), t("settings.analysis.titleWeightHint"), p.title_weight, 0.5, 10.0, 0.1, |c, v| {
                 c.analysis.bm25f_params.title_weight = number(v) as f32;
             }),
         ],
