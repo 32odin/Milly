@@ -5,6 +5,7 @@ pub mod app_core;
 pub mod bases;
 pub mod documents;
 pub mod files;
+pub mod frontmatter;
 pub mod history;
 pub(crate) use milly_sync::server as http;
 pub mod link_title;

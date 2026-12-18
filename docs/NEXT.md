@@ -5,11 +5,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Query ranking in core** — `order`/`rank` moved from
+- Last slice: **Vault frontmatter helpers in core** - frontmatter keys,
+  aliases, `Fields` parsing/setters, templates, page parsing and note bounds
+  helpers moved from `native/src/frontmatter` into
+  `aquilum-core::frontmatter` beside the analyzer and file modules, with their
+  tests; native is a thin re-export adapter. Core frontmatter tests (7), native
+  checks and the full health audit pass.
+- Previous slice: **Query ranking in core** - `order`/`rank` moved from
   `native/src/rank.rs` into `aquilum-core::text::rank` beside the matcher,
   with its ranking test; native is a thin re-export adapter. Core rank test
   (1) and the full health audit pass.
-- Previous slice: **Path helpers in core** — `join`, `relative`, `absolute` and
+- Previous slice: **Path helpers in core** - `join`, `relative`, `absolute` and
   `tree_folder` moved from `native/src/paths.rs` into `aquilum-core::paths`
   beside `percent_decode`; `tree_folder` is now available on every platform
   and native keeps a thin re-export adapter (`tree_folder` only on Android).
@@ -341,8 +347,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move `native/src/frontmatter`
-   helpers into `aquilum-core` beside the analyzer and file modules, keeping a
+1. **Continue unloading `native`**: next move history diff conversion
+   (`Change`, `diff`, `hunk_lines` from `native/src/history/diff.rs`) into
+   `aquilum-core::history::diff` beside the history changes module, keeping a
    thin native re-export; then inspect other host-independent helpers. See
    [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub

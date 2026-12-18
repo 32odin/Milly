@@ -1,7 +1,7 @@
 use std::ops::Range;
 
-use aquilum_core::search::analyzer::frontmatter::{bounds, set as set_head};
-use aquilum_core::search::fields::{Field, FieldKind, note_fields};
+use crate::search::analyzer::frontmatter::{bounds, set as set_head};
+use crate::search::fields::{Field, FieldKind, note_fields};
 
 use super::{BOOK_TYPE, COVER, TYPE, is_key, names};
 
@@ -30,7 +30,10 @@ pub fn parse(text: &str) -> Option<Fields> {
 }
 
 pub fn set(head: &str, fields: &[(&str, String)]) -> Option<(Range<usize>, String)> {
-    let updates = fields.iter().map(|(key, value)| (*key, Some(value.as_str()).filter(|value| !value.is_empty()))).collect::<Vec<_>>();
+    let updates = fields
+        .iter()
+        .map(|(key, value)| (*key, Some(value.as_str()).filter(|value| !value.is_empty())))
+        .collect::<Vec<_>>();
     set_head(head, &updates, is_key).ok().flatten()
 }
 
@@ -40,7 +43,9 @@ mod tests {
     use crate::frontmatter::{BOOK_COVER, BOOK_FILE, PAGE_COVER, PAGE_COVER_POSITION};
 
     fn apply(head: &str, fields: &[(&str, String)]) -> String {
-        set(head, fields).map_or(head.to_owned(), |(range, insert)| format!("{}{insert}{}", &head[..range.start], &head[range.end..]))
+        set(head, fields).map_or(head.to_owned(), |(range, insert)| {
+            format!("{}{insert}{}", &head[..range.start], &head[range.end..])
+        })
     }
 
     #[test]
@@ -51,11 +56,17 @@ mod tests {
         assert_eq!(fields.text(PAGE_COVER), Some("pattern:polka"));
         assert_eq!(fields.text("tags"), None);
         let next = apply(doc, &[(PAGE_COVER, "pattern:weave".into())]);
-        assert_eq!(next, "---\ncover: True\ntype: book\npage_cover_url: pattern:weave\ntags: [a, b]\n---\nтекст");
+        assert_eq!(
+            next,
+            "---\ncover: True\ntype: book\npage_cover_url: pattern:weave\ntags: [a, b]\n---\nтекст"
+        );
         let next = apply(&next, &[(PAGE_COVER_POSITION, "30%".into())]);
         assert!(next.contains("\npage_cover_position: 30%\n---"));
         let next = apply(&next, &[(COVER, String::new()), (PAGE_COVER, String::new())]);
-        assert_eq!(next, "---\ntype: book\ntags: [a, b]\npage_cover_position: 30%\n---\nтекст");
+        assert_eq!(
+            next,
+            "---\ntype: book\ntags: [a, b]\npage_cover_position: 30%\n---\nтекст"
+        );
         assert_eq!(parse("текст"), None);
     }
 
@@ -67,14 +78,20 @@ mod tests {
         assert_eq!(fields.text(PAGE_COVER), Some("pattern:polka"));
         assert_eq!(fields.text(BOOK_COVER), Some("Files/x.png"));
         let next = apply(doc, &[(PAGE_COVER, "pattern:weave".into())]);
-        assert_eq!(next, "---\nCover: true\npage_cover: pattern:weave\nBOOK_COVER: Files/x.png\n---\nтекст");
+        assert_eq!(
+            next,
+            "---\nCover: true\npage_cover: pattern:weave\nBOOK_COVER: Files/x.png\n---\nтекст"
+        );
     }
 
     #[test]
     fn several_fields_are_applied_in_order_and_a_note_without_fields_gets_a_block() {
         let doc = "---\ntype: book\n---\nтекст";
         let next = apply(doc, &[(BOOK_FILE, "Files/a.epub".into()), (COVER, "true".into())]);
-        assert_eq!(next, "---\ntype: book\nПуть к файлу: Files/a.epub\ncover: true\n---\nтекст");
+        assert_eq!(
+            next,
+            "---\ntype: book\nПуть к файлу: Files/a.epub\ncover: true\n---\nтекст"
+        );
         assert_eq!(apply("текст", &[(COVER, "true".into())]), "---\ncover: true\n---\nтекст");
         assert_eq!(set(doc, &[]), None);
         assert_eq!(set(doc, &[(COVER, String::new())]), None);

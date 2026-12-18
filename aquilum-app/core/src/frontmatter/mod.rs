@@ -1,7 +1,14 @@
+//! Vault frontmatter constants, key aliases and note helpers.
+//!
+//! The generic YAML frontmatter scanning and rewriting primitives live in
+//! [`crate::search::analyzer::frontmatter`]; this module layers Milly's
+//! vault-specific keys and typed field access on top.
+
 mod fields;
 
-use aquilum_core::search::analyzer::frontmatter::bounds;
-use aquilum_core::text::content::Content;
+use crate::files::document;
+use crate::search::analyzer::frontmatter::{bounds, same_key};
+use crate::text::content::Content;
 
 pub use fields::{Fields, parse, set};
 
@@ -46,26 +53,29 @@ fn aliases(key: &str) -> &'static [&'static str] {
     }
 }
 
-pub(crate) fn names(key: &str) -> impl Iterator<Item = String> {
-    std::iter::once(key).chain(aliases(key).iter().copied()).map(str::to_lowercase)
+/// Lowercased canonical key followed by its accepted aliases.
+pub fn names(key: &str) -> impl Iterator<Item = String> + use<'_> {
+    std::iter::once(key)
+        .chain(aliases(key).iter().copied())
+        .map(str::to_lowercase)
 }
 
 pub fn suggest_keys(query: &str) -> Vec<String> {
-    crate::rank::rank(KEYS, query)
+    crate::text::rank::rank(KEYS, query)
 }
 
 pub fn is_key(found: &str, key: &str) -> bool {
-    names(key).any(|name| aquilum_core::search::analyzer::frontmatter::same_key(found, &name))
+    names(key).any(|name| same_key(found, &name))
 }
 
-pub use aquilum_core::search::analyzer::frontmatter::{Bounds, fence};
+pub use crate::search::analyzer::frontmatter::{Bounds, fence};
 
 pub fn bounds_of(text: &dyn Content) -> Option<Bounds> {
-    bounds(&aquilum_core::files::document::head(text).ok()?)
+    bounds(&document::head(text).ok()?)
 }
 
 pub fn head(text: &dyn Content) -> String {
-    let mut head = aquilum_core::files::document::head(text).unwrap_or_default();
+    let mut head = document::head(text).unwrap_or_default();
     head.truncate(bounds(&head).map_or(0, |found| found.body));
     head
 }
@@ -75,7 +85,10 @@ pub fn end(text: &str) -> Option<usize> {
 }
 
 pub fn template(fields: &[(&str, &str)]) -> String {
-    let lines: String = fields.iter().map(|(key, value)| format!("{key}: {value}\n")).collect();
+    let lines: String = fields
+        .iter()
+        .map(|(key, value)| format!("{key}: {value}\n"))
+        .collect();
     format!("---\n{lines}---\n")
 }
 

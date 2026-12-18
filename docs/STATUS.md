@@ -64,6 +64,11 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Vault frontmatter helpers in core:** keys, aliases, `Fields`
+  parsing/setters, templates, page parsing and note bounds helpers moved from
+  `native/src/frontmatter` into `aquilum-core::frontmatter` with their tests;
+  `native/src/frontmatter.rs` is a thin re-export adapter. Core frontmatter
+  tests (7), native checks and the full health audit pass.
 - **Query ranking in core:** `order`/`rank` moved from `native/src/rank.rs`
   into `aquilum-core::text::rank` beside the matcher with its test; native is
   a thin re-export adapter. Core rank test (1) and the full health audit pass.
