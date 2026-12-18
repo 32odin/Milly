@@ -5,6 +5,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Backlog after the 18.12.2026 manual review: [`BACKLOG.md`](BACKLOG.md) —
+  bottom-overlay overlaps (dictation/counter), performance check on release,
+  BM25F explanations, stale accent picker/swatch, plugin navigation/filtering/
+  real disable gating, table header styling and optional table coordinates,
+  plus related defects found during the audit.
 - Last slice: **Plugin lists and detail overview** — built-in and available
   plugin rows now use tokenised icon tiles (real icons for the existing
   built-ins, source icons otherwise), non-interactive status chips and red
