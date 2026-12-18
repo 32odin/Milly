@@ -14,6 +14,12 @@ pub fn html() -> Option<String> {
     java::read_text(jni_str!("pasteHtml"))
 }
 
+pub fn select(_text: String) {}
+
+pub fn selection() -> Option<String> {
+    None
+}
+
 pub fn png() -> Option<Vec<u8>> {
     let path = java::read_text(jni_str!("pasteImage"))?;
     let bytes = std::fs::read(&path).ok()?;
