@@ -64,6 +64,12 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Native unloading final gate:** `cargo test --workspace --locked` and
+  `clippy-new` pass; the crates created during the unloading series are
+  `cargo fmt --check` clean. `milly-api`, `milly-content` and `milly-export`
+  retain pre-existing rustfmt differences and were left untouched; `cargo-deny`
+  is not installed on the local machine, so CI remains the dependency/license
+  gate.
 - **Settings cursor test stability:** `a_secondary_button_shows_a_hand`
   scrolls the settings content target into view before moving the pointer, so
   it no longer depends on system-font row heights keeping the author button
