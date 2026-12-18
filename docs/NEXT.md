@@ -5,7 +5,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **History diff presentation in core** - `Change`, `diff` and
+- Last slice: **State-file persistence in core** - JSON `load` and atomic
+  `save` moved from `native/src/state_file.rs` into
+  `aquilum-core::state_file`, with tests for round-trip/corrupt files and
+  write failures; native keeps `load` re-exported and `save` with the
+  `report!` error wrapper. Core state-file tests (2), native navigation
+  persistence test (1), native checks and the full health audit pass.
+- Previous slice: **History diff presentation in core** - `Change`, `diff` and
   `hunk_lines` moved from `native/src/history/diff.rs` into
   `aquilum-core::history::diff` beside the history changes module, with their
   two tests; native keeps a thin re-export adapter and integration history
@@ -353,10 +359,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move JSON state-file persistence
-   (`native/src/state_file.rs`) into `aquilum-core::state_file`, keeping the
-   `report!` error wrapper in the native adapter; then inspect other
-   host-independent helpers. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
+1. **Continue unloading `native`**: next move file naming helpers
+   (`sanitize_file_name`, `title_target`, `rename_target` from
+   `native/src/file_ops.rs`) into `aquilum-core::files::names`, keeping a thin
+   native re-export; then inspect other host-independent helpers. See
+   [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.

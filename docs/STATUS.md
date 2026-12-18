@@ -64,6 +64,12 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **State-file persistence in core:** JSON `load` and atomic `save` moved from
+  `native/src/state_file.rs` into `aquilum-core::state_file` with tests for
+  round-trip/corrupt files and write failures; `native/src/state_file.rs` keeps
+  `load` re-exported and `save` with the `report!` error wrapper. Core
+  state-file tests (2), native navigation persistence test (1), native checks
+  and the full health audit pass.
 - **History diff presentation in core:** `Change`, `diff` and `hunk_lines`
   moved from `native/src/history/diff.rs` into `aquilum-core::history::diff`
   with their two tests; native keeps a thin re-export adapter and its

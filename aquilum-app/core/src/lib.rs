@@ -20,6 +20,7 @@ pub mod search;
 pub mod settings;
 pub mod speech;
 pub(crate) mod sqlite;
+pub mod state_file;
 pub mod sync;
 pub mod text;
 pub mod threads;
