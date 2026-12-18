@@ -462,6 +462,16 @@ frontmatter; YAML hidden/source and inline title/counter changes rebuild the
 note live; spellcheck drives the system IME hint. Visual references for the
 editor settings page and note screens were refreshed.
 
+## Follow-up - Calm colour themes (done)
+
+Appearance adds two built-in calm palettes: **Paper** (warm paper light) and
+**Dusk** (muted green-slate dark). They override the semantic surface tokens
+(canvas, surfaces, sidebar, tabs, dialog, blocks, code, settings panel, solid
+and table borders) while keeping accent recolouring, high-contrast profiles
+and explicit light/dark behaviour. The theme selector is now a six-option
+dropdown so it fits compact screens; tests cover token differences, contrast,
+accent recolouring, high contrast and live selection from Appearance.
+
 ## Follow-up - What's new dialog (done)
 
 Settings → System adds a What's new button that opens a scrollable modal with

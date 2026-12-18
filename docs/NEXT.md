@@ -5,7 +5,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **What's new dialog** — Settings → System now has a What's new
+- Last slice: **Calm colour themes** — Appearance now offers «Paper» (warm
+  light) and «Dusk» (muted dark) alongside System/Light/Dark/Night in a
+  dropdown; both override the key canvas/surface/sidebar/tabs/dialog/panel/
+  block/code/table-border tokens while keeping accent recolouring, high
+  contrast and explicit light/dark sides, and are covered by theme and
+  Appearance-dropdown tests.
+- Previous slice: **What's new dialog** — Settings → System now has a What's new
   button that opens a scrollable modal with the latest non-empty section of
   the embedded `CHANGELOG.md`, localized section headings and no deferred
   items; it closes with the Done button, header close or Escape, and keeps the

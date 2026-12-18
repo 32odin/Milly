@@ -367,7 +367,7 @@ fn parse(raw: Option<&str>) -> Option<Color> {
 }
 
 fn is_builtin(name: &str) -> bool {
-    matches!(name, "light" | "dark" | "night" | "system")
+    matches!(name, "light" | "dark" | "night" | "paper" | "dusk" | "system")
 }
 
 fn safe_name(name: &str) -> bool {

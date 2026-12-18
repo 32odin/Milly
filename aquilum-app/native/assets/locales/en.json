@@ -244,6 +244,8 @@
     "light": "Light",
     "dark": "Dark",
     "night": "Night",
+    "paper": "Paper",
+    "dusk": "Dusk",
     "system": "System"
   },
   "night": {

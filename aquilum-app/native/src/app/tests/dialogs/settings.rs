@@ -9,26 +9,11 @@ fn settings_dialog_applies_changes() {
     h.click(242.0, 578.0);
     assert_eq!(h.section(), Some(Section::Ui));
 
-    let choices: Vec<_> = match &h.app.popup {
-        Some(Popup::Settings { dialog, .. }) => dialog
-            .bindings
-            .iter()
-            .filter_map(|(id, binding)| matches!(binding, Binding::Choice(_)).then_some(*id))
-            .collect(),
-        _ => panic!("settings are not open"),
-    };
-    let themes = choices
-        .into_iter()
-        .find(|id| {
-            h.root
-                .get_widget(*id)
-                .and_then(|widget| widget.downcast::<crate::ui::settings::controls::Segmented>())
-                .is_some_and(|widget| widget.inner().options().iter().any(|option| option == &crate::i18n::t("theme.light")))
-        })
-        .expect("theme segmented control");
-    let widget = h.root.get_widget(themes).unwrap();
-    let light = widget.downcast::<crate::ui::settings::controls::Segmented>().unwrap().inner().segment(1).unwrap().center() + widget.ctx().bounding_box().origin().to_vec2();
-    h.click(light.x, light.y);
+    let themes = h.binding("theme dropdown", |binding| {
+        matches!(binding, Binding::Dropdown { options, .. } if options.iter().any(|option| option == &crate::i18n::t("theme.light")))
+    });
+    h.act(themes, crate::ui::settings::controls::Changed::OpenMenu(masonry::kurbo::Rect::new(700.0, 300.0, 900.0, 330.0)));
+    h.choose(1);
     assert_eq!(h.config().ui.theme, "light");
     assert_eq!(h.section(), Some(Section::Ui));
 

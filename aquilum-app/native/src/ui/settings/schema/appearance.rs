@@ -52,7 +52,7 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     let theme = row(
         t("settings.ui.theme"),
         None,
-        Control::Segmented {
+        Control::Dropdown {
             options: THEMES.iter().map(|theme| t(&format!("theme.{theme}"))).collect(),
             selected: position(&THEMES, &config.ui.theme.as_str()),
         },

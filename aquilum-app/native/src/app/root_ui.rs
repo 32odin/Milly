@@ -37,7 +37,7 @@ impl App {
             .theme
             .as_deref()
             .unwrap_or(&config.ui.theme);
-        if !matches!(theme, "light" | "dark" | "night") {
+        if !matches!(theme, "light" | "dark" | "night" | "paper" | "dusk") {
             self.restyle(root, false, None);
         }
     }

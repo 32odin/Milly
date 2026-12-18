@@ -162,25 +162,80 @@ pub fn apply_setting(setting: &str, system_dark: bool, primary: &str) {
     apply_setting_with_contrast(setting, system_dark, primary, Contrast::Standard.key());
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Calm {
+    Paper,
+    Dusk,
+}
+
+fn calm_of(setting: &str) -> Option<Calm> {
+    match setting {
+        "paper" => Some(Calm::Paper),
+        "dusk" => Some(Calm::Dusk),
+        _ => None,
+    }
+}
+
 pub fn apply_setting_with_contrast(setting: &str, system_dark: bool, primary: &str, contrast: &str) {
-    let dark = match setting {
-        "dark" | "night" => true,
-        "light" => false,
-        _ => system_dark,
+    let (dark, calm) = match setting {
+        "dark" | "night" => (true, None),
+        "dusk" => (true, Some(Calm::Dusk)),
+        "light" => (false, None),
+        "paper" => (false, Some(Calm::Paper)),
+        _ => (system_dark, None),
     };
     let rgb = parse_hex(primary).unwrap_or(DEFAULT_PRIMARY);
     *PRIMARY.lock().unwrap_or_else(|e| e.into_inner()) = rgb;
-    publish(resolved(dark, rgb, Contrast::from_setting(contrast)), dark);
+    publish(resolved(dark, rgb, Contrast::from_setting(contrast), calm), dark);
 }
 
-fn resolved(dark: bool, rgb: [u8; 3], contrast: Contrast) -> Arc<Theme> {
-    let theme = themed(dark, rgb);
-    if contrast == Contrast::Standard {
-        return theme;
+fn resolved(dark: bool, rgb: [u8; 3], contrast: Contrast, calm: Option<Calm>) -> Arc<Theme> {
+    let base = themed(dark, rgb);
+    if contrast == Contrast::Standard && calm.is_none() {
+        return base;
     }
-    let mut high = *theme;
-    apply_high_contrast(&mut high, dark);
-    Arc::new(high)
+    let mut custom = *base;
+    if let Some(calm) = calm {
+        apply_calm(&mut custom, calm);
+    }
+    if contrast == Contrast::High {
+        apply_high_contrast(&mut custom, dark);
+    }
+    Arc::new(custom)
+}
+
+fn calm_color(hex: &str) -> Color {
+    let [r, g, b] = parse_hex(hex).expect("valid calm theme colour");
+    Color::from_rgba8(r, g, b, 255)
+}
+
+fn apply_calm(theme: &mut Theme, calm: Calm) {
+    let (canvas, surface, raised, sidebar, tabs, dialog, block, panel, code, settings, border) = match calm {
+        Calm::Paper => (
+            "#f7f3eb", "#efe9df", "#ebe3d6", "#f0eadf", "#ede6da", "#faf6ef", "#f2ece2", "#f4eee5", "#eae2d4", "#f1ebe1", "#d8cebd",
+        ),
+        Calm::Dusk => (
+            "#15201d", "#1d2b27", "#24342f", "#192521", "#1d2b27", "#22322d", "#21302b", "#192521", "#202e2a", "#23332e", "#344a43",
+        ),
+    };
+    let canvas = calm_color(canvas);
+    theme.bg_canvas = canvas;
+    theme.bg_surface = calm_color(surface);
+    theme.bg_surface_raised = calm_color(raised);
+    theme.bg_sunken = theme.bg_surface;
+    theme.editor_bg = canvas;
+    theme.graph_backdrop = canvas;
+    theme.sidebar_bg = calm_color(sidebar);
+    theme.tabs_bg = calm_color(tabs);
+    theme.tab_bg_active = canvas;
+    theme.dialog_bg = calm_color(dialog);
+    theme.block_bg = calm_color(block);
+    theme.panel_bg = calm_color(panel);
+    theme.graph_settings_bg = calm_color(settings);
+    theme.editor_code_bg = calm_color(code);
+    let border = calm_color(border);
+    theme.border_solid = border;
+    theme.editor_table_border = border;
 }
 
 fn apply_high_contrast(theme: &mut Theme, dark: bool) {

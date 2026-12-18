@@ -3,23 +3,23 @@ use crate::ui::editor::TextAction;
 use crate::ui::settings::Binding;
 
 fn theme_control(h: &Harness) -> masonry::core::WidgetId {
-    let choices: Vec<_> = match &h.app.popup {
+    match &h.app.popup {
         Some(Popup::Settings { dialog, .. }) => dialog
             .bindings
             .iter()
-            .filter_map(|(id, binding)| matches!(binding, Binding::Choice(_)).then_some(*id))
-            .collect(),
+            .find_map(|(id, binding)| match binding {
+                Binding::Dropdown { options, .. } if options.iter().any(|option| option == &crate::i18n::t("theme.light")) => Some(*id),
+                _ => None,
+            })
+            .expect("переключатель темы"),
         _ => panic!("настройки не открыты"),
-    };
-    choices
-        .into_iter()
-        .find(|id| {
-            h.root
-                .get_widget(*id)
-                .and_then(|widget| widget.downcast::<crate::ui::settings::controls::Segmented>())
-                .is_some_and(|widget| widget.inner().options().iter().any(|option| option == &crate::i18n::t("theme.light")))
-        })
-        .expect("переключатель темы")
+    }
+}
+
+fn choose_theme(h: &mut Harness, index: usize) {
+    let themes = theme_control(h);
+    h.act(themes, crate::ui::settings::controls::Changed::OpenMenu(masonry::kurbo::Rect::new(700.0, 300.0, 900.0, 330.0)));
+    h.choose(index);
 }
 
 fn color_field(h: &Harness) -> masonry::core::WidgetId {
@@ -226,36 +226,49 @@ fn color_picker_opens_with_the_typed_value_and_preview_updates_the_swatch() {
 
 #[test]
 fn the_night_theme_offers_its_own_list_and_remembers_the_choice() {
-    use crate::ui::settings::controls::{Changed, Segmented};
+    use crate::ui::settings::controls::Changed;
     let mut h = Harness::new();
     h.click(242.0, 578.0);
-    let segment = |h: &mut Harness, index: usize| {
-        let themes = theme_control(h);
-        let widget = h.root.get_widget(themes).unwrap();
-        let at = widget.downcast::<Segmented>().unwrap().inner().segment(index).unwrap().center() + widget.ctx().bounding_box().origin().to_vec2();
-        h.click(at.x, at.y);
-    };
     let nights = |h: &Harness| match &h.app.popup {
         Some(Popup::Settings { dialog, .. }) => dialog.bindings.iter().find_map(|(id, b)| matches!(b, Binding::Dropdown { options, .. } if options.contains(&"Тёплая".to_owned())).then_some(*id)),
         _ => None,
     };
     assert!(nights(&h).is_none(), "список ночных тем виден до выбора ночной темы");
 
-    segment(&mut h, 3);
+    choose_theme(&mut h, 3);
     assert_eq!(h.config().ui.theme, "night");
-    let themes = theme_control(&h);
-    let travel = h.root.get_widget(themes).unwrap().downcast::<Segmented>().unwrap().inner().travel();
-    assert!(travel < 3.0, "выбор темы перескочил, а не доехал: {travel}");
     let list = nights(&h).expect("список ночных тем под темой");
     h.act(list, Changed::OpenMenu(masonry::kurbo::Rect::new(700.0, 300.0, 900.0, 330.0)));
     h.choose(1);
     assert_eq!(h.config().ui.night, "warm");
 
-    segment(&mut h, 2);
+    choose_theme(&mut h, 2);
     assert!(nights(&h).is_none(), "список ночных тем остался у тёмной темы");
-    segment(&mut h, 3);
+    choose_theme(&mut h, 3);
     let Some(Popup::Settings { dialog, .. }) = &h.app.popup else { panic!("настройки закрылись") };
     assert!(matches!(dialog.bindings.get(&nights(&h).unwrap()), Some(Binding::Dropdown { selected: 1, .. })), "ночная тема забыла тёплый вариант");
+}
+
+#[test]
+fn calm_themes_apply_from_the_appearance_dropdown() {
+    let mut h = Harness::new();
+    h.open(h.write_note("note.md", "# Calm\n\nText **bold** and `code`."));
+    h.app.open_settings(&mut h.root);
+    h.settle();
+    choose_theme(&mut h, 4);
+    assert_eq!(h.config().ui.theme, "paper");
+    assert!(!theme::is_dark());
+    h.escape();
+    h.settle();
+    h.snapshot("theme-paper.png");
+    h.app.open_settings(&mut h.root);
+    h.settle();
+    choose_theme(&mut h, 5);
+    assert_eq!(h.config().ui.theme, "dusk");
+    assert!(theme::is_dark());
+    h.escape();
+    h.settle();
+    h.snapshot("theme-dusk.png");
 }
 
 #[test]

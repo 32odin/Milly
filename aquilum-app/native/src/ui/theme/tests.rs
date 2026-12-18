@@ -157,6 +157,34 @@ fn highlight_colors_have_light_and_dark_tokens_and_a_custom_hex_path() {
 }
 
 #[test]
+fn calm_themes_tint_surfaces_keep_contrast_and_recolour_the_accent() {
+    use super::colors::contrast;
+    use super::{apply_setting_with_contrast, current, is_dark, test_lock};
+    let _lock = test_lock();
+    let before = super::is_dark();
+    for (setting, dark) in [("paper", false), ("dusk", true)] {
+        apply_setting_with_contrast(setting, !dark, "#1471eb", "standard");
+        let calm = current();
+        assert_eq!(is_dark(), dark, "{setting} sets its own light/dark side");
+        apply_setting_with_contrast(if dark { "dark" } else { "light" }, !dark, "#1471eb", "standard");
+        let base = current();
+        assert_ne!(calm.bg_canvas, base.bg_canvas, "{setting} has its own canvas");
+        assert_eq!(calm.editor_bg, calm.bg_canvas);
+        assert_eq!(calm.graph_backdrop, calm.editor_bg);
+        assert_eq!(calm.dialog_bg, calm.dialog_bg);
+        assert_eq!(calm.border_solid, calm.editor_table_border);
+        assert!(contrast(calm.text_primary, calm.bg_canvas) >= 4.5, "{setting} primary text contrast");
+        assert!(contrast(calm.editor_text, calm.editor_bg) >= 4.5, "{setting} editor text contrast");
+        apply_setting_with_contrast(setting, !dark, "#e05a2b", "standard");
+        let accent = current().bg_accent.to_rgba8().to_u8_array();
+        assert!(accent[0] > accent[2], "{setting} recolours the accent");
+        apply_setting_with_contrast(setting, !dark, "#1471eb", "high");
+        assert_eq!(current().bg_canvas, calm.bg_canvas, "{setting} high contrast keeps the calm canvas");
+    }
+    apply_setting_with_contrast(if before { "dark" } else { "light" }, before, "#1471eb", "standard");
+}
+
+#[test]
 fn high_contrast_profile_strengthens_text_icons_and_borders() {
     use super::colors::contrast;
     use super::{apply_setting_with_contrast, current, test_lock};
