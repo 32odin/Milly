@@ -1,3 +1,10 @@
+//! Pure graph primitives for Milly's note graph.
+//!
+//! This crate owns snapshot decoding, the spatial grid and queries, camera
+//! motion, node metrics, row culling and software rasterization. It depends
+//! only on `std` and `rayon`: the host bridge to `aquilum-core` and all
+//! Masonry widgets, themes and input handling stay in `aquilum-native`.
+
 mod build;
 pub mod camera;
 mod metrics;
@@ -8,8 +15,11 @@ mod snapshot;
 #[cfg(test)]
 mod tests;
 
-pub use metrics::{MAX_NODE_PIXELS, MIN_SPREAD, SUB_PIXEL_RADIUS, dimmed, highlight_state, radius_pixels, world_radius};
-pub use snapshot::load;
+pub use metrics::{
+    MAX_NODE_PIXELS, MIN_SPREAD, SUB_PIXEL_RADIUS, dimmed, highlight_state, radius_pixels,
+    world_radius,
+};
+pub use snapshot::Snapshot;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Bounds {

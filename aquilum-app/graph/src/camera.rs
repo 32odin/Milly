@@ -31,19 +31,36 @@ pub struct Camera {
 
 impl Default for Camera {
     fn default() -> Self {
-        Camera { center_x: 0.0, center_y: 0.0, scale: 1.0, target_scale: 1.0, anchor: None, target: None }
+        Camera {
+            center_x: 0.0,
+            center_y: 0.0,
+            scale: 1.0,
+            target_scale: 1.0,
+            anchor: None,
+            target: None,
+        }
     }
 }
 
 fn fit(bounds: Bounds, width: f64, height: f64) -> (f64, f64, f64) {
-    let scale = (width / (bounds.max_x - bounds.min_x).max(1e-3)).min(height / (bounds.max_y - bounds.min_y).max(1e-3));
-    ((bounds.min_x + bounds.max_x) / 2.0, (bounds.min_y + bounds.max_y) / 2.0, scale.clamp(MIN_SCALE, MAX_SCALE))
+    let scale = (width / (bounds.max_x - bounds.min_x).max(1e-3))
+        .min(height / (bounds.max_y - bounds.min_y).max(1e-3));
+    (
+        (bounds.min_x + bounds.max_x) / 2.0,
+        (bounds.min_y + bounds.max_y) / 2.0,
+        scale.clamp(MIN_SCALE, MAX_SCALE),
+    )
 }
 
 impl Camera {
     pub fn zoom_by(&mut self, factor: f64, offset_x: f64, offset_y: f64) {
         let (world_x, world_y) = self.to_world(offset_x, offset_y);
-        self.anchor = Some(Anchor { offset_x, offset_y, world_x, world_y });
+        self.anchor = Some(Anchor {
+            offset_x,
+            offset_y,
+            world_x,
+            world_y,
+        });
         self.target = None;
         self.target_scale = (self.target_scale * factor).clamp(MIN_SCALE, MAX_SCALE);
     }
@@ -101,11 +118,17 @@ impl Camera {
     }
 
     pub fn to_offset(&self, world_x: f64, world_y: f64) -> (f64, f64) {
-        ((world_x - self.center_x) * self.scale, (self.center_y - world_y) * self.scale)
+        (
+            (world_x - self.center_x) * self.scale,
+            (self.center_y - world_y) * self.scale,
+        )
     }
 
     pub fn to_world(&self, offset_x: f64, offset_y: f64) -> (f64, f64) {
-        (self.center_x + offset_x / self.scale, self.center_y - offset_y / self.scale)
+        (
+            self.center_x + offset_x / self.scale,
+            self.center_y - offset_y / self.scale,
+        )
     }
 
     fn advance_scale(&mut self, step: f64) -> bool {
@@ -123,7 +146,9 @@ impl Camera {
     }
 
     fn advance_center(&mut self, step: f64) -> bool {
-        let Some((x, y)) = self.target else { return false };
+        let Some((x, y)) = self.target else {
+            return false;
+        };
         let (dx, dy) = (x - self.center_x, y - self.center_y);
         if dx.hypot(dy) * self.scale < SETTLED_PIXELS {
             self.center_x = x;
@@ -163,7 +188,16 @@ mod tests {
     #[test]
     fn glides_to_fit_bounds() {
         let mut camera = Camera::default();
-        camera.glide_to(Bounds { min_x: 10.0, min_y: 0.0, max_x: 20.0, max_y: 5.0 }, 1000.0, 1000.0);
+        camera.glide_to(
+            Bounds {
+                min_x: 10.0,
+                min_y: 0.0,
+                max_x: 20.0,
+                max_y: 5.0,
+            },
+            1000.0,
+            1000.0,
+        );
         while camera.advance(1.0 / 60.0) {}
         assert!((camera.center_x - 15.0).abs() < 0.01 && (camera.center_y - 2.5).abs() < 0.01);
         assert!((camera.scale - 100.0).abs() < 1e-9);

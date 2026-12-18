@@ -68,7 +68,11 @@ pub struct Band<'b> {
 impl Band<'_> {
     #[inline]
     fn plot(&mut self, x: i32, y: i32, color: Rgb, alpha: f32) {
-        if x < 0 || y < self.rows.start as i32 || y >= self.rows.end as i32 || x >= self.width as i32 {
+        if x < 0
+            || y < self.rows.start as i32
+            || y >= self.rows.end as i32
+            || x >= self.width as i32
+        {
             return;
         }
         let at = ((y as usize - self.rows.start) * self.width + x as usize) * 4;
@@ -76,17 +80,34 @@ impl Band<'_> {
     }
 }
 
-pub fn bands(width: usize, height: usize, pixels: &mut [u8], back: Rgb, draw: impl Fn(&mut Band<'_>) + Sync) {
+pub fn bands(
+    width: usize,
+    height: usize,
+    pixels: &mut [u8],
+    back: Rgb,
+    draw: impl Fn(&mut Band<'_>) + Sync,
+) {
     if width == 0 || height == 0 || pixels.len() < width * height * 4 {
         return;
     }
     use rayon::prelude::*;
     let fill = [back[0], back[1], back[2], 255];
-    pixels[..width * height * 4].par_chunks_mut(BAND * width * 4).enumerate().for_each(|(index, chunk)| {
-        chunk.chunks_exact_mut(4).for_each(|pixel| pixel.copy_from_slice(&fill));
-        let rows = index * BAND..((index + 1) * BAND).min(height);
-        draw(&mut Band { rows, width, pixels: chunk });
-    });
+    pixels[..width * height * 4]
+        .par_chunks_mut(BAND * width * 4)
+        .enumerate()
+        .for_each(|(index, chunk)| {
+            chunk
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .for_each(|pixel| *pixel = fill);
+            let rows = index * BAND..((index + 1) * BAND).min(height);
+            draw(&mut Band {
+                rows,
+                width,
+                pixels: chunk,
+            });
+        });
 }
 
 pub fn dilate(mask: &[u8], width: usize, height: usize) -> Vec<u8> {

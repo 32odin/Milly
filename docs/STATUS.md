@@ -64,6 +64,13 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Pure graph crate (`milly-graph`):** note-graph primitives (snapshot
+  decoding, adjacency/spatial-grid queries, camera motion, node metrics, row
+  culling and software rasterization) were extracted from `native` into the
+  new `milly-graph` crate (ADR-0045). `native/src/graph.rs` keeps only the
+  `aquilum-core` snapshot bridge and re-exports; `aquilum-health` classifies
+  the crate as pure and scans its sources. `milly-graph` fmt/clippy/tests,
+  native graph tests and the full health audit pass.
 - **Calm colour themes:** `ui.theme` adds `paper` (warm light) and `dusk`
   (muted dark) palettes patched over the base light/dark tokens (canvas,
   surfaces, sidebar, tabs, dialog, blocks, code, table borders), preserving

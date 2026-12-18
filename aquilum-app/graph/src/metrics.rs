@@ -10,7 +10,11 @@ const HIGHLIGHT_FALLOFF: f64 = 0.8;
 const DIMMED_STRENGTH: f64 = 0.28;
 
 pub fn highlight_state(mark: u8) -> f64 {
-    if mark < 1 { 0.0 } else { HIGHLIGHT_FALLOFF.powi(i32::from(mark) - 1) }
+    if mark < 1 {
+        0.0
+    } else {
+        HIGHLIGHT_FALLOFF.powi(i32::from(mark) - 1)
+    }
 }
 
 pub fn dimmed(dimming: f64, state: f64) -> f64 {

@@ -1,0 +1,15 @@
+[package]
+name = "milly-graph"
+version = "0.1.0"
+description = "Pure Milly graph primitives: snapshot decoding, spatial queries, camera motion and software raster"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[dependencies]
+rayon = "1.12"
+
+[lints]
+workspace = true

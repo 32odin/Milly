@@ -5,7 +5,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Calm colour themes** — Appearance now offers «Paper» (warm
+- Last slice: **Graph crate extraction** — pure note-graph primitives
+  (snapshot decoding, graph build, spatial queries, camera motion, node
+  metrics, row culling and software raster) moved from `native` into the new
+  pure `milly-graph` crate (ADR-0045); `native/src/graph.rs` keeps only the
+  `aquilum-core` snapshot bridge and re-exports. Health gates classify and
+  scan the crate; `milly-graph` fmt, clippy and tests pass.
+- Previous slice: **Calm colour themes** — Appearance now offers «Paper» (warm
   light) and «Dusk» (muted dark) alongside System/Light/Dark/Night in a
   dropdown; both override the key canvas/surface/sidebar/tabs/dialog/panel/
   block/code/table-border tokens while keeping accent recolouring, high
@@ -187,13 +193,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Public release**: work through [`RELEASE.md`](RELEASE.md) — tag/GitHub
+1. **Continue unloading `native`**: extract the next self-contained pure
+   module into a focused crate with a thin native adapter and health coverage;
+   candidates are gesture inertia (`fling`/`touchpad` physics), IME
+   synchronization state and other helpers without Masonry/theme/host
+   dependencies (see [`ARCHITECTURE.md`](ARCHITECTURE.md)).
+2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.
-2. **Next product/UI slice**: release is not started yet; pick the next P2
-   idea from [`VISION.ru.md`](VISION.ru.md) (e.g. calm colour themes, the
-   “What's new” screen, local product measurements) or [`ROADMAP.md`](ROADMAP.md).
-3. **Test policy**: narrow per-slice checks; full workspace and visual
+3. **Next product/UI slice**: after native unloading, pick the next P2 idea
+   from [`VISION.ru.md`](VISION.ru.md) (e.g. local product measurements) or
+   [`ROADMAP.md`](ROADMAP.md).
+4. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.
 

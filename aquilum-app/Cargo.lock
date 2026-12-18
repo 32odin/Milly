@@ -315,6 +315,7 @@ dependencies = [
  "milly-editor",
  "milly-editor-ui",
  "milly-export",
+ "milly-graph",
  "milly-kernel",
  "milly-plugin-bases",
  "milly-plugin-books",
@@ -3023,6 +3024,13 @@ dependencies = [
  "pulldown-cmark",
  "tempfile",
  "zip",
+]
+
+[[package]]
+name = "milly-graph"
+version = "0.1.0"
+dependencies = [
+ "rayon",
 ]
 
 [[package]]

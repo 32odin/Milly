@@ -2,7 +2,16 @@ use super::{Band, Disc, Edge, Stamp, blend};
 
 impl Band<'_> {
     pub fn line(&mut self, e: &Edge) {
-        let Some(([mut x0, mut y0], [mut x1, mut y1])) = clip(e.from, e.to, -2.0, self.rows.start as f32 - 2.0, self.width as f32 + 2.0, self.rows.end as f32 + 2.0) else { return };
+        let Some(([mut x0, mut y0], [mut x1, mut y1])) = clip(
+            e.from,
+            e.to,
+            -2.0,
+            self.rows.start as f32 - 2.0,
+            self.width as f32 + 2.0,
+            self.rows.end as f32 + 2.0,
+        ) else {
+            return;
+        };
         let steep = (y1 - y0).abs() > (x1 - x0).abs();
         if steep {
             std::mem::swap(&mut x0, &mut y0);
@@ -31,7 +40,13 @@ impl Band<'_> {
             if x < x0 - 0.5 || x > x1 + 0.5 {
                 continue;
             }
-            let reach = if x < x0 { 1.0 - (x0 - x) } else if x > x1 { 1.0 - (x - x1) } else { 1.0 };
+            let reach = if x < x0 {
+                1.0 - (x0 - x)
+            } else if x > x1 {
+                1.0 - (x - x1)
+            } else {
+                1.0
+            };
             let y = y0 + gradient * (x.clamp(x0, x1) - x0) - 0.5;
             let base = y.floor();
             let fraction = y - base;
@@ -123,10 +138,22 @@ impl Band<'_> {
     }
 }
 
-fn clip(a: [f32; 2], b: [f32; 2], x0: f32, y0: f32, x1: f32, y1: f32) -> Option<([f32; 2], [f32; 2])> {
+fn clip(
+    a: [f32; 2],
+    b: [f32; 2],
+    x0: f32,
+    y0: f32,
+    x1: f32,
+    y1: f32,
+) -> Option<([f32; 2], [f32; 2])> {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let (mut t0, mut t1) = (0.0f32, 1.0f32);
-    for (p, q) in [(-dx, a[0] - x0), (dx, x1 - a[0]), (-dy, a[1] - y0), (dy, y1 - a[1])] {
+    for (p, q) in [
+        (-dx, a[0] - x0),
+        (dx, x1 - a[0]),
+        (-dy, a[1] - y0),
+        (dy, y1 - a[1]),
+    ] {
         if p == 0.0 {
             if q < 0.0 {
                 return None;
@@ -143,5 +170,8 @@ fn clip(a: [f32; 2], b: [f32; 2], x0: f32, y0: f32, x1: f32, y1: f32) -> Option<
             return None;
         }
     }
-    Some(([a[0] + dx * t0, a[1] + dy * t0], [a[0] + dx * t1, a[1] + dy * t1]))
+    Some((
+        [a[0] + dx * t0, a[1] + dy * t0],
+        [a[0] + dx * t1, a[1] + dy * t1],
+    ))
 }

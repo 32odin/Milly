@@ -1,5 +1,4 @@
-use super::snapshot::decode;
-use super::{Graph, Range};
+use super::{Graph, Range, Snapshot};
 
 fn sample() -> Graph {
     Graph::new(
@@ -24,9 +23,19 @@ fn decodes_the_core_snapshot() {
     for v in [1u32, 1, 0, 1] {
         bytes.extend(v.to_le_bytes());
     }
-    let (positions, created, modified, degrees, edges) = decode(&bytes).unwrap();
-    assert_eq!(positions, [[1.0, 2.0], [3.0, 4.0]]);
-    assert_eq!((created, modified, degrees, edges), (vec![10.0, 11.0], vec![12.0, 13.0], vec![1, 1], vec![[0, 1]]));
+    let snapshot = Snapshot::decode(&bytes).unwrap();
+    assert_eq!(snapshot.positions, [[1.0, 2.0], [3.0, 4.0]]);
+    assert_eq!(
+        (snapshot.created.as_slice(), snapshot.modified.as_slice()),
+        (&[10.0, 11.0][..], &[12.0, 13.0][..])
+    );
+    assert_eq!(
+        (snapshot.degrees.as_slice(), snapshot.edges.as_slice()),
+        (&[1, 1][..], &[[0, 1]][..])
+    );
+    let graph = snapshot.into_graph(vec!["a.md".into(), "b.md".into()]);
+    assert_eq!(graph.len(), 2);
+    assert_eq!(graph.neighbours(0), [1]);
 }
 
 #[test]
@@ -39,5 +48,11 @@ fn finds_neighbours_levels_and_nodes() {
     assert_eq!(seen, [(0, 0), (1, 1), (2, 2)]);
     assert_eq!(graph.pick(1.0, 0.0, 100.0, 1.0, 1.0, |_| true), Some(1));
     assert_eq!(graph.pick(3.0, 3.0, 100.0, 1.0, 1.0, |_| true), None);
-    assert_eq!(graph.modified_range, Range { oldest: 4.0, newest: 5.0 });
+    assert_eq!(
+        graph.modified_range,
+        Range {
+            oldest: 4.0,
+            newest: 5.0
+        }
+    );
 }

@@ -4,7 +4,7 @@ use quote::ToTokens;
 use syn::visit_mut::VisitMut;
 use syn::{Attribute, Item, Meta};
 
-const ROOTS: [&str; 13] = [
+const ROOTS: [&str; 14] = [
     "native/src/lib.rs",
     "native/src/main.rs",
     "native/build.rs",
@@ -18,10 +18,11 @@ const ROOTS: [&str; 13] = [
     "plugin-system/src/lib.rs",
     "editor/src/lib.rs",
     "editor-ui/src/lib.rs",
+    "graph/src/lib.rs",
 ];
 const CHECKS: &str = "health/src/lib.rs";
 const CHECK_TESTS: &str = "health/tests";
-const SOURCE_DIRS: [&str; 13] = [
+const SOURCE_DIRS: [&str; 14] = [
     "native/src",
     "core/src",
     "android/src",
@@ -35,6 +36,7 @@ const SOURCE_DIRS: [&str; 13] = [
     "plugin-system/src",
     "editor/src",
     "editor-ui/src",
+    "graph/src",
 ];
 
 /// Plugin crates are discovered from `plugins/*/src/lib.rs`, so a new plugin
