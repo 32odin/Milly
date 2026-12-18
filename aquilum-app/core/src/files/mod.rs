@@ -6,6 +6,7 @@ pub mod entries;
 pub mod error;
 pub mod gate;
 pub mod models;
+pub mod names;
 mod references;
 pub mod rename;
 pub mod relocate;

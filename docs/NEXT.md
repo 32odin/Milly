@@ -5,7 +5,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **State-file persistence in core** - JSON `load` and atomic
+- Last slice: **File naming helpers in core** - `sanitize_file_name`,
+  `title_target` and `rename_target` moved from `native/src/file_ops.rs` into
+  `aquilum-core::files::names` with their two tests; native re-exports them
+  from `file_ops` so existing callers stay unchanged. Core naming tests (2),
+  native file_ops tests (2), native checks and the full health audit pass.
+- Previous slice: **State-file persistence in core** - JSON `load` and atomic
   `save` moved from `native/src/state_file.rs` into
   `aquilum-core::state_file`, with tests for round-trip/corrupt files and
   write failures; native keeps `load` re-exported and `save` with the
@@ -359,10 +364,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move file naming helpers
-   (`sanitize_file_name`, `title_target`, `rename_target` from
-   `native/src/file_ops.rs`) into `aquilum-core::files::names`, keeping a thin
-   native re-export; then inspect other host-independent helpers. See
+1. **Continue unloading `native`**: next move attachment path helpers
+   (`normalize_folder`, `split_name`, `attachments_dir`, `resolve` from
+   `native/src/vault_files.rs`) into `aquilum-core::files::names`, keeping a
+   thin native re-export; then inspect other host-independent helpers. See
    [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
