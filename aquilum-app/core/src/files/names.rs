@@ -2,7 +2,54 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::paths::{absolute, join};
 use crate::search::paths::is_markdown;
+
+/// Normalize a settings folder value into a clean `/`-separated relative path,
+/// dropping empty/`.`/`..`/drive-colon segments and falling back when empty.
+pub fn normalize_folder(folder: &str, fallback: &str) -> String {
+    let segments: Vec<&str> = folder
+        .split(['/', '\\'])
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && *s != "." && *s != ".." && !s.contains(':'))
+        .collect();
+    if segments.is_empty() { fallback.to_owned() } else { segments.join("/") }
+}
+
+/// Resolve the attachment folder setting; a leading `.` folder lives beside
+/// the note when the note is inside the workspace.
+pub fn attachments_dir(folder: &str, workspace: &Path, beside: Option<&Path>) -> PathBuf {
+    let local = folder.trim().split(['/', '\\']).next() == Some(".");
+    let base = beside.filter(|beside| local && beside.starts_with(workspace)).unwrap_or(workspace);
+    absolute(base, &normalize_folder(folder, if local { "" } else { "Files" }))
+}
+
+/// Split a file name into stem and lowercased extension, keeping a fallback
+/// extension for names without one.
+pub fn split_name(name: &str, fallback_ext: &str) -> (String, String) {
+    match name.rfind('.') {
+        Some(dot) if dot > 0 => {
+            let ext = name[dot + 1..].to_lowercase();
+            (name[..dot].to_owned(), if ext.is_empty() { fallback_ext.to_owned() } else { ext })
+        }
+        _ => (name.to_owned(), fallback_ext.to_owned()),
+    }
+}
+
+/// Resolve a local attachment reference relative to the workspace; URLs and
+/// `data:`/`blob:` links have no local path.
+pub fn resolve(workspace: Option<&Path>, value: &str) -> Option<PathBuf> {
+    let value = value.trim();
+    if value.is_empty() || value.starts_with("http") || value.starts_with("data:") || value.starts_with("blob:") {
+        return None;
+    }
+    let value = value.strip_prefix("file:///").or_else(|| value.strip_prefix("file://")).unwrap_or(value);
+    let path = Path::new(value);
+    if path.is_absolute() {
+        return Some(path.to_path_buf());
+    }
+    Some(join(workspace?, value))
+}
 
 /// Replace characters forbidden in file names, collapse whitespace, trim
 /// trailing dots/spaces, limit the length and avoid Windows reserved names.
@@ -64,5 +111,29 @@ mod tests {
         let (to, name) = rename_target(Path::new("/база/Проекты"), " Новые/старые: ").unwrap();
         assert_eq!((to, name.as_str()), (PathBuf::from("/база/Новые старые"), "Новые старые"));
         assert_eq!(rename_target(Path::new("/база/Проекты"), " Проекты "), None);
+    }
+
+    #[test]
+    fn folder_and_names() {
+        assert_eq!(normalize_folder(" a / ../b\\c: /", "Files"), "a/b");
+        assert_eq!((normalize_folder("", "Files"), normalize_folder(" / ", "")), ("Files".into(), String::new()));
+        assert_eq!(split_name("Обложка.PNG", "jpg"), ("Обложка".into(), "png".into()));
+        assert_eq!(split_name(".hidden", "jpg"), (".hidden".into(), "jpg".into()));
+        let root = Path::new("C:/vault");
+        assert_eq!(resolve(Some(root), "Files/a b.png").unwrap(), root.join("Files").join("a b.png"));
+        assert_eq!(resolve(Some(root), "pattern:x").unwrap(), root.join("pattern:x"));
+        assert!(resolve(Some(root), "https://x").is_none());
+    }
+
+    #[test]
+    fn a_folder_starting_with_a_dot_lives_next_to_the_note() {
+        let (root, note) = (Path::new("C:/vault"), Path::new("C:/vault/Flet"));
+        assert_eq!(attachments_dir("./attachments", root, Some(note)), note.join("attachments"));
+        assert_eq!(attachments_dir("./", root, Some(note)), note.join(""));
+        assert_eq!(attachments_dir("./attachments", root, None), root.join("attachments"));
+        assert_eq!(attachments_dir("./attachments", root, Some(Path::new("D:/elsewhere"))), root.join("attachments"));
+        assert_eq!(attachments_dir("attachments", root, Some(note)), root.join("attachments"));
+        assert_eq!(attachments_dir(".attachments", root, Some(note)), root.join(".attachments"));
+        assert_eq!(attachments_dir("", root, Some(note)), root.join("Files"));
     }
 }

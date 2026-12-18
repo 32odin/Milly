@@ -5,7 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **File naming helpers in core** - `sanitize_file_name`,
+- Last slice: **Attachment path helpers in core** - `normalize_folder`,
+  `split_name`, `attachments_dir` and `resolve` moved from
+  `native/src/vault_files.rs` into `aquilum-core::files::names` with their
+  two tests; native re-exports the public helpers and keeps only
+  settings/gate/import wiring. This completes the native unloading series;
+  remaining native modules are host/UI/platform adapters. Core naming tests
+  (4), native checks and the full health audit pass.
+- Previous slice: **File naming helpers in core** - `sanitize_file_name`,
   `title_target` and `rename_target` moved from `native/src/file_ops.rs` into
   `aquilum-core::files::names` with their two tests; native re-exports them
   from `file_ops` so existing callers stay unchanged. Core naming tests (2),
@@ -364,11 +371,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move attachment path helpers
-   (`normalize_folder`, `split_name`, `attachments_dir`, `resolve` from
-   `native/src/vault_files.rs`) into `aquilum-core::files::names`, keeping a
-   thin native re-export; then inspect other host-independent helpers. See
-   [`ARCHITECTURE.md`](ARCHITECTURE.md).
+1. **Native unloading complete**: pure host-independent logic now lives in
+   `aquilum-core`, `milly-*` crates and `aquilum-core::files`/`frontmatter`/
+   `history`/`state_file`; remaining native modules are host/UI/platform
+   adapters. Next run the full workspace/clippy/deny gates for the series,
+   then move to release preparation. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.
