@@ -1,30 +1,44 @@
 use super::*;
 use crate::i18n::t_with;
 
-fn words(h: &Harness) -> String {
-    let caption = h.app.note_ids.as_ref().unwrap().bar.words.unwrap();
+fn counter(h: &Harness) -> String {
+    let caption = h.app.note_ids.as_ref().unwrap().counter.expect("counter caption");
     caption.get(&h.root).unwrap().inner().text().to_owned()
 }
 
 #[test]
-fn the_word_count_skips_frontmatter_and_markdown_markers() {
+fn the_word_and_character_counter_skips_frontmatter() {
     let mut h = Harness::new();
-    let note = h.write_note(
-        "Заметка.md",
-        "---\ntags: [a]\n---\n# Заголовок\n\nдва слова.\n",
-    );
+    let note = h.write_note("words.md", "---\ntags: [a]\n---\n# Title\n\nTwo words.\n");
     h.open(note);
 
     assert_eq!(
-        words(&h),
-        t_with("editor.wordCount", &[("count", "3")]),
-        "frontmatter и решётка не считаются словами"
+        counter(&h),
+        t_with("editor.wordCharCount", &[("words", "3"), ("chars", "17")]),
+        "frontmatter is not counted in words or characters"
     );
 
-    h.replace_body("# Заголовок\n\nодно\n");
-    assert_eq!(words(&h), t_with("editor.wordCount", &[("count", "3")]), "пересчёт отложен на время ввода");
+    h.replace_body("# Title\n\nOne\n");
     assert!(h.app.deadline().is_some());
-
     h.app.tick(&mut h.root, std::time::Instant::now() + std::time::Duration::from_millis(200));
-    assert_eq!(words(&h), t_with("editor.wordCount", &[("count", "2")]));
+    assert_eq!(
+        counter(&h),
+        t_with("editor.wordCharCount", &[("words", "2"), ("chars", "10")]),
+        "the counter updates after the live refresh"
+    );
+}
+
+#[test]
+fn the_counter_can_be_hidden_from_settings() {
+    let mut h = Harness::new();
+    let note = h.write_note("words.md", "one two");
+    h.open(note);
+    assert!(h.app.note_ids.as_ref().unwrap().counter.is_some());
+
+    let mut config = h.app.workspace.core.settings.get_config();
+    config.editor.show_counter = false;
+    h.app.workspace.core.settings.update_config(config).unwrap();
+    h.app.render_note(&mut h.root);
+
+    assert!(h.app.note_ids.as_ref().unwrap().counter.is_none());
 }

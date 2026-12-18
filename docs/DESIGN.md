@@ -146,6 +146,20 @@ widgets.
   live. Reading presets in Settings -> Reading (Compact / Balanced / Calm /
   Custom) set size, line height and column width while preserving the chosen
   family and weight; edited values report Custom.
+- **Editor options:** Settings -> Editor exposes line numbers, indent guides,
+  inline title, the word/character counter, YAML properties (Visible / Hidden /
+  Source), auto-pairing, spellcheck and double line break plus the existing
+  input switches. Line numbers draw in a left gutter using
+  `EDITOR_LINE_NUMBER_GAP` and `editor_line_number_color` and shift text, caret
+  and hit-testing by the gutter width. The counter is the non-interactive
+  `ui::note::Counter` overlay pinned to the bottom-right corner of the note
+  (words · characters, frontmatter excluded, pointer-transparent). YAML
+  `visible` keeps the collapsible metadata toggle, `hidden` removes frontmatter
+  from live preview and `source` shows the raw YAML block. Double line break
+  off collapses empty lines in Markdown preview; on keeps them as vertical
+  spacing between paragraphs (Source mode always shows raw lines). Spellcheck
+  drives the system IME hint; auto-pairing off disables bracket/quote pairing
+  while `==` highlight pairs still work.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

@@ -4,6 +4,7 @@ mod book_file;
 mod cover;
 mod cover_narrow;
 mod cover_render;
+mod display;
 mod find;
 mod grips;
 mod menu;

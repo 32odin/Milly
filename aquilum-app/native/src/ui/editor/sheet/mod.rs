@@ -36,6 +36,7 @@ pub struct Sheet<'a> {
     pub width: f64,
     pub shown: (f64, f64),
     pub chrome: &'a dyn Chrome,
+    pub guides: bool,
 }
 
 impl<'a> Sheet<'a> {

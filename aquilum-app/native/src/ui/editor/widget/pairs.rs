@@ -84,7 +84,9 @@ impl TextEditor {
                 }
                 return true;
             }
-            if let Some(close) = pair_close(c) {
+            if self.smart.pairs
+                && let Some(close) = pair_close(c)
+            {
                 let start = range.start + c.len_utf8();
                 self.dispatch(vec![(range.start..range.start, c.to_string()), (range.end..range.end, close.to_string())], Some((start, start + range.len())), Kind::Typing);
                 return true;
@@ -144,7 +146,7 @@ impl TextEditor {
             }
         }
 
-        if is_closing(c) {
+        if self.smart.pairs && is_closing(c) {
             let next_char = self.doc.after(self.focus).chars().next();
             if next_char == Some(c) {
                 let next_pos = self.focus + c.len_utf8();
@@ -153,7 +155,9 @@ impl TextEditor {
             }
         }
 
-        if let Some(close) = pair_close(c) {
+        if self.smart.pairs
+            && let Some(close) = pair_close(c)
+        {
             let before = self.doc.before(self.focus);
             if (c == '\'' || c == '"' || c == '`') && before.chars().next_back().is_some_and(char::is_alphanumeric) {
                 return false;
@@ -195,7 +199,8 @@ impl TextEditor {
         }
         let prev = before.chars().next_back();
         let next = after.chars().next();
-        if let (Some(p), Some(n)) = (prev, next)
+        if self.smart.pairs
+            && let (Some(p), Some(n)) = (prev, next)
             && is_matching_pair(p, n)
         {
             let from = self.focus - p.len_utf8();

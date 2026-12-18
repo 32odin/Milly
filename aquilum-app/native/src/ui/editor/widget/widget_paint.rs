@@ -25,6 +25,7 @@ impl TextEditor {
         let tm = theme::current();
         let palette = markdown::palette(&tm, color);
         self.clips = self.sheet().under(painter, shown.clone(), &palette);
+        self.paint_line_numbers(painter, shown.clone(), &palette);
         let range = self.selection();
         if !range.is_empty() && ctx.is_focus_target() {
             let sel_color = props.get::<SelectionColor>(ctx.property_cache()).color;
@@ -59,7 +60,7 @@ impl TextEditor {
     }
 
     pub(super) fn sheet(&self) -> Sheet<'_> {
-        Sheet { doc: &self.doc, shift: self.shift(), width: self.inner_width(), shown: self.painted, chrome: self }
+        Sheet { doc: &self.doc, shift: self.shift(), width: self.inner_width(), shown: self.painted, chrome: self, guides: self.smart.indent_guides }
     }
 
     pub(super) fn do_post_paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {

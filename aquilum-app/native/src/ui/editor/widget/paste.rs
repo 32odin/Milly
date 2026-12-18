@@ -9,18 +9,45 @@ pub struct Smart {
     pub callouts: bool,
     pub tags: bool,
     pub matches: bool,
+    pub pairs: bool,
+    pub line_numbers: bool,
+    pub indent_guides: bool,
+    pub double_line_break: bool,
+    pub spellcheck: bool,
 }
 
 impl Default for Smart {
     fn default() -> Self {
-        Self { links: true, dashes: true, callouts: true, tags: true, matches: false }
+        Self {
+            links: true,
+            dashes: true,
+            callouts: true,
+            tags: true,
+            matches: false,
+            pairs: true,
+            line_numbers: false,
+            indent_guides: true,
+            double_line_break: false,
+            spellcheck: true,
+        }
     }
 }
 
 impl Smart {
     pub fn from_config(config: &aquilum_core::settings::models::AppConfig) -> Self {
         let editor = &config.editor;
-        Self { links: editor.auto_link_title, dashes: editor.smart_dashes, callouts: editor.list_callouts, tags: editor.colored_tags, matches: editor.selection_matches }
+        Self {
+            links: editor.auto_link_title,
+            dashes: editor.smart_dashes,
+            callouts: editor.list_callouts,
+            tags: editor.colored_tags,
+            matches: editor.selection_matches,
+            pairs: editor.auto_pairs,
+            line_numbers: editor.line_numbers,
+            indent_guides: editor.indent_guides,
+            double_line_break: editor.double_line_break,
+            spellcheck: editor.spellcheck,
+        }
     }
 }
 
@@ -42,14 +69,14 @@ pub fn is_bare_url(text: &str) -> bool {
 impl TextEditor {
     pub fn with_smart(mut self, smart: Smart) -> Self {
         self.smart = smart;
-        self.doc.set_flavors(smart.callouts, smart.tags);
+        self.doc.set_flavors(smart.callouts, smart.tags, smart.double_line_break);
         self
     }
 
     pub fn set_smart(this: &mut WidgetMut<'_, Self>, smart: Smart) {
         if this.widget.smart != smart {
             this.widget.smart = smart;
-            this.widget.doc.set_flavors(smart.callouts, smart.tags);
+            this.widget.doc.set_flavors(smart.callouts, smart.tags, smart.double_line_break);
             Self::repaint(this);
         }
     }

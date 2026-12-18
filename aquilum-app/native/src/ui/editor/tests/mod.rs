@@ -14,6 +14,7 @@ mod keys;
 mod lists;
 mod nesting;
 mod numbering;
+mod options;
 mod outline_guides;
 mod quotes;
 mod scroll;

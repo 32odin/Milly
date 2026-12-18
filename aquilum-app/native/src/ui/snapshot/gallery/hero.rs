@@ -21,6 +21,9 @@ pub(super) fn snapshots(scene: &Scene) {
             reading: false,
             progress: true,
             words: None,
+            chars: 0,
+            counter: true,
+            inline_title: true,
             hero: HeroView {
                 cover: Some(visual),
                 position: 30.0,

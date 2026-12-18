@@ -437,6 +437,18 @@ standard palette or committed references. Tests cover preset selection and
 custom state, live reading typography, schema/search rows, contrast ratios,
 custom themes and the live toggle.
 
+## Follow-up - Editor display and input options (done)
+
+Settings -> Editor gains switches for line numbers, indent guides, inline title,
+word/character counter, YAML properties (Visible / Hidden / Source), double
+line break, auto-pair brackets and quotes, and spellcheck, while keeping the
+existing font, width, highlighting and autocomplete rows. Line numbers use a
+tokenised gutter that shifts layout and hit-testing; the counter is a
+pointer-transparent bottom-right overlay showing words and characters excluding
+frontmatter; YAML hidden/source and inline title/counter changes rebuild the
+note live; spellcheck drives the system IME hint. Visual references for the
+editor settings page and note screens were refreshed.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface

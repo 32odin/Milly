@@ -75,6 +75,8 @@ pub struct Document {
     pub markdown: Option<Fonts>,
     saved_markdown: Option<Fonts>,
     plain: bool,
+    /// Keep empty lines as vertical spacing (off: collapse them).
+    double_break: bool,
     pub resolver: Option<Arc<dyn Resolver>>,
     /// Figure labels/numbers for the whole document, refreshed on layout after
     /// an edit. Shared by every line so references and captions cannot drift.
@@ -140,6 +142,7 @@ impl Document {
             markdown: None,
             saved_markdown: None,
             plain: false,
+            double_break: false,
             resolver: None,
             figures: None,
             unresolved: (Arc::default(), 0),

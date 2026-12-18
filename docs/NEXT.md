@@ -5,15 +5,24 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Settings groups and built-in plugins** — the Settings sidebar
+- Last slice: **Editor display and input options** — Settings -> Editor now
+  controls line numbers (painted in the editor gutter with tokens), indent
+  guides, the inline title, the bottom-right word + character counter
+  (pointer-transparent overlay, frontmatter excluded), YAML properties
+  (Visible / Hidden / Source), double line break (off collapses blank lines in
+  Markdown preview, on keeps them as paragraph spacing), auto-pair brackets and
+  quotes (`==` highlights still work), and spellcheck (system IME hint).
+  Settings changes apply live; tests cover schema rows, editor rendering and
+  behavior, note page display modes, and live rebuilds. Follow-up: Daily notes
+  feed grouped by dates.
+- Previous slice: **Settings groups and built-in plugins** — the Settings sidebar
   has three groups (Settings, Built-in plugins, Third-party plugins). Built-in
   plugins opens a localized list of the seven user-facing built-ins with
   search, state tags and switches; enabled plugins with native settings pages
   (Speech → Dictation, Books → Reader) get a gear and a sidebar row under the
   built-in group, while plugins without settings only have a toggle. Hello is
   removed from the runtime/native dependencies, core stays hidden, and the old
-  Available/Advanced catalog remains under Third-party plugins. Follow-ups:
-  Daily notes feed grouped by dates; line-number toggle in the editor.
+  Available/Advanced catalog remains under Third-party plugins.
 - Previous slice: **Visual fixes** — app icons are regenerated from the
   branding SVG with transparent rounded corners (PNG/ICO/ICNS), the built-in
   hello plugin no longer shows its demo `Hello plugin / Poke` status-bar view,

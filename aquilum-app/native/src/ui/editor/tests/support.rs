@@ -43,6 +43,10 @@ pub(super) fn markdown_root(text: &str) -> RenderRoot {
     focused(TextEditor::new(text).markdown(), 600, 600)
 }
 
+pub(super) fn markdown_root_with(text: &str, smart: crate::ui::editor::Smart) -> RenderRoot {
+    focused(TextEditor::new(text).markdown().with_smart(smart), 600, 600)
+}
+
 pub(super) fn editor_id(root: &RenderRoot) -> WidgetId {
     root.get_widget_with_tag(TAG).expect("редактор").id()
 }

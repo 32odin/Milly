@@ -29,6 +29,45 @@ fn setters_write_config() {
 }
 
 #[test]
+fn editor_settings_expose_switches_for_editor_features() {
+    let _lock = crate::i18n::locked("en");
+    let mut config = AppConfig::default();
+    let ctx = Context::new(1.0);
+    let rows = blocks(Section::Editor, &config, &ctx).into_iter().flat_map(|block| block.rows).collect::<Vec<_>>();
+    let row = |label: &str| rows.iter().find(|row| row.label == t(label)).unwrap_or_else(|| panic!("missing row {label}"));
+    let apply = |config: &mut AppConfig, row: &Row, value: Value| {
+        let Some(Setter::Config(set)) = row.setter else { panic!("row {} has no config setter", row.label) };
+        set(config, &value);
+    };
+
+    for (key, read) in [
+        ("settings.editor.lineNumbers", (|c: &AppConfig| c.editor.line_numbers) as fn(&AppConfig) -> bool),
+        ("settings.editor.indentGuides", |c| c.editor.indent_guides),
+        ("settings.editor.inlineTitle", |c| c.editor.inline_title),
+        ("settings.editor.showCounter", |c| c.editor.show_counter),
+        ("settings.editor.autoPairs", |c| c.editor.auto_pairs),
+        ("settings.editor.spellcheck", |c| c.editor.spellcheck),
+        ("settings.editor.doubleLineBreak", |c| c.editor.double_line_break),
+    ] {
+        let found = row(key);
+        let current = read(&config);
+        assert_eq!(found.control, Control::Switch(current), "{key} default");
+        apply(&mut config, found, Value::Bool(!current));
+        assert_eq!(read(&config), !current, "{key} setter");
+    }
+    let line_numbers = row("settings.editor.lineNumbers");
+    assert!(matches!(line_numbers.control, Control::Switch(false)));
+    let yaml = row("settings.editor.yamlProperties");
+    assert!(matches!(yaml.control, Control::Segmented { ref options, selected: 0 } if options.len() == 3));
+    apply(&mut config, yaml, Value::Index(1));
+    assert_eq!(config.editor.yaml_properties, "hidden");
+    apply(&mut config, yaml, Value::Index(2));
+    assert_eq!(config.editor.yaml_properties, "source");
+    assert_eq!(config.editor.yaml_properties, "source");
+    assert_eq!(AppConfig::default().editor.yaml_properties, "visible");
+}
+
+#[test]
 fn every_section_has_a_localized_intro_and_contextual_quick_actions() {
     use crate::dictation::Progress;
     use crate::updater::Status;

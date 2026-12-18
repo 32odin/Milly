@@ -167,16 +167,33 @@ pub(super) fn editor(config: &AppConfig) -> Vec<Block> {
     let switch = |key: &str, on: bool, set: fn(&mut AppConfig, &Value)| {
         row(t(&format!("settings.editor.{key}")), Some(t(&format!("settings.editor.{key}Hint"))), Control::Switch(on), set)
     };
+    const YAML_MODES: [&str; 3] = ["visible", "hidden", "source"];
+    let yaml = row(
+        t("settings.editor.yamlProperties"),
+        Some(t("settings.editor.yamlPropertiesHint")),
+        Control::Segmented {
+            options: vec![t("settings.editor.yamlVisible"), t("settings.editor.yamlHidden"), t("settings.editor.yamlSource")],
+            selected: position(&YAML_MODES, &e.yaml_properties.as_str()),
+        },
+        |c, v| c.editor.yaml_properties = pick(&YAML_MODES, v).to_owned(),
+    );
     vec![
         Block { title: t("settings.font.section"), rows: fonts },
         Block {
             title: t("settings.editor.layout"),
-            rows: vec![row(
-                t("settings.editor.maxWidth"),
-                Some(t("settings.editor.maxWidthHint")),
-                Control::Number(Number::new(f64::from(e.max_width_ch), 40.0, 120.0, 1.0)),
-                |c, v| c.editor.max_width_ch = number(v) as u32,
-            )],
+            rows: vec![
+                row(
+                    t("settings.editor.maxWidth"),
+                    Some(t("settings.editor.maxWidthHint")),
+                    Control::Number(Number::new(f64::from(e.max_width_ch), 40.0, 120.0, 1.0)),
+                    |c, v| c.editor.max_width_ch = number(v) as u32,
+                ),
+                switch("lineNumbers", e.line_numbers, |c, v| c.editor.line_numbers = flag(v)),
+                switch("indentGuides", e.indent_guides, |c, v| c.editor.indent_guides = flag(v)),
+                switch("inlineTitle", e.inline_title, |c, v| c.editor.inline_title = flag(v)),
+                switch("showCounter", e.show_counter, |c, v| c.editor.show_counter = flag(v)),
+                yaml,
+            ],
         },
         Block {
             title: t("settings.editor.input"),
@@ -187,6 +204,9 @@ pub(super) fn editor(config: &AppConfig) -> Vec<Block> {
                 switch("selectionMatches", e.selection_matches, |c, v| c.editor.selection_matches = flag(v)),
                 switch("autoLinkTitle", e.auto_link_title, |c, v| c.editor.auto_link_title = flag(v)),
                 switch("pasteFormatting", e.paste_formatting, |c, v| c.editor.paste_formatting = flag(v)),
+                switch("autoPairs", e.auto_pairs, |c, v| c.editor.auto_pairs = flag(v)),
+                switch("spellcheck", e.spellcheck, |c, v| c.editor.spellcheck = flag(v)),
+                switch("doubleLineBreak", e.double_line_break, |c, v| c.editor.double_line_break = flag(v)),
             ],
         },
         Block {

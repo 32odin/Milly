@@ -56,6 +56,19 @@ https://example.com/auto — голая автоссылка, www.example.com и
 $E = mc^2$ и $$x$$ и %% комментарий %%";
 
 #[test]
+fn blank_lines_collapse_until_double_line_break_is_enabled() {
+    let mut doc = laid(markdown("a\n\n\nb"));
+    let line = doc.line_height();
+    assert!((doc.top(2) - doc.top(1)).abs() < 1e-6, "blank lines take no height by default");
+    assert!((doc.top(2) - doc.top(0)).abs() < line * 1.25, "the next text line follows immediately");
+    doc.set_flavors(true, true, true);
+    let doc = laid(doc);
+    assert!((doc.top(1) - doc.top(0) - line).abs() < line * 0.3, "blank line keeps its height");
+    assert!(doc.top(2) - doc.top(1) > line * 0.5, "every blank line adds spacing");
+    assert!(doc.top(3) - doc.top(2) > line * 0.5);
+}
+
+#[test]
 fn typing_markdown_never_breaks_layout() {
     let mut fcx = FontContext::default();
     let mut lcx = LayoutContext::new();

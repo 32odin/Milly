@@ -1,11 +1,12 @@
 use masonry::app::RenderRoot;
 use masonry::core::{NewWidget, PropertySet, Widget, WidgetId};
-use masonry::layout::Length;
+use masonry::layout::{Length, UnitPoint};
 use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
 use masonry::properties::{Gap, Padding};
-use masonry::widgets::{Flex, SizedBox};
+use masonry::widgets::{ChildAlignment, Flex, SizedBox, ZStack};
 
 use super::column::EditorColumn;
+use super::counter::Counter;
 use super::metadata::metadata_widget;
 use super::title::TitleField;
 use crate::i18n::{t, t_with};
@@ -32,6 +33,9 @@ pub struct NoteView<'a> {
     pub reading: bool,
     pub progress: bool,
     pub words: Option<usize>,
+    pub chars: usize,
+    pub counter: bool,
+    pub inline_title: bool,
     pub hero: crate::ui::book::HeroView,
     pub resolver: Option<std::sync::Arc<dyn crate::ui::editor::resolve::Resolver>>,
     pub smart: crate::ui::editor::Smart,
@@ -46,6 +50,7 @@ pub struct NoteIds {
     pub search: WidgetId,
     pub error_slot: Handle<Slot>,
     pub title_box: Handle<TitleField>,
+    pub title_slot: Handle<Slot>,
     pub title: Handle<TextEditor>,
     pub metadata: Handle<Slot>,
     pub body: Handle<crate::ui::editor::TextEditor>,
@@ -56,6 +61,7 @@ pub struct NoteIds {
     pub column: Handle<EditorColumn>,
     pub scroll: Handle<ScrollArea<Flex>>,
     pub find: Handle<Slot>,
+    pub counter: Option<Handle<Counter>>,
 }
 
 pub struct HeroParts {
@@ -71,8 +77,6 @@ pub struct Bar {
     pub focus_shown: Handle<Slot>,
     pub name: Handle<Caption>,
     pub name_shown: Handle<Slot>,
-    pub words: Option<Handle<Caption>>,
-    words_shown: Option<Handle<Slot>>,
     progress: Option<Handle<Caption>>,
     progress_shown: Option<Handle<Slot>>,
     pub more: WidgetId,
@@ -83,17 +87,8 @@ impl Bar {
         self.focus_button.edit(root, |mut b| TextButton::set_pressed(&mut b, focus));
         self.focus_shown.edit(root, |mut v| Slot::set_shown(&mut v, !compact));
         self.name_shown.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact));
-        if let Some(words) = &self.words_shown {
-            words.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact));
-        }
         if let Some(progress) = &self.progress_shown {
             progress.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact));
-        }
-    }
-
-    pub fn set_words(&self, root: &mut RenderRoot, text: &str) {
-        if let Some(words) = &self.words {
-            words.edit(root, |mut caption| Caption::set_text(&mut caption, text));
         }
     }
 
@@ -119,7 +114,7 @@ fn caption_slot(text: Option<&str>, shown: bool) -> (Option<Handle<Caption>>, Op
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, actions: &str, words: Option<&str>, progress: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
+pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, actions: &str, progress: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
     let focus = NewWidget::new(TextButton::new(t("editor.focusMode"), Variant::Ghost).keys(Command::FocusMode).size(ControlSize::Xs).pressed(focus_mode));
     let focus_id = focus.id();
     let focus_button = Handle::of(&focus);
@@ -133,11 +128,7 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
     let name_shown = Handle::of(&caption);
     let mut right = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(focus);
     let shown = !focus_mode && !compact;
-    let (words_handle, words_slot, words_shown) = caption_slot(words, shown);
     let (progress_handle, progress_slot, progress_shown) = caption_slot(progress, shown);
-    if let Some(slot) = words_slot {
-        right = right.with_fixed(slot);
-    }
     if let Some(slot) = progress_slot {
         right = right.with_fixed(slot);
     }
@@ -153,7 +144,7 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
     let toolbar = NewWidget::new(SizedBox::new(NewWidget::new(toolbar)).height(Length::px(BAR_HEIGHT)))
         .with_props(PropertySet::new().with(Padding::all(Length::px(size::SPACE_4))).with(Gap::new(Length::px(size::SPACE_8))))
         .with_class(style::EDITOR);
-    (toolbar, Bar { focus: focus_id, focus_button, focus_shown, name, name_shown, words: words_handle, words_shown, progress: progress_handle, progress_shown, more: more_id })
+    (toolbar, Bar { focus: focus_id, focus_button, focus_shown, name, name_shown, progress: progress_handle, progress_shown, more: more_id })
 }
 
 pub fn hero_parts(view: crate::ui::book::HeroView) -> HeroParts {
@@ -173,8 +164,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let left = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(back).with_fixed(forward);
     let left = Slot::shown(NewWidget::new(left).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4)))), !view.focus_mode);
     let focus_hidden = vec![Handle::of(&left), Handle::of(&search)];
-    let words = view.words.map(|count| t_with("editor.wordCount", &[("count", &count.to_string())]));
-    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), &t("editor.noteActions"), words.as_deref(), view.progress.then_some("0%"), view.focus_mode, view.compact);
+    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), &t("editor.noteActions"), view.progress.then_some("0%"), view.focus_mode, view.compact);
 
     let error_slot = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let error_slot_handle = Handle::of(&error_slot);
@@ -185,6 +175,8 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let title = Handle::of(&title_area);
     let title_field = TitleField::new(title_area, view.title.is_empty());
     let title_box = Handle::of(&title_field);
+    let title_slot = Slot::shown(title_field, view.inline_title);
+    let title_slot_handle = Handle::of(&title_slot);
 
     let metadata = Slot::fit(metadata_widget(view.metadata));
     let metadata_handle = Handle::of(&metadata);
@@ -210,7 +202,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let content = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
         .with_fixed(error_slot)
-        .with_fixed(title_field)
+        .with_fixed(title_slot)
         .with_fixed(metadata)
         .with(body_area, 1.0);
     let parts = hero_parts(view.hero);
@@ -238,13 +230,28 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let scroller = NewWidget::new(scroller);
     let scroll = NewWidget::new(ScrollArea::new(scroller).fill(true).announcing());
     let scroll_handle = Handle::of(&scroll);
+    let mut stack = ZStack::new().with(scroll, ChildAlignment::ParentAligned);
+    let counter = match (view.counter, view.words) {
+        (true, Some(words)) => {
+            let text = t_with(
+                "editor.wordCharCount",
+                &[("words", &words.to_string()), ("chars", &view.chars.to_string())],
+            );
+            let widget = Counter::new_widget(&text, view.compact);
+            let handle = Handle::of(&widget);
+            stack = stack.with(widget, UnitPoint::BOTTOM_RIGHT);
+            Some(handle)
+        }
+        _ => None,
+    };
+    let stack = NewWidget::new(stack);
     let find = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let find_handle = Handle::of(&find);
     let page = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
         .with_fixed(toolbar)
         .with_fixed(find)
-        .with(scroll, 1.0);
+        .with(stack, 1.0);
     let page = NewWidget::new(page).with_class(style::EDITOR);
     let ids = NoteIds {
         back: back_id,
@@ -254,6 +261,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         search: search_id,
         error_slot: error_slot_handle,
         title_box,
+        title_slot: title_slot_handle,
         title,
         metadata: metadata_handle,
         body,
@@ -264,6 +272,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         column: column_handle,
         scroll: scroll_handle,
         find: find_handle,
+        counter,
     };
     (page, ids)
 }

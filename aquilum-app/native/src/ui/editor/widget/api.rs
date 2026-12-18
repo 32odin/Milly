@@ -65,6 +65,10 @@ impl TextEditor {
         this.ctx.request_render();
     }
 
+    pub fn spellcheck(&self) -> bool {
+        self.smart.spellcheck
+    }
+
     pub fn mode(&self) -> crate::ui::editor::Mode {
         use crate::ui::editor::Mode;
         if self.readonly {

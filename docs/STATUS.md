@@ -64,6 +64,14 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Editor display and input options:** Settings -> Editor now exposes line
+  numbers (tokenised left gutter), indent guides, inline title, word/character
+  counter (bottom-right `ui::note::Counter` overlay, frontmatter excluded),
+  YAML properties (Visible / Hidden / Source), double line break (off collapses
+  empty Markdown preview lines, on keeps them as paragraph spacing),
+  auto-pair brackets and quotes, and spellcheck (system IME hint); settings
+  apply live and tests cover schema rows, editor rendering/behavior, note
+  display modes and live rebuilds.
 - **Test policy:** per-slice compile, targeted tests and `ui::lint` for UI
   changes; full workspace and visual regression are gates at the end of a series
   of slices, before release, or in CI, not per-push steps. `just test-slice

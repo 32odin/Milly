@@ -60,6 +60,7 @@ mod grips;
 mod ime;
 mod keys;
 mod lifecycle;
+mod line_numbers;
 mod links;
 mod media;
 mod menu;

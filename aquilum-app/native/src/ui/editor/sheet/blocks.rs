@@ -57,7 +57,9 @@ impl Sheet<'_> {
                 painter.fill(RoundedRect::new(x + dx, self.shift.y + self.doc.top(from) + QUOTE_INSET, x + dx + QUOTE_BAR, self.shift.y + self.doc.bottom(to) - QUOTE_INSET, QUOTE_BAR / 2.0), tm.bg_accent).draw();
             }
         }
-        self.guides(painter, first, last, fonts);
+        if self.guides {
+            self.guides(painter, first, last, fonts);
+        }
         clips
     }
 

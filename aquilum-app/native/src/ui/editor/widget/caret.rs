@@ -16,14 +16,29 @@ impl TextEditor {
         if self.single_line { 0.0 } else { size::CARET_WIDTH }
     }
 
+    pub(super) fn line_numbers_visible(&self) -> bool {
+        self.smart.line_numbers && !self.single_line && !self.doc.print && !self.readonly
+    }
+
+    pub(super) fn gutter(&self) -> f64 {
+        if !self.line_numbers_visible() {
+            return 0.0;
+        }
+        let Some(ch) = self.doc.number_fonts().map(|fonts| fonts.ch).filter(|&ch| ch > 0.0) else {
+            return 0.0;
+        };
+        let digits = crate::ui::editor::embed::panel::digits(self.doc.line_count());
+        digits as f64 * f64::from(ch) + size::EDITOR_LINE_NUMBER_GAP
+    }
+
     pub(super) fn inner_width(&self) -> f64 {
-        (self.width - self.padding() * 2.0).max(0.0)
+        (self.width - self.padding() * 2.0 - self.gutter()).max(0.0)
     }
 
     pub(super) fn shift(&self) -> Vec2 {
         let content = self.doc.paragraph(0).laid().map_or(0.0, |l| f64::from(l.width()));
         let center = if self.centered && self.single_line { ((self.inner_width() - content) / 2.0).max(0.0) } else { 0.0 };
-        Vec2::new(self.padding() + center - self.scroll_x, 0.0)
+        Vec2::new(self.padding() + self.gutter() + center - self.scroll_x, 0.0)
     }
 
     pub(super) fn caret(&self) -> Rect {

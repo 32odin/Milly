@@ -51,6 +51,10 @@ impl Slot {
         }
     }
 
+    pub fn is_shown(&self) -> bool {
+        self.shown
+    }
+
     fn fade_in(&mut self, ctx: &mut UpdateCtx<'_>) {
         if let Some(intro) = &mut self.intro {
             intro.restart();

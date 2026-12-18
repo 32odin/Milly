@@ -2,18 +2,44 @@ use std::borrow::Cow;
 
 pub(super) use milly_editor::document::Blocks;
 use super::super::markdown::{self, Block, Fonts, Frame};
-use super::Document;
+use super::{Document, text};
 
 impl Document {
-    pub fn set_flavors(&mut self, callouts: bool, tags: bool) {
-        let Some(fonts) = self.markdown.as_mut().or(self.saved_markdown.as_mut()) else { return };
-        if fonts.callouts != callouts || fonts.tags != tags {
+    pub fn set_flavors(&mut self, callouts: bool, tags: bool, double_break: bool) {
+        let mut relayout = self.double_break != double_break;
+        self.double_break = double_break;
+        if let Some(fonts) = self.markdown.as_mut().or(self.saved_markdown.as_mut())
+            && (fonts.callouts != callouts || fonts.tags != tags)
+        {
             fonts.callouts = callouts;
             fonts.tags = tags;
-            if !self.plain {
-                self.invalidate_all();
-            }
+            relayout |= !self.plain;
         }
+        if relayout {
+            self.invalidate_all();
+        }
+    }
+
+    /// Empty source lines are hidden in Markdown preview unless the user
+    /// allows double line separators between paragraphs.
+    pub(super) fn collapses_blank(&self, line: usize) -> bool {
+        self.markdown.is_some()
+            && !self.plain
+            && !self.double_break
+            && matches!(self.blocks.get(line).1, Block::Text)
+            && self.text[self.lines.range(line)].trim().is_empty()
+    }
+
+    pub(in crate::ui::editor) fn ensure_fonts(&mut self, fcx: &mut masonry::parley::FontContext, lcx: &mut masonry::parley::LayoutContext<masonry::core::BrushIndex>, styles: &masonry::core::StyleSet) {
+        if let Some(fonts) = self.markdown.as_mut().or(self.saved_markdown.as_mut())
+            && fonts.ch == 0.0
+        {
+            text::measure(fcx, lcx, styles, fonts);
+        }
+    }
+
+    pub(in crate::ui::editor) fn number_fonts(&self) -> Option<&Fonts> {
+        self.markdown.as_ref().or(self.saved_markdown.as_ref())
     }
 
     pub fn set_markdown(&mut self, fonts: Option<Fonts>) {

@@ -8,15 +8,11 @@ use masonry::core::{BrushIndex, StyleSet};
 use masonry::parley::{FontContext, LayoutContext};
 use milly_editor::document::ranges;
 
-use super::{Document, text};
+use super::Document;
 
 impl Document {
     pub fn layout(&mut self, fcx: &mut FontContext, lcx: &mut LayoutContext<BrushIndex>, styles: &StyleSet, width: Option<f32>, compose: Option<(usize, &str)>, selection: Option<Range<usize>>) {
-        if let Some(fonts) = self.markdown.as_mut()
-            && fonts.ch == 0.0
-        {
-            text::measure(fcx, lcx, styles, fonts);
-        }
+        self.ensure_fonts(fcx, lcx, styles);
         if self.figures.is_none() {
             self.figures = Some(std::sync::Arc::new(milly_content::FigureIndex::scan(&self.full.to_string())));
         }

@@ -85,6 +85,22 @@ pub struct EditorSettings {
     pub paste_formatting: bool,
     pub link_suggest: bool,
     pub link_suggest_min_chars: u32,
+    /// Show line numbers in the editor gutter.
+    pub line_numbers: bool,
+    /// Show the inline note title above the body.
+    pub inline_title: bool,
+    /// Show the word and character counter in the bottom-right corner.
+    pub show_counter: bool,
+    /// How YAML frontmatter is shown in live preview: `visible`, `hidden` or `source`.
+    pub yaml_properties: String,
+    /// Keep empty lines between paragraphs as vertical spacing.
+    pub double_line_break: bool,
+    /// Auto-close and wrap brackets and quotes.
+    pub auto_pairs: bool,
+    /// Enable system spellchecking for the editor.
+    pub spellcheck: bool,
+    /// Show vertical indent guides for nested lists.
+    pub indent_guides: bool,
     /// Default editor mode for a new note tab: `live`, `source` or `reading`.
     pub mode: String,
     #[serde(flatten)]
@@ -104,6 +120,14 @@ impl Default for EditorSettings {
             paste_formatting: true,
             link_suggest: true,
             link_suggest_min_chars: 2,
+            line_numbers: false,
+            inline_title: true,
+            show_counter: true,
+            yaml_properties: "visible".to_string(),
+            double_line_break: false,
+            auto_pairs: true,
+            spellcheck: true,
+            indent_guides: true,
             mode: "live".to_string(),
             font: FontSettings {
                 font_family: "iA Writer Mono".to_string(),

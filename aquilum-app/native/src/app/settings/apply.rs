@@ -439,6 +439,9 @@ impl App {
                     || before.ui.contrast != after.ui.contrast;
                 let density_changed = before.ui.density != after.ui.density;
                 let progress_changed = before.reading.show_progress != after.reading.show_progress;
+                let note_changed = before.editor.inline_title != after.editor.inline_title
+                    || before.editor.show_counter != after.editor.show_counter
+                    || before.editor.yaml_properties != after.editor.yaml_properties;
                 let fonts_changed = before.ui.font != after.ui.font
                     || before.editor.font != after.editor.font
                     || before.editor.line_height != after.editor.line_height
@@ -479,7 +482,7 @@ impl App {
                     Effect::Everything
                 } else if density_changed {
                     Effect::Density
-                } else if progress_changed {
+                } else if progress_changed || note_changed {
                     Effect::Note
                 } else if fonts_changed || colors_changed {
                     Effect::Restyle(fonts_changed, rows_changed)

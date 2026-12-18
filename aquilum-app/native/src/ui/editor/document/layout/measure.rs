@@ -24,12 +24,14 @@ impl Document {
             let composing = compose.filter(|(at, _)| range.contains(at) || *at == range.end);
             let moved = near && self.markdown.is_some() && self.laid.get(i).is_some_and(|laid| laid.decor.reveal_changes(self.local_selection(i, selection).as_ref()));
             let current = composing.is_none() && !moved;
+            let collapse = self.collapses_blank(i);
             match self.laid.get_mut(i).filter(|_| current) {
                 Some(laid) => {
                     if rebreak {
                         laid.layout.break_all_lines(laid.decor.wrap(self.width));
                         laid.layout.align(Alignment::Start, AlignmentOptions::default());
-                        self.heights.set_text(i, laid.height());
+                        let height = if collapse { 0.0 } else { laid.height() };
+                        self.heights.set_text(i, height);
                     }
                 }
                 None if current && !near => {
@@ -40,7 +42,8 @@ impl Document {
                 }
                 None => {
                     let laid = self.lay(i, fcx, lcx, styles, composing, selection);
-                    changed |= self.heights.set_text(i, laid.height());
+                    let height = if collapse { 0.0 } else { laid.height() };
+                    changed |= self.heights.set_text(i, height);
                     if self.blocks.get(i).1 == Block::Text && laid.layout.len() == 1 {
                         line = laid.height();
                     }

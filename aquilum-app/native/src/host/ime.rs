@@ -16,9 +16,30 @@ fn surrounding(editor: Option<&TextEditor>) -> ImeSurroundingText {
 
 fn hint(editor: Option<&TextEditor>) -> ImeHint {
     if editor.is_some_and(TextEditor::multiline) {
-        ImeHint::MULTILINE | ImeHint::AUTO_CAPITALIZATION | ImeHint::SPELLCHECK | ImeHint::COMPLETION
+        let mut hint = ImeHint::MULTILINE | ImeHint::AUTO_CAPITALIZATION | ImeHint::COMPLETION;
+        if editor.is_some_and(TextEditor::spellcheck) {
+            hint |= ImeHint::SPELLCHECK;
+        }
+        hint
     } else {
         ImeHint::COMPLETION
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::editor::Smart;
+
+    #[test]
+    fn spellcheck_setting_controls_the_ime_hint() {
+        let on = TextEditor::new("text");
+        assert!(hint(Some(&on)).contains(ImeHint::SPELLCHECK));
+        let off = TextEditor::new("text").with_smart(Smart { spellcheck: false, ..Smart::default() });
+        assert!(!hint(Some(&off)).contains(ImeHint::SPELLCHECK));
+        assert!(hint(Some(&off)).contains(ImeHint::MULTILINE));
+        let single = TextEditor::single_line("title").with_smart(Smart { spellcheck: false, ..Smart::default() });
+        assert!(!hint(Some(&single)).contains(ImeHint::SPELLCHECK));
     }
 }
 

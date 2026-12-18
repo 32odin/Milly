@@ -22,8 +22,15 @@ use crate::ui::note::{self, NoteView, TitleField};
 use crate::ui::widgets::{Caption, Slot};
 
 impl App {
+    fn yaml_properties(&self) -> String {
+        self.workspace.core.settings.get_config().editor.yaml_properties
+    }
+
     pub(in crate::app) fn metadata_state(&self) -> Option<bool> {
         if self.editor_mode() != crate::ui::editor::Mode::Live {
+            return None;
+        }
+        if matches!(self.yaml_properties().as_str(), "hidden" | "source") {
             return None;
         }
         frontmatter::bounds_of(&crate::rope::Text(&self.text))?;
@@ -34,9 +41,13 @@ impl App {
         match self.editor_mode() {
             crate::ui::editor::Mode::Source => 0,
             crate::ui::editor::Mode::Reading => frontmatter::bounds_of(&crate::rope::Text(&self.text)).map_or(0, |found| found.body),
-            crate::ui::editor::Mode::Live => match self.metadata_state() {
-                Some(false) => frontmatter::bounds_of(&crate::rope::Text(&self.text)).map_or(0, |found| found.body),
-                _ => 0,
+            crate::ui::editor::Mode::Live => match self.yaml_properties().as_str() {
+                "source" => 0,
+                "hidden" => frontmatter::bounds_of(&crate::rope::Text(&self.text)).map_or(0, |found| found.body),
+                _ => match self.metadata_state() {
+                    Some(false) => frontmatter::bounds_of(&crate::rope::Text(&self.text)).map_or(0, |found| found.body),
+                    _ => 0,
+                },
             },
         }
     }
@@ -47,6 +58,7 @@ impl App {
         let title = path.as_deref().and_then(Path::file_stem).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         self.hidden = self.hidden_len();
         let resolver = self.resolver(path.as_deref());
+        let config = self.workspace.core.settings.get_config();
         let view = NoteView {
             resolver,
             file_name: &file_name,
@@ -60,10 +72,13 @@ impl App {
             wide: self.interface.wide(),
             source: self.editor_mode() == crate::ui::editor::Mode::Source,
             reading: self.editor_mode() == crate::ui::editor::Mode::Reading,
-            progress: self.workspace.core.settings.get_config().reading.show_progress,
+            progress: config.reading.show_progress,
             words: Some(self.word_count()),
+            chars: self.char_count(),
+            counter: config.editor.show_counter,
+            inline_title: config.editor.inline_title,
             hero: self.hero_view(),
-            smart: crate::ui::editor::Smart::from_config(&self.workspace.core.settings.get_config()),
+            smart: crate::ui::editor::Smart::from_config(&config),
             wake: std::sync::Arc::clone(&self.workspace.wake),
         };
         self.hero_shown = Some(self.hero_key());
@@ -127,9 +142,14 @@ impl App {
     }
 
     pub(in crate::app) fn refresh_words(&mut self, root: &mut RenderRoot) {
-        let words = t_with("editor.wordCount", &[("count", &self.word_count().to_string())]);
+        let text = t_with(
+            "editor.wordCharCount",
+            &[("words", &self.word_count().to_string()), ("chars", &self.char_count().to_string())],
+        );
         let Some(ids) = &self.note_ids else { return };
-        ids.bar.set_words(root, &words);
+        if let Some(counter) = &ids.counter {
+            counter.edit(root, |mut counter| note::Counter::set_text(&mut counter, &text));
+        }
         self.refresh_progress(root);
         if self.panel_mode() == crate::links::Mode::Figures && self.panel_visible() {
             self.request_panel(root);

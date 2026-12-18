@@ -101,6 +101,15 @@ impl App {
         counter.finish()
     }
 
+    pub(in crate::app) fn char_count(&self) -> usize {
+        let start = crate::frontmatter::bounds_of(&crate::rope::Text(&self.text)).map_or(0, |found| found.body);
+        self.text
+            .byte_slice(start..)
+            .chunks()
+            .map(|chunk| chunk.chars().filter(|c| !matches!(c, '\n' | '\r')).count())
+            .sum()
+    }
+
     pub(in crate::app) fn replace_text(&mut self, root: &mut RenderRoot, range: Range<usize>, insert: &str) {
         if let Some(note) = &mut self.note {
             note.touch(range.clone(), insert.len());
