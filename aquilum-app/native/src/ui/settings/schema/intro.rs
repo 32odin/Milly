@@ -25,6 +25,7 @@ pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<Sect
             Section::Data => "settings.intro.data",
             Section::Analysis => "settings.intro.analysis",
             Section::BuiltinPlugins => "settings.intro.builtinPlugins",
+            Section::Plugins if ctx.plugin_scope == PluginScope::Builtin => "settings.intro.builtinPlugins",
             Section::Plugins => "settings.intro.plugins",
             Section::Mcp => "settings.intro.mcp",
             Section::History => "settings.intro.history",
@@ -51,6 +52,9 @@ pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<Sect
             }
             actions
         }
+        Section::Plugins if ctx.plugin_scope == PluginScope::Builtin => vec![
+            Button::new(t("settings.plugins.reloadPlugins"), Action::PluginReload),
+        ],
         Section::Plugins => vec![
             Button::new(t("settings.plugins.refresh"), Action::CatalogRefresh),
             Button::new(t("settings.plugins.reloadPlugins"), Action::PluginReload),

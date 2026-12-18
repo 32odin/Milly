@@ -72,6 +72,7 @@ impl App {
         dialog.copied = None;
         dialog.trash_page = 0;
         self.plugin_page = None;
+        self.plugin_scope = Default::default();
         self.plugin_tab = Default::default();
         self.plugin_search.clear();
         self.interface.set_settings_section(section.key());

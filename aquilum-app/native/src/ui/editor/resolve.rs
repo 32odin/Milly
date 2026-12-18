@@ -110,6 +110,11 @@ pub trait Resolver: Send + Sync {
     fn can_render(&self, _language: &str) -> bool {
         false
     }
+    /// True when the plugin owning a built-in fence language is active.
+    /// Standalone resolvers keep the built-in preview paths enabled.
+    fn plugin_active(&self, _language: &str) -> bool {
+        true
+    }
     /// Scene for a fenced block; `None` leaves the source visible.
     fn render_block(
         &self,

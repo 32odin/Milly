@@ -34,6 +34,7 @@ impl Section {
         Section::Mcp,
         Section::Shortcuts,
         Section::System,
+        Section::Plugins,
     ];
 
     pub const ALL: &[Section] = &[

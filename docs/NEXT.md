@@ -5,7 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Table header row and coordinates toggle** — the first table row
+- Last slice: **Unified Plugins section and disabled renderer gating** — Settings
+  now has one Plugins section in the general navigation (the old Built-in
+  plugins / Third-party groups are gone) with a Built-in / Third-party switch
+  inside; the third-party list keeps Available / Advanced, enabled built-in
+  settings pages (Dictation, Reader) stay in navigation and legacy saved
+  `builtin-plugins` opens the built-in scope. Disabled built-in plugins no
+  longer render their fenced Math, Mermaid, Dataview or Bases blocks through
+  native fallback paths, and settings search covers built-in plugins under the
+  unified section.
+- Previous slice: **Table header row and coordinates toggle** — the first table row
   is now visually the header (subtle semantic `editor_table_header_bg` token
   and bold header cell text, including when editing a header cell), and the new
   Settings → Editor → Layout switch "Table row and column labels"

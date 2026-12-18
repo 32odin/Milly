@@ -1,5 +1,5 @@
 use super::*;
-use crate::ui::settings::schema::{Setter, Value};
+use crate::ui::settings::schema::{PluginScope, Setter, Value};
 
 fn set_plugin(h: &mut Harness, id: &str, enabled: bool) {
     let index = h
@@ -27,7 +27,8 @@ fn disabling_speech_hides_dictation_and_its_settings_page() {
 
     h.app.interface.set_settings_section("dictation");
     h.app.open_settings(&mut h.root);
-    assert_eq!(h.section(), Some(Section::BuiltinPlugins), "a hidden plugin page falls back to the plugin list");
+    assert_eq!(h.section(), Some(Section::Plugins), "a hidden plugin page falls back to the unified Plugins section");
+    assert_eq!(h.app.plugin_scope, PluginScope::Builtin, "the fallback opens the built-in plugins list");
 
     let query = Section::Dictation.label();
     let hits = h.app.settings_search_hits(&query);
@@ -38,6 +39,29 @@ fn disabling_speech_hides_dictation_and_its_settings_page() {
 
     set_plugin(&mut h, "milly.speech", true);
     assert!(h.app.plugin_enabled("milly.speech"));
+}
+
+#[test]
+fn disabling_builtin_renderers_stops_rendering_their_blocks() {
+    for (id, body) in [
+        ("milly.math", "# Formula\n\n$$\nx^2 + y^2 = z^2\n$$\n"),
+        ("milly.mermaid", "# Diagram\n\n```mermaid\nflowchart LR\n    A --> B\n```\n"),
+        ("milly.dataview", "# Query\n\n```dataview\nTABLE file.name\n```\n"),
+        ("milly.bases", "# Board\n\n```base\nfilters: 'type == \"note\"'\nviews:\n  - type: table\n```\n"),
+    ] {
+        let mut h = Harness::new();
+        set_plugin(&mut h, id, false);
+        h.open(h.write_note("block.md", body));
+        h.settle();
+        let body = h.app.note_ids.as_ref().expect("note opened").body;
+        let drawings = h
+            .root
+            .get_widget(body.id())
+            .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+            .map(|editor| editor.inner().scene_drawings())
+            .unwrap_or_default();
+        assert_eq!(drawings, 0, "{id} must not render its block while disabled");
+    }
 }
 
 #[test]
@@ -57,7 +81,8 @@ fn disabling_books_closes_the_reader_and_hides_book_actions() {
 
     h.app.interface.set_settings_section("reader");
     h.app.open_settings(&mut h.root);
-    assert_eq!(h.section(), Some(Section::BuiltinPlugins));
+    assert_eq!(h.section(), Some(Section::Plugins));
+    assert_eq!(h.app.plugin_scope, PluginScope::Builtin);
     let query = Section::Reader.label();
     let hits = h.app.settings_search_hits(&query);
     assert!(

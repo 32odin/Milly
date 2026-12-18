@@ -150,9 +150,9 @@ pub(super) fn nav_row_height(compact: bool) -> Length {
     Length::px(if compact { size::SIZE_48.max(row) } else { row })
 }
 
-/// Grouped navigation: app settings, built-in plugins (with their settings
-/// pages when enabled) and the plugin catalog section. Compact 48px rows on
-/// touch screens, regular 32px list rows elsewhere.
+/// One navigation list: application settings (including the unified Plugins
+/// section) followed by enabled built-in plugin settings pages. Compact 48px
+/// rows on touch screens, regular 32px list rows elsewhere.
 fn nav_column(section: Section, compact: bool, plugin_pages: &[Section]) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
     let height = nav_row_height(compact);
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
@@ -167,21 +167,9 @@ fn nav_column(section: Section, compact: bool, plugin_pages: &[Section]) -> (New
     for &item in Section::APP_SECTIONS {
         column = push(column, &mut ids, item, item.label(), item == section);
     }
-
-    column = column.with_fixed(caption_heading(&t("settings.groups.builtin"), size::GAP_SM));
-    column = push(
-        column,
-        &mut ids,
-        Section::BuiltinPlugins,
-        t("settings.nav.builtinList"),
-        section == Section::BuiltinPlugins,
-    );
     for &item in plugin_pages {
         column = push(column, &mut ids, item, item.label(), item == section);
     }
-
-    column = column.with_fixed(caption_heading(&t("settings.groups.thirdParty"), size::GAP_SM));
-    column = push(column, &mut ids, Section::Plugins, Section::Plugins.label(), section == Section::Plugins);
 
     (spaced(column, size::SPACE_2, size::SPACE_8), ids)
 }
@@ -296,20 +284,37 @@ pub fn card_with(
     (NewWidget::new(card), finish)
 }
 
-/// Tab strip for a settings section (currently only Plugins).
-pub fn tabs(section: Section, ctx: &Context) -> Option<schema::Tabs> {
+/// Tab strips for a settings section: the unified Plugins section has a
+/// Built-in / Third-party switch and the third-party list keeps its
+/// Available / Advanced tabs.
+pub fn tabs(section: Section, ctx: &Context) -> Vec<schema::Tabs> {
     if section != Section::Plugins || ctx.plugin_page.is_some() {
-        return None;
+        return Vec::new();
     }
-    let options = vec![
-        t("settings.plugins.tab.available"),
-        t("settings.plugins.tab.advanced"),
-    ];
-    let selected = match ctx.plugin_tab {
-        schema::PluginTab::Available => 0,
-        schema::PluginTab::Advanced => 1,
+    let scope = schema::Tabs {
+        options: vec![
+            t("settings.plugins.scope.builtin"),
+            t("settings.plugins.scope.thirdParty"),
+        ],
+        selected: match ctx.plugin_scope {
+            schema::PluginScope::Builtin => 0,
+            schema::PluginScope::ThirdParty => 1,
+        },
+        setter: Setter::PluginScope,
     };
-    Some(schema::Tabs { options, selected, setter: Setter::PluginTab })
+    let mut strips = vec![scope];
+    if ctx.plugin_scope == schema::PluginScope::ThirdParty {
+        let options = vec![
+            t("settings.plugins.tab.available"),
+            t("settings.plugins.tab.advanced"),
+        ];
+        let selected = match ctx.plugin_tab {
+            schema::PluginTab::Available => 0,
+            schema::PluginTab::Advanced => 1,
+        };
+        strips.push(schema::Tabs { options, selected, setter: Setter::PluginTab });
+    }
+    strips
 }
 
 pub fn content(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<Flex>, HashMap<WidgetId, Binding>) {
@@ -318,11 +323,11 @@ pub fn content(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidge
     let crumbs = schema::breadcrumbs(section, ctx);
     let intro = schema::intro(section, config, ctx);
     let tabs = tabs(section, ctx);
-    let top = if intro.is_some() || !crumbs.is_empty() || tabs.is_some() { size::GAP_XL } else { 0.0 };
+    let top = if intro.is_some() || !crumbs.is_empty() || !tabs.is_empty() { size::GAP_XL } else { 0.0 };
     if !crumbs.is_empty() {
         column = column.with_fixed(breadcrumb_widget(crumbs, &mut bindings));
     }
-    if let Some(tabs) = tabs {
+    for tabs in tabs {
         column = column.with_fixed(tabs_widget(tabs, &mut bindings));
     }
     if let Some(intro) = intro {

@@ -1311,9 +1311,32 @@ fn the_plugin_available_list_toggles_opens_detail_and_switches_tabs() {
 }
 
 #[test]
+fn the_plugins_section_switches_between_builtin_and_third_party() {
+    use crate::ui::settings::Binding;
+    use crate::ui::settings::schema::{PluginScope, PluginTab, Setter};
+
+    let mut h = Harness::new();
+    h.app.show_settings(&mut h.root, Section::Plugins);
+    let _ = h.root.redraw();
+    assert_eq!(h.app.plugin_scope, PluginScope::ThirdParty);
+    let scope = h.binding("the plugin scope switch", |binding| matches!(binding, Binding::Choice(Setter::PluginScope)));
+    h.act(scope, crate::ui::settings::controls::Changed::Choice(0));
+    assert_eq!(h.app.plugin_scope, PluginScope::Builtin);
+    let _ = h.root.redraw();
+    h.binding("built-in search", |binding| matches!(binding, Binding::Text { setter: Setter::PluginSearch, .. }));
+    let scope = h.binding("the plugin scope switch", |binding| matches!(binding, Binding::Choice(Setter::PluginScope)));
+    h.act(scope, crate::ui::settings::controls::Changed::Choice(1));
+    assert_eq!(h.app.plugin_scope, PluginScope::ThirdParty);
+    let _ = h.root.redraw();
+    let tab = h.binding("the Advanced plugins tab", |binding| matches!(binding, Binding::Choice(Setter::PluginTab)));
+    h.act(tab, crate::ui::settings::controls::Changed::Choice(1));
+    assert_eq!(h.app.plugin_tab, PluginTab::Advanced);
+}
+
+#[test]
 fn the_builtin_plugins_group_lists_enabled_plugin_pages_and_opens_them() {
     use crate::ui::settings::Binding;
-    use crate::ui::settings::schema::{Action, Setter};
+    use crate::ui::settings::schema::{Action, PluginScope, Setter};
 
     let mut h = Harness::new();
     let speech = h
@@ -1324,6 +1347,7 @@ fn the_builtin_plugins_group_lists_enabled_plugin_pages_and_opens_them() {
         .expect("speech built-in");
     h.app.show_settings(&mut h.root, Section::BuiltinPlugins);
     let _ = h.root.redraw();
+    assert_eq!(h.app.plugin_scope, PluginScope::Builtin, "the legacy builtin-plugins section opens the built-in list");
     let nav = |h: &Harness| -> Vec<Section> {
         match &h.app.popup {
             Some(Popup::Settings { dialog, .. }) => dialog.nav.iter().map(|&(_, section)| section).collect(),
@@ -1331,11 +1355,10 @@ fn the_builtin_plugins_group_lists_enabled_plugin_pages_and_opens_them() {
         }
     };
     let sections = nav(&h);
-    assert!(sections.contains(&Section::BuiltinPlugins));
+    assert!(!sections.contains(&Section::BuiltinPlugins), "old built-in list is not a second navigation group");
     assert!(sections.contains(&Section::Dictation), "enabled Speech exposes its settings page");
     assert!(sections.contains(&Section::Reader), "enabled Books exposes its settings page");
-    assert!(sections.contains(&Section::Plugins), "old plugin catalog section stays available");
-    assert!(!sections.contains(&Section::Ui) || sections.contains(&Section::Ui));
+    assert!(sections.contains(&Section::Plugins), "unified Plugins section stays in general settings");
 
     let toggle = h.binding("the Speech built-in plugin switch", |binding| {
         matches!(binding, Binding::Switch(Setter::PluginEnabled(index)) if *index == speech)

@@ -502,6 +502,10 @@
         "available": "Доступные",
         "advanced": "Дополнительно"
       },
+      "scope": {
+        "builtin": "Встроенные",
+        "thirdParty": "Сторонние"
+      },
       "availableSection": "Доступные плагины",
       "builtinPage": {
         "section": "Встроенные плагины",

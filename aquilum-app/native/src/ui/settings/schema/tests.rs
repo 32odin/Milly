@@ -517,19 +517,21 @@ fn language_is_automatic_by_default_and_writes_language_codes() {
 #[test]
 fn navigation_groups_cover_every_section_once() {
     let _lock = crate::i18n::locked("en");
-    for key in ["settings.groups.settings", "settings.groups.builtin", "settings.groups.thirdParty"] {
-        assert!(!t(key).is_empty(), "group heading {key} is translated");
-    }
+    assert!(!t("settings.groups.settings").is_empty(), "group heading is translated");
     let mut seen: Vec<Section> = Section::APP_SECTIONS.to_vec();
-    seen.push(Section::BuiltinPlugins);
-    seen.push(Section::Plugins);
+    assert!(seen.contains(&Section::Plugins), "the unified Plugins section lives in general settings");
+    assert!(!seen.contains(&Section::BuiltinPlugins), "the old built-in list is no longer a separate navigation group");
     assert_eq!(Section::for_builtin_plugin("milly.speech"), Some(Section::Dictation));
     assert_eq!(Section::for_builtin_plugin("milly.books"), Some(Section::Reader));
     assert_eq!(Section::for_builtin_plugin("milly.math"), None);
     seen.extend([Section::Dictation, Section::Reader]);
-    assert_eq!(seen.len(), Section::ALL.len());
+    assert_eq!(seen.len(), Section::ALL.len() - 1);
+    assert!(Section::ALL.contains(&Section::BuiltinPlugins), "older saved sections still parse");
+    assert_eq!(Section::from_key("builtin-plugins"), Some(Section::BuiltinPlugins));
+    assert_eq!(Section::from_key("plugins"), Some(Section::Plugins));
     for section in Section::ALL {
-        assert_eq!(seen.iter().filter(|item| *item == section).count(), 1, "{} is in one group", section.key());
+        let expected = usize::from(*section != Section::BuiltinPlugins);
+        assert_eq!(seen.iter().filter(|item| *item == section).count(), expected, "{} appears once in navigation", section.key());
     }
 }
 
@@ -678,6 +680,12 @@ fn builtin_plugins_list_toggles_and_shows_settings_pages() {
     assert_eq!(tile.tone, crate::ui::widgets::PluginTone::Teal);
     assert!(!tile.large);
     assert_eq!(speech_row.icon.expect("speech tile").tone, crate::ui::widgets::PluginTone::Pink);
+
+    ctx.plugin_scope = PluginScope::Builtin;
+    let unified = blocks(Section::Plugins, &config, &ctx);
+    assert_eq!(unified[0].title, t("settings.plugins.builtinPage.section"), "the unified section shows built-in plugins in that scope");
+    assert!(unified[0].rows.iter().any(|row| row.label == t("settings.plugins.builtinPage.speech")));
+    ctx.plugin_scope = PluginScope::ThirdParty;
 
     ctx.installed_plugins[1].enabled = true;
     let enabled = blocks(Section::BuiltinPlugins, &config, &ctx);

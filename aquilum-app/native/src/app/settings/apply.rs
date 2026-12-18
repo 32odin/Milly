@@ -1,6 +1,6 @@
 use super::*;
 use aquilum_core::speech::Tier;
-use crate::ui::settings::schema::PluginTab;
+use crate::ui::settings::schema::{PluginScope, PluginTab};
 use crate::ui::widgets::Label;
 use milly_api::SettingValue;
 
@@ -262,6 +262,7 @@ impl App {
             Action::PluginBack => {
                 self.plugin_page = None;
                 self.plugin_tab = Default::default();
+                self.plugin_search.clear();
                 let label = dialog.section.label();
                 dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
                 dialog.show_list(root, false);
@@ -339,6 +340,17 @@ impl App {
                     return Effect::None;
                 }
                 self.plugin_search = query;
+                Effect::Content
+            }
+            Setter::PluginScope => {
+                let Value::Index(index) = value else { return Effect::None };
+                let scope = if index == 1 { PluginScope::ThirdParty } else { PluginScope::Builtin };
+                if self.plugin_scope == scope && self.plugin_page.is_none() {
+                    return Effect::None;
+                }
+                self.plugin_scope = scope;
+                self.plugin_page = None;
+                self.plugin_search.clear();
                 Effect::Content
             }
             Setter::PluginTab => {

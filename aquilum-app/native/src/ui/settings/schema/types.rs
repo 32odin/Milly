@@ -26,6 +26,14 @@ pub enum PluginTab {
     Advanced,
 }
 
+/// Which plugin list the unified Plugins section shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PluginScope {
+    Builtin,
+    #[default]
+    ThirdParty,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CatalogState {
     pub status: CatalogStatus,
@@ -86,6 +94,7 @@ pub enum Setter {
     Plugin(usize),
     PluginEnabled(usize),
     PluginSearch,
+    PluginScope,
     PluginTab,
     GithubRepo,
     GithubToken,
@@ -127,6 +136,8 @@ pub struct Context {
     pub installed_plugins: Vec<crate::plugins::PluginInfo>,
     /// Non-empty when the settings detail pane shows one plugin's page.
     pub plugin_page: Option<String>,
+    /// Built-in or third-party list shown inside the unified Plugins section.
+    pub plugin_scope: PluginScope,
     /// Active tab inside the Plugins section.
     pub plugin_tab: PluginTab,
     /// Live query for the available plugins and plugin settings search.
@@ -140,7 +151,7 @@ pub struct Context {
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
+        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
     }
 }
 

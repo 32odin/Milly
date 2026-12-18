@@ -66,11 +66,16 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
     }
 }
 
-/// Rows indexable by the global settings search: the Plugins section searches
-/// both the Available and Advanced tabs when it is not showing a detail page.
+/// Rows indexable by the global settings search: the unified Plugins section
+/// searches built-in plugins and both third-party tabs when it is not showing
+/// a detail page. The legacy BuiltinPlugins section is hidden from search.
 pub fn search_blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block> {
+    if section == Section::BuiltinPlugins {
+        return Vec::new();
+    }
     if section == Section::Plugins && ctx.plugin_page.is_none() {
-        let mut out = plugins_for_tab(config, ctx, PluginTab::Available);
+        let mut out = builtin_blocks(ctx);
+        out.extend(plugins_for_tab(config, ctx, PluginTab::Available));
         out.extend(plugins_for_tab(config, ctx, PluginTab::Advanced));
         return out;
     }

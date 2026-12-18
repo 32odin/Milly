@@ -59,11 +59,15 @@ impl Document {
         }
     }
 
+    fn plugin_active(&self, language: &str) -> bool {
+        self.resolver.as_ref().is_none_or(|resolver| resolver.plugin_active(language))
+    }
+
     fn drawn(&self, i: usize, lang: Option<Lang>) -> Option<Part> {
         match lang {
-            Some(Lang::Mermaid) => Some(Part::Mermaid),
-            Some(Lang::Math) => Some(Part::Math),
-            Some(Lang::Dataview) if self.resolver.is_some() => Some(Part::Dataview),
+            Some(Lang::Mermaid) if self.plugin_active("mermaid") => Some(Part::Mermaid),
+            Some(Lang::Math) if self.plugin_active("math") => Some(Part::Math),
+            Some(Lang::Dataview) if self.resolver.is_some() && self.plugin_active("dataview") => Some(Part::Dataview),
             _ => {
                 let language = super::fence_language(self.line(i));
                 self.resolver

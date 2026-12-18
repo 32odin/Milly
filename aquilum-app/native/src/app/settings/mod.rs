@@ -27,7 +27,7 @@ use crate::ui::dialog::ConfirmDialog;
 use crate::ui::menu::Menu;
 use crate::ui::settings::controls::{Changed, ColorPicker, Committed, DropdownButton, Segmented, Switch};
 use crate::ui::keymap::{self, Command, Scope};
-use crate::ui::settings::schema::{self, Action, Context, Section, Setter, Value, Wipe};
+use crate::ui::settings::schema::{self, Action, Context, PluginScope, Section, Setter, Value, Wipe};
 use crate::ui::settings::{self, Binding, SettingsDialog};
 use crate::ui::widgets::Pressed;
 
@@ -132,6 +132,7 @@ impl App {
             plugin_settings: self.plugin_host.plugin_settings(),
             installed_plugins: self.installed_plugins.clone(),
             plugin_page: self.plugin_page.clone(),
+            plugin_scope: self.plugin_scope,
             plugin_tab: self.plugin_tab,
             plugin_query: self.plugin_search.clone(),
             secret_names: self.secrets.names(),
@@ -145,6 +146,8 @@ impl App {
 
     fn present_settings(&mut self, root: &mut RenderRoot, section: Section, listing: bool) {
         let section = self.available_section(section);
+        self.plugin_scope = if section == Section::BuiltinPlugins { PluginScope::Builtin } else if section == Section::Plugins { PluginScope::default() } else { self.plugin_scope };
+        let section = if section == Section::BuiltinPlugins { Section::Plugins } else { section };
         self.plugin_page = None;
         self.plugin_tab = Default::default();
         self.plugin_search.clear();

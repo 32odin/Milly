@@ -500,6 +500,10 @@
         "available": "Available",
         "advanced": "Advanced"
       },
+      "scope": {
+        "builtin": "Built-in",
+        "thirdParty": "Third-party"
+      },
       "availableSection": "Available plugins",
       "builtinPage": {
         "section": "Built-in plugins",

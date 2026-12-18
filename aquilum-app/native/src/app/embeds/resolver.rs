@@ -138,6 +138,10 @@ impl Resolver for Embeds {
         self.0.renderers.can_render(language)
     }
 
+    fn plugin_active(&self, language: &str) -> bool {
+        self.0.renderers.can_render(language)
+    }
+
     fn render_block(&self, language: &str, body: &str, width: f64, font_size: f32) -> Option<milly_api::Scene> {
         let notes = if self.0.renderers.needs_notes(language) {
             milly_kernel::scan_notes(&self.0.root)

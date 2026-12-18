@@ -957,6 +957,9 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
 }
 
 pub(super) fn plugins(config: &AppConfig, ctx: &Context) -> Vec<Block> {
+    if ctx.plugin_page.is_none() && ctx.plugin_scope == PluginScope::Builtin {
+        return builtin_blocks(ctx);
+    }
     plugins_for_tab(config, ctx, ctx.plugin_tab)
 }
 

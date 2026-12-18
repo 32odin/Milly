@@ -64,6 +64,13 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Unified Plugins section and disabled renderer gating (18.12 review):**
+  the settings sidebar has one Plugins item in the general list with a
+  Built-in / Third-party segmented switch; third-party keeps Available /
+  Advanced tabs, enabled built-in settings pages remain accessible, and the
+  legacy `builtin-plugins` key opens the built-in scope. Fenced Math, Mermaid,
+  Dataview and Bases blocks no longer render while their built-in plugin is
+  disabled; disabled plugin settings stay out of the active registry snapshot.
 - **Table header and coordinates toggle (18.12 review):** table row 0 renders
   as a header with the tokenised subtle background and bold cell text (editing
   header cells keeps the bold weight); `editor.table_coordinates` (default on)

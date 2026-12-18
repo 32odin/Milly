@@ -127,8 +127,16 @@ impl Document {
                     (Fetched::Plugin { language, body }, 0)
                 } else {
                     match (lang, resolver) {
-                        (Some(lang), _) if lang.previewed() => (Fetched::Preview(*lang, body), 0),
+                        (Some(lang), active) if lang.previewed() => {
+                            if active.is_some_and(|resolver| !resolver.plugin_active(&language)) {
+                                return None;
+                            }
+                            (Fetched::Preview(*lang, body), 0)
+                        }
                         (_, Some(resolver)) => {
+                            if !resolver.plugin_active("dataview") {
+                                return None;
+                            }
                             let (grid, stamp) = resolver.dataview(&body);
                             (Fetched::Grid(grid), stamp)
                         }
