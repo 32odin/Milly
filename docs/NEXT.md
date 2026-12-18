@@ -5,7 +5,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Reader crate extraction** — book parsing and reading-flow
+- Last slice: **Regex helpers into `milly-editor`** — shared regex
+  compilation and replacement edits (`compile`, `edits`, `changed_edits`)
+  moved from `native/src/patterns.rs` into `milly-editor::patterns`, reusing
+  the crate's existing `regex` dependency; `native/src/patterns.rs` is a thin
+  re-export adapter and all call sites stay unchanged. Editor clippy and
+  pattern tests (3), native replace tests (4) and the full health audit pass.
+- Previous slice: **Reader crate extraction** — book parsing and reading-flow
   primitives (FB2/EPUB/MOBI/AZW opening, DOM, ZIP/PalmDOC/CP1251 decoders,
   EPUB CFI, neutral flow blocks, hyphenation assets and title extraction)
   moved from `native/src/reader` into the pure `milly-reader` crate
@@ -237,11 +243,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move regex search/replace helpers
-   (`native/src/patterns.rs`) into the existing `milly-editor` crate (it
-   already depends on `regex`), keeping a thin native re-export adapter; then
-   inspect the remaining host-independent helpers (for example `vault_theme`
-   parsing and cover/reader layout primitives). See
+1. **Continue unloading `native`**: next extract the cover CSS/gradient/color
+   parser (`native/src/cover/css`) into a pure `milly-cover` crate, then
+   inspect remaining host-independent helpers (for example `vault_theme`
+   parsing/validation and cover raster/motion primitives). See
    [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data

@@ -64,6 +64,12 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Regex helpers in `milly-editor`:** shared regex compilation and
+  replacement edits (`compile`, `edits`, `changed_edits`) moved from
+  `native/src/patterns.rs` into `milly-editor::patterns`, reusing the
+  editor crate's existing `regex` dependency. `native/src/patterns.rs` is a
+  thin re-export adapter; editor clippy/pattern tests (3), native replace
+  tests (4) and the full health audit pass.
 - **Reader crate (`milly-reader`):** pure book parsing and reading-flow
   primitives (FB2/EPUB/MOBI/AZW opening with lazy chapter DOMs, XML/HTML DOM,
   minimal ZIP/PalmDOC/CP1251 decoders, EPUB CFI parse/format/resolve/extract,

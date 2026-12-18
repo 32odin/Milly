@@ -11,6 +11,7 @@ pub mod history;
 pub mod markdown;
 pub mod outline;
 pub mod pairs;
+pub mod patterns;
 pub mod search;
 pub mod selection;
 pub mod suggest;
