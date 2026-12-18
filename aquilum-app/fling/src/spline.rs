@@ -1,8 +1,8 @@
 use std::time::Instant;
 
 use super::{Curve, Fling};
-use crate::ui::keymap::gesture::FLING_FRICTION;
 
+const FLING_FRICTION: f64 = 0.015;
 const INFLEXION: f64 = 0.35;
 const START_TENSION: f64 = 0.5;
 const END_TENSION: f64 = 1.0;
@@ -28,7 +28,11 @@ fn cubic(x: f64, a: f64, b: f64) -> f64 {
 fn position(alpha: f64) -> f64 {
     let (low, high) = (0..40).fold((0.0, 1.0), |(low, high), _| {
         let x = (low + high) / 2.0;
-        if cubic(x, P1, P2) > alpha { (low, x) } else { (x, high) }
+        if cubic(x, P1, P2) > alpha {
+            (low, x)
+        } else {
+            (x, high)
+        }
     });
     cubic((low + high) / 2.0, START_TENSION, 1.0)
 }
@@ -40,6 +44,10 @@ impl Fling {
         let deceleration = (INFLEXION * velocity.0.hypot(velocity.1) / base).ln();
         let duration = 1000.0 * (deceleration / (rate - 1.0)).exp();
         let distance = base * (rate / (rate - 1.0) * deceleration).exp();
-        Fling::new(start, velocity, Curve::Spline(Spline { distance, duration }))
+        Fling::new(
+            start,
+            velocity,
+            Curve::Spline(Spline { distance, duration }),
+        )
     }
 }

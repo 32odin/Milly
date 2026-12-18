@@ -24,6 +24,7 @@ task explicitly needs it.
 | Catalog / install | `native/src/plugin_catalog.rs` | `native/src/app/settings/catalog.rs`, `docs/PLUGIN-CATALOG.md` | `plugin_catalog`, `settings` |
 | Editor UI presentation primitives (`Fonts`, frame layout, paint geometry, media line model) | `aquilum-app/editor-ui/src/lib.rs` | `native/src/ui/editor/markdown/{metrics,blocks/frame,paint}.rs`, `native/src/ui/editor/embed/media/{markdown,format}.rs` adapters | `cargo test -p milly-editor-ui` |
 | Note graph primitives (snapshot decode, queries, camera, raster) | `aquilum-app/graph/src/lib.rs` | `native/src/graph.rs` adapter, `native/src/ui/graph/*`, `native/src/app/graph_page/*` | `cargo test -p milly-graph`, `cargo test -p aquilum-native graph` |
+| Fling / touch inertia physics (trail, spline, Windows glide) | `aquilum-app/fling/src/lib.rs` | `native/src/fling.rs` adapter, `native/src/host/touch/detector.rs`, `native/src/touchpad/*` | `cargo test -p milly-fling`, `cargo test -p aquilum-native host::touch` |
 | Pure sync protocol primitives | `aquilum-app/sync/src/lib.rs` | `core/src/sync/{remote,decide,progress,records,view,scan,oauth,account,dropbox,yandex}.rs`, `core/src/lib.rs` server alias; `core/src/search/note_date.rs` time delegate, `core/src/sync/dropbox/hash.rs` re-exports/adapters (remote contract/errors, HTTP retry/dialect and SQLite records store included) | `cargo test -p milly-sync`, `cargo test -p aquilum-core --lib sync::` |
 | Byte-content abstraction / hashing | `aquilum-app/content/src/content.rs` | `core/src/text/mod.rs` re-export, `native/src/rope.rs` Content impl | `cargo test -p milly-content`, `cargo test -p aquilum-core text::` |
 | Image captions / figures | `content/src/lib.rs` | `native/src/ui/editor/embed/media/*`, `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p milly-content`, `cargo test -p aquilum-native embed::media` |
@@ -90,9 +91,10 @@ cargo deny check
 ## Known debt
 
 - `native` is still a large monolith. Extract pure logic into focused crates
-  (`milly-content` / `milly-export` / `milly-graph` / `milly-plugin-system`)
-  alongside it, not by mass moves; `native/src/graph.rs` is the thin adapter
-  for `milly-graph`.
+  (`milly-content` / `milly-export` / `milly-graph` / `milly-fling` /
+  `milly-plugin-system`) alongside it, not by mass moves; `native/src/graph.rs`
+  and `native/src/fling.rs` are the thin adapters for `milly-graph` and
+  `milly-fling`.
 - Figure numbering lives in `milly-content` (`FigureIndex`) for exports; the
   editor still has its own `Document::figure_number`. Keep the two scans aligned.
 - Plugin lifecycle/subscriptions are owned by `milly-plugin-system` and the

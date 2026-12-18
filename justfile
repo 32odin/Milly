@@ -7,7 +7,7 @@ check:
     cd aquilum-app && cargo check --workspace
 
 test-fast:
-    cd aquilum-app && cargo test -p milly-api && cargo test -p milly-content && cargo test -p milly-graph && cargo test -p milly-kernel lua && cargo test -p milly-plugin-bases && cargo test -p milly-plugin-system && cargo test -p milly-editor
+    cd aquilum-app && cargo test -p milly-api && cargo test -p milly-content && cargo test -p milly-graph && cargo test -p milly-fling && cargo test -p milly-kernel lua && cargo test -p milly-plugin-bases && cargo test -p milly-plugin-system && cargo test -p milly-editor
 
 # Architecture boundary and dependency checks (fast; run on architecture slices).
 architecture:
@@ -34,7 +34,7 @@ test-release:
 test-all: test-release
 
 clippy-new:
-    cd aquilum-app && cargo clippy -p milly-api -p milly-content -p milly-export -p milly-graph -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math -p milly-plugin-bases -- -D warnings
+    cd aquilum-app && cargo clippy -p milly-api -p milly-content -p milly-export -p milly-graph -p milly-fling -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math -p milly-plugin-bases -- -D warnings
 
 deny:
     cd aquilum-app && cargo deny check

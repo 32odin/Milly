@@ -315,6 +315,7 @@ dependencies = [
  "milly-editor",
  "milly-editor-ui",
  "milly-export",
+ "milly-fling",
  "milly-graph",
  "milly-kernel",
  "milly-plugin-bases",
@@ -3025,6 +3026,10 @@ dependencies = [
  "tempfile",
  "zip",
 ]
+
+[[package]]
+name = "milly-fling"
+version = "0.1.0"
 
 [[package]]
 name = "milly-graph"

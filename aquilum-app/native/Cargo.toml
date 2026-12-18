@@ -38,6 +38,7 @@ milly-kernel = { path = "../kernel" }
 milly-editor = { path = "../editor" }
 milly-editor-ui = { path = "../editor-ui" }
 milly-graph = { path = "../graph" }
+milly-fling = { path = "../fling" }
 milly-plugin-system = { path = "../plugin-system" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }

@@ -1,0 +1,12 @@
+[package]
+name = "milly-fling"
+version = "0.1.0"
+description = "Pure Milly fling and inertia physics: trail sampling, velocity estimation and scroll curves"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[lints]
+workspace = true

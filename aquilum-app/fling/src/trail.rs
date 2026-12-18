@@ -2,6 +2,7 @@ use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 const HORIZON: Duration = Duration::from_millis(40);
+const SAMPLE_GAP: Duration = Duration::from_millis(1);
 const HISTORY: usize = 20;
 const PREDICT: f64 = 1.25;
 const STEADY: f64 = 0.002;
@@ -17,31 +18,46 @@ impl Trail {
     }
 
     pub fn push(&mut self, at: Instant, x: f64, y: f64) {
-        if let Some(&(t, _, _)) = self.samples.back() {
-            if at.saturating_duration_since(t) < crate::ui::keymap::gesture::FLING_SAMPLE_GAP {
-                self.samples.pop_back();
-                self.samples.push_back((t, x, y));
-                return;
-            }
+        if let Some(&(t, _, _)) = self.samples.back()
+            && at.saturating_duration_since(t) < SAMPLE_GAP
+        {
+            self.samples.pop_back();
+            self.samples.push_back((t, x, y));
+            return;
         }
         self.samples.push_back((at, x, y));
-        while self.samples.len() > HISTORY || self.samples.front().is_some_and(|&(t, _, _)| at.saturating_duration_since(t) > HORIZON) {
+        while self.samples.len() > HISTORY
+            || self
+                .samples
+                .front()
+                .is_some_and(|&(t, _, _)| at.saturating_duration_since(t) > HORIZON)
+        {
             self.samples.pop_front();
         }
     }
 
-    pub(crate) fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.samples.len()
     }
 
-    pub(crate) fn fresh(&self, at: Instant) -> bool {
-        self.samples.back().is_some_and(|&(newest, _, _)| at.saturating_duration_since(newest) <= HORIZON)
+    pub fn is_empty(&self) -> bool {
+        self.samples.is_empty()
+    }
+
+    pub fn fresh(&self, at: Instant) -> bool {
+        !self.is_empty()
+            && self
+                .samples
+                .back()
+                .is_some_and(|&(newest, _, _)| at.saturating_duration_since(newest) <= HORIZON)
     }
 
     pub fn at(&self, want: Instant) -> Option<(f64, f64)> {
         let mut newest = self.samples.iter().rev();
         let &(last, x, y) = newest.next()?;
-        let Some(&(before, x0, y0)) = newest.next() else { return Some((x, y)) };
+        let Some(&(before, x0, y0)) = newest.next() else {
+            return Some((x, y));
+        };
         let gap = last.saturating_duration_since(before).as_secs_f64();
         let ahead = want.saturating_duration_since(last).as_secs_f64();
         let behind = last.saturating_duration_since(want).as_secs_f64();

@@ -5,7 +5,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Graph crate extraction** — pure note-graph primitives
+- Last slice: **Fling crate extraction** — touch/touchpad inertia physics
+  (pointer trail sampling, velocity fitting, spline fling and Windows glide
+  release curves, plus the fling friction/sample-gap constants) moved from
+  `native` into the pure dependency-free `milly-fling` crate (ADR-0046);
+  `native/src/fling.rs` is a re-export adapter. `milly-fling` fmt, clippy and
+  17 tests, native `host::touch` tests and the full health audit pass.
+- Previous slice: **Graph crate extraction** — pure note-graph primitives
   (snapshot decoding, graph build, spatial queries, camera motion, node
   metrics, row culling and software raster) moved from `native` into the new
   pure `milly-graph` crate (ADR-0045); `native/src/graph.rs` keeps only the
@@ -195,9 +201,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 1. **Continue unloading `native`**: extract the next self-contained pure
    module into a focused crate with a thin native adapter and health coverage;
-   candidates are gesture inertia (`fling`/`touchpad` physics), IME
-   synchronization state and other helpers without Masonry/theme/host
-   dependencies (see [`ARCHITECTURE.md`](ARCHITECTURE.md)).
+   next candidate is IME synchronization state (`native/src/ime_sync`), plus
+   other helpers without Masonry/theme/host dependencies (see
+   [`ARCHITECTURE.md`](ARCHITECTURE.md)).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.

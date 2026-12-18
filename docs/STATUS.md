@@ -64,6 +64,13 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Pure fling crate (`milly-fling`):** touch/touchpad inertia physics (trail
+  sampling and prediction, velocity fitting, spline fling and the Windows
+  glide release curve) were extracted from `native` into the dependency-free
+  `milly-fling` crate (ADR-0046). `native/src/fling.rs` is a re-export
+  adapter; input detection and Direct Manipulation stay in `native`.
+  `milly-fling` fmt/clippy/17 tests, native `host::touch` tests and the full
+  health audit pass.
 - **Pure graph crate (`milly-graph`):** note-graph primitives (snapshot
   decoding, adjacency/spatial-grid queries, camera motion, node metrics, row
   culling and software rasterization) were extracted from `native` into the

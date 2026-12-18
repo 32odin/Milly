@@ -19,7 +19,8 @@ pub(super) struct Glide {
 impl Glide {
     pub(super) fn distance(&self, ms: f64) -> f64 {
         let ms = ms.clamp(0.0, self.end);
-        self.speed * BEND_MS / (POWER - 1.0) * (1.0 - (1.0 + ms / BEND_MS).powf(1.0 - POWER)) - self.friction * ms
+        self.speed * BEND_MS / (POWER - 1.0) * (1.0 - (1.0 + ms / BEND_MS).powf(1.0 - POWER))
+            - self.friction * ms
     }
 }
 
@@ -35,10 +36,21 @@ impl Trail {
         if measured <= friction {
             return None;
         }
-        let lift = (((x - px) * vx + (y - py) * vy) / measured / measured).clamp(0.0, last.saturating_duration_since(from).as_secs_f64() * 1000.0);
+        let lift = (((x - px) * vx + (y - py) * vy) / measured / measured).clamp(
+            0.0,
+            last.saturating_duration_since(from).as_secs_f64() * 1000.0,
+        );
         let start = from + Duration::from_secs_f64(lift / 1000.0);
         let speed = measured + friction;
         let end = BEND_MS * ((speed / friction).powf(1.0 / POWER) - 1.0);
-        Some(Fling::new(start, (vx, vy), Curve::Glide(Glide { speed, friction, end })))
+        Some(Fling::new(
+            start,
+            (vx, vy),
+            Curve::Glide(Glide {
+                speed,
+                friction,
+                end,
+            }),
+        ))
     }
 }
