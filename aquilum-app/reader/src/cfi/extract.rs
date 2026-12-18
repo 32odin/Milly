@@ -1,7 +1,5 @@
-use crate::reader::dom::Dom;
-#[cfg(test)]
-use crate::reader::dom::NodeId;
-#[cfg(test)]
+use crate::dom::{Dom, NodeId};
+
 use super::locate::{Point, is_text};
 
 pub fn order(dom: &Dom) -> (Vec<u32>, Vec<u32>) {
@@ -24,7 +22,6 @@ pub fn order(dom: &Dom) -> (Vec<u32>, Vec<u32>) {
     (enter, exit)
 }
 
-#[cfg(test)]
 fn boundary(dom: &Dom, enter: &[u32], exit: &[u32], point: Point) -> (u32, u32) {
     match point {
         Point::Before(node) => (enter[node as usize], 0),
@@ -37,11 +34,15 @@ fn boundary(dom: &Dom, enter: &[u32], exit: &[u32], point: Point) -> (u32, u32) 
     }
 }
 
-#[cfg(test)]
 pub fn text(dom: &Dom, start: Point, end: Point) -> String {
     let (enter, exit) = order(dom);
-    let (from, to) = (boundary(dom, &enter, &exit, start), boundary(dom, &enter, &exit, end));
-    let mut texts: Vec<NodeId> = (0..dom.len() as NodeId).filter(|&n| is_text(dom, n)).collect();
+    let (from, to) = (
+        boundary(dom, &enter, &exit, start),
+        boundary(dom, &enter, &exit, end),
+    );
+    let mut texts: Vec<NodeId> = (0..dom.len() as NodeId)
+        .filter(|&n| is_text(dom, n))
+        .collect();
     texts.sort_by_key(|&n| enter[n as usize]);
     let mut out: Vec<u16> = Vec::new();
     for node in texts {
@@ -49,9 +50,21 @@ pub fn text(dom: &Dom, start: Point, end: Point) -> String {
         if at < from.0 || at > to.0 {
             continue;
         }
-        let units: Vec<u16> = dom.text_of(node).unwrap_or_default().encode_utf16().collect();
-        let begin = if at == from.0 { (from.1 as usize).min(units.len()) } else { 0 };
-        let finish = if at == to.0 { (to.1 as usize).min(units.len()) } else { units.len() };
+        let units: Vec<u16> = dom
+            .text_of(node)
+            .unwrap_or_default()
+            .encode_utf16()
+            .collect();
+        let begin = if at == from.0 {
+            (from.1 as usize).min(units.len())
+        } else {
+            0
+        };
+        let finish = if at == to.0 {
+            (to.1 as usize).min(units.len())
+        } else {
+            units.len()
+        };
         if at == to.0 && to.1 == 0 && !matches!(end, Point::At(n, _) if n == node) {
             continue;
         }

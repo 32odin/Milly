@@ -5,7 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Secrets crate extraction** — the encrypted app-level secret
+- Last slice: **Reader crate extraction** — book parsing and reading-flow
+  primitives (FB2/EPUB/MOBI/AZW opening, DOM, ZIP/PalmDOC/CP1251 decoders,
+  EPUB CFI, neutral flow blocks, hyphenation assets and title extraction)
+  moved from `native/src/reader` into the pure `milly-reader` crate
+  (ADR-0051). `native/src/reader/mod.rs` re-exports it and keeps pages, PDF,
+  quotes, sessions and UI; `roxmltree` moved out of native dependencies.
+  `milly-reader` fmt, clippy and 4 tests, native `reader` tests (43 passed)
+  and the full health audit pass.
+- Previous slice: **Secrets crate extraction** — the encrypted app-level secret
   store (versioned authenticated BLAKE3 envelope, named values with rollback,
   atomic persistence and explicit unavailable state) moved from `native` into
   the pure `milly-secrets` crate (ADR-0050); `native/src/secrets.rs` keeps
@@ -229,9 +237,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next extract the book-reader parsing
-   layer (DOM, FB2/EPUB/MOBI, CFI, flow, hyphenation) into a `milly-reader`
-   crate, keeping layout/page/session/quotes/PDF in `native`; see
+1. **Continue unloading `native`**: next move regex search/replace helpers
+   (`native/src/patterns.rs`) into the existing `milly-editor` crate (it
+   already depends on `regex`), keeping a thin native re-export adapter; then
+   inspect the remaining host-independent helpers (for example `vault_theme`
+   parsing and cover/reader layout primitives). See
    [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data

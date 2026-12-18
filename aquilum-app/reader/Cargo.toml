@@ -1,0 +1,17 @@
+[package]
+name = "milly-reader"
+version = "0.1.0"
+description = "Pure Milly book parsing: FB2/EPUB/MOBI DOM, CFI, reading flow and hyphenation"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[dependencies]
+base64.workspace = true
+flate2 = "1"
+roxmltree = "0.21"
+
+[lints]
+workspace = true

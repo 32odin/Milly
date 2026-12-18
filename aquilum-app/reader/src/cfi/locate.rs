@@ -1,5 +1,5 @@
-use crate::reader::dom::{Dom, Kind, NodeId, utf16_len};
 use super::{Cfi, Part, Path};
+use crate::dom::{Dom, Kind, NodeId, utf16_len};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Slot {
@@ -21,7 +21,11 @@ fn index_children(dom: &Dom, node: NodeId) -> Vec<Slot> {
     for &child in &dom.node(node).children {
         let text = is_text(dom, child);
         match slots.last_mut() {
-            None => slots.push(if text { Slot::Chunk(vec![child]) } else { Slot::Element(child) }),
+            None => slots.push(if text {
+                Slot::Chunk(vec![child])
+            } else {
+                Slot::Element(child)
+            }),
             Some(Slot::Chunk(chunk)) if text => chunk.push(child),
             Some(_) if text => slots.push(Slot::Chunk(vec![child])),
             Some(Slot::Element(_)) => {
@@ -62,8 +66,18 @@ fn locate(dom: &Dom, root: NodeId, path: &Path) -> Option<Point> {
         }
         let slots = index_children(dom, node);
         match slots.get(part.index as usize)? {
-            Slot::First => return Some(Point::At(dom.node(node).children.first().copied().unwrap_or(node), 0)),
-            Slot::Last => return Some(Point::At(dom.node(node).children.last().copied().unwrap_or(node), 0)),
+            Slot::First => {
+                return Some(Point::At(
+                    dom.node(node).children.first().copied().unwrap_or(node),
+                    0,
+                ));
+            }
+            Slot::Last => {
+                return Some(Point::At(
+                    dom.node(node).children.last().copied().unwrap_or(node),
+                    0,
+                ));
+            }
             Slot::Before => return Some(Point::Before(node)),
             Slot::After => return Some(Point::After(node)),
             Slot::Gap => return None,
@@ -72,7 +86,9 @@ fn locate(dom: &Dom, root: NodeId, path: &Path) -> Option<Point> {
         }
     }
     let offset = last.offset.unwrap_or(0);
-    let Some(texts) = chunk else { return Some(Point::At(node, offset)) };
+    let Some(texts) = chunk else {
+        return Some(Point::At(node, offset));
+    };
     let mut sum = 0;
     for text in texts {
         let length = utf16_len(dom.text_of(text).unwrap_or_default());
@@ -87,11 +103,16 @@ fn locate(dom: &Dom, root: NodeId, path: &Path) -> Option<Point> {
 pub fn resolve(dom: &Dom, local: &Cfi) -> Option<(Point, Point)> {
     let start = local.collapse(false);
     let end = local.collapse(true);
-    Some((locate(dom, Dom::ROOT, start.first()?)?, locate(dom, Dom::ROOT, end.first()?)?))
+    Some((
+        locate(dom, Dom::ROOT, start.first()?)?,
+        locate(dom, Dom::ROOT, end.first()?)?,
+    ))
 }
 
 fn path_to(dom: &Dom, node: NodeId, offset: Option<u32>) -> Path {
-    let Some(parent) = dom.node(node).parent else { return Vec::new() };
+    let Some(parent) = dom.node(node).parent else {
+        return Vec::new();
+    };
     let slots = index_children(dom, parent);
     let found = slots.iter().position(|slot| match slot {
         Slot::Element(e) => *e == node,
@@ -100,12 +121,25 @@ fn path_to(dom: &Dom, node: NodeId, offset: Option<u32>) -> Path {
     });
     let mut offset = offset;
     if let Some(Slot::Chunk(texts)) = found.map(|i| &slots[i]) {
-        let before: u32 = texts.iter().take_while(|&&t| t != node).map(|&t| utf16_len(dom.text_of(t).unwrap_or_default())).sum();
+        let before: u32 = texts
+            .iter()
+            .take_while(|&&t| t != node)
+            .map(|&t| utf16_len(dom.text_of(t).unwrap_or_default()))
+            .sum();
         offset = offset.map(|o| o + before);
     }
-    let mut path = if parent != Dom::ROOT { path_to(dom, parent, None) } else { Vec::new() };
+    let mut path = if parent != Dom::ROOT {
+        path_to(dom, parent, None)
+    } else {
+        Vec::new()
+    };
     if let Some(index) = found {
-        path.push(Part { index: index as u32, id: dom.id(node).map(str::to_owned), offset, ..Part::default() });
+        path.push(Part {
+            index: index as u32,
+            id: dom.id(node).map(str::to_owned),
+            offset,
+            ..Part::default()
+        });
     }
     path
 }

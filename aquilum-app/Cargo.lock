@@ -328,6 +328,7 @@ dependencies = [
  "milly-plugin-mermaid",
  "milly-plugin-speech",
  "milly-plugin-system",
+ "milly-reader",
  "milly-secrets",
  "milly-time",
  "minisign-verify",
@@ -349,7 +350,6 @@ dependencies = [
  "rayon",
  "regex",
  "rfd",
- "roxmltree",
  "serde",
  "serde_json",
  "skrifa 0.44.0",
@@ -3138,6 +3138,15 @@ dependencies = [
  "ureq",
  "uuid",
  "zip",
+]
+
+[[package]]
+name = "milly-reader"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "flate2",
+ "roxmltree",
 ]
 
 [[package]]

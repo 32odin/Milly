@@ -165,3 +165,28 @@ fn quote_links_point_at_their_text() {
     }
     assert!(failures.is_empty(), "{failures:#?}");
 }
+
+#[test]
+fn every_format_gives_its_own_title() {
+    let dir = crate::test_dir::tempdir();
+    let write = |name: &str, bytes: &[u8]| {
+        let path = dir.path().join(name);
+        std::fs::write(&path, bytes).unwrap();
+        path
+    };
+    let fb2 = "<?xml version=\"1.0\"?><FictionBook><description><title-info><book-title>Война   и\n мир &amp; &#171;эпилог&#187;</book-title></title-info></description><body/></FictionBook>";
+    let mut pdb = vec![0u8; 78];
+    pdb.extend(86u32.to_be_bytes());
+    pdb.extend([0; 4]);
+    let mut record = vec![0u8; 100];
+    record[16..20].copy_from_slice(b"MOBI");
+    record[84..88].copy_from_slice(&100u32.to_be_bytes());
+    record[88..92].copy_from_slice(&(b"Kindle book".len() as u32).to_be_bytes());
+    pdb.extend(record);
+    pdb.extend(b"Kindle book");
+    assert_eq!(super::title(&write("a.fb2", fb2.as_bytes())).as_deref(), Some("Война и мир & «эпилог»"));
+    assert_eq!(super::title(&write("b.epub", &sample_book("epub"))).as_deref(), Some("Reader fixture"));
+    assert_eq!(super::title(&write("c.azw3", &pdb)).as_deref(), Some("Kindle book"));
+    assert_eq!(super::title(&write("d.mobi", &sample_book("mobi"))), None, "без заголовка MOBI имени нет");
+    assert_eq!(super::title(&write("e.fb2", sample_fb2().as_bytes())), None);
+}

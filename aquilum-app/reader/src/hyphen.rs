@@ -57,7 +57,12 @@ impl Language {
                 (word.replace('-', ""), points)
             })
             .collect();
-        Language { nodes, exceptions, left, right }
+        Language {
+            nodes,
+            exceptions,
+            left,
+            right,
+        }
     }
 
     fn points(&self, word: &[char]) -> Vec<usize> {
@@ -76,7 +81,9 @@ impl Language {
         for start in 0..letters.len() {
             let mut at = 0;
             for &ch in &letters[start..] {
-                let Ok(i) = self.nodes[at].next.binary_search_by_key(&ch, |&(c, _)| c) else { break };
+                let Ok(i) = self.nodes[at].next.binary_search_by_key(&ch, |&(c, _)| c) else {
+                    break;
+                };
                 at = self.nodes[at].next[i].1 as usize;
                 for (i, &w) in self.nodes[at].weights.iter().flatten().enumerate() {
                     let slot = &mut weights[start + i];
@@ -84,22 +91,41 @@ impl Language {
                 }
             }
         }
-        (self.left..=word.len().saturating_sub(self.right)).filter(|&i| weights[i + 1] % 2 == 1).collect()
+        (self.left..=word.len().saturating_sub(self.right))
+            .filter(|&i| weights[i + 1] % 2 == 1)
+            .collect()
     }
 }
 
 fn russian() -> &'static Language {
     static LANGUAGE: OnceLock<Language> = OnceLock::new();
-    LANGUAGE.get_or_init(|| Language::new(include_str!("../../assets/hyph/hyph-ru.pat.txt"), include_str!("../../assets/hyph/hyph-ru.hyp.txt"), 2, 2))
+    LANGUAGE.get_or_init(|| {
+        Language::new(
+            include_str!("../assets/hyph/hyph-ru.pat.txt"),
+            include_str!("../assets/hyph/hyph-ru.hyp.txt"),
+            2,
+            2,
+        )
+    })
 }
 
 fn english() -> &'static Language {
     static LANGUAGE: OnceLock<Language> = OnceLock::new();
-    LANGUAGE.get_or_init(|| Language::new(include_str!("../../assets/hyph/hyph-en-us.pat.txt"), include_str!("../../assets/hyph/hyph-en-us.hyp.txt"), 2, 3))
+    LANGUAGE.get_or_init(|| {
+        Language::new(
+            include_str!("../assets/hyph/hyph-en-us.pat.txt"),
+            include_str!("../assets/hyph/hyph-en-us.hyp.txt"),
+            2,
+            3,
+        )
+    })
 }
 
 fn language(word: &[char]) -> Option<&'static Language> {
-    if word.iter().all(|c| matches!(c, 'а'..='я' | 'А'..='Я' | 'ё' | 'Ё')) {
+    if word
+        .iter()
+        .all(|c| matches!(c, 'а'..='я' | 'А'..='Я' | 'ё' | 'Ё'))
+    {
         Some(russian())
     } else if word.iter().all(char::is_ascii_alphabetic) {
         Some(english())
@@ -115,7 +141,12 @@ pub fn breaks(text: &str) -> Vec<(usize, char)> {
         if word.len() >= MIN_WORD {
             let letters: Vec<char> = word.iter().map(|&(_, c)| c).collect();
             if let Some(language) = language(&letters) {
-                out.extend(language.points(&letters).into_iter().map(|p| (word[p].0, SHY)));
+                out.extend(
+                    language
+                        .points(&letters)
+                        .into_iter()
+                        .map(|p| (word[p].0, SHY)),
+                );
             }
         }
         word.clear();
@@ -144,7 +175,11 @@ pub fn apply(text: &str, breaks: &[(usize, char)]) -> String {
 }
 
 pub fn to_layout(breaks: &[(usize, char)], byte: usize) -> usize {
-    byte + breaks.iter().take_while(|b| b.0 <= byte).map(|b| b.1.len_utf8()).sum::<usize>()
+    byte + breaks
+        .iter()
+        .take_while(|b| b.0 <= byte)
+        .map(|b| b.1.len_utf8())
+        .sum::<usize>()
 }
 
 pub fn to_text(breaks: &[(usize, char)], byte: usize) -> usize {

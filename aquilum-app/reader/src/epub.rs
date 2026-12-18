@@ -11,9 +11,29 @@ pub struct Epub {
     pub title: Option<String>,
 }
 
+fn percent_decode(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hex = std::str::from_utf8(&bytes[i + 1..i + 3])
+                .ok()
+                .and_then(|h| u8::from_str_radix(h, 16).ok());
+            if let Some(byte) = hex {
+                out.push(byte);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
+}
 
 fn join(base: &str, href: &str) -> String {
-    let href = crate::paths::percent_decode(href.split('#').next().unwrap_or(href));
+    let href = percent_decode(href.split('#').next().unwrap_or(href));
     let mut parts: Vec<&str> = base.split('/').filter(|p| !p.is_empty()).collect();
     for part in href.split('/') {
         match part {
@@ -56,8 +76,13 @@ impl Epub {
         let rootfile = descendants(&container, Dom::ROOT, "rootfile").next()?;
         let opf_path = container.attr(rootfile, "full-path")?.to_owned();
         let opf = document(&zip.read(&opf_path)?)?;
-        let folder = opf_path.rsplit_once('/').map_or("", |(dir, _)| dir).to_owned();
-        let manifest: HashMap<&str, &str> = descendants(&opf, Dom::ROOT, "item").filter_map(|item| Some((opf.attr(item, "id")?, opf.attr(item, "href")?))).collect();
+        let folder = opf_path
+            .rsplit_once('/')
+            .map_or("", |(dir, _)| dir)
+            .to_owned();
+        let manifest: HashMap<&str, &str> = descendants(&opf, Dom::ROOT, "item")
+            .filter_map(|item| Some((opf.attr(item, "id")?, opf.attr(item, "href")?)))
+            .collect();
         let spine = descendants(&opf, Dom::ROOT, "spine").next()?;
         let sections = opf
             .node(spine)
@@ -66,16 +91,35 @@ impl Epub {
             .copied()
             .filter(|&c| opf.name(c) == Some("itemref"))
             .map(|itemref| {
-                let href = opf.attr(itemref, "idref").and_then(|id| manifest.get(id)).map_or(String::new(), |href| join(&folder, href));
-                (href, Cfi::Point(vec![element_path(&opf, itemref)]).to_string())
+                let href = opf
+                    .attr(itemref, "idref")
+                    .and_then(|id| manifest.get(id))
+                    .map_or(String::new(), |href| join(&folder, href));
+                (
+                    href,
+                    Cfi::Point(vec![element_path(&opf, itemref)]).to_string(),
+                )
             })
             .collect();
-        let title = descendants(&opf, Dom::ROOT, "title").next().map(|title| opf.node(title).children.iter().filter_map(|&text| opf.text_of(text)).collect());
-        Some(Epub { zip, sections, title })
+        let title = descendants(&opf, Dom::ROOT, "title").next().map(|title| {
+            opf.node(title)
+                .children
+                .iter()
+                .filter_map(|&text| opf.text_of(text))
+                .collect()
+        });
+        Some(Epub {
+            zip,
+            sections,
+            title,
+        })
     }
 
     pub fn size(&self, index: usize) -> usize {
-        self.sections.get(index).and_then(|(path, _)| self.zip.size(path)).unwrap_or(0)
+        self.sections
+            .get(index)
+            .and_then(|(path, _)| self.zip.size(path))
+            .unwrap_or(0)
     }
 
     pub fn resource(&self, index: usize, src: &str) -> Option<Vec<u8>> {

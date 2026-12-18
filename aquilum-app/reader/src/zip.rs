@@ -27,7 +27,10 @@ fn u32_at(data: &[u8], at: usize) -> Option<u32> {
 
 impl Zip {
     pub fn new(data: Vec<u8>) -> Option<Zip> {
-        let end = (0..data.len().saturating_sub(21)).rev().take(65_557).find(|&i| u32_at(&data, i) == Some(END))?;
+        let end = (0..data.len().saturating_sub(21))
+            .rev()
+            .take(65_557)
+            .find(|&i| u32_at(&data, i) == Some(END))?;
         let count = u16_at(&data, end + 10)? as usize;
         let mut at = u32_at(&data, end + 16)? as usize;
         let mut entries = HashMap::with_capacity(count);
@@ -43,7 +46,15 @@ impl Zip {
             let comment_len = u16_at(&data, at + 32)? as usize;
             let local = u32_at(&data, at + 42)? as usize;
             let name = String::from_utf8_lossy(data.get(at + 46..at + 46 + name_len)?).into_owned();
-            entries.insert(name, Entry { method, compressed, size, local });
+            entries.insert(
+                name,
+                Entry {
+                    method,
+                    compressed,
+                    size,
+                    local,
+                },
+            );
             at += 46 + name_len + extra_len + comment_len;
         }
         Some(Zip { data, entries })
@@ -59,13 +70,16 @@ impl Zip {
         if u32_at(&self.data, at)? != LOCAL {
             return None;
         }
-        let start = at + 30 + u16_at(&self.data, at + 26)? as usize + u16_at(&self.data, at + 28)? as usize;
+        let start =
+            at + 30 + u16_at(&self.data, at + 26)? as usize + u16_at(&self.data, at + 28)? as usize;
         let raw = self.data.get(start..start + entry.compressed)?;
         match entry.method {
             0 => Some(raw.to_vec()),
             8 => {
                 let mut out = Vec::with_capacity(entry.size);
-                flate2::read::DeflateDecoder::new(raw).read_to_end(&mut out).ok()?;
+                flate2::read::DeflateDecoder::new(raw)
+                    .read_to_end(&mut out)
+                    .ok()?;
                 Some(out)
             }
             _ => None,

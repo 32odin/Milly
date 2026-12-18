@@ -13,7 +13,10 @@ fn escape(value: &str) -> String {
 }
 
 fn part_string(part: &Part) -> String {
-    let param = part.side.as_ref().map_or(String::new(), |s| format!(";s={s}"));
+    let param = part
+        .side
+        .as_ref()
+        .map_or(String::new(), |s| format!(";s={s}"));
     let mut out = format!("/{}", part.index);
     if let Some(id) = &part.id {
         out.push_str(&format!("[{}{param}]", escape(id)));
@@ -25,16 +28,34 @@ fn part_string(part: &Part) -> String {
         out.push_str(&format!("~{t}"));
     }
     if !part.spatial.is_empty() {
-        out.push_str(&format!("@{}", part.spatial.iter().map(f64::to_string).collect::<Vec<_>>().join(":")));
+        out.push_str(&format!(
+            "@{}",
+            part.spatial
+                .iter()
+                .map(f64::to_string)
+                .collect::<Vec<_>>()
+                .join(":")
+        ));
     }
     if !part.text.is_empty() || (part.id.is_none() && part.side.is_some()) {
-        out.push_str(&format!("[{}{param}]", part.text.iter().map(|t| escape(t)).collect::<Vec<_>>().join(",")));
+        out.push_str(&format!(
+            "[{}{param}]",
+            part.text
+                .iter()
+                .map(|t| escape(t))
+                .collect::<Vec<_>>()
+                .join(",")
+        ));
     }
     out
 }
 
 fn steps_string(steps: &Steps) -> String {
-    steps.iter().map(|path| path.iter().map(part_string).collect::<String>()).collect::<Vec<_>>().join("!")
+    steps
+        .iter()
+        .map(|path| path.iter().map(part_string).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("!")
 }
 
 impl std::fmt::Display for Cfi {

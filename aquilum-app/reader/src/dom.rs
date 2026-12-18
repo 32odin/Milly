@@ -1,7 +1,10 @@
 pub type NodeId = u32;
 
 pub enum Kind {
-    Element { name: Box<str>, attrs: Vec<(Box<str>, Box<str>)> },
+    Element {
+        name: Box<str>,
+        attrs: Vec<(Box<str>, Box<str>)>,
+    },
     Text(String),
 }
 
@@ -17,20 +20,44 @@ pub struct Dom {
 
 impl Dom {
     pub fn new(name: &str, attrs: Vec<(Box<str>, Box<str>)>) -> Dom {
-        Dom { nodes: vec![Node { kind: Kind::Element { name: name.into(), attrs }, parent: None, children: Vec::new() }] }
+        Dom {
+            nodes: vec![Node {
+                kind: Kind::Element {
+                    name: name.into(),
+                    attrs,
+                },
+                parent: None,
+                children: Vec::new(),
+            }],
+        }
     }
 
     pub const ROOT: NodeId = 0;
 
     fn push(&mut self, parent: NodeId, kind: Kind) -> NodeId {
         let id = self.nodes.len() as NodeId;
-        self.nodes.push(Node { kind, parent: Some(parent), children: Vec::new() });
+        self.nodes.push(Node {
+            kind,
+            parent: Some(parent),
+            children: Vec::new(),
+        });
         self.nodes[parent as usize].children.push(id);
         id
     }
 
-    pub fn element(&mut self, parent: NodeId, name: &str, attrs: Vec<(Box<str>, Box<str>)>) -> NodeId {
-        self.push(parent, Kind::Element { name: name.into(), attrs })
+    pub fn element(
+        &mut self,
+        parent: NodeId,
+        name: &str,
+        attrs: Vec<(Box<str>, Box<str>)>,
+    ) -> NodeId {
+        self.push(
+            parent,
+            Kind::Element {
+                name: name.into(),
+                attrs,
+            },
+        )
     }
 
     pub fn text(&mut self, parent: NodeId, text: &str) -> NodeId {
@@ -54,6 +81,10 @@ impl Dom {
         self.nodes.len()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.nodes.is_empty()
+    }
+
     pub fn name(&self, id: NodeId) -> Option<&str> {
         match &self.node(id).kind {
             Kind::Element { name, .. } => Some(name),
@@ -70,7 +101,9 @@ impl Dom {
 
     pub fn attr(&self, id: NodeId, key: &str) -> Option<&str> {
         match &self.node(id).kind {
-            Kind::Element { attrs, .. } => attrs.iter().find(|(k, _)| &**k == key).map(|(_, v)| &**v),
+            Kind::Element { attrs, .. } => {
+                attrs.iter().find(|(k, _)| &**k == key).map(|(_, v)| &**v)
+            }
             Kind::Text(_) => None,
         }
     }
@@ -105,9 +138,27 @@ impl Dom {
 }
 
 pub fn attributes(node: roxmltree::Node<'_, '_>) -> Vec<(Box<str>, Box<str>)> {
-    node.attributes().map(|a| (a.name().into(), a.value().into())).collect()
+    node.attributes()
+        .map(|a| (a.name().into(), a.value().into()))
+        .collect()
 }
 
 pub fn utf16_len(text: &str) -> u32 {
-    aquilum_core::text::utf16::utf16_len(text) as u32
+    (text.chars().count()
+        + text
+            .as_bytes()
+            .iter()
+            .map(|&byte| usize::from(byte >= 0xF0))
+            .sum::<usize>()) as u32
+}
+
+pub fn utf16_byte(text: &str, units: usize) -> usize {
+    let mut seen = 0;
+    for (byte, ch) in text.char_indices() {
+        if seen >= units {
+            return byte;
+        }
+        seen += ch.len_utf16();
+    }
+    text.len()
 }

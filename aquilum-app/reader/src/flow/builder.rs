@@ -1,10 +1,45 @@
 use super::{Align, Block, Origin, Role, Span, Style};
-use crate::reader::dom::{Dom, Kind, NodeId};
+use crate::dom::{Dom, Kind, NodeId};
 
 const SKIP: &[&str] = &["head", "script", "style", "title", "noscript"];
 const BLOCKS: &[&str] = &[
-    "p", "div", "section", "article", "header", "footer", "aside", "nav", "main", "body", "html", "blockquote", "ul", "ol", "li", "dl", "dt", "dd", "pre",
-    "table", "thead", "tbody", "tfoot", "tr", "td", "th", "figure", "figcaption", "center", "h1", "h2", "h3", "h4", "h5", "h6", "caption", "address",
+    "p",
+    "div",
+    "section",
+    "article",
+    "header",
+    "footer",
+    "aside",
+    "nav",
+    "main",
+    "body",
+    "html",
+    "blockquote",
+    "ul",
+    "ol",
+    "li",
+    "dl",
+    "dt",
+    "dd",
+    "pre",
+    "table",
+    "thead",
+    "tbody",
+    "tfoot",
+    "tr",
+    "td",
+    "th",
+    "figure",
+    "figcaption",
+    "center",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "caption",
+    "address",
 ];
 
 struct Builder<'a> {
@@ -21,7 +56,9 @@ struct Builder<'a> {
 }
 
 fn heading(name: &str) -> Option<u8> {
-    name.strip_prefix('h').and_then(|n| n.parse().ok()).filter(|n| (1..=6).contains(n))
+    name.strip_prefix('h')
+        .and_then(|n| n.parse().ok())
+        .filter(|n| (1..=6).contains(n))
 }
 
 fn align_of(dom: &Dom, node: NodeId) -> Option<Align> {
@@ -31,7 +68,12 @@ fn align_of(dom: &Dom, node: NodeId) -> Option<Align> {
         Some("center") => Some(Align::Center),
         Some("right") => Some(Align::End),
         Some("left") => Some(Align::Start),
-        _ if class.split_whitespace().any(|c| c == "text-author" || c == "date") => Some(Align::End),
+        _ if class
+            .split_whitespace()
+            .any(|c| c == "text-author" || c == "date") =>
+        {
+            Some(Align::End)
+        }
         _ => None,
     }
 }
@@ -51,16 +93,44 @@ impl Builder<'_> {
         }
         let mut text = text;
         text.truncate(trimmed);
-        let spans = spans.into_iter().filter_map(|s| (s.range.start < trimmed).then(|| Span { range: s.range.start..s.range.end.min(trimmed), style: s.style })).collect();
-        let indent = self.role == Role::Paragraph && matches!(self.blocks.last(), Some(Block::Text { role: Role::Paragraph, .. })) && self.align.is_none();
-        self.blocks.push(Block::Text { text, spans, origins, role: self.role, depth: self.depth, indent, align: self.align });
+        let spans = spans
+            .into_iter()
+            .filter_map(|s| {
+                (s.range.start < trimmed).then(|| Span {
+                    range: s.range.start..s.range.end.min(trimmed),
+                    style: s.style,
+                })
+            })
+            .collect();
+        let indent = self.role == Role::Paragraph
+            && matches!(
+                self.blocks.last(),
+                Some(Block::Text {
+                    role: Role::Paragraph,
+                    ..
+                })
+            )
+            && self.align.is_none();
+        self.blocks.push(Block::Text {
+            text,
+            spans,
+            origins,
+            role: self.role,
+            depth: self.depth,
+            indent,
+            align: self.align,
+        });
     }
 
     fn push_text(&mut self, node: NodeId, value: &str) {
         let style = self.style();
         let start = self.text.len();
         if self.pre > 0 {
-            self.origins.push(Origin { byte: start, node, utf16: 0 });
+            self.origins.push(Origin {
+                byte: start,
+                node,
+                utf16: 0,
+            });
             self.text.push_str(value);
         } else {
             let mut utf16 = 0u32;
@@ -71,7 +141,11 @@ impl Builder<'_> {
                     let blank = self.text.is_empty() || self.text.ends_with([' ', '\n']);
                     if !blank {
                         if need_origin {
-                            self.origins.push(Origin { byte: self.text.len(), node, utf16 });
+                            self.origins.push(Origin {
+                                byte: self.text.len(),
+                                node,
+                                utf16,
+                            });
                             need_origin = false;
                         }
                         self.text.push(' ');
@@ -83,7 +157,11 @@ impl Builder<'_> {
                     continue;
                 }
                 if need_origin {
-                    self.origins.push(Origin { byte: self.text.len(), node, utf16 });
+                    self.origins.push(Origin {
+                        byte: self.text.len(),
+                        node,
+                        utf16,
+                    });
                     need_origin = false;
                 }
                 self.text.push(ch);
@@ -91,7 +169,10 @@ impl Builder<'_> {
             }
         }
         if self.text.len() > start {
-            self.spans.push(Span { range: start..self.text.len(), style });
+            self.spans.push(Span {
+                range: start..self.text.len(),
+                style,
+            });
         }
     }
 
@@ -118,7 +199,11 @@ impl Builder<'_> {
                         return;
                     }
                     "img" | "image" => {
-                        let src = dom.attr(node, "src").or_else(|| dom.attr(node, "href")).unwrap_or_default().to_owned();
+                        let src = dom
+                            .attr(node, "src")
+                            .or_else(|| dom.attr(node, "href"))
+                            .unwrap_or_default()
+                            .to_owned();
                         self.flush();
                         self.blocks.push(Block::Image { src, node });
                         return;
@@ -145,7 +230,9 @@ impl Builder<'_> {
                     if name == "pre" {
                         self.pre += 1;
                     }
-                    if let Some(align) = align_of(dom, node).or((name == "center").then_some(Align::Center)) {
+                    if let Some(align) =
+                        align_of(dom, node).or((name == "center").then_some(Align::Center))
+                    {
                         self.align = Some(align);
                     }
                     self.walk_children(node);
@@ -171,7 +258,18 @@ impl Builder<'_> {
 }
 
 pub fn blocks(dom: &Dom) -> Vec<Block> {
-    let mut builder = Builder { dom, blocks: Vec::new(), text: String::new(), spans: Vec::new(), origins: Vec::new(), styles: Vec::new(), role: Role::Paragraph, depth: 0, pre: 0, align: None };
+    let mut builder = Builder {
+        dom,
+        blocks: Vec::new(),
+        text: String::new(),
+        spans: Vec::new(),
+        origins: Vec::new(),
+        styles: Vec::new(),
+        role: Role::Paragraph,
+        depth: 0,
+        pre: 0,
+        align: None,
+    };
     builder.walk(Dom::ROOT);
     builder.flush();
     builder.blocks

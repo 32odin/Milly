@@ -50,7 +50,11 @@ fn tokenize(source: &str) -> Vec<Tok> {
                     escape = false;
                     continue;
                 }
-                tokens.push(if kind == "/" { Tok::Slash(int(&value)) } else { Tok::Colon(int(&value)) });
+                tokens.push(if kind == "/" {
+                    Tok::Slash(int(&value))
+                } else {
+                    Tok::Colon(int(&value))
+                });
                 state = None;
                 value.clear();
             }
@@ -136,11 +140,16 @@ fn parts(tokens: &[Tok]) -> Path {
     let mut after_slash = false;
     for token in tokens {
         if let Tok::Slash(index) = token {
-            parts.push(Part { index: *index, ..Part::default() });
+            parts.push(Part {
+                index: *index,
+                ..Part::default()
+            });
             after_slash = true;
             continue;
         }
-        let Some(last) = parts.last_mut() else { continue };
+        let Some(last) = parts.last_mut() else {
+            continue;
+        };
         match token {
             Tok::Colon(offset) => last.offset = Some(*offset),
             Tok::Tilde(t) => last.temporal = Some(*t),
@@ -170,14 +179,22 @@ fn steps(tokens: &[Tok]) -> Steps {
 }
 
 pub(super) fn unwrap(source: &str) -> &str {
-    source.trim().strip_prefix("epubcfi(").and_then(|s| s.strip_suffix(')')).unwrap_or(source)
+    source
+        .trim()
+        .strip_prefix("epubcfi(")
+        .and_then(|s| s.strip_suffix(')'))
+        .unwrap_or(source)
 }
 
 pub fn parse(source: &str) -> Cfi {
     let tokens = tokenize(unwrap(source));
     let groups = split(&tokens, &Tok::Comma);
     match groups.as_slice() {
-        [parent, start, end] => Cfi::Range { parent: steps(parent), start: steps(start), end: steps(end) },
+        [parent, start, end] => Cfi::Range {
+            parent: steps(parent),
+            start: steps(start),
+            end: steps(end),
+        },
         _ => Cfi::Point(steps(&tokens)),
     }
 }

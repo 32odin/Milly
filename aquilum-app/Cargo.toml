@@ -1,6 +1,6 @@
 [workspace]
-members = ["api", "kernel", "content", "export", "core", "sync", "plugin-system", "editor", "editor-ui", "graph", "fling", "ime", "time", "keymap", "secrets", "native", "android", "health", "plugins/hello", "plugins/mermaid", "plugins/math", "plugins/bases", "plugins/dataview", "plugins/speech", "plugins/books"]
-default-members = ["api", "kernel", "content", "export", "core", "sync", "plugin-system", "editor", "editor-ui", "graph", "fling", "ime", "time", "keymap", "secrets", "native", "health"]
+members = ["api", "kernel", "content", "export", "core", "sync", "plugin-system", "editor", "editor-ui", "graph", "fling", "ime", "time", "keymap", "secrets", "reader", "native", "android", "health", "plugins/hello", "plugins/mermaid", "plugins/math", "plugins/bases", "plugins/dataview", "plugins/speech", "plugins/books"]
+default-members = ["api", "kernel", "content", "export", "core", "sync", "plugin-system", "editor", "editor-ui", "graph", "fling", "ime", "time", "keymap", "secrets", "reader", "native", "health"]
 resolver = "2"
 
 # Shared versions for new Milly code (api, kernel, plugins). Upstream core/native

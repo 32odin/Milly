@@ -65,14 +65,25 @@ fn rule(ctx: Ctx, name: &str) -> Option<Rule> {
 type Source<'a, 'b> = roxmltree::Node<'a, 'b>;
 
 fn attr<'a>(node: Source<'a, '_>, name: &str) -> Option<&'a str> {
-    node.attributes().find(|a| a.name() == name).map(|a| a.value())
+    node.attributes()
+        .find(|a| a.name() == name)
+        .map(|a| a.value())
 }
 
 fn text_content(node: Source<'_, '_>) -> String {
-    node.descendants().filter(|n| n.is_text()).filter_map(|n| n.text()).collect()
+    node.descendants()
+        .filter(|n| n.is_text())
+        .filter_map(|n| n.text())
+        .collect()
 }
 
-fn element(out: &mut Dom, parent: NodeId, node: Source<'_, '_>, name: &str, keep: &[&str]) -> NodeId {
+fn element(
+    out: &mut Dom,
+    parent: NodeId,
+    node: Source<'_, '_>,
+    name: &str,
+    keep: &[&str],
+) -> NodeId {
     let mut attrs: Vec<(Box<str>, Box<str>)> = Vec::new();
     if let Some(id) = attr(node, "id").filter(|v| !v.is_empty()) {
         attrs.push(("id".into(), id.into()));
@@ -108,7 +119,11 @@ fn convert(out: &mut Dom, parent: NodeId, node: Source<'_, '_>, ctx: Ctx) -> Opt
         }
         Rule::Image => {
             let href = attr(node, "href").unwrap_or("data:,");
-            let attrs = vec![("alt".into(), attr(node, "alt").unwrap_or("null").into()), ("title".into(), attr(node, "title").unwrap_or("null").into()), ("src".into(), href.into())];
+            let attrs = vec![
+                ("alt".into(), attr(node, "alt").unwrap_or("null").into()),
+                ("title".into(), attr(node, "title").unwrap_or("null").into()),
+                ("src".into(), href.into()),
+            ];
             Some(out.element(parent, "img", attrs))
         }
         Rule::Anchor => {
@@ -119,7 +134,10 @@ fn convert(out: &mut Dom, parent: NodeId, node: Source<'_, '_>, ctx: Ctx) -> Opt
         Rule::Stanza => {
             let id = element(out, parent, node, "p", &[]);
             children(out, id, node, Ctx::Stanza);
-            for verse in node.children().filter(|c| c.is_element() && c.tag_name().name() == "v") {
+            for verse in node
+                .children()
+                .filter(|c| c.is_element() && c.tag_name().name() == "v")
+            {
                 out.text(id, &text_content(verse));
                 out.element(id, "br", Vec::new());
             }
@@ -129,10 +147,20 @@ fn convert(out: &mut Dom, parent: NodeId, node: Source<'_, '_>, ctx: Ctx) -> Opt
 }
 
 fn page() -> (Dom, NodeId) {
-    let mut dom = Dom::new("html", vec![("xmlns".into(), "http://www.w3.org/1999/xhtml".into())]);
+    let mut dom = Dom::new(
+        "html",
+        vec![("xmlns".into(), "http://www.w3.org/1999/xhtml".into())],
+    );
     dom.text(Dom::ROOT, "\n    ");
     let head = dom.element(Dom::ROOT, "head", Vec::new());
-    dom.element(head, "link", vec![("rel".into(), "stylesheet".into()), ("type".into(), "text/css".into())]);
+    dom.element(
+        head,
+        "link",
+        vec![
+            ("rel".into(), "stylesheet".into()),
+            ("type".into(), "text/css".into()),
+        ],
+    );
     dom.text(Dom::ROOT, "\n    ");
     let body = dom.element(Dom::ROOT, "body", Vec::new());
     dom.text(Dom::ROOT, "\n");
@@ -140,7 +168,11 @@ fn page() -> (Dom, NodeId) {
 }
 
 pub fn sections(doc: &roxmltree::Document<'_>) -> Vec<Dom> {
-    let bodies: Vec<Source<'_, '_>> = doc.root_element().children().filter(|c| c.is_element() && c.tag_name().name() == "body").collect();
+    let bodies: Vec<Source<'_, '_>> = doc
+        .root_element()
+        .children()
+        .filter(|c| c.is_element() && c.tag_name().name() == "body")
+        .collect();
     let mut out = Vec::new();
     for (index, body) in bodies.iter().enumerate() {
         if index == 0 {

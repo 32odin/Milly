@@ -2,7 +2,7 @@ mod builder;
 
 use std::ops::Range;
 
-use super::dom::{NodeId, utf16_len};
+use super::dom::{NodeId, utf16_byte, utf16_len};
 
 pub use builder::blocks;
 
@@ -46,20 +46,36 @@ pub enum Align {
 
 #[derive(Debug)]
 pub enum Block {
-    Text { text: String, spans: Vec<Span>, origins: Vec<Origin>, role: Role, depth: u8, indent: bool, align: Option<Align> },
-    Image { src: String, node: NodeId },
+    Text {
+        text: String,
+        spans: Vec<Span>,
+        origins: Vec<Origin>,
+        role: Role,
+        depth: u8,
+        indent: bool,
+        align: Option<Align>,
+    },
+    Image {
+        src: String,
+        node: NodeId,
+    },
     Rule,
 }
 
 pub fn position(text: &str, origins: &[Origin], byte: usize) -> Option<(NodeId, u32)> {
     let origin = origins.iter().rev().find(|o| o.byte <= byte)?;
     let end = byte.min(text.len());
-    Some((origin.node, origin.utf16 + utf16_len(&text[origin.byte..end])))
+    Some((
+        origin.node,
+        origin.utf16 + utf16_len(&text[origin.byte..end]),
+    ))
 }
 
 pub fn byte(text: &str, origins: &[Origin], node: NodeId, utf16: u32) -> Option<usize> {
-    let index = origins.iter().rposition(|o| o.node == node && o.utf16 <= utf16)?;
+    let index = origins
+        .iter()
+        .rposition(|o| o.node == node && o.utf16 <= utf16)?;
     let origin = origins[index];
     let limit = origins.get(index + 1).map_or(text.len(), |o| o.byte);
-    Some(origin.byte + aquilum_core::text::utf16::utf16_byte(&text[origin.byte..limit], (utf16 - origin.utf16) as usize))
+    Some(origin.byte + utf16_byte(&text[origin.byte..limit], (utf16 - origin.utf16) as usize))
 }

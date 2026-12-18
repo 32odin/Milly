@@ -64,6 +64,15 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Reader crate (`milly-reader`):** pure book parsing and reading-flow
+  primitives (FB2/EPUB/MOBI/AZW opening with lazy chapter DOMs, XML/HTML DOM,
+  minimal ZIP/PalmDOC/CP1251 decoders, EPUB CFI parse/format/resolve/extract,
+  neutral flow blocks, Russian/English hyphenation assets and title
+  extraction) moved into the pure `milly-reader` crate (ADR-0051).
+  `native/src/reader/mod.rs` re-exports it and keeps pages, PDF, quotes,
+  sessions and UI; local UTF-16/percent-decode helpers removed the core
+  dependency and `roxmltree` left native. `milly-reader` fmt/clippy/4 tests,
+  native `reader` tests (43 passed) and the full health audit pass.
 - **Secrets crate (`milly-secrets`):** the encrypted app-level secret store
   (versioned authenticated envelope, key derivation, stream encryption, MAC,
   atomic persistence, rollback on write failure, unavailable state) now lives
