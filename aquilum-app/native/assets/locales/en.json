@@ -108,6 +108,7 @@
   },
   "tabs": {
     "graph": "Graph",
+    "feed": "Feed",
     "newTab": "New tab",
     "renameAria": "New note name",
     "closeNamed": "Close the {{title}} tab",
@@ -963,7 +964,17 @@
     "showSidebar": "Show the left sidebar",
     "search": "Search the vault",
     "home": "Open the home page",
-    "graph": "Open the link graph"
+    "graph": "Open the link graph",
+    "feed": "Open the Daily notes feed"
+  },
+  "feed": {
+    "title": "Daily notes",
+    "description": "Daily notes grouped by date, newest first",
+    "today": "Today's note",
+    "todayLabel": "Today",
+    "emptyNote": "Empty note",
+    "emptyTitle": "No daily notes yet",
+    "emptyHint": "Open today's note and it will appear here grouped by date."
   },
   "titlebar": {
     "hideRightSidebar": "Hide the right sidebar",

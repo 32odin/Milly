@@ -462,6 +462,16 @@ frontmatter; YAML hidden/source and inline title/counter changes rebuild the
 note live; spellcheck drives the system IME hint. Visual references for the
 editor settings page and note screens were refreshed.
 
+## Follow-up - Daily notes feed (done)
+
+The left rail gains a calendar button when the built-in Daily notes plugin is
+enabled. It opens a separate Feed tab (`Content::Feed` / `Page::Feed`) listing
+`YYYY-MM-DD*.md` notes from the vault root grouped by date newest-first, with
+localized date headings, body previews as rows, click-to-open in a new tab and
+a Today's note button backed by the `daily.open` plugin command; an empty state
+explains how to start. Feed tabs persist via `TabKind::Feed`, and disabling the
+plugin closes them and hides the rail button.
+
 ## New ideas / deepening (after U10)
 
 - No open items: UI roadmap U1-U14, colored Markdown highlights, interface

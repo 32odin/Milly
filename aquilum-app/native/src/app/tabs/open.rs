@@ -26,6 +26,7 @@ impl App {
             Content::Note(path) => self.shows(path),
             Content::Graph => self.graph_shown(),
             Content::Book(_) => self.reads(tab),
+            Content::Feed => self.feed_active(),
         };
         if !self.show_tab(root) {
             self.refresh_tabs(root);
@@ -51,6 +52,7 @@ impl App {
             Content::Empty => Page::Empty,
             Content::Graph => Page::Graph,
             Content::Book(_) => Page::Reader,
+            Content::Feed => Page::Feed,
         }
     }
 
@@ -94,6 +96,9 @@ impl App {
         }
         if page == Page::Graph {
             self.show_graph(root);
+        }
+        if page == Page::Feed {
+            self.show_feed(root);
         }
         self.show_page(root, page);
         true

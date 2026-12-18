@@ -5,7 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Closed table cell parity and workspace health** — closed table
+- Last slice: **Daily notes feed tab** — a calendar button in the rail (only
+  while the Daily notes plugin is enabled) opens a `Feed` tab listing daily
+  notes from the current vault root, grouped by date newest-first with
+  localized date headings, previews from note bodies, and click-to-open in a
+  new tab; there is a Today button, an empty state that creates today's note
+  via the plugin command, session persistence (`TabKind::Feed`), and disabling
+  the plugin closes feed tabs and hides the rail button. The feed page is
+  covered by grouping unit tests and app navigation/plugin-gating tests.
+- Previous slice: **Closed table cell parity and workspace health** — closed table
   cells now paint editor indent guides using the same `Smart` setting as the
   open cell editor (fixing the old `a_closed_cell...` damage test), test-only
   helpers in theme/slot are gated under `#[cfg(test)]`, and duplicated caption

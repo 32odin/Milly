@@ -198,8 +198,7 @@ impl Embeds {
             return None;
         }
         let text = std::fs::read_to_string(&path).ok()?;
-        let body = aquilum_core::search::analyzer::frontmatter_body(&text);
-        let line = body.lines().map(str::trim).find(|line| !line.is_empty())?;
+        let line = crate::app::first_body_line(&text, false)?;
         let title = path.file_stem()?.to_string_lossy();
         let mut preview = format!("{title} — {}", line.trim_start_matches('#').trim());
         if preview.chars().count() > 120 {

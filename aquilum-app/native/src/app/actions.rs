@@ -80,6 +80,9 @@ impl App {
             let title = self.on_graph_action(root, id, &action);
             return Outcome { title, ..Outcome::default() };
         }
+        if let Some(outcome) = self.on_feed_action(root, id, &action) {
+            return outcome;
+        }
         if let Some(outcome) = self.on_panel_action(root, id, &action) {
             return outcome;
         }
@@ -271,6 +274,9 @@ impl App {
             self.open_windows_menu(root, id);
         } else if Some(id) == chrome.graph_button && action.downcast_ref::<Pressed>().is_some() {
             self.open_graph(root);
+            return true;
+        } else if Some(id) == chrome.feed_button && action.downcast_ref::<Pressed>().is_some() {
+            self.open_feed(root);
             return true;
         } else if Some(id) == chrome.home_button
             && action.downcast_ref::<Pressed>().is_some()

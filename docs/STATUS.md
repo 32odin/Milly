@@ -64,6 +64,13 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Daily notes feed tab:** the rail gains a Daily notes button (hidden while
+  the plugin is disabled) that opens a separate Feed tab. It scans the vault
+  root for `YYYY-MM-DD*.md` notes, groups them by date newest-first, shows
+  localized date headings and body previews, opens a note in a new tab on
+  click, and offers Today's note creation through the `daily.open` plugin
+  command; an empty state explains the next step. `TabKind::Feed` persists in
+  sessions; disabling the plugin closes feed tabs.
 - **Closed table cell parity and workspace health (18.12 review):** closed
   table cells respect `editor.indent_guides` like the open cell editor; shared
   caption style, update-button and plugin row/list helpers replace duplicated

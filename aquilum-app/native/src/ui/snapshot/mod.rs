@@ -60,6 +60,8 @@ fn parts(text: &str) -> RootParts<'_> {
         active_tab: 0,
         tab_title: "Заметка",
         graph: None,
+        feed: None,
+        feed_enabled: true,
         dictation: masonry::core::NewWidget::new(masonry::widgets::SizedBox::empty()).erased(),
         page: crate::ui::Page::Note,
         vault_error: None,

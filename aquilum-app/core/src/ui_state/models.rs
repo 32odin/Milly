@@ -38,6 +38,7 @@ pub enum TabKind {
     Empty,
     Graph,
     Book,
+    Feed,
 }
 
 impl TabKind {
@@ -47,6 +48,7 @@ impl TabKind {
             Self::Empty => "empty",
             Self::Graph => "graph",
             Self::Book => "book",
+            Self::Feed => "feed",
         }
     }
 
@@ -56,6 +58,7 @@ impl TabKind {
             "empty" => Ok(Self::Empty),
             "graph" => Ok(Self::Graph),
             "book" => Ok(Self::Book),
+            "feed" => Ok(Self::Feed),
             value => Err(rusqlite::Error::FromSqlConversionFailure(
                 index,
                 rusqlite::types::Type::Text,

@@ -23,6 +23,7 @@ impl App {
                 let icon = match tab.content {
                     crate::tabs::Content::Graph => Some(crate::ui::icons::NETWORK),
                     crate::tabs::Content::Book(_) => Some(crate::ui::icons::BOOK_OPEN),
+                    crate::tabs::Content::Feed => Some(crate::ui::icons::CALENDAR),
                     _ => None,
                 };
                 widgets.push(TabButton::new(tab.id, &title, tab.id == active, self.tabs.is_selected(tab.id), tab.path().is_some(), icon).erased());

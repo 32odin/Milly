@@ -22,6 +22,7 @@ pub(super) struct Rail {
     pub(super) home_slot: Handle<Slot>,
     pub(super) home_button: Option<WidgetId>,
     pub(super) graph_button: Option<WidgetId>,
+    pub(super) feed_button: Option<WidgetId>,
 }
 
 pub fn home_widget(show: bool) -> (NewWidget<dyn Widget>, Option<WidgetId>) {
@@ -37,7 +38,7 @@ pub fn sidebar_label(open: bool) -> &'static str {
     if open { "rail.hideSidebar" } else { "rail.showSidebar" }
 }
 
-pub(super) fn rail(sidebar_open: bool, home: bool, focus_mode: bool) -> Rail {
+pub(super) fn rail(sidebar_open: bool, home: bool, focus_mode: bool, feed: bool) -> Rail {
     let toggle = NewWidget::new(IconButton::new(icons::PANEL_LEFT, i18n::t(sidebar_label(sidebar_open))).beside());
     let (home, home_button) = home_widget(home);
     let home = Slot::fit(home);
@@ -45,9 +46,14 @@ pub(super) fn rail(sidebar_open: bool, home: bool, focus_mode: bool) -> Rail {
     let toggle_sidebar = toggle.id();
     let graph_rail = NewWidget::new(IconButton::new(icons::NETWORK, i18n::t("rail.graph")).beside());
     let graph_button = Some(graph_rail.id());
+    let feed_rail = feed.then(|| NewWidget::new(IconButton::new(icons::CALENDAR, i18n::t("rail.feed")).beside()));
+    let feed_button = feed_rail.as_ref().map(NewWidget::id);
     let search = NewWidget::new(IconButton::new(icons::SEARCH, i18n::t("rail.search")).keys(Command::QuickOpen).beside());
     let search_button = search.id();
-    let tools = Flex::column().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(search).with_fixed(home).with_fixed(graph_rail);
+    let mut tools = Flex::column().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(search).with_fixed(home).with_fixed(graph_rail);
+    if let Some(feed_rail) = feed_rail {
+        tools = tools.with_fixed(feed_rail);
+    }
     let header = panel_header(SizedBox::new(toggle), Padding::all(Length::px(size::SPACE_4)));
     let tools = NewWidget::new(tools).with_props(
         PropertySet::new()
@@ -63,5 +69,5 @@ pub(super) fn rail(sidebar_open: bool, home: bool, focus_mode: bool) -> Rail {
     let rail = NewWidget::new(rail).with_class(style::SIDEBAR).erased();
     let widget = Collapse::new(rail, RAIL_WIDTH, !focus_mode, !focus_mode, on_sidebar);
     let handle = Handle::of(&widget);
-    Rail { widget, handle, toggle_sidebar, search_button, home_slot, home_button, graph_button }
+    Rail { widget, handle, toggle_sidebar, search_button, home_slot, home_button, graph_button, feed_button }
 }

@@ -41,6 +41,7 @@ impl Session {
                     TabKind::Document => Content::Note(document?),
                     TabKind::Graph => Content::Graph,
                     TabKind::Book => Content::Book(Box::new(stored_book(root, document?)?)),
+                    TabKind::Feed => Content::Feed,
                 };
                 Some(Tab { id: tab.tab_id, content, document_id: tab.document_id })
             })
@@ -73,6 +74,7 @@ impl Session {
                     Content::Graph => TabKind::Graph,
                     Content::Note(_) => TabKind::Document,
                     Content::Book(_) => TabKind::Book,
+                    Content::Feed => TabKind::Feed,
                 };
                 if matches!(kind, TabKind::Document | TabKind::Book) && tab.document_id.is_none() {
                     return None;

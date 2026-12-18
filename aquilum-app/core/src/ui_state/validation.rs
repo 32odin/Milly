@@ -32,7 +32,7 @@ pub fn validate_batch(input: &SaveStateBatchInput) -> Result<(), UiStateError> {
                 return Err(invalid("duplicate tab id"));
             }
             match (&tab.kind, tab.document_id) {
-                (TabKind::Document | TabKind::Book, None) | (TabKind::Empty | TabKind::Graph, Some(_)) => {
+                (TabKind::Document | TabKind::Book, None) | (TabKind::Empty | TabKind::Graph | TabKind::Feed, Some(_)) => {
                     return Err(invalid("tab kind does not match document id"));
                 }
                 _ => {}

@@ -9,6 +9,7 @@ mod confirm;
 mod core_events;
 mod dictation;
 mod embeds;
+mod feed_page;
 mod file_menu;
 mod files;
 mod find;
@@ -146,6 +147,15 @@ pub struct Outcome {
     pub new_window: Vec<PathBuf>,
 }
 
+/// First non-empty body line of a note, excluding YAML frontmatter. Headings
+/// are optional so link previews can keep them while feeds show the body text.
+pub(super) fn first_body_line(text: &str, skip_headings: bool) -> Option<&str> {
+    let body = aquilum_core::search::analyzer::frontmatter_body(text);
+    body.lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty() && (!skip_headings || !line.starts_with('#')))
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum WindowCommand {
     Drag,
@@ -178,6 +188,8 @@ pub struct App {
     popup: Option<Popup>,
     typing: Option<(crate::ui::settings::schema::Setter, String, usize)>,
     graph: graph_page::GraphState,
+    feed_rows: Vec<(WidgetId, PathBuf)>,
+    feed_today: Vec<WidgetId>,
     reader: Option<Box<reader::ReaderState>>,
     suggest_layer: Option<(WidgetId, crate::ui::editor::resolve::Suggestions)>,
     editor_menu: Option<(WidgetId, WidgetId, &'static [editor_requests::EditorCommand])>,

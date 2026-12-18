@@ -55,6 +55,8 @@ impl App {
             popup: None,
             typing: None,
             graph: graph_page::GraphState::default(),
+            feed_rows: Vec::new(),
+            feed_today: Vec::new(),
             reader: None,
             suggest_layer: None,
             editor_menu: None,

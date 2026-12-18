@@ -28,6 +28,7 @@ pub enum Page {
     NoVault,
     Graph,
     Reader,
+    Feed,
 }
 
 pub struct Chrome {
@@ -59,9 +60,11 @@ pub struct Chrome {
     pub home_button: Option<WidgetId>,
     pub graph_page: Handle<Slot>,
     pub reader_page: Handle<Slot>,
+    pub feed_page: Handle<Slot>,
     pub notice: Handle<Slot>,
     pub statusbar: WidgetId,
     pub graph_button: Option<WidgetId>,
+    pub feed_button: Option<WidgetId>,
     pub focus_hidden: Vec<Handle<Slot>>,
     pub focus_shown: Handle<Slot>,
     pub drawer: WidgetId,
@@ -102,6 +105,8 @@ pub struct RootParts<'a> {
     pub focus_mode: bool,
     pub home: bool,
     pub graph: Option<NewWidget<dyn Widget>>,
+    pub feed: Option<NewWidget<dyn Widget>>,
+    pub feed_enabled: bool,
     pub dictation: NewWidget<dyn Widget>,
     pub ribbon: NewWidget<dyn Widget>,
     pub statusbar: NewWidget<dyn Widget>,
@@ -110,9 +115,9 @@ pub struct RootParts<'a> {
 }
 
 pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<impl Widget>, Chrome) {
-    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, dictation, ribbon, statusbar, overlay, screen } = parts;
+    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, feed, feed_enabled, dictation, ribbon, statusbar, overlay, screen } = parts;
 
-    let rail = rail(sidebar_open, home, focus_mode);
+    let rail = rail(sidebar_open, home, focus_mode, feed_enabled);
     let sidebar = sidebar(tree, workspace_name, sidebar_width, sidebar_open && !focus_mode, sidebar_from);
 
     let note_page = Slot::new(note);
@@ -130,7 +135,17 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
     let graph_handle = Handle::of(&graph_page);
     let reader_page = Slot::new(NewWidget::new(SizedBox::empty()).erased());
     let reader_handle = Handle::of(&reader_page);
-    let pages = IndexedStack::new().with(note_page).with(empty_page).with(version_page).with(no_vault).with(graph_page).with(reader_page).with_active_child(page as usize);
+    let feed_page = Slot::new(feed.unwrap_or_else(|| NewWidget::new(SizedBox::empty()).erased()));
+    let feed_handle = Handle::of(&feed_page);
+    let pages = IndexedStack::new()
+        .with(note_page)
+        .with(empty_page)
+        .with(version_page)
+        .with(no_vault)
+        .with(graph_page)
+        .with(reader_page)
+        .with(feed_page)
+        .with_active_child(page as usize);
     let pages = NewWidget::new(pages).with_props(PropertySet::new().with(Dimensions::STRETCH));
     let pages_handle = Handle::of(&pages);
     let dictation = Slot::fit(dictation).with_props(PropertySet::new().with(Dimensions::new(Dim::Stretch, Dim::MaxContent)));
@@ -179,9 +194,11 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
         home_button: rail.home_button,
         graph_page: graph_handle,
         reader_page: reader_handle,
+        feed_page: feed_handle,
         notice: notice_handle,
         statusbar: statusbar_id,
         graph_button: rail.graph_button,
+        feed_button: rail.feed_button,
         focus_hidden,
         focus_shown: titlebar.settings_shown,
         drawer: titlebar.drawer,

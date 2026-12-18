@@ -35,6 +35,7 @@ const CATALOG: &[Cache] = &[
         app.opened_versions.retain(|id, _| tabs.tabs().iter().any(|tab| tab.id == *id));
     } },
     Cache { name: "граф", when: &[Tab], clear: |app, root| app.release_graph(root) },
+    Cache { name: "лента", when: &[Tab], clear: |app, root| app.release_feed(root) },
     Cache { name: "читалка", when: &[Tab], clear: |app, root| app.release_reader(root) },
     Cache { name: "граф ссылок для анализа", when: &[Tab, Vault], clear: |app, _| app.workspace.core.search.forget_analysis() },
     Cache { name: "Wikixiv", when: &[Tab, Vault], clear: |app, _| app.workspace.core.wikixiv.forget() },

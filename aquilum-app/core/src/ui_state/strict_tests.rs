@@ -41,6 +41,12 @@ fn a_graph_tab_survives_a_session_reload() {
 }
 
 #[test]
+fn a_feed_tab_kind_round_trips() {
+    assert_eq!(TabKind::Feed.as_str(), "feed");
+    assert_eq!(TabKind::parse("feed", 0).expect("feed kind"), TabKind::Feed);
+}
+
+#[test]
 fn unknown_tab_kind_is_not_silently_restored_as_empty() {
     let (database, workspace_id) = session();
     database

@@ -11,6 +11,7 @@ pub enum Content {
     Note(PathBuf),
     Graph,
     Book(Box<Book>),
+    Feed,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -71,6 +72,10 @@ impl Tab {
         self.content == Content::Graph
     }
 
+    pub fn is_feed(&self) -> bool {
+        self.content == Content::Feed
+    }
+
     pub fn document(&self) -> Option<&Path> {
         self.path().or_else(|| self.book().filter(|book| book.quote.is_none()).map(|book| book.page.as_deref().unwrap_or(&book.file)))
     }
@@ -81,6 +86,7 @@ impl Tab {
             Content::Note(path) => path.file_stem().map_or_else(|| crate::i18n::t("tabs.newTab"), |s| s.to_string_lossy().into_owned()),
             Content::Graph => crate::i18n::t("tabs.graph"),
             Content::Book(book) => book.label(),
+            Content::Feed => crate::i18n::t("tabs.feed"),
         }
     }
 }
@@ -246,6 +252,28 @@ impl Tabs {
 
     pub fn has_graph(&self) -> bool {
         self.tabs.iter().any(Tab::is_graph)
+    }
+
+    pub fn open_feed(&mut self) {
+        self.clear_selection();
+        if let Some(tab) = self.tabs.iter().find(|t| t.is_feed()) {
+            self.activate(tab.id);
+            return;
+        }
+        self.push(Tab::new(Content::Feed));
+    }
+
+    pub fn has_feed(&self) -> bool {
+        self.tabs.iter().any(Tab::is_feed)
+    }
+
+    pub fn close_feed(&mut self) -> bool {
+        let ids: Vec<Uuid> = self.tabs.iter().filter(|t| t.is_feed()).map(|t| t.id).collect();
+        let changed = !ids.is_empty();
+        for id in ids {
+            self.close(id);
+        }
+        changed
     }
 
     pub fn find_book(&self, file: &Path) -> Option<Uuid> {

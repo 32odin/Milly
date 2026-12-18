@@ -55,6 +55,7 @@ impl App {
         let reading = self.reader.is_some();
         self.close_reader(root);
         self.stop_disabled_plugin_features(root);
+        let feed_closed = !self.plugin_enabled("milly.daily-notes") && self.tabs.has_feed() && self.tabs.close_feed();
         let spot = self.dictation_spot(root);
         let widget = self.build_ui();
         root.set_default_properties(Arc::new(theme::default_properties()));
@@ -64,7 +65,7 @@ impl App {
         self.update.bar = None;
         self.notices.invalidate();
         self.show_update_bar(root);
-        if reading {
+        if reading || feed_closed {
             self.show_active(root);
         }
     }
@@ -136,6 +137,8 @@ impl App {
         let tab_title = self.tabs.active().label();
         let note = self.note_widget();
         let graph = self.graph_widget();
+        let feed = self.feed_widget();
+        let feed_enabled = self.plugin_enabled("milly.daily-notes");
         let dictation = self.dictation_controls(self.page() == ui::Page::Note);
         self.view_buttons.clear();
         self.ribbon_buttons.clear();
@@ -163,6 +166,8 @@ impl App {
             panel_mode: self.panel_mode(),
             has_analysis: !self.panel_methods().is_empty(),
             graph,
+            feed,
+            feed_enabled,
             dictation,
             ribbon,
             statusbar,
