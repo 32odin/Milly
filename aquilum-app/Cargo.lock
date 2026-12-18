@@ -328,6 +328,7 @@ dependencies = [
  "milly-plugin-mermaid",
  "milly-plugin-speech",
  "milly-plugin-system",
+ "milly-secrets",
  "milly-time",
  "minisign-verify",
  "ndk",
@@ -3137,6 +3138,19 @@ dependencies = [
  "ureq",
  "uuid",
  "zip",
+]
+
+[[package]]
+name = "milly-secrets"
+version = "0.1.0"
+dependencies = [
+ "atomic-write-file",
+ "base64",
+ "blake3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "uuid",
 ]
 
 [[package]]

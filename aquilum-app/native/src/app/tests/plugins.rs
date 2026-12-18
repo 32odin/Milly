@@ -421,7 +421,10 @@ fn a_plugin_secret_is_saved_in_the_app_store_masked_and_not_in_the_vault() {
     h.send(save, crate::ui::widgets::Pressed);
     let _ = h.root.redraw();
 
-    assert_eq!(h.app.secrets.get("demo.token").as_deref(), Some("tok-123"));
+    assert_eq!(
+        h.app.secrets.values().get("demo.token").map(String::as_str),
+        Some("tok-123")
+    );
     assert_eq!(
         h.app.plugin_host.run("demo.check").unwrap().unwrap().message.as_deref(),
         Some("ok")
@@ -442,7 +445,7 @@ fn a_plugin_secret_is_saved_in_the_app_store_masked_and_not_in_the_vault() {
     });
     h.send(clear, crate::ui::widgets::Pressed);
     let _ = h.root.redraw();
-    assert_eq!(h.app.secrets.get("demo.token"), None);
+    assert_eq!(h.app.secrets.values().get("demo.token"), None);
     assert_eq!(
         h.app.plugin_host.run("demo.check").unwrap().unwrap().message.as_deref(),
         Some("missing")

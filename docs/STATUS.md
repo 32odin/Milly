@@ -64,6 +64,15 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Secrets crate (`milly-secrets`):** the encrypted app-level secret store
+  (versioned authenticated envelope, key derivation, stream encryption, MAC,
+  atomic persistence, rollback on write failure, unavailable state) now lives
+  in the pure `milly-secrets` crate (ADR-0050), using `atomic-write-file`
+  directly instead of `aquilum_core`. `native/src/secrets.rs` keeps only the
+  Windows DPAPI / unavailable-backend adapter and re-exports `SecretStore`,
+  `FILE` and `KEY_FILE`; `app` opens it via `crate::secrets::open`.
+  `milly-secrets` fmt/clippy/3 tests, native `secret` tests and the full
+  health audit pass.
 - **Keymap crate (`milly-keymap`):** all keyboard shortcuts, scope commands,
   chord matching/labels, layout-independent `shortcut_key`, pointer helpers
   and gesture constants now live in the Masonry-facing `milly-keymap` crate

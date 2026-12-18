@@ -31,7 +31,7 @@ impl App {
         let data_dir = workspace.data_dir.clone();
         let auto_update = workspace.core.settings.get_config().updates.auto;
         let (cache_count, cache_bytes) = crate::plugin_cache::PackageCache::new(&data_dir).count_size();
-        let secrets = crate::secrets::SecretStore::open(&data_dir);
+        let secrets = crate::secrets::open(&data_dir);
         let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
         let (vault_profile, profile_error) =
             crate::vault_profile::VaultProfile::load(workspace.root.folder());

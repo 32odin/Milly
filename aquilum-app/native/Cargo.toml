@@ -41,6 +41,7 @@ milly-graph = { path = "../graph" }
 milly-fling = { path = "../fling" }
 milly-time = { path = "../time" }
 milly-keymap = { path = "../keymap" }
+milly-secrets = { path = "../secrets" }
 milly-plugin-system = { path = "../plugin-system" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }

@@ -5,7 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Keymap crate extraction** — the command table, chord
+- Last slice: **Secrets crate extraction** — the encrypted app-level secret
+  store (versioned authenticated BLAKE3 envelope, named values with rollback,
+  atomic persistence and explicit unavailable state) moved from `native` into
+  the pure `milly-secrets` crate (ADR-0050); `native/src/secrets.rs` keeps
+  only the Windows DPAPI key loading and calls `SecretStore::open_with_key` /
+  `unavailable`, while `native` re-exports `SecretStore`, `FILE` and
+  `KEY_FILE`. `milly-secrets` fmt, clippy and 3 tests, native `secret` tests
+  and the full health audit pass.
+- Previous slice: **Keymap crate extraction** — the command table, chord
   matching/labels, layout-independent shortcut keys, pointer helpers and
   gesture constants moved from `native/src/ui/keymap` into the Masonry-facing
   `milly-keymap` crate (ADR-0049) with an `installed` feature forwarded from
@@ -221,10 +229,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: extract the next self-contained pure
-   module into a focused crate with a thin native adapter and health coverage;
-   look for helpers without Masonry/theme/host dependencies (see
-   [`ARCHITECTURE.md`](ARCHITECTURE.md)).
+1. **Continue unloading `native`**: next extract the book-reader parsing
+   layer (DOM, FB2/EPUB/MOBI, CFI, flow, hyphenation) into a `milly-reader`
+   crate, keeping layout/page/session/quotes/PDF in `native`; see
+   [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.
