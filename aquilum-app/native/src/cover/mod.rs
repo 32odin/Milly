@@ -10,73 +10,10 @@ pub use raster::expand;
 
 pub use motion::{Pixels as MotionPixels, Target as MotionTarget, animated, forget_tile, fps as motion_fps, render as render_motion};
 
-use std::collections::HashMap;
-use std::sync::OnceLock;
-
 use masonry::peniko::Color;
 
-pub const PATTERN_IDS: &[&str] = &[
-    "origami",
-    "scales",
-    "chevron",
-    "arrows",
-    "moire",
-    "ruby",
-    "rings",
-    "notebook",
-    "dotgrid",
-    "parquet",
-    "tartan",
-    "plaid",
-    "pineapple",
-    "stripes",
-    "zigzag",
-    "hearts",
-    "cubes",
-    "fan",
-    "blueprint",
-    "neon",
-    "lattice",
-    "quilt",
-    "foliage",
-    "ripples",
-    "trellis",
-    "dreams",
-    "polka",
-    "weave",
-    "quadrants",
-    "woven-tiles",
-    "city",
-    "tunnel",
-];
-
-const CSS: &str = concat!(
-    include_str!("../../assets/covers/patterns/base.pattern"),
-    include_str!("../../assets/covers/patterns/stripes.pattern"),
-    include_str!("../../assets/covers/patterns/hearts.pattern"),
-    include_str!("../../assets/covers/patterns/cubes.pattern"),
-    include_str!("../../assets/covers/patterns/origami.pattern"),
-    include_str!("../../assets/covers/patterns/foliage.pattern"),
-    include_str!("../../assets/covers/patterns/arrows.pattern"),
-    include_str!("../../assets/covers/patterns/moire.pattern"),
-    include_str!("../../assets/covers/patterns/parquet.pattern"),
-    include_str!("../../assets/covers/patterns/ripples.pattern"),
-    include_str!("../../assets/covers/patterns/trellis.pattern"),
-    include_str!("../../assets/covers/patterns/grids.pattern"),
-    include_str!("../../assets/covers/patterns/radial.pattern"),
-    include_str!("../../assets/covers/patterns/dreams.pattern"),
-    include_str!("../../assets/covers/patterns/polka.pattern"),
-    include_str!("../../assets/covers/patterns/weave.pattern"),
-    include_str!("../../assets/covers/patterns/quadrants.pattern"),
-    include_str!("../../assets/covers/patterns/woven-tiles.pattern"),
-    include_str!("../../assets/covers/patterns/city.pattern"),
-    include_str!("../../assets/covers/patterns/tunnel.pattern"),
-);
-
-fn patterns() -> &'static HashMap<String, css::Pattern> {
-    static PATTERNS: OnceLock<HashMap<String, css::Pattern>> = OnceLock::new();
-    PATTERNS.get_or_init(|| css::parse_patterns(CSS))
-}
+pub use milly_cover::PATTERN_IDS;
+pub(crate) use milly_cover::patterns;
 
 pub fn render_pattern(id: &str, width: u32, height: u32, scale: f64) -> Option<Cell> {
     let pattern = patterns().get(id)?;

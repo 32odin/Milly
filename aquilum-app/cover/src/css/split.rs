@@ -31,7 +31,11 @@ pub(super) fn split_top(text: &str, separator: char) -> Vec<String> {
             ')' => depth -= 1,
             _ => {}
         }
-        let split = if separator == ' ' { c.is_whitespace() } else { c == separator };
+        let split = if separator == ' ' {
+            c.is_whitespace()
+        } else {
+            c == separator
+        };
         if split && depth == 0 {
             if !current.trim().is_empty() {
                 parts.push(current.trim().to_owned());

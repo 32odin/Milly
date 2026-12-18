@@ -55,7 +55,7 @@ fn internal_dependencies(root: &Path, member: &str, workspace: &BTreeSet<String>
 
 fn allowed(name: &str) -> Option<&'static [&'static str]> {
     match name {
-        "milly-api" | "aquilum-health" | "milly-content" | "milly-graph" | "milly-fling" | "milly-ime" | "milly-time" | "milly-keymap" | "milly-secrets" | "milly-reader" => Some(&[]),
+        "milly-api" | "aquilum-health" | "milly-content" | "milly-graph" | "milly-fling" | "milly-ime" | "milly-time" | "milly-keymap" | "milly-secrets" | "milly-reader" | "milly-cover" => Some(&[]),
         "aquilum-core" => Some(&["milly-content", "milly-sync", "milly-time"]),
         "milly-export" => Some(&["milly-content"]),
         "milly-sync" => Some(&["milly-content"]),
@@ -77,6 +77,7 @@ fn allowed(name: &str) -> Option<&'static [&'static str]> {
             "milly-keymap",
             "milly-secrets",
             "milly-reader",
+            "milly-cover",
             "milly-content",
             "milly-export",
             "aquilum-core",
@@ -131,6 +132,7 @@ fn pure_layers_do_not_reference_ui_or_host_crates() {
         ("keymap/", &["aquilum_core", "milly_kernel", "milly_export", "aquilum_native", "winit", "vello_cpu", "milly_plugin"]),
         ("secrets/", &["aquilum_core", "milly_kernel", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("reader/", &["aquilum_core", "milly_kernel", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
+        ("cover/", &["aquilum_core", "milly_kernel", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("plugin-system/", &["milly_content", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("plugins/", &["aquilum_core", "milly_kernel", "milly_content", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu"]),
     ];

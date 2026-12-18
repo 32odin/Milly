@@ -10,7 +10,9 @@ fn substitute(text: &str, vars: &HashMap<String, String>) -> String {
     let mut out = text.to_owned();
     for _ in 0..4096 {
         let Some(start) = out.find("var(") else { break };
-        let Some(end) = paren_end(&out, start + 3) else { break };
+        let Some(end) = paren_end(&out, start + 3) else {
+            break;
+        };
         let name = out[start + 4..end].trim();
         let replacement = vars.get(name).cloned().unwrap_or_default();
         out.replace_range(start..=end, &replacement);
@@ -18,7 +20,11 @@ fn substitute(text: &str, vars: &HashMap<String, String>) -> String {
     out
 }
 
-pub(super) fn background(declarations: &[(String, String)], vars: &HashMap<String, String>, font: f64) -> Background {
+pub(super) fn background(
+    declarations: &[(String, String)],
+    vars: &HashMap<String, String>,
+    font: f64,
+) -> Background {
     let mut color: Rgba = [0.0; 4];
     let mut images: Vec<Gradient> = Vec::new();
     let mut positions: Vec<(Val, Val)> = Vec::new();
@@ -27,9 +33,24 @@ pub(super) fn background(declarations: &[(String, String)], vars: &HashMap<Strin
         let text = substitute(raw, vars);
         match key.as_str() {
             "background-color" => color = parse_color(&text).unwrap_or(color),
-            "background-image" => images = split_top(&text, ',').iter().filter_map(|g| gradient(g, font)).collect(),
-            "background-position" => positions = split_top(&text, ',').iter().map(|p| pair(p, font, Val::default())).collect(),
-            "background-size" => sizes = split_top(&text, ',').iter().map(|s| size_pair(s, font)).collect(),
+            "background-image" => {
+                images = split_top(&text, ',')
+                    .iter()
+                    .filter_map(|g| gradient(g, font))
+                    .collect()
+            }
+            "background-position" => {
+                positions = split_top(&text, ',')
+                    .iter()
+                    .map(|p| pair(p, font, Val::default()))
+                    .collect()
+            }
+            "background-size" => {
+                sizes = split_top(&text, ',')
+                    .iter()
+                    .map(|s| size_pair(s, font))
+                    .collect()
+            }
             "background" => {
                 color = [0.0; 4];
                 images.clear();
@@ -61,15 +82,26 @@ pub(super) fn background(declarations: &[(String, String)], vars: &HashMap<Strin
         .enumerate()
         .map(|(i, gradient)| Layer {
             gradient,
-            position: if positions.is_empty() { (Val::default(), Val::default()) } else { positions[i % positions.len()] },
-            size: if sizes.is_empty() { None } else { sizes[i % sizes.len()] },
+            position: if positions.is_empty() {
+                (Val::default(), Val::default())
+            } else {
+                positions[i % positions.len()]
+            },
+            size: if sizes.is_empty() {
+                None
+            } else {
+                sizes[i % sizes.len()]
+            },
         })
         .collect();
     Background { color, layers }
 }
 
 fn pair(text: &str, font: f64, missing: Val) -> (Val, Val) {
-    let values: Vec<Val> = split_top(text, ' ').iter().filter_map(|t| value(t, font)).collect();
+    let values: Vec<Val> = split_top(text, ' ')
+        .iter()
+        .filter_map(|t| value(t, font))
+        .collect();
     match values.as_slice() {
         [x, y, ..] => (*x, *y),
         [x] => (*x, missing),
@@ -78,11 +110,18 @@ fn pair(text: &str, font: f64, missing: Val) -> (Val, Val) {
 }
 
 fn size_pair(text: &str, font: f64) -> Option<(Val, Val)> {
-    let full = Val { pct: 100.0, ..Val::default() };
+    let full = Val {
+        pct: 100.0,
+        ..Val::default()
+    };
     let tokens = split_top(text, ' ');
     if tokens.iter().all(|t| t == "auto") {
         return None;
     }
-    let get = |t: Option<&String>| t.filter(|t| *t != "auto").and_then(|t| value(t, font)).unwrap_or(full);
+    let get = |t: Option<&String>| {
+        t.filter(|t| *t != "auto")
+            .and_then(|t| value(t, font))
+            .unwrap_or(full)
+    };
     Some((get(tokens.first()), get(tokens.get(1))))
 }

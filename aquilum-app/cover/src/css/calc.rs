@@ -2,7 +2,11 @@ use super::types::Val;
 
 pub fn value(text: &str, font: f64) -> Option<Val> {
     let tokens = tokenize(text)?;
-    let mut parser = Calc { tokens, at: 0, font };
+    let mut parser = Calc {
+        tokens,
+        at: 0,
+        font,
+    };
     let v = parser.expr()?;
     (parser.at == parser.tokens.len()).then_some(v)
 }
@@ -32,7 +36,14 @@ fn tokenize(text: &str) -> Option<Vec<Token>> {
         } else if c == ')' {
             tokens.push(Token::Close);
             i += 1;
-        } else if c.is_ascii_digit() || c == '.' || ((c == '-' || c == '+') && unary && chars.get(i + 1).is_some_and(|n| n.is_ascii_digit() || *n == '.')) {
+        } else if c.is_ascii_digit()
+            || c == '.'
+            || ((c == '-' || c == '+')
+                && unary
+                && chars
+                    .get(i + 1)
+                    .is_some_and(|n| n.is_ascii_digit() || *n == '.'))
+        {
             let start = i;
             i += 1;
             while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.') {

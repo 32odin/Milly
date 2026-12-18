@@ -313,6 +313,7 @@ dependencies = [
  "mermaid-rs-renderer 0.3.1",
  "milly-api",
  "milly-content",
+ "milly-cover",
  "milly-editor",
  "milly-editor-ui",
  "milly-export",
@@ -2997,6 +2998,10 @@ dependencies = [
  "blake3",
  "pulldown-cmark",
 ]
+
+[[package]]
+name = "milly-cover"
+version = "0.1.0"
 
 [[package]]
 name = "milly-editor"

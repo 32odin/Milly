@@ -14,7 +14,10 @@ pub fn gradient(text: &str, font: f64) -> Option<Gradient> {
         Some(first) if !is_color(split_top(first, ' ').first()?) => Some(args.remove(0)),
         _ => None,
     };
-    let config_tokens = config.as_deref().map(|c| split_top(c, ' ')).unwrap_or_default();
+    let config_tokens = config
+        .as_deref()
+        .map(|c| split_top(c, ' '))
+        .unwrap_or_default();
     let kind = match base {
         "linear-gradient" => linear(&config_tokens, font)?,
         "radial-gradient" => radial(&config_tokens, font)?,
@@ -30,10 +33,17 @@ pub fn gradient(text: &str, font: f64) -> Option<Gradient> {
             stops.push(Stop { color, pos: None });
         }
         for pos in positions {
-            stops.push(Stop { color, pos: Some(pos) });
+            stops.push(Stop {
+                color,
+                pos: Some(pos),
+            });
         }
     }
-    (!stops.is_empty()).then_some(Gradient { kind, repeating, stops })
+    (!stops.is_empty()).then_some(Gradient {
+        kind,
+        repeating,
+        stops,
+    })
 }
 
 fn linear(tokens: &[String], font: f64) -> Option<Kind> {
@@ -50,22 +60,43 @@ fn linear(tokens: &[String], font: f64) -> Option<Kind> {
             }
         }
         return Some(match (x, y) {
-            (0.0, -1.0) => Kind::Linear { angle: Some(0.0), corner: None },
-            (1.0, 0.0) => Kind::Linear { angle: Some(90.0), corner: None },
-            (0.0, 1.0) => Kind::Linear { angle: Some(180.0), corner: None },
-            (-1.0, 0.0) => Kind::Linear { angle: Some(270.0), corner: None },
-            corner => Kind::Linear { angle: None, corner: Some(corner) },
+            (0.0, -1.0) => Kind::Linear {
+                angle: Some(0.0),
+                corner: None,
+            },
+            (1.0, 0.0) => Kind::Linear {
+                angle: Some(90.0),
+                corner: None,
+            },
+            (0.0, 1.0) => Kind::Linear {
+                angle: Some(180.0),
+                corner: None,
+            },
+            (-1.0, 0.0) => Kind::Linear {
+                angle: Some(270.0),
+                corner: None,
+            },
+            corner => Kind::Linear {
+                angle: None,
+                corner: Some(corner),
+            },
         });
     }
     let angle = match tokens.first() {
         Some(t) => value(t, font)?.angle(),
         None => 180.0,
     };
-    Some(Kind::Linear { angle: Some(angle), corner: None })
+    Some(Kind::Linear {
+        angle: Some(angle),
+        corner: None,
+    })
 }
 
 fn position(tokens: &[String], font: f64) -> Option<(Val, Val)> {
-    let pct = |p: f64| Val { pct: p, ..Val::default() };
+    let pct = |p: f64| Val {
+        pct: p,
+        ..Val::default()
+    };
     let keyword = |t: &str| match t {
         "left" | "top" => Some(pct(0.0)),
         "center" => Some(pct(50.0)),
@@ -79,15 +110,31 @@ fn position(tokens: &[String], font: f64) -> Option<(Val, Val)> {
             _ => Some((keyword(single).or_else(|| value(single, font))?, pct(50.0))),
         },
         [x, y, ..] => {
-            let (x, y) = if matches!(x.as_str(), "top" | "bottom") || matches!(y.as_str(), "left" | "right") { (y, x) } else { (x, y) };
-            Some((keyword(x).or_else(|| value(x, font))?, keyword(y).or_else(|| value(y, font))?))
+            let (x, y) = if matches!(x.as_str(), "top" | "bottom")
+                || matches!(y.as_str(), "left" | "right")
+            {
+                (y, x)
+            } else {
+                (x, y)
+            };
+            Some((
+                keyword(x).or_else(|| value(x, font))?,
+                keyword(y).or_else(|| value(y, font))?,
+            ))
         }
     }
 }
 
 fn radial(tokens: &[String], font: f64) -> Option<Kind> {
-    let split = tokens.iter().position(|t| t == "at").unwrap_or(tokens.len());
-    let at = if split < tokens.len() { position(&tokens[split + 1..], font)? } else { position(&[], font)? };
+    let split = tokens
+        .iter()
+        .position(|t| t == "at")
+        .unwrap_or(tokens.len());
+    let at = if split < tokens.len() {
+        position(&tokens[split + 1..], font)?
+    } else {
+        position(&[], font)?
+    };
     let mut circle = None;
     let mut extent = None;
     let mut lengths = Vec::new();
@@ -105,7 +152,10 @@ fn radial(tokens: &[String], font: f64) -> Option<Kind> {
     let (circle, size) = match lengths.as_slice() {
         [r] => (true, RadialSize::Explicit(*r, *r)),
         [rx, ry, ..] => (false, RadialSize::Explicit(*rx, *ry)),
-        [] => (circle.unwrap_or(false), RadialSize::Extent(extent.unwrap_or(Extent::FarthestCorner))),
+        [] => (
+            circle.unwrap_or(false),
+            RadialSize::Extent(extent.unwrap_or(Extent::FarthestCorner)),
+        ),
     };
     Some(Kind::Radial { circle, size, at })
 }
@@ -121,7 +171,10 @@ fn conic(tokens: &[String], font: f64) -> Option<Kind> {
                 i += 2;
             }
             "at" => {
-                let end = tokens[i + 1..].iter().position(|t| t == "from").map_or(tokens.len(), |p| i + 1 + p);
+                let end = tokens[i + 1..]
+                    .iter()
+                    .position(|t| t == "from")
+                    .map_or(tokens.len(), |p| i + 1 + p);
                 at = position(&tokens[i + 1..end], font)?;
                 i = end;
             }

@@ -5,7 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Regex helpers into `milly-editor`** — shared regex
+- Last slice: **Cover CSS crate extraction** — the cover pattern CSS parser
+  and model (`calc()`, colors, gradients, backgrounds, rules) plus
+  `PATTERN_IDS`, embedded `CSS`/`patterns()` and pattern assets moved from
+  `native/src/cover` into the pure dependency-free `milly-cover` crate
+  (ADR-0052). `native/src/cover/css.rs` is a re-export adapter; raster,
+  motion, jobs and UI stay native. `milly-cover` fmt, clippy and 2 tests,
+  native `cover` tests (31 passed) and the full health audit pass.
+- Previous slice: **Regex helpers into `milly-editor`** — shared regex
   compilation and replacement edits (`compile`, `edits`, `changed_edits`)
   moved from `native/src/patterns.rs` into `milly-editor::patterns`, reusing
   the crate's existing `regex` dependency; `native/src/patterns.rs` is a thin
@@ -243,10 +250,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next extract the cover CSS/gradient/color
-   parser (`native/src/cover/css`) into a pure `milly-cover` crate, then
-   inspect remaining host-independent helpers (for example `vault_theme`
-   parsing/validation and cover raster/motion primitives). See
+1. **Continue unloading `native`**: next move the cover pattern rasterizer
+   (`native/src/cover/raster`) into `milly-cover`, replacing
+   `aquilum_core::threads` with local/rayon workers and keeping async jobs,
+   motion and UI in `native`; then inspect remaining host-independent helpers
+   (for example `vault_theme` parsing/validation). See
    [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data

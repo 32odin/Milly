@@ -8,11 +8,21 @@ pub struct Val {
 
 impl Val {
     pub(super) fn add(self, o: Val, sign: f64) -> Val {
-        Val { num: self.num + sign * o.num, px: self.px + sign * o.px, pct: self.pct + sign * o.pct, deg: self.deg + sign * o.deg }
+        Val {
+            num: self.num + sign * o.num,
+            px: self.px + sign * o.px,
+            pct: self.pct + sign * o.pct,
+            deg: self.deg + sign * o.deg,
+        }
     }
 
     pub(super) fn scale(self, k: f64) -> Val {
-        Val { num: self.num * k, px: self.px * k, pct: self.pct * k, deg: self.deg * k }
+        Val {
+            num: self.num * k,
+            px: self.px * k,
+            pct: self.pct * k,
+            deg: self.deg * k,
+        }
     }
 
     pub(super) fn is_number(&self) -> bool {
@@ -46,9 +56,19 @@ pub enum RadialSize {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
-    Linear { angle: Option<f64>, corner: Option<(f64, f64)> },
-    Radial { circle: bool, size: RadialSize, at: (Val, Val) },
-    Conic { from: f64, at: (Val, Val) },
+    Linear {
+        angle: Option<f64>,
+        corner: Option<(f64, f64)>,
+    },
+    Radial {
+        circle: bool,
+        size: RadialSize,
+        at: (Val, Val),
+    },
+    Conic {
+        from: f64,
+        at: (Val, Val),
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]

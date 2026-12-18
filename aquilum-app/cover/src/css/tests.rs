@@ -11,7 +11,10 @@ fn calc_values_and_colors() {
     assert!((value("calc(25% / -6)", 16.0).unwrap().pct + 25.0 / 6.0).abs() < 1e-9);
     assert_eq!(value("1.2em", 8.0).unwrap().px, 9.6);
     assert_eq!(value("-120deg", 16.0).unwrap().deg, -120.0);
-    assert_eq!(parse_color("#f76").unwrap(), [1.0, 119.0 / 255.0, 102.0 / 255.0, 1.0]);
+    assert_eq!(
+        parse_color("#f76").unwrap(),
+        [1.0, 119.0 / 255.0, 102.0 / 255.0, 1.0]
+    );
     assert_eq!(parse_color("rgba(0, 0, 0, 0.5)").unwrap()[3], 0.5);
     let hsl = parse_color("hsl(180deg 100% 80% / 0)").unwrap();
     assert!((hsl[0] - 0.6).abs() < 1e-9 && hsl[3] == 0.0);
@@ -19,9 +22,11 @@ fn calc_values_and_colors() {
 
 #[test]
 fn every_pattern_parses() {
-    let patterns = parse_patterns(crate::cover::CSS);
-    for id in crate::cover::PATTERN_IDS {
-        let pattern = patterns.get(*id).unwrap_or_else(|| panic!("узор {id} не разобран"));
+    let patterns = parse_patterns(crate::CSS);
+    for id in crate::PATTERN_IDS {
+        let pattern = patterns
+            .get(*id)
+            .unwrap_or_else(|| panic!("узор {id} не разобран"));
         if !matches!(*id, "city" | "dreams" | "tunnel") {
             assert!(!pattern.base.layers.is_empty(), "у узора {id} нет слоёв");
         }
