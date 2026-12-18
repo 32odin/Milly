@@ -42,6 +42,7 @@ cargo test -p milly-cover
 cargo test -p milly-theme
 cargo test -p milly-motion
 cargo test -p milly-replay
+cargo test -p milly-i18n
 cargo test -p milly-export
 cargo test -p milly-kernel lua
 cargo test -p milly-plugin-bases
@@ -106,7 +107,7 @@ block, extract a shared helper rather than growing an allowlist.
 
 ```bash
 cargo deny check
-cargo clippy -p milly-api -p milly-content -p milly-graph -p milly-fling -p milly-ime -p milly-time -p milly-keymap -p milly-secrets -p milly-reader -p milly-cover -p milly-theme -p milly-motion -p milly-replay -p milly-export \
+cargo clippy -p milly-api -p milly-content -p milly-graph -p milly-fling -p milly-ime -p milly-time -p milly-keymap -p milly-secrets -p milly-reader -p milly-cover -p milly-theme -p milly-motion -p milly-replay -p milly-i18n -p milly-export \
   -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview \
   -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math \
   -p milly-plugin-bases -- -D warnings

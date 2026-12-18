@@ -1,0 +1,16 @@
+[package]
+name = "milly-i18n"
+version = "0.1.0"
+description = "Pure Milly localization runtime with embedded Russian/English locale JSON"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[dependencies]
+serde_json = "1"
+sys-locale = "0.3.2"
+
+[lints]
+workspace = true

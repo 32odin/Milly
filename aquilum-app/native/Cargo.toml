@@ -47,6 +47,7 @@ milly-cover = { path = "../cover" }
 milly-theme = { path = "../theme" }
 milly-motion = { path = "../motion" }
 milly-replay = { path = "../replay" }
+milly-i18n = { path = "../i18n" }
 milly-plugin-system = { path = "../plugin-system" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }
@@ -92,7 +93,6 @@ aq_trace = { path = "vendor/aq_trace" }
 crop = { version = "0.4", features = ["utf16-metric"] }
 cpal = "0.18"
 blake3 = "1.8.5"
-sys-locale = "0.3.2"
 
 [target.'cfg(not(any(target_os = "windows", target_os = "android")))'.dependencies]
 softbuffer = "0.4.8"

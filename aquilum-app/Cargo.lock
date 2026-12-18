@@ -319,6 +319,7 @@ dependencies = [
  "milly-export",
  "milly-fling",
  "milly-graph",
+ "milly-i18n",
  "milly-ime",
  "milly-kernel",
  "milly-keymap",
@@ -358,7 +359,6 @@ dependencies = [
  "serde_json",
  "skrifa 0.44.0",
  "softbuffer",
- "sys-locale",
  "tempfile",
  "toml",
  "unicode-segmentation",
@@ -3052,6 +3052,14 @@ name = "milly-graph"
 version = "0.1.0"
 dependencies = [
  "rayon",
+]
+
+[[package]]
+name = "milly-i18n"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "sys-locale",
 ]
 
 [[package]]

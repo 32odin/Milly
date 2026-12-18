@@ -5,7 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Contrast/density profiles into `milly-theme`** — `Contrast`
+- Last slice: **Localization crate extraction** — localization runtime
+  (`locale`, `LANGUAGES`, `set_language`, `is_russian`, `t`, `t_with`,
+  `plural`) and embedded Russian/English locale JSON moved from
+  `native/src/i18n.rs` / `native/assets/locales` into the pure `milly-i18n`
+  crate (ADR-0058); native is a re-export adapter with the `cfg(test)` theme
+  lock helper, and `sys-locale` was removed from native dependencies.
+  `milly-i18n` fmt/clippy/2 tests, native keymap translation test and the full
+  health audit pass.
+- Previous slice: **Contrast/density profiles into `milly-theme`** — `Contrast`
   and `Density` profile keys/parsing, `CONTRASTS`/`DENSITIES` and density
   scale factors moved from `native/src/ui/theme` into `milly-theme` with
   tests; native `contrast.rs`/`density.rs` are re-export adapters, and a
@@ -317,11 +325,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next extract the localization runtime
-   and embedded locale assets (`native/src/i18n.rs`, `assets/locales`) into a
-   `milly-i18n` crate, keeping the theme-test lock helper in the native
-   adapter; then inspect other host-independent helpers. See
-   [`ARCHITECTURE.md`](ARCHITECTURE.md).
+1. **Continue unloading `native`**: next move frame metrics
+   (`native/src/metrics.rs`) into `milly-replay`, keeping host wiring and
+   measurement scripts in `native`; then inspect other host-independent
+   helpers. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.

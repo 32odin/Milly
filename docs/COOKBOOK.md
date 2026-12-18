@@ -86,7 +86,7 @@ views.register(View {
 1. Add the field/default to `aquilum-app/core/src/settings/models.rs`.
 2. Add a section/row in `native/src/ui/settings/schema/`.
 3. Add the setter in the row (`|c, v| c... = text/flag/number(v)`).
-4. Add i18n keys to both `assets/locales/{en,ru}.json`.
+4. Add i18n keys to both `aquilum-app/i18n/assets/locales/{en,ru}.json`.
 5. Add a schema test; settings tests are slow, run only the new filter first.
 
 ## Captions and figures
