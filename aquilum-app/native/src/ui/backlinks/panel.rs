@@ -1,18 +1,17 @@
-use masonry::core::{NewWidget, PropertySet, WidgetId};
+use masonry::core::{NewWidget, Widget, WidgetId};
 use masonry::kurbo::Axis;
 use masonry::layout::Length;
 use masonry::properties::types::CrossAxisAlignment;
-use masonry::properties::{Gap, Padding};
-use masonry::widgets::{Flex, SizedBox};
+use masonry::properties::Padding;
+use masonry::widgets::Flex;
 
 use crate::i18n::t;
 use crate::links::Mode;
 use crate::ui::handle::Handle;
 use crate::ui::controls_width;
-use crate::ui::scroll::HScroll;
-use crate::ui::titlebar::panel_header;
+use crate::ui::titlebar::panel_toolbar;
 use crate::ui::tokens::size;
-use crate::ui::widgets::{Collapse, Edge, Edged, IconButton, Rule, Sash, Slot};
+use crate::ui::widgets::{Collapse, Edge, Edged, IconButton, Rule, Sash, Slot, Wrap};
 use crate::ui::{icons, style, theme};
 
 pub struct Panel {
@@ -22,7 +21,7 @@ pub struct Panel {
 }
 
 pub fn panel(mode: Mode, has_analysis: bool, width: f64, open: bool, from: bool) -> (NewWidget<Collapse>, Handle<Collapse>, Panel) {
-    let mut buttons = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
+    let mut buttons: Vec<NewWidget<dyn Widget>> = Vec::new();
     let mut modes = Vec::new();
     let mut entries = vec![
         (Mode::Outline, icons::TABLE_OF_CONTENTS, t("backlinks.outlineTab")),
@@ -39,14 +38,19 @@ pub fn panel(mode: Mode, has_analysis: bool, width: f64, open: bool, from: bool)
     for (item, icon, label) in entries {
         let button = NewWidget::new(IconButton::mode(icon, label, item == mode));
         modes.push((Handle::of(&button), item));
-        buttons = buttons.with_fixed(button);
+        buttons.push(button.erased());
     }
-    let buttons = NewWidget::new(buttons).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_6))));
-    let header = Flex::row()
-        .cross_axis_alignment(CrossAxisAlignment::Stretch)
-        .with(HScroll::new(buttons.erased()), 1.0)
-        .with_fixed(NewWidget::new(SizedBox::empty().width(Length::px(controls_width()))));
-    let header = panel_header(SizedBox::new(NewWidget::new(header)), Padding::from_vh(Length::px(size::SPACE_4), Length::px(size::SPACE_6)));
+    let buttons = Wrap::new(buttons, size::SPACE_6);
+    let header = NewWidget::new(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(buttons));
+    let header = panel_toolbar(
+        header,
+        Padding {
+            top: Length::px(size::SPACE_4),
+            bottom: Length::px(size::SPACE_4),
+            left: Length::px(size::SPACE_6),
+            right: Length::px(size::SPACE_6 + controls_width()),
+        },
+    );
     let body = Slot::new(NewWidget::new(Flex::column()).erased());
     let body_handle = Handle::of(&body);
     let column = Flex::column()

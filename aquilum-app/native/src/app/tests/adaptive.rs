@@ -224,6 +224,25 @@ fn switching_classes_keeps_desktop_preferences() {
 }
 
 #[test]
+fn right_panel_modes_wrap_inside_the_header_without_clipping() {
+    let h = Harness::new();
+    let chrome = h.app.chrome.as_ref().unwrap();
+    let panel = bounds(&h, chrome.panel.id());
+    let usable_right = panel.x1 - crate::ui::controls_width() + 0.5;
+    assert!(chrome.panel_parts.modes.len() >= 7);
+    for (handle, mode) in &chrome.panel_parts.modes {
+        let rect = bounds(&h, handle.id());
+        assert!(!hidden(&h, handle.id()), "{mode:?} must stay visible");
+        assert!(
+            rect.x0 >= panel.x0 && rect.x1 <= usable_right,
+            "{mode:?} is clipped by the window controls: {rect:?} over {:?}..={usable_right}",
+            panel.x0
+        );
+        assert!(rect.y0 >= panel.y0 && rect.height() > 0.0, "{mode:?} is outside the panel header");
+    }
+}
+
+#[test]
 fn safe_area_keeps_the_layout_clear_of_system_bars() {
     let mut h = at_width(360.0);
     h.app.fit_window(&mut h.root, h.app.window, Insets::new(0.0, 24.0, 0.0, 48.0));

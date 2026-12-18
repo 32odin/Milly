@@ -106,8 +106,8 @@ Rules:
 
 ## Checklist for plugin authors
 
-1. Start from the built-in `plugins/hello` example (`hello.status` static view
-   and `hello.card` scene).
+1. Start from the built-in `plugins/hello` example (`hello.card` scene) and
+   the declarative static-view snippet above.
 2. Static views use short labels and native `Text`/`Button`/`Row` bodies; no
    custom CSS or coordinates.
 3. Scenes fit comfortably in ~320×140 (or scale down cleanly), use `Brush::Token`

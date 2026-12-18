@@ -50,6 +50,9 @@ widgets.
   here” tips panel, optional action); settings-only guidance uses
   `Control::Note` rows in a block. New variants belong in the shared widget, not
   in a screen.
+- **Right panel header:** its mode buttons wrap into rows inside the space left
+  by the window-controls inset (`ui::controls_width`) instead of scrolling or
+  clipping an icon in half; the header height follows its content.
 - **Control scale:** fields/buttons/segmented are 32px high (`ControlSize::M/S`
   field metrics); chips/tags are 24px; icon buttons are 32px (small 24px,
   inline steppers 28px). Settings rows keep controls beside the label when

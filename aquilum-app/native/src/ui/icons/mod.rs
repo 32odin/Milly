@@ -167,4 +167,22 @@ mod tests {
         assert!(!PALETTE.outline().fill.is_empty(), "точки палитры должны быть залиты, а не только обведены");
         assert!(SEARCH.outline().fill.is_empty());
     }
+
+    #[test]
+    fn app_icons_have_transparent_corners() {
+        let icons: [(&str, &[u8]); 4] = [
+            ("icon-64", include_bytes!("../../../assets/icon-64.png")),
+            ("32x32", include_bytes!("../../../icons/32x32.png")),
+            ("128x128", include_bytes!("../../../icons/128x128.png")),
+            ("128x128@2x", include_bytes!("../../../icons/128x128@2x.png")),
+        ];
+        for (name, bytes) in icons {
+            let image = image::load_from_memory(bytes).unwrap_or_else(|error| panic!("{name}: {error}")).to_rgba8();
+            let (width, height) = image.dimensions();
+            for (x, y) in [(0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)] {
+                assert_eq!(image.get_pixel(x, y)[3], 0, "{name}: corner ({x}, {y}) must be transparent");
+            }
+            assert_eq!(image.get_pixel(width / 2, height / 2)[3], 255, "{name}: center must stay opaque");
+        }
+    }
 }

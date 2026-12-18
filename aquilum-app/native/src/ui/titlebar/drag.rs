@@ -7,7 +7,15 @@ use crate::ui::style;
 use crate::ui::widgets::BAR_HEIGHT;
 
 pub fn panel_header(header: SizedBox, padding: Padding) -> NewWidget<DragArea> {
+
     let header = NewWidget::new(header.height(Length::px(BAR_HEIGHT))).with_props(PropertySet::new().with(padding));
+    DragArea::new(header.with_class(style::TABS))
+}
+
+/// Right-panel header whose height follows its content, used when the mode
+/// buttons wrap instead of scrolling horizontally.
+pub fn panel_toolbar(header: NewWidget<impl Widget + ?Sized>, padding: Padding) -> NewWidget<DragArea> {
+    let header = header.with_props(PropertySet::new().with(padding));
     DragArea::new(header.with_class(style::TABS))
 }
 

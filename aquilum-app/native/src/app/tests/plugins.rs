@@ -8,6 +8,11 @@ use crate::app::MenuCommand;
 fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
     assert_eq!(h.app.plugin_registry.len(), 9);
+    assert_eq!(
+        h.app.plugin_host.view_registry().for_slot(milly_api::Slot::Statusbar).count(),
+        0,
+        "built-in plugins must not add demo text to the status bar"
+    );
     assert!(
         h.app
             .plugin_host

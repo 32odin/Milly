@@ -94,6 +94,12 @@
   rejects raw `Duration::from_*` literals and numeric animation timings or
   distances outside explicit timer/gesture/feedback whitelists; menu highlight
   test covers motion-off immediacy.
+- **Visual fixes:** app icons are regenerated from the branding SVG with
+  transparent rounded corners (`assets/icon-64.png`, `icons/*.png`, multi-size
+  `icon.ico`, PNG-based `icon.icns`); the built-in hello plugin no longer
+  registers its demo `hello.status` view, so the status bar stays clean; the
+  right-panel header wraps its mode buttons inside the space left by the
+  window-controls inset instead of clipping the next icon in half.
 - **Available plugins and Advanced tab:** the Plugins section opens with two
   tabs (Available / Advanced). Available merges installed plugins and catalog
   entries with state tags (enabled, disabled, error, not installed), search over

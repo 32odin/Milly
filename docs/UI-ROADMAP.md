@@ -384,6 +384,16 @@ with the same query. `schema::breadcrumbs` renders `Plugins / Installed plugins
 / name` trails with `PluginHome` and `PluginInstalled` actions, and compact
 back navigation follows hub → installed list → plugin detail.
 
+## Follow-up - Visual fixes (done)
+
+App icons were regenerated from `docs/assets/branding/milly-app-icon.svg` with
+transparent rounded corners (native PNGs, multi-size ICO, PNG-based ICNS and
+branding previews). The built-in hello plugin no longer registers the demo
+`hello.status` status-bar view. Right-panel mode buttons now wrap inside the
+space left by the window-controls inset, so no icon is clipped in half and all
+modes stay visible; the visual references were refreshed for the new header
+and status bar.
+
 ## Follow-up - Available plugins and Advanced tab (done)
 
 The Plugins section opens with two tabs (`Available` / `Advanced`). `Available`

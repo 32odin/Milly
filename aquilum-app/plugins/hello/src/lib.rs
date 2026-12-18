@@ -9,8 +9,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use milly_api::{
     BaseViewRequest, Brush, CommandResult, CommandSpec, Error, Host, Manifest, PathSegment,
-    Placement, Plugin, PluginId, Point, Rect, RenderRequest, Scene, SceneItem, SettingSpec,
-    SettingValue, Slot, Stroke, TextSpan, View, ViewBody,
+    Plugin, PluginId, Point, Rect, RenderRequest, Scene, SceneItem, SettingSpec, SettingValue,
+    Stroke, TextSpan,
 };
 
 pub const MANIFEST: &str = r#"
@@ -72,21 +72,6 @@ impl Plugin for Hello {
             CommandSpec::new("hello.insert", "Hello: insert greeting"),
             Box::new(run_insert),
         );
-        // Demo a declarative view in the status bar (ADR-0020).
-        if let Some(views) = host.views() {
-            let _ = views.register(View {
-                id: "hello.status".into(),
-                slot: Slot::Statusbar,
-                placement: Placement::End,
-                body: ViewBody::Row(vec![
-                    ViewBody::Text("Hello plugin".into()),
-                    ViewBody::Button {
-                        id: "hello.status.poke".into(),
-                        label: "Poke".into(),
-                    },
-                ]),
-            });
-        }
         Ok(())
     }
 }

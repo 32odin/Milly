@@ -5,8 +5,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Available plugins and Advanced tab** — the Plugins section now
-  opens on `Available`: one list of installed and catalog plugins with state
+- Last slice: **Visual fixes** — app icons are regenerated from the branding
+  SVG with transparent rounded corners (PNG/ICO/ICNS), the built-in hello
+  plugin no longer shows its demo `Hello plugin / Poke` status-bar view, and
+  right-panel mode buttons wrap inside the header instead of being half-clipped
+  by the window-controls inset.
+- Previous slice: **Available plugins and Advanced tab** — the Plugins section
+  now opens on `Available`: one list of installed and catalog plugins with state
   tags (enabled, disabled, error, not installed), search across metadata and
   settings, an inline enable/disable switch per installed row and a Settings
   button; catalog-only rows show Install/Update/Rollback. `Advanced` holds the
@@ -14,7 +19,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   and reload controls. Detail pages use `Available / name` breadcrumbs, clean
   setting rows (no owner/key noise; secret note once per group) and a Details
   block for id, source, permissions and health.
-- Previous slice: **Onboarding removed** — the first-run five-step card,
+- Earlier slice: **Onboarding removed** — the first-run five-step card,
   persisted `OnboardingStep` progress, locale keys, `--q-onboarding-width`
   token and tests were deleted; the new tab always shows the plain empty state
   and old `interface.json` files stay compatible.
