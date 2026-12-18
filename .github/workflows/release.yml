@@ -122,7 +122,10 @@ jobs:
           "installer: $($setup.Name) product version $((Get-Item $setup.FullName).VersionInfo.ProductVersion)"
           Add-Content -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Value "127.0.0.1 github.com`n127.0.0.1 api.github.com`n127.0.0.1 objects.githubusercontent.com"
           $previous = gh release view -R $env:GITHUB_REPOSITORY --json tagName --jq .tagName 2>$null
-          if ($LASTEXITCODE -ne 0) { $previous = $null }
+          if ($LASTEXITCODE -ne 0) {
+            $previous = $null
+            $LASTEXITCODE = 0
+          }
           if ($previous) {
             "updating from previous release: $previous"
             gh release download $previous -R $env:GITHUB_REPOSITORY -p '*_x64-setup.exe' -D old
@@ -166,6 +169,7 @@ jobs:
           if (-not (Test-Path $data)) { throw "uninstall removed the app data" }
           if (Test-Path "$uninstall\Milly") { throw "uninstall left the registry entry" }
           "uninstalled, data kept"
+          exit 0
 
       - uses: actions/upload-artifact@v7
         with:
@@ -475,8 +479,9 @@ jobs:
           ref: ${{ inputs.ref }}
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
+
+      - name: Add Android Rust target
+        run: rustup target add aarch64-linux-android
 
       - uses: swatinem/rust-cache@v2
         with:
