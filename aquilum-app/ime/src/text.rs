@@ -20,12 +20,23 @@ fn prefix(a: &[u8], b: &[u8]) -> usize {
 }
 
 fn suffix(a: &[u8], b: &[u8]) -> usize {
-    a.iter().rev().zip(b.iter().rev()).take_while(|(x, y)| x == y).count()
+    a.iter()
+        .rev()
+        .zip(b.iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count()
 }
 
-pub(super) fn changed<'a>(old: &str, old_selection: &Range<usize>, new: &'a str, new_selection: &Range<usize>) -> (usize, usize, &'a str) {
+pub(super) fn changed<'a>(
+    old: &str,
+    old_selection: &Range<usize>,
+    new: &'a str,
+    new_selection: &Range<usize>,
+) -> (usize, usize, &'a str) {
     let (a, b) = (old.as_bytes(), new.as_bytes());
-    let mut start = prefix(a, b).min(old_selection.start).min(new_selection.start);
+    let mut start = prefix(a, b)
+        .min(old_selection.start)
+        .min(new_selection.start);
     while !old.is_char_boundary(start) {
         start -= 1;
     }

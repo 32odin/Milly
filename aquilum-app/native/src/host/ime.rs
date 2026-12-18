@@ -138,7 +138,9 @@ impl WindowHost {
         let Some(root) = &mut self.root else { return };
         for edit in crate::android::ime::take() {
             match edit {
-                Edit::Ime(ime) => _ = root.handle_text_event(TextEvent::Ime(ime)),
+                Edit::Ime(ime) => {
+                    _ = root.handle_text_event(TextEvent::Ime(crate::ime_sync::text_ime(ime)))
+                }
                 Edit::Enter => {
                     for state in [KeyState::Down, KeyState::Up] {
                         let key = Key::Named(NamedKey::Enter);

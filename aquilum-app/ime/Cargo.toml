@@ -1,0 +1,12 @@
+[package]
+name = "milly-ime"
+version = "0.1.0"
+description = "Pure Milly Android IME synchronization state: mirror, session and editor-neutral edits"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[lints]
+workspace = true

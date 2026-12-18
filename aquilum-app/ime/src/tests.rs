@@ -27,19 +27,22 @@ fn feed(sync: &mut Mirror, marked: &str) -> Vec<Edit> {
 }
 
 fn commit(text: &str) -> Edit {
-    Edit::Ime(Ime::Commit(text.into()))
+    Edit::Ime(ImeEdit::Commit(text.into()))
 }
 
 fn preedit(text: &str, at: usize) -> Edit {
-    Edit::Ime(Ime::Preedit(text.into(), Some((at, at))))
+    Edit::Ime(ImeEdit::Preedit(text.into(), Some((at, at))))
 }
 
 fn clear() -> Edit {
-    Edit::Ime(Ime::Preedit(String::new(), None))
+    Edit::Ime(ImeEdit::Preedit(String::new(), None))
 }
 
 fn delete(before_bytes: usize, after_bytes: usize) -> Edit {
-    Edit::Ime(Ime::DeleteSurrounding { before_bytes, after_bytes })
+    Edit::Ime(ImeEdit::DeleteSurrounding {
+        before_bytes,
+        after_bytes,
+    })
 }
 
 fn select(anchor: usize, cursor: usize) -> Edit {
@@ -66,7 +69,10 @@ fn a_composed_word_is_preedit_until_the_space() {
 fn a_swiped_word_commits_the_previous_one() {
     let mut s = sync("|");
     assert_eq!(feed(&mut s, "[hello|]"), [preedit("hello", 5)]);
-    assert_eq!(feed(&mut s, "hello [world|]"), [clear(), commit("hello "), preedit("world", 5)]);
+    assert_eq!(
+        feed(&mut s, "hello [world|]"),
+        [clear(), commit("hello "), preedit("world", 5)]
+    );
 }
 
 #[test]
@@ -106,7 +112,10 @@ fn cyrillic_and_emoji_are_counted_in_bytes() {
     assert_eq!(feed(&mut s, "мир |"), [delete(4, 0)]);
     assert_eq!(feed(&mut s, "ми|"), [delete(3, 0)]);
     let state = ImeState::from_utf16("я👋ы".into(), (3, 3), Some((3, 1)));
-    assert_eq!((state.anchor, state.cursor, state.compose.clone()), (6, 6, Some(2..6)));
+    assert_eq!(
+        (state.anchor, state.cursor, state.compose.clone()),
+        (6, 6, Some(2..6))
+    );
     assert_eq!(state.utf16(), ((3, 3), Some((1, 3))));
 }
 
@@ -116,7 +125,10 @@ fn a_typed_newline_is_the_enter_key() {
     assert_eq!(feed(&mut s, "abc\n|"), [Edit::Enter]);
     let mut s = sync("|");
     feed(&mut s, "[word|]");
-    assert_eq!(feed(&mut s, "word\n|"), [clear(), commit("word"), Edit::Enter]);
+    assert_eq!(
+        feed(&mut s, "word\n|"),
+        [clear(), commit("word"), Edit::Enter]
+    );
     assert_eq!(feed(&mut s, "word\na\nb\n|"), [commit("a\nb\n")]);
 }
 
@@ -134,22 +146,45 @@ fn caret_moves_and_selections_from_the_keyboard_are_selections() {
 fn only_a_different_app_state_is_reported() {
     let mut s = sync("- a|");
     assert_eq!(feed(&mut s, "- a\n|"), [Edit::Enter]);
-    let same = AppState { text: "- a\n".into(), anchor: 4, cursor: 4, preedit: None };
+    let same = AppState {
+        text: "- a\n".into(),
+        anchor: 4,
+        cursor: 4,
+        preedit: None,
+    };
     assert!(!s.differs(&same));
-    let continued = AppState { text: "- a\n- ".into(), anchor: 6, cursor: 6, preedit: None };
+    let continued = AppState {
+        text: "- a\n- ".into(),
+        anchor: 6,
+        cursor: 6,
+        preedit: None,
+    };
     assert!(s.differs(&continued));
     assert_eq!(continued.to_ime(), parse("- a\n- |"));
-    let composing = AppState { text: "a ".into(), anchor: 2, cursor: 2, preedit: Some(("bc".into(), 2)) };
+    let composing = AppState {
+        text: "a ".into(),
+        anchor: 2,
+        cursor: 2,
+        preedit: Some(("bc".into(), 2)),
+    };
     assert_eq!(composing.to_ime(), parse("a [bc|]"));
 }
 
 #[test]
 fn an_empty_keyboard_before_the_note_arrives_deletes_nothing() {
     let mut s = Mirror::default();
-    let note = AppState { text: "заметка".into(), anchor: 14, cursor: 14, preedit: None };
+    let note = AppState {
+        text: "заметка".into(),
+        anchor: 14,
+        cursor: 14,
+        preedit: None,
+    };
     assert!(s.differs(&note));
     assert_eq!(feed(&mut s, "|"), []);
-    assert!(s.differs(&note), "приложение должно отправить текст ещё раз");
+    assert!(
+        s.differs(&note),
+        "приложение должно отправить текст ещё раз"
+    );
     s.echoed(&note.to_ime());
     assert!(!s.differs(&note));
     assert_eq!(feed(&mut s, "заметкаx|"), [commit("x")]);
@@ -159,6 +194,11 @@ fn an_empty_keyboard_before_the_note_arrives_deletes_nothing() {
 fn keyboard_edits_count_from_what_the_keyboard_had() {
     let mut s = sync("- a|");
     assert_eq!(feed(&mut s, "- a\n|"), [Edit::Enter]);
-    assert!(s.differs(&AppState { text: "- a\n- ".into(), anchor: 6, cursor: 6, preedit: None }));
+    assert!(s.differs(&AppState {
+        text: "- a\n- ".into(),
+        anchor: 6,
+        cursor: 6,
+        preedit: None
+    }));
     assert_eq!(feed(&mut s, "- a\nb|"), [commit("b")]);
 }

@@ -41,10 +41,15 @@ impl Session {
                 continue;
             }
             let base = message.base.unwrap_or(0);
-            edits.extend(self.mirror.ime_changed(&message.state).into_iter().map(|edit| match edit {
-                Edit::Select { anchor, cursor } => Edit::Select { anchor: base + anchor, cursor: base + cursor },
-                edit => edit,
-            }));
+            edits.extend(self.mirror.ime_changed(&message.state).into_iter().map(
+                |edit| match edit {
+                    Edit::Select { anchor, cursor } => Edit::Select {
+                        anchor: base + anchor,
+                        cursor: base + cursor,
+                    },
+                    edit => edit,
+                },
+            ));
         }
         edits
     }

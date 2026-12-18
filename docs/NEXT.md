@@ -5,7 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Fling crate extraction** — touch/touchpad inertia physics
+- Last slice: **IME crate extraction** — Android IME synchronization state
+  (UTF-16/UTF-8 mapping, editor mirror, session message handling and
+  editor-neutral edits, plus the test-only keyboard/protocol simulation) moved
+  from `native` into the pure dependency-free `milly-ime` crate (ADR-0047);
+  `native/src/ime_sync.rs` re-exports it and maps edits to
+  `masonry::core::Ime`. `milly-ime` fmt, clippy and 18 tests, the native
+  adapter test and the full health audit pass.
+- Previous slice: **Fling crate extraction** — touch/touchpad inertia physics
   (pointer trail sampling, velocity fitting, spline fling and Windows glide
   release curves, plus the fling friction/sample-gap constants) moved from
   `native` into the pure dependency-free `milly-fling` crate (ADR-0046);
@@ -201,8 +208,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 1. **Continue unloading `native`**: extract the next self-contained pure
    module into a focused crate with a thin native adapter and health coverage;
-   next candidate is IME synchronization state (`native/src/ime_sync`), plus
-   other helpers without Masonry/theme/host dependencies (see
+   look for helpers without Masonry/theme/host dependencies (see
    [`ARCHITECTURE.md`](ARCHITECTURE.md)).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data

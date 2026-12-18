@@ -317,6 +317,7 @@ dependencies = [
  "milly-export",
  "milly-fling",
  "milly-graph",
+ "milly-ime",
  "milly-kernel",
  "milly-plugin-bases",
  "milly-plugin-books",
@@ -3037,6 +3038,10 @@ version = "0.1.0"
 dependencies = [
  "rayon",
 ]
+
+[[package]]
+name = "milly-ime"
+version = "0.1.0"
 
 [[package]]
 name = "milly-kernel"
