@@ -147,6 +147,19 @@ impl Swatch {
             tip: Tip::new(true),
         })
     }
+
+    pub fn set_hex(this: &mut WidgetMut<'_, Self>, hex: &str) {
+        let color = theme::parse_hex(hex);
+        if this.widget.color != color {
+            this.widget.color = color;
+            this.ctx.request_paint_only();
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn color(&self) -> Option<[u8; 3]> {
+        self.color
+    }
 }
 
 impl Widget for Swatch {

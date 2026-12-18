@@ -35,9 +35,15 @@ pub struct ColorPicker {
 
 impl ColorPicker {
     pub fn new(hex: &str, anchor: Rect) -> NewWidget<Self> {
-        let [r, g, b] = theme::parse_hex(hex).unwrap_or([0x14, 0x71, 0xeb]);
+        let accent = theme::current().bg_accent.to_rgba8();
+        let [r, g, b] = theme::parse_hex(hex).unwrap_or([accent.r, accent.g, accent.b]);
         let (hue, saturation, value) = hsv(r, g, b);
         NewWidget::new(ColorPicker { hue, saturation, value, drag: None, anchor })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hex_value(&self) -> String {
+        self.hex()
     }
 
     pub fn size() -> Size {

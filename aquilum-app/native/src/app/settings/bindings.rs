@@ -1,4 +1,5 @@
 use super::*;
+use crate::ui::settings::controls::Swatch;
 
 impl App {
     pub(in crate::app) fn on_binding(&mut self, root: &mut RenderRoot, bindings: &mut HashMap<WidgetId, Binding>, id: WidgetId, action: &ErasedAction) -> (Effect, Option<OpenMenu>) {
@@ -8,8 +9,15 @@ impl App {
             match (bindings.get(&id), changed) {
                 (Some(Binding::Switch(setter)), Changed::Bool(on)) => effect = self.apply(*setter, Value::Bool(*on)),
                 (Some(Binding::Choice(setter)), Changed::Choice(index)) => effect = self.apply(*setter, Value::Index(*index)),
-                (Some(Binding::Color(_)), Changed::OpenColor(rect)) => {
-                    let hex = self.workspace.core.settings.get_config().ui.primary_color;
+                (Some(Binding::Color(setter)), Changed::OpenColor(rect)) => {
+                    let setter = *setter;
+                    let hex = bindings
+                        .values()
+                        .find_map(|binding| match binding {
+                            Binding::Text { setter: s, value, .. } if same_setter(*s, setter) => Some(value.clone()),
+                            _ => None,
+                        })
+                        .unwrap_or_else(|| self.workspace.core.settings.get_config().ui.primary_color);
                     let picker = ColorPicker::new(&hex, *rect);
                     let layer = picker.id();
                     root.add_layer(picker, Point::ZERO);
@@ -57,6 +65,24 @@ impl App {
     }
 
     pub(super) fn field_changed(&mut self, root: &mut RenderRoot, bindings: &mut HashMap<WidgetId, Binding>, id: WidgetId, text: &str, entered: bool) -> Effect {
+        if let Some(Binding::Text { setter, commit, value }) = bindings.get(&id) {
+            let (setter, commit, same) = (*setter, *commit, value == text);
+            if commit != entered || same {
+                return Effect::None;
+            }
+            if let Some(Binding::Text { value, .. }) = bindings.get_mut(&id) {
+                text.clone_into(value);
+            }
+            self.typing = Some((setter, text.to_owned(), caret(root, id)));
+            let swatch = bindings.iter().find_map(|(swatch, binding)| match binding {
+                Binding::Color(other) if same_setter(*other, setter) => Some(*swatch),
+                _ => None,
+            });
+            if let Some(swatch) = swatch {
+                root.edit_widget(swatch, |mut w| Swatch::set_hex(&mut w.downcast(), text));
+            }
+            return self.apply(setter, Value::Text(text.to_owned()));
+        }
         match bindings.get_mut(&id) {
             Some(Binding::Number { number, .. }) => {
                 if number.commit != entered {
@@ -64,15 +90,6 @@ impl App {
                 }
                 let Some(value) = number.parse(text) else { return Effect::None };
                 self.set_number(root, bindings, id, value, Some(text))
-            }
-            Some(Binding::Text { setter, commit, value }) => {
-                if *commit != entered || value == text {
-                    return Effect::None;
-                }
-                text.clone_into(value);
-                let setter = *setter;
-                self.typing = Some((setter, text.to_owned(), caret(root, id)));
-                self.apply(setter, Value::Text(text.to_owned()))
             }
             _ => Effect::None,
         }
@@ -83,11 +100,15 @@ impl App {
         let Some(&Binding::Color(setter)) = dialog.bindings.get(&swatch) else { return };
         let shown = hex.to_uppercase();
         for (id, binding) in &mut dialog.bindings {
-            if let Binding::Text { setter: s, value, .. } = binding
-                && same_setter(*s, setter)
-            {
-                hex.clone_into(value);
-                root.edit_widget(*id, |mut w| TextEditor::reset_text(&mut w.downcast(), &shown));
+            match binding {
+                Binding::Text { setter: s, value, .. } if same_setter(*s, setter) => {
+                    hex.clone_into(value);
+                    root.edit_widget(*id, |mut w| TextEditor::reset_text(&mut w.downcast(), &shown));
+                }
+                Binding::Color(s) if same_setter(*s, setter) => {
+                    root.edit_widget(*id, |mut w| Swatch::set_hex(&mut w.downcast(), hex));
+                }
+                _ => {}
             }
         }
     }

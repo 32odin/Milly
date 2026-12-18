@@ -185,11 +185,43 @@ fn primary_color_typed_into_field() {
     let mut h = Harness::new();
     h.click(242.0, 578.0);
     let field = color_field(&h);
+    let swatch = h.binding("образец цвета", |b| matches!(b, Binding::Color(_)));
     h.root.focus_on(Some(field));
     h.key(Key::Character("a".into()), crate::test_dir::command());
     h.type_text("#e05a2b");
     assert_eq!(h.config().ui.primary_color, "#e05a2b");
     assert_eq!(theme::current().bg_accent.to_rgba8().to_u8_array(), [0xe0, 0x5a, 0x2b, 0xff]);
+    assert_eq!(
+        h.root.get_widget(swatch).unwrap().downcast::<crate::ui::settings::controls::Swatch>().unwrap().inner().color(),
+        Some([0xe0, 0x5a, 0x2b]),
+        "the swatch follows a typed accent value"
+    );
+}
+
+#[test]
+fn color_picker_opens_with_the_typed_value_and_preview_updates_the_swatch() {
+    let mut h = Harness::new();
+    h.click(242.0, 578.0);
+    let field = color_field(&h);
+    let swatch = h.binding("образец цвета", |b| matches!(b, Binding::Color(_)));
+    h.root.focus_on(Some(field));
+    h.key(Key::Character("a".into()), crate::test_dir::command());
+    h.type_text("#e05a2b");
+    let rect = h.root.get_widget(swatch).unwrap().ctx().bounding_box();
+    h.click(rect.center().x, rect.center().y);
+    assert!(h.menu_open(), "picker did not open");
+    let picker = h.root.focused_widget().expect("picker layer focus");
+    assert_eq!(
+        h.root
+            .get_widget(picker)
+            .unwrap()
+            .downcast::<crate::ui::settings::controls::ColorPicker>()
+            .unwrap()
+            .inner()
+            .hex_value(),
+        "#e05a2b",
+        "the picker starts from the field value, not the last saved config"
+    );
 }
 
 #[test]
@@ -281,6 +313,12 @@ fn color_picker_previews_live_and_saves_on_close() {
     h.root.handle_pointer_event(PointerEvent::Up(primary(s)));
     h.deliver();
     assert_ne!(theme::current().bg_accent, accent, "цвет не применился вживую");
+    let preview = theme::current().bg_accent.to_rgba8();
+    assert_eq!(
+        h.root.get_widget(swatch).unwrap().downcast::<crate::ui::settings::controls::Swatch>().unwrap().inner().color(),
+        Some([preview.r, preview.g, preview.b]),
+        "the settings swatch previews the picked color live"
+    );
     assert_eq!(h.config().ui.primary_color, before, "настройки записаны раньше закрытия");
     h.snapshot("picker.png");
     h.escape();

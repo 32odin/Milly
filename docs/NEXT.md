@@ -5,7 +5,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Plugin correctness from the 18.12 backlog** — the third-party
+- Last slice: **Accent swatch and picker sync** — the Appearance colour chip now
+  follows typed and live-previewed accent values (`Swatch::set_hex`), the picker
+  opens with the current field value instead of the last saved config, and its
+  invalid-hex fallback uses the active theme accent instead of hardcoded blue.
+  Tests cover typed values, live preview and picker opening.
+- Previous slice: **Plugin correctness from the 18.12 backlog** — the third-party
   Available list now excludes every built-in plugin (including hidden
   `milly.core`) and its empty state counts only third-party/catalog entries;
   disabling Speech stops dictation, hides its capsule/shortcut entry points and
