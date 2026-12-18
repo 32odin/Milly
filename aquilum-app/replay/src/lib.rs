@@ -5,5 +5,6 @@
 //! input scenarios and summarizes their frame cadence. CLI parsing, host
 //! wiring and measurement scripts stay in `aquilum-native` / `scripts`.
 
+pub mod metrics;
 pub mod replay;
 pub mod stats;

@@ -5,7 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Localization crate extraction** — localization runtime
+- Last slice: **Frame metrics into `milly-replay`** — `Metrics` (window
+  creation, frame timings, live FPS summary, JSON output) moved from
+  `native/src/metrics.rs` into `milly-replay::metrics`; the crate gained an
+  `installed` feature forwarded from native so live metrics remain compiled
+  out in install builds, and native is a thin re-export adapter.
+  `milly-replay` fmt/clippy/4 tests (default and `--features installed`),
+  native checks and the full health audit pass.
+- Previous slice: **Localization crate extraction** — localization runtime
   (`locale`, `LANGUAGES`, `set_language`, `is_russian`, `t`, `t_with`,
   `plural`) and embedded Russian/English locale JSON moved from
   `native/src/i18n.rs` / `native/assets/locales` into the pure `milly-i18n`
@@ -325,10 +332,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move frame metrics
-   (`native/src/metrics.rs`) into `milly-replay`, keeping host wiring and
-   measurement scripts in `native`; then inspect other host-independent
-   helpers. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
+1. **Continue unloading `native`**: next move native path helpers (`join`,
+   `relative`, `absolute`, `tree_folder` from `native/src/paths.rs`) into
+   `aquilum-core::paths` alongside `percent_decode`, keeping a thin native
+   re-export; then inspect other host-independent helpers. See
+   [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.

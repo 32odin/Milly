@@ -39,7 +39,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `cover` (`milly-cover`) | Pure cover pattern model, rasterizer and animated motion (ADR-0052, ADR-0053, ADR-0057): pattern catalogue and embedded stylesheet, `calc()`/color/gradient/background/rule parsing, pattern id/default/random/centered/base-color selection and `render_pattern`, premultiplied tiling, cell rendering and scoped-worker scanline rasterization, city/dreams/tunnel animation and shared `over`/canvas-order pixel helpers; native keeps async jobs, brush cache, ranked suggestions and UI | image |
 | `theme` (`milly-theme`) | Pure per-vault custom theme model, validation and settings profiles (ADR-0054): TOML load/save, path/name rules, Obsidian CSS import, palette resolution, color parse and WCAG contrast helpers, validation diagnostics, `Contrast`/`Density` profile keys and layout factors; native keeps token palettes, starter/apply, token parity checks and theme UI | serde, toml, atomic-write-file |
 | `motion` (`milly-motion`) | Pure UI animation profile runtime (ADR-0055): transition character (`Swift`/`Balanced`/`Gentle`/`Off`), thread-local active style, duration/travel scaling and progress/running/step/eased/approach helpers; native keeps token timings/easing and widget animation code | none |
-| `replay` (`milly-replay`) | Pure measurement summaries (`mean`, `percentiles`, `mb`) and deterministic replay scenario driver (`Replay`, `Kind`, `Step`, frame accumulation and JSON summary) for frame benchmarks; native keeps CLI/host wiring and scripts | none |
+| `replay` (`milly-replay`) | Pure measurement summaries (`mean`, `percentiles`, `mb`), frame metrics (`Metrics`, live FPS summary gated by the `installed` feature, JSON output) and deterministic replay scenario driver (`Replay`, `Kind`, `Step`, frame accumulation and JSON summary); native keeps CLI/host wiring and scripts | none |
 | `i18n` (`milly-i18n`) | Pure localization runtime (ADR-0058): embedded Russian/English locale JSON, language selection from setting/system locale, lookup/fallback/interpolation and plurals; native keeps the theme-test lock helper and UI | serde_json, sys-locale |
 | `core` (`aquilum-core`) | Upstream engine: files (including standalone-note transfer planning and execution into a vault), SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync` and localized calendar names from `time` | `content`, `sync`, `time` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
@@ -220,9 +220,13 @@ The target is a thin core with small focused crates; the existing `native` and
    `milly-theme`, with native adapters re-exporting them and a native test
    asserting density-factor parity with design tokens; and the localization
    runtime plus embedded locale assets in `milly-i18n` (ADR-0058), with
-   `native/src/i18n.rs` re-exporting it and keeping theme-test locking.
-   Next: move frame metrics (`native/src/metrics.rs`) into `milly-replay` and
-   continue with remaining host-independent helpers.
+   `native/src/i18n.rs` re-exporting it and keeping theme-test locking; and
+   frame metrics moved into `milly-replay::metrics` with the `installed`
+   feature forwarded from native, leaving `native/src/metrics.rs` as a
+   re-export adapter. Next: move native path helpers (`join`, `relative`,
+   `absolute`, `tree_folder` from `native/src/paths.rs`) into
+   `aquilum-core::paths` alongside `percent_decode`, keeping a thin native
+   re-export.
 
 ## Related documents
 

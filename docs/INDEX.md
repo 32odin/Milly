@@ -33,7 +33,7 @@ task explicitly needs it.
 | Cover pattern model/rasterizer/motion/selection (colors, calc, gradients, catalogue, tiling, city/dreams/tunnel, pattern ids) | `aquilum-app/cover/src/lib.rs` | `native/src/cover/{raster,motion}.rs` adapters, `native/src/cover/{mod,jobs}.rs`, `native/src/render/mod.rs` pixel helpers | `cargo test -p milly-cover`, `cargo test -p aquilum-native cover` |
 | Per-vault custom theme and profiles (TOML, Obsidian import, validation, contrast/density) | `aquilum-app/theme/src/lib.rs` | `native/src/vault_theme.rs` adapter, `native/src/ui/theme/{colors,contrast,density}.rs`, `docs/VAULT-PROFILE.md` | `cargo test -p milly-theme`, `cargo test -p aquilum-native vault_theme` |
 | UI animation profiles (Style, duration/travel scaling, progress helpers) | `aquilum-app/motion/src/lib.rs` | `native/src/ui/motion.rs` adapter + design-token timings, `native/src/ui/widgets/*`, `native/src/ui/settings/*` | `cargo test -p milly-motion`, `cargo test -p aquilum-native --lib ui::motion` |
-| Frame metrics summary and replay scenarios (mean/percentiles, scroll/fling/graph/focus) | `aquilum-app/replay/src/lib.rs` | `native/src/{replay,stats}.rs` adapters, `native/src/args.rs`, `native/src/metrics.rs`, `scripts/` | `cargo test -p milly-replay` |
+| Frame metrics, summary and replay scenarios (mean/percentiles, metrics JSON, scroll/fling/graph/focus) | `aquilum-app/replay/src/lib.rs` | `native/src/{replay,stats,metrics}.rs` adapters, `native/src/args.rs`, `native/src/host/*`, `scripts/` | `cargo test -p milly-replay` |
 | Localization runtime and embedded locales (ru/en, plurals, interpolation) | `aquilum-app/i18n/src/lib.rs` | `i18n/assets/locales/{en,ru}.json`, `native/src/i18n.rs` adapter (test lock), `native/src/ui/*` | `cargo test -p milly-i18n`, `cargo test -p aquilum-native ui::keymap` |
 | Standalone note transfer into a vault (plan and filesystem execution) | `aquilum-app/core/src/files/transfer.rs` | `native/src/transfer.rs` adapter (cleanup warnings), `native/src/app/note_page/transfer.rs` | `cargo test -p aquilum-core files::transfer`, `cargo test -p aquilum-native app::tests::notes::transfer` |
 | Pure sync protocol primitives | `aquilum-app/sync/src/lib.rs` | `core/src/sync/{remote,decide,progress,records,view,scan,oauth,account,dropbox,yandex}.rs`, `core/src/lib.rs` server alias; `core/src/search/note_date.rs` time delegate, `core/src/sync/dropbox/hash.rs` re-exports/adapters (remote contract/errors, HTTP retry/dialect and SQLite records store included) | `cargo test -p milly-sync`, `cargo test -p aquilum-core --lib sync::` |
@@ -107,7 +107,7 @@ cargo deny check
   `milly-reader` / `milly-cover` / `milly-theme` / `milly-motion` /
   `milly-replay` / `milly-i18n` / `milly-plugin-system`) alongside it, not by
   mass moves;
-  `native/src/{graph,fling,ime_sync,dates,placeholders,secrets,vault_theme,replay,stats,i18n}.rs`,
+  `native/src/{graph,fling,ime_sync,dates,placeholders,secrets,vault_theme,replay,stats,metrics,i18n}.rs`,
   `native/src/ui/{keymap,motion}.rs`, `native/src/reader/mod.rs` and
   `native/src/cover/{raster,motion}.rs` are the thin adapters for the
   extracted crates.

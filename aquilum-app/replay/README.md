@@ -7,6 +7,9 @@ performance checks.
 
 - `stats`: `mean`, `percentiles` and `mb` helpers used by frame metrics,
   memory probes and the replay summary.
+- `metrics`: `Metrics` (window creation/first-frame timings, frame/present
+  counters, raster/frame averages and p95, JSON output) and the optional live
+  FPS summary (`installed` feature removes it from install builds).
 - `replay`: `Replay`/`Kind`/`Step` scheduler for deterministic scroll, fling,
   graph and focus scenarios, frame timestamp/work accumulation and JSON
   summary output.
@@ -16,9 +19,10 @@ performance checks.
 - Dependencies: `std` only. The crate must not depend on `aquilum-core`,
   `milly-kernel`, plugins, Masonry, winit, vello or `aquilum-native`.
 - CLI argument parsing (`native/src/args.rs`), host event injection, scripts
-  under `scripts/` and host-specific metrics remain outside the crate;
-  `native/src/{replay,stats}.rs` re-export it so existing paths stay
-  source-compatible.
+  under `scripts/` and host-specific measurement wiring remain outside the
+  crate; `native/src/{metrics,replay,stats}.rs` re-export it so existing paths
+  stay source-compatible. `aquilum-native`'s `installed` feature forwards to
+  `milly-replay/installed`.
 - `replay` is only wired into non-installed native builds; the crate has no
   user-facing state or persistence in a vault.
 

@@ -28,7 +28,7 @@ entitlements = "packaging/entitlements.plist"
 linuxdeployPlugins = { gstreamer = "https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gstreamer/432af639725bc8b99df12351e86bb2e8a6b3585f/linuxdeploy-plugin-gstreamer.sh" }
 
 [features]
-installed = ["milly-keymap/installed"]
+installed = ["milly-keymap/installed", "milly-replay/installed"]
 memory-probe = []
 
 [dependencies]

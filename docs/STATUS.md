@@ -64,6 +64,12 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Frame metrics in `milly-replay`:** `Metrics` (window/frame timings, live
+  FPS summary gated by the `installed` feature, JSON output) moved from
+  `native/src/metrics.rs` into `milly-replay::metrics`; native forwards its
+  `installed` feature and keeps a thin re-export adapter. `milly-replay`
+  fmt/clippy/4 tests (default and `--features installed`), native checks and
+  the full health audit pass.
 - **Localization crate (`milly-i18n`):** localization runtime and embedded
   Russian/English locale JSON moved into the pure `milly-i18n` crate
   (ADR-0058); `native/src/i18n.rs` re-exports it and keeps the `cfg(test)`
