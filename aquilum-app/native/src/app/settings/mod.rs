@@ -116,6 +116,7 @@ impl App {
             workspace,
             scale: self.interface.scale(),
             home_page,
+            vault_accent: self.vault_profile.appearance.accent.clone(),
             mcp: Some(self.workspace.core.mcp.status()),
             copied,
             trash_page,

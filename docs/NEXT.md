@@ -5,7 +5,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Unified Plugins section and disabled renderer gating** — Settings
+- Release check: `cargo build --release -p aquilum-native` passes (3m54s);
+  release frame timings at 1000×600 are ~2.65 ms for an ordinary frame,
+  ~5.6 ms for settings scrolling (60/60 raster shifts), ~1.9–2.5 ms average
+  panel animation (worst ~5.2 ms). The earlier slowdown was the debug build.
+- Last slice: **Counter clearance and vault accent hint** — the note word
+  counter now reserves the vertical scrollbar width on its right side and a
+  test asserts it clears the scrollbar; when a vault profile sets
+  `appearance.accent`, Settings → Appearance explains the override with the
+  vault color and `vault.toml` path; the accent preset palette is explicitly
+  fixed (covered by a test).
+- Previous slice: **Unified Plugins section and disabled renderer gating** — Settings
   now has one Plugins section in the general navigation (the old Built-in
   plugins / Third-party groups are gone) with a Built-in / Third-party switch
   inside; the third-party list keeps Available / Advanced, enabled built-in

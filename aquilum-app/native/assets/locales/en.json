@@ -339,6 +339,7 @@
       "homePageHint": "Note for the home button in this knowledge base; empty — no button",
       "primaryColor": "Accent color",
       "primaryColorHint": "Color in #rrggbb format, for example #e05a2b — pick it in the palette or type the value",
+      "primaryColorVaultHint": "This vault's profile sets the accent ({{accent}}) and overrides the app setting. Change or remove appearance.accent in .milly/vault.toml to use this value",
       "animations": "Animations",
       "animationsHint": "Smooth dialogs, panels and tabs, switches, focus mode and graph transitions. When off, everything changes at once",
       "motion": "Motion character",

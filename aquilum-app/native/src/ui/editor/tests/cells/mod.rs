@@ -110,14 +110,6 @@ fn at(root: &RenderRoot, x: f64) -> (f64, f64) {
     (point.x, point.y)
 }
 
-fn outcome(root: &RenderRoot, probe: &Probe, cell: bool) -> ((String, usize, String), Vec<String>) {
-    let focus = focus(root);
-    if cell {
-        assert_eq!(cell_value(root), focus.0, "ячейка в файле разошлась с открытой ячейкой");
-    }
-    (focus, probe.seen())
-}
-
 fn body_table(value: &str) -> String {
     format!("| h | h |\n| --- | --- |\n| {value}{TAIL}")
 }

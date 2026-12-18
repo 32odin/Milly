@@ -118,6 +118,8 @@ pub struct Context {
     pub workspace: Option<PathBuf>,
     pub scale: f64,
     pub home_page: String,
+    /// Accent forced by the vault profile (`appearance.accent`), if any.
+    pub vault_accent: Option<String>,
     pub mcp: Option<McpStatus>,
     pub copied: Option<usize>,
     pub trash_page: usize,
@@ -151,7 +153,7 @@ pub struct Context {
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
+        Context { workspace: None, scale, home_page: String::new(), vault_accent: None, mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
     }
 }
 

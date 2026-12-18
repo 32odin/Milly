@@ -3,7 +3,7 @@ use masonry::core::{
     AccessCtx, ChildrenIds, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PropertiesMut, PropertiesRef, RegisterCtx, Update, UpdateCtx, Widget, WidgetMut, render_text,
 };
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Axis, Point, Rect, Size};
+use masonry::kurbo::{Affine, Axis, Point, Size};
 use masonry::layout::{LenReq, Length};
 
 use crate::ui::tokens::{number, size};
@@ -24,7 +24,8 @@ impl Counter {
     }
 
     pub fn new_widget(text: &str, compact: bool, lift: f64) -> NewWidget<Self> {
-        let mut counter = Self::new(text, if compact { size::SPACE_4 } else { size::SPACE_12 });
+        let side = if compact { size::SPACE_4 } else { size::SPACE_12 };
+        let mut counter = Self::new(text, side + size::SCROLLBAR_WIDTH);
         counter.lift = lift;
         NewWidget::new(counter)
     }
@@ -57,9 +58,14 @@ impl Counter {
     }
 
     #[cfg(test)]
-    pub(crate) fn text_rect(&self, bounds: Rect) -> Rect {
+    pub(crate) fn text_rect(&self, bounds: masonry::kurbo::Rect) -> masonry::kurbo::Rect {
         let style = Self::style();
-        Rect::new(bounds.x0, bounds.y1 - self.bottom - self.lift - style.line_height, bounds.x1, bounds.y1 - self.bottom - self.lift)
+        masonry::kurbo::Rect::new(
+            bounds.x0 + self.side,
+            bounds.y1 - self.bottom - self.lift - style.line_height,
+            bounds.x1 - self.side,
+            bounds.y1 - self.bottom - self.lift,
+        )
     }
 }
 

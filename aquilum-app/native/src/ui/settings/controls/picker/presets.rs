@@ -40,8 +40,11 @@ mod tests {
         let before = theme::is_dark();
         theme::apply_setting("dark", true, "#1471eb");
         let dark: Vec<String> = colors().into_iter().map(hex).collect();
+        theme::apply_setting("dark", true, "#e05a2b");
+        let pink: Vec<String> = colors().into_iter().map(hex).collect();
         theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
         assert_eq!(dark, list, "готовые цвета не должны зависеть от темы");
+        assert_eq!(pink, list, "фиксированная палитра пресетов не следует за выбранным акцентом");
         let mut unique = list.clone();
         unique.sort();
         unique.dedup();

@@ -64,6 +64,15 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Release performance check (18.12 review):** release build passes and
+  benchmarks at 1000×600 stay around 2.65 ms per ordinary frame, 5.6 ms per
+  settings scroll frame and 1.9–2.5 ms per panel animation frame; the reported
+  slowdown came from the debug executable.
+- **Counter clearance and vault accent hint (18.12 review):** the note counter
+  reserves `SCROLLBAR_WIDTH` on the right so its text clears the vertical
+  scrollbar; Appearance explains when a vault profile overrides the accent
+  (`appearance.accent` in `.milly/vault.toml`); the picker's preset palette is
+  documented and tested as fixed rather than following the current accent.
 - **Unified Plugins section and disabled renderer gating (18.12 review):**
   the settings sidebar has one Plugins item in the general list with a
   Built-in / Third-party segmented switch; third-party keeps Available /

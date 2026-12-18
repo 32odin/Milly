@@ -408,6 +408,15 @@ fn bm25f_and_tunable_settings_explain_their_meaning() {
         .find(|row| row.label == t("settings.ui.primaryColor"))
         .expect("accent row");
     assert!(accent.description.as_deref().is_some_and(|description| description.contains("#rrggbb")), "accent color explains the hex format");
+    let mut overridden = Context::new(1.0);
+    overridden.vault_accent = Some("#e05a2b".into());
+    let row = blocks(Section::Ui, &config, &overridden)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .find(|row| row.label == t("settings.ui.primaryColor"))
+        .expect("accent row with vault override");
+    let description = row.description.unwrap_or_default();
+    assert!(description.contains("#e05a2b") && description.contains("vault.toml"), "vault accent override is explained in settings: {description}");
     if crate::system::DESKTOP {
         let port = rows(Section::Mcp).into_iter().find(|row| row.label == t("settings.mcp.port")).expect("MCP port row");
         assert!(port.description.as_deref().is_some_and(|description| description.contains("127.0.0.1")), "port explains where the server listens");

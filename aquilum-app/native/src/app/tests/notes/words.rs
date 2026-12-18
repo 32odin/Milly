@@ -29,6 +29,31 @@ fn the_word_and_character_counter_skips_frontmatter() {
 }
 
 #[test]
+fn the_counter_clears_the_vertical_scrollbar() {
+    let mut h = Harness::new();
+    let note = h.write_note("long.md", &(1..=120).map(|i| format!("Строка {i}\n")).collect::<String>());
+    h.open(note);
+    h.settle();
+    let ids = h.app.note_ids.as_ref().unwrap();
+    let counter = ids.counter.expect("counter").id();
+    let scroll = ids.scroll.id();
+    let bounds = |id| {
+        let widget = h.root.get_widget(id).unwrap();
+        widget.ctx().window_transform().transform_rect_bbox(widget.ctx().border_box())
+    };
+    let text = h
+        .root
+        .get_widget(counter)
+        .unwrap()
+        .downcast::<crate::ui::note::Counter>()
+        .unwrap()
+        .inner()
+        .text_rect(bounds(counter));
+    let scrollbar = bounds(scroll).x1 - crate::ui::tokens::size::SCROLLBAR_WIDTH;
+    assert!(text.x1 <= scrollbar, "counter text overlaps the vertical scrollbar: {text:?} vs {scrollbar}");
+}
+
+#[test]
 fn the_counter_can_be_hidden_from_settings() {
     let mut h = Harness::new();
     let note = h.write_note("words.md", "one two");
