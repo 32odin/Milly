@@ -1,0 +1,12 @@
+[package]
+name = "milly-motion"
+version = "0.1.0"
+description = "Pure Milly UI animation profile runtime: duration/travel scaling and progress helpers"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[lints]
+workspace = true

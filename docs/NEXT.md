@@ -5,7 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Plugin update permission diff in plugin-system** — the pure
+- Last slice: **Motion profile crate extraction** — the pure UI animation
+  profile runtime (`Style`, thread-local `apply`/`style`/`on`, `travel`,
+  `progress`, `running`, `step`, `eased`, `approach`) moved from
+  `native/src/ui/motion.rs` into the dependency-free `milly-motion` crate
+  (ADR-0055). The native adapter re-exports it beside `ui::tokens::motion::*`,
+  keeps the test-only `set` wrapper and token-constant test; widget/token
+  code stays native. `milly-motion` fmt, clippy and 3 tests, native motion and
+  appearance tests and the full health audit pass.
+- Previous slice: **Plugin update permission diff in plugin-system** — the pure
   added/removed permission diff (`PERMISSION_IDS`, `added_permissions`,
   `removed_permissions`) moved from `native/src/plugin_update.rs` into
   `milly-plugin-system::plugin_update` with unit tests; the native adapter
@@ -273,11 +281,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next extract the UI animation profile
-   runtime from `native/src/ui/motion.rs` (`Style`, duration/travel scaling,
-   progress/running/step/eased/approach helpers) into a pure `milly-motion`
-   crate, keeping design-token timing constants and UI call sites in `native`;
-   then inspect other host-independent helpers. See
+1. **Continue unloading `native`**: next extract the pure dev
+   measurement/replay helpers (`native/src/{stats,replay}.rs`) into a
+   `milly-replay` crate, keeping CLI/host wiring and measurement scripts in
+   `native`/`scripts`; then inspect other host-independent helpers. See
    [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
