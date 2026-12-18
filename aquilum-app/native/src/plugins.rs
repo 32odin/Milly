@@ -95,7 +95,6 @@ fn builtin_manifests() -> Vec<Manifest> {
     vec![
         core_manifest(),
         daily_manifest(),
-        milly_plugin_hello::manifest(),
         milly_plugin_mermaid::manifest(),
         milly_plugin_math::manifest(),
         milly_plugin_bases::manifest(),
@@ -123,7 +122,6 @@ pub fn register_builtins(
 
     add(registry, profile.allows("milly.core"), core_manifest(), Box::new(MillyCore));
     add(registry, profile.allows("milly.daily-notes"), daily_manifest(), Box::new(DailyNotes));
-    add(registry, profile.allows("milly.hello"), milly_plugin_hello::manifest(), Box::new(milly_plugin_hello::Hello));
     add(registry, profile.allows("milly.mermaid"), milly_plugin_mermaid::manifest(), Box::new(milly_plugin_mermaid::Mermaid));
     add(registry, profile.allows("milly.math"), milly_plugin_math::manifest(), Box::new(milly_plugin_math::Math));
     add(registry, profile.allows("milly.bases"), milly_plugin_bases::manifest(), Box::new(milly_plugin_bases::Bases));

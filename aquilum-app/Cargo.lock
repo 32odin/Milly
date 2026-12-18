@@ -319,7 +319,6 @@ dependencies = [
  "milly-plugin-bases",
  "milly-plugin-books",
  "milly-plugin-dataview",
- "milly-plugin-hello",
  "milly-plugin-math",
  "milly-plugin-mermaid",
  "milly-plugin-speech",

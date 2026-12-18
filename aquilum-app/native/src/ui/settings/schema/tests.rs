@@ -352,7 +352,7 @@ fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25
         assert_eq!(Section::from_key(old), Some(Section::Data), "сохранённый раздел «{old}» открывает общий раздел");
     }
     assert_eq!(Section::from_key("search"), Some(Section::Analysis));
-    assert_eq!(Section::ALL.len(), 14);
+    assert_eq!(Section::ALL.len(), 15);
 
     let rows = |config: &AppConfig| blocks(Section::Analysis, config, &ctx).into_iter().flat_map(|b| b.rows).map(|r| r.label).collect::<Vec<_>>();
     let pool = t("settings.search.candidatePool");
@@ -424,11 +424,16 @@ fn language_is_automatic_by_default_and_writes_language_codes() {
 #[test]
 fn navigation_groups_cover_every_section_once() {
     let _lock = crate::i18n::locked("en");
-    let mut seen = Vec::new();
-    for (key, items) in Section::GROUPS {
+    for key in ["settings.groups.settings", "settings.groups.builtin", "settings.groups.thirdParty"] {
         assert!(!t(key).is_empty(), "group heading {key} is translated");
-        seen.extend_from_slice(items);
     }
+    let mut seen: Vec<Section> = Section::APP_SECTIONS.to_vec();
+    seen.push(Section::BuiltinPlugins);
+    seen.push(Section::Plugins);
+    assert_eq!(Section::for_builtin_plugin("milly.speech"), Some(Section::Dictation));
+    assert_eq!(Section::for_builtin_plugin("milly.books"), Some(Section::Reader));
+    assert_eq!(Section::for_builtin_plugin("milly.math"), None);
+    seen.extend([Section::Dictation, Section::Reader]);
     assert_eq!(seen.len(), Section::ALL.len());
     for section in Section::ALL {
         assert_eq!(seen.iter().filter(|item| *item == section).count(), 1, "{} is in one group", section.key());
@@ -541,6 +546,61 @@ fn one_list_shows_every_cloud_with_its_role_and_hides_rare_actions_in_a_menu() {
     let (rest, clouds) = view(&ctx);
     assert_eq!(clouds[1], (yandex, None, vec![Action::SyncConnect(Yandex, false)]), "без основного облака свободное подключается основным");
     assert_eq!(rest, [t("settings.sync.settings")], "копия тоже открывает настройки базы");
+}
+
+#[test]
+fn builtin_plugins_list_toggles_and_shows_settings_pages() {
+    use crate::plugins::{PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    let mut speech = PluginInfo::new("milly.speech", "Speech", "0.1.0", PluginSource::BuiltIn, true);
+    speech.description = "Dictation".into();
+    let books = PluginInfo::new("milly.books", "Books", "0.1.0", PluginSource::BuiltIn, false);
+    let math = PluginInfo::new("milly.math", "Math", "0.1.0", PluginSource::BuiltIn, true);
+    let core = PluginInfo::new("milly.core", "Milly core", "0.1.0", PluginSource::BuiltIn, true);
+    ctx.installed_plugins = vec![speech, books, math, core];
+
+    let listed = blocks(Section::BuiltinPlugins, &config, &ctx);
+    let page = listed
+        .iter()
+        .find(|block| block.title == t("settings.plugins.builtinPage.section"))
+        .expect("built-in plugins block");
+    assert_eq!(page.rows.len(), 4, "search + three user-facing plugins (core is hidden)");
+    assert!(matches!(page.rows[0].setter, Some(Setter::PluginSearch)));
+    let speech_row = page.rows.iter().find(|row| row.label == t("settings.plugins.builtinPage.speech")).expect("speech row");
+    assert!(matches!(speech_row.control, Control::Switch(true)));
+    assert!(matches!(speech_row.setter, Some(Setter::PluginEnabled(0))));
+    assert_eq!(
+        speech_row.extra.iter().map(|button| button.action.clone()).collect::<Vec<_>>(),
+        vec![Action::ShowSection(Section::Dictation)]
+    );
+    let books_row = page.rows.iter().find(|row| row.label == t("settings.plugins.builtinPage.books")).expect("books row");
+    assert!(matches!(books_row.control, Control::Switch(false)));
+    assert!(books_row.extra.is_empty(), "a disabled plugin has no gear until it is enabled");
+    let math_row = page.rows.iter().find(|row| row.label == t("settings.plugins.builtinPage.math")).expect("math row");
+    assert!(math_row.extra.is_empty(), "math has no settings page");
+
+    ctx.installed_plugins[1].enabled = true;
+    let enabled = blocks(Section::BuiltinPlugins, &config, &ctx);
+    let books_row = enabled[0]
+        .rows
+        .iter()
+        .find(|row| row.label == t("settings.plugins.builtinPage.books"))
+        .expect("books row");
+    assert_eq!(
+        books_row.extra.iter().map(|button| button.action.clone()).collect::<Vec<_>>(),
+        vec![Action::ShowSection(Section::Reader)]
+    );
+
+    ctx.plugin_query = "mermaid".into();
+    let missing = blocks(Section::BuiltinPlugins, &config, &ctx);
+    assert!(missing[0].rows.iter().any(|row| row.label == t("settings.plugins.noMatchingPlugins")));
+    ctx.plugin_query = "math".into();
+    let found = blocks(Section::BuiltinPlugins, &config, &ctx);
+    assert_eq!(found[0].rows.len(), 2, "search + Math");
+    assert_eq!(found[0].rows[1].label, t("settings.plugins.builtinPage.math"));
 }
 
 #[test]

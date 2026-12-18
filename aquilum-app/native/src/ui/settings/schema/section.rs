@@ -9,6 +9,7 @@ pub enum Section {
     Reader,
     Data,
     Analysis,
+    BuiltinPlugins,
     Plugins,
     Mcp,
     History,
@@ -20,12 +21,19 @@ pub enum Section {
 }
 
 impl Section {
-    /// Navigation groups in sidebar order, like Obsidian's Settings categories.
-    pub const GROUPS: [(&'static str, &'static [Section]); 4] = [
-        ("settings.groups.core", &[Section::Ui, Section::Editor, Section::Reading, Section::Reader]),
-        ("settings.groups.knowledge", &[Section::Data, Section::Analysis, Section::History, Section::Trash]),
-        ("settings.groups.connections", &[Section::Sync, Section::Plugins, Section::Mcp, Section::Dictation]),
-        ("settings.groups.system", &[Section::Shortcuts, Section::System]),
+    /// Application settings shown under the "Settings" sidebar group.
+    pub const APP_SECTIONS: &'static [Section] = &[
+        Section::Ui,
+        Section::Editor,
+        Section::Reading,
+        Section::Data,
+        Section::Analysis,
+        Section::History,
+        Section::Trash,
+        Section::Sync,
+        Section::Mcp,
+        Section::Shortcuts,
+        Section::System,
     ];
 
     pub const ALL: &[Section] = &[
@@ -35,6 +43,7 @@ impl Section {
         Section::Reader,
         Section::Data,
         Section::Analysis,
+        Section::BuiltinPlugins,
         Section::Plugins,
         Section::Mcp,
         Section::History,
@@ -45,6 +54,16 @@ impl Section {
         Section::Shortcuts,
     ];
 
+    /// Native settings page owned by a built-in plugin, if any. Built-in
+    /// plugins without a page are toggled from the built-in plugins list only.
+    pub fn for_builtin_plugin(id: &str) -> Option<Section> {
+        match id {
+            "milly.speech" => Some(Section::Dictation),
+            "milly.books" => Some(Section::Reader),
+            _ => None,
+        }
+    }
+
     pub fn key(self) -> &'static str {
         match self {
             Section::Ui => "ui",
@@ -53,6 +72,7 @@ impl Section {
             Section::Reader => "reader",
             Section::Data => "data",
             Section::Analysis => "analysis",
+            Section::BuiltinPlugins => "builtin-plugins",
             Section::Plugins => "plugins",
             Section::Mcp => "mcp",
             Section::History => "history",
@@ -85,6 +105,7 @@ impl Section {
             Section::Reader => icons::BOOK_OPEN,
             Section::Data => icons::FOLDER,
             Section::Analysis => icons::GRAPH_ANALYSIS,
+            Section::BuiltinPlugins => icons::PLUG,
             Section::Plugins => icons::PLUG,
             Section::Mcp => icons::NETWORK,
             Section::History => icons::HISTORY,

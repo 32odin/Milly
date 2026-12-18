@@ -67,6 +67,7 @@ pub struct SettingsDialog {
     pub search_slot: Handle<Slot>,
     pub nav: Vec<(WidgetId, Section)>,
     pub results: Vec<(WidgetId, Section)>,
+    pub plugin_pages: Vec<Section>,
     pub query: String,
     pub hits: Vec<Hit>,
     pub section: Section,
@@ -89,7 +90,7 @@ impl SettingsDialog {
 
     pub fn fit(&mut self, root: &mut RenderRoot, screen: Screen) {
         if screen.compact != self.screen.compact {
-            let (column, ids) = sidebar_column(self.section, screen.compact, &self.query, &self.hits);
+            let (column, ids) = sidebar_column(self.section, screen.compact, &self.query, &self.hits, &self.plugin_pages);
             self.list.edit(root, |mut area| ScrollArea::set_child(&mut area, column));
             if screen.compact && self.searching() {
                 self.nav.clear();
@@ -149,30 +150,55 @@ pub(super) fn nav_row_height(compact: bool) -> Length {
     Length::px(if compact { size::SIZE_48.max(row) } else { row })
 }
 
-/// Grouped section navigation (Core, Knowledge, Connections, System) with a
-/// compact 48px row on touch screens and the regular 32px list row elsewhere.
-fn nav_column(section: Section, compact: bool) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
+/// Grouped navigation: app settings, built-in plugins (with their settings
+/// pages when enabled) and the plugin catalog section. Compact 48px rows on
+/// touch screens, regular 32px list rows elsewhere.
+fn nav_column(section: Section, compact: bool, plugin_pages: &[Section]) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
     let height = nav_row_height(compact);
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     let mut ids = Vec::new();
-    for (key, items) in Section::GROUPS {
-        column = column.with_fixed(caption_heading(&t(key), size::GAP_SM));
-        for &item in items {
-            let button = NewWidget::new(ItemButton::new(item.icon(), item.label()).active(item == section));
-            ids.push((button.id(), item));
-            column = column.with_fixed(NewWidget::new(SizedBox::new(button).height(height)));
-        }
+    let mut push = |column: Flex, ids: &mut Vec<(WidgetId, Section)>, item: Section, label: String, active: bool| {
+        let button = NewWidget::new(ItemButton::new(item.icon(), label).active(active));
+        ids.push((button.id(), item));
+        column.with_fixed(NewWidget::new(SizedBox::new(button).height(height)))
+    };
+
+    column = column.with_fixed(caption_heading(&t("settings.groups.settings"), size::GAP_SM));
+    for &item in Section::APP_SECTIONS {
+        column = push(column, &mut ids, item, item.label(), item == section);
     }
+
+    column = column.with_fixed(caption_heading(&t("settings.groups.builtin"), size::GAP_SM));
+    column = push(
+        column,
+        &mut ids,
+        Section::BuiltinPlugins,
+        t("settings.nav.builtinList"),
+        section == Section::BuiltinPlugins,
+    );
+    for &item in plugin_pages {
+        column = push(column, &mut ids, item, item.label(), item == section);
+    }
+
+    column = column.with_fixed(caption_heading(&t("settings.groups.thirdParty"), size::GAP_SM));
+    column = push(column, &mut ids, Section::Plugins, Section::Plugins.label(), section == Section::Plugins);
+
     (spaced(column, size::SPACE_2, size::SPACE_8), ids)
 }
 
 /// Sidebar content: grouped navigation normally, matching rows while searching
 /// the compact section list.
-pub fn sidebar_column(section: Section, compact: bool, query: &str, hits: &[Hit]) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
+pub fn sidebar_column(
+    section: Section,
+    compact: bool,
+    query: &str,
+    hits: &[Hit],
+    plugin_pages: &[Section],
+) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
     if compact && !query.trim().is_empty() {
         search::results_column(hits, compact, size::SPACE_8, query)
     } else {
-        nav_column(section, compact)
+        nav_column(section, compact, plugin_pages)
     }
 }
 
@@ -210,8 +236,9 @@ pub fn card_with(
         Length::px(size::GAP_SM),
         Length::px(size::SPACE_8),
     )));
-    let (column, nav_ids) = sidebar_column(section, false, "", &[]);
-    let tail_section = matches!(section, Section::Plugins | Section::Mcp | Section::Dictation | Section::Shortcuts | Section::System);
+    let plugin_pages = schema::builtin_pages(ctx);
+    let (column, nav_ids) = sidebar_column(section, false, "", &[], &plugin_pages);
+    let tail_section = matches!(section, Section::Plugins | Section::BuiltinPlugins | Section::Mcp | Section::Dictation | Section::Shortcuts | Section::System);
     let list = NewWidget::new(ScrollArea::new(column).at(if tail_section { size::SETTINGS_MAX_HEIGHT } else { 0.0 }));
     let list_handle = Handle::of(&list);
     let sidebar = NewWidget::new(
@@ -255,6 +282,7 @@ pub fn card_with(
         search_slot,
         nav: nav_ids,
         results,
+        plugin_pages,
         query,
         hits,
         section,

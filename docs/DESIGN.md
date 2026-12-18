@@ -86,8 +86,19 @@ widgets.
   (replace-in-folder) use `DocumentItem::plain`: no hover fill, pointer cursor,
   focus target or click/Enter/context actions. Only rows that actually navigate
   use interactive `DocumentItem::new`.
+- **Settings groups and built-in plugins:** Settings navigation has three groups:
+  `Settings` (application sections), `Built-in plugins` and `Third-party plugins`.
+  `Built-in plugins` opens a list of user-facing built-in plugins with a toggle
+  per row, search and a gear button only on enabled plugins that own a native
+  settings page (`milly.speech` → Dictation, `milly.books` → Reader); those
+  pages also appear in the sidebar group while enabled and disappear when the
+  plugin is disabled. Built-in plugins without settings (Mermaid, Math, Bases,
+  Dataview, Daily notes) only have a toggle in the list, no gear and no sidebar
+  row. The internal core plugin stays hidden and the demo Hello plugin is no
+  longer registered. The existing Available/Advanced plugin catalog remains
+  under the third-party group for now.
 - **Settings and motion:** Settings uses a fixed search field over grouped
-  navigation (Core, Knowledge base, Connections, System). Wide windows show
+  navigation. Wide windows show
   matching rows in the detail pane; compact windows replace the section list with
   results. Switching sections fades and slides the pane through `Reveal` using
   `motion::NORMAL` and `motion::travel(SPACE_8)`. Motion is governed by the

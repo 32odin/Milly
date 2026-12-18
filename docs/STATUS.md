@@ -94,6 +94,17 @@
   rejects raw `Duration::from_*` literals and numeric animation timings or
   distances outside explicit timer/gesture/feedback whitelists; menu highlight
   test covers motion-off immediacy.
+- **Settings groups and built-in plugins:** the Settings sidebar now has three
+  groups: Settings (application sections), Built-in plugins and Third-party
+  plugins. Built-in plugins opens a localized list of user-facing built-in
+  plugins (Daily notes, Mermaid, Math, Bases, Dataview, Dictation, Reader) with
+  search, state tags, switches and a gear only on enabled plugins with native
+  settings pages (Speech → Dictation, Books → Reader). Enabled pages appear in
+  the sidebar under Built-in plugins and disappear when the plugin is turned
+  off; plugins without settings only have a toggle. The demo Hello plugin is
+  removed from the runtime and native dependencies, the internal Milly core
+  plugin stays hidden from the list, and the existing Available/Advanced plugin
+  catalog stays under Third-party plugins for now.
 - **Visual fixes:** app icons are regenerated from the branding SVG with
   transparent rounded corners (`assets/icon-64.png`, `icons/*.png`, multi-size
   `icon.ico`, PNG-based `icon.icns`); the built-in hello plugin no longer

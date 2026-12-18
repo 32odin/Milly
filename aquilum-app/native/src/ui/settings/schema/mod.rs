@@ -54,6 +54,7 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
         Section::Reader => reader(config),
         Section::Data => [templates(config, ctx), files(config)].into_iter().flatten().collect(),
         Section::Analysis => analysis(config),
+        Section::BuiltinPlugins => plugins::builtin_blocks(ctx),
         Section::Plugins => plugins(config, ctx),
         Section::Mcp => mcp(config, ctx),
         Section::History => history(config, ctx),
@@ -74,4 +75,21 @@ pub fn search_blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec
         return out;
     }
     blocks(section, config, ctx)
+}
+
+/// Native settings pages that belong to enabled built-in plugins; these are
+/// listed under the "Built-in plugins" group in the settings sidebar.
+pub fn builtin_pages(ctx: &Context) -> Vec<Section> {
+    let mut pages = Vec::new();
+    for plugin in &ctx.installed_plugins {
+        if !plugin.enabled || plugin.source != crate::plugins::PluginSource::BuiltIn {
+            continue;
+        }
+        if let Some(section) = Section::for_builtin_plugin(&plugin.id)
+            && !pages.contains(&section)
+        {
+            pages.push(section);
+        }
+    }
+    pages
 }

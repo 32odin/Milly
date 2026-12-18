@@ -5,11 +5,20 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Visual fixes** — app icons are regenerated from the branding
-  SVG with transparent rounded corners (PNG/ICO/ICNS), the built-in hello
-  plugin no longer shows its demo `Hello plugin / Poke` status-bar view, and
-  right-panel mode buttons wrap inside the header instead of being half-clipped
-  by the window-controls inset.
+- Last slice: **Settings groups and built-in plugins** — the Settings sidebar
+  has three groups (Settings, Built-in plugins, Third-party plugins). Built-in
+  plugins opens a localized list of the seven user-facing built-ins with
+  search, state tags and switches; enabled plugins with native settings pages
+  (Speech → Dictation, Books → Reader) get a gear and a sidebar row under the
+  built-in group, while plugins without settings only have a toggle. Hello is
+  removed from the runtime/native dependencies, core stays hidden, and the old
+  Available/Advanced catalog remains under Third-party plugins. Follow-ups:
+  Daily notes feed grouped by dates; line-number toggle in the editor.
+- Previous slice: **Visual fixes** — app icons are regenerated from the
+  branding SVG with transparent rounded corners (PNG/ICO/ICNS), the built-in
+  hello plugin no longer shows its demo `Hello plugin / Poke` status-bar view,
+  and right-panel mode buttons wrap inside the header instead of being
+  half-clipped by the window-controls inset.
 - Previous slice: **Available plugins and Advanced tab** — the Plugins section
   now opens on `Available`: one list of installed and catalog plugins with state
   tags (enabled, disabled, error, not installed), search across metadata and

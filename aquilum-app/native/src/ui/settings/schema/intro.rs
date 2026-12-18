@@ -24,6 +24,7 @@ pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<Sect
             Section::Reader => "settings.intro.reader",
             Section::Data => "settings.intro.data",
             Section::Analysis => "settings.intro.analysis",
+            Section::BuiltinPlugins => "settings.intro.builtinPlugins",
             Section::Plugins => "settings.intro.plugins",
             Section::Mcp => "settings.intro.mcp",
             Section::History => "settings.intro.history",

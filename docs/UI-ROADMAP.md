@@ -384,6 +384,17 @@ with the same query. `schema::breadcrumbs` renders `Plugins / Installed plugins
 / name` trails with `PluginHome` and `PluginInstalled` actions, and compact
 back navigation follows hub → installed list → plugin detail.
 
+## Follow-up - Settings groups and built-in plugins (done)
+
+The Settings sidebar groups app sections under Settings, adds a Built-in
+plugins group with a dedicated list page (search, state tags, toggles, and a
+gear only for enabled plugins with native settings pages) and keeps the old
+Available/Advanced plugin catalog under Third-party plugins. Speech owns the
+Dictation page and Books owns the Reader page; enabled pages appear under the
+Built-in plugins group and vanish when the plugin is disabled. The demo Hello
+plugin was removed from the runtime and dependencies; Milly core stays hidden
+from the list. Visual references for the settings screens were refreshed.
+
 ## Follow-up - Visual fixes (done)
 
 App icons were regenerated from `docs/assets/branding/milly-app-icon.svg` with

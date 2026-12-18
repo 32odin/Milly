@@ -272,7 +272,10 @@
       "core": "Core",
       "knowledge": "Knowledge base",
       "connections": "Connections",
-      "system": "System"
+      "system": "System",
+      "settings": "Settings",
+      "builtin": "Built-in plugins",
+      "thirdParty": "Third-party plugins"
     },
     "nav": {
       "ui": "Interface",
@@ -281,6 +284,8 @@
       "reader": "Reader",
       "data": "Data",
       "analysis": "Analysis",
+      "builtinPlugins": "Built-in plugins",
+      "builtinList": "Plugin list",
       "mcp": "AI agents",
       "plugins": "Plugins",
       "apps": "Other apps",
@@ -298,6 +303,7 @@
       "reader": "Set up book reading: font, page flow, margins and typesetting.",
       "data": "Choose where templates, new notes and attachments live inside the knowledge base.",
       "analysis": "Tune search ranking and graph features such as BM25F and link analysis.",
+      "builtinPlugins": "Enable or disable built-in Milly capabilities. Plugins with settings appear in the sidebar while they are enabled.",
       "plugins": "Enable available plugins, install new ones from the catalog or GitHub and manage sources.",
       "mcp": "Connect AI assistants to the knowledge base over a local MCP server and manage access.",
       "apps": "Allow other apps on this device to search and read notes, and choose what they can change.",
@@ -463,6 +469,23 @@
         "advanced": "Advanced"
       },
       "availableSection": "Available plugins",
+      "builtinPage": {
+        "section": "Built-in plugins",
+        "dailyNotes": "Daily notes",
+        "dailyNotesDesc": "Opens today's daily note or creates a new one.",
+        "mermaid": "Mermaid",
+        "mermaidDesc": "Renders Mermaid fenced blocks as diagrams.",
+        "math": "Math",
+        "mathDesc": "Renders LaTeX math blocks inside notes.",
+        "bases": "Bases",
+        "basesDesc": "Turns .base files and base blocks into filterable tables.",
+        "dataview": "Dataview",
+        "dataviewDesc": "Runs Dataview queries and shows them as tables.",
+        "speech": "Dictation",
+        "speechDesc": "Voice input and speech recognition for notes.",
+        "books": "Reader",
+        "booksDesc": "Reads books and supported document formats inside Milly."
+      },
       "settingsSection": "All plugin settings",
       "installedSection": "Installed plugins",
       "installedSummary": "Installed plugins and settings",

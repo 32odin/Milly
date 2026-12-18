@@ -4,6 +4,7 @@ use std::time::Instant;
 use aquilum_core::mcp::McpStatus;
 use aquilum_core::settings::models::{AppConfig, SyncSettings};
 use aquilum_core::sync::{Cloud, Large, Size, SyncStatus};
+use super::Section;
 use crate::ui::icons::logos::Logo;
 
 pub const FONT_SIZES: std::ops::RangeInclusive<u32> = 12..=32;
@@ -179,6 +180,7 @@ pub enum Action {
     GithubTokenClear,
     PluginOpen(String),
     PluginBack,
+    ShowSection(Section),
     PluginSecretSave(usize),
     PluginSecretClear(usize),
     DictationDownload,

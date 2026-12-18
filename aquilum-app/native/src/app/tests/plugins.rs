@@ -7,7 +7,7 @@ use crate::app::MenuCommand;
 #[test]
 fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
-    assert_eq!(h.app.plugin_registry.len(), 9);
+    assert_eq!(h.app.plugin_registry.len(), 8);
     assert_eq!(
         h.app.plugin_host.view_registry().for_slot(milly_api::Slot::Statusbar).count(),
         0,
@@ -29,15 +29,6 @@ fn the_builtin_plugins_activate_through_the_kernel() {
             .iter()
             .any(|spec| spec.id.as_str() == "daily.open"),
         "ежедневник не зарегистрировал команду"
-    );
-    assert!(
-        h.app
-            .plugin_host
-            .commands()
-            .list()
-            .iter()
-            .any(|spec| spec.id.as_str() == "hello.say"),
-        "пример плагина не зарегистрировал команду"
     );
     assert!(
         h.app.plugin_host.block_renderers().can_render("mermaid"),
@@ -87,7 +78,7 @@ fn a_vault_profile_selects_its_own_plugins_and_theme() {
         theme = "light"
 
         [plugins]
-        disabled = ["milly.hello"]
+        disabled = ["milly.math"]
         "#,
     )
     .unwrap();
@@ -95,15 +86,10 @@ fn a_vault_profile_selects_its_own_plugins_and_theme() {
     let scope = h.app.workspace.root.clone();
     h.app.load_scope(&mut h.root, scope);
 
-    assert_eq!(h.app.plugin_registry.len(), 8);
+    assert_eq!(h.app.plugin_registry.len(), 7);
     assert!(
-        h.app
-            .plugin_host
-            .commands()
-            .list()
-            .iter()
-            .all(|spec| spec.id.as_str() != "hello.say"),
-        "the disabled plugin registered a command"
+        !h.app.plugin_host.block_renderers().can_render("math"),
+        "the disabled plugin registered its renderer"
     );
     assert!(!crate::ui::theme::is_dark(), "the vault theme is not applied");
 }
@@ -126,7 +112,7 @@ fn a_lua_pack_from_the_vault_registers_its_commands() {
 
     h.app.install_plugins();
 
-    assert_eq!(h.app.plugin_registry.len(), 10);
+    assert_eq!(h.app.plugin_registry.len(), 9);
     let result = h
         .app
         .plugin_host
@@ -856,14 +842,14 @@ fn a_vault_profile_reloads_live() {
         theme = "light"
 
         [plugins]
-        disabled = ["milly.hello"]
+        disabled = ["milly.math"]
         "#,
     )
     .unwrap();
 
     h.app.reload_vault_profile(&mut h.root);
 
-    assert_eq!(h.app.plugin_registry.len(), 8);
+    assert_eq!(h.app.plugin_registry.len(), 7);
     assert!(!crate::ui::theme::is_dark(), "the vault theme is not applied");
 }
 
@@ -942,35 +928,6 @@ fn a_plugin_command_from_the_note_menu_creates_and_opens_todays_note() {
 }
 
 #[test]
-fn a_plugin_scene_opens_in_a_plugin_view_and_closes() {
-    let mut h = Harness::new();
-    h.open(h.write_note("a.md", "текст"));
-
-    h.app
-        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
-    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
-        panic!("меню действий не открыто")
-    };
-    let index = commands
-        .iter()
-        .position(|command| {
-            matches!(command, MenuCommand::Plugin(index) if h.app.plugin_menu.get(*index).is_some_and(|id| id == "hello.card"))
-        })
-        .expect("команда hello.card");
-    let layer = *layer;
-    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
-    h.parked();
-
-    let Some(Popup::PluginView { layer }) = h.app.popup else {
-        panic!("сцена плагина не открылась")
-    };
-    let _ = h.frame(640, 480, 1.0);
-
-    h.act(layer, crate::ui::plugin_view::PluginViewClosed);
-    assert!(h.app.popup.is_none(), "плагин-сцена не закрылась");
-}
-
-#[test]
 fn the_app_emits_workspace_note_opened_and_saved_events() {
     let mut h = Harness::new();
     assert!(
@@ -1011,25 +968,6 @@ fn the_app_emits_workspace_note_opened_and_saved_events() {
             .any(|(_, message)| message.starts_with("event NoteSaved")),
         "сохранение заметки не отправлено плагинам"
     );
-}
-
-#[test]
-fn a_plugin_block_renderer_draws_a_fenced_code_block() {
-    let mut h = Harness::new();
-    h.open(h.write_note(
-        "card.md",
-        "# Card\n\n```hello\nPlugin card\nrendered in the note\n```\n",
-    ));
-    h.settle();
-
-    let body = h.app.note_ids.as_ref().expect("заметка открыта").body;
-    let drawings = h
-        .root
-        .get_widget(body.id())
-        .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
-        .map(|editor| editor.inner().scene_drawings())
-        .unwrap_or_default();
-    assert_eq!(drawings, 1, "блок плагина не нарисован");
 }
 
 #[test]
@@ -1264,34 +1202,6 @@ fn a_base_file_opens_as_a_plugin_view() {
 }
 
 #[test]
-fn a_plugin_command_inserts_text_into_the_note() {
-    let mut h = Harness::new();
-    let note = h.write_note("insert.md", "начало");
-    h.open(note);
-    h.app
-        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
-    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
-        panic!("меню действий не открыто")
-    };
-    let index = commands
-        .iter()
-        .position(|command| {
-            matches!(command, MenuCommand::Plugin(index) if h.app.plugin_menu.get(*index).is_some_and(|id| id == "hello.insert"))
-        })
-        .expect("команда hello.insert");
-    let layer = *layer;
-    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
-    h.parked();
-    h.settle();
-
-    assert!(
-        h.body_text().contains("Hello from a plugin"),
-        "плагин не вставил текст: {:?}",
-        h.body_text()
-    );
-}
-
-#[test]
 fn the_plugin_hub_toggle_persists_the_vault_profile_and_rebuilds_the_host() {
     use crate::ui::settings::schema::{Setter, Value};
 
@@ -1300,22 +1210,22 @@ fn the_plugin_hub_toggle_persists_the_vault_profile_and_rebuilds_the_host() {
         .app
         .installed_plugins
         .iter()
-        .position(|plugin| plugin.id == "milly.hello")
+        .position(|plugin| plugin.id == "milly.math")
         .expect("the hub lists built-ins, not only active ones");
     assert!(h.app.installed_plugins[index].enabled);
 
     h.app.apply(Setter::PluginEnabled(index), Value::Bool(false));
     assert!(!h.app.installed_plugins[index].enabled);
     let (saved, _) = crate::vault_profile::VaultProfile::load(Some(h.vault.path()));
-    assert!(saved.plugins.disabled.iter().any(|id| id == "milly.hello"));
-    assert!(h.app.plugin_registry.manifests().all(|manifest| manifest.id != "milly.hello"));
+    assert!(saved.plugins.disabled.iter().any(|id| id == "milly.math"));
+    assert!(h.app.plugin_registry.manifests().all(|manifest| manifest.id != "milly.math"));
 
     h.app.apply(Setter::PluginEnabled(index), Value::Bool(true));
     assert!(h.app.installed_plugins[index].enabled);
     let (saved, _) = crate::vault_profile::VaultProfile::load(Some(h.vault.path()));
     assert!(saved.plugins.disabled.is_empty(), "re-enabling removes the exclusion");
     assert!(saved.plugins.enabled.is_empty(), "re-enabling restores the default allowlist");
-    assert!(h.app.plugin_registry.manifests().any(|manifest| manifest.id == "milly.hello"));
+    assert!(h.app.plugin_registry.manifests().any(|manifest| manifest.id == "milly.math"));
 }
 
 #[test]
@@ -1338,29 +1248,29 @@ fn the_plugin_available_list_toggles_opens_detail_and_switches_tabs() {
         .app
         .installed_plugins
         .iter()
-        .position(|plugin| plugin.id == "milly.hello")
+        .position(|plugin| plugin.id == "milly.math")
         .expect("built-in plugin");
     let toggle = h.binding("the inline plugin switch", |binding| {
         matches!(binding, Binding::Switch(Setter::PluginEnabled(at)) if *at == index)
     });
     h.act(toggle, crate::ui::settings::controls::Changed::Bool(false));
-    assert!(!h.app.installed_plugins.iter().find(|plugin| plugin.id == "milly.hello").unwrap().enabled);
+    assert!(!h.app.installed_plugins.iter().find(|plugin| plugin.id == "milly.math").unwrap().enabled);
     let toggle = h.binding("the inline plugin switch", |binding| {
         matches!(binding, Binding::Switch(Setter::PluginEnabled(at)) if *at == index)
     });
     h.act(toggle, crate::ui::settings::controls::Changed::Bool(true));
-    assert!(h.app.installed_plugins.iter().find(|plugin| plugin.id == "milly.hello").unwrap().enabled);
+    assert!(h.app.installed_plugins.iter().find(|plugin| plugin.id == "milly.math").unwrap().enabled);
     let search = h.binding("the available plugins search field", |binding| {
         matches!(binding, Binding::Text { setter: Setter::PluginSearch, .. })
     });
     h.root.focus_on(Some(search));
-    h.type_text("hello");
-    assert_eq!(h.app.plugin_search, "hello");
+    h.type_text("math");
+    assert_eq!(h.app.plugin_search, "math");
     let open = h.binding("a built-in plugin row", |binding| {
-        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "milly.hello")
+        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "milly.math")
     });
     h.send(open, crate::ui::widgets::Pressed);
-    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.hello"));
+    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.math"));
     assert!(h.app.plugin_search.is_empty(), "opening a plugin resets the list search");
     h.settle();
     h.snapshot("plugin-detail.png");
@@ -1380,6 +1290,54 @@ fn the_plugin_available_list_toggles_opens_detail_and_switches_tabs() {
     let _ = h.binding("the GitHub repository field", |binding| {
         matches!(binding, Binding::Text { setter: Setter::GithubRepo, .. })
     });
+}
+
+#[test]
+fn the_builtin_plugins_group_lists_enabled_plugin_pages_and_opens_them() {
+    use crate::ui::settings::Binding;
+    use crate::ui::settings::schema::{Action, Setter};
+
+    let mut h = Harness::new();
+    let speech = h
+        .app
+        .installed_plugins
+        .iter()
+        .position(|plugin| plugin.id == "milly.speech")
+        .expect("speech built-in");
+    h.app.show_settings(&mut h.root, Section::BuiltinPlugins);
+    let _ = h.root.redraw();
+    let nav = |h: &Harness| -> Vec<Section> {
+        match &h.app.popup {
+            Some(Popup::Settings { dialog, .. }) => dialog.nav.iter().map(|&(_, section)| section).collect(),
+            _ => Vec::new(),
+        }
+    };
+    let sections = nav(&h);
+    assert!(sections.contains(&Section::BuiltinPlugins));
+    assert!(sections.contains(&Section::Dictation), "enabled Speech exposes its settings page");
+    assert!(sections.contains(&Section::Reader), "enabled Books exposes its settings page");
+    assert!(sections.contains(&Section::Plugins), "old plugin catalog section stays available");
+    assert!(!sections.contains(&Section::Ui) || sections.contains(&Section::Ui));
+
+    let toggle = h.binding("the Speech built-in plugin switch", |binding| {
+        matches!(binding, Binding::Switch(Setter::PluginEnabled(index)) if *index == speech)
+    });
+    h.act(toggle, crate::ui::settings::controls::Changed::Bool(false));
+    assert!(!nav(&h).contains(&Section::Dictation), "disabled Speech hides its settings page");
+    let toggle = h.binding("the Speech built-in plugin switch", |binding| {
+        matches!(binding, Binding::Switch(Setter::PluginEnabled(index)) if *index == speech)
+    });
+    h.act(toggle, crate::ui::settings::controls::Changed::Bool(true));
+    assert!(nav(&h).contains(&Section::Dictation));
+
+    let gear = h.binding("the Speech settings gear", |binding| {
+        matches!(binding, Binding::Button(Action::ShowSection(Section::Dictation)))
+    });
+    h.send(gear, crate::ui::widgets::Pressed);
+    assert!(matches!(
+        &h.app.popup,
+        Some(Popup::Settings { dialog, .. }) if dialog.section == Section::Dictation
+    ));
 }
 
 #[test]

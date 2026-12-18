@@ -537,6 +537,41 @@ fn plugin_matches(ctx: &Context, plugin: &PluginInfo, query: &str) -> bool {
         .any(|(_, setting)| setting_matches(ctx, setting, query))
 }
 
+fn builtin_text(id: &str, name: &str, description: &str) -> (String, String) {
+    let (name_key, description_key) = match id {
+        "milly.daily-notes" => (
+            "settings.plugins.builtinPage.dailyNotes",
+            "settings.plugins.builtinPage.dailyNotesDesc",
+        ),
+        "milly.mermaid" => (
+            "settings.plugins.builtinPage.mermaid",
+            "settings.plugins.builtinPage.mermaidDesc",
+        ),
+        "milly.math" => (
+            "settings.plugins.builtinPage.math",
+            "settings.plugins.builtinPage.mathDesc",
+        ),
+        "milly.bases" => (
+            "settings.plugins.builtinPage.bases",
+            "settings.plugins.builtinPage.basesDesc",
+        ),
+        "milly.dataview" => (
+            "settings.plugins.builtinPage.dataview",
+            "settings.plugins.builtinPage.dataviewDesc",
+        ),
+        "milly.speech" => (
+            "settings.plugins.builtinPage.speech",
+            "settings.plugins.builtinPage.speechDesc",
+        ),
+        "milly.books" => (
+            "settings.plugins.builtinPage.books",
+            "settings.plugins.builtinPage.booksDesc",
+        ),
+        _ => return (name.to_owned(), description.to_owned()),
+    };
+    (t(name_key), t(description_key))
+}
+
 fn plugin_state(plugin: &PluginInfo) -> (String, Tone) {
     if plugin.error.is_some() {
         (t("settings.plugins.state.error"), Tone::Danger)
@@ -545,6 +580,76 @@ fn plugin_state(plugin: &PluginInfo) -> (String, Tone) {
     } else {
         (t("settings.plugins.disabled"), Tone::Muted)
     }
+}
+
+pub(super) fn builtin_blocks(ctx: &Context) -> Vec<Block> {
+    let raw_query = ctx.plugin_query.trim();
+    let query = raw_query.to_lowercase();
+    let has_any = ctx
+        .installed_plugins
+        .iter()
+        .any(|plugin| plugin.source == PluginSource::BuiltIn && plugin.id != "milly.core");
+    let mut entries = Vec::new();
+    for (index, plugin) in ctx.installed_plugins.iter().enumerate() {
+        if plugin.source != PluginSource::BuiltIn || plugin.id == "milly.core" {
+            continue;
+        }
+        let (name, description) = builtin_text(&plugin.id, &plugin.name, &plugin.description);
+        let haystack = format!(
+            "{} {} {} {}",
+            plugin.id,
+            name,
+            description,
+            if plugin.enabled { "enabled" } else { "disabled" }
+        )
+        .to_lowercase();
+        if !query.is_empty() && !haystack.contains(&query) {
+            continue;
+        }
+        let (state, tone) = plugin_state(plugin);
+        let mut row = bound(
+            name,
+            (!description.trim().is_empty()).then_some(description),
+            Control::Switch(plugin.enabled),
+            Setter::PluginEnabled(index),
+        );
+        row.tag = Some((state, tone));
+        row.error = plugin.error.clone();
+        if plugin.enabled
+            && let Some(section) = Section::for_builtin_plugin(&plugin.id)
+        {
+            row.extra.push(Button::new(
+                t("settings.plugins.openSettings"),
+                Action::ShowSection(section),
+            ));
+        }
+        entries.push(row);
+    }
+    let mut rows = Vec::new();
+    if has_any {
+        rows.push(bound(
+            t("settings.plugins.searchInstalled"),
+            Some(t("settings.plugins.searchInstalledHint")),
+            Control::Text { value: ctx.plugin_query.clone(), commit: false },
+            Setter::PluginSearch,
+        ));
+    }
+    if !has_any {
+        rows.push(info(
+            t("settings.plugins.emptyInstalled"),
+            Some(t("settings.plugins.emptyInstalledHint")),
+            Control::Note,
+        ));
+    } else if entries.is_empty() && !query.is_empty() {
+        rows.push(info(
+            t("settings.plugins.noMatchingPlugins"),
+            Some(t_with("settings.plugins.noMatchingPluginsHint", &[("query", raw_query)])),
+            Control::Note,
+        ));
+    } else {
+        rows.extend(entries);
+    }
+    vec![Block { title: t("settings.plugins.builtinPage.section"), rows }]
 }
 
 fn available_blocks(ctx: &Context) -> Vec<Block> {
