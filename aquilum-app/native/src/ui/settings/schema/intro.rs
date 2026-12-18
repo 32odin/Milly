@@ -73,14 +73,7 @@ fn update_action(ctx: &Context) -> Button {
     let Some(status) = &ctx.update else {
         return Button::new(t("settings.system.checkUpdates"), Action::CheckUpdates).enabled(false);
     };
-    match status {
-        Status::Available(_) => Button::new(t("settings.system.installUpdate"), Action::InstallUpdate),
-        Status::Checking | Status::Downloading { .. } | Status::Ready(_) | Status::Installing => {
-            Button::new(t("settings.system.checkUpdates"), Action::CheckUpdates).enabled(false)
-        }
-        Status::ManualRequired { url, .. } => Button::new(t("settings.system.downloadManual"), Action::OpenUrl(url.clone())),
-        _ => Button::new(t("settings.system.checkUpdates"), Action::CheckUpdates),
-    }
+    super::system::update_button(status)
 }
 
 fn dictation_actions(config: &AppConfig, ctx: &Context) -> Vec<Button> {

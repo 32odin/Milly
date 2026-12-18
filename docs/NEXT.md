@@ -5,6 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Last slice: **Closed table cell parity and workspace health** — closed table
+  cells now paint editor indent guides using the same `Smart` setting as the
+  open cell editor (fixing the old `a_closed_cell...` damage test), test-only
+  helpers in theme/slot are gated under `#[cfg(test)]`, and duplicated caption
+  styles, update buttons and plugin list/row builders were extracted into
+  shared helpers so `aquilum-health` dead-code/duplicate gates stay green;
+  two timing-sensitive tests (reader synced place and loose-note search scope)
+  now wait for the disk queue / expected result instead of racing.
 - Release check: `cargo build --release -p aquilum-native` passes (3m54s);
   release frame timings at 1000×600 are ~2.65 ms for an ordinary frame,
   ~5.6 ms for settings scrolling (60/60 raster shifts), ~1.9–2.5 ms average

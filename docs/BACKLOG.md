@@ -190,3 +190,8 @@ Bases и другие встроенные плагины, а также скр�
 - **Пересечение счётчика со скроллбаром/текстом:** часть п. 1.
 - **Настройки без подсказок:** кроме BM25F, проверить `ui.primaryColor`,
   `mcp.port`, `dictation.showButton` (п. 3).
+- **Направляющие отступов в закрытых ячейках таблиц:** `TableView` рисовал
+  ячейки с `guides: false`, поэтому открытая ячейка отличалась от закрытой;
+  теперь передаётся `Smart::indent_guides` (закрыто, тест
+  `a_closed_cell_draws_lists_tasks_quotes_and_alignment_exactly_like_the_open_one`
+  зелёный).

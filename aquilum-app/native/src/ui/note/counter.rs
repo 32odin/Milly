@@ -6,7 +6,7 @@ use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Axis, Point, Size};
 use masonry::layout::{LenReq, Length};
 
-use crate::ui::tokens::{number, size};
+use crate::ui::tokens::size;
 use crate::ui::{text, theme};
 
 /// Bottom-right word and character counter drawn over the note page.
@@ -52,9 +52,7 @@ impl Counter {
     }
 
     fn style() -> text::Style {
-        let font = theme::ui_font_settings();
-        let size = text::small(font.size);
-        text::Style { size, weight: font.weight, line_height: text::line_height(size, number::FONT_LINE_HEIGHT_SNUG) }
+        text::caption_style()
     }
 
     #[cfg(test)]

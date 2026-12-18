@@ -90,6 +90,13 @@ impl Style {
     }
 }
 
+/// Shared caption typography used by small metadata labels and the note counter.
+pub fn caption_style() -> Style {
+    let font = theme::ui_font_settings();
+    let size = small(font.size);
+    Style { size, weight: font.weight, line_height: line_height(size, number::FONT_LINE_HEIGHT_SNUG) }
+}
+
 pub fn small(base: f32) -> f32 {
     (base * 12.0 / 14.0).round()
 }

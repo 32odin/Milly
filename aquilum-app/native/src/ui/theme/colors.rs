@@ -157,6 +157,7 @@ pub(super) fn themed(dark: bool, rgb: [u8; 3]) -> Arc<Theme> {
     if rgb != DEFAULT_PRIMARY { recolored(dark, rgb) } else { base(dark) }
 }
 
+#[cfg(test)]
 pub fn apply_setting(setting: &str, system_dark: bool, primary: &str) {
     apply_setting_with_contrast(setting, system_dark, primary, Contrast::Standard.key());
 }

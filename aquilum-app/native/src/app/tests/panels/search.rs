@@ -122,7 +122,7 @@ fn search_scopes_a_loose_note_in_a_vault_to_its_folder() {
     let found = wait_until(250, 20, || {
         h.app.on_core_events(&mut h.root);
         match &h.app.popup {
-            Some(Popup::Search(state)) => state.result_count() >= 1,
+            Some(Popup::Search(state)) => state.result_count() >= 1 && state.selected_path().starts_with(folder.path()),
             _ => false,
         }
     });

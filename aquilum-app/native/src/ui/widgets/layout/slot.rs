@@ -51,6 +51,7 @@ impl Slot {
         }
     }
 
+    #[cfg(test)]
     pub fn is_shown(&self) -> bool {
         self.shown
     }

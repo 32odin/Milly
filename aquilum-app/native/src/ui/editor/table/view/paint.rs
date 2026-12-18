@@ -38,7 +38,7 @@ impl TableView {
             painter.stroke(px, &stroke, tm.editor_table_border).draw();
             let found: Vec<_> = overlay.search.iter().flat_map(|search| search.ranges(self.model.value(cell.row, cell.col), &mut seen)).collect();
             if overlay.editing != Some((cell.row, cell.col)) {
-                let sheet = Sheet { doc: &cell.doc, shift: Vec2::new(x, y) + self.cell_origin(cell, s).to_vec2(), width: cell.rect.width() - 2.0 * size::EDITOR_TABLE_CELL_PADDING, shown: (f64::NEG_INFINITY, f64::INFINITY), chrome: &(), guides: false };
+                let sheet = Sheet { doc: &cell.doc, shift: Vec2::new(x, y) + self.cell_origin(cell, s).to_vec2(), width: cell.rect.width() - 2.0 * size::EDITOR_TABLE_CELL_PADDING, shown: (f64::NEG_INFINITY, f64::INFINITY), chrome: &(), guides: overlay.guides };
                 sheet.paint(painter, palette, found.into_iter(), tm.search_match_bg);
             }
         }

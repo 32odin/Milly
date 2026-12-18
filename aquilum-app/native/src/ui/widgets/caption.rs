@@ -7,7 +7,6 @@ use masonry::kurbo::{Affine, Axis, Size};
 use masonry::layout::{LenReq, Length};
 
 use super::Paint;
-use crate::ui::tokens::number;
 use crate::ui::{text, theme};
 
 pub struct Caption {
@@ -39,9 +38,7 @@ impl Caption {
     }
 
     fn style() -> text::Style {
-        let font = theme::ui_font_settings();
-        let size = text::small(font.size);
-        text::Style { size, weight: font.weight, line_height: text::line_height(size, number::FONT_LINE_HEIGHT_SNUG) }
+        text::caption_style()
     }
 }
 

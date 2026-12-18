@@ -15,13 +15,16 @@ pub fn update_row(status: &Status) -> Row {
         Status::Failed(message) => t_with("settings.system.updatesFailed", &[("message", message)]),
         Status::ManualRequired { version, .. } => t_with("settings.system.updatesManualRequired", &[("version", version)]),
     };
-    let button = match status {
+    info(t("settings.system.manualUpdate"), Some(description), Control::Buttons(vec![update_button(status)]))
+}
+
+pub(super) fn update_button(status: &Status) -> Button {
+    match status {
         Status::Available(_) => Button::new(t("settings.system.installUpdate"), Action::InstallUpdate),
         Status::Checking | Status::Downloading { .. } | Status::Ready(_) | Status::Installing => Button::new(t("settings.system.checkUpdates"), Action::CheckUpdates).enabled(false),
         Status::ManualRequired { url, .. } => Button::new(t("settings.system.downloadManual"), Action::OpenUrl(url.clone())),
         _ => Button::new(t("settings.system.checkUpdates"), Action::CheckUpdates),
-    };
-    info(t("settings.system.manualUpdate"), Some(description), Control::Buttons(vec![button]))
+    }
 }
 
 pub(super) fn system(config: &AppConfig, ctx: &Context) -> Vec<Block> {
