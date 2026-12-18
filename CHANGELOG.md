@@ -5,7 +5,10 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-18
+
+First public beta release of Milly, a local-first Markdown workspace forked
+from Aquilum.
 
 ### Fixed
 
@@ -55,6 +58,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Extracted shared helpers for duplicated UI, Lua-host, settings, plugin-cache
   and vault-TOML code; the full source-health audit (architecture boundaries,
   unused dependencies, dead code, duplicated blocks, gateways) is green.
+- Extracted pure host-independent logic from `native` into small crates
+  (`milly-graph`, `milly-fling`, `milly-ime`, `milly-time`, `milly-keymap`,
+  `milly-secrets`, `milly-reader`, `milly-cover`, `milly-theme`, `milly-motion`,
+  `milly-replay`, `milly-i18n`) and `aquilum-core` modules (`paths`,
+  `frontmatter`, `history::diff`, `state_file`, `files::names`, `text::rank`),
+  leaving thin native adapters.
 - Added the pure `milly-sync` crate for sync protocol primitives: remote file and
   delta descriptors, local/remote decision table/backup/version drift, record and full/delta view
   models, progress counters/stages and persisted memory/large/size models; core
@@ -222,8 +231,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Deferred (planned, not yet done)
 
-- Packaging icons (`.ico` / `.icns` / sized PNGs) generated from the Milly
-  logo.
-- GitHub repository secrets for Milly update signing and Android certificate
-  digest, first version/tag, release-run signature checks, and clean-install
-  upgrade/uninstall smoke tests (see `docs/RELEASE.md`).
+- Release workflow run, artifact signature verification, clean-install,
+  update-from-previous and uninstall smoke tests on Windows, macOS, Linux and
+  Android, plus the Aquilum data migration smoke test (see `docs/RELEASE.md`).
+- Windows Authenticode and macOS signing/notarization for wider public
+  distribution.

@@ -1,6 +1,6 @@
 # Milly
 
-Нативное приложение: Rust, Masonry, winit и vello_cpu, без WebView. Код окна — `native/`, общее ядро (файлы, поиск, история, MCP) — `core/`.
+Нативное приложение: Rust, Masonry, winit и vello_cpu, без WebView. Окно и платформенная интеграция — `native/`; ядро (файлы, поиск, история, MCP) — `core/`; чистые крейты (`milly-api`, `milly-kernel`, `milly-editor`, `milly-reader`, `milly-plugin-system` и другие) — соседние каталоги workspace.
 
 ## Разработка
 
@@ -15,9 +15,11 @@ native\run.bat
 ## Проверка
 
 ```powershell
-cargo test -p aquilum-native
-cargo test -p aquilum-core
+cargo test --workspace --locked
+cargo test -p aquilum-health
 ```
+
+Быстрые команды и точечные фильтры описаны в корневом `justfile` и `docs/TESTING.md`.
 
 ## Релиз
 
@@ -25,7 +27,7 @@ cargo test -p aquilum-core
 - [cargo-packager](https://github.com/crabnebula-dev/cargo-packager) по `[package.metadata.packager]` в `native/Cargo.toml`: установщик NSIS, `.app` и DMG, AppImage;
 - [nfpm](https://nfpm.goreleaser.com) по `native/packaging/nfpm.yaml`: `.deb` и `.rpm` с явным списком зависимостей.
 
-Установщик ставится туда же, куда ставилась версия на Tauri, с тем же ключом удаления в реестре, и обновляет её; имена пакетов deb и rpm (`aquilum`) прежние. Подпись — тот же ключ minisign, `latest.json` в прежнем формате. Перед выгрузкой каждый пакет ставится и запускается на чистой машине.
+Milly использует собственный канал обновлений `github.com/32odin/Milly` и собственный ключ minisign; пакеты deb/rpm называются `milly`, артефакты — `Milly_*`. Перед выгрузкой workflow проверяет подписи и запускает установку/обновление/удаление на чистой машине. Данные прежнего Aquilum (`com.dmitriy.aquilum-app`) переносятся в `dev.milly.app` при первом запуске, если новый каталог пуст.
 
 Локально установщик Windows без подписи:
 
@@ -36,7 +38,7 @@ copy ..\.artifacts\cargo-native\release\aquilum-native.exe ..\.artifacts\cargo-n
 cargo packager -p aquilum-native --release --formats nsis --out-dir ..\.artifacts\packages
 ```
 
-Версия приложения указана в `core/Cargo.toml` и `native/Cargo.toml` (одинаковая в обоих).
+Версия приложения указана в `core/Cargo.toml`, `native/Cargo.toml`, `android/Cargo.toml` и `package.json` (одинаковая во всех).
 
 Кэш сборки: `../.artifacts/cargo-native/`.
 

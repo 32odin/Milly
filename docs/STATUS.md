@@ -64,6 +64,19 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Release 0.5.0 Beta preparation:** Milly's first public release is chosen
+  as `0.5.0` positioned as Beta. Versions are bumped in
+  `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`
+  and `aquilum-app/Cargo.lock`; `CHANGELOG.md` now contains the `[0.5.0] -
+  2026-12-18` section (including the native unloading crate list) and the
+  curated release title/description/notes live in
+  `docs/RELEASE-NOTES-0.5.0.md`. `docs/RELEASE.md` marks the changelog and
+  Beta decisions done. Local release gates for the prepared commit pass:
+  `cargo test --workspace --locked` (including `aquilum-health`),
+  `clippy-new`, `cargo fmt --check` for the new crates and visual regression
+  (78 passed, 0 failed). `cargo deny` is not installed locally; tag `v0.5.0`,
+  GitHub Release, workflow artifacts and clean-install/update/migration smoke
+  checks remain for publishing.
 - **Native unloading final gate:** `cargo test --workspace --locked` and
   `clippy-new` pass; the crates created during the unloading series are
   `cargo fmt --check` clean. `milly-api`, `milly-content` and `milly-export`

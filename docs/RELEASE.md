@@ -101,21 +101,30 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
 - [x] Update `DEVELOPMENT.md`, `aquilum-app/README.md`, Cargo `homepage`,
       Linux window identity, the Settings repository link and user-visible
       Aquilum identifiers.
-- [ ] Move the `CHANGELOG.md` `[Unreleased]` section into release notes and keep
-      `NOTICE`/`AUTHORS` intact.
+- [x] Move the `CHANGELOG.md` `[Unreleased]` section into release notes and keep
+      `NOTICE`/`AUTHORS` intact. The first release section is now
+      `CHANGELOG.md` `[0.5.0] - 2026-12-18`, with curated GitHub release notes
+      and suggested title/description in `docs/RELEASE-NOTES-0.5.0.md`.
 
 ## Version and release
 
-- [x] Choose Milly's first version: `0.4.0` (tag `v0.4.0`). Recorded in
-      `aquilum-app/{core,native,android}/Cargo.toml` and `aquilum-app/package.json`.
+- [x] Choose Milly's first public version: `0.5.0` (tag `v0.5.0`), positioned
+      as **Beta**. Recorded in `aquilum-app/{core,native,android}/Cargo.toml`,
+      `aquilum-app/package.json` and `aquilum-app/Cargo.lock`.
 - [ ] Create the tag and GitHub Release with release notes, title and
-      description.
-- [ ] Decide what is promised for the first public build (alpha/beta/stable).
+      description (`docs/RELEASE-NOTES-0.5.0.md` is prepared).
+- [x] Decide what is promised for the first public build: **Beta** — a first
+      public build for update, migration and installation smoke checks before
+      any stable promise.
 
 ## Verification before publishing
 
-- [ ] Run the full workspace tests, `cargo deny check`, clippy for new code and
-      the source-health audit for the release commit.
+- [x] Run the full workspace tests, clippy for new code and the source-health
+      audit for the release commit (2026-12-18: `cargo test --workspace
+      --locked` passed, including `aquilum-health`; `clippy-new` and
+      `cargo fmt --check` for the new crates passed).
+- [ ] Run `cargo deny check` for the release commit. `cargo-deny` is not
+      installed on this machine; CI remains the dependency/license gate.
 - [ ] Run the Release workflow and confirm every package type and signature.
 - [ ] Clean install on Windows, macOS and Linux (and Android if shipping it).
 - [ ] Install over the previous Milly build and check the update path; it must
@@ -125,4 +134,5 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
 - [ ] Uninstall and confirm no stale app or uninstall entries remain.
 - [ ] For public distribution, check signing/notarization: Windows
       Authenticode/SmartScreen and macOS signing/notarization.
-- [ ] Re-run the relevant tests and visual checks for the release commit.
+- [x] Re-run the relevant tests and visual checks for the release commit
+      (2026-12-18: visual regression 78 passed, 0 failed).

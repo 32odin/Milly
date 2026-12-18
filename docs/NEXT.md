@@ -5,6 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Release prep: **Milly 0.5.0 Beta**. Version `0.5.0` is recorded in
+  `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`
+  and `aquilum-app/Cargo.lock`; `CHANGELOG.md` now has the `[0.5.0]` section
+  with the reference to the prepared curated notes in
+  `docs/RELEASE-NOTES-0.5.0.md`. Release gates passed for the prepared commit:
+  full workspace tests (including health audit), `clippy-new`, fmt for new
+  crates and visual regression (78 passed, 0 failed). `docs/RELEASE.md` keeps
+  `cargo deny` (not installed locally), tag/GitHub Release, Release workflow
+  and clean-install/update/migration smoke checks open. Nothing is tagged or
+  published yet.
 - Final gate: full workspace tests (`cargo test --workspace --locked`) and
   `clippy-new` pass; all crates created in this series are `cargo fmt --check`
   clean (`milly-api`/`milly-content`/`milly-export` retain pre-existing fmt
@@ -383,11 +393,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 1. **Native unloading complete**: pure host-independent logic now lives in
    `aquilum-core`, `milly-*` crates and `aquilum-core::files`/`frontmatter`/
    `history`/`state_file`; remaining native modules are host/UI/platform
-   adapters. Next run the full workspace/clippy/deny gates for the series,
-   then move to release preparation. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
-2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
-   Release, release workflow, clean-install/update checks and Aquilum data
-   migration.
+   adapters. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
+2. **Public 0.5.0 Beta release**: preparation is done (version, changelog,
+   release notes, checklist). Remaining in [`RELEASE.md`](RELEASE.md): create
+   tag `v0.5.0` and GitHub Release from the prepared notes, run the Release
+   workflow, verify all signatures/packages, clean-install/update/uninstall
+   and Aquilum data migration smoke tests on every platform, and close
+   signing/notarization items before wider stable distribution.
 3. **Next product/UI slice**: after native unloading, pick the next P2 idea
    from [`VISION.ru.md`](VISION.ru.md) (e.g. local product measurements) or
    [`ROADMAP.md`](ROADMAP.md).
