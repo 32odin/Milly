@@ -33,11 +33,12 @@ health (architecture and source checks only; no workspace dependencies)
 | `fling` (`milly-fling`) | Pure fling and inertia physics for touch/touchpad scrolling: trail sampling/prediction, spline fling and Windows glide release curves (ADR-0046) | none |
 | `ime` (`milly-ime`) | Pure Android IME synchronization state: UTF-16/UTF-8 state mapping, editor mirror, session message handling and editor-neutral edits (ADR-0047) | none |
 | `time` (`milly-time`) | Pure date/time formatting, localized calendar names and `{{date}}`/`{{time}}` template placeholders (ADR-0048); shared by core date formatting and native UI adapters | chrono |
+| `keymap` (`milly-keymap`) | Masonry-facing input mapping without widgets/theme/host (ADR-0049): command table, chord matching and labels, layout-independent shortcut keys, pointer helpers and gesture constants; `installed` feature gates developer commands | masonry (input types) |
 | `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync` and localized calendar names from `time` | `content`, `sync`, `time` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
 | `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
-| `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `editor`, `editor-ui`, `graph`, `fling`, `ime`, `time`, `content`, `export`, `core`, built-in plugins |
+| `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `editor`, `editor-ui`, `graph`, `fling`, `ime`, `time`, `keymap`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
 | `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history/edit derivation, document line index/interned block cache/Fenwick heights/sparse cache/checkpoint tracking/line walker/scan batching, Markdown table model/parse/serialize/merge/move/column fitting/widget navigation/selection text/reorder gaps/context commands, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection/toggle/highlight-change helpers, ATX heading closing-hash detection and reveal rules, Markdown block classification/state/items/callouts/frames, outline/list item continuation/renumbering helpers, caret text primitives (grapheme boundaries, erase, around, surrounding excerpt), bracket/quote pairing and suggestion-context helpers, pure layout height estimation, window geometry, line-range/fold queries including span merging and aligned-slot computation; layout and widgets still live in `native/src/ui/editor` | `content` |
 | `editor-ui` (`milly-editor-ui`) | Masonry/Parley-facing editor presentation primitives without app theme/token/host dependencies (ADR-0044); currently `Fonts`, frame layout math, Parley paint geometry/background range filling and the masonry-aligned media line model; native keeps theme/token adapters and re-exports | `editor`, `content` (optional) + masonry |
@@ -174,8 +175,11 @@ The target is a thin core with small focused crates; the existing `native` and
    names and template placeholders in `milly-time` (ADR-0048) — `native`
    passes the current UI language through thin `dates.rs`/`placeholders.rs`
    adapters and `aquilum-core` re-exports `milly_time::calendar` for existing
-   core paths. Next: other pure helpers with no Masonry/theme/host
-   dependencies.
+   core paths; and input mapping in `milly-keymap` (ADR-0049) — command table,
+   chord matching/labels, shortcut-key layout handling, pointer helpers and
+   gesture constants, with `native/src/ui/keymap.rs` as a re-export adapter
+   and `installed` feature forwarding. Next: other helpers without
+   host/widget/theme dependencies.
 
 ## Related documents
 

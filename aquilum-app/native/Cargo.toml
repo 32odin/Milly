@@ -28,7 +28,7 @@ entitlements = "packaging/entitlements.plist"
 linuxdeployPlugins = { gstreamer = "https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gstreamer/432af639725bc8b99df12351e86bb2e8a6b3585f/linuxdeploy-plugin-gstreamer.sh" }
 
 [features]
-installed = []
+installed = ["milly-keymap/installed"]
 memory-probe = []
 
 [dependencies]
@@ -39,8 +39,8 @@ milly-editor = { path = "../editor" }
 milly-editor-ui = { path = "../editor-ui" }
 milly-graph = { path = "../graph" }
 milly-fling = { path = "../fling" }
-milly-ime = { path = "../ime" }
 milly-time = { path = "../time" }
+milly-keymap = { path = "../keymap" }
 milly-plugin-system = { path = "../plugin-system" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }
@@ -97,6 +97,7 @@ arboard = { version = "3", default-features = false, features = ["image-data", "
 rfd = "0.16"
 
 [target.'cfg(target_os = "android")'.dependencies]
+milly-ime = { path = "../ime" }
 winit = { version = "=0.31.0-beta.3", features = ["android-game-activity"] }
 jni = "0.22"
 ndk = { version = "0.9", default-features = false, features = ["rwh_06", "nativewindow"] }
@@ -136,4 +137,5 @@ wuff = "0.2.9"
 write-fonts = { version = "0.50", features = ["read"] }
 
 [dev-dependencies]
+milly-ime = { path = "../ime" }
 tempfile = "3"

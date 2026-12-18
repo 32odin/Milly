@@ -1,3 +1,10 @@
+//! Milly keyboard, pointer and gesture command mapping.
+//!
+//! The crate owns the command table, chord matching, pointer/gesture helpers
+//! and fling-adjacent gesture constants. It depends only on Masonry's input
+//! types; widgets, host event routing, i18n and platform shell decisions stay
+//! in `aquilum-native`.
+
 mod chord;
 pub mod gesture;
 pub mod pointer;
@@ -10,7 +17,7 @@ use masonry::core::keyboard::{Code, Key, KeyState, Modifiers};
 
 pub use chord::{action, action_key, extend, typing};
 pub use gesture::Gesture;
-use table::BINDINGS;
+pub use table::{BINDINGS, Binding};
 
 /// Respect layout letters; retain physical shortcuts for non-Latin layouts.
 pub fn shortcut_key(key: Key, code: Code, modifiers: Modifiers) -> Key {
@@ -25,11 +32,35 @@ pub fn shortcut_key(key: Key, code: Code, modifiers: Modifiers) -> Key {
         return Key::Character(",".into());
     }
     const LETTERS: [Code; 26] = [
-        Code::KeyA, Code::KeyB, Code::KeyC, Code::KeyD, Code::KeyE, Code::KeyF, Code::KeyG, Code::KeyH, Code::KeyI,
-        Code::KeyJ, Code::KeyK, Code::KeyL, Code::KeyM, Code::KeyN, Code::KeyO, Code::KeyP, Code::KeyQ, Code::KeyR,
-        Code::KeyS, Code::KeyT, Code::KeyU, Code::KeyV, Code::KeyW, Code::KeyX, Code::KeyY, Code::KeyZ,
+        Code::KeyA,
+        Code::KeyB,
+        Code::KeyC,
+        Code::KeyD,
+        Code::KeyE,
+        Code::KeyF,
+        Code::KeyG,
+        Code::KeyH,
+        Code::KeyI,
+        Code::KeyJ,
+        Code::KeyK,
+        Code::KeyL,
+        Code::KeyM,
+        Code::KeyN,
+        Code::KeyO,
+        Code::KeyP,
+        Code::KeyQ,
+        Code::KeyR,
+        Code::KeyS,
+        Code::KeyT,
+        Code::KeyU,
+        Code::KeyV,
+        Code::KeyW,
+        Code::KeyX,
+        Code::KeyY,
+        Code::KeyZ,
     ];
-    if action(modifiers) && !modifiers.alt()
+    if action(modifiers)
+        && !modifiers.alt()
         && matches!(&key, Key::Character(text) if !text.is_ascii())
         && let Some(index) = LETTERS.iter().position(|&letter| letter == code)
     {
@@ -175,7 +206,15 @@ pub enum Command {
 
 impl Command {
     pub fn repeats(self) -> bool {
-        matches!(self, Command::ZoomIn | Command::ZoomOut | Command::NextTab | Command::PreviousTab | Command::Back | Command::Forward)
+        matches!(
+            self,
+            Command::ZoomIn
+                | Command::ZoomOut
+                | Command::NextTab
+                | Command::PreviousTab
+                | Command::Back
+                | Command::Forward
+        )
     }
 }
 
@@ -183,13 +222,21 @@ pub fn command(scopes: &[Scope], key: &Key, modifiers: Modifiers) -> Option<Comm
     BINDINGS
         .iter()
         .filter(|binding| scopes.contains(&binding.scope))
-        .find(|binding| binding.chords.iter().chain(binding.hidden).any(|chord| chord.matches(key, modifiers)))
+        .find(|binding| {
+            binding
+                .chords
+                .iter()
+                .chain(binding.hidden)
+                .any(|chord| chord.matches(key, modifiers))
+        })
         .map(|binding| binding.command)
 }
 
 pub fn pressed(scopes: &[Scope], event: &TextEvent) -> Option<Command> {
     match event {
-        TextEvent::Keyboard(key) if key.state == KeyState::Down => command(scopes, &key.key, key.modifiers),
+        TextEvent::Keyboard(key) if key.state == KeyState::Down => {
+            command(scopes, &key.key, key.modifiers)
+        }
         _ => None,
     }
 }
@@ -199,17 +246,33 @@ pub fn closes(key: &Key, modifiers: Modifiers) -> bool {
 }
 
 pub fn gesture(scopes: &[Scope], gesture: Gesture) -> Option<Command> {
-    BINDINGS.iter().filter(|binding| scopes.contains(&binding.scope)).find(|binding| binding.gestures.contains(&gesture)).map(|binding| binding.command)
+    BINDINGS
+        .iter()
+        .filter(|binding| scopes.contains(&binding.scope))
+        .find(|binding| binding.gestures.contains(&gesture))
+        .map(|binding| binding.command)
 }
 
 pub fn label(scope: Scope, command: Command) -> String {
-    BINDINGS.iter().filter(|b| b.scope == scope && b.command == command).flat_map(|b| b.chords).filter(|c| c.here()).map(chord::Chord::label).collect::<Vec<_>>().join(" / ")
+    BINDINGS
+        .iter()
+        .filter(|b| b.scope == scope && b.command == command)
+        .flat_map(|b| b.chords)
+        .filter(|c| c.here())
+        .map(chord::Chord::label)
+        .collect::<Vec<_>>()
+        .join(" / ")
 }
 
 pub fn groups() -> Vec<(&'static str, Vec<(&'static str, String)>)> {
     let mut groups: Vec<(&'static str, Vec<(&'static str, String)>)> = Vec::new();
     for binding in BINDINGS {
-        let chords: Vec<String> = binding.chords.iter().filter(|c| c.here()).map(chord::Chord::label).collect();
+        let chords: Vec<String> = binding
+            .chords
+            .iter()
+            .filter(|c| c.here())
+            .map(chord::Chord::label)
+            .collect();
         if chords.is_empty() {
             continue;
         }
@@ -217,7 +280,11 @@ pub fn groups() -> Vec<(&'static str, Vec<(&'static str, String)>)> {
         if groups.last().is_none_or(|(last, _)| *last != title) {
             groups.push((title, Vec::new()));
         }
-        groups.last_mut().expect("группа").1.push((binding.label, chords.join(" / ")));
+        groups
+            .last_mut()
+            .expect("группа")
+            .1
+            .push((binding.label, chords.join(" / ")));
     }
     groups
 }

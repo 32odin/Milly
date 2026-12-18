@@ -30,10 +30,6 @@ impl Platform {
         }
     }
 
-    pub const fn is_mac(self) -> bool {
-        matches!(self, Platform::MacOs)
-    }
-
     pub const fn is_mobile(self) -> bool {
         matches!(self, Platform::Android)
     }

@@ -320,6 +320,7 @@ dependencies = [
  "milly-graph",
  "milly-ime",
  "milly-kernel",
+ "milly-keymap",
  "milly-plugin-bases",
  "milly-plugin-books",
  "milly-plugin-dataview",
@@ -3053,6 +3054,13 @@ dependencies = [
  "milly-api",
  "mlua",
  "tempfile",
+]
+
+[[package]]
+name = "milly-keymap"
+version = "0.1.0"
+dependencies = [
+ "masonry",
 ]
 
 [[package]]

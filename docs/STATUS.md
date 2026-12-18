@@ -64,6 +64,14 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Keymap crate (`milly-keymap`):** all keyboard shortcuts, scope commands,
+  chord matching/labels, layout-independent `shortcut_key`, pointer helpers
+  and gesture constants now live in the Masonry-facing `milly-keymap` crate
+  (ADR-0049), which depends only on Masonry input types and carries the
+  `installed` feature. `native/src/ui/keymap.rs` is a re-export adapter; the
+  i18n shortcut-label test stays in native and unused `Platform::is_mac` was
+  removed. `milly-keymap` fmt/clippy/8 tests, native `ui::keymap` test, default
+  and `installed` feature checks and the full health audit pass.
 - **Pure time crate (`milly-time`):** localized calendar names (moved from
   `core/src/text/calendar.rs` and re-exported by core), epoch/clock helpers,
   localized date/time formatting and `{{date}}`/`{{time}}` template

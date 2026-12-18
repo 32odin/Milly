@@ -1,7 +1,9 @@
 use masonry::core::keyboard::Modifiers;
 use masonry::core::{CursorIcon, PointerButton, PointerType};
 
-use super::gesture::{DRAG_SLOP, PAGE_ZONE, PAGE_ZONE_MAX, PAGE_ZONE_MIN, TOUCH_EDGE, TOUCH_REACH, TOUCH_SLOP};
+use super::gesture::{
+    DRAG_SLOP, PAGE_ZONE, PAGE_ZONE_MAX, PAGE_ZONE_MIN, TOUCH_EDGE, TOUCH_REACH, TOUCH_SLOP,
+};
 
 pub fn press(button: Option<PointerButton>) -> bool {
     matches!(button, None | Some(PointerButton::Primary))
@@ -44,16 +46,33 @@ pub fn sideways(modifiers: Modifiers) -> bool {
 }
 
 pub fn drag_slop(pointer: PointerType) -> f64 {
-    if pointer == PointerType::Touch { TOUCH_SLOP } else { DRAG_SLOP }
+    if pointer == PointerType::Touch {
+        TOUCH_SLOP
+    } else {
+        DRAG_SLOP
+    }
 }
 
 pub fn drags(cursor: CursorIcon) -> bool {
     use CursorIcon::*;
-    matches!(cursor, Grab | Grabbing | Move | ColResize | RowResize | EwResize | NsResize | NwseResize | NeswResize)
+    matches!(
+        cursor,
+        Grab | Grabbing
+            | Move
+            | ColResize
+            | RowResize
+            | EwResize
+            | NsResize
+            | NwseResize
+            | NeswResize
+    )
 }
 
 pub fn thumb(cursor: CursorIcon) -> bool {
-    matches!(cursor, CursorIcon::Grab | CursorIcon::Grabbing | CursorIcon::NwseResize)
+    matches!(
+        cursor,
+        CursorIcon::Grab | CursorIcon::Grabbing | CursorIcon::NwseResize
+    )
 }
 
 pub fn holds(cursor: CursorIcon) -> bool {
@@ -61,7 +80,11 @@ pub fn holds(cursor: CursorIcon) -> bool {
 }
 
 pub fn shown(cursor: CursorIcon) -> CursorIcon {
-    if matches!(cursor, CursorIcon::Grab | CursorIcon::ContextMenu) { CursorIcon::Default } else { cursor }
+    if matches!(cursor, CursorIcon::Grab | CursorIcon::ContextMenu) {
+        CursorIcon::Default
+    } else {
+        cursor
+    }
 }
 
 pub fn selects(cursor: CursorIcon) -> bool {
@@ -69,11 +92,19 @@ pub fn selects(cursor: CursorIcon) -> bool {
 }
 
 pub fn edge(pointer: PointerType) -> f64 {
-    if pointer == PointerType::Touch { TOUCH_EDGE } else { 0.0 }
+    if pointer == PointerType::Touch {
+        TOUCH_EDGE
+    } else {
+        0.0
+    }
 }
 
 pub fn page_zone(pointer: PointerType, width: f64) -> f64 {
-    if pointer == PointerType::Touch { width / 3.0 } else { (width * PAGE_ZONE).clamp(PAGE_ZONE_MIN, PAGE_ZONE_MAX) }
+    if pointer == PointerType::Touch {
+        width / 3.0
+    } else {
+        (width * PAGE_ZONE).clamp(PAGE_ZONE_MIN, PAGE_ZONE_MAX)
+    }
 }
 
 pub fn pages_track(pointer: PointerType) -> bool {
@@ -89,5 +120,9 @@ pub fn grips(pointer: PointerType) -> bool {
 }
 
 pub fn reach(pointer: PointerType) -> f64 {
-    if pointer == PointerType::Touch { TOUCH_REACH } else { 0.0 }
+    if pointer == PointerType::Touch {
+        TOUCH_REACH
+    } else {
+        0.0
+    }
 }

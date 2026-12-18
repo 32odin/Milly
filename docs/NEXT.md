@@ -5,7 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Time crate extraction** — localized calendar names moved out
+- Last slice: **Keymap crate extraction** — the command table, chord
+  matching/labels, layout-independent shortcut keys, pointer helpers and
+  gesture constants moved from `native/src/ui/keymap` into the Masonry-facing
+  `milly-keymap` crate (ADR-0049) with an `installed` feature forwarded from
+  native; `native/src/ui/keymap.rs` is a re-export adapter, the translation
+  coverage test stays native, and unused `Platform::is_mac` was removed.
+  `milly-keymap` fmt, clippy and 8 tests, native `ui::keymap` test, default and
+  `--features installed` checks and the full health audit pass.
+- Previous slice: **Time crate extraction** — localized calendar names moved out
   of `core`, and `native`'s date/time formatting and `{{date}}`/`{{time}}`
   template placeholders moved into the pure `milly-time` crate (ADR-0048),
   which depends only on `chrono`. `native/src/{dates,placeholders}.rs` keep

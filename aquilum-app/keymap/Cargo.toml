@@ -1,0 +1,18 @@
+[package]
+name = "milly-keymap"
+version = "0.1.0"
+description = "Milly keyboard, pointer and gesture command mapping using Masonry input types"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[features]
+installed = []
+
+[dependencies]
+masonry = { git = "https://github.com/linebender/xilem", rev = "271a27a6d4a930f7878d404f9014e3c50a3a9b88", default-features = false }
+
+[lints]
+workspace = true

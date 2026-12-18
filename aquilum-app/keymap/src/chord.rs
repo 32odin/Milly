@@ -1,6 +1,6 @@
 use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 
-const MAC: bool = crate::ui::platform::Platform::CURRENT.is_mac();
+const MAC: bool = cfg!(target_os = "macos");
 
 pub fn action_key() -> &'static str {
     if MAC { "⌘" } else { "Ctrl" }
@@ -37,15 +37,33 @@ pub struct Chord {
 }
 
 pub const fn letter(c: char) -> Chord {
-    Chord { name: Name::Char(c), action: false, ctrl: false, alt: false, shift: Shift::No, os: Os::All }
+    Chord {
+        name: Name::Char(c),
+        action: false,
+        ctrl: false,
+        alt: false,
+        shift: Shift::No,
+        os: Os::All,
+    }
 }
 
 pub const fn named(key: NamedKey) -> Chord {
-    Chord { name: Name::Named(key), action: false, ctrl: false, alt: false, shift: Shift::No, os: Os::All }
+    Chord {
+        name: Name::Named(key),
+        action: false,
+        ctrl: false,
+        alt: false,
+        shift: Shift::No,
+        os: Os::All,
+    }
 }
 
 pub fn action(modifiers: Modifiers) -> bool {
-    if MAC { modifiers.meta() } else { modifiers.ctrl() }
+    if MAC {
+        modifiers.meta()
+    } else {
+        modifiers.ctrl()
+    }
 }
 
 pub fn extend(modifiers: Modifiers) -> bool {
@@ -58,7 +76,10 @@ pub fn typing(modifiers: Modifiers) -> bool {
 
 impl Chord {
     pub const fn action(self) -> Self {
-        Chord { action: true, ..self }
+        Chord {
+            action: true,
+            ..self
+        }
     }
 
     pub const fn ctrl(self) -> Self {
@@ -70,11 +91,17 @@ impl Chord {
     }
 
     pub const fn shift(self) -> Self {
-        Chord { shift: Shift::Yes, ..self }
+        Chord {
+            shift: Shift::Yes,
+            ..self
+        }
     }
 
     pub const fn any_shift(self) -> Self {
-        Chord { shift: Shift::Any, ..self }
+        Chord {
+            shift: Shift::Any,
+            ..self
+        }
     }
 
     pub const fn only(self, os: Os) -> Self {
@@ -91,17 +118,28 @@ impl Chord {
 
     pub fn matches(&self, key: &Key, modifiers: Modifiers) -> bool {
         let name = match (self.name, key) {
-            (Name::Char(c), Key::Character(text)) => text.chars().eq(c.to_lowercase()) || text.chars().eq(c.to_uppercase()),
+            (Name::Char(c), Key::Character(text)) => {
+                text.chars().eq(c.to_lowercase()) || text.chars().eq(c.to_uppercase())
+            }
             (Name::Named(want), Key::Named(got)) => want == *got,
             _ => false,
         };
-        let (ctrl, meta) = if MAC { (self.ctrl, self.action) } else { (self.ctrl || self.action, false) };
+        let (ctrl, meta) = if MAC {
+            (self.ctrl, self.action)
+        } else {
+            (self.ctrl || self.action, false)
+        };
         let shift = match self.shift {
             Shift::No => !modifiers.shift(),
             Shift::Yes => modifiers.shift(),
             Shift::Any => true,
         };
-        self.here() && name && shift && modifiers.ctrl() == ctrl && (!MAC || modifiers.meta() == meta) && modifiers.alt() == self.alt
+        self.here()
+            && name
+            && shift
+            && modifiers.ctrl() == ctrl
+            && (!MAC || modifiers.meta() == meta)
+            && modifiers.alt() == self.alt
     }
 
     pub fn label(&self) -> String {
