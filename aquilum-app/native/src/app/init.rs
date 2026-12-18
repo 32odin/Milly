@@ -35,7 +35,7 @@ impl App {
         let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
         let (vault_profile, profile_error) =
             crate::vault_profile::VaultProfile::load(workspace.root.folder());
-        let (vault_theme, theme_error) = crate::vault_theme::VaultTheme::load(
+        let (vault_theme, theme_error) = crate::vault_theme::load(
             workspace.root.folder(),
             vault_profile.appearance.theme.as_deref(),
         );

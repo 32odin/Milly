@@ -31,6 +31,7 @@ task explicitly needs it.
 | Encrypted app-level secret store (envelope, atomic persistence) | `aquilum-app/secrets/src/lib.rs` | `native/src/secrets.rs` DPAPI adapter, `native/src/app/{init,plugins}.rs`, `native/src/app/settings/github.rs` | `cargo test -p milly-secrets`, `cargo test -p aquilum-native secret` |
 | Book parsing / reading flow (DOM, FB2/EPUB/MOBI, CFI, hyphenation) | `aquilum-app/reader/src/lib.rs` | `native/src/reader/mod.rs` adapter, `native/src/reader/{page,pdf,quotes,session}/*` | `cargo test -p milly-reader`, `cargo test -p aquilum-native reader` |
 | Cover pattern CSS parser/rasterizer (colors, calc, gradients, catalogue, tiling) | `aquilum-app/cover/src/lib.rs` | `native/src/cover/raster.rs` adapter, `native/src/cover/{mod,motion,jobs}.rs` | `cargo test -p milly-cover`, `cargo test -p aquilum-native cover` |
+| Per-vault custom theme (TOML, Obsidian import, validation, contrast) | `aquilum-app/theme/src/lib.rs` | `native/src/vault_theme.rs` adapter, `native/src/ui/theme/colors.rs` shared parse/contrast, `docs/VAULT-PROFILE.md` | `cargo test -p milly-theme`, `cargo test -p aquilum-native vault_theme` |
 | Pure sync protocol primitives | `aquilum-app/sync/src/lib.rs` | `core/src/sync/{remote,decide,progress,records,view,scan,oauth,account,dropbox,yandex}.rs`, `core/src/lib.rs` server alias; `core/src/search/note_date.rs` time delegate, `core/src/sync/dropbox/hash.rs` re-exports/adapters (remote contract/errors, HTTP retry/dialect and SQLite records store included) | `cargo test -p milly-sync`, `cargo test -p aquilum-core --lib sync::` |
 | Byte-content abstraction / hashing | `aquilum-app/content/src/content.rs` | `core/src/text/mod.rs` re-export, `native/src/rope.rs` Content impl | `cargo test -p milly-content`, `cargo test -p aquilum-core text::` |
 | Image captions / figures | `content/src/lib.rs` | `native/src/ui/editor/embed/media/*`, `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p milly-content`, `cargo test -p aquilum-native embed::media` |
@@ -99,8 +100,9 @@ cargo deny check
 - `native` is still a large monolith. Extract pure logic into focused crates
   (`milly-content` / `milly-export` / `milly-graph` / `milly-fling` /
   `milly-ime` / `milly-time` / `milly-keymap` / `milly-secrets` /
-  `milly-reader` / `milly-cover` / `milly-plugin-system`) alongside it, not by
-  mass moves; `native/src/{graph,fling,ime_sync,dates,placeholders,secrets}.rs`,
+  `milly-reader` / `milly-cover` / `milly-theme` / `milly-plugin-system`)
+  alongside it, not by mass moves;
+  `native/src/{graph,fling,ime_sync,dates,placeholders,secrets,vault_theme}.rs`,
   `native/src/ui/keymap.rs`, `native/src/reader/mod.rs` and
   `native/src/cover/raster.rs` are the thin adapters for the extracted crates.
 - Figure numbering lives in `milly-content` (`FigureIndex`) for exports; the

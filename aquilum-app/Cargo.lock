@@ -331,6 +331,7 @@ dependencies = [
  "milly-plugin-system",
  "milly-reader",
  "milly-secrets",
+ "milly-theme",
  "milly-time",
  "minisign-verify",
  "ndk",
@@ -3183,6 +3184,16 @@ dependencies = [
  "tempfile",
  "ureq",
  "url",
+]
+
+[[package]]
+name = "milly-theme"
+version = "0.1.0"
+dependencies = [
+ "atomic-write-file",
+ "serde",
+ "tempfile",
+ "toml",
 ]
 
 [[package]]

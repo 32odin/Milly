@@ -86,7 +86,7 @@ impl App {
             .unwrap_or(&config.ui.primary_color);
         let contrast = &config.ui.contrast;
         let night = if let Some(custom) = &self.vault_theme {
-            custom.apply_with_contrast(accent, contrast);
+            crate::vault_theme::apply_with_contrast(custom, accent, contrast);
             if custom.dark() { "dark" } else { "light" }
         } else {
             theme::apply_setting_with_contrast(theme, self.system_dark, accent, contrast);

@@ -8,7 +8,7 @@ use std::path::Path;
 
 use base64::Engine as _;
 
-pub use milly_secrets::{FILE, KEY_FILE, SecretStore};
+pub use milly_secrets::{KEY_FILE, SecretStore};
 
 /// Open the app-wide secret store, loading or creating the protected OS key.
 pub fn open(data_dir: &Path) -> SecretStore {

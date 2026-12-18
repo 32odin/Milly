@@ -110,14 +110,7 @@ pub fn highlight(color: HighlightColor) -> Color {
     }
 }
 
-pub fn parse_hex(raw: &str) -> Option<[u8; 3]> {
-    let hex = raw.trim().strip_prefix('#').unwrap_or(raw.trim());
-    if hex.len() != 6 || !hex.is_ascii() {
-        return None;
-    }
-    let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).ok();
-    Some([byte(0)?, byte(2)?, byte(4)?])
-}
+pub use milly_theme::parse_hex;
 
 fn recolored(dark: bool, rgb: [u8; 3]) -> Arc<Theme> {
     let mut cache = RECOLORED.lock().unwrap_or_else(|e| e.into_inner());
@@ -137,20 +130,8 @@ fn recolored(dark: bool, rgb: [u8; 3]) -> Arc<Theme> {
     theme
 }
 
-fn luminance(color: Color) -> f64 {
-    let linear = |channel: f32| {
-        let channel = f64::from(channel);
-        if channel <= 0.04045 { channel / 12.92 } else { ((channel + 0.055) / 1.055).powf(2.4) }
-    };
-    let [r, g, b, _] = color.components;
-    0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
-}
-
 pub(crate) fn contrast(text: Color, background: Color) -> f64 {
-    let alpha = text.components[3];
-    let shown = Color::new(std::array::from_fn(|i| if i == 3 { 1.0 } else { text.components[i] * alpha + background.components[i] * (1.0 - alpha) }));
-    let (a, b) = (luminance(shown), luminance(background));
-    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    milly_theme::contrast(text.components, background.components)
 }
 
 pub(super) fn themed(dark: bool, rgb: [u8; 3]) -> Arc<Theme> {

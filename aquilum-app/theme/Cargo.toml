@@ -1,0 +1,20 @@
+[package]
+name = "milly-theme"
+version = "0.1.0"
+description = "Pure Milly per-vault theme model: TOML load/save, Obsidian CSS import and palette validation"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[dependencies]
+atomic-write-file = "0.3.0"
+serde.workspace = true
+toml = "1"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

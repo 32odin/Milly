@@ -199,17 +199,17 @@ fn appearance_exports_a_validated_starter_theme_from_the_current_palette() {
     let vault = h.vault.path().to_path_buf();
     h.app.show_settings(&mut h.root, Section::Ui);
     h.settle();
-    let expected = crate::vault_theme::VaultTheme::starter(crate::ui::theme::is_dark(), &crate::ui::theme::current());
+    let expected = crate::vault_theme::starter(crate::ui::theme::is_dark(), &crate::ui::theme::current());
     let export = h.binding("export starter theme", |b| matches!(b, Binding::Button(Action::ExportTheme)));
     h.act(export, crate::ui::widgets::Pressed);
     h.settle();
 
     let path = vault.join(".milly/themes/starter/theme.toml");
     assert!(path.is_file(), "starter theme was not written: {}", path.display());
-    let (loaded, error) = crate::vault_theme::VaultTheme::load(Some(&vault), Some("starter"));
+    let (loaded, error) = crate::vault_theme::load(Some(&vault), Some("starter"));
     assert_eq!(error, None);
     let theme = loaded.expect("starter theme loads");
-    let validation = theme.validate();
+    let validation = crate::vault_theme::validate(&theme);
     assert!(validation.passed() && validation.warnings.is_empty(), "{validation:?}");
     assert_eq!(theme, expected);
     match h.app.notices.head() {

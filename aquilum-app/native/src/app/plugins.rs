@@ -174,7 +174,7 @@ impl App {
             report!("Профиль vault не загружен: {error}");
             return;
         }
-        let (theme, theme_error) = crate::vault_theme::VaultTheme::load(
+        let (theme, theme_error) = crate::vault_theme::load(
             self.workspace.root.folder(),
             profile.appearance.theme.as_deref(),
         );

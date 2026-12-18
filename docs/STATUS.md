@@ -64,6 +64,14 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Vault theme crate (`milly-theme`):** per-vault theme TOML model,
+  path/name rules, Obsidian CSS import, validation over supplied light/dark
+  base palettes, atomic save and shared `parse_hex`/WCAG `contrast` helpers
+  moved into the pure `milly-theme` crate (ADR-0054). `native/src/vault_theme.rs`
+  is a thin adapter for token-derived bases and token application;
+  `ui/theme/colors.rs` reuses the shared parse/contrast helpers. `milly-theme`
+  fmt/clippy/7 tests, native vault-theme/appearance tests and the full health
+  audit pass.
 - **Cover rasterizer in `milly-cover`:** pattern preparation, gradient/conic
   sampling, tiling, cell rendering and scanline rasterization moved from
   `native/src/cover/raster` into `milly-cover::raster`; `aquilum_core::threads`

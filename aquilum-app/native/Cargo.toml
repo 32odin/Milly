@@ -44,6 +44,7 @@ milly-keymap = { path = "../keymap" }
 milly-secrets = { path = "../secrets" }
 milly-reader = { path = "../reader" }
 milly-cover = { path = "../cover" }
+milly-theme = { path = "../theme" }
 milly-plugin-system = { path = "../plugin-system" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }

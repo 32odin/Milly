@@ -5,7 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Cover rasterizer into `milly-cover`** — pattern preparation,
+- Last slice: **Vault theme crate extraction** — the pure per-vault theme
+  model (TOML load/save, path/name rules, Obsidian CSS import), validation
+  over supplied light/dark base palettes, and shared `parse_hex`/WCAG
+  `contrast` helpers moved into the pure `milly-theme` crate (ADR-0054).
+  `native/src/vault_theme.rs` is a thin adapter supplying token-derived bases
+  and applying themes to UI tokens; `ui/theme/colors.rs` reuses the shared
+  parse/contrast helpers. `milly-theme` fmt, clippy and 7 tests, native
+  vault-theme/appearance tests and the full health audit pass.
+- Previous slice: **Cover rasterizer into `milly-cover`** — pattern preparation,
   gradient/conic sampling, tiling, cell rendering and scanline rasterization
   moved from `native/src/cover/raster` into `milly-cover::raster`; core thread
   helpers were replaced by up to two scoped `std` workers from
@@ -259,11 +267,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next extract the pure `vault_theme`
-   parsing/validation layer (theme TOML model, color validation/contrast
-   checks and Obsidian CSS import) into a focused crate, keeping token
-   application and theme UI in `native`; then inspect other
-   host-independent helpers. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
+1. **Continue unloading `native`**: next extract the pure plugin-update
+   permission diff (`native/src/plugin_update.rs`) into
+   `milly-plugin-system`, leaving localized permission labels and UI in
+   `native`; then inspect other host-independent helpers. See
+   [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.

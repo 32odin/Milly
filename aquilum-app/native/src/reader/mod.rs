@@ -7,5 +7,7 @@ pub mod session;
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub use milly_reader::{Book, Dom, NodeId, Point, Section, flow, hyphen, title};
+pub use milly_reader::{Book, flow, hyphen, title};
 pub(crate) use milly_reader::cfi;
+#[cfg(test)]
+pub(crate) use milly_reader::Point;
