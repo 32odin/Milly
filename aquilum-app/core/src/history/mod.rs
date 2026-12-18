@@ -1,5 +1,6 @@
 pub mod changes;
 pub mod delta;
+pub mod diff;
 pub mod milestone;
 pub mod rebuild;
 pub mod revert;

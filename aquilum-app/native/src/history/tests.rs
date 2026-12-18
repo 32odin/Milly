@@ -5,17 +5,7 @@ use aquilum_core::history::Source;
 
 use aquilum_core::history::service::VersionView;
 
-use super::{Change, PAGE_SIZE, diff, hunk_lines, page, restore, revert, view};
-
-#[test]
-fn diff_marks_added_and_removed_lines() {
-    let lines = diff(Some("a\nb\nc"), "a\nB\nc\nd");
-    let kinds: Vec<_> = lines.iter().map(|(k, l)| (*k, l.as_str())).collect();
-    assert_eq!(
-        kinds,
-        [(Change::Same, "a"), (Change::Removed, "b"), (Change::Added, "B"), (Change::Same, "c"), (Change::Added, "d")]
-    );
-}
+use super::{PAGE_SIZE, page, restore, revert, view};
 
 fn with_versions(initial: &str, edits: &[(&str, Source)]) -> (tempfile::TempDir, tempfile::TempDir, std::sync::Arc<Core>, std::path::PathBuf) {
     let vault = crate::test_dir::tempdir();
@@ -44,19 +34,6 @@ fn restore_and_revert_rewrite_note() {
     assert!(restore(&core, &note, with_three).unwrap());
     assert_eq!(std::fs::read_to_string(&note).unwrap(), "один\nдва\nтри\n");
     core.shutdown();
-}
-
-#[test]
-fn a_big_version_shows_only_its_changed_lines() {
-    let hunk = aquilum_core::history::changes::Hunk {
-        before: "раз\nдва ".to_owned(),
-        removed: "три".to_owned(),
-        added: "ТРИ".to_owned(),
-        after: " конец\nчетыре\n".to_owned(),
-    };
-    let lines = hunk_lines(&[hunk]);
-    let kinds: Vec<_> = lines.iter().map(|(k, l)| (*k, l.as_str())).collect();
-    assert_eq!(kinds, [(Change::Same, "раз"), (Change::Removed, "два три конец"), (Change::Added, "два ТРИ конец"), (Change::Same, "четыре")]);
 }
 
 #[test]

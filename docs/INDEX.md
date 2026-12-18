@@ -39,6 +39,7 @@ task explicitly needs it.
 | Vault path helpers (join/relative/absolute/percent decode/Android tree folders) | `aquilum-app/core/src/paths.rs` | `native/src/paths.rs` adapter, `native/src/{navigation,session,vault_files}.rs`, `native/src/android/documents.rs` | `cargo test -p aquilum-core paths::` |
 | Query ranking (prefix-first, case-insensitive) | `aquilum-app/core/src/text/rank.rs` | `native/src/rank.rs` adapter, `native/src/{cover\mod,ui\menu\layer}.rs`, `core/src/frontmatter\mod.rs` | `cargo test -p aquilum-core text::rank` |
 | Vault frontmatter keys, field parsing/setters, templates and page parsing | `aquilum-app/core/src/frontmatter/{mod,fields}.rs` | `native/src/frontmatter.rs` adapter, `native/src/app/{book,reader,note_page,templates}/*`, `native/src/ui/editor/*` | `cargo test -p aquilum-core frontmatter` |
+| History diff presentation (line changes, hunk expansion) | `aquilum-app/core/src/history/diff.rs` | `native/src/history/diff.rs` adapter, `native/src/app/history/version.rs`, `native/src/ui/backlinks/version.rs` | `cargo test -p aquilum-core history::diff` |
 | Pure sync protocol primitives | `aquilum-app/sync/src/lib.rs` | `core/src/sync/{remote,decide,progress,records,view,scan,oauth,account,dropbox,yandex}.rs`, `core/src/lib.rs` server alias; `core/src/search/note_date.rs` time delegate, `core/src/sync/dropbox/hash.rs` re-exports/adapters (remote contract/errors, HTTP retry/dialect and SQLite records store included) | `cargo test -p milly-sync`, `cargo test -p aquilum-core --lib sync::` |
 | Byte-content abstraction / hashing | `aquilum-app/content/src/content.rs` | `core/src/text/mod.rs` re-export, `native/src/rope.rs` Content impl | `cargo test -p milly-content`, `cargo test -p aquilum-core text::` |
 | Image captions / figures | `content/src/lib.rs` | `native/src/ui/editor/embed/media/*`, `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p milly-content`, `cargo test -p aquilum-native embed::media` |
@@ -111,9 +112,9 @@ cargo deny check
   `milly-replay` / `milly-i18n` / `milly-plugin-system`) alongside it, not by
   mass moves;
   `native/src/{graph,fling,ime_sync,dates,placeholders,secrets,vault_theme,replay,stats,metrics,i18n,paths,rank,frontmatter}.rs`,
-  `native/src/ui/{keymap,motion}.rs`, `native/src/reader/mod.rs` and
-  `native/src/cover/{raster,motion}.rs` are the thin adapters for the
-  extracted crates.
+  `native/src/ui/{keymap,motion}.rs`, `native/src/history/diff.rs`,
+  `native/src/reader/mod.rs` and `native/src/cover/{raster,motion}.rs` are the
+  thin adapters for the extracted crates.
 - Figure numbering lives in `milly-content` (`FigureIndex`) for exports; the
   editor still has its own `Document::figure_number`. Keep the two scans aligned.
 - Plugin lifecycle/subscriptions are owned by `milly-plugin-system` and the
