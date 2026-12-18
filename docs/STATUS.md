@@ -64,6 +64,12 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Replay/metrics crate (`milly-replay`):** measurement summaries (`mean`,
+  `percentiles`, `mb`) and deterministic replay scenarios (`Replay`, `Kind`,
+  `Step`, frame accumulation, JSON summary) moved from
+  `native/src/{stats,replay}.rs` into the dependency-free `milly-replay`
+  crate (ADR-0056); native adapters re-export them. `milly-replay`
+  fmt/clippy/3 tests and the full health audit pass.
 - **Motion profile crate (`milly-motion`):** the pure UI animation profile
   runtime (`Style`, thread-local active style, duration/travel scaling and
   progress helpers) moved into the dependency-free `milly-motion` crate

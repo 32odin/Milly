@@ -5,7 +5,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Motion profile crate extraction** — the pure UI animation
+- Last slice: **Replay/metrics crate extraction** — measurement summaries
+  (`mean`, `percentiles`, `mb`) and deterministic replay scenarios (`Replay`,
+  `Kind`, `Step`, frame accumulation and JSON summary) moved from
+  `native/src/{stats,replay}.rs` into the dependency-free `milly-replay`
+  crate (ADR-0056); native files are thin re-export adapters. `milly-replay`
+  fmt, clippy and 3 tests plus the full health audit pass.
+- Previous slice: **Motion profile crate extraction** — the pure UI animation
   profile runtime (`Style`, thread-local `apply`/`style`/`on`, `travel`,
   `progress`, `running`, `step`, `eased`, `approach`) moved from
   `native/src/ui/motion.rs` into the dependency-free `milly-motion` crate
@@ -281,11 +287,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next extract the pure dev
-   measurement/replay helpers (`native/src/{stats,replay}.rs`) into a
-   `milly-replay` crate, keeping CLI/host wiring and measurement scripts in
-   `native`/`scripts`; then inspect other host-independent helpers. See
-   [`ARCHITECTURE.md`](ARCHITECTURE.md).
+1. **Continue unloading `native`**: next move standalone-note transfer
+   execution (`native/src/transfer.rs`) into `aquilum-core::files::transfer`
+   alongside the existing plan, keeping a thin native adapter; then inspect
+   other host-independent helpers. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data
    migration.

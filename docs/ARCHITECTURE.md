@@ -39,11 +39,12 @@ health (architecture and source checks only; no workspace dependencies)
 | `cover` (`milly-cover`) | Pure cover pattern parser and rasterizer (ADR-0052, ADR-0053): pattern catalogue and embedded stylesheet, `calc()`/color/gradient/background/rule parsing, premultiplied tiling, cell rendering and scoped-worker scanline rasterization; native keeps async jobs, motion, caches, selection and UI | none |
 | `theme` (`milly-theme`) | Pure per-vault custom theme model and validation (ADR-0054): TOML load/save, path/name rules, Obsidian CSS import, palette resolution, color parse and WCAG contrast helpers, validation diagnostics; native keeps token palettes, starter/apply and theme UI | serde, toml, atomic-write-file |
 | `motion` (`milly-motion`) | Pure UI animation profile runtime (ADR-0055): transition character (`Swift`/`Balanced`/`Gentle`/`Off`), thread-local active style, duration/travel scaling and progress/running/step/eased/approach helpers; native keeps token timings/easing and widget animation code | none |
+| `replay` (`milly-replay`) | Pure measurement summaries (`mean`, `percentiles`, `mb`) and deterministic replay scenario driver (`Replay`, `Kind`, `Step`, frame accumulation and JSON summary) for frame benchmarks; native keeps CLI/host wiring and scripts | none |
 | `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync` and localized calendar names from `time` | `content`, `sync`, `time` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
 | `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, update permission diffs, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
-| `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `editor`, `editor-ui`, `graph`, `fling`, `ime`, `time`, `keymap`, `secrets`, `reader`, `cover`, `theme`, `motion`, `content`, `export`, `core`, built-in plugins |
+| `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `editor`, `editor-ui`, `graph`, `fling`, `ime`, `time`, `keymap`, `secrets`, `reader`, `cover`, `theme`, `motion`, `replay`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
 | `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history/edit derivation, document line index/interned block cache/Fenwick heights/sparse cache/checkpoint tracking/line walker/scan batching, Markdown table model/parse/serialize/merge/move/column fitting/widget navigation/selection text/reorder gaps/context commands, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection/toggle/highlight-change helpers, ATX heading closing-hash detection and reveal rules, Markdown block classification/state/items/callouts/frames, outline/list item continuation/renumbering helpers, caret text primitives (grapheme boundaries, erase, around, surrounding excerpt), bracket/quote pairing and suggestion-context helpers, shared regex compile/replacement edits (`patterns`), pure layout height estimation, window geometry, line-range/fold queries including span merging and aligned-slot computation; layout and widgets still live in `native/src/ui/editor` | `content` |
 | `editor-ui` (`milly-editor-ui`) | Masonry/Parley-facing editor presentation primitives without app theme/token/host dependencies (ADR-0044); currently `Fonts`, frame layout math, Parley paint geometry/background range filling and the masonry-aligned media line model; native keeps theme/token adapters and re-exports | `editor`, `content` (optional) + masonry |
@@ -202,9 +203,12 @@ The target is a thin core with small focused crates; the existing `native` and
    `native/src/plugin_update.rs` keeping only localized labels; and the UI
    animation profile runtime in `milly-motion` (ADR-0055), with
    `native/src/ui/motion.rs` re-exporting it beside design-token constants plus
-   `#[cfg(test)]` setter. Next: extract the pure dev measurement/replay helpers
-   (`native/src/{stats,replay}.rs`) into a `milly-replay` crate, then continue
-   with other host-independent helpers.
+   `#[cfg(test)]` setter; and the dev measurement/replay helpers in
+   `milly-replay` (ADR-0056), with `native/src/{stats,replay}.rs` as thin
+   re-export adapters. Next: move standalone-note transfer execution
+   (`native/src/transfer.rs`) into `aquilum-core::files::transfer` alongside
+   the existing plan, keeping a thin native adapter; then continue with other
+   host-independent helpers.
 
 ## Related documents
 

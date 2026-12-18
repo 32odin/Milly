@@ -1,0 +1,15 @@
+[package]
+name = "milly-replay"
+version = "0.1.0"
+description = "Pure Milly measurement summaries and deterministic replay scenarios for frame benchmarks"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

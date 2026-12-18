@@ -331,6 +331,7 @@ dependencies = [
  "milly-plugin-speech",
  "milly-plugin-system",
  "milly-reader",
+ "milly-replay",
  "milly-secrets",
  "milly-theme",
  "milly-time",
@@ -3158,6 +3159,13 @@ dependencies = [
  "base64",
  "flate2",
  "roxmltree",
+]
+
+[[package]]
+name = "milly-replay"
+version = "0.1.0"
+dependencies = [
+ "tempfile",
 ]
 
 [[package]]

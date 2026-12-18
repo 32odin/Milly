@@ -46,6 +46,7 @@ milly-reader = { path = "../reader" }
 milly-cover = { path = "../cover" }
 milly-theme = { path = "../theme" }
 milly-motion = { path = "../motion" }
+milly-replay = { path = "../replay" }
 milly-plugin-system = { path = "../plugin-system" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }
