@@ -5,7 +5,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Editor display and input options** — Settings -> Editor now
+- Last slice: **Plugin lists and detail overview** — built-in and available
+  plugin rows now use tokenised icon tiles (real icons for the existing
+  built-ins, source icons otherwise), non-interactive status chips and red
+  error text under the description. The plugin detail page starts with an
+  untitled overview card (large tile, name, status chip, description, switch)
+  plus a separate Actions row, followed by grouped settings and Details
+  (id, source, version, health, permissions); no data or plugin features were
+  invented, and the Available/Advanced install path and all settings sections
+  remain intact. Editor settings from the previous slice stay unchanged.
+  Follow-up: Daily notes feed grouped by dates.
+- Previous slice: **Editor display and input options** — Settings -> Editor now
   controls line numbers (painted in the editor gutter with tokens), indent
   guides, the inline title, the bottom-right word + character counter
   (pointer-transparent overlay, frontmatter excluded), YAML properties

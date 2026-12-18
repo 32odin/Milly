@@ -5,7 +5,9 @@ use aquilum_core::mcp::McpStatus;
 use aquilum_core::settings::models::{AppConfig, SyncSettings};
 use aquilum_core::sync::{Cloud, Large, Size, SyncStatus};
 use super::Section;
+use crate::ui::icons::Icon;
 use crate::ui::icons::logos::Logo;
+use crate::ui::widgets::PluginTone;
 
 pub const FONT_SIZES: std::ops::RangeInclusive<u32> = 12..=32;
 
@@ -226,6 +228,7 @@ pub enum ButtonIcon {
     Copied,
     More,
     Undo,
+    Settings,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -317,6 +320,23 @@ pub enum Control {
     Note,
 }
 
+#[derive(Clone, Copy)]
+pub struct RowIcon {
+    pub icon: Icon,
+    pub tone: PluginTone,
+    pub large: bool,
+}
+
+impl RowIcon {
+    pub fn new(icon: Icon, tone: PluginTone) -> Self {
+        Self { icon, tone, large: false }
+    }
+
+    pub fn large(self) -> Self {
+        Self { large: true, ..self }
+    }
+}
+
 pub struct Row {
     pub label: String,
     pub description: Option<String>,
@@ -325,6 +345,7 @@ pub struct Row {
     pub setter: Option<Setter>,
     pub code: Option<String>,
     pub countdown: Option<(Instant, fn(u64) -> String)>,
+    pub icon: Option<RowIcon>,
     pub logo: Option<&'static Logo>,
     pub tag: Option<(String, Tone)>,
     /// Optional buttons rendered next to the main control (for example a

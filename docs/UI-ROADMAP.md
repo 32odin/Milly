@@ -437,6 +437,19 @@ standard palette or committed references. Tests cover preset selection and
 custom state, live reading typography, schema/search rows, contrast ratios,
 custom themes and the live toggle.
 
+## Follow-up - Plugin lists and detail overview (done)
+
+Plugin rows in Built-in plugins and Available use tokenised `PluginTile`
+icons with semantic tones, real icons for the runtime built-ins and source
+fallbacks for other plugins; state tags render as shared non-interactive
+`Chip::badge` pills and errors remain red under the description. The plugin
+detail page opens with an untitled overview card (large tile, name, status,
+description, switch), a separate Actions row for catalog/GitHub/source
+actions, grouped settings and Details on real manifest data. All existing
+settings sections, the Available/Advanced install path and the two real
+built-in settings pages stay in place; visual references for affected
+settings screens were refreshed.
+
 ## Follow-up - Editor display and input options (done)
 
 Settings -> Editor gains switches for line numbers, indent guides, inline title,

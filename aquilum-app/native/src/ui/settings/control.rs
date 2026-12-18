@@ -134,6 +134,7 @@ pub(super) fn button_widget(button: &schema::Button, bindings: &mut HashMap<Widg
                 ButtonIcon::Copied => icons::CHECK,
                 ButtonIcon::More => icons::MORE_HORIZONTAL,
                 ButtonIcon::Undo => icons::UNDO,
+                ButtonIcon::Settings => icons::SETTINGS,
             };
             (NewWidget::new(IconButton::new(icon, &button.label)).disabled(!button.enabled).erased(), 0.0)
         }

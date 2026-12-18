@@ -130,29 +130,43 @@ impl Widget for LogoView {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChipTone {
+    Success,
+    Danger,
+    Muted,
+    Neutral,
+}
+
 pub struct Chip {
     label: String,
     selected: bool,
     icon: Option<Icon>,
     tail: Option<Icon>,
     warning: bool,
+    badge: Option<ChipTone>,
     line: text::Line,
     press: Option<Press>,
 }
 
 impl Chip {
     pub fn new(label: &str, selected: bool) -> NewWidget<Self> {
-        NewWidget::new(Chip { label: label.to_owned(), selected, icon: None, tail: None, warning: false, line: text::Line::default(), press: Some(Press::default()) })
+        NewWidget::new(Chip { label: label.to_owned(), selected, icon: None, tail: None, warning: false, badge: None, line: text::Line::default(), press: Some(Press::default()) })
     }
 
     /// Non-interactive warning pill used inside the dictation capsule.
     pub fn warning(icon: Icon, label: String) -> NewWidget<Self> {
-        NewWidget::new(Chip { label, selected: false, icon: Some(icon), tail: None, warning: true, line: text::Line::default(), press: None })
+        NewWidget::new(Chip { label, selected: false, icon: Some(icon), tail: None, warning: true, badge: None, line: text::Line::default(), press: None })
     }
 
     /// Interactive accent pill with a trailing arrow, used to open a background note.
     pub fn link(label: String) -> NewWidget<Self> {
-        NewWidget::new(Chip { label, selected: true, icon: None, tail: Some(icons::ARROW_RIGHT), warning: false, line: text::Line::default(), press: Some(Press::default()) })
+        NewWidget::new(Chip { label, selected: true, icon: None, tail: Some(icons::ARROW_RIGHT), warning: false, badge: None, line: text::Line::default(), press: Some(Press::default()) })
+    }
+
+    /// Non-interactive status pill for settings and plugin rows.
+    pub fn badge(label: &str, tone: ChipTone) -> NewWidget<Self> {
+        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: None, warning: false, badge: Some(tone), line: text::Line::default(), press: None })
     }
 
     fn interactive(&self) -> bool {
@@ -214,7 +228,14 @@ impl Widget for Chip {
         let t = theme::current();
         let bounds = ctx.content_box();
         let active = self.press.as_ref().is_some_and(|press| press.down) || (self.interactive() && ctx.is_hovered());
-        let (fill, ink, icon_ink) = if self.warning {
+        let (fill, ink, icon_ink) = if let Some(tone) = self.badge {
+            match tone {
+                ChipTone::Success => (t.bg_success_subtle, t.text_success, t.icon_success),
+                ChipTone::Danger => (t.bg_danger_subtle, t.text_danger, t.icon_danger),
+                ChipTone::Muted => (t.bg_surface_subtle, t.text_muted, t.text_muted),
+                ChipTone::Neutral => (t.bg_surface_subtle, t.text_secondary, t.text_secondary),
+            }
+        } else if self.warning {
             (t.bg_danger_subtle, t.text_danger, t.icon_danger)
         } else if self.selected {
             (if active { t.border_accent_subtle } else { t.bg_accent_subtle }, t.text_accent, t.text_accent)

@@ -620,6 +620,10 @@ fn builtin_plugins_list_toggles_and_shows_settings_pages() {
     assert!(books_row.extra.is_empty(), "a disabled plugin has no gear until it is enabled");
     let math_row = page.rows.iter().find(|row| row.label == t("settings.plugins.builtinPage.math")).expect("math row");
     assert!(math_row.extra.is_empty(), "math has no settings page");
+    let tile = math_row.icon.expect("plugin tile");
+    assert_eq!(tile.tone, crate::ui::widgets::PluginTone::Teal);
+    assert!(!tile.large);
+    assert_eq!(speech_row.icon.expect("speech tile").tone, crate::ui::widgets::PluginTone::Pink);
 
     ctx.installed_plugins[1].enabled = true;
     let enabled = blocks(Section::BuiltinPlugins, &config, &ctx);
@@ -674,6 +678,8 @@ fn available_plugins_list_states_and_open_a_detail_page() {
     assert_eq!(available.rows[3].label, "Math 0.9.0");
     assert!(matches!(&available.rows[1].control, Control::Switch(true)));
     assert!(matches!(available.rows[1].setter, Some(Setter::PluginEnabled(0))));
+    assert!(available.rows[1].icon.is_some_and(|icon| icon.tone == crate::ui::widgets::PluginTone::Orange));
+    assert!(available.rows[3].icon.is_some_and(|icon| icon.tone == crate::ui::widgets::PluginTone::Teal));
     assert!(matches!(&available.rows[2].control, Control::Switch(false)));
     assert!(available.rows[1]
         .extra
@@ -807,11 +813,12 @@ fn plugin_detail_shows_permissions_settings_errors_and_back() {
         .flat_map(|block| block.rows)
         .collect::<Vec<_>>();
     let labels = rows.iter().map(|row| row.label.clone()).collect::<Vec<_>>();
-    assert!(labels.contains(&"Lua demo 1.2.0".to_owned()));
+    assert!(labels.contains(&"Lua demo".to_owned()));
     assert!(labels.contains(&t("settings.plugins.detail.permissions")));
     assert!(labels.contains(&"Greeting".to_owned()));
-    assert!(labels.contains(&t("settings.plugins.detail.error")));
+    assert!(labels.contains(&t("settings.plugins.detail.actions")));
     let all_blocks = blocks(Section::Plugins, &config, &ctx);
+    assert!(all_blocks[0].title.is_empty(), "the overview card has no duplicated heading");
     assert!(all_blocks.iter().any(|block| block.title == t("settings.plugins.detail.details")));
     assert!(!labels.contains(&t("settings.plugins.detail.back")));
     let permission_row = rows.iter().find(|row| row.label == t("settings.plugins.detail.permissions")).unwrap();
@@ -819,13 +826,18 @@ fn plugin_detail_shows_permissions_settings_errors_and_back() {
     assert!(description.contains(&t("settings.plugins.permission.vaultRead")));
     assert!(description.contains(&t("settings.plugins.permission.network")));
     assert!(!description.contains(&t("settings.plugins.permission.vaultWrite")));
-    assert!(rows.iter().any(|row| row.label == t("settings.plugins.detail.error")
-        && matches!(&row.control, Control::Status { text, tone: Tone::Danger } if text == "main.lua: bad script")));
+    let main = rows.iter().find(|row| row.label == "Lua demo").unwrap();
+    assert_eq!(main.error.as_deref(), Some("main.lua: bad script"));
+    assert!(main.icon.is_some_and(|icon| icon.large), "overview uses a large plugin tile");
+    assert!(matches!(main.control, Control::Switch(true)), "the overview switch toggles the plugin");
+    assert!(matches!(main.setter, Some(Setter::PluginEnabled(0))));
+    let id = rows.iter().find(|row| row.label == t("settings.plugins.detail.id")).unwrap();
+    assert!(matches!(&id.control, Control::Status { text, .. } if text == "1.2.0"));
     assert!(rows.iter().any(|row| row.label == t("settings.plugins.detail.health")
         && matches!(&row.control, Control::Status { text, tone: Tone::Danger } if text.as_str() == t("settings.plugins.health.broken"))));
     assert!(rows.iter().any(|row| row.label == "Greeting" && matches!(row.setter, Some(Setter::Plugin(0)))));
-    let main = rows.iter().find(|row| row.label == "Lua demo 1.2.0").unwrap();
-    let buttons = match &main.control {
+    let actions = rows.iter().find(|row| row.label == t("settings.plugins.detail.actions")).unwrap();
+    let buttons = match &actions.control {
         Control::Buttons(buttons) => buttons.iter().map(|button| button.label.clone()).collect::<Vec<_>>(),
         _ => Vec::new(),
     };
@@ -982,9 +994,15 @@ fn github_plugin_detail_offers_update_check_and_rollback() {
         .collect::<Vec<_>>();
     let main = rows
         .iter()
-        .find(|row| row.label == "Lua demo 1.2.0")
-        .expect("plugin heading");
-    let Control::Buttons(buttons) = &main.control else {
+        .find(|row| row.label == "Lua demo")
+        .expect("plugin overview");
+    assert!(matches!(main.control, Control::Switch(true)));
+    assert!(main.icon.is_some_and(|icon| icon.large));
+    let actions = rows
+        .iter()
+        .find(|row| row.label == t("settings.plugins.detail.actions"))
+        .expect("plugin actions");
+    let Control::Buttons(buttons) = &actions.control else {
         panic!("plugin buttons")
     };
     assert!(buttons.iter().any(|button| {
@@ -1260,7 +1278,7 @@ fn rich_plugin_settings_render_select_groups_show_if_and_field_errors() {
 
     let detail_blocks = blocks(Section::Plugins, &config, &ctx);
     let titles = detail_blocks.iter().map(|block| block.title.clone()).collect::<Vec<_>>();
-    assert_eq!(titles, vec!["Lua demo".to_owned(), "Limits".into(), "General".into(), "Details".into()]);
+    assert_eq!(titles, vec![String::new(), "Limits".into(), "General".into(), "Details".into()]);
     let all_rows = detail_blocks.iter().flat_map(|block| &block.rows).collect::<Vec<_>>();
     assert!(!all_rows.iter().any(|row| row.label == "Hidden"), "show_if hides the field");
     let mode_row = all_rows.iter().find(|row| row.label == "Mode").unwrap();

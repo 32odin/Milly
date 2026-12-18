@@ -146,6 +146,20 @@ widgets.
   live. Reading presets in Settings -> Reading (Compact / Balanced / Calm /
   Custom) set size, line height and column width while preserving the chosen
   family and weight; edited values report Custom.
+- **Plugin rows and overview:** Settings plugin rows lead with a tokenised
+  `ui::widgets::PluginTile` (32px; 40px on the detail overview) with a real
+  icon and one of the semantic `PluginTone` tints (no raw colour literals;
+  tile and ink tokens live in `components.tokens`). Built-in mappings cover the
+  actual runtime plugins (Daily notes, Mermaid, Math, Bases, Dataview, Speech,
+  Books); other sources fall back to package/source icons. State tags (`Enabled`,
+  `Disabled`, `Error`, `Not installed`) render through the non-interactive
+  `Chip::badge`, and load errors stay red under the description. The plugin
+  detail page opens with an untitled overview card (no duplicated heading):
+  large tile, name, state chip, description, overview switch and a separate
+  `Actions` row for update/rollback/source actions, followed by grouped settings
+  and the `Details` block (id, source, version, health, permissions). Only real
+  plugin manifests and settings feed these rows; the sidebar lists settings
+  pages only for enabled built-ins that actually own one.
 - **Editor options:** Settings -> Editor exposes line numbers, indent guides,
   inline title, the word/character counter, YAML properties (Visible / Hidden /
   Source), auto-pairing, spellcheck and double line break plus the existing

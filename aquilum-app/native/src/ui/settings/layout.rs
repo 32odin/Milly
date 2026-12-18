@@ -15,7 +15,7 @@ use crate::ui::scroll::ScrollArea;
 use crate::ui::style;
 use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::{number, size};
-use crate::ui::widgets::{ControlSize, Countdown, Font, Label, Leading, LogoView, Rule, Scale, TextButton, Variant, Wrap};
+use crate::ui::widgets::{Chip, ChipTone, ControlSize, Countdown, Font, Label, Leading, LogoView, PluginTile, Rule, Scale, TextButton, Variant, Wrap};
 
 pub(super) fn breadcrumb_widget(crumbs: Vec<Crumb>, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<Wrap> {
     let mut children: Vec<NewWidget<dyn Widget>> = Vec::new();
@@ -87,19 +87,32 @@ pub(super) fn rows_column(rows: Vec<Row>, bindings: &mut HashMap<WidgetId, Bindi
 }
 
 pub(super) fn block_widget(block: Block, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<Flex> {
-    let title = NewWidget::new(Flex::row().with(NewWidget::new(text::heading(&block.title).selectable()), 1.0))
-        .with_props(PropertySet::new().with(Padding {
-            top: Length::px(size::GAP_XL),
-            bottom: Length::px(size::GAP_LG),
-            left: Length::px(size::GAP_LG),
-            right: Length::px(size::GAP_LG),
-        }));
     let card = NewWidget::new(rows_column(block.rows, bindings)).with_class(style::CARD).with_props(
         PropertySet::new()
             .with(CornerRadius { radius: Length::px(size::RADIUS_2XL) })
             .with(Padding { top: Length::ZERO, bottom: Length::ZERO, left: Length::px(size::GAP_XL), right: Length::px(size::GAP_XL) }),
     );
-    NewWidget::new(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(title).with_fixed(card))
+    let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
+    if !block.title.trim().is_empty() {
+        let title = NewWidget::new(Flex::row().with(NewWidget::new(text::heading(&block.title).selectable()), 1.0))
+            .with_props(PropertySet::new().with(Padding {
+                top: Length::px(size::GAP_XL),
+                bottom: Length::px(size::GAP_LG),
+                left: Length::px(size::GAP_LG),
+                right: Length::px(size::GAP_LG),
+            }));
+        column = column.with_fixed(title);
+    }
+    NewWidget::new(column.with_fixed(card))
+}
+
+fn chip_tone(tone: super::schema::Tone) -> ChipTone {
+    match tone {
+        super::schema::Tone::Success => ChipTone::Success,
+        super::schema::Tone::Danger => ChipTone::Danger,
+        super::schema::Tone::Muted => ChipTone::Muted,
+        super::schema::Tone::Secondary => ChipTone::Neutral,
+    }
 }
 
 fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<dyn Widget> {
@@ -107,7 +120,10 @@ fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<
     let mut text = Flex::column().main_axis_alignment(MainAxisAlignment::Center).cross_axis_alignment(CrossAxisAlignment::Stretch);
     let name = NewWidget::new(Label::role(&row.label, TextRole::Label).selectable());
     text = match &row.tag {
-        Some((tag, tone)) => text.with_fixed(NewWidget::new(Flex::row().with_fixed(name).with_fixed(status(tag, *tone))).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_LG))))),
+        Some((tag, tone)) => text.with_fixed(
+            NewWidget::new(Flex::row().with_fixed(name).with_fixed(Chip::badge(tag, chip_tone(*tone))))
+                .with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_LG)))),
+        ),
         None => text.with_fixed(name),
     };
     if let Some(description) = &row.description {
@@ -123,9 +139,15 @@ fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<
         text = text.with_fixed(status(line, *tone));
     }
     let text = NewWidget::new(text).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_SM))));
-    let text = match row.logo {
-        Some(logo) => NewWidget::new(Flex::row().with_fixed(LogoView::new(logo)).with(text, 1.0)).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_LG)))),
-        None => text,
+    let text = match (row.icon, row.logo) {
+        (Some(icon), _) => NewWidget::new(
+            Flex::row()
+                .with_fixed(PluginTile::new(icon.icon, icon.tone, if icon.large { size::SIZE_40 } else { size::SIZE_32 }))
+                .with(text, 1.0),
+        )
+        .with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_LG)))),
+        (None, Some(logo)) => NewWidget::new(Flex::row().with_fixed(LogoView::new(logo)).with(text, 1.0)).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_LG)))),
+        (None, None) => text,
     };
     let mut control = control_widget(&row, bindings);
     if !row.extra.is_empty() {

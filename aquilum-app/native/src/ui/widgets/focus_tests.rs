@@ -92,6 +92,7 @@ fn all_chips_share_one_pill_height_and_primitive() {
     let heights: Vec<f64> = [
         Chip::new("Tag", true),
         Chip::new("Tag", false),
+        Chip::badge("Enabled", ChipTone::Success),
         DictationChip::warning(crate::ui::icons::MIC_OFF, "off".into()),
         DictationChip::link("Note".into()),
     ]
@@ -117,6 +118,13 @@ fn chips_accept_focus_and_activate_with_enter_or_space() {
     press(&mut root, Key::Named(NamedKey::Enter));
     press(&mut root, Key::Character(" ".into()));
     assert_eq!(actions::<Pressed>(&signals), 2);
+
+    let badge = Chip::badge("Enabled", ChipTone::Success);
+    let badge_id = badge.id();
+    let (mut root, _) = crate::test_dir::watched(badge.erased(), 320, 80);
+    let _ = root.redraw();
+    let badge_widget = root.get_widget(badge_id).unwrap();
+    assert!(!badge_widget.downcast::<Chip>().unwrap().inner().accepts_focus(), "a status badge must not take focus");
 
     let warning = DictationChip::warning(crate::ui::icons::MIC_OFF, "off".into());
     let warning_id = warning.id();

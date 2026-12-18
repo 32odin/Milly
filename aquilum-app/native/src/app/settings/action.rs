@@ -197,6 +197,7 @@ impl App {
                             ButtonIcon::Copied => crate::ui::icons::CHECK,
                             ButtonIcon::More => crate::ui::icons::MORE_HORIZONTAL,
                             ButtonIcon::Undo => crate::ui::icons::UNDO,
+                            ButtonIcon::Settings => crate::ui::icons::SETTINGS,
                         })
                     };
                     let entries: Vec<crate::ui::menu::Entry<'_>> = items

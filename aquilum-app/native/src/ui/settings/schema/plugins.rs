@@ -4,6 +4,27 @@ use milly_kernel::PluginSetting;
 
 use crate::plugin_github::{AssetView, SignatureStatus, TOKEN_SECRET};
 use crate::plugins::{PluginInfo, PluginSource};
+use crate::ui::icons;
+use crate::ui::widgets::PluginTone;
+
+fn plugin_tile(id: &str, source: PluginSource) -> RowIcon {
+    match id {
+        "milly.daily-notes" => RowIcon::new(icons::CALENDAR, PluginTone::Blue),
+        "milly.mermaid" => RowIcon::new(icons::WORKFLOW, PluginTone::Green),
+        "milly.math" => RowIcon::new(icons::SIGMA, PluginTone::Teal),
+        "milly.bases" => RowIcon::new(icons::DATABASE, PluginTone::Blue),
+        "milly.dataview" => RowIcon::new(icons::LIST_TREE, PluginTone::Purple),
+        "milly.speech" => RowIcon::new(icons::MIC, PluginTone::Pink),
+        "milly.books" => RowIcon::new(icons::BOOK_OPEN, PluginTone::Orange),
+        _ => match source {
+            PluginSource::BuiltIn => RowIcon::new(icons::PLUG, PluginTone::Neutral),
+            PluginSource::VaultPack => RowIcon::new(icons::PACKAGE, PluginTone::Orange),
+            PluginSource::GitHub => RowIcon::new(icons::CODE_XML, PluginTone::Purple),
+            PluginSource::Dev => RowIcon::new(icons::CODE_XML, PluginTone::Green),
+            PluginSource::Server => RowIcon::new(icons::PLUG, PluginTone::Blue),
+        },
+    }
+}
 
 fn titled(name: &str, version: &str) -> String {
     if version.is_empty() {
@@ -613,15 +634,16 @@ pub(super) fn builtin_blocks(ctx: &Context) -> Vec<Block> {
             Control::Switch(plugin.enabled),
             Setter::PluginEnabled(index),
         );
+        row.icon = Some(plugin_tile(&plugin.id, plugin.source));
         row.tag = Some((state, tone));
         row.error = plugin.error.clone();
         if plugin.enabled
             && let Some(section) = Section::for_builtin_plugin(&plugin.id)
         {
-            row.extra.push(Button::new(
-                t("settings.plugins.openSettings"),
-                Action::ShowSection(section),
-            ));
+            row.extra.push(
+                Button::new(t("settings.plugins.openSettings"), Action::ShowSection(section))
+                    .icon(ButtonIcon::Settings),
+            );
         }
         entries.push(row);
     }
@@ -710,12 +732,13 @@ fn available_blocks(ctx: &Context) -> Vec<Block> {
             Control::Switch(plugin.enabled),
             Setter::PluginEnabled(index),
         );
+        row.icon = Some(plugin_tile(&plugin.id, plugin.source));
         row.tag = Some((state, tone));
         row.error = plugin.error.clone();
-        row.extra.push(Button::new(
-            t("settings.plugins.openSettings"),
-            Action::PluginOpen(plugin.id.clone()),
-        ));
+        row.extra.push(
+            Button::new(t("settings.plugins.openSettings"), Action::PluginOpen(plugin.id.clone()))
+                .icon(ButtonIcon::Settings),
+        );
         let rank = if plugin.error.is_some() {
             0
         } else if update.is_some() {
@@ -737,6 +760,7 @@ fn available_blocks(ctx: &Context) -> Vec<Block> {
             continue;
         }
         let mut row = info(titled(&entry.name, &entry.version), Some(description), catalog_buttons(ctx, entry));
+        row.icon = Some(plugin_tile(&entry.id, PluginSource::Server));
         row.tag = Some((t("settings.plugins.state.notInstalled"), Tone::Muted));
         entries.push((4, entry.name.to_lowercase(), row));
     }
@@ -797,11 +821,6 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
     if let Some(url) = &plugin.repository {
         buttons.push(Button::new(t("settings.plugins.detail.openSource"), Action::OpenUrl(url.clone())));
     }
-    let control = if buttons.is_empty() {
-        Control::Status { text: source_label(plugin.source), tone: Tone::Muted }
-    } else {
-        Control::Buttons(buttons)
-    };
     let raw_query = ctx.plugin_query.trim();
     let query = raw_query.to_lowercase();
     let all_settings = visible_settings(ctx, &plugin.id);
@@ -813,26 +832,28 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
         .collect();
     let no_matches = has_settings && filtering && settings.is_empty();
     let (state, tone) = plugin_state(plugin);
+    let installed = ctx.installed_plugins.iter().position(|info| info.id == plugin.id);
+    let control = match installed {
+        Some(_) => Control::Switch(plugin.enabled),
+        None => Control::Status { text: source_label(plugin.source), tone: Tone::Muted },
+    };
     let mut main = info(
-        titled(&plugin.name, &plugin.version),
-        (!plugin.description.is_empty()).then(|| plugin.description.clone()),
+        plugin.name.clone(),
+        (!plugin.description.trim().is_empty()).then(|| plugin.description.clone()),
         control,
     );
-    main.tag = Some((state, tone));
-    let mut rows = vec![main];
-    if let Some(index) = ctx.installed_plugins.iter().position(|info| info.id == plugin.id) {
-        rows.push(bound(
-            t("settings.plugins.detail.enabled"),
-            None,
-            Control::Switch(plugin.enabled),
-            Setter::PluginEnabled(index),
-        ));
+    if let Some(index) = installed {
+        main.setter = Some(Setter::PluginEnabled(index));
     }
-    if let Some(error) = &plugin.error {
+    main.icon = Some(plugin_tile(&plugin.id, plugin.source).large());
+    main.tag = Some((state, tone));
+    main.error = plugin.error.clone();
+    let mut rows = vec![main];
+    if !buttons.is_empty() {
         rows.push(info(
-            t("settings.plugins.detail.error"),
+            t("settings.plugins.detail.actions"),
             None,
-            Control::Status { text: error.clone(), tone: Tone::Danger },
+            Control::Buttons(buttons),
         ));
     }
     rows.extend(github_preview_rows(ctx, Some(&plugin.id)));
@@ -861,7 +882,7 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
             Control::Note,
         ));
     }
-    let mut blocks = vec![Block { title: plugin.name.clone(), rows }];
+    let mut blocks = vec![Block { title: String::new(), rows }];
     let mut groups: Vec<(Option<String>, Vec<Row>, bool)> = Vec::new();
     for (index, setting) in settings {
         let group = setting

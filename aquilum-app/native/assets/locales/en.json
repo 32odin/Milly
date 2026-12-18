@@ -552,6 +552,7 @@
       "secretsUnavailable": "Secret storage is unavailable: {{reason}}",
       "detail": {
         "id": "Id",
+        "actions": "Actions",
         "enabled": "Enabled in this vault",
         "permissions": "Permissions",
         "permissionsHint": "Requested by the plugin manifest",
