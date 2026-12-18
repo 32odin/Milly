@@ -17,6 +17,9 @@ Pure per-vault custom theme format and validation for Milly.
   file via `atomic-write-file`.
 - `parse_hex` / `contrast`: shared colour parsing and WCAG contrast helpers,
   also used by native `ui::theme` so there is one implementation.
+- `Contrast` / `Density` (with `CONTRASTS`/`DENSITIES` and density scale
+  factors): settings profile keys and layout factors; native tests verify
+  density-factor parity with the design tokens.
 
 ## Boundaries
 

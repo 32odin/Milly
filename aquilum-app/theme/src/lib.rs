@@ -13,6 +13,12 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+pub mod contrast;
+pub mod density;
+
+pub use contrast::{CONTRASTS, Contrast};
+pub use density::{DENSITIES, Density};
+
 pub const FOLDER: &str = ".milly";
 pub const THEMES: &str = "themes";
 pub const FILE: &str = "theme.toml";

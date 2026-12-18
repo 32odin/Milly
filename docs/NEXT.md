@@ -5,7 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Cover selection/rendering helpers into `milly-cover`** —
+- Last slice: **Contrast/density profiles into `milly-theme`** — `Contrast`
+  and `Density` profile keys/parsing, `CONTRASTS`/`DENSITIES` and density
+  scale factors moved from `native/src/ui/theme` into `milly-theme` with
+  tests; native `contrast.rs`/`density.rs` are re-export adapters, and a
+  native test asserts density factors still match the design tokens.
+  `milly-theme` fmt/clippy/9 tests, native appearance tests (14) and the full
+  health audit pass.
+- Previous slice: **Cover selection/rendering helpers into `milly-cover`** —
   `DEFAULT_PATTERN`, `pattern_id` (including `pattern:` and legacy
   `builtin:` resolution), `random_pattern`, `centered`, `base_color` and
   `render_pattern` moved from `native/src/cover/mod.rs` into `milly-cover`,
@@ -310,10 +317,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move the `Contrast`/`Density` theme
-   profile helpers from `native/src/ui/theme` into `milly-theme`, keeping
-   design-token density factors checked in native and app/UI wiring
-   unchanged; then inspect other host-independent helpers. See
+1. **Continue unloading `native`**: next extract the localization runtime
+   and embedded locale assets (`native/src/i18n.rs`, `assets/locales`) into a
+   `milly-i18n` crate, keeping the theme-test lock helper in the native
+   adapter; then inspect other host-independent helpers. See
    [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data

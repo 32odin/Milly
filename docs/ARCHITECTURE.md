@@ -37,7 +37,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `secrets` (`milly-secrets`) | Pure encrypted app-level secret store (ADR-0050): authenticated versioned envelope (BLAKE3 stream key/MAC), named values with rollback on write failure, atomic persistence and an explicit unavailable-store state; OS key protection stays in native | serde, serde_json, base64, blake3, uuid, atomic-write-file |
 | `reader` (`milly-reader`) | Pure book parsing and reading-flow primitives (ADR-0051): FB2/EPUB/MOBI/AZW book opening and lazy chapter DOMs, XML/HTML DOM, minimal ZIP/PalmDOC/CP1251 decoders, EPUB CFI parse/format/resolve, neutral flow blocks, hyphenation assets and title extraction; native keeps pages/layout/sessions/quotes/PDF/UI | base64, flate2, roxmltree |
 | `cover` (`milly-cover`) | Pure cover pattern model, rasterizer and animated motion (ADR-0052, ADR-0053, ADR-0057): pattern catalogue and embedded stylesheet, `calc()`/color/gradient/background/rule parsing, pattern id/default/random/centered/base-color selection and `render_pattern`, premultiplied tiling, cell rendering and scoped-worker scanline rasterization, city/dreams/tunnel animation and shared `over`/canvas-order pixel helpers; native keeps async jobs, brush cache, ranked suggestions and UI | image |
-| `theme` (`milly-theme`) | Pure per-vault custom theme model and validation (ADR-0054): TOML load/save, path/name rules, Obsidian CSS import, palette resolution, color parse and WCAG contrast helpers, validation diagnostics; native keeps token palettes, starter/apply and theme UI | serde, toml, atomic-write-file |
+| `theme` (`milly-theme`) | Pure per-vault custom theme model, validation and settings profiles (ADR-0054): TOML load/save, path/name rules, Obsidian CSS import, palette resolution, color parse and WCAG contrast helpers, validation diagnostics, `Contrast`/`Density` profile keys and layout factors; native keeps token palettes, starter/apply, token parity checks and theme UI | serde, toml, atomic-write-file |
 | `motion` (`milly-motion`) | Pure UI animation profile runtime (ADR-0055): transition character (`Swift`/`Balanced`/`Gentle`/`Off`), thread-local active style, duration/travel scaling and progress/running/step/eased/approach helpers; native keeps token timings/easing and widget animation code | none |
 | `replay` (`milly-replay`) | Pure measurement summaries (`mean`, `percentiles`, `mb`) and deterministic replay scenario driver (`Replay`, `Kind`, `Step`, frame accumulation and JSON summary) for frame benchmarks; native keeps CLI/host wiring and scripts | none |
 | `core` (`aquilum-core`) | Upstream engine: files (including standalone-note transfer planning and execution into a vault), SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync` and localized calendar names from `time` | `content`, `sync`, `time` |
@@ -214,10 +214,13 @@ The target is a thin core with small focused crates; the existing `native` and
    `render::{over,in_canvas_order}` delegating to the shared helpers;
    and cover pattern selection/rendering (`pattern_id`, `DEFAULT_PATTERN`,
    `random_pattern`, `centered`, `base_color`, `render_pattern`) moved into
-   `milly-cover`, with native keeping jobs/cache, ranked suggestions and UI.
-   Next: move the `Contrast`/`Density` theme profile helpers from
-   `native/src/ui/theme` into `milly-theme`, keeping token factors verified
-   in native and app/UI wiring unchanged.
+   `milly-cover`, with native keeping jobs/cache, ranked suggestions and UI;
+   and `Contrast`/`Density` profile keys plus density factors moved into
+   `milly-theme`, with native adapters re-exporting them and a native test
+   asserting density-factor parity with design tokens. Next: extract the
+   localization runtime and embedded locale assets (`native/src/i18n.rs`,
+   `assets/locales`) into a `milly-i18n` crate, keeping theme-test locking in
+   the native adapter.
 
 ## Related documents
 
