@@ -25,15 +25,29 @@ pub(in crate::app) enum Control {
 }
 
 impl App {
+    pub(in crate::app) fn dictation_visible(&self, note_page: bool) -> bool {
+        let config = self.workspace.core.settings.get_config().dictation;
+        let phase = self.spoken.phase;
+        self.plugin_enabled("milly.speech")
+            && aquilum_core::speech::supported()
+            && (phase != Phase::Off || (note_page && self.note.is_some() && config.show_button))
+    }
+
+    /// Bottom offset that keeps the note counter above the dictation capsule.
+    pub(in crate::app) fn dictation_lift(&self, note_page: bool) -> f64 {
+        if !self.dictation_visible(note_page) {
+            return 0.0;
+        }
+        let metrics = &crate::ui::dictation::METRICS;
+        metrics.height.max(metrics.idle) + crate::ui::tokens::size::DICTATION_INSET + crate::ui::tokens::size::SPACE_8
+    }
+
     pub(in crate::app) fn dictation_controls(&mut self, note_page: bool) -> NewWidget<dyn Widget> {
         self.spoken.controls.clear();
         self.spoken.signal = None;
         let config = self.workspace.core.settings.get_config().dictation;
         let phase = self.spoken.phase;
-        if !self.plugin_enabled("milly.speech")
-            || !aquilum_core::speech::supported()
-            || (phase == Phase::Off && (!note_page || self.note.is_none() || !config.show_button))
-        {
+        if !self.dictation_visible(note_page) {
             return NewWidget::new(SizedBox::empty()).erased();
         }
         let capsule = match phase {
@@ -110,6 +124,10 @@ impl App {
         let note_page = pages.get(root).is_some_and(|pages| pages.inner().active_child() == Page::Note as usize);
         let widget = self.dictation_controls(note_page);
         slot.edit(root, |mut slot| Slot::set_child(&mut slot, widget));
+        let lift = self.dictation_lift(note_page);
+        if let Some(counter) = self.note_ids.as_ref().and_then(|ids| ids.counter) {
+            counter.edit(root, |mut counter| crate::ui::note::Counter::set_lift(&mut counter, lift));
+        }
     }
 
     pub(super) fn open_dictation_sources(&mut self, root: &mut RenderRoot, id: WidgetId) {

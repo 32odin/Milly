@@ -5,7 +5,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Accent swatch and picker sync** — the Appearance colour chip now
+- Last slice: **Counter avoids the dictation capsule** — the note word/character
+  counter lifts above the bottom-right dictation capsule whenever the capsule is
+  visible (idle or active), recalculated on dictation state changes and note
+  rebuilds; a test asserts the painted counter rect and capsule rect do not
+  overlap in both states.
+- Previous slice: **Accent swatch and picker sync** — the Appearance colour chip now
   follows typed and live-previewed accent values (`Swatch::set_hex`), the picker
   opens with the current field value instead of the last saved config, and its
   invalid-hex fallback uses the active theme accent instead of hardcoded blue.

@@ -76,6 +76,7 @@ impl App {
             words: Some(self.word_count()),
             chars: self.char_count(),
             counter: config.editor.show_counter,
+            counter_lift: self.dictation_lift(true),
             inline_title: config.editor.inline_title,
             hero: self.hero_view(),
             smart: crate::ui::editor::Smart::from_config(&config),

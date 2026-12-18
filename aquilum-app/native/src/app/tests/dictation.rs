@@ -44,6 +44,33 @@ fn the_dictation_capsule_floats_in_the_bottom_right_corner_and_setup_opens_model
 }
 
 #[test]
+fn the_word_counter_lifts_above_the_dictation_capsule() {
+    if !aquilum_core::speech::supported() { return; }
+    let overlap = |a: masonry::kurbo::Rect, b: masonry::kurbo::Rect| {
+        a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
+    };
+    let mut h = Harness::new();
+    let note = h.vault.path().join("a.md");
+    h.open(note.clone());
+    h.settle();
+    let counter = h.app.note_ids.as_ref().unwrap().counter.expect("counter").id();
+    let counter_rect = |h: &Harness| {
+        let widget = h.root.get_widget(counter).unwrap();
+        let bounds = widget.ctx().window_transform().transform_rect_bbox(widget.ctx().border_box());
+        widget.downcast::<crate::ui::note::Counter>().unwrap().inner().text_rect(bounds)
+    };
+    let pill = capsule(&h);
+    let text = counter_rect(&h);
+    assert!(!overlap(text, pill), "idle dictation capsule overlaps the counter: {text:?} vs {pill:?}");
+
+    super::dictation_away::start(&mut h, note);
+    h.settle();
+    let pill = capsule(&h);
+    let text = counter_rect(&h);
+    assert!(!overlap(text, pill), "active dictation capsule overlaps the counter: {text:?} vs {pill:?}");
+}
+
+#[test]
 fn the_running_capsule_has_its_buttons_under_the_pointer_and_lets_clicks_through_beside_it() {
     use crate::app::dictation::Control;
     let mut h = Harness::new();

@@ -35,6 +35,7 @@ pub struct NoteView<'a> {
     pub words: Option<usize>,
     pub chars: usize,
     pub counter: bool,
+    pub counter_lift: f64,
     pub inline_title: bool,
     pub hero: crate::ui::book::HeroView,
     pub resolver: Option<std::sync::Arc<dyn crate::ui::editor::resolve::Resolver>>,
@@ -237,7 +238,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
                 "editor.wordCharCount",
                 &[("words", &words.to_string()), ("chars", &view.chars.to_string())],
             );
-            let widget = Counter::new_widget(&text, view.compact);
+            let widget = Counter::new_widget(&text, view.compact, view.counter_lift);
             let handle = Handle::of(&widget);
             stack = stack.with(widget, UnitPoint::BOTTOM_RIGHT);
             Some(handle)

@@ -3,7 +3,7 @@ use masonry::core::{
     AccessCtx, ChildrenIds, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PropertiesMut, PropertiesRef, RegisterCtx, Update, UpdateCtx, Widget, WidgetMut, render_text,
 };
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Axis, Point, Size};
+use masonry::kurbo::{Affine, Axis, Point, Rect, Size};
 use masonry::layout::{LenReq, Length};
 
 use crate::ui::tokens::{number, size};
@@ -14,21 +14,33 @@ pub struct Counter {
     text: String,
     side: f64,
     bottom: f64,
+    lift: f64,
     line: text::Line,
 }
 
 impl Counter {
     pub fn new(text: &str, side: f64) -> Self {
-        Counter { text: text.to_owned(), side, bottom: size::SPACE_8, line: text::Line::default() }
+        Counter { text: text.to_owned(), side, bottom: size::SPACE_8, lift: 0.0, line: text::Line::default() }
     }
 
-    pub fn new_widget(text: &str, compact: bool) -> NewWidget<Self> {
-        NewWidget::new(Self::new(text, if compact { size::SPACE_4 } else { size::SPACE_12 }))
+    pub fn new_widget(text: &str, compact: bool, lift: f64) -> NewWidget<Self> {
+        let mut counter = Self::new(text, if compact { size::SPACE_4 } else { size::SPACE_12 });
+        counter.lift = lift;
+        NewWidget::new(counter)
     }
 
     pub fn set_text(this: &mut WidgetMut<'_, Self>, text: &str) {
         if this.widget.text != text {
             this.widget.text = text.to_owned();
+            this.ctx.request_layout();
+            this.ctx.request_render();
+        }
+    }
+
+    /// Distance from the bottom edge reserved for another overlay (dictation).
+    pub fn set_lift(this: &mut WidgetMut<'_, Self>, lift: f64) {
+        if (this.widget.lift - lift).abs() > 0.01 {
+            this.widget.lift = lift;
             this.ctx.request_layout();
             this.ctx.request_render();
         }
@@ -42,6 +54,12 @@ impl Counter {
         let font = theme::ui_font_settings();
         let size = text::small(font.size);
         text::Style { size, weight: font.weight, line_height: text::line_height(size, number::FONT_LINE_HEIGHT_SNUG) }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn text_rect(&self, bounds: Rect) -> Rect {
+        let style = Self::style();
+        Rect::new(bounds.x0, bounds.y1 - self.bottom - self.lift - style.line_height, bounds.x1, bounds.y1 - self.bottom - self.lift)
     }
 }
 
@@ -64,7 +82,7 @@ impl Widget for Counter {
     fn measure(&mut self, ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, _len_req: LenReq, _cross: Option<Length>) -> Length {
         let style = Self::style();
         match axis {
-            Axis::Vertical => Length::px(style.line_height + self.bottom),
+            Axis::Vertical => Length::px(style.line_height + self.bottom + self.lift),
             Axis::Horizontal => {
                 let (font_cx, layout_cx) = ctx.text_contexts();
                 let width = self.line.width(font_cx, layout_cx, &self.text, style);
@@ -80,7 +98,7 @@ impl Widget for Counter {
         let style = Self::style();
         let layout = self.line.layout(ctx, &self.text, bounds.width(), style);
         let x = bounds.x1 - self.side - f64::from(layout.width());
-        let y = bounds.y1 - self.bottom - style.line_height;
+        let y = bounds.y1 - self.bottom - self.lift - style.line_height;
         render_text(painter, Affine::translate((x, y)), layout, &[theme::current().text_tertiary.into()], true);
     }
 
