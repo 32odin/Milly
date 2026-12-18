@@ -11,10 +11,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   with the reference to the prepared curated notes in
   `docs/RELEASE-NOTES-0.5.0.md`. Release gates passed for the prepared commit:
   full workspace tests (including health audit), `clippy-new`, fmt for new
-  crates and visual regression (78 passed, 0 failed). `docs/RELEASE.md` keeps
-  `cargo deny` (not installed locally), tag/GitHub Release, Release workflow
-  and clean-install/update/migration smoke checks open. Nothing is tagged or
-  published yet.
+  crates, `cargo deny check` (0.22.3) and visual regression (78 passed,
+  0 failed); the release binary builds with `--features installed` and
+  migration tests pass (14/14). `docs/RELEASE.md` keeps tag/GitHub Release,
+  Release workflow and clean-install/update/migration smoke checks open.
+  Nothing is tagged or published yet.
 - Final gate: full workspace tests (`cargo test --workspace --locked`) and
   `clippy-new` pass; all crates created in this series are `cargo fmt --check`
   clean (`milly-api`/`milly-content`/`milly-export` retain pre-existing fmt

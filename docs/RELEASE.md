@@ -123,8 +123,10 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
       audit for the release commit (2026-12-18: `cargo test --workspace
       --locked` passed, including `aquilum-health`; `clippy-new` and
       `cargo fmt --check` for the new crates passed).
-- [ ] Run `cargo deny check` for the release commit. `cargo-deny` is not
-      installed on this machine; CI remains the dependency/license gate.
+- [x] Run `cargo deny check` for the release commit (2026-12-19: temporary
+      `cargo-deny 0.22.3` with `--config deny.toml --locked check` passed:
+      advisories/bans/licenses/sources all ok; warnings only for unused
+      allowed-license entries and one yanked transitive crate).
 - [ ] Run the Release workflow and confirm every package type and signature.
 - [ ] Clean install on Windows, macOS and Linux (and Android if shipping it).
 - [ ] Install over the previous Milly build and check the update path; it must

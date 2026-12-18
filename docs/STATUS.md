@@ -73,10 +73,11 @@
   `docs/RELEASE-NOTES-0.5.0.md`. `docs/RELEASE.md` marks the changelog and
   Beta decisions done. Local release gates for the prepared commit pass:
   `cargo test --workspace --locked` (including `aquilum-health`),
-  `clippy-new`, `cargo fmt --check` for the new crates and visual regression
-  (78 passed, 0 failed). `cargo deny` is not installed locally; tag `v0.5.0`,
-  GitHub Release, workflow artifacts and clean-install/update/migration smoke
-  checks remain for publishing.
+  `clippy-new`, `cargo fmt --check` for the new crates, `cargo deny check`
+  (temporary 0.22.3) and visual regression (78 passed, 0 failed); the release
+  binary builds with `--features installed` and migration tests pass (14/14).
+  Tag `v0.5.0`, GitHub Release, workflow artifacts and clean-install/update
+  smoke checks remain for publishing.
 - **Native unloading final gate:** `cargo test --workspace --locked` and
   `clippy-new` pass; the crates created during the unloading series are
   `cargo fmt --check` clean. `milly-api`, `milly-content` and `milly-export`
