@@ -1,4 +1,4 @@
-pub mod calendar;
+pub use milly_time::calendar;
 pub mod cancel;
 pub mod collate;
 pub use milly_content::content;

@@ -64,6 +64,13 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Pure time crate (`milly-time`):** localized calendar names (moved from
+  `core/src/text/calendar.rs` and re-exported by core), epoch/clock helpers,
+  localized date/time formatting and `{{date}}`/`{{time}}` template
+  placeholders now live in the `milly-time` crate (ADR-0048) with an explicit
+  `russian` flag and only a `chrono` dependency. `native/src/{dates,placeholders}.rs`
+  are thin locale adapters; `milly-time` fmt/clippy/8 tests, core dateformat
+  tests, native slash tests and the full health audit pass.
 - **Pure IME crate (`milly-ime`):** Android IME synchronization state
   (UTF-16/UTF-8 state mapping, editor mirror, session message handling and
   editor-neutral `Edit`/`ImeEdit`, plus the keyboard/protocol simulation) was

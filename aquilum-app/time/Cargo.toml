@@ -1,0 +1,15 @@
+[package]
+name = "milly-time"
+version = "0.1.0"
+description = "Pure Milly date/time formatting, calendar names and template placeholders"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[lints]
+workspace = true

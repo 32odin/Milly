@@ -26,6 +26,7 @@ task explicitly needs it.
 | Note graph primitives (snapshot decode, queries, camera, raster) | `aquilum-app/graph/src/lib.rs` | `native/src/graph.rs` adapter, `native/src/ui/graph/*`, `native/src/app/graph_page/*` | `cargo test -p milly-graph`, `cargo test -p aquilum-native graph` |
 | Fling / touch inertia physics (trail, spline, Windows glide) | `aquilum-app/fling/src/lib.rs` | `native/src/fling.rs` adapter, `native/src/host/touch/detector.rs`, `native/src/touchpad/*` | `cargo test -p milly-fling`, `cargo test -p aquilum-native host::touch` |
 | Android IME synchronization state (mirror, session, neutral edits) | `aquilum-app/ime/src/lib.rs` | `native/src/ime_sync.rs` adapter, `native/src/android/ime.rs`, `native/src/host/ime.rs` | `cargo test -p milly-ime`, `cargo test -p aquilum-native ime_sync` |
+| Date/time formatting, calendar names and template placeholders | `aquilum-app/time/src/lib.rs` | `native/src/{dates,placeholders}.rs` locale adapters, `core/src/text/mod.rs` calendar re-export | `cargo test -p milly-time`, `cargo test -p aquilum-core --lib dateformat` |
 | Pure sync protocol primitives | `aquilum-app/sync/src/lib.rs` | `core/src/sync/{remote,decide,progress,records,view,scan,oauth,account,dropbox,yandex}.rs`, `core/src/lib.rs` server alias; `core/src/search/note_date.rs` time delegate, `core/src/sync/dropbox/hash.rs` re-exports/adapters (remote contract/errors, HTTP retry/dialect and SQLite records store included) | `cargo test -p milly-sync`, `cargo test -p aquilum-core --lib sync::` |
 | Byte-content abstraction / hashing | `aquilum-app/content/src/content.rs` | `core/src/text/mod.rs` re-export, `native/src/rope.rs` Content impl | `cargo test -p milly-content`, `cargo test -p aquilum-core text::` |
 | Image captions / figures | `content/src/lib.rs` | `native/src/ui/editor/embed/media/*`, `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p milly-content`, `cargo test -p aquilum-native embed::media` |
@@ -93,9 +94,9 @@ cargo deny check
 
 - `native` is still a large monolith. Extract pure logic into focused crates
   (`milly-content` / `milly-export` / `milly-graph` / `milly-fling` /
-  `milly-ime` / `milly-plugin-system`) alongside it, not by mass moves;
-  `native/src/graph.rs`, `native/src/fling.rs` and `native/src/ime_sync.rs`
-  are the thin adapters for the extracted pure crates.
+  `milly-ime` / `milly-time` / `milly-plugin-system`) alongside it, not by
+  mass moves; `native/src/{graph,fling,ime_sync,dates,placeholders}.rs` are
+  the thin adapters for the extracted pure crates.
 - Figure numbering lives in `milly-content` (`FigureIndex`) for exports; the
   editor still has its own `Document::figure_number`. Keep the two scans aligned.
 - Plugin lifecycle/subscriptions are owned by `milly-plugin-system` and the

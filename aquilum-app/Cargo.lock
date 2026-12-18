@@ -250,6 +250,7 @@ dependencies = [
  "memchr",
  "milly-content",
  "milly-sync",
+ "milly-time",
  "notify",
  "ort",
  "pulldown-cmark",
@@ -326,6 +327,7 @@ dependencies = [
  "milly-plugin-mermaid",
  "milly-plugin-speech",
  "milly-plugin-system",
+ "milly-time",
  "minisign-verify",
  "ndk",
  "ndk-sys",
@@ -3145,6 +3147,13 @@ dependencies = [
  "tempfile",
  "ureq",
  "url",
+]
+
+[[package]]
+name = "milly-time"
+version = "0.1.0"
+dependencies = [
+ "chrono",
 ]
 
 [[package]]

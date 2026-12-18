@@ -5,7 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **IME crate extraction** — Android IME synchronization state
+- Last slice: **Time crate extraction** — localized calendar names moved out
+  of `core`, and `native`'s date/time formatting and `{{date}}`/`{{time}}`
+  template placeholders moved into the pure `milly-time` crate (ADR-0048),
+  which depends only on `chrono`. `native/src/{dates,placeholders}.rs` keep
+  thin locale adapters passing `i18n::is_russian()`, and `core` re-exports
+  `milly_time::calendar`. `milly-time` fmt, clippy and 8 tests, core
+  dateformat tests, native slash tests and the full health audit pass.
+- Previous slice: **IME crate extraction** — Android IME synchronization state
   (UTF-16/UTF-8 mapping, editor mirror, session message handling and
   editor-neutral edits, plus the test-only keyboard/protocol simulation) moved
   from `native` into the pure dependency-free `milly-ime` crate (ADR-0047);
