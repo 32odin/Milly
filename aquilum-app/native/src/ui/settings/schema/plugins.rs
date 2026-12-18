@@ -677,7 +677,16 @@ pub(super) fn builtin_blocks(ctx: &Context) -> Vec<Block> {
 fn available_blocks(ctx: &Context) -> Vec<Block> {
     let raw_query = ctx.plugin_query.trim();
     let query = raw_query.to_lowercase();
-    let has_any = !ctx.installed_plugins.is_empty() || !ctx.catalog.entries.is_empty();
+    let third_party_installed = ctx
+        .installed_plugins
+        .iter()
+        .any(|plugin| plugin.source != PluginSource::BuiltIn);
+    let catalog_entries = ctx.catalog.entries.iter().any(|entry| {
+        !ctx.installed_plugins
+            .iter()
+            .any(|plugin| plugin.id == entry.id && plugin.source == PluginSource::BuiltIn)
+    });
+    let has_any = third_party_installed || catalog_entries;
     let mut rows = Vec::new();
     if has_any {
         rows.push(bound(
@@ -689,6 +698,9 @@ fn available_blocks(ctx: &Context) -> Vec<Block> {
     }
     let mut entries: Vec<(u8, String, Row)> = Vec::new();
     for (index, plugin) in ctx.installed_plugins.iter().enumerate() {
+        if plugin.source == PluginSource::BuiltIn {
+            continue;
+        }
         if !plugin_matches(ctx, plugin, &query) {
             continue;
         }
@@ -751,6 +763,13 @@ fn available_blocks(ctx: &Context) -> Vec<Block> {
         entries.push((rank, plugin.name.to_lowercase(), row));
     }
     for entry in &ctx.catalog.entries {
+        if ctx
+            .installed_plugins
+            .iter()
+            .any(|plugin| plugin.id == entry.id && plugin.source == PluginSource::BuiltIn)
+        {
+            continue;
+        }
         if ctx.installed_plugins.iter().any(|plugin| plugin.id == entry.id) {
             continue;
         }

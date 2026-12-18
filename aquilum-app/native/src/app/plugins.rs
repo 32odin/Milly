@@ -13,6 +13,13 @@ use super::{App, Outcome};
 const PLUGIN_RELOAD_DELAY: Duration = Duration::from_millis(400);
 
 impl App {
+    /// Whether a discovered plugin is enabled and has no load/activation error.
+    pub(in crate::app) fn plugin_enabled(&self, id: &str) -> bool {
+        self.installed_plugins
+            .iter()
+            .any(|plugin| plugin.id == id && plugin.enabled && plugin.error.is_none())
+    }
+
     /// Rebuild the plugin host for the current vault (ADR-0022).
     ///
     /// Vaults own their own profile: a home vault and a work vault can enable

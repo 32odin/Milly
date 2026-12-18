@@ -655,11 +655,13 @@ fn available_plugins_list_states_and_open_a_detail_page() {
     let mut ctx = Context::new(1.0);
     ctx.installed_plugins = vec![
         PluginInfo::new("demo.lua", "Lua demo", "1.2.0", PluginSource::VaultPack, true),
-        PluginInfo::new("milly.hello", "Hello", "0.1.0", PluginSource::BuiltIn, false),
+        PluginInfo::new("other.lua", "Other", "0.1.0", PluginSource::VaultPack, false),
+        PluginInfo::new("milly.math", "Math", "0.1.0", PluginSource::BuiltIn, true),
+        PluginInfo::new("milly.core", "Milly core", "0.1.0", PluginSource::BuiltIn, true),
     ];
     ctx.catalog.entries = vec![CatalogRow {
-        id: "milly.math".into(),
-        name: "Math".into(),
+        id: "ext.formula".into(),
+        name: "Formula".into(),
         version: "0.9.0".into(),
         description: "Formulas".into(),
         installed: None,
@@ -674,12 +676,16 @@ fn available_plugins_list_states_and_open_a_detail_page() {
     assert_eq!(available.rows[0].label, t("settings.plugins.searchInstalled"));
     assert!(matches!(available.rows[0].setter, Some(Setter::PluginSearch)));
     assert_eq!(available.rows[1].label, "Lua demo 1.2.0");
-    assert_eq!(available.rows[2].label, "Hello 0.1.0");
-    assert_eq!(available.rows[3].label, "Math 0.9.0");
+    assert_eq!(available.rows[2].label, "Other 0.1.0");
+    assert_eq!(available.rows[3].label, "Formula 0.9.0");
+    assert!(
+        !available.rows.iter().any(|row| row.label.contains("Math") || row.label.contains("Milly core")),
+        "built-in plugins never appear in the third-party Available list"
+    );
     assert!(matches!(&available.rows[1].control, Control::Switch(true)));
     assert!(matches!(available.rows[1].setter, Some(Setter::PluginEnabled(0))));
     assert!(available.rows[1].icon.is_some_and(|icon| icon.tone == crate::ui::widgets::PluginTone::Orange));
-    assert!(available.rows[3].icon.is_some_and(|icon| icon.tone == crate::ui::widgets::PluginTone::Teal));
+    assert!(available.rows[3].icon.is_some_and(|icon| icon.tone == crate::ui::widgets::PluginTone::Blue));
     assert!(matches!(&available.rows[2].control, Control::Switch(false)));
     assert!(available.rows[1]
         .extra
@@ -708,6 +714,7 @@ fn available_plugins_list_states_and_open_a_detail_page() {
     ctx.installed_plugins.push(broken);
     let with_broken = blocks(Section::Plugins, &config, &ctx);
     let rows = &with_broken[0].rows;
+    assert_eq!(rows.len(), 5, "search + Lua demo + Other + Formula + Broken");
     assert_eq!(rows[1].label, "Broken 1.0.0", "broken plugins sort first");
     assert_eq!(
         rows[1].tag.as_ref().map(|(tag, tone)| (tag.clone(), *tone)),
@@ -747,6 +754,19 @@ fn plugins_fill_empty_and_advanced_sections() {
         .expect("available plugins block");
     assert!(available.rows.iter().any(|row| row.control == Control::Note
         && row.label == t("settings.plugins.emptyInstalled")));
+    ctx.installed_plugins = vec![
+        crate::plugins::PluginInfo::new("milly.math", "Math", "0.1.0", crate::plugins::PluginSource::BuiltIn, true),
+        crate::plugins::PluginInfo::new("milly.core", "Milly core", "0.1.0", crate::plugins::PluginSource::BuiltIn, true),
+    ];
+    let builtin_only = blocks(Section::Plugins, &config, &ctx);
+    assert!(
+        builtin_only[0]
+            .rows
+            .iter()
+            .any(|row| row.control == Control::Note && row.label == t("settings.plugins.emptyInstalled")),
+        "built-ins alone do not make the third-party list non-empty"
+    );
+    ctx.installed_plugins.clear();
 
     ctx.plugin_tab = PluginTab::Advanced;
     let advanced = blocks(Section::Plugins, &config, &ctx);

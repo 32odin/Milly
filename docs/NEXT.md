@@ -5,6 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Last slice: **Plugin correctness from the 18.12 backlog** — the third-party
+  Available list now excludes every built-in plugin (including hidden
+  `milly.core`) and its empty state counts only third-party/catalog entries;
+  disabling Speech stops dictation, hides its capsule/shortcut entry points and
+  settings search/persisted-section access, and disabling Books closes the
+  reader, blocks opening books and hides the hero Read/book controls; hidden
+  plugin settings pages are filtered from global settings search and normalized
+  to the Built-in plugins page when reopened. Tests cover the gating paths.
 - Backlog after the 18.12.2026 manual review: [`BACKLOG.md`](BACKLOG.md) —
   bottom-overlay overlaps (dictation/counter), performance check on release,
   BM25F explanations, stale accent picker/swatch, plugin navigation/filtering/

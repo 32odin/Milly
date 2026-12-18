@@ -64,6 +64,12 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Plugin gating correctness (18.12 review):** third-party Available excludes
+  built-ins and hidden `milly.core`; empty state counts only real third-party
+  plugins; disabling Speech stops dictation and blocks its capsule, shortcut
+  and hidden page; disabling Books closes the reader and blocks book opening
+  and hero book controls; disabled plugin pages are filtered from settings
+  search and persisted-section reopening.
 - **Plugin lists and detail overview:** plugin rows in Built-in plugins and
   Available now use tokenised icon tiles (existing runtime built-ins mapped to
   real icons, source fallbacks otherwise), shared non-interactive status chips

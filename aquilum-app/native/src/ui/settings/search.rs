@@ -26,6 +26,9 @@ pub fn find(config: &AppConfig, ctx: &Context, query: &str) -> Vec<Hit> {
     }
     let mut hits = Vec::new();
     for &section in Section::ALL {
+        if !schema::section_available(section, ctx) {
+            continue;
+        }
         let section_name = section.label().to_lowercase();
         let key = section.key();
         for block in schema::search_blocks(section, config, ctx) {

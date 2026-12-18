@@ -47,7 +47,14 @@ impl App {
         }
     }
 
+    pub(super) fn books_enabled(&self) -> bool {
+        self.plugin_enabled("milly.books")
+    }
+
     pub(super) fn on_book_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Option<Outcome> {
+        if !self.books_enabled() {
+            return None;
+        }
         let (_, ids) = &self.note_ids.as_ref()?.hero;
         let pressed = action.downcast_ref::<Pressed>().is_some();
         let chosen = ids.actions.iter().find(|(button, _)| *button == id).map(|&(_, chosen)| chosen).filter(|_| pressed);
@@ -95,6 +102,9 @@ impl App {
     }
 
     pub(super) fn book_command(&mut self, root: &mut RenderRoot, command: BookCommand) {
+        if !self.books_enabled() {
+            return;
+        }
         match command {
             BookCommand::Upload => self.pick_book(root),
             BookCommand::Remove => self.set_fields(root, &[(BOOK_FILE, String::new()), (PAGES, String::new()), (READ_PERCENT, String::new())]),

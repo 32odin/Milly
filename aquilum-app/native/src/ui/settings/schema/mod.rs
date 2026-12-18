@@ -77,6 +77,14 @@ pub fn search_blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec
     blocks(section, config, ctx)
 }
 
+/// Whether a section is currently reachable: pages owned by built-in plugins
+/// disappear while that plugin is disabled.
+pub fn section_available(section: Section, ctx: &Context) -> bool {
+    section
+        .builtin_plugin_id()
+        .is_none_or(|id| ctx.installed_plugins.iter().any(|plugin| plugin.id == id && plugin.enabled && plugin.error.is_none()))
+}
+
 /// Native settings pages that belong to enabled built-in plugins; these are
 /// listed under the "Built-in plugins" group in the settings sidebar.
 pub fn builtin_pages(ctx: &Context) -> Vec<Section> {

@@ -173,6 +173,9 @@ impl App {
             return self.open_base(root, &path);
         }
         let book = super::super::book::is_book(&path);
+        if book && !self.plugin_enabled("milly.books") {
+            return false;
+        }
         if !book && !is_markdown(&path) && !is_plain_text(&path) {
             return false;
         }

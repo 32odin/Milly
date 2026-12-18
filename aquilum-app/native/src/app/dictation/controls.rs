@@ -30,7 +30,10 @@ impl App {
         self.spoken.signal = None;
         let config = self.workspace.core.settings.get_config().dictation;
         let phase = self.spoken.phase;
-        if !aquilum_core::speech::supported() || (phase == Phase::Off && (!note_page || self.note.is_none() || !config.show_button)) {
+        if !self.plugin_enabled("milly.speech")
+            || !aquilum_core::speech::supported()
+            || (phase == Phase::Off && (!note_page || self.note.is_none() || !config.show_button))
+        {
             return NewWidget::new(SizedBox::empty()).erased();
         }
         let capsule = match phase {

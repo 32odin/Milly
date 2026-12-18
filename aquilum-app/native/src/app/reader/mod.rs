@@ -88,6 +88,9 @@ pub fn reader_settings(config: &AppConfig, wide: bool) -> page::Settings {
 
 impl App {
     pub(super) fn open_reader(&mut self, root: &mut RenderRoot, opening: Opening) {
+        if !self.plugin_enabled("milly.books") {
+            return;
+        }
         let Opening { file, page, quote } = opening;
         let target = self.note.as_ref().map(|n| n.path.clone());
         self.tabs.open_book(Book { file, page, target, quote }, true);
@@ -95,6 +98,9 @@ impl App {
     }
 
     pub(in crate::app) fn read_file(&mut self, file: PathBuf, new_tab: bool) {
+        if !self.plugin_enabled("milly.books") {
+            return;
+        }
         if let Some(id) = self.tabs.find_book(&file) {
             self.tabs.select(id);
             return;
@@ -116,6 +122,9 @@ impl App {
 
     pub(super) fn show_reader(&mut self, root: &mut RenderRoot, tab: Uuid, book: Book) -> bool {
         self.close_reader(root);
+        if !self.plugin_enabled("milly.books") {
+            return false;
+        }
         let Some(workspace) = self.tree.root().map(Path::to_path_buf) else { return false };
         let file = book.file.as_path();
         let fields = book.page.as_ref().and_then(|p| self.note_head(p));

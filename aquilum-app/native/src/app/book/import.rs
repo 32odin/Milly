@@ -40,6 +40,9 @@ pub(in crate::app) fn synthetic_pages(existing: Option<&str>, bytes: u64) -> Str
 
 impl App {
     pub(super) fn book_pressed(&mut self, root: &mut RenderRoot) {
+        if !self.books_enabled() {
+            return;
+        }
         let fields = self.fields();
         let file = fields.as_ref().and_then(|f| f.text(BOOK_FILE).map(str::to_owned));
         if let Some(file) = file {
@@ -54,6 +57,9 @@ impl App {
     }
 
     pub(super) fn pick_book(&mut self, root: &mut RenderRoot) {
+        if !self.books_enabled() {
+            return;
+        }
         let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };
         self.set_book_busy(root, true);
         self.pick(move || Some(Picked::Book(note, crate::native_dialog::pick_file("Books", &BOOK_EXTENSIONS))));
@@ -122,7 +128,7 @@ impl App {
             }
             Picked::Book(note, file) => {
                 self.set_book_busy(root, false);
-                if let Some(file) = file.filter(|_| current(&note)) {
+                if let Some(file) = file.filter(|_| current(&note) && self.books_enabled()) {
                     self.import_book(root, &file);
                 }
             }

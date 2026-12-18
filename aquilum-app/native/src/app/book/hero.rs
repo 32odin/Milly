@@ -28,7 +28,7 @@ fn format_position(y: f64) -> String {
 impl App {
     pub(in crate::app) fn hero_view(&self) -> HeroView {
         let fields = self.fields().unwrap_or_default();
-        let (has_cover, is_book) = (fields.has_page_cover(), fields.is_book());
+        let (has_cover, is_book) = (fields.has_page_cover(), self.plugin_enabled("milly.books") && fields.is_book());
         let root = self.tree.root();
         let image = |key| fields.text(key).and_then(|v| vault_files::resolve(root, v)).and_then(|path| images::load(&path));
         let cover = has_cover.then(|| match cover::pattern_id(fields.text(PAGE_COVER)) {
@@ -47,7 +47,7 @@ impl App {
         [PAGE_COVER, BOOK_COVER, PAGE_COVER_POSITION, BOOK_FILE]
             .iter()
             .map(|k| fields.text(k).unwrap_or_default().to_owned())
-            .chain([fields.has_page_cover(), fields.is_book(), self.compact()].map(|flag| flag.to_string()))
+            .chain([fields.has_page_cover(), fields.is_book() && self.plugin_enabled("milly.books"), self.compact()].map(|flag| flag.to_string()))
             .collect()
     }
 

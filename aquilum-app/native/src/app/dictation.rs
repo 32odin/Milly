@@ -78,6 +78,31 @@ impl Spoken {
 }
 
 impl App {
+    /// Stop dictation and clear its UI when the Speech plugin is disabled.
+    pub(in crate::app) fn disable_dictation(&mut self, root: &mut RenderRoot) {
+        if !self.spoken.active() && self.spoken.target.is_none() && self.spoken.away.is_none() {
+            return;
+        }
+        let shown = self.dictation_editor().is_some();
+        if let Some(editor) = self.dictation_editor() {
+            editor.edit(root, |mut widget| TextEditor::end_dictation(&mut widget));
+        }
+        self.dictation.close();
+        self.spoken.phase = Phase::Off;
+        self.spoken.error = None;
+        self.spoken.levels.clear();
+        self.spoken.time(Phase::Off);
+        self.release_dictation();
+        self.refresh_dictation_controls(root);
+        self.show_dictation_error(root);
+        if shown {
+            self.adopt_body(root);
+            if let Some(note) = &mut self.note {
+                note.edit();
+            }
+        }
+    }
+
     pub(crate) fn finish_dictation(&mut self, root: &mut RenderRoot) {
         if self.spoken.target.is_none() { return; }
         let shown = self.dictation_editor().is_some();
@@ -91,6 +116,9 @@ impl App {
     }
 
     pub(super) fn toggle_dictation(&mut self, root: &mut RenderRoot, by: &str) {
+        if !self.plugin_enabled("milly.speech") {
+            return;
+        }
         if self.spoken.phase != Phase::Off {
             report!("диктовка: «Стоп» — {by}");
             self.dictation.stop();
@@ -128,6 +156,9 @@ impl App {
     }
 
     fn start_dictation(&mut self, root: &mut RenderRoot) {
+        if !self.plugin_enabled("milly.speech") {
+            return;
+        }
         let source = self.workspace.core.settings.get_config().dictation.source;
         let name = self.note.as_ref().and_then(|note| note.path.file_stem()?.to_str()).unwrap_or_default();
         let terms = self.spoken.away.as_ref().map_or_else(|| text::terms(name, &self.text), away::Away::terms);

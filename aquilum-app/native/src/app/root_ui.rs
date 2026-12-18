@@ -54,6 +54,7 @@ impl App {
     pub(in crate::app) fn replace_root(&mut self, root: &mut RenderRoot) {
         let reading = self.reader.is_some();
         self.close_reader(root);
+        self.stop_disabled_plugin_features(root);
         let spot = self.dictation_spot(root);
         let widget = self.build_ui();
         root.set_default_properties(Arc::new(theme::default_properties()));

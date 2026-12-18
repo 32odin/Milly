@@ -18,7 +18,7 @@ fn show_sidebar(root: &mut RenderRoot, dialog: &mut SettingsDialog, column: NewW
 }
 
 impl App {
-    pub(super) fn settings_search_hits(&self, query: &str) -> Vec<Hit> {
+    pub(in crate::app) fn settings_search_hits(&self, query: &str) -> Vec<Hit> {
         if query.trim().is_empty() {
             return Vec::new();
         }

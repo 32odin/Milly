@@ -58,6 +58,9 @@ impl App {
     }
 
     pub(super) fn select_section(&mut self, root: &mut RenderRoot, dialog: &mut SettingsDialog, section: Section) {
+        if self.available_section(section) != section {
+            return;
+        }
         if dialog.section == section {
             return;
         }

@@ -52,8 +52,26 @@ pub(super) enum Effect {
 
 impl App {
     pub(super) fn open_settings(&mut self, root: &mut RenderRoot) {
-        let section = self.interface.settings_section().and_then(Section::from_key).unwrap_or(Section::Ui);
+        let section = self
+            .interface
+            .settings_section()
+            .and_then(Section::from_key)
+            .unwrap_or(Section::Ui);
+        let section = self.available_section(section);
         self.present_settings(root, section, true);
+    }
+
+    fn available_section(&self, section: Section) -> Section {
+        match section.builtin_plugin_id() {
+            Some(id) if !self.plugin_enabled(id) => Section::BuiltinPlugins,
+            _ => section,
+        }
+    }
+
+    pub(super) fn stop_disabled_plugin_features(&mut self, root: &mut RenderRoot) {
+        if !self.plugin_enabled("milly.speech") {
+            self.disable_dictation(root);
+        }
     }
 
     /// Open Settings and put the keyboard focus into the settings search. If
@@ -74,7 +92,12 @@ impl App {
             root.focus_on(Some(search));
             return;
         }
-        let section = self.interface.settings_section().and_then(Section::from_key).unwrap_or(Section::Ui);
+        let section = self
+            .interface
+            .settings_section()
+            .and_then(Section::from_key)
+            .unwrap_or(Section::Ui);
+        let section = self.available_section(section);
         self.present_settings(root, section, true);
         if let Some(Popup::Settings { dialog, .. }) = &mut self.popup {
             let search = dialog.search.id();
@@ -121,6 +144,7 @@ impl App {
     }
 
     fn present_settings(&mut self, root: &mut RenderRoot, section: Section, listing: bool) {
+        let section = self.available_section(section);
         self.plugin_page = None;
         self.plugin_tab = Default::default();
         self.plugin_search.clear();

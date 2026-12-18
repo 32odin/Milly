@@ -24,6 +24,7 @@ mod notes;
 mod open_file;
 mod panels;
 mod plugins;
+mod plugins_gating;
 mod perf;
 mod reader;
 mod replace_folder;

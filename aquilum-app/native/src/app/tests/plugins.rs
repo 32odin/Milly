@@ -1234,6 +1234,19 @@ fn the_plugin_available_list_toggles_opens_detail_and_switches_tabs() {
     use crate::ui::settings::schema::{Action, PluginTab, Setter};
 
     let mut h = Harness::new();
+    let folder = h.vault_root().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.pack\"\nname = \"Demo pack\"\nversion = \"1.0.0\"\napi_version = 8\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        "milly.command(\"demo.ping\", \"Demo: ping\", function() return { message = \"pong\" } end)\n",
+    )
+    .unwrap();
+    h.app.install_plugins();
     h.app.show_settings(&mut h.root, Section::Plugins);
     let _ = h.root.redraw();
     assert_eq!(h.app.plugin_tab, PluginTab::Available);
@@ -1248,29 +1261,34 @@ fn the_plugin_available_list_toggles_opens_detail_and_switches_tabs() {
         .app
         .installed_plugins
         .iter()
-        .position(|plugin| plugin.id == "milly.math")
-        .expect("built-in plugin");
+        .position(|plugin| plugin.id == "demo.pack")
+        .expect("vault pack");
+    assert!(
+        !has_action(&h, Action::PluginOpen("milly.math".into()))
+            && !has_action(&h, Action::PluginOpen("milly.core".into())),
+        "built-ins are not listed in the third-party Available list"
+    );
     let toggle = h.binding("the inline plugin switch", |binding| {
         matches!(binding, Binding::Switch(Setter::PluginEnabled(at)) if *at == index)
     });
     h.act(toggle, crate::ui::settings::controls::Changed::Bool(false));
-    assert!(!h.app.installed_plugins.iter().find(|plugin| plugin.id == "milly.math").unwrap().enabled);
+    assert!(!h.app.installed_plugins.iter().find(|plugin| plugin.id == "demo.pack").unwrap().enabled);
     let toggle = h.binding("the inline plugin switch", |binding| {
         matches!(binding, Binding::Switch(Setter::PluginEnabled(at)) if *at == index)
     });
     h.act(toggle, crate::ui::settings::controls::Changed::Bool(true));
-    assert!(h.app.installed_plugins.iter().find(|plugin| plugin.id == "milly.math").unwrap().enabled);
+    assert!(h.app.installed_plugins.iter().find(|plugin| plugin.id == "demo.pack").unwrap().enabled);
     let search = h.binding("the available plugins search field", |binding| {
         matches!(binding, Binding::Text { setter: Setter::PluginSearch, .. })
     });
     h.root.focus_on(Some(search));
-    h.type_text("math");
-    assert_eq!(h.app.plugin_search, "math");
-    let open = h.binding("a built-in plugin row", |binding| {
-        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "milly.math")
+    h.type_text("demo");
+    assert_eq!(h.app.plugin_search, "demo");
+    let open = h.binding("a plugin row", |binding| {
+        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "demo.pack")
     });
     h.send(open, crate::ui::widgets::Pressed);
-    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.math"));
+    assert_eq!(h.app.plugin_page.as_deref(), Some("demo.pack"));
     assert!(h.app.plugin_search.is_empty(), "opening a plugin resets the list search");
     h.settle();
     h.snapshot("plugin-detail.png");

@@ -64,6 +64,15 @@ impl Section {
         }
     }
 
+    /// The built-in plugin that owns this settings page, if any.
+    pub fn builtin_plugin_id(self) -> Option<&'static str> {
+        match self {
+            Section::Dictation => Some("milly.speech"),
+            Section::Reader => Some("milly.books"),
+            _ => None,
+        }
+    }
+
     pub fn key(self) -> &'static str {
         match self {
             Section::Ui => "ui",
