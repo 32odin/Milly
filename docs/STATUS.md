@@ -64,6 +64,12 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Plugin update permission diff:** the pure added/removed permission diff
+  (`PERMISSION_IDS`, `added_permissions`, `removed_permissions`) moved from
+  `native/src/plugin_update.rs` into `milly-plugin-system::plugin_update`
+  with unit tests; the native adapter keeps only localized labels. Plugin
+  system tests (2), the native GitHub update test and the full health audit
+  pass.
 - **Vault theme crate (`milly-theme`):** per-vault theme TOML model,
   path/name rules, Obsidian CSS import, validation over supplied light/dark
   base palettes, atomic save and shared `parse_hex`/WCAG `contrast` helpers

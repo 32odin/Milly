@@ -5,7 +5,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Vault theme crate extraction** — the pure per-vault theme
+- Last slice: **Plugin update permission diff in plugin-system** — the pure
+  added/removed permission diff (`PERMISSION_IDS`, `added_permissions`,
+  `removed_permissions`) moved from `native/src/plugin_update.rs` into
+  `milly-plugin-system::plugin_update` with unit tests; the native adapter
+  keeps only localized permission labels. Plugin-system tests (2), native
+  GitHub update test and the full health audit pass.
+- Previous slice: **Vault theme crate extraction** — the pure per-vault theme
   model (TOML load/save, path/name rules, Obsidian CSS import), validation
   over supplied light/dark base palettes, and shared `parse_hex`/WCAG
   `contrast` helpers moved into the pure `milly-theme` crate (ADR-0054).
@@ -267,10 +273,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next extract the pure plugin-update
-   permission diff (`native/src/plugin_update.rs`) into
-   `milly-plugin-system`, leaving localized permission labels and UI in
-   `native`; then inspect other host-independent helpers. See
+1. **Continue unloading `native`**: next extract the UI animation profile
+   runtime from `native/src/ui/motion.rs` (`Style`, duration/travel scaling,
+   progress/running/step/eased/approach helpers) into a pure `milly-motion`
+   crate, keeping design-token timing constants and UI call sites in `native`;
+   then inspect other host-independent helpers. See
    [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data

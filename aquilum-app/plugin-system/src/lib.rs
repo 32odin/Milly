@@ -12,6 +12,7 @@ pub mod plugin_lock;
 pub mod plugin_package;
 pub mod plugin_runtime;
 pub mod plugin_settings;
+pub mod plugin_update;
 pub mod vault_profile;
 pub mod vault_toml;
 

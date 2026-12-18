@@ -40,7 +40,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `theme` (`milly-theme`) | Pure per-vault custom theme model and validation (ADR-0054): TOML load/save, path/name rules, Obsidian CSS import, palette resolution, color parse and WCAG contrast helpers, validation diagnostics; native keeps token palettes, starter/apply and theme UI | serde, toml, atomic-write-file |
 | `core` (`aquilum-core`) | Upstream engine: files, SQLite metadata, Tantivy search, history, diff/merge, bases/links, sync transport/worker, speech engine, MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync` and localized calendar names from `time` | `content`, `sync`, `time` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
-| `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
+| `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, update permission diffs, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
 | `plugins/*` | Compile-time plugins; depend only on `milly-api` plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api` |
 | `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n and host wiring | `api`, `kernel`, `plugin-system`, `editor`, `editor-ui`, `graph`, `fling`, `ime`, `time`, `keymap`, `secrets`, `reader`, `cover`, `theme`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
@@ -196,9 +196,12 @@ The target is a thin core with small focused crates; the existing `native` and
    motion/caches/selection/UI stay in `native`; and per-vault theme
    model/file format/Obsidian import/validation in `milly-theme` (ADR-0054),
    sharing `parse_hex` and WCAG `contrast` with native `ui::theme` while
-   token palettes and application stay in `native`. Next: extract the pure
-   plugin-update permission diff into `milly-plugin-system`, then continue
-   with other host-independent helpers.
+   token palettes and application stay in `native`; and the plugin-update
+   permission diff in `milly-plugin-system::plugin_update`, with
+   `native/src/plugin_update.rs` keeping only localized labels. Next: extract
+   the UI animation profile runtime (`Style`, duration/travel scaling and
+   progress helpers) into a pure `milly-motion` crate, leaving token timings
+   and UI adapters in `native`.
 
 ## Related documents
 
