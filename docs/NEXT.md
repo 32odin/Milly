@@ -5,7 +5,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Last slice: **Path helpers in core** — `join`, `relative`, `absolute` and
+- Last slice: **Query ranking in core** — `order`/`rank` moved from
+  `native/src/rank.rs` into `aquilum-core::text::rank` beside the matcher,
+  with its ranking test; native is a thin re-export adapter. Core rank test
+  (1) and the full health audit pass.
+- Previous slice: **Path helpers in core** — `join`, `relative`, `absolute` and
   `tree_folder` moved from `native/src/paths.rs` into `aquilum-core::paths`
   beside `percent_decode`; `tree_folder` is now available on every platform
   and native keeps a thin re-export adapter (`tree_folder` only on Android).
@@ -337,9 +341,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next in order
 
-1. **Continue unloading `native`**: next move `native/src/rank.rs` into
-   `aquilum-core::text` beside the matcher, keeping a thin native re-export;
-   then inspect other host-independent helpers. See
+1. **Continue unloading `native`**: next move `native/src/frontmatter`
+   helpers into `aquilum-core` beside the analyzer and file modules, keeping a
+   thin native re-export; then inspect other host-independent helpers. See
    [`ARCHITECTURE.md`](ARCHITECTURE.md).
 2. **Public release**: work through [`RELEASE.md`](RELEASE.md) - tag/GitHub
    Release, release workflow, clean-install/update checks and Aquilum data

@@ -37,6 +37,7 @@ task explicitly needs it.
 | Localization runtime and embedded locales (ru/en, plurals, interpolation) | `aquilum-app/i18n/src/lib.rs` | `i18n/assets/locales/{en,ru}.json`, `native/src/i18n.rs` adapter (test lock), `native/src/ui/*` | `cargo test -p milly-i18n`, `cargo test -p aquilum-native ui::keymap` |
 | Standalone note transfer into a vault (plan and filesystem execution) | `aquilum-app/core/src/files/transfer.rs` | `native/src/transfer.rs` adapter (cleanup warnings), `native/src/app/note_page/transfer.rs` | `cargo test -p aquilum-core files::transfer`, `cargo test -p aquilum-native app::tests::notes::transfer` |
 | Vault path helpers (join/relative/absolute/percent decode/Android tree folders) | `aquilum-app/core/src/paths.rs` | `native/src/paths.rs` adapter, `native/src/{navigation,session,vault_files}.rs`, `native/src/android/documents.rs` | `cargo test -p aquilum-core paths::` |
+| Query ranking (prefix-first, case-insensitive) | `aquilum-app/core/src/text/rank.rs` | `native/src/rank.rs` adapter, `native/src/{cover\mod,frontmatter\mod,ui\menu\layer}.rs` | `cargo test -p aquilum-core text::rank` |
 | Pure sync protocol primitives | `aquilum-app/sync/src/lib.rs` | `core/src/sync/{remote,decide,progress,records,view,scan,oauth,account,dropbox,yandex}.rs`, `core/src/lib.rs` server alias; `core/src/search/note_date.rs` time delegate, `core/src/sync/dropbox/hash.rs` re-exports/adapters (remote contract/errors, HTTP retry/dialect and SQLite records store included) | `cargo test -p milly-sync`, `cargo test -p aquilum-core --lib sync::` |
 | Byte-content abstraction / hashing | `aquilum-app/content/src/content.rs` | `core/src/text/mod.rs` re-export, `native/src/rope.rs` Content impl | `cargo test -p milly-content`, `cargo test -p aquilum-core text::` |
 | Image captions / figures | `content/src/lib.rs` | `native/src/ui/editor/embed/media/*`, `native/src/ui/editor/document/embeds.rs`, `docs/IMAGES.md` | `cargo test -p milly-content`, `cargo test -p aquilum-native embed::media` |
@@ -108,7 +109,7 @@ cargo deny check
   `milly-reader` / `milly-cover` / `milly-theme` / `milly-motion` /
   `milly-replay` / `milly-i18n` / `milly-plugin-system`) alongside it, not by
   mass moves;
-  `native/src/{graph,fling,ime_sync,dates,placeholders,secrets,vault_theme,replay,stats,metrics,i18n,paths}.rs`,
+  `native/src/{graph,fling,ime_sync,dates,placeholders,secrets,vault_theme,replay,stats,metrics,i18n,paths,rank}.rs`,
   `native/src/ui/{keymap,motion}.rs`, `native/src/reader/mod.rs` and
   `native/src/cover/{raster,motion}.rs` are the thin adapters for the
   extracted crates.

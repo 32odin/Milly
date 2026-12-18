@@ -4,6 +4,7 @@ pub mod collate;
 pub use milly_content::content;
 pub mod matcher;
 pub mod pieces;
+pub mod rank;
 pub mod utf16;
 pub mod utf8;
 pub mod words;
