@@ -30,7 +30,7 @@ task explicitly needs it.
 | Keyboard/pointer/gesture command mapping | `aquilum-app/keymap/src/lib.rs` | `native/src/ui/keymap.rs` adapter, `native/src/host/{keyboard,pointer,touch}`, `native/src/ui/settings/schema/data.rs` | `cargo test -p milly-keymap`, `cargo test -p aquilum-native --lib ui::keymap` |
 | Encrypted app-level secret store (envelope, atomic persistence) | `aquilum-app/secrets/src/lib.rs` | `native/src/secrets.rs` DPAPI adapter, `native/src/app/{init,plugins}.rs`, `native/src/app/settings/github.rs` | `cargo test -p milly-secrets`, `cargo test -p aquilum-native secret` |
 | Book parsing / reading flow (DOM, FB2/EPUB/MOBI, CFI, hyphenation) | `aquilum-app/reader/src/lib.rs` | `native/src/reader/mod.rs` adapter, `native/src/reader/{page,pdf,quotes,session}/*` | `cargo test -p milly-reader`, `cargo test -p aquilum-native reader` |
-| Cover pattern CSS parser/rasterizer (colors, calc, gradients, catalogue, tiling) | `aquilum-app/cover/src/lib.rs` | `native/src/cover/raster.rs` adapter, `native/src/cover/{mod,motion,jobs}.rs` | `cargo test -p milly-cover`, `cargo test -p aquilum-native cover` |
+| Cover pattern CSS parser/rasterizer/motion (colors, calc, gradients, catalogue, tiling, city/dreams/tunnel) | `aquilum-app/cover/src/lib.rs` | `native/src/cover/{raster,motion}.rs` adapters, `native/src/cover/{mod,jobs}.rs`, `native/src/render/mod.rs` pixel helpers | `cargo test -p milly-cover`, `cargo test -p aquilum-native cover` |
 | Per-vault custom theme (TOML, Obsidian import, validation, contrast) | `aquilum-app/theme/src/lib.rs` | `native/src/vault_theme.rs` adapter, `native/src/ui/theme/colors.rs` shared parse/contrast, `docs/VAULT-PROFILE.md` | `cargo test -p milly-theme`, `cargo test -p aquilum-native vault_theme` |
 | UI animation profiles (Style, duration/travel scaling, progress helpers) | `aquilum-app/motion/src/lib.rs` | `native/src/ui/motion.rs` adapter + design-token timings, `native/src/ui/widgets/*`, `native/src/ui/settings/*` | `cargo test -p milly-motion`, `cargo test -p aquilum-native --lib ui::motion` |
 | Frame metrics summary and replay scenarios (mean/percentiles, scroll/fling/graph/focus) | `aquilum-app/replay/src/lib.rs` | `native/src/{replay,stats}.rs` adapters, `native/src/args.rs`, `native/src/metrics.rs`, `scripts/` | `cargo test -p milly-replay` |
@@ -107,7 +107,8 @@ cargo deny check
   `milly-replay` / `milly-plugin-system`) alongside it, not by mass moves;
   `native/src/{graph,fling,ime_sync,dates,placeholders,secrets,vault_theme,replay,stats}.rs`,
   `native/src/ui/{keymap,motion}.rs`, `native/src/reader/mod.rs` and
-  `native/src/cover/raster.rs` are the thin adapters for the extracted crates.
+  `native/src/cover/{raster,motion}.rs` are the thin adapters for the
+  extracted crates.
 - Figure numbering lives in `milly-content` (`FigureIndex`) for exports; the
   editor still has its own `Document::figure_number`. Keep the two scans aligned.
 - Plugin lifecycle/subscriptions are owned by `milly-plugin-system` and the

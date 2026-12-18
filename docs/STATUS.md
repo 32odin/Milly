@@ -64,6 +64,14 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **Cover motion in `milly-cover`:** animated cover motion (`city`, `dreams`,
+  `tunnel`), the city PNG asset, `Target`/`Pixels` and shared
+  `over`/`canvas_order` pixel helpers moved from `native/src/cover/motion`
+  into `milly-cover::motion`; `aquilum_core::recent` was replaced by a
+  `Mutex<Option<Tile>>` cache, `image` was added to the crate and native
+  `render::{over,in_canvas_order}` delegate to the shared helpers.
+  `milly-cover` fmt/clippy/3 tests, native page-cover tests and the full
+  health audit pass.
 - **Transfer execution in core:** standalone-note transfer execution
   (`TransferMode`, `TransferReport` with cleanup `warnings`, `transfer_note`
   copy/move ordering) moved from `native/src/transfer.rs` into

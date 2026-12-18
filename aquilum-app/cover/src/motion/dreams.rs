@@ -27,12 +27,19 @@ pub(super) fn draw(t: &mut Target<'_>, seconds: f64, viewport: f64) {
         let cy = (h * 1.1 - size / 2.0 + rise) * t.scale - t.origin.1;
         let radius = size / std::f64::consts::SQRT_2 * 0.65 * grow * t.scale;
         let opacity = phase_opacity(phase);
-        let (x0, x1) = ((cx - radius).floor().max(0.0) as usize, ((cx + radius).ceil().max(0.0) as usize).min(t.width));
-        let (y0, y1) = ((cy - radius).floor().max(0.0) as usize, ((cy + radius).ceil().max(0.0) as usize).min(t.height));
+        let (x0, x1) = (
+            (cx - radius).floor().max(0.0) as usize,
+            ((cx + radius).ceil().max(0.0) as usize).min(t.width),
+        );
+        let (y0, y1) = (
+            (cy - radius).floor().max(0.0) as usize,
+            ((cy + radius).ceil().max(0.0) as usize).min(t.height),
+        );
         for y in y0..y1 {
             let mut row = t.row(y);
             for x in x0..x1 {
-                let d = ((x as f64 + 0.5 - cx).powi(2) + (y as f64 + 0.5 - cy).powi(2)).sqrt() / radius;
+                let d =
+                    ((x as f64 + 0.5 - cx).powi(2) + (y as f64 + 0.5 - cy).powi(2)).sqrt() / radius;
                 if d < 1.0 {
                     row.put(x, pack(COLOR, opacity * (1.0 - d)));
                 }

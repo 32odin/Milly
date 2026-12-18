@@ -36,7 +36,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `keymap` (`milly-keymap`) | Masonry-facing input mapping without widgets/theme/host (ADR-0049): command table, chord matching and labels, layout-independent shortcut keys, pointer helpers and gesture constants; `installed` feature gates developer commands | masonry (input types) |
 | `secrets` (`milly-secrets`) | Pure encrypted app-level secret store (ADR-0050): authenticated versioned envelope (BLAKE3 stream key/MAC), named values with rollback on write failure, atomic persistence and an explicit unavailable-store state; OS key protection stays in native | serde, serde_json, base64, blake3, uuid, atomic-write-file |
 | `reader` (`milly-reader`) | Pure book parsing and reading-flow primitives (ADR-0051): FB2/EPUB/MOBI/AZW book opening and lazy chapter DOMs, XML/HTML DOM, minimal ZIP/PalmDOC/CP1251 decoders, EPUB CFI parse/format/resolve, neutral flow blocks, hyphenation assets and title extraction; native keeps pages/layout/sessions/quotes/PDF/UI | base64, flate2, roxmltree |
-| `cover` (`milly-cover`) | Pure cover pattern parser and rasterizer (ADR-0052, ADR-0053): pattern catalogue and embedded stylesheet, `calc()`/color/gradient/background/rule parsing, premultiplied tiling, cell rendering and scoped-worker scanline rasterization; native keeps async jobs, motion, caches, selection and UI | none |
+| `cover` (`milly-cover`) | Pure cover pattern parser, rasterizer and animated motion (ADR-0052, ADR-0053, ADR-0057): pattern catalogue and embedded stylesheet, `calc()`/color/gradient/background/rule parsing, premultiplied tiling, cell rendering and scoped-worker scanline rasterization, city/dreams/tunnel animation and shared `over`/canvas-order pixel helpers; native keeps async jobs, tile brush cache, selection/UI | image |
 | `theme` (`milly-theme`) | Pure per-vault custom theme model and validation (ADR-0054): TOML load/save, path/name rules, Obsidian CSS import, palette resolution, color parse and WCAG contrast helpers, validation diagnostics; native keeps token palettes, starter/apply and theme UI | serde, toml, atomic-write-file |
 | `motion` (`milly-motion`) | Pure UI animation profile runtime (ADR-0055): transition character (`Swift`/`Balanced`/`Gentle`/`Off`), thread-local active style, duration/travel scaling and progress/running/step/eased/approach helpers; native keeps token timings/easing and widget animation code | none |
 | `replay` (`milly-replay`) | Pure measurement summaries (`mean`, `percentiles`, `mb`) and deterministic replay scenario driver (`Replay`, `Kind`, `Step`, frame accumulation and JSON summary) for frame benchmarks; native keeps CLI/host wiring and scripts | none |
@@ -207,9 +207,13 @@ The target is a thin core with small focused crates; the existing `native` and
    `milly-replay` (ADR-0056), with `native/src/{stats,replay}.rs` as thin
    re-export adapters; and standalone-note transfer execution moved into
    `aquilum-core::files::transfer` beside the existing plan, with
-   `native/src/transfer.rs` forwarding cleanup warnings. Next: move cover
-   motion (`city`/`dreams`/`tunnel`) from `native/src/cover/motion` into
-   `milly-cover`, keeping the cover jobs/cache/UI in `native`.
+   `native/src/transfer.rs` forwarding cleanup warnings; and animated cover
+   motion (`city`/`dreams`/`tunnel`, pixel `over`/canvas-order helpers and the
+   city asset) moved into `milly-cover::motion` (ADR-0057), with
+   `native/src/cover/motion.rs` as a re-export adapter and native
+   `render::{over,in_canvas_order}` delegating to the shared helpers. Next:
+   move the remaining pure cover pattern selection/rendering helpers from
+   `native/src/cover/mod.rs` into `milly-cover`, keeping jobs/cache/UI native.
 
 ## Related documents
 

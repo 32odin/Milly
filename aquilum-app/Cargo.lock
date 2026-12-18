@@ -3005,6 +3005,9 @@ dependencies = [
 [[package]]
 name = "milly-cover"
 version = "0.1.0"
+dependencies = [
+ "image",
+]
 
 [[package]]
 name = "milly-editor"

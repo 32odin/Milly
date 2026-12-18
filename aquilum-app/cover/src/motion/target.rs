@@ -1,6 +1,23 @@
 use std::ops::Range;
 
-use crate::render::over;
+/// Convert non-premultiplied RGBA bytes into the target pixel order.
+pub fn canvas_order(rgba: u32, rgba8: bool) -> u32 {
+    if rgba8 {
+        rgba
+    } else {
+        (rgba & 0xff00_ff00) | (rgba & 0xff) << 16 | (rgba >> 16) & 0xff
+    }
+}
+
+/// Source-over compositing for premultiplied pixels in native byte order.
+pub fn over(source: u32, dest: u32) -> u32 {
+    let inverse = 255 - (source >> 24);
+    let rb = (dest & 0x00ff_00ff) * inverse;
+    let ag = ((dest >> 8) & 0x00ff_00ff) * inverse;
+    let rb = ((rb + ((rb >> 8) & 0x00ff_00ff) + 0x0080_0080) >> 8) & 0x00ff_00ff;
+    let ag = (ag + ((ag >> 8) & 0x00ff_00ff) + 0x0080_0080) & 0xff00_ff00;
+    source + (rb | ag)
+}
 
 pub struct Pixels<'a> {
     pub data: &'a mut [u32],
@@ -34,16 +51,36 @@ impl Target<'_> {
         let r = self.radius * self.scale;
         let column = |x: f64| ((x - self.origin.0).max(0.0) as usize).min(self.width);
         let y = self.origin.1 + j as f64 + 0.5;
-        let reach = if y < r + 1.0 || y > h - r - 1.0 { r + 1.0 } else { 1.0 };
-        let inner = if y < 1.0 || y > h - 1.0 { 0..0 } else { column(reach)..column(w - reach).max(column(reach)) };
+        let reach = if y < r + 1.0 || y > h - r - 1.0 {
+            r + 1.0
+        } else {
+            1.0
+        };
+        let inner = if y < 1.0 || y > h - 1.0 {
+            0..0
+        } else {
+            column(reach)..column(w - reach).max(column(reach))
+        };
         let (x, stride, width) = (self.origin.0, self.pixels.stride, self.width);
-        Row { pixels: &mut self.pixels.data[j * stride..][..width], canvas: self.pixels.canvas, inner, x, y, size: (w, h), radius: r }
+        Row {
+            pixels: &mut self.pixels.data[j * stride..][..width],
+            canvas: self.pixels.canvas,
+            inner,
+            x,
+            y,
+            size: (w, h),
+            radius: r,
+        }
     }
 }
 
 impl Row<'_> {
     pub fn put(&mut self, i: usize, source: u32) {
-        let source = if self.inner.contains(&i) { source } else { self.clip(i, source) };
+        let source = if self.inner.contains(&i) {
+            source
+        } else {
+            self.clip(i, source)
+        };
         let pixel = &mut self.pixels[i];
         *pixel = over(order(self.canvas, source), *pixel);
     }
@@ -52,7 +89,10 @@ impl Row<'_> {
         let end = start + sources.len();
         let inner = self.inner.start.clamp(start, end)..self.inner.end.clamp(start, end);
         let canvas = self.canvas;
-        for (pixel, &source) in self.pixels[inner.clone()].iter_mut().zip(&sources[inner.start - start..]) {
+        for (pixel, &source) in self.pixels[inner.clone()]
+            .iter_mut()
+            .zip(&sources[inner.start - start..])
+        {
             *pixel = over(order(canvas, source), *pixel);
         }
         for i in (start..inner.start).chain(inner.end..end) {
@@ -66,12 +106,20 @@ impl Row<'_> {
         let (cx, cy) = (x.clamp(r, w - r), y.clamp(r, h - r));
         let inside = r - ((x - cx).powi(2) + (y - cy).powi(2)).sqrt();
         let coverage = (inside.min(x.min(w - x).min(y).min(h - y)) + 0.5).clamp(0.0, 1.0);
-        if coverage < 1.0 { scale_pixel(source, coverage) } else { source }
+        if coverage < 1.0 {
+            scale_pixel(source, coverage)
+        } else {
+            source
+        }
     }
 }
 
 fn order(canvas: bool, source: u32) -> u32 {
-    if canvas { crate::render::in_canvas_order(source) } else { source }
+    if canvas {
+        canvas_order(source, cfg!(target_os = "android"))
+    } else {
+        source
+    }
 }
 
 pub fn pack(rgb: [u8; 3], alpha: f64) -> u32 {
