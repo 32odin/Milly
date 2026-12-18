@@ -13,8 +13,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   full workspace tests (including health audit), `clippy-new`, fmt for new
   crates, `cargo deny check` (0.22.3) and visual regression (78 passed,
   0 failed); the release binary builds with `--features installed` and
-  migration tests pass (14/14). `docs/RELEASE.md` keeps tag/GitHub Release,
-  Release workflow and clean-install/update/migration smoke checks open.
+  migration tests pass (14/14). Release workflow now handles the first release
+  without a prior GitHub Release (Windows/Linux clean-install path instead of
+  old-version download). `docs/RELEASE.md` keeps tag/GitHub Release, Release
+  workflow artifacts and clean-install/update/migration smoke checks open.
   Nothing is tagged or published yet.
 - Final gate: full workspace tests (`cargo test --workspace --locked`) and
   `clippy-new` pass; all crates created in this series are `cargo fmt --check`

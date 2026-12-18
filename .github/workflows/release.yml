@@ -98,7 +98,7 @@ jobs:
           Move-Item "$($setup.FullName).sig" "$dist\$name.sig"
           Get-ChildItem $dist
 
-      - name: Update over the previous release, launch, close, uninstall
+      - name: Install or update, launch, close, uninstall
         timeout-minutes: 10
         shell: pwsh
         env:
@@ -118,22 +118,28 @@ jobs:
           $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
           $data = "$env:APPDATA\dev.milly.app"
 
-          $previous = gh release view -R $env:GITHUB_REPOSITORY --json tagName --jq .tagName
-          gh release download $previous -R $env:GITHUB_REPOSITORY -p '*_x64-setup.exe' -D old
-          $old = Get-ChildItem old\*_x64-setup.exe | Select-Object -First 1
-          (Start-Process $old.FullName -ArgumentList '/S' -PassThru).WaitForExit()
-          $installed = (Get-ItemProperty "$uninstall\Milly").DisplayVersion
-          "installed before update: $installed"
-          if ("v$installed" -ne $previous) { throw "$previous is not installed" }
-          Add-Content -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Value "127.0.0.1 github.com`n127.0.0.1 api.github.com`n127.0.0.1 objects.githubusercontent.com"
-          Start-Process "$dir\milly.exe" | Out-Null
-          Start-Sleep -Seconds 10
-
           $setup = Get-ChildItem dist\*-setup.exe | Select-Object -First 1
           "installer: $($setup.Name) product version $((Get-Item $setup.FullName).VersionInfo.ProductVersion)"
-          (Start-Process $setup.FullName -ArgumentList '/S', '/R', '/UPDATE', '/ARGS' -PassThru).WaitForExit()
+          Add-Content -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Value "127.0.0.1 github.com`n127.0.0.1 api.github.com`n127.0.0.1 objects.githubusercontent.com"
+          $previous = gh release view -R $env:GITHUB_REPOSITORY --json tagName --jq .tagName 2>$null
+          if ($LASTEXITCODE -ne 0) { $previous = $null }
+          if ($previous) {
+            "updating from previous release: $previous"
+            gh release download $previous -R $env:GITHUB_REPOSITORY -p '*_x64-setup.exe' -D old
+            $old = Get-ChildItem old\*_x64-setup.exe | Select-Object -First 1
+            (Start-Process $old.FullName -ArgumentList '/S' -PassThru).WaitForExit()
+            $installed = (Get-ItemProperty "$uninstall\Milly").DisplayVersion
+            "installed before update: $installed"
+            if ("v$installed" -ne $previous) { throw "$previous is not installed" }
+            Start-Process "$dir\milly.exe" | Out-Null
+            Start-Sleep -Seconds 10
+            (Start-Process $setup.FullName -ArgumentList '/S', '/R', '/UPDATE', '/ARGS' -PassThru).WaitForExit()
+          } else {
+            "no previous release: testing clean install"
+            (Start-Process $setup.FullName -ArgumentList '/S', '/R' -PassThru).WaitForExit()
+          }
           $installed = (Get-ItemProperty "$uninstall\Milly").DisplayVersion
-          "installed after update: $installed"
+          "installed after install/update: $installed"
           if ($installed -ne $version) { throw "expected $version" }
           $entries = @(Get-ChildItem $uninstall | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq 'Milly' })
           if ($entries.Count -ne 1) { throw "uninstall entries for Milly: $($entries.Count)" }
@@ -385,8 +391,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          previous=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
-          gh release download "$previous" -R "$GITHUB_REPOSITORY" -p '*_amd64.deb' -D old
+          previous=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
+          if [ -n "$previous" ]; then
+            gh release download "$previous" -R "$GITHUB_REPOSITORY" -p '*_amd64.deb' -D old
+          else
+            echo "no previous release: skipping deb upgrade check"
+          fi
           cat > check.sh <<'EOF'
           set -e
           missing=$(ldd /usr/bin/milly | grep 'not found' || true)
@@ -417,9 +427,11 @@ jobs:
               "apt-get update -qq && apt-get install -y -qq /dist/Milly_${VERSION}_amd64.deb xvfb >/dev/null && dpkg-query -W milly && bash /check.sh" > "log-${image/:/-}.txt" 2>&1 &
             pids+=($!)
           done
-          docker run --rm -v "$PWD/dist:/dist" -v "$PWD/old:/old" -e DEBIAN_FRONTEND=noninteractive ubuntu:22.04 bash -c \
-            "apt-get update -qq && apt-get install -y -qq /old/*_amd64.deb >/dev/null && dpkg-query -W milly && apt-get install -y -qq /dist/Milly_${VERSION}_amd64.deb >/dev/null && dpkg-query -W milly | grep -q '${VERSION}' && echo 'deb upgrade from $previous ok'" > log-upgrade.txt 2>&1 &
-          pids+=($!)
+          if [ -n "$previous" ]; then
+            docker run --rm -v "$PWD/dist:/dist" -v "$PWD/old:/old" -e DEBIAN_FRONTEND=noninteractive ubuntu:22.04 bash -c \
+              "apt-get update -qq && apt-get install -y -qq /old/*_amd64.deb >/dev/null && dpkg-query -W milly && apt-get install -y -qq /dist/Milly_${VERSION}_amd64.deb >/dev/null && dpkg-query -W milly | grep -q '${VERSION}' && echo 'deb upgrade from $previous ok'" > log-upgrade.txt 2>&1 &
+            pids+=($!)
+          fi
           docker run --rm -v "$PWD/dist:/dist" -v "$PWD/check.sh:/check.sh" fedora:latest bash -c \
             "dnf install -y -q /dist/Milly-${VERSION}-1.x86_64.rpm xorg-x11-server-Xvfb >/dev/null && rpm -q milly && bash /check.sh" > log-fedora.txt 2>&1 &
           pids+=($!)

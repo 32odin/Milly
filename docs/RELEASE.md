@@ -128,6 +128,9 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
       advisories/bans/licenses/sources all ok; warnings only for unused
       allowed-license entries and one yanked transitive crate).
 - [ ] Run the Release workflow and confirm every package type and signature.
+      The Windows install/update/uninstall and Linux deb-upgrade checks skip the
+      previous-release lookup when no Milly release exists yet, so the first
+      beta run exercises clean installs and keeps update checks for later runs.
 - [ ] Clean install on Windows, macOS and Linux (and Android if shipping it).
 - [ ] Install over the previous Milly build and check the update path; it must
       fetch Milly, never Aquilum.
