@@ -5,6 +5,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Gate fix: `a_secondary_button_shows_a_hand` now scrolls the settings
+  content target into view before checking the pointer cursor, so the test no
+  longer depends on system-font row heights keeping the author button above
+  the fold.
 - Last slice: **Attachment path helpers in core** - `normalize_folder`,
   `split_name`, `attachments_dir` and `resolve` moved from
   `native/src/vault_files.rs` into `aquilum-core::files::names` with their

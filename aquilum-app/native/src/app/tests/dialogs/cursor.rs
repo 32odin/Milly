@@ -9,6 +9,21 @@ fn a_secondary_button_shows_a_hand() {
     h.click(242.0, 578.0);
     h.open_section(Section::System);
     let author = h.binding("кнопка автора", |b| matches!(b, Binding::Button(Action::OpenUrl(_))));
+    let view = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => h.root.get_widget(dialog.content.id()).unwrap().ctx().bounding_box(),
+        _ => panic!("настройки не открыты"),
+    };
+    let rect = h.root.get_widget(author).unwrap().ctx().bounding_box();
+    if rect.y1 > view.y1 || rect.y0 < view.y0 {
+        let pad = crate::ui::tokens::size::SPACE_8;
+        let delta = if rect.y1 > view.y1 {
+            -(rect.y1 - view.y1 + pad)
+        } else {
+            view.y0 - rect.y0 + pad
+        };
+        h.scroll((view.center().x, view.center().y), 1.0, (0.0, delta));
+        h.settle();
+    }
     let center = h.root.get_widget(author).unwrap().ctx().bounding_box().center();
 
     h.pointer_move(center.x, center.y);
