@@ -241,16 +241,6 @@ pub struct ExtensionsIds {
 }
 
 impl ExtensionsIds {
-    #[cfg(test)]
-    pub fn done_button(&self) -> WidgetId {
-        self.done
-    }
-
-    #[cfg(test)]
-    pub fn close_button(&self) -> WidgetId {
-        self.close
-    }
-
     pub fn answer(&self, id: WidgetId, action: &ErasedAction) -> Option<DialogAnswer> {
         if let Some(answer) = crate::ui::dialog::layer_answer(self.layer, id, action) {
             return answer;
