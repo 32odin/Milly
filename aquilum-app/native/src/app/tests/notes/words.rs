@@ -54,6 +54,15 @@ fn the_counter_clears_the_vertical_scrollbar() {
 }
 
 #[test]
+fn compact_notes_hide_the_counter_without_changing_the_setting() {
+    let mut h = super::super::adaptive::at_width(360.0);
+    let note = h.write_note("words.md", "one two");
+    h.open(note);
+    assert!(h.config().editor.show_counter, "the saved desktop setting stays enabled");
+    assert!(h.app.note_ids.as_ref().unwrap().counter.is_none(), "compact note pages have no word counter");
+}
+
+#[test]
 fn the_counter_can_be_hidden_from_settings() {
     let mut h = Harness::new();
     let note = h.write_note("words.md", "one two");

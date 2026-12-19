@@ -13,8 +13,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   word/char counter, 8.7 outline jumps to heading, 8.8 note-link suggestions
   only after `[[`, 8.10 dictation plugin off by default;
   **P2** — 8.6 graphical YAML metadata editor in right panel, 8.9 music tabs/
-  drums/notes plugin. 8.4, 8.1, 8.8, 8.7 and 8.3 are done; next is 8.5.
-- Last fix: **8.3 hide desktop shortcut hints on phones** — editor context
+  drums/notes plugin. 8.4, 8.1, 8.8, 8.7, 8.3 and 8.5 are done; next is 8.10.
+- Last fix: **8.5 hide the word counter on phones** — compact note pages no
+  longer build the `Counter` overlay even when `editor.show_counter` is on;
+  the saved setting still controls desktop notes. Word-counter tests pass.
+- Previous fix: **8.3 hide desktop shortcut hints on phones** — editor context
   menus omit shortcut labels when the layout is compact or the platform is
   mobile (`Platform::shortcut_hints`), while desktop keeps them; the shortcut
   visibility is part of the menu cache key. Focused menu, platform and
@@ -458,9 +461,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    distribution.
 3. **Next product/UI slice**: continue the first post-0.5.0 remarks batch in
    [`BACKLOG.md`](BACKLOG.md) §8 — 8.4 (Enter on phone), 8.1 (daily notes
-   folder), 8.8 (note-link suggestions), 8.7 (outline clicks) and 8.3 (phone
-   shortcut hints) are done; next is P1 item 8.5; P2 items 8.6 and 8.9 after
-   the core fixes.
+   folder), 8.8 (note-link suggestions), 8.7 (outline clicks), 8.3 (phone
+   shortcut hints) and 8.5 (phone counter) are done; next is P1 item 8.10; P2
+   items 8.6 and 8.9 after the core fixes.
 4. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.

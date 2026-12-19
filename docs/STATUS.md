@@ -100,6 +100,10 @@
   `Platform::shortcut_hints`; desktop keeps them and the visibility flag is
   part of the menu cache key. Compact/desktop menu, platform and `ui::lint`
   tests pass.
+- **Hide the word counter on phones (8.5, 19.12.2026):** compact note pages
+  omit the `Counter` overlay even while `editor.show_counter` remains enabled;
+  desktop keeps the saved setting behavior. Word-counter and `ui::lint` tests
+  pass.
 - **Daily notes folder (8.1, 19.12.2026):** `milly.daily-notes` registers a
   per-vault `daily.folder` plugin setting (default `Daily notes`, normalized
   with `aquilum_core::files::names::normalize_folder`) exposed on its built-in

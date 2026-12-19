@@ -75,7 +75,7 @@ impl App {
             progress: config.reading.show_progress,
             words: Some(self.word_count()),
             chars: self.char_count(),
-            counter: config.editor.show_counter,
+            counter: config.editor.show_counter && !self.compact(),
             counter_lift: self.dictation_lift(true),
             inline_title: config.editor.inline_title,
             hero: self.hero_view(),
