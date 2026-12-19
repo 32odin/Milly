@@ -5,6 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- New backlog batch: **first post-0.5.0 remarks (19.12.2026)** — 10 items
+  recorded in [`BACKLOG.md`](BACKLOG.md) §8 with priorities:
+  **P0** — 8.4 Enter on phone adds no newline;
+  **P1** — 8.1 daily notes folder (`Daily notes` by default), 8.2 daily note
+  tabs + optional feed, 8.3 no desktop shortcut hints on phone, 8.5 hide mobile
+  word/char counter, 8.7 outline jumps to heading, 8.8 note-link suggestions
+  only after `[[`, 8.10 dictation plugin off by default;
+  **P2** — 8.6 graphical YAML metadata editor in right panel, 8.9 music tabs/
+  drums/notes plugin. Recommended first slice: **8.4 (P0)**, then 8.1/8.8.
 - Latest slice: **External extensions repository** (ADR-0059) —
   `32odin/milly-extras` holds the official signed catalog, validated Lua packs,
   curated MIT themes (Minimal, Things, Catppuccin, Gruvbox), presets and the
@@ -414,15 +423,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    `aquilum-core`, `milly-*` crates and `aquilum-core::files`/`frontmatter`/
    `history`/`state_file`; remaining native modules are host/UI/platform
    adapters. See [`ARCHITECTURE.md`](ARCHITECTURE.md).
-2. **Public 0.5.0 Beta release**: preparation is done (version, changelog,
-   release notes, checklist). Remaining in [`RELEASE.md`](RELEASE.md): create
-   tag `v0.5.0` and GitHub Release from the prepared notes, run the Release
-   workflow, verify all signatures/packages, clean-install/update/uninstall
-   and Aquilum data migration smoke tests on every platform, and close
-   signing/notarization items before wider stable distribution.
-3. **Next product/UI slice**: after native unloading, pick the next P2 idea
-   from [`VISION.ru.md`](VISION.ru.md) (e.g. local product measurements) or
-   [`ROADMAP.md`](ROADMAP.md).
+2. **Public 0.5.0 Beta release**: published at
+   https://github.com/32odin/Milly/releases/tag/v0.5.0 (tag `v0.5.0`, green
+   Release run `50440882432`). Remaining in [`RELEASE.md`](RELEASE.md): Android
+   device install smoke, previous-build update smoke, installed Aquilum
+   migration smoke and Authenticode/notarization before wider stable
+   distribution.
+3. **Next product/UI slice**: start with the first post-0.5.0 remarks batch in
+   [`BACKLOG.md`](BACKLOG.md) §8 — P0 item 8.4 (Enter on phone), then P1
+   items 8.1/8.8; P2 items 8.6 and 8.9 after the core fixes.
 4. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.

@@ -64,6 +64,16 @@
   screen references, pixel comparison with diff artifacts/report, dedicated
   workflow) are done. The UI roadmap is complete.
 - **Product vision + settings/motion slice:** [`VISION.ru.md`](VISION.ru.md) records the product assessment and roadmap. Settings now has a fixed search field over four grouped navigation sections, live cross-section results (detail pane on wide windows, list on compact), `Reveal` pane transitions and animated active-item selection. `ui.motion` presets (`swift`, `balanced`, `gentle`) scale duration and travel over the existing `ui.animations` master switch; `ui::lint` remains green and targeted tests cover search, groups, compact navigation, resize and motion profiles. Full workspace tests (`cargo test --workspace --locked`, including `aquilum-health` duplicate checks) and visual regression (78/78) pass locally on Windows.
+- **First post-0.5.0 remarks batch (19.12.2026):** 10 items from the first
+  manual beta review are recorded in [`BACKLOG.md`](BACKLOG.md) §8 with
+  priorities: **P0** — Enter adds no newline on phone (8.4); **P1** — daily
+  notes folder default `Daily notes` (8.1), daily note tabs + optional feed
+  (8.2), no desktop shortcut hints on phone (8.3), hide mobile word/char
+  counter (8.5), outline click jumps to heading (8.7), note-link suggestions
+  only after `[[` (8.8), dictation plugin off by default (8.10); **P2** —
+  graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
+  plugin (8.9). Recommended order: 8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2
+  → 8.6 → 8.9.
 - **Release 0.5.0 Beta preparation:** Milly's first public release is chosen
   as `0.5.0` positioned as Beta. Versions are bumped in
   `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`
