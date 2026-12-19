@@ -199,4 +199,28 @@ mod tests {
         assert_eq!(restored.active_id(), active);
         core.shutdown();
     }
+
+    #[test]
+    fn a_feed_tab_survives_reopening_with_note_tabs() {
+        let vault = crate::test_dir::tempdir();
+        let data = crate::test_dir::tempdir();
+        std::fs::write(vault.path().join("a.md"), "one").unwrap();
+        std::fs::write(vault.path().join("b.md"), "two").unwrap();
+        let core = Core::open(data.path(), std::sync::Arc::new(|_| {}));
+        let (mut session, mut tabs) = Session::open(&core, vault.path(), DEFAULT_WINDOW_ID).unwrap();
+        tabs.open(vault.path().join("a.md"));
+        tabs.open_new(vault.path().join("b.md"));
+        tabs.open_feed();
+        assert!(tabs.active().is_feed());
+        session.save(&core, &mut tabs);
+        let note_ids: Vec<_> = tabs.tabs().iter().filter_map(|tab| tab.path().map(Path::to_path_buf)).collect();
+        drop(session);
+
+        let (_, restored) = Session::open(&core, vault.path(), DEFAULT_WINDOW_ID).unwrap();
+        let paths: Vec<_> = restored.tabs().iter().filter_map(|tab| tab.path().map(Path::to_path_buf)).collect();
+        assert_eq!(paths, note_ids, "note tabs stay next to the restored feed");
+        assert!(restored.tabs().iter().any(|tab| tab.is_feed()));
+        assert!(restored.active().is_feed(), "the active feed tab is restored");
+        core.shutdown();
+    }
 }

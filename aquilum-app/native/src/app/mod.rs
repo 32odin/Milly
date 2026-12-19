@@ -192,6 +192,8 @@ pub struct App {
     graph: graph_page::GraphState,
     feed_rows: Vec<(WidgetId, PathBuf)>,
     feed_today: Vec<WidgetId>,
+    /// Tab to restore when the active feed tab is toggled closed.
+    feed_back: Option<Uuid>,
     reader: Option<Box<reader::ReaderState>>,
     suggest_layer: Option<(WidgetId, crate::ui::editor::resolve::Suggestions)>,
     editor_menu: Option<(WidgetId, WidgetId, &'static [editor_requests::EditorCommand], bool)>,

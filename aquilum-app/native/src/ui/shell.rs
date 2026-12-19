@@ -107,6 +107,7 @@ pub struct RootParts<'a> {
     pub graph: Option<NewWidget<dyn Widget>>,
     pub feed: Option<NewWidget<dyn Widget>>,
     pub feed_enabled: bool,
+    pub feed_active: bool,
     pub dictation: NewWidget<dyn Widget>,
     pub ribbon: NewWidget<dyn Widget>,
     pub statusbar: NewWidget<dyn Widget>,
@@ -115,9 +116,9 @@ pub struct RootParts<'a> {
 }
 
 pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<impl Widget>, Chrome) {
-    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, feed, feed_enabled, dictation, ribbon, statusbar, overlay, screen } = parts;
+    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, feed, feed_enabled, feed_active, dictation, ribbon, statusbar, overlay, screen } = parts;
 
-    let rail = rail(sidebar_open, home, focus_mode, feed_enabled);
+    let rail = rail(sidebar_open, home, focus_mode, feed_enabled, feed_active);
     let sidebar = sidebar(tree, workspace_name, sidebar_width, sidebar_open && !focus_mode, sidebar_from);
 
     let note_page = Slot::new(note);

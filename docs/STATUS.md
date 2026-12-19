@@ -110,6 +110,13 @@
   toggle for an opt-in plugin writes an explicit allowlist containing the
   currently active built-ins plus Speech. Default-off gating, opt-in
   persistence, dictation/adaptive/profile tests and `ui::lint` pass.
+- **Daily notes as tabs and feed toggle (8.2, 19.12.2026):** `daily.open` opens
+  each daily note in its own regular tab and reuses today's open tab; the rail
+  feed button toggles the single `Feed` tab and returns to the previously
+  active tab; feed rows open/focus daily note tabs without closing Feed;
+  `Content::Feed` persists in sessions and is closed (with its entry point
+  hidden) when the plugin is disabled, including on restore. Feed (6), session
+  (7), plugin and `ui::lint` tests pass.
 - **Daily notes folder (8.1, 19.12.2026):** `milly.daily-notes` registers a
   per-vault `daily.folder` plugin setting (default `Daily notes`, normalized
   with `aquilum_core::files::names::normalize_folder`) exposed on its built-in

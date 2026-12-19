@@ -279,7 +279,10 @@ impl App {
                 if let Some(relative) = done.open
                     && let Some(scope) = self.plugin_host.vault_root()
                 {
-                    let title = self.open_at(root, scope.join(relative), false, None);
+                    // Daily notes open as regular tabs and reuse today's tab;
+                    // other plugin commands keep the active-tab behavior.
+                    let new_tab = id == crate::plugins::DAILY_OPEN_COMMAND;
+                    let title = self.open_at(root, scope.join(relative), new_tab, None);
                     return Outcome {
                         title,
                         ..Outcome::default()

@@ -117,11 +117,43 @@ impl App {
     }
 
     pub(in crate::app) fn open_feed(&mut self, root: &mut RenderRoot) {
-        if !self.plugin_enabled("milly.daily-notes") {
+        if !self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID) {
             return;
+        }
+        if !self.feed_active() {
+            self.feed_back = Some(self.tabs.active_id());
         }
         self.tabs.open_feed();
         self.show_active(root);
+    }
+
+    /// The rail button toggles the feed: it opens/focuses one feed tab, or
+    /// closes the active feed tab and returns to the previously active tab.
+    pub(in crate::app) fn toggle_feed(&mut self, root: &mut RenderRoot) {
+        if !self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID) {
+            return;
+        }
+        if self.feed_active() {
+            let back = self.feed_back.take();
+            self.tabs.close(self.tabs.active_id());
+            if let Some(back) = back {
+                self.tabs.select(back);
+            }
+            self.show_active(root);
+            return;
+        }
+        self.open_feed(root);
+    }
+
+    pub(in crate::app) fn sync_feed_button(&self, root: &mut RenderRoot) {
+        if let Some(button) = self.chrome.as_ref().and_then(|chrome| chrome.feed_button)
+            && root.get_widget(button).is_some()
+        {
+            let active = self.feed_active();
+            root.edit_widget(button, |mut widget| {
+                crate::ui::widgets::IconButton::set_pressed(&mut widget.downcast(), active)
+            });
+        }
     }
 
     pub(in crate::app) fn show_feed(&mut self, root: &mut RenderRoot) {
@@ -145,7 +177,7 @@ impl App {
     pub(super) fn feed_widget(&mut self) -> Option<NewWidget<dyn Widget>> {
         self.feed_rows.clear();
         self.feed_today.clear();
-        if !self.feed_active() {
+        if !self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID) || !self.feed_active() {
             return None;
         }
         let root = self.tree.root()?.to_path_buf();
@@ -216,7 +248,7 @@ impl App {
 
     pub(super) fn on_feed_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Option<Outcome> {
         if self.feed_today.contains(&id) && action.downcast_ref::<Pressed>().is_some() {
-            let _ = self.run_plugin_command_id(root, "daily.open");
+            let _ = self.run_plugin_command_id(root, crate::plugins::DAILY_OPEN_COMMAND);
             return Some(Outcome::default());
         }
         if let Some(ItemAction::Open { .. }) = action.downcast_ref::<ItemAction>()

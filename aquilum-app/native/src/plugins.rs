@@ -24,6 +24,7 @@ description = "Built-in plugin that announces the API version"
 "#;
 
 pub(crate) const DAILY_PLUGIN_ID: &str = "milly.daily-notes";
+pub(crate) const DAILY_OPEN_COMMAND: &str = "daily.open";
 pub(crate) const DAILY_FOLDER_KEY: &str = "daily.folder";
 pub(crate) const DAILY_FOLDER_DEFAULT: &str = "Daily notes";
 
@@ -88,7 +89,7 @@ impl Plugin for DailyNotes {
         let commands = host
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
-        let spec = CommandSpec::new("daily.open", crate::i18n::t("plugins.dailyOpen"));
+        let spec = CommandSpec::new(DAILY_OPEN_COMMAND, crate::i18n::t("plugins.dailyOpen"));
         commands.register(spec, Box::new(run_daily));
         Ok(())
     }

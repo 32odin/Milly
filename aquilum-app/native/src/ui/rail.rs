@@ -38,7 +38,7 @@ pub fn sidebar_label(open: bool) -> &'static str {
     if open { "rail.hideSidebar" } else { "rail.showSidebar" }
 }
 
-pub(super) fn rail(sidebar_open: bool, home: bool, focus_mode: bool, feed: bool) -> Rail {
+pub(super) fn rail(sidebar_open: bool, home: bool, focus_mode: bool, feed: bool, feed_active: bool) -> Rail {
     let toggle = NewWidget::new(IconButton::new(icons::PANEL_LEFT, i18n::t(sidebar_label(sidebar_open))).beside());
     let (home, home_button) = home_widget(home);
     let home = Slot::fit(home);
@@ -46,7 +46,7 @@ pub(super) fn rail(sidebar_open: bool, home: bool, focus_mode: bool, feed: bool)
     let toggle_sidebar = toggle.id();
     let graph_rail = NewWidget::new(IconButton::new(icons::NETWORK, i18n::t("rail.graph")).beside());
     let graph_button = Some(graph_rail.id());
-    let feed_rail = feed.then(|| NewWidget::new(IconButton::new(icons::CALENDAR, i18n::t("rail.feed")).beside()));
+    let feed_rail = feed.then(|| NewWidget::new(IconButton::mode(icons::CALENDAR, i18n::t("rail.feed"), feed_active).beside()));
     let feed_button = feed_rail.as_ref().map(NewWidget::id);
     let search = NewWidget::new(IconButton::new(icons::SEARCH, i18n::t("rail.search")).keys(Command::QuickOpen).beside());
     let search_button = search.id();

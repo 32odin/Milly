@@ -57,6 +57,7 @@ impl App {
             graph: graph_page::GraphState::default(),
             feed_rows: Vec::new(),
             feed_today: Vec::new(),
+            feed_back: None,
             reader: None,
             suggest_layer: None,
             editor_menu: None,
@@ -162,6 +163,9 @@ impl App {
             report!("{warning}");
         }
         app.install_plugins();
+        if !app.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID) && app.tabs.has_feed() {
+            app.tabs.close_feed();
+        }
         crate::cover::set_waker(Arc::clone(&app.workspace.wake));
         let workspace_path = app.workspace.root.folder().map(|root| root.display().to_string());
         app.plugin_host.emit(milly_api::EventKind::WorkspaceChanged, workspace_path);

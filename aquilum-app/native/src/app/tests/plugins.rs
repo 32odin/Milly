@@ -908,7 +908,8 @@ fn the_active_note_is_published_to_plugins() {
 #[test]
 fn a_plugin_command_from_the_note_menu_creates_and_opens_todays_note() {
     let mut h = Harness::new();
-    h.open(h.write_note("a.md", "текст"));
+    let original = h.write_note("a.md", "текст");
+    h.open(original.clone());
 
     h.app
         .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
@@ -935,6 +936,8 @@ fn a_plugin_command_from_the_note_menu_creates_and_opens_todays_note() {
     let note = h.vault.path().join("Daily notes").join(format!("{date}.md"));
     assert!(note.is_file(), "ежедневная заметка не создана");
     assert_eq!(h.app.tabs.active().path(), Some(note.as_path()));
+    assert_eq!(h.app.tabs.tabs().len(), 2, "the daily note opens in a regular new tab");
+    assert!(h.app.tabs.tabs().iter().any(|tab| tab.path() == Some(original.as_path())), "the open note tab is kept");
 }
 
 #[test]

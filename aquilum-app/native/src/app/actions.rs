@@ -276,7 +276,7 @@ impl App {
             self.open_graph(root);
             return true;
         } else if Some(id) == chrome.feed_button && action.downcast_ref::<Pressed>().is_some() {
-            self.open_feed(root);
+            self.toggle_feed(root);
             return true;
         } else if Some(id) == chrome.home_button
             && action.downcast_ref::<Pressed>().is_some()

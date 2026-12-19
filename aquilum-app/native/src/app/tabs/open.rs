@@ -17,6 +17,10 @@ pub(in crate::app) enum Reveal {
 
 impl App {
     pub(in crate::app) fn show_active(&mut self, root: &mut RenderRoot) {
+        if !self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID) && self.tabs.has_feed() {
+            self.tabs.close_feed();
+            self.feed_back = None;
+        }
         self.set_drawer(root, None);
         self.show_suggest(root, None);
         self.close_editor_menu(root);
@@ -37,6 +41,7 @@ impl App {
         }
         self.show_version(root);
         self.refresh_tabs(root);
+        self.sync_feed_button(root);
         self.request_panel(root);
         self.workspace.core.active_note.set(self.note.as_ref().map(|n| n.path.clone()));
         if let Some(scope) = self.note_scope() {

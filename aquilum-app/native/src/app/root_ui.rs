@@ -55,7 +55,10 @@ impl App {
         let reading = self.reader.is_some();
         self.close_reader(root);
         self.stop_disabled_plugin_features(root);
-        let feed_closed = !self.plugin_enabled("milly.daily-notes") && self.tabs.has_feed() && self.tabs.close_feed();
+        let feed_closed = !self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID) && self.tabs.has_feed() && self.tabs.close_feed();
+        if feed_closed {
+            self.feed_back = None;
+        }
         let spot = self.dictation_spot(root);
         let widget = self.build_ui();
         root.set_default_properties(Arc::new(theme::default_properties()));
@@ -138,7 +141,8 @@ impl App {
         let note = self.note_widget();
         let graph = self.graph_widget();
         let feed = self.feed_widget();
-        let feed_enabled = self.plugin_enabled("milly.daily-notes");
+        let feed_enabled = self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID);
+        let feed_active = self.feed_active();
         let dictation = self.dictation_controls(self.page() == ui::Page::Note);
         self.view_buttons.clear();
         self.ribbon_buttons.clear();
@@ -168,6 +172,7 @@ impl App {
             graph,
             feed,
             feed_enabled,
+            feed_active,
             dictation,
             ribbon,
             statusbar,

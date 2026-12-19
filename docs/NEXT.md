@@ -13,8 +13,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   word/char counter, 8.7 outline jumps to heading, 8.8 note-link suggestions
   only after `[[`, 8.10 dictation plugin off by default;
   **P2** — 8.6 graphical YAML metadata editor in right panel, 8.9 music tabs/
-  drums/notes plugin. All P0/P1 items except 8.2 are done; next is 8.2.
-- Last fix: **8.10 dictation off by default** — `milly.speech` is in the
+  drums/notes plugin. All P0/P1 items are done; next are P2 items 8.6/8.9.
+- Last fix: **8.2 daily notes tabs and feed toggle** — `daily.open` opens each
+  daily note in its own regular tab and reuses today's tab; the rail feed button
+  toggles the single Feed tab and returns to the previous tab; feed rows open
+  daily tabs without closing Feed, session save/restore keeps Feed next to note
+  tabs, and disabling the plugin closes/restores away the Feed tab and entry
+  point. Feed/session/plugin tests and `ui::lint` pass.
+- Previous fix: **8.10 dictation off by default** — `milly.speech` is in the
   per-vault `DEFAULT_OFF` list, so a fresh vault has no dictation commands,
   capsule or settings page until the user opts in; enabling it writes an
   explicit allowlist that preserves the other active built-ins. Plugin, gating,
@@ -465,10 +471,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    migration smoke and Authenticode/notarization before wider stable
    distribution.
 3. **Next product/UI slice**: continue the first post-0.5.0 remarks batch in
-   [`BACKLOG.md`](BACKLOG.md) §8 — 8.4 (Enter on phone), 8.1 (daily notes
-   folder), 8.8 (note-link suggestions), 8.7 (outline clicks), 8.3 (phone
-   shortcut hints), 8.5 (phone counter) and 8.10 (dictation off by default)
-   are done; next is P1 item 8.2; P2 items 8.6 and 8.9 after the core fixes.
+   [`BACKLOG.md`](BACKLOG.md) §8 — all P0/P1 items (8.4, 8.1, 8.8, 8.7, 8.3,
+   8.5, 8.10, 8.2) are done; next are P2 items 8.6 (YAML metadata editor) and
+   8.9 (music tabs/drums/notes plugin, needs a spec).
 4. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.
