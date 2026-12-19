@@ -13,11 +13,20 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   word/char counter, 8.7 outline jumps to heading, 8.8 note-link suggestions
   only after `[[`, 8.10 dictation plugin off by default;
   **P2** — 8.6 graphical YAML metadata editor in right panel, 8.9 music tabs/
-  drums/notes plugin. All P0/P1 items and 8.6 are done; only 8.9 remains and
-  needs a TZ/spec before implementation. The music plugin should be published
-  as an external Lua pack in `32odin/milly-extras` (official catalog), not as
-  a built-in Rust plugin.
-- Last fix: **8.6 graphical YAML metadata editor** — the right panel has a
+  drums/notes plugin. All 10 items are done: 8.9 lives in `32odin/milly-extras`
+  as the external Lua pack `music.blocks` 0.1.0 (pushed, catalog publish runs
+  in that repo's workflow); next is the deferred end-of-series full workspace
+  and visual-regression refresh.
+- Last slice: **8.9 music blocks plugin** — added `plugins/music.blocks/` to
+  `32odin/milly-extras` (commit `e87448b`, pushed to `main`): fenced `tab`
+  (tabs with `[Am]` chords and lyrics), `chords` (diagrams with high-fret
+  windows and progressions), `drums` (step grid with accents/ghosts and beat
+  lines) and `score` (treble/bass staff with durations, rests, bar lines,
+  flags, ledger lines and wrapping), all drawn with theme-token `Scene` items
+  and auto-scaling. `validate.py`, pack/catalog builds and 11 tooling tests
+  pass; rendering was verified in Milly's real Lua host, including bass clef,
+  high frets, invalid input and compact 360px width.
+- Previous fix: **8.6 graphical YAML metadata editor** — the right panel has a
   `Properties` mode listing frontmatter fields as cards with localized names,
   inferred types and raw keys/aliases (`Book_cover`, `Page_cover`,
   `Путь к файлу`, arbitrary keys); fields can be added, edited and deleted,

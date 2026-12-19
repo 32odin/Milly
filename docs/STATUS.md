@@ -74,7 +74,19 @@
   graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
   plugin (8.9, external Lua pack in `32odin/milly-extras`). Recommended order:
   8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2 → 8.6 → 8.9.
-- **First post-0.5.0 fix — 8.4 Enter on phone (19.12.2026):** Android
+- **Music blocks plugin (8.9, 19.12.2026):** added external Lua pack
+  `music.blocks` 0.1.0 to `32odin/milly-extras` under
+  `plugins/music.blocks/` (commit `e87448b`, pushed to `main`): fenced `tab`
+  (guitar/bass tabs with `[Am]` chords and lyrics), `chords` (4-7 string
+  diagrams with high-fret windows and progressions), `drums` (step grid with
+  accents, ghosts, beat lines and `@steps`/`@time`) and `score` (treble/bass
+  staff with `w/h/q/e/s` durations, rests, bars, flags, ledger lines and
+  system wrapping). All renderers use theme-token `Scene` items and scale to
+  compact widths; invalid syntax renders muted hints instead of failing.
+  `validate.py`, pack/catalog builds and 11 tooling tests pass; render output
+  was verified in Milly's Lua host on all block types, bass clef, high frets,
+  invalid input and compact 360px width. No Milly host changes were needed.
+- **First post-0.5.0 fix - 8.4 Enter on phone (19.12.2026):** Android
   `ImeView.Connection` now commits `\n` through a shared `newline()` batch edit
   (after `finishComposingText()`) for `KEYCODE_ENTER`, `KEYCODE_NUMPAD_ENTER`
   and `performEditorAction`, so keyboards sending Enter as an editor action no
