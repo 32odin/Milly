@@ -1,6 +1,7 @@
 mod history;
 mod list;
 mod panel;
+mod properties;
 mod version;
 
 use masonry::core::{NewWidget, PropertySet};
@@ -15,6 +16,7 @@ use super::widgets::Label;
 pub use history::{HistoryBody, HistoryRow, history_body};
 pub use list::{Body, body};
 pub use panel::{Panel, panel};
+pub use properties::{PropertiesModel, PropertyBindings, PropertyItem, body as properties_body};
 pub use version::{VersionView, version_view};
 
 fn muted(text: &str) -> NewWidget<Label> {

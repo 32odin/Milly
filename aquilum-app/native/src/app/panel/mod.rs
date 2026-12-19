@@ -1,7 +1,10 @@
 mod drawer;
 mod open;
 mod outline;
+mod properties;
 mod screen;
+
+pub(super) use properties::PropertyPanel;
 
 use std::sync::Arc;
 
@@ -73,6 +76,12 @@ impl App {
             self.listing = None;
         }
         self.panel_loading = false;
+        if self.panel_mode() == Mode::Properties {
+            self.listing = None;
+            self.update_mode_buttons(root);
+            self.render_panel(root);
+            return;
+        }
         if self.panel_mode() == Mode::History {
             self.update_mode_buttons(root);
             if self.panel_visible() {
@@ -142,6 +151,10 @@ impl App {
             self.render_history(root);
             return;
         }
+        if mode == Mode::Properties {
+            self.render_properties(root);
+            return;
+        }
         let Some(chrome) = &self.chrome else { return };
         let (body, bindings) = backlinks::body(mode, &self.panel_methods(), self.panel_method(), self.listing.as_ref(), self.panel_loading);
         chrome.panel_parts.body.edit(root, |mut slot| Slot::set_child(&mut slot, body));
@@ -176,6 +189,9 @@ impl App {
 
     pub(super) fn on_panel_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Option<Outcome> {
         if self.on_drawer_action(root, id, action) {
+            return Some(Outcome::default());
+        }
+        if self.on_properties_action(root, id, action) {
             return Some(Outcome::default());
         }
         let chrome = self.chrome.as_ref()?;

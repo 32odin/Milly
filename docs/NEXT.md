@@ -13,8 +13,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   word/char counter, 8.7 outline jumps to heading, 8.8 note-link suggestions
   only after `[[`, 8.10 dictation plugin off by default;
   **P2** — 8.6 graphical YAML metadata editor in right panel, 8.9 music tabs/
-  drums/notes plugin. All P0/P1 items are done; next are P2 items 8.6/8.9.
-- Last fix: **8.2 daily notes tabs and feed toggle** — `daily.open` opens each
+  drums/notes plugin. All P0/P1 items and 8.6 are done; only 8.9 remains and
+  needs a TZ/spec before implementation.
+- Last fix: **8.6 graphical YAML metadata editor** — the right panel has a
+  `Properties` mode listing frontmatter fields as cards with localized names,
+  inferred types and raw keys/aliases (`Book_cover`, `Page_cover`,
+  `Путь к файлу`, arbitrary keys); fields can be added, edited and deleted,
+  and a missing frontmatter block is created on the first add through
+  `aquilum-core::frontmatter::set`, preserving order, comments and unknown
+  keys. Edits are undoable in the editor (including creation/removal), refresh
+  the hero and follow external changes/tab switches; validation keeps the add
+  form draft and Enter submits. en/ru strings, empty state, compact/drawer
+  layout and new `panel-properties-{dark,light}` gallery references are in
+  place. Eight properties-panel tests, all 52 panel tests, i18n (2), adaptive
+  header/tab checks and `ui::lint` (4) pass. Existing panel-header references
+  will be refreshed in the deferred end-of-series visual regression pass.
+- Previous fix: **8.2 daily notes tabs and feed toggle** — `daily.open` opens each
   daily note in its own regular tab and reuses today's tab; the rail feed button
   toggles the single Feed tab and returns to the previous tab; feed rows open
   daily tabs without closing Feed, session save/restore keeps Feed next to note

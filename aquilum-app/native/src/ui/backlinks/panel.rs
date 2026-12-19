@@ -24,6 +24,7 @@ pub fn panel(mode: Mode, has_analysis: bool, width: f64, open: bool, from: bool)
     let mut buttons: Vec<NewWidget<dyn Widget>> = Vec::new();
     let mut modes = Vec::new();
     let mut entries = vec![
+        (Mode::Properties, icons::FILE_TEXT, t("backlinks.propertiesTab")),
         (Mode::Outline, icons::TABLE_OF_CONTENTS, t("backlinks.outlineTab")),
         (Mode::Backlinks, icons::BACKLINKS, t("backlinks.backlinksTab")),
         (Mode::Outgoing, icons::OUTGOING_LINKS, t("backlinks.outgoingTab")),

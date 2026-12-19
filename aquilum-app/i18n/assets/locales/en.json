@@ -176,6 +176,7 @@
     "empty": "No linked mentions",
     "outgoingEmpty": "No links to other documents",
     "historyTab": "History",
+    "propertiesTab": "Properties",
     "outlineTab": "Outline",
     "bookmarksTab": "Bookmarks",
     "bookmarksTitle": "Bookmarked notes",
@@ -186,6 +187,45 @@
     "figuresTab": "Figures",
     "figuresTitle": "Figures in this note",
     "figuresEmpty": "No figures in this note"
+  },
+  "properties": {
+    "title": "Properties",
+    "add": "Add property",
+    "addSubmit": "Add",
+    "delete": "Delete property",
+    "emptyTitle": "No metadata",
+    "emptyHint": "Add a property to create the note's frontmatter.",
+    "newKey": "Property name",
+    "newValue": "Value",
+    "keyRequired": "Enter a property name.",
+    "keyInvalid": "A property name cannot contain ':' or start with '#'.",
+    "keyExists": "This property already exists.",
+    "valueRequired": "Enter a value.",
+    "writeFailed": "Could not update the metadata.",
+    "kind": {
+      "text": "Text",
+      "number": "Number",
+      "bool": "Boolean",
+      "list": "List",
+      "date": "Date",
+      "link": "Link"
+    },
+    "field": {
+      "bookCover": "Book cover",
+      "bookFile": "Book file",
+      "pageCover": "Page cover",
+      "pageCoverPosition": "Page cover position",
+      "cover": "Cover",
+      "type": "Type",
+      "tags": "Tags",
+      "aliases": "Aliases",
+      "created": "Created",
+      "author": "Author",
+      "status": "Status",
+      "pages": "Pages",
+      "rating": "Rating",
+      "readPercent": "Reading progress"
+    }
   },
   "outline": {
     "empty": "No headings in this note",

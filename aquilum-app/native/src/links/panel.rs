@@ -23,6 +23,7 @@ pub fn run(core: &Core, request: &Request) -> Listing {
     let notice = |key: &str| Listing { generation: request.generation, items: Vec::new(), notice: Some(t(key)) };
     match (request.mode, request.method) {
         (Mode::History | Mode::Outline, _) => listing(Vec::new(), "history.empty"),
+        (Mode::Properties, _) => listing(Vec::new(), "properties.emptyTitle"),
         (Mode::Bookmarks, _) => {
             let items = request
                 .bookmarks

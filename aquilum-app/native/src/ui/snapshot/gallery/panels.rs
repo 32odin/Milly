@@ -2,7 +2,7 @@ use masonry::kurbo::Point;
 
 use super::Scene;
 use crate::links::{Item, Listing, Method, Mode, Target};
-use crate::ui::backlinks::{self, HistoryRow};
+use crate::ui::backlinks::{self, HistoryRow, PropertiesModel, PropertyItem};
 use crate::ui::snapshot::{W, open_parts, parts};
 use crate::ui::titlebar::window_controls;
 use crate::ui::tokens::size;
@@ -33,7 +33,35 @@ pub(super) fn snapshots(scene: &Scene) {
         root.add_layer(controls, Point::new(f64::from(W) - size::TITLEBAR_CONTROLS_INSET, 0.0));
         scene.save(&mut root, &format!("panel-{}", mode.key()));
     }
+    properties(scene);
     history(scene);
+}
+
+fn properties(scene: &Scene) {
+    use aquilum_core::search::fields::FieldKind;
+
+    let mut p = parts("# Заметка");
+    p.panel_mode = Mode::Properties;
+    let (mut root, chrome) = open_parts(Some(scene.vault), scene.data, p);
+    let row = |key: &str, label: &str, kind_key: &str, kind: FieldKind, value: &str| PropertyItem {
+        key: key.into(),
+        title: crate::i18n::t(label),
+        subtitle: format!("{key} · {}", crate::i18n::t(kind_key)),
+        kind,
+        value: value.into(),
+    };
+    let fields = [
+        row("status", "properties.field.status", "properties.kind.text", FieldKind::Text, "draft"),
+        row("cover", "properties.field.cover", "properties.kind.bool", FieldKind::Bool, "true"),
+        row("tags", "properties.field.tags", "properties.kind.list", FieldKind::List, "fiction, classic"),
+        row("Page_cover", "properties.field.pageCover", "properties.kind.text", FieldKind::Text, "pattern:weave"),
+    ];
+    let model = PropertiesModel { fields: &fields, add_open: false, new_key: "", new_value: "", error: None, editable: true };
+    let (body, _) = backlinks::properties_body(model);
+    chrome.panel_parts.body.edit(&mut root, |mut slot| Slot::set_child(&mut slot, body));
+    let (controls, _) = window_controls(false);
+    root.add_layer(controls, Point::new(f64::from(W) - size::TITLEBAR_CONTROLS_INSET, 0.0));
+    scene.save(&mut root, "panel-properties");
 }
 
 fn history(scene: &Scene) {

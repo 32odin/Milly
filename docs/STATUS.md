@@ -124,6 +124,21 @@
   `<folder>/YYYY-MM-DD.md` (with legacy fallback to an existing root note for
   today), and the feed reads only that folder. Feed/plugin/UI/schema/locale and
   `ui::lint` tests pass.
+- **Graphical YAML metadata editor (8.6, 19.12.2026):** the right panel gained
+  a `Properties` mode that lists frontmatter fields as cards with localized
+  names, inferred types (text, number, boolean, date, list, link) and raw
+  keys/aliases (`Book_cover`, `Page_cover`, `Путь к файлу`, arbitrary keys).
+  Users can add, edit and delete fields, and the first add creates a
+  frontmatter block when missing; writes go through `frontmatter::set`,
+  preserving order, comments and unknown keys. Add-form validation keeps the
+  draft and accepts Enter; duplicate detection respects aliases; link values
+  stay quoted. Panel edits are undoable in the editor (including block
+  creation and field deletion), refresh the hero, and stay in sync with
+  external changes and tab switches. en/ru strings, empty state, compact/drawer
+  layout and `panel-properties-{dark,light}` gallery references were added;
+  properties tests (8), all panel tests (52), i18n (2), adaptive header/tab
+  checks and `ui::lint` (4) pass. Existing panel-header visual references await
+  the deferred end-of-series visual regression refresh.
 - **Release 0.5.0 Beta preparation:** Milly's first public release is chosen
   as `0.5.0` positioned as Beta. Versions are bumped in
   `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`

@@ -40,6 +40,7 @@ pub fn body(mode: Mode, methods: &[Method], method: Method, listing: Option<&Lis
         (Mode::Tags, _) => t("backlinks.tagsTitle"),
         (Mode::Figures, _) => t("backlinks.figuresTitle"),
         (Mode::Outline, _) => t("backlinks.outlineTab"),
+        (Mode::Properties, _) => t("properties.title"),
     };
     let head = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
     let head = if graph {

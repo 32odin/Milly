@@ -5,6 +5,7 @@ mod figures;
 mod history;
 mod links;
 mod outline;
+mod properties;
 mod room;
 mod search;
 mod vault_cases;

@@ -194,6 +194,7 @@ pub struct App {
     feed_today: Vec<WidgetId>,
     /// Tab to restore when the active feed tab is toggled closed.
     feed_back: Option<Uuid>,
+    properties: panel::PropertyPanel,
     reader: Option<Box<reader::ReaderState>>,
     suggest_layer: Option<(WidgetId, crate::ui::editor::resolve::Suggestions)>,
     editor_menu: Option<(WidgetId, WidgetId, &'static [editor_requests::EditorCommand], bool)>,

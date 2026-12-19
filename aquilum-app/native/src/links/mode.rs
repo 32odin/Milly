@@ -2,6 +2,7 @@ use crate::i18n::t;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
+    Properties,
     Outline,
     Backlinks,
     Outgoing,
@@ -15,6 +16,7 @@ pub enum Mode {
 impl Mode {
     pub fn key(self) -> &'static str {
         match self {
+            Mode::Properties => "properties",
             Mode::Outline => "outline",
             Mode::Backlinks => "backlinks",
             Mode::Outgoing => "outgoing",
@@ -27,7 +29,7 @@ impl Mode {
     }
 
     pub fn from_key(key: &str) -> Option<Mode> {
-        [Mode::Outline, Mode::Backlinks, Mode::Outgoing, Mode::Analysis, Mode::History, Mode::Bookmarks, Mode::Tags, Mode::Figures]
+        [Mode::Properties, Mode::Outline, Mode::Backlinks, Mode::Outgoing, Mode::Analysis, Mode::History, Mode::Bookmarks, Mode::Tags, Mode::Figures]
             .into_iter()
             .find(|m| m.key() == key)
     }

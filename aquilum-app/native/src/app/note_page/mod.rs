@@ -185,6 +185,9 @@ impl App {
         ids.metadata.edit(root, |mut slot| Slot::set_child(&mut slot, metadata));
         self.refresh_words(root);
         self.refresh_outline();
+        if self.panel_mode() == crate::links::Mode::Properties && self.panel_visible() {
+            self.render_panel(root);
+        }
     }
 
     pub(in crate::app) fn refresh_note_names(&mut self, root: &mut RenderRoot) {

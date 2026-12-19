@@ -22,6 +22,9 @@ impl App {
             self.refresh_hero(root);
             self.metadata_changed(root, had);
         }
+        if self.panel_mode() == crate::links::Mode::Properties && self.panel_visible() {
+            self.render_panel(root);
+        }
     }
 
     pub(in crate::app) fn adopt_body(&mut self, root: &mut RenderRoot) {

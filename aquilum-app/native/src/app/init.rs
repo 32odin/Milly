@@ -58,6 +58,7 @@ impl App {
             feed_rows: Vec::new(),
             feed_today: Vec::new(),
             feed_back: None,
+            properties: panel::PropertyPanel::default(),
             reader: None,
             suggest_layer: None,
             editor_menu: None,
