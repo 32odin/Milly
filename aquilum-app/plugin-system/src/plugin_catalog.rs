@@ -658,7 +658,7 @@ mod tests {
     #[test]
     fn the_builtin_catalog_key_verifies_a_signed_package() {
         // Signed with the Milly catalog signing key over b"milly-catalog-probe".
-        let signature = "untrusted comment: signature from rsign secret key\nRUT9agkFNsM1srQJsKP4jF+VfpnVsBj21Eri7BTrbJ2Gk+zzy6kunMQvvB3plRp/mclV7xCbUCi1QkjIC1ejHxfYC5Nd6CaMjQA=\ntrusted comment: timestamp:1797304863\tfile:C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\catalog-probe.txt\tprehashed\n7LV/yEMIeTH4aD4fbOldsKGlUP4fcgwE1jmvmYX9J8LDvZZ1RHElj4yj22sg33edV/A4amYz1RHx7a499DNfDA==";
+        let signature = "untrusted comment: signature from minisign secret key\nRUTeyk78i+U1e8Ps4uIV71wCsyUzIf5rTyrmUD29tEFLxFWySIV0j8vi5DiWtQ9/n7jfK/9fvE9C2QhMe37BNRhecQM8XAVqmwI=\ntrusted comment: timestamp:1797689060\tfile:milly-catalog-probe.txt\thashed\ngSMbgN46C1F8LqPFiV8pv9rfbqH9x2DkK71aYrfo0JKSx0TdLjhi64bXi6PG0bRU9F0lF10tPLJ4ujfnkpBiAg==";
         let key = aquilum_core::settings::models::PRODUCTION_TRUST_KEY;
         let probe = verify_signature(b"milly-catalog-probe", signature, key);
         assert!(probe.is_ok(), "probe error: {probe:?}");

@@ -30,8 +30,8 @@ failed on a fresh install with "signed package but no trust key".
   (`plugin-catalog-cache/`), next to the package cache and GitHub API cache.
 - **Built-in production key.** `PRODUCTION_TRUST_KEY` in
   `core/src/settings/models.rs` holds the Milly catalog minisign public key
-  (key id `B235C33605096AFD`,
-  `RWT9agkFNsM1sh4XgOgBn9MjNVKMEFy/NSVbctqzo0kLXreiBu0LtU4b`).
+  (key id `7B35E58BFC4ECADE`,
+  `RWTeyk78i+U1e09E90THRCX9lj+AOFy1xTx8wepY/49sOkyt1HxINbGL`).
   `PluginsSettings::effective_trust_key()` returns the operator-supplied
   `trust_key` when non-empty, otherwise the built-in key. Catalog installs and
   server-sourced rollbacks use it, so signed catalog packages verify on a fresh

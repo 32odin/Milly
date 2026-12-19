@@ -33,10 +33,11 @@ no shared repository either.
   value overrides it. The catalog endpoint is still editable in
   Settings -> Plugins -> Advanced.
 - Catalog packages remain signed with the existing minisign production key
-  (`PRODUCTION_TRUST_KEY`); the private key lives only in the `milly-extras`
-  GitHub Actions secret. Contributors submit pull requests, CI builds, signs
-  and publishes after merge; authors may also keep their own GitHub release
-  source.
+  (`PRODUCTION_TRUST_KEY`, currently key id `7B35E58BFC4ECADE` after the
+  pre-launch rotation on 2026-12-19); the private key lives only in the
+  `milly-extras` GitHub Actions secret. Contributors submit pull requests, CI
+  builds, signs and publishes after merge; authors may also keep their own
+  GitHub release source.
 - Themes and presets are distributed as files in `milly-extras` for manual
   copy into a vault (no network theme installation in this slice). Only
   MIT/CC0-compatible themes with upstream attribution are curated. Extending

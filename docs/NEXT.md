@@ -77,8 +77,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   URL** now falls back to that catalog via `PRODUCTION_CATALOG_URL` /
   `PluginsSettings::effective_catalog_url()`; the Advanced row explains the
   built-in fallback. Docs updated in `PLUGIN-CATALOG.md`, `GITHUB-PLUGINS.md`
-  and `VAULT-PROFILE.md`. Publish workflow needs the
-  `MILLY_CATALOG_SIGNING_KEY` secret before the first signed catalog release.
+  and `VAULT-PROFILE.md`. The pre-launch catalog key was rotated to Ed25519 key
+  id `7B35E58BFC4ECADE` (secret configured in `milly-extras` as
+  `MILLY_CATALOG_SIGNING_KEY`); Milly 0.5.0 still embeds the old key, so new
+  catalog packages need a manual Trusted minisign key override there until the
+  next release.
 - Release prep: **Milly 0.5.0 Beta**. Version `0.5.0` is recorded in
   `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`
   and `aquilum-app/Cargo.lock`; `CHANGELOG.md` now has the `[0.5.0]` section

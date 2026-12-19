@@ -266,7 +266,7 @@ impl Default for HistorySettings {
 /// "server"`) when `PluginsSettings::trust_key` is empty, so a fresh install
 /// accepts signed catalog packages without manual setup. GitHub releases are
 /// a separate trust domain and only use an explicitly configured key.
-pub const PRODUCTION_TRUST_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIyMzVDMzM2MDUwOTZBRkQKUldUOWFna0ZOc00xc2g0WGdPZ0JuOU1qTlZLTUVGeS9OU1ZiY3Rxem8wa0xYcmVpQnUwTHRVNGIK";
+pub const PRODUCTION_TRUST_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXkgN0IzNUU1OEJGQzRFQ0FERQpSV1RleWs3OGkrVTFlMDlFOTBUSFJDWDlsaitBT0Z5MXhUeDh3ZXBZLzQ5c09reXQxSHhJTmJHTAo=";
 
 /// Official signed plugin catalog published by the `milly-extras` repository.
 /// A fresh install uses it when `PluginsSettings::catalog_url` is empty.

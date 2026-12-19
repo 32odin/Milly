@@ -85,7 +85,7 @@ The global settings section **Plugins** stores:
   `milly-extras` catalog (`PRODUCTION_CATALOG_URL`).
 - **Trusted minisign key** - public key for package signatures. Empty means
   the built-in Milly catalog key (`PRODUCTION_TRUST_KEY`, key id
-  `B235C33605096AFD`, ADR-0035); paste an operator key to override it.
+  `7B35E58BFC4ECADE`, ADR-0035); paste an operator key to override it.
 - **Require signatures** - reject unsigned catalog packages (on by default).
 - **Plugin settings** - per-plugin text, number and boolean values, stored in
   `.milly/plugin-settings.json` next to the packs.
@@ -177,8 +177,8 @@ offline. A server update is explicit; the lock pins the version.
 
 The built-in production catalog key is `PRODUCTION_TRUST_KEY` in
 `aquilum-app/core/src/settings/models.rs` (minisign public key id
-`B235C33605096AFD`,
-`RWT9agkFNsM1sh4XgOgBn9MjNVKMEFy/NSVbctqzo0kLXreiBu0LtU4b`). Catalog
+`7B35E58BFC4ECADE`,
+`RWTeyk78i+U1e09E90THRCX9lj+AOFy1xTx8wepY/49sOkyt1HxINbGL`). Catalog
 installs and server-sourced rollbacks use the operator-supplied `trust_key`
 when set, otherwise this key. GitHub releases are a separate trust domain and
 only use an explicitly configured operator key. The private signing key is
