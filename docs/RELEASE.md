@@ -80,8 +80,13 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
       `migrate_legacy_data` copies `com.dmitriy.aquilum-app` (then
       `com.dmitriy.quantum-app`) into `dev.milly.app` when the Milly directory is
       empty, with tests for both.
-- [ ] Make sure every artifact carries Milly's description, repository URL and
-      AGPL attribution after one full release run.
+- [x] Make sure every artifact carries Milly's description, repository URL and
+      AGPL attribution after one full release run. Verified on the
+      `0.5.0` run: Windows installer has ProductName/ProductVersion,
+      FileDescription and LegalCopyright, macOS bundles carry
+      `NSHumanReadableCopyright` and `dev.milly.app`, nfpm metadata carries
+      description/homepage/AGPL-3.0-only, and `LICENSE` is embedded through
+      cargo-packager's `license_file`.
 
 ## Project security guards
 
@@ -113,8 +118,10 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
 - [x] Choose Milly's first public version: `0.5.0` (tag `v0.5.0`), positioned
       as **Beta**. Recorded in `aquilum-app/{core,native,android}/Cargo.toml`,
       `aquilum-app/package.json` and `aquilum-app/Cargo.lock`.
-- [ ] Create the tag and GitHub Release with release notes, title and
-      description (`docs/RELEASE-NOTES-0.5.0.md` is prepared).
+- [x] Create and push tag `v0.5.0` (annotated tag on release commit
+      `d815b751`; the Release workflow built this commit successfully).
+- [ ] Create the GitHub Release with the prepared title, description and notes
+      from `docs/RELEASE-NOTES-0.5.0.md`.
 - [x] Decide what is promised for the first public build: **Beta** — a first
       public build for update, migration and installation smoke checks before
       any stable promise.
@@ -129,17 +136,31 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
       `cargo-deny 0.22.3` with `--config deny.toml --locked check` passed:
       advisories/bans/licenses/sources all ok; warnings only for unused
       allowed-license entries and one yanked transitive crate).
-- [ ] Run the Release workflow and confirm every package type and signature.
-      The Windows install/update/uninstall and Linux deb-upgrade checks skip the
-      previous-release lookup when no Milly release exists yet, so the first
-      beta run exercises clean installs and keeps update checks for later runs.
-- [ ] Clean install on Windows, macOS and Linux (and Android if shipping it).
+- [x] Run the Release workflow and confirm every package type and signature.
+      Run `50440882432` on `v0.5.0` (`d815b751`) is green: preflight, Windows
+      x64/arm64 NSIS, macOS arm64/Intel app+DMG, Linux AppImage/deb/rpm,
+      Android APK and `manifest` pass; all 12 package signatures verified and
+      `latest.json` was generated. The first-release path skipped previous
+      release downloads as designed.
+- [x] Clean install on Windows (clean NSIS install/launch/close/uninstall),
+      macOS (DMG mount with accepted AGPL license, app launch, Cmd+Q quit),
+      and Linux (AppImage under a window manager; deb/rpm in clean Ubuntu
+      22.04/24.04 and Fedora containers).
+- [ ] Android APK install/launch smoke on a device or emulator (the workflow
+      verified the release build, same release keystore signer and updater
+      signature, but did not run an emulator).
 - [ ] Install over the previous Milly build and check the update path; it must
-      fetch Milly, never Aquilum.
+      fetch Milly, never Aquilum. No previous Milly release exists yet, so the
+      first run exercised clean installs; repeat this check after publishing
+      `v0.5.0` or with a local older build.
 - [ ] Check migration from an Aquilum data directory (`com.dmitriy.aquilum-app`)
       into `dev.milly.app`: settings, UI state and vault list are preserved.
-- [ ] Uninstall and confirm no stale app or uninstall entries remain.
+      Core and UI migration tests pass (14/14); installed-binary smoke remains.
+- [x] Uninstall and confirm no stale app or uninstall entries remain (Windows
+      workflow verified removal of the installed app directory and `Milly`
+      uninstall registry entry while preserving app data).
 - [ ] For public distribution, check signing/notarization: Windows
       Authenticode/SmartScreen and macOS signing/notarization.
 - [x] Re-run the relevant tests and visual checks for the release commit
-      (2026-12-18: visual regression 78 passed, 0 failed).
+      (2026-12-18: full workspace tests, clippy new, cargo fmt new crates,
+      cargo deny and visual regression 78 passed, 0 failed).

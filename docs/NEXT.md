@@ -13,11 +13,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   full workspace tests (including health audit), `clippy-new`, fmt for new
   crates, `cargo deny check` (0.22.3) and visual regression (78 passed,
   0 failed); the release binary builds with `--features installed` and
-  migration tests pass (14/14). Release workflow now handles the first release
-  without a prior GitHub Release (Windows/Linux clean-install path instead of
-  old-version download). `docs/RELEASE.md` keeps tag/GitHub Release, Release
-  workflow artifacts and clean-install/update/migration smoke checks open.
-  Nothing is tagged or published yet.
+  migration tests pass (14/14). Tag `v0.5.0` was created and pushed on release
+  commit `d815b751`; Release workflow run `50440882432` is fully green across
+  Windows x64/arm64, macOS arm64/Intel, Linux, Android and manifest, with all
+  12 package signatures verified and `latest.json` generated. The downloaded
+  `release` artifact was checked (Windows/macOS metadata, AGPL copyright and
+  all package files). `docs/RELEASE.md` keeps GitHub Release creation, Android
+  device install smoke, previous-build update smoke, installed Aquilum
+  migration smoke and Authenticode/notarization open; nothing has been
+  published as a GitHub Release yet.
 - Final gate: full workspace tests (`cargo test --workspace --locked`) and
   `clippy-new` pass; all crates created in this series are `cargo fmt --check`
   clean (`milly-api`/`milly-content`/`milly-export` retain pre-existing fmt
