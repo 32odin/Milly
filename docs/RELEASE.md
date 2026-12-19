@@ -120,8 +120,12 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
       `aquilum-app/package.json` and `aquilum-app/Cargo.lock`.
 - [x] Create and push tag `v0.5.0` (annotated tag on release commit
       `d815b751`; the Release workflow built this commit successfully).
-- [ ] Create the GitHub Release with the prepared title, description and notes
-      from `docs/RELEASE-NOTES-0.5.0.md`.
+- [x] Create the GitHub Release with the prepared title, description and notes
+      from `docs/RELEASE-NOTES-0.5.0.md`. Published as **Milly 0.5.0 Beta** at
+      https://github.com/32odin/Milly/releases/tag/v0.5.0 with all 19 release
+      assets (10 packages, 8 signatures and `latest.json`). It is intentionally
+      a normal (latest) GitHub release, not a GitHub pre-release, so
+      `/releases/latest/download/latest.json` serves the updater manifest.
 - [x] Decide what is promised for the first public build: **Beta** — a first
       public build for update, migration and installation smoke checks before
       any stable promise.
@@ -139,9 +143,9 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
 - [x] Run the Release workflow and confirm every package type and signature.
       Run `50440882432` on `v0.5.0` (`d815b751`) is green: preflight, Windows
       x64/arm64 NSIS, macOS arm64/Intel app+DMG, Linux AppImage/deb/rpm,
-      Android APK and `manifest` pass; all 12 package signatures verified and
-      `latest.json` was generated. The first-release path skipped previous
-      release downloads as designed.
+      Android APK and `manifest` pass; all package signatures verified (10
+      packages, 8 `.sig` files) and `latest.json` was generated. The
+      first-release path skipped previous release downloads as designed.
 - [x] Clean install on Windows (clean NSIS install/launch/close/uninstall),
       macOS (DMG mount with accepted AGPL license, app launch, Cmd+Q quit),
       and Linux (AppImage under a window manager; deb/rpm in clean Ubuntu

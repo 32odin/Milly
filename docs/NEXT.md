@@ -16,12 +16,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   migration tests pass (14/14). Tag `v0.5.0` was created and pushed on release
   commit `d815b751`; Release workflow run `50440882432` is fully green across
   Windows x64/arm64, macOS arm64/Intel, Linux, Android and manifest, with all
-  12 package signatures verified and `latest.json` generated. The downloaded
-  `release` artifact was checked (Windows/macOS metadata, AGPL copyright and
-  all package files). `docs/RELEASE.md` keeps GitHub Release creation, Android
-  device install smoke, previous-build update smoke, installed Aquilum
-  migration smoke and Authenticode/notarization open; nothing has been
-  published as a GitHub Release yet.
+  package signatures verified (10 packages, 8 `.sig` files) and `latest.json`
+  generated. The downloaded `release` artifact was checked (Windows/macOS
+  metadata, AGPL copyright and all package files). GitHub Release **Milly
+  0.5.0 Beta** is published at
+  https://github.com/32odin/Milly/releases/tag/v0.5.0 with all 19 assets; it
+  is a normal latest release (not GitHub pre-release) so the updater manifest
+  is live at `/releases/latest/download/latest.json`. `docs/RELEASE.md` keeps
+  Android device install smoke, previous-build update smoke, installed
+  Aquilum migration smoke and Authenticode/notarization open.
 - Final gate: full workspace tests (`cargo test --workspace --locked`) and
   `clippy-new` pass; all crates created in this series are `cargo fmt --check`
   clean (`milly-api`/`milly-content`/`milly-export` retain pre-existing fmt

@@ -3,7 +3,7 @@
 First public beta of Milly, a quiet local-first Markdown workspace for
 Windows, macOS, Linux and Android.
 
-**Status:** Public beta / pre-release · **Version:** `0.5.0` · **Date:** 2026-12-18
+**Status:** Public beta · **Version:** `0.5.0` · **Date:** 2026-12-18
 
 Milly is a fork of Aquilum focused on a calm, native Markdown workspace.
 Notes stay ordinary `.md` files on disk: no account, no proprietary format and

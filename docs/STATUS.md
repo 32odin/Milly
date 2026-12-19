@@ -83,11 +83,14 @@
   re-upload), Android clipboard stubs for primary selection, and explicit
   Intel/arm64 macOS runners with AGPL `license_file` EULA acceptance. Tag
   `v0.5.0` is on commit `d815b751`; run `50440882432` is fully green (Windows
-  x64/arm64, macOS arm64/Intel, Linux, Android, manifest), all 12 package
-  signatures are verified, and the downloaded `release` artifact includes
-  `latest.json` for `0.5.0`. GitHub Release creation, Android device install
-  smoke, previous-build update smoke, installed Aquilum migration smoke and
-  Authenticode/notarization remain open.
+  x64/arm64, macOS arm64/Intel, Linux, Android, manifest), all package
+  signatures are verified (10 packages, 8 `.sig` files), and the downloaded
+  `release` artifact includes `latest.json` for `0.5.0`. **Milly 0.5.0 Beta**
+  is published as a normal latest GitHub release at
+  https://github.com/32odin/Milly/releases/tag/v0.5.0 with all 19 assets, so
+  `/releases/latest/download/latest.json` serves the updater manifest. Android
+  device install smoke, previous-build update smoke, installed Aquilum
+  migration smoke and Authenticode/notarization remain open.
 - **Native unloading final gate:** `cargo test --workspace --locked` and
   `clippy-new` pass; the crates created during the unloading series are
   `cargo fmt --check` clean. `milly-api`, `milly-content` and `milly-export`
