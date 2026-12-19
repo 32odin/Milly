@@ -5,6 +5,37 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+
+- Extensions window: optional catalog `presets` entries are listed in a new
+  **Presets** section; **Apply profile** downloads and validates `vault.toml`,
+  atomically replaces `.milly/vault.toml` and reloads the vault theme and
+  plugin selection live.
+- Theme preview thumbnails in the Extensions window: catalog `preview.png`
+  images are downloaded in the background, cached under
+  `plugin-catalog-cache/previews/<id>.png`, drawn as 128x72 rounded previews
+  next to theme rows and removed with **Clear cache**.
+- Android adaptive launcher icon (`mipmap-anydpi-v26/ic_launcher.xml`) with a
+  full-bleed sunset gradient background and centered white glyph foreground,
+  plus refreshed legacy mipmap fallbacks.
+- Unified cross-platform icon suite: Windows `icon.ico` (7 sizes 16-256),
+  macOS `icon.icns` using the Big Sur 824/1024 padded grid (11 PNG chunks),
+  Linux hicolor PNGs including 48/64/512 sizes wired into `nfpm.yaml` and
+  cargo-packager metadata, window/tray icon and branding previews/README logo.
+- Release tooling can build test versions without editing the repository:
+  the **Release** workflow accepts an optional `version` input and
+  `aquilum-app/scripts/set-version.ps1` updates package versions locally; the
+  override stays out of regular Settings.
+
+### Changed
+
+- Visual regression references refreshed for the updated panel header and
+  right-panel controls.
+- Shared helpers extracted for properties and extensions code paths, keeping
+  the full source-health duplicate-code audit green.
+
 ## [0.5.0] - 2026-12-18
 
 First public beta release of Milly, a local-first Markdown workspace forked
