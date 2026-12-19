@@ -1,6 +1,6 @@
 use super::*;
 use crate::links::{Mode, Target};
-use crate::ui::widgets::{ItemAction, Pressed};
+use crate::ui::widgets::Pressed;
 
 pub(super) fn mode_button(h: &Harness, mode: Mode) -> masonry::core::WidgetId {
     h.app.chrome.as_ref().unwrap().panel_parts.modes.iter().find(|(_, m)| *m == mode).unwrap().0.id()
@@ -36,13 +36,15 @@ fn outline_jumps_to_headings_follows_edits_and_resets_with_the_note() {
 
     let second = body.find("## Вторая").unwrap();
     let row = h.app.panel_body.as_ref().unwrap().items[1].0;
+    let rect = h.root.get_widget(row).unwrap().ctx().bounding_box();
     crate::ui::motion::set(false);
-    h.act(row, ItemAction::Open { new_tab: false });
-    let flashed = h.app.note_ids.as_ref().unwrap().body.get(&h.root).unwrap().inner().flashed();
+    h.click(rect.center().x, rect.center().y);
     crate::ui::motion::set(true);
+    let flashed = h.app.note_ids.as_ref().unwrap().body.get(&h.root).unwrap().inner().flashed();
     assert_eq!(caret(&h), second);
     assert_eq!(flashed, Some(second..second + "## Вторая".len()), "заголовок не подсвечен без анимаций");
     assert!(note_offset(&h) > 0.0, "заметка не прокрутилась к заголовку");
+    assert_eq!(h.root.focused_widget(), Some(h.app.note_ids.as_ref().unwrap().body.id()), "редактор получил фокус");
 
     let intro = "Вступление\n";
     h.replace_body(&format!("{intro}{body}"));
@@ -54,4 +56,58 @@ fn outline_jumps_to_headings_follows_edits_and_resets_with_the_note() {
     h.open(other);
     let listing = h.wait_listing();
     assert!(listing.items.is_empty() && listing.notice.is_some());
+}
+
+#[test]
+fn outline_click_closes_the_compact_drawer_focuses_the_editor_and_scrolls() {
+    use crate::interface::Side;
+
+    let mut h = super::super::adaptive::at_width(360.0);
+    let body = format!("# Начало\n{}\n## Глубокая глава\n\nтекст\n", "строка\n".repeat(160));
+    let note = h.write_note("long.md", &body);
+    h.open(note);
+    let toggle = h.app.chrome.as_ref().unwrap().panel_toggle;
+    h.act(toggle, Pressed);
+    h.settle();
+    assert_eq!(h.app.interface.screen().drawer, Some(Side::Panel));
+    h.send(mode_button(&h, Mode::Outline), Pressed);
+    let _ = h.wait_listing();
+    let target = h.body_text().find("## Глубокая глава").unwrap();
+    let row = h.app.panel_body.as_ref().unwrap().items[1].0;
+    let rect = h.root.get_widget(row).unwrap().ctx().bounding_box();
+    crate::ui::motion::set(false);
+    h.click(rect.center().x, rect.center().y);
+    crate::ui::motion::set(true);
+    assert_eq!(h.app.interface.screen().drawer, None, "the outline drawer closes after the tap");
+    assert_eq!(h.root.focused_widget(), Some(h.app.note_ids.as_ref().unwrap().body.id()), "the editor receives focus");
+    assert_eq!(caret(&h), target, "the caret moves to the chosen heading");
+    assert!(note_offset(&h) > 0.0, "the editor scrolls to the heading below the fold");
+}
+
+#[test]
+fn outline_click_jumps_in_source_and_reading_modes() {
+    use crate::ui::editor::Mode as EditorMode;
+    use crate::ui::keymap::Command;
+
+    for (command, mode) in [(Command::ToggleSource, EditorMode::Source), (Command::ToggleReading, EditorMode::Reading)] {
+        let mut h = Harness::new();
+        let body = format!("---\ntags: [a]\n---\n# Начало\n{}\n## Глубокая глава\n\nтекст\n", "строка\n".repeat(120));
+        let note = h.write_note("a.md", &body);
+        h.app.interface.set_metadata_expanded(&note, true);
+        h.open(note);
+        h.app.command(&mut h.root, command);
+        h.deliver();
+        assert_eq!(h.app.editor_mode(), mode);
+        h.send(mode_button(&h, Mode::Outline), Pressed);
+        let _ = h.wait_listing();
+        let target = h.body_text().find("## Глубокая глава").unwrap();
+        let row = h.app.panel_body.as_ref().unwrap().items[1].0;
+        let rect = h.root.get_widget(row).unwrap().ctx().bounding_box();
+        crate::ui::motion::set(false);
+        h.click(rect.center().x, rect.center().y);
+        crate::ui::motion::set(true);
+        assert_eq!(caret(&h), target, "{mode:?}: caret at the heading");
+        assert!(note_offset(&h) > 0.0, "{mode:?}: editor scrolled to the heading");
+        assert_eq!(h.root.focused_widget(), Some(h.app.note_ids.as_ref().unwrap().body.id()), "{mode:?}: editor focused");
+    }
 }

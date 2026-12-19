@@ -88,6 +88,13 @@
   explicit `[[…` completion still inserts `[[…]]`, and frontmatter/highlight
   suggestions are untouched. Editor suggestion tests (5), app note suggestion
   tests (9) and `ui::lint` (4) pass.
+- **Outline clicks jump to headings (8.7, 19.12.2026):** `DocumentItem::heading`
+  was non-interactive, so real clicks/taps never produced `ItemAction::Open`;
+  outline rows now accept pointer, touch, keyboard and accessibility activation,
+  and `jump_to` focuses the editor in addition to closing the drawer, moving the
+  caret, scrolling and flashing the heading. Tests use real clicks in normal,
+  compact/drawer, source and reading modes; panel tests (44), focus tests (7)
+  and `ui::lint` (4) pass.
 - **Daily notes folder (8.1, 19.12.2026):** `milly.daily-notes` registers a
   per-vault `daily.folder` plugin setting (default `Daily notes`, normalized
   with `aquilum_core::files::names::normalize_folder`) exposed on its built-in

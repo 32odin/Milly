@@ -57,6 +57,7 @@ impl App {
     pub(in crate::app) fn jump_to(&mut self, root: &mut RenderRoot, spot: Range<usize>, glide: bool) {
         self.reveal(root, spot.start, glide);
         let Some(ids) = &self.note_ids else { return };
+        root.focus_on(Some(ids.body.id()));
         ids.body.edit(root, |mut body| {
             TextEditor::select_byte_range(&mut body, spot.start, spot.start);
             if !spot.is_empty() {

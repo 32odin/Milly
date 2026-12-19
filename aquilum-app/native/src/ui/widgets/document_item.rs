@@ -42,7 +42,7 @@ impl DocumentItem {
     }
 
     pub fn heading(label: &str, depth: usize) -> NewWidget<Self> {
-        Self::item(label, None, false, depth, false)
+        Self::item(label, None, false, depth, true)
     }
 
     pub fn with_selection(label: &str, counter: Option<String>, selected: bool) -> NewWidget<Self> {

@@ -13,8 +13,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   word/char counter, 8.7 outline jumps to heading, 8.8 note-link suggestions
   only after `[[`, 8.10 dictation plugin off by default;
   **P2** — 8.6 graphical YAML metadata editor in right panel, 8.9 music tabs/
-  drums/notes plugin. 8.4, 8.1 and 8.8 are done; next is 8.7.
-- Last fix: **8.1 daily notes folder** — `milly.daily-notes` now registers a
+  drums/notes plugin. 8.4, 8.1, 8.8 and 8.7 are done; next are 8.3/8.5.
+- Last fix: **8.7 outline clicks jump to headings** — outline rows are now
+  interactive (`DocumentItem::heading`), so real mouse/touch clicks and keyboard
+  activation emit `ItemAction::Open`; `jump_to` focuses the editor, closes the
+  compact drawer, moves the caret, scrolls and flashes the heading. Tests cover
+  real clicks in normal, compact/drawer, source and reading modes; panel/focus
+  tests (44 + 7) and `ui::lint` (4) pass.
+- Previous fix: **8.1 daily notes folder** — `milly.daily-notes` now registers a
   per-vault `daily.folder` setting (default `Daily notes`, normalized nested
   paths, editable on the built-in plugin detail page), creates folders and
   notes under it, falls back to an existing today note in the vault root, and
@@ -447,8 +453,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    distribution.
 3. **Next product/UI slice**: continue the first post-0.5.0 remarks batch in
    [`BACKLOG.md`](BACKLOG.md) §8 — 8.4 (Enter on phone), 8.1 (daily notes
-   folder) and 8.8 (note-link suggestions) are done; next is P1 item 8.7; P2
-   items 8.6 and 8.9 after the core fixes.
+   folder), 8.8 (note-link suggestions) and 8.7 (outline clicks) are done; next
+   are P1 items 8.3/8.5; P2 items 8.6 and 8.9 after the core fixes.
 4. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.
