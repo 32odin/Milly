@@ -1,9 +1,7 @@
 # Milly 0.5.0 Beta
 
-**Suggested GitHub title:** `Milly 0.5.0 Beta`
-
-**Suggested GitHub description:** First public beta of Milly, a quiet
-local-first Markdown workspace for Windows, macOS, Linux and Android.
+First public beta of Milly, a quiet local-first Markdown workspace for
+Windows, macOS, Linux and Android.
 
 **Status:** Public beta / pre-release · **Version:** `0.5.0` · **Date:** 2026-12-18
 
