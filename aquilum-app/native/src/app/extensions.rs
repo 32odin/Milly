@@ -64,7 +64,7 @@ impl App {
     pub(in crate::app) fn on_extensions(
         &mut self,
         root: &mut RenderRoot,
-        mut dialog: ExtensionsIds,
+        dialog: ExtensionsIds,
         id: WidgetId,
         action: &ErasedAction,
     ) -> Outcome {

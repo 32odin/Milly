@@ -1,5 +1,5 @@
 use masonry::accesskit::Role;
-use masonry::core::{ErasedAction, NewWidget, PropertySet, Widget, WidgetId};
+use masonry::core::{ErasedAction, NewWidget, PropertySet, WidgetId};
 use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
 use masonry::widgets::Flex;
 
