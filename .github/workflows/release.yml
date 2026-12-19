@@ -246,7 +246,7 @@ jobs:
             echo "::warning::Rosetta is not available, the Intel build is not launched"
             exit 0
           fi
-          hdiutil attach dist/Milly_*_${{ matrix.arch }}.dmg -nobrowse -mountpoint /tmp/milly-dmg
+          hdiutil attach -acceptlicense -nobrowse -mountpoint /tmp/milly-dmg dist/Milly_*_${{ matrix.arch }}.dmg
           mkdir -p ~/Applications
           cp -R /tmp/milly-dmg/Milly.app ~/Applications/
           hdiutil detach /tmp/milly-dmg
