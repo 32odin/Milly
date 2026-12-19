@@ -149,8 +149,9 @@
   external changes and tab switches. en/ru strings, empty state, compact/drawer
   layout and `panel-properties-{dark,light}` gallery references were added;
   properties tests (8), all panel tests (52), i18n (2), adaptive header/tab
-  checks and `ui::lint` (4) pass. Existing panel-header visual references await
-  the deferred end-of-series visual regression refresh.
+  checks and `ui::lint` (4) pass. Panel-header references were refreshed in the
+  end-of-series visual pass; full workspace tests (native 1107 passed),
+  `clippy-new`, `cargo-deny` and visual regression (80/80) are green.
 - **Release 0.5.0 Beta preparation:** Milly's first public release is chosen
   as `0.5.0` positioned as Beta. Versions are bumped in
   `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`

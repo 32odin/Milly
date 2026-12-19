@@ -15,8 +15,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   **P2** — 8.6 graphical YAML metadata editor in right panel, 8.9 music tabs/
   drums/notes plugin. All 10 items are done: 8.9 lives in `32odin/milly-extras`
   as the external Lua pack `music.blocks` 0.1.0 (pushed, catalog publish runs
-  in that repo's workflow); next is the deferred end-of-series full workspace
-  and visual-regression refresh.
+  in that repo's workflow). End-of-series gates are green: full workspace
+  tests, clippy-new, cargo-deny and visual regression (80/80 after refreshing
+  76 references).
 - Last slice: **8.9 music blocks plugin** — added `plugins/music.blocks/` to
   `32odin/milly-extras` (commit `e87448b`, pushed to `main`): fenced `tab`
   (tabs with `[Am]` chords and lyrics), `chords` (diagrams with high-fret
@@ -37,8 +38,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   form draft and Enter submits. en/ru strings, empty state, compact/drawer
   layout and new `panel-properties-{dark,light}` gallery references are in
   place. Eight properties-panel tests, all 52 panel tests, i18n (2), adaptive
-  header/tab checks and `ui::lint` (4) pass. Existing panel-header references
-  will be refreshed in the deferred end-of-series visual regression pass.
+  header/tab checks and `ui::lint` (4) pass. Panel-header references were
+  refreshed in the end-of-series visual regression pass.
 - Previous fix: **8.2 daily notes tabs and feed toggle** — `daily.open` opens each
   daily note in its own regular tab and reuses today's tab; the rail feed button
   toggles the single Feed tab and returns to the previous tab; feed rows open
@@ -511,10 +512,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    device install smoke, previous-build update smoke, installed Aquilum
    migration smoke and Authenticode/notarization before wider stable
    distribution.
-3. **Next product/UI slice**: continue the first post-0.5.0 remarks batch in
-   [`BACKLOG.md`](BACKLOG.md) §8 — all P0/P1 items (8.4, 8.1, 8.8, 8.7, 8.3,
-   8.5, 8.10, 8.2) are done; next are P2 items 8.6 (YAML metadata editor) and
-   8.9 (music tabs/drums/notes plugin, needs a spec).
+3. **First post-0.5.0 remarks batch**: all 10 items in
+   [`BACKLOG.md`](BACKLOG.md) §8 are done, including 8.6 (YAML metadata editor)
+   and 8.9 (external `music.blocks` 0.1.0 Lua pack in `32odin/milly-extras`);
+   there are no open items in §8.
 4. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.
