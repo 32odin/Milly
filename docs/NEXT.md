@@ -14,7 +14,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   only after `[[`, 8.10 dictation plugin off by default;
   **P2** — 8.6 graphical YAML metadata editor in right panel, 8.9 music tabs/
   drums/notes plugin. All P0/P1 items and 8.6 are done; only 8.9 remains and
-  needs a TZ/spec before implementation.
+  needs a TZ/spec before implementation. The music plugin should be published
+  as an external Lua pack in `32odin/milly-extras` (official catalog), not as
+  a built-in Rust plugin.
 - Last fix: **8.6 graphical YAML metadata editor** — the right panel has a
   `Properties` mode listing frontmatter fields as cards with localized names,
   inferred types and raw keys/aliases (`Book_cover`, `Page_cover`,

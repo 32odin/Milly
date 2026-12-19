@@ -72,8 +72,8 @@
   counter (8.5), outline click jumps to heading (8.7), note-link suggestions
   only after `[[` (8.8), dictation plugin off by default (8.10); **P2** —
   graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
-  plugin (8.9). Recommended order: 8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2
-  → 8.6 → 8.9.
+  plugin (8.9, external Lua pack in `32odin/milly-extras`). Recommended order:
+  8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2 → 8.6 → 8.9.
 - **First post-0.5.0 fix — 8.4 Enter on phone (19.12.2026):** Android
   `ImeView.Connection` now commits `\n` through a shared `newline()` batch edit
   (after `finishComposingText()`) for `KEYCODE_ENTER`, `KEYCODE_NUMPAD_ENTER`
