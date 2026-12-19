@@ -12,6 +12,11 @@ package cache and rollback mechanics.
 
 ## Catalog
 
+The official signed catalog is published by
+[`32odin/milly-extras`](https://github.com/32odin/milly-extras) at
+`https://32odin.github.io/milly-extras/catalog.json`. An empty **Catalog URL**
+uses it automatically; a non-empty value overrides it for self-hosted catalogs.
+
 The catalog is JSON, served over HTTPS:
 
 ```json
@@ -76,7 +81,8 @@ optional `.millypack` metadata files are preserved but not verified in W7.55.
 
 The global settings section **Plugins** stores:
 
-- **Catalog URL** - the JSON catalog endpoint.
+- **Catalog URL** - the JSON catalog endpoint; empty uses the official
+  `milly-extras` catalog (`PRODUCTION_CATALOG_URL`).
 - **Trusted minisign key** - public key for package signatures. Empty means
   the built-in Milly catalog key (`PRODUCTION_TRUST_KEY`, key id
   `B235C33605096AFD`, ADR-0035); paste an operator key to override it.
@@ -179,9 +185,19 @@ only use an explicitly configured operator key. The private signing key is
 kept by maintainers outside the repository; rotation means changing the
 constant or setting an operator key.
 
+## Publishing and signing
+
+Catalog publishing and signing live in
+[`32odin/milly-extras`](https://github.com/32odin/milly-extras): contributors
+open pull requests with plugin sources or themes, CI validates and builds
+deterministic `.millypack` archives, signs them with the catalog minisign key
+stored in the repository's GitHub Actions secret, creates per-version GitHub
+Releases and regenerates `catalog.json` on Pages. The app only verifies
+signatures.
+
 ## Not implemented yet
 
-- Catalog publishing/signing tooling: signatures are produced outside the app
-  (for example `rsign sign`); the app only verifies them.
+- Catalog installation of themes and presets: curated themes and vault presets
+  in `milly-extras` are copied into the vault manually in this slice.
 - A local developer folder for packs is a plugin feature, not a catalog
   source; see LUA-PLUGINS.md (Developer folder).

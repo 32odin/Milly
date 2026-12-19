@@ -5,6 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Latest slice: **External extensions repository** (ADR-0059) —
+  `32odin/milly-extras` holds the official signed catalog, validated Lua packs,
+  curated MIT themes (Minimal, Things, Catppuccin, Gruvbox), presets and the
+  release/Pages tooling; `milly-extras` CI publishes `catalog.json` at
+  `https://32odin.github.io/milly-extras/catalog.json`. An empty **Catalog
+  URL** now falls back to that catalog via `PRODUCTION_CATALOG_URL` /
+  `PluginsSettings::effective_catalog_url()`; the Advanced row explains the
+  built-in fallback. Docs updated in `PLUGIN-CATALOG.md`, `GITHUB-PLUGINS.md`
+  and `VAULT-PROFILE.md`. Publish workflow needs the
+  `MILLY_CATALOG_SIGNING_KEY` secret before the first signed catalog release.
 - Release prep: **Milly 0.5.0 Beta**. Version `0.5.0` is recorded in
   `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`
   and `aquilum-app/Cargo.lock`; `CHANGELOG.md` now has the `[0.5.0]` section

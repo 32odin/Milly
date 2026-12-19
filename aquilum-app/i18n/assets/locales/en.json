@@ -604,6 +604,7 @@
       },
       "catalogUrl": "Catalog URL",
       "catalogUrlHint": "JSON catalog served over HTTPS",
+      "catalogUrlBuiltin": "Empty uses the official Milly Extras catalog",
       "trustKey": "Trusted minisign key",
       "trustKeyHint": "Public key used to verify plugin packages",
       "requireSignature": "Require signatures",

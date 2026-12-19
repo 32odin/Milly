@@ -606,6 +606,7 @@
       },
       "catalogUrl": "URL каталога",
       "catalogUrlHint": "JSON-каталог по HTTPS",
+      "catalogUrlBuiltin": "Пусто — используется официальный каталог Milly Extras",
       "trustKey": "Доверенный minisign-ключ",
       "trustKeyHint": "Публичный ключ для проверки пакетов плагинов",
       "requireSignature": "Требовать подписи",

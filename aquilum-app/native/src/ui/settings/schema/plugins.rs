@@ -969,7 +969,15 @@ fn advanced_blocks(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     let mut rows = vec![
         row(
             t("settings.plugins.catalogUrl"),
-            Some(t("settings.plugins.catalogUrlHint")),
+            Some(if p.catalog_url.trim().is_empty() {
+                format!(
+                    "{} · {}",
+                    t("settings.plugins.catalogUrlHint"),
+                    t("settings.plugins.catalogUrlBuiltin")
+                )
+            } else {
+                t("settings.plugins.catalogUrlHint")
+            }),
             Control::Text {
                 value: p.catalog_url.clone(),
                 commit: true,

@@ -82,6 +82,8 @@ release tag, resolved commit and asset SHA-256 in the vault's
 
 ## Related
 
+- [32odin/milly-extras](https://github.com/32odin/milly-extras) - official
+  catalog, curated themes, presets and publishing tooling.
 - [PLUGIN-CATALOG.md](PLUGIN-CATALOG.md) - catalog packages and installation.
 - [LUA-PLUGINS.md](LUA-PLUGINS.md) - manifest, Lua API and pack assets.
 - [ADR-0033](adr/ADR-0033-github-plugin-source.md) - GitHub source design.

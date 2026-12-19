@@ -222,6 +222,50 @@ fn the_trust_key_row_mentions_the_builtin_catalog_key_when_empty() {
 }
 
 #[test]
+fn the_catalog_url_row_mentions_the_official_catalog_when_empty() {
+    let _lock = crate::i18n::locked("en");
+    let mut config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.plugin_tab = PluginTab::Advanced;
+    let rows = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect::<Vec<_>>();
+    let row = rows
+        .iter()
+        .find(|row| row.label == t("settings.plugins.catalogUrl"))
+        .expect("catalog URL row");
+    assert!(
+        row.description
+            .as_deref()
+            .is_some_and(|text| text.contains(&t("settings.plugins.catalogUrlBuiltin"))),
+        "empty catalog URL must mention the official catalog: {:?}",
+        row.description
+    );
+    assert!(matches!(
+        &row.control,
+        Control::Text { value, .. } if value.is_empty()
+    ));
+
+    config.plugins.catalog_url = "https://plugins.example/catalog.json".into();
+    let rows = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect::<Vec<_>>();
+    let row = rows
+        .iter()
+        .find(|row| row.label == t("settings.plugins.catalogUrl"))
+        .expect("catalog URL row");
+    assert!(
+        row.description
+            .as_deref()
+            .is_some_and(|text| !text.contains(&t("settings.plugins.catalogUrlBuiltin"))),
+        "a custom catalog URL must not mention the built-in fallback: {:?}",
+        row.description
+    );
+}
+
+#[test]
 fn plugins_settings_include_the_developer_folder_and_reload() {
     let _lock = crate::i18n::locked("en");
     let config = AppConfig::default();

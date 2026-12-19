@@ -66,6 +66,10 @@ highlight_purple = "#9333ea"
 - **Settings -> Appearance -> Export starter theme** writes
   `.milly/themes/starter/theme.toml` from the current light/dark palette with
   every supported colour filled in.
+- Curated MIT-licensed adaptations of popular Obsidian themes (Minimal, Things,
+  Catppuccin, Gruvbox) live in
+  [`32odin/milly-extras/themes`](https://github.com/32odin/milly-extras/tree/main/themes);
+  copy the folder into `.milly/themes/<name>/` to install it.
 - Custom themes are validated before applying: invalid `#rrggbb` colours and
   low-contrast explicit pairs (primary/editor text >= 4.5, secondary/link
   >= 3.0) are errors; omitted tokens are warnings because they inherit the

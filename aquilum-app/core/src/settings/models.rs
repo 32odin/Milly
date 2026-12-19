@@ -268,6 +268,11 @@ impl Default for HistorySettings {
 /// a separate trust domain and only use an explicitly configured key.
 pub const PRODUCTION_TRUST_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIyMzVDMzM2MDUwOTZBRkQKUldUOWFna0ZOc00xc2g0WGdPZ0JuOU1qTlZLTUVGeS9OU1ZiY3Rxem8wa0xYcmVpQnUwTHRVNGIK";
 
+/// Official signed plugin catalog published by the `milly-extras` repository.
+/// A fresh install uses it when `PluginsSettings::catalog_url` is empty.
+pub const PRODUCTION_CATALOG_URL: &str =
+    "https://32odin.github.io/milly-extras/catalog.json";
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct PluginsSettings {
@@ -288,6 +293,17 @@ impl PluginsSettings {
             PRODUCTION_TRUST_KEY
         } else {
             key
+        }
+    }
+
+    /// The catalog endpoint: the operator-supplied URL, or the official
+    /// `milly-extras` catalog when the field is empty.
+    pub fn effective_catalog_url(&self) -> &str {
+        let url = self.catalog_url.trim();
+        if url.is_empty() {
+            PRODUCTION_CATALOG_URL
+        } else {
+            url
         }
     }
 }
@@ -392,5 +408,27 @@ pub struct SyncSettings {
 impl Default for SyncSettings {
     fn default() -> Self {
         Self { enabled: false, trash: true, history: true }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{PRODUCTION_CATALOG_URL, PluginsSettings};
+
+    #[test]
+    fn empty_catalog_url_falls_back_to_the_official_catalog() {
+        let mut plugins = PluginsSettings::default();
+        assert_eq!(plugins.effective_catalog_url(), PRODUCTION_CATALOG_URL);
+        plugins.catalog_url = "   ".into();
+        assert_eq!(plugins.effective_catalog_url(), PRODUCTION_CATALOG_URL);
+    }
+
+    #[test]
+    fn a_configured_catalog_url_overrides_the_official_catalog() {
+        let plugins = PluginsSettings {
+            catalog_url: " https://plugins.example/catalog.json ".into(),
+            ..PluginsSettings::default()
+        };
+        assert_eq!(plugins.effective_catalog_url(), "https://plugins.example/catalog.json");
     }
 }

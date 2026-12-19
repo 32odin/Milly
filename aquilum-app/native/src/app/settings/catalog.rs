@@ -16,14 +16,8 @@ impl App {
             .settings
             .get_config()
             .plugins
-            .catalog_url
-            .trim()
+            .effective_catalog_url()
             .to_owned();
-        if url.is_empty() {
-            self.catalog.error = Some(t("settings.plugins.catalogUrlHint"));
-            self.catalog.status = CatalogStatus::Idle;
-            return Effect::Content;
-        }
         self.catalog.status = CatalogStatus::Loading;
         self.catalog.error = None;
         let tx = self.catalog_tx.clone();
