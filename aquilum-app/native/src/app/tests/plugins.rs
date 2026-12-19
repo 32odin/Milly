@@ -925,9 +925,99 @@ fn a_plugin_command_from_the_note_menu_creates_and_opens_todays_note() {
     h.parked();
 
     let date = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let note = h.vault.path().join(format!("{date}.md"));
+    let note = h.vault.path().join("Daily notes").join(format!("{date}.md"));
     assert!(note.is_file(), "ежедневная заметка не создана");
     assert_eq!(h.app.tabs.active().path(), Some(note.as_path()));
+}
+
+#[test]
+fn a_plugin_command_creates_daily_notes_in_the_configured_folder() {
+    use crate::ui::settings::schema::{Setter, Value};
+
+    let mut h = Harness::new();
+    let index = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .iter()
+        .position(|setting| setting.plugin == "milly.daily-notes" && setting.key == "daily.folder")
+        .expect("daily folder setting");
+    assert_eq!(h.app.daily_notes_folder(), "Daily notes");
+
+    h.app.apply(Setter::Plugin(index), Value::Text(" Journal / 2026 ".into()));
+    assert_eq!(h.app.daily_notes_folder(), "Journal/2026");
+    assert!(h.vault.path().join(".milly/plugin-settings.json").is_file());
+
+    h.app.run_plugin_command_id(&mut h.root, "daily.open");
+    h.parked();
+    let date = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let note = h.vault.path().join("Journal").join("2026").join(format!("{date}.md"));
+    assert!(note.is_file(), "nested daily notes folder was not created");
+    assert_eq!(h.app.tabs.active().path(), Some(note.as_path()));
+
+    h.app.install_plugins();
+    assert_eq!(h.app.daily_notes_folder(), "Journal/2026", "setting survives a host rebuild");
+}
+
+#[test]
+fn invalid_daily_folder_falls_back_to_the_default() {
+    use crate::ui::settings::schema::{Setter, Value};
+
+    let mut h = Harness::new();
+    let index = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .iter()
+        .position(|setting| setting.plugin == "milly.daily-notes" && setting.key == "daily.folder")
+        .expect("daily folder setting");
+    h.app.apply(Setter::Plugin(index), Value::Text(" ../ : ".into()));
+    assert_eq!(h.app.daily_notes_folder(), "Daily notes");
+
+    h.app.run_plugin_command_id(&mut h.root, "daily.open");
+    h.parked();
+    let date = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let note = h.vault.path().join("Daily notes").join(format!("{date}.md"));
+    assert!(note.is_file(), "invalid folder falls back to Daily notes");
+    assert_eq!(h.app.tabs.active().path(), Some(note.as_path()));
+}
+
+#[test]
+fn daily_open_keeps_an_existing_root_note_for_today() {
+    let mut h = Harness::new();
+    let date = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let root = h.write_note(&format!("{date}.md"), "# old daily note\n");
+    h.app.run_plugin_command_id(&mut h.root, "daily.open");
+    h.parked();
+    assert_eq!(h.app.tabs.active().path(), Some(root.as_path()));
+    assert!(!h.vault.path().join("Daily notes").exists(), "no duplicate daily note");
+}
+
+#[test]
+fn builtin_daily_notes_settings_open_from_the_builtin_list() {
+    use crate::ui::settings::Binding;
+    use crate::ui::settings::schema::{Action, PluginScope, Setter};
+
+    let mut h = Harness::new();
+    h.app.show_settings(&mut h.root, Section::BuiltinPlugins);
+    let _ = h.root.redraw();
+    assert_eq!(h.app.plugin_scope, PluginScope::Builtin);
+    let gear = h.binding("daily notes settings", |binding| {
+        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "milly.daily-notes")
+    });
+    h.send(gear, crate::ui::widgets::Pressed);
+    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.daily-notes"));
+    let _ = h.root.redraw();
+    let index = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .iter()
+        .position(|setting| setting.plugin == "milly.daily-notes" && setting.key == "daily.folder")
+        .expect("daily folder setting");
+    h.binding("daily folder field", |binding| {
+        matches!(binding, Binding::Text { setter: Setter::Plugin(at), commit: true, .. } if *at == index)
+    });
 }
 
 #[test]

@@ -253,7 +253,7 @@ impl App {
                 Effect::Content
             }
             Action::PluginOpen(id) => {
-                let name = self.installed_plugins.iter().find(|plugin| plugin.id == id).map_or_else(|| id.clone(), |plugin| plugin.name.clone());
+                let name = self.installed_plugins.iter().find(|plugin| plugin.id == id).map_or_else(|| id.clone(), |plugin| schema::plugin_title(plugin));
                 self.plugin_page = Some(id);
                 self.plugin_search.clear();
                 dialog.title.edit(root, |mut title| Label::set_text(&mut title, &name));

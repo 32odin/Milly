@@ -593,6 +593,10 @@ fn builtin_text(id: &str, name: &str, description: &str) -> (String, String) {
     (t(name_key), t(description_key))
 }
 
+pub fn plugin_title(plugin: &PluginInfo) -> String {
+    builtin_text(&plugin.id, &plugin.name, &plugin.description).0
+}
+
 fn plugin_state(plugin: &PluginInfo) -> (String, Tone) {
     if plugin.error.is_some() {
         (t("settings.plugins.state.error"), Tone::Danger)
@@ -633,13 +637,21 @@ pub(super) fn builtin_blocks(ctx: &Context) -> Vec<Block> {
             plugin,
             index,
         );
-        if plugin.enabled
-            && let Some(section) = Section::for_builtin_plugin(&plugin.id)
-        {
-            row.extra.push(
-                Button::new(t("settings.plugins.openSettings"), Action::ShowSection(section))
+        if plugin.enabled {
+            if let Some(section) = Section::for_builtin_plugin(&plugin.id) {
+                row.extra.push(
+                    Button::new(t("settings.plugins.openSettings"), Action::ShowSection(section))
+                        .icon(ButtonIcon::Settings),
+                );
+            } else if !visible_settings(ctx, &plugin.id).is_empty() {
+                row.extra.push(
+                    Button::new(
+                        t("settings.plugins.openSettings"),
+                        Action::PluginOpen(plugin.id.clone()),
+                    )
                     .icon(ButtonIcon::Settings),
-            );
+                );
+            }
         }
         entries.push(row);
     }
@@ -845,9 +857,10 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
         Some(_) => Control::Switch(plugin.enabled),
         None => Control::Status { text: source_label(plugin.source), tone: Tone::Muted },
     };
+    let (name, description) = builtin_text(&plugin.id, &plugin.name, &plugin.description);
     let mut main = info(
-        plugin.name.clone(),
-        (!plugin.description.trim().is_empty()).then(|| plugin.description.clone()),
+        name,
+        (!description.trim().is_empty()).then_some(description),
         control,
     );
     if let Some(index) = installed {

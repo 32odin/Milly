@@ -31,6 +31,7 @@ pub use data::templates_path;
 pub use dictation::DictationState;
 pub use intro::{intro, SectionIntro};
 pub use mcp::new_token;
+pub use plugins::plugin_title;
 pub use section::Section;
 #[cfg(test)]
 pub use system::update_row;

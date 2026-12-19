@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use chrono::Local;
-use milly_api::{CommandResult, CommandSpec, Error, Host, Manifest, Plugin, PluginId};
+use milly_api::{CommandResult, CommandSpec, Error, Host, Manifest, Plugin, PluginId, SettingSpec, SettingValue};
 
 pub use milly_plugin_system::plugin_runtime::{PluginInfo, PluginRuntime, PluginSource};
 #[cfg(test)]
@@ -22,6 +22,21 @@ version = "0.1.0"
 api_version = 1
 description = "Built-in plugin that announces the API version"
 "#;
+
+pub(crate) const DAILY_PLUGIN_ID: &str = "milly.daily-notes";
+pub(crate) const DAILY_FOLDER_KEY: &str = "daily.folder";
+pub(crate) const DAILY_FOLDER_DEFAULT: &str = "Daily notes";
+
+pub(crate) fn normalize_daily_folder(folder: &str) -> String {
+    aquilum_core::files::names::normalize_folder(folder, DAILY_FOLDER_DEFAULT)
+}
+
+pub(crate) fn daily_folder_from(value: Option<&SettingValue>) -> String {
+    match value {
+        Some(SettingValue::Text(folder)) => normalize_daily_folder(folder),
+        _ => normalize_daily_folder(""),
+    }
+}
 
 pub const DAILY_MANIFEST: &str = r#"
 id = "milly.daily-notes"
@@ -60,6 +75,16 @@ impl Plugin for DailyNotes {
     }
 
     fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+        if let Some(settings) = host.settings() {
+            let mut spec = SettingSpec::new(
+                DAILY_FOLDER_KEY,
+                crate::i18n::t("settings.plugins.builtinPage.dailyNotesFolder"),
+                SettingValue::Text(DAILY_FOLDER_DEFAULT.into()),
+            );
+            spec.description = Some(crate::i18n::t("settings.plugins.builtinPage.dailyNotesFolderHint"));
+            spec.order = Some(0);
+            settings.register(spec);
+        }
         let commands = host
             .commands()
             .ok_or_else(|| Error::Activation("host has no commands".into()))?;
@@ -71,14 +96,23 @@ impl Plugin for DailyNotes {
 
 fn run_daily(host: &mut dyn Host) -> Result<CommandResult, Error> {
     let date = Local::now().format("%Y-%m-%d").to_string();
-    let name = format!("{date}.md");
+    let value = host.settings().and_then(|settings| settings.get(DAILY_FOLDER_KEY));
+    let folder = daily_folder_from(value.as_ref());
     let vault = host
         .vault()
         .ok_or_else(|| Error::Vault("no vault is open".into()))?;
+    let name = format!("{folder}/{date}.md");
+    let legacy = format!("{date}.md");
     let relative = if vault.exists(&name) {
         name
+    } else if folder == DAILY_FOLDER_DEFAULT && vault.exists(&legacy) {
+        legacy
     } else {
-        vault.create_note(&date, &format!("# {date}\n\n"))?
+        let directory = vault.root().join(&folder);
+        std::fs::create_dir_all(&directory)
+            .map_err(|error| Error::Vault(format!("{}: {error}", directory.display())))?;
+        vault.write(&name, &format!("# {date}\n\n"))?;
+        name
     };
     Ok(CommandResult::open(relative))
 }
@@ -153,4 +187,19 @@ pub fn build_runtime(
         },
         register_builtins,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn daily_folder_defaults_and_normalizes_nested_paths() {
+        assert_eq!(daily_folder_from(None), DAILY_FOLDER_DEFAULT);
+        assert_eq!(daily_folder_from(Some(&SettingValue::Text("  ".into()))), DAILY_FOLDER_DEFAULT);
+        assert_eq!(daily_folder_from(Some(&SettingValue::Text(" .. / : ".into()))), DAILY_FOLDER_DEFAULT);
+        assert_eq!(daily_folder_from(Some(&SettingValue::Text("Journal / 2026 ".into()))), "Journal/2026");
+        assert_eq!(daily_folder_from(Some(&SettingValue::Text("./Journal\\Sub".into()))), "Journal/Sub");
+        assert_eq!(daily_folder_from(Some(&SettingValue::Bool(true))), DAILY_FOLDER_DEFAULT);
+    }
 }

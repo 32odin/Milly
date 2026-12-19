@@ -53,9 +53,9 @@ fn note_preview(path: &Path) -> Option<String> {
     Some(shown)
 }
 
-fn daily_groups(root: &Path) -> Vec<FeedGroup> {
+fn daily_groups(root: &Path, folder: &str) -> Vec<FeedGroup> {
     let mut groups: BTreeMap<NaiveDate, Vec<FeedNote>> = BTreeMap::new();
-    let Ok(entries) = std::fs::read_dir(root) else {
+    let Ok(entries) = std::fs::read_dir(root.join(folder)) else {
         return Vec::new();
     };
     for entry in entries.flatten() {
@@ -149,7 +149,7 @@ impl App {
             return None;
         }
         let root = self.tree.root()?.to_path_buf();
-        let groups = daily_groups(&root);
+        let groups = daily_groups(&root, &self.daily_notes_folder());
         let today = NewWidget::new(TextButton::new(t("feed.today"), Variant::Secondary).icon_before(icons::CALENDAR));
         self.feed_today.push(today.id());
         let head = Flex::row()
@@ -236,12 +236,14 @@ mod tests {
     #[test]
     fn daily_groups_filter_by_date_and_order_newest_first() {
         let dir = crate::test_dir::tempdir();
-        std::fs::write(dir.path().join("2026-12-17.md"), "# 2026-12-17\n\nВчерашняя запись").unwrap();
-        std::fs::write(dir.path().join("2026-12-18.md"), "---\ntags: [daily]\n---\n# 2026-12-18\n\nСегодняшняя запись").unwrap();
-        std::fs::write(dir.path().join("2026-12-18-work.md"), "Рабочая запись").unwrap();
-        std::fs::write(dir.path().join("2026-12-18x.md"), "Не дата").unwrap();
-        std::fs::write(dir.path().join("обычная.md"), "Не ежедневная").unwrap();
-        let groups = daily_groups(dir.path());
+        let folder = dir.path().join("Daily notes");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("2026-12-17.md"), "# 2026-12-17\n\nВчерашняя запись").unwrap();
+        std::fs::write(folder.join("2026-12-18.md"), "---\ntags: [daily]\n---\n# 2026-12-18\n\nСегодняшняя запись").unwrap();
+        std::fs::write(folder.join("2026-12-18-work.md"), "Рабочая запись").unwrap();
+        std::fs::write(folder.join("2026-12-18x.md"), "Не дата").unwrap();
+        std::fs::write(folder.join("обычная.md"), "Не ежедневная").unwrap();
+        let groups = daily_groups(dir.path(), "Daily notes");
         let dates: Vec<String> = groups.iter().map(|group| group.date.to_string()).collect();
         assert_eq!(dates, ["2026-12-18", "2026-12-17"]);
         let names: Vec<String> = groups[0]
@@ -256,10 +258,26 @@ mod tests {
     }
 
     #[test]
+    fn daily_groups_read_only_the_configured_folder() {
+        let dir = crate::test_dir::tempdir();
+        std::fs::write(dir.path().join("2026-12-16.md"), "в корне").unwrap();
+        let folder = dir.path().join("Journal").join("2026");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("2026-12-18.md"), "во вложенной папке").unwrap();
+        assert!(daily_groups(dir.path(), "Daily notes").is_empty());
+        let groups = daily_groups(dir.path(), "Journal/2026");
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].date.to_string(), "2026-12-18");
+        assert_eq!(groups[0].notes[0].label, "во вложенной папке");
+    }
+
+    #[test]
     fn an_empty_daily_note_still_gets_a_label() {
         let dir = crate::test_dir::tempdir();
-        std::fs::write(dir.path().join("2026-12-18.md"), "# 2026-12-18\n").unwrap();
-        let groups = daily_groups(dir.path());
+        let folder = dir.path().join("Daily notes");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("2026-12-18.md"), "# 2026-12-18\n").unwrap();
+        let groups = daily_groups(dir.path(), "Daily notes");
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].notes[0].label, t("feed.emptyNote"));
     }

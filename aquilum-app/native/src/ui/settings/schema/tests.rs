@@ -763,6 +763,54 @@ fn builtin_plugins_list_toggles_and_shows_settings_pages() {
 }
 
 #[test]
+fn builtin_plugin_with_settings_opens_its_detail_page() {
+    use milly_api::SettingValue;
+    use milly_kernel::PluginSetting;
+
+    use crate::plugins::{PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.installed_plugins = vec![PluginInfo::new(
+        "milly.daily-notes",
+        "Daily notes",
+        "0.1.0",
+        PluginSource::BuiltIn,
+        true,
+    )];
+    ctx.plugin_settings = vec![PluginSetting::new(
+        "milly.daily-notes",
+        "daily.folder",
+        t("settings.plugins.builtinPage.dailyNotesFolder"),
+        SettingValue::Text("Daily notes".into()),
+    )];
+
+    let listed = blocks(Section::BuiltinPlugins, &config, &ctx);
+    let row = listed[0]
+        .rows
+        .iter()
+        .find(|row| row.label == t("settings.plugins.builtinPage.dailyNotes"))
+        .expect("daily notes row");
+    assert_eq!(
+        row.extra.iter().map(|button| button.action.clone()).collect::<Vec<_>>(),
+        vec![Action::PluginOpen("milly.daily-notes".into())],
+        "a built-in plugin with its own settings opens a plugin detail page"
+    );
+
+    ctx.plugin_page = Some("milly.daily-notes".into());
+    let detail = blocks(Section::Plugins, &config, &ctx);
+    let rows: Vec<_> = detail.iter().flat_map(|block| &block.rows).collect();
+    assert!(rows.iter().any(|row| row.label == t("settings.plugins.builtinPage.dailyNotes")));
+    let folder = rows
+        .iter()
+        .find(|row| row.label == t("settings.plugins.builtinPage.dailyNotesFolder"))
+        .expect("daily folder field");
+    assert!(matches!(folder.control, Control::Text { commit: true, .. }));
+    assert!(matches!(folder.setter, Some(Setter::Plugin(0))));
+}
+
+#[test]
 fn available_plugins_list_states_and_open_a_detail_page() {
     use crate::plugins::{PluginInfo, PluginSource};
 

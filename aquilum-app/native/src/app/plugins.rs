@@ -20,6 +20,20 @@ impl App {
             .any(|plugin| plugin.id == id && plugin.enabled && plugin.error.is_none())
     }
 
+    /// Normalized vault folder for daily notes from the plugin setting.
+    pub(in crate::app) fn daily_notes_folder(&self) -> String {
+        let value = self
+            .plugin_host
+            .plugin_settings()
+            .into_iter()
+            .find(|setting| {
+                setting.plugin == crate::plugins::DAILY_PLUGIN_ID
+                    && setting.key == crate::plugins::DAILY_FOLDER_KEY
+            })
+            .map(|setting| setting.value);
+        crate::plugins::daily_folder_from(value.as_ref())
+    }
+
     /// Rebuild the plugin host for the current vault (ADR-0022).
     ///
     /// Vaults own their own profile: a home vault and a work vault can enable

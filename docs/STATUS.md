@@ -88,6 +88,13 @@
   explicit `[[…` completion still inserts `[[…]]`, and frontmatter/highlight
   suggestions are untouched. Editor suggestion tests (5), app note suggestion
   tests (9) and `ui::lint` (4) pass.
+- **Daily notes folder (8.1, 19.12.2026):** `milly.daily-notes` registers a
+  per-vault `daily.folder` plugin setting (default `Daily notes`, normalized
+  with `aquilum_core::files::names::normalize_folder`) exposed on its built-in
+  plugin detail page; `daily.open` creates nested folders and opens/writes
+  `<folder>/YYYY-MM-DD.md` (with legacy fallback to an existing root note for
+  today), and the feed reads only that folder. Feed/plugin/UI/schema/locale and
+  `ui::lint` tests pass.
 - **Release 0.5.0 Beta preparation:** Milly's first public release is chosen
   as `0.5.0` positioned as Beta. Versions are bumped in
   `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`
