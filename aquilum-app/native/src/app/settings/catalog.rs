@@ -6,11 +6,11 @@ use crate::app::CatalogEvent;
 use crate::plugin_catalog::{Catalog, CatalogTrust, InstallRequest};
 use crate::plugin_cache::{PackageCache, sha256};
 use crate::plugin_lock::PluginSource;
-use crate::ui::settings::schema::{CatalogRow, CatalogStatus};
+use crate::ui::settings::schema::{CatalogRow, CatalogStatus, CatalogThemeRow};
 
 impl App {
-    pub(super) fn refresh_catalog(&mut self) -> Effect {
-        if matches!(self.catalog.status, CatalogStatus::Loading) {
+    pub(in crate::app) fn refresh_catalog(&mut self) -> Effect {
+        if matches!(&self.catalog.status, CatalogStatus::Loading) {
             return Effect::Content;
         }
         let url = self
@@ -39,7 +39,7 @@ impl App {
         Effect::Content
     }
 
-    pub(super) fn install_catalog(&mut self, id: &str) -> Effect {
+    pub(in crate::app) fn install_catalog(&mut self, id: &str) -> Effect {
         let Some(entry) = self
             .catalog_data
             .as_ref()
@@ -107,6 +107,98 @@ impl App {
             },
         ));
         Effect::Content
+    }
+
+    pub(in crate::app) fn install_theme(&mut self, id: &str) -> Effect {
+        let Some(entry) = self
+            .catalog_data
+            .as_ref()
+            .and_then(|catalog| catalog.themes.iter().find(|entry| entry.id == id))
+            .cloned()
+        else {
+            self.catalog.error = Some(format!("theme not in catalog: {id}"));
+            return Effect::Content;
+        };
+        if self.workspace.root.folder().is_none() {
+            self.catalog.error = Some("no vault is open".into());
+            return Effect::Content;
+        }
+        self.catalog.status = CatalogStatus::Installing(id.to_owned());
+        self.catalog.error = None;
+        let tx = self.catalog_tx.clone();
+        let installed = id.to_owned();
+        self.own(jobs::deliver(
+            "theme install",
+            tx,
+            &self.workspace.wake,
+            move || {
+                let result = entry.fetch_toml().and_then(|text| {
+                    toml::from_str::<crate::vault_theme::VaultTheme>(&text)
+                        .map_err(|error| format!("{}: {error}", entry.id))
+                });
+                Some(CatalogEvent::ThemeInstalled {
+                    id: installed,
+                    result,
+                })
+            },
+        ));
+        Effect::Content
+    }
+
+    fn finish_theme_install(
+        &mut self,
+        id: &str,
+        theme: crate::vault_theme::VaultTheme,
+    ) -> Result<(), String> {
+        let Some(scope) = self.workspace.root.folder().map(Path::to_path_buf) else {
+            return Err("no vault is open".into());
+        };
+        crate::vault_theme::save(&theme, &scope, id)?;
+        let (mut profile, error) = crate::vault_profile::VaultProfile::load(Some(&scope));
+        if let Some(error) = error {
+            return Err(error);
+        }
+        profile.appearance.theme = Some(id.to_owned());
+        profile.save(&scope)
+    }
+
+    pub(in crate::app) fn refresh_catalog_views(&mut self, root: &mut RenderRoot) {
+        self.catalog.entries = self.catalog_rows();
+        self.catalog.themes = self.theme_rows();
+        if matches!(self.popup, Some(Popup::Extensions(_))) {
+            self.refresh_extensions(root);
+        } else {
+            self.refresh_section(root, Section::Plugins);
+        }
+    }
+
+    pub(in crate::app) fn theme_rows(&self) -> Vec<CatalogThemeRow> {
+        let Some(catalog) = &self.catalog_data else {
+            return Vec::new();
+        };
+        let root = self.workspace.root.folder();
+        let active = self.vault_profile.appearance.theme.as_deref();
+        catalog
+            .themes
+            .iter()
+            .map(|entry| {
+                let installed = root.is_some_and(|root| {
+                    root.join(crate::vault_profile::FOLDER)
+                        .join("themes")
+                        .join(&entry.id)
+                        .join(crate::vault_theme::FILE)
+                        .is_file()
+                });
+                CatalogThemeRow {
+                    id: entry.id.clone(),
+                    name: entry.name.clone(),
+                    description: entry.description.clone().unwrap_or_default(),
+                    mode: entry.mode.clone().unwrap_or_else(|| "light".into()),
+                    installed,
+                    active: active == Some(entry.id.as_str()),
+                }
+            })
+            .collect()
     }
 
     pub(in crate::app) fn rollback_catalog(&mut self, id: &str, version: &str) -> Effect {
@@ -212,7 +304,6 @@ impl App {
                 self.catalog.status = status;
                 self.catalog.error = None;
                 self.install_plugins();
-                self.catalog.entries = self.catalog_rows();
                 self.refresh_cache_stats();
                 self.replace_root(root);
             }
@@ -230,7 +321,9 @@ impl App {
     }
 
     pub(in crate::app) fn poll_catalog(&mut self, root: &mut RenderRoot) {
+        let mut changed = false;
         while let Ok(event) = self.catalog_rx.try_recv() {
+            changed = true;
             match event {
                 CatalogEvent::Loaded(Ok(fetch)) => {
                     self.catalog_data = Some(fetch.catalog);
@@ -240,7 +333,6 @@ impl App {
                         CatalogStatus::Ready
                     };
                     self.catalog.error = None;
-                    self.catalog.entries = self.catalog_rows();
                     self.refresh_cache_stats();
                 }
                 CatalogEvent::Loaded(Err(error)) => {
@@ -253,8 +345,24 @@ impl App {
                 CatalogEvent::RolledBack { id, version, result } => {
                     self.catalog_result(root, CatalogStatus::RolledBack { id, version }, result);
                 }
+                CatalogEvent::ThemeInstalled { id, result } => {
+                    match result.and_then(|theme| self.finish_theme_install(&id, theme)) {
+                        Ok(()) => {
+                            self.catalog.status = CatalogStatus::Installed(id);
+                            self.catalog.error = None;
+                            self.refresh_cache_stats();
+                            self.reload_vault_profile(root);
+                        }
+                        Err(error) => {
+                            self.catalog.status = CatalogStatus::Idle;
+                            self.catalog.error = Some(error);
+                        }
+                    }
+                }
             }
-            self.refresh_section(root, Section::Plugins);
+        }
+        if changed {
+            self.refresh_catalog_views(root);
         }
     }
 

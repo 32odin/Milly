@@ -2,7 +2,8 @@ pub mod controls;
 pub mod schema;
 
 mod control;
-mod layout;
+mod extensions;
+pub(crate) mod layout;
 mod panes;
 mod row;
 mod search;
@@ -32,6 +33,9 @@ use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{IconButton, ItemButton, Label, Reveal, Slot, spaced};
 use layout::{block_widget, breadcrumb_widget, intro_widget, tabs_widget};
+pub use extensions::{
+    build as extensions_build, dialog as extensions_dialog, ExtensionsIds,
+};
 pub use panes::{Pane, Panes};
 pub use search::Hit;
 use schema::{Action, Context, Number, Section, Setter};

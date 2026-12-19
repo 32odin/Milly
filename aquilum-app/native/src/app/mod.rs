@@ -14,6 +14,7 @@ mod file_menu;
 mod files;
 mod find;
 mod editor_requests;
+mod extensions;
 mod graph_page;
 mod history;
 mod home;
@@ -98,6 +99,7 @@ pub(in crate::app) enum Popup {
     Confirm(DialogIds, confirm::Confirmed),
     Info(InfoIds, confirm::Confirmed),
     WhatsNew(crate::ui::whats_new::WhatsNewIds),
+    Extensions(crate::ui::settings::ExtensionsIds),
 }
 
 pub(in crate::app) enum CatalogEvent {
@@ -110,6 +112,10 @@ pub(in crate::app) enum CatalogEvent {
         id: String,
         version: String,
         result: Result<(), String>,
+    },
+    ThemeInstalled {
+        id: String,
+        result: Result<crate::vault_theme::VaultTheme, String>,
     },
 }
 

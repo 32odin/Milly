@@ -7,6 +7,7 @@ use masonry::accesskit::Role;
 use masonry::core::{ErasedAction, NewWidget, Widget, WidgetId, WidgetPod};
 use masonry::imaging::Painter;
 use masonry::kurbo::{Rect, RoundedRect, Size, Stroke};
+use masonry::layout::Length;
 use masonry::properties::types::CrossAxisAlignment;
 use masonry::widgets::Flex;
 
@@ -26,7 +27,7 @@ pub enum DialogAnswer {
 
 /// Answer submitted directly on the dialog layer (Esc/backdrop/enter);
 /// `Some(None)` means the layer handled it without a Confirm/Cancel answer.
-pub(super) fn layer_answer(layer: WidgetId, id: WidgetId, action: &ErasedAction) -> Option<Option<DialogAnswer>> {
+pub(crate) fn layer_answer(layer: WidgetId, id: WidgetId, action: &ErasedAction) -> Option<Option<DialogAnswer>> {
     (id == layer).then(|| {
         action
             .downcast_ref::<DialogAnswer>()
@@ -52,6 +53,34 @@ pub struct Modal {
     intro: Intro,
     closing: bool,
     id: crate::render::fade::LayerId,
+}
+
+/// Shared window-sized dialog card: almost the full window on desktop and a
+/// tall sheet on compact screens.
+pub fn window_card_size(room: Size) -> Size {
+    let window = Size::new(room.width + size::SPACE_32, room.height + size::SPACE_32);
+    if crate::interface::WidthClass::of(window.width) == crate::interface::WidthClass::Compact {
+        return Size::new(window.width, (window.height * 0.88).min(room.height));
+    }
+    Size::new(
+        room.width.min(window.width * 0.9).min(760.0),
+        (window.height * 0.85).min(680.0).min(room.height),
+    )
+}
+
+/// Shared padded scroll body used by window-sized dialogs.
+pub fn window_body_padding() -> masonry::properties::Padding {
+    masonry::properties::Padding {
+        left: Length::px(size::SPACE_24),
+        right: Length::px(size::SPACE_24),
+        top: Length::px(size::SPACE_12),
+        bottom: Length::px(size::SPACE_24),
+    }
+}
+
+/// Shared footer padding used by window-sized dialogs.
+pub fn window_footer_padding() -> masonry::properties::Padding {
+    masonry::properties::Padding::all(Length::px(size::DIALOG_PADDING))
 }
 
 pub fn header(title: &str, close: Option<NewWidget<impl Widget>>) -> NewWidget<Flex> {

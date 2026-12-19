@@ -115,7 +115,7 @@ fn every_section_has_a_localized_intro_and_contextual_quick_actions() {
     assert_eq!(data.actions.iter().map(|b| b.action.clone()).collect::<Vec<_>>(), expected);
 
     let plugins = intro(Section::Plugins, &config, &ctx).unwrap();
-    assert_eq!(plugins.actions.iter().map(|b| b.action.clone()).collect::<Vec<_>>(), vec![Action::CatalogRefresh, Action::PluginReload]);
+    assert_eq!(plugins.actions.iter().map(|b| b.action.clone()).collect::<Vec<_>>(), vec![Action::OpenExtensions, Action::PluginReload]);
     ctx.plugin_page = Some("demo.lua".into());
     assert!(intro(Section::Plugins, &config, &ctx).is_none(), "plugin detail keeps its own page");
     ctx.plugin_page = None;
@@ -298,12 +298,6 @@ fn the_refresh_catalog_button_is_disabled_while_loading() {
     let _lock = crate::i18n::locked("en");
     let config = AppConfig::default();
     let mut ctx = Context::new(1.0);
-    let plugins_intro = intro(Section::Plugins, &config, &ctx).expect("plugins intro");
-    assert!(plugins_intro.actions[0].enabled);
-    ctx.catalog.status = CatalogStatus::Loading;
-    let plugins_intro = intro(Section::Plugins, &config, &ctx).expect("plugins intro");
-    assert!(!plugins_intro.actions[0].enabled);
-    let mut ctx = Context::new(1.0);
     ctx.plugin_tab = PluginTab::Advanced;
     ctx.catalog.status = CatalogStatus::Loading;
     let rows = blocks(Section::Plugins, &config, &ctx)
@@ -348,6 +342,7 @@ fn catalog_rows_expose_rollback_and_cache_actions() {
             installed: Some("1.3.0".into()),
             cached: Some("1.2.0".into()),
         }],
+        themes: Vec::new(),
         cache_count: 2,
         cache_bytes: 2048,
     };

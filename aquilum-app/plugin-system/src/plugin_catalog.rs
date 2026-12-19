@@ -22,6 +22,7 @@ use crate::plugin_lock::{PluginLock, PluginLockEntry, PluginSource};
 /// App-level HTTP cache for catalog responses (ETag / Last-Modified).
 const CACHE_FOLDER: &str = "plugin-catalog-cache";
 const MAX_CATALOG_BYTES: u64 = 8 * 1024 * 1024;
+const MAX_THEME_BYTES: u64 = 64 * 1024;
 
 /// Result of a conditional catalog refresh (delta updates).
 pub struct CatalogFetch {
@@ -44,6 +45,53 @@ pub fn clear_cache(data_dir: &Path) -> Result<(), String> {
 pub struct Catalog {
     #[serde(default)]
     pub plugins: Vec<CatalogEntry>,
+    #[serde(default)]
+    pub themes: Vec<ThemeCatalogEntry>,
+}
+
+/// Theme entry in the extensions catalog. The catalog also carries a
+/// `preview` image URL and license for display in the Extensions window.
+#[derive(Clone, Debug, Deserialize)]
+pub struct ThemeCatalogEntry {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub mode: Option<String>,
+    pub download: String,
+    #[serde(default)]
+    pub preview: Option<String>,
+    #[serde(default)]
+    pub license: Option<String>,
+}
+
+impl ThemeCatalogEntry {
+    /// Download the theme TOML with the shared transfer timeout and size cap.
+    pub fn fetch_toml(&self) -> Result<String, String> {
+        let agent = aquilum_core::web_agent::agent(
+            "theme catalog",
+            aquilum_core::web_agent::TRANSFER_TIMEOUT,
+        );
+        let response = agent
+            .get(&self.download)
+            .call()
+            .map_err(|error| error.to_string())?;
+        let mut bytes = Vec::new();
+        response
+            .into_reader()
+            .take(MAX_THEME_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|error| error.to_string())?;
+        if bytes.len() as u64 > MAX_THEME_BYTES {
+            return Err(format!(
+                "{}: theme file is larger than {} KiB",
+                self.id,
+                MAX_THEME_BYTES / 1024
+            ));
+        }
+        String::from_utf8(bytes).map_err(|error| format!("{}: {error}", self.id))
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -578,6 +626,33 @@ mod tests {
         let signature = "untrusted comment: signature from minisign secret key\nRWQf6LRCGA9i59SLOFxz6NxvASXDJeRtuZykwQepbDEGt87ig1BNpWaVWuNrm73YiIiJbq71Wi+dP9eKL8OC351vwIasSSbXxwA=\ntrusted comment: timestamp:1555779966\tfile:test\nQtKMXWyYcwdpZAlPF7tE2ENJkRd1ujvKjlj1m9RtHTBnZPa5WKU5uWRs5GoP5M/VqE81QFuMKI5k/SfNQUaOAA==";
         assert!(verify_signature(b"test", signature, key).is_ok());
         assert!(verify_signature(b"tost", signature, key).is_err());
+    }
+
+    #[test]
+    fn catalog_parses_optional_theme_entries() {
+        let catalog = Catalog::parse(
+            r#"{
+                "plugins": [],
+                "themes": [{
+                    "id": "minimal-light",
+                    "name": "Minimal Light",
+                    "description": "A light palette",
+                    "mode": "light",
+                    "download": "https://example.test/themes/minimal-light/theme.toml",
+                    "preview": "https://example.test/themes/minimal-light/preview.png",
+                    "license": "MIT"
+                }]
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(catalog.themes.len(), 1);
+        assert_eq!(catalog.themes[0].id, "minimal-light");
+        assert_eq!(catalog.themes[0].mode.as_deref(), Some("light"));
+        assert_eq!(catalog.themes[0].license.as_deref(), Some("MIT"));
+
+        let legacy = Catalog::parse(r#"{"plugins": []}"#).unwrap();
+        assert!(legacy.plugins.is_empty());
+        assert!(legacy.themes.is_empty());
     }
 
     #[test]

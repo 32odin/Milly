@@ -24,6 +24,7 @@ impl Popup {
             Popup::Confirm(ids, _) => dialog(ids.layer),
             Popup::Info(ids, _) => dialog(ids.layer),
             Popup::WhatsNew(ids) => dialog(ids.layer),
+            Popup::Extensions(ids) => dialog(ids.layer),
             Popup::Workspaces(state) => state.cancel(),
             Popup::Search(state) => dialog(state.layer),
             Popup::Files(state) => dialog(state.layer),

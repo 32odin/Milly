@@ -39,8 +39,19 @@ pub struct CatalogState {
     pub status: CatalogStatus,
     pub error: Option<String>,
     pub entries: Vec<CatalogRow>,
+    pub themes: Vec<CatalogThemeRow>,
     pub cache_count: usize,
     pub cache_bytes: u64,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CatalogThemeRow {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub mode: String,
+    pub installed: bool,
+    pub active: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -181,10 +192,12 @@ pub enum Action {
     CheckUpdates,
     InstallUpdate,
     WhatsNew,
+    OpenExtensions,
     CatalogRefresh,
     CatalogInstall(String),
     CatalogRollback(String, String),
     CatalogClearCache,
+    ThemeInstall(String),
     PluginReload,
     GithubCheck,
     GithubCheckUpdate(String),

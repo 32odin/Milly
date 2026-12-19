@@ -17,7 +17,14 @@ The official signed catalog is published by
 `https://32odin.github.io/milly-extras/catalog.json`. An empty **Catalog URL**
 uses it automatically; a non-empty value overrides it for self-hosted catalogs.
 
-The catalog is JSON, served over HTTPS:
+Settings -> Plugins offers **Open extension catalog** (the Extensions window),
+which lists available plugins and themes from this catalog and performs
+Install/Update/Apply actions with one click. The technical catalog URL, trust
+key and manual refresh stay under Advanced for operators.
+
+The catalog is JSON, served over HTTPS (the optional `themes` array lists
+curated themes with `id`, `name`, `description`, `mode`, `download` TOML URL and
+`preview` PNG URL; older clients ignore it):
 
 ```json
 {
@@ -195,9 +202,17 @@ stored in the repository's GitHub Actions secret, creates per-version GitHub
 Releases and regenerates `catalog.json` on Pages. The app only verifies
 signatures.
 
+## Themes from the catalog
+
+Theme entries point at `themes/<id>/theme.toml` on GitHub Pages. Installing a
+theme downloads the TOML (capped at 64 KiB), parses and validates it with the
+same `milly-theme` rules as a manual theme, saves it atomically to
+`.milly/themes/<id>/theme.toml` and sets `appearance.theme` in the vault
+profile, so the UI applies it live. If the theme file is already installed, the
+Apply button reuses the local copy without downloading again.
+
 ## Not implemented yet
 
-- Catalog installation of themes and presets: curated themes and vault presets
-  in `milly-extras` are copied into the vault manually in this slice.
+- Theme preview images and catalog installation of vault presets.
 - A local developer folder for packs is a plugin feature, not a catalog
   source; see LUA-PLUGINS.md (Developer folder).

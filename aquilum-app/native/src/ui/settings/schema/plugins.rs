@@ -758,7 +758,7 @@ fn available_blocks(ctx: &Context) -> Vec<Block> {
     entries.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     let entries = entries.into_iter().map(|(_, _, row)| row).collect();
     let mut rows = Vec::new();
-    if ctx.catalog.error.is_some() || !matches!(ctx.catalog.status, CatalogStatus::Idle) {
+    if ctx.catalog.error.is_some() || !matches!(&ctx.catalog.status, CatalogStatus::Idle) {
         rows.push(catalog_status_row(ctx));
     }
     rows.extend(plugin_list(ctx, has_any, entries, &query, raw_query));
@@ -1068,7 +1068,7 @@ fn advanced_blocks(config: &AppConfig, ctx: &Context) -> Vec<Block> {
                 t("settings.plugins.refresh"),
                 Action::CatalogRefresh,
             )
-            .enabled(!matches!(ctx.catalog.status, CatalogStatus::Loading))]),
+            .enabled(!matches!(&ctx.catalog.status, CatalogStatus::Loading))]),
         ),
         info(
             t("settings.plugins.devReload"),

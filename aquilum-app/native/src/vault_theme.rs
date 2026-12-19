@@ -11,7 +11,7 @@ use masonry::peniko::Color;
 use crate::ui::theme;
 use crate::ui::tokens::{self, Theme};
 
-pub use milly_theme::{Colors, ThemeBases, ThemeMode, VaultTheme};
+pub use milly_theme::{Colors, ThemeBases, ThemeMode, VaultTheme, FILE};
 
 fn hex(color: Color) -> String {
     let [r, g, b, _] = color.to_rgba8().to_u8_array();

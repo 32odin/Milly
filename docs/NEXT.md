@@ -88,6 +88,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   status/errors (loading, ready, up to date or the fetch error), the Refresh
   catalog button is disabled while a request is running and repeated clicks
   while loading are ignored; schema tests cover both paths.
+- Extensions window: `Settings -> Plugins -> Open extension catalog` opens a
+  dedicated modal with one-click `Plugins` and `Themes` sections from the
+  official catalog (no URL/key/refresh steps for normal users; Advanced keeps
+  those controls for operators). The catalog JSON gained an optional `themes`
+  array (backward-compatible; `milly-extras` publishes eight MIT themes with
+  mode, description and download URLs); installing a theme downloads and
+  validates `theme.toml`, saves it under `.milly/themes/<id>/` and switches the
+  vault profile theme live. Tests cover opening the window, catalog bindings
+  and applying an installed theme.
 - Release prep: **Milly 0.5.0 Beta**. Version `0.5.0` is recorded in
   `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`
   and `aquilum-app/Cargo.lock`; `CHANGELOG.md` now has the `[0.5.0]` section

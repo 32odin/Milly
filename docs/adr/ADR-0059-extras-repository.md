@@ -38,10 +38,11 @@ no shared repository either.
   `milly-extras` GitHub Actions secret. Contributors submit pull requests, CI
   builds, signs and publishes after merge; authors may also keep their own
   GitHub release source.
-- Themes and presets are distributed as files in `milly-extras` for manual
-  copy into a vault (no network theme installation in this slice). Only
-  MIT/CC0-compatible themes with upstream attribution are curated. Extending
-  the catalog with a `themes` section is a future slice with its own ADR.
+- Themes and presets are distributed from `milly-extras`; the catalog carries
+  an optional backward-compatible `themes` array (id, name, description, mode,
+  TOML download URL, preview URL) and the Milly Extensions window installs and
+  applies a theme to the vault profile. Only MIT/CC0-compatible themes with
+  upstream attribution are curated.
 - A note page cover/banner feature (frontmatter banner at the top of a note or
   fenced-block cover pack) is a separate future UI/API slice; it is not part of
   this distribution decision.

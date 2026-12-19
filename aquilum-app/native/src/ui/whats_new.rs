@@ -1,17 +1,16 @@
 use masonry::accesskit::Role;
 use masonry::core::{ErasedAction, NewWidget, PropertySet, Widget, WidgetId};
-use masonry::kurbo::Size;
-use masonry::layout::Length;
 use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
-use masonry::properties::Padding;
 use masonry::widgets::Flex;
 
-use super::dialog::{CardSize, DialogAnswer, Modal, card, header};
+use super::dialog::{
+    CardSize, DialogAnswer, Modal, card, header, window_body_padding, window_card_size,
+    window_footer_padding,
+};
 use super::editor::TextEditor;
 use super::icons;
 use super::scroll::ScrollArea;
 use super::style;
-use super::tokens::size;
 use super::widgets::{IconButton, Pressed, TextButton, Variant};
 use crate::i18n::{t, t_with};
 
@@ -61,17 +60,6 @@ pub fn latest_notes(changelog: &str) -> String {
     out.trim().to_owned()
 }
 
-fn card_size(room: Size) -> Size {
-    let window = Size::new(room.width + size::SPACE_32, room.height + size::SPACE_32);
-    if crate::interface::WidthClass::of(window.width) == crate::interface::WidthClass::Compact {
-        return Size::new(window.width, (window.height * 0.88).min(room.height));
-    }
-    Size::new(
-        room.width.min(window.width * 0.9).min(760.0),
-        (window.height * 0.85).min(680.0).min(room.height),
-    )
-}
-
 pub fn dialog(title: &str, markdown: &str, done_label: &str) -> (NewWidget<Modal>, WhatsNewIds) {
     let close = NewWidget::new(IconButton::new(icons::X, t("common.close")));
     let close_id = close.id();
@@ -82,18 +70,13 @@ pub fn dialog(title: &str, markdown: &str, done_label: &str) -> (NewWidget<Modal
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_fixed(editor),
     )
-    .with_props(PropertySet::new().with(Padding {
-        left: Length::px(size::SPACE_24),
-        right: Length::px(size::SPACE_24),
-        top: Length::px(size::SPACE_12),
-        bottom: Length::px(size::SPACE_24),
-    }));
+    .with_props(PropertySet::new().with(window_body_padding()));
     let body = NewWidget::new(ScrollArea::new(content).fill(true).announcing());
     let done = NewWidget::new(TextButton::new(done_label, Variant::Primary));
     let done_id = done.id();
     let footer = NewWidget::new(Flex::row().main_axis_alignment(MainAxisAlignment::End).with_fixed(done))
-        .with_props(PropertySet::new().with(Padding::all(Length::px(size::DIALOG_PADDING))));
-    let layer = Modal::new(card(head, body, footer), title, CardSize::Window(card_size), Role::Dialog, true);
+        .with_props(PropertySet::new().with(window_footer_padding()));
+    let layer = Modal::new(card(head, body, footer), title, CardSize::Window(window_card_size), Role::Dialog, true);
     let ids = WhatsNewIds { layer: layer.id(), close: close_id, done: done_id };
     (layer, ids)
 }

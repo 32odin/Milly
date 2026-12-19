@@ -105,7 +105,7 @@ impl App {
         }
     }
 
-    fn settings_context(&self, section: Section, copied: Option<usize>, trash_page: usize) -> Context {
+    pub(in crate::app) fn settings_context(&self, section: Section, copied: Option<usize>, trash_page: usize) -> Context {
         self.dictation.watch(section == Section::Dictation);
         let workspace = self.tree.root().map(Path::to_path_buf);
         let known = workspace.as_deref().and_then(|root| self.workspace.core.ui_state.workspace(root));

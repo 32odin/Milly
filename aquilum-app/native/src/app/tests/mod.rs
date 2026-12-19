@@ -7,6 +7,7 @@ mod dictation;
 mod dictation_away;
 mod dictation_place;
 mod external;
+mod extensions;
 mod feed;
 mod focus_mode;
 mod folder_colors;

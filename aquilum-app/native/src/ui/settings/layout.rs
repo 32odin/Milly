@@ -86,7 +86,7 @@ pub(super) fn rows_column(rows: Vec<Row>, bindings: &mut HashMap<WidgetId, Bindi
     column
 }
 
-pub(super) fn block_widget(block: Block, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<Flex> {
+pub(crate) fn block_widget(block: Block, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<Flex> {
     let card = NewWidget::new(rows_column(block.rows, bindings)).with_class(style::CARD).with_props(
         PropertySet::new()
             .with(CornerRadius { radius: Length::px(size::RADIUS_2XL) })

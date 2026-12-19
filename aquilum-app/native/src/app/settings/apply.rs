@@ -157,7 +157,9 @@ impl App {
                 self.updater.install();
                 Effect::Content
             }
+            Action::OpenExtensions => Effect::None,
             Action::CatalogRefresh => self.refresh_catalog(),
+            Action::ThemeInstall(_) => Effect::None,
             Action::PluginReload => {
                 self.save_plugin_settings();
                 self.install_plugins();

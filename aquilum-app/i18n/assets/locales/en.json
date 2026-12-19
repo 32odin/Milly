@@ -1021,6 +1021,22 @@
     "emptyTitle": "No daily notes yet",
     "emptyHint": "Open today's note and it will appear here grouped by date."
   },
+  "extensions": {
+    "title": "Extensions",
+    "open": "Open extension catalog",
+    "plugins": "Plugins",
+    "themes": "Themes",
+    "done": "Done",
+    "emptyPlugins": "No plugins in the catalog yet.",
+    "emptyThemes": "No themes in the catalog yet.",
+    "updateAvailable": "Update {{version}}",
+    "installed": "Installed",
+    "apply": "Apply",
+    "applied": "Applied",
+    "install": "Install",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "whatsNew": {
     "open": "What's new",
     "titleVersion": "What's new in {{version}}",

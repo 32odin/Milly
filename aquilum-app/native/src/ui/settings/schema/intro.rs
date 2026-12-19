@@ -56,8 +56,7 @@ pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<Sect
             Button::new(t("settings.plugins.reloadPlugins"), Action::PluginReload),
         ],
         Section::Plugins => vec![
-            Button::new(t("settings.plugins.refresh"), Action::CatalogRefresh)
-                .enabled(!matches!(ctx.catalog.status, CatalogStatus::Loading)),
+            Button::new(t("extensions.open"), Action::OpenExtensions),
             Button::new(t("settings.plugins.reloadPlugins"), Action::PluginReload),
         ],
         Section::Trash if crate::system::DESKTOP => vec![
