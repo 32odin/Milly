@@ -53,6 +53,12 @@ impl Platform {
     pub const fn primary_selection(self) -> bool {
         matches!(self, Platform::Linux)
     }
+
+    /// Whether menus should show desktop keyboard shortcut hints. Touch-first
+    /// mobile platforms have no hardware shortcuts to advertise.
+    pub const fn shortcut_hints(self) -> bool {
+        !self.is_mobile()
+    }
 }
 
 const fn current() -> Platform {
@@ -92,5 +98,7 @@ mod tests {
         assert!(Platform::Windows.window_list_in_titlebar());
         assert!(Platform::Linux.primary_selection());
         assert!(!Platform::Windows.primary_selection());
+        assert!(Platform::Windows.shortcut_hints());
+        assert!(!Platform::Android.shortcut_hints());
     }
 }

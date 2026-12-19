@@ -194,7 +194,7 @@ pub struct App {
     feed_today: Vec<WidgetId>,
     reader: Option<Box<reader::ReaderState>>,
     suggest_layer: Option<(WidgetId, crate::ui::editor::resolve::Suggestions)>,
-    editor_menu: Option<(WidgetId, WidgetId, &'static [editor_requests::EditorCommand])>,
+    editor_menu: Option<(WidgetId, WidgetId, &'static [editor_requests::EditorCommand], bool)>,
     find: Option<crate::ui::find::FindBar>,
     note: Option<Note>,
     /// The next `NoteSaved` was caused by an event handler's own edit; suppress

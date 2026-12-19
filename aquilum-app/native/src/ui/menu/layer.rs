@@ -201,6 +201,21 @@ impl Menu {
         out
     }
 
+    #[cfg(test)]
+    pub fn shortcuts(root: &RenderRoot, layer: WidgetId) -> Vec<Option<String>> {
+        fn walk(widget: masonry::core::WidgetRef<'_, dyn Widget>, out: &mut Vec<Option<String>>) {
+            if let Some(item) = widget.downcast::<MenuItem>() {
+                out.push(item.inner().shortcut().map(str::to_owned));
+            }
+            widget.children().into_iter().for_each(|child| walk(child, out));
+        }
+        let mut out = Vec::new();
+        if let Some(widget) = root.get_widget(layer) {
+            walk(widget, &mut out);
+        }
+        out
+    }
+
     pub fn chosen(root: &RenderRoot, layer: WidgetId) -> Option<usize> {
         let menu = root.get_widget(layer)?.downcast::<Menu>()?;
         let menu = menu.inner();

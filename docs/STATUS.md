@@ -95,6 +95,11 @@
   caret, scrolling and flashing the heading. Tests use real clicks in normal,
   compact/drawer, source and reading modes; panel tests (44), focus tests (7)
   and `ui::lint` (4) pass.
+- **No desktop shortcut hints on phones (8.3, 19.12.2026):** the editor context
+  menu hides shortcut labels on compact layouts and mobile platforms via
+  `Platform::shortcut_hints`; desktop keeps them and the visibility flag is
+  part of the menu cache key. Compact/desktop menu, platform and `ui::lint`
+  tests pass.
 - **Daily notes folder (8.1, 19.12.2026):** `milly.daily-notes` registers a
   per-vault `daily.folder` plugin setting (default `Daily notes`, normalized
   with `aquilum_core::files::names::normalize_folder`) exposed on its built-in

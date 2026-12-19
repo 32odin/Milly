@@ -24,7 +24,7 @@ pub(super) fn press(h: &mut Harness, at: Point, button: PointerButton, count: u8
 }
 
 pub(super) fn menu(h: &Harness) -> Option<(Rect, Vec<EditorCommand>)> {
-    let (layer, _, commands) = h.app.editor_menu?;
+    let (layer, _, commands, _) = h.app.editor_menu?;
     Some((h.root.get_widget(layer)?.ctx().bounding_box(), commands.to_vec()))
 }
 
@@ -379,6 +379,42 @@ fn near_the_bottom_right_the_edit_menu_opens_above_and_stays_on_screen() {
     assert!(frame.y1 <= line.y0, "меню {frame:?} не поднялось над выделением {line:?} у края");
     assert!(frame.x0 >= size::SPACE_8 && frame.x1 <= 360.0 - size::SPACE_8 + 0.5, "меню {frame:?} вышло за экран");
     assert!(frame.y0 >= bars.y0 + size::SPACE_8, "меню {frame:?} зашло под строку состояния");
+}
+
+#[test]
+fn compact_editor_menus_hide_desktop_shortcut_hints_while_desktop_keeps_them() {
+    use crate::ui::menu::Menu;
+
+    let (mut h, _) = opened(NOTE);
+    let word = caret_at(&mut h, 3);
+    press(&mut h, word.center(), PointerButton::Secondary, 1);
+    let (layer, _, _, visible) = h.app.editor_menu.expect("desktop context menu");
+    assert!(visible, "desktop context menu shows shortcut hints");
+    let shortcuts = Menu::shortcuts(&h.root, layer);
+    assert!(
+        shortcuts.iter().filter(|shortcut| shortcut.is_some()).count() >= 2,
+        "desktop keeps shortcut hints: {shortcuts:?}"
+    );
+    assert!(shortcuts.iter().all(|shortcut| shortcut.as_deref().is_none_or(|text| !text.is_empty())));
+    drop(h);
+
+    let mut h = super::super::adaptive::at_width(360.0);
+    h.open(h.write_note("note.md", NOTE));
+    let word = caret_at(&mut h, 3);
+    press(&mut h, word.center(), PointerButton::Primary, 2);
+    let (layer, _, _, visible) = h.app.editor_menu.expect("compact context menu");
+    assert!(!visible, "compact layout hides desktop shortcut hints");
+    let shortcuts = Menu::shortcuts(&h.root, layer);
+    assert!(shortcuts.iter().all(Option::is_none), "compact context menu has no shortcut hints: {shortcuts:?}");
+    h.escape();
+    h.deliver();
+    assert!(h.app.editor_menu.is_none());
+
+    let fmt_layer = open_formatting(&mut h, 3);
+    assert!(
+        Menu::shortcuts(&h.root, fmt_layer).iter().all(Option::is_none),
+        "compact formatting menu has no desktop shortcut hints"
+    );
 }
 
 #[test]

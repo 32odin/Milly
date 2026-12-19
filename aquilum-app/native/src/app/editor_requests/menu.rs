@@ -167,7 +167,7 @@ impl App {
     }
 
     fn remove_editor_menu(&mut self, root: &mut RenderRoot) -> Option<WidgetId> {
-        let (layer, editor, _) = self.editor_menu.take()?;
+        let (layer, editor, _, _) = self.editor_menu.take()?;
         root.remove_layer(layer);
         Some(editor)
     }
@@ -183,17 +183,23 @@ impl App {
             (false, false, true) => MEDIA,
             (false, false, false) => PLAIN,
         };
+        let shortcuts_visible = !self.interface.screen().compact
+            && crate::ui::platform::Platform::CURRENT.shortcut_hints();
         let keep_at = match self.editor_menu {
-            Some((layer, shown, current)) if shown == editor && current == commands => {
+            Some((layer, shown, current, shortcuts)) if shown == editor && current == commands && shortcuts == shortcuts_visible => {
                 return self.place_layer(root, layer, menu.around);
             }
-            Some((layer, shown, _)) if shown == editor => root.get_widget(layer).map(|w| w.ctx().bounding_box().origin()),
+            Some((layer, shown, _, _)) if shown == editor => root.get_widget(layer).map(|w| w.ctx().bounding_box().origin()),
             _ => None,
         };
         self.remove_editor_menu(root);
         let has_frontmatter = self.has_frontmatter();
         let labels: Vec<(String, icons::Icon)> = commands.iter().map(|command| command.entry()).collect();
-        let shortcuts: Vec<Option<String>> = commands.iter().map(|command| command.shortcut()).collect();
+        let shortcuts: Vec<Option<String>> = if shortcuts_visible {
+            commands.iter().map(|command| command.shortcut()).collect()
+        } else {
+            vec![None; commands.len()]
+        };
         let mut entries: Vec<Entry<'_>> = commands
             .iter()
             .zip(&labels)
@@ -215,7 +221,7 @@ impl App {
         let widget = Menu::holding(Menu::entries(&t("editor.actions"), &entries), editor);
         let layer = widget.id();
         root.add_layer(widget, keep_at.unwrap_or(Point::ZERO));
-        self.editor_menu = Some((layer, editor, commands));
+        self.editor_menu = Some((layer, editor, commands, shortcuts_visible));
         if keep_at.is_none() {
             self.place_layer(root, layer, menu.around);
         }
@@ -226,7 +232,7 @@ impl App {
             self.show_editor_menu(root, id, *menu);
             return true;
         }
-        let Some((layer, editor, commands)) = self.editor_menu else { return false };
+        let Some((layer, editor, commands, _)) = self.editor_menu else { return false };
         if !root.get_widget(layer).is_some_and(|menu| menu.find_widget_by_id(id).is_some()) {
             return false;
         }
