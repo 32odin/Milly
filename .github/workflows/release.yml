@@ -193,9 +193,11 @@ jobs:
         include:
           - target: aarch64-apple-darwin
             arch: aarch64
+            runner: macos-15
           - target: x86_64-apple-darwin
             arch: x64
-    runs-on: macos-latest
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
@@ -203,8 +205,9 @@ jobs:
           ref: ${{ inputs.ref }}
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+
+      - name: Add macOS Rust target
+        run: rustup target add ${{ matrix.target }}
 
       - uses: swatinem/rust-cache@v2
         with:
