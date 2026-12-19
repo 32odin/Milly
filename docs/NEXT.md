@@ -82,6 +82,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `MILLY_CATALOG_SIGNING_KEY`); Milly 0.5.0 still embeds the old key, so new
   catalog packages need a manual Trusted minisign key override there until the
   next release.
+- Catalog refresh feedback: the Available plugins tab now shows catalog
+  status/errors (loading, ready, up to date or the fetch error), the Refresh
+  catalog button is disabled while a request is running and repeated clicks
+  while loading are ignored; schema tests cover both paths.
 - Release prep: **Milly 0.5.0 Beta**. Version `0.5.0` is recorded in
   `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`
   and `aquilum-app/Cargo.lock`; `CHANGELOG.md` now has the `[0.5.0]` section

@@ -266,6 +266,57 @@ fn the_catalog_url_row_mentions_the_official_catalog_when_empty() {
 }
 
 #[test]
+fn the_available_tab_shows_catalog_refresh_feedback() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.plugin_tab = PluginTab::Available;
+    ctx.catalog.status = CatalogStatus::Loading;
+    let rows = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect::<Vec<_>>();
+    assert!(rows.iter().any(|row| matches!(
+        &row.control,
+        Control::Status { text, tone } if text == &t("settings.plugins.loading") && *tone == Tone::Muted
+    )));
+
+    ctx.catalog.status = CatalogStatus::Idle;
+    ctx.catalog.error = Some("catalog fetch failed".into());
+    let rows = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect::<Vec<_>>();
+    assert!(rows.iter().any(|row| matches!(
+        &row.control,
+        Control::Status { text, tone } if text.as_str() == "catalog fetch failed" && *tone == Tone::Danger
+    )));
+}
+
+#[test]
+fn the_refresh_catalog_button_is_disabled_while_loading() {
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    let plugins_intro = intro(Section::Plugins, &config, &ctx).expect("plugins intro");
+    assert!(plugins_intro.actions[0].enabled);
+    ctx.catalog.status = CatalogStatus::Loading;
+    let plugins_intro = intro(Section::Plugins, &config, &ctx).expect("plugins intro");
+    assert!(!plugins_intro.actions[0].enabled);
+    let mut ctx = Context::new(1.0);
+    ctx.plugin_tab = PluginTab::Advanced;
+    ctx.catalog.status = CatalogStatus::Loading;
+    let rows = blocks(Section::Plugins, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect::<Vec<_>>();
+    assert!(rows.iter().any(|row| matches!(
+        &row.control,
+        Control::Buttons(buttons) if buttons.iter().any(|button| button.action == Action::CatalogRefresh && !button.enabled)
+    )));
+}
+
+#[test]
 fn plugins_settings_include_the_developer_folder_and_reload() {
     let _lock = crate::i18n::locked("en");
     let config = AppConfig::default();

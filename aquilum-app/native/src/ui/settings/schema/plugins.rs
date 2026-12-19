@@ -757,7 +757,11 @@ fn available_blocks(ctx: &Context) -> Vec<Block> {
     }
     entries.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     let entries = entries.into_iter().map(|(_, _, row)| row).collect();
-    let rows = plugin_list(ctx, has_any, entries, &query, raw_query);
+    let mut rows = Vec::new();
+    if ctx.catalog.error.is_some() || !matches!(ctx.catalog.status, CatalogStatus::Idle) {
+        rows.push(catalog_status_row(ctx));
+    }
+    rows.extend(plugin_list(ctx, has_any, entries, &query, raw_query));
     vec![Block { title: t("settings.plugins.availableSection"), rows }]
 }
 
@@ -977,6 +981,34 @@ pub(super) fn plugins_for_tab(config: &AppConfig, ctx: &Context, tab: PluginTab)
     }
 }
 
+fn catalog_status_row(ctx: &Context) -> Row {
+    if let Some(error) = &ctx.catalog.error {
+        return info(
+            t("settings.plugins.status"),
+            None,
+            Control::Status {
+                text: error.clone(),
+                tone: Tone::Danger,
+            },
+        );
+    }
+    let (status, tone) = match &ctx.catalog.status {
+        CatalogStatus::Idle => (t("settings.plugins.idle"), Tone::Muted),
+        CatalogStatus::Loading => (t("settings.plugins.loading"), Tone::Muted),
+        CatalogStatus::Ready => (t("settings.plugins.ready"), Tone::Muted),
+        CatalogStatus::UpToDate => (t("settings.plugins.catalogUpToDate"), Tone::Muted),
+        CatalogStatus::Installing(id) => (t_with("settings.plugins.installing", &[("id", id)]), Tone::Muted),
+        CatalogStatus::Installed(id) => (t_with("settings.plugins.installed", &[("id", id)]), Tone::Success),
+        CatalogStatus::RollingBack(id) => (t_with("settings.plugins.rollingBack", &[("id", id)]), Tone::Muted),
+        CatalogStatus::RolledBack { id, version } => (t_with("settings.plugins.rolledBack", &[("id", id), ("version", version)]), Tone::Success),
+    };
+    info(
+        t("settings.plugins.status"),
+        None,
+        Control::Status { text: status, tone },
+    )
+}
+
 fn advanced_blocks(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     let p = &config.plugins;
     let mut rows = vec![
@@ -1035,7 +1067,8 @@ fn advanced_blocks(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             Control::Buttons(vec![Button::new(
                 t("settings.plugins.refresh"),
                 Action::CatalogRefresh,
-            )]),
+            )
+            .enabled(!matches!(ctx.catalog.status, CatalogStatus::Loading))]),
         ),
         info(
             t("settings.plugins.devReload"),
@@ -1046,32 +1079,7 @@ fn advanced_blocks(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             )]),
         ),
     ];
-    if let Some(error) = &ctx.catalog.error {
-        rows.push(info(
-            t("settings.plugins.status"),
-            None,
-            Control::Status {
-                text: error.clone(),
-                tone: Tone::Danger,
-            },
-        ));
-    } else {
-        let (status, tone) = match &ctx.catalog.status {
-            CatalogStatus::Idle => (t("settings.plugins.idle"), Tone::Muted),
-            CatalogStatus::Loading => (t("settings.plugins.loading"), Tone::Muted),
-            CatalogStatus::Ready => (t("settings.plugins.ready"), Tone::Muted),
-            CatalogStatus::UpToDate => (t("settings.plugins.catalogUpToDate"), Tone::Muted),
-            CatalogStatus::Installing(id) => (t_with("settings.plugins.installing", &[("id", id)]), Tone::Muted),
-            CatalogStatus::Installed(id) => (t_with("settings.plugins.installed", &[("id", id)]), Tone::Success),
-            CatalogStatus::RollingBack(id) => (t_with("settings.plugins.rollingBack", &[("id", id)]), Tone::Muted),
-            CatalogStatus::RolledBack { id, version } => (t_with("settings.plugins.rolledBack", &[("id", id), ("version", version)]), Tone::Success),
-        };
-        rows.push(info(
-            t("settings.plugins.status"),
-            None,
-            Control::Status { text: status, tone },
-        ));
-    }
+    rows.push(catalog_status_row(ctx));
     if ctx.catalog.cache_count > 0 {
         let size = super::trash::format_size(ctx.catalog.cache_bytes);
         rows.push(info(

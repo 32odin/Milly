@@ -10,6 +10,9 @@ use crate::ui::settings::schema::{CatalogRow, CatalogStatus};
 
 impl App {
     pub(super) fn refresh_catalog(&mut self) -> Effect {
+        if matches!(self.catalog.status, CatalogStatus::Loading) {
+            return Effect::Content;
+        }
         let url = self
             .workspace
             .core
