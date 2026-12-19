@@ -119,10 +119,13 @@ widgets.
   installed row; catalog-only rows offer Install/Update/Rollback.
   `Advanced` holds GitHub install plus catalog URL, trust key, signature policy,
   developer folder, cache and reload controls. The Plugins intro opens the
-  separate **Extensions** window (`Open extension catalog`) with Plugins and
-  Themes sections from the catalog: plugin rows offer Install/Update and theme
-  rows offer Install/Apply (installing a theme writes
-  `.milly/themes/<id>/theme.toml` and selects it in the vault profile).
+  separate **Extensions** window (`Open extension catalog`) with Plugins,
+  Themes and Presets sections from the catalog: plugin rows offer Install/Update,
+  theme rows show a 128x72 rounded preview image when the catalog preview has
+  been cached and offer Install/Apply (installing a theme writes
+  `.milly/themes/<id>/theme.toml` and selects it in the vault profile), and
+  preset rows offer Apply profile (downloads `vault.toml` and replaces the
+  vault profile, applying its theme and plugin selection live).
   Normal users never need to edit the catalog URL, trust key or refresh
   manually; the window refreshes on open and shows loading/error feedback.
   Plugin detail pages are reached

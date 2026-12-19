@@ -343,6 +343,7 @@ fn catalog_rows_expose_rollback_and_cache_actions() {
             cached: Some("1.2.0".into()),
         }],
         themes: Vec::new(),
+        presets: Vec::new(),
         cache_count: 2,
         cache_bytes: 2048,
     };

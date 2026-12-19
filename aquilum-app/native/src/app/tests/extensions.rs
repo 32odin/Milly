@@ -1,5 +1,6 @@
 use super::*;
-use crate::plugin_catalog::{Catalog, CatalogEntry, ThemeCatalogEntry};
+use crate::app::CatalogEvent;
+use crate::plugin_catalog::{Catalog, CatalogEntry, PresetCatalogEntry, ThemeCatalogEntry};
 use crate::ui::settings::schema::{Action, CatalogStatus, CatalogThemeRow, Section};
 use crate::ui::settings::Binding;
 use crate::ui::widgets::Pressed;
@@ -23,6 +24,12 @@ fn test_catalog() -> Catalog {
             download: "https://example.test/themes/minimal-light/theme.toml".into(),
             preview: Some("https://example.test/themes/minimal-light/preview.png".into()),
             license: Some("MIT".into()),
+        }],
+        presets: vec![PresetCatalogEntry {
+            id: "focus".into(),
+            name: "Focused writing".into(),
+            description: Some("A calm dark profile".into()),
+            download: "https://example.test/presets/focus/vault.toml".into(),
         }],
     }
 }
@@ -53,6 +60,10 @@ fn settings_open_the_extensions_window_with_plugins_and_themes() {
     assert!(ids.bindings.values().any(|binding| matches!(
         binding,
         Binding::Button(Action::ThemeInstall(id)) if id == "minimal-light"
+    )));
+    assert!(ids.bindings.values().any(|binding| matches!(
+        binding,
+        Binding::Button(Action::PresetInstall(id)) if id == "focus"
     )));
     assert!(ids.bindings.values().any(|binding| matches!(
         binding,
@@ -104,4 +115,85 @@ fn an_installed_theme_is_applied_from_the_extensions_window() {
         row.id == "minimal-light" && row.installed && row.active
     }));
     assert!(matches!(h.app.popup, Some(Popup::Extensions(_))));
+}
+
+#[test]
+fn a_preset_installed_from_the_catalog_replaces_the_vault_profile() {
+    use crate::vault_profile::{Appearance, Plugins, VaultProfile};
+
+    let mut h = Harness::new();
+    h.app.catalog_data = Some(test_catalog());
+    h.app.catalog.status = CatalogStatus::Loading;
+    h.app.open_extensions(&mut h.root);
+    h.settle();
+    let profile = VaultProfile {
+        appearance: Appearance {
+            theme: Some("dark".into()),
+            accent: Some("#587382".into()),
+        },
+        plugins: Plugins {
+            enabled: vec!["milly.core".into(), "milly.math".into()],
+            disabled: Vec::new(),
+        },
+    };
+    h.app
+        .catalog_tx
+        .send(CatalogEvent::PresetInstalled {
+            id: "focus".into(),
+            result: Ok(profile.clone()),
+        })
+        .unwrap();
+    h.app.poll_catalog(&mut h.root);
+    h.settle();
+    let (saved, error) = VaultProfile::load(Some(&h.vault_root()));
+    assert_eq!(error, None);
+    assert_eq!(saved, profile);
+    assert_eq!(h.app.vault_profile, profile);
+    assert!(h
+        .app
+        .catalog
+        .presets
+        .iter()
+        .any(|row| row.id == "focus" && row.name == "Focused writing"));
+    assert!(matches!(h.app.popup, Some(Popup::Extensions(_))));
+}
+
+#[test]
+fn theme_rows_expose_downloaded_preview_images() {
+    let mut h = Harness::new();
+    let preview = h.vault.path().join("minimal-light-preview.png");
+    std::fs::write(&preview, include_bytes!("../../../assets/icon-64.png")).unwrap();
+    h.app.catalog_previews.insert("minimal-light".into(), preview.clone());
+    h.app.catalog_data = Some(test_catalog());
+    h.app.catalog.status = CatalogStatus::Loading;
+    h.app.open_extensions(&mut h.root);
+    h.app.refresh_catalog_views(&mut h.root);
+    h.settle();
+    let row = h
+        .app
+        .catalog
+        .themes
+        .iter()
+        .find(|row| row.id == "minimal-light")
+        .expect("theme row");
+    assert_eq!(row.preview.as_ref(), Some(&preview));
+    assert!(matches!(h.app.popup, Some(Popup::Extensions(_))));
+    h.snapshot("extensions-preview.png");
+
+    let cached = crate::plugin_catalog::preview_path(
+        &crate::plugin_catalog::preview_cache_dir(&h.app.workspace.data_dir),
+        "minimal-light",
+    )
+    .unwrap();
+    std::fs::create_dir_all(cached.parent().unwrap()).unwrap();
+    std::fs::write(&cached, include_bytes!("../../../assets/icon-64.png")).unwrap();
+    h.app.clear_catalog_cache();
+    assert!(h.app.catalog_previews.is_empty());
+    assert!(h
+        .app
+        .catalog
+        .themes
+        .iter()
+        .all(|row| row.preview.is_none()));
+    assert!(!cached.exists());
 }

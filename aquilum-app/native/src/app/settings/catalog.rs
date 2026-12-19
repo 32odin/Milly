@@ -8,13 +8,26 @@ use crate::app::CatalogEvent;
 use crate::plugin_catalog::{Catalog, CatalogTrust, InstallRequest};
 use crate::plugin_cache::{PackageCache, sha256};
 use crate::plugin_lock::PluginSource;
-use crate::ui::settings::schema::{CatalogRow, CatalogStatus, CatalogThemeRow};
+use crate::ui::settings::schema::{CatalogPresetRow, CatalogRow, CatalogStatus, CatalogThemeRow};
 
 impl App {
     fn begin_catalog_install(&mut self, id: &str) -> (Sender<CatalogEvent>, String) {
         self.catalog.status = CatalogStatus::Installing(id.to_owned());
         self.catalog.error = None;
         (self.catalog_tx.clone(), id.to_owned())
+    }
+
+    fn begin_extension_install<T>(&mut self, entry: Option<T>, id: &str, kind: &str) -> Result<(T, Sender<CatalogEvent>, String), Effect> {
+        let Some(entry) = entry else {
+            self.catalog.error = Some(format!("{kind} not in catalog: {id}"));
+            return Err(Effect::Content);
+        };
+        if self.workspace.root.folder().is_none() {
+            self.catalog.error = Some("no vault is open".into());
+            return Err(Effect::Content);
+        }
+        let (tx, installed) = self.begin_catalog_install(id);
+        Ok((entry, tx, installed))
     }
 
     pub(in crate::app) fn refresh_catalog(&mut self) -> Effect {
@@ -115,20 +128,15 @@ impl App {
     }
 
     pub(in crate::app) fn install_theme(&mut self, id: &str) -> Effect {
-        let Some(entry) = self
+        let entry = self
             .catalog_data
             .as_ref()
             .and_then(|catalog| catalog.themes.iter().find(|entry| entry.id == id))
-            .cloned()
-        else {
-            self.catalog.error = Some(format!("theme not in catalog: {id}"));
-            return Effect::Content;
+            .cloned();
+        let (entry, tx, installed) = match self.begin_extension_install(entry, id, "theme") {
+            Ok(job) => job,
+            Err(effect) => return effect,
         };
-        if self.workspace.root.folder().is_none() {
-            self.catalog.error = Some("no vault is open".into());
-            return Effect::Content;
-        }
-        let (tx, installed) = self.begin_catalog_install(id);
         self.own(jobs::deliver(
             "theme install",
             tx,
@@ -164,9 +172,87 @@ impl App {
         profile.save(&scope)
     }
 
+    pub(in crate::app) fn install_preset(&mut self, id: &str) -> Effect {
+        let entry = self
+            .catalog_data
+            .as_ref()
+            .and_then(|catalog| catalog.presets.iter().find(|entry| entry.id == id))
+            .cloned();
+        let (entry, tx, installed) = match self.begin_extension_install(entry, id, "preset") {
+            Ok(job) => job,
+            Err(effect) => return effect,
+        };
+        self.own(jobs::deliver(
+            "preset install",
+            tx,
+            &self.workspace.wake,
+            move || {
+                let result = entry.fetch_profile();
+                Some(CatalogEvent::PresetInstalled {
+                    id: installed,
+                    result,
+                })
+            },
+        ));
+        Effect::Content
+    }
+
+    fn finish_preset_install(
+        &mut self,
+        profile: &crate::vault_profile::VaultProfile,
+    ) -> Result<(), String> {
+        let Some(scope) = self.workspace.root.folder().map(Path::to_path_buf) else {
+            return Err("no vault is open".into());
+        };
+        profile.save(&scope)
+    }
+
+    pub(in crate::app) fn start_theme_previews(&mut self) {
+        let Some(catalog) = &self.catalog_data else {
+            return;
+        };
+        let cache = crate::plugin_catalog::preview_cache_dir(&self.workspace.data_dir);
+        let entries: Vec<_> = catalog
+            .themes
+            .iter()
+            .filter(|entry| entry.preview.is_some())
+            .cloned()
+            .collect();
+        for entry in entries {
+            let path = match crate::plugin_catalog::preview_path(&cache, &entry.id) {
+                Ok(path) => path,
+                Err(error) => {
+                    report!("{error}");
+                    continue;
+                }
+            };
+            if path.is_file() {
+                self.catalog_previews.insert(entry.id.clone(), path);
+                continue;
+            }
+            if self.catalog_previews.contains_key(&entry.id) {
+                continue;
+            }
+            self.catalog_previews.insert(entry.id.clone(), path);
+            let tx = self.catalog_tx.clone();
+            let id = entry.id.clone();
+            let cache = cache.clone();
+            self.own(jobs::deliver(
+                "theme preview",
+                tx,
+                &self.workspace.wake,
+                move || {
+                    let result = entry.fetch_preview(&cache);
+                    Some(CatalogEvent::ThemePreview { id, result })
+                },
+            ));
+        }
+    }
+
     pub(in crate::app) fn refresh_catalog_views(&mut self, root: &mut RenderRoot) {
         self.catalog.entries = self.catalog_rows();
         self.catalog.themes = self.theme_rows();
+        self.catalog.presets = self.preset_rows();
         if matches!(self.popup, Some(Popup::Extensions(_))) {
             self.refresh_extensions(root);
         } else {
@@ -196,9 +282,25 @@ impl App {
                     name: entry.name.clone(),
                     description: entry.description.clone().unwrap_or_default(),
                     mode: entry.mode.clone().unwrap_or_else(|| "light".into()),
+                    preview: self.catalog_previews.get(&entry.id).filter(|path| path.is_file()).cloned(),
                     installed,
                     active: active == Some(entry.id.as_str()),
                 }
+            })
+            .collect()
+    }
+
+    pub(in crate::app) fn preset_rows(&self) -> Vec<CatalogPresetRow> {
+        let Some(catalog) = &self.catalog_data else {
+            return Vec::new();
+        };
+        catalog
+            .presets
+            .iter()
+            .map(|entry| CatalogPresetRow {
+                id: entry.id.clone(),
+                name: entry.name.clone(),
+                description: entry.description.clone().unwrap_or_default(),
             })
             .collect()
     }
@@ -284,7 +386,7 @@ impl App {
         Effect::Content
     }
 
-    pub(super) fn clear_catalog_cache(&mut self) -> Effect {
+    pub(in crate::app) fn clear_catalog_cache(&mut self) -> Effect {
         match PackageCache::new(&self.workspace.data_dir)
             .clear()
             .and_then(|()| crate::plugin_github::clear_cache(&self.workspace.data_dir))
@@ -292,7 +394,10 @@ impl App {
         {
             Ok(()) => {
                 self.catalog.error = None;
+                self.catalog_previews.clear();
                 self.catalog.entries = self.catalog_rows();
+                self.catalog.themes = self.theme_rows();
+                self.catalog.presets = self.preset_rows();
             }
             Err(error) => self.catalog.error = Some(error),
         }
@@ -324,6 +429,7 @@ impl App {
 
     pub(in crate::app) fn poll_catalog(&mut self, root: &mut RenderRoot) {
         let mut changed = false;
+        let mut previews = false;
         while let Ok(event) = self.catalog_rx.try_recv() {
             changed = true;
             match event {
@@ -336,6 +442,7 @@ impl App {
                     };
                     self.catalog.error = None;
                     self.refresh_cache_stats();
+                    previews = true;
                 }
                 CatalogEvent::Loaded(Err(error)) => {
                     self.catalog.status = CatalogStatus::Idle;
@@ -361,7 +468,31 @@ impl App {
                         }
                     }
                 }
+                CatalogEvent::ThemePreview { id, result } => match result {
+                    Ok(path) => {
+                        self.catalog_previews.insert(id, path);
+                    }
+                    Err(_) => {
+                        self.catalog_previews.remove(&id);
+                    }
+                },
+                CatalogEvent::PresetInstalled { id, result } => {
+                    match result.and_then(|profile| self.finish_preset_install(&profile)) {
+                        Ok(()) => {
+                            self.catalog.status = CatalogStatus::Installed(id);
+                            self.catalog.error = None;
+                            self.reload_vault_profile(root);
+                        }
+                        Err(error) => {
+                            self.catalog.status = CatalogStatus::Idle;
+                            self.catalog.error = Some(error);
+                        }
+                    }
+                }
             }
+        }
+        if previews {
+            self.start_theme_previews();
         }
         if changed {
             self.refresh_catalog_views(root);

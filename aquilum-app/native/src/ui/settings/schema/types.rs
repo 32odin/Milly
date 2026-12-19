@@ -40,6 +40,7 @@ pub struct CatalogState {
     pub error: Option<String>,
     pub entries: Vec<CatalogRow>,
     pub themes: Vec<CatalogThemeRow>,
+    pub presets: Vec<CatalogPresetRow>,
     pub cache_count: usize,
     pub cache_bytes: u64,
 }
@@ -50,8 +51,16 @@ pub struct CatalogThemeRow {
     pub name: String,
     pub description: String,
     pub mode: String,
+    pub preview: Option<PathBuf>,
     pub installed: bool,
     pub active: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CatalogPresetRow {
+    pub id: String,
+    pub name: String,
+    pub description: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -198,6 +207,7 @@ pub enum Action {
     CatalogRollback(String, String),
     CatalogClearCache,
     ThemeInstall(String),
+    PresetInstall(String),
     PluginReload,
     GithubCheck,
     GithubCheckUpdate(String),
@@ -374,6 +384,7 @@ pub struct Row {
     pub countdown: Option<(Instant, fn(u64) -> String)>,
     pub icon: Option<RowIcon>,
     pub logo: Option<&'static Logo>,
+    pub preview: Option<PathBuf>,
     pub tag: Option<(String, Tone)>,
     /// Optional buttons rendered next to the main control (for example a
     /// switch plus a link into the plugin detail page).

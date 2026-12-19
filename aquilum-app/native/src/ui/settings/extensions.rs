@@ -10,7 +10,7 @@ use masonry::properties::Gap;
 use masonry::widgets::Flex;
 
 use super::layout::block_widget;
-use super::schema::{Action, Block, Button, CatalogStatus, CatalogThemeRow, Control, Indicator, Row, Tone};
+use super::schema::{Action, Block, Button, CatalogPresetRow, CatalogStatus, CatalogThemeRow, Control, Indicator, Row, Tone};
 use super::Binding;
 use crate::i18n::{t, t_with};
 use crate::ui::dialog::{
@@ -38,6 +38,7 @@ fn row(
         countdown: None,
         icon: None,
         logo: None,
+        preview: None,
         tag,
         extra: Vec::new(),
     }
@@ -166,7 +167,34 @@ fn theme_rows(ctx: &super::schema::Context) -> Vec<Row> {
             } else {
                 Control::Buttons(vec![action])
             };
-            row(theme.name.clone(), Some(description), control, Some((tag, tone)))
+            let mut row = row(theme.name.clone(), Some(description), control, Some((tag, tone)));
+            row.preview = theme.preview.clone();
+            row
+        })
+        .collect()
+}
+
+fn preset_rows(ctx: &super::schema::Context) -> Vec<Row> {
+    if ctx.catalog.presets.is_empty() {
+        return vec![row(t("extensions.emptyPresets"), None, Control::Note, None)];
+    }
+    ctx.catalog
+        .presets
+        .iter()
+        .map(|preset: &CatalogPresetRow| {
+            let busy = matches!(&ctx.catalog.status, CatalogStatus::Installing(id) if id == &preset.id);
+            let description = if preset.description.trim().is_empty() {
+                preset.id.clone()
+            } else {
+                format!("{} - {}", preset.id, preset.description)
+            };
+            let action = action_button(t("extensions.applyPreset"), Action::PresetInstall(preset.id.clone()), true);
+            let control = if busy {
+                Control::Indicated(vec![action], Indicator::Syncing)
+            } else {
+                Control::Buttons(vec![action])
+            };
+            row(preset.name.clone(), Some(description), control, Some((t("extensions.presetTag"), Tone::Muted)))
         })
         .collect()
 }
@@ -191,6 +219,10 @@ pub fn build(
     ));
     column = column.with_fixed(block_widget(
         Block { title: t("extensions.themes"), rows: theme_rows(ctx) },
+        &mut bindings,
+    ));
+    column = column.with_fixed(block_widget(
+        Block { title: t("extensions.presets"), rows: preset_rows(ctx) },
         &mut bindings,
     ));
     let content =

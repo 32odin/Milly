@@ -22,9 +22,11 @@ which lists available plugins and themes from this catalog and performs
 Install/Update/Apply actions with one click. The technical catalog URL, trust
 key and manual refresh stay under Advanced for operators.
 
-The catalog is JSON, served over HTTPS (the optional `themes` array lists
-curated themes with `id`, `name`, `description`, `mode`, `download` TOML URL and
-`preview` PNG URL; older clients ignore it):
+The catalog is JSON, served over HTTPS. The optional `themes` array lists
+curated themes with `id`, `name`, `description`, `mode`, `download` TOML URL,
+`preview` PNG URL and `license`; the optional `presets` array lists vault
+profile templates with `id`, `name`, `description` and a `download` TOML URL.
+Older clients ignore arrays they do not know:
 
 ```json
 {
@@ -211,8 +213,18 @@ same `milly-theme` rules as a manual theme, saves it atomically to
 profile, so the UI applies it live. If the theme file is already installed, the
 Apply button reuses the local copy without downloading again.
 
-## Not implemented yet
+## Theme previews and vault presets
 
-- Theme preview images and catalog installation of vault presets.
+- Theme rows in the Extensions window download `preview.png` in the background
+  into the app-level catalog cache (`plugin-catalog-cache/previews/<id>.png`)
+  and draw a rounded 128x72 thumbnail next to the theme. Previews are
+  best-effort: a missing or malformed PNG leaves the row without an image and
+  never blocks catalog loading. Clearing the catalog cache removes previews.
+- Preset entries point at `presets/<id>/vault.toml` on GitHub Pages. **Apply
+  profile** downloads and validates the TOML (64 KiB cap, valid `#rrggbb`
+  accent), then atomically replaces `<vault>/.milly/vault.toml`; the vault
+  theme and plugin allowlist reload live. Presets contain no app settings,
+  tokens or secrets. Existing profile backups are not kept automatically; a
+  user can reinstall another preset or edit `vault.toml` to change it.
 - A local developer folder for packs is a plugin feature, not a catalog
   source; see LUA-PLUGINS.md (Developer folder).

@@ -23,6 +23,9 @@ use crate::plugin_lock::{PluginLock, PluginLockEntry, PluginSource};
 const CACHE_FOLDER: &str = "plugin-catalog-cache";
 const MAX_CATALOG_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_THEME_BYTES: u64 = 64 * 1024;
+const MAX_PRESET_BYTES: u64 = 64 * 1024;
+const MAX_PREVIEW_BYTES: u64 = 2 * 1024 * 1024;
+const PNG_SIGNATURE: &[u8] = &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 
 /// Result of a conditional catalog refresh (delta updates).
 pub struct CatalogFetch {
@@ -47,6 +50,8 @@ pub struct Catalog {
     pub plugins: Vec<CatalogEntry>,
     #[serde(default)]
     pub themes: Vec<ThemeCatalogEntry>,
+    #[serde(default)]
+    pub presets: Vec<PresetCatalogEntry>,
 }
 
 /// Theme entry in the extensions catalog. The catalog also carries a
@@ -79,6 +84,90 @@ impl ThemeCatalogEntry {
         }
         String::from_utf8(bytes).map_err(|error| format!("{}: {error}", self.id))
     }
+
+    /// Download and cache the theme preview PNG. The path stays under
+    /// `preview_cache_dir(data_dir)` and is derived only from the validated id.
+    pub fn fetch_preview(&self, cache_dir: &Path) -> Result<PathBuf, String> {
+        let url = self
+            .preview
+            .as_deref()
+            .ok_or_else(|| format!("{}: preview is missing", self.id))?;
+        let bytes = download_bytes(url, "theme preview", Some(MAX_PREVIEW_BYTES))?;
+        if bytes.len() as u64 > MAX_PREVIEW_BYTES {
+            return Err(format!(
+                "{}: preview is larger than {} KiB",
+                self.id,
+                MAX_PREVIEW_BYTES / 1024
+            ));
+        }
+        if !bytes.starts_with(PNG_SIGNATURE) {
+            return Err(format!("{}: preview is not a PNG image", self.id));
+        }
+        let path = preview_path(cache_dir, &self.id)?;
+        let parent = path.parent().ok_or_else(|| format!("{}: preview path has no folder", self.id))?;
+        std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        let temp = path.with_extension("tmp");
+        std::fs::write(&temp, &bytes).map_err(|error| error.to_string())?;
+        std::fs::rename(&temp, &path).map_err(|error| error.to_string())?;
+        Ok(path)
+    }
+}
+
+/// App-level cache folder for downloaded theme preview PNGs.
+pub fn preview_cache_dir(data_dir: &Path) -> PathBuf {
+    cache_dir(data_dir).join("previews")
+}
+
+pub fn preview_path(cache_dir: &Path, id: &str) -> Result<PathBuf, String> {
+    let valid = !id.is_empty()
+        && !id.starts_with('.')
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'));
+    if !valid {
+        return Err(format!("unsafe theme id `{id}`"));
+    }
+    Ok(cache_dir.join(format!("{id}.png")))
+}
+
+/// Vault preset entry in the extensions catalog.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PresetCatalogEntry {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    pub download: String,
+}
+
+impl PresetCatalogEntry {
+    /// Download and parse the preset `vault.toml`.
+    pub fn fetch_profile(&self) -> Result<crate::vault_profile::VaultProfile, String> {
+        let bytes = download_bytes(&self.download, "preset catalog", Some(MAX_PRESET_BYTES))?;
+        if bytes.len() as u64 > MAX_PRESET_BYTES {
+            return Err(format!(
+                "{}: preset file is larger than {} KiB",
+                self.id,
+                MAX_PRESET_BYTES / 1024
+            ));
+        }
+        let text = String::from_utf8(bytes).map_err(|error| format!("{}: {error}", self.id))?;
+        parse_preset_profile(&self.id, &text)
+    }
+}
+
+fn parse_preset_profile(id: &str, text: &str) -> Result<crate::vault_profile::VaultProfile, String> {
+    let profile: crate::vault_profile::VaultProfile =
+        toml::from_str(text).map_err(|error| format!("{id}: {error}"))?;
+    if let Some(accent) = profile.appearance.accent.as_deref()
+        && !valid_hex_color(accent)
+    {
+        return Err(format!("{id}: invalid accent color `{accent}`"));
+    }
+    Ok(profile)
+}
+
+fn valid_hex_color(text: &str) -> bool {
+    text.strip_prefix('#')
+        .is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
 fn download_bytes(url: &str, purpose: &str, limit: Option<u64>) -> Result<Vec<u8>, String> {
@@ -648,6 +737,46 @@ mod tests {
         let legacy = Catalog::parse(r#"{"plugins": []}"#).unwrap();
         assert!(legacy.plugins.is_empty());
         assert!(legacy.themes.is_empty());
+        assert!(legacy.presets.is_empty());
+
+        let with_preset = Catalog::parse(
+            r#"{
+                "plugins": [],
+                "presets": [{
+                    "id": "focus",
+                    "name": "Focused writing",
+                    "description": "A calm dark profile",
+                    "download": "https://example.test/presets/focus/vault.toml"
+                }]
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(with_preset.presets.len(), 1);
+        assert_eq!(with_preset.presets[0].id, "focus");
+        assert_eq!(
+            preview_path(Path::new("cache"), "minimal-light").unwrap(),
+            Path::new("cache/minimal-light.png")
+        );
+        assert!(preview_path(Path::new("cache"), "../escape").is_err());
+    }
+
+    #[test]
+    fn preset_profiles_are_parsed_and_accent_checked() {
+        let profile = parse_preset_profile(
+            "focus",
+            "[appearance]\ntheme = \"dark\"\naccent = \"#587382\"\n\n[plugins]\nenabled = [\"milly.core\"]\n",
+        )
+        .unwrap();
+        assert_eq!(profile.appearance.theme.as_deref(), Some("dark"));
+        assert_eq!(profile.appearance.accent.as_deref(), Some("#587382"));
+        assert_eq!(profile.plugins.enabled, vec!["milly.core"]);
+
+        let error = parse_preset_profile(
+            "bad",
+            "[appearance]\naccent = \"red\"\n",
+        )
+        .unwrap_err();
+        assert!(error.contains("invalid accent color"), "{error}");
     }
 
     #[test]

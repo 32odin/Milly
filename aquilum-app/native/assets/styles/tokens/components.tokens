@@ -198,6 +198,9 @@
   --q-block-divider: var(--q-border-default);
   --q-block-radius: var(--q-rounded-2xl);
   --q-block-padding: var(--q-space-12);
+  --q-theme-preview-width: var(--q-size-128);
+  --q-theme-preview-height: 4.5rem;
+  --q-theme-preview-radius: var(--q-rounded-lg);
 
   --q-empty-state-width: 15.625rem;
   --q-empty-state-guide-width: 26.25rem;

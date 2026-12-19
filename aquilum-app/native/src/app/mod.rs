@@ -117,6 +117,14 @@ pub(in crate::app) enum CatalogEvent {
         id: String,
         result: Result<crate::vault_theme::VaultTheme, String>,
     },
+    ThemePreview {
+        id: String,
+        result: Result<PathBuf, String>,
+    },
+    PresetInstalled {
+        id: String,
+        result: Result<crate::vault_profile::VaultProfile, String>,
+    },
 }
 
 pub(in crate::app) enum GithubEvent {
@@ -283,6 +291,7 @@ pub struct App {
     titles_rx: Receiver<(WidgetId, String, String)>,
     catalog: crate::ui::settings::schema::CatalogState,
     catalog_data: Option<crate::plugin_catalog::Catalog>,
+    catalog_previews: HashMap<String, PathBuf>,
     catalog_tx: Sender<CatalogEvent>,
     catalog_rx: Receiver<CatalogEvent>,
     github: crate::ui::settings::schema::GithubState,

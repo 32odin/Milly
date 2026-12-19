@@ -74,6 +74,17 @@
   graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
   plugin (8.9, external Lua pack in `32odin/milly-extras`). Recommended order:
   8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2 → 8.6 → 8.9.
+- **Extensions presets and theme previews (19.12.2026):** the catalog gained
+  an optional `presets` array (also published by `milly-extras` with `focus`
+  and `research` examples); the Extensions window shows 128x72 cached theme
+  `preview.png` thumbnails fetched in the background and a new Presets section
+  whose Apply profile action downloads/validates `vault.toml` (including accent
+  validation) and atomically replaces `.milly/vault.toml`, reloading the theme
+  and plugin allowlist live. Catalog cache clearing also drops previews.
+  Tests: plugin-system 51, extensions 4, settings schema 46, i18n 2,
+  `ui::lint` 4, health duplicates and `milly-extras` tooling 13 pass; docs
+  updated in `PLUGIN-CATALOG.md`, `VAULT-PROFILE.md` and `DESIGN.md`; full
+  visual regression passed (80/80, no reference changes).
 - **Testable update versions (19.12.2026):** the Release workflow accepts an
   optional `version` MAJOR.MINOR.PATCH input validated in preflight; it patches
   `core`/`native`/`android` `Cargo.toml`, `package.json` and `Cargo.lock` for

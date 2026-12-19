@@ -101,6 +101,10 @@ impl App {
                 }
                 self.refresh_catalog_views(root);
             }
+            Some(Action::PresetInstall(preset_id)) => {
+                let _ = self.install_preset(&preset_id);
+                self.refresh_extensions(root);
+            }
             _ => {}
         }
         Outcome::default()

@@ -16,6 +16,7 @@ mod reveal;
 mod sash;
 mod size;
 mod states;
+mod theme_preview;
 mod tip;
 #[cfg(test)]
 mod focus_tests;
@@ -35,6 +36,7 @@ pub use reveal::Reveal;
 pub use sash::{Edge, Edged, Sash, SashAction};
 pub use size::*;
 pub use states::row_fill;
+pub use theme_preview::ThemePreview;
 pub use tip::Tip;
 
 use masonry::accesskit::Action;

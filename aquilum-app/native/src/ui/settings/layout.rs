@@ -15,7 +15,7 @@ use crate::ui::scroll::ScrollArea;
 use crate::ui::style;
 use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::{number, size};
-use crate::ui::widgets::{Chip, ChipTone, ControlSize, Countdown, Font, Label, Leading, LogoView, PluginTile, Rule, Scale, TextButton, Variant, Wrap};
+use crate::ui::widgets::{Chip, ChipTone, ControlSize, Countdown, Font, Label, Leading, LogoView, PluginTile, Rule, Scale, TextButton, ThemePreview, Variant, Wrap};
 
 pub(super) fn breadcrumb_widget(crumbs: Vec<Crumb>, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<Wrap> {
     let mut children: Vec<NewWidget<dyn Widget>> = Vec::new();
@@ -148,6 +148,16 @@ fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<
         .with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_LG)))),
         (None, Some(logo)) => NewWidget::new(Flex::row().with_fixed(LogoView::new(logo)).with(text, 1.0)).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_LG)))),
         (None, None) => text,
+    };
+    let text = match row.preview.as_deref().and_then(|path| crate::images::load(path)) {
+        Some(image) => NewWidget::new(
+            Flex::row()
+                .cross_axis_alignment(CrossAxisAlignment::Center)
+                .with_fixed(ThemePreview::new(image))
+                .with(text, 1.0),
+        )
+        .with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_XL)))),
+        None => text,
     };
     let mut control = control_widget(&row, bindings);
     if !row.extra.is_empty() {

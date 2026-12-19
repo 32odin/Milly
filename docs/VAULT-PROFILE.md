@@ -69,7 +69,14 @@ highlight_purple = "#9333ea"
 - Curated MIT-licensed adaptations of popular Obsidian themes (Minimal, Things,
   Catppuccin, Gruvbox) live in
   [`32odin/milly-extras/themes`](https://github.com/32odin/milly-extras/tree/main/themes);
-  copy the folder into `.milly/themes/<name>/` to install it.
+  Milly's **Extensions** window can install/apply them directly from the
+  catalog (with preview images), or copy the folder into
+  `.milly/themes/<name>/` manually.
+- Vault profile presets live in
+  [`32odin/milly-extras/presets`](https://github.com/32odin/milly-extras/tree/main/presets).
+  **Extensions -> Presets -> Apply profile** downloads the preset's
+  `vault.toml` and replaces `<vault>/.milly/vault.toml`; the theme and plugin
+  selection reload live. Presets contain only `[appearance]` and `[plugins]`.
 - Custom themes are validated before applying: invalid `#rrggbb` colours and
   low-contrast explicit pairs (primary/editor text >= 4.5, secondary/link
   >= 3.0) are errors; omitted tokens are warnings because they inherit the

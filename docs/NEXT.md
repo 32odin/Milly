@@ -18,7 +18,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   in that repo's workflow). End-of-series gates are green: full workspace
   tests, clippy-new, cargo-deny and visual regression (80/80 after refreshing
   76 references).
-- Last slice: **Testable update versions** — the **Release** workflow now
+- Last slice: **Extensions presets and theme previews** — the catalog schema
+  and `milly-extras` now publish an optional `presets` array
+  (`presets/<id>/{vault.toml,README.md}`, with `focus` and `research` examples
+  and vault TOML validation). The Extensions window downloads theme
+  `preview.png` files in the background into the catalog cache and renders
+  128x72 rounded thumbnails, and adds a **Presets** section whose **Apply
+  profile** action downloads/validates `vault.toml` and replaces the vault
+  profile live. Tests: plugin-system (51), extensions (4), schema (46), i18n
+  (2), `ui::lint` (4), health duplicates and `milly-extras` validation/tooling
+  tests (13) pass.
+- Previous slice: **Testable update versions** - the **Release** workflow now
   accepts an optional `version` input (MAJOR.MINOR.PATCH, validated in
   preflight) that patches all package formats, Android `versionName`/
   `versionCode` and `latest.json` for the run without committing changes;
