@@ -74,6 +74,13 @@
   graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
   plugin (8.9, external Lua pack in `32odin/milly-extras`). Recommended order:
   8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2 → 8.6 → 8.9.
+- **Session close — post-0.5.0 series pushed (20.12.2026):** all local
+  post-0.5.0 slices were pushed to `origin/main`; CI **Visual regression**
+  passed 80/80 (run `50512696678`) and **Docs checks** passed (run
+  `50514831060`). `clippy-new`, health duplicates and targeted suites are
+  green. `CHANGELOG.md` keeps `[0.5.0]` as the latest section because
+  «What's new» reads the latest non-empty `## [` section and titles it with the
+  package version; add the next real version section at release time.
 - **Cross-platform app icon suite (19.12.2026):** the simplified
   sunset-gradient Milly mark (full-bleed gradient, gloss, centered white
   glyph) now drives Windows (`icon.ico`, 7 PNG layers 16–256), macOS

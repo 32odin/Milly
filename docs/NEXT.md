@@ -5,6 +5,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Session handoff (20.12.2026): `origin/main` is synced with all post-0.5.0
+  slices pushed. CI is green: **Visual regression** 80/80 (run `50512696678`)
+  and **Docs checks** (run `50514831060`). Local targeted tests, `clippy-new`
+  and `ui::whats_new::tests` (2/2) pass; the full workspace run passed all
+  crates except a temporary `CHANGELOG.md` `[Unreleased]` experiment, which was
+  reverted because «What's new» reads the latest non-empty `## [` section and
+  titles it with the package version. Add a real version section to
+  `CHANGELOG.md` only when preparing the next release. Working tree contains
+  only the user's untouched `docs/design/**` changes. Backlog §1–8 has no open
+  items; remaining release work is the manual Android install/launch,
+  update-over-previous, Aquilum migration smoke and distribution
+  signing/notarization in [`RELEASE.md`](RELEASE.md).
 - New backlog batch: **first post-0.5.0 remarks (19.12.2026)** — 10 items
   recorded in [`BACKLOG.md`](BACKLOG.md) §8 with priorities:
   **P0** — 8.4 Enter on phone adds no newline;
