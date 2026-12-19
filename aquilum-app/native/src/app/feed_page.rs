@@ -6,7 +6,7 @@ use masonry::app::RenderRoot;
 use masonry::core::{ErasedAction, NewWidget, PropertySet, Widget, WidgetId};
 use masonry::layout::Length;
 use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
-use masonry::properties::{CornerRadius, Gap, Padding};
+use masonry::properties::{Gap, Padding};
 use masonry::widgets::Flex;
 
 use super::{App, Outcome};
@@ -227,12 +227,7 @@ impl App {
                     self.feed_rows.push((item.id(), note.path));
                     card = card.with_fixed(item);
                 }
-                let card = NewWidget::new(card).with_class(style::CARD).with_props(
-                    PropertySet::new()
-                        .with(CornerRadius { radius: Length::px(size::RADIUS_XL) })
-                        .with(Padding::all(Length::px(size::SPACE_8)))
-                        .with(Gap::new(Length::px(size::SPACE_2))),
-                );
+                let card = NewWidget::new(card).with_class(style::CARD).with_props(style::card_props(size::SPACE_2));
                 list = list.with_fixed(card);
             }
             let list = NewWidget::new(list).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_12))));

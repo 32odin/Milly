@@ -11,7 +11,7 @@ use super::editor::TextEditor;
 use super::icons;
 use super::scroll::ScrollArea;
 use super::style;
-use super::widgets::{IconButton, Pressed, TextButton, Variant};
+use super::widgets::{IconButton, TextButton, Variant};
 use crate::i18n::{t, t_with};
 
 const CHANGELOG: &str = include_str!("../../../../CHANGELOG.md");
@@ -103,11 +103,7 @@ impl WhatsNewIds {
     }
 
     pub fn answer(&self, id: WidgetId, action: &ErasedAction) -> Option<DialogAnswer> {
-        if let Some(answer) = super::dialog::layer_answer(self.layer, id, action) {
-            return answer;
-        }
-        action.downcast_ref::<Pressed>()?;
-        (id == self.close || id == self.done).then_some(DialogAnswer::Cancel)
+        super::dialog::close_answer(self.layer, self.close, self.done, id, action)
     }
 }
 

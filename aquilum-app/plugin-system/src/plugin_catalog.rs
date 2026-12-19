@@ -69,20 +69,7 @@ pub struct ThemeCatalogEntry {
 impl ThemeCatalogEntry {
     /// Download the theme TOML with the shared transfer timeout and size cap.
     pub fn fetch_toml(&self) -> Result<String, String> {
-        let agent = aquilum_core::web_agent::agent(
-            "theme catalog",
-            aquilum_core::web_agent::TRANSFER_TIMEOUT,
-        );
-        let response = agent
-            .get(&self.download)
-            .call()
-            .map_err(|error| error.to_string())?;
-        let mut bytes = Vec::new();
-        response
-            .into_reader()
-            .take(MAX_THEME_BYTES + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|error| error.to_string())?;
+        let bytes = download_bytes(&self.download, "theme catalog", Some(MAX_THEME_BYTES))?;
         if bytes.len() as u64 > MAX_THEME_BYTES {
             return Err(format!(
                 "{}: theme file is larger than {} KiB",
@@ -92,6 +79,27 @@ impl ThemeCatalogEntry {
         }
         String::from_utf8(bytes).map_err(|error| format!("{}: {error}", self.id))
     }
+}
+
+fn download_bytes(url: &str, purpose: &str, limit: Option<u64>) -> Result<Vec<u8>, String> {
+    let agent = aquilum_core::web_agent::agent(purpose, aquilum_core::web_agent::TRANSFER_TIMEOUT);
+    let response = agent.get(url).call().map_err(|error| error.to_string())?;
+    let mut bytes = Vec::new();
+    let mut reader = response.into_reader();
+    match limit {
+        Some(limit) => {
+            reader
+                .take(limit + 1)
+                .read_to_end(&mut bytes)
+                .map_err(|error| error.to_string())?;
+        }
+        None => {
+            reader
+                .read_to_end(&mut bytes)
+                .map_err(|error| error.to_string())?;
+        }
+    }
+    Ok(bytes)
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -265,20 +273,7 @@ pub fn cached_package_bytes(cache: &PackageCache, entry: &CatalogEntry) -> Optio
 impl CatalogEntry {
     /// Download the package and install it into `scope`.
     pub fn fetch_bytes(&self) -> Result<Vec<u8>, String> {
-        let agent = aquilum_core::web_agent::agent(
-            "plugin install",
-            aquilum_core::web_agent::TRANSFER_TIMEOUT,
-        );
-        let response = agent
-            .get(&self.download)
-            .call()
-            .map_err(|error| error.to_string())?;
-        let mut bytes = Vec::new();
-        response
-            .into_reader()
-            .read_to_end(&mut bytes)
-            .map_err(|error| error.to_string())?;
-        Ok(bytes)
+        download_bytes(&self.download, "plugin install", None)
     }
 
     /// Install already-downloaded package bytes. Used by the UI and tests.

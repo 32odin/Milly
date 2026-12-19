@@ -36,6 +36,16 @@ pub(crate) fn layer_answer(layer: WidgetId, id: WidgetId, action: &ErasedAction)
     })
 }
 
+/// Shared answer routing for dialogs with a header close button and one
+/// dismissing footer button: layer answers pass through, both buttons cancel.
+pub(crate) fn close_answer(layer: WidgetId, close: WidgetId, done: WidgetId, id: WidgetId, action: &ErasedAction) -> Option<DialogAnswer> {
+    if let Some(answer) = layer_answer(layer, id, action) {
+        return answer;
+    }
+    action.downcast_ref::<crate::ui::widgets::Pressed>()?;
+    (id == close || id == done).then_some(DialogAnswer::Cancel)
+}
+
 #[derive(Clone, Copy)]
 pub enum CardSize {
     Fit(f64),

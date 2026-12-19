@@ -20,7 +20,7 @@ use crate::ui::dialog::{
 use crate::ui::icons;
 use crate::ui::scroll::ScrollArea;
 use crate::ui::tokens::size;
-use crate::ui::widgets::{IconButton, Pressed, TextButton, Variant};
+use crate::ui::widgets::{IconButton, TextButton, Variant};
 
 fn row(
     label: String,
@@ -242,11 +242,7 @@ pub struct ExtensionsIds {
 
 impl ExtensionsIds {
     pub fn answer(&self, id: WidgetId, action: &ErasedAction) -> Option<DialogAnswer> {
-        if let Some(answer) = crate::ui::dialog::layer_answer(self.layer, id, action) {
-            return answer;
-        }
-        action.downcast_ref::<Pressed>()?;
-        (id == self.close || id == self.done).then_some(DialogAnswer::Cancel)
+        crate::ui::dialog::close_answer(self.layer, self.close, self.done, id, action)
     }
 
     pub fn set_bindings(&mut self, close: WidgetId, done: WidgetId, bindings: HashMap<WidgetId, Binding>) {

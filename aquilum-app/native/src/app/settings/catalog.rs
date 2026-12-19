@@ -1,3 +1,5 @@
+use std::sync::mpsc::Sender;
+
 use masonry::app::RenderRoot;
 
 use super::*;
@@ -9,6 +11,12 @@ use crate::plugin_lock::PluginSource;
 use crate::ui::settings::schema::{CatalogRow, CatalogStatus, CatalogThemeRow};
 
 impl App {
+    fn begin_catalog_install(&mut self, id: &str) -> (Sender<CatalogEvent>, String) {
+        self.catalog.status = CatalogStatus::Installing(id.to_owned());
+        self.catalog.error = None;
+        (self.catalog_tx.clone(), id.to_owned())
+    }
+
     pub(in crate::app) fn refresh_catalog(&mut self) -> Effect {
         if matches!(&self.catalog.status, CatalogStatus::Loading) {
             return Effect::Content;
@@ -59,10 +67,7 @@ impl App {
             require_signature: config.require_signature,
         };
         let cache = crate::plugin_cache::PackageCache::new(&self.workspace.data_dir);
-        self.catalog.status = CatalogStatus::Installing(id.to_owned());
-        self.catalog.error = None;
-        let tx = self.catalog_tx.clone();
-        let installed = id.to_owned();
+        let (tx, installed) = self.begin_catalog_install(id);
         self.own(jobs::deliver(
             "plugin install",
             tx,
@@ -123,10 +128,7 @@ impl App {
             self.catalog.error = Some("no vault is open".into());
             return Effect::Content;
         }
-        self.catalog.status = CatalogStatus::Installing(id.to_owned());
-        self.catalog.error = None;
-        let tx = self.catalog_tx.clone();
-        let installed = id.to_owned();
+        let (tx, installed) = self.begin_catalog_install(id);
         self.own(jobs::deliver(
             "theme install",
             tx,

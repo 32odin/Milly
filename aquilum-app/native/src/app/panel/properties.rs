@@ -189,42 +189,45 @@ impl App {
         }
     }
 
+    fn apply_property_write(&mut self, result: Result<bool, ()>, require_change: bool) -> bool {
+        let written = match result {
+            Ok(changed) => !require_change || changed,
+            Err(()) => false,
+        };
+        self.properties.error = (!written).then(|| crate::i18n::t("properties.writeFailed"));
+        written
+    }
+
+    fn refresh_properties(&mut self, root: &mut RenderRoot) {
+        if self.panel_mode() == Mode::Properties {
+            self.render_panel(root);
+        }
+    }
+
     fn commit_property(&mut self, root: &mut RenderRoot, key: &str, value: String) {
         if value.trim().is_empty() {
             self.properties.error = Some(crate::i18n::t("properties.valueRequired"));
-            self.render_panel(root);
+            self.refresh_properties(root);
             return;
         }
         let kind = note_fields(&self.text.to_string()).into_iter().find(|field| field.key == key).map(|field| field.kind);
         let value = encode_value(kind, &value);
-        match self.set_property(root, key, Some(value)) {
-            Ok(_) => self.properties.error = None,
-            Err(()) => self.properties.error = Some(crate::i18n::t("properties.writeFailed")),
-        }
-        if self.panel_mode() == Mode::Properties {
-            self.render_panel(root);
-        }
+        let result = self.set_property(root, key, Some(value));
+        self.apply_property_write(result, false);
+        self.refresh_properties(root);
     }
 
     fn remove_property(&mut self, root: &mut RenderRoot, key: &str) {
-        match self.set_property(root, key, None) {
-            Ok(_) => self.properties.error = None,
-            Err(()) => self.properties.error = Some(crate::i18n::t("properties.writeFailed")),
-        }
-        if self.panel_mode() == Mode::Properties {
-            self.render_panel(root);
-        }
+        let result = self.set_property(root, key, None);
+        self.apply_property_write(result, false);
+        self.refresh_properties(root);
     }
 
     fn toggle_property(&mut self, root: &mut RenderRoot, key: &str, on: bool) {
         let value = if on { "true" } else { "false" }.to_owned();
-        match self.set_property(root, key, Some(value)) {
-            Ok(_) => self.properties.error = None,
-            Err(()) => self.properties.error = Some(crate::i18n::t("properties.writeFailed")),
-        }
-        if self.panel_mode() == Mode::Properties {
-            self.render_panel(root);
-        }
+        let result = self.set_property(root, key, Some(value));
+        self.apply_property_write(result, false);
+        self.refresh_properties(root);
     }
 
     fn add_property(&mut self, root: &mut RenderRoot, key: &str, value: &str) {
@@ -247,19 +250,15 @@ impl App {
         };
         if let Some(error) = error {
             self.properties.error = Some(error);
-            if self.panel_mode() == Mode::Properties {
-                self.render_panel(root);
-            }
+            self.refresh_properties(root);
             return;
         }
         let encoded = encode_value(None, value);
-        match self.set_property(root, key, Some(encoded)) {
-            Ok(true) => self.properties.close_add(),
-            _ => self.properties.error = Some(crate::i18n::t("properties.writeFailed")),
+        let result = self.set_property(root, key, Some(encoded));
+        if self.apply_property_write(result, true) {
+            self.properties.close_add();
         }
-        if self.panel_mode() == Mode::Properties {
-            self.render_panel(root);
-        }
+        self.refresh_properties(root);
     }
 
     fn submit_new_property(&mut self, root: &mut RenderRoot, key: Option<String>, value: Option<String>) {

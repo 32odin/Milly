@@ -12,6 +12,18 @@ use crate::ui::settings::schema::{Action, Value};
 use crate::ui::widgets::Pressed;
 
 impl App {
+    fn close_settings_for(&mut self, root: &mut RenderRoot, dialog_layer: WidgetId, menu: Option<OpenMenu>) {
+        if let Some(menu) = menu
+            && root.has_widget(menu.layer)
+        {
+            root.remove_layer(menu.layer);
+        }
+        if root.has_widget(dialog_layer) {
+            root.remove_layer(dialog_layer);
+        }
+        self.dictation.watch(false);
+    }
+
     pub(in crate::app) fn on_settings_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Outcome {
         self.typing = None;
         let Some(Popup::Settings { mut dialog, menu }) = self.popup.take_if(|popup| matches!(popup, Popup::Settings { .. })) else { return Outcome::default() };
@@ -181,36 +193,20 @@ impl App {
             }
         }
 
-        if action.downcast_ref::<Pressed>().is_some()
-            && matches!(dialog.bindings.get(&id), Some(Binding::Button(Action::WhatsNew)))
-        {
-            if let Some(menu) = menu {
-                if root.has_widget(menu.layer) {
-                    root.remove_layer(menu.layer);
+        if action.downcast_ref::<Pressed>().is_some() {
+            match dialog.bindings.get(&id) {
+                Some(Binding::Button(Action::WhatsNew)) => {
+                    self.close_settings_for(root, dialog.layer, menu);
+                    self.open_whats_new(root);
+                    return Outcome::default();
                 }
-            }
-            if root.has_widget(dialog.layer) {
-                root.remove_layer(dialog.layer);
-            }
-            self.dictation.watch(false);
-            self.open_whats_new(root);
-            return Outcome::default();
-        }
-
-        if action.downcast_ref::<Pressed>().is_some()
-            && matches!(dialog.bindings.get(&id), Some(Binding::Button(Action::OpenExtensions)))
-        {
-            if let Some(menu) = menu {
-                if root.has_widget(menu.layer) {
-                    root.remove_layer(menu.layer);
+                Some(Binding::Button(Action::OpenExtensions)) => {
+                    self.close_settings_for(root, dialog.layer, menu);
+                    self.open_extensions(root);
+                    return Outcome::default();
                 }
+                _ => {}
             }
-            if root.has_widget(dialog.layer) {
-                root.remove_layer(dialog.layer);
-            }
-            self.dictation.watch(false);
-            self.open_extensions(root);
-            return Outcome::default();
         }
 
         let (mut effect, mut menu) = self.on_binding(root, &mut dialog.bindings, id, action);

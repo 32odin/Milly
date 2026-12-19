@@ -1,8 +1,9 @@
 use masonry::core::{DefaultProperties, PropertySet, PropertyStack, Selector, StyleProperty};
 use masonry::kurbo::{Rect, RoundedRect};
+use masonry::layout::Length;
 use masonry::parley::{FontWeight, LineHeight};
 use masonry::peniko::Color;
-use masonry::properties::{Background, BorderColor, CaretColor, ContentColor, SelectionColor};
+use masonry::properties::{Background, BorderColor, CaretColor, ContentColor, CornerRadius, Gap, Padding, SelectionColor};
 use masonry::widgets::{Flex, SizedBox};
 
 use super::editor::TextEditor;
@@ -25,6 +26,14 @@ pub fn ui_text(line: f32) -> Vec<StyleProperty> {
     let font = theme::ui_font_settings();
     let line = super::text::control_line_height(f64::from(line)) as f32;
     vec![StyleProperty::FontFamily(theme::ui_font(&font.family)), StyleProperty::FontSize(font.size), StyleProperty::LineHeight(LineHeight::Absolute(line))]
+}
+
+/// Shared card container chrome: XL radius, SPACE_8 padding and a configurable gap.
+pub fn card_props(gap: f64) -> PropertySet {
+    PropertySet::new()
+        .with(CornerRadius { radius: Length::px(size::RADIUS_XL) })
+        .with(Padding::all(Length::px(size::SPACE_8)))
+        .with(Gap::new(Length::px(gap)))
 }
 
 fn editor_font_properties(font: &theme::EditorFont) -> Vec<StyleProperty> {

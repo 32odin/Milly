@@ -1,7 +1,7 @@
 use masonry::core::{NewWidget, PropertySet, Widget, WidgetId};
 use masonry::layout::Length;
 use masonry::properties::types::CrossAxisAlignment;
-use masonry::properties::{CornerRadius, Gap, Padding};
+use masonry::properties::{Gap, Padding};
 use masonry::widgets::Flex;
 
 use super::{heading_label, heading_row};
@@ -166,12 +166,7 @@ pub fn body(model: PropertiesModel<'_>) -> (NewWidget<dyn Widget>, PropertyBindi
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_fixed(NewWidget::new(top))
             .with_fixed(control);
-        let card = NewWidget::new(card).with_class(style::CARD).with_props(
-            PropertySet::new()
-                .with(CornerRadius { radius: Length::px(size::RADIUS_XL) })
-                .with(Padding::all(Length::px(size::SPACE_8)))
-                .with(Gap::new(Length::px(size::SPACE_6))),
-        );
+        let card = NewWidget::new(card).with_class(style::CARD).with_props(style::card_props(size::SPACE_6));
         list = list.with_fixed(card);
     }
     let list = NewWidget::new(list).with_props(
