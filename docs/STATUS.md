@@ -74,6 +74,15 @@
   graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
   plugin (8.9, external Lua pack in `32odin/milly-extras`). Recommended order:
   8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2 → 8.6 → 8.9.
+- **Cross-platform app icon suite (19.12.2026):** the simplified
+  sunset-gradient Milly mark (full-bleed gradient, gloss, centered white
+  glyph) now drives Windows (`icon.ico`, 7 PNG layers 16–256), macOS
+  (`icon.icns`, Big Sur 824/1024 padded rounded square, 11 PNG chunks),
+  Linux hicolor PNGs 32/48/64/128/256/512 wired into `nfpm.yaml` and
+  cargo-packager metadata, the legacy Android mipmap fallback PNGs, the
+  in-app window icon (`assets/icon-64.png`, `assets/icon.ico`) and branding
+  previews/README logo (`docs/assets/branding`). Android adaptive layers use
+  the same composition; all icon sizes and alpha corners were verified.
 - **Android adaptive launcher icon (19.12.2026):** Android now declares an
   adaptive icon in `mipmap-anydpi-v26/ic_launcher.xml` with a full-bleed
   sunset gradient background and a centered white Milly glyph foreground

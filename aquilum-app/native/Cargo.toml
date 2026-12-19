@@ -16,7 +16,7 @@ publisher = "Milly"
 copyright = "Copyright (C) 2026 Dmitriy Chaplinskiy and Milly contributors. AGPL-3.0-only."
 license_file = "../../LICENSE"
 binaries = [{ path = "milly", main = true }]
-icons = ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+icons = ["icons/32x32.png", "icons/48x48.png", "icons/64x64.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/512x512.png", "icons/icon.icns", "icons/icon.ico"]
 
 [package.metadata.packager.nsis]
 installerIcon = "icons/icon.ico"

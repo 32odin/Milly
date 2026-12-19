@@ -18,7 +18,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   in that repo's workflow). End-of-series gates are green: full workspace
   tests, clippy-new, cargo-deny and visual regression (80/80 after refreshing
   76 references).
-- Last slice: **Android adaptive launcher icon** — Android now uses an
+- Last slice: **Cross-platform app icon suite** — desktop, macOS, Linux,
+  legacy Android fallback, window icon and branding assets now use the same
+  simplified sunset-gradient mark as the adaptive icon (gloss, centered white
+  glyph, no folded corner). Windows `icon.ico` keeps 7 sizes (16–256), macOS
+  `icon.icns` uses the Big Sur 824/1024 padded rounded-square grid and all 11
+  PNG chunks, Linux hicolor ships 32/48/64/128/256/512 PNGs (also listed in
+  `nfpm.yaml` and cargo-packager metadata), and `milly-app-icon.svg`/README
+  logo are refreshed.
+- Previous slice: **Android adaptive launcher icon** — Android uses an
   adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`): a full-bleed sunset
   gradient background and a centered white Milly glyph foreground, so the
   launcher mask fills the whole icon slot instead of wrapping the legacy

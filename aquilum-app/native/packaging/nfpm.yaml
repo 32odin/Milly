@@ -24,12 +24,24 @@ contents:
     dst: /usr/share/icons/hicolor/32x32/apps/milly.png
     file_info:
       mode: 0644
+  - src: icons/48x48.png
+    dst: /usr/share/icons/hicolor/48x48/apps/milly.png
+    file_info:
+      mode: 0644
+  - src: icons/64x64.png
+    dst: /usr/share/icons/hicolor/64x64/apps/milly.png
+    file_info:
+      mode: 0644
   - src: icons/128x128.png
     dst: /usr/share/icons/hicolor/128x128/apps/milly.png
     file_info:
       mode: 0644
   - src: icons/128x128@2x.png
     dst: /usr/share/icons/hicolor/256x256/apps/milly.png
+    file_info:
+      mode: 0644
+  - src: icons/512x512.png
+    dst: /usr/share/icons/hicolor/512x512/apps/milly.png
     file_info:
       mode: 0644
 
