@@ -74,6 +74,12 @@
   graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
   plugin (8.9, external Lua pack in `32odin/milly-extras`). Recommended order:
   8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2 → 8.6 → 8.9.
+- **Android adaptive launcher icon (19.12.2026):** Android now declares an
+  adaptive icon in `mipmap-anydpi-v26/ic_launcher.xml` with a full-bleed
+  sunset gradient background and a centered white Milly glyph foreground
+  (108dp vectors), replacing the launcher's padded white wrapper around the
+  legacy raster icon. `aapt2` compilation/linking and resource resolution
+  confirmed the adaptive icon is selected on minSdk 26+.
 - **Extensions presets and theme previews (19.12.2026):** the catalog gained
   an optional `presets` array (also published by `milly-extras` with `focus`
   and `research` examples); the Extensions window shows 128x72 cached theme

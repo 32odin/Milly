@@ -18,7 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   in that repo's workflow). End-of-series gates are green: full workspace
   tests, clippy-new, cargo-deny and visual regression (80/80 after refreshing
   76 references).
-- Last slice: **Extensions presets and theme previews** — the catalog schema
+- Last slice: **Android adaptive launcher icon** — Android now uses an
+  adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`): a full-bleed sunset
+  gradient background and a centered white Milly glyph foreground, so the
+  launcher mask fills the whole icon slot instead of wrapping the legacy
+  rounded-square PNG in a padded white shape. Resources compiled and linked
+  with Android build-tools `aapt2` (minSdk 26, icon resolves to
+  `mipmap-anydpi-v26/ic_launcher.xml`).
+- Previous slice: **Extensions presets and theme previews** — the catalog schema
   and `milly-extras` now publish an optional `presets` array
   (`presets/<id>/{vault.toml,README.md}`, with `focus` and `research` examples
   and vault TOML validation). The Extensions window downloads theme
