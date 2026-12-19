@@ -480,6 +480,8 @@ impl App {
                 let plugins_changed = before.plugins.dev_folder != after.plugins.dev_folder;
                 let retention = before.trash.retention_days != after.trash.retention_days || before.history.retention_days != after.history.retention_days;
                 let analysis_changed = before.analysis != after.analysis || before.search != after.search;
+                let version_override_changed = before.updates.version_override != after.updates.version_override;
+                let version_override = after.updates.version_override.clone();
                 let methods_toggled = crate::links::Method::enabled(&before).is_empty() != crate::links::Method::enabled(&after).is_empty();
                 let smart = crate::ui::editor::Smart::from_config(&after);
                 let smart_changed = smart != crate::ui::editor::Smart::from_config(&before);
@@ -489,6 +491,7 @@ impl App {
                     || (before.ui.theme == "night") != (after.ui.theme == "night")
                     || before.analysis.enable_bm25f != after.analysis.enable_bm25f
                     || before.updates.auto != after.updates.auto
+                    || version_override_changed
                     || before.templates.folder != after.templates.folder
                     || before.dictation.model != after.dictation.model
                     || mcp_changed
@@ -497,6 +500,9 @@ impl App {
                     report!("настройки не сохранены: {error}");
                     self.queue_fail(error);
                     return Effect::None;
+                }
+                if version_override_changed {
+                    self.updater.set_version_override(&version_override);
                 }
                 if mcp_changed {
                     core.apply_mcp_settings();

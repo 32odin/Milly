@@ -4,6 +4,8 @@
 # Milly release artifacts. The updater trusts only the Milly update feed and
 # the Milly signing key; repository secrets MILLY_UPDATE_SIGNING_KEY and
 # MILLY_UPDATE_SIGNING_KEY_PASSWORD must be configured before running this.
+# Optional `version` overrides the app version for all package formats without
+# changing Cargo.toml/package.json in the repository (useful for update tests).
 name: Release
 
 on:
@@ -13,6 +15,10 @@ on:
         description: Branch or commit to package
         required: true
         default: main
+      version:
+        description: Optional app version override (MAJOR.MINOR.PATCH); empty uses Cargo.toml
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -29,6 +35,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: Validate version override
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$RELEASE_VERSION" ] && ! [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version override must be MAJOR.MINOR.PATCH, got '$RELEASE_VERSION'"
+            exit 1
+          fi
       - name: Check release secrets
         env:
           MILLY_UPDATE_SIGNING_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
@@ -65,6 +79,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
+
+      - name: Override app version
+        if: ${{ inputs.version != '' }}
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./aquilum-app/scripts/set-version.ps1 -Version $env:RELEASE_VERSION
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -204,6 +225,13 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
+      - name: Override app version
+        if: ${{ inputs.version != '' }}
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./aquilum-app/scripts/set-version.ps1 -Version $env:RELEASE_VERSION
+
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Add macOS Rust target
@@ -308,6 +336,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
+
+      - name: Override app version
+        if: ${{ inputs.version != '' }}
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./aquilum-app/scripts/set-version.ps1 -Version $env:RELEASE_VERSION
 
       - name: Linux dependencies
         run: |
@@ -481,6 +516,13 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
+      - name: Override app version
+        if: ${{ inputs.version != '' }}
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./aquilum-app/scripts/set-version.ps1 -Version $env:RELEASE_VERSION
+
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Add Android Rust target
@@ -563,6 +605,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
+
+      - name: Override app version
+        if: ${{ inputs.version != '' }}
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./aquilum-app/scripts/set-version.ps1 -Version $env:RELEASE_VERSION
 
       - uses: actions/download-artifact@v7
         with:

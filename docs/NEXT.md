@@ -18,7 +18,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   in that repo's workflow). End-of-series gates are green: full workspace
   tests, clippy-new, cargo-deny and visual regression (80/80 after refreshing
   76 references).
-- Last slice: **8.9 music blocks plugin** — added `plugins/music.blocks/` to
+- Last slice: **Testable update versions** — when the updater is available,
+  Settings → System → **Test version (updates)** overrides the current version
+  used by update checks and the About row (validated; leading `v`/spaces
+  ignored; invalid values fall back to the compiled version), resets stale
+  update attempts, is persisted across restarts and is cleared automatically
+  right before installing an update. The **Release** workflow now accepts an
+  optional `version` input (MAJOR.MINOR.PATCH, validated in preflight) that
+  patches all package formats and `latest.json` for the run; locally
+  `aquilum-app/scripts/set-version.ps1` updates `core`/`native`/`android`
+  `Cargo.toml`, `package.json` and `Cargo.lock`. Documented in
+  [`RELEASE.md`](RELEASE.md). Updater/app/schema tests, i18n (2), `ui::lint`
+  (4) and health duplicates pass.
+- Previous slice: **8.9 music blocks plugin** - added `plugins/music.blocks/` to
   `32odin/milly-extras` (commit `e87448b`, pushed to `main`): fenced `tab`
   (tabs with `[Am]` chords and lyrics), `chords` (diagrams with high-fret
   windows and progressions), `drums` (step grid with accents/ghosts and beat

@@ -780,7 +780,9 @@
       "updatesByPackage": "Update a .deb or .rpm package through the package manager; only the AppImage updates itself",
       "updatesFailed": "Could not check: {{message}}",
       "updatesManualRequired": "Automatic update failed. Please download version {{version}} manually",
-      "downloadManual": "Download manually"
+      "downloadManual": "Download manually",
+      "testVersion": "Test version (updates)",
+      "testVersionHint": "Temporarily overrides the current version for update checks; leave empty for the real version. Used to test updates on installed builds."
     },
     "templates": {
       "section": "Note templates",

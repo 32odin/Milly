@@ -39,11 +39,11 @@ pub(super) fn newer(candidate: &str, current: &str) -> bool {
     version(candidate) > version(current)
 }
 
-pub(super) fn find() -> Result<Option<Release>, String> {
+pub(super) fn find(current: &str) -> Result<Option<Release>, String> {
     let agent = aquilum_core::web_agent::web_agent("updates");
     let manifest: serde_json::Value = serde_json::from_reader(agent.get(ENDPOINT).call().map_err(|e| e.to_string())?.into_reader()).map_err(|e| e.to_string())?;
     let version = manifest["version"].as_str().ok_or("в latest.json нет версии")?.to_owned();
-    if !newer(&version, env!("CARGO_PKG_VERSION")) {
+    if !newer(&version, current) {
         return Ok(None);
     }
     let target = target().ok_or("платформа не поддерживается")?;

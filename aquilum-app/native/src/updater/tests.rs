@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::updater::Attempt;
 use super::release::{ENDPOINT, PUBLIC_KEY, newer, verify};
 use super::{Status, Updater};
 
@@ -26,6 +27,39 @@ fn versions_compare_numerically() {
     assert!(newer("0.3.17", "0.3.16"));
     assert!(!newer("0.3.16-beta.1", "0.3.16"));
     assert!(newer("1.0.0", "0.9.9"));
+}
+
+#[test]
+fn test_version_override_is_validated_and_used_for_update_checks() {
+    assert_eq!(super::effective_version(""), super::actual_version());
+    assert_eq!(super::effective_version("   "), super::actual_version());
+    assert_eq!(super::effective_version("0.4.9"), "0.4.9");
+    assert_eq!(super::effective_version(" v0.4.9 "), "0.4.9");
+    assert_eq!(super::effective_version("0.4.9-beta.1"), "0.4.9-beta.1");
+    assert_eq!(super::effective_version("not-a-version"), super::actual_version());
+    assert_eq!(super::effective_version("1..2"), super::actual_version());
+    assert!(newer(super::actual_version(), &super::effective_version("0.0.1")));
+}
+
+#[test]
+fn updater_switches_version_override_and_clears_stale_attempts() {
+    let dir = tempfile::tempdir().unwrap();
+    let data_dir = dir.path().to_path_buf();
+    let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(|| {});
+    let updater = Updater::with_version(data_dir.clone(), Arc::clone(&wake), super::effective_version("0.4.9"));
+    assert_eq!(updater.current_version(), "0.4.9");
+    assert_eq!(updater.status(), Status::Idle);
+
+    updater.record_attempt("99.0.0", "https://example.com/setup.exe");
+    updater.record_attempt("99.0.0", "https://example.com/setup.exe");
+    let restarted = Updater::with_version(data_dir, wake, super::effective_version("0.4.9"));
+    assert!(matches!(restarted.status(), Status::ManualRequired { .. }));
+
+    assert!(restarted.set_version_override(""));
+    assert_eq!(restarted.current_version(), super::actual_version());
+    assert_eq!(restarted.status(), Status::Idle);
+    assert!(Attempt::load(&dir.path().to_path_buf()).is_none());
+    assert!(!restarted.set_version_override(""));
 }
 
 #[test]

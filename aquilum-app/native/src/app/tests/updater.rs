@@ -38,3 +38,47 @@ fn a_dismissed_update_leaves_only_the_settings_row() {
     h.app.rebuild(&mut h.root);
     assert!(h.app.update.bar.is_none(), "закрытая версия снова предложена");
 }
+
+#[test]
+fn test_version_override_applies_to_updater_and_about() {
+    use crate::ui::settings::schema::{blocks, Context, Section, Setter, Value};
+
+    let mut h = Harness::new();
+    let config = h.config();
+    let mut ctx = Context::new(1.0);
+    ctx.update = Some(crate::updater::Status::Idle);
+    let row = blocks(Section::System, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .find(|row| row.label == crate::i18n::t("settings.system.testVersion"))
+        .expect("System exposes the test version field");
+    let setter = row.setter.expect("test version row writes config");
+    assert!(matches!(setter, Setter::Config(_)));
+    h.app.apply(setter, Value::Text("0.4.9".into()));
+    assert_eq!(h.config().updates.version_override, "0.4.9");
+    assert_eq!(h.app.updater.current_version(), "0.4.9");
+
+    let expected = crate::i18n::t_with("settings.system.version", &[("version", "0.4.9")]);
+    assert!(
+        blocks(Section::System, &h.config(), &ctx)
+            .into_iter()
+            .flat_map(|block| block.rows)
+            .any(|row| row.label == expected),
+        "About shows the overridden version"
+    );
+
+    h.app.apply(setter, Value::Text(String::new()));
+    assert_eq!(h.app.updater.current_version(), crate::updater::actual_version());
+    let config = h.config();
+    assert!(config.updates.version_override.is_empty());
+}
+
+#[test]
+fn startup_uses_a_persisted_test_version_override() {
+    let h = Harness::new();
+    let mut config = h.config();
+    config.updates.version_override = "0.4.9".into();
+    h.app.workspace.core.settings.update_config(config).unwrap();
+    let h = h.restarted(1.0);
+    assert_eq!(h.app.updater.current_version(), "0.4.9");
+}

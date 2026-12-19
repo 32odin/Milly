@@ -30,27 +30,82 @@ pub enum Status {
     ManualRequired { version: String, url: String },
 }
 
-#[derive(Clone)]
-pub struct Updater {
-    data_dir: PathBuf,
-    status: Arc<Mutex<Status>>,
-    payload: Arc<Mutex<Option<(String, String, Vec<u8>)>>>,
-    wake: Arc<dyn Fn() + Send + Sync>,
-}
-
 pub const ASKS: bool = cfg!(target_os = "android");
 
 pub fn available() -> bool {
     (cfg!(feature = "installed") || ASKS) && apply::supported()
 }
 
+/// Version shown in update checks when no valid test override is configured.
+pub fn actual_version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
+
+/// Effective current version: a non-empty valid override, otherwise the
+/// compiled package version. Overrides are for testing updates on installed
+/// builds; leading spaces and `v` are ignored.
+pub fn effective_version(override_version: &str) -> String {
+    normalized_version(override_version).unwrap_or_else(|| actual_version().to_owned())
+}
+
+fn normalized_version(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let value = trimmed.strip_prefix(['v', 'V']).unwrap_or(trimmed);
+    if !value.starts_with(|c: char| c.is_ascii_digit()) {
+        return None;
+    }
+    if !value.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+')) {
+        return None;
+    }
+    if value.split(['.', '-', '+']).any(str::is_empty) {
+        return None;
+    }
+    Some(value.to_owned())
+}
+
+#[derive(Clone)]
+pub struct Updater {
+    data_dir: PathBuf,
+    version: Arc<Mutex<String>>,
+    status: Arc<Mutex<Status>>,
+    payload: Arc<Mutex<Option<(String, String, Vec<u8>)>>>,
+    wake: Arc<dyn Fn() + Send + Sync>,
+}
+
 impl Updater {
     pub fn new(data_dir: PathBuf, wake: Arc<dyn Fn() + Send + Sync>) -> Updater {
-        let status = match Attempt::check_on_start(&data_dir, env!("CARGO_PKG_VERSION")) {
+        Self::with_version(data_dir, wake, actual_version().to_owned())
+    }
+
+    pub fn with_version(data_dir: PathBuf, wake: Arc<dyn Fn() + Send + Sync>, version: String) -> Updater {
+        let status = match Attempt::check_on_start(&data_dir, &version) {
             Some(attempt) => Status::ManualRequired { version: attempt.version, url: attempt.url },
             None => Status::Idle,
         };
-        Updater { data_dir, status: Arc::new(Mutex::new(status)), payload: Arc::new(Mutex::new(None)), wake }
+        Updater { data_dir, version: Arc::new(Mutex::new(version)), status: Arc::new(Mutex::new(status)), payload: Arc::new(Mutex::new(None)), wake }
+    }
+
+    pub fn current_version(&self) -> String {
+        self.version.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Switch the version used for update checks. Returns `true` when it changed.
+    pub fn set_version_override(&self, override_version: &str) -> bool {
+        let next = effective_version(override_version);
+        {
+            let mut current = self.version.lock().unwrap_or_else(|e| e.into_inner());
+            if *current == next {
+                return false;
+            }
+            *current = next;
+        }
+        if !self.busy() {
+            Attempt::clear(&self.data_dir);
+            self.set(Status::Idle);
+        } else {
+            (self.wake)();
+        }
+        true
     }
 
     pub fn status(&self) -> Status {
@@ -71,7 +126,8 @@ impl Updater {
             return;
         }
         Attempt::clear(&self.data_dir);
-        self.run(|_| match find() {
+        let current = self.current_version();
+        self.run(move |_| match find(&current) {
             Ok(Some(release)) => Status::Available(release),
             Ok(None) => Status::Latest,
             Err(error) => Status::Failed(error),
@@ -94,8 +150,9 @@ impl Updater {
             Status::Available(release) => Some(release),
             _ => None,
         };
+        let current = self.current_version();
         self.run(move |this| {
-            let result = found.map_or_else(find, |release| Ok(Some(release))).and_then(|release| match release {
+            let result = found.map_or_else(|| find(&current), |release| Ok(Some(release))).and_then(|release| match release {
                 Some(release) => this.download(&release).map(|()| Some(release.version)),
                 None => Ok(None),
             });
