@@ -387,7 +387,21 @@ impl App {
                 profile.plugins.enabled.retain(|id| id != &info.id);
                 profile.plugins.disabled.retain(|id| id != &info.id);
                 if enabled {
-                    if !profile.plugins.enabled.is_empty() {
+                    if profile.plugins.enabled.is_empty() {
+                        if crate::vault_profile::default_off(&info.id) {
+                            // Turning on an opt-in plugin needs an explicit allowlist:
+                            // include every built-in currently enabled plus this one.
+                            profile.plugins.enabled = self
+                                .installed_plugins
+                                .iter()
+                                .filter(|plugin| plugin.source == crate::plugins::PluginSource::BuiltIn && plugin.enabled)
+                                .map(|plugin| plugin.id.clone())
+                                .collect();
+                            if !profile.plugins.enabled.iter().any(|id| id == &info.id) {
+                                profile.plugins.enabled.push(info.id.clone());
+                            }
+                        }
+                    } else {
                         profile.plugins.enabled.push(info.id.clone());
                     }
                 } else {

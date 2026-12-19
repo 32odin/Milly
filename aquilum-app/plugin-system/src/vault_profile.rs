@@ -41,6 +41,14 @@ pub struct Appearance {
     pub accent: Option<String>,
 }
 
+/// Built-ins that stay off until a vault explicitly opts in.
+pub const DEFAULT_OFF: &[&str] = &["milly.speech"];
+
+/// Whether `id` is a built-in that is disabled by default.
+pub fn default_off(id: &str) -> bool {
+    DEFAULT_OFF.contains(&id)
+}
+
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 pub struct Plugins {
     /// When non-empty, only these plugin ids activate.
@@ -57,7 +65,10 @@ impl Plugins {
         if self.disabled.iter().any(|known| known == id) {
             return false;
         }
-        self.enabled.is_empty() || self.enabled.iter().any(|known| known == id)
+        if !self.enabled.is_empty() {
+            return self.enabled.iter().any(|known| known == id);
+        }
+        !default_off(id)
     }
 }
 
@@ -128,15 +139,24 @@ mod tests {
     }
 
     #[test]
-    fn without_an_enabled_list_everything_except_disabled_runs() {
-        let profile = profile(
+    fn without_an_enabled_list_default_on_plugins_run_and_opt_in_ones_stay_off() {
+        let default = profile(
             r#"
             [plugins]
             disabled = ["milly.hello"]
             "#,
         );
-        assert!(profile.plugins.allows("milly.bases"));
-        assert!(!profile.plugins.allows("milly.hello"));
+        assert!(default.plugins.allows("milly.bases"));
+        assert!(!default.plugins.allows("milly.hello"));
+        assert!(!default.plugins.allows("milly.speech"), "Speech is opt-in by default");
+        let opted_in = profile(
+            r#"
+            [plugins]
+            enabled = ["milly.speech"]
+            "#,
+        );
+        assert!(opted_in.plugins.allows("milly.speech"));
+        assert!(!opted_in.plugins.allows("milly.bases"), "an explicit allowlist still restricts plugins");
     }
 
     #[test]

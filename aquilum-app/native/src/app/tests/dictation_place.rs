@@ -9,6 +9,7 @@ fn select(h: &mut Harness, anchor: usize, caret: usize) {
 }
 
 fn start_at(h: &mut Harness, note: std::path::PathBuf, anchor: usize, caret: usize) {
+    h.enable_speech();
     h.open(note);
     select(h, anchor, caret);
     h.app.dictate_here(&mut h.root);

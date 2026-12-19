@@ -4,6 +4,7 @@ use crate::ui::editor::TextEditor;
 use aquilum_core::speech::Update;
 
 pub(super) fn start(h: &mut Harness, note: std::path::PathBuf) {
+    h.enable_speech();
     h.open(note);
     let body = h.app.note_ids.as_ref().unwrap().body;
     body.edit(&mut h.root, |mut editor| {

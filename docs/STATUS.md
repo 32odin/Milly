@@ -104,6 +104,12 @@
   omit the `Counter` overlay even while `editor.show_counter` remains enabled;
   desktop keeps the saved setting behavior. Word-counter and `ui::lint` tests
   pass.
+- **Dictation off by default (8.10, 19.12.2026):** `milly.speech` is now in
+  `vault_profile::DEFAULT_OFF`; with an empty `enabled` list it stays off until
+  opted in, while explicit allowlists/disables keep their old meaning. The UI
+  toggle for an opt-in plugin writes an explicit allowlist containing the
+  currently active built-ins plus Speech. Default-off gating, opt-in
+  persistence, dictation/adaptive/profile tests and `ui::lint` pass.
 - **Daily notes folder (8.1, 19.12.2026):** `milly.daily-notes` registers a
   per-vault `daily.folder` plugin setting (default `Daily notes`, normalized
   with `aquilum_core::files::names::normalize_folder`) exposed on its built-in

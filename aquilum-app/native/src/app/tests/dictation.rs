@@ -24,6 +24,7 @@ fn the_dictation_capsule_floats_in_the_bottom_right_corner_and_setup_opens_model
     use crate::app::dictation::Control;
     if !aquilum_core::speech::supported() { return; }
     let mut h = Harness::new();
+    h.enable_speech();
     h.open(h.vault.path().join("a.md"));
     h.settle();
     let canvas = bounds(&h, h.app.note_ids.as_ref().unwrap().scroll.id());
@@ -50,6 +51,7 @@ fn the_word_counter_lifts_above_the_dictation_capsule() {
         a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
     };
     let mut h = Harness::new();
+    h.enable_speech();
     let note = h.vault.path().join("a.md");
     h.open(note.clone());
     h.settle();
@@ -196,6 +198,7 @@ fn closing_flushes_the_editor_and_undo_redo_survive_dictation() {
 fn refreshing_dictation_settings_keeps_an_open_microphone_menu_valid() {
     use crate::ui::settings::{Binding, controls::Changed};
     let mut h = Harness::new();
+    h.enable_speech();
     h.app.show_settings(&mut h.root, Section::Dictation);
     h.settle();
     let button = h.binding("microphone", |binding| matches!(binding, Binding::Dropdown { .. }));
@@ -254,6 +257,7 @@ fn a_phrase_joins_the_paragraph_of_its_source_and_a_new_source_opens_a_labeled_o
 #[test]
 fn quick_dictation_without_a_model_offers_the_download_instead_of_an_empty_note() {
     let mut h = Harness::new();
+    h.enable_speech();
     let a = h.vault.path().join("a.md");
     h.open(a.clone());
     h.quick_note(true);

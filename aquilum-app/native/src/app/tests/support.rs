@@ -66,6 +66,25 @@ impl Harness {
         path
     }
 
+    /// Opt the opt-in Speech plugin into a test vault.
+    pub(super) fn enable_speech(&mut self) {
+        if self.app.plugin_enabled("milly.speech") {
+            return;
+        }
+        let index = self
+            .app
+            .installed_plugins
+            .iter()
+            .position(|plugin| plugin.id == "milly.speech")
+            .expect("speech built-in is listed");
+        let effect = self.app.apply(
+            crate::ui::settings::schema::Setter::PluginEnabled(index),
+            crate::ui::settings::schema::Value::Bool(true),
+        );
+        self.app.finish(&mut self.root, effect);
+        self.deliver();
+    }
+
     pub(super) fn frame(&mut self, width: u16, height: u16, scale: f64) -> Renderer {
         let (layers, _) = self.root.redraw();
         render_full(&layers, width, height, scale)

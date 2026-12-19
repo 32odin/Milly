@@ -7,7 +7,7 @@ use crate::app::MenuCommand;
 #[test]
 fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
-    assert_eq!(h.app.plugin_registry.len(), 8);
+    assert_eq!(h.app.plugin_registry.len(), 7);
     assert_eq!(
         h.app.plugin_host.view_registry().for_slot(milly_api::Slot::Statusbar).count(),
         0,
@@ -47,14 +47,21 @@ fn the_builtin_plugins_activate_through_the_kernel() {
         "dataview-плагин не зарегистрировал рендерер"
     );
     assert!(
-        h.app
+        !h.app
             .plugin_host
             .commands()
             .list()
             .iter()
             .any(|spec| spec.id.as_str() == "speech.toggle"),
-        "speech plugin registered its commands"
+        "Speech is opt-in and has no commands until enabled"
     );
+    let speech = h
+        .app
+        .installed_plugins
+        .iter()
+        .find(|plugin| plugin.id == "milly.speech")
+        .expect("Speech is still listed in the plugin hub");
+    assert!(!speech.enabled, "Speech is disabled by default");
     assert!(
         h.app
             .plugin_host
@@ -86,7 +93,7 @@ fn a_vault_profile_selects_its_own_plugins_and_theme() {
     let scope = h.app.workspace.root.clone();
     h.app.load_scope(&mut h.root, scope);
 
-    assert_eq!(h.app.plugin_registry.len(), 7);
+    assert_eq!(h.app.plugin_registry.len(), 6);
     assert!(
         !h.app.plugin_host.block_renderers().can_render("math"),
         "the disabled plugin registered its renderer"
@@ -112,7 +119,7 @@ fn a_lua_pack_from_the_vault_registers_its_commands() {
 
     h.app.install_plugins();
 
-    assert_eq!(h.app.plugin_registry.len(), 9);
+    assert_eq!(h.app.plugin_registry.len(), 8);
     let result = h
         .app
         .plugin_host
@@ -852,7 +859,7 @@ fn a_vault_profile_reloads_live() {
 
     h.app.reload_vault_profile(&mut h.root);
 
-    assert_eq!(h.app.plugin_registry.len(), 7);
+    assert_eq!(h.app.plugin_registry.len(), 6);
     assert!(!crate::ui::theme::is_dark(), "the vault theme is not applied");
 }
 
@@ -1449,10 +1456,16 @@ fn the_builtin_plugins_group_lists_enabled_plugin_pages_and_opens_them() {
     };
     let sections = nav(&h);
     assert!(!sections.contains(&Section::BuiltinPlugins), "old built-in list is not a second navigation group");
-    assert!(sections.contains(&Section::Dictation), "enabled Speech exposes its settings page");
+    assert!(!sections.contains(&Section::Dictation), "Speech is off by default and hides its settings page");
     assert!(sections.contains(&Section::Reader), "enabled Books exposes its settings page");
     assert!(sections.contains(&Section::Plugins), "unified Plugins section stays in general settings");
 
+    let toggle = h.binding("the Speech built-in plugin switch", |binding| {
+        matches!(binding, Binding::Switch(Setter::PluginEnabled(index)) if *index == speech)
+    });
+    h.act(toggle, crate::ui::settings::controls::Changed::Bool(true));
+    assert!(h.app.plugin_enabled("milly.speech"));
+    assert!(nav(&h).contains(&Section::Dictation), "enabled Speech exposes its settings page");
     let toggle = h.binding("the Speech built-in plugin switch", |binding| {
         matches!(binding, Binding::Switch(Setter::PluginEnabled(index)) if *index == speech)
     });

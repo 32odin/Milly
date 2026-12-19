@@ -135,6 +135,7 @@ fn phone_settings_editor_scroll_shifts_pixels() {
 fn a_thumb_under_the_dictation_capsule_scrolls_without_traces_and_rests_without_repaint() {
     if !aquilum_core::speech::supported() { return; }
     let mut h = setup(FIXED, &plain_body(24));
+    h.enable_speech();
     let (width, height) = (f64::from(FIXED.width), f64::from(FIXED.height));
     let center = (width * 0.55, height * 0.5);
     let scroll = rect_of(&h, h.app.note_ids.as_ref().unwrap().scroll.id(), FIXED.scale);

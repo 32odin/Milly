@@ -14,13 +14,15 @@ fn set_plugin(h: &mut Harness, id: &str, enabled: bool) {
 }
 
 #[test]
-fn disabling_speech_hides_dictation_and_its_settings_page() {
+fn speech_is_disabled_by_default_and_can_be_opted_in() {
     let mut h = Harness::new();
     h.open(h.write_note("note.md", "text"));
-    assert!(h.app.plugin_enabled("milly.speech"));
+    assert!(!h.app.plugin_enabled("milly.speech"), "Speech is off by default");
+    assert!(
+        !h.app.plugin_host.commands().list().iter().any(|spec| spec.id.as_str() == "speech.toggle"),
+        "disabled Speech registers no commands"
+    );
 
-    set_plugin(&mut h, "milly.speech", false);
-    assert!(!h.app.plugin_enabled("milly.speech"));
     h.app.toggle_dictation(&mut h.root, "test");
     assert!(h.app.popup.is_none(), "a disabled Speech plugin must not open its model settings");
     assert!(!h.app.spoken.active(), "dictation cannot start while Speech is disabled");
@@ -39,6 +41,23 @@ fn disabling_speech_hides_dictation_and_its_settings_page() {
 
     set_plugin(&mut h, "milly.speech", true);
     assert!(h.app.plugin_enabled("milly.speech"));
+    assert!(
+        h.app.plugin_host.commands().list().iter().any(|spec| spec.id.as_str() == "speech.toggle"),
+        "enabling Speech registers its commands"
+    );
+    for id in ["milly.math", "milly.books", "milly.daily-notes"] {
+        assert!(h.app.plugin_enabled(id), "enabling opt-in Speech must keep {id} enabled");
+    }
+    let (profile, error) = crate::vault_profile::VaultProfile::load(Some(h.vault.path()));
+    assert_eq!(error, None);
+    assert!(profile.plugins.enabled.iter().any(|id| id == "milly.speech"), "the opt-in is persisted");
+    h.app.interface.set_settings_section("dictation");
+    h.app.open_settings(&mut h.root);
+    assert_eq!(h.section(), Some(Section::Dictation), "enabled Speech exposes its settings page");
+
+    set_plugin(&mut h, "milly.speech", false);
+    assert!(!h.app.plugin_enabled("milly.speech"));
+    assert!(!h.app.spoken.active());
 }
 
 #[test]
