@@ -55,7 +55,7 @@ jobs:
           cache-on-failure: true
 
       - name: Release build
-        if: ${{ !inputs.tests-only }}
+        if: ${{ !inputs['tests-only'] }}
         working-directory: aquilum-app
         run: cargo build --release -p aquilum-native --features installed
 
@@ -66,7 +66,7 @@ jobs:
           printf '# Проверка\n\nОбычный абзац с **жирным** и *курсивом*.\n\n- пункт\n- [ ] задача\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n```rust\nfn main() {}\n```\n' > "$RUNNER_TEMP/vault/Проверка.md"
 
       - name: Launch (Windows)
-        if: ${{ runner.os == 'Windows' && !inputs.tests-only }}
+        if: ${{ runner.os == 'Windows' && !inputs['tests-only'] }}
         shell: pwsh
         run: |
           $vault = "$env:RUNNER_TEMP\vault"
@@ -86,7 +86,7 @@ jobs:
           if (-not $ok) { exit 1 }
 
       - name: Launch (macOS)
-        if: ${{ runner.os == 'macOS' && !inputs.tests-only }}
+        if: ${{ runner.os == 'macOS' && !inputs['tests-only'] }}
         run: |
           cat > check.swift <<'EOF'
           import CoreGraphics
@@ -132,7 +132,7 @@ jobs:
           exit $status
 
       - name: Launch (Linux)
-        if: ${{ runner.os == 'Linux' && !inputs.tests-only }}
+        if: ${{ runner.os == 'Linux' && !inputs['tests-only'] }}
         run: |
           ldd ./.artifacts/cargo-native/release/aquilum-native | sort | tee shots/ldd.txt
           Xvfb :99 -screen 0 1366x768x24 &
