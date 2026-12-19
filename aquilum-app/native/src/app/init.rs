@@ -29,9 +29,7 @@ impl App {
         let (github_tx, github_rx) = channel();
         let workspace_wake = Arc::clone(&workspace.wake);
         let data_dir = workspace.data_dir.clone();
-        let update_settings = workspace.core.settings.get_config().updates;
-        let auto_update = update_settings.auto;
-        let update_version = crate::updater::effective_version(&update_settings.version_override);
+        let auto_update = workspace.core.settings.get_config().updates.auto;
         let (cache_count, cache_bytes) = crate::plugin_cache::PackageCache::new(&data_dir).count_size();
         let secrets = crate::secrets::open(&data_dir);
         let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
@@ -148,7 +146,7 @@ impl App {
             spoken: Default::default(),
             quick: Default::default(),
             keyboard: false,
-            updater: crate::updater::Updater::with_version(data_dir, Arc::clone(&workspace_wake), update_version),
+            updater: crate::updater::Updater::new(data_dir, Arc::clone(&workspace_wake)),
             update: Default::default(),
             notices: Default::default(),
             open_error: None,

@@ -74,20 +74,16 @@
   graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
   plugin (8.9, external Lua pack in `32odin/milly-extras`). Recommended order:
   8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2 → 8.6 → 8.9.
-- **Testable update versions (19.12.2026):** Settings → System now exposes a
-  `Test version (updates)` field when the updater is available; a valid
-  override changes the version used by update checks and the About row,
-  resets stale update attempts, persists across restarts and is cleared
-  automatically before installing an update (empty/invalid values use the
-  compiled version). The Release workflow accepts an optional
-  `version` MAJOR.MINOR.PATCH input validated in preflight; all package formats,
-  Android `versionName`/`versionCode` and `latest.json` use it without touching
-  the repository. Local builds can use `aquilum-app/scripts/set-version.ps1`
-  (updates `core`/`native`/`android` `Cargo.toml`, `package.json` and
-  `Cargo.lock`); the workflow and script were tested on a temporary copy and
-  documented in `docs/RELEASE.md`. Updater (12 passed, 1 ignored), app version
-  override/startup tests, schema tests (47), core (933), i18n (2), `ui::lint`
-  (4) and health duplicates pass.
+- **Testable update versions (19.12.2026):** the Release workflow accepts an
+  optional `version` MAJOR.MINOR.PATCH input validated in preflight; it patches
+  `core`/`native`/`android` `Cargo.toml`, `package.json` and `Cargo.lock` for
+  the run so all package formats, Android `versionName`/`versionCode` and
+  `latest.json` use that version without touching the repository. Locally,
+  `aquilum-app/scripts/set-version.ps1` performs the same update. This keeps
+  version testing in build/release tooling; no test-version control is exposed
+  in regular Settings. Workflow YAML validated, script verified on a temporary
+  copy, documented in `docs/RELEASE.md`; `ui::lint` (4) and health duplicates
+  pass.
 - **Music blocks plugin (8.9, 19.12.2026):** added external Lua pack
   `music.blocks` 0.1.0 to `32odin/milly-extras` under
   `plugins/music.blocks/` (commit `e87448b`, pushed to `main`): fenced `tab`

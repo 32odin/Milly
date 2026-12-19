@@ -130,31 +130,28 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
       public build for update, migration and installation smoke checks before
       any stable promise.
 
-## Testing updates with a custom version
+## Testing updates with a custom build version
 
-Two supported ways to exercise auto-updates on installed builds without
-editing the repository for every run:
+To exercise the signed auto-update path on installed builds, produce test
+packages with a distinct version without editing the repository:
 
-1. **Installed-build override.** When the updater is available (Windows, macOS,
-   AppImage, Android), open **Settings -> System -> Test version (updates)** and
-   enter an older version such as `0.4.9`. The About row and update checks use
-   that version immediately (leading whitespace/`v` is ignored; invalid values
-   fall back to the compiled version). Press **Check for updates** or restart
-   the app to run the real signed download/install path on each OS. Clear the
-   field to return to the compiled version; it is cleared automatically right
-   before an update is installed so the updated app does not offer the same
-   update again. `.deb`/`.rpm` installs do not self-update.
-2. **Custom test release build.** Run the **Release** workflow with the optional
-   `version` input (MAJOR.MINOR.PATCH, for example `0.5.1`). It patches the app
-   version for all runners without committing it: Windows NSIS, macOS app/DMG,
-   Linux AppImage/deb/rpm, Android `versionName`/`versionCode` and
-   `latest.json` carry that version. Locally run
-   `pwsh -NoProfile -ExecutionPolicy Bypass -File aquilum-app/scripts/set-version.ps1 -Version 0.5.1`
-   (updates `core`/`native`/`android` `Cargo.toml`, `package.json` and
-   `Cargo.lock`; review, commit or revert as appropriate). Publish the matching
-   GitHub Release/tag and verify that an installed older build offers and
-   installs it on each target system. For a real release, bump the repository
-   version and tag it instead of relying on a temporary override.
+- Run the **Release** workflow with the optional `version` input
+  (MAJOR.MINOR.PATCH, for example `0.5.1`). It patches the app version for all
+  runners without committing it: Windows NSIS, macOS app/DMG, Linux
+  AppImage/deb/rpm, Android `versionName`/`versionCode` and `latest.json` carry
+  that version.
+- Locally run
+  `pwsh -NoProfile -ExecutionPolicy Bypass -File aquilum-app/scripts/set-version.ps1 -Version 0.5.1`
+  (updates `core`/`native`/`android` `Cargo.toml`, `package.json` and
+  `Cargo.lock`; review, commit or revert as appropriate).
+- Publish the matching GitHub Release/tag and verify that an installed older
+  build offers and installs it on each target system (`.deb`/`.rpm` installs do
+  not self-update; Windows, macOS, AppImage and Android do). For a real release,
+  bump the repository version and tag it instead of relying on a temporary
+  override.
+
+Version overrides stay in the build/release tooling and are intentionally not
+exposed in Settings, keeping the regular user interface simple.
 
 ## Verification before publishing
 

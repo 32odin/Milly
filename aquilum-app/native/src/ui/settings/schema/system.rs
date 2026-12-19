@@ -36,13 +36,7 @@ fn blocks(config: &AppConfig, ctx: &Context, autostart: bool) -> Vec<Block> {
         Some(status) => {
             let auto = (!crate::updater::ASKS).then(|| row(t("settings.system.autoUpdate"), Some(t("settings.system.autoUpdateHint")), Control::Switch(config.updates.auto), |c, v| c.updates.auto = flag(v)));
             let manual = (crate::updater::ASKS || !config.updates.auto || matches!(status, Status::ManualRequired { .. })).then(|| update_row(status));
-            let test = row(
-                t("settings.system.testVersion"),
-                Some(t("settings.system.testVersionHint")),
-                Control::Text { value: config.updates.version_override.clone(), commit: true },
-                |c, v| c.updates.version_override = text(v),
-            );
-            auto.into_iter().chain(manual).chain([test]).collect()
+            auto.into_iter().chain(manual).collect()
         }
         None => {
             let reason = t(if cfg!(feature = "installed") { "settings.system.updatesByPackage" } else { "settings.system.updatesUnavailable" });
@@ -56,7 +50,6 @@ fn blocks(config: &AppConfig, ctx: &Context, autostart: bool) -> Vec<Block> {
             None => info(t("settings.system.launch"), Some(t("settings.system.launchUnavailable")), Control::Locked(false)),
         }],
     });
-    let version = crate::updater::effective_version(&config.updates.version_override);
     let about = Block {
         title: t("settings.system.about"),
         rows: vec![
@@ -66,7 +59,7 @@ fn blocks(config: &AppConfig, ctx: &Context, autostart: bool) -> Vec<Block> {
                 Control::Buttons(vec![Button::new(AUTHOR_URL.to_owned(), Action::OpenUrl(AUTHOR_URL.to_owned()))]),
             ),
             info(
-                t_with("settings.system.version", &[("version", version.as_str())]),
+                t_with("settings.system.version", &[("version", env!("CARGO_PKG_VERSION"))]),
                 Some(t("settings.system.versionHint")),
                 Control::Buttons(vec![Button::new(t("settings.system.repository"), Action::OpenUrl(REPOSITORY_URL.to_owned()))]),
             ),
@@ -87,20 +80,5 @@ mod tests {
         assert_eq!(titles(false).len(), 2);
         assert!(!titles(false).contains(&t("settings.system.autostart")));
         assert!(titles(true).contains(&t("settings.system.autostart")));
-    }
-
-    #[test]
-    fn update_checks_expose_the_test_version_override_row() {
-        let mut config = AppConfig::default();
-        config.updates.version_override = "0.4.9".into();
-        let mut ctx = Context::new(1.0);
-        ctx.update = Some(Status::Idle);
-        let rows: Vec<_> = blocks(&config, &ctx, false).into_iter().flat_map(|block| block.rows).collect();
-        let row = rows
-            .iter()
-            .find(|row| row.label == t("settings.system.testVersion"))
-            .expect("test version row");
-        assert!(matches!(&row.control, Control::Text { value, commit: true } if value == "0.4.9"));
-        assert!(rows.iter().any(|row| row.label == t_with("settings.system.version", &[("version", "0.4.9")])));
     }
 }

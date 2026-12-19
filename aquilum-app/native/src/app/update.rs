@@ -44,7 +44,6 @@ impl App {
         if !waiting && let Some((version, url, payload)) = self.updater.take_ready() {
             let _ = root.redraw();
             let mut closed = false;
-            self.clear_update_version_override();
             self.updater.record_attempt(&version, &url);
             match crate::updater::apply(&payload, || {
                 self.finish_dictation(root);
@@ -75,21 +74,6 @@ impl App {
     pub(in crate::app) fn show_manual_update_dialog(&mut self, root: &mut RenderRoot, version: &str, url: &str) {
         let description = t_with("update.manualDesc", &[("version", version)]);
         self.inform(root, Confirmed::ManualUpdate(url.to_owned()), &t("update.manualTitle"), &description, &t("update.download"), false);
-    }
-
-    /// A test version override must not survive an installed update, otherwise
-    /// the freshly updated app would keep offering the same update again.
-    fn clear_update_version_override(&mut self) {
-        let core = &self.workspace.core;
-        let mut config = core.settings.get_config();
-        if config.updates.version_override.is_empty() {
-            return;
-        }
-        config.updates.version_override.clear();
-        if let Err(error) = core.settings.update_config(config) {
-            report!("не удалось сбросить тестовую версию: {error}");
-        }
-        self.updater.set_version_override("");
     }
 }
 

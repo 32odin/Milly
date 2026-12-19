@@ -389,17 +389,11 @@ impl Default for FilesSettings {
 #[serde(rename_all = "camelCase", default)]
 pub struct UpdateSettings {
     pub auto: bool,
-    /// Test-only override for the current version used by update checks.
-    /// Empty means the compiled package version.
-    pub version_override: String,
 }
 
 impl Default for UpdateSettings {
     fn default() -> Self {
-        Self {
-            auto: true,
-            version_override: String::new(),
-        }
+        Self { auto: true }
     }
 }
 
