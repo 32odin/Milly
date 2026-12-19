@@ -16,6 +16,38 @@ fn typing_and_enter_build_paragraphs() {
 }
 
 #[test]
+fn android_ime_enter_commits_composition_and_continues_a_list() {
+    use masonry::core::{Ime, TextEvent};
+
+    let mut root = markdown_root("- ");
+    press(&mut root, Key::Named(NamedKey::End), command());
+    root.handle_text_event(TextEvent::Ime(Ime::Preedit("слово".into(), Some((10, 10)))));
+    let _ = root.redraw();
+    for event in [Ime::Preedit(String::new(), None), Ime::Commit("слово".into())] {
+        root.handle_text_event(TextEvent::Ime(event));
+    }
+    named(&mut root, NamedKey::Enter);
+    typing(&mut root, "дальше");
+    assert_eq!(text(&root), "- слово\n- дальше");
+}
+
+#[test]
+fn enter_adds_consecutive_lines_and_undoes_one_line_at_a_time() {
+    let mut root = root("");
+    typing(&mut root, "a");
+    named(&mut root, NamedKey::Enter);
+    named(&mut root, NamedKey::Enter);
+    typing(&mut root, "b");
+    assert_eq!(text(&root), "a\n\nb");
+    command_key(&mut root, "z");
+    assert_eq!(text(&root), "a\n\n");
+    command_key(&mut root, "z");
+    assert_eq!(text(&root), "a\n");
+    command_key(&mut root, "z");
+    assert_eq!(text(&root), "a");
+}
+
+#[test]
 fn backspace_at_paragraph_start_joins_paragraphs() {
     let mut root = root("один\nдва");
     press(&mut root, Key::Named(NamedKey::End), command());

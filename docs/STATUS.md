@@ -74,6 +74,14 @@
   graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
   plugin (8.9). Recommended order: 8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2
   → 8.6 → 8.9.
+- **First post-0.5.0 fix — 8.4 Enter on phone (19.12.2026):** Android
+  `ImeView.Connection` now commits `\n` through a shared `newline()` batch edit
+  (after `finishComposingText()`) for `KEYCODE_ENTER`, `KEYCODE_NUMPAD_ENTER`
+  and `performEditorAction`, so keyboards sending Enter as an editor action no
+  longer swallow it. Rust tests cover Android IME composition followed by Enter
+  with list continuation and line-by-line undo after Enter. `milly-ime`,
+  editor input/list/quote tests and Android Java compilation pass; on-device
+  smoke remains to be done.
 - **Release 0.5.0 Beta preparation:** Milly's first public release is chosen
   as `0.5.0` positioned as Beta. Versions are bumped in
   `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`

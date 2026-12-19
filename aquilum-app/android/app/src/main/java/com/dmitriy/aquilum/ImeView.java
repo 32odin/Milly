@@ -238,14 +238,27 @@ final class ImeView extends View {
             return onImeAction(id);
         }
 
+        private void newline() {
+            beginBatchEdit();
+            finishComposingText();
+            commitText("\n", 1);
+            endBatchEdit();
+        }
+
+        @Override
+        public boolean performEditorAction(int editorAction) {
+            // Multiline keyboards keep the enter key as an action even with
+            // IME_FLAG_NO_ENTER_ACTION; BaseInputConnection would swallow
+            // IME_ACTION_NONE without producing a key event.
+            newline();
+            return true;
+        }
+
         @Override
         public boolean sendKeyEvent(KeyEvent event) {
-            if (multiline && event.getKeyCode() == KeyEvent.KEYCODE_ENTER) {
+            if (event.getKeyCode() == KeyEvent.KEYCODE_ENTER || event.getKeyCode() == KeyEvent.KEYCODE_NUMPAD_ENTER) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                    beginBatchEdit();
-                    finishComposingText();
-                    commitText("\n", 1);
-                    endBatchEdit();
+                    newline();
                 }
                 return true;
             }
