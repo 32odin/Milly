@@ -13,8 +13,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   word/char counter, 8.7 outline jumps to heading, 8.8 note-link suggestions
   only after `[[`, 8.10 dictation plugin off by default;
   **P2** — 8.6 graphical YAML metadata editor in right panel, 8.9 music tabs/
-  drums/notes plugin. 8.4 is done; next are 8.8/8.1.
-- Last fix: **8.4 Enter on phone** — Android `ImeView.Connection` commits a
+  drums/notes plugin. 8.4 and 8.8 are done; next is 8.1.
+- Last fix: **8.8 note-link suggestions only after `[[`** — the editor no
+  longer opens implicit wiki-link suggestions for ordinary words matching note
+  titles; explicit `[[…` completion still inserts `[[…]]`, while frontmatter
+  and highlight suggestions are unchanged. Editor and app suggestion tests (14)
+  and `ui::lint` (4) pass.
+- Previous fix: **8.4 Enter on phone** — Android `ImeView.Connection` commits a
   newline for Enter/Numpad Enter and `performEditorAction` (including while
   composing), and Rust tests cover IME composition before Enter with list
   continuation and line-by-line undo; Android Java compiles and desktop Enter
@@ -435,8 +440,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
    migration smoke and Authenticode/notarization before wider stable
    distribution.
 3. **Next product/UI slice**: continue the first post-0.5.0 remarks batch in
-   [`BACKLOG.md`](BACKLOG.md) §8 — 8.4 (Enter on phone) is done; next are P1
-   items 8.8/8.1; P2 items 8.6 and 8.9 after the core fixes.
+   [`BACKLOG.md`](BACKLOG.md) §8 — 8.4 (Enter on phone) and 8.8 (note-link
+   suggestions) are done; next is P1 item 8.1; P2 items 8.6 and 8.9 after the
+   core fixes.
 4. **Test policy**: narrow per-slice checks; full workspace and visual
    regression at session/release gates or in CI. Use
    `just test-slice <crate> <filter>` and `just test-release`.

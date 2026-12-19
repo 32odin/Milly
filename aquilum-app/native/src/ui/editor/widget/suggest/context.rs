@@ -1,6 +1,6 @@
 use super::*;
 
-use milly_editor::suggest::{key_char, link_stop, word_char};
+use milly_editor::suggest::{key_char, link_stop};
 
 impl TextEditor {
     fn in_frontmatter(&self) -> bool {
@@ -79,16 +79,9 @@ impl TextEditor {
                 }
                 let after = self.doc.slice(caret..line_end);
                 let stop = link_stop(after);
-                return Some((line_start + open + OPEN.len(), caret + stop.unwrap_or(0), query.to_owned(), Source::Link { wrap: false, close: stop.is_none() }));
+                return Some((line_start + open + OPEN.len(), caret + stop.unwrap_or(0), query.to_owned(), Source::Link { close: stop.is_none() }));
             }
         }
-        if self.in_frontmatter() {
-            return None;
-        }
-        let start = before.char_indices().rev().take_while(|&(_, c)| word_char(c)).last().map(|(i, _)| i)?;
-        if before[..start].ends_with('#') {
-            return None;
-        }
-        Some((line_start + start, caret, before[start..].to_owned(), Source::Link { wrap: true, close: true }))
+        None
     }
 }

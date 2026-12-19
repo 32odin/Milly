@@ -76,6 +76,16 @@ fn choosing_a_title_in_a_plain_link_still_replaces_the_rest_of_the_title() {
 }
 
 #[test]
+fn a_plain_word_matching_a_note_title_does_not_offer_a_link() {
+    let (mut root, titles) = editor("");
+    typing(&mut root, "про");
+    assert!(
+        titles.0.lock().unwrap().iter().all(|shown| !shown),
+        "plain text must not open note-link suggestions before [["
+    );
+}
+
+#[test]
 fn nothing_is_suggested_while_the_caret_is_in_the_alias() {
     let source = "[[Заметки|Про]]";
     let (mut root, titles) = editor(source);

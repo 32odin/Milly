@@ -15,7 +15,7 @@ const CLOSE: &str = "]]";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Source {
-    Link { wrap: bool, close: bool },
+    Link { close: bool },
     Key,
     Value,
     Highlight { style: HighlightStyle },
@@ -24,7 +24,7 @@ enum Source {
 impl Source {
     fn lead(self) -> usize {
         match self {
-            Source::Link { wrap: false, .. } => OPEN.len(),
+            Source::Link { .. } => OPEN.len(),
             _ => 0,
         }
     }
@@ -224,13 +224,13 @@ impl TextEditor {
             return true;
         }
         let insert = match source {
-            Source::Link { wrap, close } => format!("{}{title}{}", if wrap { OPEN } else { "" }, if close { CLOSE } else { "" }),
+            Source::Link { close } => format!("{title}{}", if close { CLOSE } else { "" }),
             Source::Key => format!("{title}: "),
             Source::Value => title,
             Source::Highlight { .. } => unreachable!(),
         };
         self.take_compose();
-        let skip = matches!(source, Source::Link { close: false, .. }) && self.doc.after(to).starts_with(CLOSE);
+        let skip = matches!(source, Source::Link { close: false }) && self.doc.after(to).starts_with(CLOSE);
         let caret = from + insert.len() + if skip { CLOSE.len() } else { 0 };
         self.dispatch(vec![(from..to, insert)], Some((caret, caret)), Kind::Other);
         self.close_suggest();

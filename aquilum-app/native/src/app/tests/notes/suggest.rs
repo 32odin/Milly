@@ -54,7 +54,7 @@ fn a_word_still_being_composed_after_brackets_is_suggested_and_a_tap_links_it_wh
 }
 
 #[test]
-fn typing_suggests_notes_and_enter_links_them() {
+fn typing_suggests_notes_only_after_double_bracket_and_enter_links_them() {
     let mut h = Harness::new();
     let vault = h.vault.path().to_path_buf();
     std::fs::write(vault.join("Проектирование.md"), "x").unwrap();
@@ -62,40 +62,27 @@ fn typing_suggests_notes_and_enter_links_them() {
     std::fs::write(&note, "").unwrap();
     h.app.tree.paths_changed(&mut h.root, &[vault.join("Проектирование.md"), note.clone()]);
     h.open(note);
-    let _ = h.root.redraw();
-    let editor = h.app.editor_id().unwrap();
-    h.root.handle_text_event(TextEvent::WindowFocusChange(true));
-    h.root.focus_on(Some(editor));
+    let editor = h.focus_editor();
     let text = |h: &Harness| h.root.get_widget(editor).and_then(|w| w.downcast::<crate::ui::editor::TextEditor>()).unwrap().inner().text();
-    for round in ["", "[["] {
-        for ch in round.chars().chain("Прое".chars()) {
-            h.key(Key::Character(ch.to_string().into()), Modifiers::empty());
-        }
-        let mut shown = false;
-        for _ in 0..200 {
-            h.app.on_core_events(&mut h.root);
-            let _ = h.root.redraw();
-            if h.app.suggest_layer.is_some() {
-                shown = true;
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-        assert!(shown, "список подсказок не появился ({round:?}): {:?}", text(&h));
-        if let Ok(out) = std::env::var("AQ_OUT") {
-            let (layers, _) = h.root.redraw();
-            let mut r = crate::render::Renderer::new(2);
-            r.render(&layers, W as u16, H as u16, 1.0, theme::background()).unwrap();
-            std::fs::write(std::path::Path::new(&out).join(format!("suggest-{}.png", round.len())), r.png()).unwrap();
-        }
-        h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
-        let _ = h.root.redraw();
-        h.app.on_core_events(&mut h.root);
-        assert!(text(&h).ends_with("[[Проектирование]]"), "{:?}", text(&h));
-        assert!(h.app.suggest_layer.is_none(), "список не закрылся");
-        h.key(Key::Character(" ".into()), Modifiers::empty());
+
+    h.type_text("Прое");
+    h.step();
+    assert_eq!(text(&h), "Прое");
+    assert!(h.app.suggest_layer.is_none(), "plain word must not open note-link suggestions: {:?}", text(&h));
+
+    h.type_text("[[Прое");
+    assert!(h.wait_for(|h| h.app.suggest_layer.is_some()), "[[ must open note-link suggestions: {:?}", text(&h));
+    if let Ok(out) = std::env::var("AQ_OUT") {
+        let (layers, _) = h.root.redraw();
+        let mut r = crate::render::Renderer::new(2);
+        r.render(&layers, W as u16, H as u16, 1.0, theme::background()).unwrap();
+        std::fs::write(std::path::Path::new(&out).join("suggest-brackets.png"), r.png()).unwrap();
     }
-    assert_eq!(text(&h), "[[Проектирование]] [[Проектирование]] ");
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    let _ = h.root.redraw();
+    h.app.on_core_events(&mut h.root);
+    assert_eq!(text(&h), "Прое[[Проектирование]]");
+    assert!(h.app.suggest_layer.is_none(), "picking a suggestion closes the menu");
 }
 
 fn items(widget: masonry::core::WidgetRef<'_, dyn masonry::core::Widget>, out: &mut Vec<masonry::kurbo::Rect>) {

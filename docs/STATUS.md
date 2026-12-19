@@ -82,6 +82,12 @@
   with list continuation and line-by-line undo after Enter. `milly-ime`,
   editor input/list/quote tests and Android Java compilation pass; on-device
   smoke remains to be done.
+- **Note-link suggestions only after `[[` (8.8, 19.12.2026):** removed the
+  implicit whole-word `Source::Link { wrap: true }` suggestion path, so
+  ordinary words that match note titles no longer open the note-link menu;
+  explicit `[[…` completion still inserts `[[…]]`, and frontmatter/highlight
+  suggestions are untouched. Editor suggestion tests (5), app note suggestion
+  tests (9) and `ui::lint` (4) pass.
 - **Release 0.5.0 Beta preparation:** Milly's first public release is chosen
   as `0.5.0` positioned as Beta. Versions are bumped in
   `aquilum-app/{core,native,android}/Cargo.toml`, `aquilum-app/package.json`
