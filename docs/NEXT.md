@@ -27,10 +27,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 - Release preparation (20.12.2026): **Milly 0.5.1 Beta** is prepared with
   versions `0.5.1` in the package manifests/lock, `CHANGELOG.md`
   `[0.5.1] - 2026-12-20`, and curated GitHub notes in
-  `docs/RELEASE-NOTES-0.5.1.md`. Tagging `v0.5.1`, running the Release
-  workflow, publishing the GitHub Release and smoke-testing the published
-  artifacts await confirmation; Windows Authenticode and macOS
-  signing/notarization still need external certificates.
+  `docs/RELEASE-NOTES-0.5.1.md`. Release-candidate gates passed: full
+  `cargo test --workspace --locked`, `clippy-new`, `cargo-deny`, and CI
+  Visual regression (80/80), Docs checks and Dependency & license gates.
+  Tagging `v0.5.1`, running the Release workflow, publishing the GitHub
+  Release and smoke-testing the published artifacts await confirmation;
+  Windows Authenticode and macOS signing/notarization still need external
+  certificates.
 - Localization fixes (20.12.2026): untitled notes and folders follow the
   interface language (`Untitled.md` / `Без названия.md`); starter templates
   use localized `Links:` / `Ссылки:` headings and `book` / `книга` tags;
