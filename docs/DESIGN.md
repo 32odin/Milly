@@ -206,10 +206,14 @@ widgets.
   translucent viewport band when scrollable, click/drag to seek). Both use
   `bg_surface_overlay`/`border_subtle` panels, `text_tertiary`/`text_accent`
   ink and never cover the editor column; they hide in full-width mode or when
-  the margin cannot fit them. The note menu shows checked **Chapter outline**
-  and **Document map** toggles only in focus mode; both preferences default on
-  and persist in `interface.json`. The outline hides when the note has no
-  headings.
+  the margin cannot fit them. Both navigators share one group opacity
+  (`focus_nav_opacity`, default 60%, range 20-100% in 5% steps) so the note
+  text stays visually dominant. The note menu shows checked **Chapter outline**
+  and **Document map** toggles only in focus mode together with an inline
+  **Navigator opacity** slider row (`MenuSlider`, `MenuChoice::Slide`) that
+  updates the overlay live without closing the menu and shows its percentage
+  hint. All preferences persist in `interface.json`; old profiles get the
+  default values. The outline hides when the note has no headings.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

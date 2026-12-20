@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::ui::note::{FOCUS_NAV_OPACITY_DEFAULT, FOCUS_NAV_OPACITY_MAX, FOCUS_NAV_OPACITY_MIN};
+
 pub use graph::GraphPrefs;
 pub use screen::{Screen, WidthClass, drawer_width};
 
@@ -45,6 +47,7 @@ struct State {
     focus_mode: bool,
     focus_outline: bool,
     focus_map: bool,
+    focus_nav_opacity: f64,
     wide: bool,
     graph: GraphPrefs,
     dismissed_update: Option<String>,
@@ -66,6 +69,7 @@ impl Default for State {
             focus_mode: false,
             focus_outline: true,
             focus_map: true,
+            focus_nav_opacity: FOCUS_NAV_OPACITY_DEFAULT,
             wide: false,
             graph: GraphPrefs::default(),
             dismissed_update: None,
@@ -102,6 +106,7 @@ impl Interface {
         if !(MIN_SCALE..=MAX_SCALE).contains(&state.scale) {
             state.scale = 1.0;
         }
+        state.focus_nav_opacity = normalize_opacity(state.focus_nav_opacity);
         Interface { path, state, screen: Screen::default() }
     }
 
@@ -205,6 +210,18 @@ impl Interface {
         self.save();
     }
 
+    pub fn focus_nav_opacity(&self) -> f64 {
+        self.state.focus_nav_opacity
+    }
+
+    pub fn set_focus_nav_opacity(&mut self, opacity: f64) {
+        let opacity = normalize_opacity(opacity);
+        if opacity != self.state.focus_nav_opacity {
+            self.state.focus_nav_opacity = opacity;
+            self.save();
+        }
+    }
+
     pub fn wide(&self) -> bool {
         self.state.wide
     }
@@ -235,5 +252,13 @@ impl Interface {
     fn save(&self) {
         let (path, state) = (self.path.clone(), self.state.clone());
         crate::disk::run(move || crate::state_file::save(&path, &state, "состояние интерфейса"));
+    }
+}
+
+fn normalize_opacity(opacity: f64) -> f64 {
+    if opacity.is_finite() {
+        opacity.clamp(FOCUS_NAV_OPACITY_MIN, FOCUS_NAV_OPACITY_MAX)
+    } else {
+        FOCUS_NAV_OPACITY_DEFAULT
     }
 }

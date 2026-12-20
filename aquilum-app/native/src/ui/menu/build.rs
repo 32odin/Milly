@@ -1,5 +1,5 @@
 use aquilum_core::text::matcher::{IGNORE_CASE, Matcher};
-use masonry::core::{NewWidget, WidgetId};
+use masonry::core::{NewWidget, Widget, WidgetId};
 use masonry::kurbo::{Rect, Size};
 use masonry::peniko::Color;
 use masonry::properties::types::CrossAxisAlignment;
@@ -7,8 +7,9 @@ use masonry::widgets::Flex;
 
 use super::item::{Kind, MenuItem};
 use super::layer::Search;
+use super::slider::MenuSlider;
 use super::sub::{Sub, Submenu, panel, searched};
-use super::{Entry, Menu, icons};
+use super::{Entry, Menu, SliderEntry, icons};
 use crate::ui::handle::Handle;
 use crate::ui::scroll::ScrollArea;
 use crate::ui::tokens::size;
@@ -25,18 +26,25 @@ pub(super) struct Row {
     checked: Option<bool>,
     swatch: Option<Color>,
     submenu: bool,
+    slider: Option<SliderEntry>,
 }
 
-pub(super) fn lay<'a>(rows: &'a [Row], order: &'a [usize], query: &str, checked: Option<usize>, current: Option<usize>, kind: impl Fn(usize) -> Kind + 'a) -> impl Iterator<Item = (bool, NewWidget<MenuItem>)> + 'a {
+pub(super) fn lay<'a>(rows: &'a [Row], order: &'a [usize], query: &str, checked: Option<usize>, current: Option<usize>, kind: impl Fn(usize) -> Kind + 'a) -> impl Iterator<Item = (bool, NewWidget<dyn Widget>)> + 'a {
     let matcher = Matcher::new(query.trim(), IGNORE_CASE);
     let checkable = checked.is_some() || rows.iter().any(|row| row.checked.is_some());
     order.iter().enumerate().map(move |(at, &index)| {
         let row = &rows[index];
-        let selected = row.checked.unwrap_or(checked == Some(index));
-        let mut item = MenuItem::new(index, &row.label, row.icon, row.disabled, selected, checkable, kind(index), row.shortcut.as_deref(), row.swatch);
-        item.set_initial_current(current == Some(at));
-        item.found = (!matcher.is_empty()).then(|| matcher.first(&row.label)).flatten();
-        (matcher.is_empty() && at > 0 && row.divided, NewWidget::new(item))
+        let item = match row.slider {
+            Some(slider) => MenuSlider::new(index, &row.label, slider.value, slider.min, slider.max, slider.step, row.disabled).erased(),
+            None => {
+                let selected = row.checked.unwrap_or(checked == Some(index));
+                let mut item = MenuItem::new(index, &row.label, row.icon, row.disabled, selected, checkable, kind(index), row.shortcut.as_deref(), row.swatch);
+                item.set_initial_current(current == Some(at));
+                item.found = (!matcher.is_empty()).then(|| matcher.first(&row.label)).flatten();
+                NewWidget::new(item).erased()
+            }
+        };
+        (matcher.is_empty() && at > 0 && row.divided, item)
     })
 }
 
@@ -104,9 +112,10 @@ impl Menu {
                 checked: item.checked,
                 swatch: item.swatch,
                 submenu: item.submenu,
+                slider: item.slider,
             })
             .collect();
-        let enabled: Vec<usize> = rows.iter().enumerate().filter(|(_, row)| !row.disabled).map(|(index, _)| index).collect();
+        let enabled: Vec<usize> = rows.iter().enumerate().filter(|(_, row)| !row.disabled && row.slider.is_none()).map(|(index, _)| index).collect();
         let order: Vec<usize> = (0..rows.len()).collect();
         let kind = |index: usize| {
             if rows[index].submenu {

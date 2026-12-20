@@ -148,7 +148,7 @@ impl App {
                     root.focus_on(Some(dialog.layer));
                     self.popup = Some(Popup::Settings { dialog, menu: None });
                 }
-                None | Some(MenuChoice::Hover(_) | MenuChoice::Sub(..) | MenuChoice::CloseSub | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open) => {
+                None | Some(MenuChoice::Slide(..) | MenuChoice::Hover(_) | MenuChoice::Sub(..) | MenuChoice::CloseSub | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open) => {
                     self.popup = Some(Popup::Settings { dialog, menu: Some(menu) });
                 }
             }

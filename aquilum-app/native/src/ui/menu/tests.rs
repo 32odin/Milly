@@ -1,9 +1,10 @@
-use masonry::app::RenderRoot;
-use masonry::core::{Widget, WidgetRef};
+use masonry::app::{RenderRoot, RenderRootSignal};
+use masonry::core::keyboard::{Key, Modifiers, NamedKey};
+use masonry::core::{PointerEvent, Widget, WidgetRef};
 use masonry::kurbo::{Axis, Point, Rect, Size};
 
 use super::item::MenuItem;
-use super::{Entry, Menu};
+use super::{Entry, Menu, MenuChoice};
 use crate::ui::tokens::size;
 use crate::ui::widgets::{Rule, beside};
 
@@ -250,4 +251,46 @@ fn entries_render_shortcuts_checked_marks_and_compact_menu_rows() {
     assert_eq!(size::MENU_ROW_HEIGHT, 28.0);
     assert_eq!(size::SUGGEST_ROW_HEIGHT, 28.0);
     assert!(Menu::chosen(&root, layer).is_none());
+}
+
+#[test]
+fn menu_slider_rows_take_pointer_and_keyboard_input_without_being_selected_as_items() {
+    let _theme = crate::ui::theme::test_lock();
+    let entries = [Entry::new("Opacity").slider(0.5, 0.2, 1.0, 0.05), Entry::new("Done")];
+    let menu = Menu::entries("demo", &entries);
+    let layer = menu.id();
+    let (mut root, signals) = crate::test_dir::watched(menu.erased(), 320, 220);
+    let _ = root.redraw();
+    let frame = Menu::slider_bounds(&root, layer).expect("slider row");
+    let x0 = frame.x0 + size::SIZE_12 / 2.0;
+    let x1 = frame.x1 - size::SIZE_12 / 2.0;
+    let x = x0 + (x1 - x0) * 0.75;
+    let mut state = crate::test_dir::pointer_at(x, frame.center().y, 1.0);
+    root.handle_pointer_event(crate::test_dir::moved(crate::test_dir::MOUSE, state.clone()));
+    root.handle_pointer_event(PointerEvent::Down(crate::test_dir::primary(state.clone())));
+    state.buttons.remove(masonry::core::PointerButton::Primary);
+    root.handle_pointer_event(PointerEvent::Up(crate::test_dir::primary(state)));
+    let _ = root.redraw();
+    let slides = |signals: &crate::test_dir::Signals| -> Vec<(usize, f64)> {
+        std::mem::take(&mut *signals.borrow_mut())
+            .into_iter()
+            .filter_map(|signal| match signal {
+                RenderRootSignal::Action(action, _) => action.downcast_ref::<MenuChoice>().and_then(|choice| match choice {
+                    MenuChoice::Slide(index, value) => Some((*index, *value)),
+                    _ => None,
+                }),
+                _ => None,
+            })
+            .collect()
+    };
+    let clicked = slides(&signals);
+    assert!(clicked.iter().any(|&(index, value)| index == 0 && (value - 0.8).abs() < 0.001), "clicking the track emits the snapped value: {clicked:?}");
+    assert_eq!(Menu::chosen(&root, layer), None);
+    Menu::step(&mut root, layer, true);
+    assert_eq!(Menu::chosen(&root, layer), Some(1), "keyboard navigation skips the slider row");
+
+    crate::test_dir::key(&mut root, Key::Named(NamedKey::ArrowLeft), Modifiers::empty());
+    let _ = root.redraw();
+    let keyed = slides(&signals);
+    assert!(keyed.iter().any(|&(index, value)| index == 0 && (value - 0.75).abs() < 0.001), "left arrow decreases the slider: {keyed:?}");
 }

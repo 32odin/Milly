@@ -54,12 +54,18 @@ impl App {
         self.sync_focus_nav(root);
     }
 
+    pub fn set_focus_nav_opacity(&mut self, root: &mut RenderRoot, opacity: f64) {
+        self.interface.set_focus_nav_opacity(opacity);
+        self.sync_focus_nav(root);
+    }
+
     fn sync_focus_nav(&mut self, root: &mut RenderRoot) {
         let Some(ids) = &self.note_ids else { return };
         let state = FocusNavState {
             focus: self.interface.focus_mode(),
             outline: self.interface.focus_outline(),
             map: self.interface.focus_map(),
+            opacity: self.interface.focus_nav_opacity(),
         };
         ids.focus_nav.layer.edit(root, |mut layer| FocusNavLayer::set_state(&mut layer, state));
     }

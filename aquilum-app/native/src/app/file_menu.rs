@@ -336,7 +336,7 @@ impl App {
         mark_trigger(root, button, false);
         Some(match choice {
             MenuChoice::Item(index) => Some(*index),
-            MenuChoice::Dismissed | MenuChoice::Hover(_) | MenuChoice::Sub(..) | MenuChoice::CloseSub | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open => None,
+            MenuChoice::Dismissed | MenuChoice::Slide(..) | MenuChoice::Hover(_) | MenuChoice::Sub(..) | MenuChoice::CloseSub | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open => None,
         })
     }
 
@@ -376,7 +376,7 @@ impl App {
                             return self.file_command(root, command, targets, clicked, tab);
                         }
                     }
-                    MenuChoice::Dismissed | MenuChoice::Hover(_) | MenuChoice::CloseSub | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open => {}
+                    MenuChoice::Dismissed | MenuChoice::Slide(..) | MenuChoice::Hover(_) | MenuChoice::CloseSub | MenuChoice::Next | MenuChoice::Previous | MenuChoice::Open => {}
                 }
             }
             Some(Popup::Confirm(dialog, then)) => self.on_confirm(root, dialog, then, id, action),
@@ -443,6 +443,16 @@ impl App {
     fn on_menu(&mut self, root: &mut RenderRoot, layer: WidgetId, commands: Vec<MenuCommand>, id: WidgetId, action: &ErasedAction) -> Outcome {
         match action.downcast_ref::<MenuChoice>() {
             Some(&MenuChoice::Item(item)) => self.menu_choice(root, layer, &commands, item),
+            Some(&MenuChoice::Slide(index, value)) => {
+                if let Some(&MenuCommand::Note(
+                    crate::app::note_page::menu::NoteCommand::FocusOpacity,
+                )) = commands.get(index)
+                {
+                    self.set_focus_nav_opacity(root, value);
+                }
+                self.popup = Some(Popup::Menu { layer, commands });
+                Outcome::default()
+            }
             Some(MenuChoice::Hover(index)) => {
                 if root.get_widget(layer).is_some_and(|menu| menu.downcast::<crate::ui::menu::Menu>().is_some_and(|menu| menu.inner().has_sub(*index))) {
                     root.edit_widget(layer, |mut menu| crate::ui::menu::Menu::show_sub(&mut menu.downcast(), *index));

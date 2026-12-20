@@ -31,12 +31,19 @@ pub struct OutlineHeading {
     pub end: usize,
 }
 
+/// Opacity range and defaults for the focus-mode navigators.
+pub const FOCUS_NAV_OPACITY_MIN: f64 = 0.2;
+pub const FOCUS_NAV_OPACITY_MAX: f64 = 1.0;
+pub const FOCUS_NAV_OPACITY_STEP: f64 = 0.05;
+pub const FOCUS_NAV_OPACITY_DEFAULT: f64 = 0.6;
+
 /// What the note page should show in focus mode.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FocusNavState {
     pub focus: bool,
     pub outline: bool,
     pub map: bool,
+    pub opacity: f64,
 }
 
 impl Default for FocusNavState {
@@ -45,6 +52,7 @@ impl Default for FocusNavState {
             focus: false,
             outline: true,
             map: true,
+            opacity: FOCUS_NAV_OPACITY_DEFAULT,
         }
     }
 }
@@ -89,7 +97,7 @@ fn paint_panel(painter: &mut Painter<'_>, bounds: Rect) {
     let shape = RoundedRect::from_rect(bounds, size::RADIUS_XL);
     painter.fill(shape, tm.bg_surface_overlay).draw();
     painter
-        .stroke(&shape, &Stroke::new(size::BORDER_1), tm.border_subtle)
+        .stroke(shape, &Stroke::new(size::BORDER_1), tm.border_subtle)
         .draw();
 }
 
@@ -553,7 +561,7 @@ impl Widget for Minimap {
             painter.fill(viewport, tm.bg_accent_subtle).draw();
             painter
                 .stroke(
-                    &viewport,
+                    viewport,
                     &Stroke::new(size::BORDER_1),
                     tm.border_accent_subtle,
                 )
@@ -625,9 +633,20 @@ impl FocusNavLayer {
 
     pub fn set_state(this: &mut WidgetMut<'_, Self>, state: FocusNavState) {
         if this.widget.state != state {
+            let relayout = this.widget.state.focus != state.focus
+                || this.widget.state.outline != state.outline
+                || this.widget.state.map != state.map;
             this.widget.state = state;
-            this.ctx.request_layout();
+            this.ctx.set_opacity(state.opacity.clamp(0.0, 1.0) as f32);
+            if relayout {
+                this.ctx.request_layout();
+            }
         }
+    }
+
+    #[cfg(test)]
+    pub fn opacity(&self) -> f64 {
+        self.state.opacity
     }
 
     pub fn set_outline(
@@ -666,8 +685,12 @@ impl Widget for FocusNavLayer {
     type Action = masonry::core::NoAction;
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        if matches!(event, Update::FontsChanged) {
-            ctx.request_layout();
+        match event {
+            Update::WidgetAdded => {
+                ctx.set_opacity(self.state.opacity.clamp(0.0, 1.0) as f32);
+            }
+            Update::FontsChanged => ctx.request_layout(),
+            _ => {}
         }
     }
 

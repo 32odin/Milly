@@ -72,6 +72,7 @@ impl App {
                 focus: self.interface.focus_mode(),
                 outline: self.interface.focus_outline(),
                 map: self.interface.focus_map(),
+                opacity: self.interface.focus_nav_opacity(),
             },
             headings: if self.interface.focus_mode() { self.focus_headings() } else { Vec::new() },
             compact: self.compact(),

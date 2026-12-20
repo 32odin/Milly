@@ -5,6 +5,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Focus navigator opacity (20.12.2026): focus-mode outline and document map
+  render through one group opacity (`focus_nav_opacity`, default 60%, range
+  20-100% in 5% steps) so the note text stays dominant. Focus mode's note menu
+  now includes a compact inline **Navigator opacity** slider (`MenuSlider` row
+  with `MenuChoice::Slide`) that updates the navigator layer live without
+  closing the menu and shows a percentage hint. Preferences persist in
+  `interface.json`, values clamp to the range and old profiles get the 60%
+  default. Tests: `app::tests::focus_nav` 4 (menu slider pointer + live layer
+  opacity + persistence/clamping + old profile defaults), `ui::menu::tests` 13
+  (new slider pointer/keyboard/skipped-by-list-navigation test), existing
+  `focus_mode` 4/5, `notes::menu` 14, `wide` 5/6, `ui::lint` 4 and
+  duplicate-code health pass. Focus visual references were refreshed.
 - Focus-mode navigators (20.12.2026): focus mode now fills its free margins
   with two restrained translucent overlays. On the left, a chapter outline
   (`ui::note::focus_nav::OutlineNav`) lists headings with indentation, active

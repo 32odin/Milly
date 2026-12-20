@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Focus navigator opacity (20.12.2026):** focus-mode outline and document map
+  share a group opacity (`focus_nav_opacity`, default 60%, 20-100% in 5%
+  steps, persisted in `interface.json`). The focus-mode note menu includes a
+  live inline **Navigator opacity** slider (`MenuSlider`/`MenuChoice::Slide`)
+  that keeps the menu open while dragging. Covered by `app::tests::focus_nav`
+  and `ui::menu::tests`; focus visual references refreshed.
 - **Focus-mode navigators (20.12.2026):** focus mode uses its free side
   margins for a translucent chapter outline on the left and a miniature
   document map with viewport band on the right; both are clickable/navigable

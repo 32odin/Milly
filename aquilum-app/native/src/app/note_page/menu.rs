@@ -8,6 +8,7 @@ use crate::ui::book::CoverAction;
 use crate::ui::editor::{Mode, TextEditor};
 use crate::ui::icons;
 use crate::ui::menu::{Entry, Menu};
+use crate::ui::note::{FOCUS_NAV_OPACITY_MAX, FOCUS_NAV_OPACITY_MIN, FOCUS_NAV_OPACITY_STEP};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(in crate::app) enum NoteCommand {
@@ -18,6 +19,7 @@ pub(in crate::app) enum NoteCommand {
     ReadingMode,
     FocusOutline,
     FocusMap,
+    FocusOpacity,
     Reading,
     BookNote,
     ExportPdf,
@@ -33,7 +35,7 @@ pub(in crate::app) enum NoteCommand {
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 18] = [
+const NOTE_COMMANDS: [NoteCommand; 19] = [
     NoteCommand::Undo,
     NoteCommand::Redo,
     NoteCommand::Wide,
@@ -41,6 +43,7 @@ const NOTE_COMMANDS: [NoteCommand; 18] = [
     NoteCommand::ReadingMode,
     NoteCommand::FocusOutline,
     NoteCommand::FocusMap,
+    NoteCommand::FocusOpacity,
     NoteCommand::ExportPdf,
     NoteCommand::ExportHtml,
     NoteCommand::ExportDocx,
@@ -64,6 +67,7 @@ impl NoteCommand {
             NoteCommand::ReadingMode => (t(if mode == Mode::Reading { "editor.editMode" } else { "editor.readingMode" }), if mode == Mode::Reading { icons::PENCIL } else { icons::BOOK_OPEN }),
             NoteCommand::FocusOutline => (t("editor.focusOutline"), icons::TABLE_OF_CONTENTS),
             NoteCommand::FocusMap => (t("editor.focusMap"), icons::PANEL_RIGHT),
+            NoteCommand::FocusOpacity => (t("editor.focusOpacity"), icons::SETTINGS_2),
             NoteCommand::Reading => (t("reader.settings"), icons::SETTINGS_2),
             NoteCommand::BookNote => (t(if noted { "reader.openNote" } else { "reader.createNote" }), icons::FILE_TEXT),
             NoteCommand::ExportPdf => (t("editor.exportPdf"), icons::FILE_TEXT),
@@ -90,7 +94,7 @@ impl App {
         let focus = self.interface.focus_mode();
         let shown = |command: NoteCommand| {
             let transfer = matches!(command, NoteCommand::TransferMove | NoteCommand::TransferCopy);
-            let focus_only = matches!(command, NoteCommand::FocusOutline | NoteCommand::FocusMap);
+            let focus_only = matches!(command, NoteCommand::FocusOutline | NoteCommand::FocusMap | NoteCommand::FocusOpacity);
             !((compact && command == NoteCommand::Wide)
                 || (!crate::system::DESKTOP && command == NoteCommand::Reveal)
                 || (transfer && !transferable)
@@ -155,10 +159,14 @@ impl App {
                     (MenuCommand::Note(NoteCommand::Redo), _) | (MenuCommand::Cover(_), MenuCommand::Note(_)) | (MenuCommand::Note(NoteCommand::Close), MenuCommand::Plugin(_))
                 )
         };
+        let opacity = self.interface.focus_nav_opacity();
         let entries: Vec<Entry<'_>> = items
             .iter()
             .enumerate()
             .map(|(index, (command, (label, icon), disabled))| {
+                if matches!(command, MenuCommand::Note(NoteCommand::FocusOpacity)) {
+                    return Entry::new(label).divided(divided(index)).slider(opacity, FOCUS_NAV_OPACITY_MIN, FOCUS_NAV_OPACITY_MAX, FOCUS_NAV_OPACITY_STEP);
+                }
                 let entry = Entry::new(label).icon(*icon).disabled(*disabled).divided(divided(index));
                 match command {
                     MenuCommand::Note(NoteCommand::FocusOutline) => entry.checked(self.interface.focus_outline()),
@@ -195,6 +203,7 @@ impl App {
             (NoteCommand::ReadingMode, _) => self.toggle_reading_mode(root),
             (NoteCommand::FocusOutline, _) => self.toggle_focus_outline(root),
             (NoteCommand::FocusMap, _) => self.toggle_focus_map(root),
+            (NoteCommand::FocusOpacity, _) => {}
             (NoteCommand::Reading, _) => self.show_settings(root, crate::ui::settings::schema::Section::Reader),
             (NoteCommand::BookNote, _) => return self.open_book_note(root),
             (NoteCommand::ExportPdf, _) => self.export_pdf(root),

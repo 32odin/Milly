@@ -187,6 +187,17 @@ impl Menu {
     }
 
     #[cfg(test)]
+    pub fn slider_bounds(root: &RenderRoot, layer: WidgetId) -> Option<Rect> {
+        fn walk(widget: masonry::core::WidgetRef<'_, dyn Widget>) -> Option<Rect> {
+            if widget.downcast::<super::slider::MenuSlider>().is_some() {
+                return Some(widget.ctx().border_box() + widget.ctx().window_transform().translation());
+            }
+            widget.children().into_iter().find_map(walk)
+        }
+        walk(root.get_widget(layer)?)
+    }
+
+    #[cfg(test)]
     pub fn swatches(root: &RenderRoot, layer: WidgetId) -> Vec<Option<masonry::peniko::Color>> {
         fn walk(widget: masonry::core::WidgetRef<'_, dyn Widget>, out: &mut Vec<Option<masonry::peniko::Color>>) {
             if let Some(item) = widget.downcast::<MenuItem>() {
