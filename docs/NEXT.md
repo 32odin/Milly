@@ -30,9 +30,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   use localized `Links:` / `Ссылки:` headings and `book` / `книга` tags;
   **Insert book** uses a localized placeholder; the crash dialog uses
   localized title and copied/not-copied restart prompts. Save/read/graph
-  errors, startup errors and updater manifest/install errors also resolve from
-  en/ru locale keys. Covered by `file_ops`, tree toolbar, starter, editor menu,
-  crash dialog and error-locale tests.
+  errors, startup errors, updater manifest/install errors, Android
+  startup/update/document errors, external API errors and PDF export errors
+  also resolve from en/ru locale keys. Covered by `file_ops`, tree toolbar,
+  starter, editor menu, crash dialog and error-locale tests; Android library
+  cross-check passes.
 - Android icon follow-up (20.12.2026): Android 13+ themed icons are supported
   through `mipmap-anydpi-v33/ic_launcher.xml` and the glyph-only
   `drawable/ic_launcher_monochrome.xml` layer; API 26–32 still use the v26

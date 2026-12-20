@@ -103,6 +103,11 @@
   in-app window icon (`assets/icon-64.png`, `assets/icon.ico`) and branding
   previews/README logo (`docs/assets/branding`). Android adaptive layers use
   the same composition; all icon sizes and alpha corners were verified.
+- **Localized Android, API and PDF error messages (20.12.2026):** Android
+  startup/update/document errors use `error.android.*`, external API errors use
+  `error.api.*`, and PDF export failures use `pdfExport.errors.*` in both
+  languages; the locale-key test covers them and Android `cargo ndk check -p
+  aquilum-android --lib` passes.
 - **Localized user-facing error messages (20.12.2026):** save panic/read
   interruption/graph read errors, startup data-dir and event-loop errors, and
   updater manifest/install errors now resolve through `error.*`,

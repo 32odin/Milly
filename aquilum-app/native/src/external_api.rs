@@ -70,7 +70,8 @@ pub fn call(data_dir: &Path, method: &str, arguments: &str) -> String {
         Err(error) => failure(&error),
     };
     if reply.len() > REPLY_LIMIT {
-        return failure(&format!("Ответ больше {} КБ и не помещается в вызов Android: сузьте запрос", REPLY_LIMIT / 1024));
+        let limit = (REPLY_LIMIT / 1024).to_string();
+        return failure(&crate::i18n::t_with("error.api.replyTooLarge", &[("limit", &limit)]));
     }
     reply
 }
@@ -81,12 +82,18 @@ fn failure(error: &str) -> String {
 
 fn invoke(data_dir: &Path, method: &str, arguments: &str) -> Result<Value, String> {
     match method {
-        "" => return Err("Не указан метод".into()),
+        "" => return Err(crate::i18n::t("error.api.missingMethod")),
         "api_info" => return Ok(json!({ "authority": "dev.milly.app.api", "package": "dev.milly.app" })),
         "list_tools" => return Ok(json!({ "tools": aquilum_core::mcp::tool_definitions() })),
         _ => {}
     }
-    let arguments: Value = if arguments.trim().is_empty() { json!({}) } else { serde_json::from_str(arguments).map_err(|error| format!("Некорректный JSON аргументов: {error}"))? };
+    let arguments: Value = if arguments.trim().is_empty() {
+        json!({})
+    } else {
+        serde_json::from_str(arguments).map_err(|error| {
+            crate::i18n::t_with("error.api.invalidArguments", &[("message", &error.to_string())])
+        })?
+    };
     let mut state = state();
     if let Some(live) = state.live.upgrade() {
         drop(state);
@@ -95,7 +102,11 @@ fn invoke(data_dir: &Path, method: &str, arguments: &str) -> Result<Value, Strin
     if state.headless.is_none() {
         state.headless = Some(open_headless(data_dir)?);
     }
-    let headless = state.headless.as_ref().map(Arc::clone).ok_or("Ядро не открылось")?;
+    let headless = state
+        .headless
+        .as_ref()
+        .map(Arc::clone)
+        .ok_or_else(|| crate::i18n::t("error.api.coreNotOpened"))?;
     let result = run(&headless, method, &arguments);
     state.used = Some(Instant::now());
     result
@@ -103,7 +114,7 @@ fn invoke(data_dir: &Path, method: &str, arguments: &str) -> Result<Value, Strin
 
 fn run(core: &Core, method: &str, arguments: &Value) -> Result<Value, String> {
     if !core.settings.get_config().mcp.apps {
-        return Err("Доступ для приложений выключен: включите его в настройках Milly, раздел MCP".into());
+        return Err(crate::i18n::t("error.api.appsDisabled"));
     }
     core.settle();
     aquilum_core::mcp::invoke(core, method, arguments)

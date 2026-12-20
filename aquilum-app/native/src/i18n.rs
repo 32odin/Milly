@@ -25,7 +25,19 @@ mod tests {
             "error.readInterrupted",
             "error.dataDirMissing",
             "error.eventLoopFailed",
+            "error.android.dataDir",
+            "error.android.eventLoop",
+            "error.android.noUpdateFile",
+            "error.android.installer",
+            "error.android.document",
+            "error.api.replyTooLarge",
+            "error.api.missingMethod",
+            "error.api.invalidArguments",
+            "error.api.coreNotOpened",
+            "error.api.appsDisabled",
             "graph.errors.readFailed",
+            "pdfExport.errors.noScene",
+            "pdfExport.errors.pageSize",
             "update.errors.missingVersion",
             "update.errors.unsupportedPlatform",
             "update.errors.missingBuild",
@@ -44,6 +56,14 @@ mod tests {
             t_with("update.errors.missingBuild", &[("target", "windows-x86_64")]),
             "latest.json has no build for windows-x86_64"
         );
+        assert_eq!(
+            t_with("error.android.eventLoop", &[("message", "boom")]),
+            "event loop failed: boom"
+        );
+        assert_eq!(
+            t_with("error.api.replyTooLarge", &[("limit", "512")]),
+            "The reply is larger than 512 KB and does not fit into an Android call: narrow the request"
+        );
         set_language("ru");
         for (key, value) in &english {
             let russian = t(key);
@@ -53,6 +73,14 @@ mod tests {
         assert_eq!(
             t_with("update.errors.missingBuild", &[("target", "windows-x86_64")]),
             "в latest.json нет сборки для windows-x86_64"
+        );
+        assert_eq!(
+            t_with("error.android.eventLoop", &[("message", "boom")]),
+            "цикл событий: boom"
+        );
+        assert_eq!(
+            t_with("error.api.replyTooLarge", &[("limit", "512")]),
+            "Ответ больше 512 КБ и не помещается в вызов Android: сузьте запрос"
         );
     }
 }

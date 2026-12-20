@@ -1130,6 +1130,20 @@
     "readInterrupted": "reading was interrupted",
     "dataDirMissing": "user data folder was not found",
     "eventLoopFailed": "the event loop failed: {{message}}",
+    "android": {
+      "dataDir": "app data folder is missing",
+      "eventLoop": "event loop failed: {{message}}",
+      "noUpdateFile": "update file is missing",
+      "installer": "installer did not open",
+      "document": "document did not open"
+    },
+    "api": {
+      "replyTooLarge": "The reply is larger than {{limit}} KB and does not fit into an Android call: narrow the request",
+      "missingMethod": "Method is not specified",
+      "invalidArguments": "Invalid arguments JSON: {{message}}",
+      "coreNotOpened": "The core did not open",
+      "appsDisabled": "App access is disabled: enable it in Milly settings, MCP section"
+    },
     "title": "The editor crashed",
     "hint": "The text below can be selected and copied (Ctrl+C).",
     "copy": "Copy",
@@ -1178,7 +1192,11 @@
   "pdfExport": {
     "saving": "Saving the PDF",
     "failed": "The PDF was not saved",
-    "retry": "Try again"
+    "retry": "Try again",
+    "errors": {
+      "noScene": "the note scene is missing",
+      "pageSize": "invalid page size"
+    }
   },
   "share": {
     "saving": "Saving what you shared",
