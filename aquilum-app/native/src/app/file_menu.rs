@@ -515,6 +515,7 @@ impl App {
             Some(&MenuCommand::Book(command)) => self.book_command(root, command),
             Some(&MenuCommand::Slash { editor, slash, index }) => self.slash_command(root, editor, slash, index),
             Some(&MenuCommand::Format { editor, command }) => self.format_command(root, editor, command),
+            Some(&MenuCommand::PropertyKey(key)) => self.choose_property_key(root, key),
             None => {}
         }
         Outcome::default()

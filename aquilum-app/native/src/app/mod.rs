@@ -152,6 +152,7 @@ pub(in crate::app) enum MenuCommand {
     Book(book::BookCommand),
     Slash { editor: WidgetId, slash: usize, index: usize },
     Format { editor: WidgetId, command: editor_requests::FormatCommand },
+    PropertyKey(&'static str),
 }
 
 #[derive(Default)]

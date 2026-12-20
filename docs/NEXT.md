@@ -24,6 +24,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   0.5.0 NSIS package and relaunched as 0.5.0. Only distribution
   signing/notarization remains from the 0.5.0 checklist in
   [`RELEASE.md`](RELEASE.md); release 0.5.1 preparation is tracked below.
+- Compact properties panel (20.12.2026): the right-panel Properties editor
+  now renders compact two-column rows with a property icon + raw YAML key on
+  the left and the value control on the right. The add form has a predefined
+  property-name picker (`tags`, `aliases`, `cssclasses`, `created`, `updated`,
+  `type`, `category`, `summary`, `status`, `author`, `source`, `rating`,
+  `rating_strength`, `pages`, `read_percent`, cover/book keys) plus manual
+  custom-name entry; `tags` render as palette-tinted removable chips,
+  `aliases` and other YAML lists as neutral removable chips with an inline
+  add-item field. Editing, validation, duplicate/alias checks, frontmatter
+  preservation/order and undo remain covered by all 10 properties panel tests;
+  `ui::lint` (4/4) passes and the light/dark `panel-properties` visual
+  references were refreshed. Not tagged or released yet.
 - Release preparation (20.12.2026): **Milly 0.5.1 Beta** is prepared with
   versions `0.5.1` in the package manifests/lock, `CHANGELOG.md`
   `[0.5.1] - 2026-12-20`, and curated GitHub notes in

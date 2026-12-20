@@ -1,8 +1,10 @@
 use super::*;
 use super::super::support::texts;
+use crate::app::MenuCommand;
 use masonry::core::WidgetId;
 use crate::i18n::t;
 use crate::ui::editor::{TextAction, TextEditor};
+use crate::ui::menu::MenuChoice;
 use crate::ui::settings::controls::Changed;
 use crate::ui::widgets::Pressed;
 
@@ -27,6 +29,28 @@ fn input(h: &Harness, key: &str) -> WidgetId {
         .find(|(_, name)| name == key)
         .map(|(id, _)| *id)
         .unwrap_or_else(|| panic!("no property input for {key}"))
+}
+
+fn list_input(h: &Harness, key: &str) -> WidgetId {
+    h.app
+        .properties
+        .bindings()
+        .list_inputs
+        .iter()
+        .find(|(_, name)| name == key)
+        .map(|(id, _)| *id)
+        .unwrap_or_else(|| panic!("no list property input for {key}"))
+}
+
+fn remove_chip(h: &Harness, key: &str, index: usize) -> WidgetId {
+    h.app
+        .properties
+        .bindings()
+        .removes
+        .iter()
+        .find(|(_, name, at)| name == key && *at == index)
+        .map(|(id, _, _)| *id)
+        .unwrap_or_else(|| panic!("no chip {index} for {key}"))
 }
 
 fn value(h: &Harness, key: &str) -> String {
@@ -66,55 +90,141 @@ fn panel_labels(h: &Harness) -> Vec<String> {
     texts(h.root.get_widget(body).expect("panel body"))
 }
 
+fn collect_chips(widget: masonry::core::WidgetRef<'_, dyn masonry::core::Widget>, out: &mut Vec<String>) {
+    if let Some(chip) = widget.downcast::<crate::ui::widgets::Chip>() {
+        out.push(chip.inner().label().to_owned());
+    }
+    for child in widget.children() {
+        collect_chips(child, out);
+    }
+}
+
+fn chips(h: &Harness) -> Vec<String> {
+    let body = h.app.chrome.as_ref().expect("chrome").panel_parts.body.id();
+    let mut out = Vec::new();
+    collect_chips(h.root.get_widget(body).expect("panel body"), &mut out);
+    out
+}
+
 #[test]
 fn properties_panel_renders_known_labels_types_and_aliases() {
     let mut h = Harness::new();
-    let source = "---\ncover: true\nrating: 4.5\ncreated: 2026-12-19\ntags: [a, b]\nsource: \"[[Note]]\"\nPage_cover: pattern:weave\nBook_cover: Files/cover.png\nПуть к файлу: Books/a.epub\ncustom_key: value\n---\nBody";
+    let source = "---\ncover: true\nrating: 4.5\ncreated: 2026-12-19\ntags: [a, b]\naliases: [One, Two]\nsource: \"[[Note]]\"\nPage_cover: pattern:weave\nBook_cover: Files/cover.png\nПуть к файлу: Books/a.epub\ncustom_key: value\n---\nBody";
     let note = h.write_note("props.md", source);
     show(&mut h, note);
 
     for key in [
-        "cover",
         "rating",
         "created",
-        "tags",
         "source",
         "Page_cover",
         "Book_cover",
         "Путь к файлу",
         "custom_key",
     ] {
-        if key == "cover" {
-            switch(&h, key);
-        } else {
-            input(&h, key);
-        }
+        input(&h, key);
     }
+    switch(&h, "cover");
+    list_input(&h, "tags");
+    list_input(&h, "aliases");
+
     assert_eq!(value(&h, "Page_cover"), "pattern:weave");
     assert_eq!(value(&h, "Book_cover"), "Files/cover.png");
     assert_eq!(value(&h, "Путь к файлу"), "Books/a.epub");
-    assert_eq!(value(&h, "tags"), "a, b");
+    assert_eq!(chips(&h), ["a", "b", "One", "Two"]);
 
     let labels = panel_labels(&h);
     for key in [
-        "properties.field.pageCover",
-        "properties.field.bookCover",
-        "properties.field.bookFile",
-        "properties.kind.bool",
-        "properties.kind.number",
-        "properties.kind.date",
-        "properties.kind.list",
-        "properties.kind.link",
-        "properties.kind.text",
+        "cover",
+        "rating",
+        "created",
+        "tags",
+        "aliases",
+        "source",
+        "Page_cover",
+        "Book_cover",
+        "Путь к файлу",
+        "custom_key",
     ] {
-        assert!(
-            labels.iter().any(|label| label.contains(&t(key))),
-            "missing localized label/type {key}: {labels:?}"
-        );
+        assert!(labels.iter().any(|label| label == key), "missing property key {key}: {labels:?}");
     }
     assert!(labels.iter().any(|label| label == &t("properties.title")));
-    assert!(labels.iter().any(|label| label.contains("custom_key")));
     h.snapshot("properties.png");
+}
+
+#[test]
+fn properties_panel_adds_and_removes_tag_and_alias_chips() {
+    let mut h = Harness::new();
+    let source = "---\ntags: moc, git\naliases: [Карта заметок]\n---\nBody";
+    let note = h.write_note("props.md", source);
+    show(&mut h, note);
+    assert_eq!(chips(&h), ["moc", "git", "Карта заметок"]);
+
+    let second = remove_chip(&h, "tags", 1);
+    h.act(second, Pressed);
+    assert_eq!(h.app.text.to_string(), "---\ntags: [moc]\naliases: [Карта заметок]\n---\nBody");
+    assert_eq!(chips(&h), ["moc", "Карта заметок"]);
+
+    let tags = list_input(&h, "tags");
+    h.act(tags, TextAction::Entered("rust, moc".into()));
+    assert_eq!(h.app.text.to_string(), "---\ntags: [moc, rust]\naliases: [Карта заметок]\n---\nBody");
+    assert_eq!(chips(&h), ["moc", "rust", "Карта заметок"]);
+
+    let aliases = list_input(&h, "aliases");
+    h.act(aliases, TextAction::Entered("Оглавление".into()));
+    assert_eq!(
+        h.app.text.to_string(),
+        "---\ntags: [moc, rust]\naliases: [Карта заметок, Оглавление]\n---\nBody"
+    );
+
+    h.act(remove_chip(&h, "tags", 1), Pressed);
+    h.act(remove_chip(&h, "tags", 0), Pressed);
+    assert_eq!(h.app.text.to_string(), "---\ntags: []\naliases: [Карта заметок, Оглавление]\n---\nBody");
+    assert!(chips(&h).iter().all(|chip| chip != "moc" && chip != "rust"));
+}
+
+#[test]
+fn property_name_picker_offers_common_names_and_keeps_custom_input() {
+    let mut h = Harness::new();
+    let note = h.write_note("props.md", "Body");
+    show(&mut h, note);
+    let add = h.app.properties.bindings().add[0];
+    h.act(add, Pressed);
+    let picker = h.app.properties.bindings().key_menu.expect("property picker");
+    h.act(picker, Pressed);
+    let Some(Popup::Menu { layer, commands }) = &h.app.popup else { panic!("property picker menu did not open") };
+    let layer = *layer;
+    assert!(commands.iter().any(|command| matches!(command, MenuCommand::PropertyKey("tags"))));
+    let tags = commands.iter().position(|command| matches!(command, MenuCommand::PropertyKey("tags"))).expect("tags preset");
+    h.act(layer, MenuChoice::Item(tags));
+    assert!(!matches!(h.app.popup, Some(Popup::Menu { .. })), "picker closes after choosing a key");
+    let key_field = h.app.properties.bindings().new_key.expect("new key field");
+    let value_field = h.app.properties.bindings().new_value.expect("new value field");
+    assert_eq!(field_text(&h, key_field), "tags");
+    assert_eq!(h.root.focused_widget(), Some(value_field), "focus moves to the value after picking a name");
+    set_text(&mut h, value_field, "moc, git");
+    let submit = h.app.properties.bindings().submit.expect("submit");
+    h.act(submit, Pressed);
+    assert_eq!(h.app.text.to_string(), "---\ntags: [moc, git]\n---\nBody");
+
+    let add = h.app.properties.bindings().add[0];
+    h.act(add, Pressed);
+    let picker = h.app.properties.bindings().key_menu.expect("property picker");
+    h.act(picker, Pressed);
+    let Some(Popup::Menu { commands, .. }) = &h.app.popup else { panic!("property picker menu did not open again") };
+    assert!(
+        !commands.iter().any(|command| matches!(command, MenuCommand::PropertyKey("tags"))),
+        "existing property names are not offered again"
+    );
+    assert!(commands.iter().any(|command| matches!(command, MenuCommand::PropertyKey("aliases"))));
+    h.escape();
+    let key_field = h.app.properties.bindings().new_key.expect("new key field");
+    let value_field = h.app.properties.bindings().new_value.expect("new value field");
+    set_text(&mut h, key_field, "my_field");
+    set_text(&mut h, value_field, "custom");
+    let submit = h.app.properties.bindings().submit.expect("submit");
+    h.act(submit, Pressed);
+    assert_eq!(h.app.text.to_string(), "---\ntags: [moc, git]\nmy_field: custom\n---\nBody");
 }
 
 #[test]
@@ -185,14 +295,14 @@ fn properties_panel_preserves_comments_order_and_unknown_keys() {
     let cover = switch(&h, "cover");
     h.act(cover, Changed::Bool(false));
     assert!(h.app.text.to_string().contains("cover: false"));
-    let tags = input(&h, "tags");
+    let tags = list_input(&h, "tags");
     h.act(tags, TextAction::Entered("x, y".into()));
-    assert!(h.app.text.to_string().contains("tags: [x, y]"));
+    assert!(h.app.text.to_string().contains("tags: [a, b, x, y]"));
     let remove = delete(&h, "type");
     h.act(remove, Pressed);
     assert_eq!(
         h.app.text.to_string(),
-        "---\n# keep this comment\ncustom:\n  nested: 1\nauthor: Bob\ncover: false\ntags: [x, y]\n---\nBody"
+        "---\n# keep this comment\ncustom:\n  nested: 1\nauthor: Bob\ncover: false\ntags: [a, b, x, y]\n---\nBody"
     );
 
     let add = h.app.properties.bindings().add[0];
@@ -205,7 +315,7 @@ fn properties_panel_preserves_comments_order_and_unknown_keys() {
     h.act(submit, Pressed);
     assert_eq!(
         h.app.text.to_string(),
-        "---\n# keep this comment\ncustom:\n  nested: 1\nauthor: Bob\ncover: false\ntags: [x, y]\nrating: 5\n---\nBody"
+        "---\n# keep this comment\ncustom:\n  nested: 1\nauthor: Bob\ncover: false\ntags: [a, b, x, y]\nrating: 5\n---\nBody"
     );
 }
 

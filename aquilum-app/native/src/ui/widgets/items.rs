@@ -9,6 +9,7 @@ use masonry::core::{
 use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Axis, Point, RoundedRect, Size};
 use masonry::layout::{LenReq, Length};
+use masonry::peniko::Color;
 
 use crate::ui::icons::{self, Icon};
 use crate::ui::icons::logos::Logo;
@@ -145,28 +146,45 @@ pub struct Chip {
     tail: Option<Icon>,
     warning: bool,
     badge: Option<ChipTone>,
+    tint: Option<(Color, Color)>,
+    link: bool,
     line: text::Line,
     press: Option<Press>,
 }
 
 impl Chip {
     pub fn new(label: &str, selected: bool) -> NewWidget<Self> {
-        NewWidget::new(Chip { label: label.to_owned(), selected, icon: None, tail: None, warning: false, badge: None, line: text::Line::default(), press: Some(Press::default()) })
+        NewWidget::new(Chip { label: label.to_owned(), selected, icon: None, tail: None, warning: false, badge: None, tint: None, link: false, line: text::Line::default(), press: Some(Press::default()) })
     }
 
     /// Non-interactive warning pill used inside the dictation capsule.
     pub fn warning(icon: Icon, label: String) -> NewWidget<Self> {
-        NewWidget::new(Chip { label, selected: false, icon: Some(icon), tail: None, warning: true, badge: None, line: text::Line::default(), press: None })
+        NewWidget::new(Chip { label, selected: false, icon: Some(icon), tail: None, warning: true, badge: None, tint: None, link: false, line: text::Line::default(), press: None })
     }
 
     /// Interactive accent pill with a trailing arrow, used to open a background note.
     pub fn link(label: String) -> NewWidget<Self> {
-        NewWidget::new(Chip { label, selected: true, icon: None, tail: Some(icons::ARROW_RIGHT), warning: false, badge: None, line: text::Line::default(), press: Some(Press::default()) })
+        NewWidget::new(Chip { label, selected: true, icon: None, tail: Some(icons::ARROW_RIGHT), warning: false, badge: None, tint: None, link: true, line: text::Line::default(), press: Some(Press::default()) })
     }
 
     /// Non-interactive status pill for settings and plugin rows.
     pub fn badge(label: &str, tone: ChipTone) -> NewWidget<Self> {
-        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: None, warning: false, badge: Some(tone), line: text::Line::default(), press: None })
+        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: None, warning: false, badge: Some(tone), tint: None, link: false, line: text::Line::default(), press: None })
+    }
+
+    /// Interactive neutral pill with a trailing remove cross, used for list property values.
+    pub fn removable(label: &str) -> NewWidget<Self> {
+        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: Some(icons::X), warning: false, badge: None, tint: None, link: false, line: text::Line::default(), press: Some(Press::default()) })
+    }
+
+    /// Interactive colored pill with a trailing remove cross, used for tag values.
+    pub fn tinted(label: &str, fill: Color, ink: Color) -> NewWidget<Self> {
+        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: Some(icons::X), warning: false, badge: None, tint: Some((fill, ink)), link: false, line: text::Line::default(), press: Some(Press::default()) })
+    }
+
+    #[cfg(test)]
+    pub fn label(&self) -> &str {
+        &self.label
     }
 
     fn interactive(&self) -> bool {
@@ -228,7 +246,9 @@ impl Widget for Chip {
         let t = theme::current();
         let bounds = ctx.content_box();
         let active = self.press.as_ref().is_some_and(|press| press.down) || (self.interactive() && ctx.is_hovered());
-        let (fill, ink, icon_ink) = if let Some(tone) = self.badge {
+        let (fill, ink, icon_ink) = if let Some((fill, ink)) = self.tint {
+            (fill, ink, ink)
+        } else if let Some(tone) = self.badge {
             match tone {
                 ChipTone::Success => (t.bg_success_subtle, t.text_success, t.icon_success),
                 ChipTone::Danger => (t.bg_danger_subtle, t.text_danger, t.icon_danger),
@@ -272,7 +292,7 @@ impl Widget for Chip {
     }
 
     fn accessibility_role(&self) -> Role {
-        if self.tail.is_some() {
+        if self.link {
             Role::Link
         } else if self.interactive() {
             Role::Button

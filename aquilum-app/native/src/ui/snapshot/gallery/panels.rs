@@ -43,18 +43,18 @@ fn properties(scene: &Scene) {
     let mut p = parts("# Заметка");
     p.panel_mode = Mode::Properties;
     let (mut root, chrome) = open_parts(Some(scene.vault), scene.data, p);
-    let row = |key: &str, label: &str, kind_key: &str, kind: FieldKind, value: &str| PropertyItem {
+    let row = |key: &str, kind: FieldKind, value: &str, list: Option<&[&str]>| PropertyItem {
         key: key.into(),
-        title: crate::i18n::t(label),
-        subtitle: format!("{key} · {}", crate::i18n::t(kind_key)),
         kind,
         value: value.into(),
+        list: list.map(|items| items.iter().map(|item| (*item).to_owned()).collect()),
     };
     let fields = [
-        row("status", "properties.field.status", "properties.kind.text", FieldKind::Text, "draft"),
-        row("cover", "properties.field.cover", "properties.kind.bool", FieldKind::Bool, "true"),
-        row("tags", "properties.field.tags", "properties.kind.list", FieldKind::List, "fiction, classic"),
-        row("Page_cover", "properties.field.pageCover", "properties.kind.text", FieldKind::Text, "pattern:weave"),
+        row("status", FieldKind::Text, "draft", None),
+        row("cover", FieldKind::Bool, "true", None),
+        row("tags", FieldKind::List, "fiction, classic", Some(&["fiction", "classic"])),
+        row("aliases", FieldKind::List, "Карта заметок, Оглавление", Some(&["Карта заметок", "Оглавление"])),
+        row("Page_cover", FieldKind::Text, "pattern:weave", None),
     ];
     let model = PropertiesModel { fields: &fields, add_open: false, new_key: "", new_value: "", error: None, editable: true };
     let (body, _) = backlinks::properties_body(model);

@@ -410,6 +410,9 @@
   --q-list-callout-info: var(--q-teal-600);
   --q-list-callout-success: var(--q-green-700);
   --q-list-callout-muted: var(--q-gray-500);
+  --q-property-key-width: 7rem;
+  --q-property-add-width: 6rem;
+  --q-property-tag-alpha: 0.16;
 }
 
 [data-theme="dark"] {

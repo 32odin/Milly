@@ -5,11 +5,12 @@ use aquilum_core::search::fields::{note_fields, FieldKind};
 use masonry::app::RenderRoot;
 use masonry::core::{ErasedAction, WidgetId};
 
-use super::super::App;
+use super::super::{App, MenuCommand, Popup};
 use crate::frontmatter;
 use crate::links::Mode;
 use crate::ui::backlinks::{self, PropertiesModel, PropertyBindings, PropertyItem};
 use crate::ui::editor::{TextAction, TextEditor};
+use crate::ui::search::Placeholder;
 use crate::ui::settings::controls::{Changed, Committed};
 use crate::ui::widgets::{Pressed, Slot};
 
@@ -56,51 +57,52 @@ impl PropertyPanel {
     }
 }
 
-fn kind_label(kind: FieldKind) -> String {
-    let key = match kind {
-        FieldKind::Text => "properties.kind.text",
-        FieldKind::Number => "properties.kind.number",
-        FieldKind::Bool => "properties.kind.bool",
-        FieldKind::List => "properties.kind.list",
-        FieldKind::Date => "properties.kind.date",
-        FieldKind::Link => "properties.kind.link",
-    };
-    crate::i18n::t(key)
+fn is_tags_key(key: &str) -> bool {
+    frontmatter::is_key(key, frontmatter::TAGS)
 }
 
-fn title(key: &str) -> String {
-    let mappings: [(&str, &str); 14] = [
-        (frontmatter::BOOK_COVER, "properties.field.bookCover"),
-        (frontmatter::BOOK_FILE, "properties.field.bookFile"),
-        (frontmatter::PAGE_COVER, "properties.field.pageCover"),
-        (frontmatter::PAGE_COVER_POSITION, "properties.field.pageCoverPosition"),
-        (frontmatter::COVER, "properties.field.cover"),
-        (frontmatter::TYPE, "properties.field.type"),
-        (frontmatter::TAGS, "properties.field.tags"),
-        ("aliases", "properties.field.aliases"),
-        (frontmatter::CREATED, "properties.field.created"),
-        (frontmatter::AUTHOR, "properties.field.author"),
-        (frontmatter::STATUS, "properties.field.status"),
-        (frontmatter::PAGES, "properties.field.pages"),
-        (frontmatter::RATING, "properties.field.rating"),
-        (frontmatter::READ_PERCENT, "properties.field.readPercent"),
-    ];
-    mappings
-        .iter()
-        .find(|(canonical, _)| frontmatter::is_key(key, canonical))
-        .map_or_else(|| key.to_owned(), |(_, label)| crate::i18n::t(label))
+fn is_aliases_key(key: &str) -> bool {
+    key.eq_ignore_ascii_case("aliases")
 }
 
-fn list_value(value: &str) -> String {
+fn is_list_key(key: &str) -> bool {
+    is_tags_key(key) || is_aliases_key(key)
+}
+
+fn split_list_value(value: &str) -> Vec<String> {
     let trimmed = value.trim();
-    if trimmed.is_empty() {
-        "[]".to_owned()
-    } else if trimmed.starts_with('[') && trimmed.ends_with(']') {
-        trimmed.to_owned()
-    } else {
-        let items: Vec<&str> = trimmed.split(',').map(str::trim).filter(|item| !item.is_empty()).collect();
-        format!("[{}]", items.join(", "))
+    if trimmed.is_empty() || trimmed == "[]" {
+        return Vec::new();
     }
+    let inner = trimmed.strip_prefix('[').and_then(|value| value.strip_suffix(']')).unwrap_or(trimmed);
+    inner
+        .split(',')
+        .map(str::trim)
+        .map(|item| item.trim_matches('"').trim_matches('\'').trim())
+        .filter(|item| !item.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+fn encode_list_items(items: &[String]) -> String {
+    if items.is_empty() {
+        return "[]".to_owned();
+    }
+    let parts: Vec<String> = items
+        .iter()
+        .map(|item| {
+            let plain = !item.is_empty()
+                && !item.contains([',', '[', ']', '{', '}', '#', ':', '"', '\'', '\\'])
+                && !item.starts_with('-')
+                && item.trim() == item.as_str();
+            if plain {
+                item.clone()
+            } else {
+                format!("\"{}\"", item.replace('\\', "\\\\").replace('"', "\\\""))
+            }
+        })
+        .collect();
+    format!("[{}]", parts.join(", "))
 }
 
 fn encode_value(kind: Option<FieldKind>, raw: &str) -> String {
@@ -109,11 +111,21 @@ fn encode_value(kind: Option<FieldKind>, raw: &str) -> String {
         return format!("\"{value}\"");
     }
     match kind {
-        Some(FieldKind::List) => list_value(value),
+        Some(FieldKind::List) => encode_list_items(&split_list_value(value)),
         None if value.starts_with('[') && value.ends_with(']') => value.to_owned(),
-        None if value.contains(',') => list_value(value),
+        None if value.contains(',') => encode_list_items(&split_list_value(value)),
         _ => value.to_owned(),
     }
+}
+
+fn encode_new_value(key: &str, raw: &str) -> String {
+    if is_list_key(key) {
+        let items = split_list_value(raw);
+        if !items.is_empty() {
+            return encode_list_items(&items);
+        }
+    }
+    encode_value(None, raw)
 }
 
 fn field_text(root: &RenderRoot, id: Option<WidgetId>) -> Option<String> {
@@ -134,19 +146,20 @@ impl App {
         let fields: Vec<PropertyItem> = note_fields(&text)
             .into_iter()
             .map(|field| {
+                let list = match field.kind {
+                    FieldKind::List => Some(field.items.clone()),
+                    _ if is_list_key(&field.key) => Some(split_list_value(&field.text)),
+                    _ => None,
+                };
                 let value = match field.kind {
                     FieldKind::List => field.items.join(", "),
                     _ => field.text,
                 };
-                let title = title(&field.key);
-                let kind = kind_label(field.kind);
-                let subtitle = if title == field.key { kind } else { format!("{} \u{00b7} {kind}", field.key) };
                 PropertyItem {
                     key: field.key,
-                    title,
-                    subtitle,
                     kind: field.kind,
                     value,
+                    list,
                 }
             })
             .collect();
@@ -230,6 +243,47 @@ impl App {
         self.refresh_properties(root);
     }
 
+    fn current_items(&self, key: &str) -> Option<(String, Vec<String>)> {
+        let field = note_fields(&self.text.to_string()).into_iter().find(|field| {
+            field.key.eq_ignore_ascii_case(key) || frontmatter::is_key(&field.key, key) || frontmatter::is_key(key, &field.key)
+        })?;
+        let items = if matches!(field.kind, FieldKind::List) {
+            field.items
+        } else if is_list_key(&field.key) {
+            split_list_value(&field.text)
+        } else {
+            Vec::new()
+        };
+        Some((field.key, items))
+    }
+
+    fn add_list_items(&mut self, root: &mut RenderRoot, key: &str, raw: &str) {
+        let incoming = split_list_value(raw);
+        if incoming.is_empty() {
+            return;
+        }
+        let Some((actual, mut items)) = self.current_items(key) else { return };
+        for item in incoming {
+            if !items.iter().any(|existing| existing.eq_ignore_ascii_case(&item)) {
+                items.push(item);
+            }
+        }
+        let result = self.set_property(root, &actual, Some(encode_list_items(&items)));
+        self.apply_property_write(result, false);
+        self.refresh_properties(root);
+    }
+
+    fn remove_list_item(&mut self, root: &mut RenderRoot, key: &str, index: usize) {
+        let Some((actual, mut items)) = self.current_items(key) else { return };
+        if index >= items.len() {
+            return;
+        }
+        items.remove(index);
+        let result = self.set_property(root, &actual, Some(encode_list_items(&items)));
+        self.apply_property_write(result, false);
+        self.refresh_properties(root);
+    }
+
     fn add_property(&mut self, root: &mut RenderRoot, key: &str, value: &str) {
         let key = key.trim();
         self.properties.new_key = key.to_owned();
@@ -253,7 +307,7 @@ impl App {
             self.refresh_properties(root);
             return;
         }
-        let encoded = encode_value(None, value);
+        let encoded = encode_new_value(key, value);
         let result = self.set_property(root, key, Some(encoded));
         if self.apply_property_write(result, true) {
             self.properties.close_add();
@@ -269,6 +323,50 @@ impl App {
             .or_else(|| field_text(root, self.properties.bindings.new_value))
             .unwrap_or_else(|| self.properties.new_value.clone());
         self.add_property(root, &key, &value);
+    }
+
+    fn update_placeholder(&self, root: &mut RenderRoot, field_id: WidgetId) {
+        let Some(&(_, placeholder)) = self.properties.bindings.placeholders.iter().find(|(field, _)| *field == field_id) else { return };
+        let empty = field_text(root, Some(field_id)).is_none_or(|text| text.is_empty());
+        if root.has_widget(placeholder) {
+            root.edit_widget(placeholder, |mut widget| Placeholder::set_empty(&mut widget.downcast(), empty));
+        }
+    }
+
+    fn open_property_keys(&mut self, root: &mut RenderRoot, trigger_id: WidgetId) {
+        let existing: Vec<String> = note_fields(&self.text.to_string()).into_iter().map(|field| field.key).collect();
+        let available: Vec<(&'static str, crate::ui::icons::Icon)> = backlinks::PROPERTY_PRESETS
+            .iter()
+            .copied()
+            .filter(|(key, _)| {
+                !existing
+                    .iter()
+                    .any(|found| found.eq_ignore_ascii_case(key) || frontmatter::is_key(found, key) || frontmatter::is_key(key, found))
+            })
+            .collect();
+        if available.is_empty() {
+            return;
+        }
+        let entries: Vec<crate::ui::menu::Entry<'_>> = available
+            .iter()
+            .map(|&(key, icon)| crate::ui::menu::Entry::new(key).icon(icon))
+            .collect();
+        let commands: Vec<MenuCommand> = available.iter().map(|&(key, _)| MenuCommand::PropertyKey(key)).collect();
+        let trigger = root
+            .get_widget(trigger_id)
+            .map(|widget| widget.ctx().bounding_box())
+            .unwrap_or(masonry::kurbo::Rect::ZERO);
+        let menu = crate::ui::menu::Menu::entries(&crate::i18n::t("properties.chooseKey"), &entries);
+        self.show_menu(root, menu, trigger, |layer| Popup::Menu { layer, commands });
+    }
+
+    pub(in crate::app) fn choose_property_key(&mut self, root: &mut RenderRoot, key: &'static str) {
+        self.properties.new_key = key.to_owned();
+        self.properties.error = None;
+        self.refresh_properties(root);
+        if let Some(field) = self.properties.bindings.new_value.filter(|&id| root.has_widget(id)) {
+            root.focus_on(Some(field));
+        }
     }
 
     pub(super) fn on_properties_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> bool {
@@ -292,6 +390,7 @@ impl App {
                             self.properties.new_value = text;
                         }
                     }
+                    self.update_placeholder(root, id);
                     return true;
                 }
                 Some(TextAction::Cancelled) => {
@@ -302,11 +401,29 @@ impl App {
                 _ => {}
             }
         }
+        if let Some(key) = self.properties.bindings.list_inputs.iter().find(|(widget, _)| *widget == id).map(|(_, key)| key.clone()) {
+            match action.downcast_ref::<TextAction>() {
+                Some(TextAction::Entered(text)) => {
+                    self.add_list_items(root, &key, &text);
+                    return true;
+                }
+                Some(TextAction::Changed(_) | TextAction::Edited(_)) => {
+                    self.update_placeholder(root, id);
+                    return true;
+                }
+                Some(TextAction::Cancelled) => return true,
+                _ => {}
+            }
+        }
         if action.downcast_ref::<Pressed>().is_some() {
             if self.properties.bindings.add.contains(&id) {
                 self.properties.add_open = true;
                 self.properties.error = None;
                 self.render_panel(root);
+                return true;
+            }
+            if self.properties.bindings.key_menu == Some(id) {
+                self.open_property_keys(root, id);
                 return true;
             }
             if self.properties.bindings.cancel == Some(id) {
@@ -327,6 +444,17 @@ impl App {
                 .map(|(_, key)| key.clone())
             {
                 self.remove_property(root, &key);
+                return true;
+            }
+            if let Some((key, index)) = self
+                .properties
+                .bindings
+                .removes
+                .iter()
+                .find(|(widget, _, _)| *widget == id)
+                .map(|(_, key, index)| (key.clone(), *index))
+            {
+                self.remove_list_item(root, &key, index);
                 return true;
             }
         }
@@ -367,6 +495,19 @@ impl App {
             {
                 if let Some(value) = field_text(root, Some(field)) {
                     self.commit_property(root, &key, value);
+                }
+                return true;
+            }
+            if let Some((field, key)) = self
+                .properties
+                .bindings
+                .list_commits
+                .iter()
+                .find(|(widget, _, _)| *widget == id)
+                .map(|(_, field, key)| (*field, key.clone()))
+            {
+                if let Some(value) = field_text(root, Some(field)).filter(|text| !text.trim().is_empty()) {
+                    self.add_list_items(root, &key, &value);
                 }
                 return true;
             }

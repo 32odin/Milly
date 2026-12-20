@@ -19,6 +19,10 @@ impl<W: Widget> InputBox<W> {
         NewWidget::new(InputBox { child: child.to_pod(), width: None, filled: true, size: ControlSize::Xs.fit() })
     }
 
+    pub fn compact_width(child: NewWidget<W>, width: f64) -> NewWidget<Self> {
+        NewWidget::new(InputBox { child: child.to_pod(), width: Some(width), filled: true, size: ControlSize::Xs.fit() })
+    }
+
     pub fn unfilled(mut input: NewWidget<Self>) -> NewWidget<Self> {
         input.widget.filled = false;
         input

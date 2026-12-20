@@ -86,6 +86,15 @@
   caret layout and paint embolden tests, plus the page-scroll and editor-menu
   tests that caught an over-wide blank-line selection regression in the wider
   native run; 40 dark visual references refreshed (light references unchanged).
+- **Compact properties panel (20.12.2026):** the Properties panel now uses
+  compact two-column rows (icon + raw YAML key cell and value cell) instead
+  of tall cards. Adding a property offers a menu of common predefined names
+  with type icons while keeping the editable key field for custom names.
+  `tags` display as palette-tinted removable chips and `aliases`/other YAML
+  lists as neutral removable chips with inline add fields; chip removal and
+  addition preserve existing frontmatter formatting, validation, duplicate
+  checks and undo. All 10 properties panel tests and `ui::lint` pass;
+  `panel-properties` light/dark visual references were refreshed.
 - **Release 0.5.1 Beta preparation (20.12.2026):** versions are bumped to
   `0.5.1` in `aquilum-app/{core,native,android}/Cargo.toml`,
   `aquilum-app/package.json` and `aquilum-app/Cargo.lock`;
