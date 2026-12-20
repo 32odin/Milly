@@ -5,6 +5,71 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.5.1] - 2026-12-20
+
+Milly 0.5.1 Beta is the first post-release update: it adds the Extensions
+window with catalog presets and theme previews, refreshes every platform icon,
+adds the graphical YAML properties editor and completes a localization pass.
+
+### Added
+
+- Extensions window (`Settings -> Plugins -> Open extension catalog`) with
+  one-click **Plugins**, **Themes** and **Presets** sections from the official
+  catalog; installing a theme downloads and validates `theme.toml` into
+  `.milly/themes/<id>/` and applies it live.
+- Theme previews in the Extensions window: catalog `preview.png` images are
+  fetched in the background, cached under `plugin-catalog-cache/previews/`,
+  and drawn as 128x72 rounded thumbnails.
+- Vault profile presets in the catalog (`presets` array): **Apply profile**
+  downloads and validates `vault.toml`, atomically replaces
+  `.milly/vault.toml` and reloads the vault theme and plugin allowlist live.
+  `milly-extras` publishes `focus` and `research` presets.
+- Default official catalog: an empty **Catalog URL** now uses
+  `https://32odin.github.io/milly-extras/catalog.json` automatically; the
+  catalog trust key was rotated to `7B35E58BFC4ECADE` and catalog refresh
+  status is shown on the Available plugins tab.
+- Right-panel **Properties** editor for YAML frontmatter: localized field
+  cards with types and aliases, add/edit/delete, creation of a missing block,
+  preserved comments/order/unknown keys, undo/redo and compact/drawer layout.
+- Daily notes: configurable per-vault folder (default `Daily notes`), each
+  daily note opens in its own tab with reuse of the existing today tab, a rail
+  **Feed** toggle opens/closes the grouped Feed tab without losing notes, and
+  the feed reads only the configured folder.
+- Android: full-bleed adaptive launcher icon (sunset gradient background and
+  centered white glyph, legacy mipmap fallbacks refreshed) and an Android 13+
+  monochrome layer for themed icons.
+- Unified cross-platform icon suite from the simplified sunset-gradient mark:
+  Windows `icon.ico` (7 sizes, 16-256), macOS Big Sur padded `icon.icns` (11
+  PNG chunks), Linux hicolor PNGs 32/48/64/128/256/512 wired into `nfpm.yaml`
+  and cargo-packager metadata, window icon and refreshed branding assets.
+- Release tooling: optional `version` input on the **Release** workflow and
+  `aquilum-app/scripts/set-version.ps1` for test builds without committing a
+  version override; regular Settings are unchanged.
+- Localized untitled notes/folders (`Untitled.md` / `Без названия.md`),
+  starter template headings/tags, **Insert book** placeholder, crash dialog,
+  and user-facing errors across saving, graph loading, updater, Android,
+  external API, PDF export and CLI startup.
+
+### Changed
+
+- `milly.speech` (Dictation) is disabled by default in new vault profiles;
+  enabling it records an explicit allowlist without dropping other built-ins.
+- Android Gradle builds set `org.gradle.daemon=false` so redirected build
+  commands exit cleanly instead of waiting on an inherited daemon handle.
+
+### Fixed
+
+- Android IME Enter/Numpad Enter and editor actions now insert a newline
+  (including list/quote continuation and undo).
+- Note-link suggestions appear only after explicit `[[`, not for ordinary
+  words matching note titles.
+- Outline rows are clickable/tappable and jump to the heading, close the
+  compact drawer and focus the editor.
+- Phone editor menus hide desktop shortcut hints and compact note pages no
+  longer build the word/character counter.
+- Shared helpers removed duplicate-code health findings; visual regression
+  references were refreshed for the updated panel/header controls.
+
 ## [0.5.0] - 2026-12-18
 
 First public beta release of Milly, a local-first Markdown workspace forked

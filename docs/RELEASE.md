@@ -132,6 +132,22 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
       public build for update, migration and installation smoke checks before
       any stable promise.
 
+## Next release: 0.5.1 Beta (prepared)
+
+- [x] Bump versions to `0.5.1` in `aquilum-app/{core,native,android}/Cargo.toml`,
+      `aquilum-app/package.json` and `aquilum-app/Cargo.lock` with
+      `scripts/set-version.ps1`.
+- [x] Add `CHANGELOG.md` `[0.5.1] - 2026-12-20` and curated GitHub notes in
+      `docs/RELEASE-NOTES-0.5.1.md`.
+- [x] Run release-candidate gates (full workspace tests, clippy-new,
+      cargo-deny, visual regression) on the prepared commit.
+- [ ] Push tag `v0.5.1` and run the **Release** workflow; verify all packages,
+      signatures and `latest.json`.
+- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.5.1.md` and run
+      install/update smoke checks on the published 0.5.1 artifacts.
+- [ ] Authenticode Windows signing and macOS signing/notarization remain open
+      for public distribution (certificates are not configured yet).
+
 ## Testing updates with a custom build version
 
 To exercise the signed auto-update path on installed builds, produce test

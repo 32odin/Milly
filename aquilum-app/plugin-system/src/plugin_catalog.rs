@@ -104,7 +104,9 @@ impl ThemeCatalogEntry {
             return Err(format!("{}: preview is not a PNG image", self.id));
         }
         let path = preview_path(cache_dir, &self.id)?;
-        let parent = path.parent().ok_or_else(|| format!("{}: preview path has no folder", self.id))?;
+        let parent = path
+            .parent()
+            .ok_or_else(|| format!("{}: preview path has no folder", self.id))?;
         std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         let temp = path.with_extension("tmp");
         std::fs::write(&temp, &bytes).map_err(|error| error.to_string())?;
@@ -121,7 +123,9 @@ pub fn preview_cache_dir(data_dir: &Path) -> PathBuf {
 pub fn preview_path(cache_dir: &Path, id: &str) -> Result<PathBuf, String> {
     let valid = !id.is_empty()
         && !id.starts_with('.')
-        && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'));
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'));
     if !valid {
         return Err(format!("unsafe theme id `{id}`"));
     }
@@ -154,7 +158,10 @@ impl PresetCatalogEntry {
     }
 }
 
-fn parse_preset_profile(id: &str, text: &str) -> Result<crate::vault_profile::VaultProfile, String> {
+fn parse_preset_profile(
+    id: &str,
+    text: &str,
+) -> Result<crate::vault_profile::VaultProfile, String> {
     let profile: crate::vault_profile::VaultProfile =
         toml::from_str(text).map_err(|error| format!("{id}: {error}"))?;
     if let Some(accent) = profile.appearance.accent.as_deref()
@@ -266,9 +273,7 @@ impl Catalog {
         let new_etag = response.header("etag").map(str::to_owned);
         let new_modified = response.header("last-modified").map(str::to_owned);
         let bytes = if status == 304 {
-            cached.ok_or_else(|| {
-                format!("catalog returned 304 without a cached copy for {url}")
-            })?
+            cached.ok_or_else(|| format!("catalog returned 304 without a cached copy for {url}"))?
         } else {
             let mut bytes = Vec::new();
             response
@@ -324,13 +329,7 @@ fn read_cache(root: &Path, url: &str) -> (Option<Vec<u8>>, Option<String>, Optio
     (Some(body), etag, modified)
 }
 
-fn store_cache(
-    root: &Path,
-    url: &str,
-    body: &[u8],
-    etag: Option<&str>,
-    modified: Option<&str>,
-) {
+fn store_cache(root: &Path, url: &str, body: &[u8], etag: Option<&str>, modified: Option<&str>) {
     if etag.is_none() && modified.is_none() {
         return;
     }
@@ -541,7 +540,10 @@ mod tests {
             "id = \"{id}\"\nname = \"Demo\"\nversion = \"{version}\"\napi_version = 1\nentry = \"main.lua\"\n"
         );
         let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
-        for (name, data) in [("manifest.toml", manifest.as_bytes()), ("main.lua", lua.as_bytes())] {
+        for (name, data) in [
+            ("manifest.toml", manifest.as_bytes()),
+            ("main.lua", lua.as_bytes()),
+        ] {
             writer
                 .start_file(
                     name,
@@ -625,7 +627,12 @@ mod tests {
         let vault = tempfile::tempdir().unwrap();
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = crate::plugin_cache::PackageCache::new(cache_dir.path());
-        let first = millypack("demo.lua", "0.1.0", "milly.log('one')", &[("assets/old.bin", b"old")]);
+        let first = millypack(
+            "demo.lua",
+            "0.1.0",
+            "milly.log('one')",
+            &[("assets/old.bin", b"old")],
+        );
         let first_entry = entry("demo.lua", "0.1.0", &first);
         first_entry
             .install_bytes(vault.path(), &first, &CatalogTrust::default())
@@ -635,7 +642,12 @@ mod tests {
             .unwrap();
         std::thread::sleep(std::time::Duration::from_millis(10));
 
-        let second = millypack("demo.lua", "0.2.0", "milly.log('two')", &[("assets/new.bin", b"new")]);
+        let second = millypack(
+            "demo.lua",
+            "0.2.0",
+            "milly.log('two')",
+            &[("assets/new.bin", b"new")],
+        );
         let second_entry = entry("demo.lua", "0.2.0", &second);
         second_entry
             .install_bytes(vault.path(), &second, &CatalogTrust::default())
@@ -688,12 +700,7 @@ mod tests {
     #[test]
     fn an_unsafe_archive_entry_is_rejected_without_writing() {
         let vault = tempfile::tempdir().unwrap();
-        let bytes = millypack(
-            "demo.lua",
-            "0.1.0",
-            "",
-            &[("../escape.txt", b"escape")],
-        );
+        let bytes = millypack("demo.lua", "0.1.0", "", &[("../escape.txt", b"escape")]);
         let entry = entry("demo.lua", "0.1.0", &bytes);
         let error = entry
             .install_bytes(vault.path(), &bytes, &CatalogTrust::default())
@@ -771,11 +778,7 @@ mod tests {
         assert_eq!(profile.appearance.accent.as_deref(), Some("#587382"));
         assert_eq!(profile.plugins.enabled, vec!["milly.core"]);
 
-        let error = parse_preset_profile(
-            "bad",
-            "[appearance]\naccent = \"red\"\n",
-        )
-        .unwrap_err();
+        let error = parse_preset_profile("bad", "[appearance]\naccent = \"red\"\n").unwrap_err();
         assert!(error.contains("invalid accent color"), "{error}");
     }
 
@@ -788,7 +791,9 @@ mod tests {
             public_key: None,
             require_signature: true,
         };
-        let error = entry.install_bytes(vault.path(), &bytes, &trust).unwrap_err();
+        let error = entry
+            .install_bytes(vault.path(), &bytes, &trust)
+            .unwrap_err();
         assert!(error.contains("unsigned package"));
     }
 
