@@ -21,6 +21,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   build commands exit cleanly. Android install/launch smoke is now done on the
   `Medium_Phone_API_37.0` emulator with WHPX: the debug x86_64 APK installs,
   cold-launches, creates a note without crashes and shows the adaptive icon.
+  Windows installed-binary migration smoke from `com.dmitriy.aquilum-app` to
+  `dev.milly.app` is also done (isolated APPDATA, files/workspaces preserved,
+  `search-v2` cache skipped, no crash); only update-over-previous and
+  distribution signing/notarization remain in `RELEASE.md`.
 - New backlog batch: **first post-0.5.0 remarks (19.12.2026)** — 10 items
   recorded in [`BACKLOG.md`](BACKLOG.md) §8 with priorities:
   **P0** — 8.4 Enter on phone adds no newline;

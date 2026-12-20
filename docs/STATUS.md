@@ -83,6 +83,10 @@
   After enabling Hyper-V/WHPX the `Medium_Phone_API_37.0` emulator booted:
   the debug x86_64 APK installed and cold-launched, rendered the empty state,
   created a note, logged no crash and displayed the full-bleed adaptive icon.
+  Installed-binary Aquilum migration smoke on Windows also passed with an
+  isolated APPDATA copy: settings/UI/navigation/device/secrets copied
+  byte-for-byte, SQLite workspaces preserved, `search-v2` cache skipped, no
+  crash.
 - **Session close — post-0.5.0 series pushed (20.12.2026):** all local
   post-0.5.0 slices were pushed to `origin/main`; CI **Visual regression**
   passed 80/80 (run `50512696678`) and **Docs checks** passed (run

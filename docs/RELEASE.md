@@ -184,9 +184,15 @@ exposed in Settings, keeping the regular user interface simple.
       fetch Milly, never Aquilum. No previous Milly release exists yet, so the
       first run exercised clean installs; repeat this check after publishing
       `v0.5.0` or with a local older build.
-- [ ] Check migration from an Aquilum data directory (`com.dmitriy.aquilum-app`)
+- [x] Check migration from an Aquilum data directory (`com.dmitriy.aquilum-app`)
       into `dev.milly.app`: settings, UI state and vault list are preserved.
-      Core and UI migration tests pass (14/14); installed-binary smoke remains.
+      Core and UI migration tests pass (14/14). Installed-binary smoke on
+      2026-12-20 used an isolated APPDATA copy of demo legacy data with the
+      release executable: `settings.json`, `interface.json`,
+      `navigation.json`, `device-id` and `secrets.key` matched byte-for-byte,
+      the SQLite `workspaces` table kept both vault entries, the `search-v2`
+      cache sentinel was not copied and the app started with the API ready
+      (missing legacy vault path logged gracefully, no crash).
 - [x] Uninstall and confirm no stale app or uninstall entries remain (Windows
       workflow verified removal of the installed app directory and `Milly`
       uninstall registry entry while preserving app data).
