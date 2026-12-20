@@ -80,9 +80,9 @@
   commands waiting after Gradle had already finished. Verified `gradle help`
   and `assembleDebug -PappVersion=0.5.0` exit promptly without a daemon; the
   debug APK resolves `res/mipmap-anydpi-v26/ic_launcher.xml` for all densities.
-  Device/emulator install smoke remains blocked on this machine because the
-  Android Emulator hypervisor driver is not installed (software TCG is disabled
-  by default).
+  After enabling Hyper-V/WHPX the `Medium_Phone_API_37.0` emulator booted:
+  the debug x86_64 APK installed and cold-launched, rendered the empty state,
+  created a note, logged no crash and displayed the full-bleed adaptive icon.
 - **Session close — post-0.5.0 series pushed (20.12.2026):** all local
   post-0.5.0 slices were pushed to `origin/main`; CI **Visual regression**
   passed 80/80 (run `50512696678`) and **Docs checks** passed (run

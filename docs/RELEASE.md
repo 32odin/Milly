@@ -173,9 +173,13 @@ exposed in Settings, keeping the regular user interface simple.
       macOS (DMG mount with accepted AGPL license, app launch, Cmd+Q quit),
       and Linux (AppImage under a window manager; deb/rpm in clean Ubuntu
       22.04/24.04 and Fedora containers).
-- [ ] Android APK install/launch smoke on a device or emulator (the workflow
-      verified the release build, same release keystore signer and updater
-      signature, but did not run an emulator).
+- [x] Android APK install/launch smoke on a device or emulator (2026-12-20:
+      debug x86_64 APK installed and cold-launched on the
+      `Medium_Phone_API_37.0` emulator with WHPX after enabling Hyper-V; the
+      empty state rendered, a note was created, no crash was logged and the
+      adaptive icon resolved to `mipmap-anydpi-v26/ic_launcher.xml`; the
+      workflow verified the release build, same release keystore signer and
+      updater signature).
 - [ ] Install over the previous Milly build and check the update path; it must
       fetch Milly, never Aquilum. No previous Milly release exists yet, so the
       first run exercised clean installs; repeat this check after publishing

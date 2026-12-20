@@ -18,8 +18,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   update-over-previous, Aquilum migration smoke and distribution
   signing/notarization in [`RELEASE.md`](RELEASE.md). Android Gradle builds
   disable the daemon in `aquilum-app/android/gradle.properties` so redirected
-  build commands exit cleanly; the local emulator still needs the Android
-  Emulator hypervisor driver before install/launch smoke can run.
+  build commands exit cleanly. Android install/launch smoke is now done on the
+  `Medium_Phone_API_37.0` emulator with WHPX: the debug x86_64 APK installs,
+  cold-launches, creates a note without crashes and shows the adaptive icon.
 - New backlog batch: **first post-0.5.0 remarks (19.12.2026)** — 10 items
   recorded in [`BACKLOG.md`](BACKLOG.md) §8 with priorities:
   **P0** — 8.4 Enter on phone adds no newline;
