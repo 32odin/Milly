@@ -13,6 +13,6 @@ pub fn load(core: &aquilum_core::Core, workspace: &Path) -> Result<Graph, String
         .search
         .render_graph(&workspace.to_string_lossy())
         .map_err(|e| format!("{e}"))?;
-    let snapshot = Snapshot::decode(&bytes).ok_or_else(|| "не удалось прочесть граф".to_owned())?;
+    let snapshot = Snapshot::decode(&bytes).ok_or_else(|| crate::i18n::t("graph.errors.readFailed"))?;
     Ok(snapshot.into_graph(paths))
 }

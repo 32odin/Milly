@@ -21,7 +21,7 @@ impl App {
         let Some(opening) = self.opening.as_mut().filter(|opening| opening.done.is_none()) else { return false };
         let opened = match opening.rx.try_recv() {
             Err(TryRecvError::Empty) => return false,
-            received => received.unwrap_or_else(|_| Err(FileCommandError::Task { message: "чтение прервано".to_owned() })),
+            received => received.unwrap_or_else(|_| Err(FileCommandError::Task { message: crate::i18n::t("error.readInterrupted") })),
         };
         let path = opening.path.clone();
         opening.done = Some(opened);

@@ -1134,6 +1134,10 @@
     "appTitle": "Упс, приложение упало!",
     "crashPromptCopied": "В приложении произошла непредвиденная ошибка.\nОтчёт об ошибке скопирован в буфер обмена.\n\nПерезапустить Milly?",
     "crashPrompt": "В приложении произошла непредвиденная ошибка.\n\nПерезапустить Milly?",
+    "writeFailed": "Не удалось сохранить заметку на диск",
+    "readInterrupted": "чтение прервано",
+    "dataDirMissing": "не найден каталог данных пользователя",
+    "eventLoopFailed": "цикл событий завершился с ошибкой: {{message}}",
     "title": "Упс, редактор упал!",
     "hint": "Текст ниже можно выделить и скопировать (Ctrl+C).",
     "copy": "Копировать",
@@ -1166,7 +1170,18 @@
     "manualTitle": "Не удалось обновить автоматически",
     "manualDesc": "Приложение не смогло заменить файлы на версию {{version}}. Скачайте и установите обновление вручную.",
     "download": "Скачать обновление",
-    "install": "Обновить"
+    "install": "Обновить",
+    "errors": {
+      "missingVersion": "в latest.json нет версии",
+      "unsupportedPlatform": "платформа не поддерживается",
+      "missingBuild": "в latest.json нет сборки для {{target}}",
+      "missingSignature": "в latest.json нет подписи",
+      "installerNotStarted": "установщик не запустился, код {{code}}",
+      "macosNotBundle": "приложение запущено не из пакета .app",
+      "macosNoBundleFolder": "нет каталога пакета",
+      "macosNoUpdateBundle": "в обновлении нет пакета .app",
+      "appImageOnly": "обновление поддерживается только для AppImage"
+    }
   },
   "pdfExport": {
     "saving": "Сохраняем PDF",
@@ -1240,7 +1255,8 @@
       "vaoCreate": "Не удалось создать VAO графа",
       "textureCreate": "Не удалось создать текстуру графа",
       "labelCanvasUnavailable": "Canvas 2D для атласа подписей недоступен",
-      "labelTextureCreate": "Не удалось создать текстуру атласа подписей"
+      "labelTextureCreate": "Не удалось создать текстуру атласа подписей",
+      "readFailed": "Не удалось прочесть граф"
     }
   },
   "book": {

@@ -7,7 +7,11 @@ pub fn run(args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     }
     #[cfg(not(feature = "installed"))]
     let replay = args.replay.clone().map(|(kind, out)| crate::replay::Replay::new(kind, out));
-    let data_dir = args.data_dir.clone().or_else(|| aquilum_core::paths::data_dir(crate::workspace::APP_ID)).ok_or("не найден каталог данных пользователя")?;
+    let data_dir = args
+        .data_dir
+        .clone()
+        .or_else(|| aquilum_core::paths::data_dir(crate::workspace::APP_ID))
+        .ok_or_else(|| crate::i18n::t("error.dataDirMissing"))?;
     let proxy = event_loop.create_proxy();
     let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(move || proxy.wake_up());
     let shown = Arc::clone(&wake);
@@ -52,5 +56,7 @@ pub fn run(args: Args, mut event_loop: EventLoop) -> Result<(), String> {
         next_window: 2,
         finished: false,
     };
-    event_loop.run_app_on_demand(host).map_err(|e| format!("цикл событий завершился с ошибкой: {e}"))
+    event_loop.run_app_on_demand(host).map_err(|e| {
+        crate::i18n::t_with("error.eventLoopFailed", &[("message", &e.to_string())])
+    })
 }

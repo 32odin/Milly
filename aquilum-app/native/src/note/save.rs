@@ -61,6 +61,6 @@ fn write(core: &Core, path: &PathBuf, text: &crop::Rope, job: &Job, disk: &Mutex
 pub(super) fn queue(core: Arc<Core>, path: PathBuf, text: crop::Rope, job: Job, disk: Arc<Mutex<Disk>>, done: Sender<Outcome>) {
     crate::disk::run(move || {
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| write(&core, &path, &text, &job, &disk)));
-        let _ = done.send(outcome.unwrap_or_else(|_| Outcome::Failed("внутренняя ошибка записи".to_owned())));
+        let _ = done.send(outcome.unwrap_or_else(|_| Outcome::Failed(crate::i18n::t("error.writeFailed"))));
     });
 }

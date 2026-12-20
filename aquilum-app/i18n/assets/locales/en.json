@@ -1126,6 +1126,10 @@
     "appTitle": "Oops, the app crashed!",
     "crashPromptCopied": "The application crashed unexpectedly.\nThe error report was copied to the clipboard.\n\nRestart Milly?",
     "crashPrompt": "The application crashed unexpectedly.\n\nRestart Milly?",
+    "writeFailed": "Could not save the note to disk",
+    "readInterrupted": "reading was interrupted",
+    "dataDirMissing": "user data folder was not found",
+    "eventLoopFailed": "the event loop failed: {{message}}",
     "title": "The editor crashed",
     "hint": "The text below can be selected and copied (Ctrl+C).",
     "copy": "Copy",
@@ -1158,7 +1162,18 @@
     "manualTitle": "Automatic update failed",
     "manualDesc": "The app could not replace files with version {{version}}. Please download and install the update manually.",
     "download": "Download update",
-    "install": "Update"
+    "install": "Update",
+    "errors": {
+      "missingVersion": "version is missing in latest.json",
+      "unsupportedPlatform": "platform is not supported",
+      "missingBuild": "latest.json has no build for {{target}}",
+      "missingSignature": "signature is missing in latest.json",
+      "installerNotStarted": "installer did not start (code {{code}})",
+      "macosNotBundle": "the app is not running from a .app bundle",
+      "macosNoBundleFolder": "the bundle folder is missing",
+      "macosNoUpdateBundle": "the update has no .app bundle",
+      "appImageOnly": "updates are supported only for AppImage"
+    }
   },
   "pdfExport": {
     "saving": "Saving the PDF",
@@ -1228,7 +1243,8 @@
       "vaoCreate": "Could not create a graph VAO",
       "textureCreate": "Could not create a graph texture",
       "labelCanvasUnavailable": "Canvas 2D for the label atlas is unavailable",
-      "labelTextureCreate": "Could not create the label atlas texture"
+      "labelTextureCreate": "Could not create the label atlas texture",
+      "readFailed": "Could not read the graph"
     }
   },
   "book": {
