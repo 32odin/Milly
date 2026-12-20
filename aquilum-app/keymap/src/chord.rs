@@ -124,10 +124,10 @@ impl Chord {
                             return None;
                         }
                         name = Some(Name::Char(c));
-                    } else if let Some(key) = other.strip_prefix("named:").and_then(named_from_storage) {
-                        name = Some(Name::Named(key));
                     } else {
-                        return None;
+                        let key = other.strip_prefix("named:")?;
+                        let key = named_from_storage(key)?;
+                        name = Some(Name::Named(key));
                     }
                 }
             }
@@ -149,7 +149,7 @@ impl Chord {
             }
             Key::Named(named) => {
                 named_storage(*named)?;
-                Name::Named(named.clone())
+                Name::Named(*named)
             }
         };
         Some(Chord {
@@ -157,7 +157,11 @@ impl Chord {
             action: action(modifiers),
             ctrl: MAC && modifiers.ctrl(),
             alt: modifiers.alt(),
-            shift: if modifiers.shift() { Shift::Yes } else { Shift::No },
+            shift: if modifiers.shift() {
+                Shift::Yes
+            } else {
+                Shift::No
+            },
             os: Os::All,
         })
     }
@@ -172,13 +176,17 @@ impl Chord {
         let (ctrl_a, meta_a, ctrl_b, meta_b) = if MAC {
             (self.ctrl, self.action, other.ctrl, other.action)
         } else {
-            (self.ctrl || self.action, false, other.ctrl || other.action, false)
+            (
+                self.ctrl || self.action,
+                false,
+                other.ctrl || other.action,
+                false,
+            )
         };
-        let shift = match (self.shift, other.shift) {
-            (Shift::No, Shift::No) | (Shift::Yes, Shift::Yes) => true,
-            (Shift::Any, _) | (_, Shift::Any) => true,
-            _ => false,
-        };
+        let shift = matches!(
+            (self.shift, other.shift),
+            (Shift::No, Shift::No) | (Shift::Yes, Shift::Yes) | (Shift::Any, _) | (_, Shift::Any)
+        );
         name && shift && ctrl_a == ctrl_b && meta_a == meta_b && self.alt == other.alt
     }
 

@@ -6,11 +6,11 @@
 //! in `aquilum-native`.
 
 mod chord;
+#[cfg(test)]
+mod custom_tests;
 pub mod gesture;
 pub mod pointer;
 mod table;
-#[cfg(test)]
-mod custom_tests;
 #[cfg(test)]
 mod tests;
 
@@ -45,7 +45,12 @@ fn active_overrides() -> HashMap<String, Chord> {
 fn chord_labels(binding: &'static Binding, overrides: &HashMap<String, Chord>) -> Vec<String> {
     match overrides.get(&binding.key()) {
         Some(chord) => chord.here().then(|| chord.label()).into_iter().collect(),
-        None => binding.chords.iter().filter(|c| c.here()).map(Chord::label).collect(),
+        None => binding
+            .chords
+            .iter()
+            .filter(|c| c.here())
+            .map(Chord::label)
+            .collect(),
     }
 }
 
@@ -57,7 +62,9 @@ pub struct ShortcutEntry {
 }
 
 /// Shortcut groups with custom chords applied from `overrides`.
-pub fn entries_for(overrides: &BTreeMap<String, String>) -> Vec<(&'static str, Vec<ShortcutEntry>)> {
+pub fn entries_for(
+    overrides: &BTreeMap<String, String>,
+) -> Vec<(&'static str, Vec<ShortcutEntry>)> {
     let parsed: HashMap<String, Chord> = overrides
         .iter()
         .filter_map(|(key, value)| Some((key.clone(), Chord::parse(value)?)))
@@ -75,18 +82,24 @@ pub fn entries_for(overrides: &BTreeMap<String, String>) -> Vec<(&'static str, V
         if groups.last().is_none_or(|(last, _)| *last != title) {
             groups.push((title, Vec::new()));
         }
-        groups.last_mut().expect("shortcut group").1.push(ShortcutEntry {
-            key: binding.key(),
-            label: binding.label,
-            keys: chords.join(" / "),
-        });
+        groups
+            .last_mut()
+            .expect("shortcut group")
+            .1
+            .push(ShortcutEntry {
+                key: binding.key(),
+                label: binding.label,
+                keys: chords.join(" / "),
+            });
     }
     groups
 }
 
 /// Return the binding whose key is already used by `chord` in the same scope.
 pub fn conflict(binding_key: &str, chord: &Chord) -> Option<&'static Binding> {
-    let binding = BINDINGS.iter().find(|binding| binding.key() == binding_key)?;
+    let binding = BINDINGS
+        .iter()
+        .find(|binding| binding.key() == binding_key)?;
     OVERRIDES.with(|cell| {
         let overrides = cell.borrow();
         BINDINGS
@@ -102,7 +115,10 @@ pub fn conflict(binding_key: &str, chord: &Chord) -> Option<&'static Binding> {
                             .chain(other.hidden)
                             .any(|existing| chord.overlaps(existing))
                     },
-                    |existing| chord.overlaps(&existing) || other.hidden.iter().any(|hidden| chord.overlaps(hidden)),
+                    |existing| {
+                        chord.overlaps(&existing)
+                            || other.hidden.iter().any(|hidden| chord.overlaps(hidden))
+                    },
                 )
             })
     })
@@ -315,7 +331,11 @@ pub fn command(scopes: &[Scope], key: &Key, modifiers: Modifiers) -> Option<Comm
             .filter(|binding| scopes.contains(&binding.scope))
             .find(|binding| {
                 if let Some(custom) = overrides.get(&binding.key()) {
-                    custom.matches(key, modifiers) || binding.hidden.iter().any(|chord| chord.matches(key, modifiers))
+                    custom.matches(key, modifiers)
+                        || binding
+                            .hidden
+                            .iter()
+                            .any(|chord| chord.matches(key, modifiers))
                 } else {
                     binding
                         .chords

@@ -17,13 +17,18 @@ fn command_modifier() -> Modifiers {
 fn chords_roundtrip_storage_and_capture() {
     let chord = Chord::parse("action|shift|char:k").expect("chord parses");
     assert_eq!(chord.storage(), "action|shift|char:k");
-    assert_eq!(chord.label(), format!("{} + Shift + K", super::action_key()));
+    assert_eq!(
+        chord.label(),
+        format!("{} + Shift + K", super::action_key())
+    );
 
-    let named = Chord::from_key(&Key::Named(NamedKey::ArrowDown), Modifiers::ALT).expect("named key");
+    let named =
+        Chord::from_key(&Key::Named(NamedKey::ArrowDown), Modifiers::ALT).expect("named key");
     assert_eq!(named.storage(), "alt|named:ArrowDown");
     assert_eq!(Chord::parse(&named.storage()), Some(named));
 
-    let function = Chord::from_key(&Key::Named(NamedKey::F5), Modifiers::empty()).expect("function key");
+    let function =
+        Chord::from_key(&Key::Named(NamedKey::F5), Modifiers::empty()).expect("function key");
     assert_eq!(function.storage(), "named:F5");
     assert!(Chord::parse("named:Unknown").is_none());
     assert!(Chord::parse("action|char:ab").is_none());
@@ -35,7 +40,10 @@ fn custom_chords_replace_defaults_and_can_be_reset() {
     set_overrides([]);
     let control_n = Key::Character("n".into());
     let action = command_modifier();
-    assert_eq!(command(&[Scope::Global], &control_n, action), Some(Command::NewNote));
+    assert_eq!(
+        command(&[Scope::Global], &control_n, action),
+        Some(Command::NewNote)
+    );
 
     set_overrides([("global/newNote", "action|alt|char:k")]);
     let custom_key = Key::Character("k".into());
@@ -64,8 +72,17 @@ fn custom_chords_replace_defaults_and_can_be_reset() {
         conflict("global/newNote", &Chord::parse("action|char:t").unwrap()).map(|b| b.label),
         Some("newTab")
     );
-    assert!(conflict("global/newNote", &Chord::parse("action|alt|char:k").unwrap()).is_none());
+    assert!(
+        conflict(
+            "global/newNote",
+            &Chord::parse("action|alt|char:k").unwrap()
+        )
+        .is_none()
+    );
 
     set_overrides([]);
-    assert_eq!(command(&[Scope::Global], &control_n, action), Some(Command::NewNote));
+    assert_eq!(
+        command(&[Scope::Global], &control_n, action),
+        Some(Command::NewNote)
+    );
 }
