@@ -24,6 +24,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   0.5.0 NSIS package and relaunched as 0.5.0. Only distribution
   signing/notarization remains from the 0.5.0 checklist in
   [`RELEASE.md`](RELEASE.md); release 0.5.1 preparation is tracked below.
+- Future localization extensibility (planned, recorded 20.12.2026 in
+  [`BACKLOG.md`](BACKLOG.md) §9): do not add Chinese or another concrete
+  language yet. Goal: adding a language is locale JSON + registry metadata,
+  not code. Current i18n is binary `ru`/`en` (`is_russian() -> bool`, 1184 keys
+  each; `milly-time`, number formatting, templates and dictation take a
+  Russian/English flag). Planned slices: (1) generic `Language`/`Locale` type,
+  script-aware system detection, exact → base → `en` → key fallback, and
+  locale-aware dates/plurals/numbers with `ru`/`en` behavior unchanged;
+  (2) key-parity/translation validation tests and "How to add a language"
+  recipe; (3) specific languages later as separate data slices, with font and
+  layout checks per script. New code comments stay English.
 - Compact properties panel (20.12.2026): the right-panel Properties editor
   now renders compact two-column rows with a property icon + raw YAML key on
   the left and the value control on the right. The add form has a predefined
