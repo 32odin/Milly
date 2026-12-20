@@ -24,7 +24,8 @@ impl TextEditor {
         let media = self.allows_media();
         let inserts = media && !self.table_active() && self.relay.is_none();
         let formatting = self.can_format();
-        let menu = ContextMenu { around: transform.transform_rect_bbox(local), selected: bounds.is_some(), inserts, media, formatting };
+        let spell = self.spell_range_at(at);
+        let menu = ContextMenu { around: transform.transform_rect_bbox(local), selected: bounds.is_some(), inserts, media, formatting, spell };
         self.menu = Menu::Shown(Some(local), menu, None);
         submit(TextAction::Menu(Some(menu)));
     }

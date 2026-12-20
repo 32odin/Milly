@@ -168,6 +168,7 @@ impl App {
 
     fn remove_editor_menu(&mut self, root: &mut RenderRoot) -> Option<WidgetId> {
         let (layer, editor, _, _) = self.editor_menu.take()?;
+        self.editor_menu_spell = None;
         root.remove_layer(layer);
         Some(editor)
     }
@@ -185,8 +186,18 @@ impl App {
         };
         let shortcuts_visible = !self.interface.screen().compact
             && crate::ui::platform::Platform::CURRENT.shortcut_hints();
+        let spell_suggestions = menu.spell.map_or_else(Vec::new, |range| {
+            root.get_widget(editor)
+                .and_then(|w| w.downcast::<TextEditor>())
+                .map(|w| w.inner().spell_suggestions(range))
+                .unwrap_or_default()
+        });
+        let spell_info = (!spell_suggestions.is_empty()).then(|| {
+            (editor, menu.spell.expect("spell range"), spell_suggestions.clone())
+        });
+        let same_spell = self.editor_menu_spell == spell_info;
         let keep_at = match self.editor_menu {
-            Some((layer, shown, current, shortcuts)) if shown == editor && current == commands && shortcuts == shortcuts_visible => {
+            Some((layer, shown, current, shortcuts)) if shown == editor && current == commands && shortcuts == shortcuts_visible && same_spell => {
                 return self.place_layer(root, layer, menu.around);
             }
             Some((layer, shown, _, _)) if shown == editor => root.get_widget(layer).map(|w| w.ctx().bounding_box().origin()),
@@ -200,20 +211,27 @@ impl App {
         } else {
             vec![None; commands.len()]
         };
-        let mut entries: Vec<Entry<'_>> = commands
+        let mut entries: Vec<Entry<'_>> = spell_suggestions
+            .iter()
+            .map(|suggestion| Entry::new(suggestion))
+            .collect();
+        let spell_count = entries.len();
+        for (index, ((&command, (label, icon)), shortcut)) in commands
             .iter()
             .zip(&labels)
             .zip(&shortcuts)
-            .map(|((&command, (label, icon)), shortcut)| {
-                let entry = Entry::new(label)
-                    .icon(*icon)
-                    .disabled(command == EditorCommand::InsertFrontmatter && has_frontmatter);
-                match shortcut.as_deref() {
-                    Some(shortcut) => entry.shortcut(shortcut),
-                    None => entry,
-                }
-            })
-            .collect();
+            .enumerate()
+        {
+            let entry = Entry::new(label)
+                .icon(*icon)
+                .divided(spell_count > 0 && index == 0)
+                .disabled(command == EditorCommand::InsertFrontmatter && has_frontmatter);
+            let entry = match shortcut.as_deref() {
+                Some(shortcut) => entry.shortcut(shortcut),
+                None => entry,
+            };
+            entries.push(entry);
+        }
         let formatting_label = t("editor.formatting");
         if menu.formatting {
             entries.push(Entry::new(&formatting_label).icon(icons::TYPE).divided(true).submenu());
@@ -222,6 +240,7 @@ impl App {
         let layer = widget.id();
         root.add_layer(widget, keep_at.unwrap_or(Point::ZERO));
         self.editor_menu = Some((layer, editor, commands, shortcuts_visible));
+        self.editor_menu_spell = spell_info;
         if keep_at.is_none() {
             self.place_layer(root, layer, menu.around);
         }
@@ -236,8 +255,24 @@ impl App {
         if !root.get_widget(layer).is_some_and(|menu| menu.find_widget_by_id(id).is_some()) {
             return false;
         }
+        let spell = self.editor_menu_spell.as_ref().filter(|(shown, ..)| *shown == editor).cloned();
+        let spell_count = spell.as_ref().map_or(0, |(_, _, suggestions)| suggestions.len());
         if let Some(MenuChoice::Item(index)) = action.downcast_ref::<MenuChoice>() {
-            if *index == commands.len() {
+            let index = *index;
+            if let Some((_, range, suggestions)) = &spell
+                && index < suggestions.len()
+            {
+                let replacement = suggestions[index].clone();
+                let range = range.0..range.1;
+                self.close_editor_menu(root);
+                root.focus_on(Some(editor));
+                root.edit_widget(editor, |mut w| {
+                    TextEditor::replace_range(&mut w.downcast(), range, &replacement)
+                });
+                return true;
+            }
+            let index = index.saturating_sub(spell_count);
+            if index == commands.len() {
                 let at = root.get_widget(layer).map(|menu| menu.ctx().bounding_box().origin()).unwrap_or(Point::ZERO);
                 let can_format = root.get_widget(editor).and_then(|w| w.downcast::<TextEditor>()).is_some_and(|w| w.inner().can_format());
                 if can_format {
@@ -246,7 +281,7 @@ impl App {
                 }
                 return true;
             }
-            let command = commands.get(*index).copied();
+            let command = commands.get(index).copied();
             if command != Some(EditorCommand::SelectAll) {
                 self.close_editor_menu(root);
             }

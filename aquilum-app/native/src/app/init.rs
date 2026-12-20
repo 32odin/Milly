@@ -62,6 +62,7 @@ impl App {
             reader: None,
             suggest_layer: None,
             editor_menu: None,
+            editor_menu_spell: None,
             find: None,
             note: None,
             quiet_save_event: false,

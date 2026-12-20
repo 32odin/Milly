@@ -5,6 +5,21 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Spellcheck with suggestions (20.12.2026): notes underline misspelled words
+  with a subtle token-coloured wavy line (live preview and source, skipped in
+  frontmatter/code/URLs/acronyms) and show up to five corrections at the top
+  of the editor context menu; choosing one replaces the word as an undoable
+  edit. On Windows the backend uses the native Spell Checking API
+  (`ISpellChecker`) with installed ru-RU/en-US dictionaries and script-aware
+  suggestions, with per-thread caching; test/deterministic runs use a test
+  dictionary so CI visual snapshots stay cross-platform. `editor.spellcheck`
+  still toggles both the IME hint and the visual checker; hint text now
+  mentions corrections. Tests: 3 spellcheck unit tests (including the real
+  Windows English/Russian dictionary test), 2 editor context-menu tests
+  (apply correction, disabled), notes::menu 14, `ui::lint` 4 and i18n 2 pass;
+  `screen-dark/light-settings-shortcuts.png` refs refreshed after the
+  configurable-shortcuts UI. `milly-keymap`, settings schema, appearance and
+  core settings tests remain green.
 - Configurable shortcuts (20.12.2026): Settings -> Shortcuts rows are now
   clickable capture buttons. The next chord is stored in
   `ui.shortcuts` (`scope/label` -> serialized chord in `milly-keymap`), applied
@@ -15,8 +30,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   restarts; old profiles get an empty map. Tests: `milly-keymap` 10 (storage
   roundtrip, capture, overrides, reset, conflicts), `ui::keymap`, settings
   schema 39, core settings 9, `ui::lint` 4, and two dialogs::shortcuts capture/
-  reset tests pass. Visual references for the shortcuts page will refresh once
-  with the next UI slice.
+  reset tests pass; the shortcuts screen visual refs are refreshed.
 - 0.5.1 usability fixes (20.12.2026): Appearance lists installed vault
   themes and switching back to a built-in clears the vault profile override;
   custom themes derive panel/tab/dialog/tree tokens from their `bg_accent`.

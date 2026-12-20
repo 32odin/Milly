@@ -1,7 +1,7 @@
 use super::*;
 use masonry::core::WidgetId;
 use crate::ui::settings::Binding;
-use crate::ui::settings::schema::{Action, Wipe};
+use crate::ui::settings::schema::{Action, Setter, Value, Wipe};
 
 #[test]
 fn settings_dialog_applies_changes() {
@@ -225,9 +225,25 @@ fn animations_switch_turns_motion_off_and_on() {
     let mut h = Harness::new();
     h.click(242.0, 578.0);
     assert!(h.config().ui.animations && crate::ui::motion::on());
-    let switch = h.binding("переключатель анимаций", |b| matches!(b, Binding::Switch(_)));
-    h.scroll((600.0, 400.0), 1.0, (0.0, -2000.0));
-    h.settle();
+    let switch = h.binding("переключатель анимаций", |b| {
+        matches!(b, Binding::Switch(Setter::Config(set)) if {
+            let mut config = AppConfig::default();
+            set(&mut config, &Value::Bool(false));
+            !config.ui.animations
+        })
+    });
+    let content = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog.content.id(),
+        _ => panic!("настройки открыты"),
+    };
+    let _ = h.root.redraw();
+    let viewport = h.root.get_widget(content).unwrap().ctx().bounding_box();
+    let row = h.root.get_widget(switch).unwrap().ctx().bounding_box();
+    let dy = row.center().y - viewport.center().y;
+    if dy.abs() > 1.0 {
+        h.scroll((viewport.center().x, viewport.center().y), 1.0, (0.0, -dy));
+        h.settle();
+    }
     let center = h.root.get_widget(switch).unwrap().ctx().bounding_box().center();
     h.click(center.x, center.y);
     assert!(!h.config().ui.animations);

@@ -64,6 +64,9 @@ mod render;
 #[cfg(not(feature = "installed"))]
 mod replay;
 mod session;
+mod spellcheck;
+#[cfg(test)]
+mod spellcheck_tests;
 mod state_file;
 mod system;
 mod tabs;

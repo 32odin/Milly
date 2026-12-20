@@ -57,7 +57,8 @@ impl TextEditor {
             }
             self.paint_link_hover(painter, i);
         }
-        sheet.over(painter, &self.clips, shown, &palette);
+        sheet.over(painter, &self.clips, shown.clone(), &palette);
+        self.paint_spellcheck(painter, shown, &tm);
     }
 
     pub(super) fn sheet(&self) -> Sheet<'_> {

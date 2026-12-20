@@ -449,7 +449,7 @@
       "autoPairs": "Auto-pair brackets and quotes",
       "autoPairsHint": "Close brackets and quotes automatically and wrap the selection",
       "spellcheck": "Spellcheck",
-      "spellcheckHint": "Use the system spellchecker in the editor",
+      "spellcheckHint": "Check spelling with the system dictionary and suggest corrections",
       "doubleLineBreak": "Double line break",
       "doubleLineBreakHint": "Keep empty lines as spacing between paragraphs; when off, every line is a line of text",
       "completion": "Autocomplete",

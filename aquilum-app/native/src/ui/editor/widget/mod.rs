@@ -78,6 +78,7 @@ mod select;
 mod selection_highlight;
 mod state;
 pub use state::TextEditor;
+mod spell;
 mod suggest;
 mod table;
 #[cfg(test)]

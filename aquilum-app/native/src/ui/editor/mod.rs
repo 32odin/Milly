@@ -78,6 +78,8 @@ pub struct ContextMenu {
     pub inserts: bool,
     pub media: bool,
     pub formatting: bool,
+    /// Misspelled word under the pointer, as absolute byte offsets.
+    pub spell: Option<(usize, usize)>,
 }
 
 pub fn highlight_label(color: milly_content::highlight::HighlightColor) -> String {

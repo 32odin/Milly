@@ -192,8 +192,12 @@ widgets.
   from live preview and `source` shows the raw YAML block. Double line break
   off collapses empty lines in Markdown preview; on keeps them as vertical
   spacing between paragraphs (Source mode always shows raw lines). Spellcheck
-  drives the system IME hint; auto-pairing off disables bracket/quote pairing
-  while `==` highlight pairs still work.
+  marks misspelled words with a subtle danger-coloured wavy underline in live
+  preview and source mode and offers up to five corrections at the top of the
+  editor context menu (clicking one replaces the word as an undoable edit).
+  On Windows the backend uses the system Spell Checking API with the installed
+  Russian/English dictionaries; it still drives the system IME hint. Auto-pairing
+  off disables bracket/quote pairing while `==` highlight pairs still work.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

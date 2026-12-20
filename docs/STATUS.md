@@ -6,6 +6,17 @@
 
 ## Where we are
 
+- **0.5.1 review remarks (20.12.2026):** the second manual review batch is
+  implemented: duplicated update button/Aquilum author row cleaned up, System
+  moved to the bottom, wiki lookup off by default, default folder icons,
+  custom vault themes listed/apply with matching derived panel tokens and
+  built-in reset, configurable right-sidebar tabs (`ui.panel_tabs`), editable/
+  resettable shortcuts (`ui.shortcuts` + per-thread `milly-keymap` overrides,
+  conflict rejection and capture), and native Windows spellcheck with wavy
+  underlines plus context-menu correction suggestions (`ISpellChecker`, ru/en
+  system dictionaries). Covered by settings schema/appearance, vault_theme,
+  keymap, shortcuts, spellcheck and core settings tests; affected visual refs
+  refreshed on the slice freeze.
 - **Slice:** W5 complete; **W6.1–W6.7 + W7.1–W7.59 + catalog track done** (vault profiles, live
   reload, base `requires`/views, plugin sources, `plugins.lock`, custom themes,
   Lua packs with watchdog/settings/views/events/base views/blocks/scenes, server

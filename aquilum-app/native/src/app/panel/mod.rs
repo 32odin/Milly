@@ -69,8 +69,12 @@ impl App {
 
     pub(super) fn panel_mode(&self) -> Mode {
         let visible = self.panel_modes();
-        let stored = self.interface.panel_mode().and_then(Mode::from_key).filter(|mode| visible.contains(mode));
-        stored.unwrap_or(visible[0])
+        match self.interface.panel_mode().and_then(Mode::from_key) {
+            Some(mode) if visible.contains(&mode) => mode,
+            Some(_) => visible[0],
+            None if visible.contains(&Mode::Backlinks) => Mode::Backlinks,
+            None => visible[0],
+        }
     }
 
     fn panel_method(&self) -> Method {

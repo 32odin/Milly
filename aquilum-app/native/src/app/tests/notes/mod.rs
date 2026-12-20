@@ -15,6 +15,7 @@ mod place;
 mod saving;
 mod slash;
 mod source;
+mod spellcheck;
 mod suggest;
 mod title;
 mod transfer;
