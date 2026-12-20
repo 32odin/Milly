@@ -6,35 +6,31 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 ## Now
 
 - Session handoff (20.12.2026): `origin/main` is synced with all post-0.5.0
-  slices pushed. CI is green: **Visual regression** 80/80 (run `50512696678`)
-  and **Docs checks** (run `50514831060`). Local targeted tests, `clippy-new`
-  and `ui::whats_new::tests` (2/2) pass; the full workspace run passed all
-  crates except a temporary `CHANGELOG.md` `[Unreleased]` experiment, which was
-  reverted because «What's new» reads the latest non-empty `## [` section and
-  titles it with the package version. Add a real version section to
-  `CHANGELOG.md` only when preparing the next release. Working tree contains
-  only the user's untouched `docs/design/**` changes. Backlog §1–8 has no open
-  items; remaining release work is the manual Android install/launch,
-  update-over-previous, Aquilum migration smoke and distribution
-  signing/notarization in [`RELEASE.md`](RELEASE.md). Android Gradle builds
-  disable the daemon in `aquilum-app/android/gradle.properties` so redirected
-  build commands exit cleanly. Android install/launch smoke is now done on the
-  `Medium_Phone_API_37.0` emulator with WHPX: the debug x86_64 APK installs,
-  cold-launches, creates a note without crashes and shows the adaptive icon.
-  Windows installed-binary migration smoke from `com.dmitriy.aquilum-app` to
-  `dev.milly.app` is also done (isolated APPDATA, files/workspaces preserved,
-  `search-v2` cache skipped, no crash); only update-over-previous and
-  distribution signing/notarization remain in `RELEASE.md`.
+  slices pushed; CI **Visual regression** and **Docs checks** are green, and
+  the localization/icon polish series is complete. Local targeted tests,
+  `clippy-new` and `ui::whats_new::tests` (2/2) pass; keep `CHANGELOG.md` on
+  the latest real `## [` release section until preparing the next version
+  because «What's new» titles that section with the package version. Working
+  tree contains only the user's untouched `docs/design/**` changes. Backlog
+  §1–8 has no open items. Android install/launch smoke is done on the
+  `Medium_Phone_API_37.0` emulator with WHPX (debug x86_64 APK installs,
+  cold-launches, creates a note without crashes and shows the adaptive icon),
+  and Windows installed-binary migration smoke from `com.dmitriy.aquilum-app`
+  to `dev.milly.app` passed in an isolated APPDATA (files/workspaces preserved,
+  `search-v2` cache skipped, no crash). Android Gradle builds disable the
+  daemon in `aquilum-app/android/gradle.properties` so redirected build
+  commands exit cleanly. Only update-over-previous and distribution
+  signing/notarization remain in [`RELEASE.md`](RELEASE.md).
 - Localization fixes (20.12.2026): untitled notes and folders follow the
   interface language (`Untitled.md` / `Без названия.md`); starter templates
   use localized `Links:` / `Ссылки:` headings and `book` / `книга` tags;
   **Insert book** uses a localized placeholder; the crash dialog uses
   localized title and copied/not-copied restart prompts. Save/read/graph
-  errors, startup/CLI argument errors, updater manifest/install errors, Android
-  startup/update/document errors, external API errors and PDF export errors
-  also resolve from en/ru locale keys. Covered by `file_ops`, tree toolbar,
-  starter, editor menu, crash dialog and error-locale tests; Android library
-  cross-check passes.
+  errors, core conflict/already-exists file errors, startup/CLI argument
+  errors, updater manifest/install errors, Android startup/update/document
+  errors, external API errors and PDF export errors also resolve from en/ru
+  locale keys. Covered by `file_ops`, tree toolbar, starter, editor menu,
+  crash dialog and error-locale tests; Android library cross-check passes.
 - Android icon follow-up (20.12.2026): Android 13+ themed icons are supported
   through `mipmap-anydpi-v33/ic_launcher.xml` and the glyph-only
   `drawable/ic_launcher_monochrome.xml` layer; API 26–32 still use the v26

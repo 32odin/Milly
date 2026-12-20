@@ -90,7 +90,7 @@ impl App {
             }
             Err(error) => {
                 report!("книга не загружена: {error:?}");
-                self.fail(root, format!("{error:?}"));
+                self.fail(root, crate::file_ops::error_text(&error));
             }
         }
     }
@@ -156,7 +156,7 @@ impl App {
             Ok(relative) => Some(relative),
             Err(error) => {
                 report!("обложка не сохранена: {error:?}");
-                self.fail(root, format!("{error:?}"));
+                self.fail(root, crate::file_ops::error_text(&error));
                 None
             }
         }

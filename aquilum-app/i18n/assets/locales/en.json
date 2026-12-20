@@ -1133,6 +1133,8 @@
     "missingValue": "{{flag}}: missing value",
     "invalidSize": "--size: expected WIDTHxHEIGHT, for example 2881x1717",
     "unknownArgument": "unknown argument {{argument}}",
+    "fileConflict": "the file changed on disk",
+    "alreadyExists": "already exists: {{path}}",
     "android": {
       "dataDir": "app data folder is missing",
       "eventLoop": "event loop failed: {{message}}",

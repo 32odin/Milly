@@ -64,7 +64,7 @@ impl App {
                 Command::Rename => state.open = Open::Rename(vault),
                 Command::Duplicate => {
                     let core = Arc::clone(&self.workspace.core);
-                    let copy = crate::app::jobs::deliver("копия базы", self.picked_tx.clone(), &self.workspace.wake, move || Some(Picked::NewVault(file_ops::duplicate(&core, &path).map_err(|error| error.to_string()))));
+                    let copy = crate::app::jobs::deliver("копия базы", self.picked_tx.clone(), &self.workspace.wake, move || Some(Picked::NewVault(file_ops::duplicate(&core, &path).map_err(|error| file_ops::error_text(&error)))));
                     self.own(copy);
                 }
                 Command::OpenNewWindow => {
@@ -157,7 +157,7 @@ impl App {
 
     pub(in crate::app) fn create_vault(&self) {
         let name = t("workspaces.newName");
-        self.pick_folder(crate::system::vaults_home(), move |parent| Picked::NewVault(file_ops::create_folder(&parent, &name, 1).map_err(|error| error.to_string())));
+        self.pick_folder(crate::system::vaults_home(), move |parent| Picked::NewVault(file_ops::create_folder(&parent, &name, 1).map_err(|error| file_ops::error_text(&error))));
     }
 
     pub(in crate::app) fn pick_workspace(&self) {

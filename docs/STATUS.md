@@ -110,7 +110,8 @@
   aquilum-android --lib` passes.
 - **Localized user-facing error messages (20.12.2026):** save panic/read
   interruption/graph read errors, startup data-dir/event-loop and CLI argument
-  errors, and updater manifest/install errors now resolve through `error.*`,
+  errors, updater manifest/install errors, and `FileCommandError`
+  conflict/already-exists UI text now resolve through `error.*`,
   `graph.errors.readFailed` and `update.errors.*` in English and Russian.
   Locale-key resolution test covers all new keys and interpolation; updater,
   crash, i18n, `ui::lint` and health duplicate tests pass.

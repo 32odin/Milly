@@ -14,6 +14,20 @@ pub fn untitled_note() -> String {
     crate::i18n::t("editor.untitled")
 }
 
+/// User-facing text for a file command error, localizing the variants that
+/// `aquilum-core` formats without access to the interface language.
+pub fn error_text(error: &FileCommandError) -> String {
+    match error {
+        FileCommandError::Conflict { .. } => crate::i18n::t("error.fileConflict"),
+        FileCommandError::AlreadyExists { path } => {
+            crate::i18n::t_with("error.alreadyExists", &[("path", path)])
+        }
+        FileCommandError::Io { .. }
+        | FileCommandError::InvalidUtf8 { .. }
+        | FileCommandError::Task { .. } => error.to_string(),
+    }
+}
+
 fn numbered(path: &Path, index: usize) -> PathBuf {
     if index == 0 {
         return path.to_path_buf();
@@ -200,5 +214,22 @@ mod tests {
         assert_eq!(untitled_note(), "Untitled");
         crate::i18n::set_language("ru");
         assert_eq!(untitled_note(), "Без названия");
+    }
+
+    #[test]
+    fn core_file_errors_follow_the_interface_language() {
+        let _lock = crate::i18n::locked("en");
+        let conflict = FileCommandError::Conflict {
+            expected_hash: "a".into(),
+            actual_hash: None,
+        };
+        let exists = FileCommandError::AlreadyExists {
+            path: "Notes/a.md".into(),
+        };
+        assert_eq!(error_text(&conflict), "the file changed on disk");
+        assert_eq!(error_text(&exists), "already exists: Notes/a.md");
+        crate::i18n::set_language("ru");
+        assert_eq!(error_text(&conflict), "файл изменился на диске");
+        assert_eq!(error_text(&exists), "уже существует: Notes/a.md");
     }
 }

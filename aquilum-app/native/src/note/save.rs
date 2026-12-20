@@ -53,7 +53,7 @@ fn write(core: &Core, path: &PathBuf, text: &crop::Rope, job: &Job, disk: &Mutex
         }
         Err(error) => {
             report!("{} не сохранён: {error:?}", path.display());
-            Outcome::Failed(format!("{error}"))
+            Outcome::Failed(crate::file_ops::error_text(&error))
         }
     }
 }

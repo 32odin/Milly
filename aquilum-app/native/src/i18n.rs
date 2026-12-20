@@ -28,6 +28,8 @@ mod tests {
             "error.missingValue",
             "error.invalidSize",
             "error.unknownArgument",
+            "error.fileConflict",
+            "error.alreadyExists",
             "error.android.dataDir",
             "error.android.eventLoop",
             "error.android.noUpdateFile",

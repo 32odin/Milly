@@ -159,7 +159,7 @@ impl App {
             }
             Err(error) => {
                 report!("заметка не создана: {error}");
-                self.fail(root, &error);
+                self.fail(root, file_ops::error_text(&error));
                 false
             }
         }
@@ -180,7 +180,7 @@ impl App {
             }
             Err(error) => {
                 report!("заметка не создана: {error}");
-                self.fail(root, &error);
+                self.fail(root, file_ops::error_text(&error));
                 false
             }
         }
@@ -214,7 +214,7 @@ impl App {
             }
             Err(error) => {
                 report!("папка не создана: {error}");
-                self.fail(root, &error);
+                self.fail(root, file_ops::error_text(&error));
             }
         }
     }
