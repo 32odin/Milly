@@ -30,7 +30,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   use localized `Links:` / `Ссылки:` headings and `book` / `книга` tags;
   **Insert book** uses a localized placeholder; the crash dialog uses
   localized title and copied/not-copied restart prompts. Save/read/graph
-  errors, startup errors, updater manifest/install errors, Android
+  errors, startup/CLI argument errors, updater manifest/install errors, Android
   startup/update/document errors, external API errors and PDF export errors
   also resolve from en/ru locale keys. Covered by `file_ops`, tree toolbar,
   starter, editor menu, crash dialog and error-locale tests; Android library

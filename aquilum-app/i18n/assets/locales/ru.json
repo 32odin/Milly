@@ -1138,6 +1138,9 @@
     "readInterrupted": "чтение прервано",
     "dataDirMissing": "не найден каталог данных пользователя",
     "eventLoopFailed": "цикл событий завершился с ошибкой: {{message}}",
+    "missingValue": "{{flag}}: нет значения",
+    "invalidSize": "--size: нужно ШxВ, например 2881x1717",
+    "unknownArgument": "неизвестный аргумент {{argument}}",
     "android": {
       "dataDir": "нет каталога данных приложения",
       "eventLoop": "цикл событий: {{message}}",

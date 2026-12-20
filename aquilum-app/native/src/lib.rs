@@ -130,7 +130,12 @@ pub fn desktop_main() {
         std::process::exit(aquilum_core::mcp::run_stdio_bridge(workspace::APP_ID));
     }
     start_workers();
-    let result = args::parse().and_then(|args| host::run(args, winit::event_loop::EventLoop::new().map_err(|e| format!("цикл событий: {e}"))?));
+    let result = args::parse().and_then(|args| {
+        let event_loop = winit::event_loop::EventLoop::new().map_err(|e| {
+            crate::i18n::t_with("error.eventLoopFailed", &[("message", &e.to_string())])
+        })?;
+        host::run(args, event_loop)
+    });
     if let Err(err) = &result {
         report!("{err}");
         native_dialog::alert(err);

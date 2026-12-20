@@ -25,6 +25,9 @@ mod tests {
             "error.readInterrupted",
             "error.dataDirMissing",
             "error.eventLoopFailed",
+            "error.missingValue",
+            "error.invalidSize",
+            "error.unknownArgument",
             "error.android.dataDir",
             "error.android.eventLoop",
             "error.android.noUpdateFile",
@@ -63,6 +66,10 @@ mod tests {
         assert_eq!(
             t_with("error.api.replyTooLarge", &[("limit", "512")]),
             "The reply is larger than 512 KB and does not fit into an Android call: narrow the request"
+        );
+        assert_eq!(
+            t_with("error.unknownArgument", &[("argument", "--oops")]),
+            "unknown argument --oops"
         );
         set_language("ru");
         for (key, value) in &english {
