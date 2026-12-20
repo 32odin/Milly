@@ -31,9 +31,11 @@ Auto-updates are never pointed at Aquilum.
       script passes trimmed values via `gh secret set --body` (PowerShell
       piping added CRLF endings that broke base64 decoding and cargo-packager
       signing) and never prints secret values.
-- [ ] Verify that an installed Milly never offers or installs an Aquilum update.
+- [x] Verify that an installed Milly never offers or installs an Aquilum update.
       A unit test guards the feed URL, key validity and key independence; the
-      final check is the clean-install upgrade smoke test below.
+      live `verifies_real_release_signature` test downloads and verifies the
+      published Milly installer, and the 2026-12-20 update smoke below fetched
+      `latest.json` and `Milly_0.5.0_x64-setup.exe` from `32odin/Milly`.
 
 ## Android release signing
 
@@ -180,10 +182,14 @@ exposed in Settings, keeping the regular user interface simple.
       adaptive icon resolved to `mipmap-anydpi-v26/ic_launcher.xml`; the
       workflow verified the release build, same release keystore signer and
       updater signature).
-- [ ] Install over the previous Milly build and check the update path; it must
-      fetch Milly, never Aquilum. No previous Milly release exists yet, so the
-      first run exercised clean installs; repeat this check after publishing
-      `v0.5.0` or with a local older build.
+- [x] Install over the previous Milly build and check the update path; it must
+      fetch Milly, never Aquilum. On 2026-12-20 a local 0.4.9 build placed in
+      the installed `%LOCALAPPDATA%\Milly` directory was launched with an
+      isolated APPDATA: it downloaded the signed Milly 0.5.0 NSIS installer
+      from the Milly feed to `%TEMP%\milly-update`, verified its minisign
+      signature, exited, ran the silent installer, and the relaunched app
+      reported version 0.5.0 (registry `DisplayVersion` 0.5.0); installed
+      binaries matched the pre-update 0.5.0 backup and no Aquilum URL was used.
 - [x] Check migration from an Aquilum data directory (`com.dmitriy.aquilum-app`)
       into `dev.milly.app`: settings, UI state and vault list are preserved.
       Core and UI migration tests pass (14/14). Installed-binary smoke on

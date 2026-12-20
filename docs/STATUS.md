@@ -86,7 +86,10 @@
   Installed-binary Aquilum migration smoke on Windows also passed with an
   isolated APPDATA copy: settings/UI/navigation/device/secrets copied
   byte-for-byte, SQLite workspaces preserved, `search-v2` cache skipped, no
-  crash.
+  crash. Update-over-previous smoke passed with a local 0.4.9 build: it
+  downloaded and verified the signed Milly 0.5.0 NSIS installer from the Milly
+  feed, installed over the old binary and relaunched registry version 0.5.0;
+  only distribution signing/notarization remains open in `RELEASE.md`.
 - **Session close — post-0.5.0 series pushed (20.12.2026):** all local
   post-0.5.0 slices were pushed to `origin/main`; CI **Visual regression**
   passed 80/80 (run `50512696678`) and **Docs checks** passed (run

@@ -19,8 +19,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   to `dev.milly.app` passed in an isolated APPDATA (files/workspaces preserved,
   `search-v2` cache skipped, no crash). Android Gradle builds disable the
   daemon in `aquilum-app/android/gradle.properties` so redirected build
-  commands exit cleanly. Only update-over-previous and distribution
-  signing/notarization remain in [`RELEASE.md`](RELEASE.md).
+  commands exit cleanly. Update-over-previous smoke also passed: a local 0.4.9
+  build in the installed directory fetched and installed the signed Milly
+  0.5.0 NSIS package and relaunched as 0.5.0. Only distribution
+  signing/notarization remains in [`RELEASE.md`](RELEASE.md).
 - Localization fixes (20.12.2026): untitled notes and folders follow the
   interface language (`Untitled.md` / `Без названия.md`); starter templates
   use localized `Links:` / `Ссылки:` headings and `book` / `книга` tags;
