@@ -140,7 +140,11 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
 - [x] Add `CHANGELOG.md` `[0.5.1] - 2026-12-20` and curated GitHub notes in
       `docs/RELEASE-NOTES-0.5.1.md`.
 - [x] Run release-candidate gates (full workspace tests, clippy-new,
-      cargo-deny, visual regression) on the prepared commit.
+      cargo-deny, visual regression) on the prepared commit. 2026-12-20:
+      `cargo test --workspace --locked` passed, `clippy-new` and local
+      `cargo-deny` passed (`advisories ok, bans ok, licenses ok, sources ok`),
+      and CI **Visual regression** (80/80), **Docs checks** and **Dependency &
+      license gates** passed for the prepared release commit.
 - [ ] Push tag `v0.5.1` and run the **Release** workflow; verify all packages,
       signatures and `latest.json`.
 - [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.5.1.md` and run

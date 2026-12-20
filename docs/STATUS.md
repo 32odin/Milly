@@ -78,9 +78,12 @@
   `0.5.1` in `aquilum-app/{core,native,android}/Cargo.toml`,
   `aquilum-app/package.json` and `aquilum-app/Cargo.lock`;
   `CHANGELOG.md` has `[0.5.1] - 2026-12-20` and GitHub release notes are in
-  `docs/RELEASE-NOTES-0.5.1.md`. Tagging, Release workflow, GitHub Release and
-  published-artifact smoke checks remain pending confirmation; Authenticode and
-  macOS signing/notarization still require external certificates.
+  `docs/RELEASE-NOTES-0.5.1.md`. Release-candidate gates passed on 2026-12-20:
+  full `cargo test --workspace --locked`, `clippy-new`, `cargo-deny`, CI
+  Visual regression 80/80, Docs checks and Dependency & license gates.
+  Tagging, Release workflow, GitHub Release and published-artifact smoke checks
+  remain pending confirmation; Authenticode and macOS signing/notarization
+  still require external certificates.
 - **Gradle daemon hang fix (20.12.2026):** `aquilum-app/android/gradle.properties`
   now sets `org.gradle.daemon=false`. Without it the persistent Gradle daemon
   inherited redirected stdout/stderr handles on Windows and kept build/agent
