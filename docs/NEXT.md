@@ -5,6 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- S1 next slice - retryable plugin/theme errors (21.12.2026): broken plugin
+  rows in Settings -> Plugins (and the plugin detail overview) keep the error
+  reason and gain a **Retry** button (`PluginReload`); the catalog error status
+  in Settings and Extensions gains **Retry** (`CatalogRefresh`); Extensions
+  marks failed catalog plugin/theme rows with the failed indicator, inline
+  reason and keeps their install/apply action available to retry. Tests:
+  `ui::settings::schema` 46 (catalog error retry, broken plugin retry, detail
+  retry), `app::tests::extensions` 5 (error state keeps footer refresh and row
+  action), `ui::lint` 4 and duplicate-code health pass.
 - S1 first slice - Footnotes panel (21.12.2026): the right-panel **Footnotes**
   tab lists Markdown footnote definitions (`[^id]: text`, including indented
   continuation lines) outside frontmatter and fenced code, shows `[^id]` in the

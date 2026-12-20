@@ -753,6 +753,9 @@ fn available_blocks(ctx: &Context) -> Vec<Block> {
         let mut row = info(titled(&entry.name, &entry.version), Some(description), catalog_buttons(ctx, entry));
         row.icon = Some(plugin_tile(&entry.id, PluginSource::Server));
         row.tag = Some((t("settings.plugins.state.notInstalled"), Tone::Muted));
+        if ctx.catalog.error.as_deref().is_some_and(|error| error.contains(&entry.id)) {
+            row.error = ctx.catalog.error.clone();
+        }
         entries.push((4, entry.name.to_lowercase(), row));
     }
     entries.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
@@ -776,6 +779,9 @@ fn plugin_row(label: String, description: Option<String>, plugin: &PluginInfo, i
     row.icon = Some(plugin_tile(&plugin.id, plugin.source));
     row.tag = Some((state, tone));
     row.error = plugin.error.clone();
+    if plugin.error.is_some() {
+        row.extra.push(Button::new(t("common.retry"), Action::PluginReload));
+    }
     row
 }
 
@@ -873,6 +879,9 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
     main.icon = Some(plugin_tile(&plugin.id, plugin.source).large());
     main.tag = Some((state, tone));
     main.error = plugin.error.clone();
+    if plugin.error.is_some() {
+        main.extra.push(Button::new(t("common.retry"), Action::PluginReload));
+    }
     let mut rows = vec![main];
     if !buttons.is_empty() {
         rows.push(info(
@@ -983,7 +992,7 @@ pub(super) fn plugins_for_tab(config: &AppConfig, ctx: &Context, tab: PluginTab)
 
 fn catalog_status_row(ctx: &Context) -> Row {
     if let Some(error) = &ctx.catalog.error {
-        return info(
+        let mut row = info(
             t("settings.plugins.status"),
             None,
             Control::Status {
@@ -991,6 +1000,8 @@ fn catalog_status_row(ctx: &Context) -> Row {
                 tone: Tone::Danger,
             },
         );
+        row.extra.push(Button::new(t("common.retry"), Action::CatalogRefresh));
+        return row;
     }
     let (status, tone) = match &ctx.catalog.status {
         CatalogStatus::Idle => (t("settings.plugins.idle"), Tone::Muted),

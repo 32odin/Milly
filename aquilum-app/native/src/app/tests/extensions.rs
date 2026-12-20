@@ -159,6 +159,32 @@ fn a_preset_installed_from_the_catalog_replaces_the_vault_profile() {
 }
 
 #[test]
+fn extensions_window_shows_catalog_error_reason_with_retry() {
+    let mut h = Harness::new();
+    h.app.catalog_data = Some(test_catalog());
+    h.app.catalog.status = CatalogStatus::Loading;
+    h.app.open_extensions(&mut h.root);
+    h.settle();
+    h.app.catalog.status = CatalogStatus::Idle;
+    h.app.catalog.error = Some("minimal-light: invalid theme.toml".into());
+    h.app.refresh_catalog_views(&mut h.root);
+    h.settle();
+    let Popup::Extensions(ids) = h.app.popup.as_ref().expect("extensions window") else {
+        panic!("extensions window closed");
+    };
+    let refresh = ids
+        .bindings
+        .values()
+        .filter(|binding| matches!(binding, Binding::Button(Action::CatalogRefresh)))
+        .count();
+    assert_eq!(refresh, 2, "catalog error row offers Retry in addition to the footer Refresh button");
+    assert!(ids.bindings.values().any(|binding| matches!(
+        binding,
+        Binding::Button(Action::ThemeInstall(id)) if id == "minimal-light"
+    )), "the failed theme row keeps its retry action");
+}
+
+#[test]
 fn theme_rows_expose_downloaded_preview_images() {
     let mut h = Harness::new();
     let preview = h.vault.path().join("minimal-light-preview.png");

@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **S1 next slice - retryable plugin/theme errors (21.12.2026):** broken plugin
+  rows and the plugin detail overview show **Retry** next to the reason;
+  catalog failures in Settings and Extensions get **Retry**; failed catalog
+  plugin/theme rows in Extensions show the failed indicator and inline reason
+  while keeping their action. Covered by settings schema and Extensions tests;
+  `ui::lint` and duplicate-code health are green.
 - **S1 first slice - Footnotes panel (21.12.2026):** the right-sidebar
   Footnotes tab lists `[^id]: text` definitions with continuation lines outside
   frontmatter/fenced code, jumps/flashes definitions on click and refreshes

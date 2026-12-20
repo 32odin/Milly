@@ -287,7 +287,7 @@ fn the_available_tab_shows_catalog_refresh_feedback() {
     assert!(rows.iter().any(|row| matches!(
         &row.control,
         Control::Status { text, tone } if text.as_str() == "catalog fetch failed" && *tone == Tone::Danger
-    )));
+    ) && row.extra.iter().any(|button| button.action == Action::CatalogRefresh && button.label == t("common.retry"))));
 }
 
 #[test]
@@ -929,6 +929,7 @@ fn available_plugins_list_states_and_open_a_detail_page() {
         Some((t("settings.plugins.state.error"), Tone::Danger))
     );
     assert_eq!(rows[1].error.as_deref(), Some("boom"));
+    assert!(rows[1].extra.iter().any(|button| button.action == Action::PluginReload && button.label == t("common.retry")));
 }
 
 #[test]
@@ -1056,6 +1057,7 @@ fn plugin_detail_shows_permissions_settings_errors_and_back() {
     assert!(!description.contains(&t("settings.plugins.permission.vaultWrite")));
     let main = rows.iter().find(|row| row.label == "Lua demo").unwrap();
     assert_eq!(main.error.as_deref(), Some("main.lua: bad script"));
+    assert!(main.extra.iter().any(|button| button.action == Action::PluginReload && button.label == t("common.retry")));
     assert!(main.icon.is_some_and(|icon| icon.large), "overview uses a large plugin tile");
     assert!(matches!(main.control, Control::Switch(true)), "the overview switch toggles the plugin");
     assert!(matches!(main.setter, Some(Setter::PluginEnabled(0))));

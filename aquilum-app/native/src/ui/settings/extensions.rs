@@ -53,6 +53,16 @@ fn action_button(label: String, action: Action, enabled: bool) -> Button {
     }
 }
 
+fn action_control(action: Button, busy: bool, failed: bool) -> Control {
+    if busy {
+        Control::Indicated(vec![action], Indicator::Syncing)
+    } else if failed {
+        Control::Indicated(vec![action], Indicator::Failed)
+    } else {
+        Control::Buttons(vec![action])
+    }
+}
+
 fn catalog_status_block(ctx: &super::schema::Context) -> Option<Block> {
     let (text, tone) = if let Some(error) = &ctx.catalog.error {
         (error.clone(), Tone::Danger)
@@ -61,14 +71,18 @@ fn catalog_status_block(ctx: &super::schema::Context) -> Option<Block> {
     } else {
         return None;
     };
+    let mut status = row(
+        t("settings.plugins.status"),
+        None,
+        Control::Status { text, tone },
+        None,
+    );
+    if ctx.catalog.error.is_some() {
+        status.extra.push(action_button(t("common.retry"), Action::CatalogRefresh, true));
+    }
     Some(Block {
         title: String::new(),
-        rows: vec![row(
-            t("settings.plugins.status"),
-            None,
-            Control::Status { text, tone },
-            None,
-        )],
+        rows: vec![status],
     })
 }
 
@@ -113,17 +127,18 @@ fn plugin_rows(ctx: &super::schema::Context) -> Vec<Row> {
             } else {
                 action_button(t("settings.plugins.install"), Action::CatalogInstall(entry.id.clone()), true)
             };
-            let control = if busy {
-                Control::Indicated(vec![action], Indicator::Syncing)
-            } else {
-                Control::Buttons(vec![action])
-            };
-            row(
+            let failed = ctx.catalog.error.as_deref().is_some_and(|error| error.contains(&entry.id));
+            let control = action_control(action, busy, failed);
+            let mut row = row(
                 format!("{} {}", entry.name, entry.version),
                 Some(description),
                 control,
                 Some((tag, tone)),
-            )
+            );
+            if failed {
+                row.error = ctx.catalog.error.clone();
+            }
+            row
         })
         .collect()
 }
@@ -161,14 +176,14 @@ fn theme_rows(ctx: &super::schema::Context) -> Vec<Row> {
             } else {
                 t("extensions.install")
             };
+            let failed = ctx.catalog.error.as_deref().is_some_and(|error| error.contains(&theme.id));
             let action = action_button(label, Action::ThemeInstall(theme.id.clone()), !theme.active);
-            let control = if busy {
-                Control::Indicated(vec![action], Indicator::Syncing)
-            } else {
-                Control::Buttons(vec![action])
-            };
+            let control = action_control(action, busy, failed);
             let mut row = row(theme.name.clone(), Some(description), control, Some((tag, tone)));
             row.preview = theme.preview.clone();
+            if failed {
+                row.error = ctx.catalog.error.clone();
+            }
             row
         })
         .collect()

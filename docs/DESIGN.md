@@ -257,8 +257,12 @@ widgets.
   global errors, update offers and mutation failures (errors use
   `TextRole::Error` and never clear a queued update bar); blocking failures use
   the one-action `InfoDialog`; save/open error retries use the same
-  `ControlSize::S`; graph notice actions are real focusable buttons. Never
-  report a failure only to the log when the user acted.
+  `ControlSize::S`; graph notice actions are real focusable buttons. Plugin
+  and catalog failures keep their reason visible and expose a **Retry** button
+  (`PluginReload` / `CatalogRefresh`); Extensions marks failed plugin/theme
+  rows with the failed indicator and inline reason while keeping the row
+  action available to retry. Never report a failure only to the log when the
+  user acted.
 
 ## Markdown highlights
 
