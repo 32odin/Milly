@@ -81,9 +81,14 @@
   `docs/RELEASE-NOTES-0.5.1.md`. Release-candidate gates passed on 2026-12-20:
   full `cargo test --workspace --locked`, `clippy-new`, `cargo-deny`, CI
   Visual regression 80/80, Docs checks and Dependency & license gates.
-  Tagging, Release workflow, GitHub Release and published-artifact smoke checks
-  remain pending confirmation; Authenticode and macOS signing/notarization
-  still require external certificates.
+  Tag `v0.5.1` (`5dcd32a9`) was pushed, Release workflow run `50578825422`
+  passed all jobs (preflight, Windows x64/arm64, macOS aarch64/x64, Linux,
+  Android, manifest), and **Milly 0.5.1 Beta** was published at
+  https://github.com/32odin/Milly/releases/tag/v0.5.1 with 19 assets. Live
+  `latest.json` reports 0.5.1, the live signature test passes, and an installed
+  0.5.0 build auto-updated via the signed Milly NSIS installer to 0.5.1.
+  Authenticode and macOS signing/notarization still require external
+  certificates.
 - **Gradle daemon hang fix (20.12.2026):** `aquilum-app/android/gradle.properties`
   now sets `org.gradle.daemon=false`. Without it the persistent Gradle daemon
   inherited redirected stdout/stderr handles on Windows and kept build/agent

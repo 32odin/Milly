@@ -145,10 +145,20 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
       `cargo-deny` passed (`advisories ok, bans ok, licenses ok, sources ok`),
       and CI **Visual regression** (80/80), **Docs checks** and **Dependency &
       license gates** passed for the prepared release commit.
-- [ ] Push tag `v0.5.1` and run the **Release** workflow; verify all packages,
-      signatures and `latest.json`.
-- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.5.1.md` and run
-      install/update smoke checks on the published 0.5.1 artifacts.
+- [x] Push tag `v0.5.1` and run the **Release** workflow; verify all packages,
+      signatures and `latest.json`. Tag `v0.5.1` points at `5dcd32a9`; Release
+      workflow run `50578825422` is green across preflight, Windows x64/arm64,
+      macOS aarch64/x64, Linux, Android and manifest; 19 release assets
+      (10 packages, 8 `.sig` files and `latest.json`) passed signature checks.
+- [x] Publish the GitHub Release with `docs/RELEASE-NOTES-0.5.1.md` and run
+      install/update smoke checks on the published 0.5.1 artifacts. **Milly
+      0.5.1 Beta** is published at
+      https://github.com/32odin/Milly/releases/tag/v0.5.1 (latest, not
+      prerelease); `/releases/latest/download/latest.json` reports version
+      `0.5.1`, the live signature test validates the published installer, and
+      an installed 0.5.0 build auto-updated through the signed Milly feed to
+      0.5.1 (`%LOCALAPPDATA%\Milly\milly.exe` updated, registry
+      `DisplayVersion` 0.5.1, relaunched successfully).
 - [ ] Authenticode Windows signing and macOS signing/notarization remain open
       for public distribution (certificates are not configured yet).
 

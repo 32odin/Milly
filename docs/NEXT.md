@@ -31,9 +31,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `cargo test --workspace --locked`, `clippy-new`, `cargo-deny`, and CI
   Visual regression (80/80), Docs checks and Dependency & license gates.
   Tagging `v0.5.1`, running the Release workflow, publishing the GitHub
-  Release and smoke-testing the published artifacts await confirmation;
-  Windows Authenticode and macOS signing/notarization still need external
-  certificates.
+  Release and smoke-testing the published artifacts are complete: tag
+  `v0.5.1` (`5dcd32a9`), Release run `50578825422` green, **Milly 0.5.1 Beta**
+  published at https://github.com/32odin/Milly/releases/tag/v0.5.1 with 19
+  verified assets; live `latest.json` is 0.5.1 and an installed 0.5.0 build
+  auto-updated to 0.5.1. Windows Authenticode and macOS signing/notarization
+  still need external certificates.
 - Localization fixes (20.12.2026): untitled notes and folders follow the
   interface language (`Untitled.md` / `Без названия.md`); starter templates
   use localized `Links:` / `Ссылки:` headings and `book` / `книга` tags;
