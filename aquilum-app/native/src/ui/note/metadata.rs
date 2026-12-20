@@ -66,10 +66,25 @@ impl Widget for MetadataToggle {
         ctx.set_handled();
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
+        if crate::ui::widgets::activates_key(event) {
+            ctx.submit_action::<MetadataToggled>(MetadataToggled);
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
+    }
+
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        if matches!(event, Update::FontsChanged) {
-            self.layout = None;
-            ctx.request_layout();
+        match event {
+            Update::FontsChanged => {
+                self.layout = None;
+                ctx.request_layout();
+            }
+            Update::FocusChanged(_) => ctx.request_paint_only(),
+            _ => {}
         }
     }
 
@@ -114,6 +129,9 @@ impl Widget for MetadataToggle {
         let layout = self.layout(font_cx, layout_cx);
         let x = bounds.x0 + size::SIZE_20 + size::SPACE_4;
         render_text(painter, Affine::translate((x, center - line / 2.0)), layout, &[tm.text_tertiary.into()], true);
+        if ctx.has_focus_target() {
+            crate::ui::widgets::focus_ring(painter, bounds, size::RADIUS_SM);
+        }
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
@@ -132,5 +150,30 @@ impl Widget for MetadataToggle {
 
     fn children_ids(&self) -> ChildrenIds {
         ChildrenIds::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use masonry::app::RenderRootSignal;
+    use masonry::core::keyboard::{Key, Modifiers, NamedKey};
+
+    use super::*;
+
+    #[test]
+    fn metadata_toggle_accepts_focus_and_toggles_from_the_keyboard() {
+        let _theme = crate::ui::theme::test_lock();
+        let toggle = NewWidget::new(MetadataToggle { expanded: false, label: "Metadata".into(), press: Default::default(), layout: None });
+        let id = toggle.id();
+        let (mut root, signals) = crate::test_dir::watched(toggle.erased(), 240, 40);
+        let _ = root.redraw();
+        assert!(root.get_widget(id).unwrap().downcast::<MetadataToggle>().unwrap().inner().accepts_focus());
+        root.focus_on(Some(id));
+        crate::test_dir::key(&mut root, Key::Named(NamedKey::Enter), Modifiers::empty());
+        let _ = root.redraw();
+        let toggled = std::mem::take(&mut *signals.borrow_mut())
+            .into_iter()
+            .any(|signal| matches!(signal, RenderRootSignal::Action(action, _) if action.downcast_ref::<MetadataToggled>().is_some()));
+        assert!(toggled, "Enter must toggle the metadata section");
     }
 }

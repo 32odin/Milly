@@ -124,6 +124,17 @@ impl Widget for TabButton {
         }
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
+        if crate::ui::widgets::activates_key(event) {
+            ctx.submit_action::<TitlebarAction>(TitlebarAction::Select(self.id));
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
+    }
+
     fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, interval: u64) {
         self.tip.anim_frame(ctx, &self.title);
         if self.hover.advance(interval) {
@@ -182,6 +193,9 @@ impl Widget for TabButton {
                 (None, t.icon_muted.multiply_alpha(close_alpha))
             };
             paint_glyph(painter, self.close_rect(bounds), icons::X, background, color, size::TAB_ICON_SIZE, number::TAB_ICON_STROKE);
+        }
+        if ctx.has_focus_target() {
+            crate::ui::widgets::focus_ring(painter, body.inset(size::SPACE_2), size::TAB_RADIUS);
         }
     }
 

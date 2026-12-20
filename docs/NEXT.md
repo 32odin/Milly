@@ -5,6 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- S1 complete - callout polish and focus audit (21.12.2026): callout panel
+  titles are bold with the tone accent (list callout backdrops use the
+  `RADIUS_MD` token); focus audit closed the remaining interactive gaps:
+  metadata toggle, titlebar tabs and dictation round buttons now accept focus,
+  show the shared focus ring and activate with Enter/Space. Typography rules
+  from U5 were rechecked with no further changes required. Tests:
+  `ui::note::metadata` 1 (new keyboard focus test), `ui::titlebar` 3 (new tab
+  keyboard select test), `ui::dictation::round::tests` 1 (new keyboard
+  activation test), `ui::editor::markdown` 9, `ui::lint` 4 and duplicate-code
+  health pass; visual references unchanged.
 - S1 next slice - retryable plugin/theme errors (21.12.2026): broken plugin
   rows in Settings -> Plugins (and the plugin detail overview) keep the error
   reason and gain a **Retry** button (`PluginReload`); the catalog error status

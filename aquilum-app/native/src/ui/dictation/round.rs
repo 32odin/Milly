@@ -55,9 +55,20 @@ impl Widget for RoundButton {
         Press::access(ctx, event);
     }
 
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
+        if crate::ui::widgets::activates_key(event) {
+            ctx.submit_action::<Pressed>(Pressed);
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
+    }
+
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         self.tip.update(ctx, event);
-        if matches!(event, Update::HoveredChanged(_)) {
+        if matches!(event, Update::HoveredChanged(_) | Update::FocusChanged(_)) {
             ctx.request_paint_only();
         }
     }
@@ -106,6 +117,9 @@ impl Widget for RoundButton {
             }
             Glyph::Cancel => icons::X.draw(painter, origin, BOX * scale, CROSS_STROKE, t.icon_secondary),
         }
+        if ctx.has_focus_target() {
+            crate::ui::widgets::focus_ring(painter, bounds, bounds.width().min(bounds.height()) / 2.0);
+        }
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
@@ -123,5 +137,30 @@ impl Widget for RoundButton {
 
     fn children_ids(&self) -> ChildrenIds {
         ChildrenIds::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use masonry::app::RenderRootSignal;
+    use masonry::core::keyboard::{Key, Modifiers, NamedKey};
+
+    use super::*;
+
+    #[test]
+    fn dictation_round_buttons_accept_focus_and_activate_from_the_keyboard() {
+        let _theme = crate::ui::theme::test_lock();
+        let button = masonry::core::NewWidget::new(RoundButton::new(Glyph::Stop, "Stop".into()));
+        let id = button.id();
+        let (mut root, signals) = crate::test_dir::watched(button.erased(), 120, 60);
+        let _ = root.redraw();
+        assert!(root.get_widget(id).unwrap().downcast::<RoundButton>().unwrap().inner().accepts_focus());
+        root.focus_on(Some(id));
+        crate::test_dir::key(&mut root, Key::Named(NamedKey::Enter), Modifiers::empty());
+        let _ = root.redraw();
+        let pressed = std::mem::take(&mut *signals.borrow_mut())
+            .into_iter()
+            .any(|signal| matches!(signal, RenderRootSignal::Action(action, _) if action.downcast_ref::<Pressed>().is_some()));
+        assert!(pressed, "Enter must activate the focused dictation button");
     }
 }

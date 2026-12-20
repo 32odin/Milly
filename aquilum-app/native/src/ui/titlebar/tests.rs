@@ -15,3 +15,24 @@ fn the_close_button_sits_four_pixels_inside_the_hover_and_the_active_tab() {
     assert_eq!((pill.center().y, pill.height()), (content_y(bounds), size::TAB_CONTENT_HEIGHT + size::PADDING_2XS * 2.0), "подсветка не вокруг линии текста");
     assert_eq!(size::TAB_RADIUS - size::PADDING_2XS, size::ROUNDED_LG, "углы крестика и вкладки не концентричны");
 }
+
+#[test]
+fn tabs_accept_focus_and_select_from_the_keyboard() {
+    use masonry::app::RenderRootSignal;
+    use masonry::core::keyboard::{Key, Modifiers, NamedKey};
+
+    let _theme = crate::ui::theme::test_lock();
+    let id = uuid::Uuid::new_v4();
+    let tab = TabButton::new(id, "Note", false, false, true, None);
+    let widget = tab.id();
+    let (mut root, signals) = crate::test_dir::watched(tab.erased(), 240, 40);
+    let _ = root.redraw();
+    assert!(root.get_widget(widget).unwrap().downcast::<TabButton>().unwrap().inner().accepts_focus());
+    root.focus_on(Some(widget));
+    crate::test_dir::key(&mut root, Key::Named(NamedKey::Enter), Modifiers::empty());
+    let _ = root.redraw();
+    let selected = std::mem::take(&mut *signals.borrow_mut()).into_iter().any(|signal| {
+        matches!(signal, RenderRootSignal::Action(action, _) if action.downcast_ref::<TitlebarAction>() == Some(&TitlebarAction::Select(id)))
+    });
+    assert!(selected, "Enter must select the focused tab");
+}

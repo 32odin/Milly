@@ -249,10 +249,12 @@ widgets.
 - **Focus and keyboard:** interactive controls are focusable, show the one
   shared `widgets::focus_ring` (`outside_border` + `border_focus_ring`), and
   activate with Enter/Space (`widgets::activates_key`); non-interactive chips
-  do not take focus. Every popup menu (file, tab, sort, windows, dropdowns,
-  settings, workspaces) supports Up/Down/Enter/Esc with wrapping, skipping
-  disabled items. Icon-only controls keep accessible labels and tooltips. Do
-  not steal dialog focus on pointer down (Esc must keep closing the dialog).
+  do not take focus. Titlebar tabs, the metadata toggle and dictation round
+  buttons follow the same focus/Enter/Space contract. Every popup menu (file,
+  tab, sort, windows, dropdowns, settings, workspaces) supports
+  Up/Down/Enter/Esc with wrapping, skipping disabled items. Icon-only controls
+  keep accessible labels and tooltips. Do not steal dialog focus on pointer
+  down (Esc must keep closing the dialog).
 - **Feedback:** inline/status errors for forms; one queued notice channel for
   global errors, update offers and mutation failures (errors use
   `TextRole::Error` and never clear a queued update bar); blocking failures use
@@ -266,6 +268,10 @@ widgets.
 
 ## Markdown highlights
 
+- **Callouts:** typed `> [!type]` callouts render as tone-tinted rounded panels
+  with an icon header, subtle divider and bold accent title; list callouts use
+  the shared `RADIUS_MD` backdrop with a bold tone-coloured marker. Unknown
+  types fall back to the note tone.
 - Plain `==text==` is the default highlight. Colored highlights carry a marker
   immediately after the opening `==`: Obsidian-style emoji
   (`==🔴text==`, `==🟠text==`, `==🟡text==`, `==🔵text==`, `==🟢text==`,

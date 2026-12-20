@@ -6,11 +6,11 @@ use super::{Clips, Sheet};
 use crate::ui::editor::embed::panel::{self, Header};
 use crate::ui::editor::markdown::{self, Block, Callout, FrameLayout, LIST_START, Part, QUOTE_BAR, QUOTE_INSET, line_middle, x_at};
 use crate::ui::theme;
+use crate::ui::tokens::size;
 
-const CALLOUT_RADIUS: f64 = 4.0;
 const CALLOUT_ALPHA: f32 = 0.12;
 const CHECKBOX: f64 = markdown::CHECKBOX as f64;
-const RULE: f64 = 2.0;
+const RULE: f64 = size::BORDER_2;
 
 impl Sheet<'_> {
     fn runs(&self, first: usize, last: usize, same: impl Fn(usize) -> bool, starts: impl Fn(usize) -> bool) -> Vec<(usize, usize)> {
@@ -69,7 +69,7 @@ impl Sheet<'_> {
             && let Some((_, tone)) = item.callout().filter(|_| self.doc.markdown.as_ref().is_some_and(|fonts| fonts.callouts))
         {
             let x = self.shift.x + self.doc.origin(i).x + x_at(p.layout(), item.marker().start) - LIST_START;
-            let shape = RoundedRect::new(x, self.shift.y + self.doc.top(i), self.edges(i).1 - p.frame.right(), self.shift.y + self.doc.bottom(i), CALLOUT_RADIUS);
+            let shape = RoundedRect::new(x, self.shift.y + self.doc.top(i), self.edges(i).1 - p.frame.right(), self.shift.y + self.doc.bottom(i), size::RADIUS_MD);
             painter.fill(shape, markdown::tone(&theme::current(), tone).multiply_alpha(CALLOUT_ALPHA)).draw();
         }
         markdown::paint_backgrounds(painter, p.layout(), p.decor(), self.shift + self.doc.origin(i));

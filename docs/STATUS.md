@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **S1 complete - callout polish and focus audit (21.12.2026):** callout titles
+  are bold tone accents and list callouts use the shared radius token; metadata
+  toggle, titlebar tabs and dictation round buttons gained focus rings plus
+  Enter/Space activation. Covered by new metadata, titlebar-tab and dictation
+  round-button tests; `ui::lint` and duplicate-code health are green; visual
+  references unchanged. S1 is complete; next is S2 Unlinked mentions.
 - **S1 next slice - retryable plugin/theme errors (21.12.2026):** broken plugin
   rows and the plugin detail overview show **Retry** next to the reason;
   catalog failures in Settings and Extensions get **Retry**; failed catalog

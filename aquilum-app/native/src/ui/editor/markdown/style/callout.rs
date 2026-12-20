@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use masonry::core::{BrushIndex, StyleProperty};
-use masonry::parley::RangedBuilder;
+use masonry::parley::{FontWeight, RangedBuilder};
 
 use super::super::super::embed::panel::{self, ICON, ICON_GAP, PAD, Tone};
 use super::super::Decor;
@@ -11,6 +11,7 @@ use super::builder::{hide, push};
 
 pub(super) fn style_callout(builder: &mut RangedBuilder<'_, BrushIndex>, frame: &Frame, text: &str, range: &Range<usize>, tone: Tone, fonts: &Fonts, decor: &mut Decor) {
     push(builder, StyleProperty::Brush(tone.brush()), range.start..text.len());
+    push(builder, StyleProperty::FontWeight(FontWeight::BOLD), range.start..text.len());
     if text[range.end..].trim().is_empty() {
         let name = range.start + 2..range.start + text[range.clone()].find(']').unwrap_or(2);
         hide(builder, range.start..name.start, 0.0);
