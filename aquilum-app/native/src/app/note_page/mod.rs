@@ -68,6 +68,12 @@ impl App {
             can_back: self.navigation.can_back(),
             can_forward: self.navigation.can_forward(),
             focus_mode: self.interface.focus_mode(),
+            focus_nav: crate::ui::note::FocusNavState {
+                focus: self.interface.focus_mode(),
+                outline: self.interface.focus_outline(),
+                map: self.interface.focus_map(),
+            },
+            headings: if self.interface.focus_mode() { self.focus_headings() } else { Vec::new() },
             compact: self.compact(),
             wide: self.interface.wide(),
             source: self.editor_mode() == crate::ui::editor::Mode::Source,
@@ -114,6 +120,9 @@ impl App {
         let returning = self.spoken.returning.take();
         self.place_dictation(root, returning);
         self.refresh_save_error(root);
+        if self.live_due.is_none() {
+            self.live_due = Some(std::time::Instant::now());
+        }
     }
 
     pub(in crate::app) fn refresh_save_error(&mut self, root: &mut RenderRoot) {
@@ -151,6 +160,7 @@ impl App {
         if let Some(counter) = &ids.counter {
             counter.edit(root, |mut counter| note::Counter::set_text(&mut counter, &text));
         }
+        self.refresh_focus_content(root);
         self.refresh_progress(root);
         if self.panel_mode() == crate::links::Mode::Figures && self.panel_visible() {
             self.request_panel(root);
@@ -163,6 +173,7 @@ impl App {
         let fraction = ids.scroll.edit(root, |area| area.widget.fraction()).unwrap_or(1.0);
         let text = format!("{:.0}%", (fraction * 100.0).round());
         ids.bar.set_progress(root, &text);
+        self.refresh_focus_view(root);
     }
 
     pub(in crate::app) fn sync_body(&mut self, root: &mut RenderRoot) {

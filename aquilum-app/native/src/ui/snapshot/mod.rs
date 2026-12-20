@@ -35,6 +35,8 @@ fn parts(text: &str) -> RootParts<'_> {
             can_back: true,
             can_forward: false,
             focus_mode: false,
+            focus_nav: Default::default(),
+            headings: Vec::new(),
             compact: false,
             wide: false,
             source: false,

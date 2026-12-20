@@ -10,6 +10,7 @@ mod external;
 mod extensions;
 mod feed;
 mod focus_mode;
+mod focus_nav;
 mod folder_colors;
 mod goto;
 mod graph;

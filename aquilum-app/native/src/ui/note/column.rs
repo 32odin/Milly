@@ -6,6 +6,9 @@ use masonry::core::{
 use masonry::imaging::Painter;
 use masonry::kurbo::{Axis, Point, Size};
 use masonry::layout::{LenDef, LenReq, Length, SizeDef};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use masonry::parley::FontWeight;
 use masonry::widgets::Flex;
 
@@ -39,11 +42,34 @@ pub struct EditorColumn {
     inset: f64,
     wide: bool,
     blend: f64,
+    width_slot: Option<Arc<AtomicU64>>,
 }
 
 impl EditorColumn {
     pub fn new(child: NewWidget<Flex>, inset: f64, wide: bool, reading: bool) -> NewWidget<Self> {
-        NewWidget::new(EditorColumn { child: child.to_pod(), span: (0.0, 0.0), ch: None, reading, inset, wide, blend: if wide { 1.0 } else { 0.0 } })
+        NewWidget::new(EditorColumn {
+            child: child.to_pod(),
+            span: (0.0, 0.0),
+            ch: None,
+            reading,
+            inset,
+            wide,
+            blend: if wide { 1.0 } else { 0.0 },
+            width_slot: None,
+        })
+    }
+
+    pub fn new_shared(child: NewWidget<Flex>, inset: f64, wide: bool, reading: bool, width_slot: Arc<AtomicU64>) -> NewWidget<Self> {
+        NewWidget::new(EditorColumn {
+            child: child.to_pod(),
+            span: (0.0, 0.0),
+            ch: None,
+            reading,
+            inset,
+            wide,
+            blend: if wide { 1.0 } else { 0.0 },
+            width_slot: Some(width_slot),
+        })
     }
 
     pub fn set_wide(this: &mut WidgetMut<'_, Self>, wide: bool) {
@@ -128,6 +154,9 @@ impl Widget for EditorColumn {
         let left = ((size_.width - inner) / 2.0).round();
         ctx.place_child(&mut self.child, Point::new(left, 0.0));
         self.span = (left, left + inner);
+        if let Some(slot) = &self.width_slot {
+            slot.store(inner.to_bits(), Ordering::Relaxed);
+        }
     }
 
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {

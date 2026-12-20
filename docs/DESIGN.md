@@ -198,6 +198,18 @@ widgets.
   On Windows the backend uses the system Spell Checking API with the installed
   Russian/English dictionaries; it still drives the system IME hint. Auto-pairing
   off disables bracket/quote pairing while `==` highlight pairs still work.
+- **Focus-mode navigators:** focus mode can use the free left/right page
+  margins for two translucent overlays (`ui::note::focus_nav`): a chapter
+  outline on the left (indented headings, active chapter by scroll position,
+  wheel scrolling when many headings, click to jump) and a miniature document
+  map on the right (wrapped tiny monospace text rendered from the body, a
+  translucent viewport band when scrollable, click/drag to seek). Both use
+  `bg_surface_overlay`/`border_subtle` panels, `text_tertiary`/`text_accent`
+  ink and never cover the editor column; they hide in full-width mode or when
+  the margin cannot fit them. The note menu shows checked **Chapter outline**
+  and **Document map** toggles only in focus mode; both preferences default on
+  and persist in `interface.json`. The outline hides when the note has no
+  headings.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

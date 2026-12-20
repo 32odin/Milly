@@ -34,6 +34,8 @@
     "forward": "Вперёд",
     "searchInNote": "Поиск в заметке",
     "focusMode": "Режим фокуса",
+    "focusOutline": "Оглавление глав",
+    "focusMap": "Карта заметки",
     "wideMode": "Во всю ширину",
     "normalWidth": "Обычная ширина",
     "sourceMode": "Режим исходника",

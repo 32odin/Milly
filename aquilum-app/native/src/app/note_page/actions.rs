@@ -40,6 +40,25 @@ impl App {
             }
         }
 
+        if let Some(nav) = action.downcast_ref::<crate::ui::note::FocusNavAction>()
+            && let Some((outline, minimap, scroll, body)) = self
+                .note_ids
+                .as_ref()
+                .map(|ids| (ids.focus_nav.outline, ids.focus_nav.minimap, ids.scroll, ids.body.id()))
+        {
+            match *nav {
+                crate::ui::note::FocusNavAction::Outline { start, end } if id == outline => {
+                    self.jump_to(root, start..end, true);
+                    return Some(Outcome::default());
+                }
+                crate::ui::note::FocusNavAction::Minimap(fraction) if id == minimap => {
+                    root.focus_on(Some(body));
+                    scroll.edit(root, |mut area| ScrollArea::set_fraction(&mut area, fraction));
+                    return Some(Outcome::default());
+                }
+                _ => {}
+            }
+        }
         let ids = self.note_ids.as_ref()?;
         if id == ids.scroll.id() {
             if action.downcast_ref::<crate::ui::scroll::Scrolled>().is_some() {

@@ -120,9 +120,17 @@ impl<W: Widget> ScrollArea<W> {
         this.ctx.request_anim_frame();
     }
 
-    #[cfg(feature = "memory-probe")]
+    /// Fraction of the content currently visible in the viewport.
+    pub fn viewport_ratio(&self) -> f64 {
+        if self.content > 0.0 {
+            (self.view() / self.content).clamp(0.0, 1.0)
+        } else {
+            1.0
+        }
+    }
+
     pub fn set_fraction(this: &mut WidgetMut<'_, Self>, fraction: f64) {
-        let offset = this.widget.max_offset() * fraction;
+        let offset = this.widget.max_offset() * fraction.clamp(0.0, 1.0);
         Self::set_offset(this, offset);
     }
 

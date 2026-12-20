@@ -5,6 +5,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Focus-mode navigators (20.12.2026): focus mode now fills its free margins
+  with two restrained translucent overlays. On the left, a chapter outline
+  (`ui::note::focus_nav::OutlineNav`) lists headings with indentation, active
+  chapter highlight based on the scroll position, wheel scrolling, and click
+  navigation/jump with flash; on the right, a miniature document map renders
+  the body as wrapped tiny monospace text and a viewport band (click or drag
+  seeks through the note). `FocusNavLayer` uses the shared editor column width
+  to keep both navigators outside the text column, hides them in full-width
+  mode or narrow margins, and the note menu exposes checked **Chapter outline**
+  / **Document map** toggles only in focus mode. Preferences default on and
+  persist in `interface.json` (`focus_outline`, `focus_map`); Esc/menu
+  behavior and existing focus-mode layout tests remain green. Tests: 3 new
+  `app::tests::focus_nav` tests (geometry, outline/minimap navigation, menu
+  toggles, persistence), existing `focus_mode` 4/5, `ui::lint` 4/4 and
+  duplicate-code health pass. The `screen-dark/light-focus` (and fixture
+  normal/after) visual references were refreshed.
 - Release 0.5.2 Beta (published 20.12.2026): tag `v0.5.2` points at release
   commit `dabb2763`; Release workflow run `50625334167` is green across
   preflight, Windows x64/arm64, macOS aarch64/x64, Linux, Android and manifest.

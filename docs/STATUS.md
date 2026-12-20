@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Focus-mode navigators (20.12.2026):** focus mode uses its free side
+  margins for a translucent chapter outline on the left and a miniature
+  document map with viewport band on the right; both are clickable/navigable
+  (`OutlineNav`/`Minimap` in `ui::note::focus_nav`), stay outside the centered
+  editor column, hide in full-width/narrow layouts and can be toggled from the
+  note menu (**Chapter outline**, **Document map**) with state persisted in
+  `interface.json`. Covered by `app::tests::focus_nav` and refreshed focus
+  visual references.
 - **Milly 0.5.2 Beta (20.12.2026):** published at
   https://github.com/32odin/Milly/releases/tag/v0.5.2 (tag `v0.5.2` on release
   commit `dabb2763`, Release run `50625334167` green, 20 assets including

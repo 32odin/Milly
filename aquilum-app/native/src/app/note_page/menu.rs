@@ -16,6 +16,8 @@ pub(in crate::app) enum NoteCommand {
     Wide,
     Source,
     ReadingMode,
+    FocusOutline,
+    FocusMap,
     Reading,
     BookNote,
     ExportPdf,
@@ -31,12 +33,14 @@ pub(in crate::app) enum NoteCommand {
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 16] = [
+const NOTE_COMMANDS: [NoteCommand; 18] = [
     NoteCommand::Undo,
     NoteCommand::Redo,
     NoteCommand::Wide,
     NoteCommand::Source,
     NoteCommand::ReadingMode,
+    NoteCommand::FocusOutline,
+    NoteCommand::FocusMap,
     NoteCommand::ExportPdf,
     NoteCommand::ExportHtml,
     NoteCommand::ExportDocx,
@@ -58,6 +62,8 @@ impl NoteCommand {
             NoteCommand::Wide => (t(if wide { "editor.normalWidth" } else { "editor.wideMode" }), icons::MOVE_HORIZONTAL),
             NoteCommand::Source => (t(if mode == Mode::Source { "editor.liveMode" } else { "editor.sourceMode" }), icons::CODE_XML),
             NoteCommand::ReadingMode => (t(if mode == Mode::Reading { "editor.editMode" } else { "editor.readingMode" }), if mode == Mode::Reading { icons::PENCIL } else { icons::BOOK_OPEN }),
+            NoteCommand::FocusOutline => (t("editor.focusOutline"), icons::TABLE_OF_CONTENTS),
+            NoteCommand::FocusMap => (t("editor.focusMap"), icons::PANEL_RIGHT),
             NoteCommand::Reading => (t("reader.settings"), icons::SETTINGS_2),
             NoteCommand::BookNote => (t(if noted { "reader.openNote" } else { "reader.createNote" }), icons::FILE_TEXT),
             NoteCommand::ExportPdf => (t("editor.exportPdf"), icons::FILE_TEXT),
@@ -81,9 +87,14 @@ impl App {
         let fields = self.fields().unwrap_or_default();
         let covers = if fields.has_page_cover() { Vec::new() } else { CoverAction::list(None, compact && fields.is_book()) };
         let transferable = self.transferable_note().is_some();
+        let focus = self.interface.focus_mode();
         let shown = |command: NoteCommand| {
             let transfer = matches!(command, NoteCommand::TransferMove | NoteCommand::TransferCopy);
-            !((compact && command == NoteCommand::Wide) || (!crate::system::DESKTOP && command == NoteCommand::Reveal) || (transfer && !transferable))
+            let focus_only = matches!(command, NoteCommand::FocusOutline | NoteCommand::FocusMap);
+            !((compact && command == NoteCommand::Wide)
+                || (!crate::system::DESKTOP && command == NoteCommand::Reveal)
+                || (transfer && !transferable)
+                || (focus_only && !focus))
         };
         let body = self.note_ids.as_ref().and_then(|ids| ids.body.get(root));
         let can = |redo: bool| body.as_ref().is_some_and(|editor| editor.inner().can_undo(redo));
@@ -147,7 +158,14 @@ impl App {
         let entries: Vec<Entry<'_>> = items
             .iter()
             .enumerate()
-            .map(|(index, (_, (label, icon), disabled))| Entry::new(label).icon(*icon).disabled(*disabled).divided(divided(index)))
+            .map(|(index, (command, (label, icon), disabled))| {
+                let entry = Entry::new(label).icon(*icon).disabled(*disabled).divided(divided(index));
+                match command {
+                    MenuCommand::Note(NoteCommand::FocusOutline) => entry.checked(self.interface.focus_outline()),
+                    MenuCommand::Note(NoteCommand::FocusMap) => entry.checked(self.interface.focus_map()),
+                    _ => entry,
+                }
+            })
             .collect();
         let menu = Menu::entries(&t("editor.noteActions"), &entries);
         let commands = items.iter().map(|&(command, ..)| command).collect();
@@ -175,6 +193,8 @@ impl App {
             (NoteCommand::Wide, _) => self.toggle_wide_mode(root),
             (NoteCommand::Source, _) => self.show_source_mode(root),
             (NoteCommand::ReadingMode, _) => self.toggle_reading_mode(root),
+            (NoteCommand::FocusOutline, _) => self.toggle_focus_outline(root),
+            (NoteCommand::FocusMap, _) => self.toggle_focus_map(root),
             (NoteCommand::Reading, _) => self.show_settings(root, crate::ui::settings::schema::Section::Reader),
             (NoteCommand::BookNote, _) => return self.open_book_note(root),
             (NoteCommand::ExportPdf, _) => self.export_pdf(root),

@@ -34,6 +34,8 @@
     "forward": "Forward",
     "searchInNote": "Search in the note",
     "focusMode": "Focus mode",
+    "focusOutline": "Chapter outline",
+    "focusMap": "Document map",
     "wideMode": "Full width",
     "normalWidth": "Normal width",
     "sourceMode": "Source mode",

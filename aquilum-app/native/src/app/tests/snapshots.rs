@@ -17,18 +17,25 @@ fn render_chrome(mode: &str, sink: Sink<'_>) {
     let scale = 1.75;
     let mut h = Harness::with_snapshot_theme(mode, scale);
     let note = h.vault_root().join("Заметка.md");
-    std::fs::write(&note, "Текст заметки\n\nВторой абзац").unwrap();
+    std::fs::write(&note, "# Текст заметки\n\n## Второй абзац\n\nОбычный текст.").unwrap();
     h.open(note);
     let (w, hh) = ((f64::from(W) * scale) as u16, (f64::from(H) * scale) as u16);
     h.root.handle_text_event(masonry::core::TextEvent::WindowFocusChange(true));
     h.root.focus_on(h.app.editor_id());
     h.key(Key::Named(NamedKey::End), Modifiers::empty());
+    let focus_end = |h: &mut Harness| {
+        h.root.handle_text_event(masonry::core::TextEvent::WindowFocusChange(true));
+        h.root.focus_on(h.app.editor_id());
+        h.key(Key::Named(NamedKey::End), Modifiers::empty());
+    };
     emit(&mut h, w, hh, scale, "normal.png", sink);
     h.app.toggle_focus_mode(&mut h.root);
-    h.deliver();
+    h.settle();
+    focus_end(&mut h);
     emit(&mut h, w, hh, scale, "focus.png", sink);
     h.app.toggle_focus_mode(&mut h.root);
-    h.deliver();
+    h.settle();
+    focus_end(&mut h);
     emit(&mut h, w, hh, scale, "after.png", sink);
 }
 

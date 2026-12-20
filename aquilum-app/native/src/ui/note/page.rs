@@ -1,3 +1,6 @@
+use std::sync::Arc;
+use std::sync::atomic::AtomicU64;
+
 use masonry::app::RenderRoot;
 use masonry::core::{NewWidget, PropertySet, Widget, WidgetId};
 use masonry::kurbo::Axis;
@@ -8,6 +11,7 @@ use masonry::widgets::{ChildAlignment, Flex, SizedBox, ZStack};
 
 use super::column::EditorColumn;
 use super::counter::Counter;
+use super::focus_nav::{self, FocusNav, FocusNavState, OutlineHeading};
 use super::metadata::metadata_widget;
 use super::title::TitleField;
 use crate::i18n::{t, t_with};
@@ -29,6 +33,8 @@ pub struct NoteView<'a> {
     pub can_back: bool,
     pub can_forward: bool,
     pub focus_mode: bool,
+    pub focus_nav: FocusNavState,
+    pub headings: Vec<OutlineHeading>,
     pub compact: bool,
     pub wide: bool,
     pub source: bool,
@@ -66,6 +72,7 @@ pub struct NoteIds {
     pub find: Handle<Slot>,
     pub counter: Option<Handle<Counter>>,
     pub capsule: NoteCapsule,
+    pub focus_nav: FocusNav,
 }
 
 pub struct NoteCapsule {
@@ -258,6 +265,9 @@ pub fn hero_parts(view: crate::ui::book::HeroView) -> HeroParts {
 
 pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let mode = if view.source { Mode::Source } else if view.reading { Mode::Reading } else { Mode::Live };
+    let map_text = if view.focus_nav.focus { view.body.to_string() } else { String::new() };
+    let parts = hero_parts(view.hero);
+    let editor_width = Arc::new(AtomicU64::new(0));
     let capsule_shown = view.compact || crate::ui::platform::Platform::CURRENT.is_mobile();
     let (capsule, capsule_ids) = note_capsule(mode, capsule_shown);
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("editor.back")).keys(Command::Back)).disabled(!view.can_back);
@@ -310,13 +320,12 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         .with_fixed(title_slot)
         .with_fixed(metadata)
         .with(body_area, 1.0);
-    let parts = hero_parts(view.hero);
     let hero = parts.hero;
     let hero_slot = Slot::fit(parts.widget);
     let hero_slot_handle = Handle::of(&hero_slot);
     let spacer = NewWidget::new(SizedBox::empty().height(Length::px(parts.top)));
     let spacer_handle = Handle::of(&spacer);
-    let column = EditorColumn::new(NewWidget::new(content), parts.inset, view.wide, view.reading);
+    let column = EditorColumn::new_shared(NewWidget::new(content), parts.inset, view.wide, view.reading, Arc::clone(&editor_width));
     let column_handle = Handle::of(&column);
     let (pad_left, pad_right) = if view.compact {
         (size::SPACE_12, size::SPACE_4)
@@ -335,7 +344,20 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let scroller = NewWidget::new(scroller);
     let scroll = NewWidget::new(ScrollArea::new(scroller).fill(true).announcing());
     let scroll_handle = Handle::of(&scroll);
-    let mut stack = ZStack::new().with(scroll, ChildAlignment::ParentAligned).with(capsule, UnitPoint::BOTTOM);
+    let (focus_nav_layer, focus_nav) = focus_nav::FocusNavLayer::new(
+        view.headings,
+        map_text,
+        Some(0),
+        0.0,
+        1.0,
+        editor_width,
+        view.focus_nav,
+    );
+    let focus_nav_slot = Slot::new(focus_nav_layer.erased());
+    let mut stack = ZStack::new()
+        .with(scroll, ChildAlignment::ParentAligned)
+        .with(focus_nav_slot, ChildAlignment::ParentAligned)
+        .with(capsule, UnitPoint::BOTTOM);
     let counter = match (view.counter, view.words) {
         (true, Some(words)) => {
             let text = t_with(
@@ -379,6 +401,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         find: find_handle,
         counter,
         capsule: capsule_ids,
+        focus_nav,
     };
     (page, ids)
 }

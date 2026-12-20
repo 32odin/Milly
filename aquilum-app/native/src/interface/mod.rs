@@ -43,6 +43,8 @@ struct State {
     recent_loose: Vec<PathBuf>,
     bookmarks: Vec<PathBuf>,
     focus_mode: bool,
+    focus_outline: bool,
+    focus_map: bool,
     wide: bool,
     graph: GraphPrefs,
     dismissed_update: Option<String>,
@@ -62,6 +64,8 @@ impl Default for State {
             recent_loose: Vec::new(),
             bookmarks: Vec::new(),
             focus_mode: false,
+            focus_outline: true,
+            focus_map: true,
             wide: false,
             graph: GraphPrefs::default(),
             dismissed_update: None,
@@ -180,6 +184,24 @@ impl Interface {
 
     pub fn set_focus_mode(&mut self, focus: bool) {
         self.state.focus_mode = focus;
+        self.save();
+    }
+
+    pub fn focus_outline(&self) -> bool {
+        self.state.focus_outline
+    }
+
+    pub fn set_focus_outline(&mut self, show: bool) {
+        self.state.focus_outline = show;
+        self.save();
+    }
+
+    pub fn focus_map(&self) -> bool {
+        self.state.focus_map
+    }
+
+    pub fn set_focus_map(&mut self, show: bool) {
+        self.state.focus_map = show;
         self.save();
     }
 
