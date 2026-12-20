@@ -36,6 +36,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   preservation/order and undo remain covered by all 10 properties panel tests;
   `ui::lint` (4/4) passes and the light/dark `panel-properties` visual
   references were refreshed. Not tagged or released yet.
+- Unsigned beta distribution policy (20.12.2026): paid Windows Authenticode
+  and macOS Developer ID notarization certificates are intentionally deferred
+  for this free Markdown editor; beta builds stay unsigned with documented
+  bypasses (**More info → Run anyway** on Windows, right-click **Open** or
+  `xattr -dr com.apple.quarantine` on macOS). The Release `manifest` job now
+  generates and self-checks `SHA256SUMS.txt` for all packages, `.sig` files and
+  `latest.json`; `README.md`, `README.ru.md`, `docs/RELEASE-NOTES-0.5.1.md` and
+  `docs/RELEASE.md` explain checksum verification and list free/low-cost
+  signing options (SignPath Foundation/Certum for OSS, Microsoft Trusted
+  Signing, Apple Developer Program) for later. `SHA256SUMS.txt` is also
+  attached to the existing `v0.5.1` release (now 20 assets) and the release
+  notes were updated there with macOS bypass and checksum steps. Auto-update
+  minisign signing is unchanged.
 - Release preparation (20.12.2026): **Milly 0.5.1 Beta** is prepared with
   versions `0.5.1` in the package manifests/lock, `CHANGELOG.md`
   `[0.5.1] - 2026-12-20`, and curated GitHub notes in

@@ -95,6 +95,19 @@
   addition preserve existing frontmatter formatting, validation, duplicate
   checks and undo. All 10 properties panel tests and `ui::lint` pass;
   `panel-properties` light/dark visual references were refreshed.
+- **Unsigned beta distribution policy (20.12.2026):** paid Windows
+  Authenticode and macOS Developer ID/notarization certificates are
+  intentionally deferred for this free Markdown editor; Windows/macOS beta
+  builds remain unsigned with documented SmartScreen/Gatekeeper bypasses in
+  `README.md`, `README.ru.md` and `docs/RELEASE-NOTES-0.5.1.md`. The Release
+  `manifest` job now generates and verifies `SHA256SUMS.txt` covering all
+  packages, `.sig` files and `latest.json`; `docs/RELEASE.md` records the
+  policy, verification steps and future signing options (SignPath
+  Foundation/Certum for open source, Microsoft Trusted Signing, Apple
+  Developer Program). `SHA256SUMS.txt` is attached to the published `v0.5.1`
+  release (now 20 assets) and its release notes carry the macOS bypass and
+  checksum instructions. The Milly minisign auto-update signing path is
+  unchanged.
 - **Release 0.5.1 Beta preparation (20.12.2026):** versions are bumped to
   `0.5.1` in `aquilum-app/{core,native,android}/Cargo.toml`,
   `aquilum-app/package.json` and `aquilum-app/Cargo.lock`;

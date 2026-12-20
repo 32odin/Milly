@@ -76,7 +76,12 @@ Download a build for your platform from [Releases](https://github.com/32odin/Mil
 - **Linux (x86_64):** `.deb`, `.rpm` or AppImage.
 - **Android 8+:** arm64 APK.
 
-On Windows, the installer installs per user. The Windows installer is not code-signed yet, so SmartScreen may warn; choose **More info → Run anyway** if you downloaded it from this repository.
+On Windows, the installer installs per user. Windows and macOS beta builds are not OS-code-signed yet, so SmartScreen or Gatekeeper may warn:
+
+- **Windows:** choose **More info → Run anyway** if you downloaded the installer from this repository.
+- **macOS:** right-click `Milly.app` and choose **Open**, or run `xattr -dr com.apple.quarantine /Applications/Milly.app` for a build downloaded from this repository.
+
+Release assets include `SHA256SUMS.txt`; verify a download with `sha256sum -c SHA256SUMS.txt` on Linux/macOS or compare `Get-FileHash <file> -Algorithm SHA256` on Windows. Auto-updates are still authenticated with the Milly minisign key.
 
 ## Development
 

@@ -1,9 +1,11 @@
 # Milly release checklist
 
 **Complete this at the very end, before any public release.** The release
-identity and update path are now Milly-owned; remaining items are signing,
-packaging verification and clean-install smoke tests. Do not publish a public
-Milly build before the critical items below are closed.
+identity and update path are now Milly-owned; the critical items are packaging
+verification, clean-install smoke tests and published SHA-256 checksums. OS
+code signing (Windows Authenticode and macOS Developer ID/notarization) is
+intentionally optional for beta builds — see
+[OS code signing and unsigned beta builds](#os-code-signing-and-unsigned-beta-builds).
 
 ## Critical: auto-update
 
@@ -67,6 +69,43 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
 # base64 -w0 milly-release.jks > android-keystore.b64
 ```
 
+## OS code signing and unsigned beta builds
+
+Milly Beta ships without paid Windows Authenticode or Apple Developer ID
+signing. Certificates cost roughly $100–900/year and require identity checks
+that are not justified for a free, local-first Markdown editor at beta stage.
+This is a deliberate decision: do not block a beta release on OS code signing.
+
+How beta artifacts are verified instead:
+
+- Auto-updates remain authenticated by the Milly minisign key; keep
+  `MILLY_UPDATE_SIGNING_KEY*` and the signed `latest.json` flow unchanged.
+- The Release `manifest` job writes `SHA256SUMS.txt` covering every package,
+  `.sig` file and `latest.json`. Attach `SHA256SUMS.txt` to the GitHub Release
+  and verify it before publishing.
+- Unsigned-install steps are documented in `README.md`, `README.ru.md` and the
+  release notes:
+  - Windows: **More info → Run anyway** after SmartScreen warns.
+  - macOS: right-click `Milly.app` → **Open**, or
+    `xattr -dr com.apple.quarantine /Applications/Milly.app`.
+
+If OS signing is revisited later:
+
+- **Windows:** try free open-source programs first (SignPath Foundation,
+  Certum Open Source Code Signing; check eligibility and country availability)
+  or Microsoft Trusted Signing (~$10/month, cloud HSM, Azure identity
+  validation) before buying a classic OV/EV certificate. Current CA rules
+  require OV/EV private keys to live in a hardware token or cloud HSM.
+- **macOS:** only Apple issues Developer ID certificates. This requires the
+  Apple Developer Program ($99/year), a **Developer ID Application**
+  certificate exported as `.p12`, and an App Store Connect API key for
+  `notarytool`; replace `signingIdentity = "-"` in
+  `aquilum-app/native/Cargo.toml` and add sign/notarize/staple steps to the
+  Release workflow.
+- Add signing secrets to GitHub only after the certificate is issued, extend
+  the Release `preflight` to require them when signing is enabled, and never
+  commit certificates or private keys.
+
 ## Release pipeline and packaging
 
 - [x] Rebrand `.github/workflows/release.yml`: `Milly_*` artifacts, `milly`
@@ -89,6 +128,11 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
       `NSHumanReadableCopyright` and `dev.milly.app`, nfpm metadata carries
       description/homepage/AGPL-3.0-only, and `LICENSE` is embedded through
       cargo-packager's `license_file`.
+- [x] Release `manifest` job writes and self-checks `SHA256SUMS.txt` for all
+      packages, `.sig` files and `latest.json`, and uploads it in the `release`
+      artifact. Attach `SHA256SUMS.txt` to each GitHub Release; the published
+      `v0.5.1` release now includes it as the 20th asset (generated from the
+      GitHub asset SHA-256 digests).
 
 ## Project security guards
 
@@ -159,8 +203,12 @@ keytool -list -v -keystore milly-release.jks -alias milly | grep SHA256
       an installed 0.5.0 build auto-updated through the signed Milly feed to
       0.5.1 (`%LOCALAPPDATA%\Milly\milly.exe` updated, registry
       `DisplayVersion` 0.5.1, relaunched successfully).
-- [ ] Authenticode Windows signing and macOS signing/notarization remain open
-      for public distribution (certificates are not configured yet).
+- [x] Decide OS code signing policy for beta (20.12.2026): Windows/macOS
+      builds ship unsigned and paid Authenticode/Apple certificates are
+      intentionally deferred for this free Markdown editor. Release notes and
+      READMEs document SmartScreen/Gatekeeper bypasses, and the Release
+      manifest job now publishes `SHA256SUMS.txt`; see
+      [OS code signing and unsigned beta builds](#os-code-signing-and-unsigned-beta-builds).
 
 ## Testing updates with a custom build version
 
@@ -232,8 +280,10 @@ exposed in Settings, keeping the regular user interface simple.
 - [x] Uninstall and confirm no stale app or uninstall entries remain (Windows
       workflow verified removal of the installed app directory and `Milly`
       uninstall registry entry while preserving app data).
-- [ ] For public distribution, check signing/notarization: Windows
-      Authenticode/SmartScreen and macOS signing/notarization.
+- [x] For public distribution, check signing/notarization: beta builds are
+      intentionally unsigned on Windows/macOS with documented bypasses;
+      SHA-256 checksum verification via `SHA256SUMS.txt` and minisign updater
+      signatures replace OS signing until the audience justifies certificates.
 - [x] Re-run the relevant tests and visual checks for the release commit
       (2026-12-18: full workspace tests, clippy new, cargo fmt new crates,
       cargo deny and visual regression 78 passed, 0 failed).

@@ -59,12 +59,21 @@ Release artifacts are signed for the Milly updater with the Milly minisign
 key; `latest.json` points only at `github.com/32odin/Milly`. Installed 0.5.0
 builds update through Milly's own feed.
 
+Verify a download against the SHA-256 digests on the release page (and the
+attached `SHA256SUMS.txt`): `sha256sum -c SHA256SUMS.txt` on Linux/macOS, or
+`Get-FileHash <file> -Algorithm SHA256` in PowerShell on Windows.
+
 ## Beta notes
 
-- The Windows installer is not code-signed yet, so SmartScreen may warn; choose
-  **More info -> Run anyway** only for builds downloaded from this repository.
-- macOS signing/notarization is planned for wider public distribution; expect
-  Gatekeeper prompts on beta builds.
+- Windows builds are not Authenticode-signed yet, so SmartScreen may warn;
+  choose **More info -> Run anyway** only for installers downloaded from this
+  repository.
+- macOS builds are not notarized yet. If Gatekeeper blocks launch, right-click
+  `Milly.app` and choose **Open**, or run
+  `xattr -dr com.apple.quarantine /Applications/Milly.app` for a build
+  downloaded from this repository.
+- OS code signing is intentionally deferred for this free Markdown editor;
+  auto-updates are still authenticated by the Milly minisign signature.
 - Existing Aquilum desktop data is migrated automatically on first launch; keep
   a backup of your vault and data directory before testing a beta.
 - Please report issues with the platform, version, steps to reproduce and, when
