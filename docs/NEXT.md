@@ -25,10 +25,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `dev.milly.app` is also done (isolated APPDATA, files/workspaces preserved,
   `search-v2` cache skipped, no crash); only update-over-previous and
   distribution signing/notarization remain in `RELEASE.md`.
-- Localization fix (20.12.2026): untitled notes and folders now follow the
-  interface language (`Untitled.md` / `Без названия.md`) instead of always
-  using the hardcoded Russian name; covered by `file_ops` and tree toolbar
-  tests.
+- Localization fixes (20.12.2026): untitled notes and folders follow the
+  interface language (`Untitled.md` / `Без названия.md`); starter templates
+  use localized `Links:` / `Ссылки:` headings and `book` / `книга` tags;
+  **Insert book** uses a localized placeholder; the crash dialog uses
+  localized title and copied/not-copied restart prompts. Covered by
+  `file_ops`, tree toolbar, starter, editor menu and crash dialog tests.
 - Android icon follow-up (20.12.2026): Android 13+ themed icons are supported
   through `mipmap-anydpi-v33/ic_launcher.xml` and the glyph-only
   `drawable/ic_launcher_monochrome.xml` layer; API 26–32 still use the v26

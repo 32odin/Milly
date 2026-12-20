@@ -360,7 +360,10 @@ impl App {
             }
             EditorCommand::SelectAll => edit(root, &TextEditor::select_everything),
             EditorCommand::UploadImage => self.pick_image(super::super::book::Picked::NoteImage),
-            EditorCommand::InsertBook => edit(root, &|e| TextEditor::insert_text(e, "> [!book] [[Название книги]]\n")),
+            EditorCommand::InsertBook => {
+                let placeholder = t("editor.insertBookTitle");
+                edit(root, &|e| TextEditor::insert_text(e, &format!("> [!book] [[{placeholder}]]\n")));
+            }
             EditorCommand::InsertTable => edit(root, &TextEditor::insert_table),
             EditorCommand::InsertFrontmatter => {
                 if !self.has_frontmatter() {

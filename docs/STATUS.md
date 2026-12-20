@@ -103,6 +103,15 @@
   in-app window icon (`assets/icon-64.png`, `assets/icon.ico`) and branding
   previews/README logo (`docs/assets/branding`). Android adaptive layers use
   the same composition; all icon sizes and alpha corners were verified.
+- **Localized templates, book insertion and crash dialog (20.12.2026):**
+  starter templates use localized `settings.templates.linksHeading` and
+  `settings.templates.bookTag` (`Links:` / `book` in English, `Ссылки:` /
+  `книга` in Russian), **Insert book** inserts the localized
+  `editor.insertBookTitle` placeholder, and the panic dialog uses
+  `error.appTitle` plus localized `error.crashPromptCopied` /
+  `error.crashPrompt` messages. Tests cover starters, the book context-menu
+  insertion and crash dialog strings in both languages; i18n, `ui::lint` and
+  health duplicates pass.
 - **Localized untitled note/folder names (20.12.2026):** new notes and folders
   without a title now use `editor.untitled` in the active interface language
   (`Untitled.md` / `Untitled` in English, `Без названия.md` / `Без названия`

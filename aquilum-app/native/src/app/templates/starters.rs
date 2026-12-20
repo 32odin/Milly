@@ -9,16 +9,19 @@ use crate::placeholders::apply_placeholders;
 use crate::frontmatter::{self, AUTHOR, BOOK_COVER, BOOK_FILE, BOOK_TYPE, COVER, CREATED, PAGE_COVER, PAGES, RATING, READ_PERCENT, STATUS, TAGS, TYPE};
 
 const CREATED_PLACEHOLDER: &str = "{{date:DD-MM-YYYY}} | ({{time:HH:mm}})";
-const NOTE_TAIL: &str = "\n\n\n\n***\n\nСсылки:\n- [[]]\n";
 const BOOK_TEMPLATE: &str = "Book.md";
-const BOOK_TAIL: &str = "\n\n\n***\n\nСсылки:\n- [[]]\n";
+
+fn links_tail(newlines: usize) -> String {
+    format!("{}***\n\n{}\n- [[]]\n", "\n".repeat(newlines), crate::i18n::t("settings.templates.linksHeading"))
+}
 
 fn note_starter() -> String {
     let fields = [(CREATED, CREATED_PLACEHOLDER), (TAGS, "[]"), (AUTHOR, ""), ("source", "")];
-    frontmatter::template(&fields) + NOTE_TAIL
+    frontmatter::template(&fields) + &links_tail(4)
 }
 
 fn book_starter() -> String {
+    let tags = format!("[{}, ]", crate::i18n::t("settings.templates.bookTag"));
     let fields = [
         (CREATED, CREATED_PLACEHOLDER),
         (COVER, "true"),
@@ -26,14 +29,14 @@ fn book_starter() -> String {
         (AUTHOR, ""),
         (STATUS, "to-read"),
         (PAGES, ""),
-        (TAGS, "[книга, ]"),
+        (TAGS, tags.as_str()),
         (RATING, "0"),
         (BOOK_COVER, ""),
         (PAGE_COVER, "pattern:tunnel"),
         (BOOK_FILE, ""),
         (READ_PERCENT, ""),
     ];
-    frontmatter::template(&fields) + BOOK_TAIL
+    frontmatter::template(&fields) + &links_tail(3)
 }
 
 pub fn template_text(path: &Path) -> String {
@@ -69,11 +72,23 @@ mod tests {
 
     #[test]
     fn starters_keep_their_text_and_have_valid_frontmatter() {
+        let _lock = crate::i18n::locked("ru");
         assert_eq!(note_starter(), "---\ncreated: {{date:DD-MM-YYYY}} | ({{time:HH:mm}})\ntags: []\nauthor: \nsource: \n---\n\n\n\n\n***\n\nСсылки:\n- [[]]\n");
         let book = book_starter();
         assert_eq!(book, "---\ncreated: {{date:DD-MM-YYYY}} | ({{time:HH:mm}})\ncover: true\ntype: book\nauthor: \nstatus: to-read\npages: \ntags: [книга, ]\nrating: 0\nBook_cover: \nPage_cover: pattern:tunnel\nПуть к файлу: \nread_percent: \n---\n\n\n\n***\n\nСсылки:\n- [[]]\n");
         assert!(frontmatter::end(&book).is_some_and(|end| book[end..].starts_with("\n\n\n\n***")));
         assert!(frontmatter::parse(&book).is_some_and(|fields| fields.is_book() && fields.has_page_cover()));
+    }
+
+    #[test]
+    fn starters_follow_the_interface_language() {
+        let _lock = crate::i18n::locked("en");
+        let note = note_starter();
+        assert!(note.contains("Links:\n- [[]]"));
+        let book = book_starter();
+        assert!(book.contains("tags: [book, ]"));
+        assert!(book.contains("Links:\n- [[]]"));
+        assert!(frontmatter::parse(&book).is_some_and(|fields| fields.is_book()));
     }
 
     #[test]

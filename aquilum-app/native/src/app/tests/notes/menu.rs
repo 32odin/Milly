@@ -281,6 +281,20 @@ fn formatting_menu_applies_bold_and_keeps_the_selection() {
 }
 
 #[test]
+fn insert_book_uses_the_interface_language_placeholder() {
+    let (mut h, _) = opened(NOTE);
+    crate::i18n::set_language("en");
+    let empty = caret_at(&mut h, NOTE.len());
+    press(&mut h, empty.center(), PointerButton::Secondary, 1);
+    let (_, commands) = menu(&h).expect("caret menu");
+    let index = commands.iter().position(|command| *command == InsertBook).expect("insert book item");
+    choose(&mut h, index);
+    h.step();
+    assert_eq!(h.body_text(), format!("{NOTE}> [!book] [[Book title]]\n"));
+    crate::i18n::set_language("ru");
+}
+
+#[test]
 fn right_click_and_a_double_tap_on_empty_space_offer_paste_and_inserts() {
     let (mut h, _) = opened(NOTE);
     let caret = [Paste, SelectAll, UploadImage, InsertBook, InsertTable, InsertFrontmatter];

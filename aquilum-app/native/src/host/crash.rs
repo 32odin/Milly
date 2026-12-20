@@ -22,16 +22,31 @@ pub(super) fn install_crash_log(file: std::path::PathBuf) {
         append(&file, &entry);
 
         let copied = crate::clipboard::copy(entry.clone());
-        let prompt = if copied {
-            "В приложении произошла непредвиденная ошибка.\nОтчёт об ошибке скопирован в буфер обмена.\n\nПерезапустить Milly?"
-        } else {
-            "В приложении произошла непредвиденная ошибка.\n\nПерезапустить Milly?"
-        };
-
-        if crate::native_dialog::confirm("Упс, приложение упало!", prompt) {
+        if crate::native_dialog::confirm(&crash_title(), &crash_prompt(copied)) {
             crate::system::restart();
         }
 
         default(info);
     }));
+}
+
+fn crash_title() -> String {
+    crate::i18n::t("error.appTitle")
+}
+
+fn crash_prompt(copied: bool) -> String {
+    crate::i18n::t(if copied { "error.crashPromptCopied" } else { "error.crashPrompt" })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn crash_dialog_follows_the_interface_language() {
+        let _lock = crate::i18n::locked("en");
+        assert_eq!(super::crash_title(), "Oops, the app crashed!");
+        assert!(super::crash_prompt(true).contains("Restart Milly?"));
+        crate::i18n::set_language("ru");
+        assert_eq!(super::crash_title(), "Упс, приложение упало!");
+        assert!(super::crash_prompt(false).contains("Перезапустить Milly?"));
+    }
 }
