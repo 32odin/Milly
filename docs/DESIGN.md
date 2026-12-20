@@ -221,6 +221,13 @@ widgets.
   each title while keeping relative-depth indentation and tree guides.
   `links::Item.level` preserves the original markdown heading level, and outline
   rows rebuild when the level changes.
+- **Footnotes tab:** the right-sidebar **Footnotes** tab (`Mode::Footnotes`,
+  `links::footnotes`) lists `[^id]: text` definitions outside frontmatter and
+  fenced code, joins indented continuation lines, shows the `[^id]` reference
+  in the row counter, and jumps/flashes the definition on activation. Its empty
+  state uses `backlinks.footnotesEmpty`; tab visibility follows the configurable
+  panel tabs (`footnotes` key), with a one-time migration from the previous
+  default tab list (`panel_tabs_rev`).
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **S1 first slice - Footnotes panel (21.12.2026):** the right-sidebar
+  Footnotes tab lists `[^id]: text` definitions with continuation lines outside
+  frontmatter/fenced code, jumps/flashes definitions on click and refreshes
+  while editing. Configurable with the other panel tabs and migrates the old
+  default tab list once. Covered by `links::footnotes`,
+  `app::tests::panels::footnotes` and core settings tests; added
+  `panel-footnotes` visual references (86 total, shell refs refreshed for the
+  new tab icon).
 - **Outline heading-level badges (21.12.2026):** focus-mode outline and the
   right-panel Outline tab show `H1`-`H6` badges before heading titles while
   preserving relative indentation and guides; `links::Item.level` carries the

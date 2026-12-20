@@ -191,7 +191,10 @@
     "tagsEmpty": "No tags in this scope",
     "figuresTab": "Figures",
     "figuresTitle": "Figures in this note",
-    "figuresEmpty": "No figures in this note"
+    "figuresEmpty": "No figures in this note",
+    "footnotesTab": "Footnotes",
+    "footnotesTitle": "Footnotes in this note",
+    "footnotesEmpty": "No footnotes in this note"
   },
   "properties": {
     "title": "Properties",

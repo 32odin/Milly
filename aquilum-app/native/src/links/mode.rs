@@ -4,6 +4,7 @@ use crate::i18n::t;
 pub enum Mode {
     Properties,
     Outline,
+    Footnotes,
     Backlinks,
     Outgoing,
     Analysis,
@@ -14,9 +15,10 @@ pub enum Mode {
 }
 
 impl Mode {
-    pub const ALL: [Mode; 9] = [
+    pub const ALL: [Mode; 10] = [
         Mode::Properties,
         Mode::Outline,
+        Mode::Footnotes,
         Mode::Backlinks,
         Mode::Outgoing,
         Mode::Figures,
@@ -30,6 +32,7 @@ impl Mode {
         match self {
             Mode::Properties => "properties",
             Mode::Outline => "outline",
+            Mode::Footnotes => "footnotes",
             Mode::Backlinks => "backlinks",
             Mode::Outgoing => "outgoing",
             Mode::Analysis => "analysis",
@@ -48,6 +51,7 @@ impl Mode {
         let key = match self {
             Mode::Properties => "propertiesTab",
             Mode::Outline => "outlineTab",
+            Mode::Footnotes => "footnotesTab",
             Mode::Backlinks => "backlinksTab",
             Mode::Outgoing => "outgoingTab",
             Mode::Analysis => "tab",

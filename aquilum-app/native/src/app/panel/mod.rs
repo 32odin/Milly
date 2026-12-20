@@ -139,7 +139,7 @@ impl App {
             let (mode, method) = (self.panel_mode(), self.panel_method());
             let text = match (mode, method) {
                 (Mode::Analysis, Method::Wikixiv) => head(&crate::rope::Text(&self.text)).unwrap_or_default(),
-                (Mode::Figures, _) => self.text.to_string(),
+                (Mode::Figures | Mode::Footnotes, _) => self.text.to_string(),
                 _ => String::new(),
             };
             let request = Request { generation: self.panel_generation, workspace: workspace.to_path_buf(), document, mode, method, text, bookmarks: Vec::new() };

@@ -163,7 +163,7 @@ impl App {
         }
         self.refresh_focus_content(root);
         self.refresh_progress(root);
-        if self.panel_mode() == crate::links::Mode::Figures && self.panel_visible() {
+        if matches!(self.panel_mode(), crate::links::Mode::Figures | crate::links::Mode::Footnotes) && self.panel_visible() {
             self.request_panel(root);
         }
     }

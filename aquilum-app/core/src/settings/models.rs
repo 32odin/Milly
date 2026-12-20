@@ -217,6 +217,9 @@ pub struct UiSettings {
     /// `links::Mode::key`. Empty or unknown keys fall back to all tabs.
     #[serde(default = "default_panel_tabs")]
     pub panel_tabs: Vec<String>,
+    /// Schema revision for one-time panel-tab migrations.
+    #[serde(default = "default_panel_tabs_rev")]
+    pub panel_tabs_rev: u8,
     /// User shortcut overrides: binding key (`scope/label`) -> chord storage.
     #[serde(default)]
     pub shortcuts: BTreeMap<String, String>,
@@ -228,6 +231,7 @@ fn default_panel_tabs() -> Vec<String> {
     [
         "properties",
         "outline",
+        "footnotes",
         "backlinks",
         "outgoing",
         "figures",
@@ -239,6 +243,10 @@ fn default_panel_tabs() -> Vec<String> {
     .into_iter()
     .map(str::to_owned)
     .collect()
+}
+
+fn default_panel_tabs_rev() -> u8 {
+    2
 }
 
 impl Default for UiSettings {
@@ -253,6 +261,7 @@ impl Default for UiSettings {
             density: "comfortable".to_string(),
             contrast: "standard".to_string(),
             panel_tabs: default_panel_tabs(),
+            panel_tabs_rev: default_panel_tabs_rev(),
             shortcuts: BTreeMap::new(),
             font: FontSettings {
                 font_family: "Inter".to_string(),

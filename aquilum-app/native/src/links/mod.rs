@@ -1,3 +1,4 @@
+mod footnotes;
 mod mode;
 mod notes;
 mod outline;
@@ -8,6 +9,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 
 pub use aquilum_core::markdown::reader_link as reader;
+pub use footnotes::footnotes;
 pub use mode::{Method, Mode};
 pub use notes::{base_warning, linked_file_path};
 pub use outline::outline;

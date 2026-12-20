@@ -29,6 +29,7 @@ pub fn panel(mode: Mode, has_analysis: bool, width: f64, open: bool, from: bool,
         let icon = match item {
             Mode::Properties => icons::FILE_TEXT,
             Mode::Outline => icons::TABLE_OF_CONTENTS,
+            Mode::Footnotes => icons::QUOTE,
             Mode::Backlinks => icons::BACKLINKS,
             Mode::Outgoing => icons::OUTGOING_LINKS,
             Mode::Figures => icons::CROP,

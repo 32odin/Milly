@@ -5,6 +5,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- S1 first slice - Footnotes panel (21.12.2026): the right-panel **Footnotes**
+  tab lists Markdown footnote definitions (`[^id]: text`, including indented
+  continuation lines) outside frontmatter and fenced code, shows `[^id]` in the
+  row counter and jumps/flashes the definition on click; editing the note
+  refreshes the list. The tab is part of the configurable panel tabs (`footnotes`
+  key), with a one-time migration from the previous default tab list
+  (`ui.panel_tabs_rev`). Tests: `links::footnotes` 3, `app::tests::panels::footnotes`
+  2, `aquilum-core` settings 12 (including old default migration), appearance
+  16, settings schema 46, `ui::lint` 4 and duplicate-code health pass. Visual
+  references: 86 total, added `panel-footnotes-dark/light`; shell references
+  were refreshed for the extra right-panel tab icon.
 - Outline heading-level badges (21.12.2026): focus-mode chapter outline and
   the right-panel **Outline** tab now prefix every heading with an `H1`-`H6`
   badge (`text::heading_level` / `heading_level_style`, 12px medium in a fixed

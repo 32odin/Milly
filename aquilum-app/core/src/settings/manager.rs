@@ -60,8 +60,21 @@ fn overlay(base: &mut Value, over: Value) {
 }
 
 fn parse(content: &str) -> Result<AppConfig, serde_json::Error> {
+    let mut raw: Value = serde_json::from_str(content)?;
+    const LEGACY_TABS: [&str; 9] = ["properties", "outline", "backlinks", "outgoing", "figures", "analysis", "history", "bookmarks", "tags"];
+    let legacy_default = raw.pointer("/ui/panelTabs").and_then(Value::as_array).is_some_and(|tabs| {
+        tabs.len() == LEGACY_TABS.len()
+            && LEGACY_TABS.iter().all(|key| tabs.iter().any(|tab| tab.as_str() == Some(*key)))
+    }) && raw.pointer("/ui/panelTabsRev").is_none();
+    if legacy_default {
+        if let Some(ui) = raw.get_mut("ui").and_then(Value::as_object_mut) {
+            let defaults = AppConfig::default();
+            ui.insert("panelTabs".into(), serde_json::to_value(defaults.ui.panel_tabs)?);
+            ui.insert("panelTabsRev".into(), serde_json::to_value(defaults.ui.panel_tabs_rev)?);
+        }
+    }
     let mut merged = serde_json::to_value(AppConfig::default())?;
-    overlay(&mut merged, serde_json::from_str(content)?);
+    overlay(&mut merged, raw);
     let mut config: AppConfig = serde_json::from_value(merged)?;
     if config.ui.theme == "red" {
         config.ui.theme = "night".into();
@@ -108,6 +121,24 @@ mod tests {
         assert_eq!(config.editor.font.font_family, "iA Writer Quattro");
         assert!(config.analysis.enable_bm25f);
         assert!(config.ui.animations);
+    }
+
+    #[test]
+    fn old_default_panel_tabs_gain_footnotes_once() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r#"{"ui":{"panelTabs":["properties","outline","backlinks","outgoing","figures","analysis","history","bookmarks","tags"]}}"#,
+        )
+        .unwrap();
+        let manager = SettingsManager::new(dir.path());
+        let mut config = manager.get_config();
+        assert!(config.ui.panel_tabs.iter().any(|tab| tab == "footnotes"));
+        config.ui.panel_tabs.retain(|tab| tab != "footnotes");
+        manager.update_config(config).unwrap();
+
+        let reloaded = SettingsManager::new(dir.path()).get_config();
+        assert!(!reloaded.ui.panel_tabs.iter().any(|tab| tab == "footnotes"), "an explicit later choice is respected");
     }
 
     #[test]
