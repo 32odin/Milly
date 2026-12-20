@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Outline heading-level badges (21.12.2026):** focus-mode outline and the
+  right-panel Outline tab show `H1`-`H6` badges before heading titles while
+  preserving relative indentation and guides; `links::Item.level` carries the
+  original markdown level and rows refresh on level edits. Covered by
+  `links::outline`, `app::tests::panels::outline` and `app::tests::focus_nav`;
+  added `panel-outline` visual references and refreshed focus refs.
 - **Focus navigator opacity (20.12.2026):** focus-mode outline and document map
   share a group opacity (`focus_nav_opacity`, default 60%, 20-100% in 5%
   steps, persisted in `interface.json`). The focus-mode note menu includes a

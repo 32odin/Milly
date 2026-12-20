@@ -38,7 +38,7 @@ pub fn outline(generation: u64, body: RopeSlice<'_>, cancel: &Cancel) -> Option<
     };
     let items = found
         .into_iter()
-        .map(|(level, title, range)| Item { title, counter: None, target: Target::Spot(range), reasons: Vec::new(), depth: usize::from(level - top) })
+        .map(|(level, title, range)| Item { title, counter: None, target: Target::Spot(range), reasons: Vec::new(), depth: usize::from(level - top), level: Some(level) })
         .collect();
     Some(Listing { generation, items, notice })
 }
@@ -47,14 +47,14 @@ pub fn outline(generation: u64, body: RopeSlice<'_>, cancel: &Cancel) -> Option<
 mod tests {
     use super::*;
 
-    fn rows(text: &str) -> Vec<(String, usize, String)> {
+    fn rows(text: &str) -> Vec<(String, usize, Option<u8>, String)> {
         let rope = crop::Rope::from(text);
         outline(1, rope.byte_slice(..), &Cancel::never())
             .unwrap()
             .items
             .into_iter()
             .map(|item| match item.target {
-                Target::Spot(range) => (item.title, item.depth, text[range].to_owned()),
+                Target::Spot(range) => (item.title, item.depth, item.level, text[range].to_owned()),
                 other => panic!("{other:?}"),
             })
             .collect()
@@ -66,9 +66,9 @@ mod tests {
         assert_eq!(
             rows(text),
             [
-                ("Глава".to_owned(), 0, "## Глава".to_owned()),
-                ("Жирный ссылка".to_owned(), 1, "### **Жирный** [[ссылка]]".to_owned()),
-                ("Вторая".to_owned(), 0, "## Вторая".to_owned()),
+                ("Глава".to_owned(), 0, Some(2), "## Глава".to_owned()),
+                ("Жирный ссылка".to_owned(), 1, Some(3), "### **Жирный** [[ссылка]]".to_owned()),
+                ("Вторая".to_owned(), 0, Some(2), "## Вторая".to_owned()),
             ]
         );
     }

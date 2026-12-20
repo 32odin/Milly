@@ -219,6 +219,21 @@ pub fn heading(text: &str) -> Label {
     Label::role(text, TextRole::Title)
 }
 
+/// Short heading-level badge label (`H1`..`H6`) used by outline lists.
+pub fn heading_level(level: u8) -> &'static str {
+    const LABELS: [&str; 6] = ["H1", "H2", "H3", "H4", "H5", "H6"];
+    LABELS[usize::from(level.clamp(1, 6) - 1)]
+}
+
+/// Shared typography for heading-level badges in outlines.
+pub fn heading_level_style() -> Style {
+    Style {
+        size: size::SIZE_12 as f32,
+        weight: number::FONT_WEIGHT_UI_MEDIUM as f32,
+        line_height: size::SIZE_16,
+    }
+}
+
 pub fn label(text: &str, paint: super::widgets::Paint, weight: Option<f32>, leading: super::widgets::Leading) -> masonry::core::NewWidget<super::widgets::Label> {
     masonry::core::NewWidget::new(plain(text, paint, weight, leading))
 }

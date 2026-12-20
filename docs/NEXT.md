@@ -5,6 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Outline heading-level badges (21.12.2026): focus-mode chapter outline and
+  the right-panel **Outline** tab now prefix every heading with an `H1`-`H6`
+  badge (`text::heading_level` / `heading_level_style`, 12px medium in a fixed
+  24px slot) while preserving relative-depth indentation and tree guides.
+  `links::Item.level` stores the original heading level, `OutlineHeading` and
+  `DocumentItem::heading` carry it, and outline rows rebuild when the heading
+  level changes. Tests: `links::outline` 3 (levels preserved), `app::tests::panels::outline`
+  4 (row badges and live level refresh), `app::tests::focus_nav` 4; added
+  `panel-outline-dark/light` gallery references and refreshed focus refs (84
+  images total).
 - Focus navigator opacity (20.12.2026): focus-mode outline and document map
   render through one group opacity (`focus_nav_opacity`, default 60%, range
   20-100% in 5% steps) so the note text stays dominant. Focus mode's note menu

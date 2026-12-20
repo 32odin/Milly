@@ -25,39 +25,43 @@ pub struct DocumentItem {
     counter: Option<String>,
     selected: bool,
     depth: usize,
+    level: Option<u8>,
     interactive: bool,
     line: text::Line,
     counter_line: text::Line,
+    level_line: text::Line,
     press: Press,
 }
 
 impl DocumentItem {
     pub fn new(label: &str, counter: Option<String>) -> NewWidget<Self> {
-        Self::item(label, counter, false, 0, true)
+        Self::item(label, counter, false, 0, None, true)
     }
 
     /// Read-only list row without hover, pointer affordance or actions.
     pub fn plain(label: &str, counter: Option<String>) -> NewWidget<Self> {
-        Self::item(label, counter, false, 0, false)
+        Self::item(label, counter, false, 0, None, false)
     }
 
-    pub fn heading(label: &str, depth: usize) -> NewWidget<Self> {
-        Self::item(label, None, false, depth, true)
+    pub fn heading(label: &str, depth: usize, level: u8) -> NewWidget<Self> {
+        Self::item(label, None, false, depth, Some(level), true)
     }
 
     pub fn with_selection(label: &str, counter: Option<String>, selected: bool) -> NewWidget<Self> {
-        Self::item(label, counter, selected, 0, true)
+        Self::item(label, counter, selected, 0, None, true)
     }
 
-    fn item(label: &str, counter: Option<String>, selected: bool, depth: usize, interactive: bool) -> NewWidget<Self> {
+    fn item(label: &str, counter: Option<String>, selected: bool, depth: usize, level: Option<u8>, interactive: bool) -> NewWidget<Self> {
         NewWidget::new(DocumentItem {
             label: label.to_owned(),
             counter,
             selected,
             depth,
+            level,
             interactive,
             line: text::Line::default(),
             counter_line: text::Line::default(),
+            level_line: text::Line::default(),
             press: Press::default(),
         })
     }
@@ -74,6 +78,11 @@ impl DocumentItem {
     #[cfg(test)]
     pub fn is_interactive(&self) -> bool {
         self.interactive
+    }
+
+    #[cfg(test)]
+    pub fn heading_level(&self) -> Option<u8> {
+        self.level
     }
 }
 
@@ -122,6 +131,7 @@ impl Widget for DocumentItem {
             Update::FontsChanged => {
                 self.line.clear();
                 self.counter_line.clear();
+                self.level_line.clear();
                 ctx.request_layout();
             }
             _ => {}
@@ -156,7 +166,14 @@ impl Widget for DocumentItem {
             let x = bounds.x0 + pad + (column as f64 + 0.5) * indent;
             painter.fill(Rect::new(x, bounds.y0, x + 1.0, bounds.y1), t.sidebar_tree_guide).draw();
         }
-        let left = bounds.x0 + pad + self.depth as f64 * indent;
+        let mut left = bounds.x0 + pad + self.depth as f64 * indent;
+        if let Some(level) = self.level {
+            let badge_style = text::heading_level_style();
+            let badge_y = bounds.center().y - badge_style.line_height / 2.0;
+            let badge = self.level_line.layout(ctx, text::heading_level(level), size::SIZE_24, badge_style);
+            render_text(painter, Affine::translate((left, badge_y)), badge, &[t.text_tertiary.into()], true);
+            left += size::SIZE_24 + size::SPACE_6;
+        }
         let width = (right - left).max(0.0);
         let layout = self.line.layout(ctx, &self.label, width, style);
         render_text(painter, Affine::translate((left, y)), layout, &[t.text_link.into()], true);

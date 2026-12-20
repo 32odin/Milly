@@ -30,6 +30,8 @@ pub struct Item {
     pub target: Target,
     pub reasons: Vec<String>,
     pub depth: usize,
+    /// Original markdown heading level for outline rows (`1..=6`).
+    pub level: Option<u8>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

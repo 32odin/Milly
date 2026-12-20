@@ -200,9 +200,10 @@ widgets.
   off disables bracket/quote pairing while `==` highlight pairs still work.
 - **Focus-mode navigators:** focus mode can use the free left/right page
   margins for two translucent overlays (`ui::note::focus_nav`): a chapter
-  outline on the left (indented headings, active chapter by scroll position,
-  wheel scrolling when many headings, click to jump) and a miniature document
-  map on the right (wrapped tiny monospace text rendered from the body, a
+  outline on the left (indented headings with `H1`-`H6` level badges, active
+  chapter by scroll position, wheel scrolling when many headings, click to
+  jump) and a miniature document map on the right (wrapped tiny monospace text
+  rendered from the body, a
   translucent viewport band when scrollable, click/drag to seek). Both use
   `bg_surface_overlay`/`border_subtle` panels, `text_tertiary`/`text_accent`
   ink and never cover the editor column; they hide in full-width mode or when
@@ -214,6 +215,12 @@ widgets.
   updates the overlay live without closing the menu and shows its percentage
   hint. All preferences persist in `interface.json`; old profiles get the
   default values. The outline hides when the note has no headings.
+- **Outline heading levels:** the focus-mode outline and the right-panel
+  **Outline** tab show a `H1`-`H6` badge (`text::heading_level`,
+  `heading_level_style`: 12px medium, 16px line) in a fixed 24px slot before
+  each title while keeping relative-depth indentation and tree guides.
+  `links::Item.level` preserves the original markdown heading level, and outline
+  rows rebuild when the level changes.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

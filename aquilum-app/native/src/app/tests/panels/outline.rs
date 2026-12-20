@@ -21,6 +21,24 @@ fn a_loose_note_gets_an_outline_from_its_folder_scope() {
 
     let rows: Vec<_> = listing.items.iter().map(|item| (item.title.as_str(), item.depth)).collect();
     assert_eq!(rows, [("Глава", 0), ("Раздел", 1)]);
+    let widgets = h.app.panel_body.as_ref().unwrap();
+    let level = |index: usize| {
+        h.root
+            .get_widget(widgets.items[index].0)
+            .unwrap()
+            .downcast::<crate::ui::widgets::DocumentItem>()
+            .unwrap()
+            .inner()
+            .heading_level()
+    };
+    assert_eq!((level(0), level(1)), (Some(1), Some(2)), "outline rows keep their original heading levels");
+
+    h.replace_body("# Глава\nтекст\n### Раздел\n");
+    let listing = h.wait_listing();
+    assert_eq!(listing.items[1].level, Some(3));
+    let row = h.app.panel_body.as_ref().unwrap().items[1].0;
+    let level = h.root.get_widget(row).unwrap().downcast::<crate::ui::widgets::DocumentItem>().unwrap().inner().heading_level();
+    assert_eq!(level, Some(3), "changed heading level refreshes the outline badge");
 }
 
 #[test]

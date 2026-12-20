@@ -82,6 +82,7 @@ impl App {
                 Target::Spot(range) => Some(OutlineHeading {
                     title: item.title,
                     depth: item.depth,
+                    level: item.level.unwrap_or(1),
                     start: range.start,
                     end: range.end,
                 }),

@@ -55,7 +55,7 @@ pub fn body(mode: Mode, methods: &[Method], method: Method, listing: Option<&Lis
         }
         for item in &listing.items {
             let widget = match mode {
-                Mode::Outline => DocumentItem::heading(&item.title, item.depth),
+                Mode::Outline => DocumentItem::heading(&item.title, item.depth, item.level.unwrap_or(1)),
                 _ => DocumentItem::new(&item.title, item.counter.clone()),
             };
             items.push((widget.id(), item.target.clone(), item.reasons.clone()));

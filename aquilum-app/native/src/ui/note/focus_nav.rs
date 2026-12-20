@@ -27,6 +27,7 @@ use crate::ui::tokens::size;
 pub struct OutlineHeading {
     pub title: String,
     pub depth: usize,
+    pub level: u8,
     pub start: usize,
     pub end: usize,
 }
@@ -107,11 +108,13 @@ struct OutlineNav {
     hover: Option<usize>,
     first: usize,
     lines: Vec<text::Line>,
+    level_lines: Vec<text::Line>,
 }
 
 impl OutlineNav {
     fn new(items: Vec<OutlineHeading>, anchor: Option<usize>) -> Self {
         let lines = items.iter().map(|_| text::Line::default()).collect();
+        let level_lines = items.iter().map(|_| text::Line::default()).collect();
         let active = active_index(&items, anchor);
         OutlineNav {
             items,
@@ -119,6 +122,7 @@ impl OutlineNav {
             hover: None,
             first: 0,
             lines,
+            level_lines,
         }
     }
 
@@ -131,6 +135,7 @@ impl OutlineNav {
         let changed = this.widget.items != items;
         if changed {
             this.widget.lines = items.iter().map(|_| text::Line::default()).collect();
+            this.widget.level_lines = items.iter().map(|_| text::Line::default()).collect();
             this.widget.items = items;
             this.widget.hover = None;
             this.widget.first = this
@@ -186,6 +191,9 @@ impl Widget for OutlineNav {
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         if matches!(event, Update::FontsChanged) {
             for line in &mut self.lines {
+                line.clear();
+            }
+            for line in &mut self.level_lines {
                 line.clear();
             }
             ctx.request_layout();
@@ -292,10 +300,12 @@ impl Widget for OutlineNav {
         let tm = theme::current();
         paint_panel(painter, bounds);
         let style = Self::style();
+        let badge_style = text::heading_level_style();
         let visible = visible_rows(bounds.height(), self.items.len(), self.first);
         let OutlineNav {
             items,
             lines,
+            level_lines,
             active,
             hover,
             first,
@@ -336,12 +346,27 @@ impl Widget for OutlineNav {
                 tm.text_tertiary
             };
             let left = row.x0 + OUTLINE_PAD_X + item.depth.min(6) as f64 * size::SPACE_8;
-            let width = (row.x1 - OUTLINE_PAD_X - left).max(0.0);
+            let badge = level_lines[index].layout(
+                ctx,
+                text::heading_level(item.level),
+                size::SIZE_24,
+                badge_style,
+            );
+            let badge_y = row_top + (OUTLINE_ROW - badge_style.line_height) / 2.0;
+            render_text(
+                painter,
+                Affine::translate((left, badge_y)),
+                badge,
+                &[color.into()],
+                true,
+            );
+            let text_left = left + size::SIZE_24 + size::SPACE_6;
+            let width = (row.x1 - OUTLINE_PAD_X - text_left).max(0.0);
             let y = row_top + (OUTLINE_ROW - style.line_height) / 2.0;
             let layout = lines[index].layout(ctx, &item.title, width, style);
             render_text(
                 painter,
-                Affine::translate((left, y)),
+                Affine::translate((text_left, y)),
                 layout,
                 &[color.into()],
                 true,

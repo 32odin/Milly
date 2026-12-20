@@ -9,7 +9,11 @@ use crate::ui::tokens::size;
 use crate::ui::widgets::Slot;
 
 fn item(title: &str, counter: Option<&str>) -> Item {
-    Item { title: title.into(), counter: counter.map(str::to_owned), target: Target::Wiki(title.into()), reasons: Vec::new(), depth: 0 }
+    Item { title: title.into(), counter: counter.map(str::to_owned), target: Target::Wiki(title.into()), reasons: Vec::new(), depth: 0, level: None }
+}
+
+fn heading(title: &str, depth: usize, level: u8) -> Item {
+    Item { title: title.into(), counter: None, target: Target::Spot(0..0), reasons: Vec::new(), depth, level: Some(level) }
 }
 
 fn history_row(label: &str, time: &str, selected: bool) -> HistoryRow {
@@ -17,15 +21,16 @@ fn history_row(label: &str, time: &str, selected: bool) -> HistoryRow {
 }
 
 pub(super) fn snapshots(scene: &Scene) {
-    for mode in [Mode::Backlinks, Mode::Analysis] {
+    for mode in [Mode::Backlinks, Mode::Analysis, Mode::Outline] {
         let mut p = parts("# Заметка");
         p.panel_mode = mode;
         let (mut root, chrome) = open_parts(Some(scene.vault), scene.data, p);
-        let listing = Listing {
-            generation: 1,
-            items: vec![item("Уход от Tauri", Some("92.4%")), item("Aquilum", Some("71.0%")), item("Очень длинное название заметки, которое не влезет", Some("12.5%"))],
-            notice: None,
+        let items = if mode == Mode::Outline {
+            vec![heading("Fieldbook", 0, 1), heading("The coast at a glance", 1, 2), heading("Working notes", 1, 2), heading("Next pass", 2, 3)]
+        } else {
+            vec![item("Уход от Tauri", Some("92.4%")), item("Aquilum", Some("71.0%")), item("Очень длинное название заметки, которое не влезет", Some("12.5%"))]
         };
+        let listing = Listing { generation: 1, items, notice: None };
         let methods = [Method::Bm25f, Method::AdamicAdar, Method::Wikixiv];
         let (body, _) = backlinks::body(mode, &methods, Method::Bm25f, Some(&listing), false);
         chrome.panel_parts.body.edit(&mut root, |mut slot| Slot::set_child(&mut slot, body));

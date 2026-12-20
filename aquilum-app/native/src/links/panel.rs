@@ -35,6 +35,7 @@ pub fn run(core: &Core, request: &Request) -> Listing {
                     target: Target::Note(path.clone(), None),
                     reasons: Vec::new(),
                     depth: 0,
+                    level: None,
                 })
                 .collect();
             listing(items, "backlinks.bookmarksEmpty")
@@ -66,6 +67,7 @@ pub fn run(core: &Core, request: &Request) -> Listing {
                     target: Target::Tag(tag),
                     reasons: Vec::new(),
                     depth: 0,
+                    level: None,
                 })
                 .collect();
             listing(items, "backlinks.tagsEmpty")
@@ -94,6 +96,7 @@ pub fn run(core: &Core, request: &Request) -> Listing {
                     target: Target::Spot(entry.offset..entry.offset),
                     reasons: Vec::new(),
                     depth: 0,
+                    level: None,
                 })
                 .collect();
             listing(items, "backlinks.figuresEmpty")
@@ -105,7 +108,7 @@ pub fn run(core: &Core, request: &Request) -> Listing {
                 Ok(result) if result.offline => notice("wikixiv.offline"),
                 Ok(result) if result.insufficient_text => notice("wikixiv.insufficient"),
                 Ok(result) => {
-                    let items = result.hits.into_iter().map(|hit| Item { title: hit.title, counter: None, target: Target::Url(hit.url), reasons: hit.matched_terms, depth: 0 }).collect();
+                    let items = result.hits.into_iter().map(|hit| Item { title: hit.title, counter: None, target: Target::Url(hit.url), reasons: hit.matched_terms, depth: 0, level: None }).collect();
                     listing(items, "wikixiv.empty")
                 }
                 Err(_) => notice("wikixiv.error"),
@@ -124,6 +127,7 @@ pub fn run(core: &Core, request: &Request) -> Listing {
                             target: Target::Note(PathBuf::from(r.path), None),
                             reasons: r.reasons,
                             depth: 0,
+                            level: None,
                         })
                         .collect();
                     listing(items, "analysis.empty")
@@ -146,7 +150,7 @@ fn counted(links: impl Iterator<Item = (String, Target)>) -> Vec<Item> {
         let same = |item: &Item| key(&item.target) == wanted;
         match items.iter_mut().find(|(item, _)| same(item)) {
             Some((_, count)) => *count += 1,
-            None => items.push((Item { title, counter: None, target, reasons: Vec::new(), depth: 0 }, 1)),
+            None => items.push((Item { title, counter: None, target, reasons: Vec::new(), depth: 0, level: None }, 1)),
         }
     }
     items
