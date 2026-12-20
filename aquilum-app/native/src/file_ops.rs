@@ -9,7 +9,10 @@ use aquilum_core::history::Source;
 
 pub use aquilum_core::files::names::{rename_target, sanitize_file_name, title_target};
 
-pub const UNTITLED_NOTE: &str = "Без названия";
+/// Default name for a new note or folder, localized in the active UI language.
+pub fn untitled_note() -> String {
+    crate::i18n::t("editor.untitled")
+}
 
 fn numbered(path: &Path, index: usize) -> PathBuf {
     if index == 0 {
@@ -148,7 +151,8 @@ fn move_into(core: &Core, source: &Path, target: &Path) -> Result<Step, FileComm
 pub fn create_note(core: &Core, folder: &Path, title: Option<&str>, content: &str) -> Result<PathBuf, FileCommandError> {
     std::fs::create_dir_all(folder)?;
     let sanitized = title.map(sanitize_file_name).filter(|t| !t.is_empty());
-    let base = sanitized.as_deref().unwrap_or(UNTITLED_NOTE);
+    let untitled = untitled_note();
+    let base = sanitized.as_deref().unwrap_or(&untitled);
     first_free(|i| folder.join(format!("{}.md", counted(base, i))), |path| gate::create(core, path, &content, Source::Me, None))
 }
 
@@ -188,5 +192,13 @@ mod tests {
         assert_eq!(numbered(Path::new("/база/Заметка.md"), 1), Path::new("/база/Заметка (1).md"));
         assert_eq!(numbered(Path::new("/база/папка"), 2), Path::new("/база/папка (2)"));
         assert_eq!(numbered(Path::new("/база/.скрытый"), 1), Path::new("/база/ (1).скрытый"));
+    }
+
+    #[test]
+    fn untitled_names_follow_the_interface_language() {
+        let _lock = crate::i18n::locked("en");
+        assert_eq!(untitled_note(), "Untitled");
+        crate::i18n::set_language("ru");
+        assert_eq!(untitled_note(), "Без названия");
     }
 }

@@ -85,6 +85,20 @@ fn new_folder_without_selection_goes_to_root_and_starts_rename() {
 }
 
 #[test]
+fn untitled_notes_and_folders_follow_the_interface_language() {
+    let mut h = Harness::new();
+    crate::i18n::set_language("en");
+    let vault = h.vault.path().to_path_buf();
+    assert!(h.app.new_note(&mut h.root));
+    h.parked();
+    assert!(vault.join("Untitled.md").is_file());
+    let [_, new_folder, ..] = h.app.tree.toolbar_ids().unwrap();
+    press(&mut h, new_folder);
+    assert!(vault.join("Untitled").is_dir());
+    crate::i18n::set_language("ru");
+}
+
+#[test]
 fn collapse_all_closes_folders_and_remembers_it() {
     let mut h = Harness::new();
     let folder = h.vault.path().join("Проекты");

@@ -103,6 +103,12 @@
   in-app window icon (`assets/icon-64.png`, `assets/icon.ico`) and branding
   previews/README logo (`docs/assets/branding`). Android adaptive layers use
   the same composition; all icon sizes and alpha corners were verified.
+- **Localized untitled note/folder names (20.12.2026):** new notes and folders
+  without a title now use `editor.untitled` in the active interface language
+  (`Untitled.md` / `Untitled` in English, `Без названия.md` / `Без названия`
+  in Russian) instead of a hardcoded Russian filename. `file_ops::untitled_note`
+  replaced the `UNTITLED_NOTE` constant; file_ops, tree toolbar/menu, i18n,
+  `ui::lint` and health duplicate tests pass.
 - **Android themed icon layer (20.12.2026):** added
   `mipmap-anydpi-v33/ic_launcher.xml` with a `<monochrome>` layer backed by the
   glyph-only `drawable/ic_launcher_monochrome.xml` vector, so Android 13+

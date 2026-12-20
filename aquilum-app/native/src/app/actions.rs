@@ -201,7 +201,8 @@ impl App {
     }
 
     pub(super) fn new_folder(&mut self, root: &mut RenderRoot, folder: &Path, inside: Vec<PathBuf>) {
-        match file_ops::create_folder(folder, file_ops::UNTITLED_NOTE, 0) {
+        let untitled = file_ops::untitled_note();
+        match file_ops::create_folder(folder, &untitled, 0) {
             Ok(path) if inside.is_empty() => {
                 self.files_undo.record(vec![file_ops::Step::Made(path.clone())]);
                 self.show_new_folder(root, path);

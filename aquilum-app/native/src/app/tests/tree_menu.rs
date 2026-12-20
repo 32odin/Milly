@@ -61,7 +61,7 @@ fn notes_go_into_a_new_folder_and_undo_puts_them_back() {
     std::fs::write(&second, "2").unwrap();
 
     choose(&mut h, vec![first.clone(), second.clone()], first.clone(), false, Wrap);
-    let folder = vault.join(crate::file_ops::UNTITLED_NOTE);
+    let folder = vault.join(crate::file_ops::untitled_note());
     assert!(folder.join("Первая.md").is_file() && folder.join("Вторая.md").is_file() && !first.exists());
 
     undo(&mut h);
@@ -96,7 +96,7 @@ fn new_notes_folders_and_deletions_are_undone_too() {
     std::fs::write(&note, "текст").unwrap();
 
     choose(&mut h, Vec::new(), vault.clone(), true, NewFolder);
-    let folder = vault.join(crate::file_ops::UNTITLED_NOTE);
+    let folder = vault.join(crate::file_ops::untitled_note());
     assert!(folder.is_dir());
     undo(&mut h);
     assert!(!folder.exists());
