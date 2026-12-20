@@ -103,6 +103,11 @@
   in-app window icon (`assets/icon-64.png`, `assets/icon.ico`) and branding
   previews/README logo (`docs/assets/branding`). Android adaptive layers use
   the same composition; all icon sizes and alpha corners were verified.
+- **Android themed icon layer (20.12.2026):** added
+  `mipmap-anydpi-v33/ic_launcher.xml` with a `<monochrome>` layer backed by the
+  glyph-only `drawable/ic_launcher_monochrome.xml` vector, so Android 13+
+  themed icons use the Milly mark while API 26–32 keep the v26 adaptive icon.
+  Verified with `aapt2` and `gradle assembleDebug` (daemon disabled).
 - **Android adaptive launcher icon (19.12.2026):** Android now declares an
   adaptive icon in `mipmap-anydpi-v26/ic_launcher.xml` with a full-bleed
   sunset gradient background and a centered white Milly glyph foreground
