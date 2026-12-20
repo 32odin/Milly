@@ -125,17 +125,20 @@ fn key_icon(key: &str, kind: aquilum_core::search::fields::FieldKind) -> Icon {
     icons::ALIGN_LEFT
 }
 
-fn blend(color: Color, text: Color, share: f32) -> Color {
-    let [r, g, b, _] = color.components;
-    let [tr, tg, tb, _] = text.components;
-    Color::new([r + (tr - r) * share, g + (tg - g) * share, b + (tb - b) * share, 1.0])
-}
-
 fn tag_colors(name: &str, tm: &Theme) -> (Color, Color) {
     let slot = palette::tag(name);
     let base = palette::color(palette::NAMES[slot], tm).unwrap_or(tm.bg_accent);
     let fill = base.multiply_alpha(number::PROPERTY_TAG_ALPHA as f32);
-    (fill, blend(base, tm.text_primary, 0.3))
+    (fill, palette::blend(base, tm.text_primary, 0.3))
+}
+
+fn horizontal_padding(top: f64, bottom: f64) -> Padding {
+    Padding {
+        left: Length::px(size::SPACE_8),
+        right: Length::px(size::SPACE_8),
+        top: Length::px(top),
+        bottom: Length::px(bottom),
+    }
 }
 
 fn row_props() -> PropertySet {
@@ -292,12 +295,8 @@ pub fn body(model: PropertiesModel<'_>) -> (NewWidget<dyn Widget>, PropertyBindi
             .with_fixed(submit)
             .with_fixed(cancel);
         let form = NewWidget::new(form).with_props(row_props());
-        let form = NewWidget::new(Flex::row().with_fixed(form)).with_props(Padding {
-            left: Length::px(size::SPACE_8),
-            right: Length::px(size::SPACE_8),
-            top: Length::px(size::SPACE_4),
-            bottom: Length::px(size::SPACE_4),
-        });
+        let form = NewWidget::new(Flex::row().with_fixed(form))
+            .with_props(horizontal_padding(size::SPACE_4, size::SPACE_4));
         column = column.with_fixed(form);
     }
     let mut list = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
@@ -343,12 +342,7 @@ pub fn body(model: PropertiesModel<'_>) -> (NewWidget<dyn Widget>, PropertyBindi
     let list = NewWidget::new(list).with_props(
         PropertySet::new()
             .with(Gap::new(Length::px(size::SPACE_4)))
-            .with(Padding {
-                left: Length::px(size::SPACE_8),
-                right: Length::px(size::SPACE_8),
-                top: Length::px(size::SPACE_4),
-                bottom: Length::px(size::SPACE_16),
-            }),
+            .with(horizontal_padding(size::SPACE_4, size::SPACE_16)),
     );
     column = column.with(NewWidget::new(ScrollArea::new(list)), 1.0);
     (NewWidget::new(column).erased(), bindings)

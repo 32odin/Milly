@@ -5,6 +5,58 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.5.2] - 2026-12-20
+
+Milly 0.5.2 Beta adds spellchecking with correction suggestions, configurable
+keyboard shortcuts and right-sidebar tabs, complete custom-theme support,
+compact properties and mobile editor capsules.
+
+### Added
+
+- Editor spellchecking: misspelled words get a subtle wavy underline and the
+  context menu offers up to five corrections; choosing one replaces the word
+  as an undoable edit. On Windows the checker uses the system Spell Checking
+  API with installed Russian/English dictionaries; frontmatter, code, URLs and
+  acronyms are skipped.
+- Configurable shortcuts (`Settings -> Shortcuts`): click a shortcut and press
+  a new chord, with in-scope conflict rejection, Escape to cancel, per-row undo
+  and **Reset shortcuts**. Overrides persist in `ui.shortcuts` and labels update
+  in menus and tooltips.
+- Right-sidebar tab visibility (`Settings -> Interface -> Right sidebar tabs`):
+  users can hide unused tabs; the canonical order is preserved, the last
+  visible tab cannot be disabled and a hidden current tab falls back to the
+  first visible one.
+- Custom vault themes from `milly-extras` now appear in the Appearance theme
+  dropdown and apply derived panel, tab, dialog, tree, icon and border colours
+  from their `bg_accent`; selecting a built-in theme clears the vault override.
+- Compact right-panel **Properties** rows with a predefined key picker and
+  removable tag/alias chips.
+- Floating editor capsule on compact/touch note pages: one restrained bottom
+  pill with Live/Source/Reading switching plus Bold, Italic, note-link and image
+  actions (the action group hides in Reading view).
+
+### Changed
+
+- Settings cleanup: **System** moved to the bottom of navigation, its intro
+  keeps only **What's new** (update checks live in the Updates block), and the
+  redundant Aquilum author/Telegram row was removed.
+- Folders in the file tree show an open/closed folder icon by default; custom
+  icons can still override it.
+- Wikipedia/Wikixiv lookup is opt-in and disabled by default.
+- Release workflow writes and self-checks `SHA256SUMS.txt`; READMEs and release
+  notes document checksum verification and unsigned beta bypasses.
+- Documented the future localization-extensibility plan (generic locale,
+  fallback chain and key-parity tests; no new language added yet).
+
+### Fixed
+
+- Windows Unicode text injected by layout switchers such as Caramba/Punto
+  (`VK_PACKET`) no longer drops already typed symbols.
+- Pressing Enter on a heading keeps the new blank line expanded so the next
+  heading moves down and a line can be inserted between two headings.
+- Dark themes apply subtle 0.25px glyph stem darkening so light text keeps its
+  weight without changing advances.
+
 ## [0.5.1] - 2026-12-20
 
 Milly 0.5.1 Beta is the first post-release update: it adds the Extensions

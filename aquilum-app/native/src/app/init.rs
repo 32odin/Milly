@@ -166,8 +166,7 @@ impl App {
         if let Some(warning) = app.secrets.warning() {
             report!("{warning}");
         }
-        let shortcuts = app.workspace.core.settings.get_config().ui.shortcuts;
-        crate::ui::keymap::set_overrides(shortcuts.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+        app.sync_shortcuts();
         app.install_plugins();
         if !app.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID) && app.tabs.has_feed() {
             app.tabs.close_feed();

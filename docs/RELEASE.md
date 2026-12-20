@@ -210,6 +210,25 @@ If OS signing is revisited later:
       manifest job now publishes `SHA256SUMS.txt`; see
       [OS code signing and unsigned beta builds](#os-code-signing-and-unsigned-beta-builds).
 
+## Next release: 0.5.2 Beta (prepared)
+
+- [x] Bump versions to `0.5.2` in `aquilum-app/{core,native,android}/Cargo.toml`,
+      `aquilum-app/package.json` and `aquilum-app/Cargo.lock` with
+      `scripts/set-version.ps1`.
+- [x] Add `CHANGELOG.md` `[0.5.2] - 2026-12-20` and curated GitHub notes in
+      `docs/RELEASE-NOTES-0.5.2.md`.
+- [x] Run release-candidate gates on the prepared commit (2026-12-20):
+      `cargo test --workspace --locked -- --test-threads=8` passed (native
+      1139 passed, 0 failed, 49 ignored; core 935 passed; health duplicates
+      clean), `clippy-new` passed with `-D warnings`, local `cargo-deny 0.22.3
+      --config deny.toml --locked check` reported `advisories ok, bans ok,
+      licenses ok, sources ok`, visual regression passed 82/82, and new
+      files pass `rustfmt --check`.
+- [ ] Push tag `v0.5.2` and run the **Release** workflow; verify all packages,
+      signatures and `latest.json`.
+- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.5.2.md` and verify
+      the live updater feed and published artifacts.
+
 ## Testing updates with a custom build version
 
 To exercise the signed auto-update path on installed builds, produce test

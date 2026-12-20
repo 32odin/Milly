@@ -135,6 +135,13 @@ fn field_text(root: &RenderRoot, id: Option<WidgetId>) -> Option<String> {
         .map(|widget| widget.inner().text())
 }
 
+fn commit_binding(entries: &[(WidgetId, WidgetId, String)], id: WidgetId) -> Option<(WidgetId, String)> {
+    entries
+        .iter()
+        .find(|(widget, _, _)| *widget == id)
+        .map(|(_, field, key)| (*field, key.clone()))
+}
+
 impl App {
     pub(super) fn render_properties(&mut self, root: &mut RenderRoot) {
         let path = self.note.as_ref().map(|note| note.path.clone());
@@ -485,27 +492,13 @@ impl App {
             }
         }
         if action.downcast_ref::<Committed>().is_some() {
-            if let Some((field, key)) = self
-                .properties
-                .bindings
-                .commits
-                .iter()
-                .find(|(widget, _, _)| *widget == id)
-                .map(|(_, field, key)| (*field, key.clone()))
-            {
+            if let Some((field, key)) = commit_binding(&self.properties.bindings.commits, id) {
                 if let Some(value) = field_text(root, Some(field)) {
                     self.commit_property(root, &key, value);
                 }
                 return true;
             }
-            if let Some((field, key)) = self
-                .properties
-                .bindings
-                .list_commits
-                .iter()
-                .find(|(widget, _, _)| *widget == id)
-                .map(|(_, field, key)| (*field, key.clone()))
-            {
+            if let Some((field, key)) = commit_binding(&self.properties.bindings.list_commits, id) {
                 if let Some(value) = field_text(root, Some(field)).filter(|text| !text.trim().is_empty()) {
                     self.add_list_items(root, &key, &value);
                 }

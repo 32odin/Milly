@@ -105,6 +105,11 @@ impl App {
         }
     }
 
+    pub(in crate::app) fn sync_shortcuts(&self) {
+        let shortcuts = self.workspace.core.settings.get_config().ui.shortcuts;
+        keymap::set_overrides(shortcuts.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+    }
+
     pub(in crate::app) fn settings_context(&self, section: Section, copied: Option<usize>, trash_page: usize) -> Context {
         self.dictation.watch(section == Section::Dictation);
         let workspace = self.tree.root().map(Path::to_path_buf);
@@ -286,8 +291,7 @@ impl App {
             self.queue_fail(error);
             return Some(Outcome::default());
         }
-        let shortcuts = self.workspace.core.settings.get_config().ui.shortcuts;
-        keymap::set_overrides(shortcuts.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+        self.sync_shortcuts();
         self.shortcut_capture = None;
         self.refresh_settings(root);
         Some(Outcome::default())

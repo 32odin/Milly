@@ -71,14 +71,8 @@ pub fn palette(tm: &Theme, text: Color) -> Vec<Brush> {
     let tones = LIST_CALLOUTS.iter().map(|(_, color)| color(tm));
     let code = [tm.editor_code_keyword, tm.editor_code_string, tm.editor_code_number, tm.editor_code_comment, tm.editor_code_function, tm.editor_code_type, tm.editor_code_property];
     let extra = [tm.text_secondary, tm.text_danger, tm.text_on_accent, tm.text_muted, tm.text_success, tm.text_link.multiply_alpha(0.6), tm.text_warning, tm.text_info];
-    let tags = palette::NAMES[..palette::TAG_COLORS].iter().filter_map(|name| palette::color(name, tm)).map(|color| blend(color, text, 0.3));
+    let tags = palette::NAMES[..palette::TAG_COLORS].iter().filter_map(|name| palette::color(name, tm)).map(|color| palette::blend(color, text, 0.3));
     [text, Color::TRANSPARENT, tm.text_tertiary, tm.text_link, tm.editor_list_marker_color, tm.text_accent].into_iter().chain(tones).chain(code).chain(extra).chain(tags).chain(diagram(tm)).map(Brush::from).collect()
-}
-
-fn blend(color: Color, text: Color, share: f32) -> Color {
-    let [r, g, b, _] = color.components;
-    let [tr, tg, tb, _] = text.components;
-    Color::new([r + (tr - r) * share, g + (tg - g) * share, b + (tb - b) * share, 1.0])
 }
 
 pub(super) fn tag_brush(slot: usize) -> BrushIndex {

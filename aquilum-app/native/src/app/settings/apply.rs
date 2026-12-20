@@ -320,8 +320,7 @@ impl App {
                     self.queue_fail(error);
                     return Effect::None;
                 }
-                let shortcuts = self.workspace.core.settings.get_config().ui.shortcuts;
-                crate::ui::keymap::set_overrides(shortcuts.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+                self.sync_shortcuts();
                 Effect::Content
             }
             Action::ResetShortcuts => {

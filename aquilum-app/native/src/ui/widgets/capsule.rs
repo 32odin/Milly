@@ -4,13 +4,48 @@ use masonry::core::{
     Widget, WidgetMut, WidgetPod,
 };
 use masonry::imaging::Painter;
-use masonry::kurbo::{Axis, Insets, Point, RoundedRect, Size, Stroke};
+use masonry::kurbo::{Axis, Insets, Point, Rect, RoundedRect, Size, Stroke};
 use masonry::layout::{LenDef, LenReq, Length};
+use masonry::peniko::Color;
 
 use super::layout::MaxContent;
 use crate::ui::menu::{box_shadow, shadow_reach};
 use crate::ui::theme;
-use crate::ui::tokens::size;
+use crate::ui::tokens::{Shadow, size};
+
+pub(crate) fn paint_shell(painter: &mut Painter<'_>, bounds: Rect, shadow: &[Shadow], fill: Color) {
+    let radius = bounds.height() / 2.0;
+    let shape = RoundedRect::from_rect(bounds, radius);
+    box_shadow(painter, shape, shadow);
+    painter.fill(shape, fill).draw();
+    for ring in theme::current().shadow_ring {
+        let inner = RoundedRect::from_rect(bounds.inset(-ring.spread / 2.0), radius - ring.spread / 2.0);
+        painter.stroke(&inner, &Stroke::new(ring.spread), ring.color).draw();
+    }
+}
+
+pub(crate) fn dock_measure(
+    ctx: &mut MeasureCtx<'_>,
+    child: &mut WidgetPod<dyn Widget>,
+    axis: Axis,
+    len_req: LenReq,
+    vertical_extra: f64,
+    horizontal_extra: f64,
+) -> Length {
+    match (axis, len_req) {
+        (Axis::Horizontal, LenReq::FitContent(space)) => space,
+        (Axis::Horizontal, _) => Length::px(ctx.max_content(child, Axis::Horizontal, None).get() + horizontal_extra),
+        (Axis::Vertical, _) => Length::px(ctx.max_content(child, Axis::Vertical, None).get() + vertical_extra),
+    }
+}
+
+pub(crate) fn dock_fit(ctx: &mut LayoutCtx<'_>, child: &mut WidgetPod<dyn Widget>, size_: Size, horizontal_inset: f64) -> (f64, f64) {
+    let room = (size_.width - horizontal_inset).max(0.0);
+    let width = ctx.compute_length(child, LenDef::FitContent(Length::px(room)), size_.into(), Axis::Horizontal, None).get();
+    let height = ctx.max_content(child, Axis::Vertical, Some(Length::px(width))).get();
+    ctx.run_layout(child, Size::new(width, height));
+    (width, height)
+}
 
 /// A restrained floating pill that groups compact actions over content.
 pub struct Capsule {
@@ -123,15 +158,7 @@ impl Widget for Capsule {
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
-        let bounds = ctx.content_box();
-        let radius = bounds.height() / 2.0;
-        let shape = RoundedRect::from_rect(bounds, radius);
-        box_shadow(painter, shape, t.capsule_shadow);
-        painter.fill(shape, t.capsule_bg).draw();
-        for ring in t.shadow_ring {
-            let inner = RoundedRect::from_rect(bounds.inset(-ring.spread / 2.0), radius - ring.spread / 2.0);
-            painter.stroke(&inner, &Stroke::new(ring.spread), ring.color).draw();
-        }
+        paint_shell(painter, ctx.content_box(), t.capsule_shadow, t.capsule_bg);
     }
 
     fn accessibility_role(&self) -> Role {
@@ -174,18 +201,11 @@ impl Widget for FloatingDock {
     }
 
     fn measure(&mut self, ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
-        match (axis, len_req) {
-            (Axis::Vertical, _) => Length::px(ctx.max_content(&mut self.child, Axis::Vertical, None).get() + self.inset * 2.0 + self.lift),
-            (Axis::Horizontal, LenReq::FitContent(space)) => space,
-            (Axis::Horizontal, _) => Length::px(ctx.max_content(&mut self.child, Axis::Horizontal, None).get() + self.inset * 2.0),
-        }
+        dock_measure(ctx, &mut self.child, axis, len_req, self.inset * 2.0 + self.lift, self.inset * 2.0)
     }
 
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, size_: Size) {
-        let room = (size_.width - self.inset * 2.0).max(0.0);
-        let width = ctx.compute_length(&mut self.child, LenDef::FitContent(Length::px(room)), size_.into(), Axis::Horizontal, None).get();
-        let height = ctx.max_content(&mut self.child, Axis::Vertical, Some(Length::px(width))).get();
-        ctx.run_layout(&mut self.child, Size::new(width, height));
+        let (width, height) = dock_fit(ctx, &mut self.child, size_, self.inset * 2.0);
         let x = ((size_.width - width) / 2.0).max(0.0).round();
         let y = (size_.height - self.inset - self.lift - height).max(0.0).round();
         ctx.place_child(&mut self.child, Point::new(x, y));

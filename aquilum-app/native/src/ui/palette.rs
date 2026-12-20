@@ -33,6 +33,20 @@ pub fn label(name: &str) -> String {
     t(&format!("palette.{name}"))
 }
 
+/// Mix `share` of `text` into `color`.
+pub fn blend(color: Color, text: Color, share: f32) -> Color {
+    let [r, g, b, _] = color.components;
+    let [tr, tg, tb, _] = text.components;
+    Color::new(
+        [
+            r + (tr - r) * share,
+            g + (tg - g) * share,
+            b + (tb - b) * share,
+            1.0,
+        ],
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

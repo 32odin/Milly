@@ -25,6 +25,7 @@ mod focus_tests;
 pub use buttons::*;
 pub use appear::*;
 pub use capsule::{Capsule, FloatingDock};
+pub(crate) use capsule::{dock_fit, dock_measure, paint_shell};
 pub use caption::Caption;
 pub use collapse::*;
 pub use countdown::Countdown;

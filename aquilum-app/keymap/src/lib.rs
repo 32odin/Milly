@@ -61,6 +61,33 @@ pub struct ShortcutEntry {
     pub keys: String,
 }
 
+fn shortcut_groups<T>(
+    overrides: &HashMap<String, Chord>,
+    mut row: impl FnMut(&'static Binding, String) -> T,
+) -> Vec<(&'static str, Vec<T>)> {
+    let mut groups: Vec<(&'static str, Vec<T>)> = Vec::new();
+    for binding in BINDINGS {
+        if binding.chords.is_empty() {
+            continue;
+        }
+        let chords = chord_labels(binding, overrides);
+        if chords.is_empty() {
+            continue;
+        }
+        let title = binding.scope.title();
+        if groups.last().is_none_or(|(last, _)| *last != title) {
+            groups.push((title, Vec::new()));
+        }
+        let keys = chords.join(" / ");
+        groups
+            .last_mut()
+            .expect("shortcut group")
+            .1
+            .push(row(binding, keys));
+    }
+    groups
+}
+
 /// Shortcut groups with custom chords applied from `overrides`.
 pub fn entries_for(
     overrides: &BTreeMap<String, String>,
@@ -69,30 +96,11 @@ pub fn entries_for(
         .iter()
         .filter_map(|(key, value)| Some((key.clone(), Chord::parse(value)?)))
         .collect();
-    let mut groups: Vec<(&'static str, Vec<ShortcutEntry>)> = Vec::new();
-    for binding in BINDINGS {
-        if binding.chords.is_empty() {
-            continue;
-        }
-        let chords = chord_labels(binding, &parsed);
-        if chords.is_empty() {
-            continue;
-        }
-        let title = binding.scope.title();
-        if groups.last().is_none_or(|(last, _)| *last != title) {
-            groups.push((title, Vec::new()));
-        }
-        groups
-            .last_mut()
-            .expect("shortcut group")
-            .1
-            .push(ShortcutEntry {
-                key: binding.key(),
-                label: binding.label,
-                keys: chords.join(" / "),
-            });
-    }
-    groups
+    shortcut_groups(&parsed, |binding, keys| ShortcutEntry {
+        key: binding.key(),
+        label: binding.label,
+        keys,
+    })
 }
 
 /// Return the binding whose key is already used by `chord` in the same scope.
@@ -382,26 +390,7 @@ pub fn label(scope: Scope, command: Command) -> String {
 
 pub fn groups() -> Vec<(&'static str, Vec<(&'static str, String)>)> {
     let overrides = active_overrides();
-    let mut groups: Vec<(&'static str, Vec<(&'static str, String)>)> = Vec::new();
-    for binding in BINDINGS {
-        if binding.chords.is_empty() {
-            continue;
-        }
-        let chords = chord_labels(binding, &overrides);
-        if chords.is_empty() {
-            continue;
-        }
-        let title = binding.scope.title();
-        if groups.last().is_none_or(|(last, _)| *last != title) {
-            groups.push((title, Vec::new()));
-        }
-        groups
-            .last_mut()
-            .expect("группа")
-            .1
-            .push((binding.label, chords.join(" / ")));
-    }
-    groups
+    shortcut_groups(&overrides, |binding, keys| (binding.label, keys))
 }
 
 pub fn cycle(current: usize, count: usize, forward: bool) -> usize {
