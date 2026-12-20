@@ -78,15 +78,128 @@ pub fn save(theme: &VaultTheme, scope: &Path, name: &str) -> Result<PathBuf, Str
     theme.save(scope, name, &bases())
 }
 
+/// Names of custom themes installed in this vault, sorted and deduplicated.
+/// Both Milly `theme.toml` themes and read-only Obsidian `theme.css` themes
+/// are listed; built-in names are excluded.
+pub fn installed(scope: Option<&Path>) -> Vec<String> {
+    let Some(scope) = scope else {
+        return Vec::new();
+    };
+    let mut names = Vec::new();
+    let collect = |root: PathBuf, file: &str, names: &mut Vec<String>| {
+        let Ok(entries) = std::fs::read_dir(root) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let Ok(name) = entry.file_name().into_string() else {
+                continue;
+            };
+            if name != "." && name != ".." && !name.contains(['/', '\\']) && entry.path().join(file).is_file() {
+                names.push(name);
+            }
+        }
+    };
+    collect(scope.join(crate::vault_profile::FOLDER).join(milly_theme::THEMES), FILE, &mut names);
+    collect(scope.join(".obsidian").join("themes"), "theme.css", &mut names);
+    names.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()).then_with(|| a.cmp(b)));
+    names.dedup();
+    names.retain(|name| !matches!(name.as_str(), "light" | "dark" | "night" | "paper" | "dusk" | "system"));
+    names
+}
+
 /// Apply this custom theme with the selected contrast profile.
 pub fn apply_with_contrast(theme: &VaultTheme, accent: &str, contrast: &str) {
-    theme::apply_custom_with_contrast(theme.dark(), accent, contrast, |target| {
+    let primary = theme.colors.bg_accent.as_deref().unwrap_or(accent);
+    theme::apply_custom_with_contrast(theme.dark(), primary, contrast, |target| {
         for (name, value) in theme.colors.entries() {
             if let Some(color) = parse(value) {
                 set_color(target, name, color);
             }
         }
+        derive_colors(target);
     });
+}
+
+fn mix(a: Color, b: Color, share: f32) -> Color {
+    let [ar, ag, ab, aa] = a.components;
+    let [br, bg, bb, ba] = b.components;
+    Color::new([ar + (br - ar) * share, ag + (bg - ag) * share, ab + (bb - ab) * share, aa + (ba - aa) * share])
+}
+
+/// Fill component tokens derived from the semantic palette so panels, tabs,
+/// dialogs and pills follow a custom theme instead of keeping built-in colors.
+fn derive_colors(theme: &mut Theme) {
+    let (canvas, surface, hover, active) = (theme.bg_canvas, theme.bg_surface, theme.bg_surface_hover, theme.bg_surface_active);
+    let editor_bg = theme.editor_bg;
+    let (text_primary, text_secondary) = (theme.text_primary, theme.text_secondary);
+    let (border_default, border_subtle) = (theme.border_default, theme.border_subtle);
+    let icon_primary = theme.icon_primary;
+    let subtle = mix(surface, canvas, 0.5);
+    let overlay = mix(surface, text_primary, 0.08);
+
+    theme.bg_surface_raised = surface;
+    theme.bg_surface_subtle = subtle;
+    theme.bg_surface_overlay = overlay;
+    theme.bg_sunken = surface;
+    theme.sidebar_bg = surface;
+    theme.tabs_bg = surface;
+    theme.block_bg = surface;
+    theme.panel_bg = surface;
+    theme.graph_settings_bg = surface;
+    theme.graph_status_bg = surface;
+    theme.dialog_bg = canvas;
+    theme.tab_bg_active = editor_bg;
+    theme.tab_bg_hover = hover;
+    theme.graph_backdrop = editor_bg;
+    theme.graph_node_rim = canvas;
+    theme.graph_label_halo = canvas;
+    theme.capsule_bg = surface;
+    theme.dictation_bg = surface;
+    theme.editor_code_bg = subtle;
+    theme.editor_table_header_bg = subtle;
+    theme.editor_table_add_bg = surface;
+    theme.search_result_bg = subtle;
+    theme.search_result_bg_hover = hover;
+    theme.plugin_tile_neutral = subtle;
+    theme.workspace_row_bg_hover = hover;
+    theme.sidebar_item_active_bg = mix(surface, text_primary, 0.12);
+    theme.button_secondary_bg = overlay;
+    theme.button_secondary_bg_hover = active;
+
+    let muted = mix(text_secondary, canvas, 0.4);
+    theme.text_tertiary = muted;
+    theme.text_muted = mix(text_secondary, canvas, 0.55);
+    theme.editor_line_number_color = muted;
+    theme.editor_placeholder_color = muted;
+    theme.editor_list_marker_color = mix(text_secondary, canvas, 0.3);
+    theme.editor_list_guide_color = mix(border_default, surface, 0.5);
+    theme.sidebar_text = text_secondary;
+    theme.tab_text = text_secondary;
+    theme.tab_text_active = text_primary;
+    theme.search_key_hint_color = text_secondary;
+    theme.button_secondary_text = text_secondary;
+
+    theme.icon_secondary = icon_primary;
+    theme.icon_tertiary = mix(icon_primary, surface, 0.35);
+    theme.icon_muted = mix(icon_primary, surface, 0.45);
+    theme.icon_button_icon = icon_primary;
+    theme.icon_button_icon_hover = icon_primary;
+    theme.sidebar_icon = mix(icon_primary, surface, 0.25);
+    theme.sidebar_icon_hover = icon_primary;
+
+    theme.border_solid = border_default;
+    theme.border_emphasis = mix(border_default, canvas, 0.25);
+    theme.sidebar_border = border_subtle;
+    theme.sidebar_tree_guide = border_default;
+    theme.dialog_border = border_subtle;
+    theme.block_border = border_subtle;
+    theme.search_result_border = border_subtle;
+    theme.workspace_row_border = border_subtle;
+    theme.capsule_divider = border_default;
+    theme.menu_divider = mix(border_default, surface, 0.3);
+    theme.editor_table_border = border_default;
+    theme.editor_table_add_border = border_default;
+    theme.editor_table_add_bg = surface;
 }
 
 fn set_color(theme: &mut Theme, name: &str, color: Color) {
@@ -160,6 +273,59 @@ mod tests {
         assert_eq!(resolved.highlight_red.to_rgba8().to_u8_array(), [0xaa, 0x11, 0x22, 0xff]);
         assert_eq!(resolved.highlight_blue.to_rgba8().to_u8_array(), [0x12, 0x34, 0x56, 0xff]);
         theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
+    }
+
+    #[test]
+    fn custom_themes_recolor_derived_panels_and_controls() {
+        let _lock = theme::test_lock();
+        let before = theme::is_dark();
+        let mut colors = Colors::default();
+        colors.bg_canvas = Some("#282828".into());
+        colors.bg_surface = Some("#1d2021".into());
+        colors.bg_surface_hover = Some("#3c3836".into());
+        colors.bg_surface_active = Some("#504945".into());
+        colors.editor_bg = Some("#282828".into());
+        colors.editor_text = Some("#ebdbb2".into());
+        colors.text_primary = Some("#ebdbb2".into());
+        colors.text_secondary = Some("#bdae93".into());
+        colors.text_link = Some("#83a598".into());
+        colors.border_default = Some("#504945".into());
+        colors.border_subtle = Some("#3c3836".into());
+        colors.bg_accent = Some("#af3a03".into());
+        colors.icon_primary = Some("#d5c4a1".into());
+        let theme = VaultTheme { mode: ThemeMode::Dark, colors };
+        apply_with_contrast(&theme, "#1471eb", "standard");
+        let t = theme::current();
+        for (name, actual, expected) in [
+            ("sidebar_bg", t.sidebar_bg, [0x1d, 0x20, 0x21]),
+            ("tabs_bg", t.tabs_bg, [0x1d, 0x20, 0x21]),
+            ("block_bg", t.block_bg, [0x1d, 0x20, 0x21]),
+            ("capsule_bg", t.capsule_bg, [0x1d, 0x20, 0x21]),
+            ("dialog_bg", t.dialog_bg, [0x28, 0x28, 0x28]),
+            ("graph_backdrop", t.graph_backdrop, [0x28, 0x28, 0x28]),
+            ("sidebar_text", t.sidebar_text, [0xbd, 0xae, 0x93]),
+            ("sidebar_border", t.sidebar_border, [0x3c, 0x38, 0x36]),
+            ("bg_accent", t.bg_accent, [0xaf, 0x3a, 0x03]),
+        ] {
+            assert_eq!(&actual.to_rgba8().to_u8_array()[..3], &expected, "{name} kept the built-in palette");
+        }
+        theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
+    }
+
+    #[test]
+    fn installed_lists_custom_theme_folders_only() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        std::fs::create_dir_all(root.join(".milly/themes/gruvbox-dark")).unwrap();
+        std::fs::write(root.join(".milly/themes/gruvbox-dark/theme.toml"), "mode = \"dark\"\n").unwrap();
+        std::fs::create_dir_all(root.join(".milly/themes/empty")).unwrap();
+        std::fs::create_dir_all(root.join(".obsidian/themes/Obsidian Default")).unwrap();
+        std::fs::write(root.join(".obsidian/themes/Obsidian Default/theme.css"), ".theme-dark {}\n").unwrap();
+        assert_eq!(
+            installed(Some(root)),
+            vec!["gruvbox-dark".to_owned(), "Obsidian Default".to_owned()]
+        );
+        assert!(installed(None).is_empty());
     }
 
     #[test]

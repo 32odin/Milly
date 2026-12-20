@@ -49,14 +49,27 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         }),
         Setter::Scale,
     );
-    let theme = row(
+    let options: Vec<String> = THEMES
+        .iter()
+        .map(|theme| t(&format!("theme.{theme}")))
+        .chain(ctx.vault_themes.iter().cloned())
+        .collect();
+    let selected = ctx
+        .vault_theme
+        .as_deref()
+        .and_then(|active| {
+            ctx.vault_themes
+                .iter()
+                .position(|name| name == active)
+                .map(|at| THEMES.len() + at)
+                .or_else(|| THEMES.iter().position(|code| *code == active))
+        })
+        .unwrap_or_else(|| position(&THEMES, &config.ui.theme.as_str()));
+    let theme = bound(
         t("settings.ui.theme"),
         None,
-        Control::Dropdown {
-            options: THEMES.iter().map(|theme| t(&format!("theme.{theme}"))).collect(),
-            selected: position(&THEMES, &config.ui.theme.as_str()),
-        },
-        |c, v| c.ui.theme = THEMES[index(v).min(THEMES.len() - 1)].to_owned(),
+        Control::Dropdown { options, selected },
+        Setter::Theme,
     );
     let contrast = row(
         t("settings.ui.contrast"),
@@ -147,8 +160,21 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         },
         |c, v| c.ui.motion = pick(&MOTION_STYLES, v).to_owned(),
     ));
+    let visible = crate::links::Mode::visible(config);
+    let panel_rows = crate::links::Mode::ALL
+        .into_iter()
+        .map(|mode| {
+            bound(
+                mode.label(),
+                None,
+                Control::Switch(visible.contains(&mode)),
+                Setter::PanelTab(mode.key()),
+            )
+        })
+        .collect();
     vec![
         Block { title: t("settings.ui.display"), rows: display },
+        Block { title: t("settings.ui.panelTabs"), rows: panel_rows },
         Block { title: t("settings.font.section"), rows: fonts },
     ]
 }

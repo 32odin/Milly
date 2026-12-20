@@ -34,7 +34,13 @@ fn slot() -> f64 {
 }
 
 pub fn text_x(row: &Row) -> f64 {
-    icon_x(row.depth) + slot() * if row.icon.is_some() { 2.0 } else { 1.0 }
+    icon_x(row.depth) + slot() * if row.folder || row.icon.is_some() { 2.0 } else { 1.0 }
+}
+
+fn row_icon(row: &Row) -> Option<icons::Icon> {
+    row.icon
+        .and_then(icons::Icon::find)
+        .or_else(|| row.folder.then(|| if row.expanded { icons::FOLDER_OPEN } else { icons::FOLDER }))
 }
 
 fn glyph(painter: &mut Painter<'_>, icon: icons::Icon, x: f64, top: f64, color: masonry::peniko::Color) {
@@ -82,7 +88,7 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
     if row.folder {
         glyph(painter, if row.expanded { icons::CHEVRON_DOWN } else { icons::CHEVRON_RIGHT }, x, icon_top, icon_color);
     }
-    if let Some(icon) = row.icon.and_then(icons::Icon::find) {
+    if let Some(icon) = row_icon(row) {
         glyph(painter, icon, x + slot(), icon_top, tint.unwrap_or(icon_color));
     }
 
@@ -99,4 +105,39 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
     let origin = Point::new(bounds.x0 + text_x(row), top);
     text::paint_marks(painter, layout, &row.marks, origin);
     render_text(painter, Affine::translate(origin.to_vec2()), layout, &[text_color.into()], true);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(folder: bool, expanded: bool, icon: Option<&'static str>) -> Row {
+        Row {
+            path: Default::default(),
+            name: "name".into(),
+            folder,
+            depth: 1,
+            expanded,
+            color: None,
+            icon,
+            items: None,
+            guides: Vec::new(),
+            marks: Vec::new(),
+            active: false,
+            selected: false,
+        }
+    }
+
+    #[test]
+    fn folders_keep_a_folder_icon_slot_by_default() {
+        let one = icon_x(1) + slot();
+        let two = icon_x(1) + slot() * 2.0;
+        assert_eq!(text_x(&row(false, false, None)), one);
+        assert_eq!(text_x(&row(true, false, None)), two, "folders always reserve an icon slot");
+        assert_eq!(text_x(&row(true, true, Some("star"))), two);
+        assert_eq!(text_x(&row(false, false, Some("star"))), two);
+        assert!(row_icon(&row(true, false, None)).is_some());
+        assert!(row_icon(&row(true, true, Some("star"))).is_some());
+        assert!(row_icon(&row(false, false, None)).is_none());
+    }
 }

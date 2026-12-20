@@ -14,6 +14,18 @@ pub enum Mode {
 }
 
 impl Mode {
+    pub const ALL: [Mode; 9] = [
+        Mode::Properties,
+        Mode::Outline,
+        Mode::Backlinks,
+        Mode::Outgoing,
+        Mode::Figures,
+        Mode::Analysis,
+        Mode::History,
+        Mode::Bookmarks,
+        Mode::Tags,
+    ];
+
     pub fn key(self) -> &'static str {
         match self {
             Mode::Properties => "properties",
@@ -29,9 +41,33 @@ impl Mode {
     }
 
     pub fn from_key(key: &str) -> Option<Mode> {
-        [Mode::Properties, Mode::Outline, Mode::Backlinks, Mode::Outgoing, Mode::Analysis, Mode::History, Mode::Bookmarks, Mode::Tags, Mode::Figures]
-            .into_iter()
-            .find(|m| m.key() == key)
+        Mode::ALL.into_iter().find(|m| m.key() == key)
+    }
+
+    pub fn label(self) -> String {
+        let key = match self {
+            Mode::Properties => "propertiesTab",
+            Mode::Outline => "outlineTab",
+            Mode::Backlinks => "backlinksTab",
+            Mode::Outgoing => "outgoingTab",
+            Mode::Analysis => "tab",
+            Mode::History => "historyTab",
+            Mode::Bookmarks => "bookmarksTab",
+            Mode::Tags => "tagsTab",
+            Mode::Figures => "figuresTab",
+        };
+        t(&format!("{}.{key}", if self == Mode::Analysis { "analysis" } else { "backlinks" }))
+    }
+
+    /// Tabs enabled in Settings -> Interface, in canonical panel order.
+    pub fn visible(config: &aquilum_core::settings::models::AppConfig) -> Vec<Mode> {
+        let selected = &config.ui.panel_tabs;
+        let modes: Vec<Mode> = if selected.is_empty() {
+            Mode::ALL.to_vec()
+        } else {
+            Mode::ALL.into_iter().filter(|mode| selected.iter().any(|key| key == mode.key())).collect()
+        };
+        if modes.is_empty() { Mode::ALL.to_vec() } else { modes }
     }
 }
 

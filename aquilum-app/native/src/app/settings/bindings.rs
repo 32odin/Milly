@@ -185,7 +185,10 @@ pub(super) fn same_setter(a: Setter, b: Setter) -> bool {
     match (a, b) {
         (Setter::Config(x), Setter::Config(y)) => std::ptr::fn_addr_eq(x, y),
         (Setter::VaultSync(x), Setter::VaultSync(y)) => std::ptr::fn_addr_eq(x, y),
-        (Setter::Scale, Setter::Scale) | (Setter::HomePage, Setter::HomePage) | (Setter::Autostart, Setter::Autostart) => true,
+        (Setter::Scale, Setter::Scale)
+        | (Setter::Theme, Setter::Theme)
+        | (Setter::HomePage, Setter::HomePage)
+        | (Setter::Autostart, Setter::Autostart) => true,
         (Setter::Plugin(a), Setter::Plugin(b)) | (Setter::PluginEnabled(a), Setter::PluginEnabled(b)) => a == b,
         (Setter::PluginSearch, Setter::PluginSearch)
         | (Setter::PluginTab, Setter::PluginTab)

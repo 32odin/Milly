@@ -36,7 +36,7 @@ impl Default for AnalysisSettings {
         Self {
             enable_bm25f: true,
             enable_adamic_adar: true,
-            enable_wikixiv: true,
+            enable_wikixiv: false,
             bm25f_params: Bm25fParams::default(),
         }
     }
@@ -211,8 +211,29 @@ pub struct UiSettings {
     pub density: String,
     /// Contrast profile: `standard` (default) or `high`.
     pub contrast: String,
+    /// Right-sidebar tabs visible in the panel, in any order; keys match
+    /// `links::Mode::key`. Empty or unknown keys fall back to all tabs.
+    #[serde(default = "default_panel_tabs")]
+    pub panel_tabs: Vec<String>,
     #[serde(flatten)]
     pub font: FontSettings,
+}
+
+fn default_panel_tabs() -> Vec<String> {
+    [
+        "properties",
+        "outline",
+        "backlinks",
+        "outgoing",
+        "figures",
+        "analysis",
+        "history",
+        "bookmarks",
+        "tags",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect()
 }
 
 impl Default for UiSettings {
@@ -226,6 +247,7 @@ impl Default for UiSettings {
             motion: "balanced".to_string(),
             density: "comfortable".to_string(),
             contrast: "standard".to_string(),
+            panel_tabs: default_panel_tabs(),
             font: FontSettings {
                 font_family: "Inter".to_string(),
                 font_weight: 400,

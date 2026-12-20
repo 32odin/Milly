@@ -111,6 +111,14 @@ mod tests {
     }
 
     #[test]
+    fn wiki_lookup_is_off_in_a_fresh_profile() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = SettingsManager::new(dir.path()).get_config();
+        assert!(!config.analysis.enable_wikixiv, "Wikipedia lookup is opt-in");
+        assert!(config.analysis.enable_bm25f && config.analysis.enable_adamic_adar);
+    }
+
+    #[test]
     fn the_red_theme_of_0_3_23_opens_as_the_red_night_theme() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("settings.json"), r#"{"ui":{"theme":"red"}}"#).unwrap();

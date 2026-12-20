@@ -56,9 +56,21 @@ impl App {
         Method::enabled(&self.workspace.core.settings.get_config())
     }
 
+    pub(super) fn panel_modes(&self) -> Vec<Mode> {
+        let mut modes = Mode::visible(&self.workspace.core.settings.get_config());
+        if self.panel_methods().is_empty() {
+            modes.retain(|mode| *mode != Mode::Analysis);
+        }
+        if modes.is_empty() {
+            modes.push(Mode::Properties);
+        }
+        modes
+    }
+
     pub(super) fn panel_mode(&self) -> Mode {
-        let mode = self.interface.panel_mode().and_then(Mode::from_key).unwrap_or(Mode::Backlinks);
-        if mode == Mode::Analysis && self.panel_methods().is_empty() { Mode::Backlinks } else { mode }
+        let visible = self.panel_modes();
+        let stored = self.interface.panel_mode().and_then(Mode::from_key).filter(|mode| visible.contains(mode));
+        stored.unwrap_or(visible[0])
     }
 
     fn panel_method(&self) -> Method {

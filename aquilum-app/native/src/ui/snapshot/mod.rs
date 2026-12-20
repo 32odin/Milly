@@ -71,6 +71,7 @@ fn parts(text: &str) -> RootParts<'_> {
         panel_open: true,
         panel_from: true,
         panel_mode: crate::links::Mode::Backlinks,
+        panel_modes: crate::links::Mode::ALL.to_vec(),
         has_analysis: true,
         ribbon: masonry::core::NewWidget::new(masonry::widgets::SizedBox::empty()).erased(),
         statusbar: masonry::core::NewWidget::new(masonry::widgets::SizedBox::empty()).erased(),

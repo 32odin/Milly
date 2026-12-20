@@ -5,6 +5,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- 0.5.1 usability fixes (20.12.2026): Appearance lists installed vault
+  themes and switching back to a built-in clears the vault profile override;
+  custom themes derive panel/tab/dialog/tree tokens from their `bg_accent`.
+  Right-sidebar tabs are configurable via `ui.panel_tabs` (canonical order,
+  last visible tab protected, hidden current tab falls back to the first
+  visible one). Settings System moved to the bottom of navigation, its intro
+  keeps only What's new (updates live in the Updates block), and the Aquilum
+  author/Telegram row is removed. The wiki/wikixiv analysis plugin defaults
+  off. File-tree folders show a folder icon by default and reserve the icon
+  slot even with a custom icon. Tests: settings schema 39, appearance 16,
+  vault_theme 6, `ui::lint` 4, core settings 8; visual references refreshed.
 - Session handoff (20.12.2026): `origin/main` is synced with all post-0.5.0
   slices pushed; CI **Visual regression** and **Docs checks** are green, and
   the localization/icon polish series is complete. Local targeted tests,

@@ -101,6 +101,7 @@ pub struct RootParts<'a> {
     pub panel_open: bool,
     pub panel_from: bool,
     pub panel_mode: crate::links::Mode,
+    pub panel_modes: Vec<crate::links::Mode>,
     pub has_analysis: bool,
     pub focus_mode: bool,
     pub home: bool,
@@ -116,7 +117,7 @@ pub struct RootParts<'a> {
 }
 
 pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<impl Widget>, Chrome) {
-    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, has_analysis, focus_mode, home, graph, feed, feed_enabled, feed_active, dictation, ribbon, statusbar, overlay, screen } = parts;
+    let RootParts { workspace_name, note, sidebar_open, sidebar_from, sidebar_width, panel_width, tabs, active_tab, tab_title, page, vault_error, panel_open, panel_from, panel_mode, panel_modes, has_analysis, focus_mode, home, graph, feed, feed_enabled, feed_active, dictation, ribbon, statusbar, overlay, screen } = parts;
 
     let rail = rail(sidebar_open, home, focus_mode, feed_enabled, feed_active);
     let sidebar = sidebar(tree, workspace_name, sidebar_width, sidebar_open && !focus_mode, sidebar_from);
@@ -125,7 +126,7 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
     let note_handle = Handle::of(&note_page);
     let titlebar = titlebar(tabs, active_tab, tab_title, panel_open, panel_from, focus_mode, screen.compact, ribbon);
     let focus_hidden = vec![titlebar.toggle_shown];
-    let (panel, panel_handle, panel_parts) = backlinks::panel(panel_mode, has_analysis, panel_width, panel_open, panel_from);
+    let (panel, panel_handle, panel_parts) = backlinks::panel(panel_mode, has_analysis, panel_width, panel_open, panel_from, &panel_modes);
     let (empty, new_tab) = new_tab_view();
     let (create_note, open_file) = (new_tab.create, new_tab.open);
     let empty_page = Slot::new(empty);

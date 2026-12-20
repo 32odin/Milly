@@ -20,9 +20,8 @@ fn setters_write_config() {
     let mut config = AppConfig::default();
     let ctx = Context::new(1.0);
     let theme = ui(&config, &ctx).remove(0).rows.remove(1);
-    let Some(Setter::Config(set)) = theme.setter else { panic!("тема пишется в настройки") };
-    set(&mut config, &Value::Index(2));
-    assert_eq!(config.ui.theme, "dark");
+    assert!(matches!(theme.setter, Some(Setter::Theme)), "theme uses the vault-aware setter");
+    assert_eq!(config.ui.theme, "system");
     assert!(blocks(Section::Analysis, &config, &ctx).len() == 2);
     config.analysis.enable_bm25f = false;
     assert!(blocks(Section::Analysis, &config, &ctx).len() == 1);
@@ -128,22 +127,20 @@ fn every_section_has_a_localized_intro_and_contextual_quick_actions() {
         assert!(trash.actions.is_empty());
     }
 
-    ctx.update = None;
-    let system = intro(Section::System, &config, &ctx).unwrap();
-    assert_eq!(system.actions[0].action, Action::CheckUpdates);
-    assert!(!system.actions[0].enabled);
-    ctx.update = Some(Status::Idle);
-    let system = intro(Section::System, &config, &ctx).unwrap();
-    assert_eq!(system.actions[0].action, Action::CheckUpdates);
-    assert!(system.actions[0].enabled);
-    assert!(system.actions.iter().any(|button| button.action == Action::WhatsNew), "System offers What's new");
-    ctx.update = Some(Status::Checking);
-    assert!(!intro(Section::System, &config, &ctx).unwrap().actions[0].enabled);
-    ctx.update = Some(Status::ManualRequired { version: "1.0.0".into(), url: "https://example.com/app".into() });
-    assert_eq!(
-        intro(Section::System, &config, &ctx).unwrap().actions[0].action,
-        Action::OpenUrl("https://example.com/app".into())
-    );
+    for update in [
+        None,
+        Some(Status::Idle),
+        Some(Status::Checking),
+        Some(Status::ManualRequired { version: "1.0.0".into(), url: "https://example.com/app".into() }),
+    ] {
+        ctx.update = update;
+        let system = intro(Section::System, &config, &ctx).unwrap();
+        assert_eq!(
+            system.actions.iter().map(|button| button.action.clone()).collect::<Vec<_>>(),
+            vec![Action::WhatsNew],
+            "System intro keeps only the What's new action; updates are checked in the Updates block"
+        );
+    }
 
     ctx.dictation = Some(DictationState { english: false, installed: None, progress: Progress::Idle, disk: 0, devices: Default::default() });
     assert_eq!(intro(Section::Dictation, &config, &ctx).unwrap().actions[0].action, Action::DictationDownload);

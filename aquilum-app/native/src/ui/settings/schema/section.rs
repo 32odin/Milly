@@ -33,8 +33,8 @@ impl Section {
         Section::Sync,
         Section::Mcp,
         Section::Shortcuts,
-        Section::System,
         Section::Plugins,
+        Section::System,
     ];
 
     pub const ALL: &[Section] = &[
@@ -51,8 +51,8 @@ impl Section {
         Section::Trash,
         Section::Sync,
         Section::Dictation,
-        Section::System,
         Section::Shortcuts,
+        Section::System,
     ];
 
     /// Native settings page owned by a built-in plugin, if any. Built-in

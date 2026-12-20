@@ -5,7 +5,6 @@ use masonry::properties::types::CrossAxisAlignment;
 use masonry::properties::Padding;
 use masonry::widgets::Flex;
 
-use crate::i18n::t;
 use crate::links::Mode;
 use crate::ui::handle::Handle;
 use crate::ui::controls_width;
@@ -20,24 +19,25 @@ pub struct Panel {
     pub sash: WidgetId,
 }
 
-pub fn panel(mode: Mode, has_analysis: bool, width: f64, open: bool, from: bool) -> (NewWidget<Collapse>, Handle<Collapse>, Panel) {
+pub fn panel(mode: Mode, has_analysis: bool, width: f64, open: bool, from: bool, visible: &[Mode]) -> (NewWidget<Collapse>, Handle<Collapse>, Panel) {
     let mut buttons: Vec<NewWidget<dyn Widget>> = Vec::new();
     let mut modes = Vec::new();
-    let mut entries = vec![
-        (Mode::Properties, icons::FILE_TEXT, t("backlinks.propertiesTab")),
-        (Mode::Outline, icons::TABLE_OF_CONTENTS, t("backlinks.outlineTab")),
-        (Mode::Backlinks, icons::BACKLINKS, t("backlinks.backlinksTab")),
-        (Mode::Outgoing, icons::OUTGOING_LINKS, t("backlinks.outgoingTab")),
-        (Mode::Figures, icons::CROP, t("backlinks.figuresTab")),
-    ];
-    if has_analysis {
-        entries.push((Mode::Analysis, icons::GRAPH_ANALYSIS, t("analysis.tab")));
-    }
-    entries.push((Mode::History, icons::HISTORY, t("backlinks.historyTab")));
-    entries.push((Mode::Bookmarks, icons::STAR, t("backlinks.bookmarksTab")));
-    entries.push((Mode::Tags, icons::TAG, t("backlinks.tagsTab")));
-    for (item, icon, label) in entries {
-        let button = NewWidget::new(IconButton::mode(icon, label, item == mode));
+    for item in visible.iter().copied() {
+        if item == Mode::Analysis && !has_analysis {
+            continue;
+        }
+        let icon = match item {
+            Mode::Properties => icons::FILE_TEXT,
+            Mode::Outline => icons::TABLE_OF_CONTENTS,
+            Mode::Backlinks => icons::BACKLINKS,
+            Mode::Outgoing => icons::OUTGOING_LINKS,
+            Mode::Figures => icons::CROP,
+            Mode::Analysis => icons::GRAPH_ANALYSIS,
+            Mode::History => icons::HISTORY,
+            Mode::Bookmarks => icons::STAR,
+            Mode::Tags => icons::TAG,
+        };
+        let button = NewWidget::new(IconButton::mode(icon, item.label(), item == mode));
         modes.push((Handle::of(&button), item));
         buttons.push(button.erased());
     }

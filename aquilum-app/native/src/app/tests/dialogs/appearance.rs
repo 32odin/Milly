@@ -272,6 +272,96 @@ fn calm_themes_apply_from_the_appearance_dropdown() {
 }
 
 #[test]
+fn custom_themes_appear_in_the_theme_dropdown_and_builtin_clears_the_override() {
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    let mut theme = crate::vault_theme::starter(true, &crate::ui::tokens::DARK);
+    theme.colors.bg_canvas = Some("#102030".into());
+    theme.colors.bg_surface = Some("#182838".into());
+    crate::vault_theme::save(&theme, &root, "gruvbox-dark").unwrap();
+    let mut profile = h.app.vault_profile.clone();
+    profile.appearance.theme = Some("gruvbox-dark".into());
+    profile.save(&root).unwrap();
+    h.app.reload_vault_profile(&mut h.root);
+    h.settle();
+    assert_eq!(
+        theme::current().bg_canvas.to_rgba8().to_u8_array(),
+        [0x10, 0x20, 0x30, 0xff],
+        "custom theme is active"
+    );
+
+    h.app.open_settings(&mut h.root);
+    h.settle();
+    let options = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog.bindings.values().find_map(|binding| match binding {
+            Binding::Dropdown { options, .. } if options.iter().any(|option| option == &crate::i18n::t("theme.light")) => Some(options.clone()),
+            _ => None,
+        }),
+        _ => None,
+    }
+    .expect("theme dropdown");
+    assert!(options.iter().any(|option| option == "gruvbox-dark"), "installed custom theme is listed: {options:?}");
+    assert_eq!(options.len(), crate::ui::settings::schema::BUILTIN_THEMES.len() + 1);
+
+    choose_theme(&mut h, 1);
+    h.settle();
+    assert_eq!(h.config().ui.theme, "light");
+    assert_eq!(h.app.vault_profile.appearance.theme, None, "picking a built-in theme clears the custom override");
+    let (saved, error) = crate::vault_profile::VaultProfile::load(Some(&root));
+    assert_eq!(error, None);
+    assert_eq!(saved.appearance.theme, None);
+    assert!(!theme::is_dark(), "built-in light theme applies after the custom one");
+    assert_eq!(theme::current().bg_canvas, crate::ui::tokens::LIGHT.bg_canvas);
+
+    choose_theme(&mut h, crate::ui::settings::schema::BUILTIN_THEMES.len());
+    h.settle();
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("gruvbox-dark"));
+    assert_eq!(
+        theme::current().bg_canvas.to_rgba8().to_u8_array(),
+        [0x10, 0x20, 0x30, 0xff],
+        "selecting the custom theme from the dropdown applies it"
+    );
+}
+
+#[test]
+fn right_panel_tabs_can_be_hidden_below_the_last_one_and_restored() {
+    use crate::links::Mode;
+    use crate::ui::settings::schema::{Setter, Value};
+    let mut h = Harness::new();
+    h.app.interface.set_panel_mode("backlinks");
+    h.app.request_panel(&mut h.root);
+    h.settle();
+    assert!(h.app.chrome.as_ref().unwrap().panel_parts.modes.iter().any(|(_, mode)| *mode == Mode::Backlinks));
+
+    let effect = h.app.apply(Setter::PanelTab("backlinks"), Value::Bool(false));
+    h.app.finish(&mut h.root, effect);
+    h.settle();
+    assert!(!h.config().ui.panel_tabs.iter().any(|key| key == "backlinks"));
+    assert_eq!(h.app.panel_mode(), Mode::Properties, "hidden current tab falls back to the first visible one");
+    assert!(
+        h.app.chrome.as_ref().unwrap().panel_parts.modes.iter().all(|(_, mode)| *mode != Mode::Backlinks),
+        "hidden right-sidebar tab is not shown in the panel header"
+    );
+
+    let effect = h.app.apply(Setter::PanelTab("backlinks"), Value::Bool(true));
+    h.app.finish(&mut h.root, effect);
+    h.settle();
+    assert!(h.config().ui.panel_tabs.iter().any(|key| key == "backlinks"));
+    assert!(
+        h.app.chrome.as_ref().unwrap().panel_parts.modes.iter().any(|(_, mode)| *mode == Mode::Backlinks),
+        "restored tab is back in the panel header"
+    );
+
+    let mut only_properties = h.config();
+    only_properties.ui.panel_tabs = vec!["properties".into()];
+    h.app.workspace.core.settings.update_config(only_properties).unwrap();
+    let before = h.config().ui.panel_tabs;
+    let effect = h.app.apply(Setter::PanelTab("properties"), Value::Bool(false));
+    assert!(matches!(effect, crate::app::settings::Effect::None));
+    assert_eq!(h.config().ui.panel_tabs, before, "the last visible tab cannot be disabled");
+}
+
+#[test]
 fn restyle_matches_fresh_build() {
     let mut h = Harness::new();
     let note = h.write_note("заметка.md", "Текст заметки с [[ссылкой]] и **жирным**.\n\n- пункт\n- [ ] задача");

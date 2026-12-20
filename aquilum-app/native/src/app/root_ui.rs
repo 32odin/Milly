@@ -168,6 +168,7 @@ impl App {
             panel_open: target.1,
             panel_from: from.1,
             panel_mode: self.panel_mode(),
+            panel_modes: self.panel_modes(),
             has_analysis: !self.panel_methods().is_empty(),
             graph,
             feed,

@@ -328,6 +328,88 @@ impl App {
                 }
                 Effect::Content
             }
+            Setter::Theme => {
+                let Value::Index(index) = value else { return Effect::None };
+                let workspace = self.tree.root().map(Path::to_path_buf);
+                let custom = crate::vault_theme::installed(workspace.as_deref());
+                let builtins = crate::ui::settings::schema::BUILTIN_THEMES;
+                if index < builtins.len() {
+                    let setting = builtins[index];
+                    let had_override = self.vault_profile.appearance.theme.is_some();
+                    if !had_override && self.workspace.core.settings.get_config().ui.theme == setting {
+                        return Effect::None;
+                    }
+                    if had_override {
+                        let Some(scope) = workspace else { return Effect::None };
+                        let mut profile = self.vault_profile.clone();
+                        profile.appearance.theme = None;
+                        if let Err(error) = profile.save(&scope) {
+                            report!("theme profile save failed: {error}");
+                            self.queue_fail(error);
+                            return Effect::None;
+                        }
+                        self.vault_profile = profile;
+                        self.vault_theme = None;
+                    }
+                    let mut config = self.workspace.core.settings.get_config();
+                    config.ui.theme = setting.to_owned();
+                    if let Err(error) = self.workspace.core.settings.update_config(config) {
+                        report!("settings save failed: {error}");
+                        self.queue_fail(error);
+                        return Effect::None;
+                    }
+                    if had_override { Effect::Everything } else { Effect::Restyle(false, true) }
+                } else {
+                    let Some(id) = custom.get(index - builtins.len()).cloned() else { return Effect::None };
+                    let Some(scope) = workspace else {
+                        self.queue_fail(t("settings.plugins.onlyInVault"));
+                        return Effect::None;
+                    };
+                    let (theme, error) = crate::vault_theme::load(Some(&scope), Some(&id));
+                    if theme.is_none() {
+                        let error = error.unwrap_or_else(|| format!("theme not found: {id}"));
+                        report!("{error}");
+                        self.queue_fail(error);
+                        return Effect::None;
+                    }
+                    let mut profile = self.vault_profile.clone();
+                    profile.appearance.theme = Some(id);
+                    if let Err(error) = profile.save(&scope) {
+                        report!("theme profile save failed: {error}");
+                        self.queue_fail(error);
+                        return Effect::None;
+                    }
+                    self.vault_profile = profile;
+                    self.vault_theme = theme;
+                    Effect::Everything
+                }
+            }
+            Setter::PanelTab(key) => {
+                let Value::Bool(on) = value else { return Effect::None };
+                let mut config = self.workspace.core.settings.get_config();
+                let mut tabs = crate::links::Mode::visible(&config);
+                if on {
+                    if !tabs.iter().any(|mode| mode.key() == key) {
+                        tabs = crate::links::Mode::ALL.into_iter().filter(|mode| mode.key() == key || tabs.contains(mode)).collect();
+                    }
+                } else {
+                    if tabs.len() <= 1 {
+                        return Effect::None;
+                    }
+                    tabs.retain(|mode| mode.key() != key);
+                }
+                let next: Vec<String> = tabs.into_iter().map(|mode| mode.key().to_owned()).collect();
+                if config.ui.panel_tabs == next {
+                    return Effect::None;
+                }
+                config.ui.panel_tabs = next;
+                if let Err(error) = self.workspace.core.settings.update_config(config) {
+                    report!("settings save failed: {error}");
+                    self.queue_fail(error);
+                    return Effect::None;
+                }
+                Effect::Everything
+            }
             Setter::HomePage => {
                 let (Value::Text(page), Some(root)) = (value, self.tree.root()) else { return Effect::None };
                 if let Err(error) = self.workspace.core.ui_state.set_home_page(&root.to_string_lossy(), page.trim()) {

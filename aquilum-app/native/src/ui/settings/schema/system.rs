@@ -1,7 +1,6 @@
 use super::*;
 use crate::updater::Status;
 
-pub(super) const AUTHOR_URL: &str = "https://t.me/dmitriy_yiu";
 const REPOSITORY_URL: &str = "https://github.com/32odin/Milly";
 
 pub fn update_row(status: &Status) -> Row {
@@ -52,18 +51,11 @@ fn blocks(config: &AppConfig, ctx: &Context, autostart: bool) -> Vec<Block> {
     });
     let about = Block {
         title: t("settings.system.about"),
-        rows: vec![
-            info(
-                t("settings.system.author"),
-                Some(t("settings.system.authorHint")),
-                Control::Buttons(vec![Button::new(AUTHOR_URL.to_owned(), Action::OpenUrl(AUTHOR_URL.to_owned()))]),
-            ),
-            info(
-                t_with("settings.system.version", &[("version", env!("CARGO_PKG_VERSION"))]),
-                Some(t("settings.system.versionHint")),
-                Control::Buttons(vec![Button::new(t("settings.system.repository"), Action::OpenUrl(REPOSITORY_URL.to_owned()))]),
-            ),
-        ],
+        rows: vec![info(
+            t_with("settings.system.version", &[("version", env!("CARGO_PKG_VERSION"))]),
+            Some(t("settings.system.versionHint")),
+            Control::Buttons(vec![Button::new(t("settings.system.repository"), Action::OpenUrl(REPOSITORY_URL.to_owned()))]),
+        )],
     };
     std::iter::once(Block { title: t("settings.system.updates"), rows: updates }).chain(startup).chain([about]).collect()
 }

@@ -3,7 +3,7 @@ use aquilum_core::settings::models::{AppConfig, FontSettings};
 use super::{Control, Number, Row, Setter, Value};
 use crate::i18n::t;
 
-pub(super) const THEMES: [&str; 6] = ["system", "light", "dark", "night", "paper", "dusk"];
+pub const THEMES: [&str; 6] = ["system", "light", "dark", "night", "paper", "dusk"];
 pub(super) const MOTION_STYLES: [&str; 3] = ["swift", "balanced", "gentle"];
 pub(super) const READER_FLOWS: [&str; 2] = ["paginated", "scrolled"];
 pub(super) const HISTORY_DAYS: [u32; 4] = [0, 30, 90, 365];

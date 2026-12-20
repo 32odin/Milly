@@ -2,7 +2,6 @@ use aquilum_core::speech::Tier;
 
 use super::*;
 use crate::dictation::Progress;
-use crate::updater::Status;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SectionIntro {
@@ -62,18 +61,11 @@ pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<Sect
         Section::Trash if crate::system::DESKTOP => vec![
             Button::new(t("settings.trash.open"), Action::OpenTrash).enabled(ctx.workspace.is_some()),
         ],
-        Section::System => vec![update_action(ctx), Button::new(t("whatsNew.open"), Action::WhatsNew)],
+        Section::System => vec![Button::new(t("whatsNew.open"), Action::WhatsNew)],
         Section::Dictation => dictation_actions(config, ctx),
         _ => Vec::new(),
     };
     Some(SectionIntro { description: t(description_key), actions })
-}
-
-fn update_action(ctx: &Context) -> Button {
-    let Some(status) = &ctx.update else {
-        return Button::new(t("settings.system.checkUpdates"), Action::CheckUpdates).enabled(false);
-    };
-    super::system::update_button(status)
 }
 
 fn dictation_actions(config: &AppConfig, ctx: &Context) -> Vec<Button> {

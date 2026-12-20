@@ -112,11 +112,14 @@ impl App {
         let home_page = known.as_ref().map(|known| known.home_page.clone()).unwrap_or_default();
         let large = self.workspace.core.sync.large().into_iter();
         let sync_large = large.filter(|large| workspace.as_deref().is_some_and(|root| root.join(&large.path).exists())).collect();
+        let vault_themes = crate::vault_theme::installed(workspace.as_deref());
         Context {
             workspace,
             scale: self.interface.scale(),
             home_page,
             vault_accent: self.vault_profile.appearance.accent.clone(),
+            vault_themes,
+            vault_theme: self.vault_profile.appearance.theme.clone(),
             mcp: Some(self.workspace.core.mcp.status()),
             copied,
             trash_page,

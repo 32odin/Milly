@@ -33,6 +33,7 @@ pub use intro::{intro, SectionIntro};
 pub use mcp::new_token;
 pub use plugins::plugin_title;
 pub use section::Section;
+pub use support::THEMES as BUILTIN_THEMES;
 #[cfg(test)]
 pub use system::update_row;
 pub use types::*;
