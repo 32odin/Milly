@@ -1,5 +1,6 @@
 use masonry::app::RenderRoot;
 use masonry::core::{NewWidget, PropertySet, Widget, WidgetId};
+use masonry::kurbo::Axis;
 use masonry::layout::{Length, UnitPoint};
 use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
 use masonry::properties::{Gap, Padding};
@@ -10,14 +11,15 @@ use super::counter::Counter;
 use super::metadata::metadata_widget;
 use super::title::TitleField;
 use crate::i18n::{t, t_with};
-use crate::ui::editor::TextEditor;
+use crate::ui::editor::{Mode, TextEditor};
 use crate::ui::handle::Handle;
 use crate::ui::icons;
 use crate::ui::keymap::Command;
 use crate::ui::scroll::ScrollArea;
 use crate::ui::style;
+use crate::ui::theme;
 use crate::ui::tokens::size;
-use crate::ui::widgets::{BAR_HEIGHT, Caption, ControlSize, IconButton, Slot, TextButton, Variant};
+use crate::ui::widgets::{BAR_HEIGHT, Capsule, Caption, ControlSize, FloatingDock, IconButton, Rule, Slot, TextButton, Variant};
 
 pub struct NoteView<'a> {
     pub file_name: &'a str,
@@ -63,6 +65,105 @@ pub struct NoteIds {
     pub scroll: Handle<ScrollArea<Flex>>,
     pub find: Handle<Slot>,
     pub counter: Option<Handle<Counter>>,
+    pub capsule: NoteCapsule,
+}
+
+pub struct NoteCapsule {
+    #[cfg(test)]
+    pub bar: Handle<Capsule>,
+    pub dock: Handle<FloatingDock>,
+    pub shown: Handle<Slot>,
+    pub actions: Handle<Slot>,
+    pub live: WidgetId,
+    pub source: WidgetId,
+    pub reading: WidgetId,
+    pub bold: WidgetId,
+    pub italic: WidgetId,
+    pub link: WidgetId,
+    pub image: WidgetId,
+}
+
+impl NoteCapsule {
+    pub fn set_mode(&self, root: &mut RenderRoot, mode: Mode) {
+        for (id, active) in [(self.live, mode == Mode::Live), (self.source, mode == Mode::Source), (self.reading, mode == Mode::Reading)] {
+            root.edit_widget(id, |mut widget| {
+                if let Some(mut button) = widget.try_downcast::<IconButton>() {
+                    IconButton::set_pressed(&mut button, active);
+                }
+            });
+        }
+        self.actions.edit(root, |mut slot| Slot::set_shown(&mut slot, mode != Mode::Reading));
+    }
+
+    pub fn set_shown(&self, root: &mut RenderRoot, shown: bool) {
+        self.shown.edit(root, |mut slot| Slot::set_shown(&mut slot, shown));
+    }
+
+    pub fn set_lift(&self, root: &mut RenderRoot, lift: f64) {
+        self.dock.edit(root, |mut dock| FloatingDock::set_lift(&mut dock, lift));
+    }
+}
+
+fn note_capsule(mode: Mode, shown: bool) -> (NewWidget<Slot>, NoteCapsule) {
+    let live = NewWidget::new(IconButton::mode(icons::SQUARE_PEN, t("editor.liveMode"), mode == Mode::Live));
+    let source = NewWidget::new(IconButton::mode(icons::CODE_XML, t("editor.sourceMode"), mode == Mode::Source));
+    let reading = NewWidget::new(IconButton::mode(icons::BOOK_OPEN, t("editor.readingMode"), mode == Mode::Reading));
+    let (live_id, source_id, reading_id) = (live.id(), source.id(), reading.id());
+    let modes = NewWidget::new(
+        Flex::row()
+            .cross_axis_alignment(CrossAxisAlignment::Center)
+            .with_fixed(live)
+            .with_fixed(source)
+            .with_fixed(reading),
+    );
+
+    let bold = NewWidget::new(IconButton::new(icons::BOLD, t("settings.shortcuts.bold")));
+    let italic = NewWidget::new(IconButton::new(icons::ITALIC, t("settings.shortcuts.italic")));
+    let link = NewWidget::new(IconButton::new(icons::BRACKETS, t("editor.insertLink")));
+    let image = NewWidget::new(IconButton::new(icons::IMAGE, t("editor.uploadImage")));
+    let (bold_id, italic_id, link_id, image_id) = (bold.id(), italic.id(), link.id(), image.id());
+    let divider = NewWidget::new(
+        SizedBox::new(Rule::new(Axis::Vertical, || theme::current().capsule_divider))
+            .height(Length::px(size::CAPSULE_DIVIDER_HEIGHT)),
+    )
+    .with_props(PropertySet::new().with(Padding {
+        left: Length::px(size::SPACE_4),
+        right: Length::px(size::SPACE_4),
+        top: Length::ZERO,
+        bottom: Length::ZERO,
+    }));
+    let actions = Flex::row()
+        .cross_axis_alignment(CrossAxisAlignment::Center)
+        .with_fixed(divider)
+        .with_fixed(bold)
+        .with_fixed(italic)
+        .with_fixed(link)
+        .with_fixed(image);
+    let actions = Slot::shown(NewWidget::new(actions), mode != Mode::Reading);
+    let actions_handle = Handle::of(&actions);
+
+    let capsule = NewWidget::new(Capsule::new().with(modes).with(actions));
+    #[cfg(test)]
+    let bar = Handle::of(&capsule);
+    let dock = FloatingDock::bottom_center(capsule);
+    let dock_handle = Handle::of(&dock);
+    let slot = Slot::shown(dock, shown);
+    let shown_handle = Handle::of(&slot);
+    let ids = NoteCapsule {
+        #[cfg(test)]
+        bar,
+        dock: dock_handle,
+        shown: shown_handle,
+        actions: actions_handle,
+        live: live_id,
+        source: source_id,
+        reading: reading_id,
+        bold: bold_id,
+        italic: italic_id,
+        link: link_id,
+        image: image_id,
+    };
+    (slot, ids)
 }
 
 pub struct HeroParts {
@@ -156,6 +257,9 @@ pub fn hero_parts(view: crate::ui::book::HeroView) -> HeroParts {
 }
 
 pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
+    let mode = if view.source { Mode::Source } else if view.reading { Mode::Reading } else { Mode::Live };
+    let capsule_shown = view.compact || crate::ui::platform::Platform::CURRENT.is_mobile();
+    let (capsule, capsule_ids) = note_capsule(mode, capsule_shown);
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("editor.back")).keys(Command::Back)).disabled(!view.can_back);
     let forward = NewWidget::new(IconButton::new(icons::ARROW_RIGHT, t("editor.forward")).keys(Command::Forward)).disabled(!view.can_forward);
     let (back_id, forward_id) = (back.id(), forward.id());
@@ -231,7 +335,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let scroller = NewWidget::new(scroller);
     let scroll = NewWidget::new(ScrollArea::new(scroller).fill(true).announcing());
     let scroll_handle = Handle::of(&scroll);
-    let mut stack = ZStack::new().with(scroll, ChildAlignment::ParentAligned);
+    let mut stack = ZStack::new().with(scroll, ChildAlignment::ParentAligned).with(capsule, UnitPoint::BOTTOM);
     let counter = match (view.counter, view.words) {
         (true, Some(words)) => {
             let text = t_with(
@@ -274,6 +378,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         scroll: scroll_handle,
         find: find_handle,
         counter,
+        capsule: capsule_ids,
     };
     (page, ids)
 }

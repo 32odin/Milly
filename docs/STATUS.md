@@ -86,6 +86,18 @@
   caret layout and paint embolden tests, plus the page-scroll and editor-menu
   tests that caught an over-wide blank-line selection regression in the wider
   native run; 40 dark visual references refreshed (light references unchanged).
+- **Floating editor capsules (20.12.2026):** added a shared floating
+  `ui::widgets::Capsule` pill + `FloatingDock` centered above the bottom edge
+  with tokenised `capsule_bg`/`capsule_shadow`/`capsule_padding_*`/`capsule_gap`
+  and `capsule_divider` styling (subtle Apple-like surface, 1px ring and
+  pointer-transparent area outside the pill). Compact/touch note pages now show
+  one restrained capsule: Live/Source/Reading mode switcher with active state,
+  divider, and Bold/Italic/note-link-brackets/image actions; the action group
+  hides in Reading view and the capsule toggles with the 600px breakpoint.
+  `TextEditor::insert_note_link` inserts `[[]]` with the caret between the
+  brackets or wraps the selection. Covered by 4 capsule app tests, editor input
+  tests, `ui::lint` and adaptive tests; new dark/light phone-capsule visual
+  references added and `docs/DESIGN.md` documents the shared pattern.
 - **Compact properties panel (20.12.2026):** the Properties panel now uses
   compact two-column rows (icon + raw YAML key cell and value cell) instead
   of tall cards. Adding a property offers a menu of common predefined names

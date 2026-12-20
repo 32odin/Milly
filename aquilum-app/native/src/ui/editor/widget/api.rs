@@ -255,6 +255,28 @@ impl TextEditor {
         Self::edited(this);
     }
 
+    /// Wrap the selection in wiki-link brackets, or insert an empty `[[|]]`
+    /// pair with the caret between the brackets.
+    pub fn insert_note_link(this: &mut WidgetMut<'_, Self>) {
+        if this.widget.single_line || this.widget.readonly {
+            return;
+        }
+        let range = this.widget.selection();
+        if range.is_empty() {
+            let at = range.start;
+            this.widget.dispatch(vec![(at..at, "[[]]".to_owned())], Some((at + 2, at + 2)), Kind::Other);
+        } else {
+            let (start, end) = (range.start, range.end);
+            this.widget.dispatch(
+                vec![(start..start, "[[".to_owned()), (end..end, "]]".to_owned())],
+                Some((start + 2, end + 2)),
+                Kind::Other,
+            );
+        }
+        this.widget.follow_caret = true;
+        Self::edited(this);
+    }
+
     pub fn paste_markdown(this: &mut WidgetMut<'_, Self>, text: &str) -> bool {
         let widget = &mut *this.widget;
         let in_code = widget.doc.paragraph(widget.doc.at_offset(widget.focus)).block.is_code();

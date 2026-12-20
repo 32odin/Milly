@@ -1,7 +1,7 @@
 use masonry::app::RenderRoot;
 use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 
-use super::support::{command_key, markdown_root, named, press, root, selected, text, typing, TAG};
+use super::support::{command_key, editor_id, markdown_root, named, press, root, selected, text, typing, TAG};
 use crate::test_dir::command;
 use crate::ui::editor::Smart;
 use crate::ui::editor::TextEditor;
@@ -113,6 +113,31 @@ fn edit_relayouts_only_its_paragraph() {
     let per_key = started.elapsed() / 10;
     assert!(text(&root).ends_with("abcdefghij"));
     assert!(per_key < std::time::Duration::from_millis(5), "нажатие в большом документе: {per_key:?}");
+}
+
+#[test]
+fn insert_note_link_wraps_selection_and_puts_the_caret_inside_empty_brackets() {
+    let mut root = markdown_root("слово");
+    let editor = editor_id(&root);
+    root.edit_widget(editor, |mut widget| {
+        let mut editor = widget.downcast::<TextEditor>();
+        TextEditor::select_byte_range(&mut editor, 0, "слово".len());
+        TextEditor::insert_note_link(&mut editor);
+    });
+    let _ = root.redraw();
+    assert_eq!(text(&root), "[[слово]]");
+    assert_eq!(selected(&root), "слово");
+
+    let mut root = markdown_root("текст");
+    let editor = editor_id(&root);
+    root.edit_widget(editor, |mut widget| {
+        let mut editor = widget.downcast::<TextEditor>();
+        TextEditor::select_byte_range(&mut editor, "текст".len(), "текст".len());
+        TextEditor::insert_note_link(&mut editor);
+    });
+    let _ = root.redraw();
+    assert_eq!(text(&root), "текст[[]]");
+    assert_eq!(root.get_widget_with_tag(TAG).unwrap().inner().caret_offset(), "текст[[".len());
 }
 
 #[test]

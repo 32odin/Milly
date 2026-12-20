@@ -125,8 +125,11 @@ impl App {
         let widget = self.dictation_controls(note_page);
         slot.edit(root, |mut slot| Slot::set_child(&mut slot, widget));
         let lift = self.dictation_lift(note_page);
-        if let Some(counter) = self.note_ids.as_ref().and_then(|ids| ids.counter) {
-            counter.edit(root, |mut counter| crate::ui::note::Counter::set_lift(&mut counter, lift));
+        if let Some(ids) = &self.note_ids {
+            ids.capsule.set_lift(root, lift);
+            if let Some(counter) = ids.counter {
+                counter.edit(root, |mut counter| crate::ui::note::Counter::set_lift(&mut counter, lift));
+            }
         }
     }
 

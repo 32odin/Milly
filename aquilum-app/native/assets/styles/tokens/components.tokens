@@ -312,6 +312,15 @@
   --q-dictation-key-font-size: 0.6875rem;
   --q-dictation-key-line-height: var(--q-size-16);
 
+  --q-capsule-bg: var(--q-bg-surface-raised);
+  --q-capsule-shadow: 0 2px 6px var(--q-shadow-md);
+  --q-capsule-inset: var(--q-space-12);
+  --q-capsule-padding-x: var(--q-space-4);
+  --q-capsule-padding-y: var(--q-space-4);
+  --q-capsule-gap: var(--q-space-2);
+  --q-capsule-divider: var(--q-border-default);
+  --q-capsule-divider-height: var(--q-size-16);
+
   --q-confirm-dialog-width: 20.5rem;
   --q-workspace-dialog-width: var(--q-size-448);
   --q-workspace-dialog-max-height: var(--q-size-512);

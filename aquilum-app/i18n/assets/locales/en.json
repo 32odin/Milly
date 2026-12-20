@@ -68,6 +68,7 @@
     "suggestions": "Suggestions",
     "findCommand": "Find a command",
     "uploadImage": "Upload image",
+    "insertLink": "Insert link",
     "table": {
       "menuAria": "Table actions",
       "copy": "Copy table",

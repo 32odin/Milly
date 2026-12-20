@@ -56,9 +56,18 @@ impl App {
         self.apply_mode(root, mode);
     }
 
+    /// Set the active note tab to a specific editor mode.
+    pub(in crate::app) fn set_editor_mode(&mut self, root: &mut RenderRoot, mode: Mode) {
+        if self.tabs.active().path().is_none() || self.editor_mode() == mode {
+            return;
+        }
+        self.apply_mode(root, mode);
+    }
+
     fn apply_mode(&mut self, root: &mut RenderRoot, mode: Mode) {
         self.modes.insert(self.tabs.active_id(), mode);
         if let Some(ids) = &self.note_ids {
+            ids.capsule.set_mode(root, mode);
             ids.body
                 .edit(root, |mut body| TextEditor::set_mode(&mut body, mode));
             ids.title.edit(root, |mut title| {

@@ -24,6 +24,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   0.5.0 NSIS package and relaunched as 0.5.0. Only distribution
   signing/notarization remains from the 0.5.0 checklist in
   [`RELEASE.md`](RELEASE.md); release 0.5.1 preparation is tracked below.
+- Floating editor capsules (20.12.2026): added the shared
+  `ui::widgets::Capsule` pill and `FloatingDock` bottom-center overlay with
+  `capsule_*` tokens (subtle shadow, raised surface, 1px ring, padding/gap and
+  divider tokens). On compact/touch note pages one restrained capsule floats
+  above the bottom edge: Live/Source/Reading mode switcher with active state,
+  divider, then Bold, Italic, note-link brackets (`[[]]` with caret inside or
+  wrapping the selection) and image upload; the action group hides in Reading
+  view and the dock stays pointer-transparent outside the pill. Desktop notes
+  keep no capsule; resizing across 600px toggles it. Tests: 4 capsule tests
+  (`app::tests::notes::capsule`), editor `insert_note_link` test, 14
+  `ui::editor::tests::input`, 4 `ui::lint` and 12 adaptive tests pass; new
+  `screen-dark/light-phone-capsule.png` visual references added. `docs/DESIGN.md`
+  documents the pattern.
 - Future localization extensibility (planned, recorded 20.12.2026 in
   [`BACKLOG.md`](BACKLOG.md) §9): do not add Chinese or another concrete
   language yet. Goal: adding a language is locale JSON + registry metadata,

@@ -69,6 +69,22 @@ fn render_search_footer(mode: &str, sink: Sink<'_>) {
     emit(&mut h, w, hh, scale, "search-footer.png", sink);
 }
 
+fn render_phone_capsule(mode: &str, sink: Sink<'_>) {
+    let scale = 1.75;
+    let mut h = Harness::with_snapshot_theme(mode, scale);
+    let (w, hh) = ((360.0 * scale) as u16, (640.0 * scale) as u16);
+    h.root.handle_window_event(masonry::core::WindowEvent::Resize(PhysicalSize::new(u32::from(w), u32::from(hh))));
+    h.app.window_resized(&mut h.root, Size::new(360.0, 640.0));
+    h.settle();
+    let note = h.vault_root().join("Пример.md");
+    std::fs::write(&note, "# Пример\n\nТекст заметки\n").unwrap();
+    h.open(note);
+    h.settle();
+    h.root.handle_text_event(masonry::core::TextEvent::WindowFocusChange(true));
+    h.root.focus_on(h.app.editor_id());
+    emit(&mut h, w, hh, scale, "phone-capsule.png", sink);
+}
+
 fn render_markdown(mode: &str, sink: Sink<'_>) {
     let scale = 1.75;
     let mut h = Harness::with_snapshot_theme(mode, scale);
@@ -156,6 +172,7 @@ fn visual_regression() {
             render_settings_shortcuts(mode, &named);
             render_search_footer(mode, &named);
             render_markdown(mode, &named);
+            render_phone_capsule(mode, &named);
         }
     }
     run.into_inner().finish();

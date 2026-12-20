@@ -1,6 +1,7 @@
 use super::*;
 
 mod book_file;
+mod capsule;
 mod cover;
 mod cover_narrow;
 mod cover_render;

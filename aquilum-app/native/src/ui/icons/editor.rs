@@ -28,3 +28,7 @@ pub const BUG: Icon = Icon::named("bug");
 pub const LIST: Icon = Icon::named("list");
 pub const QUOTE: Icon = Icon::named("quote");
 pub const CLIPBOARD_LIST: Icon = Icon::named("clipboard-list");
+pub const BOLD: Icon = Icon::named("letter-b");
+pub const ITALIC: Icon = Icon::named("italic");
+pub const BRACKETS: Icon = Icon::named("brackets");
+pub const IMAGE: Icon = Icon::named("image");

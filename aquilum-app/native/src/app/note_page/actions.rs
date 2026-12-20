@@ -2,8 +2,10 @@ use masonry::app::RenderRoot;
 use masonry::core::{ErasedAction, WidgetId};
 use crate::ui::editor::TextAction;
 
+use super::super::editor_requests::FormatCommand;
+use super::super::book::Picked;
 use super::super::{App, Outcome};
-use crate::ui::editor::TextEditor;
+use crate::ui::editor::{Mode, TextEditor};
 use crate::ui::scroll::ScrollArea;
 use crate::ui::note::{MetadataToggled, TitleAction, TitleField};
 use crate::ui::widgets::Pressed;
@@ -125,6 +127,38 @@ impl App {
             if id == ids.bar.more {
                 let trigger = root.get_widget(id).map_or(masonry::kurbo::Rect::ZERO, |w| w.ctx().bounding_box());
                 self.open_note_actions_menu(root, trigger);
+                return Some(Outcome::default());
+            }
+            let capsule = &ids.capsule;
+            if id == capsule.live {
+                self.set_editor_mode(root, Mode::Live);
+                return Some(Outcome::default());
+            }
+            if id == capsule.source {
+                self.set_editor_mode(root, Mode::Source);
+                return Some(Outcome::default());
+            }
+            if id == capsule.reading {
+                self.set_editor_mode(root, Mode::Reading);
+                return Some(Outcome::default());
+            }
+            let body = ids.body.id();
+            if id == capsule.bold {
+                self.format_command(root, body, FormatCommand::Bold);
+                return Some(Outcome::default());
+            }
+            if id == capsule.italic {
+                self.format_command(root, body, FormatCommand::Italic);
+                return Some(Outcome::default());
+            }
+            if id == capsule.link {
+                root.focus_on(Some(body));
+                ids.body.edit(root, |mut editor| TextEditor::insert_note_link(&mut editor));
+                return Some(Outcome::default());
+            }
+            if id == capsule.image {
+                root.focus_on(Some(body));
+                self.pick_image(Picked::NoteImage);
                 return Some(Outcome::default());
             }
         }

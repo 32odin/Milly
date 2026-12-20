@@ -90,6 +90,11 @@ impl IconButton {
             this.ctx.request_accessibility_update();
         }
     }
+
+    #[cfg(test)]
+    pub fn pressed(&self) -> Option<bool> {
+        self.pressed
+    }
 }
 
 impl Widget for IconButton {
