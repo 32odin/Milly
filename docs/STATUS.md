@@ -74,6 +74,15 @@
   graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
   plugin (8.9, external Lua pack in `32odin/milly-extras`). Recommended order:
   8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2 → 8.6 → 8.9.
+- **Gradle daemon hang fix (20.12.2026):** `aquilum-app/android/gradle.properties`
+  now sets `org.gradle.daemon=false`. Without it the persistent Gradle daemon
+  inherited redirected stdout/stderr handles on Windows and kept build/agent
+  commands waiting after Gradle had already finished. Verified `gradle help`
+  and `assembleDebug -PappVersion=0.5.0` exit promptly without a daemon; the
+  debug APK resolves `res/mipmap-anydpi-v26/ic_launcher.xml` for all densities.
+  Device/emulator install smoke remains blocked on this machine because the
+  Android Emulator hypervisor driver is not installed (software TCG is disabled
+  by default).
 - **Session close — post-0.5.0 series pushed (20.12.2026):** all local
   post-0.5.0 slices were pushed to `origin/main`; CI **Visual regression**
   passed 80/80 (run `50512696678`) and **Docs checks** passed (run
