@@ -107,17 +107,52 @@ pub(super) fn history(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     }]
 }
 
-pub(super) fn shortcuts() -> Vec<Block> {
-    crate::ui::keymap::groups()
+pub(super) fn shortcuts(config: &AppConfig, ctx: &Context) -> Vec<Block> {
+    let mut blocks: Vec<Block> = crate::ui::keymap::entries_for(&config.ui.shortcuts)
         .into_iter()
         .map(|(group, items)| Block {
             title: t(&format!("settings.shortcuts.{group}")),
             rows: items
                 .into_iter()
-                .map(|(label, keys)| info(t(&format!("settings.shortcuts.{label}")), None, Control::Kbd(keys)))
+                .map(|entry| {
+                    let custom = config.ui.shortcuts.contains_key(&entry.key);
+                    let capturing = ctx.shortcut_capture.as_deref() == Some(entry.key.as_str());
+                    let mut line = info(
+                        t(&format!("settings.shortcuts.{}", entry.label)),
+                        None,
+                        Control::Shortcut {
+                            keys: entry.keys,
+                            binding: entry.key.clone(),
+                            capturing,
+                        },
+                    );
+                    if custom {
+                        line.extra.push(
+                            Button::new(t("common.reset"), Action::ResetShortcut(entry.key))
+                                .icon(ButtonIcon::Undo),
+                        );
+                    }
+                    line
+                })
                 .collect(),
         })
-        .collect()
+        .collect();
+    if !config.ui.shortcuts.is_empty()
+        && let Some(first) = blocks.first_mut()
+    {
+        first.rows.insert(
+            0,
+            info(
+                t("settings.shortcuts.resetAll"),
+                Some(t("settings.shortcuts.resetAllHint")),
+                Control::Buttons(vec![
+                    Button::new(t("settings.shortcuts.resetAll"), Action::ResetShortcuts)
+                        .icon(ButtonIcon::Undo),
+                ]),
+            ),
+        );
+    }
+    blocks
 }
 
 pub(super) const DEFAULT_TEMPLATES_FOLDER: &str = "Templates";

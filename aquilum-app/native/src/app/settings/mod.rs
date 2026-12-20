@@ -120,6 +120,7 @@ impl App {
             vault_accent: self.vault_profile.appearance.accent.clone(),
             vault_themes,
             vault_theme: self.vault_profile.appearance.theme.clone(),
+            shortcut_capture: self.shortcut_capture.clone(),
             mcp: Some(self.workspace.core.mcp.status()),
             copied,
             trash_page,
@@ -150,6 +151,7 @@ impl App {
 
     fn present_settings(&mut self, root: &mut RenderRoot, section: Section, listing: bool) {
         let section = self.available_section(section);
+        self.shortcut_capture = None;
         self.plugin_scope = if section == Section::BuiltinPlugins { PluginScope::Builtin } else if section == Section::Plugins { PluginScope::default() } else { self.plugin_scope };
         let section = if section == Section::BuiltinPlugins { Section::Plugins } else { section };
         self.plugin_page = None;
@@ -256,6 +258,39 @@ impl App {
             *slot = bindings;
         }
         Some(self.finish(root, effect))
+    }
+
+    /// Capture the next key chord while Settings -> Shortcuts is recording.
+    /// Returns `None` when no capture is active so the host handles normally.
+    pub fn capture_shortcut_key(&mut self, root: &mut RenderRoot, key: &Key, modifiers: Modifiers) -> Option<Outcome> {
+        let binding = self.shortcut_capture.clone()?;
+        self.typing = None;
+        if matches!(key, Key::Named(masonry::core::keyboard::NamedKey::Escape)) {
+            self.shortcut_capture = None;
+            self.refresh_settings(root);
+            return Some(Outcome::default());
+        }
+        let Some(chord) = keymap::Chord::from_key(key, modifiers) else {
+            return Some(Outcome::default());
+        };
+        if let Some(other) = keymap::conflict(&binding, &chord) {
+            let action = t(&format!("settings.shortcuts.{}", other.label));
+            let keys = chord.label();
+            self.notify_info(root, crate::i18n::t_with("settings.shortcuts.conflict", &[("keys", keys.as_str()), ("action", action.as_str())]));
+            return Some(Outcome::default());
+        }
+        let mut config = self.workspace.core.settings.get_config();
+        config.ui.shortcuts.insert(binding, chord.storage());
+        if let Err(error) = self.workspace.core.settings.update_config(config) {
+            report!("settings save failed: {error}");
+            self.queue_fail(error);
+            return Some(Outcome::default());
+        }
+        let shortcuts = self.workspace.core.settings.get_config().ui.shortcuts;
+        keymap::set_overrides(shortcuts.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+        self.shortcut_capture = None;
+        self.refresh_settings(root);
+        Some(Outcome::default())
     }
 
     fn popup_bindings(&mut self) -> Option<&mut HashMap<WidgetId, Binding>> {

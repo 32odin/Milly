@@ -146,6 +146,8 @@ pub struct Context {
     pub vault_themes: Vec<String>,
     /// Theme selected by the vault profile (`appearance.theme`), if any.
     pub vault_theme: Option<String>,
+    /// Binding key currently waiting for a new chord in Settings -> Shortcuts.
+    pub shortcut_capture: Option<String>,
     pub mcp: Option<McpStatus>,
     pub copied: Option<usize>,
     pub trash_page: usize,
@@ -179,7 +181,7 @@ pub struct Context {
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), vault_accent: None, vault_themes: Vec::new(), vault_theme: None, mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
+        Context { workspace: None, scale, home_page: String::new(), vault_accent: None, vault_themes: Vec::new(), vault_theme: None, shortcut_capture: None, mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
     }
 }
 
@@ -231,6 +233,9 @@ pub enum Action {
     DictationDownload,
     DictationCancel,
     DictationRemove,
+    ShortcutCapture(String),
+    ResetShortcut(String),
+    ResetShortcuts,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -356,7 +361,7 @@ pub enum Control {
     Text { value: String, commit: bool },
     Secret { saved: bool, available: bool },
     Color(String),
-    Kbd(String),
+    Shortcut { keys: String, binding: String, capturing: bool },
     Buttons(Vec<Button>),
     Indicated(Vec<Button>, Indicator),
     Status { text: String, tone: Tone },

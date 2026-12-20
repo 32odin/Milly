@@ -314,7 +314,8 @@
     "cut": "Cut",
     "copy": "Copy",
     "paste": "Paste",
-    "selectAll": "Select all"
+    "selectAll": "Select all",
+    "reset": "Reset"
   },
   "settings": {
     "title": "Settings",
@@ -994,7 +995,11 @@
       "playPause": "Play / pause",
       "seekForward": "Forward 5 seconds",
       "seekBack": "Back 5 seconds",
-      "exitFullscreen": "Exit full screen"
+      "exitFullscreen": "Exit full screen",
+      "capturing": "Press keys…",
+      "resetAll": "Reset shortcuts",
+      "resetAllHint": "Restore every shortcut to its default keys.",
+      "conflict": "{{keys}} is already used by “{{action}}”"
     }
   },
   "highlight": {

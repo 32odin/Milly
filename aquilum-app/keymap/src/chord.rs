@@ -75,6 +75,113 @@ pub fn typing(modifiers: Modifiers) -> bool {
 }
 
 impl Chord {
+    /// Stable text form stored in the user's settings (`action|shift|char:k`).
+    pub fn storage(&self) -> String {
+        let mut parts = Vec::new();
+        if self.action {
+            parts.push("action".to_owned());
+        }
+        if self.ctrl {
+            parts.push("ctrl".to_owned());
+        }
+        if self.alt {
+            parts.push("alt".to_owned());
+        }
+        match self.shift {
+            Shift::Yes => parts.push("shift".to_owned()),
+            Shift::Any => parts.push("any".to_owned()),
+            Shift::No => {}
+        }
+        parts.push(match self.name {
+            Name::Char(c) => format!("char:{c}"),
+            Name::Named(key) => format!("named:{}", named_storage(key).unwrap_or("Unidentified")),
+        });
+        parts.join("|")
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        let mut chord = Chord {
+            name: Name::Char(' '),
+            action: false,
+            ctrl: false,
+            alt: false,
+            shift: Shift::No,
+            os: Os::All,
+        };
+        let mut name = None;
+        for part in text.split('|').filter(|part| !part.is_empty()) {
+            match part {
+                "action" => chord.action = true,
+                "ctrl" => chord.ctrl = true,
+                "alt" => chord.alt = true,
+                "shift" => chord.shift = Shift::Yes,
+                "any" => chord.shift = Shift::Any,
+                other => {
+                    if let Some(value) = other.strip_prefix("char:") {
+                        let mut chars = value.chars();
+                        let c = chars.next()?;
+                        if chars.next().is_some() {
+                            return None;
+                        }
+                        name = Some(Name::Char(c));
+                    } else if let Some(key) = other.strip_prefix("named:").and_then(named_from_storage) {
+                        name = Some(Name::Named(key));
+                    } else {
+                        return None;
+                    }
+                }
+            }
+        }
+        chord.name = name?;
+        Some(chord)
+    }
+
+    /// Build a chord from a keyboard event captured in Settings.
+    pub fn from_key(key: &Key, modifiers: Modifiers) -> Option<Self> {
+        let name = match key {
+            Key::Character(text) => {
+                let mut chars = text.chars();
+                let c = chars.next()?;
+                if chars.next().is_some() {
+                    return None;
+                }
+                Name::Char(c.to_lowercase().next().unwrap_or(c))
+            }
+            Key::Named(named) => {
+                named_storage(*named)?;
+                Name::Named(named.clone())
+            }
+        };
+        Some(Chord {
+            name,
+            action: action(modifiers),
+            ctrl: MAC && modifiers.ctrl(),
+            alt: modifiers.alt(),
+            shift: if modifiers.shift() { Shift::Yes } else { Shift::No },
+            os: Os::All,
+        })
+    }
+
+    /// Whether two chords occupy the same key combination on this OS.
+    pub fn overlaps(&self, other: &Chord) -> bool {
+        let name = match (self.name, other.name) {
+            (Name::Char(a), Name::Char(b)) => a.to_lowercase().next() == b.to_lowercase().next(),
+            (Name::Named(a), Name::Named(b)) => a == b,
+            _ => false,
+        };
+        let (ctrl_a, meta_a, ctrl_b, meta_b) = if MAC {
+            (self.ctrl, self.action, other.ctrl, other.action)
+        } else {
+            (self.ctrl || self.action, false, other.ctrl || other.action, false)
+        };
+        let shift = match (self.shift, other.shift) {
+            (Shift::No, Shift::No) | (Shift::Yes, Shift::Yes) => true,
+            (Shift::Any, _) | (_, Shift::Any) => true,
+            _ => false,
+        };
+        name && shift && ctrl_a == ctrl_b && meta_a == meta_b && self.alt == other.alt
+    }
+
     pub const fn action(self) -> Self {
         Chord {
             action: true,
@@ -165,6 +272,70 @@ impl Chord {
     }
 }
 
+fn named_storage(key: NamedKey) -> Option<&'static str> {
+    Some(match key {
+        NamedKey::Enter => "Enter",
+        NamedKey::ArrowUp => "ArrowUp",
+        NamedKey::ArrowDown => "ArrowDown",
+        NamedKey::ArrowLeft => "ArrowLeft",
+        NamedKey::ArrowRight => "ArrowRight",
+        NamedKey::PageUp => "PageUp",
+        NamedKey::PageDown => "PageDown",
+        NamedKey::Escape => "Escape",
+        NamedKey::Backspace => "Backspace",
+        NamedKey::Delete => "Delete",
+        NamedKey::Insert => "Insert",
+        NamedKey::Home => "Home",
+        NamedKey::End => "End",
+        NamedKey::Tab => "Tab",
+        NamedKey::F1 => "F1",
+        NamedKey::F2 => "F2",
+        NamedKey::F3 => "F3",
+        NamedKey::F4 => "F4",
+        NamedKey::F5 => "F5",
+        NamedKey::F6 => "F6",
+        NamedKey::F7 => "F7",
+        NamedKey::F8 => "F8",
+        NamedKey::F9 => "F9",
+        NamedKey::F10 => "F10",
+        NamedKey::F11 => "F11",
+        NamedKey::F12 => "F12",
+        _ => return None,
+    })
+}
+
+fn named_from_storage(name: &str) -> Option<NamedKey> {
+    Some(match name {
+        "Enter" => NamedKey::Enter,
+        "ArrowUp" => NamedKey::ArrowUp,
+        "ArrowDown" => NamedKey::ArrowDown,
+        "ArrowLeft" => NamedKey::ArrowLeft,
+        "ArrowRight" => NamedKey::ArrowRight,
+        "PageUp" => NamedKey::PageUp,
+        "PageDown" => NamedKey::PageDown,
+        "Escape" => NamedKey::Escape,
+        "Backspace" => NamedKey::Backspace,
+        "Delete" => NamedKey::Delete,
+        "Insert" => NamedKey::Insert,
+        "Home" => NamedKey::Home,
+        "End" => NamedKey::End,
+        "Tab" => NamedKey::Tab,
+        "F1" => NamedKey::F1,
+        "F2" => NamedKey::F2,
+        "F3" => NamedKey::F3,
+        "F4" => NamedKey::F4,
+        "F5" => NamedKey::F5,
+        "F6" => NamedKey::F6,
+        "F7" => NamedKey::F7,
+        "F8" => NamedKey::F8,
+        "F9" => NamedKey::F9,
+        "F10" => NamedKey::F10,
+        "F11" => NamedKey::F11,
+        "F12" => NamedKey::F12,
+        _ => return None,
+    })
+}
+
 fn key_label(key: NamedKey) -> &'static str {
     match key {
         NamedKey::Enter => "↵",
@@ -181,6 +352,18 @@ fn key_label(key: NamedKey) -> &'static str {
         NamedKey::Home => "Home",
         NamedKey::End => "End",
         NamedKey::Tab => "Tab",
+        NamedKey::F1 => "F1",
+        NamedKey::F2 => "F2",
+        NamedKey::F3 => "F3",
+        NamedKey::F4 => "F4",
+        NamedKey::F5 => "F5",
+        NamedKey::F6 => "F6",
+        NamedKey::F7 => "F7",
+        NamedKey::F8 => "F8",
+        NamedKey::F9 => "F9",
+        NamedKey::F10 => "F10",
+        NamedKey::F11 => "F11",
+        NamedKey::F12 => "F12",
         _ => "?",
     }
 }

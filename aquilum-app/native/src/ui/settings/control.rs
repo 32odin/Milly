@@ -14,7 +14,7 @@ use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::text::{self, TextRole, selectable};
 use crate::ui::tokens::{number, size};
-use crate::ui::widgets::{ControlSize, IconButton, IconView, Label, Leading, Paint, TextButton, Variant, kbd};
+use crate::ui::widgets::{ControlSize, IconButton, IconView, Label, Leading, Paint, TextButton, Variant};
 use crate::ui::{icons, style};
 
 pub(super) const LEADING: Leading = Leading::Times(number::FONT_LINE_HEIGHT_TIGHT as f32);
@@ -205,6 +205,12 @@ pub(super) fn control_widget(row: &Row, bindings: &mut HashMap<WidgetId, Binding
         }
         Control::Secret { saved, available } => secret_input(bindings, setter, *saved, *available),
         Control::Color(hex) => color_input(bindings, setter, hex, &row.label),
-        Control::Kbd(keys) => kbd(keys, size::SPACE_4, |t| t.search_key_hint_color).erased(),
+        Control::Shortcut { keys, binding, capturing } => {
+            let label = if *capturing { t("settings.shortcuts.capturing") } else { keys.clone() };
+            let variant = if *capturing { Variant::Primary } else { Variant::Secondary };
+            let widget = NewWidget::new(TextButton::new(label, variant));
+            bindings.insert(widget.id(), Binding::Button(Action::ShortcutCapture(binding.clone())));
+            widget.erased()
+        }
     }
 }

@@ -64,7 +64,7 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
         Section::Sync => sync(config, ctx),
         Section::Dictation => dictation(config, ctx),
         Section::System => system(config, ctx),
-        Section::Shortcuts => shortcuts(),
+        Section::Shortcuts => shortcuts(config, ctx),
     }
 }
 

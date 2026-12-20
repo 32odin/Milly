@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -215,6 +217,9 @@ pub struct UiSettings {
     /// `links::Mode::key`. Empty or unknown keys fall back to all tabs.
     #[serde(default = "default_panel_tabs")]
     pub panel_tabs: Vec<String>,
+    /// User shortcut overrides: binding key (`scope/label`) -> chord storage.
+    #[serde(default)]
+    pub shortcuts: BTreeMap<String, String>,
     #[serde(flatten)]
     pub font: FontSettings,
 }
@@ -248,6 +253,7 @@ impl Default for UiSettings {
             density: "comfortable".to_string(),
             contrast: "standard".to_string(),
             panel_tabs: default_panel_tabs(),
+            shortcuts: BTreeMap::new(),
             font: FontSettings {
                 font_family: "Inter".to_string(),
                 font_weight: 400,

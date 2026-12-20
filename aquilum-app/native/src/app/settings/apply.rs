@@ -306,6 +306,39 @@ impl App {
                 system::open_url(&url);
                 Effect::None
             }
+            Action::ShortcutCapture(key) => {
+                self.shortcut_capture = Some(key);
+                Effect::Content
+            }
+            Action::ResetShortcut(key) => {
+                let mut config = self.workspace.core.settings.get_config();
+                if config.ui.shortcuts.remove(&key).is_none() {
+                    return Effect::None;
+                }
+                if let Err(error) = self.workspace.core.settings.update_config(config) {
+                    report!("settings save failed: {error}");
+                    self.queue_fail(error);
+                    return Effect::None;
+                }
+                let shortcuts = self.workspace.core.settings.get_config().ui.shortcuts;
+                crate::ui::keymap::set_overrides(shortcuts.iter().map(|(key, value)| (key.as_str(), value.as_str())));
+                Effect::Content
+            }
+            Action::ResetShortcuts => {
+                let mut config = self.workspace.core.settings.get_config();
+                if config.ui.shortcuts.is_empty() {
+                    return Effect::None;
+                }
+                config.ui.shortcuts.clear();
+                if let Err(error) = self.workspace.core.settings.update_config(config) {
+                    report!("settings save failed: {error}");
+                    self.queue_fail(error);
+                    return Effect::None;
+                }
+                crate::ui::keymap::set_overrides([]);
+                self.shortcut_capture = None;
+                Effect::Content
+            }
             Action::Menu(_) => Effect::None,
             Action::AppSettings(package) => {
                 system::open(&format!("package:{package}"));

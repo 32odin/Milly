@@ -10,14 +10,103 @@ pub mod gesture;
 pub mod pointer;
 mod table;
 #[cfg(test)]
+mod custom_tests;
+#[cfg(test)]
 mod tests;
+
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap};
 
 use masonry::core::TextEvent;
 use masonry::core::keyboard::{Code, Key, KeyState, Modifiers};
 
-pub use chord::{action, action_key, extend, typing};
+pub use chord::{Chord, action, action_key, extend, typing};
 pub use gesture::Gesture;
 pub use table::{BINDINGS, Binding};
+
+thread_local! {
+    /// Per-thread overrides keep app instances and parallel tests isolated.
+    static OVERRIDES: RefCell<HashMap<String, Chord>> = RefCell::new(HashMap::new());
+}
+
+/// Install the user's shortcut overrides (binding key -> serialized chord).
+pub fn set_overrides<'a>(entries: impl IntoIterator<Item = (&'a str, &'a str)>) {
+    let parsed: HashMap<String, Chord> = entries
+        .into_iter()
+        .filter_map(|(key, value)| Some((key.to_owned(), Chord::parse(value)?)))
+        .collect();
+    OVERRIDES.with(|overrides| *overrides.borrow_mut() = parsed);
+}
+
+fn active_overrides() -> HashMap<String, Chord> {
+    OVERRIDES.with(|overrides| overrides.borrow().clone())
+}
+
+fn chord_labels(binding: &'static Binding, overrides: &HashMap<String, Chord>) -> Vec<String> {
+    match overrides.get(&binding.key()) {
+        Some(chord) => chord.here().then(|| chord.label()).into_iter().collect(),
+        None => binding.chords.iter().filter(|c| c.here()).map(Chord::label).collect(),
+    }
+}
+
+/// One editable shortcut row in Settings.
+pub struct ShortcutEntry {
+    pub key: String,
+    pub label: &'static str,
+    pub keys: String,
+}
+
+/// Shortcut groups with custom chords applied from `overrides`.
+pub fn entries_for(overrides: &BTreeMap<String, String>) -> Vec<(&'static str, Vec<ShortcutEntry>)> {
+    let parsed: HashMap<String, Chord> = overrides
+        .iter()
+        .filter_map(|(key, value)| Some((key.clone(), Chord::parse(value)?)))
+        .collect();
+    let mut groups: Vec<(&'static str, Vec<ShortcutEntry>)> = Vec::new();
+    for binding in BINDINGS {
+        if binding.chords.is_empty() {
+            continue;
+        }
+        let chords = chord_labels(binding, &parsed);
+        if chords.is_empty() {
+            continue;
+        }
+        let title = binding.scope.title();
+        if groups.last().is_none_or(|(last, _)| *last != title) {
+            groups.push((title, Vec::new()));
+        }
+        groups.last_mut().expect("shortcut group").1.push(ShortcutEntry {
+            key: binding.key(),
+            label: binding.label,
+            keys: chords.join(" / "),
+        });
+    }
+    groups
+}
+
+/// Return the binding whose key is already used by `chord` in the same scope.
+pub fn conflict(binding_key: &str, chord: &Chord) -> Option<&'static Binding> {
+    let binding = BINDINGS.iter().find(|binding| binding.key() == binding_key)?;
+    OVERRIDES.with(|cell| {
+        let overrides = cell.borrow();
+        BINDINGS
+            .iter()
+            .filter(|other| other.scope == binding.scope && other.key() != binding_key)
+            .find(|other| {
+                let custom = overrides.get(&other.key()).copied();
+                custom.map_or_else(
+                    || {
+                        other
+                            .chords
+                            .iter()
+                            .chain(other.hidden)
+                            .any(|existing| chord.overlaps(existing))
+                    },
+                    |existing| chord.overlaps(&existing) || other.hidden.iter().any(|hidden| chord.overlaps(hidden)),
+                )
+            })
+    })
+}
 
 /// Respect layout letters; retain physical shortcuts for non-Latin layouts.
 pub fn shortcut_key(key: Key, code: Code, modifiers: Modifiers) -> Key {
@@ -90,7 +179,7 @@ pub enum Scope {
 }
 
 impl Scope {
-    fn title(self) -> &'static str {
+    pub(crate) fn title(self) -> &'static str {
         match self {
             Scope::Global => "global",
             Scope::Files => "fileTree",
@@ -219,17 +308,24 @@ impl Command {
 }
 
 pub fn command(scopes: &[Scope], key: &Key, modifiers: Modifiers) -> Option<Command> {
-    BINDINGS
-        .iter()
-        .filter(|binding| scopes.contains(&binding.scope))
-        .find(|binding| {
-            binding
-                .chords
-                .iter()
-                .chain(binding.hidden)
-                .any(|chord| chord.matches(key, modifiers))
-        })
-        .map(|binding| binding.command)
+    OVERRIDES.with(|cell| {
+        let overrides = cell.borrow();
+        BINDINGS
+            .iter()
+            .filter(|binding| scopes.contains(&binding.scope))
+            .find(|binding| {
+                if let Some(custom) = overrides.get(&binding.key()) {
+                    custom.matches(key, modifiers) || binding.hidden.iter().any(|chord| chord.matches(key, modifiers))
+                } else {
+                    binding
+                        .chords
+                        .iter()
+                        .chain(binding.hidden)
+                        .any(|chord| chord.matches(key, modifiers))
+                }
+            })
+            .map(|binding| binding.command)
+    })
 }
 
 pub fn pressed(scopes: &[Scope], event: &TextEvent) -> Option<Command> {
@@ -254,25 +350,24 @@ pub fn gesture(scopes: &[Scope], gesture: Gesture) -> Option<Command> {
 }
 
 pub fn label(scope: Scope, command: Command) -> String {
+    let overrides = active_overrides();
     BINDINGS
         .iter()
         .filter(|b| b.scope == scope && b.command == command)
-        .flat_map(|b| b.chords)
-        .filter(|c| c.here())
-        .map(chord::Chord::label)
+        .map(|b| chord_labels(b, &overrides).join(" / "))
+        .filter(|label| !label.is_empty())
         .collect::<Vec<_>>()
         .join(" / ")
 }
 
 pub fn groups() -> Vec<(&'static str, Vec<(&'static str, String)>)> {
+    let overrides = active_overrides();
     let mut groups: Vec<(&'static str, Vec<(&'static str, String)>)> = Vec::new();
     for binding in BINDINGS {
-        let chords: Vec<String> = binding
-            .chords
-            .iter()
-            .filter(|c| c.here())
-            .map(chord::Chord::label)
-            .collect();
+        if binding.chords.is_empty() {
+            continue;
+        }
+        let chords = chord_labels(binding, &overrides);
         if chords.is_empty() {
             continue;
         }

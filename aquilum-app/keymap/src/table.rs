@@ -30,6 +30,11 @@ const fn bind(
 }
 
 impl Binding {
+    /// Stable key identifying this binding in user shortcut overrides.
+    pub fn key(&self) -> String {
+        format!("{}/{}", self.scope.title(), self.label)
+    }
+
     const fn hidden(self, hidden: &'static [Chord]) -> Binding {
         Binding { hidden, ..self }
     }

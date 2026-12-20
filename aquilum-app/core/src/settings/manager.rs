@@ -119,6 +119,19 @@ mod tests {
     }
 
     #[test]
+    fn shortcut_overrides_persist_and_old_profiles_get_an_empty_map() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = SettingsManager::new(dir.path());
+        let mut config = manager.get_config();
+        assert!(config.ui.shortcuts.is_empty());
+        config.ui.shortcuts.insert("global/newNote".into(), "action|alt|char:k".into());
+        manager.update_config(config).unwrap();
+
+        let reloaded = SettingsManager::new(dir.path()).get_config();
+        assert_eq!(reloaded.ui.shortcuts.get("global/newNote").map(String::as_str), Some("action|alt|char:k"));
+    }
+
+    #[test]
     fn the_red_theme_of_0_3_23_opens_as_the_red_night_theme() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("settings.json"), r#"{"ui":{"theme":"red"}}"#).unwrap();

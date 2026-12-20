@@ -42,6 +42,12 @@ impl WindowHost {
 
     fn shortcut(&mut self, key: &Key, repeat: bool) -> bool {
         let modifiers = self.modifiers;
+        if let Some(root) = &mut self.root
+            && let Some(outcome) = self.app.capture_shortcut_key(root, key, modifiers)
+        {
+            self.apply(outcome);
+            return true;
+        }
         let free = self.root.as_ref().is_some_and(|root| root.focused_widget().is_none());
         let command = keymap::command(if free { &[Scope::Global, Scope::Files] } else { &[Scope::Global] }, key, modifiers);
         #[cfg(not(feature = "installed"))]

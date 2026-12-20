@@ -5,6 +5,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Configurable shortcuts (20.12.2026): Settings -> Shortcuts rows are now
+  clickable capture buttons. The next chord is stored in
+  `ui.shortcuts` (`scope/label` -> serialized chord in `milly-keymap`), applied
+  through per-thread active overrides so every existing `keymap::command` call
+  site follows user bindings, and restored by per-row undo or **Reset
+  shortcuts**. Conflicts inside one scope are rejected with a notice, Escape
+  cancels capture, labels update in menus/tooltips, and chords persist across
+  restarts; old profiles get an empty map. Tests: `milly-keymap` 10 (storage
+  roundtrip, capture, overrides, reset, conflicts), `ui::keymap`, settings
+  schema 39, core settings 9, `ui::lint` 4, and two dialogs::shortcuts capture/
+  reset tests pass. Visual references for the shortcuts page will refresh once
+  with the next UI slice.
 - 0.5.1 usability fixes (20.12.2026): Appearance lists installed vault
   themes and switching back to a built-in clears the vault profile override;
   custom themes derive panel/tab/dialog/tree tokens from their `bg_accent`.
