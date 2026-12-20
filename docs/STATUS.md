@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **Milly 0.5.2 Beta (20.12.2026):** published at
+  https://github.com/32odin/Milly/releases/tag/v0.5.2 (tag `v0.5.2` on release
+  commit `dabb2763`, Release run `50625334167` green, 20 assets including
+  `SHA256SUMS.txt`; live `latest.json` reports `0.5.2`). Adds spellcheck with
+  correction suggestions, configurable shortcuts and sidebar tabs, complete
+  custom vault themes, compact properties, mobile editor capsules, and fixes
+  Windows layout-switcher input / Enter on headings. Release-candidate gates
+  passed (workspace tests, clippy-new, cargo-deny, visual regression 82/82) and
+  CI visual, docs, deny and native checks are green on the release commit.
 - **0.5.1 review remarks (20.12.2026):** the second manual review batch is
   implemented: duplicated update button/Aquilum author row cleaned up, System
   moved to the bottom, wiki lookup off by default, default folder icons,

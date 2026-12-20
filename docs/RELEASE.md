@@ -224,10 +224,19 @@ If OS signing is revisited later:
       --config deny.toml --locked check` reported `advisories ok, bans ok,
       licenses ok, sources ok`, visual regression passed 82/82, and new
       files pass `rustfmt --check`.
-- [ ] Push tag `v0.5.2` and run the **Release** workflow; verify all packages,
-      signatures and `latest.json`.
-- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.5.2.md` and verify
-      the live updater feed and published artifacts.
+- [x] Push tag `v0.5.2` onto release commit `dabb2763` and run the **Release**
+      workflow (run `50625334167`); preflight, Windows x64/arm64, macOS
+      aarch64/x64, Linux, Android and manifest all passed. The manifest verified
+      every signature and published `latest.json` and `SHA256SUMS.txt` for the
+      ten packages and eight updater signatures.
+- [x] Publish the GitHub Release with `docs/RELEASE-NOTES-0.5.2.md` and verify
+      the live updater feed and published artifacts. **Milly 0.5.2 Beta** is
+      published at https://github.com/32odin/Milly/releases/tag/v0.5.2
+      (latest, not prerelease) with 20 assets; the live updater feed reports
+      version `0.5.2` and all local SHA-256 checksums match. CI on the release
+      commit is green: visual regression 82/82, Docs checks, Dependency &
+      license gates and native checks. Workflow smoke tests verified clean
+      install/update/launch/quit and Android release signing on all platforms.
 
 ## Testing updates with a custom build version
 

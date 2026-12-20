@@ -5,18 +5,23 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Release 0.5.2 Beta (prepared 20.12.2026): versions bumped to `0.5.2` in
-  `aquilum-app/{core,native,android}/Cargo.toml`, `package.json` and
-  `Cargo.lock`; `CHANGELOG.md` `[0.5.2] - 2026-12-20` and curated
-  `docs/RELEASE-NOTES-0.5.2.md` added. Release-candidate gates passed:
-  full workspace tests (`native` 1139/0/49 ignored, `core` 935/0/12,
-  duplicates clean), `clippy-new`, local `cargo-deny` (`advisories ok, bans
-  ok, licenses ok, sources ok`), visual regression 82/82 and `rustfmt --check`
-  for new files. Also refactored nine duplicate-code health findings (keymap
-  helpers, shortcut sync helper, property commit lookup, palette blend,
-  property padding helper, capsule shell/dock helpers) and refreshed 20 visual
-  references after restoring the default Backlinks panel tab. Tagging and
-  publishing `v0.5.2` is next.
+- Release 0.5.2 Beta (published 20.12.2026): tag `v0.5.2` points at release
+  commit `dabb2763`; Release workflow run `50625334167` is green across
+  preflight, Windows x64/arm64, macOS aarch64/x64, Linux, Android and manifest.
+  **Milly 0.5.2 Beta** is published at
+  https://github.com/32odin/Milly/releases/tag/v0.5.2 (latest, not prerelease)
+  with 20 assets (10 packages, 8 `.sig` files, `latest.json`,
+  `SHA256SUMS.txt`); live `latest.json` reports `0.5.2`. CI on the release
+  commit is green: visual regression 82/82, Docs checks, Dependency & license
+  gates and native checks. Release-candidate gates passed locally too: full
+  workspace tests (`native` 1139/0/49 ignored, `core` 935/0/12, duplicates
+  clean), `clippy-new`, local `cargo-deny` (`advisories ok, bans ok, licenses
+  ok, sources ok`), visual regression 82/82 and `rustfmt --check` for new
+  files. Also refactored nine duplicate-code health findings and refreshed 20
+  visual references after restoring the default Backlinks panel tab.
+  Versions are `0.5.2` in `aquilum-app/{core,native,android}/Cargo.toml`,
+  `package.json`, `Cargo.lock`; `CHANGELOG.md` has `[0.5.2] - 2026-12-20` and
+  `docs/RELEASE-NOTES-0.5.2.md` is attached to the release.
 - Spellcheck with suggestions (20.12.2026): notes underline misspelled words
   with a subtle token-coloured wavy line (live preview and source, skipped in
   frontmatter/code/URLs/acronyms) and show up to five corrections at the top
