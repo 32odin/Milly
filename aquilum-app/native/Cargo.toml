@@ -66,6 +66,7 @@ masonry = { git = "https://github.com/linebender/xilem", rev = "271a27a6d4a930f7
 # 0.31 — бета, версия зафиксирована точно: API между бетами ломается.
 winit = "=0.31.0-beta.3"
 vello_cpu = { path = "vendor/vello_cpu", features = ["multithreading"] }
+glifo = { path = "vendor/glifo" }
 rayon = "1.12"
 hayro = { path = "vendor/hayro" }
 serde = { version = "1", features = ["derive"] }

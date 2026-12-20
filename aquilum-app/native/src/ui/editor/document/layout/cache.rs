@@ -87,7 +87,7 @@ impl Document {
         for i in shown {
             if self.laid.get(i).is_none() {
                 let laid = self.lay(i, fcx, lcx, styles, None, selection);
-                let height = if self.collapses_blank(i) { 0.0 } else { laid.height() };
+                let height = if self.collapses_blank(i, selection) { 0.0 } else { laid.height() };
                 self.heights.set_text(i, height);
                 self.laid.insert(i, laid);
             }

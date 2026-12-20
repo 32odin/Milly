@@ -48,6 +48,22 @@ fn enter_adds_consecutive_lines_and_undoes_one_line_at_a_time() {
 }
 
 #[test]
+fn enter_at_the_end_of_a_heading_opens_a_line_before_the_next_heading() {
+    for (source, expected) in [
+        ("## first\n\n### second", "## first\n\n\n### second"),
+        ("## first\n### second", "## first\n\n### second"),
+    ] {
+        let mut root = markdown_root(source);
+        press(&mut root, Key::Named(NamedKey::End), Modifiers::empty());
+        let before = root.get_widget_with_tag(TAG).expect("editor").inner().top_of(expected.find("###").unwrap()).unwrap();
+        named(&mut root, NamedKey::Enter);
+        assert_eq!(text(&root), expected);
+        let after = root.get_widget_with_tag(TAG).expect("editor").inner().top_of(expected.find("###").unwrap()).unwrap();
+        assert!(after > before, "{source:?}: second heading did not move ({before} -> {after})");
+    }
+}
+
+#[test]
 fn backspace_at_paragraph_start_joins_paragraphs() {
     let mut root = root("один\nдва");
     press(&mut root, Key::Named(NamedKey::End), command());

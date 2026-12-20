@@ -14,7 +14,7 @@ impl Document {
     }
 
     pub(super) fn estimate(&self, line: usize, height: f64) -> f64 {
-        if self.collapses_blank(line) {
+        if self.collapses_blank(line, None) {
             return 0.0;
         }
         let chars = self.text[self.lines.range(line)].chars().count();

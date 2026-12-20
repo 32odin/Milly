@@ -5,11 +5,22 @@ mod mask;
 mod runs;
 mod sink;
 
-use masonry::kurbo::{Affine, Rect};
+use masonry::kurbo::{Affine, Rect, Vec2};
 use vello_cpu::{Pixmap, PixmapMut, RasterizerSettings, RenderContext, RenderSettings, Resources, TargetInit};
 
 pub use error::PaintError;
 use mask::{MASK_CACHE_LIMIT, Masks};
+
+/// Light text on a dark background blends in sRGB with a darker edge ramp,
+/// which makes thin glyphs look harsher than native subpixel text. A small
+/// outline expansion (stem darkening) restores the visual weight of antialiased
+/// light-on-dark text without touching glyph advances or layout metrics.
+const DARK_TEXT_EMBOLDEN: f64 = 0.25;
+
+pub(in crate::render) fn glyph_embolden(extra: Vec2) -> Vec2 {
+    let boost = if crate::ui::theme::is_dark() { DARK_TEXT_EMBOLDEN } else { 0.0 };
+    Vec2::new(extra.x + boost, extra.y + boost)
+}
 
 pub fn render_settings(threads: u16) -> RenderSettings {
     let level = RenderSettings::default().level;
@@ -130,5 +141,23 @@ impl Painter {
         if self.error.is_none() {
             self.error = Some(err);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::{theme, tokens};
+    use std::sync::Arc;
+
+    #[test]
+    fn dark_text_gets_stem_darkening_and_light_text_keeps_its_outlines() {
+        theme::with_scope(Arc::new(tokens::DARK), true, || {
+            assert_eq!(glyph_embolden(Vec2::ZERO), Vec2::new(DARK_TEXT_EMBOLDEN, DARK_TEXT_EMBOLDEN));
+            assert_eq!(glyph_embolden(Vec2::new(0.1, 0.2)), Vec2::new(0.1 + DARK_TEXT_EMBOLDEN, 0.2 + DARK_TEXT_EMBOLDEN));
+        });
+        theme::with_scope(Arc::new(tokens::LIGHT), false, || {
+            assert_eq!(glyph_embolden(Vec2::new(0.1, 0.2)), Vec2::new(0.1, 0.2));
+        });
     }
 }

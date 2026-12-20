@@ -61,6 +61,13 @@ impl Painter {
             .atlas_cache(true)
             .hint(run.hint)
             .normalized_coords(run.normalized_coords);
+        let embolden = super::glyph_embolden(run.font_embolden);
+        let builder = if embolden.x != 0.0 || embolden.y != 0.0 {
+            let amount = masonry::kurbo::Diagonal2::new(embolden.x, embolden.y);
+            builder.font_embolden(glifo::FontEmbolden::new(amount))
+        } else {
+            builder
+        };
         let builder = match run.glyph_transform {
             Some(transform) => builder.glyph_transform(transform),
             None => builder,

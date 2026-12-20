@@ -1,6 +1,22 @@
 use super::*;
 use crate::ui::keymap::{self, Command, Scope};
 
+/// Windows delivers injected Unicode text (`KEYEVENTF_UNICODE`, used by layout
+/// switchers such as Caramba/Punto to retype a corrected word) as `VK_PACKET`:
+/// winit reports `Key::Unidentified` as the logical key and carries the actual
+/// text in `KeyEvent::text`. Keep that text instead of dropping the keystroke.
+fn typed_key(logical: &wk::Key, text: Option<&str>) -> Key {
+    match logical {
+        wk::Key::Named(named) => Key::Named(named.clone()),
+        wk::Key::Character(s) => Key::Character(s.to_string()),
+        wk::Key::Dead(_) => Key::Named(NamedKey::Dead),
+        wk::Key::Unidentified(_) => match text.filter(|text| !text.is_empty()) {
+            Some(text) => Key::Character(text.to_owned()),
+            None => Key::Named(NamedKey::Unidentified),
+        },
+    }
+}
+
 impl WindowHost {
     pub(super) fn text_event(&mut self, event: TextEvent) {
         if let Some(root) = &mut self.root {
@@ -70,12 +86,7 @@ impl WindowHost {
     }
 
     pub(super) fn keyboard(&mut self, event: winit::event::KeyEvent) {
-        let key = match event.logical_key {
-            wk::Key::Named(named) => Key::Named(named),
-            wk::Key::Character(s) => Key::Character(s.to_string()),
-            wk::Key::Dead(_) => Key::Named(NamedKey::Dead),
-            wk::Key::Unidentified(_) => Key::Named(NamedKey::Unidentified),
-        };
+        let key = typed_key(&event.logical_key, event.text.as_deref());
         let code = match event.physical_key {
             PhysicalKey::Code(code) => code,
             PhysicalKey::Unidentified(_) => Code::Unidentified,
@@ -105,5 +116,19 @@ impl WindowHost {
             repeat: event.repeat,
             is_composing: false,
         }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unidentified_keys_keep_their_injected_unicode_text() {
+        let unidentified = wk::Key::Unidentified(wk::NativeKey::Windows(0xE7));
+        assert_eq!(typed_key(&unidentified, Some("ж")), Key::Character("ж".into()));
+        assert_eq!(typed_key(&unidentified, None), Key::Named(NamedKey::Unidentified));
+        assert_eq!(typed_key(&wk::Key::Named(wk::NamedKey::Enter), Some("\r")), Key::Named(NamedKey::Enter));
+        assert_eq!(typed_key(&wk::Key::Character("a".into()), Some("a")), Key::Character("a".into()));
     }
 }

@@ -37,6 +37,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   verified assets; live `latest.json` is 0.5.1 and an installed 0.5.0 build
   auto-updated to 0.5.1. Windows Authenticode and macOS signing/notarization
   still need external certificates.
+- Editor input and text rendering (20.12.2026): Windows keys injected as
+  Unicode text (`VK_PACKET`, used by Caramba/Punto layout switchers to retype a
+  corrected word) keep `KeyEvent::text` instead of dropping the `Unidentified`
+  key; verified with a real Caramba auto-switch. Pressing Enter on a heading
+  keeps the created blank line expanded while the caret is on it, so the next
+  heading moves down and a line can be inserted between headings; moving the
+  caret away collapses it again. Dark themes apply 0.25px glyph stem darkening
+  to restore antialiased light-text weight without changing advances; dark
+  visual references were refreshed (light references unchanged). Targeted
+  `typed_key`, heading Enter, caret blank-line layout and paint embolden tests
+  pass, along with the page-scroll and editor-menu regressions caught by the
+  wider native test run.
 - Localization fixes (20.12.2026): untitled notes and folders follow the
   interface language (`Untitled.md` / `Без названия.md`); starter templates
   use localized `Links:` / `Ссылки:` headings and `book` / `книга` tags;

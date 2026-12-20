@@ -74,6 +74,18 @@
   graphical YAML metadata editor in right panel (8.6), music tabs/drums/notes
   plugin (8.9, external Lua pack in `32odin/milly-extras`). Recommended order:
   8.4 → 8.1/8.8 → 8.7 → 8.3/8.5 → 8.10 → 8.2 → 8.6 → 8.9.
+- **Editor input and dark-theme text fixes (20.12.2026):** Windows
+  `VK_PACKET` Unicode injection from Caramba/Punto layout switchers is read
+  from `KeyEvent::text` instead of being dropped as an unidentified key, so
+  auto-switch retypes the corrected word (`ghbdtn` -> `привет`, verified with
+  real Caramba Switcher); Enter at the end of a heading keeps the new blank
+  line expanded while the caret is on it so the next heading shifts and a line
+  can be inserted between headings; dark themes apply 0.25px glyph stem
+  darkening to compensate for sRGB light-on-dark edge ramp without changing
+  advances or layout metrics. Covered by `typed_key`, heading Enter, blank-line
+  caret layout and paint embolden tests, plus the page-scroll and editor-menu
+  tests that caught an over-wide blank-line selection regression in the wider
+  native run; 40 dark visual references refreshed (light references unchanged).
 - **Release 0.5.1 Beta preparation (20.12.2026):** versions are bumped to
   `0.5.1` in `aquilum-app/{core,native,android}/Cargo.toml`,
   `aquilum-app/package.json` and `aquilum-app/Cargo.lock`;

@@ -55,8 +55,9 @@ impl Tracker {
         if let Some(g) = draw.glyph_transform {
             h.affine(g);
         }
-        h.f64(draw.font_embolden.x);
-        h.f64(draw.font_embolden.y);
+        let embolden = crate::render::paint::glyph_embolden(draw.font_embolden);
+        h.f64(embolden.x);
+        h.f64(embolden.y);
         for c in draw.normalized_coords {
             h.0.write_i16(*c);
         }
