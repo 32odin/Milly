@@ -30,6 +30,11 @@ pub trait Chrome {
 
 impl Chrome for () {}
 
+pub struct FocusView {
+    pub line: usize,
+    pub range: Option<Range<usize>>,
+}
+
 pub struct Sheet<'a> {
     pub doc: &'a Document,
     pub shift: Vec2,
@@ -37,6 +42,7 @@ pub struct Sheet<'a> {
     pub shown: (f64, f64),
     pub chrome: &'a dyn Chrome,
     pub guides: bool,
+    pub focus: Option<FocusView>,
 }
 
 impl<'a> Sheet<'a> {
@@ -80,11 +86,39 @@ impl<'a> Sheet<'a> {
     }
 
     pub fn over(&self, painter: &mut Painter<'_>, clips: &Clips, range: RangeInclusive<usize>, palette: &[Brush]) {
+        let dimmed = self.focus.as_ref().map(|_| dim_palette(palette));
         for i in self.texts(range) {
-            if self.doc.markdown.is_some() {
-                self.marks(painter, i, palette);
+            let focus = self.focus.as_ref();
+            if focus.is_some_and(|focus| i == focus.line) {
+                if self.doc.markdown.is_some() {
+                    self.marks(painter, i, palette);
+                }
+                if let Some(local) = focus.and_then(|focus| focus.range.as_ref()) {
+                    let origin = self.shift + self.doc.origin(i);
+                    let layout = self.doc.paragraph(i).layout();
+                    let dim = dimmed.as_deref().unwrap_or(palette);
+                    clipped(painter, clips, i, |painter| {
+                        render_text(painter, Affine::translate(origin), layout, dim, true);
+                        for (bounds, _) in markdown::range_rects(layout, local.start, local.end) {
+                            painter.push_fill_clip(bounds + origin);
+                            render_text(painter, Affine::translate(origin), layout, palette, true);
+                            painter.pop_clip();
+                        }
+                    });
+                    continue;
+                }
+                clipped(painter, clips, i, |painter| {
+                    render_text(painter, Affine::translate(self.shift + self.doc.origin(i)), self.doc.paragraph(i).layout(), palette, true)
+                });
+                continue;
             }
-            clipped(painter, clips, i, |painter| render_text(painter, Affine::translate(self.shift + self.doc.origin(i)), self.doc.paragraph(i).layout(), palette, true));
+            let fill = dimmed.as_deref().unwrap_or(palette);
+            if self.doc.markdown.is_some() {
+                self.marks(painter, i, fill);
+            }
+            clipped(painter, clips, i, |painter| {
+                render_text(painter, Affine::translate(self.shift + self.doc.origin(i)), self.doc.paragraph(i).layout(), fill, true)
+            });
         }
     }
 
@@ -128,6 +162,17 @@ impl<'a> Sheet<'a> {
         }
         self.over(painter, &clips, 0..=last, palette);
     }
+}
+
+fn dim_palette(palette: &[Brush]) -> Vec<Brush> {
+    const FOCUS_DIM: f32 = 0.32;
+    palette
+        .iter()
+        .map(|brush| match brush {
+            Brush::Solid(color) => Brush::Solid(color.multiply_alpha(FOCUS_DIM)),
+            other => other.clone(),
+        })
+        .collect()
 }
 
 pub fn clipped(painter: &mut Painter<'_>, clips: &Clips, i: usize, paint: impl FnOnce(&mut Painter<'_>)) {

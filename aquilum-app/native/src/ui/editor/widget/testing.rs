@@ -31,6 +31,15 @@ impl TextEditor {
         self.media.selected.is_some()
     }
 
+    pub fn focus_scope(&self) -> crate::ui::editor::FocusScope {
+        self.focus_scope
+    }
+
+    pub fn focus_view_debug(&self) -> Option<(usize, Option<std::ops::Range<usize>>)> {
+        let view = self.focus_view()?;
+        Some((view.line, view.range))
+    }
+
     pub fn image_grip(&self) -> Option<Rect> {
         let start = self.media.selected?;
         let view = self.media_view(start)?;

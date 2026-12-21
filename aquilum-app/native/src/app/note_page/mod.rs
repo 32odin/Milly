@@ -93,6 +93,7 @@ impl App {
             inline_title: config.editor.inline_title,
             hero: self.hero_view(),
             smart: crate::ui::editor::Smart::from_config(&config),
+            focus_scope: self.interface.focus_scope(),
             wake: std::sync::Arc::clone(&self.workspace.wake),
         };
         self.hero_shown = Some(self.hero_key());

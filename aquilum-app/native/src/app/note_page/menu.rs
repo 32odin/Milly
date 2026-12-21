@@ -20,6 +20,8 @@ pub(in crate::app) enum NoteCommand {
     FocusOutline,
     FocusMap,
     FocusOpacity,
+    FocusParagraph,
+    FocusSentence,
     Reading,
     BookNote,
     ReaderSources,
@@ -39,7 +41,7 @@ pub(in crate::app) enum NoteCommand {
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 19] = [
+const NOTE_COMMANDS: [NoteCommand; 21] = [
     NoteCommand::Undo,
     NoteCommand::Redo,
     NoteCommand::Wide,
@@ -48,6 +50,8 @@ const NOTE_COMMANDS: [NoteCommand; 19] = [
     NoteCommand::FocusOutline,
     NoteCommand::FocusMap,
     NoteCommand::FocusOpacity,
+    NoteCommand::FocusParagraph,
+    NoteCommand::FocusSentence,
     NoteCommand::ExportPdf,
     NoteCommand::ExportHtml,
     NoteCommand::ExportDocx,
@@ -72,6 +76,8 @@ impl NoteCommand {
             NoteCommand::FocusOutline => (t("editor.focusOutline"), icons::TABLE_OF_CONTENTS),
             NoteCommand::FocusMap => (t("editor.focusMap"), icons::PANEL_RIGHT),
             NoteCommand::FocusOpacity => (t("editor.focusOpacity"), icons::SETTINGS_2),
+            NoteCommand::FocusParagraph => (t("editor.focusParagraph"), icons::ALIGN_LEFT),
+            NoteCommand::FocusSentence => (t("editor.focusSentence"), icons::TEXT_SELECT),
             NoteCommand::Reading => (t("reader.settings"), icons::SETTINGS_2),
             NoteCommand::BookNote => (t(if noted { "reader.openNote" } else { "reader.createNote" }), icons::FILE_TEXT),
             NoteCommand::ReaderSources => (t("reader.sources"), icons::QUOTE),
@@ -179,6 +185,12 @@ impl App {
                 match command {
                     MenuCommand::Note(NoteCommand::FocusOutline) => entry.checked(self.interface.focus_outline()),
                     MenuCommand::Note(NoteCommand::FocusMap) => entry.checked(self.interface.focus_map()),
+                    MenuCommand::Note(NoteCommand::FocusParagraph) => {
+                        entry.checked(self.interface.focus_scope() == crate::ui::editor::FocusScope::Paragraph)
+                    }
+                    MenuCommand::Note(NoteCommand::FocusSentence) => {
+                        entry.checked(self.interface.focus_scope() == crate::ui::editor::FocusScope::Sentence)
+                    }
                     _ => entry,
                 }
             })
@@ -250,6 +262,8 @@ impl App {
             (NoteCommand::FocusOutline, _) => self.toggle_focus_outline(root),
             (NoteCommand::FocusMap, _) => self.toggle_focus_map(root),
             (NoteCommand::FocusOpacity, _) => {}
+            (NoteCommand::FocusParagraph, _) => self.toggle_focus_paragraph(root),
+            (NoteCommand::FocusSentence, _) => self.toggle_focus_sentence(root),
             (NoteCommand::Reading, _) => self.show_settings(root, crate::ui::settings::schema::Section::Reader),
             (NoteCommand::BookNote, _) => return self.open_book_note(root),
             (NoteCommand::ReaderSources, _) => {

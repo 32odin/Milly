@@ -2,6 +2,7 @@ use masonry::app::RenderRoot;
 
 use super::super::App;
 use crate::links::{self, Target};
+use crate::ui::editor::{FocusScope, TextEditor};
 use crate::ui::note::{FocusNavLayer, FocusNavState, OutlineHeading};
 use crate::ui::widgets::{Collapse, Slot};
 use aquilum_core::text::cancel::Cancel;
@@ -57,6 +58,31 @@ impl App {
     pub fn set_focus_nav_opacity(&mut self, root: &mut RenderRoot, opacity: f64) {
         self.interface.set_focus_nav_opacity(opacity);
         self.sync_focus_nav(root);
+    }
+
+    pub fn toggle_focus_paragraph(&mut self, root: &mut RenderRoot) {
+        let scope = if self.interface.focus_scope() == FocusScope::Paragraph {
+            FocusScope::Off
+        } else {
+            FocusScope::Paragraph
+        };
+        self.set_focus_scope(root, scope);
+    }
+
+    pub fn toggle_focus_sentence(&mut self, root: &mut RenderRoot) {
+        let scope = if self.interface.focus_scope() == FocusScope::Sentence {
+            FocusScope::Off
+        } else {
+            FocusScope::Sentence
+        };
+        self.set_focus_scope(root, scope);
+    }
+
+    pub fn set_focus_scope(&mut self, root: &mut RenderRoot, scope: FocusScope) {
+        self.interface.set_focus_scope(scope);
+        if let Some(ids) = &self.note_ids {
+            ids.body.edit(root, |mut body| TextEditor::set_focus_scope(&mut body, scope));
+        }
     }
 
     fn sync_focus_nav(&mut self, root: &mut RenderRoot) {

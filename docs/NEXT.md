@@ -5,6 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E11 paragraph/sentence focus (21.12.2026): added optional off-by-default
+  **Focus on paragraph** / **Focus on sentence** note-menu toggles that dim
+  text outside the caret's paragraph or sentence (`FocusScope` in
+  `interface.json`, `milly_editor::sentence::around`, editor paint palette at
+  32% ink) without editing files or animating. Tests: `milly-editor` 4
+  sentence cases, `app::tests::focus_mode` 5, `interface::tests` 4,
+  `ui::lint` 4, `milly-i18n` 2, visual regression 86/86 unchanged. Remaining
+  roadmap items: E3-E9, E12 and E13 CSS snippets; E2 full plugin tab/omnibox
+  and localization BACKLOG §9 stay optional follow-ups. Latest published
+  release remains 0.5.2 Beta.
 - E2 Today panel + API v11 (21.12.2026): core API v11 (ADR-0062, commit
   `0c3dc9b8`) adds local `today` (`YYYY-MM-DD`) and `hour` (`0..23`) to
   `RenderContext`/Lua block contexts and `modified_ms` (Unix epoch ms) to
@@ -19,9 +29,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `aquilum-native` `app::tests::plugins` 52, `ui::lint` 4; extras
   `validate.py` (10 plugins, 8 themes, 5 presets), `test_tooling.py` 20,
   deterministic pack and local kernel smoke. E2 is implemented as a fenced
-  dashboard block (not a full plugin tab/omnibox yet); remaining roadmap items
-  are E3-E9, E11 sentence focus, E12. Latest published release remains 0.5.2
-  Beta.
+  dashboard block (not a full plugin tab/omnibox yet). Latest published
+  release remains 0.5.2 Beta.
 - E11 path panel (21.12.2026): added the right-panel **Path** tab (`Mode::Path`,
   key `path`) showing persisted navigation history entries with folder/current
   markers; clicking a row opens the note, and back/forward navigation refreshes
@@ -29,7 +38,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   Interface -> Right sidebar tabs; default snapshots now use the visible tab
   set. Tests: `app::tests::panels::path` 2, `app::tests::panels::` 59,
   `right_panel_tabs` 1, `ui::lint` 4, `milly-i18n` 2, visual regression 86/86
-  unchanged. Sentence/paragraph focus from E11 is not implemented yet.
+  unchanged. Paragraph/sentence focus landed in the separate E11 slice above.
 - E13 extras slice (21.12.2026): added external `milly_extras` pack
   `diagnostics.panel` (`32odin/milly-extras` commit `1dc86a3`): fenced
   `diagnostics`/`duplicates` blocks list duplicate note titles from `ctx.notes`

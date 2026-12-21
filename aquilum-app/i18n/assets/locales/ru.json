@@ -37,6 +37,8 @@
     "focusOutline": "Оглавление глав",
     "focusMap": "Карта заметки",
     "focusOpacity": "Непрозрачность навигаторов",
+    "focusParagraph": "Фокус на абзаце",
+    "focusSentence": "Фокус на предложении",
     "wideMode": "Во всю ширину",
     "normalWidth": "Обычная ширина",
     "sourceMode": "Режим исходника",

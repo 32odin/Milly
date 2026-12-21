@@ -14,5 +14,6 @@ pub mod pairs;
 pub mod patterns;
 pub mod search;
 pub mod selection;
+pub mod sentence;
 pub mod suggest;
 pub mod table;

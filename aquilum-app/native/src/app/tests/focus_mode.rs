@@ -1,5 +1,79 @@
 use super::*;
+use crate::app::note_page::menu::NoteCommand;
 use crate::app::tests::adaptive::resize;
+use crate::ui::editor::FocusScope;
+
+#[test]
+fn focus_paragraph_and_sentence_are_opt_in_modes_with_visual_dimming() {
+    let mut h = Harness::new();
+    let note = h.write_note(
+        "scope.md",
+        "First sentence. Second sentence.\n\nAnother paragraph with more words.\n",
+    );
+    h.open(note);
+    h.settle();
+    h.focus_editor();
+    let scope = |h: &Harness| {
+        h.app
+            .note_ids
+            .as_ref()
+            .unwrap()
+            .body
+            .get(&h.root)
+            .unwrap()
+            .inner()
+            .focus_scope()
+    };
+    assert_eq!(h.app.interface.focus_scope(), FocusScope::Off);
+    assert_eq!(scope(&h), FocusScope::Off);
+    let plain = h.frame(W as u16, H as u16, 1.0).frame_pixels().to_vec();
+
+    super::wide::choose(&mut h, NoteCommand::FocusParagraph);
+    h.settle();
+    assert_eq!(h.app.interface.focus_scope(), FocusScope::Paragraph);
+    assert_eq!(scope(&h), FocusScope::Paragraph);
+    let paragraph = h.frame(W as u16, H as u16, 1.0).frame_pixels().to_vec();
+    assert!(differing_pixels(&plain, &paragraph) > 100, "paragraph focus dims other paragraphs");
+
+    super::wide::choose(&mut h, NoteCommand::FocusSentence);
+    h.settle();
+    assert_eq!(h.app.interface.focus_scope(), FocusScope::Sentence);
+    assert_eq!(scope(&h), FocusScope::Sentence);
+    let sentence = h.frame(W as u16, H as u16, 1.0).frame_pixels().to_vec();
+    assert!(differing_pixels(&paragraph, &sentence) > 20, "sentence focus dims the rest of the paragraph");
+
+    let inner = h
+        .app
+        .note_ids
+        .as_ref()
+        .unwrap()
+        .body
+        .get(&h.root)
+        .unwrap()
+        .inner();
+    assert_eq!(inner.focus_view_debug().map(|(line, _)| line), Some(0));
+    assert!(inner.focus_view_debug().and_then(|(_, range)| range).is_some());
+
+    super::wide::choose(&mut h, NoteCommand::FocusSentence);
+    h.settle();
+    assert_eq!(h.app.interface.focus_scope(), FocusScope::Off);
+    assert_eq!(scope(&h), FocusScope::Off);
+    let inner = h
+        .app
+        .note_ids
+        .as_ref()
+        .unwrap()
+        .body
+        .get(&h.root)
+        .unwrap()
+        .inner();
+    assert!(inner.focus_view_debug().is_none());
+    let restored = h.frame(W as u16, H as u16, 1.0).frame_pixels().to_vec();
+    assert!(
+        differing_pixels(&plain, &restored) < differing_pixels(&plain, &paragraph),
+        "turning focus sentence off restores the plain frame"
+    );
+}
 
 #[test]
 fn focus_mode_sits_out_a_narrow_screen_and_comes_back() {

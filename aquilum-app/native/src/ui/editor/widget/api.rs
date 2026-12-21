@@ -127,6 +127,13 @@ impl TextEditor {
         Self::repaint(this);
     }
 
+    pub fn set_focus_scope(this: &mut WidgetMut<'_, Self>, scope: crate::ui::editor::FocusScope) {
+        if this.widget.focus_scope != scope {
+            this.widget.focus_scope = scope;
+            Self::repaint(this);
+        }
+    }
+
     pub fn reset_text(this: &mut WidgetMut<'_, Self>, text: &str) {
         Self::reset_rope(this, crop::Rope::from(text));
     }

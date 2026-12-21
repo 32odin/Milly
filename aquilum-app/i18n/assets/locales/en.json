@@ -37,6 +37,8 @@
     "focusOutline": "Chapter outline",
     "focusMap": "Document map",
     "focusOpacity": "Navigator opacity",
+    "focusParagraph": "Focus on paragraph",
+    "focusSentence": "Focus on sentence",
     "wideMode": "Full width",
     "normalWidth": "Normal width",
     "sourceMode": "Source mode",

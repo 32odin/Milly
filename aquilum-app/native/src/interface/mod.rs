@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::ui::editor::FocusScope;
 use crate::ui::note::{FOCUS_NAV_OPACITY_DEFAULT, FOCUS_NAV_OPACITY_MAX, FOCUS_NAV_OPACITY_MIN};
 
 pub use graph::GraphPrefs;
@@ -48,6 +49,7 @@ struct State {
     focus_outline: bool,
     focus_map: bool,
     focus_nav_opacity: f64,
+    focus_scope: String,
     wide: bool,
     graph: GraphPrefs,
     dismissed_update: Option<String>,
@@ -70,6 +72,7 @@ impl Default for State {
             focus_outline: true,
             focus_map: true,
             focus_nav_opacity: FOCUS_NAV_OPACITY_DEFAULT,
+            focus_scope: String::new(),
             wide: false,
             graph: GraphPrefs::default(),
             dismissed_update: None,
@@ -208,6 +211,18 @@ impl Interface {
     pub fn set_focus_map(&mut self, show: bool) {
         self.state.focus_map = show;
         self.save();
+    }
+
+    pub fn focus_scope(&self) -> FocusScope {
+        FocusScope::from_key(&self.state.focus_scope)
+    }
+
+    pub fn set_focus_scope(&mut self, scope: FocusScope) {
+        let key = scope.key();
+        if self.state.focus_scope != key {
+            self.state.focus_scope = key.to_owned();
+            self.save();
+        }
     }
 
     pub fn focus_nav_opacity(&self) -> f64 {

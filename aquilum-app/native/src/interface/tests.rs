@@ -41,6 +41,21 @@ fn bookmarks_toggle_persist_and_follow_renames() {
 }
 
 #[test]
+fn focus_scope_is_off_by_default_and_persists() {
+    use crate::ui::editor::FocusScope;
+    let dir = crate::test_dir::tempdir();
+    let mut interface = Interface::load(dir.path());
+    assert_eq!(interface.focus_scope(), FocusScope::Off);
+    interface.set_focus_scope(FocusScope::Sentence);
+    crate::disk::wait();
+    let reloaded = Interface::load(dir.path());
+    assert_eq!(reloaded.focus_scope(), FocusScope::Sentence);
+    interface.set_focus_scope(FocusScope::Off);
+    crate::disk::wait();
+    assert_eq!(Interface::load(dir.path()).focus_scope(), FocusScope::Off);
+}
+
+#[test]
 fn scale_is_rounded_clamped_and_persisted() {
     let dir = crate::test_dir::tempdir();
     let mut interface = Interface::load(dir.path());

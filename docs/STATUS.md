@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **E11 paragraph/sentence focus (21.12.2026):** note menu gains optional
+  **Focus on paragraph** / **Focus on sentence** toggles (off by default,
+  persisted as `focusScope` in `interface.json`) that dim text outside the
+  caret's paragraph or sentence to 32% ink while keeping the active sentence
+  or paragraph at full ink. `milly_editor::sentence::around` computes sentence
+  boundaries; the editor sheet skips the scope for single-line fields and
+  partially loaded lines; no file edits or animation. Tests: `milly-editor`
+  sentence 4, `app::tests::focus_mode` 5, `interface::tests` 4, `ui::lint` 4,
+  `milly-i18n` 2, visual regression 86/86 unchanged.
 - **E2 Today panel + API v11 (21.12.2026):** API v11 (ADR-0062, commit
   `0c3dc9b8`) exposes local `today`/`hour` to block and base-view renderers
   and adds `modified_ms` to `NoteEntry` (from filesystem metadata). Native
@@ -24,7 +33,8 @@
   `ui/backlinks` renders the new mode; i18n keys added in `en`/`ru`; snapshots
   use the default visible panel tabs. Tests: `app::tests::panels::path` 2,
   panels 59, appearance tab toggle 1, `ui::lint` 4, `milly-i18n` 2, visual
-  regression 86/86 unchanged. Sentence/paragraph focus remains to do.
+  regression 86/86 unchanged. Paragraph/sentence focus landed in the separate
+  E11 slice above.
 - **E13 extras slice (21.12.2026):** external `milly-extras` pack
   `diagnostics.panel` (commit `1dc86a3`) renders duplicate note names from
   `ctx.notes` in `diagnostics`/`duplicates` fenced blocks with directives,

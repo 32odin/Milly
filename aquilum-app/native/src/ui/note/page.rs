@@ -15,7 +15,7 @@ use super::focus_nav::{self, FocusNav, FocusNavState, OutlineHeading};
 use super::metadata::metadata_widget;
 use super::title::TitleField;
 use crate::i18n::t;
-use crate::ui::editor::{Mode, TextEditor};
+use crate::ui::editor::{FocusScope, Mode, TextEditor};
 use crate::ui::handle::Handle;
 use crate::ui::icons;
 use crate::ui::keymap::Command;
@@ -49,6 +49,7 @@ pub struct NoteView<'a> {
     pub hero: crate::ui::book::HeroView,
     pub resolver: Option<std::sync::Arc<dyn crate::ui::editor::resolve::Resolver>>,
     pub smart: crate::ui::editor::Smart,
+    pub focus_scope: FocusScope,
     pub wake: std::sync::Arc<dyn Fn() + Send + Sync>,
 }
 
@@ -304,7 +305,8 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         .past_end(size::EDITOR_PADDING_Y + size::EDITOR_SCROLL_PAST_END)
         .with_resolver(view.resolver.clone())
         .with_wake(std::sync::Arc::clone(&view.wake))
-        .with_smart(view.smart);
+        .with_smart(view.smart)
+        .with_focus_scope(view.focus_scope);
     let body_area = if view.source {
         body_area.source()
     } else if view.reading {

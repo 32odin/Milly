@@ -218,6 +218,16 @@ widgets.
   updates the overlay live without closing the menu and shows its percentage
   hint. All preferences persist in `interface.json`; old profiles get the
   default values. The outline hides when the note has no headings.
+- **Paragraph and sentence focus:** two optional, off-by-default reading aids
+  in the note menu (**Focus on paragraph**, **Focus on sentence**) dim the
+  text outside the caret's paragraph or sentence to 32% ink without editing
+  the file or animating (reduced-motion safe). Sentence boundaries come from
+  `milly_editor::sentence::around` (`.`, `!`, `?`, `…` plus trailing
+  terminators/quotes, followed by whitespace or paragraph end); paragraph focus
+  keeps the whole caret line. The active mode shows a check mark; choosing it
+  again or choosing the other mode updates the editor live, and the preference
+  persists in `interface.json` (`focusScope`). It is disabled for single-line
+  fields and skips dimming when the caret line is partially loaded.
 - **Outline heading levels:** the focus-mode outline and the right-panel
   **Outline** tab show a `H1`-`H6` badge (`text::heading_level`,
   `heading_level_style`: 12px medium, 16px line) in a fixed 24px slot before

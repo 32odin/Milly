@@ -63,6 +63,7 @@ pub struct TextEditor {
     pub(super) highlight_preview: Option<HighlightPreview>,
     pub(super) find: find::Find,
     pub(super) smart: Smart,
+    pub(super) focus_scope: crate::ui::editor::FocusScope,
     pub(super) suggest_shown: Option<crate::ui::editor::resolve::Suggestions>,
     pub(super) slash: Option<usize>,
     pub(super) menu: menu::Menu,

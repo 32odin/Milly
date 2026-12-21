@@ -22,8 +22,36 @@ pub use table::{CommandUi, Command as TableCommand};
 pub use embed::media::media_line;
 pub use change::Change;
 pub use widget::{Search, Smart, Status, TextEditor};
+
 #[cfg(any(target_os = "android", test))]
 pub use widget::is_bare_url;
+
+/// Optional dimming of text outside the caret's paragraph or sentence.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FocusScope {
+    #[default]
+    Off,
+    Paragraph,
+    Sentence,
+}
+
+impl FocusScope {
+    pub fn from_key(value: &str) -> Self {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "paragraph" => FocusScope::Paragraph,
+            "sentence" => FocusScope::Sentence,
+            _ => FocusScope::Off,
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            FocusScope::Off => "off",
+            FocusScope::Paragraph => "paragraph",
+            FocusScope::Sentence => "sentence",
+        }
+    }
+}
 
 /// How the note is drawn: live preview, raw Markdown or a read-only render.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

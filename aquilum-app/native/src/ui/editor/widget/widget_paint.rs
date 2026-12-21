@@ -3,8 +3,8 @@ use masonry::core::{PaintCtx, PropertiesRef};
 use masonry::imaging::Painter;
 use masonry::kurbo::RoundedRect;
 use masonry::properties::{ContentColor, SelectionColor};
-use crate::ui::editor::markdown;
-use crate::ui::editor::sheet::{Chrome, Sheet};
+use crate::ui::editor::{FocusScope, markdown};
+use crate::ui::editor::sheet::{Chrome, FocusView, Sheet};
 use super::TextEditor;
 use crate::ui::theme;
 use crate::ui::tokens::size;
@@ -61,8 +61,38 @@ impl TextEditor {
         self.paint_spellcheck(painter, shown, &tm);
     }
 
+    pub(super) fn focus_view(&self) -> Option<FocusView> {
+        if self.focus_scope == FocusScope::Off || self.single_line {
+            return None;
+        }
+        let line = self.doc.at_offset(self.focus);
+        let paragraph = self.doc.paragraph(line);
+        let range = match self.focus_scope {
+            FocusScope::Off => return None,
+            FocusScope::Paragraph => None,
+            FocusScope::Sentence => {
+                let (start, end) = self.doc.loaded_range();
+                if paragraph.start < start || paragraph.end() > end {
+                    None
+                } else {
+                    let local = self.focus.saturating_sub(paragraph.start).min(paragraph.len as usize);
+                    Some(milly_editor::sentence::around(self.doc.slice(paragraph.range()), local))
+                }
+            }
+        };
+        Some(FocusView { line, range })
+    }
+
     pub(super) fn sheet(&self) -> Sheet<'_> {
-        Sheet { doc: &self.doc, shift: self.shift(), width: self.inner_width(), shown: self.painted, chrome: self, guides: self.smart.indent_guides }
+        Sheet {
+            doc: &self.doc,
+            shift: self.shift(),
+            width: self.inner_width(),
+            shown: self.painted,
+            chrome: self,
+            guides: self.smart.indent_guides,
+            focus: self.focus_view(),
+        }
     }
 
     pub(super) fn do_post_paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {

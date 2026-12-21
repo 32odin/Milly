@@ -51,6 +51,7 @@ fn parts(text: &str) -> RootParts<'_> {
             hero: crate::ui::book::HeroView { cover: None, position: 50.0, book: None, viewport: f64::from(H), compact: false },
             resolver: None,
             smart: Default::default(),
+            focus_scope: crate::ui::editor::FocusScope::Off,
             wake: std::sync::Arc::new(|| {}),
         })
         .0

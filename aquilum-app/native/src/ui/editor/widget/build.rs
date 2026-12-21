@@ -64,6 +64,7 @@ impl TextEditor {
             highlight_preview: None,
             find: find::Find::default(),
             smart: Smart::default(),
+            focus_scope: crate::ui::editor::FocusScope::Off,
             suggest_shown: None,
             slash: None,
             menu: Default::default(),
@@ -146,6 +147,11 @@ impl TextEditor {
             self.styles.insert(property);
         }
         self.style = Some(style);
+        self
+    }
+
+    pub fn with_focus_scope(mut self, scope: crate::ui::editor::FocusScope) -> Self {
+        self.focus_scope = scope;
         self
     }
 }
