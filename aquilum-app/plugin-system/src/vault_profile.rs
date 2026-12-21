@@ -47,7 +47,7 @@ pub struct Appearance {
 }
 
 /// Built-ins that stay off until a vault explicitly opts in.
-pub const DEFAULT_OFF: &[&str] = &["milly.speech"];
+pub const DEFAULT_OFF: &[&str] = &["milly.speech", "milly.vim"];
 
 /// Whether `id` is a built-in that is disabled by default.
 pub fn default_off(id: &str) -> bool {
@@ -203,6 +203,7 @@ mod tests {
         assert!(default.plugins.allows("milly.bases"));
         assert!(!default.plugins.allows("milly.hello"));
         assert!(!default.plugins.allows("milly.speech"), "Speech is opt-in by default");
+        assert!(!default.plugins.allows("milly.vim"), "Vim mode is opt-in by default");
         let opted_in = profile(
             r#"
             [plugins]

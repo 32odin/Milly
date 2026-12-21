@@ -43,6 +43,7 @@ mod tabs;
 mod templates;
 mod widths;
 mod update;
+mod vim;
 mod whats_new;
 mod windows;
 mod workspaces;

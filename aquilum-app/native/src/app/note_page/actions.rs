@@ -77,6 +77,9 @@ impl App {
             return Some(Outcome::default());
         }
         if id == ids.body.id() {
+            if let Some(TextAction::VimCommand(command)) = action.downcast_ref::<TextAction>() {
+                return Some(self.vim_command(root, command));
+            }
             let (scroll, body) = (ids.scroll, ids.body);
             match action.downcast_ref::<TextAction>() {
                 Some(TextAction::Page { down, extend }) => {

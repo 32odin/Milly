@@ -73,6 +73,7 @@ impl TextEditor {
             flash: None,
             extra_cursors: Vec::new(),
             wake: None,
+            vim: None,
         }
     }
 
@@ -152,6 +153,11 @@ impl TextEditor {
 
     pub fn with_focus_scope(mut self, scope: crate::ui::editor::FocusScope) -> Self {
         self.focus_scope = scope;
+        self
+    }
+
+    pub fn with_vim(mut self, config: milly_editor::vim::VimConfig) -> Self {
+        self.vim = Some(milly_editor::vim::Vim::new(config));
         self
     }
 }

@@ -50,6 +50,7 @@ pub struct NoteView<'a> {
     pub resolver: Option<std::sync::Arc<dyn crate::ui::editor::resolve::Resolver>>,
     pub smart: crate::ui::editor::Smart,
     pub focus_scope: FocusScope,
+    pub vim: Option<milly_editor::vim::VimConfig>,
     pub wake: std::sync::Arc<dyn Fn() + Send + Sync>,
 }
 
@@ -307,6 +308,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         .with_wake(std::sync::Arc::clone(&view.wake))
         .with_smart(view.smart)
         .with_focus_scope(view.focus_scope);
+    let body_area = if let Some(vim) = view.vim { body_area.with_vim(vim) } else { body_area };
     let body_area = if view.source {
         body_area.source()
     } else if view.reading {

@@ -72,4 +72,5 @@ pub struct TextEditor {
     pub(super) flash: Option<(Range<usize>, std::time::Instant)>,
     pub(super) extra_cursors: Vec<(usize, usize)>,
     pub(super) wake: Option<std::sync::Arc<dyn Fn() + Send + Sync>>,
+    pub(super) vim: Option<milly_editor::vim::Vim>,
 }

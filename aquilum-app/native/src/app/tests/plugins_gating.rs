@@ -61,6 +61,44 @@ fn speech_is_disabled_by_default_and_can_be_opted_in() {
 }
 
 #[test]
+fn vim_mode_is_opt_in_and_edits_through_the_shared_editor() {
+    let mut h = Harness::new();
+    assert!(!h.app.plugin_enabled("milly.vim"), "Vim mode is off by default");
+    assert!(
+        !h.app.plugin_host.commands().list().iter().any(|spec| spec.id.as_str() == "vim.help"),
+        "disabled Vim mode registers no commands"
+    );
+    std::fs::create_dir_all(h.vault.path().join(".milly")).unwrap();
+    std::fs::write(h.vault.path().join(".milly/vimrc"), "set expandtab tabstop=2\n").unwrap();
+    set_plugin(&mut h, "milly.vim", true);
+    assert!(h.app.plugin_enabled("milly.vim"));
+    assert!(
+        h.app.plugin_host.commands().list().iter().any(|spec| spec.id.as_str() == "vim.help"),
+        "enabling Vim mode registers its help command"
+    );
+    let note = h.write_note("mode.md", "hello world\n");
+    h.open(note.clone());
+    h.focus_editor();
+    h.key(Key::Character("w".into()), Modifiers::empty());
+    h.key(Key::Character("d".into()), Modifiers::empty());
+    h.key(Key::Character("a".into()), Modifiers::empty());
+    h.key(Key::Character("w".into()), Modifiers::empty());
+    h.key(Key::Character("i".into()), Modifiers::empty());
+    h.key(Key::Character("X".into()), Modifiers::empty());
+    h.key(Key::Named(NamedKey::Tab), Modifiers::empty());
+    h.escape();
+    h.settle();
+    assert_eq!(h.body_text(), "hello X  \n");
+    h.key(Key::Character(":".into()), Modifiers::empty());
+    h.key(Key::Character("w".into()), Modifiers::empty());
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.save_now();
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    crate::disk::wait();
+    assert_eq!(std::fs::read_to_string(&note).unwrap(), "hello X  \n");
+}
+
+#[test]
 fn disabling_builtin_renderers_stops_rendering_their_blocks() {
     for (id, body) in [
         ("milly.math", "# Formula\n\n$$\nx^2 + y^2 = z^2\n$$\n"),

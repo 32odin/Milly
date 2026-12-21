@@ -93,6 +93,7 @@ pub enum TextAction {
     Edited(Vec<Edit>),
     Outside(Vec<(std::ops::Range<usize>, String)>),
     Entered(String),
+    VimCommand(String),
     Cancelled,
     Page { down: bool, extend: bool },
     Line { down: bool },

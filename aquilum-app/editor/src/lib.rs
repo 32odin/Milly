@@ -17,3 +17,4 @@ pub mod selection;
 pub mod sentence;
 pub mod suggest;
 pub mod table;
+pub mod vim;

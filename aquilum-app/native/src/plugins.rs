@@ -61,6 +61,50 @@ id = "daily.open"
 title = "Daily notes: open today"
 "#;
 
+pub(crate) const VIM_PLUGIN_ID: &str = "milly.vim";
+pub(crate) const VIM_HELP_COMMAND: &str = "vim.help";
+
+pub const VIM_MANIFEST: &str = r#"
+id = "milly.vim"
+name = "Vim mode"
+version = "0.1.0"
+api_version = 1
+description = "Optional modal Vim editing with .milly/vimrc"
+
+[[commands]]
+id = "vim.help"
+title = "Vim: help and key map"
+"#;
+
+pub struct VimMode;
+
+impl Plugin for VimMode {
+    fn id(&self) -> PluginId {
+        PluginId::from(VIM_PLUGIN_ID)
+    }
+
+    fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+        let commands = host
+            .commands()
+            .ok_or_else(|| Error::Activation("host has no commands".into()))?;
+        commands.register(
+            CommandSpec::new(VIM_HELP_COMMAND, "Vim: help and key map"),
+            Box::new(run_vim_help),
+        );
+        Ok(())
+    }
+}
+
+fn run_vim_help(_host: &mut dyn Host) -> Result<CommandResult, Error> {
+    Ok(CommandResult::message(
+        "Vim mode: hjkl/w/b/e motions, d/c/y + motions and text objects (iw/aw/quotes/brackets/paragraphs), v/V visual, registers, q/@ macros, . repeat, / ? n N search, :w/:q/:wq. Configure set options and nnoremap/inoremap in .milly/vimrc.",
+    ))
+}
+
+pub fn vim_manifest() -> Manifest {
+    Manifest::parse(VIM_MANIFEST).expect("vim manifest")
+}
+
 pub struct MillyCore;
 
 impl Plugin for MillyCore {
@@ -144,6 +188,7 @@ fn builtin_manifests() -> Vec<Manifest> {
         milly_plugin_speech::manifest(),
         milly_plugin_books::manifest(),
         milly_plugin_canvas::manifest(),
+        vim_manifest(),
     ]
 }
 
@@ -172,6 +217,7 @@ pub fn register_builtins(
     add(registry, profile.allows("milly.speech"), milly_plugin_speech::manifest(), Box::new(milly_plugin_speech::Speech));
     add(registry, profile.allows("milly.books"), milly_plugin_books::manifest(), Box::new(milly_plugin_books::Books));
     add(registry, profile.allows("milly.canvas"), milly_plugin_canvas::manifest(), Box::new(milly_plugin_canvas::CanvasPlugin));
+    add(registry, profile.allows(VIM_PLUGIN_ID), vim_manifest(), Box::new(VimMode));
 }
 
 /// Build built-ins plus vault/dev Lua packs through `milly-plugin-system`,

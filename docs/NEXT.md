@@ -5,6 +5,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E5 Vim mode (21.12.2026): added optional built-in plugin `milly.vim`
+  (disabled by default like Speech) and pure modal engine
+  `milly-editor::vim` with Normal/Insert/Visual/VisualLine/Command/Search
+  modes, counts, hjkl/word/line/document/find/bracket/paragraph motions,
+  operators `d/c/y`, text objects, registers, macros (`q`/`@`), `.` repeat,
+  undo/redo, literal `/ ? n N` search, `:w/:q/:wq/:q!` and a safe
+  `.milly/vimrc` subset (`set tabstop/shiftwidth/expandtab/ignorecase`,
+  `noremap`/`nnoremap`/`inoremap`). Native wires the engine into `TextEditor`
+  without changing single-line or table-cell inputs and routes `:w/:q` through
+  the normal note tab/save path. Docs: `docs/VIM.md`. Tests: `milly-editor`
+  vim 4, `aquilum-native` vim mode app test, plugin gating/builtin tests;
+  `milly-vim` remains an optional plugin, not a Lua pack or new API.
+  Remaining roadmap items: E6, E8, E9.
 - E7 FSRS cards (21.12.2026): added API v13 (ADR-0064) with host-handled
   `review:<path>|<again|hard|good|easy|1..4>` and `undo:fsrs` fenced-block
   hits. `aquilum-core::fsrs` implements FSRS-4.5 scheduling with default
@@ -19,7 +32,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   25, native scene hit + card review app tests, local kernel Lua smoke (queue,
   review/open/undo hits, limits, empty state); extras validation 12 plugins/8
   themes/5 presets, tooling tests 23, deterministic
-  `fsrs.panel-0.1.0.millypack`. Remaining roadmap items: E5, E6, E8, E9.
+  `fsrs.panel-0.1.0.millypack`.
 - E3 Inbox triage complete (21.12.2026): API v12 (ADR-0063) adds host-handled
   fenced-block triage hits (`move:<path>|<folder>`, `tag:<path>|<tag>`,
   `new:<folder>`, `undo:inbox`) plus `aquilum-core::inbox` validation/tagging

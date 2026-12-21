@@ -689,7 +689,14 @@ first-party.
   `RenderContext`, Lua block-needs `ctx.tasks`/`ctx.dataview`, scene `hits`
   и `task:<path>|<line>` в fenced-блоках. Если новому паку не хватит
   Lua/Scene API — тогда отдельный маленький срез расширения API с ADR.
-- **Уже в плане:** E5, E6, E8, E9. E7 закрыт: API v13 (ADR-0064) добавил
+- **Уже в плане:** E6, E8, E9. E5 закрыт: встроенный `milly.vim` (выключен
+  по умолчанию) и чистое ядро `milly-editor::vim` добавляют модальное
+  редактирование (Normal/Insert/Visual/VisualLine/Command/Search, движения,
+  операторы `d/c/y`, текстовые объекты, регистры, макросы `q`/`@`, `.`,
+  undo/redo, поиск `/ ? n N`, `:w/:q/:wq/:q!` и безопасный `.milly/vimrc` с
+  `set`/`noremap`/`nnoremap`/`inoremap`); адаптер в `TextEditor` сохраняет
+  live preview, таблицы и однострочные поля, см. `docs/VIM.md`. E7 закрыт:
+  API v13 (ADR-0064) добавил
   `review:`/`undo:fsrs`, ядро `aquilum-core::fsrs` считает FSRS-4.5 и правит
   frontmatter карточек, а пак `fsrs.panel` (`milly-extras` `de66765`) рисует
   очередь повторений с лимитами, статистикой и оценками; карточки остаются
@@ -729,7 +736,7 @@ first-party.
   областью (`.milly/snippets/*.css` и read-only `.obsidian/snippets/*.css`,
   только поддерживаемые цветовые переменные, переключатели в
   Settings -> Appearance, `appearance.snippets` в `vault.toml`, live-reload).
-  Из оставшегося плана: E5, E6, E8, E9; E1, E3, E4, E7, E12 и E13 (включая
+  Из оставшегося плана: E6, E8, E9; E1, E3, E4, E5, E7, E12 и E13 (включая
   CSS-сниппеты) закрыты.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,

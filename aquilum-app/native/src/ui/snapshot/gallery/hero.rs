@@ -38,6 +38,7 @@ pub(super) fn snapshots(scene: &Scene) {
             resolver: None,
             smart: Default::default(),
             focus_scope: crate::ui::editor::FocusScope::Off,
+            vim: None,
             wake: std::sync::Arc::new(|| {}),
         });
         p.note = page.erased();

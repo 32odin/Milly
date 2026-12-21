@@ -52,6 +52,7 @@ fn parts(text: &str) -> RootParts<'_> {
             resolver: None,
             smart: Default::default(),
             focus_scope: crate::ui::editor::FocusScope::Off,
+            vim: None,
             wake: std::sync::Arc::new(|| {}),
         })
         .0

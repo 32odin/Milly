@@ -94,6 +94,7 @@ impl App {
             hero: self.hero_view(),
             smart: crate::ui::editor::Smart::from_config(&config),
             focus_scope: self.interface.focus_scope(),
+            vim: self.vim_config(),
             wake: std::sync::Arc::clone(&self.workspace.wake),
         };
         self.hero_shown = Some(self.hero_key());

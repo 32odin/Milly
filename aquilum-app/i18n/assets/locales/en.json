@@ -634,7 +634,9 @@
         "books": "Reader",
         "booksDesc": "Reads books and supported document formats inside Milly.",
         "canvas": "Canvas",
-        "canvasDesc": "Opens JSON Canvas .canvas boards and edits nodes, edges and note cards."
+        "canvasDesc": "Opens JSON Canvas .canvas boards and edits nodes, edges and note cards.",
+        "vim": "Vim mode",
+        "vimDesc": "Optional modal Vim editing with motions, operators, registers, macros and .milly/vimrc."
       },
       "settingsSection": "All plugin settings",
       "installedSection": "Installed plugins",

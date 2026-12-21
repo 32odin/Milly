@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **E5 Vim mode (21.12.2026):** optional built-in plugin `milly.vim` (off by
+  default) adds modal editing through a pure `milly-editor::vim` engine:
+  Normal/Insert/Visual/VisualLine/Command/Search modes, counts, motions,
+  `d/c/y` operators and text objects, registers, macros, `.` repeat,
+  undo/redo, literal search, `:w/:q/:wq/:q!` and safe `.milly/vimrc` parsing.
+  Native `TextEditor` adapts the engine to the existing document/history; live
+  preview and table-cell/single-line inputs stay untouched. Docs:
+  `docs/VIM.md`. Tests: `milly-editor` vim 4, `aquilum-native` vim mode app
+  test, plugin gating/builtin tests.
 - **E7 FSRS cards (21.12.2026):** API v13 (ADR-0064) adds fenced-block
   `review:<path>|<again|hard|good|easy|1..4>` and `undo:fsrs` hits.
   `aquilum-core::fsrs` owns FSRS-4.5 weights/scheduling, local date math and

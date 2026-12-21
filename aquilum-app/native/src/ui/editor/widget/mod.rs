@@ -83,6 +83,7 @@ mod suggest;
 mod table;
 #[cfg(test)]
 mod testing;
+mod vim;
 mod widget_events;
 mod widget_impl;
 mod widget_layout;

@@ -690,6 +690,10 @@ fn builtin_text(id: &str, name: &str, description: &str) -> (String, String) {
             "settings.plugins.builtinPage.canvas",
             "settings.plugins.builtinPage.canvasDesc",
         ),
+        "milly.vim" => (
+            "settings.plugins.builtinPage.vim",
+            "settings.plugins.builtinPage.vimDesc",
+        ),
         _ => return (name.to_owned(), description.to_owned()),
     };
     (t(name_key), t(description_key))

@@ -7,6 +7,9 @@ impl TextEditor {
         if event.state != KeyState::Down || self.compose.is_some() {
             return;
         }
+        if self.vim_keyboard(ctx, event) {
+            return;
+        }
         if self.highlight_session.as_ref().is_some_and(|session| !session.opened)
             && !matches!(&event.key, Key::Character(text) if text == "=")
         {
