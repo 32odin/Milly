@@ -1,5 +1,34 @@
 use super::*;
 
+const SEMANTIC_MODEL: &str = r#"{
+    "name": "fixture",
+    "dimensions": 4,
+    "vectors": {
+        "garden": [0, 0, 0, 1],
+        "tea": [0, 0, 1, 0],
+        "rust": [1, 0, 0, 0]
+    }
+}"#;
+
+fn install_semantic(h: &Harness, build_index: bool) {
+    let data = h.app.workspace.data_dir.as_path();
+    let source = data.join("semantic-test-model.json");
+    std::fs::write(&source, SEMANTIC_MODEL).unwrap();
+    aquilum_core::semantic::install_model(data, &source).unwrap();
+    if build_index {
+        let model = aquilum_core::semantic::Model::from_text(SEMANTIC_MODEL).unwrap();
+        aquilum_core::semantic::rebuild_index(data, &h.vault_root(), &model).unwrap();
+    }
+}
+
+fn toggle_search(h: &mut Harness, id: impl FnOnce(&crate::app::search::SearchState) -> masonry::core::WidgetId) {
+    let toggle = match &h.app.popup {
+        Some(Popup::Search(state)) => id(state),
+        _ => panic!("поиск не открыт"),
+    };
+    h.act(toggle, crate::ui::widgets::Pressed);
+}
+
 impl Harness {
     pub(super) fn type_search(&mut self, text: &str) {
         let field = match &self.app.popup {
@@ -190,4 +219,95 @@ fn an_invalid_regex_is_reported() {
         }),
         "некорректный шаблон должен перевести поиск в ошибку"
     );
+}
+
+#[test]
+fn semantic_search_explains_missing_model_and_index_then_opens_fragment() {
+    let mut h = Harness::new();
+    let note = h.write_note(
+        "Сад.md",
+        "# Сад\n\nПервая строка\n\nВторая строка про garden и чай\n",
+    );
+    h.app.open_search(&mut h.root);
+    toggle_search(&mut h, |state| state.semantic_toggle_id());
+    h.type_search("garden");
+    assert!(
+        wait_until(250, 20, || {
+            h.app.on_core_events(&mut h.root);
+            matches!(&h.app.popup, Some(Popup::Search(state)) if state.problem() == Some("model"))
+        }),
+        "отсутствие семантической модели должно показывать подсказку"
+    );
+
+    install_semantic(&h, false);
+    h.type_search("garden");
+    assert!(
+        wait_until(250, 20, || {
+            h.app.on_core_events(&mut h.root);
+            matches!(&h.app.popup, Some(Popup::Search(state)) if state.problem() == Some("index"))
+        }),
+        "отсутствие семантического индекса должно показывать подсказку"
+    );
+
+    install_semantic(&h, true);
+    h.type_search("garden");
+    assert_eq!(h.wait_results(1), 1);
+    let (selected, flags, offset) = match &h.app.popup {
+        Some(Popup::Search(state)) => (state.selected_path(), state.selected_flags(), state.selected_offset()),
+        _ => panic!("поиск не открыт"),
+    };
+    assert_eq!(selected, note);
+    assert_eq!(flags, (true, false));
+    let text = std::fs::read_to_string(&note).unwrap();
+    let target = text.find("Вторая строка").unwrap();
+    let expected = text[..target].encode_utf16().count();
+    assert_eq!(offset, expected, "семантический результат хранит смещение фрагмента");
+
+    h.app.search_key(&mut h.root, &Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.parked();
+    assert_eq!(caret(&h), target, "семантический результат открывает фрагмент");
+}
+
+#[test]
+fn search_modes_switch_exclusively() {
+    let mut h = Harness::new();
+    h.write_note("Сад.md", "garden в заметке");
+    h.app.open_search(&mut h.root);
+    toggle_search(&mut h, |state| state.semantic_toggle_id());
+    h.type_search("garden");
+    assert!(wait_until(250, 20, || {
+        h.app.on_core_events(&mut h.root);
+        matches!(&h.app.popup, Some(Popup::Search(state)) if state.problem() == Some("model"))
+    }));
+    toggle_search(&mut h, |state| state.toggle_id());
+    h.type_search("garden");
+    assert_eq!(h.wait_results(1), 1);
+    assert!(matches!(&h.app.popup, Some(Popup::Search(state)) if state.problem().is_none() && !state.failed()));
+}
+
+#[test]
+fn hybrid_search_merges_fts_and_semantic_fragments() {
+    let mut h = Harness::new();
+    let note = h.write_note("Сад.md", "# Сад\n\nВторая строка про garden и чай\n");
+    h.write_note("Текст.md", "garden в обычной заметке");
+    h.wait_indexed(3);
+    install_semantic(&h, true);
+    h.app.open_search(&mut h.root);
+    toggle_search(&mut h, |state| state.hybrid_toggle_id());
+    h.type_search("garden");
+    assert_eq!(h.wait_results(2), 2, "гибрид сохраняет текстовый результат и семантический фрагмент");
+    let (selected, flags, offset) = match &h.app.popup {
+        Some(Popup::Search(state)) => (state.selected_path(), state.selected_flags(), state.selected_offset()),
+        _ => panic!("поиск не открыт"),
+    };
+    assert_eq!(selected, note);
+    assert_eq!(flags, (true, true));
+    let text = std::fs::read_to_string(&note).unwrap();
+    let target = text.find("Вторая строка").unwrap();
+    let expected = text[..target].encode_utf16().count();
+    assert_eq!(offset, expected);
+
+    h.app.search_key(&mut h.root, &Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.parked();
+    assert_eq!(caret(&h), target);
 }

@@ -2,6 +2,7 @@ mod input;
 mod query;
 mod regex;
 mod render;
+mod semantic;
 mod worker;
 
 use std::sync::Arc;
@@ -26,6 +27,40 @@ use crate::ui::widgets::Slot;
 pub(super) use worker::Found;
 pub(in crate::app) use input::{card_pick, lookup_field_action, picker_command, CardPick, PickerCommand};
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SearchMode {
+    Lexical,
+    Regex,
+    Semantic,
+    Hybrid,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum SemanticProblem {
+    ModelMissing,
+    IndexMissing,
+    IndexMismatch,
+    Unavailable(String),
+}
+
+pub(super) struct SearchRow {
+    pub(super) result: SearchResult,
+    pub(super) line: Option<usize>,
+    pub(super) semantic: bool,
+    pub(super) lexical: bool,
+}
+
+pub(super) struct Answer {
+    pub(super) rows: Vec<SearchRow>,
+    pub(super) terms: Vec<String>,
+    pub(super) status: SearchIndexStatus,
+}
+
+pub(super) enum Failure {
+    Lexical(String),
+    Semantic(SemanticProblem),
+}
+
 pub(super) struct SearchState {
     pub(super) layer: WidgetId,
     close: WidgetId,
@@ -35,13 +70,16 @@ pub(super) struct SearchState {
     body: Handle<Slot>,
     list: Option<Handle<ScrollArea<Flex>>>,
     query: String,
-    regex: bool,
+    mode: SearchMode,
     regex_toggle: WidgetId,
+    semantic_toggle: WidgetId,
+    hybrid_toggle: WidgetId,
     worker: worker::Worker,
-    results: Vec<SearchResult>,
+    rows: Vec<SearchRow>,
     terms: Vec<String>,
     status: Option<SearchIndexStatus>,
     failed: bool,
+    semantic_problem: Option<SemanticProblem>,
     selected: usize,
     refreshed: bool,
     cards: Vec<WidgetId>,
@@ -54,7 +92,7 @@ impl SearchState {
     }
 
     pub fn result_count(&self) -> usize {
-        self.results.len()
+        self.rows.len()
     }
 
     pub fn failed(&self) -> bool {
@@ -62,23 +100,43 @@ impl SearchState {
     }
 
     pub fn selected_path(&self) -> std::path::PathBuf {
-        std::path::PathBuf::from(&self.results[self.selected].path)
+        std::path::PathBuf::from(&self.rows[self.selected].result.path)
+    }
+
+    pub fn selected_offset(&self) -> usize {
+        self.rows[self.selected].result.match_offset
+    }
+
+    pub fn selected_flags(&self) -> (bool, bool) {
+        let row = &self.rows[self.selected];
+        (row.semantic, row.lexical)
     }
 
     pub fn toggle_id(&self) -> WidgetId {
         self.regex_toggle
     }
 
+    pub fn semantic_toggle_id(&self) -> WidgetId {
+        self.semantic_toggle
+    }
+
+    pub fn hybrid_toggle_id(&self) -> WidgetId {
+        self.hybrid_toggle
+    }
+
+    pub fn problem(&self) -> Option<&'static str> {
+        match &self.semantic_problem {
+            Some(SemanticProblem::ModelMissing) => Some("model"),
+            Some(SemanticProblem::IndexMissing) => Some("index"),
+            Some(SemanticProblem::IndexMismatch) => Some("mismatch"),
+            Some(SemanticProblem::Unavailable(_)) => Some("unavailable"),
+            None => None,
+        }
+    }
+
     #[cfg(feature = "memory-probe")]
     pub fn generation(&self) -> u64 {
         self.worker.current()
-    }
-}
-
-#[cfg(all(test, feature = "memory-probe"))]
-impl Found {
-    pub fn generation(&self) -> u64 {
-        self.generation
     }
 }
 
@@ -126,7 +184,7 @@ impl App {
             .and_then(|scope| scope.file_name())
             .map(|name| t_with("search.inScope", &[("name", &name.to_string_lossy())]))
             .unwrap_or_else(|| t("search.title"));
-        let search_box = search::search_box_regex("", false);
+        let search_box = search::search_box_modes("", false, false, false);
         let (footer, close) = search::footer();
         let (layer, body) = lookup_shell(root, search_box.widget, search_box.field.id(), footer, &title);
         let status = scope.as_ref().map(|w| self.workspace.core.search.status(Some(&w.to_string_lossy())));
@@ -139,13 +197,16 @@ impl App {
             body,
             list: None,
             query: String::new(),
-            regex: false,
+            mode: SearchMode::Lexical,
             regex_toggle: search_box.regex.expect("search box has a regex toggle"),
+            semantic_toggle: search_box.semantic.expect("search box has a semantic toggle"),
+            hybrid_toggle: search_box.hybrid.expect("search box has a hybrid toggle"),
             worker: worker::Worker::spawn(Arc::clone(&self.workspace.core), self.search_tx.clone(), Arc::clone(&self.workspace.wake)),
-            results: Vec::new(),
+            rows: Vec::new(),
             terms: Vec::new(),
             status,
             failed: false,
+            semantic_problem: None,
             selected: 0,
             refreshed: false,
             cards: Vec::new(),

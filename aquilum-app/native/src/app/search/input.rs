@@ -5,7 +5,7 @@ use masonry::core::keyboard::{Key, Modifiers};
 use crate::ui::keymap::{self, Command, Scope};
 use masonry::core::{ErasedAction, WidgetId};
 
-use super::{App, Popup, select_card};
+use super::{App, Popup, SearchMode, select_card};
 use crate::app::Outcome;
 use crate::app::tabs::open::Reveal;
 use crate::ui::editor::{TextAction, TextEditor};
@@ -21,12 +21,25 @@ impl App {
 
     fn open_selected(&mut self, root: &mut RenderRoot, new_tab: bool) -> Outcome {
         let Some(Popup::Search(state)) = &self.popup else { return Outcome::default() };
-        let Some(result) = state.results.get(state.selected) else { return Outcome::default() };
-        let path = PathBuf::from(&result.path);
-        let offset = result.match_offset;
+        let Some(row) = state.rows.get(state.selected) else { return Outcome::default() };
+        let path = PathBuf::from(&row.result.path);
+        let offset = row.result.match_offset;
         self.close_lookup(root);
         let title = self.open_at(root, path, new_tab, Some(Reveal::At(offset)));
         Outcome { title, ..Outcome::default() }
+    }
+
+    fn apply_search_mode(&mut self, root: &mut RenderRoot, mode: SearchMode) {
+        let Some(Popup::Search(state)) = &mut self.popup else { return };
+        state.mode = mode;
+        let toggles = [
+            (state.regex_toggle, SearchMode::Regex),
+            (state.semantic_toggle, SearchMode::Semantic),
+            (state.hybrid_toggle, SearchMode::Hybrid),
+        ];
+        for (id, toggle_mode) in toggles {
+            root.edit_widget(id, |mut button| TextButton::set_pressed(&mut button.downcast(), mode == toggle_mode));
+        }
     }
 
     fn create_from_query(&mut self, root: &mut RenderRoot) -> Outcome {
@@ -60,18 +73,26 @@ impl App {
     pub(in crate::app) fn on_search_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Outcome {
         let Some(Popup::Search(state)) = &self.popup else { return Outcome::default() };
         let (field, clear, cards) = (state.field, state.clear, state.cards.clone());
-        let (toggle, query, regex_mode) = (state.regex_toggle, state.query.clone(), state.regex);
+        let (regex_toggle, semantic_toggle, hybrid_toggle) = (state.regex_toggle, state.semantic_toggle, state.hybrid_toggle);
+        let (query, mode) = (state.query.clone(), state.mode);
         if lookup_field_action(id, action, &field, &clear, root, |root, text| self.query_changed(root, text)) {
             return Outcome::default();
         }
-        if id == toggle && action.downcast_ref::<Pressed>().is_some() {
-            let regex = !regex_mode;
-            if let Some(Popup::Search(state)) = &mut self.popup {
-                state.regex = regex;
+        let next = if id == regex_toggle {
+            Some(if mode == SearchMode::Regex { SearchMode::Lexical } else { SearchMode::Regex })
+        } else if id == semantic_toggle {
+            Some(if mode == SearchMode::Semantic { SearchMode::Lexical } else { SearchMode::Semantic })
+        } else if id == hybrid_toggle {
+            Some(if mode == SearchMode::Hybrid { SearchMode::Lexical } else { SearchMode::Hybrid })
+        } else {
+            None
+        };
+        if let Some(next) = next {
+            if action.downcast_ref::<Pressed>().is_some() {
+                self.apply_search_mode(root, next);
+                root.focus_on(Some(field.id()));
+                self.query_changed(root, query);
             }
-            root.edit_widget(toggle, |mut button| TextButton::set_pressed(&mut button.downcast(), regex));
-            root.focus_on(Some(field.id()));
-            self.query_changed(root, query);
             return Outcome::default();
         }
         let Some(pick) = card_pick(&cards, id, action) else { return Outcome::default() };

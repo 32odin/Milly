@@ -68,12 +68,29 @@ milly-cli --vault ./vault --data-dir ./data semantic search "rust search" --hybr
   so a UI/agent can jump to the exact fragment.
 - `--hybrid` runs the existing Tantivy FTS query, keeps semantic fragments and
   lexical-only results, boosts paths found by both and annotates each hit with
-  `semantic`/`lexical` flags. This is a local re-rank; FTS behavior and the
-  search popup are unchanged.
+  `semantic`/`lexical` flags. This is a local re-rank.
 - No network code is used by semantic search; downloading or choosing a model
   is a separate user action.
+
+## Search popup modes
+
+The app search popup (`Ctrl/Cmd+O`) keeps its normal FTS and `Regex` modes and
+adds `Semantic` and `Hybrid` toggles. All modes are mutually exclusive.
+
+- `Semantic` shows cosine-ranked fragments with their heading/excerpt and line
+  label; opening a result jumps to the fragment start in the note.
+- `Hybrid` merges FTS results with semantic fragments, labels each row as
+  `semantic`, `text` or `semantic + text`, and opens the source fragment.
+- Missing model, missing index and a model/index hash mismatch render explicit
+  guidance in the popup (model path and the `milly-cli semantic ...` commands)
+  instead of an empty result list. Other read failures show the reason.
+- Installing a model and rebuilding the index still uses the CLI commands
+  above; the app only reads `<app-data>/semantic/model.json` and
+  `<app-data>/semantic/index.json` in this slice. No model is bundled and no
+  network access is used.
 
 ## Tests
 
 - `cargo test -p aquilum-core --lib semantic`
 - `cargo test -p milly-cli --locked semantic`
+- `cargo test -p aquilum-native --lib panels::search`

@@ -9,17 +9,19 @@ use aquilum_core::search::models::SearchResponse;
 use aquilum_core::search::query::Request;
 use aquilum_core::text::cancel::{Cancel, Generation};
 
+use super::{Answer, Failure, SearchMode, SearchRow};
+
 const TYPING_DELAY: Duration = Duration::from_millis(70);
 
 pub(in crate::app) struct Found {
     pub(super) generation: u64,
-    pub(super) response: Result<SearchResponse, String>,
+    pub(super) response: Result<Answer, Failure>,
 }
 
 struct Ask {
     workspace: PathBuf,
     query: String,
-    regex: bool,
+    mode: SearchMode,
     cancel: Cancel,
 }
 
@@ -38,9 +40,9 @@ impl Worker {
         Self { asks, generation: Generation::default() }
     }
 
-    pub(super) fn ask(&self, workspace: PathBuf, query: String, regex: bool) {
+    pub(super) fn ask(&self, workspace: PathBuf, query: String, mode: SearchMode) {
         let cancel = self.generation.next();
-        let _ = self.asks.send(Ask { workspace, query, regex, cancel });
+        let _ = self.asks.send(Ask { workspace, query, mode, cancel });
     }
 
     pub(super) fn stop(&self) {
@@ -68,25 +70,54 @@ fn latest(inbox: &Receiver<Ask>, mut ask: Ask) -> Option<Ask> {
     }
 }
 
+fn lexical(core: &Core, ask: &Ask) -> Result<SearchResponse, SearchError> {
+    let request = Request { cancel: ask.cancel.clone(), ..Request::new(&ask.query) };
+    core.search.search(&ask.workspace.to_string_lossy(), &request)
+}
+
+fn answer(response: SearchResponse) -> Answer {
+    let SearchResponse { query_terms, results, status, .. } = response;
+    let rows = results
+        .into_iter()
+        .map(|result| SearchRow { result, line: None, semantic: false, lexical: true })
+        .collect();
+    Answer { rows, terms: query_terms, status }
+}
+
 fn serve(core: &Core, inbox: &Receiver<Ask>, found: &Sender<Found>, wake: &(dyn Fn() + Send + Sync)) {
     while let Ok(first) = inbox.recv() {
         let Some(ask) = latest(inbox, first) else { return };
-        let response = if ask.regex {
-            super::regex::search(&ask.workspace, &ask.query, &ask.cancel)
-        } else {
-            let request = Request { cancel: ask.cancel.clone(), ..Request::new(&ask.query) };
-            core.search.search(&ask.workspace.to_string_lossy(), &request)
-        };
-        let response = match response {
-            Err(SearchError::Cancelled) => continue,
-            response => response.map_err(|e| format!("{e:?}")),
+        let result = match ask.mode {
+            SearchMode::Regex => match super::regex::search(&ask.workspace, &ask.query, &ask.cancel) {
+                Ok(response) => Ok(answer(response)),
+                Err(SearchError::Cancelled) => continue,
+                Err(error) => Err(Failure::Lexical(format!("{error:?}"))),
+            },
+            SearchMode::Lexical => match lexical(core, &ask) {
+                Ok(response) => Ok(answer(response)),
+                Err(SearchError::Cancelled) => continue,
+                Err(error) => Err(Failure::Lexical(format!("{error:?}"))),
+            },
+            SearchMode::Semantic => super::semantic::search(core, &ask.workspace, &ask.query, None),
+            SearchMode::Hybrid => match lexical(core, &ask) {
+                Ok(lexical) => super::semantic::search(core, &ask.workspace, &ask.query, Some(lexical)),
+                Err(SearchError::Cancelled) => continue,
+                Err(error) => Err(Failure::Lexical(format!("{error:?}"))),
+            },
         };
         if ask.cancel.is_cancelled() {
             continue;
         }
-        if found.send(Found { generation: ask.cancel.generation(), response }).is_err() {
+        if found.send(Found { generation: ask.cancel.generation(), response: result }).is_err() {
             return;
         }
         wake();
+    }
+}
+
+#[cfg(all(test, feature = "memory-probe"))]
+impl Found {
+    pub fn generation(&self) -> u64 {
+        self.generation
     }
 }

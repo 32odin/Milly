@@ -84,6 +84,8 @@ pub struct SearchBox {
     pub placeholder: Handle<Placeholder>,
     pub clear: Handle<IconButton>,
     pub regex: Option<WidgetId>,
+    pub semantic: Option<WidgetId>,
+    pub hybrid: Option<WidgetId>,
 }
 
 pub fn field(query: &str, hint: String, height: f64) -> (NewWidget<Placeholder>, Handle<TextEditor>, Handle<Placeholder>) {
@@ -173,29 +175,68 @@ pub fn menu_box(hint: String) -> FindBox {
 }
 
 pub fn search_box_with(query: &str, hint: String) -> SearchBox {
-    search_box_impl(query, hint, None)
+    search_box_impl(query, hint, None, None)
 }
 
 pub fn search_box_with_regex(query: &str, hint: String, regex: bool) -> SearchBox {
-    search_box_impl(query, hint, Some(regex))
+    search_box_impl(query, hint, Some(regex), None)
 }
 
-pub fn search_box_regex(query: &str, regex: bool) -> SearchBox {
-    search_box_with_regex(query, t("search.title"), regex)
+pub fn search_box_modes(query: &str, regex: bool, semantic: bool, hybrid: bool) -> SearchBox {
+    search_box_impl(query, t("search.title"), Some(regex), Some((semantic, hybrid)))
 }
 
-fn search_box_impl(query: &str, hint: String, regex: Option<bool>) -> SearchBox {
+fn search_box_impl(query: &str, hint: String, regex: Option<bool>, modes: Option<(bool, bool)>) -> SearchBox {
     let clear = NewWidget::new(IconButton::new(icons::X, t("search.clear")));
     let clear_handle = Handle::of(&clear);
-    let toggle = regex.map(|regex| {
+    let mut buttons = Vec::new();
+    let regex_id = regex.map(|regex| {
         let button = NewWidget::new(TextButton::new(t("search.regex"), Variant::Secondary).pressed(regex));
         let id = button.id();
-        (button, id)
+        buttons.push(button.erased());
+        id
     });
-    let (extra, regex_id) = match toggle {
-        Some((button, id)) => (Some(button.erased()), Some(id)),
+    let (semantic_id, hybrid_id) = match modes {
+        Some((semantic, hybrid)) => {
+            let semantic = NewWidget::new(TextButton::new(t("search.semantic"), Variant::Secondary).pressed(semantic));
+            let semantic_id = semantic.id();
+            buttons.push(semantic.erased());
+            let hybrid = NewWidget::new(TextButton::new(t("search.hybrid"), Variant::Secondary).pressed(hybrid));
+            let hybrid_id = hybrid.id();
+            buttons.push(hybrid.erased());
+            (Some(semantic_id), Some(hybrid_id))
+        }
         None => (None, None),
     };
+    let has_buttons = !buttons.is_empty();
+    let mut bar = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
+    for button in buttons {
+        bar = bar.with_fixed(button);
+    }
+    let extra = if modes.is_some() && has_buttons {
+        let modes = NewWidget::new(bar).with_props(
+            PropertySet::new()
+                .with(Gap::new(Length::px(size::SPACE_6)))
+                .with(Padding {
+                    top: Length::ZERO,
+                    bottom: Length::px(size::SPACE_8),
+                    left: Length::px(size::SPACE_16),
+                    right: Length::px(size::SPACE_16),
+                }),
+        );
+        let FindBox { widget, field, placeholder } = row(query, hint, Some(clear), None, (size::SEARCH_BOX_HEIGHT, size::SPACE_16), false);
+        let widget = NewWidget::new(
+            Flex::column()
+                .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                .with_fixed(widget)
+                .with_fixed(modes),
+        );
+        return SearchBox { widget, field, placeholder, clear: clear_handle, regex: regex_id, semantic: semantic_id, hybrid: hybrid_id };
+    } else if !has_buttons {
+        None
+    } else {
+        Some(NewWidget::new(bar).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_6)))).erased())
+    };
     let FindBox { widget, field, placeholder } = row(query, hint, Some(clear), extra, (size::SEARCH_BOX_HEIGHT, size::SPACE_16), false);
-    SearchBox { widget, field, placeholder, clear: clear_handle, regex: regex_id }
+    SearchBox { widget, field, placeholder, clear: clear_handle, regex: regex_id, semantic: semantic_id, hybrid: hybrid_id }
 }

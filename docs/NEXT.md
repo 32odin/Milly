@@ -5,6 +5,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E8 semantic search UI (22.12.2026): the search popup now has mutually
+  exclusive `Semantic` and `Hybrid` toggles alongside normal FTS and `Regex`.
+  The worker loads the optional local model/index, resolves semantic chunk
+  paths against the index root and current scope, converts 1-based fragment
+  lines to UTF-16 reveal offsets so opening a result jumps to the fragment,
+  and merges hybrid rows with source labels (`semantic`, `text`,
+  `semantic + text`). Empty states explain a missing model, missing index or
+  model/index mismatch with the model path and `milly-cli semantic` hints.
+  Normal search results are unchanged. Docs: `docs/SEMANTIC.md`. Tests:
+  `aquilum-native` `panels::search` 10 (semantic hints/model/index, fragment
+  navigation, hybrid merge, mode exclusivity), `app::search::semantic` 1.
 - Localization abstraction (21.12.2026): completed BACKLOG §9 slices 1–2
   (ADR-0066). `milly-i18n` now owns `Language`/`Locale` metadata (BCP-47
   tags, native names, `ltr`/`rtl`, plural rule, `NumberFormat`, speech flag,

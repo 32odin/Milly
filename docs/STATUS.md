@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **E8 semantic search UI (22.12.2026):** the search popup gained mutually
+  exclusive `Semantic` and `Hybrid` modes alongside FTS and `Regex`. Native
+  workers search the optional local model/index, resolve chunk paths in the
+  current scope, convert fragment lines to UTF-16 offsets for opening the
+  exact note fragment, and label hybrid rows. Missing model/index/mismatch
+  states show explicit hints with the model path and CLI commands. Tests:
+  `aquilum-native` `panels::search` 10, `app::search::semantic` 1; normal
+  search paths remain unchanged.
 - **Localization metadata and locale fallback (21.12.2026):** completed
   BACKLOG §9 slices 1–2 (ADR-0066). `milly-i18n` stores `Language` metadata
   (BCP-47 code, names, `ltr`/`rtl`, plural rule, number separators, speech
