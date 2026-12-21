@@ -1,0 +1,26 @@
+[package]
+name = "milly-cli"
+version = "0.5.2"
+description = "Companion CLI for Milly: search, append, export, open notes and inspect plugins without the UI"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[[bin]]
+name = "milly-cli"
+path = "src/main.rs"
+
+[dependencies]
+aquilum-core = { path = "../core" }
+milly-export = { path = "../export" }
+milly-i18n = { path = "../i18n" }
+serde_json = "1"
+toml.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

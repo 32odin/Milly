@@ -6,6 +6,20 @@
 
 ## Where we are
 
+- **E12 companion CLI + agent skill (21.12.2026):** new workspace crate
+  `milly-cli` (`aquilum-app/cli`, binary `milly-cli`, excluded from default
+  GUI build) exposes headless `search`, `append`, `export`, `open` and
+  `plugin list` on top of `aquilum-core`. Added `mcp::invoke_confirmed` for
+  unattended confirmed writes (journal/proposal/rollback preserved, write
+  setting still enforced, interactive MCP unchanged). `append` requires
+  `--yes`; `export` renders HTML/DOCX with frontmatter stripped and localized
+  figure labels; `open` starts the sibling `milly` binary with
+  `--vault`/`--open`; `plugin list` mirrors `.milly/vault.toml` activation
+  for built-ins and vault packs. Docs: `docs/CLI.md`, `skills/milly/SKILL.md`,
+  ARCHITECTURE/INDEX/TESTING updates; CI clippy and justfile include
+  `milly-cli`. Tests: `milly-cli` 7, `aquilum-core` `mcp::` 92,
+  `aquilum-health` architecture 2 + dependencies 1, fmt/clippy clean for the
+  new crate.
 - **E11 paragraph/sentence focus (21.12.2026):** note menu gains optional
   **Focus on paragraph** / **Focus on sentence** toggles (off by default,
   persisted as `focusScope` in `interface.json`) that dim text outside the

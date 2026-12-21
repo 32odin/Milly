@@ -2999,6 +2999,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "milly-cli"
+version = "0.5.2"
+dependencies = [
+ "aquilum-core",
+ "milly-export",
+ "milly-i18n",
+ "serde_json",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
 name = "milly-content"
 version = "0.1.0"
 dependencies = [

@@ -5,6 +5,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E12 companion CLI + agent skill (21.12.2026): added workspace crate
+  `milly-cli` (`aquilum-app/cli`, binary `milly-cli`, not in the default GUI
+  build) with headless `search`, `append`, `export`, `open` and `plugin list`
+  commands plus `docs/CLI.md` and `skills/milly/SKILL.md`. Basic commands run
+  directly on `aquilum-core` without a window: search builds/reuses the index
+  and prints paths/headings/snippets (`--json` supported); append requires
+  explicit `--yes` and uses new core `mcp::invoke_confirmed` (journal,
+  proposal/rollback, respects `mcp.allowWrite`; interactive MCP unchanged);
+  export renders HTML/DOCX via `milly-export` with frontmatter stripped;
+  `open` launches the sibling GUI binary with `--vault`/`--open`; `plugin list`
+  reports built-ins and `.milly/plugins` packs with vault profile state.
+  Tests: `milly-cli` 7, `aquilum-core` `mcp::` 92, `aquilum-health`
+  architecture 2 + dependencies 1; `cargo fmt --check` and `clippy --no-deps`
+  clean for `milly-cli`. Remaining roadmap items: E3-E9 and E13 CSS snippets;
+  E2 full plugin tab/omnibox and localization BACKLOG §9 stay optional
+  follow-ups. Latest published release remains 0.5.2 Beta.
 - E11 paragraph/sentence focus (21.12.2026): added optional off-by-default
   **Focus on paragraph** / **Focus on sentence** note-menu toggles that dim
   text outside the caret's paragraph or sentence (`FocusScope` in
@@ -12,9 +28,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   32% ink) without editing files or animating. Tests: `milly-editor` 4
   sentence cases, `app::tests::focus_mode` 5, `interface::tests` 4,
   `ui::lint` 4, `milly-i18n` 2, visual regression 86/86 unchanged. Remaining
-  roadmap items: E3-E9, E12 and E13 CSS snippets; E2 full plugin tab/omnibox
-  and localization BACKLOG §9 stay optional follow-ups. Latest published
-  release remains 0.5.2 Beta.
+  roadmap items: E3-E9 and E13 CSS snippets; E2 full plugin tab/omnibox and
+  localization BACKLOG §9 stay optional follow-ups. Latest published release
+  remains 0.5.2 Beta.
 - E2 Today panel + API v11 (21.12.2026): core API v11 (ADR-0062, commit
   `0c3dc9b8`) adds local `today` (`YYYY-MM-DD`) and `hour` (`0..23`) to
   `RenderContext`/Lua block contexts and `modified_ms` (Unix epoch ms) to

@@ -75,6 +75,18 @@ fn is_dangerous(name: &str) -> bool {
 }
 
 pub fn call(core: &Core, name: &str, arguments: &Value) -> Result<Value, String> {
+    call_with(core, name, arguments, false)
+}
+
+/// Runs a tool call whose confirmation was collected by an unattended caller
+/// (for example the companion CLI after an explicit `--yes`). Dangerous calls
+/// still use the journal and proposal/rollback path but skip the interactive
+/// confirmation request.
+pub fn call_confirmed(core: &Core, name: &str, arguments: &Value) -> Result<Value, String> {
+    call_with(core, name, arguments, true)
+}
+
+fn call_with(core: &Core, name: &str, arguments: &Value, confirmed: bool) -> Result<Value, String> {
     core.settle();
     let planned_context = call_context(core, arguments);
     let planned_files = planned_files(arguments);
@@ -98,47 +110,52 @@ pub fn call(core: &Core, name: &str, arguments: &Value) -> Result<Value, String>
             None,
         );
         core.emit(crate::app_core::CoreEvent::McpJournalChanged);
-        let request = super::McpConfirmationRequest {
-            id,
-            tool: name.to_owned(),
-            context: planned_context.clone(),
-            files: planned_files.clone(),
-            at_ms,
-            changes: proposal.changes(),
-        };
-        match core.mcp.ask_confirmation(core, request) {
-            super::journal::ConfirmationOutcome::Approved => {
-                pending = Some(id);
-                approved_proposal = Some(proposal);
-            }
-            super::journal::ConfirmationOutcome::ApprovedFragments(accepted) => {
-                let accepted: std::collections::BTreeSet<u64> = accepted.into_iter().collect();
-                if accepted.is_empty() {
-                    let error = confirmation_error(super::journal::ConfirmationOutcome::Denied);
-                    return Err(pending_denied(core, id, planned_files, error));
-                }
-                if proposal.all_accepted(&accepted) {
+        if confirmed {
+            pending = Some(id);
+            approved_proposal = Some(proposal);
+        } else {
+            let request = super::McpConfirmationRequest {
+                id,
+                tool: name.to_owned(),
+                context: planned_context.clone(),
+                files: planned_files.clone(),
+                at_ms,
+                changes: proposal.changes(),
+            };
+            match core.mcp.ask_confirmation(core, request) {
+                super::journal::ConfirmationOutcome::Approved => {
                     pending = Some(id);
                     approved_proposal = Some(proposal);
-                } else {
-                    let version_name = optional_text(arguments, "versionName");
-                    match proposal.apply_selected(core, &accepted, version_name.as_deref()) {
-                        Ok((touched, rollback)) => {
-                            let files = if touched.is_empty() { planned_files } else { touched.clone() };
-                            if !rollback.is_empty() {
-                                core.mcp.set_journal_rollback(id, rollback);
+                }
+                super::journal::ConfirmationOutcome::ApprovedFragments(accepted) => {
+                    let accepted: std::collections::BTreeSet<u64> = accepted.into_iter().collect();
+                    if accepted.is_empty() {
+                        let error = confirmation_error(super::journal::ConfirmationOutcome::Denied);
+                        return Err(pending_denied(core, id, planned_files, error));
+                    }
+                    if proposal.all_accepted(&accepted) {
+                        pending = Some(id);
+                        approved_proposal = Some(proposal);
+                    } else {
+                        let version_name = optional_text(arguments, "versionName");
+                        match proposal.apply_selected(core, &accepted, version_name.as_deref()) {
+                            Ok((touched, rollback)) => {
+                                let files = if touched.is_empty() { planned_files } else { touched.clone() };
+                                if !rollback.is_empty() {
+                                    core.mcp.set_journal_rollback(id, rollback);
+                                }
+                                core.mcp.finish_journal(id, super::McpJournalStatus::Ok, files, None);
+                                core.emit(crate::app_core::CoreEvent::McpJournalChanged);
+                                return Ok(proposal.result(&accepted, touched));
                             }
-                            core.mcp.finish_journal(id, super::McpJournalStatus::Ok, files, None);
-                            core.emit(crate::app_core::CoreEvent::McpJournalChanged);
-                            return Ok(proposal.result(&accepted, touched));
+                            Err(error) => return Err(pending_failed(core, id, planned_files, error)),
                         }
-                        Err(error) => return Err(pending_failed(core, id, planned_files, error)),
                     }
                 }
-            }
-            outcome => {
-                let error = confirmation_error(outcome);
-                return Err(pending_denied(core, id, planned_files, error));
+                outcome => {
+                    let error = confirmation_error(outcome);
+                    return Err(pending_denied(core, id, planned_files, error));
+                }
             }
         }
     }

@@ -11,6 +11,7 @@ on:
       - "aquilum-app/plugin-system/**"
       - "aquilum-app/editor/**"
       - "aquilum-app/core/**"
+      - "aquilum-app/cli/**"
       - "aquilum-app/health/**"
       - "aquilum-app/native/**"
       - "aquilum-app/plugins/**"
@@ -59,6 +60,7 @@ jobs:
         run: >
           cargo clippy --locked --no-deps
           -p milly-api -p milly-content -p milly-export -p milly-plugin-system -p milly-editor
+          -p milly-cli
           -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview
           -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math
           -p milly-plugin-bases

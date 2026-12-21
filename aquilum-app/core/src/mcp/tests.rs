@@ -1,4 +1,4 @@
-use super::{invoke, McpConfirmationRequest, McpFileChangeKind, McpJournalStatus};
+use super::{invoke, invoke_confirmed, McpConfirmationRequest, McpFileChangeKind, McpJournalStatus};
 use crate::app_core::{Core, CoreEvent, EventSink};
 use serde_json::json;
 use std::collections::VecDeque;
@@ -223,6 +223,52 @@ fn without_an_interactive_host_write_tools_are_not_silently_executed() {
     let entry = fixture.core.mcp.journal().remove(0);
     assert_eq!(entry.tool, "create_note");
     assert_eq!(entry.status, McpJournalStatus::Denied);
+}
+
+#[test]
+fn a_confirmed_unattended_call_writes_and_is_journaled_as_ok() {
+    let fixture = fixture(false);
+    let note = fixture.vault.join("Заметка.md");
+    fs::write(&note, "начало\n").unwrap();
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let result = invoke_confirmed(
+        &fixture.core,
+        "update_note",
+        &json!({
+            "workspace": workspace,
+            "note": "Заметка",
+            "mode": "append",
+            "content": "из CLI",
+            "open": false,
+        }),
+    )
+    .unwrap();
+    assert_eq!(result["changed"], true);
+    assert_eq!(fs::read_to_string(&note).unwrap(), "начало\n\nиз CLI");
+    let entry = fixture.core.mcp.journal().remove(0);
+    assert_eq!(entry.tool, "update_note");
+    assert_eq!(entry.status, McpJournalStatus::Ok);
+    assert!(
+        entry.can_rollback(),
+        "confirmed writes keep their rollback snapshot"
+    );
+}
+
+#[test]
+fn a_confirmed_unattended_call_still_respects_the_write_setting() {
+    let fixture = fixture(false);
+    let mut config = fixture.core.settings.get_config();
+    config.mcp.allow_write = false;
+    fixture.core.settings.update_config(config).unwrap();
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let error = invoke_confirmed(
+        &fixture.core,
+        "create_note",
+        &json!({ "workspace": workspace, "path": "Нельзя.md", "content": "текст", "open": false }),
+    )
+    .unwrap_err();
+    assert!(error.contains("запрещено"), "{error}");
+    assert!(!fixture.vault.join("Нельзя.md").exists());
 }
 
 #[test]

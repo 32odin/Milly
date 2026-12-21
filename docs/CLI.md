@@ -1,0 +1,59 @@
+# Companion CLI (`milly-cli`)
+
+`milly-cli` is the headless companion binary for Milly. It lives in
+`aquilum-app/cli` (workspace crate `milly-cli`, not part of the default GUI
+build) and reuses `aquilum-core` directly, so basic commands do not need a
+running Milly window.
+
+```text
+milly-cli [--data-dir <dir>] [--vault <dir>] [--app <path>] [--json] <command> [options]
+```
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `search <query...> [--folder <dir>] [--limit <n>]` | Builds/reuses the vault search index and runs `search_notes`; prints paths, headings and snippets, or JSON with `--json`. |
+| `append <note> [text...] --yes` | Appends text to a note through the MCP `update_note` path. Without `--yes` it refuses; text can come from arguments or stdin. The write is journaled with a rollback snapshot. |
+| `export <note> [--format html\|docx] [--out <path>]` | Renders a note with `milly-export` (frontmatter excluded, figure labels follow `ui.language`). Format defaults to HTML, or DOCX when `--out` ends with `.docx`; without `--out` the file is written next to the note. |
+| `open <note> [--app <path>]` | Resolves the note and starts the Milly app binary with `--vault <dir> --open <note>` (plus `--data-dir` when given). The binary defaults to `MILLY_APP` or a sibling `milly` next to `milly-cli`. |
+| `plugin list` | Lists built-in plugins and `.milly/plugins/*` packs with their effective on/off state from `.milly/vault.toml` (disabled list, allowlist, safe mode). |
+
+Notes are resolved like Milly links: a vault-relative path (`.md` is optional)
+first, then a unique title match. Paths outside the vault are rejected.
+
+## Global options
+
+- `--data-dir <dir>` — Milly data directory (defaults to the same platform
+  app-data directory as the app, including portable mode).
+- `--vault <dir>` — vault root; defaults to `MILLY_VAULT` or the most recent
+  known workspace in the app data directory.
+- `--app <path>` — GUI binary used by `open`; defaults to `MILLY_APP` or a
+  sibling `milly`/`milly.exe`.
+- `--json` — machine-readable output for `search`, `export`, `open` and
+  `plugin list`.
+- `--` — stops option parsing, for text that starts with a dash.
+
+## Safety
+
+Read-only commands (`search`, `export`, `open`, `plugin list`) never modify the
+vault. `append` requires the explicit `--yes` flag in addition to the existing
+`mcp.allowWrite` setting; it calls `aquilum_core::mcp::invoke_confirmed`, which
+keeps the journal, proposal preview/rollback and `is_dangerous` checks but skips
+the interactive UI confirmation dialog. Normal interactive MCP calls keep
+asking for confirmation unchanged.
+
+## Examples
+
+```bash
+cargo build -p milly-cli --release
+milly-cli --vault ./vault search "weekly review"
+milly-cli --vault ./vault search "needle" --folder Notes --limit 5 --json
+printf 'follow-up\n' | milly-cli --vault ./vault append Inbox --yes
+milly-cli --vault ./vault export Inbox/Note --format html --out note.html
+milly-cli --vault ./vault open Inbox/Note
+milly-cli --vault ./vault plugin list
+```
+
+An agent skill describing this workflow lives in
+[`skills/milly/SKILL.md`](../skills/milly/SKILL.md).

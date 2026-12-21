@@ -689,8 +689,13 @@ first-party.
   `RenderContext`, Lua block-needs `ctx.tasks`/`ctx.dataview`, scene `hits`
   и `task:<path>|<line>` в fenced-блоках. Если новому паку не хватит
   Lua/Scene API — тогда отдельный маленький срез расширения API с ADR.
-- **Уже в плане:** E1 (cards/kanban/calendar), E12 (CLI/agent skill поверх
-  MCP). Из E2 сделан fenced-дашборд `today.panel` (`milly-extras` `a1b6d4b`)
+- **Уже в плане:** E3-E9 и CSS-сниппеты E13. E1 сделан пакетами
+  `bases.cards`/`bases.kanban`/`bases.calendar`, E12 закрыт companion CLI
+  `milly-cli` (`aquilum-app/cli`):
+  headless `search`, `append` (`--yes`, журнал/rollback через
+  `mcp::invoke_confirmed`), `export` в HTML/DOCX, `open` через GUI-бинарник и
+  `plugin list`; документация `docs/CLI.md`, agent skill
+  `skills/milly/SKILL.md`. Из E2 сделан fenced-дашборд `today.panel` (`milly-extras` `a1b6d4b`)
   на API v11 (ADR-0062, `0c3dc9b8`): приветствие/дата, карточка сегодняшней
   заметки, последние файлы и открытые задачи; полноценная вкладка/омнибокс
   пока не реализованы. Из E11 сделаны панель **Path** в правой панели
@@ -703,7 +708,8 @@ first-party.
   `parent`/`child`/`reference`, чипами типа и переходом по клику. Из E13
   сделаны диагностика дублирующихся имён (`diagnostics.panel`,
   `milly-extras` `1dc86a3`) и новые пресеты `journal`/`study`/`project`;
-  CSS-сниппеты пока не реализованы.
+  CSS-сниппеты пока не реализованы. Из оставшегося плана: E3-E9 и CSS-сниппеты
+  E13; E1, E12 и остальные части E2/E10/E11/E13 закрыты.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,
   HTML/JS-блоки, Jupyter, E14 — см. §18.6 роадмапа.
