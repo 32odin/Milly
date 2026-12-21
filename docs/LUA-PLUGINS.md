@@ -69,7 +69,10 @@ fenced blocks (ADR-0061). API version 11 adds local clock fields
 block hits for inbox triage: `move:<path>|<folder>`, `tag:<path>|<tag>`,
 `new:<folder>` and `undo:inbox` (ADR-0063); API version 13 adds
 `review:<path>|<again|hard|good|easy|1..4>` and `undo:fsrs` for FSRS flashcard
-reviews (ADR-0064). The Lua pack only declares hit regions and needs
+reviews (ADR-0064). API version 14 adds the dangerous `git` permission and
+`Host::git()`/`GitApi` for explicit local Git operations (ADR-0065); Lua packs
+still cannot run processes, so the built-in `milly.git` plugin is the consumer
+of that capability. The Lua pack only declares hit regions and needs
 `vault_read` for its blocks.
 
 ## `main.lua`

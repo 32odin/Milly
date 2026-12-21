@@ -13,6 +13,7 @@ pub fn permission_label(id: &str) -> String {
         "network" => crate::i18n::t("settings.plugins.permission.network"),
         "filesystem" => crate::i18n::t("settings.plugins.permission.filesystem"),
         "microphone" => crate::i18n::t("settings.plugins.permission.microphone"),
+        "git" => crate::i18n::t("settings.plugins.permission.git"),
         _ => id.to_owned(),
     }
 }

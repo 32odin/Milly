@@ -331,6 +331,7 @@ dependencies = [
  "milly-plugin-books",
  "milly-plugin-canvas",
  "milly-plugin-dataview",
+ "milly-plugin-git",
  "milly-plugin-math",
  "milly-plugin-mermaid",
  "milly-plugin-speech",
@@ -3137,6 +3138,13 @@ dependencies = [
 
 [[package]]
 name = "milly-plugin-dataview"
+version = "0.1.0"
+dependencies = [
+ "milly-api",
+]
+
+[[package]]
+name = "milly-plugin-git"
 version = "0.1.0"
 dependencies = [
  "milly-api",

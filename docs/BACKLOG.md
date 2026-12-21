@@ -689,7 +689,13 @@ first-party.
   `RenderContext`, Lua block-needs `ctx.tasks`/`ctx.dataview`, scene `hits`
   и `task:<path>|<line>` в fenced-блоках. Если новому паку не хватит
   Lua/Scene API — тогда отдельный маленький срез расширения API с ADR.
-- **Уже в плане:** E6, E8, E9. E5 закрыт: встроенный `milly.vim` (выключен
+- **Уже в плане:** E8, E9. E6 закрыт: API v14 (ADR-0065) добавил опасное
+  право `git` и `GitApi`; `aquilum-core::git` запускает `git` без shell,
+  проверяет пути и пишет аудит в `<data>/git-journal.jsonl`; встроенный
+  `milly.git` (выключен по умолчанию) даёт явные команды статуса/панели,
+  diff/истории активной заметки, stage/stage-all, commit с настройкой
+  `git.message`, pull/push — без автоматического коммита, см. `docs/GIT.md`.
+  E5 закрыт: встроенный `milly.vim` (выключен
   по умолчанию) и чистое ядро `milly-editor::vim` добавляют модальное
   редактирование (Normal/Insert/Visual/VisualLine/Command/Search, движения,
   операторы `d/c/y`, текстовые объекты, регистры, макросы `q`/`@`, `.`,
@@ -736,7 +742,7 @@ first-party.
   областью (`.milly/snippets/*.css` и read-only `.obsidian/snippets/*.css`,
   только поддерживаемые цветовые переменные, переключатели в
   Settings -> Appearance, `appearance.snippets` в `vault.toml`, live-reload).
-  Из оставшегося плана: E6, E8, E9; E1, E3, E4, E5, E7, E12 и E13 (включая
+  Из оставшегося плана: E8, E9; E1, E3, E4, E5, E6, E7, E12 и E13 (включая
   CSS-сниппеты) закрыты.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,

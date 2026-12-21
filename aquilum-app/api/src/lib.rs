@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 13.
+//! Milly plugin contracts, API version 14.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 13;
+pub const API_VERSION: u32 = 14;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -194,6 +194,12 @@ pub trait Host {
 
     /// Text-insertion services for the active editor.
     fn editor(&mut self) -> Option<&mut dyn EditorApi> {
+        None
+    }
+
+    /// Local Git operations for the active vault (ADR-0065). Implementations
+    /// must require the `git` permission and audit every operation.
+    fn git(&mut self) -> Option<&mut dyn GitApi> {
         None
     }
 
@@ -831,6 +837,21 @@ pub trait EditorApi {
     /// the command returns, in queue order, so a plugin must account for earlier
     /// edits when it queues several.
     fn replace_range(&mut self, range: std::ops::Range<usize>, text: &str);
+}
+
+/// Explicit local Git operations on the active vault (ADR-0065). Every call
+/// runs the user's `git` executable outside a shell and is recorded in a
+/// device-local audit journal. `commit` only commits already staged paths.
+pub trait GitApi {
+    fn status(&mut self) -> Result<String, Error>;
+    fn diff(&mut self, path: Option<&str>) -> Result<String, Error>;
+    fn history(&mut self, path: Option<&str>) -> Result<String, Error>;
+    fn conflicts(&mut self) -> Result<String, Error>;
+    fn stage(&mut self, paths: &[String]) -> Result<String, Error>;
+    fn stage_all(&mut self) -> Result<String, Error>;
+    fn commit(&mut self, message: &str) -> Result<String, Error>;
+    fn pull(&mut self) -> Result<String, Error>;
+    fn push(&mut self) -> Result<String, Error>;
 }
 
 /// The document in the active tab (ADR-0021). A note and a book share this

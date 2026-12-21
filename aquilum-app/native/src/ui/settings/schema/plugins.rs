@@ -64,6 +64,9 @@ fn permission_labels(permissions: &Permissions) -> String {
     if permissions.microphone {
         labels.push(t("settings.plugins.permission.microphone"));
     }
+    if permissions.git {
+        labels.push(t("settings.plugins.permission.git"));
+    }
     labels.join(" · ")
 }
 
@@ -693,6 +696,10 @@ fn builtin_text(id: &str, name: &str, description: &str) -> (String, String) {
         "milly.vim" => (
             "settings.plugins.builtinPage.vim",
             "settings.plugins.builtinPage.vimDesc",
+        ),
+        "milly.git" => (
+            "settings.plugins.builtinPage.git",
+            "settings.plugins.builtinPage.gitDesc",
         ),
         _ => return (name.to_owned(), description.to_owned()),
     };

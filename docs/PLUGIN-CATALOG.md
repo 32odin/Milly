@@ -77,7 +77,8 @@ and `open:` hits for fenced blocks (ADR-0061); API v11 adds local
 `today`/`hour` context and `modified_ms` note metadata (ADR-0062); API v12
 adds host-handled inbox triage block hits (`move:`, `tag:`, `new:`,
 `undo:inbox`, ADR-0063); API v13 adds FSRS card review hits (`review:`,
-`undo:fsrs`, ADR-0064); older manifests keep loading.
+`undo:fsrs`, ADR-0064); API v14 adds the `git` permission and `GitApi` for
+explicit local Git commands (ADR-0065); older manifests keep loading.
 
 The installer still accepts the legacy JSON object with the manifest and the
 Lua source:
@@ -160,7 +161,7 @@ verification still runs on the reused package.
    manifest/version/api mismatches and unsafe archive entries. Inspect the
    manifest permissions before writing anything.
    If the package requests dangerous permissions (`vault_write`, `network`,
-   `filesystem`, `microphone`) on install, or adds them / misses a safe-mode
+   `filesystem`, `microphone`, `git`) on install, or adds them / misses a safe-mode
    grant on update, show one confirmation dialog; cancelling writes nothing.
    Confirmed installs grant those permissions in `vault.toml` and enable the
    pack automatically.

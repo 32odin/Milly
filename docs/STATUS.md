@@ -6,6 +6,18 @@
 
 ## Where we are
 
+- **E6 Git panel + API v14 (21.12.2026):** `Permissions.git` and `GitApi`
+  (ADR-0065) expose explicit status/diff/history/conflicts/stage/stage_all/
+  commit/pull/push operations gated by the dangerous `git` permission.
+  `aquilum-core::git` invokes the user's `git` binary with `-C <vault>` (no
+  shell), validates relative paths, handles empty/unborn repositories and
+  writes a JSONL audit record for every call to device-local
+  `git-journal.jsonl`. Built-in `milly.git` is opt-in and adds explicit
+  note-menu commands, a status scene panel, active-note diff/history and a
+  required `git.message` setting for commits; nothing is staged or committed
+  automatically. Docs: `docs/GIT.md`. Tests: `aquilum-core` git 4,
+  `milly-api` 25, `milly-plugin-system` 58, `milly-plugin-git` 2, kernel
+  permission/journal test, native opt-in scene test.
 - **E5 Vim mode (21.12.2026):** optional built-in plugin `milly.vim` (off by
   default) adds modal editing through a pure `milly-editor::vim` engine:
   Normal/Insert/Visual/VisualLine/Command/Search modes, counts, motions,

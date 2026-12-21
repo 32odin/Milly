@@ -638,7 +638,9 @@
         "canvas": "Canvas",
         "canvasDesc": "Показывает файлы JSON Canvas .canvas как доски только для чтения.",
         "vim": "Vim-режим",
-        "vimDesc": "Опциональный модальный редактор Vim: движения, операторы, регистры, макросы и .milly/vimrc."
+        "vimDesc": "Опциональный модальный редактор Vim: движения, операторы, регистры, макросы и .milly/vimrc.",
+        "git": "Git",
+        "gitDesc": "Опциональная локальная Git-панель: статус, diff, история, конфликты, stage, commit, pull и push."
       },
       "settingsSection": "Все настройки плагинов",
       "installedSection": "Установленные плагины",
@@ -740,7 +742,8 @@
         "vaultWrite": "Запись заметок",
         "network": "Сеть",
         "filesystem": "Файлы",
-        "microphone": "Микрофон"
+        "microphone": "Микрофон",
+        "git": "Операции Git"
       },
       "catalogUrl": "URL каталога",
       "catalogUrlHint": "JSON-каталог по HTTPS",

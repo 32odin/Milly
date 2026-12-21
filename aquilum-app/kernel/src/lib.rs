@@ -434,6 +434,10 @@ impl Host for KernelHost {
         Some(&mut self.editor)
     }
 
+    fn git(&mut self) -> Option<&mut dyn milly_api::GitApi> {
+        self.vault.as_mut().map(|vault| vault as &mut dyn milly_api::GitApi)
+    }
+
     fn speech(&mut self) -> Option<&mut dyn milly_api::SpeechApi> {
         Some(&mut self.speech)
     }
@@ -1225,6 +1229,29 @@ mod tests {
         assert!(
             matches!(vault.notes(), Err(Error::Vault(message)) if message.contains("vault_read"))
         );
+        core.shutdown();
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn git_operations_require_git_permission_and_record_a_journal() {
+        use milly_api::GitApi;
+        let (directory, core, mut vault) = test_vault();
+        assert!(matches!(
+            vault.status(),
+            Err(Error::Vault(message)) if message.contains("git permission")
+        ));
+        vault.set_permissions(milly_api::Permissions {
+            git: true,
+            ..Default::default()
+        });
+        let result = vault.status();
+        assert!(result.is_err(), "a plain temp folder is not a git repository");
+        let journal = core.data_dir().join("git-journal.jsonl");
+        let text = std::fs::read_to_string(&journal).expect("git audit journal");
+        assert!(text.contains("\"op\":\"status\""));
+        assert!(text.contains("\"ok\":false"));
+        assert!(KernelHost::new(Some(vault)).git().is_some());
         core.shutdown();
         let _ = std::fs::remove_dir_all(&directory);
     }

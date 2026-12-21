@@ -1,0 +1,15 @@
+[package]
+name = "milly-plugin-git"
+version = "0.1.0"
+description = "Optional local Git panel commands for Milly"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = "../.."
+
+[dependencies]
+milly-api = { path = "../../api" }
+
+[lints]
+workspace = true

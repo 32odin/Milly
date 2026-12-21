@@ -189,6 +189,7 @@ fn builtin_manifests() -> Vec<Manifest> {
         milly_plugin_books::manifest(),
         milly_plugin_canvas::manifest(),
         vim_manifest(),
+        milly_plugin_git::manifest(),
     ]
 }
 
@@ -218,6 +219,7 @@ pub fn register_builtins(
     add(registry, profile.allows("milly.books"), milly_plugin_books::manifest(), Box::new(milly_plugin_books::Books));
     add(registry, profile.allows("milly.canvas"), milly_plugin_canvas::manifest(), Box::new(milly_plugin_canvas::CanvasPlugin));
     add(registry, profile.allows(VIM_PLUGIN_ID), vim_manifest(), Box::new(VimMode));
+    add(registry, profile.allows("milly.git"), milly_plugin_git::manifest(), Box::new(milly_plugin_git::Git));
 }
 
 /// Build built-ins plus vault/dev Lua packs through `milly-plugin-system`,

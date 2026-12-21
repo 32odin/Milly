@@ -5,6 +5,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E6 Git panel (21.12.2026): added API v14 (ADR-0065) with dangerous
+  `git` permission and `GitApi` (`status`, `diff`, `history`, `conflicts`,
+  `stage`, `stage_all`, `commit`, `pull`, `push`). `aquilum-core::git` runs
+  the user's `git` binary with `-C <vault>`, no shell, validated relative
+  paths, porcelain/history parsing and a device-local
+  `<data>/git-journal.jsonl` audit trail for every call. Built-in optional
+  plugin `milly.git` (off by default) registers explicit note-menu commands:
+  status scene panel (branch/status/conflicts/recent commits), active-note
+  diff/history, stage/stage-all, commit (requires `git.message` setting),
+  pull and push. Docs: `docs/GIT.md`, ADR-0065. Tests: `aquilum-core` git,
+  `milly-api`, `milly-plugin-system`, `milly-plugin-git`, kernel permission
+  and journal test, native Git opt-in scene test. Remaining roadmap items:
+  E8, E9.
 - E5 Vim mode (21.12.2026): added optional built-in plugin `milly.vim`
   (disabled by default like Speech) and pure modal engine
   `milly-editor::vim` with Normal/Insert/Visual/VisualLine/Command/Search
@@ -17,7 +30,6 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   the normal note tab/save path. Docs: `docs/VIM.md`. Tests: `milly-editor`
   vim 4, `aquilum-native` vim mode app test, plugin gating/builtin tests;
   `milly-vim` remains an optional plugin, not a Lua pack or new API.
-  Remaining roadmap items: E6, E8, E9.
 - E7 FSRS cards (21.12.2026): added API v13 (ADR-0064) with host-handled
   `review:<path>|<again|hard|good|easy|1..4>` and `undo:fsrs` fenced-block
   hits. `aquilum-core::fsrs` implements FSRS-4.5 scheduling with default

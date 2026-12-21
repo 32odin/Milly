@@ -1,5 +1,5 @@
 [workspace]
-members = ["api", "kernel", "content", "export", "core", "sync", "plugin-system", "editor", "editor-ui", "graph", "fling", "ime", "time", "keymap", "secrets", "reader", "cover", "theme", "motion", "replay", "i18n", "formats", "native", "cli", "android", "health", "plugins/hello", "plugins/mermaid", "plugins/math", "plugins/bases", "plugins/dataview", "plugins/speech", "plugins/books", "plugins/canvas"]
+members = ["api", "kernel", "content", "export", "core", "sync", "plugin-system", "editor", "editor-ui", "graph", "fling", "ime", "time", "keymap", "secrets", "reader", "cover", "theme", "motion", "replay", "i18n", "formats", "native", "cli", "android", "health", "plugins/hello", "plugins/mermaid", "plugins/math", "plugins/bases", "plugins/dataview", "plugins/speech", "plugins/books", "plugins/canvas", "plugins/git"]
 default-members = ["api", "kernel", "content", "export", "core", "sync", "plugin-system", "editor", "editor-ui", "graph", "fling", "ime", "time", "keymap", "secrets", "reader", "cover", "theme", "motion", "replay", "i18n", "formats", "native", "health"]
 resolver = "2"
 

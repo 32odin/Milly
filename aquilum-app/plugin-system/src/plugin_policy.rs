@@ -9,17 +9,18 @@ use milly_api::Permissions;
 use crate::vault_profile::Plugins;
 
 /// Permission ids in the stable display order.
-pub const PERMISSION_IDS: [&str; 5] = [
+pub const PERMISSION_IDS: [&str; 6] = [
     "vault_read",
     "vault_write",
     "network",
     "filesystem",
     "microphone",
+    "git",
 ];
 
 /// Permissions that change the vault or reach outside it and therefore need
 /// an explicit confirmation before a third-party plugin may use them.
-pub const DANGEROUS_PERMISSIONS: [&str; 4] = ["vault_write", "network", "filesystem", "microphone"];
+pub const DANGEROUS_PERMISSIONS: [&str; 5] = ["vault_write", "network", "filesystem", "microphone", "git"];
 
 pub fn has_permission(permissions: &Permissions, id: &str) -> bool {
     match id {
@@ -28,6 +29,7 @@ pub fn has_permission(permissions: &Permissions, id: &str) -> bool {
         "network" => permissions.network,
         "filesystem" => permissions.filesystem,
         "microphone" => permissions.microphone,
+        "git" => permissions.git,
         _ => false,
     }
 }
@@ -100,7 +102,7 @@ mod tests {
     #[test]
     fn dangerous_permissions_are_listed_in_stable_order() {
         let declared = permissions(
-            "vault_read = true\nvault_write = true\nnetwork = true\nfilesystem = true\nmicrophone = true\n",
+            "vault_read = true\nvault_write = true\nnetwork = true\nfilesystem = true\nmicrophone = true\ngit = true\n",
         );
         assert_eq!(
             permission_ids(&declared),
@@ -109,12 +111,13 @@ mod tests {
                 "vault_write",
                 "network",
                 "filesystem",
-                "microphone"
+                "microphone",
+                "git"
             ]
         );
         assert_eq!(
             dangerous_ids(&declared),
-            ["vault_write", "network", "filesystem", "microphone"]
+            ["vault_write", "network", "filesystem", "microphone", "git"]
         );
     }
 

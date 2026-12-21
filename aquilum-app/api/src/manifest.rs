@@ -76,6 +76,8 @@ pub struct Permissions {
     pub filesystem: bool,
     #[serde(default)]
     pub microphone: bool,
+    #[serde(default)]
+    pub git: bool,
 }
 
 /// Where a plugin command is offered besides the command list.
@@ -173,7 +175,7 @@ mod tests {
 id = "milly.bases"
 name = "Bases"
 version = "0.1.0"
-api_version = 13
+api_version = 14
 entry = "native"
 description = "Таблицы Obsidian Bases"
 author = "Milly"

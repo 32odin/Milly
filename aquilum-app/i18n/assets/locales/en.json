@@ -636,7 +636,9 @@
         "canvas": "Canvas",
         "canvasDesc": "Opens JSON Canvas .canvas boards and edits nodes, edges and note cards.",
         "vim": "Vim mode",
-        "vimDesc": "Optional modal Vim editing with motions, operators, registers, macros and .milly/vimrc."
+        "vimDesc": "Optional modal Vim editing with motions, operators, registers, macros and .milly/vimrc.",
+        "git": "Git",
+        "gitDesc": "Optional local Git panel: status, diff, history, conflicts, stage, commit, pull and push."
       },
       "settingsSection": "All plugin settings",
       "installedSection": "Installed plugins",
@@ -738,7 +740,8 @@
         "vaultWrite": "Write notes",
         "network": "Network",
         "filesystem": "Filesystem",
-        "microphone": "Microphone"
+        "microphone": "Microphone",
+        "git": "Git operations"
       },
       "catalogUrl": "Catalog URL",
       "catalogUrlHint": "JSON catalog served over HTTPS",

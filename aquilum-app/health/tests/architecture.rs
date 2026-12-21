@@ -94,6 +94,7 @@ fn allowed(name: &str) -> Option<&'static [&'static str]> {
             "milly-plugin-speech",
             "milly-plugin-books",
             "milly-plugin-canvas",
+            "milly-plugin-git",
         ]),
         _ if name.starts_with("milly-plugin-") => Some(&["milly-api", "milly-formats"]),
         _ => None,

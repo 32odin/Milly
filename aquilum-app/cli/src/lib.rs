@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 const APP_ID: &str = "dev.milly.app";
 
-const BUILTINS: [(&str, &str); 11] = [
+const BUILTINS: [(&str, &str); 12] = [
     ("milly.core", "Core"),
     ("milly.daily-notes", "Daily notes"),
     ("milly.hello", "Hello"),
@@ -28,9 +28,10 @@ const BUILTINS: [(&str, &str); 11] = [
     ("milly.books", "Books"),
     ("milly.canvas", "Canvas"),
     ("milly.vim", "Vim mode"),
+    ("milly.git", "Git"),
 ];
 
-const DEFAULT_OFF: &[&str] = &["milly.speech", "milly.vim"];
+const DEFAULT_OFF: &[&str] = &["milly.speech", "milly.vim", "milly.git"];
 
 #[derive(Default)]
 struct Events;

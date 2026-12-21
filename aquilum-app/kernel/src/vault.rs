@@ -6,7 +6,7 @@ use aquilum_core::files::entries::first_free;
 use aquilum_core::files::gate;
 use aquilum_core::history::Source;
 use aquilum_core::search::paths::slash_path;
-use milly_api::{DataviewResult, Error, NoteEntry, Permissions, VaultApi};
+use milly_api::{DataviewResult, Error, GitApi, NoteEntry, Permissions, VaultApi};
 
 /// A vault/scope adapter over `core`. Relative paths are resolved against the
 /// current scope, which the app updates when the active tab or workspace
@@ -53,17 +53,9 @@ impl KernelVault {
     }
 
     fn path(&self, relative: &str) -> Result<PathBuf, Error> {
-        let candidate = Path::new(relative);
-        if candidate.is_absolute()
-            || candidate.components().any(|part| {
-                matches!(
-                    part,
-                    Component::ParentDir | Component::RootDir | Component::Prefix(_)
-                )
-            })
-        {
-            return Err(Error::Vault(format!("path escapes the scope: {relative}")));
-        }
+        let normalized = aquilum_core::git::normalize_relative(relative)
+            .map_err(|error| Error::Vault(error.replace("repository", "scope")))?;
+        let candidate = Path::new(&normalized);
         if candidate.components().any(|part| {
             matches!(part, Component::Normal(value) if value.to_string_lossy().eq_ignore_ascii_case(".milly"))
         }) {
@@ -101,6 +93,79 @@ impl KernelVault {
             .run_dataview_query(&workspace, &workspace, query, 0)
             .map(crate::dataview::result)
             .map_err(|error| Error::Query(error.to_string()))
+    }
+
+    fn git_call(
+        &self,
+        op: &str,
+        call: impl FnOnce(&Path) -> Result<String, String>,
+    ) -> Result<String, Error> {
+        if !self.allowed().git {
+            return Err(Error::Vault("git permission is missing".into()));
+        }
+        let root = self.root_path();
+        let result = call(&root);
+        let journal = aquilum_core::git::Journal::new(self.core.data_dir());
+        journal.record(op, &root, &result);
+        result.map_err(Error::Vault)
+    }
+}
+
+impl GitApi for KernelVault {
+    fn status(&mut self) -> Result<String, Error> {
+        self.git_call("status", |root| {
+            aquilum_core::git::status(root).map(|status| status.summary())
+        })
+    }
+
+    fn diff(&mut self, path: Option<&str>) -> Result<String, Error> {
+        self.git_call("diff", |root| aquilum_core::git::diff(root, path, false))
+    }
+
+    fn history(&mut self, path: Option<&str>) -> Result<String, Error> {
+        self.git_call("history", |root| {
+            let commits = aquilum_core::git::history(root, path, 30)?;
+            Ok(commits
+                .iter()
+                .map(aquilum_core::git::Commit::line)
+                .collect::<Vec<_>>()
+                .join("\n"))
+        })
+    }
+
+    fn conflicts(&mut self) -> Result<String, Error> {
+        self.git_call("conflicts", |root| {
+            let conflicts = aquilum_core::git::conflicts(root)?;
+            Ok(if conflicts.is_empty() {
+                "No conflicts.".to_owned()
+            } else {
+                conflicts.join("\n")
+            })
+        })
+    }
+
+    fn stage(&mut self, paths: &[String]) -> Result<String, Error> {
+        let paths = paths.to_vec();
+        self.git_call("stage", |root| aquilum_core::git::stage(root, &paths))
+    }
+
+    fn stage_all(&mut self) -> Result<String, Error> {
+        self.git_call("stage_all", aquilum_core::git::stage_all)
+    }
+
+    fn commit(&mut self, message: &str) -> Result<String, Error> {
+        let message = message.to_owned();
+        self.git_call("commit", |root| {
+            aquilum_core::git::commit(root, &message)
+        })
+    }
+
+    fn pull(&mut self) -> Result<String, Error> {
+        self.git_call("pull", aquilum_core::git::pull)
+    }
+
+    fn push(&mut self) -> Result<String, Error> {
+        self.git_call("push", aquilum_core::git::push)
     }
 }
 

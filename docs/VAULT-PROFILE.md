@@ -26,7 +26,7 @@ safe_mode = true
 - `disabled` always wins.
 - `safe_mode = true` is written for brand-new vaults. Third-party packs stay
   installed but inactive until listed in `enabled` and their dangerous
-  permissions (`vault_write`, `network`, `filesystem`, `microphone`) appear
+  permissions (`vault_write`, `network`, `filesystem`, `microphone`, `git`) appear
   in `[plugins.grants]`. Profiles without `safe_mode` keep the legacy
   behaviour (`false`), so old and synced vaults keep working without
   reinstalling packs.

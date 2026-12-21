@@ -73,6 +73,7 @@ pub struct Core {
     pub active_note: ActiveNote,
     pub mcp: McpServer,
     pub sync: Clouds,
+    data_dir: PathBuf,
     events: Arc<dyn EventSink>,
 }
 
@@ -98,11 +99,17 @@ impl Core {
                 active_note: ActiveNote::default(),
                 mcp: McpServer::new(app_data_dir),
                 sync: Clouds::new(app_data_dir),
+                data_dir: app_data_dir.to_path_buf(),
                 events,
             }
         });
         core.sync.start(&Arc::downgrade(&core));
         core
+    }
+
+    /// Device-local application data directory chosen by the host.
+    pub fn data_dir(&self) -> &Path {
+        &self.data_dir
     }
 
     pub fn emit(&self, event: CoreEvent) {

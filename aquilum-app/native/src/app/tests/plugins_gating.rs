@@ -99,6 +99,40 @@ fn vim_mode_is_opt_in_and_edits_through_the_shared_editor() {
 }
 
 #[test]
+fn git_panel_is_opt_in_and_opens_a_status_scene() {
+    let mut h = Harness::new();
+    assert!(!h.app.plugin_enabled("milly.git"), "Git is off by default");
+    assert!(
+        !h.app.plugin_host.commands().list().iter().any(|spec| spec.id.as_str() == "git.status"),
+        "disabled Git registers no commands"
+    );
+    if let Err(error) = std::process::Command::new("git")
+        .arg("-C")
+        .arg(h.vault_root())
+        .arg("init")
+        .arg("-q")
+        .status()
+    {
+        eprintln!("skipping Git panel UI test: git is not available: {error}");
+        return;
+    }
+    set_plugin(&mut h, "milly.git", true);
+    assert!(h.app.plugin_enabled("milly.git"));
+    assert!(
+        h.app.plugin_host.commands().list().iter().any(|spec| spec.id.as_str() == "git.status"),
+        "enabling Git registers its panel commands"
+    );
+    let note = h.write_note("tracked.md", "hello\n");
+    h.open(note);
+    let _ = h.app.run_plugin_command_id(&mut h.root, "git.status");
+    h.settle();
+    assert!(
+        matches!(h.app.popup, Some(Popup::PluginView { .. })),
+        "Git: status panel opens a scene"
+    );
+}
+
+#[test]
 fn disabling_builtin_renderers_stops_rendering_their_blocks() {
     for (id, body) in [
         ("milly.math", "# Formula\n\n$$\nx^2 + y^2 = z^2\n$$\n"),
