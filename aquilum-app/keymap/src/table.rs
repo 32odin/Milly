@@ -56,6 +56,12 @@ pub const BINDINGS: &[Binding] = &[
     bind(Scope::Global, CloseTab, "closeTab", &[letter('w').action()]),
     bind(
         Scope::Global,
+        ReopenTab,
+        "reopenTab",
+        &[letter('t').action().shift()],
+    ),
+    bind(
+        Scope::Global,
         CloseWindow,
         "closeWindow",
         &[letter('w').action().shift()],

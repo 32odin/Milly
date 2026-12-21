@@ -221,6 +221,60 @@ fn close_others_keeps_selected_tabs_and_activates_a_survivor() {
 }
 
 #[test]
+fn reopening_closed_tabs_restores_notes_and_graph_and_skips_deleted_files() {
+    use crate::ui::keymap::Command;
+
+    let mut h = Harness::new();
+    let a = h.vault.path().join("a.md");
+    let b = h.write_note("b.md", "b");
+    h.open(a.clone());
+    h.app.open_in(&mut h.root, b.clone(), true);
+    h.settle();
+    h.app.open_graph(&mut h.root);
+    h.settle();
+    assert!(h.app.tabs.active().is_graph());
+
+    h.app.close_active_tab(&mut h.root);
+    h.settle();
+    assert_eq!(h.app.tabs.active().path().and_then(|path| path.file_name()), b.file_name());
+    h.app.close_active_tab(&mut h.root);
+    h.settle();
+    assert_eq!(h.app.tabs.active().path().and_then(|path| path.file_name()), a.file_name());
+    h.app.close_active_tab(&mut h.root);
+    h.settle();
+    assert!(h.app.tabs.tabs().iter().all(|tab| !tab.is_graph() && tab.path().is_none()));
+
+    for expected in [Some("a.md"), Some("b.md")] {
+        let outcome = h.app.command(&mut h.root, Command::ReopenTab).expect("reopen command");
+        assert!(outcome.title);
+        h.parked();
+        assert_eq!(
+            h.app.tabs.active().path().and_then(|path| path.file_name()).and_then(|name| name.to_str()),
+            expected
+        );
+    }
+    let outcome = h.app.command(&mut h.root, Command::ReopenTab).expect("reopen graph");
+    assert!(outcome.title);
+    h.settle();
+    assert!(h.app.tabs.active().is_graph());
+    let before = h.app.tabs.tabs().len();
+    let outcome = h.app.command(&mut h.root, Command::ReopenTab).expect("empty history is a no-op");
+    assert!(!outcome.title);
+    assert_eq!(h.app.tabs.tabs().len(), before);
+
+    // A closed note deleted while closed is skipped.
+    let gone = h.write_note("gone.md", "gone");
+    h.open(gone.clone());
+    h.app.close_active_tab(&mut h.root);
+    h.settle();
+    std::fs::remove_file(&gone).unwrap();
+    let before = h.app.tabs.active_id();
+    let outcome = h.app.command(&mut h.root, Command::ReopenTab).expect("missing note skipped");
+    assert!(!outcome.title);
+    assert_eq!(h.app.tabs.active_id(), before);
+}
+
+#[test]
 fn a_non_note_tab_has_a_tab_menu() {
     let mut h = Harness::new();
     h.app.open_graph(&mut h.root);

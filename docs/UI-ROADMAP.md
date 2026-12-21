@@ -252,6 +252,15 @@ Added `ui::theme::Density` with two named profiles backed by component tokens (`
 - User setting in Settings -> Appearance with live rescale after applying.
 - Token factor test, settings schema test and app rescale test.
 
+## Follow-up - Reopen closed tab (done)
+
+Added a `ReopenTab` global command bound to `Ctrl/Cmd+Shift+T` (listed and
+rebindable in Settings -> Shortcuts). `Tabs` keeps the last 20 closed non-empty
+tabs; reopening works LIFO, replaces an active empty tab, focuses an equivalent
+already-open note/graph/feed/plugin tab instead of duplicating it, and skips
+notes/books whose files disappeared or plugin tabs whose plugin is disabled.
+Tests cover the keymap binding, tab-stack behavior and the native command path.
+
 ## Follow-up - Colored Markdown highlights (done)
 
 Added colored highlight syntax shared by editor and exporters through `milly-content::highlight`: Obsidian emoji prefixes, brace aliases (English/Russian aliases and `{#rrggbb}`), marker hiding/reveal in live preview/reading, source-mode raw Markdown, and protected regions (code fences, inline code, math, frontmatter, links). Six `--q-highlight-*` component tokens define light/dark highlight colors and paint through the existing soft highlight alpha; HTML and DOCX exports use the same resolved colors.

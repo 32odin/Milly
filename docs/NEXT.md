@@ -5,6 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Reopen closed tab UI slice (22.12.2026): `Ctrl/Cmd+Shift+T` reopens up to
+  20 recently closed non-empty tabs in LIFO order. Reopening restores notes,
+  graphs, daily feed tabs, plugin tabs and books, replaces an active empty tab,
+  focuses an equivalent already-open tab instead of duplicating it, and skips
+  files that disappeared or plugins that are disabled. The binding is listed
+  in Settings -> Shortcuts (`reopenTab` en/ru). Docs: `docs/UI-ROADMAP.md`.
+  Tests: `milly-keymap` 12, `aquilum-native` `tabs::tests` 12 and
+  `app::tests::dialogs::tabs`.
 - E2 Today plugin tab + API v15 (22.12.2026): API v15 (ADR-0067) adds
   renderable main-area plugin tabs (`milly.tab`, `TabId`/`TabSpec`/`TabNeeds`,
   `TabRenderRequest`, `Host::tabs()`/`TabRegistrar`, `CommandResult::tab`) and

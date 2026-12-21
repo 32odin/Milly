@@ -1060,6 +1060,7 @@
       "newWindow": "New window",
       "newTab": "New tab",
       "closeTab": "Close tab",
+      "reopenTab": "Reopen closed tab",
       "closeWindow": "Close window",
       "nextWindow": "Next window",
       "previousWindow": "Previous window",

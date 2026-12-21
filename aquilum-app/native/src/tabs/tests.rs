@@ -55,6 +55,43 @@ fn open_new_adds_tab_or_selects_existing() {
 }
 
 #[test]
+fn closing_remembers_tabs_and_reopen_restores_or_focuses_them() {
+    let mut tabs = Tabs::default();
+    tabs.open("a.md".into());
+    let a = tabs.active_id();
+    tabs.open_new("b.md".into());
+    let b = tabs.active_id();
+    tabs.close(b);
+    assert_eq!(paths(&tabs), [Some("a.md")]);
+    tabs.close(a);
+    assert_eq!(paths(&tabs), [None], "the last close leaves an empty tab");
+    let restored = tabs.pop_closed().expect("note was remembered");
+    assert!(tabs.reopen(restored));
+    assert_eq!(paths(&tabs), [Some("a.md")]);
+    let restored = tabs.pop_closed().expect("second note was remembered");
+    assert!(tabs.reopen(restored));
+    assert_eq!(paths(&tabs), [Some("a.md"), Some("b.md")]);
+    assert_eq!(tabs.active().path(), Some(Path::new("b.md")));
+
+    // Reopening a note that is already open focuses it instead of duplicating.
+    tabs.close(tabs.active_id());
+    tabs.open_new("b.md".into());
+    let count = tabs.tabs().len();
+    let remembered = tabs.pop_closed().expect("b was remembered");
+    assert!(tabs.reopen(remembered));
+    assert_eq!(tabs.tabs().len(), count);
+    assert_eq!(tabs.active().path(), Some(Path::new("b.md")));
+
+    // Empty tabs are not remembered.
+    tabs.close(tabs.active_id());
+    tabs.close(tabs.active_id());
+    while let Some(tab) = tabs.pop_closed() {
+        assert!(!matches!(tab.content, super::Content::Empty));
+    }
+    assert!(tabs.pop_closed().is_none());
+}
+
+#[test]
 fn reorder_moves_tab() {
     let mut tabs = Tabs::default();
     tabs.open("a.md".into());

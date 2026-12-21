@@ -137,6 +137,8 @@ widgets in `native/src/ui/widgets/`, screens in `native/src/ui/*` and
   shared focus ring, and supports Enter/Space; all popup menus (file, tab,
   sort, windows, dropdowns, settings, workspaces) support Up/Down/Enter/Esc
   and skip disabled items; icon-only controls have labels and tooltips.
+  Closed tabs can be reopened with `Ctrl/Cmd+Shift+T` (up to 20, skipping
+  deleted files and disabled plugins; an already-open equivalent is focused).
 - **Menus and lists:** menu entries carry icon, disabled, divided, shortcut
   and checked state through `Entry`'s builder; menu rows are 28px and list
   rows 32px; settings action menus use icon-bearing entries.

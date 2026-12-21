@@ -120,18 +120,21 @@ impl Tab {
     }
 }
 
+const CLOSED_LIMIT: usize = 20;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tabs {
     tabs: Vec<Tab>,
     active: Uuid,
     selected: Vec<Uuid>,
     anchor: Option<Uuid>,
+    closed: Vec<Tab>,
 }
 
 impl Default for Tabs {
     fn default() -> Self {
         let tab = Tab::empty();
-        Tabs { active: tab.id, tabs: vec![tab], selected: Vec::new(), anchor: None }
+        Tabs { active: tab.id, tabs: vec![tab], selected: Vec::new(), anchor: None, closed: Vec::new() }
     }
 }
 
@@ -141,7 +144,7 @@ impl Tabs {
             return Tabs::default();
         }
         let active = active.filter(|id| tabs.iter().any(|t| t.id == *id)).unwrap_or(tabs[0].id);
-        Tabs { tabs, active, selected: Vec::new(), anchor: None }
+        Tabs { tabs, active, selected: Vec::new(), anchor: None, closed: Vec::new() }
     }
 
     pub fn tabs(&self) -> &[Tab] {
@@ -392,7 +395,13 @@ impl Tabs {
 
     pub fn close(&mut self, id: Uuid) {
         let Some(index) = self.tabs.iter().position(|t| t.id == id) else { return };
-        self.tabs.remove(index);
+        let removed = self.tabs.remove(index);
+        if !matches!(removed.content, Content::Empty) {
+            if self.closed.len() >= CLOSED_LIMIT {
+                self.closed.remove(0);
+            }
+            self.closed.push(removed);
+        }
         self.selected.retain(|selected| *selected != id);
         if self.anchor == Some(id) {
             self.anchor = None;
@@ -403,6 +412,66 @@ impl Tabs {
         if id == self.active {
             self.active = self.tabs[index.saturating_sub(1).min(self.tabs.len() - 1)].id;
         }
+    }
+
+    /// Take the most recently closed tab (oldest entries survive).
+    pub fn pop_closed(&mut self) -> Option<Tab> {
+        self.closed.pop()
+    }
+
+    /// Restore a closed tab, or focus the equivalent already-open tab instead
+    /// of creating a duplicate. Returns true when the tab state changed.
+    pub fn reopen(&mut self, tab: Tab) -> bool {
+        self.clear_selection();
+        match &tab.content {
+            Content::Empty => return false,
+            Content::Note(path) => {
+                if let Some(id) = self.find_path(path) {
+                    self.activate(id);
+                    return true;
+                }
+            }
+            Content::Graph => {
+                if let Some(id) = self.tabs.iter().find(|tab| tab.is_graph()).map(|tab| tab.id) {
+                    self.activate(id);
+                    return true;
+                }
+            }
+            Content::Feed => {
+                if let Some(id) = self.tabs.iter().find(|tab| tab.is_feed()).map(|tab| tab.id) {
+                    self.activate(id);
+                    return true;
+                }
+            }
+            Content::PluginTab(open) => {
+                if let Some(id) = self
+                    .tabs
+                    .iter()
+                    .find(|tab| tab.plugin_tab().is_some_and(|candidate| candidate.id == open.id))
+                    .map(|tab| tab.id)
+                {
+                    self.activate(id);
+                    return true;
+                }
+            }
+            Content::Book(book) => {
+                if let Some(id) = self.find_book(&book.file) {
+                    self.activate(id);
+                    return true;
+                }
+            }
+        }
+        if matches!(self.tabs.get(self.active_index()).map(|tab| &tab.content), Some(Content::Empty)) {
+            let active = self.active;
+            let Tab { content, document_id, .. } = tab;
+            if let Some(slot) = self.tab_mut(active) {
+                *slot = Tab { id: active, content, document_id };
+            }
+            self.anchor = Some(active);
+            return true;
+        }
+        self.push(tab);
+        true
     }
 
     pub fn reorder(&mut self, from: usize, to: usize) -> bool {

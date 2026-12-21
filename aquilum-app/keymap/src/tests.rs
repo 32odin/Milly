@@ -129,6 +129,17 @@ fn ctrl_e_switches_between_live_and_source_and_ctrl_shift_e_keeps_inline_code() 
 }
 
 #[test]
+fn ctrl_shift_t_reopens_a_closed_tab() {
+    let action = command_modifier();
+    let t = Key::Character("t".into());
+    assert_eq!(
+        command(&[Scope::Global], &t, action | Modifiers::SHIFT),
+        Some(Command::ReopenTab)
+    );
+    assert_eq!(command(&[Scope::Global], &t, action), Some(Command::NewTab));
+}
+
+#[test]
 fn ctrl_comma_opens_settings_and_ctrl_shift_comma_finds_a_setting() {
     let action = command_modifier();
     let comma = Key::Character(",".into());
