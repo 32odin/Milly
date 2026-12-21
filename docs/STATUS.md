@@ -6,6 +6,19 @@
 
 ## Where we are
 
+- **E4 quick capture + browser clipper (21.12.2026):** `milly://capture`
+  links are parsed by `aquilum-core::capture` (`url`/`source`,
+  `title`, `text`/`body` aliases), saved as Markdown into `<vault>/Inbox/`
+  with `title`/`source`/`created` frontmatter and numbered duplicate names
+  through the history-aware file gate. Native argument parsing accepts the
+  URI, `instance::Request.capture` forwards it to the matching running window,
+  the first launch saves and opens the note, and Windows startup registers
+  `HKCU\Software\Classes\milly`; Linux/macOS package declarations include the
+  scheme. External `milly-extras` Manifest V3 `browser-extension/` (commit
+  `efc5e49`) captures the current page and selected text. Docs:
+  `docs/CAPTURE.md`, INDEX/ARCHITECTURE/NEXT/BACKLOG. Tests: `aquilum-core`
+  capture 3, native args 1, instance 2, app quick capture 1; extras validation
+  and tooling tests 21, `node --check`.
 - **E13 CSS snippets (21.12.2026):** limited-scope Obsidian snippets from
   `.milly/snippets/<name>.css` (native wins) and read-only
   `.obsidian/snippets/<name>.css`, selected through `appearance.snippets` or

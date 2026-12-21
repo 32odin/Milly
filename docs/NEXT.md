@@ -5,6 +5,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E4 quick capture + browser clipper (21.12.2026): added `milly://capture?...`
+  URI capture (core `capture` module parses `url`/`title`/`text` aliases,
+  builds Markdown with `title`/`source`/`created` frontmatter and saves unique
+  notes into `<vault>/Inbox/` through the file gate). Native accepts the URI as
+  a launch argument, forwards it through `instance::Request.capture` to the
+  matching running window (or saves on first launch and opens the note), and
+  registers the Windows `milly://` handler; Linux/macOS packaging declarations
+  updated. Added `docs/CAPTURE.md` and external `milly-extras` Manifest V3
+  `browser-extension/` popup (`efc5e49`) that sends the current tab URL, title
+  and selected text. Tests: `aquilum-core` capture 3, native args 1, instance
+  2, quick capture app 1; extras `validate.py` (10 plugins, 8 themes, 5
+  presets, extension checked), `test_tooling.py` 21, `node --check popup.js`.
+  Remaining roadmap items: E3 (full Inbox triage pack), E5-E9.
 - E13 CSS snippets (21.12.2026): added limited-scope Obsidian CSS snippets
   (`.milly/snippets/<name>.css`, read-only `.obsidian/snippets/<name>.css`).
   `milly-theme` maps only the supported colour variables (ignoring selectors,

@@ -23,6 +23,7 @@ pub struct Args {
     #[cfg(not(feature = "installed"))]
     pub replay: Option<(replay::Kind, PathBuf)>,
     pub open: Option<PathBuf>,
+    pub capture: Option<aquilum_core::capture::Capture>,
     #[cfg(not(feature = "installed"))]
     pub trace_frames: Option<PathBuf>,
     #[cfg(feature = "memory-probe")]
@@ -49,6 +50,7 @@ pub fn defaults() -> Args {
         #[cfg(not(feature = "installed"))]
         replay: None,
         open: None,
+        capture: None,
         #[cfg(not(feature = "installed"))]
         trace_frames: None,
         #[cfg(feature = "memory-probe")]
@@ -60,8 +62,13 @@ pub fn defaults() -> Args {
 
 #[cfg(not(target_os = "android"))]
 pub fn parse() -> Result<Args, String> {
+    parse_from(std::env::args().skip(1))
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn parse_from<I: IntoIterator<Item = String>>(arguments: I) -> Result<Args, String> {
     let mut args = defaults();
-    let mut it = std::env::args().skip(1);
+    let mut it = arguments.into_iter();
     while let Some(flag) = it.next() {
         let mut value = || {
             it.next()
@@ -106,13 +113,44 @@ pub fn parse() -> Result<Args, String> {
             "--replay-graph" => args.replay = Some((replay::Kind::Graph, value()?.into())),
             #[cfg(not(feature = "installed"))]
             "--replay-focus" => args.replay = Some((replay::Kind::Focus, value()?.into())),
-            other => {
-                return Err(crate::i18n::t_with(
-                    "error.unknownArgument",
-                    &[("argument", other)],
-                ));
-            }
+            other => match aquilum_core::capture::parse_uri(&other) {
+                Ok(Some(capture)) => args.capture = Some(capture),
+                Ok(None) => {
+                    return Err(crate::i18n::t_with(
+                        "error.unknownArgument",
+                        &[("argument", other)],
+                    ));
+                }
+                Err(error) => return Err(error),
+            },
         }
     }
     Ok(args)
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capture_uri_is_accepted_as_an_argument() {
+        let args = parse_from([
+            "--vault".to_owned(),
+            "vault".to_owned(),
+            "milly://capture?url=https%3A%2F%2Fexample.test&title=Post".to_owned(),
+        ])
+        .unwrap();
+        let capture = args.capture.expect("capture argument");
+        assert_eq!(capture.url.as_deref(), Some("https://example.test"));
+        assert_eq!(capture.title.as_deref(), Some("Post"));
+
+        let Err(error) = parse_from(["milly://other?x=1".to_owned()]) else {
+            panic!("unsupported Milly URI must fail");
+        };
+        assert!(error.contains("unsupported Milly URI"), "{error}");
+        let Err(error) = parse_from(["--unknown".to_owned()]) else {
+            panic!("unknown argument must fail");
+        };
+        assert!(!error.is_empty());
+    }
 }

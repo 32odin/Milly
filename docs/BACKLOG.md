@@ -689,8 +689,13 @@ first-party.
   `RenderContext`, Lua block-needs `ctx.tasks`/`ctx.dataview`, scene `hits`
   и `task:<path>|<line>` в fenced-блоках. Если новому паку не хватит
   Lua/Scene API — тогда отдельный маленький срез расширения API с ADR.
-- **Уже в плане:** E3-E9 и CSS-сниппеты E13. E1 сделан пакетами
-  `bases.cards`/`bases.kanban`/`bases.calendar`, E12 закрыт companion CLI
+- **Уже в плане:** E3 (полный Inbox-триаж), E5-E9. E1 сделан пакетами
+  `bases.cards`/`bases.kanban`/`bases.calendar`, E4 закрыт quick capture:
+  `milly://capture?...` (`aquilum-core::capture`), сохранение в `Inbox/` с
+  `title`/`source`/`created`, обработка запуска и single-instance forwarding,
+  регистрация схемы в Windows и packaging-декларации Linux/macOS,
+  `docs/CAPTURE.md` и браузерное расширение Manifest V3 в
+  `milly-extras/browser-extension` (`efc5e49`). E12 закрыт companion CLI
   `milly-cli` (`aquilum-app/cli`):
   headless `search`, `append` (`--yes`, журнал/rollback через
   `mcp::invoke_confirmed`), `export` в HTML/DOCX, `open` через GUI-бинарник и
@@ -714,7 +719,8 @@ first-party.
   областью (`.milly/snippets/*.css` и read-only `.obsidian/snippets/*.css`,
   только поддерживаемые цветовые переменные, переключатели в
   Settings -> Appearance, `appearance.snippets` в `vault.toml`, live-reload).
-  Из оставшегося плана: E3-E9; E1, E12 и E13 (включая CSS-сниппеты) закрыты.
+  Из оставшегося плана: E3 (полный Inbox-триаж), E5-E9; E1, E4, E12 и E13
+  (включая CSS-сниппеты) закрыты.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,
   HTML/JS-блоки, Jupyter, E14 — см. §18.6 роадмапа.

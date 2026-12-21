@@ -5,6 +5,7 @@ mod caches;
 pub(crate) use caches::Moment;
 mod commands;
 mod book;
+mod capture;
 mod confirm;
 mod core_events;
 mod dictation;

@@ -23,6 +23,9 @@ pub struct Request {
     /// Note to open inside that vault once its window exists.
     #[serde(default)]
     pub open: Option<PathBuf>,
+    /// Quick capture payload from a `milly://capture?...` link.
+    #[serde(default)]
+    pub capture: Option<aquilum_core::capture::Capture>,
 }
 
 pub enum Instance {
@@ -140,13 +143,22 @@ mod tests {
         }, Request::default());
         assert!(matches!(first, Instance::First(Some(_))));
         let _ = take_requests();
-        let request = Request { vault: Some("D:/работа/база".into()), open: Some("D:/работа/база/заметка.md".into()) };
+        let request = Request {
+            vault: Some("D:/работа/база".into()),
+            open: Some("D:/работа/база/заметка.md".into()),
+            capture: Some(aquilum_core::capture::Capture {
+                url: Some("https://example.test".into()),
+                title: None,
+                text: None,
+            }),
+        };
         deliver(&dir.path().join(PORT_FILE), &request);
         wakes.recv_timeout(Duration::from_secs(5)).expect("запрос не доставлен");
         let requests = take_requests();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].vault, request.vault);
         assert_eq!(requests[0].open, request.open);
+        assert_eq!(requests[0].capture, request.capture);
         assert!(take_requests().is_empty(), "запросы снимаются один раз");
         drop(first);
     }

@@ -3,6 +3,7 @@
 
 pub mod app_core;
 pub mod bases;
+pub mod capture;
 pub mod documents;
 pub mod files;
 pub mod frontmatter;

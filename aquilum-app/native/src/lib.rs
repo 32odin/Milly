@@ -100,6 +100,7 @@ mod vault_toml;
 mod vsync;
 mod ui;
 mod updater;
+mod uri_scheme;
 mod window_directory;
 mod window_state;
 mod workspace;

@@ -76,10 +76,27 @@ impl Host {
             if self.finished {
                 return;
             }
-            let crate::instance::Request { vault, open } = request;
+            let crate::instance::Request { vault, open, capture } = request;
             let had_vault = vault.is_some();
+            let target_vault = vault.as_ref().map(|path| canonical_path(path));
             if let Some(vault) = vault {
                 self.open_window(event_loop, &vault);
+            }
+            if let Some(capture) = capture {
+                let target = self.windows.values_mut().find(|host| match &target_vault {
+                    Some(vault) => host.app.shows_vault(vault),
+                    None => true,
+                });
+                if let Some(host) = target {
+                    if let Some(window) = &host.window {
+                        focus(&**window);
+                    }
+                    host.scoped(|host| {
+                        if let Some(root) = &mut host.root {
+                            host.app.receive_capture(root, &capture);
+                        }
+                    });
+                }
             }
             if let Some(note) = open {
                 let note = canonical_path(&note);

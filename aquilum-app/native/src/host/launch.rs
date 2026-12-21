@@ -1,6 +1,6 @@
 use super::*;
 
-pub fn run(args: Args, mut event_loop: EventLoop) -> Result<(), String> {
+pub fn run(mut args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     #[cfg(not(feature = "installed"))]
     if args.trace_frames.is_some() {
         aq_trace::start();
@@ -22,12 +22,34 @@ pub fn run(args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     let proxy = event_loop.create_proxy();
     let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(move || proxy.wake_up());
     let shown = Arc::clone(&wake);
-    let request = crate::instance::Request { vault: args.vault.clone(), open: args.open.clone() };
+    let request = crate::instance::Request {
+        vault: args.vault.clone(),
+        open: args.open.clone(),
+        capture: args.capture.clone(),
+    };
     let crate::instance::Instance::First(_lock) = crate::instance::acquire(&data_dir, move || shown(), request) else { return Ok(()) };
     crate::autostart::repoint();
+    crate::uri_scheme::register();
     #[cfg(target_os = "android")]
     crate::android::ime::set_wake(Arc::clone(&wake));
     let workspace = Workspace::open(&data_dir, args.vault.as_deref(), args.open.as_deref(), Arc::clone(&wake))?;
+    if let Some(capture) = args.capture.take() {
+        match workspace.root.folder() {
+            Some(root) => match aquilum_core::capture::create(
+                &workspace.core,
+                root,
+                &capture,
+                aquilum_core::search::note_date::now(),
+            ) {
+                Ok(path) => {
+                    args.vault = Some(root.to_path_buf());
+                    args.open = Some(path);
+                }
+                Err(error) => report!("Захват не сохранён: {error}"),
+            },
+            None => report!("Захват не сохранён: нет открытого хранилища"),
+        }
+    }
     install_crash_log(workspace.data_dir.join(aquilum_core::log::FILE));
     let window_state = WindowState::load(&workspace.data_dir, args.size.is_none());
     let started = Instant::now();

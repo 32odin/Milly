@@ -263,6 +263,32 @@ fn a_share_from_another_app_becomes_a_new_note_with_its_text_and_files() {
 }
 
 #[test]
+fn a_quick_capture_lands_in_inbox_and_opens_the_new_note() {
+    let mut h = Harness::new();
+    h.open(h.vault.path().join("a.md"));
+    let capture = aquilum_core::capture::Capture {
+        url: Some("https://example.test/post".into()),
+        title: Some("Quick Clip".into()),
+        text: Some("Clipped body".into()),
+    };
+    h.app.receive_capture(&mut h.root, &capture);
+    h.settle();
+    let first = h.vault.path().join("Inbox/Quick Clip.md");
+    assert!(first.is_file(), "capture saved into Inbox/");
+    let text = std::fs::read_to_string(&first).unwrap();
+    assert!(text.contains("title: \"Quick Clip\""), "{text}");
+    assert!(text.contains("source: \"https://example.test/post\""), "{text}");
+    assert!(text.contains("\nClipped body\n"), "{text}");
+    assert_eq!(h.app.tabs.active().path(), Some(first.as_path()), "captured note opens");
+
+    h.app.receive_capture(&mut h.root, &capture);
+    h.settle();
+    let second = h.vault.path().join("Inbox/Quick Clip 2.md");
+    assert!(second.is_file(), "duplicate captures get numbered without overwriting");
+    assert_eq!(h.app.tabs.active().path(), Some(second.as_path()));
+}
+
+#[test]
 fn a_quick_note_opens_for_typing_and_is_never_removed_by_the_app() {
     let mut h = Harness::new();
     let a = h.vault.path().join("a.md");
