@@ -5,16 +5,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- E3 Inbox triage panel (21.12.2026): added external `milly-extras` pack
-  `inbox.panel` (`fcbb52f`, API v11) with fenced `inbox`/`triage` blocks:
-  lists notes under `Inbox/` (or `@folder`) with date, tags, status, open-task
-  count, path and deterministic link hints (frontmatter references first, then
-  shared title words), `@tag`/`@status`/`@search`/`@sort`/`@limit`/`@hints`
-  directives and `open:` hits. Capture is covered by E4 `milly://capture`.
-  Tests: extras `validate.py` 11 plugins/8 themes/5 presets, `test_tooling.py`
-  22, deterministic `inbox.panel-0.1.0.millypack`, local kernel Lua smoke.
-  Interactive move/tag/archive/undo and keyboard triage remain follow-up work
-  for E3; remaining roadmap items are E5-E9.
+- E3 Inbox triage complete (21.12.2026): API v12 (ADR-0063) adds host-handled
+  fenced-block triage hits (`move:<path>|<folder>`, `tag:<path>|<tag>`,
+  `new:<folder>`, `undo:inbox`) plus `aquilum-core::inbox` validation/tagging
+  helpers; native applies them through the file gate/history/watcher and the
+  shared file-undo journal, with path/tag checks. External `milly-extras` pack
+  `inbox.panel` `0.2.0` (`68f7c64`) renders `inbox`/`triage` lists with dates,
+  tags/status/tasks, link hints, capture button, per-row tag/move/archive
+  chips and undo. E3 capture also works via E4 `milly://capture`; new capture
+  notes open in Inbox with inline rename/editor keyboard input. Tests:
+  `aquilum-core` inbox 4, `milly-api` 25, native scene hits + inbox action app
+  test, extras `validate.py` 11 plugins/8 themes/5 presets, `test_tooling.py`
+  22, deterministic `inbox.panel-0.2.0.millypack`. Remaining roadmap items:
+  E5-E9.
 - E4 quick capture + browser clipper (21.12.2026): added `milly://capture?...`
   URI capture (core `capture` module parses `url`/`title`/`text` aliases,
   builds Markdown with `title`/`source`/`created` frontmatter and saves unique

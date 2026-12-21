@@ -289,6 +289,71 @@ fn a_quick_capture_lands_in_inbox_and_opens_the_new_note() {
 }
 
 #[test]
+fn inbox_triage_actions_tag_move_capture_and_undo() {
+    use crate::ui::editor::resolve::Request;
+    let mut h = Harness::new();
+    let vault = h.vault_root();
+    std::fs::create_dir_all(vault.join("Inbox")).unwrap();
+    let note = h.write_note("Inbox/Clip.md", "Body\n");
+    h.app.on_editor_request(
+        &mut h.root,
+        Request::InboxTag {
+            target: "Inbox/Clip.md".into(),
+            tag: "#reading".into(),
+        },
+    );
+    h.settle();
+    assert_eq!(std::fs::read_to_string(&note).unwrap(), "Body\n\n#reading\n");
+    h.app.on_editor_request(
+        &mut h.root,
+        Request::InboxTag {
+            target: "Inbox/Clip.md".into(),
+            tag: "reading".into(),
+        },
+    );
+    h.settle();
+    assert_eq!(
+        std::fs::read_to_string(&note).unwrap(),
+        "Body\n\n#reading\n",
+        "tagging twice keeps one tag"
+    );
+    h.app.on_editor_request(&mut h.root, Request::InboxUndo);
+    let _ = h.wait_for(|_| std::fs::read_to_string(&note).unwrap_or_default() == "Body\n");
+    assert_eq!(std::fs::read_to_string(&note).unwrap(), "Body\n", "file undo restores the note");
+
+    h.app.on_editor_request(
+        &mut h.root,
+        Request::InboxMove {
+            target: "Inbox/Clip.md".into(),
+            folder: "Archive".into(),
+        },
+    );
+    h.settle();
+    let archived = vault.join("Archive/Clip.md");
+    assert!(archived.is_file(), "archive moves the note into Archive/");
+    assert!(!note.exists());
+    h.app.on_editor_request(&mut h.root, Request::InboxUndo);
+    let restored = h.wait_for(|_| note.is_file());
+    assert!(restored, "undo moves the archived note back");
+    assert!(!archived.exists());
+
+    let before = std::fs::read_dir(vault.join("Inbox")).unwrap().count();
+    h.app.on_editor_request(
+        &mut h.root,
+        Request::InboxNew {
+            folder: "Inbox".into(),
+        },
+    );
+    h.settle();
+    let after = std::fs::read_dir(vault.join("Inbox")).unwrap().count();
+    assert_eq!(after, before + 1, "capture creates a new note in Inbox/");
+    assert!(
+        h.app.tabs.active().path().is_some_and(|path| path.parent() == Some(vault.join("Inbox").as_path())),
+        "the new capture note opens in Inbox/"
+    );
+}
+
+#[test]
 fn a_quick_note_opens_for_typing_and_is_never_removed_by_the_app() {
     let mut h = Harness::new();
     let a = h.vault.path().join("a.md");

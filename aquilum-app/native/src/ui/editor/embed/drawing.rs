@@ -39,6 +39,10 @@ pub enum Action {
     Task { target: String, line: usize },
     Link { target: String },
     Read { file: std::path::PathBuf, page: Option<std::path::PathBuf> },
+    InboxMove { target: String, folder: String },
+    InboxTag { target: String, tag: String },
+    InboxNew { folder: String },
+    InboxUndo,
 }
 
 pub struct Drawing {

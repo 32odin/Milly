@@ -19,6 +19,7 @@ mod extensions;
 mod graph_page;
 mod history;
 mod home;
+mod inbox;
 mod init;
 pub(crate) mod jobs;
 mod lifecycle;

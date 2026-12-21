@@ -77,10 +77,11 @@ and handles closing.
 - Keep content inside the scene bounds (for example about 320×140 for a small
   card like `hello.card`). Text is single-line; the host does not wrap it.
 - Fenced-block scenes can also declare clickable `hits` next to their items.
-  The editor maps `task:<path>|<line>` to the existing undoable task toggle and
-  `open:<vault-relative-path>` to opening a vault note; other hit ids are
-  ignored in fenced blocks (they remain available in file-backed plugin views
-  such as Canvas/Bases).
+  The editor maps `task:<path>|<line>` to the existing undoable task toggle,
+  `open:<vault-relative-path>` to opening a vault note, and since API v12 the
+  inbox triage hits `move:<path>|<folder>`, `tag:<path>|<tag>`, `new:<folder>`
+  and `undo:inbox` (ADR-0063); other hit ids are ignored in fenced blocks
+  (they remain available in file-backed plugin views such as Canvas/Bases).
 
 ### Scene items
 

@@ -74,8 +74,9 @@ render request fields into `RenderContext` (ADR-0042); API v8 adds cancellable
 subscriptions (ADR-0043); API v9 adds indexed Markdown tasks and clickable scene
 hits for Lua blocks (ADR-0060); API v10 adds active-note links/document path
 and `open:` hits for fenced blocks (ADR-0061); API v11 adds local
-`today`/`hour` context and `modified_ms` note metadata (ADR-0062); older
-manifests keep loading.
+`today`/`hour` context and `modified_ms` note metadata (ADR-0062); API v12
+adds host-handled inbox triage block hits (`move:`, `tag:`, `new:`,
+`undo:inbox`, ADR-0063); older manifests keep loading.
 
 The installer still accepts the legacy JSON object with the manifest and the
 Lua source:

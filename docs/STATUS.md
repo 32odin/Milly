@@ -6,14 +6,17 @@
 
 ## Where we are
 
-- **E3 Inbox triage panel (21.12.2026):** external `milly-extras` pack
-  `inbox.panel` (`fcbb52f`) renders `inbox`/`triage` fenced blocks over
-  `ctx.notes` and `ctx.tasks` (API v11): folder scan, date from
-  `created`/path/`modified_ms`, tag/status/task chips, deterministic link
-  hints, search/sort/limit/html-free directives and `open:` hits. Quick
-  capture is provided by E4; interactive move/tag/archive/undo and keyboard
-  triage remain follow-up. Validation: 11 plugins, 8 themes, 5 presets;
-  tooling tests 22; deterministic pack and local kernel Lua smoke passed.
+- **E3 Inbox triage complete (21.12.2026):** API v12 (ADR-0063) adds
+  fenced-block triage hits `move:<path>|<folder>`, `tag:<path>|<tag>`,
+  `new:<folder>` and `undo:inbox`; `aquilum-core::inbox` owns tag/folder
+  validation and inline-tag changes; native maps them to editor requests,
+  moves through `gate::rename` with link rewrites, records file-undo steps,
+  creates capture notes in Inbox and rejects path/tag escapes. External
+  `milly-extras` `inbox.panel` `0.2.0` (`68f7c64`) adds capture button,
+  tag/move/archive chips, undo and action-aware README. Tests: `milly-api` 25,
+  `aquilum-core` inbox 4, native scene hit tests + inbox action app test;
+  extras validation (11 plugins, 8 themes, 5 presets), tooling tests 22,
+  deterministic `inbox.panel-0.2.0.millypack`.
 - **E4 quick capture + browser clipper (21.12.2026):** `milly://capture`
   links are parsed by `aquilum-core::capture` (`url`/`source`,
   `title`, `text`/`body` aliases), saved as Markdown into `<vault>/Inbox/`

@@ -8,6 +8,7 @@ pub mod documents;
 pub mod files;
 pub mod frontmatter;
 pub mod history;
+pub mod inbox;
 pub(crate) use milly_sync::server as http;
 pub mod link_title;
 pub mod log;

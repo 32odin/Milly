@@ -65,7 +65,10 @@ Lua `links = true`, `ctx.document_path`, `ctx.links`) plus `open:` hits in
 fenced blocks (ADR-0061). API version 11 adds local clock fields
 (`ctx.today`, `ctx.hour` in block/base contexts) and `modified_ms` on
 `ctx.notes` entries for date-aware dashboards (ADR-0062). Manifests with older
-`api_version` values keep loading.
+`api_version` values keep loading. API version 12 adds host-handled fenced
+block hits for inbox triage: `move:<path>|<folder>`, `tag:<path>|<tag>`,
+`new:<folder>` and `undo:inbox` (ADR-0063); the Lua pack only declares hit
+regions and needs `vault_read` for its blocks.
 
 ## `main.lua`
 

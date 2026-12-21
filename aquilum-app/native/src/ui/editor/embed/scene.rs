@@ -49,8 +49,9 @@ pub fn scene(
     drawing
 }
 
-/// Hit ids use `<action>:<payload>`. Fenced blocks understand task toggles
-/// and vault-note opens; file-backed plugin views handle their own hit kinds.
+/// Hit ids use `<action>:<payload>`. Fenced blocks understand task toggles,
+/// vault-note opens and inbox triage actions; file-backed plugin views handle
+/// their own hit kinds.
 fn hit_action(id: &str) -> Option<Action> {
     if let Some(target) = id.strip_prefix("open:") {
         let target = target.trim();
@@ -60,6 +61,48 @@ fn hit_action(id: &str) -> Option<Action> {
         return Some(Action::Link {
             target: target.to_owned(),
         });
+    }
+    if let Some(rest) = id.strip_prefix("move:") {
+        let (target, folder) = rest.split_once('|')?;
+        let (target, folder) = (target.trim(), folder.trim());
+        if target.is_empty()
+            || target.starts_with('/')
+            || target.contains("..")
+            || aquilum_core::inbox::normalize_folder(folder).is_none()
+        {
+            return None;
+        }
+        return Some(Action::InboxMove {
+            target: target.to_owned(),
+            folder: folder.to_owned(),
+        });
+    }
+    if let Some(rest) = id.strip_prefix("tag:") {
+        let (target, tag) = rest.split_once('|')?;
+        let (target, tag) = (target.trim(), tag.trim());
+        if target.is_empty()
+            || target.starts_with('/')
+            || target.contains("..")
+            || aquilum_core::inbox::normalize_tag(tag).is_none()
+        {
+            return None;
+        }
+        return Some(Action::InboxTag {
+            target: target.to_owned(),
+            tag: tag.to_owned(),
+        });
+    }
+    if let Some(folder) = id.strip_prefix("new:") {
+        let folder = folder.trim();
+        if aquilum_core::inbox::normalize_folder(folder).is_none() {
+            return None;
+        }
+        return Some(Action::InboxNew {
+            folder: folder.to_owned(),
+        });
+    }
+    if id == "undo:inbox" {
+        return Some(Action::InboxUndo);
     }
     let rest = id.strip_prefix("task:")?;
     let (target, line) = rest.rsplit_once('|')?;
@@ -197,5 +240,35 @@ mod tests {
         );
         assert!(hit_action("task:Plan.md|0").is_none());
         assert!(hit_action("task:|1").is_none());
+    }
+
+    #[test]
+    fn inbox_triage_hits_become_actions_and_reject_escapes() {
+        assert_eq!(
+            hit_action("move:Inbox/Clip.md|Archive"),
+            Some(Action::InboxMove {
+                target: "Inbox/Clip.md".into(),
+                folder: "Archive".into(),
+            })
+        );
+        assert_eq!(
+            hit_action("tag:Inbox/Clip.md|reading"),
+            Some(Action::InboxTag {
+                target: "Inbox/Clip.md".into(),
+                tag: "reading".into(),
+            })
+        );
+        assert_eq!(
+            hit_action("new:Inbox"),
+            Some(Action::InboxNew {
+                folder: "Inbox".into(),
+            })
+        );
+        assert_eq!(hit_action("undo:inbox"), Some(Action::InboxUndo));
+        assert!(hit_action("move:Inbox/Clip.md|../escape").is_none());
+        assert!(hit_action("move:../Clip.md|Archive").is_none());
+        assert!(hit_action("tag:Inbox/Clip.md|two words").is_none());
+        assert!(hit_action("new:../outside").is_none());
+        assert!(hit_action("undo:other").is_none());
     }
 }
