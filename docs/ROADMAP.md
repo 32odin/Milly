@@ -539,7 +539,9 @@ Obsidian Bases — **YAML**, не DQL:
 Плюс дешёвые и ожидаемые: Quick switcher, Search, Backlinks, Outgoing links, Tags,
 Properties, Bookmarks, Command palette, Slash commands, Random note.
 
-Не делать: Canvas, Graph, Audio recorder, Workspaces, Slides, MCP, Sync.
+Раньше в списке «не делать» были Canvas, Graph, Audio recorder, Workspaces,
+Slides, MCP, Sync. Canvas пересмотрен в S5: read-only preview разрешён,
+редактирование остаётся в S7; остальные пункты по-прежнему вне паритета.
 
 ### Темы
 

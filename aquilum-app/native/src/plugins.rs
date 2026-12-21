@@ -143,6 +143,7 @@ fn builtin_manifests() -> Vec<Manifest> {
         milly_plugin_dataview::manifest(),
         milly_plugin_speech::manifest(),
         milly_plugin_books::manifest(),
+        milly_plugin_canvas::manifest(),
     ]
 }
 
@@ -170,6 +171,7 @@ pub fn register_builtins(
     add(registry, profile.allows("milly.dataview"), milly_plugin_dataview::manifest(), Box::new(milly_plugin_dataview::Dataview));
     add(registry, profile.allows("milly.speech"), milly_plugin_speech::manifest(), Box::new(milly_plugin_speech::Speech));
     add(registry, profile.allows("milly.books"), milly_plugin_books::manifest(), Box::new(milly_plugin_books::Books));
+    add(registry, profile.allows("milly.canvas"), milly_plugin_canvas::manifest(), Box::new(milly_plugin_canvas::CanvasPlugin));
 }
 
 /// Build built-ins plus vault/dev Lua packs through `milly-plugin-system`,

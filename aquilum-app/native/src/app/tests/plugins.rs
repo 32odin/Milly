@@ -7,7 +7,7 @@ use crate::app::MenuCommand;
 #[test]
 fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
-    assert_eq!(h.app.plugin_registry.len(), 7);
+    assert_eq!(h.app.plugin_registry.len(), 8);
     assert_eq!(
         h.app.plugin_host.view_registry().for_slot(milly_api::Slot::Statusbar).count(),
         0,
@@ -93,7 +93,7 @@ fn a_vault_profile_selects_its_own_plugins_and_theme() {
     let scope = h.app.workspace.root.clone();
     h.app.load_scope(&mut h.root, scope);
 
-    assert_eq!(h.app.plugin_registry.len(), 6);
+    assert_eq!(h.app.plugin_registry.len(), 7);
     assert!(
         !h.app.plugin_host.block_renderers().can_render("math"),
         "the disabled plugin registered its renderer"
@@ -119,7 +119,7 @@ fn a_lua_pack_from_the_vault_registers_its_commands() {
 
     h.app.install_plugins();
 
-    assert_eq!(h.app.plugin_registry.len(), 8);
+    assert_eq!(h.app.plugin_registry.len(), 9);
     let result = h
         .app
         .plugin_host
@@ -859,7 +859,7 @@ fn a_vault_profile_reloads_live() {
 
     h.app.reload_vault_profile(&mut h.root);
 
-    assert_eq!(h.app.plugin_registry.len(), 6);
+    assert_eq!(h.app.plugin_registry.len(), 7);
     assert!(!crate::ui::theme::is_dark(), "the vault theme is not applied");
 }
 
@@ -1302,6 +1302,102 @@ fn a_base_file_opens_as_a_plugin_view() {
         matches!(h.app.popup, Some(Popup::PluginView { .. })),
         "файл .base не показан в plugin view"
     );
+}
+
+#[test]
+fn a_canvas_file_opens_as_a_read_only_plugin_view_with_working_hits() {
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    std::fs::create_dir_all(root.join("Notes")).unwrap();
+    std::fs::create_dir_all(root.join("Files")).unwrap();
+    let note = root.join("Notes/Plan.md");
+    std::fs::write(&note, "план\n").unwrap();
+    std::fs::create_dir_all(root.join("Files")).unwrap();
+    std::fs::write(root.join("Files/pic.png"), include_bytes!("../../../assets/icon-64.png")).unwrap();
+    let canvas = root.join("Board.canvas");
+    let body = r##"{
+      "nodes": [
+        {"id":"g","type":"group","x":-10,"y":-10,"width":500,"height":260,"label":"Board","color":"4"},
+        {"id":"t","type":"text","x":10,"y":10,"width":200,"height":80,"text":"Idea","color":"#e05a2b"},
+        {"id":"n","type":"file","x":10,"y":110,"width":180,"height":60,"file":"Notes/Plan.md"},
+        {"id":"img","type":"file","x":240,"y":10,"width":200,"height":150,"file":"Files/pic.png"}
+      ],
+      "edges": [
+        {"id":"e","fromNode":"t","fromSide":"bottom","toNode":"n","toSide":"top","label":"leads to"}
+      ]
+    }"##;
+    std::fs::write(&canvas, body).unwrap();
+
+    assert!(h.open(canvas.clone()), "canvas file did not open");
+    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })));
+    assert_eq!(std::fs::read_to_string(&canvas).unwrap(), body, "preview must not modify the canvas");
+
+    let scene = h
+        .app
+        .plugin_host
+        .block_renderers()
+        .render("canvas", body, 800.0, 14.0, &[], None)
+        .expect("canvas renderer is registered");
+    let image_id = scene.hits.iter().find(|hit| hit.id == "open:Files/pic.png").map(|hit| hit.id.clone());
+    assert_eq!(image_id.as_deref(), Some("open:Files/pic.png"));
+    assert!(scene.hits.iter().any(|hit| hit.id == "open:Notes/Plan.md"));
+    let mut resolved = scene.clone();
+    h.app.resolve_scene_images(&mut resolved, &canvas);
+    assert!(resolved.items.iter().any(|item| matches!(
+        item,
+        milly_api::SceneItem::Image { source, .. } if std::path::Path::new(source).is_file()
+    )), "attachment preview path is resolved to a real file");
+
+    let layer = match &h.app.popup {
+        Some(Popup::PluginView { layer }) => *layer,
+        _ => panic!("plugin view closed"),
+    };
+    h.act(layer, crate::ui::plugin_view::PluginViewAction::Hit("open:Notes/Plan.md".into()));
+    h.settle();
+    assert!(h.app.popup.is_none());
+    assert!(
+        h.app
+            .tabs
+            .active()
+            .path()
+            .is_some_and(|path| aquilum_core::search::paths::same_path(path, &note)),
+        "clicking a file node opened {:?}",
+        h.app.tabs.active().path()
+    );
+}
+
+#[test]
+fn a_broken_canvas_shows_an_error_view_and_a_disabled_canvas_plugin_does_not_open_it() {
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    let canvas = root.join("Broken.canvas");
+    std::fs::write(&canvas, "{ not json").unwrap();
+    assert!(h.open(canvas.clone()));
+    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })));
+
+    let layer = match &h.app.popup {
+        Some(Popup::PluginView { layer }) => *layer,
+        _ => panic!("plugin view closed"),
+    };
+    h.app.on_popup_action(
+        &mut h.root,
+        layer,
+        &masonry::core::ErasedAction::from(Box::new(crate::ui::plugin_view::PluginViewAction::Closed)),
+    );
+    let index = h
+        .app
+        .installed_plugins
+        .iter()
+        .position(|plugin| plugin.id == "milly.canvas")
+        .expect("canvas built-in");
+    h.app.apply(
+        crate::ui::settings::schema::Setter::PluginEnabled(index),
+        crate::ui::settings::schema::Value::Bool(false),
+    );
+    h.settle();
+    assert!(!h.app.plugin_host.block_renderers().can_render("canvas"));
+    assert!(!h.open(canvas), "a disabled Canvas plugin must not open .canvas files");
+    assert!(h.app.popup.is_none());
 }
 
 #[test]

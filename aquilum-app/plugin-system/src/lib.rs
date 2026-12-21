@@ -35,5 +35,6 @@ pub fn is_builtin_id(id: &str) -> bool {
             | "milly.dataview"
             | "milly.speech"
             | "milly.books"
+            | "milly.canvas"
     )
 }

@@ -18,6 +18,7 @@ fn plugin_tile(id: &str, source: PluginSource) -> RowIcon {
         "milly.dataview" => RowIcon::new(icons::LIST_TREE, PluginTone::Purple),
         "milly.speech" => RowIcon::new(icons::MIC, PluginTone::Pink),
         "milly.books" => RowIcon::new(icons::BOOK_OPEN, PluginTone::Orange),
+        "milly.canvas" => RowIcon::new(icons::WORKFLOW, PluginTone::Teal),
         _ => match source {
             PluginSource::BuiltIn => RowIcon::new(icons::PLUG, PluginTone::Neutral),
             PluginSource::VaultPack => RowIcon::new(icons::PACKAGE, PluginTone::Orange),
@@ -684,6 +685,10 @@ fn builtin_text(id: &str, name: &str, description: &str) -> (String, String) {
         "milly.books" => (
             "settings.plugins.builtinPage.books",
             "settings.plugins.builtinPage.booksDesc",
+        ),
+        "milly.canvas" => (
+            "settings.plugins.builtinPage.canvas",
+            "settings.plugins.builtinPage.canvasDesc",
         ),
         _ => return (name.to_owned(), description.to_owned()),
     };

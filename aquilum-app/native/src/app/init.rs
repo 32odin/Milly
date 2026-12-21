@@ -159,6 +159,7 @@ impl App {
             pending_reveal: None,
             pending_mention: None,
             mcp_confirmations: Default::default(),
+            plugin_view_file: None,
         };
         if let Some(error) = profile_error {
             report!("Профиль vault не загружен: {error}");

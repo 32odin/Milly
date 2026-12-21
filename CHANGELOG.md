@@ -33,6 +33,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   mode switch and a local plugin launch/permission journal; presets preserve
   safe mode, and plugins can no longer write Milly's `.milly/**` configuration
   to enable themselves.
+- JSON Canvas read-only preview: new built-in `milly.canvas` plugin opens
+  `.canvas` files in the plugin view and renders text, file, link and group
+  nodes, edges with sides/labels/arrows, colour presets and coordinates. File
+  nodes open notes/files, link nodes open URLs, image attachments show local
+  previews, corrupted files show a readable error scene, and the built-in can
+  be disabled. Preview never modifies the canvas file.
 
 ## [0.5.2] - 2026-12-20
 

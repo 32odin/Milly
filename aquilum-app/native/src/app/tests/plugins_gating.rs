@@ -67,6 +67,7 @@ fn disabling_builtin_renderers_stops_rendering_their_blocks() {
         ("milly.mermaid", "# Diagram\n\n```mermaid\nflowchart LR\n    A --> B\n```\n"),
         ("milly.dataview", "# Query\n\n```dataview\nTABLE file.name\n```\n"),
         ("milly.bases", "# Board\n\n```base\nfilters: 'type == \"note\"'\nviews:\n  - type: table\n```\n"),
+        ("milly.canvas", "# Board\n\n```canvas\n{\"nodes\":[{\"id\":\"a\",\"type\":\"text\",\"x\":0,\"y\":0,\"width\":100,\"height\":50,\"text\":\"hi\"}],\"edges\":[]}\n```\n"),
     ] {
         let mut h = Harness::new();
         set_plugin(&mut h, id, false);

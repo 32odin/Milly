@@ -66,6 +66,9 @@ and handles closing.
 - The view closes from the close button, a click on the backdrop or `Esc`.
   Clicks inside the card belong to the plugin scene (the host does not dismiss
   on them); a scene cannot place focusable controls or capture keyboard input.
+  `Scene::hits` add clickable regions: a click emits a structured
+  `PluginViewAction::Hit(id)` and the host handles it (for file-backed views,
+  `url:` opens a link and `open:` opens a vault note/file).
 - Keep content inside the scene bounds (for example about 320×140 for a small
   card like `hello.card`). Text is single-line; the host does not wrap it.
 
@@ -77,7 +80,7 @@ and handles closing.
 | `Path { segments, fill, stroke }` | Line/curve/icon art; round caps/joins are applied by the host, keep strokes 1–3 |
 | `Text { spans, at, size, brush }` | One line; `at` is the text baseline/top-left in scene coordinates; prefer host UI font sizes 12–20, muted secondary text for descriptions |
 | `Group { transform, clip, items }` | Use for layout/translation, clipping long content and grouping; transforms are affine `Transform::matrix` |
-| `Image { source, rect }` | Inline `data:image/...` or an absolute local path / `file://` URL; network URLs are never fetched while painting |
+| `Image { source, rect }` | Inline `data:image/...`, an absolute local path / `file://` URL, or (in a file-backed view such as `.canvas`) a `vault:<relative>` attachment path resolved by the host; network URLs are never fetched while painting |
 | `Glyphs(GlyphRun)` | Advanced text shaping; prefer `Text` unless embedding your own font run |
 
 ### Colour tokens

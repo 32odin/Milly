@@ -1,0 +1,16 @@
+[package]
+name = "milly-plugin-canvas"
+version = "0.1.0"
+description = "Read-only JSON Canvas 1.0 previews as plugin-rendered Milly scenes"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = "../.."
+
+[dependencies]
+milly-api = { path = "../../api" }
+serde_json = "1"
+
+[lints]
+workspace = true

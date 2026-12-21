@@ -418,10 +418,92 @@ impl App {
         root: &mut RenderRoot,
         scene: milly_api::Scene,
     ) {
+        self.open_plugin_scene_from(root, scene, None);
+    }
+
+    pub(in crate::app) fn open_plugin_scene_from(
+        &mut self,
+        root: &mut RenderRoot,
+        scene: milly_api::Scene,
+        file: Option<PathBuf>,
+    ) {
         let view = crate::ui::plugin_view::PluginView::new(scene);
+        self.plugin_view_file = file;
         self.show_layer(root, view, masonry::kurbo::Point::ORIGIN, |layer| {
             super::Popup::PluginView { layer }
         });
+    }
+
+    /// Resolve `vault:` image sources of a file-backed scene against the vault
+    /// root and the file's own folder.
+    pub(in crate::app) fn resolve_scene_images(&self, scene: &mut milly_api::Scene, file: &Path) {
+        let mut roots: Vec<PathBuf> = self.tree.root().map(Path::to_path_buf).into_iter().collect();
+        if let Some(parent) = file.parent() {
+            roots.push(parent.to_path_buf());
+        }
+        resolve_scene_items(&mut scene.items, &roots);
+    }
+
+    /// Activate a click inside a plugin scene: link nodes open their URL,
+    /// file/text nodes open the referenced vault note/file.
+    pub(in crate::app) fn open_plugin_hit(
+        &mut self,
+        root: &mut RenderRoot,
+        hit: &str,
+        source: Option<&Path>,
+    ) -> Outcome {
+        if let Some(url) = hit.strip_prefix("url:") {
+            let url = url.trim();
+            if url.starts_with("http://") || url.starts_with("https://") || url.starts_with("mailto:") {
+                crate::system::open_url(url);
+            }
+            return Outcome::default();
+        }
+        let Some(relative) = hit.strip_prefix("open:") else {
+            return Outcome::default();
+        };
+        let Some(path) = self.resolve_plugin_path(relative, source) else {
+            self.notify_error(
+                root,
+                crate::i18n::t_with("canvas.fileNotFound", &[("path", relative)]),
+            );
+            return Outcome::default();
+        };
+        let opens_tab = aquilum_core::search::paths::is_markdown(&path)
+            || aquilum_core::search::paths::is_plain_text(&path)
+            || path.extension().is_some_and(|extension| {
+                extension.eq_ignore_ascii_case("base") || extension.eq_ignore_ascii_case("canvas")
+            })
+            || super::book::is_book(&path);
+        if opens_tab {
+            let title = self.open_at(root, path, false, None);
+            return Outcome { title, ..Outcome::default() };
+        }
+        crate::system::open(&path.to_string_lossy());
+        Outcome::default()
+    }
+
+    fn resolve_plugin_path(&self, relative: &str, source: Option<&Path>) -> Option<PathBuf> {
+        let relative = relative.trim().replace('\\', "/");
+        if relative.is_empty() || relative.starts_with('/') || relative.contains("..") {
+            return None;
+        }
+        let mut roots: Vec<PathBuf> = self.tree.root().map(Path::to_path_buf).into_iter().collect();
+        if let Some(parent) = source.and_then(Path::parent) {
+            roots.push(parent.to_path_buf());
+        }
+        for root in roots {
+            let candidate = root.join(&relative);
+            if !candidate.is_file() {
+                continue;
+            }
+            let canonical = candidate.canonicalize().ok()?;
+            let root_canonical = root.canonicalize().unwrap_or(root);
+            if canonical.starts_with(&root_canonical) {
+                return Some(canonical);
+            }
+        }
+        None
     }
 
     /// Publish the active tab to plugins (ADR-0021). Called before a command so
@@ -547,5 +629,36 @@ impl App {
             }
         });
         true
+    }
+}
+
+fn resolve_scene_items(items: &mut [milly_api::SceneItem], roots: &[PathBuf]) {
+    for item in items {
+        match item {
+            milly_api::SceneItem::Group { items, .. } => resolve_scene_items(items, roots),
+            milly_api::SceneItem::Image { source, .. } => {
+                let Some(relative) = source.strip_prefix("vault:") else {
+                    continue;
+                };
+                let relative = relative.replace('\\', "/");
+                if relative.contains("..") || relative.starts_with('/') {
+                    continue;
+                }
+                for root in roots {
+                    let candidate = root.join(&relative);
+                    if !candidate.is_file() {
+                        continue;
+                    }
+                    if let Ok(canonical) = candidate.canonicalize() {
+                        let root_canonical = root.canonicalize().unwrap_or_else(|_| root.clone());
+                        if canonical.starts_with(&root_canonical) {
+                            *source = canonical.to_string_lossy().into_owned();
+                            break;
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
     }
 }

@@ -327,6 +327,7 @@ dependencies = [
  "milly-motion",
  "milly-plugin-bases",
  "milly-plugin-books",
+ "milly-plugin-canvas",
  "milly-plugin-dataview",
  "milly-plugin-math",
  "milly-plugin-mermaid",
@@ -3101,6 +3102,14 @@ name = "milly-plugin-books"
 version = "0.1.0"
 dependencies = [
  "milly-api",
+]
+
+[[package]]
+name = "milly-plugin-canvas"
+version = "0.1.0"
+dependencies = [
+ "milly-api",
+ "serde_json",
 ]
 
 [[package]]

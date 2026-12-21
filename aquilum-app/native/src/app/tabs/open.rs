@@ -186,6 +186,9 @@ impl App {
         if path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("base")) {
             return self.open_base(root, &path);
         }
+        if path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("canvas")) {
+            return self.open_canvas(root, &path);
+        }
         let book = super::super::book::is_book(&path);
         if book && !self.plugin_enabled("milly.books") {
             return false;
@@ -253,6 +256,39 @@ impl App {
                 false
             }
         }
+    }
+
+    /// `.canvas` files are read-only JSON Canvas previews rendered by the
+    /// built-in Canvas plugin in the plugin view.
+    pub(in crate::app) fn open_canvas(&mut self, root: &mut RenderRoot, path: &Path) -> bool {
+        if !self.plugin_enabled("milly.canvas") {
+            report!("файл {} не открыт: плагин Canvas выключен", path.display());
+            return false;
+        }
+        let Ok(body) = std::fs::read_to_string(path) else {
+            report!("файл {} не прочитан", path.display());
+            self.notify_error(
+                root,
+                crate::i18n::t_with(
+                    "canvas.readFailed",
+                    &[("path", &path.display().to_string())],
+                ),
+            );
+            return false;
+        };
+        let width = (self.room().width() - 64.0).max(240.0);
+        let size = crate::ui::theme::editor_font_settings().size;
+        let Some(mut scene) = self
+            .plugin_host
+            .block_renderers()
+            .render("canvas", &body, width, size, &[], None)
+        else {
+            report!("файл {} не отрисован плагином Canvas", path.display());
+            return false;
+        };
+        self.resolve_scene_images(&mut scene, path);
+        self.open_plugin_scene_from(root, scene, Some(path.to_path_buf()));
+        true
     }
 
     pub(in crate::app) fn new_tab(&mut self, root: &mut RenderRoot) -> Outcome {

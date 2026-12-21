@@ -17,7 +17,7 @@ use masonry::layout::{LenReq, Length};
 use masonry::parley::{FontContext, Layout, LayoutContext};
 use masonry::peniko::{Brush, Color, Fill, Style};
 
-use milly_api::Scene;
+use milly_api::{HitRegion, Scene};
 
 use super::keymap::{self, Command, Scope};
 use super::scene_paint::{Draw, bounds, flatten};
@@ -29,13 +29,17 @@ const PADDING: f64 = size::SPACE_16;
 const FALLBACK: Size = Size::new(size::PLUGIN_VIEW_FALLBACK_WIDTH, size::PLUGIN_VIEW_FALLBACK_HEIGHT);
 
 #[derive(Debug)]
-pub struct PluginViewClosed;
+pub enum PluginViewAction {
+    Closed,
+    Hit(String),
+}
 
 pub struct PluginView {
     draws: Vec<Draw>,
     texts: Vec<Option<Layout<BrushIndex>>>,
     content: Rect,
     room: Size,
+    hits: Vec<HitRegion>,
 }
 
 impl PluginView {
@@ -49,7 +53,27 @@ impl PluginView {
             texts,
             content,
             room: Size::ZERO,
+            hits: scene.hits,
         })
+    }
+
+    fn hit_at(&self, local: Point) -> Option<String> {
+        let (card, at) = self.card();
+        if !card.rect().contains(local) {
+            return None;
+        }
+        self.hits
+            .iter()
+            .find(|hit| {
+                let rect = Rect::new(
+                    hit.rect.x,
+                    hit.rect.y,
+                    hit.rect.x + hit.rect.width,
+                    hit.rect.y + hit.rect.height,
+                );
+                at.transform_rect_bbox(rect).contains(local)
+            })
+            .map(|hit| hit.id.clone())
     }
 
     fn card(&self) -> (RoundedRect, Affine) {
@@ -218,7 +242,7 @@ fn paint_glyphs<S: PaintSink + ?Sized>(
 }
 
 impl Widget for PluginView {
-    type Action = PluginViewClosed;
+    type Action = PluginViewAction;
 
     fn accepts_focus(&self) -> bool {
         true
@@ -243,7 +267,10 @@ impl Widget for PluginView {
             let local = ctx.local_position(press.state.position);
             let inside = self.card().0.rect().contains(local);
             if self.close_rect().contains(local) || !inside {
-                ctx.submit_action::<PluginViewClosed>(PluginViewClosed);
+                ctx.submit_action::<PluginViewAction>(PluginViewAction::Closed);
+                ctx.set_handled();
+            } else if let Some(hit) = self.hit_at(local) {
+                ctx.submit_action::<PluginViewAction>(PluginViewAction::Hit(hit));
                 ctx.set_handled();
             }
         }
@@ -256,7 +283,7 @@ impl Widget for PluginView {
         event: &TextEvent,
     ) {
         if keymap::pressed(&[Scope::Dialog], event) == Some(Command::Close) {
-            ctx.submit_action::<PluginViewClosed>(PluginViewClosed);
+            ctx.submit_action::<PluginViewAction>(PluginViewAction::Closed);
             ctx.set_handled();
         }
     }
@@ -384,7 +411,10 @@ mod tests {
         let closed = |signals: &test_dir::Signals| {
             let signals = std::mem::take(&mut *signals.borrow_mut());
             signals.into_iter().any(|signal| match signal {
-                RenderRootSignal::Action(action, _) => action.downcast_ref::<PluginViewClosed>().is_some(),
+                RenderRootSignal::Action(action, _) => matches!(
+                    action.downcast_ref::<PluginViewAction>(),
+                    Some(PluginViewAction::Closed)
+                ),
                 _ => false,
             })
         };
@@ -405,6 +435,44 @@ mod tests {
         assert!(closed(&signals), "кнопка закрытия не закрыла просмотр");
         click(&mut root, 2.0, 2.0);
         assert!(closed(&signals), "клик по фону не закрыл просмотр");
+    }
+
+    #[test]
+    fn clicking_a_hit_region_submits_its_structured_id() {
+        use masonry::app::RenderRootSignal;
+        use masonry::core::PointerEvent;
+        use crate::test_dir;
+
+        let _theme = theme::test_lock();
+        let mut scene = Scene::new();
+        scene.push(rect());
+        scene.hits.push(milly_api::HitRegion {
+            id: "open:Notes/Plan.md".into(),
+            rect: milly_api::Rect::new(10.0, 20.0, 100.0, 40.0),
+        });
+        let view = PluginView::new(scene);
+        let id = view.id();
+        let (mut root, signals) = test_dir::watched(view.erased(), 640, 480);
+        let _ = root.redraw();
+        let (at, target) = {
+            let widget = root.get_widget(id).unwrap();
+            let view = widget.downcast::<PluginView>().unwrap().inner();
+            let (_, at) = view.card();
+            let point = at * masonry::kurbo::Point::new(60.0, 40.0);
+            (point, view.hit_at(point))
+        };
+        assert_eq!(target.as_deref(), Some("open:Notes/Plan.md"));
+        let state = test_dir::pointer_at(at.x, at.y, 1.0);
+        root.handle_pointer_event(test_dir::moved(test_dir::MOUSE, state.clone()));
+        root.handle_pointer_event(PointerEvent::Down(test_dir::primary(state)));
+        let signals = std::mem::take(&mut *signals.borrow_mut());
+        assert!(signals.into_iter().any(|signal| match signal {
+            RenderRootSignal::Action(action, _) => matches!(
+                action.downcast_ref::<PluginViewAction>(),
+                Some(PluginViewAction::Hit(hit)) if hit == "open:Notes/Plan.md"
+            ),
+            _ => false,
+        }));
     }
 
     #[test]

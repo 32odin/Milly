@@ -111,6 +111,10 @@
     "date": "Date",
     "datetime": "Date and time"
   },
+  "canvas": {
+    "fileNotFound": "File not found: {{path}}",
+    "readFailed": "Could not read the canvas {{path}}"
+  },
   "tabs": {
     "graph": "Graph",
     "feed": "Feed",
@@ -604,7 +608,9 @@
         "speech": "Dictation",
         "speechDesc": "Voice input and speech recognition for notes.",
         "books": "Reader",
-        "booksDesc": "Reads books and supported document formats inside Milly."
+        "booksDesc": "Reads books and supported document formats inside Milly.",
+        "canvas": "Canvas",
+        "canvasDesc": "Previews JSON Canvas .canvas files as read-only boards."
       },
       "settingsSection": "All plugin settings",
       "installedSection": "Installed plugins",

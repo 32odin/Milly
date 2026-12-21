@@ -6,6 +6,17 @@
 
 ## Where we are
 
+- **S5 complete - JSON Canvas read-only preview (21.12.2026):** the new
+  built-in `milly.canvas` plugin parses JSON Canvas 1.0 (`text`/`file`/`link`/
+  `group`, edges, colours 1-6/hex, coordinates) and renders groups, edges,
+  nodes, labels and hit regions as a neutral scene. `.canvas` files open in the
+  read-only plugin view without touching the file; clicking file nodes opens
+  notes/files, link nodes open URLs, `vault:` image sources resolve to local
+  attachment previews, corrupted JSON renders an error scene, and disabling
+  `milly.canvas` prevents opening. `PluginViewAction::Hit` routes scene hit
+  regions. Covered by `milly-plugin-canvas` parser/scene tests, native canvas
+  open/error/disable/hit tests, plugin view tests and health checks. Next is S6
+  (editable Bases).
 - **S4 complete - safe plugin mode (21.12.2026):** new vaults start with
   `safe_mode = true`; older profiles keep the legacy behaviour and synced
   grants in `vault.toml` activate already-installed packs on another device

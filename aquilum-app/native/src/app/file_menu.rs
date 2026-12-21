@@ -411,13 +411,19 @@ impl App {
                     self.popup = Some(Popup::Viewer { layer });
                 }
             }
-            Some(Popup::PluginView { layer }) => {
-                if action.downcast_ref::<crate::ui::plugin_view::PluginViewClosed>().is_some() {
+            Some(Popup::PluginView { layer }) => match action.downcast_ref::<crate::ui::plugin_view::PluginViewAction>() {
+                Some(crate::ui::plugin_view::PluginViewAction::Closed) => {
                     root.remove_layer(layer);
-                } else {
-                    self.popup = Some(Popup::PluginView { layer });
+                    self.plugin_view_file = None;
                 }
-            }
+                Some(crate::ui::plugin_view::PluginViewAction::Hit(hit)) => {
+                    let hit = hit.clone();
+                    let source = self.plugin_view_file.take();
+                    root.remove_layer(layer);
+                    return self.open_plugin_hit(root, &hit, source.as_deref());
+                }
+                None => self.popup = Some(Popup::PluginView { layer }),
+            },
             Some(Popup::HighlightPicker { layer, editor }) => match action.downcast_ref::<crate::ui::settings::controls::Picked>() {
                 Some(crate::ui::settings::controls::Picked::Color(hex)) => {
                     preview_highlight_color(root, editor, hex, false);

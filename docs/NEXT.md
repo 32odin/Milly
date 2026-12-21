@@ -9,8 +9,23 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   the refreshed FigCraft design kit are committed and pushed to `origin/main`;
   the working tree is clean. Final gates are green: full workspace tests,
   `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
-  ok`) and visual regression 86/86. Next slice: **S5 - JSON Canvas: read-only
-  preview**.
+  ok`) and visual regression 86/86. Next slice: **S6 - Editable Bases**.
+- S5 complete - JSON Canvas read-only preview (21.12.2026): new built-in
+  plugin `milly.canvas` (`aquilum-app/plugins/canvas`) parses JSON Canvas 1.0
+  (`text`, `file`, `link`, `group` nodes; edges with sides/ends/labels; colour
+  presets 1-6 and `#rgb`/`#rrggbb`/`#rrggbbaa`) and renders a neutral scene
+  with groups behind edges/nodes, coordinates, labels and clickable hit
+  regions. `.canvas` files open in the plugin view without modifying the file;
+  file nodes open vault notes/files, link nodes open URLs, image attachments
+  resolve to local previews, broken JSON/canvas validation renders a readable
+  error scene in the view, and disabling `milly.canvas` blocks opening. Scene
+  hits are now routed by `PluginViewAction::Hit`; presets/locales/settings
+  list the new built-in. Tests: `milly-plugin-canvas` 10,
+  `aquilum-native` `app::tests::plugins` 47, `app::tests::plugins_gating` 3,
+  `ui::plugin_view` 7, `ui::settings::schema::tests` 41, `ui::lint` 4,
+  `milly-i18n` 2, `milly-plugin-system` 58 and full `aquilum-health`
+  (architecture, crutches, dead code, dependencies, duplicates, secrets)
+  pass; no visual references changed.
 - S4 complete - safe plugin mode (21.12.2026): new vaults get `safe_mode = true`
   in `.milly/vault.toml`; existing profiles without the key keep the legacy
   behaviour (no reinstall or extra prompts when opening an existing/synced

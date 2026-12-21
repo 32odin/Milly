@@ -322,4 +322,6 @@ pub struct App {
     pub(in crate::app) pending_mention: Option<crate::links::MentionEdit>,
     /// Dangerous MCP calls waiting for the user's answer.
     mcp_confirmations: std::collections::VecDeque<aquilum_core::mcp::McpConfirmationRequest>,
+    /// File whose scene is currently shown in the plugin view modal.
+    plugin_view_file: Option<PathBuf>,
 }
