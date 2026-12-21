@@ -54,7 +54,7 @@ task explicitly needs it.
 | HTML/DOCX export | `export/src/lib.rs` | `native/src/app/note_page/export.rs`, `native/src/app/note_page/menu.rs` | `cargo test -p milly-export`, native `html_export`/`docx_export` filters |
 | Settings UI | `native/src/ui/settings/schema/*` | `native/src/app/settings/*`, `docs/VISION.ru.md` | `cargo test -p aquilum-native settings` |
 | Product vision / settings motion | `docs/VISION.ru.md` | `native/src/ui/settings/*`, `native/src/ui/motion.rs`, `native/src/ui/widgets/reveal.rs` | `cargo test -p aquilum-native --lib ui::motion`, `ui::lint`, `dialogs::settings_search` |
-| Reader / books | `native/src/app/reader/*`, `native/src/reader/*` | `native/src/ui/reader/*` | `cargo test -p aquilum-native reader` |
+| Reader / books (quotes, source links, panel) | `native/src/app/reader/*`, `native/src/reader/{quotes,sources,session,pdf}/*` | `native/src/ui/reader/*`, `aquilum-app/plugins/books/src/lib.rs` | `cargo test -p aquilum-native --lib app::tests::reader`, `cargo test -p aquilum-native --lib reader::sources`, `cargo test -p milly-reader` |
 | Multi-window / vault per window | `docs/adr/ADR-0026-multi-window.md` | `native/src/host/*`, `native/src/workspace.rs`, `native/src/session.rs`, `native/src/instance.rs` | `cargo test -p aquilum-native session` / `workspace::tests` / `instance::tests` |
 | Plugin API v1 / typed ids | `docs/adr/ADR-0027-api-v1-typed-ids.md` | `api/src/*`, `kernel/src/*`, `plugins/*` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
 | Mutating plugin events | `docs/adr/ADR-0028-mutating-events.md` | `api/src/*`, `kernel/src/event.rs`, `kernel/src/lib.rs`, `kernel/src/lua.rs` | `cargo test -p milly-kernel`, `cargo test -p aquilum-native --lib app::tests::plugins` |

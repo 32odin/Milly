@@ -142,6 +142,30 @@ impl Session {
         self.worker.trim();
     }
 
+    pub fn go(&mut self, target: &str) -> bool {
+        let Some(position) = target
+            .strip_prefix("pdf:")
+            .and_then(|json| serde_json::from_str::<Position>(json).ok())
+        else {
+            return false;
+        };
+        if !position.zoom.is_finite() || !position.x.is_finite() || !position.y.is_finite() {
+            return false;
+        }
+        if self.sizes.is_empty() {
+            self.initial = Some(Target::Cfi(target.to_owned()));
+            return true;
+        }
+        self.position = Position {
+            page: position.page.min(self.sizes.len() - 1),
+            zoom: position.zoom.clamp(MIN_ZOOM, MAX_ZOOM),
+            ..position
+        };
+        self.clamp();
+        self.request();
+        true
+    }
+
     pub fn ensure(&mut self, size: Size, dpi: f64) {
         if size.width <= 0.0 || size.height <= 0.0 {
             return;

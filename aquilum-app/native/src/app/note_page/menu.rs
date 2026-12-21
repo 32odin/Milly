@@ -22,6 +22,10 @@ pub(in crate::app) enum NoteCommand {
     FocusOpacity,
     Reading,
     BookNote,
+    ReaderSources,
+    ReaderLinkPage,
+    ReaderLinkChapter,
+    ReaderLinkTimestamp,
     ExportPdf,
     ExportHtml,
     ExportDocx,
@@ -70,6 +74,10 @@ impl NoteCommand {
             NoteCommand::FocusOpacity => (t("editor.focusOpacity"), icons::SETTINGS_2),
             NoteCommand::Reading => (t("reader.settings"), icons::SETTINGS_2),
             NoteCommand::BookNote => (t(if noted { "reader.openNote" } else { "reader.createNote" }), icons::FILE_TEXT),
+            NoteCommand::ReaderSources => (t("reader.sources"), icons::QUOTE),
+            NoteCommand::ReaderLinkPage => (t("reader.insertPageLink"), icons::LINK),
+            NoteCommand::ReaderLinkChapter => (t("reader.insertChapterLink"), icons::TABLE_OF_CONTENTS),
+            NoteCommand::ReaderLinkTimestamp => (t("reader.insertTimestampLink"), icons::LINK),
             NoteCommand::ExportPdf => (t("editor.exportPdf"), icons::FILE_TEXT),
             NoteCommand::ExportHtml => (t("editor.exportHtml"), icons::CODE_XML),
             NoteCommand::ExportDocx => (t("editor.exportDocx"), icons::FILE_TEXT),
@@ -182,9 +190,47 @@ impl App {
 
     pub(in crate::app) fn open_reader_menu(&mut self, root: &mut RenderRoot, trigger: Rect) {
         let (wide, noted) = (self.interface.wide(), self.reader_has_note());
-        let commands: Vec<NoteCommand> = [NoteCommand::BookNote, NoteCommand::Wide, NoteCommand::Reading].into_iter().filter(|&command| !(self.compact() && command == NoteCommand::Wide)).collect();
+        let (has_page, has_chapter, has_timestamp) = self
+            .reader
+            .as_ref()
+            .and_then(|state| state.view.get(root))
+            .map_or((false, false, false), |view| {
+                let view = view.inner();
+                (
+                    view.page_location().is_some(),
+                    view.chapter_location().is_some(),
+                    view.timestamp_location().is_some(),
+                )
+            });
+        let commands: Vec<NoteCommand> = [
+            NoteCommand::BookNote,
+            NoteCommand::ReaderSources,
+            NoteCommand::ReaderLinkPage,
+            NoteCommand::ReaderLinkChapter,
+            NoteCommand::ReaderLinkTimestamp,
+            NoteCommand::Wide,
+            NoteCommand::Reading,
+        ]
+        .into_iter()
+        .filter(|&command| !(self.compact() && command == NoteCommand::Wide))
+        .collect();
         let labels: Vec<_> = commands.iter().map(|command| command.entry(wide, noted, Mode::Live)).collect();
-        let entries: Vec<Entry<'_>> = labels.iter().enumerate().map(|(index, (label, icon))| Entry::new(label).icon(*icon).divided(index == 1)).collect();
+        let entries: Vec<Entry<'_>> = labels
+            .iter()
+            .zip(&commands)
+            .map(|((label, icon), command)| {
+                let disabled = match command {
+                    NoteCommand::ReaderLinkPage => !has_page,
+                    NoteCommand::ReaderLinkChapter => !has_chapter,
+                    NoteCommand::ReaderLinkTimestamp => !has_timestamp,
+                    _ => false,
+                };
+                Entry::new(label)
+                    .icon(*icon)
+                    .disabled(disabled)
+                    .divided(matches!(command, NoteCommand::ReaderLinkTimestamp | NoteCommand::Wide | NoteCommand::Reading))
+            })
+            .collect();
         let menu = Menu::entries(&t("reader.actions"), &entries);
         let commands = commands.into_iter().map(MenuCommand::Note).collect();
         self.show_menu(root, menu, trigger, |layer| Popup::Menu { layer, commands });
@@ -206,6 +252,20 @@ impl App {
             (NoteCommand::FocusOpacity, _) => {}
             (NoteCommand::Reading, _) => self.show_settings(root, crate::ui::settings::schema::Section::Reader),
             (NoteCommand::BookNote, _) => return self.open_book_note(root),
+            (NoteCommand::ReaderSources, _) => {
+                if let Some(state) = self.reader.as_ref() {
+                    state.view.edit(root, |mut view| crate::ui::reader::ReaderView::toggle_panel(&mut view));
+                }
+            }
+            (NoteCommand::ReaderLinkPage, _) => {
+                self.insert_reader_link(root, crate::app::reader::ReaderLinkKind::Page)
+            }
+            (NoteCommand::ReaderLinkChapter, _) => {
+                self.insert_reader_link(root, crate::app::reader::ReaderLinkKind::Chapter)
+            }
+            (NoteCommand::ReaderLinkTimestamp, _) => {
+                self.insert_reader_link(root, crate::app::reader::ReaderLinkKind::Timestamp)
+            }
             (NoteCommand::ExportPdf, _) => self.export_pdf(root),
             (NoteCommand::ExportHtml, _) => self.export_html(root),
             (NoteCommand::ExportDocx, _) => self.export_docx(root),

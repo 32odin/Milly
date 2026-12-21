@@ -1289,7 +1289,16 @@
     "actions": "Book actions",
     "createNote": "Create book note",
     "openNote": "Open book note",
-    "quote": "Quote into a note"
+    "quote": "Quote into a note",
+    "sources": "Quotes and sources",
+    "sourcesTitle": "Quotes and sources",
+    "sourcesEmpty": "No quotes or sources in the book note",
+    "insertPageLink": "Insert page link",
+    "insertChapterLink": "Insert chapter link",
+    "insertTimestampLink": "Insert timestamp link",
+    "linkPage": "p. {{page}}",
+    "linkChapter": "Chapter {{number}}",
+    "linkTimestamp": "{{time}}"
   },
   "graph": {
     "settings": "Graph settings",

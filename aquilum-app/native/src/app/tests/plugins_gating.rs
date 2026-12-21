@@ -110,8 +110,19 @@ fn disabling_books_closes_the_reader_and_hides_book_actions() {
         "settings search must not surface the disabled Reader page"
     );
 
-    let page = h.write_note("Book.md", "---\ntype: book\nbook_file: book.fb2\n---\nBook notes");
+    let page = h.write_note(
+        "Book.md",
+        "---\ntype: book\nbook_file: book.fb2\n---\n[p. 1](aquilum-reader:book=book.fb2&cfi=epubcfi%28%2F6%2F2%29)\n",
+    );
     h.open(page);
     let ids = &h.app.note_ids.as_ref().unwrap().hero.1;
     assert!(ids.book_button.is_none(), "the hero loses its Read button while Books is disabled");
+    assert!(h.app.open_reader_link(
+        &mut h.root,
+        "aquilum-reader:book=book.fb2&cfi=epubcfi%28%2F6%2F2%29"
+    ));
+    assert!(
+        h.app.reader.is_none(),
+        "source links cannot open the reader while Books is disabled"
+    );
 }

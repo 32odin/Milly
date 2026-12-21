@@ -1,6 +1,22 @@
 use super::*;
 
 impl ReaderView {
+    fn open_panel_item(&mut self, ctx: &mut EventCtx<'_>, index: usize) {
+        let Some(item) = self.panel_items.get(index).cloned() else { return };
+        if !self.session.go(&item.cfi) {
+            return;
+        }
+        self.active = item.quote.then_some(item.cfi);
+        self.selection = None;
+        self.report = true;
+        if self.session.needs_layout() {
+            ctx.request_layout();
+        } else {
+            self.emit(ctx);
+            ctx.request_paint_only();
+        }
+    }
+
     pub(super) fn key_event(&mut self, ctx: &mut EventCtx<'_>, event: &TextEvent) {
         let command = keymap::pressed(&[Scope::Text, Scope::Reader, Scope::Global], event);
         if command == Some(Command::Copy) {
@@ -27,6 +43,25 @@ impl ReaderView {
     }
 
     pub(super) fn pointer_event(&mut self, ctx: &mut EventCtx<'_>, event: &PointerEvent) {
+        if let PointerEvent::Down(down) = event
+            && keymap::pointer::press(down.button)
+        {
+            let p = ctx.local_position(down.state.position);
+            if self.panel_open && self.panel_rect.contains(p) {
+                if let Some((_, index)) = self.panel_hit.iter().find(|(rect, _)| rect.contains(p)).copied() {
+                    self.open_panel_item(ctx, index);
+                }
+                ctx.set_handled();
+                return;
+            }
+        }
+        if let PointerEvent::Move(update) = event {
+            let p = ctx.local_position(update.current.position);
+            if self.panel_open && self.panel_rect.contains(p) {
+                ctx.set_handled();
+                return;
+            }
+        }
         if self.is_pdf() { self.pdf_pointer(ctx, event); return; }
         match event {
             PointerEvent::Move(update) => {

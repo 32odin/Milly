@@ -52,6 +52,10 @@ fn quote(text: &str, book: &str) -> String {
     format!("> [!quote] {text} [1]({})\n", href("epubcfi(/6/4!/4/2/1:0)", Some(book)))
 }
 
+fn source(label: &str, book: &str) -> String {
+    format!("[{label}]({})\n", href("epubcfi(/6/4!/4/2/1:0)", Some(book)))
+}
+
 fn quoted_books(text: &str) -> Vec<String> {
     text.lines().filter_map(|line| line.rsplit_once('(')).filter_map(|(_, url)| parse_href(url.trim_end_matches(')'))?.1).collect()
 }
@@ -61,7 +65,11 @@ fn a_moved_book_takes_its_note_and_every_quote_along() {
     let vault = Vault::new();
     vault.put("Files/Война и мир.epub", "книга");
     vault.put("Files/обложка.jpg", "картинка");
-    let note = format!("---\r\ntype: book\r\nПуть к файлу: Files/Война и мир.epub\r\ncover: \"Files/обложка.jpg\"\r\n---\r\n# Война и мир\r\n{}", quote("Все счастливые семьи", "Files/Война и мир.epub"));
+    let note = format!(
+        "---\r\ntype: book\r\nПуть к файлу: Files/Война и мир.epub\r\ncover: \"Files/обложка.jpg\"\r\n---\r\n# Война и мир\r\n{}{}",
+        quote("Все счастливые семьи", "Files/Война и мир.epub"),
+        source("p. 42", "Files/Война и мир.epub")
+    );
     vault.put("Книги/Война и мир.md", &note);
     vault.put("Выписки.md", &format!("Чужая цитата:\n{}", quote("Всё смешалось", "Files/Война и мир.epub")));
     let other = format!("---\nПуть к файлу: Files/Анна Каренина.epub\n---\n{}", quote("Другая книга", "Files/Анна Каренина.epub"));
@@ -73,7 +81,13 @@ fn a_moved_book_takes_its_note_and_every_quote_along() {
     assert!(note.contains("\nПуть к файлу: Библиотека/Толстой — Война и мир.epub\n"), "{note}");
     assert!(note.contains("cover: \"Files/обложка.jpg\""), "чужой путь не трогается: {note}");
     assert!(note.starts_with("---\ntype: book\n") && note.contains("# Война и мир\n"), "правка не сдвинула текст: {note}");
-    assert_eq!(quoted_books(&note), ["Библиотека/Толстой — Война и мир.epub"]);
+    assert_eq!(
+        quoted_books(&note),
+        [
+            "Библиотека/Толстой — Война и мир.epub",
+            "Библиотека/Толстой — Война и мир.epub"
+        ]
+    );
     assert!(note.contains("epubcfi"), "место в книге остаётся: {note}");
     assert_eq!(quoted_books(&vault.read("Выписки.md")), ["Библиотека/Толстой — Война и мир.epub"], "цитата в другой заметке тоже ведёт к книге");
     assert_eq!(vault.read("Книги/Анна Каренина.md"), other);

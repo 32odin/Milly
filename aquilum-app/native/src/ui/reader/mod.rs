@@ -48,6 +48,13 @@ enum Side {
     Next,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PanelItem {
+    pub title: String,
+    pub cfi: String,
+    pub quote: bool,
+}
+
 pub struct ReaderView {
     session: Content,
     settings: Settings,
@@ -80,6 +87,13 @@ pub struct ReaderView {
     preview: Rect,
     preview_line: Line,
     mark_lines: Vec<Line>,
+    panel_items: Vec<PanelItem>,
+    panel_open: bool,
+    panel_rect: Rect,
+    panel_hit: Vec<(Rect, usize)>,
+    panel_lines: Vec<Line>,
+    panel_title_line: Line,
+    panel_empty_line: Line,
 }
 
 pub struct ReaderIds {

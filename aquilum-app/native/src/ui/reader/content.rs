@@ -5,7 +5,7 @@ use masonry::peniko::ImageBrush;
 
 use crate::reader::{
     page::{Column, Item, Settings},
-    session::{Session, Spot},
+    session::{Session, Spot, Target},
 };
 
 pub(super) enum Content {
@@ -40,6 +40,20 @@ impl Content {
             Self::Flow(s) => s.prev(),
             Self::Pdf(s) => s.turn(false),
         }
+    }
+    pub fn go(&mut self, cfi: &str) -> bool {
+        match self {
+            Self::Flow(s) => {
+                s.go(Target::Cfi(cfi.to_owned()));
+                true
+            }
+            Self::Pdf(s) => s.go(cfi),
+        }
+    }
+    pub fn chapter(&self) -> Option<(usize, Option<String>, String)> {
+        let flow = self.flow()?;
+        let cfi = flow.chapter_cfi()?;
+        Some((flow.section() + 1, flow.chapter_title(), cfi))
     }
     pub fn needs_layout(&self) -> bool {
         self.flow().is_some_and(Session::needs_layout)

@@ -102,5 +102,73 @@ impl ReaderView {
             let layout = self.preview_line.layout(ctx, &text, self.preview.width().max(1.0), Style::ui(line));
             render_text(painter, Affine::translate((self.preview.x0, self.preview.y0 + ((self.preview.height() - line) / 2.0).round())), layout, &[tm.text_secondary.into()], true);
         }
+        self.draw_panel(ctx, painter);
+    }
+
+    fn draw_panel(&mut self, ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>) {
+        if !self.panel_open || self.panel_rect.width() <= 1.0 || self.panel_rect.height() <= 1.0 {
+            return;
+        }
+        let rect = self.panel_rect;
+        let tm = theme::current();
+        let pad = size::SPACE_12;
+        let width = (rect.width() - pad * 2.0).max(1.0);
+        let line_height = Self::line_height();
+        let shape = RoundedRect::from_rect(rect, size::RADIUS_XL);
+        box_shadow(painter, shape, tm.elevation_md);
+        painter.fill(shape, tm.bg_surface).draw();
+        painter.stroke(&crate::ui::style::inside_border(rect, size::RADIUS_XL), &Stroke::new(size::BORDER_1), tm.border_subtle).draw();
+        let title = t("reader.sourcesTitle");
+        let style = Style { weight: number::FONT_WEIGHT_UI_STRONG as f32, ..Style::ui(line_height) };
+        let title_layout = self.panel_title_line.layout(ctx, &title, width, style);
+        render_text(
+            painter,
+            Affine::translate((rect.x0 + pad, rect.y0 + pad)),
+            title_layout,
+            &[tm.text_primary.into()],
+            true,
+        );
+        let mut y = rect.y0 + pad + f64::from(title_layout.height()) + size::SPACE_8;
+        self.panel_hit.clear();
+        if self.panel_items.is_empty() {
+            let empty = t("reader.sourcesEmpty");
+            let layout = self.panel_empty_line.layout(ctx, &empty, width, Style::ui(line_height));
+            render_text(
+                painter,
+                Affine::translate((rect.x0 + pad, y)),
+                layout,
+                &[tm.text_muted.into()],
+                true,
+            );
+            return;
+        }
+        let count = self.panel_items.len();
+        if self.panel_lines.len() < count {
+            self.panel_lines.resize_with(count, Line::default);
+        }
+        for index in 0..count {
+            let item = self.panel_items[index].clone();
+            let layout = self.panel_lines[index].layout(ctx, &item.title, width, Style::ui(line_height));
+            let height = f64::from(layout.height()).max(line_height);
+            if y + height > rect.y1 - pad {
+                break;
+            }
+            let color = if item.quote { tm.text_secondary } else { tm.text_accent };
+            render_text(
+                painter,
+                Affine::translate((rect.x0 + pad, y)),
+                layout,
+                &[color.into()],
+                true,
+            );
+            let row = Rect::new(
+                rect.x0 + size::SPACE_4,
+                y - size::SPACE_4,
+                rect.x1 - size::SPACE_4,
+                y + height + size::SPACE_4,
+            );
+            self.panel_hit.push((row, index));
+            y += height + size::SPACE_6;
+        }
     }
 }

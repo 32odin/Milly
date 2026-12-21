@@ -48,6 +48,13 @@ impl ReaderView {
             preview: Rect::ZERO,
             preview_line: Line::default(),
             mark_lines: Vec::new(),
+            panel_items: Vec::new(),
+            panel_open: false,
+            panel_rect: Rect::ZERO,
+            panel_hit: Vec::new(),
+            panel_lines: Vec::new(),
+            panel_title_line: Line::default(),
+            panel_empty_line: Line::default(),
         };
         (NewWidget::new(view), ids)
     }
@@ -66,6 +73,22 @@ impl ReaderView {
         this.ctx.request_paint_only();
     }
 
+    pub fn set_panel(this: &mut WidgetMut<'_, Self>, items: Vec<PanelItem>) {
+        this.widget.panel_items = items;
+        this.widget.panel_lines.clear();
+        this.widget.panel_hit.clear();
+        this.ctx.request_paint_only();
+    }
+
+    pub fn toggle_panel(this: &mut WidgetMut<'_, Self>) {
+        this.widget.panel_open = !this.widget.panel_open;
+        this.widget.panel_hit.clear();
+        if !this.widget.panel_open {
+            this.widget.panel_rect = Rect::ZERO;
+        }
+        this.ctx.request_layout();
+    }
+
     pub fn clear_selection(this: &mut WidgetMut<'_, Self>) {
         if this.widget.selection.take().is_some() {
             this.ctx.request_layout();
@@ -82,6 +105,34 @@ impl ReaderView {
     pub fn position(&self) -> Option<(u32, String, f64)> {
         let (position, fraction) = self.session.location()?;
         Some((self.total, position, fraction))
+    }
+
+    pub fn page_location(&self) -> Option<(u32, u32, String)> {
+        let (_, cfi, _) = self.position()?;
+        Some((self.current().max(1), self.total, cfi))
+    }
+
+    pub fn chapter_location(&self) -> Option<(usize, Option<String>, String)> {
+        self.session.chapter()
+    }
+
+    pub fn timestamp_location(&self) -> Option<(String, String)> {
+        let (_, cfi, _) = self.position()?;
+        crate::reader::sources::timestamp_label(&cfi).map(|label| (label, cfi))
+    }
+
+    pub fn panel_open(&self) -> bool {
+        self.panel_open
+    }
+
+    #[cfg(test)]
+    pub fn panel_boxes(&self) -> Vec<Rect> {
+        self.panel_hit.iter().map(|(rect, _)| *rect).collect()
+    }
+
+    #[cfg(test)]
+    pub fn panel_titles(&self) -> Vec<String> {
+        self.panel_items.iter().map(|item| item.title.clone()).collect()
     }
 
     pub(super) fn ordered(&self) -> Option<(Spot, Spot)> {

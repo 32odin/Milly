@@ -10,6 +10,18 @@ impl ReaderView {
         let (fcx, lcx) = ctx.text_contexts();
         self.session.ensure(self.laid, &self.settings, dpi, fcx, lcx);
         self.arrange_pdf(ctx);
+        self.panel_rect = if self.panel_open {
+            let width = (self.room.width() * 0.36)
+                .clamp(220.0, 360.0)
+                .min((self.room.width() - size::SPACE_16).max(1.0));
+            let right = self.room.x1 - size::SPACE_8;
+            let top = self.room.y0 + size::SPACE_8;
+            let bottom = (self.room.y1 - Self::footer() - size::SPACE_4).max(top + 1.0);
+            Rect::new(right - width, top, right, bottom)
+        } else {
+            self.panel_hit.clear();
+            Rect::ZERO
+        };
         let selected = self.ordered().is_some() && !self.selecting;
         if let Some(button) = &mut self.quote_button {
             ctx.set_stashed(button, !selected);

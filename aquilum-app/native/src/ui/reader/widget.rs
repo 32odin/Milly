@@ -58,6 +58,13 @@ impl Widget for ReaderView {
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
+        if self.panel_open && self.panel_rect.contains(_pos) {
+            return if self.panel_hit.iter().any(|(rect, _)| rect.contains(_pos)) {
+                CursorIcon::Pointer
+            } else {
+                CursorIcon::Default
+            };
+        }
         if self.session.pdf().is_some() && self.body.contains(_pos) { return CursorIcon::Grab; }
         match self.hover {
             Some(Some(_)) => CursorIcon::Pointer,

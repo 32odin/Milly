@@ -6,6 +6,18 @@
 
 ## Where we are
 
+- **S9 complete - source links and quotes panel (21.12.2026):** the reader
+  menu inserts Markdown source links for the current page, chapter (title or
+  `Chapter N`) and temporal CFI timestamp; links use the existing
+  `aquilum-reader:book=…&cfi=…` scheme, open the book at the saved place, and
+  survive rename through the core reference rewrite. The reader overlay
+  quotes/sources panel lists quote callouts and plain reader links from the
+  book note in document order and jumps to them in the reader; PDF and flow
+  targets are supported. `milly.books` is `0.2.0`; the built-in remains
+  disableable (disabled Books blocks source links too). Covered by
+  `milly-reader`/native `reader::sources` and reader integration tests, core
+  reference tests, gating, i18n and health checks. Next is S11 (MCP semantic
+  operations and review), with S10 on demand.
 - **S8 complete - Bases v1.1 (21.12.2026):** `milly.bases` adds top-level
   `formulas` (arithmetic, string, conditional and ISO-date expressions with
   `formula.*` references), `summaries` (`sum`/`avg`/`min`/`max`/`count`, top-level

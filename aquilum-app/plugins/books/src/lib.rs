@@ -1,17 +1,18 @@
 //! Books/reader commands as a compile-time plugin (ADR-0021).
 //!
-//! The native reader owns pagination, PDF/EPUB parsing and progress. This plugin
-//! only reads the active document through `DocumentApi` and reports what the
-//! reader currently shows; it never touches files, tabs or the reader widget.
+//! The native reader owns pagination, PDF/EPUB parsing, quotes, source links
+//! and progress. This plugin only reads the active document through
+//! `DocumentApi` and reports what the reader currently shows; it never touches
+//! files, tabs or the reader widget.
 
 use milly_api::{CommandResult, CommandSpec, Error, Host, Manifest, Plugin, PluginId};
 
 pub const MANIFEST: &str = r#"
 id = "milly.books"
 name = "Books"
-version = "0.1.0"
+version = "0.2.0"
 api_version = 1
-description = "Reader status and supported book formats"
+description = "Reader status, quotes and source links"
 
 [[commands]]
 id = "books.info"
@@ -101,6 +102,11 @@ mod tests {
     #[test]
     fn the_manifest_declares_the_reader_commands() {
         let manifest = manifest();
+        assert_eq!(manifest.version, "0.2.0");
+        assert!(manifest
+            .description
+            .as_deref()
+            .is_some_and(|description| description.contains("source links")));
         for id in ["books.info", "books.formats"] {
             assert!(
                 manifest.commands.iter().any(|command| command.id.as_str() == id),

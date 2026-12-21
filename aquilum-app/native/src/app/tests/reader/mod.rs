@@ -8,6 +8,7 @@ mod moves;
 mod pdf;
 mod quotes;
 mod shots;
+mod sources;
 mod synced;
 mod tab;
 

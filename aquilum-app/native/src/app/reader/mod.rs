@@ -68,6 +68,13 @@ pub(super) struct Opening {
     pub quote: Option<String>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::app) enum ReaderLinkKind {
+    Page,
+    Chapter,
+    Timestamp,
+}
+
 const FONT_STEP: u32 = 2;
 
 pub fn reader_settings(config: &AppConfig, wide: bool) -> page::Settings {

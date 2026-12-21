@@ -1297,7 +1297,16 @@
     "actions": "Действия с книгой",
     "createNote": "Создать заметку книги",
     "openNote": "Открыть заметку книги",
-    "quote": "Цитата в заметку"
+    "quote": "Цитата в заметку",
+    "sources": "Цитаты и источники",
+    "sourcesTitle": "Цитаты и источники",
+    "sourcesEmpty": "В заметке книги нет цитат и источников",
+    "insertPageLink": "Вставить ссылку на страницу",
+    "insertChapterLink": "Вставить ссылку на главу",
+    "insertTimestampLink": "Вставить ссылку на таймкод",
+    "linkPage": "с. {{page}}",
+    "linkChapter": "Глава {{number}}",
+    "linkTimestamp": "{{time}}"
   },
   "graph": {
     "settings": "Настройки графа",

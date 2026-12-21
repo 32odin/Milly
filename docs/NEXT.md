@@ -9,14 +9,29 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   the refreshed FigCraft design kit are committed and pushed to `origin/main`;
   the working tree is clean. Final gates are green: full workspace tests,
   `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
-  ok`) and visual regression 86/86. Next slice: **S9 - source -> note links in
-  the reader**.
+  ok`) and visual regression 86/86. Next slice: **S11 - MCP semantic operations
+  and review** (S10 stays on demand).
 - Planned (21.12.2026): AI-interaction language and visual formats recorded
   in `docs/BACKLOG.md` §10 and `docs/ROADMAP.md` §18.6. One new P2 core slice
   **S11** (semantic MCP operations for headings/frontmatter/links/Canvas/Bases
   plus per-fragment diff review); chart fence and a Markdown task panel stay
   unnamed `milly_extras` candidates, and an explicit "do not add" format list
-  is recorded. Docs only; S9 remains the next slice.
+  is recorded. Docs only; S11 is next.
+- S9 complete - source links and quotes panel (21.12.2026): the reader menu
+  now inserts ordinary Markdown source links to the current page, chapter
+  (`Chapter N` fallback plus the book chapter title) and temporal CFI timestamp
+  (`~seconds`); links use `aquilum-reader:book=…&cfi=…`, open the book at that
+  place through the existing link handler, and are rewritten by the core
+  reference pass when the book or note is renamed. The reader has a toggled
+  quotes/sources overlay panel listing the book note's quote callouts and plain
+  reader links in document order; clicking a row jumps inside the reader and
+  keeps the panel open. Multiple tabs/PDF positions are handled (`pdf:` CFI go),
+  and chapter links resolve to the chapter start. `milly.books` manifest is
+  `0.2.0`; locales updated for the new menu/panel strings. Tests:
+  `milly-reader` 4, `milly-plugin-books` 2, `aquilum-native` `reader::sources`
+  3, `aquilum-native` `app::tests::reader` 28 (3 ignored), `aquilum-core`
+  `files::references` 6, `plugins_gating` 3, `ui::lint` 4, `milly-i18n` 2 and
+  full `aquilum-health` green; no visual references changed.
 - S8 complete - Bases v1.1 (21.12.2026): `milly.bases` now parses top-level
   `formulas` (arithmetic, strings, `if`, ISO-date helpers, `formula.*`
   references and filters) and evaluates them in table/list cells, sorting,

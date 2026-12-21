@@ -50,6 +50,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `.canvas`, preserving unknown JSON fields. Note cards on the canvas show
   live title, tags and status from frontmatter and note renames update canvas
   file references.
+- Reader source links and quotes panel: the reader menu inserts page, chapter
+  and timestamp links as ordinary Markdown (`aquilum-reader:book=…&cfi=…`) that
+  open the book at that place and are rewritten when the book or note is
+  renamed. A reader overlay panel lists quotes and sources from the book note
+  and jumps to them in the book; `milly.books` metadata updated to `0.2.0`.
 - Bases v1.1: top-level `formulas` with arithmetic, string, conditional and
   ISO-date expressions (usable in filters, sort, summaries and grouping),
   `summaries` (`sum`/`avg`/`min`/`max`/`count`, top-level or per-view) and

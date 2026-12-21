@@ -4,6 +4,7 @@ pub mod page;
 pub mod pdf;
 pub mod quotes;
 pub mod session;
+pub mod sources;
 #[cfg(test)]
 pub(crate) mod tests;
 

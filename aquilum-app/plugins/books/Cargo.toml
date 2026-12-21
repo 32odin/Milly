@@ -1,7 +1,7 @@
 [package]
 name = "milly-plugin-books"
 version = "0.1.0"
-description = "Book/reader commands for Milly"
+description = "Book/reader status, quotes and source links for Milly"
 authors = ["Dmitriy Chaplinskiy"]
 license = "AGPL-3.0-only"
 edition = "2024"

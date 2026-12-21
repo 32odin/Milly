@@ -24,7 +24,8 @@ fn still_reading(h: &Harness, file: &Path) {
 fn renaming_the_book_and_its_note_while_reading_keeps_the_place_the_note_and_the_quotes() {
     let mut h = Harness::new();
     let quote = crate::reader::quotes::format("Цитата", "epubcfi(/6/2)", Some("Files/книга.fb2"), 1);
-    let (file, page) = book_note(&h, &quote);
+    let source = crate::reader::sources::format_link("p. 2", "epubcfi(/6/2)", Some("Files/книга.fb2"));
+    let (file, page) = book_note(&h, &format!("{quote}\n{source}"));
     open_book(&mut h, &file, Some(&page));
     turn_pages(&mut h, 5);
     let book = h.vault.path().join("Files").join("Толстой.fb2");
@@ -32,7 +33,11 @@ fn renaming_the_book_and_its_note_while_reading_keeps_the_place_the_note_and_the
     still_reading(&h, &book);
     let text = std::fs::read_to_string(&page).unwrap();
     assert!(text.contains("Путь к файлу: Files/Толстой.fb2"), "заметка потеряла бы книгу: {text}");
-    assert!(text.contains(&crate::links::reader::encode("Files/Толстой.fb2")), "цитата вела бы в пустоту: {text}");
+    assert_eq!(
+        text.matches(&crate::links::reader::encode("Files/Толстой.fb2")).count(),
+        2,
+        "цитата или ссылка на страницу вели бы в пустоту: {text}"
+    );
     let note = h.vault.path().join("Толстой.md");
     rename(&mut h, &page, &note);
     still_reading(&h, &book);

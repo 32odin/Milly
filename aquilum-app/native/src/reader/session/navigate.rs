@@ -1,4 +1,5 @@
 use masonry::kurbo::Rect;
+use milly_reader::Dom;
 
 use crate::reader::flow::{self, Block};
 use crate::reader::page::{Column, Item};
@@ -103,5 +104,41 @@ impl Session {
 
     pub fn section(&self) -> usize {
         self.section
+    }
+
+    pub fn chapter_cfi(&self) -> Option<String> {
+        let dom = self.book.document(self.section)?;
+        let node = (0..dom.len() as u32)
+            .find(|&id| dom.text_of(id).is_some_and(|text| !text.trim().is_empty()))?;
+        self.book.cfi(self.section, (node, 0), (node, 0))
+    }
+
+    pub fn chapter_title(&self) -> Option<String> {
+        fn collect(dom: &Dom, id: u32, out: &mut String) {
+            for &child in &dom.node(id).children {
+                if let Some(text) = dom.text_of(child) {
+                    out.push_str(text);
+                    out.push(' ');
+                } else {
+                    collect(dom, child, out);
+                }
+            }
+        }
+        let dom = self.book.document(self.section)?;
+        for id in 0..dom.len() as u32 {
+            let Some(name) = dom.name(id) else { continue };
+            if matches!(
+                name.to_ascii_lowercase().as_str(),
+                "header" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6"
+            ) {
+                let mut text = String::new();
+                collect(dom, id, &mut text);
+                let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                if !text.is_empty() {
+                    return Some(text);
+                }
+            }
+        }
+        None
     }
 }
