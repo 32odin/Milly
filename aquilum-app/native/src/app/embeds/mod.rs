@@ -34,6 +34,7 @@ struct Inner {
     wake: Arc<dyn Fn() + Send + Sync>,
     renderers: milly_kernel::RendererRegistry,
     stamps: AtomicU64,
+    blocks_epoch: AtomicU64,
     changed: AtomicBool,
     grids: Cache<Grid>,
     media: Cache<Media>,
@@ -82,6 +83,7 @@ impl Embeds {
             wake,
             renderers,
             stamps: AtomicU64::new(0),
+            blocks_epoch: AtomicU64::new(0),
             changed: AtomicBool::new(false),
             grids: Cache::default(),
             media: Cache::default(),
@@ -135,6 +137,7 @@ impl Embeds {
         }
         if paths.iter().any(|p| is_markdown(p)) {
             self.0.books.epoch.fetch_add(1, Ordering::AcqRel);
+            self.0.blocks_epoch.fetch_add(1, Ordering::AcqRel);
             stale = true;
         }
         if stale {
@@ -192,6 +195,7 @@ fn forget(inner: &Arc<Inner>) {
     inner.grids.epoch.fetch_add(1, Ordering::AcqRel);
     inner.suggestions.epoch.fetch_add(1, Ordering::AcqRel);
     inner.books.epoch.fetch_add(1, Ordering::AcqRel);
+    inner.blocks_epoch.fetch_add(1, Ordering::AcqRel);
     if let Ok(mut previews) = inner.previews.lock() {
         previews.clear();
     }

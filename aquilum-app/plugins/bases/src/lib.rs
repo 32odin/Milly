@@ -56,6 +56,7 @@ impl Plugin for Bases {
             BlockNeeds {
                 notes: true,
                 dataview: false,
+                tasks: false,
             },
             Arc::new(render),
         );
@@ -173,6 +174,7 @@ mod tests {
                 notes: &[],
                 plugins: &[],
                 dataview: None,
+                tasks: &[],
             },
             base_views,
         }
@@ -230,6 +232,7 @@ mod tests {
                 notes: std::slice::from_ref(&note),
                 plugins: &[],
                 dataview: None,
+                tasks: &[],
             },
             base_views: &NoBaseViews,
         };
@@ -292,6 +295,7 @@ mod tests {
                 notes: &[],
                 plugins: &plugins,
                 dataview: None,
+                tasks: &[],
             },
             base_views: &NoBaseViews,
         };
@@ -354,6 +358,7 @@ mod tests {
                 notes: &notes,
                 plugins: &[],
                 dataview: None,
+                tasks: &[],
             },
             base_views: &NoBaseViews,
         };

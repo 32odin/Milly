@@ -1286,6 +1286,86 @@ fn a_dataview_block_is_rendered() {
 }
 
 #[test]
+fn a_lua_task_block_renders_indexed_tasks_and_its_hit_toggles_the_line() {
+    let mut h = Harness::new();
+    let folder = h.vault_root().join(".milly/plugins/demo.tasks");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.tasks\"\nname = \"Task demo\"\nversion = \"0.1.0\"\napi_version = 9\nentry = \"main.lua\"\n[permissions]\nvault_read = true\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.block("tasks", function(ctx)
+          if #ctx.tasks == 0 then
+            return {}
+          end
+          local task = ctx.tasks[1]
+          return { scene = {
+            { text = task.path .. ":" .. task.text, x = 0, y = 0, size = 12 },
+            hits = {
+              { id = "task:" .. task.path .. "|" .. task.line, x = 0, y = 0, w = 12, h = 12 },
+            },
+          } }
+        end, { tasks = true })
+        "#,
+    )
+    .unwrap();
+    let root = h.vault_root();
+    std::fs::create_dir_all(root.join("Notes")).unwrap();
+    let task_note = h.write_note("Notes/Plan.md", "- [ ] Ship tasks\n");
+    h.write_note("Panel.md", "```tasks\n```\n");
+    h.app.install_plugins();
+    let workspace = root.to_string_lossy().into_owned();
+    let origin = root.join("Panel.md").to_string_lossy().into_owned();
+    let indexed = h.wait_for(|h| {
+        h.app
+            .workspace
+            .core
+            .search
+            .run_dataview_query(&workspace, &origin, "TASK WITHOUT ID", 0)
+            .is_ok_and(|output| !output.rows.is_empty())
+    });
+    assert!(indexed, "task index did not settle");
+    h.open(root.join("Panel.md"));
+    let drawn = h.wait_for(|h| {
+        let Some(body) = h.app.note_ids.as_ref().map(|ids| ids.body) else {
+            return false;
+        };
+        h.root
+            .get_widget(body.id())
+            .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+            .map(|editor| editor.inner().scene_drawings())
+            .unwrap_or_default()
+            > 0
+    });
+    assert!(drawn, "Lua task block did not render after tasks were indexed");
+
+    h.app.on_editor_request(
+        &mut h.root,
+        crate::ui::editor::resolve::Request::ToggleTask {
+            target: "Notes/Plan.md".into(),
+            line: 1,
+        },
+    );
+    let toggled = h.wait_for(|_| {
+        std::fs::read_to_string(&task_note)
+            .map(|text| text == "- [x] Ship tasks\n")
+            .unwrap_or(false)
+    });
+    assert!(toggled, "task hit did not toggle the note line");
+    h.app.on_editor_request(
+        &mut h.root,
+        crate::ui::editor::resolve::Request::ToggleTask {
+            target: "../escape.md".into(),
+            line: 1,
+        },
+    );
+}
+
+#[test]
 fn a_base_file_opens_as_a_plugin_view() {
     let mut h = Harness::new();
     std::fs::create_dir_all(h.vault.path().join("Books")).unwrap();

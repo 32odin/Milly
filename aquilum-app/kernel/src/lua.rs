@@ -17,11 +17,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use milly_api::{
-    ActivePlugin, BaseViewRequest, Brush, Color, CommandMenu, CommandResult, CommandSpec, EditorApi, Error,
-    Event, EventKind, EventReplace, EventResult, EventViewUpdate, FieldValue, Glyph, GlyphFont,
-    GlyphRun, Host, Manifest, NoteEntry, PathSegment, Placement, Plugin, PluginId, Point, Rect,
-    RenderRequest, Scene, SceneItem, SettingChoice, SettingCondition, SettingSpec, SettingValue,
-    Slot, Stroke, TextSpan, View, ViewBody, ViewId,
+    ActivePlugin, BaseViewRequest, BlockNeeds, Brush, Color, CommandMenu, CommandResult,
+    CommandSpec, DataviewResult, EditorApi, Error, Event, EventKind, EventReplace, EventResult,
+    EventViewUpdate, FieldValue, Glyph, GlyphFont, GlyphRun, HitRegion, Host, Manifest, NoteEntry,
+    PathSegment, Placement, Plugin, PluginId, Point, Rect, RenderRequest, Scene, SceneItem,
+    SettingChoice, SettingCondition, SettingSpec, SettingValue, Slot, Stroke, TaskEntry, TextSpan,
+    View, ViewBody, ViewId,
 };
 use mlua::{Function, HookTriggers, Lua, RegistryKey, Table, Value, VmState};
 
@@ -68,6 +69,7 @@ struct LuaEvent {
 
 struct LuaBlock {
     language: String,
+    needs: BlockNeeds,
     handler: RegistryKey,
 }
 
@@ -242,16 +244,28 @@ impl LuaPlugin {
         milly
             .set(
                 "block",
-                lua.create_function(move |lua, (language, handler): (String, Function)| {
-                    let key = lua.create_registry_value(handler)?;
-                    if let Ok(mut registered) = blocks.lock() {
-                        registered.blocks.push(LuaBlock {
-                            language,
-                            handler: key,
-                        });
-                    }
-                    Ok(())
-                })
+                lua.create_function(
+                    move |lua, (language, handler, options): (String, Function, Option<Table>)| {
+                        let key = lua.create_registry_value(handler)?;
+                        let needs = if let Some(options) = options {
+                            BlockNeeds {
+                                notes: options.get::<Option<bool>>("notes")?.unwrap_or(false),
+                                dataview: options.get::<Option<bool>>("dataview")?.unwrap_or(false),
+                                tasks: options.get::<Option<bool>>("tasks")?.unwrap_or(false),
+                            }
+                        } else {
+                            BlockNeeds::default()
+                        };
+                        if let Ok(mut registered) = blocks.lock() {
+                            registered.blocks.push(LuaBlock {
+                                language,
+                                needs,
+                                handler: key,
+                            });
+                        }
+                        Ok(())
+                    },
+                )
                 .map_err(script)?,
             )
             .map_err(script)?;
@@ -392,8 +406,9 @@ impl Plugin for LuaPlugin {
                 .ok_or_else(|| Error::Activation("host has no renderers".into()))?;
             for block in self.blocks.drain(..) {
                 let handler = Handler::new(block.handler, &self.lua, &self.dir, &self.budget, &setting_keys);
-                renderers.register_block(
+                renderers.register_block_with(
                     block.language,
+                    block.needs,
                     Arc::new(move |request| run_block(&handler, request)),
                 );
             }
@@ -800,6 +815,20 @@ fn view_body(table: &Table) -> mlua::Result<ViewBody> {
 fn scene_from_table(table: &Table, pack: &Path) -> mlua::Result<Scene> {
     let mut scene = Scene::new();
     scene.items = scene_items(table, pack)?;
+    if let Some(hits) = table.get::<Option<Table>>("hits")? {
+        for hit in hits.sequence_values::<Table>() {
+            let hit = hit?;
+            let id: String = hit.get("id")?;
+            let x: f64 = hit.get("x")?;
+            let y: f64 = hit.get("y")?;
+            let w: f64 = hit.get("w")?;
+            let h: f64 = hit.get("h")?;
+            scene.hits.push(HitRegion {
+                id,
+                rect: Rect::new(x, y, w, h),
+            });
+        }
+    }
     Ok(scene)
 }
 
@@ -1037,6 +1066,8 @@ fn common_context(
     font_size: f32,
     notes_slice: &[NoteEntry],
     plugins_slice: &[ActivePlugin],
+    tasks_slice: &[TaskEntry],
+    dataview: Option<&DataviewResult>,
 ) -> mlua::Result<Table> {
     let context = lua.create_table()?;
     context.set("body", body)?;
@@ -1047,6 +1078,20 @@ fn common_context(
         notes.set(index + 1, note_table(lua, note)?)?;
     }
     context.set("notes", notes)?;
+    let tasks = lua.create_table()?;
+    for (index, task) in tasks_slice.iter().enumerate() {
+        let row = lua.create_table()?;
+        row.set("path", task.path.as_str())?;
+        row.set("title", task.title.as_str())?;
+        row.set("line", task.line)?;
+        row.set("done", task.done)?;
+        row.set("text", task.text.as_str())?;
+        tasks.set(index + 1, row)?;
+    }
+    context.set("tasks", tasks)?;
+    if let Some(dataview) = dataview {
+        context.set("dataview", dataview_table(lua, dataview)?)?;
+    }
     let plugins = lua.create_table()?;
     let versions = lua.create_table()?;
     for (index, plugin) in plugins_slice.iter().enumerate() {
@@ -1056,6 +1101,29 @@ fn common_context(
     context.set("plugins", plugins)?;
     context.set("plugin_versions", versions)?;
     Ok(context)
+}
+
+fn dataview_table(lua: &Lua, result: &DataviewResult) -> mlua::Result<Table> {
+    let table = lua.create_table()?;
+    if let Some(title) = &result.title {
+        table.set("title", title.as_str())?;
+    }
+    let columns = lua.create_table()?;
+    for (index, column) in result.columns.iter().enumerate() {
+        columns.set(index + 1, column.as_str())?;
+    }
+    table.set("columns", columns)?;
+    let rows = lua.create_table()?;
+    for (row_index, row) in result.rows.iter().enumerate() {
+        let cells = lua.create_table()?;
+        for (cell_index, cell) in row.iter().enumerate() {
+            cells.set(cell_index + 1, cell.as_str())?;
+        }
+        rows.set(row_index + 1, cells)?;
+    }
+    table.set("rows", rows)?;
+    table.set("truncated", result.truncated)?;
+    Ok(table)
 }
 
 fn run_block(handler: &Handler, request: &RenderRequest<'_>) -> Option<Scene> {
@@ -1072,6 +1140,8 @@ fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> 
         request.font_size(),
         request.notes(),
         request.plugins(),
+        request.tasks(),
+        request.dataview(),
     )?;
     context.set("language", request.language)?;
     Ok(context)
@@ -1090,6 +1160,8 @@ fn base_context(lua: &Lua, request: &BaseViewRequest<'_>) -> mlua::Result<Table>
         request.font_size(),
         request.notes(),
         request.plugins(),
+        request.tasks(),
+        request.dataview(),
     )?;
     context.set("kind", request.kind.as_str())?;
     Ok(context)
@@ -1477,6 +1549,7 @@ mod tests {
                 notes: &[],
                 plugins: &plugins,
                 dataview: None,
+                tasks: &[],
             },
         };
         let scene = host
@@ -1709,6 +1782,9 @@ mod tests {
                 scene = {
                   { rect = { x = 0, y = 0, w = 80, h = 20, fill = "#102030" } },
                   { text = "scene", x = 4, y = 4, size = 12, color = "text" },
+                  hits = {
+                    { id = "task:Notes/Plan.md|3", x = 4, y = 4, w = 12, h = 12 },
+                  },
                 },
                 view_update = { id = "demo.view", body = { text = "after" } },
               }
@@ -1727,6 +1803,13 @@ mod tests {
             item,
             SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "scene")
         )));
+        assert_eq!(
+            scene.hits,
+            vec![HitRegion {
+                id: "task:Notes/Plan.md|3".into(),
+                rect: Rect::new(4.0, 4.0, 12.0, 12.0),
+            }]
+        );
         let view = host
             .view_registry()
             .for_slot(milly_api::Slot::Statusbar)
@@ -1758,6 +1841,100 @@ mod tests {
         assert!(scene.items.iter().any(|item| matches!(
             item,
             SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "block:demo:1.2.3")
+        )));
+    }
+
+    #[test]
+    fn a_pack_requests_tasks_for_its_block_renderer() {
+        let directory = pack_with_manifest(
+            r#"
+            milly.block("tasks", function(ctx)
+              local first = ctx.tasks[1]
+              return { scene = {
+                { text = first.path .. "|" .. first.title .. "|" .. first.line .. "|" .. tostring(first.done) .. "|" .. first.text, x = 0, y = 0, size = 12 },
+                hits = {
+                  { id = "task:" .. first.path .. "|" .. first.line, x = 0, y = 0, w = 12, h = 12 },
+                },
+              } }
+            end, { tasks = true })
+            "#,
+            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 9\nentry = \"main.lua\"\n[permissions]\nvault_read = true\n",
+        );
+        let plugin = LuaPlugin::load(directory.path()).unwrap();
+        let manifest = plugin.manifest().clone();
+        let mut registry = crate::PluginRegistry::new();
+        registry.register(manifest, Box::new(plugin)).unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        assert!(host.block_renderers().needs_tasks("tasks"));
+
+        let tasks = [TaskEntry {
+            path: "Notes/Plan.md".into(),
+            title: "Plan".into(),
+            line: 3,
+            done: true,
+            text: "Ship it".into(),
+        }];
+        let scene = host
+            .block_renderers()
+            .render_with_tasks("tasks", "", 400.0, 14.0, &[], None, &tasks)
+            .expect("scene");
+        assert!(scene.items.iter().any(|item| matches!(
+            item,
+            SceneItem::Text { spans, .. }
+                if spans.iter().any(|span| span.text == "Notes/Plan.md|Plan|3|true|Ship it")
+        )));
+        assert_eq!(
+            scene.hits,
+            vec![HitRegion {
+                id: "task:Notes/Plan.md|3".into(),
+                rect: Rect::new(0.0, 0.0, 12.0, 12.0),
+            }]
+        );
+    }
+
+    #[test]
+    fn a_pack_without_vault_read_does_not_receive_tasks() {
+        let directory = pack(
+            r#"
+            milly.block("tasks", function(ctx)
+              return { scene = { { text = tostring(#ctx.tasks), x = 0, y = 0, size = 12 } } }
+            end, { tasks = true })
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+        assert!(!host.block_renderers().needs_tasks("tasks"));
+    }
+
+    #[test]
+    fn a_pack_reads_dataview_results_when_registered() {
+        let directory = pack(
+            r#"
+            milly.block("table", function(ctx)
+              return { scene = {
+                { text = (ctx.dataview.title or "") .. "|" .. ctx.dataview.rows[1][1] .. "|" .. tostring(ctx.dataview.truncated), x = 0, y = 0, size = 12 },
+              } }
+            end, { dataview = true })
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+        let result = DataviewResult {
+            title: Some("Books".into()),
+            columns: vec!["Name".into()],
+            rows: vec![vec!["a".into()]],
+            truncated: true,
+        };
+        let scene = host
+            .block_renderers()
+            .render("table", "TABLE file.name", 400.0, 14.0, &[], Some(&result))
+            .expect("scene");
+        assert!(scene.items.iter().any(|item| matches!(
+            item,
+            SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "Books|a|true")
         )));
     }
 

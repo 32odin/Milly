@@ -829,7 +829,7 @@ impl App {
         Outcome::default()
     }
 
-    fn resolve_plugin_path(&self, relative: &str, source: Option<&Path>) -> Option<PathBuf> {
+    pub(in crate::app) fn resolve_plugin_path(&self, relative: &str, source: Option<&Path>) -> Option<PathBuf> {
         let relative = relative.trim().replace('\\', "/");
         if relative.is_empty() || relative.starts_with('/') || relative.contains("..") {
             return None;

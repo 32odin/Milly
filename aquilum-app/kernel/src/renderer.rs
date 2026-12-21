@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use milly_api::{
     ActivePlugin, Approximate, BlockNeeds, BlockRender, DataviewResult, NoteEntry, Permissions,
-    RenderContext, RenderRequest, RendererRegistrar, Scene, Subscription, TextMeasure,
+    RenderContext, RenderRequest, RendererRegistrar, Scene, Subscription, TaskEntry, TextMeasure,
 };
 
 use crate::base_views::BaseViewRegistry;
@@ -20,6 +20,7 @@ struct Entry {
     render: BlockRender,
     needs_notes: bool,
     needs_dataview: bool,
+    needs_tasks: bool,
     subscription: Subscription,
 }
 
@@ -54,6 +55,20 @@ impl RendererRegistry {
         self.inner
             .lock()
             .map(|inner| inner.blocks.contains_key(&normalize(language)))
+            .unwrap_or(false)
+    }
+
+    /// Whether the renderer asked for Markdown tasks and may read the vault
+    /// (ADR-0060).
+    pub fn needs_tasks(&self, language: &str) -> bool {
+        self.inner
+            .lock()
+            .map(|inner| {
+                inner
+                    .blocks
+                    .get(&normalize(language))
+                    .is_some_and(|entry| entry.needs_tasks)
+            })
             .unwrap_or(false)
     }
 
@@ -124,6 +139,22 @@ impl RendererRegistry {
         notes: &[NoteEntry],
         dataview: Option<&DataviewResult>,
     ) -> Option<Scene> {
+        self.render_with_tasks(language, body, width, font_size, notes, dataview, &[])
+    }
+
+    /// Like [`RendererRegistry::render`], with Markdown tasks for task panels
+    /// (ADR-0060).
+    #[allow(clippy::too_many_arguments)]
+    pub fn render_with_tasks(
+        &self,
+        language: &str,
+        body: &str,
+        width: f64,
+        font_size: f32,
+        notes: &[NoteEntry],
+        dataview: Option<&DataviewResult>,
+        tasks: &[TaskEntry],
+    ) -> Option<Scene> {
         let (render, measure, plugins, base_views) = {
             let inner = self.inner.lock().ok()?;
             (
@@ -143,6 +174,7 @@ impl RendererRegistry {
                 notes,
                 plugins: &plugins,
                 dataview,
+                tasks,
             },
             base_views: &base_views,
         })
@@ -165,12 +197,14 @@ impl RendererRegistrar for RendererRegistry {
         let subscription = Subscription::new(inner.next);
         let needs_notes = needs.notes && inner.permissions.vault_read;
         let needs_dataview = needs.dataview && inner.permissions.vault_read;
+        let needs_tasks = needs.tasks && inner.permissions.vault_read;
         inner.blocks.insert(
             normalize(&language),
             Entry {
                 render,
                 needs_notes,
                 needs_dataview,
+                needs_tasks,
                 subscription,
             },
         );

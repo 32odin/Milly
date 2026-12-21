@@ -35,6 +35,7 @@ impl Plugin for Dataview {
             BlockNeeds {
                 notes: false,
                 dataview: true,
+                tasks: false,
             },
             Arc::new(render),
         );
@@ -72,6 +73,7 @@ mod tests {
                 notes: &[],
                 plugins: &[],
                 dataview: Some(result),
+                tasks: &[],
             },
             base_views: &milly_api::NoBaseViews,
         }
@@ -104,6 +106,7 @@ mod tests {
                 notes: &[],
                 plugins: &[],
                 dataview: None,
+                tasks: &[],
             },
             base_views: &milly_api::NoBaseViews,
         };

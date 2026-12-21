@@ -124,7 +124,8 @@ impl Document {
                 let plugin = !matches!(lang, Some(Lang::Dataview))
                     && resolver.is_some_and(|resolver| resolver.can_render(&language));
                 if plugin {
-                    (Fetched::Plugin { language, body }, 0)
+                    let stamp = resolver.map_or(0, |resolver| resolver.block_stamp(&language));
+                    (Fetched::Plugin { language, body }, stamp)
                 } else {
                     match (lang, resolver) {
                         (Some(lang), active) if lang.previewed() => {

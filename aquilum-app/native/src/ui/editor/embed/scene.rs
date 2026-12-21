@@ -9,7 +9,7 @@ use milly_api::Scene;
 
 use super::super::markdown;
 use super::tone::Paint;
-use super::{Drawing, Font, Item, Spec};
+use super::{Action, Drawing, Font, Item, Spec};
 use crate::ui::scene_paint::{self, Draw, Outline};
 
 /// Convert a plugin scene into a drawing that fits `available` width. The whole
@@ -31,7 +31,37 @@ pub fn scene(
     let at = Affine::translate((-bounds.x0 * scale, -bounds.y0 * scale)) * Affine::scale(scale);
     let mut items = Vec::new();
     convert(&draws, at, scale, make, &mut items);
-    Drawing::new(bounds.height() * scale, items)
+    let mut drawing = Drawing::new(bounds.height() * scale, items);
+    drawing.hits = scene
+        .hits
+        .iter()
+        .filter_map(|hit| {
+            let action = hit_action(&hit.id)?;
+            let rect = Rect::new(
+                hit.rect.x,
+                hit.rect.y,
+                hit.rect.x + hit.rect.width,
+                hit.rect.y + hit.rect.height,
+            );
+            Some((at.transform_rect_bbox(rect), action, None))
+        })
+        .collect();
+    drawing
+}
+
+/// Hit ids use `<action>:<payload>`. Fenced blocks only understand task
+/// toggles for now; file-backed plugin views handle their own hit kinds.
+fn hit_action(id: &str) -> Option<Action> {
+    let rest = id.strip_prefix("task:")?;
+    let (target, line) = rest.rsplit_once('|')?;
+    let line = line.parse::<usize>().ok()?;
+    if target.trim().is_empty() || line == 0 {
+        return None;
+    }
+    Some(Action::Task {
+        target: target.to_owned(),
+        line,
+    })
 }
 
 fn convert(
@@ -109,5 +139,44 @@ fn convert(
                 out.push(Item::FitImage(at.transform_rect_bbox(*rect), image.clone()));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use masonry::parley::Layout;
+    use milly_api::{Brush, HitRegion, Rect as SceneRect, SceneItem};
+
+    #[test]
+    fn task_hits_become_clickable_actions() {
+        let mut source = Scene::new();
+        source.push(SceneItem::Rect {
+            rect: SceneRect::new(0.0, 0.0, 140.0, 24.0),
+            radius: 0.0,
+            fill: Some(Brush::Token("surface".into())),
+            stroke: None,
+        });
+        source.hits.push(HitRegion {
+            id: "task:Notes/Plan.md|3".into(),
+            rect: SceneRect::new(4.0, 4.0, 16.0, 16.0),
+        });
+        source.hits.push(HitRegion {
+            id: "open:Notes/Plan.md".into(),
+            rect: SceneRect::new(24.0, 4.0, 16.0, 16.0),
+        });
+        let drawing = scene(&source, 200.0, &mut |_: &Spec| Layout::default());
+        assert_eq!(drawing.hits.len(), 1);
+        let (rect, action, _) = &drawing.hits[0];
+        assert_eq!(
+            *action,
+            Action::Task {
+                target: "Notes/Plan.md".into(),
+                line: 3,
+            }
+        );
+        assert_eq!(*rect, Rect::new(4.0, 4.0, 20.0, 20.0));
+        assert!(hit_action("task:Plan.md|0").is_none());
+        assert!(hit_action("task:|1").is_none());
     }
 }

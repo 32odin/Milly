@@ -20,9 +20,11 @@ and is registered once in `native/src/app/init.rs`.
    note: `renderers.register_block("demo".into(), Arc::new(|request| {
    Some(Scene::new()) }))`. The scene is scaled to the available width.
 6. Query-style renderers ask for notes: `register_block_with(language,
-   BlockNeeds { notes: true }, render)` requires `vault_read` in the manifest;
+   BlockNeeds { notes: true, .. }, render)` requires `vault_read` in the manifest;
    the notes arrive in `RenderRequest::notes` (Bases uses this). For Dataview
-   set `BlockNeeds { dataview: true }` and read `RenderRequest::dataview`.
+   set `BlockNeeds { dataview: true, .. }` and read `RenderRequest::dataview`;
+   task panels set `BlockNeeds { tasks: true, .. }` and read
+   `RenderRequest::tasks` (ADR-0060).
 7. Add the crate to `[workspace].members` in `aquilum-app/Cargo.toml`.
 8. Register it in `native/src/plugins.rs`:
 

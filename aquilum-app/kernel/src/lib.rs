@@ -16,6 +16,7 @@ mod notes;
 mod renderer;
 mod settings;
 mod speech;
+mod tasks;
 mod vault;
 mod views;
 
@@ -30,6 +31,7 @@ pub use notes::scan as scan_notes;
 pub use renderer::RendererRegistry;
 pub use settings::{PluginSetting, PluginSettingValue, SecretRegistry, SettingsRegistry};
 pub use speech::SpeechQueue;
+pub use tasks::task_entries;
 pub use vault::KernelVault;
 pub use views::ViewRegistry;
 
@@ -714,6 +716,7 @@ mod tests {
                 milly_api::BlockNeeds {
                     notes: true,
                     dataview: false,
+                    tasks: false,
                 },
                 Arc::new(|request| {
                     request.notes().first()?;
@@ -870,10 +873,10 @@ mod tests {
     fn a_foreign_api_version_is_rejected_before_registration() {
         let mut registry = PluginRegistry::new();
         let mut foreign = manifest("x.plugin");
-        foreign.api_version = 9;
+        foreign.api_version = API_VERSION + 1;
         assert!(matches!(
             registry.register(foreign, plugin("x.plugin")),
-            Err(Error::ApiVersion { found: 9, .. })
+            Err(Error::ApiVersion { found, .. }) if found == API_VERSION + 1
         ));
         assert_eq!(registry.len(), 0);
     }

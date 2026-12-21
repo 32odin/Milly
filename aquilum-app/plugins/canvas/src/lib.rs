@@ -47,6 +47,7 @@ impl Plugin for CanvasPlugin {
             BlockNeeds {
                 notes: true,
                 dataview: false,
+                tasks: false,
             },
             Arc::new(render),
         );
@@ -106,6 +107,7 @@ mod tests {
                 notes: &[],
                 plugins: &[],
                 dataview: None,
+                tasks: &[],
             },
             base_views: &milly_api::NoBaseViews,
         };

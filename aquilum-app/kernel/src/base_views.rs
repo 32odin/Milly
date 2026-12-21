@@ -77,6 +77,7 @@ mod tests {
                 notes: &[],
                 plugins: &[],
                 dataview: None,
+                tasks: &[],
             },
         }
     }

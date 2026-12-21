@@ -72,8 +72,10 @@ task explicitly needs it.
 | Active plugin versions (API v6) | `docs/adr/ADR-0041-active-plugin-versions.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,base_views}.rs`, `plugins/bases/src/{base,table}.rs`, `native/src/plugins.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p milly-plugin-bases`, `cargo test -p aquilum-native --lib app::tests::plugins::a_base_requirement` |
 | Render context wrapper (API v7) | `docs/adr/ADR-0042-render-context-wrapper.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,base_views}.rs`, `plugins/*/src/lib.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p milly-plugin-bases` |
 | Cancellable subscriptions (API v8) | `docs/adr/ADR-0043-cancellable-subscriptions.md` | `api/src/lib.rs`, `kernel/src/{command,event,settings,views,base_views,renderer,speech}.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
+| Task blocks and scene hits (API v9) | `docs/adr/ADR-0060-task-blocks-and-scene-hits.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,tasks}.rs`, `native/src/app/embeds/{mod,resolver}.rs`, `native/src/ui/editor/embed/scene.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p aquilum-native --lib task` |
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
+| Design system for agents | `docs/DESIGN.md` | `docs/UI-AUDIT.md`, `docs/UI-ROADMAP.md` | `cargo test -p aquilum-native --lib ui::lint` |
 
 ## Commands
 
@@ -127,4 +129,6 @@ cargo deny check
   editor still has its own `Document::figure_number`. Keep the two scans aligned.
 - Plugin lifecycle/subscriptions are owned by `milly-plugin-system` and the
   kernel registries; subscriptions are cancellable tokens (API v8, ADR-0043).
-| Design system for agents | `docs/DESIGN.md` | `docs/UI-AUDIT.md`, `docs/UI-ROADMAP.md` | `cargo test -p aquilum-native --lib ui::lint` |
+  API v9 adds indexed Markdown tasks to render contexts, Lua block needs,
+  `ctx.tasks`/`ctx.dataview`, scene `hits`, and task hit toggles in fenced
+  blocks (ADR-0060).

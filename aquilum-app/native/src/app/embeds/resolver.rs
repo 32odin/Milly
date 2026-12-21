@@ -142,16 +142,20 @@ impl Resolver for Embeds {
         self.0.renderers.can_render(language)
     }
 
+    fn block_stamp(&self, _language: &str) -> u64 {
+        self.0.blocks_epoch.load(Ordering::Acquire)
+    }
+
     fn render_block(&self, language: &str, body: &str, width: f64, font_size: f32) -> Option<milly_api::Scene> {
         let notes = if self.0.renderers.needs_notes(language) {
             milly_kernel::scan_notes(&self.0.root)
         } else {
             Vec::new()
         };
+        let workspace = self.0.root.to_string_lossy().into_owned();
+        let origin = self.0.document.to_string_lossy().into_owned();
+        let tz = i64::from(chrono::Local::now().offset().local_minus_utc() / 60);
         let dataview = if self.0.renderers.needs_dataview(language) {
-            let workspace = self.0.root.to_string_lossy().into_owned();
-            let origin = self.0.document.to_string_lossy().into_owned();
-            let tz = i64::from(chrono::Local::now().offset().local_minus_utc() / 60);
             self.0
                 .core
                 .search
@@ -161,9 +165,26 @@ impl Resolver for Embeds {
         } else {
             None
         };
-        self.0
-            .renderers
-            .render(language, body, width, font_size, &notes, dataview.as_ref())
+        let tasks = if self.0.renderers.needs_tasks(language) {
+            self.0
+                .core
+                .search
+                .run_dataview_query(&workspace, &origin, "TASK WITHOUT ID", tz)
+                .ok()
+                .map(milly_kernel::task_entries)
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        self.0.renderers.render_with_tasks(
+            language,
+            body,
+            width,
+            font_size,
+            &notes,
+            dataview.as_ref(),
+            &tasks,
+        )
     }
 }
 

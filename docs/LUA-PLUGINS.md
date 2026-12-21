@@ -57,8 +57,10 @@ the array of active ids and `ctx.plugin_versions` maps each active id to its
 manifest version (ADR-0041). API version 7 folds the shared renderer fields
 (width, font size, measure, notes, plugins, dataview) into one stored
 `RenderContext` on `RenderRequest`/`BaseViewRequest` (ADR-0042); Lua table
-contexts are unchanged. Manifests with older `api_version` values keep
-loading.
+contexts are unchanged. API version 9 adds indexed Markdown tasks to
+`RenderContext`, Lua block needs (`notes`/`dataview`/`tasks`), `ctx.tasks`,
+`ctx.dataview` and clickable scene `hits` (ADR-0060). Manifests with older
+`api_version` values keep loading.
 
 ## `main.lua`
 
@@ -79,7 +81,7 @@ Registration API currently exposed to a pack:
 | `milly.view(id, slot, placement, body)` | register a static view |
 | `milly.event(kind, fn)` | observe events and optionally return actions |
 | `milly.base_view(kind, fn)` | provide a `.base` `views[].type` |
-| `milly.block(language, fn)` | render a fenced code block |
+| `milly.block(language, fn [, options])` | render a fenced code block; optional `notes`, `dataview` and `tasks` needs |
 | `milly.log(text)` | write to the app log during activation |
 
 Static view body:
@@ -249,9 +251,41 @@ milly.block("demo", function(ctx)
 end)
 ```
 
-Block context: `language`, `body`, `width`, `font_size`, `notes`, `plugins`,
-`plugin_versions`. The manifest needs no extra permission for a renderer
-unless it reads notes (`vault_read`).
+Block context: `language`, `body`, `width`, `font_size`, `notes`, `tasks`,
+`plugins`, `plugin_versions` and, when requested, `dataview`. The manifest
+needs no extra permission for a renderer unless it reads notes, tasks or a
+Dataview query (`vault_read`). Register the needs with the optional third
+argument:
+
+```lua
+milly.block("tasks", function(ctx)
+  if #ctx.tasks == 0 then
+    return {}
+  end
+  local task = ctx.tasks[1]
+  return { scene = {
+    { text = task.text, x = 24, y = 0, size = 14 },
+    hits = {
+      { id = "task:" .. task.path .. "|" .. task.line, x = 0, y = 0, w = 20, h = 20 },
+    },
+  } }
+end, { tasks = true })
+```
+
+- `ctx.tasks` contains `{ path, title, line, done, text }` entries (1-based
+  `line`, vault-relative `/` `path`) from the indexed Markdown tasks of the
+  active scope; the host supplies them only when the manifest has
+  `vault_read` and the block asks for `tasks = true`.
+- `ctx.dataview` (when `dataview = true`) contains `{ title?, columns, rows,
+  truncated }` from running the fence body as a Dataview query.
+- Scene `hits` are declared next to the items as `{ id, x, y, w, h }`.
+  Fenced-block scenes currently understand `task:<path>|<line>`, which toggles
+  that task line through the host's undoable task edit. Other hit kinds are
+  handled by file-backed plugin views.
+
+A task hit is a user action handled by the host; a pack does not need to
+expose any direct edit API. The `tasks` option still requires `vault_read` in
+the manifest to receive task data.
 
 ## Command context
 

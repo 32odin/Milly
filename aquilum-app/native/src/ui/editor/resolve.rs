@@ -125,4 +125,8 @@ pub trait Resolver: Send + Sync {
     ) -> Option<milly_api::Scene> {
         None
     }
+    /// Changes when cached plugin block scenes must be rendered again.
+    fn block_stamp(&self, _language: &str) -> u64 {
+        0
+    }
 }

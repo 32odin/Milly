@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 8.
+//! Milly plugin contracts, API version 9.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 8;
+pub const API_VERSION: u32 = 9;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -255,7 +255,7 @@ pub struct CommandResult {
     pub open: Option<String>,
     /// A message to show in the app log or a toast.
     pub message: Option<String>,
-    /// A scene the host renders in a plugin view.
+    /// A scene the host renders in a plugin view or fenced block.
     pub scene: Option<Scene>,
 }
 
@@ -316,6 +316,19 @@ pub struct NoteEntry {
 pub struct NoteField {
     pub key: String,
     pub value: FieldValue,
+}
+
+/// One Markdown task (`- [ ]` / `- [x]`) returned to renderers that ask for
+/// tasks (ADR-0060). `line` is 1-based in the source note.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TaskEntry {
+    /// Vault-relative path with `/` separators.
+    pub path: String,
+    /// File stem, without the extension.
+    pub title: String,
+    pub line: usize,
+    pub done: bool,
+    pub text: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -558,6 +571,9 @@ pub struct RenderContext<'a> {
     pub notes: &'a [NoteEntry],
     pub plugins: &'a [ActivePlugin],
     pub dataview: Option<&'a DataviewResult>,
+    /// Markdown tasks from the active scope, supplied only to renderers whose
+    /// plugin declares `vault_read` and asks for tasks (ADR-0060).
+    pub tasks: &'a [TaskEntry],
 }
 
 impl<'a> RenderContext<'a> {
@@ -611,6 +627,10 @@ impl<'a> RenderRequest<'a> {
         self.context.dataview
     }
 
+    pub fn tasks(&self) -> &'a [TaskEntry] {
+        self.context.tasks
+    }
+
     pub fn base_views(&self) -> &'a dyn BaseViewLookup {
         self.base_views
     }
@@ -652,6 +672,14 @@ impl<'a> BaseViewRequest<'a> {
     /// Find an active plugin by id.
     pub fn plugin(&self, id: &str) -> Option<&'a ActivePlugin> {
         self.context.plugin(id)
+    }
+
+    pub fn dataview(&self) -> Option<&'a DataviewResult> {
+        self.context.dataview
+    }
+
+    pub fn tasks(&self) -> &'a [TaskEntry] {
+        self.context.tasks
     }
 }
 
@@ -695,6 +723,8 @@ pub struct BlockNeeds {
     pub notes: bool,
     /// Run the fence body as a Dataview query (requires `vault_read`).
     pub dataview: bool,
+    /// Provide [`RenderRequest::tasks`] (requires the `vault_read` permission).
+    pub tasks: bool,
 }
 
 /// Plain result of a Dataview query: headers and text cells.
@@ -982,7 +1012,7 @@ mod tests {
             assert_eq!(request.width(), 100.0);
             assert_eq!(request.font_size(), 14.0);
             assert_eq!(request.measure().measure_text("x", 10.0, None).width, 6.0);
-            assert!(request.notes().is_empty() && request.plugins().is_empty() && request.dataview().is_none());
+            assert!(request.notes().is_empty() && request.plugins().is_empty() && request.dataview().is_none() && request.tasks().is_empty());
             let context = request.context();
             assert_eq!((context.width, context.font_size), (100.0, 14.0));
             Some(Scene::new())
@@ -997,6 +1027,7 @@ mod tests {
                 notes: &[],
                 plugins: &[],
                 dataview: None,
+                tasks: &[],
             },
             base_views: &NoBaseViews,
         };
@@ -1006,6 +1037,13 @@ mod tests {
     #[test]
     fn active_plugins_expose_their_versions_to_renderers() {
         let plugins = [ActivePlugin::new("milly.calendar", "0.2.1")];
+        let tasks = [TaskEntry {
+            path: "Notes/Plan.md".into(),
+            title: "Plan".into(),
+            line: 3,
+            done: false,
+            text: "Ship tasks".into(),
+        }];
         let kind = BaseViewKind::from("demo");
         let base = BaseViewRequest {
             kind: &kind,
@@ -1017,8 +1055,10 @@ mod tests {
                 notes: &[],
                 plugins: &plugins,
                 dataview: None,
+                tasks: &tasks,
             },
         };
+        assert_eq!(base.tasks(), tasks);
         assert_eq!(
             base.plugin("milly.calendar").map(|plugin| plugin.version.as_str()),
             Some("0.2.1")
@@ -1037,6 +1077,7 @@ mod tests {
                 notes: &[],
                 plugins: &plugins,
                 dataview: None,
+                tasks: &tasks,
             },
             base_views: &NoBaseViews,
         };
@@ -1044,6 +1085,7 @@ mod tests {
             request.plugins(),
             [ActivePlugin::new("milly.calendar", "0.2.1")]
         );
+        assert_eq!(request.tasks(), tasks);
         assert!(request.plugin("missing").is_none());
     }
 

@@ -153,6 +153,7 @@ mod tests {
                 notes: std::slice::from_ref(&note),
                 plugins: &[],
                 dataview: None,
+                tasks: &[],
             },
             base_views: &milly_api::NoBaseViews,
         };
@@ -221,6 +222,7 @@ mod tests {
                 notes: &notes,
                 plugins: &[],
                 dataview: None,
+                tasks: &[],
             },
             base_views: &milly_api::NoBaseViews,
         };
