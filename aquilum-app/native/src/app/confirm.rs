@@ -66,7 +66,7 @@ pub(in crate::app) enum Confirmed {
     ExportHtml,
     ExportDocx,
     TransferFailed(PathBuf, crate::transfer::TransferMode),
-    McpConfirmation(u64),
+    McpConfirmation(crate::ui::dialog::McpReview),
     CatalogInstall(String),
 }
 
@@ -83,11 +83,28 @@ impl App {
         self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Info(dialog, then));
     }
 
+    pub(in crate::app) fn answer_mcp_review(&mut self, review: crate::ui::dialog::McpReview, answer: DialogAnswer) {
+        let approved = answer == DialogAnswer::Confirm;
+        if !approved || (!review.is_binary() && !review.any_accepted()) {
+            self.workspace
+                .core
+                .mcp
+                .answer_confirmation(review.id, false);
+        } else if review.is_binary() || review.all_accepted() {
+            self.workspace.core.mcp.answer_confirmation(review.id, true);
+        } else {
+            self.workspace
+                .core
+                .mcp
+                .answer_confirmation_fragments(review.id, review.accepted());
+        }
+    }
+
     fn apply_dialog_answer(&mut self, root: &mut RenderRoot, layer: WidgetId, answer: DialogAnswer, then: Confirmed) {
         crate::ui::dialog::close(root, layer);
         match then {
-            Confirmed::McpConfirmation(id) => {
-                self.workspace.core.mcp.answer_confirmation(id, answer == DialogAnswer::Confirm);
+            Confirmed::McpConfirmation(review) => {
+                self.answer_mcp_review(review, answer);
             }
             Confirmed::CatalogInstall(id) => {
                 if answer == DialogAnswer::Confirm {
@@ -101,7 +118,13 @@ impl App {
         }
     }
 
-    pub(in crate::app) fn on_confirm(&mut self, root: &mut RenderRoot, dialog: DialogIds, then: Confirmed, id: WidgetId, action: &ErasedAction) {
+    pub(in crate::app) fn on_confirm(&mut self, root: &mut RenderRoot, dialog: DialogIds, mut then: Confirmed, id: WidgetId, action: &ErasedAction) {
+        if let Confirmed::McpConfirmation(review) = &mut then
+            && review.toggle(id, action)
+        {
+            self.popup = Some(Popup::Confirm(dialog, then));
+            return;
+        }
         let Some(answer) = dialog.answer(id, action) else {
             self.popup = Some(Popup::Confirm(dialog, then));
             return;
@@ -131,8 +154,8 @@ impl App {
             Confirmed::ExportHtml => self.export_html(root),
             Confirmed::ExportDocx => self.export_docx(root),
             Confirmed::TransferFailed(note, mode) => self.transfer_to_vault(note, mode),
-            Confirmed::McpConfirmation(id) => {
-                self.workspace.core.mcp.answer_confirmation(id, true);
+            Confirmed::McpConfirmation(review) => {
+                self.answer_mcp_review(review, DialogAnswer::Confirm);
             }
             Confirmed::CatalogInstall(id) => {
                 let _ = self.confirm_catalog_install(&id);

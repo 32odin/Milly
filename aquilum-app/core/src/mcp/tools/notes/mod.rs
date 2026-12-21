@@ -1,4 +1,5 @@
 use super::super::vault::Vault;
+use super::proposal::{Proposal, ProposalBuilder};
 use super::workspace::{indexed_vault, requested_vault, workspace_vault};
 use super::{listing, offset, text_window,
     asked, content, content_or_empty, flag, limit, open_after_write, optional_content, optional_names, optional_text,
@@ -141,6 +142,16 @@ pub fn definitions() -> Vec<Value> {
             &[],
         ),
     ]
+}
+
+pub(super) fn preview(core: &Core, name: &str, arguments: &Value) -> Result<Proposal, String> {
+    match name {
+        "create_note" => create::preview(core, arguments),
+        "update_note" => edit::preview_update(core, arguments),
+        "add_link" => links::preview(core, arguments),
+        "delete_note" => moves::preview_delete(core, arguments),
+        other => Err(format!("Нет предпросмотра для инструмента {other}")),
+    }
 }
 
 pub fn call(

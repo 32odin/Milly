@@ -45,34 +45,31 @@ struct Plugins {
 
 impl Plugins {
     fn allows(&self, id: &str) -> bool {
+        let listed = self.enabled.iter().any(|known| known == id);
         if self.disabled.iter().any(|known| known == id) {
             return false;
         }
-        if self.safe_mode && !BUILTINS.contains(&id) {
-            return self.enabled.iter().any(|known| known == id);
+        let restricted = (self.safe_mode && !BUILTINS.contains(&id)) || !self.enabled.is_empty();
+        if restricted {
+            listed
+        } else {
+            !DEFAULT_OFF.contains(&id)
         }
-        if !self.enabled.is_empty() {
-            return self.enabled.iter().any(|known| known == id);
-        }
-        !DEFAULT_OFF.contains(&id)
     }
 }
 
 /// Whether plugin `id` is active in the vault at `root`.
 pub fn allows_plugin(root: &Path, id: &str) -> Result<bool, String> {
     let path = root.join(FOLDER).join(FILE);
-    let text = match std::fs::read_to_string(&path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(Plugins::default().allows(id));
-        }
-        Err(error) => {
-            return Err(format!(
-                "Не удалось прочитать профиль базы знаний {}: {error}",
-                path.display()
-            ));
-        }
-    };
+    if !path.exists() {
+        return Ok(Plugins::default().allows(id));
+    }
+    let text = std::fs::read_to_string(&path).map_err(|error| {
+        format!(
+            "Не удалось прочитать профиль базы знаний {}: {error}",
+            path.display()
+        )
+    })?;
     let profile: Profile = toml::from_str(&text)
         .map_err(|error| format!("Ошибка профиля базы знаний {}: {error}", path.display()))?;
     Ok(profile.plugins.allows(id))

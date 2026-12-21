@@ -52,6 +52,15 @@ pub(super) fn free(vault: &Vault, target: &Path) -> Result<(), String> {
     target.parent().map_or(Ok(()), |parent| std::fs::create_dir_all(parent).map_err(|error| error.to_string()))
 }
 
+pub(super) fn preview_delete(core: &Core, arguments: &Value) -> Result<Proposal, String> {
+    let vault = requested_vault(core, arguments)?;
+    let note = vault.note_argument(arguments)?;
+    let before = std::fs::read_to_string(&note).map_err(|error| error.to_string())?;
+    let mut builder = ProposalBuilder::new();
+    builder.deleted(&vault.root, note.clone(), vault.relative(&note), before);
+    Ok(builder.finish())
+}
+
 pub(super) fn delete_note(core: &Core, arguments: &Value) -> Result<Value, String> {
     require_write(core)?;
     let vault = requested_vault(core, arguments)?;

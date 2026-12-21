@@ -1,48 +1,41 @@
-use super::edit::{changes, Edit};
+use super::super::proposal::Proposal;
+use super::edit::{apply_edit, preview_note_edit, Edit};
 use crate::app_core::Core;
-use crate::files::content::FileContent;
-use crate::files::error::FileCommandError;
-use crate::files::gate;
-use crate::history::Source;
 use crate::mcp::tools::workspace::requested_vault;
 use crate::mcp::tools::{open_after_write, optional_text, require_write, text};
 use serde_json::{json, Value};
 
-pub(super) fn add_link(core: &Core, arguments: &Value) -> Result<Value, String> {
-    require_write(core)?;
+pub(super) fn preview(core: &Core, arguments: &Value) -> Result<Proposal, String> {
     let vault = requested_vault(core, arguments)?;
     let note = vault.note_argument(arguments)?;
+    let edit = edit_from(arguments)?;
+    preview_note_edit(&vault, &note, &edit)
+}
+
+fn edit_from(arguments: &Value) -> Result<Edit, String> {
     let link = link_text(arguments)?;
     let heading = optional_text(arguments, "heading");
-    let edit = Edit {
+    Ok(Edit {
         mode: if heading.is_some() {
             "underHeading".to_owned()
         } else {
             "append".to_owned()
         },
-        content: link.clone(),
+        content: link,
         find: None,
         heading,
         all: false,
-    };
-    let version_name = optional_text(arguments, "versionName");
-    let changed = gate::retrying(&note, |hash| {
-        let changes = changes(&FileContent::open(&note)?, &edit)
-            .map_err(|message| FileCommandError::Task { message })?;
-        match changes.is_empty() {
-            true => Ok(false),
-            false => gate::edit(
-                core,
-                &note,
-                &changes,
-                Some(hash),
-                Source::Agent,
-                version_name.as_deref(),
-            )
-            .map(|_| true),
-        }
     })
-    .map_err(|error| error.to_string())?;
+}
+
+pub(super) fn add_link(core: &Core, arguments: &Value) -> Result<Value, String> {
+    require_write(core)?;
+    let vault = requested_vault(core, arguments)?;
+    let note = vault.note_argument(arguments)?;
+    let edit = edit_from(arguments)?;
+    let link = edit.content.clone();
+    let version_name = optional_text(arguments, "versionName");
+    let changed = apply_edit(core, &note, &edit, version_name.as_deref())?;
     if changed {
         open_after_write(core, &vault, &note, arguments);
     }

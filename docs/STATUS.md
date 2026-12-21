@@ -6,6 +6,26 @@
 
 ## Where we are
 
+- **S11 complete - MCP semantic operations and diff review (21.12.2026):**
+  lossless Canvas parse/edit and Bases YAML/fence helpers moved into the pure
+  `milly-formats` crate (plugins are thin validation/re-export adapters,
+  `aquilum-core` depends on it, architecture table updated). New dangerous MCP
+  tools `add_link`, `edit_canvas` and `edit_base` edit one structural piece
+  while preserving the rest of the note/file; Canvas/Bases tools are gated by
+  `.milly/vault.toml` plugin activation (read-only core mirror) before any
+  confirmation prompt, and all writes use the journal/confirmation flow and
+  hash-checked paths. Textual proposals attach `history::diff` fragments to
+  `McpConfirmationRequest`; the native window-sized panel shows per-file kinds,
+  fragment ranges, removed/added lines and accept switches, applies only
+  selected fragments with conflict refusal, and leaves full acceptance on the
+  merge-safe tool path; successful confirmed actions store hash-checked
+  rollback snapshots exposed as Settings -> MCP **Roll back**. Tests:
+  `milly-formats` 17, `milly-plugin-bases` 40, `milly-plugin-canvas` 8,
+  `aquilum-core` `mcp::` 90, `aquilum-native` `app::tests::mcp` 2,
+  `ui::dialog::diff` 2, settings MCP schema 41, `ui::lint` 4 and full
+  `aquilum-health` (architecture, crutches, dead code, dependencies,
+  duplicates, secrets) green. Next: S10 on demand; no open roadmap slice
+  required by this series.
 - **S9 complete - source links and quotes panel (21.12.2026):** the reader
   menu inserts Markdown source links for the current page, chapter (title or
   `Chapter N`) and temporal CFI timestamp; links use the existing

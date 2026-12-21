@@ -1,3 +1,4 @@
+use super::proposal::{Proposal, modified_file};
 use super::workspace::requested_vault;
 use super::{listing, offset, text_window,
     limit, open_after_write, optional_text, require_write, text, tool, version_name_property,
@@ -96,6 +97,17 @@ fn read_version(core: &Core, arguments: &Value) -> Result<Value, String> {
     window["path"] = json!(vault.relative(&note));
     window["version"] = json!(id);
     Ok(window)
+}
+
+pub(super) fn preview(core: &Core, arguments: &Value) -> Result<Proposal, String> {
+    let vault = requested_vault(core, arguments)?;
+    let note = vault.note_argument(arguments)?;
+    let id = text(arguments, "version")?;
+    let rebuilt = core.history.content(&|| core.known_roots(), &note, &id).ok_or_else(|| missing_version(&id))?;
+    let after = crate::text::content::read_string(&rebuilt, 0..crate::text::content::Content::byte_len(&rebuilt)).map_err(|error| error.to_string())?;
+    let before = std::fs::read_to_string(&note).map_err(|error| error.to_string())?;
+    let display = vault.relative(&note);
+    modified_file(&vault.root, note, display, before, after)
 }
 
 fn restore_version(core: &Core, arguments: &Value) -> Result<Value, String> {

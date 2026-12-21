@@ -236,17 +236,27 @@ widgets.
   trailing `IconButton` using `icons::LINK` and `backlinks.convertMention`;
   activating it opens the source and replaces the occurrence with `[[Title]]`
   or `[[Title|matched]]` as one undoable editor edit.
-- **MCP confirmations and journal:** dangerous MCP tool calls surface through
-  `ConfirmDialog::danger` (standalone popup, or the Settings dialog's own
-  confirm layer when Settings is open) with the tool name, affected files and
-  workspace; cancelling, Esc or the backdrop denies the call. Settings -> MCP
-  adds **Ask before changes** (`mcp.confirmWrites`) and an **Action journal**
-  block: one read-only `Row` per recent call (monospace-free tool name as
-  label, `time · workspace · files · error` description) with a `Row.tag`
-  status chip (`Tone::Success` for ok, `Tone::Secondary` for pending,
-  `Tone::Danger` for failed/denied) and a **Clear journal** button. Empty
-  journals use a `Control::Note` row and `settings.mcp.journalEmpty`; all
-  copy lives in the locale files.
+- **MCP confirmations, diff review and journal:** dangerous MCP tool calls with
+  a textual proposal surface in a native window-sized review panel
+  (`ui::dialog::diff`, not a plugin view), standalone or layered above the
+  open Settings dialog. It shows the tool/files/workspace summary, every
+  affected file with a change badge (changed/new/deleted) and each diff
+  fragment with its line range, removed/added lines and an accept `Switch`
+  (all fragments start accepted). Applying with some fragments off sends only
+  the selected fragment ids, which are hash-checked against the proposed
+  files; accepting all runs the tool's normal merge-safe path; Esc, backdrop
+  or Cancel denies the call and an external edit conflicts instead of being
+  overwritten. Operations without a textual preview (moves, renames, version
+  naming, trash) keep the compact `ConfirmDialog::danger` fallback with the
+  tool name, affected files and workspace. Settings -> MCP adds **Ask before
+  changes** (`mcp.confirmWrites`) and an **Action journal** block: one
+  read-only `Row` per recent call (monospace-free tool name as label,
+  `time · workspace · files · error` description) with a `Row.tag` status chip
+  (`Tone::Success` for ok, `Tone::Secondary` for pending, `Tone::Danger` for
+  failed/denied), a **Roll back** button (hash-checked rollback snapshots for
+  applied actions, cleared after rollback or on conflict) and a **Clear
+  journal** button. Empty journals use a `Control::Note` row and
+  `settings.mcp.journalEmpty`; all copy lives in the locale files.
 - **Plugin safe mode and confirmations:** requesting dangerous plugin
   permissions uses the shared `ConfirmDialog::danger` (mounted in Settings or
   Extensions, or standalone) via `app::confirm::add_confirm_dialog`; cancelling

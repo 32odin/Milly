@@ -6,6 +6,7 @@
 //! entry, emit `CoreEvent::McpConfirmation` and wait for the host to approve or
 //! deny them; nothing is written to the vault while the call is pending.
 
+use super::diff::McpFileDiff;
 use crate::state_file;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -39,6 +40,27 @@ pub struct McpJournalEntry {
     pub status: McpJournalStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// Snapshots for rolling back an applied action while files still match.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rollback: Vec<McpRollbackFile>,
+}
+
+impl McpJournalEntry {
+    pub fn can_rollback(&self) -> bool {
+        self.status == McpJournalStatus::Ok && !self.rollback.is_empty()
+    }
+}
+
+/// Pre-action snapshot of one file for hash-checked journal rollback.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpRollbackFile {
+    pub root: String,
+    pub path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after_hash: Option<String>,
 }
 
 /// Host-facing request to approve or deny a dangerous MCP tool call.
@@ -50,10 +72,14 @@ pub struct McpConfirmationRequest {
     pub context: String,
     pub files: Vec<String>,
     pub at_ms: i64,
+    /// Proposed file diffs; empty for operations without a textual preview.
+    #[serde(default)]
+    pub changes: Vec<McpFileDiff>,
 }
 
 pub(crate) enum ConfirmationOutcome {
     Approved,
+    ApprovedFragments(Vec<u64>),
     Denied,
     TimedOut,
     Unavailable,
@@ -126,6 +152,7 @@ impl McpJournal {
             at_ms: milly_time::now_ms(),
             status,
             error,
+            rollback: Vec::new(),
         };
         data.next_id = entry.id.saturating_add(1);
         data.entries.push_front(entry.clone());
@@ -155,6 +182,32 @@ impl McpJournal {
         self.save(&data);
     }
 
+    pub fn set_rollback(&self, id: u64, rollback: Vec<McpRollbackFile>) {
+        let mut data = self.lock();
+        if let Some(entry) = data.entries.iter_mut().find(|entry| entry.id == id) {
+            entry.rollback = rollback;
+            self.save(&data);
+        }
+    }
+
+    pub fn rollback_files(&self, id: u64) -> Option<Vec<McpRollbackFile>> {
+        let data = self.lock();
+        data.entries
+            .iter()
+            .find(|entry| entry.id == id && entry.can_rollback())
+            .map(|entry| entry.rollback.clone())
+    }
+
+    pub fn clear_rollback(&self, id: u64) {
+        let mut data = self.lock();
+        if let Some(entry) = data.entries.iter_mut().find(|entry| entry.id == id) {
+            if !entry.rollback.is_empty() {
+                entry.rollback.clear();
+                self.save(&data);
+            }
+        }
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, JournalData> {
         self.data.lock().unwrap_or_else(|error| error.into_inner())
     }
@@ -167,8 +220,27 @@ impl McpJournal {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Decision {
+    ApproveAll,
+    ApproveFragments(Vec<u64>),
+    Deny,
+}
+
+impl Decision {
+    fn outcome(&self) -> ConfirmationOutcome {
+        match self {
+            Decision::ApproveAll => ConfirmationOutcome::Approved,
+            Decision::ApproveFragments(accepted) => {
+                ConfirmationOutcome::ApprovedFragments(accepted.clone())
+            }
+            Decision::Deny => ConfirmationOutcome::Denied,
+        }
+    }
+}
+
 struct PendingConfirmation {
-    decision: Mutex<Option<bool>>,
+    decision: Mutex<Option<Decision>>,
     changed: Condvar,
 }
 
@@ -200,12 +272,8 @@ impl Confirmations {
                 .decision
                 .lock()
                 .unwrap_or_else(|error| error.into_inner());
-            if let Some(approved) = *decision {
-                break if approved {
-                    ConfirmationOutcome::Approved
-                } else {
-                    ConfirmationOutcome::Denied
-                };
+            if let Some(decision) = decision.as_ref() {
+                break decision.outcome();
             }
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
@@ -215,12 +283,8 @@ impl Confirmations {
                 .changed
                 .wait_timeout(decision, remaining)
                 .unwrap_or_else(|error| error.into_inner());
-            if let Some(approved) = *decision {
-                break if approved {
-                    ConfirmationOutcome::Approved
-                } else {
-                    ConfirmationOutcome::Denied
-                };
+            if let Some(decision) = decision.as_ref() {
+                break decision.outcome();
             }
         };
         self.lock().remove(&request.id);
@@ -228,6 +292,14 @@ impl Confirmations {
     }
 
     pub fn answer(&self, id: u64, approved: bool) -> bool {
+        self.answer_decision(id, if approved { Decision::ApproveAll } else { Decision::Deny })
+    }
+
+    pub fn answer_fragments(&self, id: u64, accepted: Vec<u64>) -> bool {
+        self.answer_decision(id, Decision::ApproveFragments(accepted))
+    }
+
+    fn answer_decision(&self, id: u64, chosen: Decision) -> bool {
         let Some(entry) = self.lock().get(&id).cloned() else {
             return false;
         };
@@ -238,7 +310,7 @@ impl Confirmations {
         if decision.is_some() {
             return false;
         }
-        *decision = Some(approved);
+        *decision = Some(chosen);
         entry.changed.notify_all();
         true
     }
@@ -251,7 +323,7 @@ impl Confirmations {
                 .lock()
                 .unwrap_or_else(|error| error.into_inner());
             if decision.is_none() {
-                *decision = Some(false);
+                *decision = Some(Decision::Deny);
             }
             entry.changed.notify_all();
         }

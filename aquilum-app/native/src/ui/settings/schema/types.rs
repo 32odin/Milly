@@ -212,6 +212,7 @@ pub enum Action {
     ExportTheme,
     NewToken,
     McpJournalClear,
+    McpRollback(u64),
     Copy(usize, String),
     OpenUrl(String),
     AppSettings(String),
@@ -268,7 +269,7 @@ pub enum ConfirmKind {
     Rollback { id: String, version: String },
     ClearCache,
     GithubUpdateConfirm { id: String },
-    McpConfirmation { id: u64 },
+    McpConfirmation(crate::ui::dialog::McpReview),
     PluginPermissions { index: usize, enable: bool },
     CatalogInstallConfirm { id: String },
 }

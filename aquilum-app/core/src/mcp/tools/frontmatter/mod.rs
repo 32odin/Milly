@@ -1,3 +1,6 @@
+use super::proposal::{Proposal, modified_file};
+use crate::mcp::vault::Vault;
+use std::path::PathBuf;
 use super::workspace::requested_vault;
 use super::{open_after_write, optional_text, require_write, tool, version_name_property, note_property, workspace_property};
 use crate::app_core::Core;
@@ -54,16 +57,43 @@ pub fn call(core: &Core, name: &str, arguments: &Value) -> Option<Result<Value, 
     })
 }
 
+fn prepare(core: &Core, arguments: &Value) -> Result<(Vault, PathBuf, Vec<(String, String)>), String> {
+    let vault = requested_vault(core, arguments)?;
+    let note = vault.note_argument(arguments)?;
+    let updates = field_updates(arguments)?;
+    Ok((vault, note, updates))
+}
+
+fn update_refs(updates: &[(String, String)]) -> Vec<(&str, Option<&str>)> {
+    updates.iter().map(|(key, value)| (key.as_str(), Some(value.as_str()))).collect()
+}
+
+pub(super) fn preview(core: &Core, arguments: &Value) -> Result<Proposal, String> {
+    let (vault, note, updates) = prepare(core, arguments)?;
+    let updates = update_refs(&updates);
+    let before = std::fs::read_to_string(&note).map_err(|error| error.to_string())?;
+    let head = read_head(&note).map_err(|error| error.to_string())?;
+    let change = frontmatter_set(&head, &updates, same_key)?;
+    let after = match change {
+        Some((range, insert)) => {
+            let mut after = before.clone();
+            after.replace_range(range, &insert);
+            after
+        }
+        None => before.clone(),
+    };
+    let display = vault.relative(&note);
+    modified_file(&vault.root, note, display, before, after)
+}
+
 pub fn map(text: &str) -> Value {
     Value::Object(as_object(&note_fields(text)))
 }
 
 fn set_frontmatter(core: &Core, arguments: &Value) -> Result<Value, String> {
     require_write(core)?;
-    let vault = requested_vault(core, arguments)?;
-    let note = vault.note_argument(arguments)?;
-    let updates = field_updates(arguments)?;
-    let updates = updates.iter().map(|(key, value)| (key.as_str(), Some(value.as_str()))).collect::<Vec<_>>();
+    let (vault, note, updates) = prepare(core, arguments)?;
+    let updates = update_refs(&updates);
     let version_name = optional_text(arguments, "versionName");
     let changed = gate::retrying(&note, |hash| {
         let head = read_head(&note)?;

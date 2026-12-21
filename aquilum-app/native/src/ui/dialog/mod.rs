@@ -1,4 +1,5 @@
 mod confirm;
+mod diff;
 mod info;
 mod modal;
 mod widget;
@@ -16,6 +17,9 @@ use super::tokens::{Theme, size};
 use super::widgets::{Intro, Rule, spaced};
 
 pub use confirm::{ConfirmDialog, DialogIds};
+pub use diff::{
+    dialog as mcp_diff_dialog, description as mcp_confirmation_description, McpReview,
+};
 pub use info::{InfoDialog, InfoIds};
 
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -71,7 +71,16 @@ fn journal_row(entry: &McpJournalEntry) -> Row {
         description.push_str(error);
     }
     let (key, tone) = journal_status(entry.status);
-    let mut row = info(entry.tool.clone(), Some(description), Control::Note);
+    let control = if entry.can_rollback() {
+        Control::Buttons(vec![Button::new(
+            t("settings.mcp.journalRollback"),
+            Action::McpRollback(entry.id),
+        )
+        .icon(ButtonIcon::Undo)])
+    } else {
+        Control::Note
+    };
+    let mut row = info(entry.tool.clone(), Some(description), control);
     row.tag = Some((t(key), tone));
     row
 }

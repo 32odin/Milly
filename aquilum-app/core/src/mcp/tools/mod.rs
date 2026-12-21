@@ -3,6 +3,7 @@ mod canvas;
 mod frontmatter;
 mod history;
 mod notes;
+mod proposal;
 mod search;
 mod sync;
 mod trash;
@@ -78,20 +79,17 @@ pub fn call(core: &Core, name: &str, arguments: &Value) -> Result<Value, String>
     let planned_context = call_context(core, arguments);
     let planned_files = planned_files(arguments);
     if let Err(error) = precheck(core, name, arguments) {
-        let _ = core.mcp.record_journal(
-            name,
-            &planned_context,
-            planned_files,
-            super::McpJournalStatus::Failed,
-            Some(error.clone()),
-        );
-        core.emit(crate::app_core::CoreEvent::McpJournalChanged);
-        return Err(error);
+        return Err(journal_failure(core, name, &planned_context, planned_files, error));
     }
     let dangerous = is_dangerous(name);
     let settings = core.settings.get_config().mcp;
     let mut pending = None;
+    let mut approved_proposal: Option<proposal::Proposal> = None;
     if dangerous && settings.allow_write && settings.confirm_writes {
+        let proposal = match build_proposal(core, name, arguments) {
+            Ok(proposal) => proposal,
+            Err(error) => return Err(journal_failure(core, name, &planned_context, planned_files, error)),
+        };
         let (id, at_ms) = core.mcp.record_journal(
             name,
             &planned_context,
@@ -106,22 +104,56 @@ pub fn call(core: &Core, name: &str, arguments: &Value) -> Result<Value, String>
             context: planned_context.clone(),
             files: planned_files.clone(),
             at_ms,
+            changes: proposal.changes(),
         };
         match core.mcp.ask_confirmation(core, request) {
-            super::journal::ConfirmationOutcome::Approved => pending = Some(id),
+            super::journal::ConfirmationOutcome::Approved => {
+                pending = Some(id);
+                approved_proposal = Some(proposal);
+            }
+            super::journal::ConfirmationOutcome::ApprovedFragments(accepted) => {
+                let accepted: std::collections::BTreeSet<u64> = accepted.into_iter().collect();
+                if accepted.is_empty() {
+                    let error = confirmation_error(super::journal::ConfirmationOutcome::Denied);
+                    return Err(pending_denied(core, id, planned_files, error));
+                }
+                if proposal.all_accepted(&accepted) {
+                    pending = Some(id);
+                    approved_proposal = Some(proposal);
+                } else {
+                    let version_name = optional_text(arguments, "versionName");
+                    match proposal.apply_selected(core, &accepted, version_name.as_deref()) {
+                        Ok((touched, rollback)) => {
+                            let files = if touched.is_empty() { planned_files } else { touched.clone() };
+                            if !rollback.is_empty() {
+                                core.mcp.set_journal_rollback(id, rollback);
+                            }
+                            core.mcp.finish_journal(id, super::McpJournalStatus::Ok, files, None);
+                            core.emit(crate::app_core::CoreEvent::McpJournalChanged);
+                            return Ok(proposal.result(&accepted, touched));
+                        }
+                        Err(error) => return Err(pending_failed(core, id, planned_files, error)),
+                    }
+                }
+            }
             outcome => {
                 let error = confirmation_error(outcome);
-                core.mcp.finish_journal(
-                    id,
-                    super::McpJournalStatus::Denied,
-                    planned_files,
-                    Some(error.clone()),
-                );
-                core.emit(crate::app_core::CoreEvent::McpJournalChanged);
-                return Err(error);
+                return Err(pending_denied(core, id, planned_files, error));
             }
         }
     }
+    let rollback_captures = match &approved_proposal {
+        Some(proposal) => match proposal.capture_before() {
+            Ok(captures) => Some(captures),
+            Err(error) => {
+                if let Some(id) = pending {
+                    let _ = pending_failed(core, id, planned_files, error.clone());
+                }
+                return Err(error);
+            }
+        },
+        None => None,
+    };
     let result = dispatch(core, name, arguments);
     let files = affected_files(dangerous, planned_files, &result);
     let context = result_context(&result, &planned_context);
@@ -130,12 +162,49 @@ pub fn call(core: &Core, name: &str, arguments: &Value) -> Result<Value, String>
         Err(error) => (super::McpJournalStatus::Failed, Some(error.clone())),
     };
     if let Some(id) = pending {
+        if result.is_ok() {
+            if let (Some(proposal), Some(captures)) = (&approved_proposal, rollback_captures) {
+                let rollback = proposal.finish_rollback(captures);
+                if !rollback.is_empty() {
+                    core.mcp.set_journal_rollback(id, rollback);
+                }
+            }
+        }
         core.mcp.finish_journal(id, status, files, error);
     } else {
         let _ = core.mcp.record_journal(name, &context, files, status, error);
     }
     core.emit(crate::app_core::CoreEvent::McpJournalChanged);
     result
+}
+
+fn build_proposal(core: &Core, name: &str, arguments: &Value) -> Result<proposal::Proposal, String> {
+    match name {
+        "create_note" | "update_note" | "add_link" | "delete_note" => notes::preview(core, name, arguments),
+        "set_frontmatter" => frontmatter::preview(core, arguments),
+        "edit_base" => bases::preview(core, arguments),
+        "edit_canvas" => canvas::preview(core, arguments),
+        "restore_version" => history::preview(core, arguments),
+        _ => Ok(proposal::Proposal::default()),
+    }
+}
+
+fn journal_failure(core: &Core, name: &str, context: &str, files: Vec<String>, error: String) -> String {
+    let _ = core.mcp.record_journal(name, context, files, super::McpJournalStatus::Failed, Some(error.clone()));
+    core.emit(crate::app_core::CoreEvent::McpJournalChanged);
+    error
+}
+
+fn pending_denied(core: &Core, id: u64, files: Vec<String>, error: String) -> String {
+    core.mcp.finish_journal(id, super::McpJournalStatus::Denied, files, Some(error.clone()));
+    core.emit(crate::app_core::CoreEvent::McpJournalChanged);
+    error
+}
+
+fn pending_failed(core: &Core, id: u64, files: Vec<String>, error: String) -> String {
+    core.mcp.finish_journal(id, super::McpJournalStatus::Failed, files, Some(error.clone()));
+    core.emit(crate::app_core::CoreEvent::McpJournalChanged);
+    error
 }
 
 fn precheck(core: &Core, name: &str, arguments: &Value) -> Result<(), String> {
@@ -175,7 +244,8 @@ fn confirmation_error(outcome: super::journal::ConfirmationOutcome) -> String {
         super::journal::ConfirmationOutcome::Unavailable => {
             "Подтверждение действия MCP недоступно: окно Milly не отвечает".to_owned()
         }
-        super::journal::ConfirmationOutcome::Approved => {
+        super::journal::ConfirmationOutcome::Approved
+        | super::journal::ConfirmationOutcome::ApprovedFragments(_) => {
             "Подтверждение действия MCP не получено".to_owned()
         }
     }

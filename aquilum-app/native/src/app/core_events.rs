@@ -230,14 +230,36 @@ impl App {
             return;
         }
         self.mcp_confirmations.pop_front();
+        if !request.changes.is_empty() {
+            let (layer, ids, review) = crate::ui::dialog::mcp_diff_dialog(&request);
+            if free {
+                self.show_layer(
+                    root,
+                    layer,
+                    masonry::kurbo::Point::ORIGIN,
+                    move |_| Popup::Confirm(ids, super::confirm::Confirmed::McpConfirmation(review)),
+                );
+            } else {
+                let layer_id = layer.id();
+                root.add_layer(layer, masonry::kurbo::Point::ORIGIN);
+                root.focus_on(Some(layer_id));
+                if let Some(Popup::Settings { dialog, .. }) = &mut self.popup {
+                    dialog.confirm = Some((
+                        ids,
+                        crate::ui::settings::schema::ConfirmKind::McpConfirmation(review),
+                    ));
+                }
+            }
+            return;
+        }
         let title = t("settings.mcp.confirmTitle");
-        let description = mcp_confirmation_description(&request);
+        let description = crate::ui::dialog::mcp_confirmation_description(&request);
         let cancel = t("common.cancel");
         let allow = t("settings.mcp.confirmAllow");
         if free {
             self.ask_danger(
                 root,
-                super::confirm::Confirmed::McpConfirmation(request.id),
+                super::confirm::Confirmed::McpConfirmation(crate::ui::dialog::McpReview::binary(request.id)),
                 &title,
                 &description,
                 &cancel,
@@ -248,26 +270,11 @@ impl App {
             if let Some(Popup::Settings { dialog, .. }) = &mut self.popup {
                 dialog.confirm = Some((
                     confirm,
-                    crate::ui::settings::schema::ConfirmKind::McpConfirmation { id: request.id },
+                    crate::ui::settings::schema::ConfirmKind::McpConfirmation(
+                        crate::ui::dialog::McpReview::binary(request.id),
+                    ),
                 ));
             }
         }
     }
-}
-
-fn mcp_confirmation_description(request: &aquilum_core::mcp::McpConfirmationRequest) -> String {
-    let files = if request.files.is_empty() {
-        t("settings.mcp.noFiles")
-    } else {
-        request.files.join(", ")
-    };
-    let context = if request.context.trim().is_empty() {
-        t("settings.mcp.noContext")
-    } else {
-        request.context.clone()
-    };
-    crate::i18n::t_with(
-        "settings.mcp.confirmDescription",
-        &[("tool", &request.tool), ("files", &files), ("workspace", &context)],
-    )
 }

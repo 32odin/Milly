@@ -56,6 +56,10 @@ impl DialogIds {
         DialogIds { layer: dialog.id(), cancel: inner.0, confirm: inner.1 }
     }
 
+    pub fn with(layer: WidgetId, cancel: WidgetId, confirm: WidgetId) -> Self {
+        DialogIds { layer, cancel, confirm }
+    }
+
     pub fn answer(&self, id: WidgetId, action: &ErasedAction) -> Option<DialogAnswer> {
         if let Some(answer) = super::layer_answer(self.layer, id, action) {
             return answer;

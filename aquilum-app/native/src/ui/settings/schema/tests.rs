@@ -566,6 +566,7 @@ fn mcp_settings_expose_confirmations_and_the_local_journal() {
             at_ms: 1_700_000_000_000,
             status: McpJournalStatus::Denied,
             error: Some("declined".into()),
+            rollback: Vec::new(),
         },
         McpJournalEntry {
             id: 1,
@@ -575,6 +576,7 @@ fn mcp_settings_expose_confirmations_and_the_local_journal() {
             at_ms: 1_700_000_000_000,
             status: McpJournalStatus::Ok,
             error: None,
+            rollback: Vec::new(),
         },
     ];
     let filled = journal_block(&ctx);

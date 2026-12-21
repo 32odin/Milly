@@ -371,6 +371,13 @@ impl App {
                 self.workspace.core.emit(aquilum_core::CoreEvent::McpJournalChanged);
                 Effect::Content
             }
+            Action::McpRollback(id) => {
+                if let Err(error) = self.workspace.core.mcp.rollback(&self.workspace.core, id) {
+                    report!("{error}");
+                    self.fail(root, &error);
+                }
+                Effect::Content
+            }
             Action::Copy(index, code) => {
                 if crate::clipboard::copy(code) {
                     dialog.copied = Some(index);

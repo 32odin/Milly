@@ -9,20 +9,47 @@ use std::ops::Range;
 
 pub(super) type Changes = Vec<(Range<usize>, String)>;
 
+pub(super) fn preview_update(core: &Core, arguments: &Value) -> Result<Proposal, String> {
+    let vault = requested_vault(core, arguments)?;
+    let note = vault.note_argument(arguments)?;
+    let edit = edit_from(arguments)?;
+    preview_note_edit(&vault, &note, &edit)
+}
+
+pub(super) fn preview_note_edit(vault: &Vault, note: &Path, edit: &Edit) -> Result<Proposal, String> {
+    let before = std::fs::read_to_string(note).map_err(|error| error.to_string())?;
+    let changes = changes(&before.as_str(), edit)?;
+    let after = apply_changes(&before, &changes);
+    let display = vault.relative(note);
+    crate::mcp::tools::proposal::modified_file(&vault.root, note.to_path_buf(), display, before, after)
+}
+
+pub(super) fn apply_edit(core: &Core, note: &Path, edit: &Edit, version_name: Option<&str>) -> Result<bool, String> {
+    gate::retrying(note, |hash| {
+        let changes = changes(&FileContent::open(note)?, edit).map_err(|message| FileCommandError::Task { message })?;
+        match changes.is_empty() {
+            true => Ok(false),
+            false => gate::edit(core, note, &changes, Some(hash), Source::Agent, version_name).map(|_| true),
+        }
+    })
+    .map_err(|error| error.to_string())
+}
+
+pub(super) fn apply_changes(before: &str, changes: &Changes) -> String {
+    let mut after = before.to_owned();
+    for (range, insert) in changes.iter().rev() {
+        after.replace_range(range.clone(), insert);
+    }
+    after
+}
+
 pub(super) fn update_note(core: &Core, arguments: &Value) -> Result<Value, String> {
     require_write(core)?;
     let vault = requested_vault(core, arguments)?;
     let note = vault.note_argument(arguments)?;
     let edit = edit_from(arguments)?;
     let version_name = optional_text(arguments, "versionName");
-    let changed = gate::retrying(&note, |hash| {
-        let changes = changes(&FileContent::open(&note)?, &edit).map_err(|message| FileCommandError::Task { message })?;
-        match changes.is_empty() {
-            true => Ok(false),
-            false => gate::edit(core, &note, &changes, Some(hash), Source::Agent, version_name.as_deref()).map(|_| true),
-        }
-    })
-    .map_err(|error| error.to_string())?;
+    let changed = apply_edit(core, &note, &edit, version_name.as_deref())?;
     if !changed {
         return Ok(json!({ "path": vault.relative(&note), "changed": false }));
     }

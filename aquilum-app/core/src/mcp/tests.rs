@@ -1,4 +1,4 @@
-use super::{invoke, McpConfirmationRequest, McpJournalStatus};
+use super::{invoke, McpConfirmationRequest, McpFileChangeKind, McpJournalStatus};
 use crate::app_core::{Core, CoreEvent, EventSink};
 use serde_json::json;
 use std::collections::VecDeque;
@@ -594,8 +594,10 @@ fn headless_canvas_edits_are_denied() {
         &json!({
             "workspace": workspace,
             "path": "Доска.canvas",
-            "action": "deleteEdge",
-            "id": "e1",
+            "action": "moveNode",
+            "id": "a",
+            "dx": 1,
+            "dy": 1,
         }),
     )
     .unwrap_err();
@@ -691,4 +693,275 @@ fn base_edits_rewrite_a_fenced_block_and_can_clear_the_limit() {
     let updated = fs::read_to_string(&note).unwrap();
     assert!(!updated.contains("limit: 12"));
     assert!(updated.contains("  - type: list\n```\n\nAfter text.\n"));
+}
+
+#[test]
+fn a_pending_edit_exposes_diff_fragments_and_applies_only_accepted_ones() {
+    let fixture = fixture(true);
+    let note = fixture.vault.join("Правка.md");
+    let original = "строка слово один\n\nсередина\n\nстрока слово два\n";
+    fs::write(&note, original).unwrap();
+    let core = Arc::clone(&fixture.core);
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let arguments = json!({
+        "workspace": workspace,
+        "note": "Правка",
+        "mode": "findReplace",
+        "find": "слово",
+        "content": "СЛОВО",
+        "all": true,
+        "open": false,
+    });
+    let call = std::thread::spawn(move || invoke(&core, "update_note", &arguments));
+
+    let request = fixture
+        .host
+        .next_request(Duration::from_secs(5))
+        .expect("confirmation request");
+    assert_eq!(request.changes.len(), 1);
+    let file = &request.changes[0];
+    assert_eq!(file.path, "Правка.md");
+    assert_eq!(file.kind, McpFileChangeKind::Modified);
+    assert_eq!(file.fragments.len(), 2, "two separate changed blocks");
+    assert_eq!(file.fragments[0].old_start, 0);
+    assert_eq!(file.fragments[0].removed, ["строка слово один"]);
+    assert_eq!(file.fragments[0].added, ["строка СЛОВО один"]);
+    assert_eq!(file.fragments[1].old_start, 4);
+    assert_eq!(file.fragments[1].removed, ["строка слово два"]);
+    assert_eq!(
+        fs::read_to_string(&note).unwrap(),
+        original,
+        "the note must stay untouched while pending"
+    );
+
+    let first = file.fragments[0].id;
+    assert!(fixture
+        .core
+        .mcp
+        .answer_confirmation_fragments(request.id, vec![first]));
+    let result = call.join().unwrap().unwrap();
+    assert_eq!(result["partial"], true);
+    assert_eq!(result["changed"], true);
+    assert_eq!(result["acceptedFragments"], 1);
+    assert_eq!(result["totalFragments"], 2);
+    assert_eq!(result["files"], json!(["Правка.md"]));
+    assert_eq!(
+        fs::read_to_string(&note).unwrap(),
+        "строка СЛОВО один\n\nсередина\n\nстрока слово два\n"
+    );
+    let entry = fixture.core.mcp.journal().remove(0);
+    assert_eq!(entry.tool, "update_note");
+    assert_eq!(entry.status, McpJournalStatus::Ok);
+    assert!(entry.files.iter().any(|path| path == "Правка.md"));
+}
+
+#[test]
+fn accepting_all_fragments_runs_the_merge_safe_tool_path() {
+    let fixture = fixture(true);
+    let note = fixture.vault.join("Общая.md");
+    fs::write(&note, "начало\n").unwrap();
+    let core = Arc::clone(&fixture.core);
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let arguments = json!({
+        "workspace": workspace,
+        "note": "Общая",
+        "mode": "append",
+        "content": "от агента",
+        "open": false,
+    });
+    let call = std::thread::spawn(move || invoke(&core, "update_note", &arguments));
+
+    let request = fixture
+        .host
+        .next_request(Duration::from_secs(5))
+        .expect("confirmation request");
+    assert_eq!(request.changes.len(), 1);
+    assert_eq!(request.changes[0].fragments.len(), 1);
+    fs::write(&note, "начало\n\nправка пользователя\n").unwrap();
+    let accepted = request.changes[0]
+        .fragments
+        .iter()
+        .map(|fragment| fragment.id)
+        .collect();
+    assert!(fixture
+        .core
+        .mcp
+        .answer_confirmation_fragments(request.id, accepted));
+    let result = call.join().unwrap().unwrap();
+    assert_eq!(result["changed"], true);
+    assert!(result.get("partial").is_none());
+    assert_eq!(
+        fs::read_to_string(&note).unwrap(),
+        "начало\n\nправка пользователя\n\nот агента"
+    );
+    assert_eq!(fixture.core.mcp.journal()[0].status, McpJournalStatus::Ok);
+}
+
+#[test]
+fn partial_acceptance_rejects_an_external_conflict() {
+    let fixture = fixture(true);
+    let note = fixture.vault.join("Конфликт.md");
+    fs::write(&note, "строка слово один\n\nсередина\n\nстрока слово два\n").unwrap();
+    let core = Arc::clone(&fixture.core);
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let arguments = json!({
+        "workspace": workspace,
+        "note": "Конфликт",
+        "mode": "findReplace",
+        "find": "слово",
+        "content": "СЛОВО",
+        "all": true,
+        "open": false,
+    });
+    let call = std::thread::spawn(move || invoke(&core, "update_note", &arguments));
+
+    let request = fixture
+        .host
+        .next_request(Duration::from_secs(5))
+        .expect("confirmation request");
+    let first = request.changes[0].fragments[0].id;
+    let external = "внешняя правка\n";
+    fs::write(&note, external).unwrap();
+    assert!(fixture
+        .core
+        .mcp
+        .answer_confirmation_fragments(request.id, vec![first]));
+    let error = call.join().unwrap().unwrap_err();
+    assert!(error.contains("Конфликт"), "{error}");
+    assert_eq!(fs::read_to_string(&note).unwrap(), external);
+    let entry = fixture.core.mcp.journal().remove(0);
+    assert_eq!(entry.status, McpJournalStatus::Failed);
+    assert!(entry
+        .error
+        .as_deref()
+        .is_some_and(|message| message.contains("Конфликт")));
+}
+
+#[test]
+fn create_note_preview_lists_the_whole_new_file_as_a_fragment() {
+    let fixture = fixture(true);
+    let core = Arc::clone(&fixture.core);
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let arguments = json!({
+        "workspace": workspace,
+        "path": "Новая.md",
+        "content": "строка 1\nстрока 2",
+        "open": false,
+    });
+    let call = std::thread::spawn(move || invoke(&core, "create_note", &arguments));
+
+    let request = fixture
+        .host
+        .next_request(Duration::from_secs(5))
+        .expect("confirmation request");
+    assert_eq!(request.changes.len(), 1);
+    let file = &request.changes[0];
+    assert_eq!(file.path, "Новая.md");
+    assert_eq!(file.kind, McpFileChangeKind::Created);
+    assert_eq!(file.fragments.len(), 1);
+    assert_eq!(file.fragments[0].added, ["строка 1", "строка 2"]);
+    assert!(request.files.iter().any(|path| path == "Новая.md"));
+    assert!(!fixture.vault.join("Новая.md").exists());
+
+    assert!(fixture.core.mcp.answer_confirmation(request.id, true));
+    let result = call.join().unwrap().unwrap();
+    assert_eq!(result["created"], true);
+    assert_eq!(
+        fs::read_to_string(fixture.vault.join("Новая.md")).unwrap(),
+        "строка 1\nстрока 2"
+    );
+}
+
+#[test]
+fn an_applied_action_can_be_rolled_back_with_a_hash_check() {
+    let fixture = fixture(true);
+    let note = fixture.vault.join("Откат.md");
+    fs::write(&note, "начало\n").unwrap();
+    let core = Arc::clone(&fixture.core);
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let arguments = json!({
+        "workspace": workspace,
+        "note": "Откат",
+        "mode": "append",
+        "content": "дополнение",
+        "open": false,
+    });
+    let call = std::thread::spawn(move || invoke(&core, "update_note", &arguments));
+    let request = fixture
+        .host
+        .next_request(Duration::from_secs(5))
+        .expect("confirmation request");
+    assert!(fixture.core.mcp.answer_confirmation(request.id, true));
+    call.join().unwrap().unwrap();
+    assert_eq!(fs::read_to_string(&note).unwrap(), "начало\n\nдополнение");
+    let entry = fixture.core.mcp.journal().remove(0);
+    assert!(entry.can_rollback(), "applied action stores rollback data");
+
+    let touched = fixture
+        .core
+        .mcp
+        .rollback(&fixture.core, request.id)
+        .expect("rollback succeeds");
+    assert_eq!(touched.len(), 1);
+    assert_eq!(fs::read_to_string(&note).unwrap(), "начало\n");
+    let entry = fixture.core.mcp.journal().remove(0);
+    assert!(!entry.can_rollback(), "rollback is cleared once applied");
+}
+
+#[test]
+fn rollback_refuses_an_external_edit_made_after_the_action() {
+    let fixture = fixture(true);
+    let note = fixture.vault.join("Откат.md");
+    fs::write(&note, "начало\n").unwrap();
+    let core = Arc::clone(&fixture.core);
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let arguments = json!({
+        "workspace": workspace,
+        "note": "Откат",
+        "mode": "append",
+        "content": "дополнение",
+        "open": false,
+    });
+    let call = std::thread::spawn(move || invoke(&core, "update_note", &arguments));
+    let request = fixture
+        .host
+        .next_request(Duration::from_secs(5))
+        .expect("confirmation request");
+    assert!(fixture.core.mcp.answer_confirmation(request.id, true));
+    call.join().unwrap().unwrap();
+    fs::write(&note, "внешняя правка\n").unwrap();
+    let error = fixture
+        .core
+        .mcp
+        .rollback(&fixture.core, request.id)
+        .unwrap_err();
+    assert!(error.contains("Конфликт"), "{error}");
+    assert_eq!(fs::read_to_string(&note).unwrap(), "внешняя правка\n");
+}
+
+#[test]
+fn a_created_note_can_be_rolled_back() {
+    let fixture = fixture(true);
+    let core = Arc::clone(&fixture.core);
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let arguments = json!({
+        "workspace": workspace,
+        "path": "Новая.md",
+        "content": "текст",
+        "open": false,
+    });
+    let call = std::thread::spawn(move || invoke(&core, "create_note", &arguments));
+    let request = fixture
+        .host
+        .next_request(Duration::from_secs(5))
+        .expect("confirmation request");
+    assert!(fixture.core.mcp.answer_confirmation(request.id, true));
+    call.join().unwrap().unwrap();
+    assert!(fixture.vault.join("Новая.md").is_file());
+    fixture
+        .core
+        .mcp
+        .rollback(&fixture.core, request.id)
+        .expect("created note rollback");
+    assert!(!fixture.vault.join("Новая.md").exists());
 }

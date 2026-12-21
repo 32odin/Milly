@@ -5,6 +5,24 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- S11 third slice - MCP diff review and rollback (21.12.2026): dangerous MCP
+  calls with a textual proposal now attach per-file, per-fragment diffs
+  (`McpConfirmationRequest.changes`, built from `history::diff`) to the S3
+  confirmation flow. The native window-sized panel (`ui::dialog::diff`, not a
+  plugin view) lists changed/new/deleted files, fragment line ranges,
+  removed/added lines and accept switches (all on by default). Partial
+  acceptance sends only the selected fragment ids
+  (`answer_confirmation_fragments`), applies them with hash checks and refuses
+  external-edit conflicts; full acceptance still runs the normal merge-safe
+  tool path; Esc/backdrop/Cancel denies. Successful confirmed actions store
+  hash-checked rollback snapshots in `mcp-journal.json`; Settings -> MCP
+  journal rows gain **Roll back** (restores prior content, clears snapshots;
+  conflicts refuse). Operations without a textual preview keep the compact
+  danger dialog. `docs/DESIGN.md` and locales updated. Tests: `aquilum-core`
+  `mcp::` 90, `aquilum-native` `app::tests::mcp` 2, `ui::dialog::diff` 2,
+  settings MCP journal test (41), `ui::lint` 4 and full `aquilum-health`
+  (architecture 2, crutches 2, dead code 2, dependencies 1, duplicates 1,
+  secrets 1) green. S11 complete; S10 stays on demand.
 - S11 second slice - semantic MCP operations (21.12.2026): added `add_link`
   (append or insert under a heading, optional alias, keeps the rest of the
   note), `edit_canvas` (addText/addFile/addLink/moveNode/deleteNode/addEdge/
@@ -32,8 +50,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   the refreshed FigCraft design kit are committed and pushed to `origin/main`;
   the working tree is clean. Final gates are green: full workspace tests,
   `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
-  ok`) and visual regression 86/86. Next slice: **S11 - MCP semantic operations
-  and review** (S10 stays on demand).
+  ok`) and visual regression 86/86. Next slice: S11 was completed in the three
+  slices below; S10 stays on demand.
 - Planned (21.12.2026): AI-interaction language and visual formats recorded
   in `docs/BACKLOG.md` §10 and `docs/ROADMAP.md` §18.6. One new P2 core slice
   **S11** (semantic MCP operations for headings/frontmatter/links/Canvas/Bases

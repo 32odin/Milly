@@ -1,3 +1,4 @@
+use super::proposal::{modified_file, Proposal};
 use crate::app_core::Core;
 use crate::files::error::FileCommandError;
 use crate::files::gate;
@@ -6,7 +7,9 @@ use crate::mcp::tools::workspace::requested_vault;
 use crate::mcp::tools::{
     optional_text, require_write, text, tool, version_name_property, workspace_property,
 };
+use crate::mcp::vault::Vault;
 use serde_json::{json, Value};
+use std::path::PathBuf;
 
 const DEFAULT_NODE_WIDTH: f64 = 240.0;
 const DEFAULT_NODE_HEIGHT: f64 = 120.0;
@@ -54,8 +57,14 @@ struct Outcome {
     id: Option<String>,
 }
 
-fn edit_canvas(core: &Core, arguments: &Value) -> Result<Value, String> {
-    require_write(core)?;
+struct Resolved {
+    vault: Vault,
+    path: PathBuf,
+    action: String,
+    version_name: Option<String>,
+}
+
+fn resolve(core: &Core, arguments: &Value) -> Result<Resolved, String> {
     let vault = requested_vault(core, arguments)?;
     let input = text(arguments, "path")?;
     let path = vault.file_path(&input)?;
@@ -69,11 +78,35 @@ fn edit_canvas(core: &Core, arguments: &Value) -> Result<Value, String> {
         ));
     }
     let action = text(arguments, "action")?;
-    let version_name = optional_text(arguments, "versionName");
+    Ok(Resolved {
+        vault,
+        path,
+        action,
+        version_name: optional_text(arguments, "versionName"),
+    })
+}
+
+pub(super) fn preview(core: &Core, arguments: &Value) -> Result<Proposal, String> {
+    let resolved = resolve(core, arguments)?;
+    let source = std::fs::read_to_string(&resolved.path).map_err(|error| error.to_string())?;
+    let outcome = apply(&source, &resolved.action, arguments, &resolved.vault)?;
+    let display = resolved.vault.relative(&resolved.path);
+    modified_file(
+        &resolved.vault.root,
+        resolved.path,
+        display,
+        source,
+        outcome.text,
+    )
+}
+
+fn edit_canvas(core: &Core, arguments: &Value) -> Result<Value, String> {
+    require_write(core)?;
+    let resolved = resolve(core, arguments)?;
     let mut new_id = None;
-    let changed = gate::retrying(&path, |hash| {
-        let source = std::fs::read_to_string(&path)?;
-        let outcome = apply(&source, &action, arguments, &vault)
+    let changed = gate::retrying(&resolved.path, |hash| {
+        let source = std::fs::read_to_string(&resolved.path)?;
+        let outcome = apply(&source, &resolved.action, arguments, &resolved.vault)
             .map_err(|message| FileCommandError::Task { message })?;
         new_id = outcome.id.clone();
         if outcome.text == source {
@@ -81,18 +114,18 @@ fn edit_canvas(core: &Core, arguments: &Value) -> Result<Value, String> {
         }
         gate::write(
             core,
-            &path,
+            &resolved.path,
             &outcome.text,
             Some(hash),
             Source::Agent,
-            version_name.as_deref(),
+            resolved.version_name.as_deref(),
         )
         .map(|_| true)
     })
     .map_err(|error| error.to_string())?;
     let mut result = json!({
-        "path": vault.relative(&path),
-        "action": action,
+        "path": resolved.vault.relative(&resolved.path),
+        "action": resolved.action,
         "changed": changed,
     });
     if let (Some(id), Some(object)) = (new_id, result.as_object_mut()) {
@@ -101,12 +134,7 @@ fn edit_canvas(core: &Core, arguments: &Value) -> Result<Value, String> {
     Ok(result)
 }
 
-fn apply(
-    source: &str,
-    action: &str,
-    arguments: &Value,
-    vault: &crate::mcp::vault::Vault,
-) -> Result<Outcome, String> {
+fn apply(source: &str, action: &str, arguments: &Value, vault: &Vault) -> Result<Outcome, String> {
     let outcome = |text: String, id: Option<String>| Outcome { text, id };
     match action {
         "addText" => {

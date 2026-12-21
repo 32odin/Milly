@@ -1,5 +1,23 @@
 use super::*;
 
+pub(super) fn preview(core: &Core, arguments: &Value) -> Result<Proposal, String> {
+    let vault = requested_vault(core, arguments)?;
+    let requested = requested_notes(arguments)?;
+    let batch = requested.len() > 1;
+    let mut builder = ProposalBuilder::new();
+    for (path, content) in &requested {
+        let target = vault.note_path(path)?;
+        if target.exists() {
+            if batch {
+                continue;
+            }
+            return Err(format!("Заметка уже существует: {}", vault.relative(&target)));
+        }
+        builder.created(&vault.root, target.clone(), vault.relative(&target), content.clone());
+    }
+    Ok(builder.finish())
+}
+
 pub(super) fn create_note(core: &Core, arguments: &Value) -> Result<Value, String> {
     require_write(core)?;
     let vault = requested_vault(core, arguments)?;

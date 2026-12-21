@@ -8,7 +8,7 @@ use crate::ui::dialog::DialogAnswer;
 use crate::ui::menu::{Menu, MenuChoice};
 use crate::ui::settings::Binding;
 use crate::ui::settings::controls::{Changed, DropdownButton, Picked};
-use crate::ui::settings::schema::{Action, Value};
+use crate::ui::settings::schema::{Action, ConfirmKind, Value};
 use crate::ui::widgets::Pressed;
 
 impl App {
@@ -30,6 +30,13 @@ impl App {
         let Some(Popup::Settings { mut dialog, menu }) = self.popup.take_if(|popup| matches!(popup, Popup::Settings { .. })) else { return Outcome::default() };
         let mut effect = Effect::None;
 
+        if let Some((_, ConfirmKind::McpConfirmation(review))) = dialog.confirm.as_mut()
+            && review.toggle(id, action)
+        {
+            self.popup = Some(Popup::Settings { dialog, menu });
+            return Outcome::default();
+        }
+
         let answered = match crate::app::confirm::poll_confirm(&mut dialog.confirm, id, action) {
             crate::app::confirm::ConfirmPoll::Idle => None,
             crate::app::confirm::ConfirmPoll::Pending => {
@@ -43,8 +50,8 @@ impl App {
             crate::ui::dialog::close(root, answered.layer);
             root.focus_on(Some(dialog.layer));
             match kind {
-                crate::ui::settings::schema::ConfirmKind::McpConfirmation { id } => {
-                    self.workspace.core.mcp.answer_confirmation(id, answer == DialogAnswer::Confirm);
+                crate::ui::settings::schema::ConfirmKind::McpConfirmation(review) => {
+                    self.answer_mcp_review(review, answer);
                 }
                 crate::ui::settings::schema::ConfirmKind::CatalogInstallConfirm { id } => {
                     if answer == DialogAnswer::Confirm {
@@ -76,7 +83,7 @@ impl App {
                         }
                     }
                     crate::ui::settings::schema::ConfirmKind::CatalogInstallConfirm { .. } => {}
-                    crate::ui::settings::schema::ConfirmKind::McpConfirmation { .. } => {}
+                    crate::ui::settings::schema::ConfirmKind::McpConfirmation(_) => {}
                 },
                 _ => {}
             }

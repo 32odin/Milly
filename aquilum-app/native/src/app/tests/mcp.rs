@@ -97,9 +97,78 @@ fn mcp_writes_ask_for_confirmation_and_show_the_journal_in_settings() {
         .find(|block| block.title == crate::i18n::t("settings.mcp.journal"))
         .expect("journal block");
     assert!(journal.rows.iter().any(|row| row.label == "create_note"));
+    let rollback = h.binding("rollback", |binding| {
+        matches!(binding, Binding::Button(Action::McpRollback(_)))
+    });
+    h.act(rollback, Pressed);
+    h.settle();
+    assert!(
+        !vault.join("MCP.md").exists(),
+        "rollback removed the created note"
+    );
+    assert!(
+        !h.app.workspace.core.mcp.journal()[0].can_rollback(),
+        "rollback data is cleared after rolling back"
+    );
     let clear = h.binding("clear journal", |binding| {
         matches!(binding, Binding::Button(Action::McpJournalClear))
     });
     h.act(clear, Pressed);
     assert!(h.app.workspace.core.mcp.journal().is_empty());
+}
+
+#[test]
+fn mcp_diff_review_applies_only_the_fragments_left_selected() {
+    let mut h = Harness::new();
+    enable_confirmations(&h);
+    let vault = h.vault_root();
+    let workspace = vault.to_string_lossy().into_owned();
+    h.app
+        .workspace
+        .core
+        .ui_state
+        .resolve_workspace(&workspace, 0)
+        .unwrap();
+    let note = vault.join("Правка.md");
+    std::fs::write(&note, "строка слово один\n\nсередина\n\nстрока слово два\n").unwrap();
+    let core = Arc::clone(&h.app.workspace.core);
+    let arguments = json!({
+        "workspace": workspace,
+        "note": "Правка",
+        "mode": "findReplace",
+        "find": "слово",
+        "content": "СЛОВО",
+        "all": true,
+        "open": false,
+    });
+    let call = std::thread::spawn(move || aquilum_core::mcp::invoke(&core, "update_note", &arguments));
+    assert!(
+        h.wait_for(|h| matches!(h.app.popup, Some(Popup::Confirm(..)))),
+        "diff review dialog did not appear"
+    );
+    let (layer, toggle) = match &h.app.popup {
+        Some(Popup::Confirm(
+            dialog,
+            crate::app::confirm::Confirmed::McpConfirmation(review),
+        )) => {
+            let toggles = review.toggle_ids();
+            assert_eq!(toggles.len(), 2, "two diff fragments");
+            (dialog.layer, toggles[1].0)
+        }
+        _ => unreachable!(),
+    };
+    h.act(toggle, crate::ui::settings::controls::Changed::Bool(false));
+    assert!(
+        matches!(h.app.popup, Some(Popup::Confirm(..))),
+        "toggling a fragment keeps the panel open"
+    );
+    h.act(layer, DialogAnswer::Confirm);
+    let result = call.join().unwrap().unwrap();
+    assert_eq!(result["partial"], true);
+    assert_eq!(result["acceptedFragments"], 1);
+    assert_eq!(result["totalFragments"], 2);
+    assert_eq!(
+        std::fs::read_to_string(&note).unwrap(),
+        "строка СЛОВО один\n\nсередина\n\nстрока слово два\n"
+    );
 }

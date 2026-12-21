@@ -1,3 +1,4 @@
+use super::proposal::{modified_file, Proposal};
 use crate::app_core::Core;
 use crate::files::error::FileCommandError;
 use crate::files::gate;
@@ -6,8 +7,10 @@ use crate::mcp::tools::workspace::requested_vault;
 use crate::mcp::tools::{
     flag, optional_text, require_write, text, tool, version_name_property, workspace_property,
 };
+use crate::mcp::vault::Vault;
 use milly_formats::base::{BasePatch, SortSpec};
 use serde_json::{json, Value};
+use std::path::PathBuf;
 
 pub fn definitions() -> Vec<Value> {
     vec![tool(
@@ -46,8 +49,15 @@ pub fn call(core: &Core, name: &str, arguments: &Value) -> Option<Result<Value, 
     })
 }
 
-fn edit_base(core: &Core, arguments: &Value) -> Result<Value, String> {
-    require_write(core)?;
+struct Resolved {
+    vault: Vault,
+    path: PathBuf,
+    patch: BasePatch,
+    fenced: bool,
+    version_name: Option<String>,
+}
+
+fn resolve(core: &Core, arguments: &Value) -> Result<Resolved, String> {
     let vault = requested_vault(core, arguments)?;
     let input = text(arguments, "path")?;
     let path = vault.file_path(&input)?;
@@ -57,40 +67,66 @@ fn edit_base(core: &Core, arguments: &Value) -> Result<Value, String> {
         .and_then(|extension| extension.to_str())
         .unwrap_or_default()
         .to_ascii_lowercase();
-    let (fenced, apply): (bool, fn(&str, &BasePatch) -> Result<String, String>) =
-        match extension.as_str() {
-            "base" => (false, milly_formats::base::write_base),
-            "md" | "markdown" | "txt" => (true, milly_formats::base::write_fence),
-            _ => {
-                return Err(format!(
-                    "edit_base работает с .base и заметками Markdown: {}",
-                    vault.relative(&path)
-                ));
-            }
-        };
-    let version_name = optional_text(arguments, "versionName");
-    let changed = gate::retrying(&path, |hash| {
-        let source = std::fs::read_to_string(&path)?;
-        let updated =
-            apply(&source, &patch).map_err(|message| FileCommandError::Task { message })?;
+    let fenced = match extension.as_str() {
+        "base" => false,
+        "md" | "markdown" | "txt" => true,
+        _ => {
+            return Err(format!(
+                "edit_base работает с .base и заметками Markdown: {}",
+                vault.relative(&path)
+            ));
+        }
+    };
+    Ok(Resolved {
+        vault,
+        path,
+        patch,
+        fenced,
+        version_name: optional_text(arguments, "versionName"),
+    })
+}
+
+fn apply_patch(resolved: &Resolved, source: &str) -> Result<String, String> {
+    if resolved.fenced {
+        milly_formats::base::write_fence(source, &resolved.patch)
+    } else {
+        milly_formats::base::write_base(source, &resolved.patch)
+    }
+}
+
+pub(super) fn preview(core: &Core, arguments: &Value) -> Result<Proposal, String> {
+    let resolved = resolve(core, arguments)?;
+    let before = std::fs::read_to_string(&resolved.path).map_err(|error| error.to_string())?;
+    let after = apply_patch(&resolved, &before)?;
+    let display = resolved.vault.relative(&resolved.path);
+    modified_file(&resolved.vault.root, resolved.path, display, before, after)
+}
+
+fn edit_base(core: &Core, arguments: &Value) -> Result<Value, String> {
+    require_write(core)?;
+    let resolved = resolve(core, arguments)?;
+    let changed = gate::retrying(&resolved.path, |hash| {
+        let source = std::fs::read_to_string(&resolved.path)?;
+        let updated = apply_patch(&resolved, &source)
+            .map_err(|message| FileCommandError::Task { message })?;
         if updated == source {
             return Ok(false);
         }
         gate::write(
             core,
-            &path,
+            &resolved.path,
             &updated,
             Some(hash),
             Source::Agent,
-            version_name.as_deref(),
+            resolved.version_name.as_deref(),
         )
         .map(|_| true)
     })
     .map_err(|error| error.to_string())?;
     Ok(json!({
-        "path": vault.relative(&path),
+        "path": resolved.vault.relative(&resolved.path),
         "changed": changed,
-        "fenced": fenced,
+        "fenced": resolved.fenced,
     }))
 }
 
