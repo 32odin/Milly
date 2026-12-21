@@ -85,40 +85,41 @@ impl<'a> Sheet<'a> {
         clips
     }
 
+    fn line(&self, painter: &mut Painter<'_>, clips: &Clips, i: usize, palette: &[Brush]) {
+        clipped(painter, clips, i, |painter| {
+            render_text(
+                painter,
+                Affine::translate(self.shift + self.doc.origin(i)),
+                self.doc.paragraph(i).layout(),
+                palette,
+                true,
+            );
+        });
+    }
+
     pub fn over(&self, painter: &mut Painter<'_>, clips: &Clips, range: RangeInclusive<usize>, palette: &[Brush]) {
         let dimmed = self.focus.as_ref().map(|_| dim_palette(palette));
         for i in self.texts(range) {
-            let focus = self.focus.as_ref();
-            if focus.is_some_and(|focus| i == focus.line) {
-                if self.doc.markdown.is_some() {
-                    self.marks(painter, i, palette);
-                }
-                if let Some(local) = focus.and_then(|focus| focus.range.as_ref()) {
-                    let origin = self.shift + self.doc.origin(i);
-                    let layout = self.doc.paragraph(i).layout();
-                    let dim = dimmed.as_deref().unwrap_or(palette);
-                    clipped(painter, clips, i, |painter| {
-                        render_text(painter, Affine::translate(origin), layout, dim, true);
-                        for (bounds, _) in markdown::range_rects(layout, local.start, local.end) {
-                            painter.push_fill_clip(bounds + origin);
-                            render_text(painter, Affine::translate(origin), layout, palette, true);
-                            painter.pop_clip();
-                        }
-                    });
-                    continue;
-                }
+            let focused = self.focus.as_ref().filter(|focus| i == focus.line);
+            if self.doc.markdown.is_some() {
+                self.marks(painter, i, if focused.is_some() { palette } else { dimmed.as_deref().unwrap_or(palette) });
+            }
+            if let Some(local) = focused.and_then(|focus| focus.range.as_ref()) {
+                let origin = self.shift + self.doc.origin(i);
+                let layout = self.doc.paragraph(i).layout();
+                let dim = dimmed.as_deref().unwrap_or(palette);
                 clipped(painter, clips, i, |painter| {
-                    render_text(painter, Affine::translate(self.shift + self.doc.origin(i)), self.doc.paragraph(i).layout(), palette, true)
+                    render_text(painter, Affine::translate(origin), layout, dim, true);
+                    for (bounds, _) in markdown::range_rects(layout, local.start, local.end) {
+                        painter.push_fill_clip(bounds + origin);
+                        render_text(painter, Affine::translate(origin), layout, palette, true);
+                        painter.pop_clip();
+                    }
                 });
                 continue;
             }
-            let fill = dimmed.as_deref().unwrap_or(palette);
-            if self.doc.markdown.is_some() {
-                self.marks(painter, i, fill);
-            }
-            clipped(painter, clips, i, |painter| {
-                render_text(painter, Affine::translate(self.shift + self.doc.origin(i)), self.doc.paragraph(i).layout(), fill, true)
-            });
+            let fill = if focused.is_some() { palette } else { dimmed.as_deref().unwrap_or(palette) };
+            self.line(painter, clips, i, fill);
         }
     }
 

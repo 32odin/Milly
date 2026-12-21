@@ -1,6 +1,6 @@
 //! Native handlers for the Inbox triage block hits (API v12).
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use masonry::app::RenderRoot;
 
@@ -20,21 +20,6 @@ impl App {
     fn inbox_target(&self, target: &str) -> Option<PathBuf> {
         let path = self.resolve_plugin_path(target, None)?;
         aquilum_core::search::paths::is_markdown(&path).then_some(path)
-    }
-
-    fn numbered(path: &Path, index: usize) -> PathBuf {
-        if index == 0 {
-            return path.to_path_buf();
-        }
-        let name = path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let (stem, extension) = match name.rfind('.') {
-            Some(dot) => name.split_at(dot),
-            None => (name.as_str(), ""),
-        };
-        path.with_file_name(format!("{stem} ({index}){extension}"))
     }
 
     pub(in crate::app) fn inbox_move(&mut self, root: &mut RenderRoot, target: &str, folder: &str) {
@@ -67,7 +52,7 @@ impl App {
         let file_name = source.file_name().map(PathBuf::from).unwrap_or_default();
         let desired = destination.join(file_name);
         let moved = file_ops::first_free(
-            |index| Self::numbered(&desired, index),
+            |index| file_ops::numbered(&desired, index),
             |candidate| gate::rename(&self.workspace.core, &source, candidate).map(|_| ()),
         );
         match moved {

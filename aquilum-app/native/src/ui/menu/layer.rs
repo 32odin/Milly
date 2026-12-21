@@ -379,9 +379,12 @@ impl Widget for Menu {
     fn measure(&mut self, ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, cross: Option<Length>) -> Length {
         let context = LayoutSize::maybe(axis.cross(), cross);
         let length = ctx.compute_length(&mut self.child, len_req.into(), context, axis, cross);
+        let max_width = self
+            .max_width
+            .min((self.room.width() - 2.0 * size::SPACE_8).max(size::MENU_MIN_WIDTH));
         let main = match (axis, self.width) {
-            (Axis::Horizontal, Some(width)) => width.max(length.get()).max(size::MENU_MIN_WIDTH).min(self.max_width),
-            (Axis::Horizontal, None) => length.get().max(size::MENU_MIN_WIDTH).min(self.max_width),
+            (Axis::Horizontal, Some(width)) => width.max(length.get()).max(size::MENU_MIN_WIDTH).min(max_width),
+            (Axis::Horizontal, None) => length.get().max(size::MENU_MIN_WIDTH).min(max_width),
             (Axis::Vertical, _) => length.get().min(self.max_height),
         };
         match axis {

@@ -28,7 +28,7 @@ pub fn error_text(error: &FileCommandError) -> String {
     }
 }
 
-fn numbered(path: &Path, index: usize) -> PathBuf {
+pub(crate) fn numbered(path: &Path, index: usize) -> PathBuf {
     if index == 0 {
         return path.to_path_buf();
     }

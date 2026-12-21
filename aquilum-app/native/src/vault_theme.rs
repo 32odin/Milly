@@ -191,10 +191,7 @@ pub fn installed(scope: Option<&Path>) -> Vec<String> {
     names
 }
 
-/// Apply this custom theme with the selected contrast profile.
-pub fn apply_with_contrast(theme: &VaultTheme, accent: &str, contrast: &str) {
-    apply_theme(Some(theme), "", false, accent, contrast, &Colors::default());
-}
+
 
 fn mix(a: Color, b: Color, share: f32) -> Color {
     let [ar, ag, ab, aa] = a.components;
@@ -344,7 +341,7 @@ mod tests {
         colors.highlight_red = Some("#aa1122".into());
         colors.highlight_blue = Some("#123456".into());
         let theme = VaultTheme { mode: ThemeMode::Light, colors };
-        apply_with_contrast(&theme, "#1471eb", "standard");
+        apply_theme(Some(&theme), "", false, "#1471eb", "standard", &Colors::default());
         let resolved = theme::current();
         assert_eq!(resolved.highlight_red.to_rgba8().to_u8_array(), [0xaa, 0x11, 0x22, 0xff]);
         assert_eq!(resolved.highlight_blue.to_rgba8().to_u8_array(), [0x12, 0x34, 0x56, 0xff]);
@@ -370,7 +367,7 @@ mod tests {
         colors.bg_accent = Some("#af3a03".into());
         colors.icon_primary = Some("#d5c4a1".into());
         let theme = VaultTheme { mode: ThemeMode::Dark, colors };
-        apply_with_contrast(&theme, "#1471eb", "standard");
+        apply_theme(Some(&theme), "", false, "#1471eb", "standard", &Colors::default());
         let t = theme::current();
         for (name, actual, expected) in [
             ("sidebar_bg", t.sidebar_bg, [0x1d, 0x20, 0x21]),
@@ -458,7 +455,7 @@ mod tests {
         colors.text_primary = Some("#777777".into());
         colors.border_default = Some("#eeeeee".into());
         let theme = VaultTheme { mode: ThemeMode::Light, colors };
-        apply_with_contrast(&theme, "#1471eb", "high");
+        apply_theme(Some(&theme), "", false, "#1471eb", "high", &Colors::default());
         let resolved = theme::current();
         assert_eq!(resolved.text_primary.to_rgba8().to_u8_array(), [0, 0, 0, 255]);
         assert_eq!(resolved.border_default.to_rgba8().to_u8_array()[3], 102);

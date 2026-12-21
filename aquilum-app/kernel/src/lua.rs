@@ -1160,21 +1160,25 @@ fn run_block(handler: &Handler, request: &RenderRequest<'_>) -> Option<Scene> {
     scene_from_table(&scene, &handler.dir).ok()
 }
 
-fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> {
-    let context = common_context(
+fn render_context(lua: &Lua, body: &str, context: milly_api::RenderContext<'_>) -> mlua::Result<Table> {
+    common_context(
         lua,
-        request.body,
-        request.width(),
-        request.font_size(),
-        request.notes(),
-        request.plugins(),
-        request.tasks(),
-        request.dataview(),
-        request.document_path(),
-        request.links(),
-        request.today(),
-        request.hour(),
-    )?;
+        body,
+        context.width,
+        context.font_size,
+        context.notes,
+        context.plugins,
+        context.tasks,
+        context.dataview,
+        context.document_path,
+        context.links,
+        context.today,
+        context.hour,
+    )
+}
+
+fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> {
+    let context = render_context(lua, request.body, request.context)?;
     context.set("language", request.language)?;
     Ok(context)
 }
@@ -1185,20 +1189,7 @@ fn run_base_view(handler: &Handler, request: &BaseViewRequest<'_>) -> Option<Sce
 }
 
 fn base_context(lua: &Lua, request: &BaseViewRequest<'_>) -> mlua::Result<Table> {
-    let context = common_context(
-        lua,
-        request.body,
-        request.width(),
-        request.font_size(),
-        request.notes(),
-        request.plugins(),
-        request.tasks(),
-        request.dataview(),
-        request.document_path(),
-        request.links(),
-        request.today(),
-        request.hour(),
-    )?;
+    let context = render_context(lua, request.body, request.context)?;
     context.set("kind", request.kind.as_str())?;
     Ok(context)
 }
