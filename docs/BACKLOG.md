@@ -694,7 +694,10 @@ first-party.
   реализован: API v10 (ADR-0061, `ca0a9add`) добавил `ctx.document_path`,
   `ctx.links` и `open:`-хиты в fenced-блоках, а пак `neighbors.panel`
   (`milly-extras` `a2c8cc2`) рисует входящие/исходящие связи с ролями
-  `parent`/`child`/`reference`, чипами типа и переходом по клику.
+  `parent`/`child`/`reference`, чипами типа и переходом по клику. Из E13
+  сделаны диагностика дублирующихся имён (`diagnostics.panel`,
+  `milly-extras` `1dc86a3`) и новые пресеты `journal`/`study`/`project`;
+  CSS-сниппеты пока не реализованы.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,
   HTML/JS-блоки, Jupyter, E14 — см. §18.6 роадмапа.

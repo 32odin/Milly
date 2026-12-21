@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **E13 extras slice (21.12.2026):** external `milly-extras` pack
+  `diagnostics.panel` (commit `1dc86a3`) renders duplicate note names from
+  `ctx.notes` in `diagnostics`/`duplicates` fenced blocks with directives,
+  case-insensitive grouping by default, sorted groups, clickable `open:` paths
+  and a unique-titles hint. Added `journal`, `study` and `project` vault presets
+  (5 total). Extras validation (9 plugins, 8 themes, 5 presets),
+  `test_tooling.py` 19, deterministic pack and kernel Lua smoke all pass. CSS
+  snippets from E13 remain unimplemented.
 - **Neighbors panel plugin + API v10 (21.12.2026):** API v10 (ADR-0061, commit
   `ca0a9add`) adds active-note `document_path` and incoming/outgoing `links`
   (`LinkEntry`, `BlockNeeds.links`, Lua `links = true`, `ctx.links`), plus

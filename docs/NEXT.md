@@ -5,6 +5,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E13 extras slice (21.12.2026): added external `milly_extras` pack
+  `diagnostics.panel` (`32odin/milly-extras` commit `1dc86a3`): fenced
+  `diagnostics`/`duplicates` blocks list duplicate note titles from `ctx.notes`
+  with `@title`, `@min`, `@limit`, `@search`/`@query`, `@case`, grouped counts,
+  clickable `open:` paths and a clean "Every note title is unique" hint.
+  Added `journal`, `study` and `project` vault presets (5 presets total with
+  `focus`/`research`). Validation: extras `scripts/validate.py` (9 plugins,
+  8 themes, 5 presets), `test_tooling.py` 19, deterministic pack
+  `diagnostics.panel-0.1.0.millypack`; local `milly-kernel` Lua smoke covered
+  duplicates, case-sensitive mode, filtering and empty state. CSS snippets from
+  E13 remain not implemented; remaining roadmap items are E2-E9, E11-E12 (or
+  localization BACKLOG §9 as a separate decision); latest published release
+  remains 0.5.2 Beta.
 - Neighbors panel plugin + API v10 (21.12.2026): core API v10 (ADR-0061,
   commit `ca0a9add`) adds `LinkEntry`/`RenderContext.links`,
   `RenderContext.document_path`, `BlockNeeds.links`, Lua block option
