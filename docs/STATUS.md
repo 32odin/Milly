@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Chart blocks plugin (21.12.2026):** external `milly-extras` Lua pack
+  `chart.fence` provides a `chart` fenced renderer for bar, line and pie
+  charts from CSV/JSON/simple-YAML data using the neutral Scene API; includes
+  directives, readable error hints, locale-neutral labels, README and tooling
+  tests (`milly-extras` commit `8c9bdc2`). Next extras candidate: Markdown task
+  panel.
 - **S10 complete - minor core polish (21.12.2026):** shortcut capture shows the
   unfinished modifier prefix (`Ctrl + Alt + …`) while keys are held and updates
   on modifier changes; Escape/completion clears it. Settings -> Editor gains an

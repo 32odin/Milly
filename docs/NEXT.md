@@ -5,6 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Chart blocks plugin (21.12.2026): added the external `milly_extras` Lua pack
+  `chart.fence` (`32odin/milly-extras` commit `8c9bdc2`): a `chart` fenced block
+  renders bar, line and pie charts from CSV, JSON or simple YAML-like data
+  using the neutral Scene API, with `@type`, `@title`, `@height`, `@max` and
+  `@unit` directives, theme-friendly tokens and readable hints for invalid
+  input. Validation: `milly-extras` `scripts/validate.py`,
+  `scripts/test_tooling.py` 15 and deterministic pack; local `milly-kernel`
+  Lua smoke rendered all three chart types and error scenes. Next `milly_extras`
+  candidate: Markdown task panel; remaining roadmap items are E2-E13.
 - S10 complete - minor core polish (21.12.2026): shortcut capture now shows
   the unfinished chord prefix while modifiers are held (`Ctrl + Alt + …` via
   `WindowEvent::ModifiersChanged` -> `App::capture_shortcut_modifiers`, using
