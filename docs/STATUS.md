@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **E13 wikilink diagnostics (21.12.2026):** external `milly-extras` pack
+  `diagnostics.panel` version `0.2.0` (`a00c044`) adds fenced
+  `wikilinks`/`linkcheck` blocks for the active note's links: summary counts,
+  `xN` duplicate collapsing, unresolved-first ordering, unresolved-only
+  filter (`@unresolved`/`@filter`), direction/search/limit directives and
+  `open:` hits on resolved rows. Validation (10 plugins, 8 themes, 5 presets),
+  tooling tests 20, deterministic `diagnostics.panel-0.2.0.millypack` and a
+  local kernel Lua smoke passed. E13 CSS snippets remain unimplemented.
 - **E12 companion CLI + agent skill (21.12.2026):** new workspace crate
   `milly-cli` (`aquilum-app/cli`, binary `milly-cli`, excluded from default
   GUI build) exposes headless `search`, `append`, `export`, `open` and

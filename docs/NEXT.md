@@ -5,6 +5,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E13 wikilink diagnostics (21.12.2026): extended external `milly-extras`
+  pack `diagnostics.panel` (`a00c044`, version `0.2.0`) with fenced
+  `wikilinks`/`linkcheck` blocks that read the active note's `ctx.links` and
+  show total/incoming/outgoing/unresolved counts, collapse repeated targets
+  with `xN`, sort unresolved outgoing targets first and make resolved rows
+  clickable through `open:` hits. Directives: `@title`, `@direction`,
+  `@unresolved`, `@filter`/`@only`, `@search`, `@limit`. Validation:
+  `validate.py` 10 plugins/8 themes/5 presets, `test_tooling.py` 20,
+  deterministic `diagnostics.panel-0.2.0.millypack` and local `milly-kernel`
+  Lua smoke for `wikilinks`/`linkcheck` passed. E13 CSS snippets remain not
+  implemented; remaining roadmap items are E3-E9 and E13 CSS snippets.
 - E12 companion CLI + agent skill (21.12.2026): added workspace crate
   `milly-cli` (`aquilum-app/cli`, binary `milly-cli`, not in the default GUI
   build) with headless `search`, `append`, `export`, `open` and `plugin list`

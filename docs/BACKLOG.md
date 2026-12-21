@@ -707,8 +707,10 @@ first-party.
   (`milly-extras` `a2c8cc2`) рисует входящие/исходящие связи с ролями
   `parent`/`child`/`reference`, чипами типа и переходом по клику. Из E13
   сделаны диагностика дублирующихся имён (`diagnostics.panel`,
-  `milly-extras` `1dc86a3`) и новые пресеты `journal`/`study`/`project`;
-  CSS-сниппеты пока не реализованы. Из оставшегося плана: E3-E9 и CSS-сниппеты
+  `milly-extras` `1dc86a3`), диагностика wikilinks активной заметки
+  (`wikilinks`/`linkcheck` в `diagnostics.panel` `0.2.0`, `milly-extras`
+  `a00c044`: unresolved-фильтр, счётчики, `xN` и `open:`-хиты) и новые
+  пресеты `journal`/`study`/`project`; CSS-сниппеты пока не реализованы. Из оставшегося плана: E3-E9 и CSS-сниппеты
   E13; E1, E12 и остальные части E2/E10/E11/E13 закрыты.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,
