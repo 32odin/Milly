@@ -620,6 +620,84 @@ fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25
 }
 
 #[test]
+fn semantic_settings_show_model_index_and_actions() {
+    let _lock = crate::i18n::locked("ru");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.workspace = Some(PathBuf::from("База"));
+    ctx.semantic = Some(SemanticState {
+        status: aquilum_core::semantic::Status { model: None, index: None },
+        model_path: PathBuf::from("C:/data/semantic/model.json"),
+        busy: false,
+        mismatch: false,
+    });
+    let rows = |ctx: &Context| -> Vec<Row> {
+        blocks(Section::Data, &config, ctx)
+            .into_iter()
+            .find(|block| block.title == t("settings.semantic.section"))
+            .expect("semantic block")
+            .rows
+    };
+    let missing = rows(&ctx);
+    let model = missing.iter().find(|row| row.label == t("settings.semantic.model")).unwrap();
+    assert!(model.description.as_deref().unwrap().contains("C:/data/semantic/model.json"));
+    let index = missing.iter().find(|row| row.label == t("settings.semantic.index")).unwrap();
+    assert_eq!(index.description.as_deref(), Some(t("settings.semantic.indexNeedsModel").as_str()));
+    let buttons = |row: &Row| match &row.control {
+        Control::Buttons(buttons) => buttons.clone(),
+        _ => panic!("semantic action buttons"),
+    };
+    let model_buttons = buttons(model);
+    assert!(model_buttons.iter().any(|button| button.action == Action::SemanticChooseModel && button.enabled));
+    assert!(!buttons(index).iter().any(|button| button.action == Action::SemanticRebuild && button.enabled));
+    assert!(!buttons(index).iter().any(|button| button.action == Action::SemanticRemoveIndex && button.enabled));
+
+    ctx.semantic = Some(SemanticState {
+        status: aquilum_core::semantic::Status {
+            model: Some(aquilum_core::semantic::ModelInfo {
+                name: "fixture".into(),
+                dimensions: 4,
+                tokens: 3,
+                bytes: 128,
+            }),
+            index: Some(aquilum_core::semantic::IndexStats {
+                documents: 2,
+                chunks: 5,
+                dimensions: 4,
+                vector_bytes: 80,
+                memory_bytes: 1024,
+                file_bytes: 2048,
+                bytes: 2048,
+            }),
+        },
+        model_path: PathBuf::from("C:/data/semantic/model.json"),
+        busy: false,
+        mismatch: false,
+    });
+    let ready = rows(&ctx);
+    let model = ready.iter().find(|row| row.label == t("settings.semantic.model")).unwrap();
+    assert!(model.description.as_deref().unwrap().contains("fixture"));
+    let index = ready.iter().find(|row| row.label == t("settings.semantic.index")).unwrap();
+    assert!(index.description.as_deref().unwrap().contains("2"));
+    assert!(buttons(index).iter().any(|button| button.action == Action::SemanticRebuild && button.enabled));
+    assert!(buttons(index).iter().any(|button| button.action == Action::SemanticRemoveIndex && button.enabled));
+
+    ctx.semantic.as_mut().unwrap().mismatch = true;
+    let mismatch = rows(&ctx);
+    let index = mismatch.iter().find(|row| row.label == t("settings.semantic.index")).unwrap();
+    assert_eq!(index.description.as_deref(), Some(t("settings.semantic.indexMismatch").as_str()));
+
+    ctx.semantic.as_mut().unwrap().mismatch = false;
+    ctx.semantic.as_mut().unwrap().busy = true;
+    let busy = rows(&ctx);
+    assert!(busy.iter().any(|row| row.label == t("settings.semantic.busy")));
+    let model = busy.iter().find(|row| row.label == t("settings.semantic.model")).unwrap();
+    assert!(!buttons(model).iter().any(|button| button.enabled));
+    let index = busy.iter().find(|row| row.label == t("settings.semantic.index")).unwrap();
+    assert!(!buttons(index).iter().any(|button| button.enabled));
+}
+
+#[test]
 fn sync_is_turned_on_per_vault_after_connecting() {
     let _lock = crate::i18n::locked("ru");
     let config = AppConfig::default();

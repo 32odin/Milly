@@ -5,6 +5,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E8 semantic settings (22.12.2026): **Settings -> Data -> Local semantic
+  search** manages the optional local model/index: model status with file
+  size, `Choose model.json…` through the native file picker, background index
+  rebuild/remove with busy state, note/fragment/disk/memory stats and an
+  explicit model/index mismatch hint. Actions are disabled without a model,
+  vault or while working; results refresh the section and report completion or
+  errors. No network is used. Docs: `docs/SEMANTIC.md`. Tests:
+  `aquilum-native` `panels::semantic_settings` 2,
+  `ui::settings::schema::tests::semantic_settings_show_model_index_and_actions`.
 - E8 semantic search UI (22.12.2026): the search popup now has mutually
   exclusive `Semantic` and `Hybrid` toggles alongside normal FTS and `Regex`.
   The worker loads the optional local model/index, resolves semantic chunk

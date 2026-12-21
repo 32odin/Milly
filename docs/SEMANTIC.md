@@ -84,13 +84,27 @@ adds `Semantic` and `Hybrid` toggles. All modes are mutually exclusive.
 - Missing model, missing index and a model/index hash mismatch render explicit
   guidance in the popup (model path and the `milly-cli semantic ...` commands)
   instead of an empty result list. Other read failures show the reason.
-- Installing a model and rebuilding the index still uses the CLI commands
-  above; the app only reads `<app-data>/semantic/model.json` and
-  `<app-data>/semantic/index.json` in this slice. No model is bundled and no
-  network access is used.
+
+## Settings
+
+**Settings -> Data -> Local semantic search** manages the optional local files
+without using the network:
+
+- **Model:** shows the installed model name, dimensions, token count and file
+  size, or the expected `model.json` path. **Choose model.json…** opens a local
+  file picker, validates the pack and copies it to
+  `<app-data>/semantic/model.json`.
+- **Index:** shows note/fragment counts, disk size and estimated memory size.
+  **Rebuild index** scans the open knowledge base with the installed model;
+  **Remove index** deletes the rebuildable index. Both run in the background
+  and disable the actions while working. A model/index hash mismatch is shown
+  as an explicit rebuild hint.
+- The CLI commands above remain available for headless/agent workflows. No
+  model is bundled and no network access is used.
 
 ## Tests
 
 - `cargo test -p aquilum-core --lib semantic`
 - `cargo test -p milly-cli --locked semantic`
 - `cargo test -p aquilum-native --lib panels::search`
+- `cargo test -p aquilum-native --lib semantic_settings`

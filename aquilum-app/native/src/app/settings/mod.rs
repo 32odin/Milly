@@ -20,6 +20,7 @@ mod cleanup;
 mod github;
 mod refresh;
 mod search;
+mod semantic;
 
 use crate::system;
 use crate::i18n::t;
@@ -141,6 +142,7 @@ impl App {
             trash_page,
             autostart: crate::autostart::available().then(crate::autostart::enabled),
             update: crate::updater::available().then(|| self.updater.status()),
+            semantic: Some(self.semantic_state()),
             clouds: self.workspace.core.sync.each().map(|(cloud, service)| crate::ui::settings::schema::CloudState { cloud, status: service.status(), due: service.due(), last: service.last(), backup: service.backup() }).collect(),
             vault_sync: known.map(|known| known.sync),
             sync_large,

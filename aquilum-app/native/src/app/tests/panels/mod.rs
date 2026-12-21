@@ -10,6 +10,7 @@ mod path;
 mod properties;
 mod room;
 mod search;
+mod semantic_settings;
 mod vault_cases;
 mod vaults;
 mod workspaces;

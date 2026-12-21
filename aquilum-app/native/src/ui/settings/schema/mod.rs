@@ -18,6 +18,7 @@ mod intro;
 mod mcp;
 mod plugins;
 mod section;
+mod semantic;
 mod support;
 pub mod sync;
 mod system;
@@ -54,7 +55,7 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
         Section::Editor => editor(config),
         Section::Reading => reading(config),
         Section::Reader => reader(config),
-        Section::Data => [templates(config, ctx), files(config)].into_iter().flatten().collect(),
+        Section::Data => [templates(config, ctx), files(config), semantic::block(ctx)].into_iter().flatten().collect(),
         Section::Analysis => analysis(config),
         Section::BuiltinPlugins => plugins::builtin_blocks(ctx),
         Section::Plugins => plugins(config, ctx),

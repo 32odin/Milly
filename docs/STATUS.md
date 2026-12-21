@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **E8 semantic search settings (22.12.2026):** Settings -> Data -> Local
+  semantic search shows model/index status and sizes, offers a native file
+  picker for `model.json`, background index rebuild/remove with busy state and
+  explicit mismatch hints. Tests: `aquilum-native` `panels::semantic_settings`
+  2, schema `semantic_settings_show_model_index_and_actions`; no network or
+  bundled models.
 - **E8 semantic search UI (22.12.2026):** the search popup gained mutually
   exclusive `Semantic` and `Hybrid` modes alongside FTS and `Regex`. Native
   workers search the optional local model/index, resolve chunk paths in the

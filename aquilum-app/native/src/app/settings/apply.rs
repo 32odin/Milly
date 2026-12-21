@@ -138,6 +138,9 @@ impl App {
                 crate::app::templates::write_starters(core, &schema::templates_path(&workspace, &core.settings.get_config().templates.folder));
                 Effect::Content
             }
+            Action::SemanticChooseModel => self.semantic_choose_model(),
+            Action::SemanticRebuild => self.semantic_rebuild_index(),
+            Action::SemanticRemoveIndex => self.semantic_remove_index(),
             Action::ExportTheme => {
                 let Some(workspace) = workspace else { return Effect::None };
                 let dark = crate::ui::theme::is_dark();

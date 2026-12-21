@@ -136,6 +136,13 @@ pub(in crate::app) enum CatalogEvent {
     },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::app) enum SemanticTask {
+    InstallModel,
+    RebuildIndex,
+    RemoveIndex,
+}
+
 pub(in crate::app) enum GithubEvent {
     Checked {
         target: Option<String>,
@@ -309,6 +316,7 @@ pub struct App {
     catalog_previews: HashMap<String, PathBuf>,
     catalog_tx: Sender<CatalogEvent>,
     catalog_rx: Receiver<CatalogEvent>,
+    semantic_job: Option<SemanticTask>,
     github: crate::ui::settings::schema::GithubState,
     github_repo: String,
     github_tx: Sender<GithubEvent>,

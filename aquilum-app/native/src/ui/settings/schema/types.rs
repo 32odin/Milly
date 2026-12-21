@@ -130,6 +130,14 @@ pub enum Setter {
     Playback,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SemanticState {
+    pub status: aquilum_core::semantic::Status,
+    pub model_path: PathBuf,
+    pub busy: bool,
+    pub mismatch: bool,
+}
+
 #[derive(Clone)]
 pub struct CloudState {
     pub cloud: Cloud,
@@ -168,6 +176,7 @@ pub struct Context {
     pub trash_page: usize,
     pub autostart: Option<bool>,
     pub update: Option<crate::updater::Status>,
+    pub semantic: Option<SemanticState>,
     pub clouds: Vec<CloudState>,
     pub vault_sync: Option<SyncSettings>,
     pub sync_large: Vec<Large>,
@@ -196,7 +205,7 @@ pub struct Context {
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), vault_accent: None, vault_themes: Vec::new(), vault_theme: None, vault_snippets: Vec::new(), vault_snippet_selection: Vec::new(), shortcut_capture: None, shortcut_pending: None, mcp: None, mcp_journal: Vec::new(), vault_safe_mode: false, plugin_journal: Vec::new(), copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
+        Context { workspace: None, scale, home_page: String::new(), vault_accent: None, vault_themes: Vec::new(), vault_theme: None, vault_snippets: Vec::new(), vault_snippet_selection: Vec::new(), shortcut_capture: None, shortcut_pending: None, mcp: None, mcp_journal: Vec::new(), vault_safe_mode: false, plugin_journal: Vec::new(), copied: None, trash_page: 0, autostart: None, update: None, semantic: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
     }
 }
 
@@ -216,6 +225,9 @@ pub enum Action {
     Restore(String),
     TrashPage(usize),
     CreateTemplates,
+    SemanticChooseModel,
+    SemanticRebuild,
+    SemanticRemoveIndex,
     ExportTheme,
     NewToken,
     McpJournalClear,

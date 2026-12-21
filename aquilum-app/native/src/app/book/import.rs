@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use masonry::app::RenderRoot;
 
-use super::super::{App, jobs};
+use super::super::{App, SemanticTask, jobs};
 use super::BOOK_EXTENSIONS;
 use crate::frontmatter::{self, BOOK_COVER, BOOK_FILE, COVER, PAGE_COVER, PAGE_COVER_POSITION, PAGES, READ_PERCENT};
 use crate::ui::widgets::TextButton;
@@ -23,6 +23,7 @@ pub(in crate::app) enum Picked {
     Exported(Result<(), String>),
     HtmlExported(Result<(), String>),
     DocxExported(Result<(), String>),
+    SemanticDone { task: Option<SemanticTask>, result: Result<(), String> },
     Transferred { note: PathBuf, vault: PathBuf, mode: crate::transfer::TransferMode, result: Result<crate::transfer::TransferReport, String> },
     #[cfg(any(target_os = "android", test))]
     Shared(Option<String>, String, Vec<PathBuf>),
@@ -138,6 +139,7 @@ impl App {
             Picked::Exported(written) => self.pdf_written(root, written),
             Picked::HtmlExported(written) => self.html_written(root, written),
             Picked::DocxExported(written) => self.docx_written(root, written),
+            Picked::SemanticDone { task, result } => self.finish_semantic_task(root, task, result),
             Picked::Transferred { note, vault, mode, result } => return self.transferred(root, note, vault, mode, result),
             #[cfg(any(target_os = "android", test))]
             Picked::Shared(title, text, files) => return self.save_shared(root, title.as_deref(), &text, &files),

@@ -143,6 +143,7 @@ impl App {
             catalog_previews: HashMap::new(),
             catalog_tx,
             catalog_rx,
+            semantic_job: None,
             github: crate::ui::settings::schema::GithubState::default(),
             github_repo: String::new(),
             github_tx,
