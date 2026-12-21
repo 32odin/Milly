@@ -5,6 +5,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Handoff (21.12.2026, PC switch): all S1 slices, the long-term roadmap and
+  the refreshed FigCraft design kit are committed and pushed to `origin/main`;
+  the working tree is clean. Final gates are green: full workspace tests,
+  `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
+  ok`) and visual regression 86/86. Next slice: **S2 - Unlinked mentions in
+  Backlinks**.
 - S1 complete - callout polish and focus audit (21.12.2026): callout panel
   titles are bold with the tone accent (list callout backdrops use the
   `RADIUS_MD` token); focus audit closed the remaining interactive gaps:
