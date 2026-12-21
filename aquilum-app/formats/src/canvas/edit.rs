@@ -3,7 +3,7 @@
 //! Edits operate on `serde_json::Value` objects so unknown top-level, node and
 //! edge fields survive a round-trip. Every result is validated with the parser.
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 
 fn parse_object(source: &str) -> Result<Map<String, Value>, String> {
@@ -20,7 +20,7 @@ fn serialize(object: &Map<String, Value>, trailing_newline: bool) -> Result<Stri
     if trailing_newline {
         text.push('\n');
     }
-    crate::parse::parse(&text)?;
+    super::parse::parse(&text)?;
     Ok(text)
 }
 
@@ -283,7 +283,7 @@ fn normalize(path: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parse::{parse, NodeKind};
+    use crate::canvas::parse::{NodeKind, parse};
 
     const SOURCE: &str = r#"{
       "meta": {"keep": true},
@@ -322,17 +322,21 @@ mod tests {
         let parsed = parse(&with_edge).unwrap();
         assert!(parsed.nodes.iter().any(|node| node.id == "n2"
             && matches!(node.kind, NodeKind::Link { ref url } if url == "https://example.com")));
-        assert!(parsed
-            .edges
-            .iter()
-            .any(|edge| edge.id == "e2" && edge.label.as_deref() == Some("next")));
+        assert!(
+            parsed
+                .edges
+                .iter()
+                .any(|edge| edge.id == "e2" && edge.label.as_deref() == Some("next"))
+        );
 
         let without_edge = delete_edge(&with_edge, "e2").unwrap();
-        assert!(!parse(&without_edge)
-            .unwrap()
-            .edges
-            .iter()
-            .any(|edge| edge.id == "e2"));
+        assert!(
+            !parse(&without_edge)
+                .unwrap()
+                .edges
+                .iter()
+                .any(|edge| edge.id == "e2")
+        );
         let without_link = delete_node(&without_edge, "n2").unwrap();
         let final_canvas = parse(&without_link).unwrap();
         assert!(!final_canvas.nodes.iter().any(|node| node.id == "n2"));
@@ -353,21 +357,31 @@ mod tests {
 
     #[test]
     fn missing_ids_and_invalid_edits_report_clear_errors() {
-        assert!(move_node(SOURCE, "missing", 1.0, 1.0)
-            .unwrap_err()
-            .contains("not found"));
-        assert!(delete_node(SOURCE, "missing")
-            .unwrap_err()
-            .contains("not found"));
-        assert!(delete_edge(SOURCE, "missing")
-            .unwrap_err()
-            .contains("not found"));
-        assert!(add_edge(SOURCE, "a", "missing", None)
-            .unwrap_err()
-            .contains("not found"));
-        assert!(add_edge(SOURCE, "a", "a", None)
-            .unwrap_err()
-            .contains("different"));
+        assert!(
+            move_node(SOURCE, "missing", 1.0, 1.0)
+                .unwrap_err()
+                .contains("not found")
+        );
+        assert!(
+            delete_node(SOURCE, "missing")
+                .unwrap_err()
+                .contains("not found")
+        );
+        assert!(
+            delete_edge(SOURCE, "missing")
+                .unwrap_err()
+                .contains("not found")
+        );
+        assert!(
+            add_edge(SOURCE, "a", "missing", None)
+                .unwrap_err()
+                .contains("not found")
+        );
+        assert!(
+            add_edge(SOURCE, "a", "a", None)
+                .unwrap_err()
+                .contains("different")
+        );
         assert!(move_node("{ broken", "a", 1.0, 1.0).is_err());
     }
 
@@ -389,9 +403,11 @@ mod tests {
         assert_eq!(value["nodes"][0]["extra"], 1);
         assert_eq!(value["nodes"][1]["background"], "Archive/New.md");
         assert_eq!(value["nodes"][2]["file"], "Notes/Keep.md");
-        assert!(rename_file_links(&updated, "Missing.md", "X.md")
-            .unwrap()
-            .is_none());
+        assert!(
+            rename_file_links(&updated, "Missing.md", "X.md")
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -407,11 +423,13 @@ mod tests {
         .unwrap();
         assert_eq!(id, "n1");
         assert!(updated.ends_with('\n'));
-        assert!(parse(&updated)
-            .unwrap()
-            .nodes
-            .iter()
-            .any(|node| node.id == "n1"));
+        assert!(
+            parse(&updated)
+                .unwrap()
+                .nodes
+                .iter()
+                .any(|node| node.id == "n1")
+        );
         let (updated, _) =
             add_text_node("{\"nodes\":[],\"edges\":[]}", 0.0, 0.0, "x", 10.0, 10.0).unwrap();
         assert!(!updated.ends_with('\n'));

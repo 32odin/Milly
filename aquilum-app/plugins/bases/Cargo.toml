@@ -10,6 +10,7 @@ workspace = "../.."
 
 [dependencies]
 milly-api = { path = "../../api" }
+milly-formats = { path = "../../formats" }
 yaml-rust2.workspace = true
 
 [lints]

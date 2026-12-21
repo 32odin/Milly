@@ -7,15 +7,12 @@
 //! Writing files, undo history and resolving attachment previews belong to the
 //! host.
 
-mod edit;
-mod parse;
 mod scene;
 
-pub use edit::{
-    add_edge, add_file_node, add_link_node, add_text_node, delete_edge, delete_node, move_node,
-    rename_file_links,
+pub use milly_formats::canvas::{
+    Canvas, Edge, Node, NodeKind, add_edge, add_file_node, add_link_node, add_text_node,
+    delete_edge, delete_node, move_node, parse, rename_file_links,
 };
-pub use parse::{parse, Canvas, Edge, Node, NodeKind};
 pub use scene::{render_scene, render_scene_with_notes};
 
 use std::sync::Arc;
@@ -62,7 +59,7 @@ fn render(request: &RenderRequest<'_>) -> Option<Scene> {
     let result = if body.trim().is_empty() {
         Err("file is empty".to_owned())
     } else {
-        parse::parse(body)
+        parse(body)
     };
     Some(match result {
         Ok(canvas) => render_scene_with_notes(

@@ -249,6 +249,7 @@ dependencies = [
  "libloading 0.8.9",
  "memchr",
  "milly-content",
+ "milly-formats",
  "milly-sync",
  "milly-time",
  "notify",
@@ -3050,6 +3051,14 @@ name = "milly-fling"
 version = "0.1.0"
 
 [[package]]
+name = "milly-formats"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "yaml-rust2",
+]
+
+[[package]]
 name = "milly-graph"
 version = "0.1.0"
 dependencies = [
@@ -3094,6 +3103,7 @@ name = "milly-plugin-bases"
 version = "0.1.0"
 dependencies = [
  "milly-api",
+ "milly-formats",
  "yaml-rust2",
 ]
 
@@ -3109,6 +3119,7 @@ name = "milly-plugin-canvas"
 version = "0.1.0"
 dependencies = [
  "milly-api",
+ "milly-formats",
  "serde_json",
 ]
 

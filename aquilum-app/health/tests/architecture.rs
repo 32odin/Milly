@@ -55,8 +55,8 @@ fn internal_dependencies(root: &Path, member: &str, workspace: &BTreeSet<String>
 
 fn allowed(name: &str) -> Option<&'static [&'static str]> {
     match name {
-        "milly-api" | "aquilum-health" | "milly-content" | "milly-graph" | "milly-fling" | "milly-ime" | "milly-time" | "milly-keymap" | "milly-secrets" | "milly-reader" | "milly-cover" | "milly-theme" | "milly-motion" | "milly-replay" | "milly-i18n" => Some(&[]),
-        "aquilum-core" => Some(&["milly-content", "milly-sync", "milly-time"]),
+        "milly-api" | "aquilum-health" | "milly-content" | "milly-formats" | "milly-graph" | "milly-fling" | "milly-ime" | "milly-time" | "milly-keymap" | "milly-secrets" | "milly-reader" | "milly-cover" | "milly-theme" | "milly-motion" | "milly-replay" | "milly-i18n" => Some(&[]),
+        "aquilum-core" => Some(&["milly-content", "milly-sync", "milly-time", "milly-formats"]),
         "milly-export" => Some(&["milly-content"]),
         "milly-sync" => Some(&["milly-content"]),
         "milly-kernel" => Some(&["milly-api", "aquilum-core"]),
@@ -94,7 +94,7 @@ fn allowed(name: &str) -> Option<&'static [&'static str]> {
             "milly-plugin-books",
             "milly-plugin-canvas",
         ]),
-        _ if name.starts_with("milly-plugin-") => Some(&["milly-api"]),
+        _ if name.starts_with("milly-plugin-") => Some(&["milly-api", "milly-formats"]),
         _ => None,
     }
 }

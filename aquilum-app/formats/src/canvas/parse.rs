@@ -276,21 +276,21 @@ mod tests {
                 .unwrap_err()
                 .contains("positive width")
         );
-        assert!(parse(
-            r#"{"nodes":[{"id":"a","type":"file","x":0,"y":0,"width":10,"height":10}]}"#
-        )
-        .unwrap_err()
-        .contains("file path"));
-        assert!(parse(
-            r#"{"nodes":[{"id":"a","type":"link","x":0,"y":0,"width":10,"height":10}]}"#
-        )
-        .unwrap_err()
-        .contains("url"));
-        assert!(parse(
-            r#"{"nodes":[{"id":"a","type":"mystery","x":0,"y":0,"width":10,"height":10}]}"#
-        )
-        .unwrap_err()
-        .contains("unknown type"));
+        assert!(
+            parse(r#"{"nodes":[{"id":"a","type":"file","x":0,"y":0,"width":10,"height":10}]}"#)
+                .unwrap_err()
+                .contains("file path")
+        );
+        assert!(
+            parse(r#"{"nodes":[{"id":"a","type":"link","x":0,"y":0,"width":10,"height":10}]}"#)
+                .unwrap_err()
+                .contains("url")
+        );
+        assert!(
+            parse(r#"{"nodes":[{"id":"a","type":"mystery","x":0,"y":0,"width":10,"height":10}]}"#)
+                .unwrap_err()
+                .contains("unknown type")
+        );
         assert!(parse(r#"{"nodes":[{"id":"a","type":"text","x":0,"y":0,"width":10,"height":10}],"edges":[{"id":"e","fromNode":"a","toNode":"missing"}]}"#)
             .unwrap_err()
             .contains("unknown node"));

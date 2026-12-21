@@ -5,6 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- S11 first slice - shared format helpers (21.12.2026): lossless Canvas
+  parse/edit helpers and the Bases lossless YAML/fence writer moved into the
+  new pure `milly-formats` crate (`write_base_with`/`write_fence_with` accept a
+  semantic validator); `milly-plugin-canvas` re-exports the shared helpers,
+  `milly-plugin-bases` keeps only the Base semantic-validation adapter,
+  `aquilum-core` depends on `milly-formats`, and the architecture boundary
+  table/docs include the new crate. Tests: `milly-formats` 17,
+  `milly-plugin-bases` 40, `milly-plugin-canvas` 8, `aquilum-health`
+  architecture 2. Next in S11: semantic MCP tools (links, Canvas, Bases with
+  vault-profile gating), then per-fragment diff review.
 - Handoff (21.12.2026, PC switch): all S1 slices, the long-term roadmap and
   the refreshed FigCraft design kit are committed and pushed to `origin/main`;
   the working tree is clean. Final gates are green: full workspace tests,

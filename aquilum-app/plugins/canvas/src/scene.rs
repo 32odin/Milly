@@ -5,7 +5,7 @@ use milly_api::{
     Stroke, TextMeasure, TextSpan,
 };
 
-use crate::parse::{Canvas, Edge, End, Node, NodeKind, Side};
+use milly_formats::canvas::{Canvas, Edge, End, Node, NodeKind, Side};
 
 const PADDING: f64 = 12.0;
 const IMAGE_PADDING: f64 = 8.0;
@@ -584,7 +584,7 @@ fn is_image(path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parse::parse;
+    use milly_formats::canvas::parse;
     use milly_api::{Approximate, SceneItem};
 
     const CANVAS: &str = r##"{
