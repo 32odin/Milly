@@ -108,6 +108,7 @@ impl TextEditor {
             crate::ui::editor::embed::Action::InboxTag { target, tag } => Request::InboxTag { target, tag },
             crate::ui::editor::embed::Action::InboxNew { folder } => Request::InboxNew { folder },
             crate::ui::editor::embed::Action::InboxUndo => Request::InboxUndo,
+            crate::ui::editor::embed::Action::CardReview { target, rating } => Request::CardReview { target, rating },
         });
         ctx.set_handled();
         true

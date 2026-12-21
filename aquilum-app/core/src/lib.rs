@@ -7,6 +7,7 @@ pub mod capture;
 pub mod documents;
 pub mod files;
 pub mod frontmatter;
+pub mod fsrs;
 pub mod history;
 pub mod inbox;
 pub(crate) use milly_sync::server as http;

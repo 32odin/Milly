@@ -80,7 +80,8 @@ and handles closing.
   The editor maps `task:<path>|<line>` to the existing undoable task toggle,
   `open:<vault-relative-path>` to opening a vault note, and since API v12 the
   inbox triage hits `move:<path>|<folder>`, `tag:<path>|<tag>`, `new:<folder>`
-  and `undo:inbox` (ADR-0063); other hit ids are ignored in fenced blocks
+  and `undo:inbox` (ADR-0063), plus `review:<path>|<rating>` / `undo:fsrs`
+  for FSRS cards (ADR-0064); other hit ids are ignored in fenced blocks
   (they remain available in file-backed plugin views such as Canvas/Bases).
 
 ### Scene items

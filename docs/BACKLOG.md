@@ -689,7 +689,12 @@ first-party.
   `RenderContext`, Lua block-needs `ctx.tasks`/`ctx.dataview`, scene `hits`
   и `task:<path>|<line>` в fenced-блоках. Если новому паку не хватит
   Lua/Scene API — тогда отдельный маленький срез расширения API с ADR.
-- **Уже в плане:** E5-E9. E3 закрыт: API v12 (ADR-0063) добавил
+- **Уже в плане:** E5, E6, E8, E9. E7 закрыт: API v13 (ADR-0064) добавил
+  `review:`/`undo:fsrs`, ядро `aquilum-core::fsrs` считает FSRS-4.5 и правит
+  frontmatter карточек, а пак `fsrs.panel` (`milly-extras` `de66765`) рисует
+  очередь повторений с лимитами, статистикой и оценками; карточки остаются
+  `.md`.
+  E3 закрыт: API v12 (ADR-0063) добавил
   host-обрабатываемые хиты `move:`/`tag:`/`new:`/`undo:inbox` и
   `aquilum-core::inbox`; пак `inbox.panel` `0.2.0` (`milly-extras` `68f7c64`)
   рисует список `Inbox/` с датами, тегами/статусом/задачами, подсказками
@@ -724,8 +729,8 @@ first-party.
   областью (`.milly/snippets/*.css` и read-only `.obsidian/snippets/*.css`,
   только поддерживаемые цветовые переменные, переключатели в
   Settings -> Appearance, `appearance.snippets` в `vault.toml`, live-reload).
-  Из оставшегося плана: E5-E9; E1, E3, E4, E12 и E13 (включая CSS-сниппеты)
-  закрыты.
+  Из оставшегося плана: E5, E6, E8, E9; E1, E3, E4, E7, E12 и E13 (включая
+  CSS-сниппеты) закрыты.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,
   HTML/JS-блоки, Jupyter, E14 — см. §18.6 роадмапа.

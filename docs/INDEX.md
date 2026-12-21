@@ -78,6 +78,7 @@ task explicitly needs it.
 | Neighbor links and open hits (API v10) | `docs/adr/ADR-0061-neighbor-links.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,links}.rs`, `native/src/app/embeds/resolver.rs`, `native/src/ui/editor/embed/scene.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p aquilum-native --lib task_hits` |
 | Today clock and note mtime (API v11) | `docs/adr/ADR-0062-today-clock-and-note-mtime.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,notes}.rs`, `native/src/app/embeds/resolver.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
 | Inbox triage block actions (API v12) | `docs/adr/ADR-0063-inbox-triage-block-actions.md` | `core/src/inbox.rs`, `native/src/app/inbox.rs`, `native/src/ui/editor/embed/scene.rs`, `milly-extras/plugins/inbox.panel` | `cargo test -p aquilum-core --lib inbox`, `cargo test -p aquilum-native --lib inbox_triage` |
+| FSRS card review hits (API v13) | `docs/adr/ADR-0064-fsrs-card-review-hits.md` | `core/src/fsrs.rs`, `native/src/app/fsrs.rs`, `native/src/ui/editor/embed/scene.rs`, `milly-extras/plugins/fsrs.panel` | `cargo test -p aquilum-core --lib fsrs`, `cargo test -p aquilum-native --lib card_review` |
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 | Design system for agents | `docs/DESIGN.md` | `docs/UI-AUDIT.md`, `docs/UI-ROADMAP.md` | `cargo test -p aquilum-native --lib ui::lint` |

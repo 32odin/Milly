@@ -6,6 +6,17 @@
 
 ## Where we are
 
+- **E7 FSRS cards (21.12.2026):** API v13 (ADR-0064) adds fenced-block
+  `review:<path>|<again|hard|good|easy|1..4>` and `undo:fsrs` hits.
+  `aquilum-core::fsrs` owns FSRS-4.5 weights/scheduling, local date math and
+  `review_document` frontmatter updates without touching note bodies; native
+  `card_review` writes through `change_note` and the file-undo journal.
+  External `milly-extras` `fsrs.panel` (`de66765`) renders due queues with
+  daily limits, stats, answer toggle, deck/tag/search filters and grade chips;
+  cards stay portable `.md` files with schedule fields in frontmatter. Tests:
+  `aquilum-core` fsrs 5, `milly-api` 25, native scene hit + card review app
+  tests, local kernel Lua smoke; extras validation 12 plugins, 8 themes,
+  5 presets, tooling tests 23, deterministic `fsrs.panel-0.1.0.millypack`.
 - **E3 Inbox triage complete (21.12.2026):** API v12 (ADR-0063) adds
   fenced-block triage hits `move:<path>|<folder>`, `tag:<path>|<tag>`,
   `new:<folder>` and `undo:inbox`; `aquilum-core::inbox` owns tag/folder

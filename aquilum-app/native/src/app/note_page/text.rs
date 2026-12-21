@@ -3,7 +3,7 @@ use std::path::Path;
 
 use aquilum_core::files::content::FileContent;
 use aquilum_core::files::gate;
-use aquilum_core::text::content::Content;
+use aquilum_core::text::content::{Content, read_string};
 use aquilum_core::history::Source;
 use masonry::app::RenderRoot;
 
@@ -90,6 +90,46 @@ impl App {
                 false
             }
         }
+    }
+
+    pub(in crate::app) fn rewrite_note(
+        &mut self,
+        root: &mut RenderRoot,
+        path: &Path,
+        rewrite: impl Fn(&str) -> Result<Change, String>,
+    ) -> bool {
+        let before = if self.shows(path) {
+            self.text.to_string()
+        } else {
+            match std::fs::read_to_string(path) {
+                Ok(text) => text,
+                Err(error) => {
+                    self.fail(root, format!("{}: {error}", path.display()));
+                    return false;
+                }
+            }
+        };
+        match rewrite(&before) {
+            Ok(Some(_)) => {}
+            Ok(None) => return false,
+            Err(message) => {
+                self.notify_error(root, message);
+                return false;
+            }
+        }
+        let changed = self.change_note(root, path, Source::Me, |content| {
+            let len = content.byte_len();
+            let text = read_string(content, 0..len).ok()?;
+            rewrite(&text).ok().flatten()
+        });
+        if changed {
+            self.files_undo
+                .record(vec![crate::file_ops::Step::Replaced(path.to_path_buf(), before)]);
+            if let Some(embeds) = &self.embeds {
+                embeds.forget_queries();
+            }
+        }
+        changed
     }
 
     pub(in crate::app) fn word_count(&self) -> usize {

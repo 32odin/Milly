@@ -101,7 +101,22 @@ fn hit_action(id: &str) -> Option<Action> {
             folder: folder.to_owned(),
         });
     }
-    if id == "undo:inbox" {
+    if let Some(rest) = id.strip_prefix("review:") {
+        let (target, rating) = rest.split_once('|')?;
+        let (target, rating) = (target.trim(), rating.trim());
+        if target.is_empty()
+            || target.starts_with('/')
+            || target.contains("..")
+            || aquilum_core::fsrs::Rating::parse(rating).is_none()
+        {
+            return None;
+        }
+        return Some(Action::CardReview {
+            target: target.to_owned(),
+            rating: rating.to_owned(),
+        });
+    }
+    if matches!(id, "undo:inbox" | "undo:fsrs" | "undo:files") {
         return Some(Action::InboxUndo);
     }
     let rest = id.strip_prefix("task:")?;
@@ -270,5 +285,28 @@ mod tests {
         assert!(hit_action("tag:Inbox/Clip.md|two words").is_none());
         assert!(hit_action("new:../outside").is_none());
         assert!(hit_action("undo:other").is_none());
+    }
+
+    #[test]
+    fn fsrs_review_hits_become_actions_and_accept_undo_aliases() {
+        assert_eq!(
+            hit_action("review:Cards/Go.md|good"),
+            Some(Action::CardReview {
+                target: "Cards/Go.md".into(),
+                rating: "good".into(),
+            })
+        );
+        assert_eq!(
+            hit_action("review:Cards/Go.md|2"),
+            Some(Action::CardReview {
+                target: "Cards/Go.md".into(),
+                rating: "2".into(),
+            })
+        );
+        assert_eq!(hit_action("undo:fsrs"), Some(Action::InboxUndo));
+        assert_eq!(hit_action("undo:files"), Some(Action::InboxUndo));
+        assert!(hit_action("review:../Escape.md|good").is_none());
+        assert!(hit_action("review:Cards/Go.md|unknown").is_none());
+        assert!(hit_action("review:Cards/Go.md").is_none());
     }
 }

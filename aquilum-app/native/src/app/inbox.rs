@@ -7,8 +7,6 @@ use masonry::app::RenderRoot;
 use super::super::file_ops;
 use super::App;
 use aquilum_core::files::gate;
-use aquilum_core::history::Source;
-use aquilum_core::text::content::read_string;
 
 impl App {
     fn inbox_folder(&self, folder: &str) -> Option<PathBuf> {
@@ -76,29 +74,9 @@ impl App {
             self.notify_error(root, format!("Note not found: {target}"));
             return;
         };
-        let before = if self.shows(&path) {
-            self.text.to_string()
-        } else {
-            match std::fs::read_to_string(&path) {
-                Ok(text) => text,
-                Err(error) => {
-                    self.fail(root, format!("{}: {error}", path.display()));
-                    return;
-                }
-            }
-        };
-        let changed = self.change_note(root, &path, Source::Me, |content| {
-            let len = content.byte_len();
-            let text = read_string(content, 0..len).ok()?;
-            aquilum_core::inbox::tag_note(&text, &tag)
+        self.rewrite_note(root, &path, |text| {
+            Ok(aquilum_core::inbox::tag_note(text, &tag))
         });
-        if changed {
-            self.files_undo
-                .record(vec![file_ops::Step::Replaced(path, before)]);
-            if let Some(embeds) = &self.embeds {
-                embeds.forget_queries();
-            }
-        }
     }
 
     pub(in crate::app) fn inbox_new(&mut self, root: &mut RenderRoot, folder: &str) {

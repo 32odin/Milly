@@ -5,6 +5,21 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E7 FSRS cards (21.12.2026): added API v13 (ADR-0064) with host-handled
+  `review:<path>|<again|hard|good|easy|1..4>` and `undo:fsrs` fenced-block
+  hits. `aquilum-core::fsrs` implements FSRS-4.5 scheduling with default
+  weights, retrievability, difficulty/stability updates, local date
+  arithmetic and in-place frontmatter rewrites (`due`, `state`, `stability`,
+  `difficulty`, `reps`, `lapses`, `last_review`) while preserving note bodies;
+  native records review edits in the shared file-undo journal. External
+  `milly-extras` pack `fsrs.panel` (`de66765`) renders `fsrs`/`cards`/`flashcards`
+  review queues with deck/tag/search/limit/new-limit/answer/undo directives,
+  due/new counters and four grade chips. Cards remain plain Markdown notes
+  with frontmatter schedule fields. Tests: `aquilum-core` fsrs 5, `milly-api`
+  25, native scene hit + card review app tests, local kernel Lua smoke (queue,
+  review/open/undo hits, limits, empty state); extras validation 12 plugins/8
+  themes/5 presets, tooling tests 23, deterministic
+  `fsrs.panel-0.1.0.millypack`. Remaining roadmap items: E5, E6, E8, E9.
 - E3 Inbox triage complete (21.12.2026): API v12 (ADR-0063) adds host-handled
   fenced-block triage hits (`move:<path>|<folder>`, `tag:<path>|<tag>`,
   `new:<folder>`, `undo:inbox`) plus `aquilum-core::inbox` validation/tagging
@@ -30,7 +45,6 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   and selected text. Tests: `aquilum-core` capture 3, native args 1, instance
   2, quick capture app 1; extras `validate.py` (10 plugins, 8 themes, 5
   presets, extension checked), `test_tooling.py` 21, `node --check popup.js`.
-  Remaining roadmap items: E3 (full Inbox triage pack), E5-E9.
 - E13 CSS snippets (21.12.2026): added limited-scope Obsidian CSS snippets
   (`.milly/snippets/<name>.css`, read-only `.obsidian/snippets/<name>.css`).
   `milly-theme` maps only the supported colour variables (ignoring selectors,
@@ -42,9 +56,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   under Settings -> Appearance -> CSS snippets. Tests: `milly-theme` 10,
   `milly-plugin-system` 58, `aquilum-core` watcher classify 12,
   `aquilum-native` vault_theme 6, appearance 17, extensions 6, `milly-i18n` 2,
-  `ui::lint` 4, visual regression 86/86 unchanged. Remaining roadmap items:
-  E3-E9; E2 full plugin tab/omnibox and
-  localization BACKLOG §9 stay optional follow-ups. Latest published release
+  `ui::lint` 4, visual regression 86/86 unchanged. Latest published release
   remains 0.5.2 Beta.
 - E13 wikilink diagnostics (21.12.2026): extended external `milly-extras`
   pack `diagnostics.panel` (`a00c044`, version `0.2.0`) with fenced
@@ -70,19 +82,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   reports built-ins and `.milly/plugins` packs with vault profile state.
   Tests: `milly-cli` 7, `aquilum-core` `mcp::` 92, `aquilum-health`
   architecture 2 + dependencies 1; `cargo fmt --check` and `clippy --no-deps`
-  clean for `milly-cli`. Remaining roadmap items: E3-E9; E2 full plugin
-  tab/omnibox and localization BACKLOG §9 stay optional follow-ups. Latest
-  published release remains 0.5.2 Beta.
+  clean for `milly-cli`. Latest published release remains 0.5.2 Beta.
 - E11 paragraph/sentence focus (21.12.2026): added optional off-by-default
   **Focus on paragraph** / **Focus on sentence** note-menu toggles that dim
   text outside the caret's paragraph or sentence (`FocusScope` in
   `interface.json`, `milly_editor::sentence::around`, editor paint palette at
   32% ink) without editing files or animating. Tests: `milly-editor` 4
   sentence cases, `app::tests::focus_mode` 5, `interface::tests` 4,
-  `ui::lint` 4, `milly-i18n` 2, visual regression 86/86 unchanged. Remaining
-  roadmap items: E3-E9 and E13 CSS snippets; E2 full plugin tab/omnibox and
-  localization BACKLOG §9 stay optional follow-ups. Latest published release
-  remains 0.5.2 Beta.
+  `ui::lint` 4, `milly-i18n` 2, visual regression 86/86 unchanged. Latest
+  published release remains 0.5.2 Beta.
 - E2 Today panel + API v11 (21.12.2026): core API v11 (ADR-0062, commit
   `0c3dc9b8`) adds local `today` (`YYYY-MM-DD`) and `hour` (`0..23`) to
   `RenderContext`/Lua block contexts and `modified_ms` (Unix epoch ms) to
@@ -116,10 +124,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `focus`/`research`). Validation: extras `scripts/validate.py` (9 plugins,
   8 themes, 5 presets), `test_tooling.py` 19, deterministic pack
   `diagnostics.panel-0.1.0.millypack`; local `milly-kernel` Lua smoke covered
-  duplicates, case-sensitive mode, filtering and empty state. CSS snippets from
-  E13 remain not implemented; remaining roadmap items are E2-E9, E11-E12 (or
-  localization BACKLOG §9 as a separate decision); latest published release
-  remains 0.5.2 Beta.
+  duplicates, case-sensitive mode, filtering and empty state. Latest published
+  release remains 0.5.2 Beta.
 - Neighbors panel plugin + API v10 (21.12.2026): core API v10 (ADR-0061,
   commit `ca0a9add`) adds `LinkEntry`/`RenderContext.links`,
   `RenderContext.document_path`, `BlockNeeds.links`, Lua block option
@@ -136,8 +142,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-plugin-bases` 40, `milly-plugin-dataview` 2, `aquilum-native`
   `app::tests::plugins` 51, `ui::lint` 4; extras `validate.py` (8 plugins,
   8 themes, 2 presets) and `test_tooling.py` 17; deterministic pack and
-  kernel smoke. Next: E2-E9/E11-E13 or localization BACKLOG §9 (separate
-  decision); latest published release remains 0.5.2 Beta.
+  kernel smoke. Latest published release remains 0.5.2 Beta.
 - Task panel plugin + API v9 (21.12.2026): core API v9 (ADR-0060, commit
   `656b0e73`) adds `TaskEntry`/`RenderContext.tasks`, `BlockNeeds.tasks`, Lua
   `milly.block` needs (`notes`/`dataview`/`tasks`), `ctx.tasks`/`ctx.dataview`,
@@ -152,9 +157,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-plugin-bases` 40, `milly-plugin-dataview` 2, `aquilum-native`
   `app::tests::plugins` 50, `ui::lint` 4; extras `validate.py` (7 plugins,
   8 themes, 2 presets) and `test_tooling.py` 16; deterministic pack and
-  kernel smoke. Followed by `neighbors.panel`/API v10 above; remaining
-  roadmap items are E2-E9 and E11-E13 (or localization BACKLOG §9 as a
-  separate decision); latest published release remains 0.5.2 Beta.
+  kernel smoke. Followed by `neighbors.panel`/API v10 above; latest published
+  release remains 0.5.2 Beta.
 - Chart blocks plugin (21.12.2026): added the external `milly_extras` Lua pack
   `chart.fence` (`32odin/milly-extras` commit `8c9bdc2`): a `chart` fenced block
   renders bar, line and pie charts from CSV, JSON or simple YAML-like data
@@ -163,7 +167,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   input. Validation: `milly-extras` `scripts/validate.py`,
   `scripts/test_tooling.py` 15 and deterministic pack; local `milly-kernel`
   Lua smoke rendered all three chart types and error scenes. The following
-  Markdown task panel is recorded above; remaining roadmap items are E2-E13.
+  Markdown task panel is recorded above.
 - S10 complete - minor core polish (21.12.2026): shortcut capture now shows
   the unfinished chord prefix while modifiers are held (`Ctrl + Alt + …` via
   `WindowEvent::ModifiersChanged` -> `App::capture_shortcut_modifiers`, using

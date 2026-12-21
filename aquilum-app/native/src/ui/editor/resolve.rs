@@ -69,6 +69,7 @@ pub enum Request {
     InboxTag { target: String, tag: String },
     InboxNew { folder: String },
     InboxUndo,
+    CardReview { target: String, rating: String },
     Read { file: std::path::PathBuf, page: Option<std::path::PathBuf> },
     Suggest(Option<Suggestions>),
     Commands { editor: masonry::core::WidgetId, caret: masonry::kurbo::Rect, slash: usize },

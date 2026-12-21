@@ -43,6 +43,7 @@ pub enum Action {
     InboxTag { target: String, tag: String },
     InboxNew { folder: String },
     InboxUndo,
+    CardReview { target: String, rating: String },
 }
 
 pub struct Drawing {

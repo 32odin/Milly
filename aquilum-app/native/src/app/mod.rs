@@ -15,6 +15,7 @@ mod file_menu;
 mod files;
 mod find;
 mod editor_requests;
+mod fsrs;
 mod extensions;
 mod graph_page;
 mod history;

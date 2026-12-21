@@ -354,6 +354,66 @@ fn inbox_triage_actions_tag_move_capture_and_undo() {
 }
 
 #[test]
+fn fsrs_card_review_updates_frontmatter_and_undoes() {
+    use crate::ui::editor::resolve::Request;
+    let mut h = Harness::new();
+    let vault = h.vault_root();
+    std::fs::create_dir_all(vault.join("Cards")).unwrap();
+    let note = h.write_note(
+        "Cards/Go.md",
+        "---\nfsrs: true\ndeck: Spanish\nfront: go\nback: went\n---\n\nBody stays.\n",
+    );
+    h.app.on_editor_request(
+        &mut h.root,
+        Request::CardReview {
+            target: "Cards/Go.md".into(),
+            rating: "good".into(),
+        },
+    );
+    h.settle();
+    let reviewed = std::fs::read_to_string(&note).unwrap();
+    assert!(reviewed.contains("fsrs: true\ndeck: Spanish\nfront: go\nback: went\n"), "{reviewed}");
+    assert!(reviewed.contains("state: review"), "{reviewed}");
+    assert!(reviewed.contains("reps: 1"), "{reviewed}");
+    assert!(reviewed.contains("lapses: 0"), "{reviewed}");
+    assert!(reviewed.contains("last_review: 20"), "{reviewed}");
+    assert!(reviewed.contains("due: 20"), "{reviewed}");
+    assert!(reviewed.ends_with("\n\nBody stays.\n"), "body stays untouched: {reviewed}");
+
+    h.app.on_editor_request(
+        &mut h.root,
+        Request::CardReview {
+            target: "Cards/Go.md".into(),
+            rating: "again".into(),
+        },
+    );
+    h.settle();
+    let again = std::fs::read_to_string(&note).unwrap();
+    assert!(again.contains("state: relearning"), "{again}");
+    assert!(again.contains("reps: 2"), "{again}");
+    assert!(again.contains("lapses: 1"), "{again}");
+
+    h.app.on_editor_request(&mut h.root, Request::InboxUndo);
+    let restored = h.wait_for(|_| std::fs::read_to_string(&note).map(|text| text == reviewed).unwrap_or(false));
+    assert!(restored, "undo restores the previous FSRS schedule");
+
+    let error_note = h.write_note("Cards/Plain.md", "---\ntitle: Plain\n---\n\nno card\n");
+    h.app.on_editor_request(
+        &mut h.root,
+        Request::CardReview {
+            target: "Cards/Plain.md".into(),
+            rating: "good".into(),
+        },
+    );
+    h.settle();
+    assert_eq!(
+        std::fs::read_to_string(&error_note).unwrap(),
+        "---\ntitle: Plain\n---\n\nno card\n",
+        "non-card notes are not modified"
+    );
+}
+
+#[test]
 fn a_quick_note_opens_for_typing_and_is_never_removed_by_the_app() {
     let mut h = Harness::new();
     let a = h.vault.path().join("a.md");

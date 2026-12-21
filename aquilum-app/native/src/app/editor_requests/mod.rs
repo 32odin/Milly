@@ -26,6 +26,7 @@ impl App {
             Request::InboxTag { target, tag } => self.inbox_tag(root, &target, &tag),
             Request::InboxNew { folder } => self.inbox_new(root, &folder),
             Request::InboxUndo => self.inbox_undo(root),
+            Request::CardReview { target, rating } => self.card_review(root, &target, &rating),
             Request::View(image, path) => {
                 let sharp = path.and_then(|p| std::fs::read(p).ok()).and_then(|bytes| crate::images::decode(&bytes));
                 self.open_viewer(root, Viewer::image(sharp.unwrap_or(image)));
