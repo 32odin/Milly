@@ -150,6 +150,8 @@ pub struct Context {
     pub vault_theme: Option<String>,
     /// Binding key currently waiting for a new chord in Settings -> Shortcuts.
     pub shortcut_capture: Option<String>,
+    /// Modifiers currently held while capturing a shortcut, e.g. `Ctrl + Alt`.
+    pub shortcut_pending: Option<String>,
     pub mcp: Option<McpStatus>,
     /// Recent local MCP actions, newest first.
     pub mcp_journal: Vec<McpJournalEntry>,
@@ -189,7 +191,7 @@ pub struct Context {
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), vault_accent: None, vault_themes: Vec::new(), vault_theme: None, shortcut_capture: None, mcp: None, mcp_journal: Vec::new(), vault_safe_mode: false, plugin_journal: Vec::new(), copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
+        Context { workspace: None, scale, home_page: String::new(), vault_accent: None, vault_themes: Vec::new(), vault_theme: None, shortcut_capture: None, shortcut_pending: None, mcp: None, mcp_journal: Vec::new(), vault_safe_mode: false, plugin_journal: Vec::new(), copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
     }
 }
 

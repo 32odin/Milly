@@ -126,6 +126,10 @@ impl App {
             vault_themes,
             vault_theme: self.vault_profile.appearance.theme.clone(),
             shortcut_capture: self.shortcut_capture.clone(),
+            shortcut_pending: self
+                .shortcut_pending
+                .as_ref()
+                .and_then(|modifiers| crate::ui::keymap::modifiers_label(*modifiers)),
             mcp: Some(self.workspace.core.mcp.status()),
             mcp_journal: self.workspace.core.mcp.journal(),
             vault_safe_mode: self.vault_profile.plugins.safe_mode,
@@ -160,6 +164,7 @@ impl App {
     fn present_settings(&mut self, root: &mut RenderRoot, section: Section, listing: bool) {
         let section = self.available_section(section);
         self.shortcut_capture = None;
+        self.shortcut_pending = None;
         self.plugin_scope = if section == Section::BuiltinPlugins { PluginScope::Builtin } else if section == Section::Plugins { PluginScope::default() } else { self.plugin_scope };
         let section = if section == Section::BuiltinPlugins { Section::Plugins } else { section };
         self.plugin_page = None;
@@ -268,6 +273,23 @@ impl App {
         Some(self.finish(root, effect))
     }
 
+    /// Update the pending modifier hint while Settings -> Shortcuts records.
+    pub fn capture_shortcut_modifiers(&mut self, root: &mut RenderRoot, modifiers: &Modifiers) {
+        if self.shortcut_capture.is_some() {
+            self.set_shortcut_pending(root, *modifiers);
+        }
+    }
+
+    fn set_shortcut_pending(&mut self, root: &mut RenderRoot, modifiers: Modifiers) -> bool {
+        let next = keymap::modifiers_label(modifiers).is_some().then_some(modifiers);
+        if self.shortcut_pending == next {
+            return false;
+        }
+        self.shortcut_pending = next;
+        self.refresh_settings(root);
+        true
+    }
+
     /// Capture the next key chord while Settings -> Shortcuts is recording.
     /// Returns `None` when no capture is active so the host handles normally.
     pub fn capture_shortcut_key(&mut self, root: &mut RenderRoot, key: &Key, modifiers: Modifiers) -> Option<Outcome> {
@@ -275,16 +297,19 @@ impl App {
         self.typing = None;
         if matches!(key, Key::Named(masonry::core::keyboard::NamedKey::Escape)) {
             self.shortcut_capture = None;
+            self.shortcut_pending = None;
             self.refresh_settings(root);
             return Some(Outcome::default());
         }
         let Some(chord) = keymap::Chord::from_key(key, modifiers) else {
+            self.set_shortcut_pending(root, modifiers);
             return Some(Outcome::default());
         };
         if let Some(other) = keymap::conflict(&binding, &chord) {
             let action = t(&format!("settings.shortcuts.{}", other.label));
             let keys = chord.label();
             self.notify_info(root, crate::i18n::t_with("settings.shortcuts.conflict", &[("keys", keys.as_str()), ("action", action.as_str())]));
+            self.set_shortcut_pending(root, modifiers);
             return Some(Outcome::default());
         }
         let mut config = self.workspace.core.settings.get_config();
@@ -296,6 +321,7 @@ impl App {
         }
         self.sync_shortcuts();
         self.shortcut_capture = None;
+        self.shortcut_pending = None;
         self.refresh_settings(root);
         Some(Outcome::default())
     }

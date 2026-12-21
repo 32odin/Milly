@@ -206,9 +206,8 @@ pub(super) fn control_widget(row: &Row, bindings: &mut HashMap<WidgetId, Binding
         Control::Secret { saved, available } => secret_input(bindings, setter, *saved, *available),
         Control::Color(hex) => color_input(bindings, setter, hex, &row.label),
         Control::Shortcut { keys, binding, capturing } => {
-            let label = if *capturing { t("settings.shortcuts.capturing") } else { keys.clone() };
             let variant = if *capturing { Variant::Primary } else { Variant::Secondary };
-            let widget = NewWidget::new(TextButton::new(label, variant));
+            let widget = NewWidget::new(TextButton::new(keys.clone(), variant));
             bindings.insert(widget.id(), Binding::Button(Action::ShortcutCapture(binding.clone())));
             widget.erased()
         }

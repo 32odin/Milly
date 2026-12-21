@@ -75,6 +75,7 @@ impl App {
             vault_profile,
             vault_theme,
             shortcut_capture: None,
+            shortcut_pending: None,
             density,
             plugin_registry: milly_kernel::PluginRegistry::new(),
             plugin_host: milly_kernel::KernelHost::default(),

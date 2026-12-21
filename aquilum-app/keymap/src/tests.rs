@@ -366,3 +366,20 @@ fn mac_navigation_chords() {
         "⌘ + ↑"
     );
 }
+
+#[test]
+fn pending_modifier_labels_describe_the_held_chord_prefix() {
+    assert_eq!(super::modifiers_label(Modifiers::empty()), None);
+    let action = command_modifier();
+    assert_eq!(
+        super::modifiers_label(action),
+        Some(super::action_key().to_owned())
+    );
+    let combo = super::modifiers_label(action | Modifiers::ALT | Modifiers::SHIFT).unwrap();
+    assert!(combo.contains(super::action_key()), "{combo}");
+    assert!(combo.contains("Shift"), "{combo}");
+    assert_eq!(
+        super::modifiers_label(Modifiers::SHIFT),
+        Some("Shift".to_owned())
+    );
+}

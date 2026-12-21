@@ -181,13 +181,16 @@ widgets.
   plugin manifests and settings feed these rows; the sidebar lists settings
   pages only for enabled built-ins that actually own one.
 - **Editor options:** Settings -> Editor exposes line numbers, indent guides,
-  inline title, the word/character counter, YAML properties (Visible / Hidden /
-  Source), auto-pairing, spellcheck and double line break plus the existing
-  input switches. Line numbers draw in a left gutter using
+  inline title, the word/character counter, optional reading time, YAML
+  properties (Visible / Hidden / Source), auto-pairing, spellcheck and double
+  line break plus the existing input switches. Line numbers draw in a left gutter using
   `EDITOR_LINE_NUMBER_GAP` and `editor_line_number_color` and shift text, caret
   and hit-testing by the gutter width. The counter is the non-interactive
   `ui::note::Counter` overlay pinned to the bottom-right corner of the note
-  (words · characters, frontmatter excluded, pointer-transparent). YAML
+  (words · characters, frontmatter excluded, pointer-transparent). Enabling
+  reading time appends `~N min read` (200 words per minute, rounded up) to the
+  same overlay; it defaults off and is hidden with the counter on compact
+  screens. YAML
   `visible` keeps the collapsible metadata toggle, `hidden` removes frontmatter
   from live preview and `source` shows the raw YAML block. Double line break
   off collapses empty lines in Markdown preview; on keeps them as vertical
@@ -396,6 +399,12 @@ widgets.
   selection or word under the caret; pressing it inside any existing highlight
   (default, named, custom) removes the highlight. It is listed in Settings ->
   Shortcuts as Highlight / Подсветка.
+- **Shortcut capture:** clicking a Settings -> Shortcuts button switches it to
+  the primary capture button; while modifiers are held it shows the unfinished
+  chord prefix (`Ctrl + Alt + …`, localized), replacing `Press keys…` until a
+  complete key arrives. Escape cancels, a conflicting chord keeps capture active
+  with the standard notice, and modifier changes update the prefix without
+  stealing the next key from capture.
 - Menus with submenus are fully keyboard-navigable: Up/Down moves the active
   list (main menu, or the open submenu once entered), Enter/Right opens a
   submenu or activates the focused color, and Left/Esc backs out of a submenu

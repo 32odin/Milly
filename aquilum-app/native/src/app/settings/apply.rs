@@ -390,6 +390,7 @@ impl App {
             }
             Action::ShortcutCapture(key) => {
                 self.shortcut_capture = Some(key);
+                self.shortcut_pending = None;
                 Effect::Content
             }
             Action::ResetShortcut(key) => {
@@ -418,6 +419,7 @@ impl App {
                 }
                 crate::ui::keymap::set_overrides([]);
                 self.shortcut_capture = None;
+                self.shortcut_pending = None;
                 Effect::Content
             }
             Action::Menu(_) => Effect::None,
@@ -712,6 +714,7 @@ impl App {
                 let progress_changed = before.reading.show_progress != after.reading.show_progress;
                 let note_changed = before.editor.inline_title != after.editor.inline_title
                     || before.editor.show_counter != after.editor.show_counter
+                    || before.editor.show_reading_time != after.editor.show_reading_time
                     || before.editor.yaml_properties != after.editor.yaml_properties;
                 let fonts_changed = before.ui.font != after.ui.font
                     || before.editor.font != after.editor.font

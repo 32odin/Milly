@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **S10 complete - minor core polish (21.12.2026):** shortcut capture shows the
+  unfinished modifier prefix (`Ctrl + Alt + …`) while keys are held and updates
+  on modifier changes; Escape/completion clears it. Settings -> Editor gains an
+  optional **Reading time** switch (default off) that appends `~N min read`
+  (200 words/minute, rounded up) to the existing bottom-right word/character
+  counter, refreshes live and remains hidden with the counter on compact
+  screens. Covered by `milly-keymap` (11), core word-counter (4), native
+  shortcuts/words/display/schema tests and `ui::lint` (4); full
+  `aquilum-health` green; visual gallery unchanged after re-render.
 - **D2 Flatpak and AUR packages (21.12.2026):** the Linux release job now
   builds a `dev.milly.app` Flatpak bundle from the existing `stage/milly`
   binary, desktop entry, metainfo and icons, signs

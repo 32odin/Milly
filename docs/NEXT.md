@@ -5,6 +5,20 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- S10 complete - minor core polish (21.12.2026): shortcut capture now shows
+  the unfinished chord prefix while modifiers are held (`Ctrl + Alt + …` via
+  `WindowEvent::ModifiersChanged` -> `App::capture_shortcut_modifiers`, using
+  new `milly-keymap::modifiers_label`), reverting to `Press keys…` on release
+  and clearing on Escape/completion. Settings -> Editor adds an optional
+  **Reading time** switch (default off); when enabled, `~N min read` (200
+  words/minute, rounded up) is appended to the same bottom-right counter
+  overlay, updates on live edits, and stays hidden with the counter on compact
+  screens. `docs/DESIGN.md` and locales updated. Tests: `milly-keymap` 11,
+  `aquilum-core text::words::tests` 4, `aquilum-native`
+  `app::tests::dialogs::shortcuts` 3, `app::tests::notes::words` 5,
+  `app::tests::notes::display` 4, settings editor schema test, `ui::lint` 4,
+  full `aquilum-health` green; visual gallery re-rendered with no reference
+  changes (reading time defaults off, new setting row below the fold).
 - D2 Flatpak and AUR packages (21.12.2026): added the Flatpak manifest with
   `dev.milly.app` desktop entry, AppStream metainfo and icons, plus the AUR
   `milly-bin` template and renderer (`native/packaging/aur`). The Linux release

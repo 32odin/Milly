@@ -72,6 +72,7 @@ impl App {
         dialog.copied = None;
         dialog.trash_page = 0;
         self.shortcut_capture = None;
+        self.shortcut_pending = None;
         self.plugin_page = None;
         self.plugin_scope = Default::default();
         self.plugin_tab = Default::default();

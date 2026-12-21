@@ -67,6 +67,13 @@ fn editor_display_settings_rebuild_the_note_live() {
     h.app.finish(&mut h.root, effect);
     assert_eq!(h.body_text(), "---\nkind: note\n---\nBody", "source YAML shows the raw block live");
 
+    let effect = h.app.apply(Setter::Config(|c, _| c.editor.show_reading_time = true), Value::Bool(true));
+    h.app.finish(&mut h.root, effect);
+    let counter = h.app.note_ids.as_ref().unwrap().counter.expect("counter");
+    let text = counter.get(&h.root).unwrap().inner().text().to_owned();
+    let reading = crate::i18n::t_with("editor.readingTime", &[("minutes", "1")]);
+    assert!(text.contains(&reading), "reading time shows live: {text}");
+
     let effect = h.app.apply(Setter::Config(|c, _| c.editor.show_counter = false), Value::Bool(false));
     h.app.finish(&mut h.root, effect);
     assert!(h.app.note_ids.as_ref().unwrap().counter.is_none(), "counter hides live");

@@ -223,6 +223,7 @@ pub(super) fn editor(config: &AppConfig) -> Vec<Block> {
                 switch("tableCoordinates", e.table_coordinates, |c, v| c.editor.table_coordinates = flag(v)),
                 switch("inlineTitle", e.inline_title, |c, v| c.editor.inline_title = flag(v)),
                 switch("showCounter", e.show_counter, |c, v| c.editor.show_counter = flag(v)),
+                switch("readingTime", e.show_reading_time, |c, v| c.editor.show_reading_time = flag(v)),
                 yaml,
             ],
         },

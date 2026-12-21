@@ -9,6 +9,24 @@ use masonry::layout::{LenReq, Length};
 use crate::ui::tokens::size;
 use crate::ui::{text, theme};
 
+/// Text shown in the bottom-right counter, optionally with reading time.
+pub fn counter_text(words: usize, chars: usize, reading_minutes: Option<usize>) -> String {
+    let base = crate::i18n::t_with(
+        "editor.wordCharCount",
+        &[("words", &words.to_string()), ("chars", &chars.to_string())],
+    );
+    match reading_minutes.filter(|minutes| *minutes > 0) {
+        Some(minutes) => format!(
+            "{base} · {}",
+            crate::i18n::t_with(
+                "editor.readingTime",
+                &[("minutes", &minutes.to_string())]
+            )
+        ),
+        None => base,
+    }
+}
+
 /// Bottom-right word and character counter drawn over the note page.
 pub struct Counter {
     text: String,

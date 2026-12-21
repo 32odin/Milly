@@ -22,6 +22,7 @@ impl App {
             root.remove_layer(dialog_layer);
         }
         self.shortcut_capture = None;
+        self.shortcut_pending = None;
         self.dictation.watch(false);
     }
 
@@ -195,6 +196,7 @@ impl App {
             || (dialog.is_close(id) && action.downcast_ref::<Pressed>().is_some());
         if closing {
             self.shortcut_capture = None;
+            self.shortcut_pending = None;
             self.dictation.watch(false);
             crate::ui::dialog::close(root, dialog.layer);
             return Outcome::default();

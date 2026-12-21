@@ -93,6 +93,8 @@ pub struct EditorSettings {
     pub inline_title: bool,
     /// Show the word and character counter in the bottom-right corner.
     pub show_counter: bool,
+    /// Show an estimated reading time next to the word counter.
+    pub show_reading_time: bool,
     /// How YAML frontmatter is shown in live preview: `visible`, `hidden` or `source`.
     pub yaml_properties: String,
     /// Keep empty lines between paragraphs as vertical spacing.
@@ -127,6 +129,7 @@ impl Default for EditorSettings {
             line_numbers: false,
             inline_title: true,
             show_counter: true,
+            show_reading_time: false,
             yaml_properties: "visible".to_string(),
             double_line_break: false,
             auto_pairs: true,

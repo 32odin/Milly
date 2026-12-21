@@ -74,6 +74,25 @@ pub fn typing(modifiers: Modifiers) -> bool {
     !action(modifiers) || !MAC && modifiers.alt()
 }
 
+/// Label the modifiers currently held during shortcut capture, e.g.
+/// `Ctrl + Alt`. Returns `None` when no chord modifier is pressed.
+pub fn modifiers_label(modifiers: Modifiers) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    if action(modifiers) {
+        parts.push(action_key().into());
+    }
+    if MAC && modifiers.ctrl() {
+        parts.push("Ctrl".into());
+    }
+    if modifiers.alt() {
+        parts.push(if MAC { "⌥" } else { "Alt" }.into());
+    }
+    if modifiers.shift() {
+        parts.push("Shift".into());
+    }
+    (!parts.is_empty()).then(|| parts.join(" + "))
+}
+
 impl Chord {
     /// Stable text form stored in the user's settings (`action|shift|char:k`).
     pub fn storage(&self) -> String {

@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, HashMap};
 use masonry::core::TextEvent;
 use masonry::core::keyboard::{Code, Key, KeyState, Modifiers};
 
-pub use chord::{Chord, action, action_key, extend, typing};
+pub use chord::{Chord, action, action_key, extend, modifiers_label, typing};
 pub use gesture::Gesture;
 pub use table::{BINDINGS, Binding};
 

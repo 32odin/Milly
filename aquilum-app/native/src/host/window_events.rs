@@ -107,7 +107,12 @@ impl WindowHost {
                 }
                 self.text_event(TextEvent::WindowFocusChange(focused));
             }
-            WindowEvent::ModifiersChanged(m) => self.modifiers = masonry_modifiers(m.state()),
+            WindowEvent::ModifiersChanged(m) => {
+                self.modifiers = masonry_modifiers(m.state());
+                if let Some(root) = &mut self.root {
+                    self.app.capture_shortcut_modifiers(root, &self.modifiers);
+                }
+            }
             WindowEvent::KeyboardInput { event, is_synthetic: false, .. } => self.keyboard(event),
             WindowEvent::Ime(ime) => {
                 let Some(ime) = masonry_ime(ime) else { return };

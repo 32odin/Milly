@@ -44,6 +44,7 @@ fn parts(text: &str) -> RootParts<'_> {
             progress: true,
             words: None,
             chars: 0,
+            reading_minutes: None,
             counter: true,
             counter_lift: 0.0,
             inline_title: true,

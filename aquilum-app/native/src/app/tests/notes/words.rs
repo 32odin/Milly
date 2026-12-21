@@ -54,12 +54,56 @@ fn the_counter_clears_the_vertical_scrollbar() {
 }
 
 #[test]
+fn reading_time_is_shown_next_to_the_counter_only_when_enabled() {
+    let mut h = Harness::new();
+    let note = h.write_note("words.md", "one two three\n");
+    h.open(note);
+    assert_eq!(
+        counter(&h),
+        t_with("editor.wordCharCount", &[("words", "3"), ("chars", "13")]),
+        "reading time is off by default"
+    );
+
+    let mut config = h.app.workspace.core.settings.get_config();
+    config.editor.show_reading_time = true;
+    h.app.workspace.core.settings.update_config(config).unwrap();
+    h.app.render_note(&mut h.root);
+    assert_eq!(
+        counter(&h),
+        format!(
+            "{} · {}",
+            t_with("editor.wordCharCount", &[("words", "3"), ("chars", "13")]),
+            t_with("editor.readingTime", &[("minutes", "1")])
+        )
+    );
+
+    h.replace_body("one two three four\n");
+    h.app.tick(&mut h.root, std::time::Instant::now() + std::time::Duration::from_millis(200));
+    assert_eq!(
+        counter(&h),
+        format!(
+            "{} · {}",
+            t_with("editor.wordCharCount", &[("words", "4"), ("chars", "18")]),
+            t_with("editor.readingTime", &[("minutes", "1")])
+        ),
+        "the live refresh keeps the reading time"
+    );
+}
+
+#[test]
 fn compact_notes_hide_the_counter_without_changing_the_setting() {
     let mut h = super::super::adaptive::at_width(360.0);
     let note = h.write_note("words.md", "one two");
+    let mut config = h.config();
+    config.editor.show_reading_time = true;
+    h.app.workspace.core.settings.update_config(config).unwrap();
     h.open(note);
     assert!(h.config().editor.show_counter, "the saved desktop setting stays enabled");
-    assert!(h.app.note_ids.as_ref().unwrap().counter.is_none(), "compact note pages have no word counter");
+    assert!(h.config().editor.show_reading_time, "the saved reading-time setting stays enabled");
+    assert!(
+        h.app.note_ids.as_ref().unwrap().counter.is_none(),
+        "compact note pages have no word counter or duplicate reading time"
+    );
 }
 
 #[test]

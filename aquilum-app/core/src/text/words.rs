@@ -3,6 +3,14 @@
 //! A word is a run of non-whitespace that contains at least one alphanumeric
 //! character, so Markdown markers such as `#`, `---` or `>` are not words.
 
+/// Average adult reading speed used for the optional reading-time hint.
+pub const READING_WORDS_PER_MINUTE: usize = 200;
+
+/// Estimated reading time in whole minutes, rounded up (0 words -> 0).
+pub fn reading_minutes(words: usize) -> usize {
+    words.div_ceil(READING_WORDS_PER_MINUTE)
+}
+
 #[derive(Default)]
 pub struct Counter {
     in_word: bool,
@@ -63,5 +71,14 @@ mod tests {
     #[test]
     fn punctuation_only_is_empty() {
         assert_eq!(count("--- *** > #"), 0);
+    }
+
+    #[test]
+    fn reading_time_rounds_up_at_two_hundred_words_per_minute() {
+        assert_eq!(super::reading_minutes(0), 0);
+        assert_eq!(super::reading_minutes(1), 1);
+        assert_eq!(super::reading_minutes(200), 1);
+        assert_eq!(super::reading_minutes(201), 2);
+        assert_eq!(super::reading_minutes(1000), 5);
     }
 }

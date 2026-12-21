@@ -129,6 +129,56 @@ fn shortcuts_can_be_captured_persisted_and_reset() {
 }
 
 #[test]
+fn shortcut_capture_shows_the_pending_modifier_chord() {
+    let mut h = Harness::new();
+    h.app.show_settings(&mut h.root, Section::Shortcuts);
+    h.settle();
+    let key = "global/newNote";
+    let button = shortcut_button(&h, key);
+    h.send(button, Pressed);
+    h.settle();
+
+    let modifiers = command_modifier() | Modifiers::ALT;
+    h.app.capture_shortcut_modifiers(&mut h.root, &modifiers);
+    h.settle();
+    let ctx = h.app.settings_context(Section::Shortcuts, None, 0);
+    let prefix = keymap::modifiers_label(modifiers).expect("modifier label");
+    assert_eq!(ctx.shortcut_pending.as_deref(), Some(prefix.as_str()));
+    let expected = crate::i18n::t_with(
+        "settings.shortcuts.capturingChord",
+        &[("keys", &prefix)],
+    );
+    let row = crate::ui::settings::schema::blocks(Section::Shortcuts, &h.config(), &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .find(|row| {
+            matches!(
+                &row.control,
+                Control::Shortcut { binding, capturing: true, keys }
+                    if binding == key && keys == &expected
+            )
+        });
+    assert!(row.is_some(), "the capturing row shows the held chord prefix");
+
+    h.app
+        .capture_shortcut_modifiers(&mut h.root, &Modifiers::empty());
+    h.settle();
+    let ctx = h.app.settings_context(Section::Shortcuts, None, 0);
+    assert_eq!(ctx.shortcut_pending, None);
+    let waiting = crate::ui::settings::schema::blocks(Section::Shortcuts, &h.config(), &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .find(|row| {
+            matches!(
+                &row.control,
+                Control::Shortcut { binding, capturing: true, keys }
+                    if binding == key && keys == &crate::i18n::t("settings.shortcuts.capturing")
+            )
+        });
+    assert!(waiting.is_some(), "releasing modifiers restores the capture hint");
+}
+
+#[test]
 fn shortcut_capture_cancels_on_escape_and_rejects_conflicts() {
     let mut h = Harness::new();
     h.app.show_settings(&mut h.root, Section::Shortcuts);

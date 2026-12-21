@@ -45,6 +45,7 @@ fn editor_settings_expose_switches_for_editor_features() {
         ("settings.editor.tableCoordinates", |c| c.editor.table_coordinates),
         ("settings.editor.inlineTitle", |c| c.editor.inline_title),
         ("settings.editor.showCounter", |c| c.editor.show_counter),
+        ("settings.editor.readingTime", |c| c.editor.show_reading_time),
         ("settings.editor.autoPairs", |c| c.editor.auto_pairs),
         ("settings.editor.spellcheck", |c| c.editor.spellcheck),
         ("settings.editor.doubleLineBreak", |c| c.editor.double_line_break),

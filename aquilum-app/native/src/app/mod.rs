@@ -233,6 +233,7 @@ pub struct App {
     vault_profile: crate::vault_profile::VaultProfile,
     vault_theme: Option<crate::vault_theme::VaultTheme>,
     shortcut_capture: Option<String>,
+    shortcut_pending: Option<masonry::core::keyboard::Modifiers>,
     density: crate::ui::theme::Density,
     plugin_registry: milly_kernel::PluginRegistry,
     plugin_host: milly_kernel::KernelHost,

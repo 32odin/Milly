@@ -16,7 +16,6 @@ use masonry::core::{NewWidget, Widget};
 
 use super::App;
 use crate::frontmatter;
-use crate::i18n::t_with;
 use crate::ui::editor::TextEditor;
 use crate::ui::note::{self, NoteView, TitleField};
 use crate::ui::widgets::{Caption, Slot};
@@ -59,6 +58,12 @@ impl App {
         self.hidden = self.hidden_len();
         let resolver = self.resolver(path.as_deref());
         let config = self.workspace.core.settings.get_config();
+        let words = self.word_count();
+        let chars = self.char_count();
+        let reading_minutes = config
+            .editor
+            .show_reading_time
+            .then(|| aquilum_core::text::words::reading_minutes(words));
         let view = NoteView {
             resolver,
             file_name: &file_name,
@@ -80,8 +85,9 @@ impl App {
             source: self.editor_mode() == crate::ui::editor::Mode::Source,
             reading: self.editor_mode() == crate::ui::editor::Mode::Reading,
             progress: config.reading.show_progress,
-            words: Some(self.word_count()),
-            chars: self.char_count(),
+            words: Some(words),
+            chars,
+            reading_minutes,
             counter: config.editor.show_counter && !self.compact(),
             counter_lift: self.dictation_lift(true),
             inline_title: config.editor.inline_title,
@@ -153,10 +159,17 @@ impl App {
     }
 
     pub(in crate::app) fn refresh_words(&mut self, root: &mut RenderRoot) {
-        let text = t_with(
-            "editor.wordCharCount",
-            &[("words", &self.word_count().to_string()), ("chars", &self.char_count().to_string())],
-        );
+        let words = self.word_count();
+        let chars = self.char_count();
+        let reading_minutes = self
+            .workspace
+            .core
+            .settings
+            .get_config()
+            .editor
+            .show_reading_time
+            .then(|| aquilum_core::text::words::reading_minutes(words));
+        let text = note::counter_text(words, chars, reading_minutes);
         let Some(ids) = &self.note_ids else { return };
         if let Some(counter) = &ids.counter {
             counter.edit(root, |mut counter| note::Counter::set_text(&mut counter, &text));

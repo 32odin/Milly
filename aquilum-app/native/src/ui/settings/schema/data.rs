@@ -117,11 +117,19 @@ pub(super) fn shortcuts(config: &AppConfig, ctx: &Context) -> Vec<Block> {
                 .map(|entry| {
                     let custom = config.ui.shortcuts.contains_key(&entry.key);
                     let capturing = ctx.shortcut_capture.as_deref() == Some(entry.key.as_str());
+                    let keys = if capturing {
+                        match ctx.shortcut_pending.as_deref() {
+                            Some(prefix) => t_with("settings.shortcuts.capturingChord", &[("keys", prefix)]),
+                            None => t("settings.shortcuts.capturing"),
+                        }
+                    } else {
+                        entry.keys
+                    };
                     let mut line = info(
                         t(&format!("settings.shortcuts.{}", entry.label)),
                         None,
                         Control::Shortcut {
-                            keys: entry.keys,
+                            keys,
                             binding: entry.key.clone(),
                             capturing,
                         },

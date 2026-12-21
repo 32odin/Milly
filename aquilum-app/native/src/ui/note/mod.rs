@@ -7,7 +7,7 @@ pub mod page;
 pub mod title;
 
 pub use column::{ch_width, EditorColumn, Margin};
-pub use counter::Counter;
+pub use counter::{Counter, counter_text};
 pub use error::{open_error_page, save_error_banner, OpenErrorIds, SaveErrorIds};
 pub use focus_nav::{
     FOCUS_NAV_OPACITY_DEFAULT, FOCUS_NAV_OPACITY_MAX, FOCUS_NAV_OPACITY_MIN,

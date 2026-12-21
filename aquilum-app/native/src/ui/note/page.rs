@@ -10,11 +10,11 @@ use masonry::properties::{Gap, Padding};
 use masonry::widgets::{ChildAlignment, Flex, SizedBox, ZStack};
 
 use super::column::EditorColumn;
-use super::counter::Counter;
+use super::counter::{Counter, counter_text};
 use super::focus_nav::{self, FocusNav, FocusNavState, OutlineHeading};
 use super::metadata::metadata_widget;
 use super::title::TitleField;
-use crate::i18n::{t, t_with};
+use crate::i18n::t;
 use crate::ui::editor::{Mode, TextEditor};
 use crate::ui::handle::Handle;
 use crate::ui::icons;
@@ -42,6 +42,7 @@ pub struct NoteView<'a> {
     pub progress: bool,
     pub words: Option<usize>,
     pub chars: usize,
+    pub reading_minutes: Option<usize>,
     pub counter: bool,
     pub counter_lift: f64,
     pub inline_title: bool,
@@ -360,10 +361,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         .with(capsule, UnitPoint::BOTTOM);
     let counter = match (view.counter, view.words) {
         (true, Some(words)) => {
-            let text = t_with(
-                "editor.wordCharCount",
-                &[("words", &words.to_string()), ("chars", &view.chars.to_string())],
-            );
+            let text = counter_text(words, view.chars, view.reading_minutes);
             let widget = Counter::new_widget(&text, view.compact, view.counter_lift);
             let handle = Handle::of(&widget);
             stack = stack.with(widget, UnitPoint::BOTTOM_RIGHT);
