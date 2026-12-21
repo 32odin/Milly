@@ -5,6 +5,23 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E2 Today panel + API v11 (21.12.2026): core API v11 (ADR-0062, commit
+  `0c3dc9b8`) adds local `today` (`YYYY-MM-DD`) and `hour` (`0..23`) to
+  `RenderContext`/Lua block contexts and `modified_ms` (Unix epoch ms) to
+  `NoteEntry`/`ctx.notes` from filesystem metadata; native computes local time
+  once per block render and passes it through `RenderInputs`. Added external
+  `milly_extras` pack `today.panel` (commit `a1b6d4b`): `today`/`daily` fence
+  with `@title`, `@name`, `@greeting`, `@daily`, `@recent`, `@tasks`; renders
+  a local-time greeting/date, clickable today's-note card, recent notes sorted
+  by `modified_ms`, and open tasks (today's first) with undoable task hits.
+  Tests: `milly-api` 25, `milly-kernel` 75, `milly-plugin-bases` 40,
+  `milly-plugin-dataview` 2, `milly-plugin-canvas` 8, `milly-plugin-math` 2,
+  `aquilum-native` `app::tests::plugins` 52, `ui::lint` 4; extras
+  `validate.py` (10 plugins, 8 themes, 5 presets), `test_tooling.py` 20,
+  deterministic pack and local kernel smoke. E2 is implemented as a fenced
+  dashboard block (not a full plugin tab/omnibox yet); remaining roadmap items
+  are E3-E9, E11 sentence focus, E12. Latest published release remains 0.5.2
+  Beta.
 - E11 path panel (21.12.2026): added the right-panel **Path** tab (`Mode::Path`,
   key `path`) showing persisted navigation history entries with folder/current
   markers; clicking a row opens the note, and back/forward navigation refreshes

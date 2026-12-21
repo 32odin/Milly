@@ -6,6 +6,17 @@
 
 ## Where we are
 
+- **E2 Today panel + API v11 (21.12.2026):** API v11 (ADR-0062, commit
+  `0c3dc9b8`) exposes local `today`/`hour` to block and base-view renderers
+  and adds `modified_ms` to `NoteEntry` (from filesystem metadata). Native
+  computes local time once per block render. External `milly-extras` pack
+  `today.panel` (commit `a1b6d4b`) renders `today`/`daily` dashboard blocks
+  with greeting/date, today's-note card, recent notes and open tasks using
+  open/task hits. Docs/ADR updated; tests: `milly-api` 25, `milly-kernel` 75,
+  plugin crates (bases 40, dataview 2, canvas 8, math 2), `aquilum-native`
+  `app::tests::plugins` 52, `ui::lint` 4; extras validation (10 plugins,
+  8 themes, 5 presets), tooling tests 20, deterministic pack and kernel smoke.
+  E2 remains a fenced dashboard block rather than a full plugin tab/omnibox.
 - **E11 path panel (21.12.2026):** right panel gains an optional **Path** tab
   (`Mode::Path`, key `path`, hidden by default) listing persisted navigation
   history with relative folder/current markers, clickable note targets and
