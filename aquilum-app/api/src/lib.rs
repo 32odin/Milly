@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 9.
+//! Milly plugin contracts, API version 10.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 9;
+pub const API_VERSION: u32 = 10;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -331,6 +331,25 @@ pub struct TaskEntry {
     pub text: String,
 }
 
+/// Whether a neighbor links to the active note or is linked from it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkDirection {
+    Incoming,
+    Outgoing,
+}
+
+/// One link around the active note (ADR-0061). `path` is vault-relative with
+/// `/` separators when the link resolves; unresolved outgoing targets keep
+/// `path: None` and their raw `target`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LinkEntry {
+    pub direction: LinkDirection,
+    pub path: Option<String>,
+    pub title: String,
+    /// Raw wiki target for outgoing links; empty for incoming backlinks.
+    pub target: String,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum FieldValue {
     Text(String),
@@ -574,6 +593,11 @@ pub struct RenderContext<'a> {
     /// Markdown tasks from the active scope, supplied only to renderers whose
     /// plugin declares `vault_read` and asks for tasks (ADR-0060).
     pub tasks: &'a [TaskEntry],
+    /// Vault-relative path of the active note/document, when saved.
+    pub document_path: Option<&'a str>,
+    /// Incoming and outgoing links of the active note, supplied only to
+    /// renderers that declare `vault_read` and ask for links (ADR-0061).
+    pub links: &'a [LinkEntry],
 }
 
 impl<'a> RenderContext<'a> {
@@ -631,6 +655,14 @@ impl<'a> RenderRequest<'a> {
         self.context.tasks
     }
 
+    pub fn document_path(&self) -> Option<&'a str> {
+        self.context.document_path
+    }
+
+    pub fn links(&self) -> &'a [LinkEntry] {
+        self.context.links
+    }
+
     pub fn base_views(&self) -> &'a dyn BaseViewLookup {
         self.base_views
     }
@@ -681,6 +713,14 @@ impl<'a> BaseViewRequest<'a> {
     pub fn tasks(&self) -> &'a [TaskEntry] {
         self.context.tasks
     }
+
+    pub fn document_path(&self) -> Option<&'a str> {
+        self.context.document_path
+    }
+
+    pub fn links(&self) -> &'a [LinkEntry] {
+        self.context.links
+    }
 }
 
 impl<'a> BaseViewRequest<'a> {
@@ -725,6 +765,8 @@ pub struct BlockNeeds {
     pub dataview: bool,
     /// Provide [`RenderRequest::tasks`] (requires the `vault_read` permission).
     pub tasks: bool,
+    /// Provide [`RenderRequest::links`] (requires the `vault_read` permission).
+    pub links: bool,
 }
 
 /// Plain result of a Dataview query: headers and text cells.
@@ -1012,7 +1054,7 @@ mod tests {
             assert_eq!(request.width(), 100.0);
             assert_eq!(request.font_size(), 14.0);
             assert_eq!(request.measure().measure_text("x", 10.0, None).width, 6.0);
-            assert!(request.notes().is_empty() && request.plugins().is_empty() && request.dataview().is_none() && request.tasks().is_empty());
+            assert!(request.notes().is_empty() && request.plugins().is_empty() && request.dataview().is_none() && request.tasks().is_empty() && request.links().is_empty() && request.document_path().is_none());
             let context = request.context();
             assert_eq!((context.width, context.font_size), (100.0, 14.0));
             Some(Scene::new())
@@ -1028,6 +1070,8 @@ mod tests {
                 plugins: &[],
                 dataview: None,
                 tasks: &[],
+                document_path: None,
+                links: &[],
             },
             base_views: &NoBaseViews,
         };
@@ -1044,6 +1088,12 @@ mod tests {
             done: false,
             text: "Ship tasks".into(),
         }];
+        let links = [LinkEntry {
+            direction: LinkDirection::Incoming,
+            path: Some("Notes/Plan.md".into()),
+            title: "Plan".into(),
+            target: String::new(),
+        }];
         let kind = BaseViewKind::from("demo");
         let base = BaseViewRequest {
             kind: &kind,
@@ -1056,9 +1106,13 @@ mod tests {
                 plugins: &plugins,
                 dataview: None,
                 tasks: &tasks,
+                document_path: Some("Notes/Home.md"),
+                links: &links,
             },
         };
         assert_eq!(base.tasks(), tasks);
+        assert_eq!(base.document_path(), Some("Notes/Home.md"));
+        assert_eq!(base.links(), links);
         assert_eq!(
             base.plugin("milly.calendar").map(|plugin| plugin.version.as_str()),
             Some("0.2.1")
@@ -1078,6 +1132,8 @@ mod tests {
                 plugins: &plugins,
                 dataview: None,
                 tasks: &tasks,
+                document_path: Some("Notes/Home.md"),
+                links: &links,
             },
             base_views: &NoBaseViews,
         };
@@ -1086,6 +1142,8 @@ mod tests {
             [ActivePlugin::new("milly.calendar", "0.2.1")]
         );
         assert_eq!(request.tasks(), tasks);
+        assert_eq!(request.document_path(), Some("Notes/Home.md"));
+        assert_eq!(request.links(), links);
         assert!(request.plugin("missing").is_none());
     }
 

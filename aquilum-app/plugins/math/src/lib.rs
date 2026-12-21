@@ -223,6 +223,8 @@ mod tests {
                 plugins: &[],
                 dataview: None,
                 tasks: &[],
+                document_path: None,
+                links: &[],
             },
             base_views: &milly_api::NoBaseViews,
         }

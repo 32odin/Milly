@@ -49,9 +49,18 @@ pub fn scene(
     drawing
 }
 
-/// Hit ids use `<action>:<payload>`. Fenced blocks only understand task
-/// toggles for now; file-backed plugin views handle their own hit kinds.
+/// Hit ids use `<action>:<payload>`. Fenced blocks understand task toggles
+/// and vault-note opens; file-backed plugin views handle their own hit kinds.
 fn hit_action(id: &str) -> Option<Action> {
+    if let Some(target) = id.strip_prefix("open:") {
+        let target = target.trim();
+        if target.is_empty() || target.starts_with('/') || target.contains("..") {
+            return None;
+        }
+        return Some(Action::Link {
+            target: target.to_owned(),
+        });
+    }
     let rest = id.strip_prefix("task:")?;
     let (target, line) = rest.rsplit_once('|')?;
     let line = line.parse::<usize>().ok()?;
@@ -165,8 +174,12 @@ mod tests {
             id: "open:Notes/Plan.md".into(),
             rect: SceneRect::new(24.0, 4.0, 16.0, 16.0),
         });
+        source.hits.push(HitRegion {
+            id: "open:../escape.md".into(),
+            rect: SceneRect::new(44.0, 4.0, 16.0, 16.0),
+        });
         let drawing = scene(&source, 200.0, &mut |_: &Spec| Layout::default());
-        assert_eq!(drawing.hits.len(), 1);
+        assert_eq!(drawing.hits.len(), 2);
         let (rect, action, _) = &drawing.hits[0];
         assert_eq!(
             *action,
@@ -176,6 +189,12 @@ mod tests {
             }
         );
         assert_eq!(*rect, Rect::new(4.0, 4.0, 20.0, 20.0));
+        assert_eq!(
+            drawing.hits[1].1,
+            Action::Link {
+                target: "Notes/Plan.md".into()
+            }
+        );
         assert!(hit_action("task:Plan.md|0").is_none());
         assert!(hit_action("task:|1").is_none());
     }

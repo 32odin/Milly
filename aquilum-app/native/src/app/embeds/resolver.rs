@@ -176,14 +176,38 @@ impl Resolver for Embeds {
         } else {
             Vec::new()
         };
-        self.0.renderers.render_with_tasks(
+        let document_path = aquilum_core::search::paths::relative_slash_path(
+            &self.0.root,
+            &self.0.document,
+        );
+        let links = if self.0.renderers.needs_links(language) {
+            let backlinks = self
+                .0
+                .core
+                .backlinks(&workspace, &origin)
+                .unwrap_or_default();
+            let outgoing = self
+                .0
+                .core
+                .search
+                .outgoing_links(&workspace, &origin)
+                .unwrap_or_default();
+            milly_kernel::neighbor_links(&self.0.root, &backlinks, &outgoing)
+        } else {
+            Vec::new()
+        };
+        self.0.renderers.render_with_inputs(
             language,
             body,
             width,
             font_size,
-            &notes,
-            dataview.as_ref(),
-            &tasks,
+            milly_kernel::RenderInputs {
+                notes: &notes,
+                dataview: dataview.as_ref(),
+                tasks: &tasks,
+                document_path: Some(&document_path),
+                links: &links,
+            },
         )
     }
 }

@@ -11,6 +11,7 @@ mod dataview;
 mod documents;
 mod editor;
 mod event;
+mod links;
 mod lua;
 mod notes;
 mod renderer;
@@ -26,9 +27,10 @@ pub use dataview::result as dataview_result;
 pub use documents::DocumentQueue;
 pub use editor::{EditorQueue, TextEdit};
 pub use event::EventRegistry;
+pub use links::neighbor_links;
 pub use lua::LuaPlugin;
 pub use notes::scan as scan_notes;
-pub use renderer::RendererRegistry;
+pub use renderer::{RenderInputs, RendererRegistry};
 pub use settings::{PluginSetting, PluginSettingValue, SecretRegistry, SettingsRegistry};
 pub use speech::SpeechQueue;
 pub use tasks::task_entries;
@@ -717,6 +719,7 @@ mod tests {
                     notes: true,
                     dataview: false,
                     tasks: false,
+                    links: false,
                 },
                 Arc::new(|request| {
                     request.notes().first()?;

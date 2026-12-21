@@ -19,10 +19,10 @@ use std::time::{Duration, Instant};
 use milly_api::{
     ActivePlugin, BaseViewRequest, BlockNeeds, Brush, Color, CommandMenu, CommandResult,
     CommandSpec, DataviewResult, EditorApi, Error, Event, EventKind, EventReplace, EventResult,
-    EventViewUpdate, FieldValue, Glyph, GlyphFont, GlyphRun, HitRegion, Host, Manifest, NoteEntry,
-    PathSegment, Placement, Plugin, PluginId, Point, Rect, RenderRequest, Scene, SceneItem,
-    SettingChoice, SettingCondition, SettingSpec, SettingValue, Slot, Stroke, TaskEntry, TextSpan,
-    View, ViewBody, ViewId,
+    EventViewUpdate, FieldValue, Glyph, GlyphFont, GlyphRun, HitRegion, Host, LinkDirection,
+    LinkEntry, Manifest, NoteEntry, PathSegment, Placement, Plugin, PluginId, Point, Rect,
+    RenderRequest, Scene, SceneItem, SettingChoice, SettingCondition, SettingSpec, SettingValue,
+    Slot, Stroke, TaskEntry, TextSpan, View, ViewBody, ViewId,
 };
 use mlua::{Function, HookTriggers, Lua, RegistryKey, Table, Value, VmState};
 
@@ -252,6 +252,7 @@ impl LuaPlugin {
                                 notes: options.get::<Option<bool>>("notes")?.unwrap_or(false),
                                 dataview: options.get::<Option<bool>>("dataview")?.unwrap_or(false),
                                 tasks: options.get::<Option<bool>>("tasks")?.unwrap_or(false),
+                                links: options.get::<Option<bool>>("links")?.unwrap_or(false),
                             }
                         } else {
                             BlockNeeds::default()
@@ -1068,11 +1069,16 @@ fn common_context(
     plugins_slice: &[ActivePlugin],
     tasks_slice: &[TaskEntry],
     dataview: Option<&DataviewResult>,
+    document_path: Option<&str>,
+    links_slice: &[LinkEntry],
 ) -> mlua::Result<Table> {
     let context = lua.create_table()?;
     context.set("body", body)?;
     context.set("width", width)?;
     context.set("font_size", font_size)?;
+    if let Some(document_path) = document_path {
+        context.set("document_path", document_path)?;
+    }
     let notes = lua.create_table()?;
     for (index, note) in notes_slice.iter().enumerate() {
         notes.set(index + 1, note_table(lua, note)?)?;
@@ -1089,6 +1095,24 @@ fn common_context(
         tasks.set(index + 1, row)?;
     }
     context.set("tasks", tasks)?;
+    let links = lua.create_table()?;
+    for (index, link) in links_slice.iter().enumerate() {
+        let row = lua.create_table()?;
+        row.set(
+            "direction",
+            match link.direction {
+                LinkDirection::Incoming => "incoming",
+                LinkDirection::Outgoing => "outgoing",
+            },
+        )?;
+        if let Some(path) = &link.path {
+            row.set("path", path.as_str())?;
+        }
+        row.set("title", link.title.as_str())?;
+        row.set("target", link.target.as_str())?;
+        links.set(index + 1, row)?;
+    }
+    context.set("links", links)?;
     if let Some(dataview) = dataview {
         context.set("dataview", dataview_table(lua, dataview)?)?;
     }
@@ -1142,6 +1166,8 @@ fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> 
         request.plugins(),
         request.tasks(),
         request.dataview(),
+        request.document_path(),
+        request.links(),
     )?;
     context.set("language", request.language)?;
     Ok(context)
@@ -1162,6 +1188,8 @@ fn base_context(lua: &Lua, request: &BaseViewRequest<'_>) -> mlua::Result<Table>
         request.plugins(),
         request.tasks(),
         request.dataview(),
+        request.document_path(),
+        request.links(),
     )?;
     context.set("kind", request.kind.as_str())?;
     Ok(context)
@@ -1550,6 +1578,8 @@ mod tests {
                 plugins: &plugins,
                 dataview: None,
                 tasks: &[],
+                document_path: None,
+                links: &[],
             },
         };
         let scene = host
@@ -1858,7 +1888,7 @@ mod tests {
               } }
             end, { tasks = true })
             "#,
-            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 9\nentry = \"main.lua\"\n[permissions]\nvault_read = true\n",
+            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 10\nentry = \"main.lua\"\n[permissions]\nvault_read = true\n",
         );
         let plugin = LuaPlugin::load(directory.path()).unwrap();
         let manifest = plugin.manifest().clone();
@@ -1906,6 +1936,71 @@ mod tests {
         let mut host = KernelHost::default();
         plugin.activate(&mut host).unwrap();
         assert!(!host.block_renderers().needs_tasks("tasks"));
+    }
+
+    #[test]
+    fn a_pack_requests_links_and_the_document_path_for_its_block_renderer() {
+        let directory = pack_with_manifest(
+            r#"
+            milly.block("neighbors", function(ctx)
+              local first = ctx.links[1]
+              local second = ctx.links[2]
+              return { scene = {
+                { text = (ctx.document_path or "?") .. "|" .. first.direction .. "|" .. first.path .. "|" .. first.title .. "|" .. tostring(second.path) .. "|" .. second.target, x = 0, y = 0, size = 12 },
+                hits = { { id = "open:" .. first.path, x = 0, y = 0, w = 40, h = 16 } },
+              } }
+            end, { links = true })
+            "#,
+            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 10\nentry = \"main.lua\"\n[permissions]\nvault_read = true\n",
+        );
+        let plugin = LuaPlugin::load(directory.path()).unwrap();
+        let manifest = plugin.manifest().clone();
+        let mut registry = crate::PluginRegistry::new();
+        registry.register(manifest, Box::new(plugin)).unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        assert!(host.block_renderers().needs_links("neighbors"));
+
+        let links = [
+            LinkEntry {
+                direction: LinkDirection::Incoming,
+                path: Some("Notes/Source.md".into()),
+                title: "Source".into(),
+                target: String::new(),
+            },
+            LinkEntry {
+                direction: LinkDirection::Outgoing,
+                path: None,
+                title: "Missing".into(),
+                target: "Missing".into(),
+            },
+        ];
+        let scene = host
+            .block_renderers()
+            .render_with_inputs(
+                "neighbors",
+                "",
+                400.0,
+                14.0,
+                crate::RenderInputs {
+                    document_path: Some("Notes/Home.md"),
+                    links: &links,
+                    ..crate::RenderInputs::default()
+                },
+            )
+            .expect("scene");
+        assert!(scene.items.iter().any(|item| matches!(
+            item,
+            SceneItem::Text { spans, .. }
+                if spans.iter().any(|span| span.text == "Notes/Home.md|incoming|Notes/Source.md|Source|nil|Missing")
+        )));
+        assert_eq!(
+            scene.hits,
+            vec![HitRegion {
+                id: "open:Notes/Source.md".into(),
+                rect: Rect::new(0.0, 0.0, 40.0, 16.0),
+            }]
+        );
     }
 
     #[test]

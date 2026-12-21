@@ -1366,6 +1366,76 @@ fn a_lua_task_block_renders_indexed_tasks_and_its_hit_toggles_the_line() {
 }
 
 #[test]
+fn a_lua_neighbors_block_reads_indexed_links_and_open_hit_target_opens() {
+    let mut h = Harness::new();
+    let folder = h.vault_root().join(".milly/plugins/demo.neighbors");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.neighbors\"\nname = \"Neighbor demo\"\nversion = \"0.1.0\"\napi_version = 10\nentry = \"main.lua\"\n[permissions]\nvault_read = true\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.block("neighbors", function(ctx)
+          local link = ctx.links[1]
+          if #ctx.links == 0 or not link.path then
+            return {}
+          end
+          return { scene = {
+            { text = (ctx.document_path or "?") .. "|" .. link.direction .. "|" .. link.path .. "|" .. link.title, x = 0, y = 0, size = 12 },
+            hits = {
+              { id = "open:" .. link.path, x = 0, y = 0, w = 240, h = 20 },
+            },
+          } }
+        end, { links = true, notes = true })
+        "#,
+    )
+    .unwrap();
+    let root = h.vault_root();
+    let source = h.write_note("A.md", "[[B]]\n");
+    let panel = h.write_note("B.md", "```neighbors\n```\n");
+    h.app.install_plugins();
+    let workspace = root.to_string_lossy().into_owned();
+    let origin = panel.to_string_lossy().into_owned();
+    let indexed = h.wait_for(|h| {
+        h.app
+            .workspace
+            .core
+            .backlinks(&workspace, &origin)
+            .is_ok_and(|links| !links.is_empty())
+    });
+    assert!(indexed, "link index did not settle");
+    h.open(panel.clone());
+    let drawn = h.wait_for(|h| {
+        let Some(body) = h.app.note_ids.as_ref().map(|ids| ids.body) else {
+            return false;
+        };
+        h.root
+            .get_widget(body.id())
+            .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+            .map(|editor| editor.inner().scene_drawings())
+            .unwrap_or_default()
+            > 0
+    });
+    assert!(drawn, "Lua neighbors block did not render after links were indexed");
+
+    h.app.on_editor_request(
+        &mut h.root,
+        crate::ui::editor::resolve::Request::Open {
+            target: "A.md".into(),
+            wiki: true,
+            new_tab: false,
+        },
+    );
+    assert!(
+        h.wait_for(|h| h.app.note.as_ref().is_some_and(|note| std::fs::canonicalize(&note.path).ok() == std::fs::canonicalize(&source).ok())),
+        "open hit target did not open the linked note"
+    );
+}
+
+#[test]
 fn a_base_file_opens_as_a_plugin_view() {
     let mut h = Harness::new();
     std::fs::create_dir_all(h.vault.path().join("Books")).unwrap();

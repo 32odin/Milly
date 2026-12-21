@@ -57,6 +57,7 @@ impl Plugin for Bases {
                 notes: true,
                 dataview: false,
                 tasks: false,
+                links: false,
             },
             Arc::new(render),
         );
@@ -175,6 +176,8 @@ mod tests {
                 plugins: &[],
                 dataview: None,
                 tasks: &[],
+                document_path: None,
+                links: &[],
             },
             base_views,
         }
@@ -233,6 +236,8 @@ mod tests {
                 plugins: &[],
                 dataview: None,
                 tasks: &[],
+                document_path: None,
+                links: &[],
             },
             base_views: &NoBaseViews,
         };
@@ -296,6 +301,8 @@ mod tests {
                 plugins: &plugins,
                 dataview: None,
                 tasks: &[],
+                document_path: None,
+                links: &[],
             },
             base_views: &NoBaseViews,
         };
@@ -359,6 +366,8 @@ mod tests {
                 plugins: &[],
                 dataview: None,
                 tasks: &[],
+                document_path: None,
+                links: &[],
             },
             base_views: &NoBaseViews,
         };

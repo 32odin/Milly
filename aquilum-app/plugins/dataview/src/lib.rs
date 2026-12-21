@@ -36,6 +36,7 @@ impl Plugin for Dataview {
                 notes: false,
                 dataview: true,
                 tasks: false,
+                links: false,
             },
             Arc::new(render),
         );
@@ -74,6 +75,8 @@ mod tests {
                 plugins: &[],
                 dataview: Some(result),
                 tasks: &[],
+                document_path: None,
+                links: &[],
             },
             base_views: &milly_api::NoBaseViews,
         }
@@ -107,6 +110,8 @@ mod tests {
                 plugins: &[],
                 dataview: None,
                 tasks: &[],
+                document_path: None,
+                links: &[],
             },
             base_views: &milly_api::NoBaseViews,
         };

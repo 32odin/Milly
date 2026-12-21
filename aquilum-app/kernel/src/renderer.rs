@@ -2,8 +2,9 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use milly_api::{
-    ActivePlugin, Approximate, BlockNeeds, BlockRender, DataviewResult, NoteEntry, Permissions,
-    RenderContext, RenderRequest, RendererRegistrar, Scene, Subscription, TaskEntry, TextMeasure,
+    ActivePlugin, Approximate, BlockNeeds, BlockRender, DataviewResult, LinkEntry, NoteEntry,
+    Permissions, RenderContext, RenderRequest, RendererRegistrar, Scene, Subscription, TaskEntry,
+    TextMeasure,
 };
 
 use crate::base_views::BaseViewRegistry;
@@ -21,7 +22,18 @@ struct Entry {
     needs_notes: bool,
     needs_dataview: bool,
     needs_tasks: bool,
+    needs_links: bool,
     subscription: Subscription,
+}
+
+/// Extra host data passed to block renderers (ADR-0060, ADR-0061).
+#[derive(Clone, Copy, Default)]
+pub struct RenderInputs<'a> {
+    pub notes: &'a [NoteEntry],
+    pub dataview: Option<&'a DataviewResult>,
+    pub tasks: &'a [TaskEntry],
+    pub document_path: Option<&'a str>,
+    pub links: &'a [LinkEntry],
 }
 
 struct Inner {
@@ -68,6 +80,20 @@ impl RendererRegistry {
                     .blocks
                     .get(&normalize(language))
                     .is_some_and(|entry| entry.needs_tasks)
+            })
+            .unwrap_or(false)
+    }
+
+    /// Whether the renderer asked for active-note links and may read the
+    /// vault (ADR-0061).
+    pub fn needs_links(&self, language: &str) -> bool {
+        self.inner
+            .lock()
+            .map(|inner| {
+                inner
+                    .blocks
+                    .get(&normalize(language))
+                    .is_some_and(|entry| entry.needs_links)
             })
             .unwrap_or(false)
     }
@@ -155,6 +181,29 @@ impl RendererRegistry {
         dataview: Option<&DataviewResult>,
         tasks: &[TaskEntry],
     ) -> Option<Scene> {
+        self.render_with_inputs(
+            language,
+            body,
+            width,
+            font_size,
+            RenderInputs {
+                notes,
+                dataview,
+                tasks,
+                ..RenderInputs::default()
+            },
+        )
+    }
+
+    /// Render a block with the full set of host data a renderer may request.
+    pub fn render_with_inputs(
+        &self,
+        language: &str,
+        body: &str,
+        width: f64,
+        font_size: f32,
+        inputs: RenderInputs<'_>,
+    ) -> Option<Scene> {
         let (render, measure, plugins, base_views) = {
             let inner = self.inner.lock().ok()?;
             (
@@ -171,10 +220,12 @@ impl RendererRegistry {
                 width,
                 font_size,
                 measure: &*measure,
-                notes,
+                notes: inputs.notes,
                 plugins: &plugins,
-                dataview,
-                tasks,
+                dataview: inputs.dataview,
+                tasks: inputs.tasks,
+                document_path: inputs.document_path,
+                links: inputs.links,
             },
             base_views: &base_views,
         })
@@ -198,6 +249,7 @@ impl RendererRegistrar for RendererRegistry {
         let needs_notes = needs.notes && inner.permissions.vault_read;
         let needs_dataview = needs.dataview && inner.permissions.vault_read;
         let needs_tasks = needs.tasks && inner.permissions.vault_read;
+        let needs_links = needs.links && inner.permissions.vault_read;
         inner.blocks.insert(
             normalize(&language),
             Entry {
@@ -205,6 +257,7 @@ impl RendererRegistrar for RendererRegistry {
                 needs_notes,
                 needs_dataview,
                 needs_tasks,
+                needs_links,
                 subscription,
             },
         );

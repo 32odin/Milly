@@ -78,6 +78,8 @@ mod tests {
                 plugins: &[],
                 dataview: None,
                 tasks: &[],
+                document_path: None,
+                links: &[],
             },
         }
     }

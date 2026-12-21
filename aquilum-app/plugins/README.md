@@ -24,7 +24,9 @@ and is registered once in `native/src/app/init.rs`.
    the notes arrive in `RenderRequest::notes` (Bases uses this). For Dataview
    set `BlockNeeds { dataview: true, .. }` and read `RenderRequest::dataview`;
    task panels set `BlockNeeds { tasks: true, .. }` and read
-   `RenderRequest::tasks` (ADR-0060).
+   `RenderRequest::tasks` (ADR-0060); neighbor panels set
+   `BlockNeeds { links: true, .. }` and read `RenderRequest::links` and
+   `RenderRequest::document_path` (ADR-0061).
 7. Add the crate to `[workspace].members` in `aquilum-app/Cargo.toml`.
 8. Register it in `native/src/plugins.rs`:
 
