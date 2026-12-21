@@ -3,6 +3,7 @@ use super::*;
 mod cloud_vaults;
 mod figures;
 mod footnotes;
+mod git;
 mod history;
 mod links;
 mod outline;

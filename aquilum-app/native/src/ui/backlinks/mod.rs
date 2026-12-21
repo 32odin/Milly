@@ -1,18 +1,22 @@
+mod git;
 mod history;
 mod list;
 mod panel;
 mod properties;
 mod version;
 
-use masonry::core::{NewWidget, PropertySet};
+use masonry::core::{NewWidget, PropertySet, Widget};
 use masonry::layout::Length;
+use masonry::properties::types::CrossAxisAlignment;
 use masonry::properties::{Gap, Padding};
 use masonry::widgets::Flex;
 
+use super::scroll::ScrollArea;
 use super::text::{self, TextRole};
 use super::tokens::size;
-use super::widgets::Label;
+use super::widgets::{Label, spaced};
 
+pub use git::{GitAction, GitBody, GitModel, git_body};
 pub use history::{HistoryBody, HistoryRow, history_body};
 pub use list::{Body, body};
 pub use panel::{Panel, panel};
@@ -39,6 +43,14 @@ fn bar_padding(left: f64) -> PropertySet {
         left: Length::px(left),
         right: Length::px(left),
     })
+}
+
+fn scrolled_column(list: Flex) -> NewWidget<dyn Widget> {
+    let list = spaced(list, size::SPACE_2, size::SPACE_8);
+    let body = Flex::column()
+        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+        .with(NewWidget::new(ScrollArea::new(list)), 1.0);
+    NewWidget::new(body).erased()
 }
 
 fn heading_row(row: Flex) -> NewWidget<Flex> {

@@ -59,6 +59,12 @@ impl App {
 
     pub(super) fn panel_modes(&self) -> Vec<Mode> {
         let mut modes = Mode::visible(&self.workspace.core.settings.get_config());
+        if !self.plugin_enabled("milly.git") {
+            modes.retain(|mode| *mode != Mode::Git);
+        } else if !modes.contains(&Mode::Git) {
+            modes.push(Mode::Git);
+            modes.sort_by_key(|mode| Mode::ALL.iter().position(|item| item == mode).unwrap_or(usize::MAX));
+        }
         if self.panel_methods().is_empty() {
             modes.retain(|mode| *mode != Mode::Analysis);
         }
@@ -109,6 +115,13 @@ impl App {
         if self.panel_mode() == Mode::Path {
             self.listing = Some(self.path_listing());
             self.panel_loading = false;
+            self.render_panel(root);
+            return;
+        }
+        if self.panel_mode() == Mode::Git {
+            if self.panel_visible() {
+                self.load_git_panel();
+            }
             self.render_panel(root);
             return;
         }
@@ -178,6 +191,10 @@ impl App {
             self.render_properties(root);
             return;
         }
+        if mode == Mode::Git {
+            self.render_git_panel(root);
+            return;
+        }
         let Some(chrome) = &self.chrome else { return };
         let (body, bindings) = backlinks::body(mode, &self.panel_methods(), self.panel_method(), self.listing.as_ref(), self.panel_loading);
         chrome.panel_parts.body.edit(root, |mut slot| Slot::set_child(&mut slot, body));
@@ -229,22 +246,44 @@ impl App {
                 self.request_panel(root);
                 return Some(Outcome::default());
             }
-            if let Some(&(_, method)) = self.panel_body.as_ref()?.chips.iter().find(|(chip, _)| *chip == id) {
+            if let Some((_, method)) = self
+                .panel_body
+                .as_ref()
+                .and_then(|body| body.chips.iter().find(|(chip, _)| *chip == id).copied())
+            {
                 self.interface.set_analysis_method(method.key());
                 self.request_panel(root);
                 return Some(Outcome::default());
             }
             let edit = self
                 .panel_body
-                .as_ref()?
-                .converts
-                .iter()
-                .find(|(widget, _)| *widget == id)
-                .map(|(_, edit)| edit.clone());
+                .as_ref()
+                .and_then(|body| body.converts.iter().find(|(widget, _)| *widget == id).map(|(_, edit)| edit.clone()));
             if let Some(edit) = edit {
                 self.convert_mention(root, edit);
                 return Some(Outcome::default());
             }
+            if self.panel_mode() == Mode::Git
+                && let Some(git_action) = self
+                    .git_body
+                    .as_ref()
+                    .and_then(|body| body.actions.iter().find(|(widget, _)| *widget == id).map(|(_, action)| *action))
+            {
+                self.on_git_action(root, git_action);
+                return Some(Outcome::default());
+            }
+        }
+        if let Some(ItemAction::Open { new_tab }) = action.downcast_ref::<ItemAction>()
+            && self.panel_mode() == Mode::Git
+        {
+            let path = self
+                .git_body
+                .as_ref()
+                .and_then(|body| body.rows.iter().find(|(widget, _)| *widget == id).map(|(_, path)| path.clone()));
+            if let Some(path) = path {
+                return Some(self.open_git_row(root, path, *new_tab));
+            }
+            return Some(Outcome::default());
         }
         if let Some(ItemAction::Open { new_tab }) = action.downcast_ref::<ItemAction>()
             && let Some((_, target, _)) = self.panel_body.as_ref()?.items.iter().find(|(item, _, _)| *item == id)

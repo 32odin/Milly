@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **E6 Git right-sidebar tab (22.12.2026):** enabling the optional `milly.git`
+  plugin adds a right-sidebar **Git** tab with branch/status, clickable changed
+  files, recent commits and explicit Stage note/Stage all/Commit/Pull/Push/
+  Refresh actions backed by the existing plugin commands and journal; commit
+  requires staged changes and `git.message`. Tests: `aquilum-native`
+  `panels::git` 2.
 - **E8 semantic search settings (22.12.2026):** Settings -> Data -> Local
   semantic search shows model/index status and sizes, offers a native file
   picker for `model.json`, background index rebuild/remove with busy state and

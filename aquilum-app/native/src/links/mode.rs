@@ -13,10 +13,11 @@ pub enum Mode {
     Bookmarks,
     Tags,
     Figures,
+    Git,
 }
 
 impl Mode {
-    pub const ALL: [Mode; 11] = [
+    pub const ALL: [Mode; 12] = [
         Mode::Properties,
         Mode::Outline,
         Mode::Footnotes,
@@ -28,6 +29,7 @@ impl Mode {
         Mode::Path,
         Mode::Bookmarks,
         Mode::Tags,
+        Mode::Git,
     ];
 
     pub fn key(self) -> &'static str {
@@ -43,6 +45,7 @@ impl Mode {
             Mode::Bookmarks => "bookmarks",
             Mode::Tags => "tags",
             Mode::Figures => "figures",
+            Mode::Git => "git",
         }
     }
 
@@ -63,6 +66,7 @@ impl Mode {
             Mode::Bookmarks => "bookmarksTab",
             Mode::Tags => "tagsTab",
             Mode::Figures => "figuresTab",
+            Mode::Git => "gitTab",
         };
         t(&format!("{}.{key}", if self == Mode::Analysis { "analysis" } else { "backlinks" }))
     }

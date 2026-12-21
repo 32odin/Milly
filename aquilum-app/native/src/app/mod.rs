@@ -16,6 +16,7 @@ mod files;
 mod find;
 mod editor_requests;
 mod fsrs;
+mod git_panel;
 mod extensions;
 mod graph_page;
 mod history;
@@ -77,7 +78,7 @@ use crate::ui::{self, Chrome, ROOT_TAG};
 use crate::file_ops;
 use crate::interface::{Interface, SCALE_STEP};
 use crate::links::Listing;
-use crate::ui::backlinks::{Body, HistoryBody, VersionView};
+use crate::ui::backlinks::{Body, GitBody, HistoryBody, VersionView};
 use crate::ui::titlebar::WindowButton;
 use crate::note::Note;
 use crate::session::Session;
@@ -282,6 +283,8 @@ pub struct App {
     resizing: Option<(crate::interface::Side, f64, f64)>,
     history: Option<history::HistoryState>,
     history_body: Option<HistoryBody>,
+    git_panel: Option<git_panel::GitPanelState>,
+    git_body: Option<GitBody>,
     opened_versions: HashMap<Uuid, crate::history::Version>,
     version_view: Option<VersionView>,
     version_notice: Option<String>,

@@ -38,6 +38,7 @@ pub fn panel(mode: Mode, has_analysis: bool, width: f64, open: bool, from: bool,
             Mode::Path => icons::ARROW_RIGHT,
             Mode::Bookmarks => icons::STAR,
             Mode::Tags => icons::TAG,
+            Mode::Git => icons::WORKFLOW,
         };
         let button = NewWidget::new(IconButton::mode(icon, item.label(), item == mode));
         modes.push((Handle::of(&button), item));

@@ -349,6 +349,24 @@ impl App {
         id: &str,
         target: Option<&Path>,
     ) -> Outcome {
+        self.run_plugin_command_at_with(root, id, target, false)
+    }
+
+    pub(in crate::app) fn run_plugin_command_feedback(
+        &mut self,
+        root: &mut RenderRoot,
+        id: &str,
+    ) -> Outcome {
+        self.run_plugin_command_at_with(root, id, None, true)
+    }
+
+    fn run_plugin_command_at_with(
+        &mut self,
+        root: &mut RenderRoot,
+        id: &str,
+        target: Option<&Path>,
+        feedback: bool,
+    ) -> Outcome {
         let id = id.to_owned();
         let path = match target {
             Some(path) => Some(path.display().to_string()),
@@ -390,6 +408,9 @@ impl App {
             Ok(done) => {
                 if let Some(message) = done.message {
                     report!("{message}");
+                    if feedback {
+                        self.notify_info(root, message);
+                    }
                 }
                 if let Some(relative) = done.open
                     && let Some(scope) = self.plugin_host.vault_root()
@@ -407,7 +428,12 @@ impl App {
                     self.open_plugin_scene(root, scene);
                 }
             }
-            Err(error) => report!("команда {id} не выполнена: {error}"),
+            Err(error) => {
+                report!("команда {id} не выполнена: {error}");
+                if feedback {
+                    self.fail(root, error);
+                }
+            }
         }
         Outcome::default()
     }

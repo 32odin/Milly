@@ -163,6 +163,7 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     let visible = crate::links::Mode::visible(config);
     let panel_rows = crate::links::Mode::ALL
         .into_iter()
+        .filter(|mode| *mode != crate::links::Mode::Git)
         .map(|mode| {
             bound(
                 mode.label(),

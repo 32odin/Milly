@@ -25,6 +25,23 @@ never commits on save, and never runs Git without an explicit command
 invocation. The `Git: status panel` output includes conflicts from porcelain
 status; resolve them in your normal Git workflow.
 
+## Right-sidebar Git tab
+
+Enabling the Git plugin adds a **Git** tab to the right sidebar (it disappears
+again when the plugin is disabled and needs no panel-tab setting):
+
+- Branch/status summary with changed paths; clicking an existing file opens it
+  (Markdown/text/base/canvas in a tab, other files in the system app).
+- Recent commits with short hash, date, author and subject.
+- Explicit actions: **Stage note** (when the active note is changed),
+  **Stage all** (when there are changes), **Commit** (only with staged changes
+  and a non-empty `git.message` setting; otherwise a hint explains the
+  setting), **Pull**, **Push** and **Refresh**.
+- Actions invoke the same `milly.git` plugin commands as the note menu, so
+  they go through the `git` permission and `git-journal.jsonl`; panel reads
+  (`status`, `history`) are journaled too. Loading the tab never stages,
+  commits or contacts remotes by itself.
+
 ## Safety and audit
 
 - `aquilum-core::git` invokes the user's `git` executable with `-C <vault>`
@@ -46,3 +63,4 @@ status; resolve them in your normal Git workflow.
 - `cargo test -p milly-plugin-git`
 - `cargo test -p milly-kernel --lib git_operations`
 - `cargo test -p aquilum-native --lib git_panel_is_opt_in`
+- `cargo test -p aquilum-native --lib panels::git`

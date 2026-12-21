@@ -5,6 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E6 Git right-sidebar tab (22.12.2026): enabling `milly.git` now adds a
+  **Git** tab to the right sidebar (hidden when the plugin is off; no panel
+  setting needed). It shows branch/status, clickable changed files, recent
+  commits, staged/message hints, and explicit Stage note / Stage all / Commit
+  / Pull / Push / Refresh actions that run through the existing Git plugin
+  commands, permission and journal; panel `status`/`history` reads are
+  journaled too. Empty/non-repository states explain the error; commits
+  require staged changes and `git.message`, and loading the tab never mutates
+  a repository. Docs: `docs/GIT.md`. Tests: `aquilum-native`
+  `panels::git` 2.
 - E8 semantic settings (22.12.2026): **Settings -> Data -> Local semantic
   search** manages the optional local model/index: model status with file
   size, `Choose model.json…` through the native file picker, background index

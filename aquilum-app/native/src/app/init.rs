@@ -109,6 +109,8 @@ impl App {
             resizing: None,
             history: None,
             history_body: None,
+            git_panel: None,
+            git_body: None,
             opened_versions: HashMap::new(),
             version_view: None,
             version_notice: None,

@@ -4,14 +4,13 @@ use masonry::properties::types::CrossAxisAlignment;
 use masonry::properties::{CornerRadius, Padding};
 use masonry::widgets::Flex;
 
-use super::{bar_padding, heading_label, heading_row, muted, notice};
+use super::{bar_padding, heading_label, heading_row, muted, notice, scrolled_column};
 use crate::i18n::t;
 use crate::ui::editor::{TextEditor, rename_editor};
 use crate::ui::handle::Handle;
-use crate::ui::scroll::ScrollArea;
 use crate::ui::style;
 use crate::ui::tokens::size;
-use crate::ui::widgets::{DocumentItem, TextButton, Variant, spaced};
+use crate::ui::widgets::{DocumentItem, TextButton, Variant};
 
 pub struct HistoryRow {
     pub label: String,
@@ -72,7 +71,5 @@ pub fn history_body(current_selected: bool, days: Vec<(String, Vec<(usize, Histo
         more_id = Some(button.id());
         list = list.with_fixed(NewWidget::new(Flex::row().with_fixed(button)));
     }
-    let list = spaced(list, size::SPACE_2, size::SPACE_8);
-    let body = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with(NewWidget::new(ScrollArea::new(list)), 1.0);
-    (NewWidget::new(body).erased(), HistoryBody { current: current_id, rows, more: more_id, rename })
+    (scrolled_column(list), HistoryBody { current: current_id, rows, more: more_id, rename })
 }

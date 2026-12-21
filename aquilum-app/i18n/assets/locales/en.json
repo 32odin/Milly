@@ -219,6 +219,7 @@
     "tagsTitle": "Tags in this scope",
     "tagsEmpty": "No tags in this scope",
     "figuresTab": "Figures",
+    "gitTab": "Git",
     "figuresTitle": "Figures in this note",
     "figuresEmpty": "No figures in this note",
     "footnotesTab": "Footnotes",
@@ -273,6 +274,27 @@
   "outline": {
     "empty": "No headings in this note",
     "limited": "Showing the first {{count}} headings"
+  },
+  "git": {
+    "title": "Git",
+    "branch": "On branch {{branch}}",
+    "branchUnknown": "No branch",
+    "clean": "Working tree clean",
+    "changed": "Changed files",
+    "conflict": "conflict",
+    "history": "Recent commits",
+    "noCommits": "No commits yet",
+    "loading": "Reading the Git repository",
+    "noVault": "Open a knowledge base to use Git",
+    "statusError": "Git status is unavailable: {{reason}}",
+    "historyError": "Git history is unavailable: {{reason}}",
+    "stageActive": "Stage note",
+    "stageAll": "Stage all",
+    "commit": "Commit",
+    "commitHint": "Set the commit message in the Git plugin settings to commit staged changes.",
+    "pull": "Pull",
+    "push": "Push",
+    "refresh": "Refresh"
   },
   "history": {
     "title": "History",
