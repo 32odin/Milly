@@ -1019,6 +1019,7 @@ mod tests {
                     value,
                 })
                 .collect(),
+            modified_ms: 0,
         }
     }
 

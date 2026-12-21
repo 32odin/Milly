@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 10.
+//! Milly plugin contracts, API version 11.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 10;
+pub const API_VERSION: u32 = 11;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -310,6 +310,8 @@ pub struct NoteEntry {
     /// File stem, without the extension.
     pub title: String,
     pub fields: Vec<NoteField>,
+    /// Last modification time in Unix epoch milliseconds; `0` when unknown.
+    pub modified_ms: u64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -598,6 +600,10 @@ pub struct RenderContext<'a> {
     /// Incoming and outgoing links of the active note, supplied only to
     /// renderers that declare `vault_read` and ask for links (ADR-0061).
     pub links: &'a [LinkEntry],
+    /// Local date in `YYYY-MM-DD` form for dashboard renderers (ADR-0062).
+    pub today: &'a str,
+    /// Local hour in `0..=23` for greeting/dashboard renderers (ADR-0062).
+    pub hour: u8,
 }
 
 impl<'a> RenderContext<'a> {
@@ -663,6 +669,14 @@ impl<'a> RenderRequest<'a> {
         self.context.links
     }
 
+    pub fn today(&self) -> &'a str {
+        self.context.today
+    }
+
+    pub fn hour(&self) -> u8 {
+        self.context.hour
+    }
+
     pub fn base_views(&self) -> &'a dyn BaseViewLookup {
         self.base_views
     }
@@ -720,6 +734,14 @@ impl<'a> BaseViewRequest<'a> {
 
     pub fn links(&self) -> &'a [LinkEntry] {
         self.context.links
+    }
+
+    pub fn today(&self) -> &'a str {
+        self.context.today
+    }
+
+    pub fn hour(&self) -> u8 {
+        self.context.hour
     }
 }
 
@@ -1055,6 +1077,7 @@ mod tests {
             assert_eq!(request.font_size(), 14.0);
             assert_eq!(request.measure().measure_text("x", 10.0, None).width, 6.0);
             assert!(request.notes().is_empty() && request.plugins().is_empty() && request.dataview().is_none() && request.tasks().is_empty() && request.links().is_empty() && request.document_path().is_none());
+            assert!(request.today().is_empty() && request.hour() == 0);
             let context = request.context();
             assert_eq!((context.width, context.font_size), (100.0, 14.0));
             Some(Scene::new())
@@ -1072,6 +1095,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
             base_views: &NoBaseViews,
         };
@@ -1108,11 +1133,15 @@ mod tests {
                 tasks: &tasks,
                 document_path: Some("Notes/Home.md"),
                 links: &links,
+                today: "2026-12-21",
+                hour: 9,
             },
         };
         assert_eq!(base.tasks(), tasks);
         assert_eq!(base.document_path(), Some("Notes/Home.md"));
         assert_eq!(base.links(), links);
+        assert_eq!(base.today(), "2026-12-21");
+        assert_eq!(base.hour(), 9);
         assert_eq!(
             base.plugin("milly.calendar").map(|plugin| plugin.version.as_str()),
             Some("0.2.1")
@@ -1134,6 +1163,8 @@ mod tests {
                 tasks: &tasks,
                 document_path: Some("Notes/Home.md"),
                 links: &links,
+                today: "2026-12-21",
+                hour: 9,
             },
             base_views: &NoBaseViews,
         };
@@ -1144,6 +1175,8 @@ mod tests {
         assert_eq!(request.tasks(), tasks);
         assert_eq!(request.document_path(), Some("Notes/Home.md"));
         assert_eq!(request.links(), links);
+        assert_eq!(request.today(), "2026-12-21");
+        assert_eq!(request.hour(), 9);
         assert!(request.plugin("missing").is_none());
     }
 

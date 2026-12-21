@@ -1366,6 +1366,49 @@ fn a_lua_task_block_renders_indexed_tasks_and_its_hit_toggles_the_line() {
 }
 
 #[test]
+fn a_lua_today_block_receives_the_clock_and_note_mtime() {
+    let mut h = Harness::new();
+    let folder = h.vault_root().join(".milly/plugins/demo.today");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.today\"\nname = \"Today demo\"\nversion = \"0.1.0\"\napi_version = 11\nentry = \"main.lua\"\n[permissions]\nvault_read = true\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.block("today", function(ctx)
+          local note = ctx.notes[1]
+          if not ctx.today or #ctx.today < 8 or type(ctx.hour) ~= "number" then
+            return {}
+          end
+          if not note or (note.modified_ms or 0) <= 0 then
+            return {}
+          end
+          return { scene = { { text = ctx.today .. ":" .. note.modified_ms, x = 0, y = 0, size = 12 } } }
+        end, { notes = true })
+        "#,
+    )
+    .unwrap();
+    h.app.install_plugins();
+    let note = h.write_note("Today.md", "```today\n```\n");
+    h.open(note);
+    let drawn = h.wait_for(|h| {
+        let Some(body) = h.app.note_ids.as_ref().map(|ids| ids.body) else {
+            return false;
+        };
+        h.root
+            .get_widget(body.id())
+            .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+            .map(|editor| editor.inner().scene_drawings())
+            .unwrap_or_default()
+            > 0
+    });
+    assert!(drawn, "Lua today block did not receive the local clock and note mtime");
+}
+
+#[test]
 fn a_lua_neighbors_block_reads_indexed_links_and_open_hit_target_opens() {
     let mut h = Harness::new();
     let folder = h.vault_root().join(".milly/plugins/demo.neighbors");

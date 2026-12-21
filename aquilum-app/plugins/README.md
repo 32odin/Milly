@@ -26,7 +26,8 @@ and is registered once in `native/src/app/init.rs`.
    task panels set `BlockNeeds { tasks: true, .. }` and read
    `RenderRequest::tasks` (ADR-0060); neighbor panels set
    `BlockNeeds { links: true, .. }` and read `RenderRequest::links` and
-   `RenderRequest::document_path` (ADR-0061).
+   `RenderRequest::document_path` (ADR-0061). Renderers also receive local
+   `today`/`hour` and note `modified_ms` (ADR-0062).
 7. Add the crate to `[workspace].members` in `aquilum-app/Cargo.toml`.
 8. Register it in `native/src/plugins.rs`:
 

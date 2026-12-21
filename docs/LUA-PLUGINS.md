@@ -62,8 +62,10 @@ contexts are unchanged. API version 9 adds indexed Markdown tasks to
 `ctx.dataview` and clickable scene `hits` (ADR-0060). API version 10 adds
 active-note `document_path` and incoming/outgoing `links` (`BlockNeeds.links`,
 Lua `links = true`, `ctx.document_path`, `ctx.links`) plus `open:` hits in
-fenced blocks (ADR-0061). Manifests with older `api_version` values keep
-loading.
+fenced blocks (ADR-0061). API version 11 adds local clock fields
+(`ctx.today`, `ctx.hour` in block/base contexts) and `modified_ms` on
+`ctx.notes` entries for date-aware dashboards (ADR-0062). Manifests with older
+`api_version` values keep loading.
 
 ## `main.lua`
 
@@ -255,8 +257,8 @@ end)
 ```
 
 Block context: `language`, `body`, `width`, `font_size`, `notes`, `tasks`,
-`links`, `plugins`, `plugin_versions`, `document_path` and, when requested,
-`dataview`. The manifest needs no extra permission for a renderer unless it
+`links`, `plugins`, `plugin_versions`, `document_path`, `today` (`YYYY-MM-DD`
+local date), `hour` (`0..23`) and, when requested, `dataview`. The manifest needs no extra permission for a renderer unless it
 reads notes, tasks, links or a Dataview query (`vault_read`). Register the
 needs with the optional third argument:
 
@@ -286,6 +288,8 @@ end, { tasks = true })
   and `open:<vault-relative-path>` (open a vault note through wiki resolution).
   Absolute and parent-escaping open paths are ignored. Other hit kinds are
   handled by file-backed plugin views.
+- `ctx.notes` entries also include `modified_ms` (Unix epoch milliseconds, `0`
+  when unknown) so dashboards can sort recently edited files.
 - `ctx.document_path` is the vault-relative path of the active saved document.
 - With `links = true` (requires `vault_read`), `ctx.links` lists the active
   note's incoming and outgoing links as `{ direction, path?, title, target }`.

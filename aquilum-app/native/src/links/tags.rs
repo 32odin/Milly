@@ -54,6 +54,7 @@ mod tests {
                 key: "tags".into(),
                 value: tags,
             }],
+            modified_ms: 0,
         }
     }
 

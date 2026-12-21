@@ -80,6 +80,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
         }
     }

@@ -1071,11 +1071,15 @@ fn common_context(
     dataview: Option<&DataviewResult>,
     document_path: Option<&str>,
     links_slice: &[LinkEntry],
+    today: &str,
+    hour: u8,
 ) -> mlua::Result<Table> {
     let context = lua.create_table()?;
     context.set("body", body)?;
     context.set("width", width)?;
     context.set("font_size", font_size)?;
+    context.set("today", today)?;
+    context.set("hour", hour)?;
     if let Some(document_path) = document_path {
         context.set("document_path", document_path)?;
     }
@@ -1168,6 +1172,8 @@ fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> 
         request.dataview(),
         request.document_path(),
         request.links(),
+        request.today(),
+        request.hour(),
     )?;
     context.set("language", request.language)?;
     Ok(context)
@@ -1190,6 +1196,8 @@ fn base_context(lua: &Lua, request: &BaseViewRequest<'_>) -> mlua::Result<Table>
         request.dataview(),
         request.document_path(),
         request.links(),
+        request.today(),
+        request.hour(),
     )?;
     context.set("kind", request.kind.as_str())?;
     Ok(context)
@@ -1199,6 +1207,7 @@ fn note_table(lua: &Lua, note: &NoteEntry) -> mlua::Result<Table> {
     let table = lua.create_table()?;
     table.set("path", note.path.as_str())?;
     table.set("title", note.title.as_str())?;
+    table.set("modified_ms", note.modified_ms)?;
     let fields = lua.create_table()?;
     for field in &note.fields {
         fields.set(field.key.as_str(), field_value(lua, &field.value)?)?;
@@ -1580,6 +1589,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
         };
         let scene = host

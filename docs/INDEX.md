@@ -74,6 +74,7 @@ task explicitly needs it.
 | Cancellable subscriptions (API v8) | `docs/adr/ADR-0043-cancellable-subscriptions.md` | `api/src/lib.rs`, `kernel/src/{command,event,settings,views,base_views,renderer,speech}.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
 | Task blocks and scene hits (API v9) | `docs/adr/ADR-0060-task-blocks-and-scene-hits.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,tasks}.rs`, `native/src/app/embeds/{mod,resolver}.rs`, `native/src/ui/editor/embed/scene.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p aquilum-native --lib task` |
 | Neighbor links and open hits (API v10) | `docs/adr/ADR-0061-neighbor-links.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,links}.rs`, `native/src/app/embeds/resolver.rs`, `native/src/ui/editor/embed/scene.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel`, `cargo test -p aquilum-native --lib task_hits` |
+| Today clock and note mtime (API v11) | `docs/adr/ADR-0062-today-clock-and-note-mtime.md` | `api/src/lib.rs`, `kernel/src/{renderer,lua,notes}.rs`, `native/src/app/embeds/resolver.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 | Design system for agents | `docs/DESIGN.md` | `docs/UI-AUDIT.md`, `docs/UI-ROADMAP.md` | `cargo test -p aquilum-native --lib ui::lint` |
@@ -134,3 +135,5 @@ cargo deny check
   `ctx.tasks`/`ctx.dataview`, scene `hits`, and task hit toggles in fenced
   blocks (ADR-0060). API v10 adds active-note `document_path` and
   incoming/outgoing `links` plus `open:` hits in fenced blocks (ADR-0061).
+  API v11 adds local `today`/`hour` context and `modified_ms` note metadata
+  (ADR-0062).

@@ -140,6 +140,7 @@ mod tests {
                 key: "rating".into(),
                 value: FieldValue::Number(5.0),
             }],
+            modified_ms: 0,
         };
         let body = "views:\n  - type: list\n    order: [file.name, rating]\n";
         let base = BaseModel::parse(body).unwrap();
@@ -156,6 +157,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
             base_views: &milly_api::NoBaseViews,
         };
@@ -192,6 +195,7 @@ mod tests {
                         value: FieldValue::Number(3.0),
                     },
                 ],
+                modified_ms: 0,
             },
             NoteEntry {
                 path: "Books/b.md".into(),
@@ -210,6 +214,7 @@ mod tests {
                         value: FieldValue::Number(1.0),
                     },
                 ],
+                modified_ms: 0,
             },
         ];
         let body = "formulas:\n  total: price * quantity\nviews:\n  - type: list\n    order: [file.name, formula.total]\n    groupBy: status\n    summaries:\n      formula.total: Sum\n";
@@ -227,6 +232,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
             base_views: &milly_api::NoBaseViews,
         };

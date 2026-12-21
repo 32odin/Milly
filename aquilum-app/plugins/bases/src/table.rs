@@ -390,6 +390,7 @@ mod tests {
                     value,
                 })
                 .collect(),
+            modified_ms: 0,
         }
     }
 
@@ -423,6 +424,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
             base_views: &milly_api::NoBaseViews,
         }

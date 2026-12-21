@@ -712,6 +712,7 @@ mod tests {
                     value: FieldValue::List(vec!["work".into(), "urgent".into()]),
                 },
             ],
+            modified_ms: 0,
         };
         let canvas = parse(r#"{"nodes":[{"id":"n","type":"file","x":0,"y":0,"width":220,"height":140,"file":"Notes/Plan.md"}],"edges":[]}"#).unwrap();
         let scene = render_scene_with_notes(

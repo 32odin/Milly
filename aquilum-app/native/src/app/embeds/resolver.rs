@@ -154,7 +154,10 @@ impl Resolver for Embeds {
         };
         let workspace = self.0.root.to_string_lossy().into_owned();
         let origin = self.0.document.to_string_lossy().into_owned();
-        let tz = i64::from(chrono::Local::now().offset().local_minus_utc() / 60);
+        let now = chrono::Local::now();
+        let tz = i64::from(now.offset().local_minus_utc() / 60);
+        let today = now.format("%Y-%m-%d").to_string();
+        let hour = chrono::Timelike::hour(&now) as u8;
         let dataview = if self.0.renderers.needs_dataview(language) {
             self.0
                 .core
@@ -207,6 +210,8 @@ impl Resolver for Embeds {
                 tasks: &tasks,
                 document_path: Some(&document_path),
                 links: &links,
+                today: &today,
+                hour,
             },
         )
     }

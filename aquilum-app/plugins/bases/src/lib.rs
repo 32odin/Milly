@@ -178,6 +178,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
             base_views,
         }
@@ -224,6 +226,7 @@ mod tests {
                 key: "rating".into(),
                 value: milly_api::FieldValue::Number(5.0),
             }],
+            modified_ms: 0,
         };
         let request = RenderRequest {
             language: "base",
@@ -238,6 +241,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
             base_views: &NoBaseViews,
         };
@@ -303,6 +308,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
             base_views: &NoBaseViews,
         };
@@ -334,6 +341,7 @@ mod tests {
                         value: milly_api::FieldValue::Number(2.0),
                     },
                 ],
+                modified_ms: 0,
             },
             milly_api::NoteEntry {
                 path: "Books/b.md".into(),
@@ -352,6 +360,7 @@ mod tests {
                         value: milly_api::FieldValue::Number(3.0),
                     },
                 ],
+                modified_ms: 0,
             },
         ];
         let body = "formulas:\n  total: price * quantity\nproperties:\n  file.name: {}\n  formula.total: {}\nviews:\n  - type: table\n    order: [file.name, status, formula.total]\n    groupBy:\n      property: status\n      direction: ASC\n    summaries:\n      formula.total: Sum\n";
@@ -368,6 +377,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
             base_views: &NoBaseViews,
         };

@@ -34,6 +34,8 @@ pub struct RenderInputs<'a> {
     pub tasks: &'a [TaskEntry],
     pub document_path: Option<&'a str>,
     pub links: &'a [LinkEntry],
+    pub today: &'a str,
+    pub hour: u8,
 }
 
 struct Inner {
@@ -226,6 +228,8 @@ impl RendererRegistry {
                 tasks: inputs.tasks,
                 document_path: inputs.document_path,
                 links: inputs.links,
+                today: inputs.today,
+                hour: inputs.hour,
             },
             base_views: &base_views,
         })

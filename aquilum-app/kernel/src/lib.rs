@@ -1284,6 +1284,7 @@ mod tests {
             path: "a.md".into(),
             title: "a".into(),
             fields: Vec::new(),
+            modified_ms: 0,
         };
         let mut registry = PluginRegistry::new();
         registry

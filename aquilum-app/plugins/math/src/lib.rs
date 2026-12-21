@@ -225,6 +225,8 @@ mod tests {
                 tasks: &[],
                 document_path: None,
                 links: &[],
+                today: "",
+                hour: 0,
             },
             base_views: &milly_api::NoBaseViews,
         }

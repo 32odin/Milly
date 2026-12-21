@@ -776,6 +776,7 @@ mod tests {
                     value: FieldValue::Number(rating),
                 },
             ],
+            modified_ms: 0,
         }
     }
 
@@ -1116,6 +1117,7 @@ mod tests {
                         ),
                     },
                 ],
+                modified_ms: 0,
             })
             .collect();
         let base = Base::parse(
