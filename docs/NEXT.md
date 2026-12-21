@@ -18,9 +18,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `[00:00](<source#t=0>)` link. Missing models give explicit hints; source
   files are untouched; `--out` writes through journaled `create_note` with
   `--yes`. Docs: `docs/INGEST.md`, `docs/CLI.md`. Tests: `aquilum-core`
-  ingest 3, `speech::file` 2; `milly-cli` 9. All planned E slices (E1, E3-E13)
-  are implemented; optional follow-ups remain E2 full plugin tab/omnibox and
-  localization BACKLOG §9.
+  ingest 3, `speech::file` 2; `milly-cli` 9. All required E slices (E1,
+  E3-E13) are implemented; optional follow-ups remain the full E2 plugin
+  tab/omnibox (fenced `today.panel` already exists) and localization
+  BACKLOG §9.
 - E8 local semantic search (21.12.2026): added optional, network-free
   `aquilum-core::semantic` and `milly-cli semantic` commands. A user-supplied
   JSON model pack (`model.json` in device-local app data) supplies local token
@@ -82,8 +83,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   notes open in Inbox with inline rename/editor keyboard input. Tests:
   `aquilum-core` inbox 4, `milly-api` 25, native scene hits + inbox action app
   test, extras `validate.py` 11 plugins/8 themes/5 presets, `test_tooling.py`
-  22, deterministic `inbox.panel-0.2.0.millypack`. Remaining roadmap items:
-  E5-E9.
+  22, deterministic `inbox.panel-0.2.0.millypack`.
 - E4 quick capture + browser clipper (21.12.2026): added `milly://capture?...`
   URI capture (core `capture` module parses `url`/`title`/`text` aliases,
   builds Markdown with `title`/`source`/`created` frontmatter and saves unique
