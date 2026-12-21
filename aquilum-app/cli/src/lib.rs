@@ -3,7 +3,7 @@
 
 use std::fs;
 use std::io::{Read, Write};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -155,6 +155,11 @@ fn usage() -> String {
         "  export <note> [--format html|docx] [--out <path>]",
         "  open <note> [--app <milly-binary>]",
         "  plugin list",
+        "  semantic status",
+        "  semantic model install <model.json> | semantic model remove",
+        "  semantic index [--rebuild]",
+        "  semantic remove",
+        "  semantic search <query...> [--hybrid] [--limit <n>]",
         "",
         "Global options:",
         "  --data-dir <dir>   Milly data directory (default: platform app data)",
@@ -201,6 +206,7 @@ pub fn execute(
         "export" => export(&global, rest, output),
         "open" => open(&global, rest, output),
         "plugin" => plugin(&global, rest, output),
+        "semantic" => semantic(&global, rest, output),
         other => Err(format!("unknown command <{other}>; run `milly-cli help`")),
     }
 }
@@ -556,24 +562,15 @@ fn resolve_note(root: &Path, input: &str) -> Result<PathBuf, String> {
         return Err("empty note name".to_owned());
     }
     let direct = if Path::new(trimmed).is_absolute() {
-        let path = with_markdown_extension(PathBuf::from(trimmed));
+        let path = aquilum_core::search::paths::with_markdown_extension(PathBuf::from(trimmed));
         if !path.starts_with(root) {
             return Err(format!("note is outside the vault: {trimmed}"));
         }
         path
     } else {
-        let mut relative = PathBuf::new();
-        for component in Path::new(&trimmed.replace('\\', "/")).components() {
-            match component {
-                Component::Normal(value) => relative.push(value),
-                Component::CurDir => {}
-                _ => return Err(format!("note must stay inside the vault: {trimmed}")),
-            }
-        }
-        if relative.as_os_str().is_empty() {
-            return Err("empty note name".to_owned());
-        }
-        with_markdown_extension(root.join(relative))
+        let relative = aquilum_core::search::paths::relative_components(trimmed)
+            .ok_or_else(|| format!("note must stay inside the vault: {trimmed}"))?;
+        aquilum_core::search::paths::with_markdown_extension(root.join(relative))
     };
     if direct.is_file() {
         return Ok(direct);
@@ -590,17 +587,6 @@ fn resolve_note(root: &Path, input: &str) -> Result<PathBuf, String> {
                 .collect::<Vec<_>>()
                 .join(", ")
         )),
-    }
-}
-
-fn with_markdown_extension(path: PathBuf) -> PathBuf {
-    match path.extension() {
-        Some(extension) if extension.eq_ignore_ascii_case("md") => path,
-        _ => {
-            let mut value = path.into_os_string();
-            value.push(".md");
-            PathBuf::from(value)
-        }
     }
 }
 
@@ -881,6 +867,302 @@ fn plugin(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
     }
 }
 
+fn semantic(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    let action = rest.first().map(String::as_str).ok_or_else(|| {
+        "semantic needs an action: status, model, index, remove or search".to_owned()
+    })?;
+    let tail = &rest[1..];
+    match action {
+        "status" => semantic_status(global, tail, output),
+        "model" => semantic_model(global, tail, output),
+        "index" => semantic_index(global, tail, output),
+        "remove" => {
+            if !tail.is_empty() {
+                return Err("semantic remove takes no arguments".into());
+            }
+            let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+            let removed = aquilum_core::semantic::remove_index(session.core.data_dir())?;
+            if global.json {
+                write_json(output, &json!({ "removed": removed }))
+            } else {
+                writeln!(
+                    output,
+                    "{}",
+                    if removed {
+                        "semantic index removed"
+                    } else {
+                        "no semantic index to remove"
+                    }
+                )
+                .map_err(|error| error.to_string())
+            }
+        }
+        "search" => semantic_search(global, tail, output),
+        other => Err(format!(
+            "unknown semantic action <{other}>; use status, model, index, remove or search"
+        )),
+    }
+}
+
+fn semantic_status(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    if !rest.is_empty() {
+        return Err("semantic status takes no arguments".into());
+    }
+    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let status = aquilum_core::semantic::status(session.core.data_dir());
+    if global.json {
+        let value = serde_json::to_value(&status).map_err(|error| error.to_string())?;
+        return write_json(output, &value);
+    }
+    match &status.model {
+        Some(model) => writeln!(
+            output,
+            "model: {} ({} dims, {} tokens, {} bytes)",
+            model.name, model.dimensions, model.tokens, model.bytes
+        ),
+        None => writeln!(
+            output,
+            "model: not installed (put a model pack at {})",
+            aquilum_core::semantic::model_path(session.core.data_dir()).display()
+        ),
+    }
+    .map_err(|error| error.to_string())?;
+    match &status.index {
+        Some(index) => writeln!(
+            output,
+            "index: {} chunks from {} notes, file {} bytes, memory {} bytes",
+            index.chunks, index.documents, index.file_bytes, index.memory_bytes
+        ),
+        None => writeln!(output, "index: not built (run `semantic index --rebuild`)"),
+    }
+    .map_err(|error| error.to_string())
+}
+
+fn semantic_model(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    let action = rest
+        .first()
+        .map(String::as_str)
+        .ok_or_else(|| "semantic model needs install <path> or remove".to_owned())?;
+    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    match action {
+        "install" => {
+            let source = rest
+                .get(1)
+                .ok_or_else(|| "semantic model install needs a JSON model path".to_owned())?;
+            if rest.len() > 2 {
+                return Err("semantic model install accepts one model path".into());
+            }
+            let info =
+                aquilum_core::semantic::install_model(session.core.data_dir(), Path::new(source))?;
+            if global.json {
+                let value = serde_json::to_value(&info).map_err(|error| error.to_string())?;
+                write_json(output, &value)
+            } else {
+                writeln!(
+                    output,
+                    "installed semantic model {} ({} dims, {} tokens, {} bytes)",
+                    info.name, info.dimensions, info.tokens, info.bytes
+                )
+                .map_err(|error| error.to_string())
+            }
+        }
+        "remove" => {
+            if rest.len() > 1 {
+                return Err("semantic model remove takes no arguments".into());
+            }
+            let removed = aquilum_core::semantic::remove_model(session.core.data_dir())?;
+            if global.json {
+                write_json(output, &json!({ "removed": removed }))
+            } else {
+                writeln!(
+                    output,
+                    "{}",
+                    if removed {
+                        "semantic model removed"
+                    } else {
+                        "no semantic model to remove"
+                    }
+                )
+                .map_err(|error| error.to_string())
+            }
+        }
+        other => Err(format!(
+            "unknown semantic model action <{other}>; use install or remove"
+        )),
+    }
+}
+
+fn semantic_index(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    let mut rebuild = false;
+    for flag in rest {
+        match flag.as_str() {
+            "--rebuild" => rebuild = true,
+            other => return Err(format!("unknown semantic index option <{other}>")),
+        }
+    }
+    let _ = rebuild;
+    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let data_dir = session.core.data_dir();
+    let Some(model) = aquilum_core::semantic::load_model(data_dir)? else {
+        return Err(format!(
+            "semantic model is not installed; put a JSON model pack at {} or run `semantic model install <file>`",
+            aquilum_core::semantic::model_path(data_dir).display()
+        ));
+    };
+    let stats = aquilum_core::semantic::rebuild_index(data_dir, &session.root, &model)?;
+    if global.json {
+        let value = serde_json::to_value(&stats).map_err(|error| error.to_string())?;
+        write_json(output, &value)
+    } else {
+        writeln!(
+            output,
+            "indexed {} chunks from {} notes (file {} bytes, memory {} bytes)",
+            stats.chunks, stats.documents, stats.file_bytes, stats.memory_bytes
+        )
+        .map_err(|error| error.to_string())
+    }
+}
+
+fn semantic_search(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    let mut query = Vec::new();
+    let mut hybrid = false;
+    let mut limit = 10usize;
+    let mut i = 0;
+    while i < rest.len() {
+        match rest[i].as_str() {
+            "--hybrid" => hybrid = true,
+            "--limit" => {
+                i += 1;
+                let value = rest
+                    .get(i)
+                    .ok_or_else(|| "missing value for --limit".to_owned())?;
+                limit = value
+                    .parse::<usize>()
+                    .map_err(|_| format!("invalid --limit value <{value}>"))?
+                    .clamp(1, 50);
+            }
+            "--" => {
+                query.extend(rest[i + 1..].iter().cloned());
+                break;
+            }
+            flag if flag.starts_with('-') => {
+                return Err(format!("unknown semantic search option <{flag}>"));
+            }
+            value => query.push(value.to_owned()),
+        }
+        i += 1;
+    }
+    let query = query.join(" ");
+    if query.trim().is_empty() {
+        return Err("semantic search needs a query".into());
+    }
+    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let hits = aquilum_core::semantic::search(session.core.data_dir(), &query, limit)?;
+    if hybrid {
+        session
+            .core
+            .search
+            .prepare(&session.workspace)
+            .map_err(|error| error.to_string())?;
+        wait_indexed(&session.core, &session.workspace)?;
+        let value = aquilum_core::mcp::invoke(
+            &session.core,
+            "search_notes",
+            &json!({ "workspace": session.workspace, "query": query, "limit": limit }),
+        )?;
+        let lexical: Vec<aquilum_core::semantic::LexicalHit> = value
+            .get("results")
+            .and_then(Value::as_array)
+            .map(|results| {
+                results
+                    .iter()
+                    .filter_map(|result| {
+                        Some(aquilum_core::semantic::LexicalHit {
+                            path: result.get("path")?.as_str()?.to_owned(),
+                            title: result
+                                .get("title")
+                                .and_then(Value::as_str)
+                                .unwrap_or("")
+                                .to_owned(),
+                            snippet: result
+                                .get("snippet")
+                                .and_then(Value::as_str)
+                                .unwrap_or("")
+                                .to_owned(),
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let fused = aquilum_core::semantic::hybrid(&hits, &lexical, limit);
+        if global.json {
+            let value = serde_json::to_value(&fused).map_err(|error| error.to_string())?;
+            return write_json(output, &value);
+        }
+        if fused.is_empty() {
+            writeln!(output, "No semantic matches.").map_err(|error| error.to_string())?;
+            return Ok(());
+        }
+        for hit in fused {
+            let location = hit
+                .line
+                .map_or_else(|| hit.path.clone(), |line| format!("{}:{line}", hit.path));
+            let sources = match (hit.semantic, hit.lexical) {
+                (true, true) => "semantic+fts",
+                (true, false) => "semantic",
+                _ => "fts",
+            };
+            write_semantic_hit(
+                output,
+                &location,
+                sources,
+                hit.score,
+                hit.heading.as_deref(),
+                &hit.excerpt,
+            )?;
+        }
+        return Ok(());
+    }
+    if global.json {
+        let value = serde_json::to_value(&hits).map_err(|error| error.to_string())?;
+        return write_json(output, &value);
+    }
+    if hits.is_empty() {
+        writeln!(output, "No semantic matches.").map_err(|error| error.to_string())?;
+        return Ok(());
+    }
+    for hit in hits {
+        let location = format!("{}:{}", hit.path, hit.line);
+        write_semantic_hit(
+            output,
+            &location,
+            "semantic",
+            f64::from(hit.score),
+            hit.heading.as_deref(),
+            &hit.excerpt,
+        )?;
+    }
+    Ok(())
+}
+
+fn write_semantic_hit(
+    output: &mut dyn Write,
+    location: &str,
+    source: &str,
+    score: f64,
+    heading: Option<&str>,
+    excerpt: &str,
+) -> Result<(), String> {
+    writeln!(output, "{location} [{source} {score:.2}]").map_err(|error| error.to_string())?;
+    if let Some(heading) = heading {
+        writeln!(output, "  {heading}").map_err(|error| error.to_string())?;
+    }
+    if !excerpt.trim().is_empty() {
+        writeln!(output, "  {}", excerpt.trim()).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
 fn write_json(output: &mut dyn Write, value: &Value) -> Result<(), String> {
     let text = serde_json::to_string_pretty(value).map_err(|error| error.to_string())?;
     writeln!(output, "{text}").map_err(|error| error.to_string())
@@ -972,6 +1254,148 @@ mod tests {
                 .as_str()
                 .is_some_and(|snippet| snippet.contains("needle in the body"))
         );
+    }
+
+    #[test]
+    fn semantic_model_index_search_hybrid_and_remove() {
+        let (_dir, vault, data) = fixture();
+        fs::write(
+            vault.join("Code.md"),
+            "# Rust\n\nRust search needle in the code.\n",
+        )
+        .unwrap();
+        fs::write(
+            vault.join("Garden.md"),
+            "# Garden\n\nGil tea in the garden.\n",
+        )
+        .unwrap();
+        let model = vault.join("model.json");
+        fs::write(
+            &model,
+            r#"{"name":"fixture","dimensions":4,"vectors":{"rust":[1,0,0,0],"search":[0.8,0.2,0,0],"gil":[0,1,0,0],"tea":[0,0,1,0],"garden":[0,0,0,1]}}"#,
+        )
+        .unwrap();
+        let root = vault.to_string_lossy().into_owned();
+        let store = data.to_string_lossy().into_owned();
+        let model_path = model.to_string_lossy().into_owned();
+        let text = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "semantic",
+                "model",
+                "install",
+                &model_path,
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(text.contains("installed semantic model fixture"), "{text}");
+        let text = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "semantic",
+                "index",
+                "--rebuild",
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(text.contains("indexed"), "{text}");
+        let json = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "--json",
+                "semantic",
+                "search",
+                "rust",
+                "search",
+            ],
+            "",
+        )
+        .unwrap();
+        let hits: Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(hits[0]["path"], "Code.md");
+        assert_eq!(hits[0]["line"], 3);
+        assert!(hits[0]["excerpt"].as_str().unwrap().contains("Rust search"));
+        let text = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "semantic",
+                "search",
+                "rust",
+                "search",
+                "--hybrid",
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(text.contains("Code.md:3 [semantic"), "{text}");
+        let json = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "--json",
+                "semantic",
+                "search",
+                "rust",
+                "--hybrid",
+            ],
+            "",
+        )
+        .unwrap();
+        let fused: Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(fused[0]["path"], "Code.md");
+        assert_eq!(fused[0]["semantic"], true);
+        let status = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "--json",
+                "semantic",
+                "status",
+            ],
+            "",
+        )
+        .unwrap();
+        let value: Value = serde_json::from_str(&status).unwrap();
+        assert_eq!(value["model"]["dimensions"], 4);
+        assert_eq!(value["index"]["documents"], 2);
+        assert!(value["index"]["memoryBytes"].as_u64().unwrap() > 0);
+        run(
+            &["--vault", &root, "--data-dir", &store, "semantic", "remove"],
+            "",
+        )
+        .unwrap();
+        let error = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "semantic",
+                "search",
+                "rust",
+            ],
+            "",
+        )
+        .unwrap_err();
+        assert!(error.contains("index is missing"), "{error}");
     }
 
     #[test]

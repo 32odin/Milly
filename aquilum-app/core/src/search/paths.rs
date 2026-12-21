@@ -5,13 +5,24 @@ use crate::history::AQUILUM_FOLDER;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
-use unicode_normalization::{UnicodeNormalization, is_nfc};
+use unicode_normalization::{is_nfc, UnicodeNormalization};
 use walkdir::{DirEntry, WalkDir};
 
-const HIDDEN_NAMES: [&str; 7] = [AQUILUM_FOLDER, TRASH_FOLDER, QUANTUM_FOLDER, ".git", ".obsidian", ".milly", ".DS_Store"];
+const HIDDEN_NAMES: [&str; 7] = [
+    AQUILUM_FOLDER,
+    TRASH_FOLDER,
+    QUANTUM_FOLDER,
+    ".git",
+    ".obsidian",
+    ".milly",
+    ".DS_Store",
+];
 
 pub fn title(path: impl AsRef<Path>) -> String {
-    path.as_ref().file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default()
+    path.as_ref()
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 pub fn identity(path: &Path) -> String {
@@ -20,7 +31,11 @@ pub fn identity(path: &Path) -> String {
         normalized = normalized.nfc().collect();
     }
     let trimmed = normalized.trim_end_matches('/');
-    if cfg!(any(windows, target_os = "macos")) { trimmed.to_lowercase() } else { trimmed.to_owned() }
+    if cfg!(any(windows, target_os = "macos")) {
+        trimmed.to_lowercase()
+    } else {
+        trimmed.to_owned()
+    }
 }
 
 pub fn canonical_workspace(workspace: &str) -> Result<PathBuf, SearchError> {
@@ -48,23 +63,38 @@ pub fn strip_root<'a>(root: &Path, path: &'a Path) -> Option<&'a Path> {
 }
 
 pub fn root_of<'a>(roots: &'a [PathBuf], path: &Path) -> Option<&'a PathBuf> {
-    roots.iter().filter(|root| strip_root(root, path).is_some()).max_by_key(|root| root.components().count())
+    roots
+        .iter()
+        .filter(|root| strip_root(root, path).is_some())
+        .max_by_key(|root| root.components().count())
 }
 
 pub fn roots_ending_with<'a>(roots: &'a [PathBuf], tail: &str) -> Vec<&'a PathBuf> {
-    let wanted = tail.split(['/', '\\']).map(str::trim).filter(|part| !part.is_empty()).map(fold).collect::<Vec<_>>();
+    let wanted = tail
+        .split(['/', '\\'])
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(fold)
+        .collect::<Vec<_>>();
     roots
         .iter()
         .filter(|root| {
             let parts = folders(root);
-            !wanted.is_empty() && parts.len() >= wanted.len() && parts[parts.len() - wanted.len()..].iter().zip(&wanted).all(|(part, wanted)| fold(part) == *wanted)
+            !wanted.is_empty()
+                && parts.len() >= wanted.len()
+                && parts[parts.len() - wanted.len()..]
+                    .iter()
+                    .zip(&wanted)
+                    .all(|(part, wanted)| fold(part) == *wanted)
         })
         .collect()
 }
 
 pub fn base_name(roots: &[PathBuf], root: &Path) -> Option<String> {
     let parts = folders(root);
-    (1..=parts.len()).map(|length| parts[parts.len() - length..].join("/")).find(|tail| roots_ending_with(roots, tail).len() == 1)
+    (1..=parts.len())
+        .map(|length| parts[parts.len() - length..].join("/"))
+        .find(|tail| roots_ending_with(roots, tail).len() == 1)
 }
 
 pub fn folders(root: &Path) -> Vec<String> {
@@ -103,7 +133,9 @@ pub fn inside(root: &Path, path: &str) -> Result<PathBuf, SearchError> {
     let path = canonical_path(Path::new(path));
     match path.starts_with(root) {
         true => Ok(path),
-        false => Err(SearchError::invalid_workspace("Document is outside workspace")),
+        false => Err(SearchError::invalid_workspace(
+            "Document is outside workspace",
+        )),
     }
 }
 
@@ -112,10 +144,11 @@ pub fn cache_key(root: &Path) -> String {
 }
 
 pub fn canonical_path(path: &Path) -> PathBuf {
-    let resolved = fs::canonicalize(path).or_else(|error| match (path.parent(), path.file_name()) {
-        (Some(parent), Some(name)) => fs::canonicalize(parent).map(|parent| parent.join(name)),
-        _ => Err(error),
-    });
+    let resolved =
+        fs::canonicalize(path).or_else(|error| match (path.parent(), path.file_name()) {
+            (Some(parent), Some(name)) => fs::canonicalize(parent).map(|parent| parent.join(name)),
+            _ => Err(error),
+        });
     normalize_extended_prefix(resolved.unwrap_or_else(|_| path.to_path_buf()))
 }
 
@@ -161,12 +194,42 @@ pub fn is_plain_text(path: &Path) -> bool {
         .is_some_and(|extension| extension.eq_ignore_ascii_case("txt"))
 }
 
+/// Normalize a relative note path into safe components, rejecting absolute or
+/// parent-escaping paths. Returns `None` for empty/invalid input.
+pub fn relative_components(input: &str) -> Option<PathBuf> {
+    let mut relative = PathBuf::new();
+    for component in Path::new(&input.replace('\\', "/")).components() {
+        match component {
+            Component::Normal(value) => relative.push(value),
+            Component::CurDir => {}
+            _ => return None,
+        }
+    }
+    (!relative.as_os_str().is_empty()).then_some(relative)
+}
+
+/// Append the `.md` extension unless the path already ends with `.md`.
+pub fn with_markdown_extension(path: PathBuf) -> PathBuf {
+    match path.extension() {
+        Some(extension) if extension.eq_ignore_ascii_case("md") => path,
+        _ => {
+            let mut value = path.into_os_string();
+            value.push(".md");
+            PathBuf::from(value)
+        }
+    }
+}
+
 pub fn is_hidden_name(name: &OsStr) -> bool {
     HIDDEN_NAMES.iter().any(|hidden| name == *hidden) || name.as_encoded_bytes().starts_with(b"._")
 }
 
 pub fn is_hidden(root: &Path, path: &Path) -> bool {
-    path.strip_prefix(root).is_ok_and(|relative| relative.components().any(|component| matches!(component, Component::Normal(name) if is_hidden_name(name))))
+    path.strip_prefix(root).is_ok_and(|relative| {
+        relative
+            .components()
+            .any(|component| matches!(component, Component::Normal(name) if is_hidden_name(name)))
+    })
 }
 
 #[cfg(test)]

@@ -6,6 +6,16 @@
 
 ## Where we are
 
+- **E8 local semantic search (21.12.2026):** `aquilum-core::semantic` and
+  `milly-cli semantic` add optional local embeddings without bundling a model
+  or using network access. A user-supplied JSON model pack lives in
+  device-local `semantic/model.json`; the rebuildable/deletable index lives in
+  `semantic/index.json` and stores chunks with path, line, byte range, heading,
+  excerpt and vector. `status` reports chunk/note counts and vector/file/
+  memory byte measurements; missing model/index states are explicit. Semantic
+  search returns cosine-ranked source fragments; `--hybrid` fuses with the
+  existing FTS results while preserving semantic/lexical flags. Docs:
+  `docs/SEMANTIC.md`. Tests: `aquilum-core` semantic 4, `milly-cli` 8.
 - **E6 Git panel + API v14 (21.12.2026):** `Permissions.git` and `GitApi`
   (ADR-0065) expose explicit status/diff/history/conflicts/stage/stage_all/
   commit/pull/push operations gated by the dangerous `git` permission.

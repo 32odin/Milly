@@ -18,6 +18,11 @@ milly-cli [--data-dir <dir>] [--vault <dir>] [--app <path>] [--json] <command> [
 | `export <note> [--format html\|docx] [--out <path>]` | Renders a note with `milly-export` (frontmatter excluded, figure labels follow `ui.language`). Format defaults to HTML, or DOCX when `--out` ends with `.docx`; without `--out` the file is written next to the note. |
 | `open <note> [--app <path>]` | Resolves the note and starts the Milly app binary with `--vault <dir> --open <note>` (plus `--data-dir` when given). The binary defaults to `MILLY_APP` or a sibling `milly` next to `milly-cli`. |
 | `plugin list` | Lists built-in plugins and `.milly/plugins/*` packs with their effective on/off state from `.milly/vault.toml` (disabled list, allowlist, safe mode). |
+| `semantic status [--json]` | Shows whether a local semantic model pack and index are installed, with chunk/note counts and file/memory byte measurements. |
+| `semantic model install <file>` / `semantic model remove` | Installs a user-supplied JSON model pack into device-local app data, or removes it; no network is used. |
+| `semantic index [--rebuild]` | Rebuilds the device-local semantic index from Markdown notes using the installed model pack. |
+| `semantic remove` | Deletes the semantic index; the next search requires `semantic index --rebuild`. |
+| `semantic search <query...> [--hybrid] [--limit <n>]` | Cosine-searches indexed chunks and prints source path/line/excerpt; `--hybrid` fuses results with FTS and marks semantic/lexical sources. |
 
 Notes are resolved like Milly links: a vault-relative path (`.md` is optional)
 first, then a unique title match. Paths outside the vault are rejected.
@@ -30,8 +35,8 @@ first, then a unique title match. Paths outside the vault are rejected.
   known workspace in the app data directory.
 - `--app <path>` — GUI binary used by `open`; defaults to `MILLY_APP` or a
   sibling `milly`/`milly.exe`.
-- `--json` — machine-readable output for `search`, `export`, `open` and
-  `plugin list`.
+- `--json` - machine-readable output for `search`, `export`, `open`,
+  `plugin list` and `semantic` commands.
 - `--` — stops option parsing, for text that starts with a dash.
 
 ## Safety

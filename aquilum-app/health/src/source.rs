@@ -4,7 +4,9 @@ use quote::ToTokens;
 use syn::visit_mut::VisitMut;
 use syn::{Attribute, Item, Meta};
 
-const ROOTS: [&str; 25] = [
+const ROOTS: [&str; 27] = [
+    "cli/src/lib.rs",
+    "cli/src/main.rs",
     "native/src/lib.rs",
     "native/src/main.rs",
     "native/build.rs",
@@ -33,7 +35,8 @@ const ROOTS: [&str; 25] = [
 ];
 const CHECKS: &str = "health/src/lib.rs";
 const CHECK_TESTS: &str = "health/tests";
-const SOURCE_DIRS: [&str; 25] = [
+const SOURCE_DIRS: [&str; 26] = [
+    "cli/src",
     "native/src",
     "core/src",
     "android/src",

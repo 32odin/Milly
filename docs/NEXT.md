@@ -5,6 +5,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E8 local semantic search (21.12.2026): added optional, network-free
+  `aquilum-core::semantic` and `milly-cli semantic` commands. A user-supplied
+  JSON model pack (`model.json` in device-local app data) supplies local token
+  vectors; it is not bundled and no model is downloaded. The rebuildable
+  device-local index chunks Markdown on headings/blank lines with path, line,
+  byte range, heading, excerpt and vector, reports document/chunk/vector/file/
+  memory bytes, and supports deletion/rebuild and model-hash invalidation.
+  Search returns cosine-ranked source fragments; `--hybrid` merges with the
+  existing FTS query retaining semantic/lexical flags and boosting overlap.
+  Missing model/index errors give explicit hints. Docs: `docs/SEMANTIC.md`,
+  `docs/CLI.md`. Tests: `aquilum-core` semantic 4, `milly-cli` 8.
+  Remaining roadmap item: E9.
 - E6 Git panel (21.12.2026): added API v14 (ADR-0065) with dangerous
   `git` permission and `GitApi` (`status`, `diff`, `history`, `conflicts`,
   `stage`, `stage_all`, `commit`, `pull`, `push`). `aquilum-core::git` runs
@@ -16,8 +28,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   diff/history, stage/stage-all, commit (requires `git.message` setting),
   pull and push. Docs: `docs/GIT.md`, ADR-0065. Tests: `aquilum-core` git,
   `milly-api`, `milly-plugin-system`, `milly-plugin-git`, kernel permission
-  and journal test, native Git opt-in scene test. Remaining roadmap items:
-  E8, E9.
+  and journal test, native Git opt-in scene test.
 - E5 Vim mode (21.12.2026): added optional built-in plugin `milly.vim`
   (disabled by default like Speech) and pure modal engine
   `milly-editor::vim` with Normal/Insert/Visual/VisualLine/Command/Search

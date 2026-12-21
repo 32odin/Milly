@@ -21,6 +21,7 @@ pub mod migration;
 pub mod paths;
 pub mod progress;
 pub mod search;
+pub mod semantic;
 pub mod settings;
 pub mod speech;
 pub(crate) mod sqlite;
