@@ -6,12 +6,27 @@
 
 ## Where we are
 
+- **Task panel plugin + API v9 (21.12.2026):** API v9 (ADR-0060, commit
+  `656b0e73`) adds indexed `TaskEntry` data to render contexts
+  (`BlockNeeds.tasks`, gated by `vault_read`), Lua block needs
+  (`notes`/`dataview`/`tasks`), `ctx.tasks`/`ctx.dataview`, Lua scene `hits`,
+  and `task:<path>|<line>` hit toggles in fenced blocks using the host's
+  undoable task edit with inside-vault path validation. Native fetches tasks
+  from the indexed Dataview `TASK WITHOUT ID` query and invalidates block
+  scenes after Markdown changes. External `milly-extras` pack `tasks.panel`
+  (commit `d534670`) renders a grouped `tasks`/`task` checklist with
+  `@title`/`@status`/`@path`/`@search`/`@limit`/`@group`/`@sort`, theme tokens
+  and clickable checkboxes. Docs/ADR updated; tests: `milly-api` 25,
+  `milly-kernel` 73, `milly-plugin-bases` 40, `milly-plugin-dataview` 2,
+  `aquilum-native` `app::tests::plugins` 50, `ui::lint` 4; extras validation
+  (7 plugins, 8 themes, 2 presets) and tooling tests 16; deterministic pack and
+  kernel smoke. Latest release remains 0.5.2 Beta.
 - **Chart blocks plugin (21.12.2026):** external `milly-extras` Lua pack
   `chart.fence` provides a `chart` fenced renderer for bar, line and pie
   charts from CSV/JSON/simple-YAML data using the neutral Scene API; includes
   directives, readable error hints, locale-neutral labels, README and tooling
-  tests (`milly-extras` commit `8c9bdc2`). Next extras candidate: Markdown task
-  panel.
+  tests (`milly-extras` commit `8c9bdc2`). Followed by the `tasks.panel` pack
+  recorded above.
 - **S10 complete - minor core polish (21.12.2026):** shortcut capture shows the
   unfinished modifier prefix (`Ctrl + Alt + …`) while keys are held and updates
   on modifier changes; Escape/completion clears it. Settings -> Editor gains an

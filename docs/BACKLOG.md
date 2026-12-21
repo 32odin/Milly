@@ -683,7 +683,11 @@ first-party.
 - **Кандидаты в `milly_extras` (не срезы, отдельные Lua-паки по мере
   надобности):** chart-fence (CSV/JSON/YAML + `bar`/`line`/`pie` → график
   через `Scene`) и панель задач из Markdown-чекбоксов (сводка `- [ ]`/
-  `- [x]`, переключение как undoable правка строки). Если не хватит
+  `- [x]`, переключение как undoable правка строки). Оба реализованы:
+  `chart.fence` (`milly-extras` `8c9bdc2`) и `tasks.panel` (`d534670`);
+  для панели задач API v9 (ADR-0060, `656b0e73`) добавил `TaskEntry` в
+  `RenderContext`, Lua block-needs `ctx.tasks`/`ctx.dataview`, scene `hits`
+  и `task:<path>|<line>` в fenced-блоках. Если новому паку не хватит
   Lua/Scene API — тогда отдельный маленький срез расширения API с ADR.
 - **Уже в плане:** E1 (cards/kanban/calendar), E2 («Сегодня»), E10
   (типизированные связи), E12 (CLI/agent skill поверх MCP).

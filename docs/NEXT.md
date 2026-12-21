@@ -5,6 +5,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Task panel plugin + API v9 (21.12.2026): core API v9 (ADR-0060, commit
+  `656b0e73`) adds `TaskEntry`/`RenderContext.tasks`, `BlockNeeds.tasks`, Lua
+  `milly.block` needs (`notes`/`dataview`/`tasks`), `ctx.tasks`/`ctx.dataview`,
+  Lua scene `hits`, and clickable `task:<path>|<line>` hits in fenced blocks
+  that toggle the source line through the existing undoable task edit. Native
+  supplies tasks from the indexed `TASK WITHOUT ID` query (gated by
+  `vault_read`) and invalidates block scenes after Markdown changes. Added the
+  external `milly_extras` `tasks.panel` pack (`32odin/milly-extras` commit
+  `d534670`): a `tasks`/`task` fence with `@title`, `@status`, `@path`,
+  `@search`, `@limit`, `@group` and `@sort`, grouped checklist rows, theme
+  tokens and clickable checkboxes. Tests: `milly-api` 25, `milly-kernel` 73,
+  `milly-plugin-bases` 40, `milly-plugin-dataview` 2, `aquilum-native`
+  `app::tests::plugins` 50, `ui::lint` 4; extras `validate.py` (7 plugins,
+  8 themes, 2 presets) and `test_tooling.py` 16; deterministic pack and
+  kernel smoke. Next: E2-E13 or localization BACKLOG §9 (separate decision);
+  latest published release remains 0.5.2 Beta.
 - Chart blocks plugin (21.12.2026): added the external `milly_extras` Lua pack
   `chart.fence` (`32odin/milly-extras` commit `8c9bdc2`): a `chart` fenced block
   renders bar, line and pie charts from CSV, JSON or simple YAML-like data
@@ -12,8 +28,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `@unit` directives, theme-friendly tokens and readable hints for invalid
   input. Validation: `milly-extras` `scripts/validate.py`,
   `scripts/test_tooling.py` 15 and deterministic pack; local `milly-kernel`
-  Lua smoke rendered all three chart types and error scenes. Next `milly_extras`
-  candidate: Markdown task panel; remaining roadmap items are E2-E13.
+  Lua smoke rendered all three chart types and error scenes. The following
+  Markdown task panel is recorded above; remaining roadmap items are E2-E13.
 - S10 complete - minor core polish (21.12.2026): shortcut capture now shows
   the unfinished chord prefix while modifiers are held (`Ctrl + Alt + …` via
   `WindowEvent::ModifiersChanged` -> `App::capture_shortcut_modifiers`, using
