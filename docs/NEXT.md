@@ -11,6 +11,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
   ok`) and visual regression 86/86. Next slice: **S9 - source -> note links in
   the reader**.
+- Planned (21.12.2026): AI-interaction language and visual formats recorded
+  in `docs/BACKLOG.md` §10 and `docs/ROADMAP.md` §18.6. One new P2 core slice
+  **S11** (semantic MCP operations for headings/frontmatter/links/Canvas/Bases
+  plus per-fragment diff review); chart fence and a Markdown task panel stay
+  unnamed `milly_extras` candidates, and an explicit "do not add" format list
+  is recorded. Docs only; S9 remains the next slice.
 - S8 complete - Bases v1.1 (21.12.2026): `milly.bases` now parses top-level
   `formulas` (arithmetic, strings, `if`, ISO-date helpers, `formula.*`
   references and filters) and evaluates them in table/list cells, sorting,

@@ -10,7 +10,7 @@ task explicitly needs it.
 | Task | Read first | Then | Tests |
 | --- | --- | --- | --- |
 | Backlog / remarks 18.12.2026 + first post-0.5.0 batch 19.12.2026 | `docs/BACKLOG.md` (§8 for the 10 prioritized 0.5.0 review items) | affected modules listed per item | per-item tests |
-| Future roadmap and core / built-in plugin / `milly_extras` split (21.12.2026) | `docs/ROADMAP.md` §18 | `docs/BACKLOG.md` §9, `docs/BASES.md`, `docs/UI-ROADMAP.md` | docs checks; targeted tests per slice |
+| Future roadmap and core / built-in plugin / `milly_extras` split (21.12.2026) | `docs/ROADMAP.md` §18 | `docs/BACKLOG.md` §9–§10 (AI interaction language added 21.12.2026, see ROADMAP §18.6), `docs/BASES.md`, `docs/UI-ROADMAP.md` | docs checks; targeted tests per slice |
 | Architecture boundaries / debt | `docs/ARCHITECTURE.md` | `health/tests/architecture.rs`, `docs/ROADMAP.md` §14C | `cargo test -p aquilum-health --test architecture --test dependencies` |
 | Plugin contract / host API | `aquilum-app/api/src/lib.rs` | `kernel/src/lib.rs` | `cargo test -p milly-api`, `cargo test -p milly-kernel` |
 | Plugin system (runtime/packages/profile/lock/cache/catalog/GitHub/update permission diff) | `aquilum-app/plugin-system/src/lib.rs` | `native/src/plugin_*.rs` adapters (e.g. `plugin_update.rs` labels), `native/src/plugins.rs` wrapper | `cargo test -p milly-plugin-system`, `cargo test -p aquilum-native plugins` |
