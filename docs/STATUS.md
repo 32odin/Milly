@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **E3 Inbox triage panel (21.12.2026):** external `milly-extras` pack
+  `inbox.panel` (`fcbb52f`) renders `inbox`/`triage` fenced blocks over
+  `ctx.notes` and `ctx.tasks` (API v11): folder scan, date from
+  `created`/path/`modified_ms`, tag/status/task chips, deterministic link
+  hints, search/sort/limit/html-free directives and `open:` hits. Quick
+  capture is provided by E4; interactive move/tag/archive/undo and keyboard
+  triage remain follow-up. Validation: 11 plugins, 8 themes, 5 presets;
+  tooling tests 22; deterministic pack and local kernel Lua smoke passed.
 - **E4 quick capture + browser clipper (21.12.2026):** `milly://capture`
   links are parsed by `aquilum-core::capture` (`url`/`source`,
   `title`, `text`/`body` aliases), saved as Markdown into `<vault>/Inbox/`

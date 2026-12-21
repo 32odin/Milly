@@ -5,6 +5,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E3 Inbox triage panel (21.12.2026): added external `milly-extras` pack
+  `inbox.panel` (`fcbb52f`, API v11) with fenced `inbox`/`triage` blocks:
+  lists notes under `Inbox/` (or `@folder`) with date, tags, status, open-task
+  count, path and deterministic link hints (frontmatter references first, then
+  shared title words), `@tag`/`@status`/`@search`/`@sort`/`@limit`/`@hints`
+  directives and `open:` hits. Capture is covered by E4 `milly://capture`.
+  Tests: extras `validate.py` 11 plugins/8 themes/5 presets, `test_tooling.py`
+  22, deterministic `inbox.panel-0.1.0.millypack`, local kernel Lua smoke.
+  Interactive move/tag/archive/undo and keyboard triage remain follow-up work
+  for E3; remaining roadmap items are E5-E9.
 - E4 quick capture + browser clipper (21.12.2026): added `milly://capture?...`
   URI capture (core `capture` module parses `url`/`title`/`text` aliases,
   builds Markdown with `title`/`source`/`created` frontmatter and saves unique

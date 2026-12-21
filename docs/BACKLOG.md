@@ -689,7 +689,11 @@ first-party.
   `RenderContext`, Lua block-needs `ctx.tasks`/`ctx.dataview`, scene `hits`
   и `task:<path>|<line>` в fenced-блоках. Если новому паку не хватит
   Lua/Scene API — тогда отдельный маленький срез расширения API с ADR.
-- **Уже в плане:** E3 (полный Inbox-триаж), E5-E9. E1 сделан пакетами
+- **Уже в плане:** E3 (интерактивные действия Inbox: перенос/теги/архив/undo
+  и клавиатурный триаж), E5-E9. Из E3 сделан read-only пак `inbox.panel`
+  (`milly-extras` `fcbb52f`): `inbox`/`triage`-блоки со списком `Inbox/`,
+  датами, тегами/статусом/задачами, поиском/сортировкой и подсказками связей;
+  захват закрыт E4. E1 сделан пакетами
   `bases.cards`/`bases.kanban`/`bases.calendar`, E4 закрыт quick capture:
   `milly://capture?...` (`aquilum-core::capture`), сохранение в `Inbox/` с
   `title`/`source`/`created`, обработка запуска и single-instance forwarding,
@@ -719,8 +723,8 @@ first-party.
   областью (`.milly/snippets/*.css` и read-only `.obsidian/snippets/*.css`,
   только поддерживаемые цветовые переменные, переключатели в
   Settings -> Appearance, `appearance.snippets` в `vault.toml`, live-reload).
-  Из оставшегося плана: E3 (полный Inbox-триаж), E5-E9; E1, E4, E12 и E13
-  (включая CSS-сниппеты) закрыты.
+  Из оставшегося плана: E3 (интерактивные действия Inbox), E5-E9; E1, E4,
+  E12 и E13 (включая CSS-сниппеты) закрыты.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,
   HTML/JS-блоки, Jupyter, E14 — см. §18.6 роадмапа.
