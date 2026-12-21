@@ -6,6 +6,18 @@
 
 ## Where we are
 
+- **D1 portable ZIP for Windows (21.12.2026):** portable mode is detected by
+  the `milly.portable` marker next to the executable and stores all app data in
+  `data/` beside it; explicit `--data-dir` still wins and normal installs keep
+  `%APPDATA%\dev.milly.app`. Portable processes disable startup registration
+  and the self-updater, and the MCP stdio bridge resolves the same data folder.
+  The Windows release matrix packages and signs
+  `Milly_<version>_<arch>-portable.zip` (x64 and arm64), smoke-tests portable
+  launch/data isolation before installer smoke, and the manifest job requires
+  these zips and includes them in `SHA256SUMS.txt` without changing
+  `latest.json`. README/README.ru and `docs/RELEASE.md` document the portable
+  build. Covered by `aquilum-core paths::` tests (18) and native checks; the
+  next Release workflow run verifies the packaged artifacts in CI.
 - **S11 complete - MCP semantic operations and diff review (21.12.2026):**
   lossless Canvas parse/edit and Bases YAML/fence helpers moved into the pure
   `milly-formats` crate (plugins are thin validation/re-export adapters,

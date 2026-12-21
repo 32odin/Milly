@@ -1,4 +1,4 @@
-# Release packages for Windows, macOS, Linux and Android: cargo-packager (NSIS, .app, DMG, AppImage), nfpm (deb, rpm) and Gradle (APK).
+# Release packages for Windows, macOS, Linux and Android: cargo-packager (NSIS, portable ZIP, .app, DMG, AppImage), nfpm (deb, rpm) and Gradle (APK).
 # Run by hand. Every package is installed and launched on a clean machine before it is uploaded as an artifact;
 # the GitHub release is created from these artifacts by hand, so the updater never sees an unchecked build.
 # Milly release artifacts. The updater trusts only the Milly update feed and
@@ -117,7 +117,55 @@ jobs:
           $name = $setup.Name -replace '^(aquilum-app|milly)_', 'Milly_'
           Move-Item $setup.FullName "$dist\$name"
           Move-Item "$($setup.FullName).sig" "$dist\$name.sig"
+          $version = (cargo metadata --no-deps --format-version 1 --manifest-path Cargo.toml | ConvertFrom-Json).packages | Where-Object name -eq 'aquilum-native' | ForEach-Object version
+          $stage = Join-Path $env:RUNNER_TEMP "milly-portable-${{ matrix.arch }}"
+          Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item "$release\milly.exe" "$stage\milly.exe" -Force
+          New-Item -ItemType File -Force "$stage\milly.portable" | Out-Null
+          $portable = "$dist\Milly_${version}_${{ matrix.arch }}-portable.zip"
+          Compress-Archive -Path "$stage\*" -DestinationPath $portable -Force
+          cargo packager signer sign $portable
           Get-ChildItem $dist
+
+      - name: Portable ZIP launch and data isolation
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (cargo metadata --no-deps --format-version 1 --manifest-path aquilum-app\Cargo.toml | ConvertFrom-Json).packages | Where-Object name -eq 'aquilum-native' | ForEach-Object version
+          $zip = "dist\Milly_${version}_${{ matrix.arch }}-portable.zip"
+          $stage = Join-Path $env:RUNNER_TEMP "milly-portable-smoke-${{ matrix.arch }}"
+          Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+          Expand-Archive -Path $zip -DestinationPath $stage
+          if (-not (Test-Path "$stage\milly.portable")) { throw "portable ZIP has no milly.portable marker" }
+          $vault = Join-Path $stage "vault"
+          New-Item -ItemType Directory -Force $vault | Out-Null
+          Set-Content -Path "$vault\Test.md" -Value "# Test" -Encoding UTF8
+          $metrics = Join-Path $stage "metrics.json"
+          $data = "$env:APPDATA\dev.milly.app"
+          $settings = Join-Path $data "settings.json"
+          $before = if (Test-Path $settings) { (Get-FileHash $settings).Hash } else { $null }
+          $p = Start-Process "$stage\milly.exe" -ArgumentList '--vault', $vault, '--metrics', $metrics -PassThru
+          $portableData = Join-Path $stage "data"
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 1
+            $p.Refresh()
+            if ($p.HasExited) { throw "portable Milly exited during startup (code $($p.ExitCode))" }
+            if ($p.MainWindowHandle -ne 0 -and (Test-Path "$portableData\settings.json")) { break }
+          }
+          Start-Sleep -Seconds 3
+          $p.Refresh()
+          if ($p.HasExited) { throw "portable Milly exited during the smoke run" }
+          if ($p.MainWindowHandle -eq 0) { throw "portable Milly did not open a window" }
+          if (-not (Test-Path "$portableData\settings.json")) { throw "portable settings were not written next to exe" }
+          if (-not (Test-Path $metrics) -or (Get-Item $metrics).Length -eq 0) { throw "portable Milly drew no frame" }
+          $after = if (Test-Path $settings) { (Get-FileHash $settings).Hash } else { $null }
+          if ($before -ne $after) { throw "portable run changed the installed app data" }
+          $p.CloseMainWindow() | Out-Null
+          if (-not $p.WaitForExit(20000)) { $p.Kill(); throw "portable Milly did not close" }
+          if (-not (Test-Path "$portableData\window-state.json")) { throw "portable window state was not saved next to exe" }
+          "portable ZIP launched with data in $portableData"
 
       - name: Install or update, launch, close, uninstall
         timeout-minutes: 10
@@ -198,6 +246,8 @@ jobs:
           path: |
             dist/*-setup.exe
             dist/*-setup.exe.sig
+            dist/*-portable.zip
+            dist/*-portable.zip.sig
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -638,11 +688,13 @@ jobs:
           entry() { printf '{"signature":"%s","url":"%s/%s"}' "$(cat "$1.sig")" "$url" "$1"; }
           setup="Milly_${version}_x64-setup.exe"
           setup_arm="Milly_${version}_arm64-setup.exe"
+          portable_x64="Milly_${version}_x64-portable.zip"
+          portable_arm="Milly_${version}_arm64-portable.zip"
           appimage="Milly_${version}_amd64.AppImage"
           deb="Milly_${version}_amd64.deb"
           rpm="Milly-${version}-1.x86_64.rpm"
           apk="Milly_${version}_arm64.apk"
-          for f in "$setup" "$setup_arm" "$apk" Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz "$appimage" "$deb" "$rpm" "Milly_${version}_aarch64.dmg" "Milly_${version}_x64.dmg"; do
+          for f in "$setup" "$setup_arm" "$portable_x64" "$portable_arm" "$apk" Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz "$appimage" "$deb" "$rpm" "Milly_${version}_aarch64.dmg" "Milly_${version}_x64.dmg"; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
           cat > latest.json <<EOF
@@ -669,7 +721,7 @@ jobs:
           EOF
           jq . latest.json > /dev/null
           jq -r '.platforms | to_entries[] | "\(.key) -> \(.value.url)"' latest.json
-          sha256sum -- *.exe *.dmg *.AppImage *.deb *.rpm *.apk *.tar.gz *.sig latest.json > SHA256SUMS.txt
+          sha256sum -- *.exe *.dmg *.AppImage *.deb *.rpm *.apk *.tar.gz *.zip *.sig latest.json > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           cat SHA256SUMS.txt
 

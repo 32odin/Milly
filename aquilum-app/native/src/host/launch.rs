@@ -7,11 +7,18 @@ pub fn run(args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     }
     #[cfg(not(feature = "installed"))]
     let replay = args.replay.clone().map(|(kind, out)| crate::replay::Replay::new(kind, out));
-    let data_dir = args
-        .data_dir
-        .clone()
-        .or_else(|| aquilum_core::paths::data_dir(crate::workspace::APP_ID))
-        .ok_or_else(|| crate::i18n::t("error.dataDirMissing"))?;
+    let executable = std::env::current_exe().ok();
+    let portable = executable
+        .as_deref()
+        .and_then(aquilum_core::paths::portable_data_dir)
+        .is_some();
+    crate::paths::set_portable(portable);
+    let data_dir = aquilum_core::paths::resolve_data_dir(
+        crate::workspace::APP_ID,
+        args.data_dir.as_deref(),
+        executable.as_deref(),
+    )
+    .ok_or_else(|| crate::i18n::t("error.dataDirMissing"))?;
     let proxy = event_loop.create_proxy();
     let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(move || proxy.wake_up());
     let shown = Arc::clone(&wake);

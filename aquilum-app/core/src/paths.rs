@@ -1,5 +1,8 @@
 use std::path::{Path, PathBuf};
 
+/// Marker file next to `milly.exe` that switches a Windows build into portable mode.
+pub const PORTABLE_MARKER: &str = "milly.portable";
+
 pub fn data_dir(app_id: &str) -> Option<PathBuf> {
     let home = || std::env::var_os("HOME").map(PathBuf::from);
     let base = if cfg!(target_os = "windows") {
@@ -10,6 +13,24 @@ pub fn data_dir(app_id: &str) -> Option<PathBuf> {
         std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| home().map(|home| home.join(".local/share")))
     };
     Some(base?.join(app_id))
+}
+
+/// When `executable` sits next to [`PORTABLE_MARKER`], keep app data in a
+/// `data` folder beside the executable instead of the platform data directory.
+pub fn portable_data_dir(executable: &Path) -> Option<PathBuf> {
+    let folder = executable.parent()?;
+    folder.join(PORTABLE_MARKER).is_file().then(|| folder.join("data"))
+}
+
+/// Resolve the app data directory: explicit `--data-dir`, then portable mode,
+/// then the platform app-data folder.
+pub fn resolve_data_dir(app_id: &str, explicit: Option<&Path>, executable: Option<&Path>) -> Option<PathBuf> {
+    if let Some(dir) = explicit {
+        return Some(dir.to_path_buf());
+    }
+    executable
+        .and_then(portable_data_dir)
+        .or_else(|| data_dir(app_id))
 }
 
 pub fn percent_decode(text: &str) -> String {
@@ -98,6 +119,32 @@ mod tests {
             Some("папка/заметка.md")
         );
         assert_eq!(relative(root, root), None);
+    }
+
+    #[test]
+    fn portable_mode_keeps_data_next_to_the_executable() {
+        let directory = tempfile::tempdir().unwrap();
+        let exe = directory.path().join("milly.exe");
+        std::fs::write(&exe, b"exe").unwrap();
+        assert_eq!(portable_data_dir(&exe), None);
+        std::fs::write(directory.path().join(PORTABLE_MARKER), b"").unwrap();
+        assert_eq!(portable_data_dir(&exe), Some(directory.path().join("data")));
+        assert_eq!(
+            resolve_data_dir("dev.milly.app", None, Some(&exe)),
+            Some(directory.path().join("data"))
+        );
+        let explicit = directory.path().join("custom");
+        assert_eq!(
+            resolve_data_dir("dev.milly.app", Some(&explicit), Some(&exe)),
+            Some(explicit),
+            "an explicit --data-dir wins over the portable marker"
+        );
+        std::fs::remove_file(directory.path().join(PORTABLE_MARKER)).unwrap();
+        assert_ne!(
+            resolve_data_dir("dev.milly.app", None, Some(&exe)),
+            Some(directory.path().join("data")),
+            "without the marker the installed data directory is used"
+        );
     }
 
     #[test]

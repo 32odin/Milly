@@ -71,7 +71,7 @@ Milly работает напрямую с обычными `.md` файлами
 
 Скачайте сборку для своей платформы на странице [Releases](https://github.com/32odin/Milly/releases):
 
-- **Windows 10/11:** установщик x64 или ARM64.
+- **Windows 10/11:** установщик x64 или ARM64 либо portable ZIP, который хранит данные в папке `data` рядом с `milly.exe` (без записи в реестр и системные папки; автообновление и автозапуск в portable-режиме отключены).
 - **macOS 12+:** `.dmg` для Apple Silicon или Intel.
 - **Linux (x86_64):** `.deb`, `.rpm` или AppImage.
 - **Android 8+:** APK для arm64.

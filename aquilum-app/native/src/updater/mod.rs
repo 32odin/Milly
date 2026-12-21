@@ -41,7 +41,7 @@ pub struct Updater {
 pub const ASKS: bool = cfg!(target_os = "android");
 
 pub fn available() -> bool {
-    (cfg!(feature = "installed") || ASKS) && apply::supported()
+    (cfg!(feature = "installed") || ASKS) && apply::supported() && !crate::paths::portable()
 }
 
 impl Updater {

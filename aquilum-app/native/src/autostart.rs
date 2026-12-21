@@ -2,7 +2,7 @@
 const NAME: &str = "Milly";
 
 pub fn available() -> bool {
-    crate::system::DESKTOP && cfg!(feature = "installed")
+    crate::system::DESKTOP && cfg!(feature = "installed") && !crate::paths::portable()
 }
 
 fn executable() -> Option<String> {
@@ -135,6 +135,9 @@ pub fn enabled() -> bool {
 }
 
 pub fn set(on: bool) -> bool {
+    if crate::paths::portable() {
+        return false;
+    }
     executable().is_some_and(|exe| platform::set(on, &exe))
 }
 

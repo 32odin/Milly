@@ -5,6 +5,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- D1 portable ZIP for Windows (21.12.2026): `aquilum_core::paths::resolve_data_dir`
+  now resolves an explicit `--data-dir`, then portable mode (`milly.portable`
+  next to the executable, data in `data/` beside it), then the platform app-data
+  directory; the MCP stdio bridge uses the same resolution. Portable processes
+  disable the startup registry entry and self-updater. The Windows release job
+  packages and signs `Milly_<version>_<arch>-portable.zip` (exe + marker) and
+  smoke-tests its launch/data isolation before the installed NSIS smoke;
+  `manifest` requires the zips, verifies their signatures and includes them in
+  `SHA256SUMS.txt` (not `latest.json`). README/README.ru/RELEASE updated.
+  Tests: `aquilum-core paths::` 18 and `aquilum-native` checks; first Release
+  workflow run will verify the zip artifacts end-to-end. Next planned:
+  D2 Flatpak/AUR (or S10 on request).
 - S11 third slice - MCP diff review and rollback (21.12.2026): dangerous MCP
   calls with a textual proposal now attach per-file, per-fragment diffs
   (`McpConfirmationRequest.changes`, built from `history::diff`) to the S3

@@ -77,7 +77,9 @@ fn endpoint(app_identifier: &str) -> Option<Endpoint> {
         return Some(Endpoint { port, token });
     }
 
-    let settings = std::fs::read_to_string(crate::paths::data_dir(app_identifier)?.join("settings.json")).ok()?;
+    let executable = std::env::current_exe().ok();
+    let data_dir = crate::paths::resolve_data_dir(app_identifier, None, executable.as_deref())?;
+    let settings = std::fs::read_to_string(data_dir.join("settings.json")).ok()?;
     let mcp = serde_json::from_str::<Value>(&settings).ok()?.get("mcp")?.clone();
     Some(Endpoint {
         port: u16::try_from(mcp.get("port").and_then(Value::as_u64)?).ok()?,

@@ -134,6 +134,19 @@ If OS signing is revisited later:
       `v0.5.1` release now includes it as the 20th asset (generated from the
       GitHub asset SHA-256 digests).
 
+## Windows portable ZIP (D1)
+
+The Windows release job also builds a portable ZIP
+`Milly_<version>_<arch>-portable.zip` (x64 and arm64) containing `milly.exe`
+and an empty `milly.portable` marker next to it. With the marker present,
+`aquilum_core::paths::resolve_data_dir` keeps settings, cache, history, logs
+and other app state in a `data` folder beside the executable instead of
+`%APPDATA%\dev.milly.app`; startup registration and the self-updater are
+disabled for the process. The ZIP is signed, its launch/data isolation is
+smoke-tested in the Windows job, and it is included in `SHA256SUMS.txt` (but
+not in `latest.json`, so installed NSIS builds keep their normal update and
+data paths). An explicit `--data-dir` still overrides the portable location.
+
 ## Project security guards
 
 - [x] `.gitignore` excludes `*.key`, `*.p12`, `*.pfx`, `*.pem`, `*.jks`,
