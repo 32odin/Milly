@@ -248,7 +248,7 @@ impl App {
             .render("base", &body, width, size, &notes, None);
         match scene {
             Some(scene) => {
-                self.open_plugin_scene(root, scene);
+                self.open_plugin_scene_from(root, scene, Some(path.to_path_buf()));
                 true
             }
             None => {

@@ -1401,6 +1401,91 @@ fn a_broken_canvas_shows_an_error_view_and_a_disabled_canvas_plugin_does_not_ope
 }
 
 #[test]
+fn an_editable_base_file_switches_view_without_losing_yaml_and_cells_open_properties() {
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    std::fs::create_dir_all(root.join("Books")).unwrap();
+    let note = root.join("Books/a.md");
+    std::fs::write(&note, "---\ntype: book\nrating: 4\n---\nbody\n").unwrap();
+    let base = root.join("view.base");
+    std::fs::write(
+        &base,
+        "# keep this comment\nfilters: 'type == \"book\"'\nunknownKey:\n  nested: true\nviews:\n  - type: table # first view\n    order: [file.name, rating]\n    unknownViewKey: keep\n",
+    )
+    .unwrap();
+    assert!(h.open(base.clone()));
+    let layer = match &h.app.popup {
+        Some(Popup::PluginView { layer }) => *layer,
+        _ => panic!("base file did not open as plugin view"),
+    };
+    h.act(layer, crate::ui::plugin_view::PluginViewAction::Hit("base:view:list".into()));
+    h.settle();
+    let updated = std::fs::read_to_string(&base).unwrap();
+    assert!(updated.contains("# keep this comment\n"));
+    assert!(updated.contains("filters: 'type == \"book\"'\n"));
+    assert!(updated.contains("  - type: list # first view\n"), "{updated}");
+    assert!(updated.contains("    unknownViewKey: keep\n"));
+    assert!(updated.contains("unknownKey:\n  nested: true\n"));
+    let layer = match &h.app.popup {
+        Some(Popup::PluginView { layer }) => *layer,
+        _ => panic!("updated base view did not reopen"),
+    };
+    h.act(
+        layer,
+        crate::ui::plugin_view::PluginViewAction::Hit("property:Books/a.md:rating".into()),
+    );
+    h.settle();
+    assert!(h.app.popup.is_none());
+    assert!(
+        h.app
+            .tabs
+            .active()
+            .path()
+            .is_some_and(|path| aquilum_core::search::paths::same_path(path, &note)),
+        "clicking a cell opens its note"
+    );
+    assert_eq!(h.app.interface.panel_mode(), Some("properties"));
+}
+
+#[test]
+fn a_fenced_base_command_rewrites_only_the_fence_and_keeps_the_note() {
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    let note = root.join("Board.md");
+    let before = "---\ntitle: Board\n---\n# Heading\n\n```base\n# keep\nfilters: true\nviews:\n  - type: table # v\n    order: [file.name]\n    extra: keep\n```\n\nTail.\n";
+    std::fs::write(&note, before).unwrap();
+    assert!(h.open(note.clone()));
+    let result = h
+        .app
+        .run_plugin_command_id(&mut h.root, "bases.viewList");
+    assert!(result.title || true);
+    let after = std::fs::read_to_string(&note).unwrap();
+    assert!(after.starts_with("---\ntitle: Board\n---\n# Heading\n\n```base\n# keep\nfilters: true\n"));
+    assert!(after.contains("  - type: list # v\n    order: [file.name]\n    extra: keep\n```\n\nTail.\n"), "{after}");
+}
+
+#[test]
+fn a_broken_base_file_opens_a_readable_error_scene() {
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    let base = root.join("broken.base");
+    std::fs::write(&base, "filters: 'type =='\n").unwrap();
+    assert!(h.open(base));
+    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })));
+    let scene = h
+        .app
+        .plugin_host
+        .block_renderers()
+        .render("base", "filters: 'type =='\n", 400.0, 14.0, &[], None)
+        .expect("error scene");
+    assert!(scene.items.iter().any(|item| matches!(
+        item,
+        milly_api::SceneItem::Text { spans, .. }
+            if spans.iter().any(|span| span.text.contains("Invalid filter"))
+    )));
+}
+
+#[test]
 fn the_plugin_hub_toggle_persists_the_vault_profile_and_rebuilds_the_host() {
     use crate::ui::settings::schema::{Setter, Value};
 

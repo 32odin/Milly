@@ -257,6 +257,12 @@ widgets.
   permissions** button (`Action::PluginGrant`); the plugin detail lists the
   missing permissions. Catalog/GitHub installs show one confirmation only when
   dangerous permissions are requested or added.
+- **Editable Bases hits:** the built-in Bases scene keeps `Table` / `List`
+  labels at the bottom with `HitRegion`s `base:view:*` (active view uses the
+  `accent` token, inactive `text-muted`); table/list cells use
+  `open:<note>` and `property:<note>:<key>` hits so clicking a value opens the
+  note in the shared Properties panel. Errors use the same `notice` surface
+  style with an accent border and an actionable hint.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

@@ -9,7 +9,21 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   the refreshed FigCraft design kit are committed and pushed to `origin/main`;
   the working tree is clean. Final gates are green: full workspace tests,
   `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
-  ok`) and visual regression 86/86. Next slice: **S6 - Editable Bases**.
+  ok`) and visual regression 86/86. Next slice: **S7 - JSON Canvas
+  editing**.
+- S6 complete - editable Bases (21.12.2026): `milly.bases` adds the built-in
+  **list** view alongside table, readable error scenes for malformed YAML and
+  invalid filter expressions, lossless YAML editing (`write_base` /
+  `write_fence`, `BasePatch`: filter, view type, order, sort, limit/clear) that
+  keeps unknown keys, comments, key order and CRLF, and clickable hits: table/
+  list cells open the note and switch to the existing **Properties** panel,
+  view switch hits rewrite `.base` files in place, and `bases.viewTable` /
+  `bases.viewList` commands rewrite the first fenced `base` block in the active
+  note. Manifest gains `vault_write` for fenced edits. Tests:
+  `milly-plugin-bases` 25, `aquilum-native` `app::tests::plugins` 50,
+  `milly-kernel` 69, `milly-plugin-system` 58, `ui::settings::schema::tests` 41,
+  `ui::lint` 4, `milly-i18n` 2 and full `aquilum-health` pass; no visual
+  references changed.
 - S5 complete - JSON Canvas read-only preview (21.12.2026): new built-in
   plugin `milly.canvas` (`aquilum-app/plugins/canvas`) parses JSON Canvas 1.0
   (`text`, `file`, `link`, `group` nodes; edges with sides/ends/labels; colour

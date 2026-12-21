@@ -459,6 +459,55 @@ impl App {
             }
             return Outcome::default();
         }
+        if let Some(view) = hit.strip_prefix("base:view:") {
+            let Some(file) = source.filter(|path| {
+                path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("base"))
+            }) else {
+                return Outcome::default();
+            };
+            let Ok(text) = std::fs::read_to_string(file) else {
+                self.notify_error(
+                    root,
+                    crate::i18n::t_with(
+                        "canvas.readFailed",
+                        &[("path", &file.display().to_string())],
+                    ),
+                );
+                return Outcome::default();
+            };
+            let patch = milly_plugin_bases::BasePatch {
+                view: Some(view.trim().to_ascii_lowercase()),
+                ..milly_plugin_bases::BasePatch::default()
+            };
+            match milly_plugin_bases::write_base(&text, &patch) {
+                Ok(updated) => {
+                    if updated != text
+                        && let Err(error) =
+                            aquilum_core::files::document::write_content_atomic(file, &updated, None)
+                    {
+                        self.notify_error(root, format!("{}: {error}", file.display()));
+                        return Outcome::default();
+                    }
+                    let _ = self.open_base(root, file);
+                }
+                Err(error) => self.notify_error(root, error),
+            }
+            return Outcome::default();
+        }
+        if let Some(rest) = hit.strip_prefix("property:") {
+            let (note_path, _property) = rest.split_once(':').unwrap_or((rest, ""));
+            let Some(path) = self.resolve_plugin_path(note_path, source) else {
+                self.notify_error(
+                    root,
+                    crate::i18n::t_with("canvas.fileNotFound", &[("path", note_path)]),
+                );
+                return Outcome::default();
+            };
+            let title = self.open_at(root, path, false, None);
+            self.interface.set_panel_mode("properties");
+            self.request_panel(root);
+            return Outcome { title, ..Outcome::default() };
+        }
         let Some(relative) = hit.strip_prefix("open:") else {
             return Outcome::default();
         };

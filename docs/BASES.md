@@ -6,7 +6,8 @@ the baseline that ADR-0023 extends with plugin-provided views.
 ## Where a base can live
 
 - A standalone `<name>.base` file in the vault. The file tree opens it as a
-  read-only plugin view, not as a text tab.
+  plugin view (not a text tab); switching the view type rewrites the YAML in
+  place while preserving comments, unknown keys and field order.
 - A fenced block in a note:
 
 ````md
@@ -45,8 +46,9 @@ views:
   with `and` / `or` / `not`. Supported predicates include `file.hasTag`,
   `file.inFolder`, `file.hasLink`, comparisons, `contains`, `startsWith` and
   `endsWith`.
-- `views` is a list. v1 selects the first view whose `type` is absent or
-  `table`.
+- `views` is a list. Milly selects the first view: `table` (or no `type`) is
+  the built-in table, `list` is the built-in list of notes with their property
+  values, and any other `type` is dispatched to a plugin-provided base view.
 - `order` is the explicit column order. Without it, `properties` keys are used;
   without both, `file.name` comes first and every frontmatter key found in the
   filtered notes follows.
@@ -65,8 +67,25 @@ views:
   touches Masonry/vello.
 - Text is measured through `RenderRequest::measure`, and colours come from the
   active theme tokens, so a base follows light/dark/night and the accent colour.
-- A malformed YAML document or an invalid filter leaves the source visible
-  instead of crashing the note.
+- A malformed YAML document, malformed view shape or invalid filter expression
+  renders a readable error scene (`Invalid YAML: …`, `Invalid filter
+  expression: …`) instead of crashing the note or silently losing the block.
+- Table and list rows expose hit regions: clicking a note/cell opens that note
+  and switches the right panel to the existing **Properties** panel, where
+  frontmatter values are edited through the usual mechanism.
+- The bottom **Table / List** switcher rewrites a standalone `.base` file; the
+  commands `Bases: switch the base block to table view` and `Bases: switch the
+  base block to list view` rewrite the first fenced `base` block in the active
+  note. Both paths preserve unknown keys, comments, key order and line endings.
+
+## Lossless YAML editing
+
+`milly_plugin_bases::write_base` and `write_fence` apply a `BasePatch`
+(`filter`, `view`, `order`, `sort`, `limit`, `clear_limit`) with targeted
+line edits rather than re-serializing the whole document. A default patch
+round-trips an existing Obsidian `.base` byte-for-byte; edits only touch the
+requested known keys and keep unknown keys/comments (including inline
+comments) intact.
 
 ## Plugin view types (v1)
 
@@ -107,10 +126,13 @@ version components are zero (`0.2` equals `0.2.0`). A vault's
 
 ## Current limits
 
-- The built-in renderer is still table only. Cards, kanban, calendars, timelines
-  and maps must arrive as plugin view types; only the small `hello` demo exists.
+- The built-in renderers are table and list. Cards, kanban, calendars,
+  timelines and maps must arrive as plugin view types; only the small `hello`
+  demo exists.
 - No formulas, summaries, grouping or per-view property formatting yet.
-- `.base` files are read-only; Milly does not write Obsidian's Bases format.
+- Editing is limited to the first view's type/order/sort/limit and the
+  top-level filter through `BasePatch`; arbitrary YAML editing or cell inline
+  editors are not implemented yet (cells open the Properties panel).
 
 ## Uniform output across devices
 

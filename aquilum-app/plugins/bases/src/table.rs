@@ -1,10 +1,10 @@
 //! Base table -> Scene.
 
 use milly_api::{
-    Brush, NoteEntry, Point, Rect, RenderRequest, Scene, SceneItem, Stroke, TextSpan,
+    Brush, HitRegion, NoteEntry, Point, Rect, RenderRequest, Scene, SceneItem, Stroke, TextSpan,
 };
 
-use super::base::{Base, Missing, Requirement};
+use super::base::{Base, Missing, Requirement, ViewKind};
 use super::filter::value_of;
 
 pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
@@ -18,7 +18,107 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
         .iter()
         .map(|note| columns.iter().map(|column| cell(column, note)).collect())
         .collect::<Vec<Vec<_>>>();
-    milly_api::table_scene(&headers, &cells, request.font_size(), request.measure())
+    let mut scene =
+        milly_api::table_scene(&headers, &cells, request.font_size(), request.measure());
+    if !columns.is_empty() {
+        let size = request.font_size().max(12.0);
+        let row = (f64::from(size) * 1.8).max(28.0);
+        let widths: Vec<f64> = columns
+            .iter()
+            .enumerate()
+            .map(|(index, column)| {
+                let widest = cells
+                    .iter()
+                    .map(|row| {
+                        request
+                            .measure()
+                            .measure_text(row.get(index).map_or("", String::as_str), size, None)
+                            .width
+                    })
+                    .fold(
+                        request.measure().measure_text(column, size, None).width,
+                        f64::max,
+                    );
+                (widest + 16.0).clamp(60.0, 260.0)
+            })
+            .collect();
+        for (row_index, note) in rows.iter().enumerate() {
+            let mut x = 0.0;
+            for (index, column) in columns.iter().enumerate() {
+                let hit_id = if column.eq_ignore_ascii_case("file.name")
+                    || column.eq_ignore_ascii_case("file.path")
+                    || column.eq_ignore_ascii_case("file.folder")
+                {
+                    format!("open:{}", note.path)
+                } else {
+                    format!("property:{}:{column}", note.path)
+                };
+                scene.hits.push(HitRegion {
+                    id: hit_id,
+                    rect: Rect::new(x, row * (row_index + 1) as f64, widths[index], row),
+                });
+                x += widths[index];
+            }
+        }
+        let table_height = row * (cells.len() + 1) as f64;
+        view_switch(&mut scene, base, request, table_height + 8.0);
+    }
+    scene
+}
+
+pub(crate) fn empty_notice(request: &RenderRequest<'_>) -> Scene {
+    let size = request.font_size().max(12.0);
+    let mut scene = Scene::new();
+    scene.push(SceneItem::Text {
+        spans: vec![TextSpan::new("No notes matched".to_owned())],
+        at: Point::new(8.0, 8.0),
+        size,
+        brush: Brush::Token("text-muted".into()),
+    });
+    scene
+}
+
+pub(crate) fn error(request: &RenderRequest<'_>, message: &str) -> Scene {
+    notice(
+        request,
+        message,
+        "Fix the YAML or filter expression and try again",
+    )
+}
+
+pub(crate) fn view_switch(scene: &mut Scene, base: &Base, request: &RenderRequest<'_>, y: f64) {
+    let size = request.font_size().clamp(11.0, 13.0);
+    let active = match &base.view {
+        ViewKind::Table => "table",
+        ViewKind::List => "list",
+        ViewKind::Plugin(_) => "",
+    };
+    let mut x = 0.0;
+    for kind in ["table", "list"] {
+        let brush = if kind == active {
+            Brush::Token("accent".into())
+        } else {
+            Brush::Token("text-muted".into())
+        };
+        let label = if kind == "table" { "Table" } else { "List" };
+        let width = request
+            .measure()
+            .measure_text(label, size, None)
+            .width
+            .max(28.0)
+            + 8.0;
+        scene.push(SceneItem::Text {
+            spans: vec![TextSpan::new(label.to_owned())],
+            at: Point::new(x + 4.0, y + f64::from(size)),
+            size,
+            brush,
+        });
+        scene.hits.push(HitRegion {
+            id: format!("base:view:{kind}"),
+            rect: Rect::new(x, y, width, f64::from(size) * 1.5),
+        });
+        x += width + 8.0;
+    }
 }
 
 /// A base that needs a plugin not active in this vault (or an incompatible
@@ -105,14 +205,14 @@ fn notice(request: &RenderRequest<'_>, message: &str, hint: &str) -> Scene {
     scene
 }
 
-fn header(column: &str) -> String {
+pub(crate) fn header(column: &str) -> String {
     match column.to_ascii_lowercase().as_str() {
         "file.name" => "Name".into(),
         _ => column.strip_prefix("note.").unwrap_or(column).to_owned(),
     }
 }
 
-fn cell(column: &str, note: &NoteEntry) -> String {
+pub(crate) fn cell(column: &str, note: &NoteEntry) -> String {
     match column.to_ascii_lowercase().as_str() {
         "file.name" => note.title.clone(),
         "file.path" => note.path.clone(),

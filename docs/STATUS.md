@@ -6,6 +6,17 @@
 
 ## Where we are
 
+- **S6 complete - editable Bases (21.12.2026):** `milly.bases` now renders both
+  **table** and **list** views, reports malformed YAML/filter expressions as
+  readable error scenes, and edits `.base` files and fenced `base` blocks
+  without losing unknown keys, comments, key order or line endings
+  (`write_base`/`write_fence`, `BasePatch` for filter/view/order/sort/limit).
+  Table/list scenes expose cell hits that open the note in the existing
+  **Properties** panel, view-switch hits rewrite `.base` files, and
+  `bases.viewTable`/`bases.viewList` commands rewrite the active note's base
+  fence. Covered by `milly-plugin-bases` parser/edit/list/table tests, kernel
+  view tests, native `.base`/fence/error tests and health checks. Next is S7
+  (JSON Canvas editing).
 - **S5 complete - JSON Canvas read-only preview (21.12.2026):** the new
   built-in `milly.canvas` plugin parses JSON Canvas 1.0 (`text`/`file`/`link`/
   `group`, edges, colours 1-6/hex, coordinates) and renders groups, edges,

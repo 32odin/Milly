@@ -155,36 +155,51 @@ fn tilde_upper(version: Version) -> Version {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum ViewKind {
+    Table,
+    List,
+    Plugin(String),
+}
+
 pub(crate) struct Base {
     pub(crate) filter: Filter,
     pub(crate) columns: Vec<String>,
     pub(crate) sort: Vec<(String, bool)>,
     pub(crate) limit: Option<usize>,
     pub(crate) requires: Vec<Requirement>,
-    /// The first `views[].type`; `None`/`table` uses the built-in table.
-    pub(crate) view: Option<String>,
+    /// Built-in table/list or a plugin-provided view type.
+    pub(crate) view: ViewKind,
 }
 
 impl Base {
-    pub(crate) fn parse(body: &str) -> Option<Base> {
-        let documents = YamlLoader::load_from_str(body).ok()?;
-        let document = documents.first()?;
-        let hash = document.as_hash()?;
+    pub(crate) fn parse(body: &str) -> Result<Base, String> {
+        let documents =
+            YamlLoader::load_from_str(body).map_err(|error| format!("Invalid YAML: {error}"))?;
+        let document = documents
+            .first()
+            .ok_or_else(|| "Invalid YAML: document is empty".to_owned())?;
+        let hash = document
+            .as_hash()
+            .ok_or_else(|| "Base YAML must be a mapping of keys".to_owned())?;
         let filter = match get(hash, "filters") {
-            Some(node) => filter_node(node)?,
+            Some(node) => filter_node(node).map_err(|error| format!("Invalid filter: {error}"))?,
             None => Filter::True,
         };
-        let view = view(hash);
-        Some(Base {
+        let view = view(hash)?;
+        let kind = match view_type_opt(view) {
+            None => ViewKind::Table,
+            Some(kind) if kind.eq_ignore_ascii_case("table") => ViewKind::Table,
+            Some(kind) if kind.eq_ignore_ascii_case("list") => ViewKind::List,
+            Some(kind) => ViewKind::Plugin(kind.trim().to_ascii_lowercase()),
+        };
+        Ok(Base {
             filter,
             columns: columns(hash, view),
             sort: sort(view),
             limit: limit(view),
             requires: requirements(get(hash, "requires")),
-            view: view
-                .and_then(view_type)
-                .filter(|kind| !kind.trim().is_empty())
-                .map(|kind| kind.trim().to_ascii_lowercase()),
+            view: kind,
         })
     }
 
@@ -204,10 +219,12 @@ impl Base {
                 continue;
             };
             let Some(requirement) = VersionRequirement::parse(raw) else {
-                return Some(Missing::Invalid { requirement: required });
+                return Some(Missing::Invalid {
+                    requirement: required,
+                });
             };
-            let compatible = Version::parse(&active.version)
-                .is_some_and(|version| requirement.matches(version));
+            let compatible =
+                Version::parse(&active.version).is_some_and(|version| requirement.matches(version));
             if !compatible {
                 return Some(Missing::Version {
                     requirement: required,
@@ -274,40 +291,51 @@ fn compare(left: &NoteEntry, right: &NoteEntry, sort: &[(String, bool)]) -> Orde
     Ordering::Equal
 }
 
-fn filter_node(node: &Yaml) -> Option<Filter> {
+fn filter_node(node: &Yaml) -> Result<Filter, String> {
     match node {
-        Yaml::String(expression) => filter::parse(expression),
-        Yaml::Array(items) => Some(Filter::All(
-            items.iter().map(filter_node).collect::<Option<_>>()?,
+        Yaml::String(expression) => filter::parse(expression)
+            .ok_or_else(|| format!("invalid filter expression `{expression}`")),
+        Yaml::Array(items) => Ok(Filter::All(
+            items.iter().map(filter_node).collect::<Result<_, _>>()?,
         )),
-        Yaml::Boolean(true) => Some(Filter::True),
+        Yaml::Boolean(true) => Ok(Filter::True),
         Yaml::Hash(hash) => {
             if let Some(value) = get(hash, "and") {
-                Some(Filter::All(list(value)?))
+                Ok(Filter::All(list(value)?))
             } else if let Some(value) = get(hash, "or") {
-                Some(Filter::Any(list(value)?))
+                Ok(Filter::Any(list(value)?))
             } else if let Some(value) = get(hash, "not") {
-                Some(Filter::Not(Box::new(filter_node(value)?)))
+                Ok(Filter::Not(Box::new(filter_node(value)?)))
             } else {
-                None
+                Err("filter mapping must contain `and`, `or` or `not`".to_owned())
             }
         }
-        _ => None,
+        _ => Err("unsupported filter value".to_owned()),
     }
 }
 
-fn list(node: &Yaml) -> Option<Vec<Filter>> {
-    node.as_vec()?
+fn list(node: &Yaml) -> Result<Vec<Filter>, String> {
+    node.as_vec()
+        .ok_or_else(|| "filter list must be an array".to_owned())?
         .iter()
         .map(filter_node)
-        .collect::<Option<_>>()
+        .collect()
 }
 
-fn view(hash: &Hash) -> Option<&Hash> {
-    get(hash, "views")?
-        .as_vec()?
-        .iter()
-        .find_map(Yaml::as_hash)
+fn view(hash: &Hash) -> Result<Option<&Hash>, String> {
+    let Some(views) = get(hash, "views") else {
+        return Ok(None);
+    };
+    let list = views
+        .as_vec()
+        .ok_or_else(|| "`views` must be a list".to_owned())?;
+    let Some(first) = list.first() else {
+        return Ok(None);
+    };
+    let view = first
+        .as_hash()
+        .ok_or_else(|| "Each view in `views` must be a mapping".to_owned())?;
+    Ok(Some(view))
 }
 
 fn columns(hash: &Hash, view: Option<&Hash>) -> Vec<String> {
@@ -397,8 +425,11 @@ fn get<'a>(hash: &'a Hash, key: &str) -> Option<&'a Yaml> {
         .map(|(_, value)| value)
 }
 
-fn view_type(hash: &Hash) -> Option<&str> {
-    get(hash, "type").and_then(Yaml::as_str)
+fn view_type_opt(hash: Option<&Hash>) -> Option<&str> {
+    hash.and_then(|hash| get(hash, "type"))
+        .and_then(Yaml::as_str)
+        .map(str::trim)
+        .filter(|kind| !kind.is_empty())
 }
 
 #[cfg(test)]
@@ -493,10 +524,8 @@ mod tests {
 
     #[test]
     fn required_versions_must_satisfy_the_constraint() {
-        let base = Base::parse(
-            "requires:\n  - id: milly.calendar\n    version: '>=0.2,<0.3'\n",
-        )
-        .unwrap();
+        let base =
+            Base::parse("requires:\n  - id: milly.calendar\n    version: '>=0.2,<0.3'\n").unwrap();
         assert!(base
             .missing(&[ActivePlugin::new("milly.calendar", "0.2.1")])
             .is_none());
@@ -543,10 +572,8 @@ mod tests {
 
     #[test]
     fn invalid_version_constraints_are_reported() {
-        let base = Base::parse(
-            "requires:\n  - id: milly.calendar\n    version: '>=nope'\n",
-        )
-        .unwrap();
+        let base =
+            Base::parse("requires:\n  - id: milly.calendar\n    version: '>=nope'\n").unwrap();
         assert!(matches!(
             base.missing(&[ActivePlugin::new("milly.calendar", "0.2.0")]),
             Some(Missing::Invalid { .. })
@@ -554,9 +581,36 @@ mod tests {
     }
 
     #[test]
-    fn broken_yaml_or_expression_is_not_rendered() {
-        assert!(Base::parse("views: [").is_none());
-        assert!(Base::parse("filters: 'type =='\n").is_none());
-        assert!(Base::parse("filters:\n  weird: x\n").is_none());
+    fn broken_yaml_or_expression_reports_a_clear_error() {
+        let yaml = Base::parse("views: [").err().unwrap();
+        assert!(yaml.contains("Invalid YAML"), "{yaml}");
+        let expression = Base::parse("filters: 'type =='\n").err().unwrap();
+        assert!(
+            expression.contains("invalid filter expression"),
+            "{expression}"
+        );
+        let filter = Base::parse("filters:\n  weird: x\n").err().unwrap();
+        assert!(filter.contains("must contain"), "{filter}");
+        let shape = Base::parse("- just a list").err().unwrap();
+        assert!(shape.contains("mapping"), "{shape}");
+    }
+
+    #[test]
+    fn table_and_list_views_are_recognised_and_unknown_types_dispatch() {
+        assert!(matches!(
+            Base::parse("views:\n  - type: table\n").unwrap().view,
+            ViewKind::Table
+        ));
+        assert!(matches!(
+            Base::parse("views:\n  - type: list\n    order: [file.name, rating]\n")
+                .unwrap()
+                .view,
+            ViewKind::List
+        ));
+        assert!(matches!(
+            Base::parse("views:\n  - type: Demo\n").unwrap().view,
+            ViewKind::Plugin(kind) if kind == "demo"
+        ));
+        assert!(matches!(Base::parse("{}").unwrap().view, ViewKind::Table));
     }
 }

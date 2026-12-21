@@ -39,6 +39,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   nodes open notes/files, link nodes open URLs, image attachments show local
   previews, corrupted files show a readable error scene, and the built-in can
   be disabled. Preview never modifies the canvas file.
+- Editable Bases: built-in **list** view, clear YAML/filter error scenes,
+  lossless rewriting of `.base` files and fenced `base` blocks preserving
+  unknown keys, comments and field order, view switch hits, and cell hits that
+  open the note with the existing **Properties** panel. Two commands
+  (`Bases: switch the base block to table/list view`) rewrite the active
+  note's base fence.
 
 ## [0.5.2] - 2026-12-20
 
