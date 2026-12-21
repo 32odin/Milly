@@ -12,14 +12,29 @@ theme = "work"        # light | dark | night | system | a custom theme name
 accent = "#e05a2b"
 
 [plugins]
-enabled = ["milly.bases", "milly.dataview", "milly.hello"]
+enabled = ["milly.bases", "milly.dataview", "milly.hello", "demo.lua"]
 disabled = ["milly.speech", "milly.books"]
+safe_mode = true
+
+[plugins.grants]
+"demo.lua" = ["network"]
 ```
 
-- `enabled` empty means "all built-ins except `disabled`".
+- `enabled` empty means "all built-ins except `disabled`" for legacy profiles.
 - A non-empty `enabled` is an allowlist.
 - `disabled` always wins.
-- The profile is reloaded live when the file changes.
+- `safe_mode = true` is written for brand-new vaults. Third-party packs stay
+  installed but inactive until listed in `enabled` and their dangerous
+  permissions (`vault_write`, `network`, `filesystem`, `microphone`) appear
+  in `[plugins.grants]`. Profiles without `safe_mode` keep the legacy
+  behaviour (`false`), so old and synced vaults keep working without
+  reinstalling packs.
+- Grants travel with the vault: opening a configured safe-mode vault on
+  another device activates its packs immediately.
+- A catalog preset preserves the current `safe_mode`/grants and cannot
+  silently enable a third-party pack.
+- The profile is reloaded live when the file changes; plugins cannot write
+  `.milly/**` through the plugin vault API (self-enabling guard).
 
 ## Built-in themes
 

@@ -640,7 +640,32 @@
       "disabled": "Отключён",
       "state": {
         "error": "Ошибка",
-        "notInstalled": "Не установлен"
+        "notInstalled": "Не установлен",
+        "needsPermissions": "Нужны права"
+      },
+      "safeMode": "Безопасный режим",
+      "safeModeHint": "В новых базах сторонние пакеты остаются установленными, но не запускаются, пока вы не включите их и не разрешите опасные права. Старые базы сохраняют прежнее поведение профиля; выданные права путешествуют вместе с базой",
+      "permissionsConfirmTitle": "Подтвердите права плагина",
+      "permissionsConfirmDescription": "Плагин {{plugin}} запрашивает опасные права: {{permissions}}. Разрешить их в этой базе?",
+      "installPermissionsDescription": "Установить {{plugin}} {{version}} и разрешить права: {{permissions}}?",
+      "allowPermissions": "Разрешить права",
+      "installAndAllow": "Установить и разрешить",
+      "permissionsNeeded": "Нужны права",
+      "journal": "Журнал плагинов",
+      "journalEmpty": "Запусков плагинов и решений по правам пока нет",
+      "journalLocal": "Хранится локально",
+      "journalEntries": "Записей: {{count}}",
+      "journalMore": "Показаны последние {{shown}} из {{total}}",
+      "journalClear": "Очистить журнал",
+      "journalEvent": {
+        "activated": "Запущен",
+        "denied": "Отклонён",
+        "failed": "Ошибка",
+        "granted": "Права выданы",
+        "installed": "Установлен",
+        "enabled": "Включён",
+        "disabled": "Выключен",
+        "safeMode": "Безопасный режим"
       },
       "updateAvailable": "Доступно обновление {{version}}",
       "secretNote": "Секреты хранятся в зашифрованном виде на этом устройстве и не синхронизируются с базой",
@@ -669,7 +694,8 @@
       "health": {
         "active": "Активен",
         "disabled": "Отключён",
-        "broken": "Сломан"
+        "broken": "Сломан",
+        "needsPermissions": "Нужны права"
       },
       "releaseNotes": "Примечания релиза",
       "updateVersionChange": "Изменение версии",

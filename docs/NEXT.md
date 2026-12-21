@@ -9,7 +9,30 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   the refreshed FigCraft design kit are committed and pushed to `origin/main`;
   the working tree is clean. Final gates are green: full workspace tests,
   `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
-  ok`) and visual regression 86/86. Next slice: **S4 - Safe plugin mode**.
+  ok`) and visual regression 86/86. Next slice: **S5 - JSON Canvas: read-only
+  preview**.
+- S4 complete - safe plugin mode (21.12.2026): new vaults get `safe_mode = true`
+  in `.milly/vault.toml`; existing profiles without the key keep the legacy
+  behaviour (no reinstall or extra prompts when opening an existing/synced
+  vault). Safe mode keeps third-party packs installed but inactive until the
+  user enables them and confirms dangerous permissions (`vault_write`,
+  `network`, `filesystem`, `microphone`); grants are stored per plugin in
+  `[plugins.grants]` in `vault.toml`, travel with the vault and activate packs
+  on another device without reinstalling. Settings -> Plugins -> Advanced has
+  the **Safe mode** switch and **Plugin journal** block (`plugin-journal.json`
+  in app data, newest first, cap 200, atomic, restart-safe); the journal records
+  launches, safe-mode denials, failures, grants, installs and enable/disable
+  actions. Catalog and GitHub installs fetch/verify the package manifest first
+  and show one danger confirmation only when dangerous permissions are
+  requested or added (permission-free installs stay one click); confirmed
+  installs grant and enable the pack automatically. Presets cannot disable safe
+  mode or silently enable third-party packs, and Lua/plugin vault writes to
+  `.milly/**` are rejected so a pack cannot enable itself. Tests:
+  `milly-plugin-system` 58, `milly-kernel` 69,
+  `aquilum-native` `app::tests::plugins` 45, `app::tests::extensions` 6,
+  `ui::settings::schema::tests` 41, `ui::lint` 4, `milly-i18n` 2 and full
+  `aquilum-health` (architecture, crutches, dead code, dependencies,
+  duplicates, secrets) pass; no visual references changed.
 - S3 complete - MCP local action journal and confirmations (21.12.2026): every
   MCP tool call is written to `mcp-journal.json` in the app data directory
   (newest first, capped at 200, atomic writes) with tool name, workspace

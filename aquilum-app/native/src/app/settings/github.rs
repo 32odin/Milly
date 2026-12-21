@@ -271,6 +271,15 @@ impl App {
                         self.github.error = None;
                         self.github.release = None;
                         self.github.selected = None;
+                        self.activate_installed_package(&id, crate::plugins::PluginSource::GitHub);
+                        self.record_plugin_journal(
+                            &id,
+                            &version,
+                            crate::plugins::PluginSource::GitHub,
+                            crate::plugins::PluginJournalEvent::Installed,
+                            &[],
+                            None,
+                        );
                         self.install_plugins();
                         self.catalog.entries = self.catalog_rows();
                         self.refresh_cache_stats();

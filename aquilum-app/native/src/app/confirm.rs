@@ -8,6 +8,55 @@ use super::{App, Popup};
 use crate::file_ops;
 use crate::i18n::{t, t_with};
 use crate::ui::dialog::{ConfirmDialog, DialogAnswer, DialogIds, InfoDialog, InfoIds};
+use crate::ui::settings::schema::ConfirmKind;
+
+pub(in crate::app) struct AnsweredConfirm {
+    pub layer: WidgetId,
+    pub kind: ConfirmKind,
+    pub answer: DialogAnswer,
+}
+
+pub(in crate::app) enum ConfirmPoll {
+    Idle,
+    Pending,
+    Answered(AnsweredConfirm),
+}
+
+/// Add a shared danger confirmation layer and return its ids so the caller can
+/// bind it in Settings, Extensions or a standalone popup.
+pub(in crate::app) fn add_confirm_dialog(
+    root: &mut RenderRoot,
+    title: &str,
+    description: &str,
+    cancel: &str,
+    confirm: &str,
+) -> DialogIds {
+    let (layer, ids) = ConfirmDialog::danger(title, description, cancel, confirm);
+    root.add_layer(layer, Point::ORIGIN);
+    root.focus_on(Some(ids.layer));
+    ids
+}
+
+/// Route one action through an optional confirmation slot without duplicating
+/// the take/answer/reinsert protocol in every dialog host.
+pub(in crate::app) fn poll_confirm(
+    slot: &mut Option<(DialogIds, ConfirmKind)>,
+    id: WidgetId,
+    action: &ErasedAction,
+) -> ConfirmPoll {
+    let Some((confirm, kind)) = slot.take() else {
+        return ConfirmPoll::Idle;
+    };
+    let Some(answer) = confirm.answer(id, action) else {
+        *slot = Some((confirm, kind));
+        return ConfirmPoll::Pending;
+    };
+    ConfirmPoll::Answered(AnsweredConfirm {
+        layer: confirm.layer,
+        kind,
+        answer,
+    })
+}
 
 pub(in crate::app) enum Confirmed {
     Delete(Vec<PathBuf>),
@@ -18,6 +67,7 @@ pub(in crate::app) enum Confirmed {
     ExportDocx,
     TransferFailed(PathBuf, crate::transfer::TransferMode),
     McpConfirmation(u64),
+    CatalogInstall(String),
 }
 
 impl App {
@@ -38,6 +88,13 @@ impl App {
         match then {
             Confirmed::McpConfirmation(id) => {
                 self.workspace.core.mcp.answer_confirmation(id, answer == DialogAnswer::Confirm);
+            }
+            Confirmed::CatalogInstall(id) => {
+                if answer == DialogAnswer::Confirm {
+                    let _ = self.confirm_catalog_install(&id);
+                } else {
+                    self.cancel_catalog_install(&id);
+                }
             }
             other if answer == DialogAnswer::Confirm => self.finish_dialog(root, other),
             _ => {}
@@ -76,6 +133,9 @@ impl App {
             Confirmed::TransferFailed(note, mode) => self.transfer_to_vault(note, mode),
             Confirmed::McpConfirmation(id) => {
                 self.workspace.core.mcp.answer_confirmation(id, true);
+            }
+            Confirmed::CatalogInstall(id) => {
+                let _ = self.confirm_catalog_install(&id);
             }
         }
     }

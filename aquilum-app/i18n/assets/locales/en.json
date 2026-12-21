@@ -638,7 +638,32 @@
       "disabled": "Disabled",
       "state": {
         "error": "Error",
-        "notInstalled": "Not installed"
+        "notInstalled": "Not installed",
+        "needsPermissions": "Needs permissions"
+      },
+      "safeMode": "Safe mode",
+      "safeModeHint": "New vaults keep third-party packs installed but inactive until you enable them and allow dangerous permissions. Existing vaults keep their old profile behaviour; grants travel with the vault",
+      "permissionsConfirmTitle": "Confirm plugin permissions",
+      "permissionsConfirmDescription": "Plugin {{plugin}} asks for dangerous permissions: {{permissions}}. Allow them for this vault?",
+      "installPermissionsDescription": "Install {{plugin}} {{version}} and allow permissions: {{permissions}}?",
+      "allowPermissions": "Allow permissions",
+      "installAndAllow": "Install and allow",
+      "permissionsNeeded": "Permissions needed",
+      "journal": "Plugin journal",
+      "journalEmpty": "No plugin launches or permission decisions yet",
+      "journalLocal": "Stored locally",
+      "journalEntries": "Entries: {{count}}",
+      "journalMore": "Showing the latest {{shown}} of {{total}}",
+      "journalClear": "Clear journal",
+      "journalEvent": {
+        "activated": "Launched",
+        "denied": "Declined",
+        "failed": "Failed",
+        "granted": "Permission granted",
+        "installed": "Installed",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "safeMode": "Safe mode"
       },
       "updateAvailable": "Update {{version}} available",
       "secretNote": "Secrets are stored encrypted on this device and are not synced with the vault",
@@ -667,7 +692,8 @@
       "health": {
         "active": "Active",
         "disabled": "Disabled",
-        "broken": "Broken"
+        "broken": "Broken",
+        "needsPermissions": "Needs permissions"
       },
       "releaseNotes": "Release notes",
       "updateVersionChange": "Version change",

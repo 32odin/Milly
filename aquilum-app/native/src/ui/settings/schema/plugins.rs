@@ -3,7 +3,9 @@ use milly_api::{Permissions, SettingValue};
 use milly_kernel::PluginSetting;
 
 use crate::plugin_github::{AssetView, SignatureStatus, TOKEN_SECRET};
-use crate::plugins::{PluginInfo, PluginSource};
+use crate::plugins::{PluginInfo, PluginJournalEntry, PluginJournalEvent, PluginSource};
+
+const PLUGIN_JOURNAL_ROWS: usize = 50;
 use crate::ui::icons;
 use crate::ui::widgets::PluginTone;
 
@@ -69,10 +71,96 @@ fn permission_labels(permissions: &Permissions) -> String {
 fn plugin_health(plugin: &PluginInfo) -> (String, Tone) {
     if plugin.error.is_some() {
         (t("settings.plugins.health.broken"), Tone::Danger)
+    } else if !plugin.missing_permissions.is_empty() {
+        (t("settings.plugins.health.needsPermissions"), Tone::Danger)
     } else if plugin.enabled {
         (t("settings.plugins.health.active"), Tone::Success)
     } else {
         (t("settings.plugins.health.disabled"), Tone::Muted)
+    }
+}
+
+fn journal_event(event: PluginJournalEvent) -> (&'static str, Tone) {
+    match event {
+        PluginJournalEvent::Activated => ("settings.plugins.journalEvent.activated", Tone::Success),
+        PluginJournalEvent::Denied => ("settings.plugins.journalEvent.denied", Tone::Danger),
+        PluginJournalEvent::Failed => ("settings.plugins.journalEvent.failed", Tone::Danger),
+        PluginJournalEvent::Granted => ("settings.plugins.journalEvent.granted", Tone::Secondary),
+        PluginJournalEvent::Installed => ("settings.plugins.journalEvent.installed", Tone::Success),
+        PluginJournalEvent::Enabled => ("settings.plugins.journalEvent.enabled", Tone::Secondary),
+        PluginJournalEvent::Disabled => ("settings.plugins.journalEvent.disabled", Tone::Muted),
+        PluginJournalEvent::SafeMode => ("settings.plugins.journalEvent.safeMode", Tone::Muted),
+    }
+}
+
+fn journal_row(entry: &PluginJournalEntry) -> Row {
+    let when = crate::dates::date_time(entry.at_ms.max(0) as u64);
+    let mut parts = vec![when];
+    if !entry.source.is_empty() {
+        parts.push(entry.source.clone());
+    }
+    if !entry.permissions.is_empty() {
+        let labels = entry
+            .permissions
+            .iter()
+            .map(|id| crate::plugin_update::permission_label(id))
+            .collect::<Vec<_>>()
+            .join(" · ");
+        parts.push(labels);
+    }
+    if let Some(message) = entry.message.as_deref().filter(|message| !message.is_empty()) {
+        parts.push(message.to_owned());
+    }
+    let mut row = info(
+        if entry.version.is_empty() {
+            entry.plugin.clone()
+        } else {
+            format!("{} {}", entry.plugin, entry.version)
+        },
+        Some(parts.join(" · ")),
+        Control::Note,
+    );
+    let (key, tone) = journal_event(entry.event);
+    row.tag = Some((t(key), tone));
+    row
+}
+
+fn plugin_journal_block(ctx: &Context) -> Block {
+    let total = ctx.plugin_journal.len();
+    let mut rows: Vec<Row> = ctx
+        .plugin_journal
+        .iter()
+        .take(PLUGIN_JOURNAL_ROWS)
+        .map(journal_row)
+        .collect();
+    if total == 0 {
+        rows.push(info(t("settings.plugins.journalEmpty"), None, Control::Note));
+    } else {
+        if total > PLUGIN_JOURNAL_ROWS {
+            rows.push(info(
+                t_with(
+                    "settings.plugins.journalMore",
+                    &[("shown", &PLUGIN_JOURNAL_ROWS.to_string()), ("total", &total.to_string())],
+                ),
+                None,
+                Control::Note,
+            ));
+        }
+        rows.push(info(
+            t("settings.plugins.journalLocal"),
+            Some(t_with(
+                "settings.plugins.journalEntries",
+                &[("count", &total.to_string())],
+            )),
+            Control::Buttons(vec![Button::new(
+                t("settings.plugins.journalClear"),
+                Action::PluginJournalClear,
+            )]),
+        ));
+    }
+    Block {
+        title: t("settings.plugins.journal"),
+        rows,
     }
 }
 
@@ -322,7 +410,16 @@ fn github_preview_rows(ctx: &Context, target: Option<&str>) -> Vec<Row> {
     } else {
         t("settings.plugins.githubInstall")
     };
-    let install_action = if added.is_empty() {
+    let installed_missing = target
+        .and_then(|id| ctx.installed_plugins.iter().find(|plugin| plugin.id == id))
+        .is_some_and(|plugin| !plugin.missing_permissions.is_empty());
+    let install_action = if target.is_some() {
+        if added.is_empty() && !installed_missing {
+            Action::GithubInstall
+        } else {
+            Action::GithubInstallConfirm
+        }
+    } else if crate::plugins::install_confirmation_permissions(&asset.manifest.permissions).is_empty() {
         Action::GithubInstall
     } else {
         Action::GithubInstallConfirm
@@ -600,6 +697,8 @@ pub fn plugin_title(plugin: &PluginInfo) -> String {
 fn plugin_state(plugin: &PluginInfo) -> (String, Tone) {
     if plugin.error.is_some() {
         (t("settings.plugins.state.error"), Tone::Danger)
+    } else if !plugin.missing_permissions.is_empty() && plugin.enabled {
+        (t("settings.plugins.state.needsPermissions"), Tone::Danger)
     } else if plugin.enabled {
         (t("settings.plugins.enabled"), Tone::Success)
     } else {
@@ -782,6 +881,12 @@ fn plugin_row(label: String, description: Option<String>, plugin: &PluginInfo, i
     if plugin.error.is_some() {
         row.extra.push(Button::new(t("common.retry"), Action::PluginReload));
     }
+    if !plugin.missing_permissions.is_empty() && plugin.enabled {
+        row.extra.push(Button::new(
+            t("settings.plugins.allowPermissions"),
+            Action::PluginGrant(index),
+        ));
+    }
     row
 }
 
@@ -882,7 +987,32 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
     if plugin.error.is_some() {
         main.extra.push(Button::new(t("common.retry"), Action::PluginReload));
     }
+    if !plugin.missing_permissions.is_empty()
+        && let Some(index) = installed
+    {
+        main.extra.push(Button::new(
+            t("settings.plugins.allowPermissions"),
+            Action::PluginGrant(index),
+        ));
+    }
     let mut rows = vec![main];
+    if !plugin.missing_permissions.is_empty() {
+        let permissions = plugin
+            .missing_permissions
+            .iter()
+            .map(|id| crate::plugin_update::permission_label(id))
+            .collect::<Vec<_>>()
+            .join(" · ");
+        rows.push(info(
+            t("settings.plugins.permissionsNeeded"),
+            Some(permissions),
+            Control::Buttons(
+                installed
+                    .map(|index| vec![Button::new(t("settings.plugins.allowPermissions"), Action::PluginGrant(index))])
+                    .unwrap_or_default(),
+            ),
+        ));
+    }
     if !buttons.is_empty() {
         rows.push(info(
             t("settings.plugins.detail.actions"),
@@ -1023,6 +1153,12 @@ fn catalog_status_row(ctx: &Context) -> Row {
 fn advanced_blocks(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     let p = &config.plugins;
     let mut rows = vec![
+        bound(
+            t("settings.plugins.safeMode"),
+            Some(t("settings.plugins.safeModeHint")),
+            Control::Switch(ctx.vault_safe_mode),
+            Setter::PluginSafeMode,
+        ),
         row(
             t("settings.plugins.catalogUrl"),
             Some(if p.catalog_url.trim().is_empty() {
@@ -1102,5 +1238,6 @@ fn advanced_blocks(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     vec![
         Block { title: t("settings.plugins.section"), rows },
         Block { title: t("settings.plugins.githubSection"), rows: github_install_rows(ctx) },
+        plugin_journal_block(ctx),
     ]
 }

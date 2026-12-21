@@ -24,6 +24,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   approve/deny dialog before touching the vault; denying, timing out or a
   missing interactive host leaves files unchanged, while confirmed edits keep
   concurrent external changes through the existing merge-safe gate.
+- Safe plugin mode: new vaults keep third-party packs installed but inactive
+  until explicitly enabled and dangerous permissions (`vault_write`, `network`,
+  `filesystem`, `microphone`) are confirmed; grants live in `vault.toml` and
+  travel with the vault, while old profiles keep the legacy behaviour. Catalog
+  and GitHub installs/updates ask once when dangerous permissions appear, then
+  enable the pack automatically. Settings -> Plugins -> Advanced gains a safe
+  mode switch and a local plugin launch/permission journal; presets preserve
+  safe mode, and plugins can no longer write Milly's `.milly/**` configuration
+  to enable themselves.
 
 ## [0.5.2] - 2026-12-20
 

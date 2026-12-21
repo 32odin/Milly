@@ -22,6 +22,18 @@ pub enum PluginSource {
     Dev,
 }
 
+impl PluginSource {
+    pub fn key(self) -> &'static str {
+        match self {
+            PluginSource::BuiltIn => "builtin",
+            PluginSource::VaultPack => "vault",
+            PluginSource::Server => "server",
+            PluginSource::GitHub => "github",
+            PluginSource::Dev => "dev",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct GithubInfo {
     pub repo: String,
@@ -40,6 +52,8 @@ pub struct PluginInfo {
     pub source: PluginSource,
     pub enabled: bool,
     pub permissions: milly_api::Permissions,
+    /// Dangerous permissions still waiting for an explicit grant in safe mode.
+    pub missing_permissions: Vec<String>,
     /// Optional `repo`/`homepage` value from a pack manifest.
     pub repository: Option<String>,
     /// Previous cached version, when rollback is possible.
@@ -59,6 +73,7 @@ impl PluginInfo {
             source,
             enabled,
             permissions: milly_api::Permissions::default(),
+            missing_permissions: Vec::new(),
             repository: None,
             cached_version: None,
             github: None,
@@ -72,6 +87,16 @@ impl PluginInfo {
         info.permissions = manifest.permissions.clone();
         info.repository = manifest.repo.clone().or_else(|| manifest.homepage.clone());
         info
+    }
+
+    fn apply_policy(&mut self, profile: &Plugins, manifest: &Manifest) {
+        if self.source == PluginSource::BuiltIn {
+            return;
+        }
+        self.missing_permissions = crate::plugin_policy::missing_grants(profile, &manifest.id, &manifest.permissions)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
     }
 
     fn failed(id: impl Into<String>, name: impl Into<String>, source: PluginSource, error: String) -> Self {
@@ -173,11 +198,15 @@ fn plugin_infos(
     if let Some(folder) = dev_folder {
         for pack in dev_packs(folder) {
             let mut info = match &pack.manifest {
-                Some(manifest) => PluginInfo::from_manifest(
-                    manifest,
-                    PluginSource::Dev,
-                    profile.allows(&manifest.id) && pack.error.is_none(),
-                ),
+                Some(manifest) => {
+                    let mut info = PluginInfo::from_manifest(
+                        manifest,
+                        PluginSource::Dev,
+                        profile.allows(&manifest.id) && pack.error.is_none(),
+                    );
+                    info.apply_policy(profile, manifest);
+                    info
+                }
                 None => PluginInfo::new(
                     pack.id.clone(),
                     pack.id.clone(),
@@ -212,6 +241,7 @@ fn plugin_infos(
                     PluginSource::VaultPack,
                     profile.allows(&manifest.id) && pack.error.is_none(),
                 );
+                info.apply_policy(profile, manifest);
                 if let Some(entry) = lock.plugin.iter().find(|entry| entry.id == manifest.id) {
                     match entry.source {
                         LockSource::Server => info.source = PluginSource::Server,
@@ -301,6 +331,9 @@ fn register_packs(
         if !profile.allows(&manifest.id) {
             continue;
         }
+        if crate::plugin_policy::blocked_by_safe_mode(profile, &manifest.id, &manifest.permissions) {
+            continue;
+        }
         let id = manifest.id.clone();
         match milly_kernel::LuaPlugin::load(&pack.folder) {
             Ok(plugin) => {
@@ -357,6 +390,7 @@ pub fn build_runtime(
         builtins,
         text_measure,
     } = config;
+    let journal_dir = fallback_scope.clone();
     let scope = vault_scope.map(Path::to_path_buf).unwrap_or(fallback_scope);
     let vault = milly_kernel::KernelVault::new(Arc::clone(&core), scope.clone());
     let mut host = milly_kernel::KernelHost::new(Some(vault));
@@ -414,6 +448,56 @@ pub fn build_runtime(
         .map(|plugin| (plugin.id.clone(), plugin.version.clone()))
         .collect();
     host.set_active_plugins(active);
+
+    let journal = crate::plugin_journal::PluginJournal::open(&journal_dir);
+    for info in &infos {
+        if info.source == PluginSource::BuiltIn || !profile.allows(&info.id) {
+            continue;
+        }
+        if !info.missing_permissions.is_empty() {
+            findings.push(format!(
+                "Плагин {} не запущен: не подтверждены права {}",
+                info.id,
+                info.missing_permissions.join(", ")
+            ));
+            let missing: Vec<&str> = info.missing_permissions.iter().map(String::as_str).collect();
+            journal.record(
+                &info.id,
+                &info.version,
+                info.source.key(),
+                crate::plugin_journal::PluginJournalEvent::Denied,
+                &missing,
+                Some("dangerous permissions are not confirmed in safe mode"),
+            );
+        } else if let Some(error) = &info.error {
+            let declared = crate::plugin_policy::permission_ids(&info.permissions);
+            journal.record(
+                &info.id,
+                &info.version,
+                info.source.key(),
+                crate::plugin_journal::PluginJournalEvent::Failed,
+                &declared,
+                Some(error),
+            );
+        }
+    }
+    for (id, version) in &active_versions {
+        let Some(info) = infos.iter().find(|info| &info.id == id) else {
+            continue;
+        };
+        if info.source == PluginSource::BuiltIn {
+            continue;
+        }
+        let declared = crate::plugin_policy::permission_ids(&info.permissions);
+        journal.record(
+            id,
+            version,
+            info.source.key(),
+            crate::plugin_journal::PluginJournalEvent::Activated,
+            &declared,
+            None,
+        );
+    }
 
     if vault_scope.is_some() {
         if let Some(error) = lock_error {

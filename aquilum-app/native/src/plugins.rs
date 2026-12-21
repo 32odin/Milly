@@ -11,6 +11,13 @@ use std::sync::Arc;
 use chrono::Local;
 use milly_api::{CommandResult, CommandSpec, Error, Host, Manifest, Plugin, PluginId, SettingSpec, SettingValue};
 
+pub use milly_plugin_system::plugin_journal::{
+    PluginJournal, PluginJournalEntry, PluginJournalEvent,
+};
+pub use milly_plugin_system::plugin_policy::{
+    added_dangerous, dangerous_ids, install_confirmation_permissions, missing_grants,
+    permission_ids,
+};
 pub use milly_plugin_system::plugin_runtime::{PluginInfo, PluginRuntime, PluginSource};
 #[cfg(test)]
 pub use milly_plugin_system::plugin_runtime::GithubInfo;

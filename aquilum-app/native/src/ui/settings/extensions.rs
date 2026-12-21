@@ -10,11 +10,11 @@ use masonry::properties::Gap;
 use masonry::widgets::Flex;
 
 use super::layout::block_widget;
-use super::schema::{Action, Block, Button, CatalogPresetRow, CatalogStatus, CatalogThemeRow, Control, Indicator, Row, Tone};
+use super::schema::{Action, Block, Button, CatalogPresetRow, CatalogStatus, CatalogThemeRow, ConfirmKind, Control, Indicator, Row, Tone};
 use super::Binding;
 use crate::i18n::{t, t_with};
 use crate::ui::dialog::{
-    CardSize, DialogAnswer, Modal, card, header, window_body_padding, window_card_size,
+    CardSize, DialogAnswer, DialogIds, Modal, card, header, window_body_padding, window_card_size,
     window_footer_padding,
 };
 use crate::ui::icons;
@@ -276,7 +276,7 @@ pub fn dialog(ctx: &super::schema::Context) -> (NewWidget<Modal>, ExtensionsIds)
         Role::Dialog,
         true,
     );
-    let ids = ExtensionsIds { layer: layer.id(), close, done, bindings };
+    let ids = ExtensionsIds { layer: layer.id(), close, done, bindings, confirm: None };
     (layer, ids)
 }
 
@@ -285,6 +285,7 @@ pub struct ExtensionsIds {
     close: WidgetId,
     done: WidgetId,
     pub bindings: HashMap<WidgetId, Binding>,
+    pub confirm: Option<(DialogIds, ConfirmKind)>,
 }
 
 impl ExtensionsIds {

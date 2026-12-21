@@ -396,6 +396,37 @@ pub fn install_verified(
     scope: &Path,
     request: InstallRequest<'_>,
 ) -> Result<PluginLockEntry, String> {
+    let checked = check_package(&request)?;
+    crate::plugin_package::install(scope, &checked.manifest.id, &checked.package)
+        .map_err(|error| format!("{}: {error}", checked.manifest.id))?;
+    let locked = PluginLockEntry {
+        id: checked.manifest.id.clone(),
+        version: checked.manifest.version.clone(),
+        source: request.source,
+        sha256: Some(checked.sha256),
+        repo: request.repo.map(str::to_owned),
+        tag: request.tag.map(str::to_owned),
+        commit: request.commit.map(str::to_owned),
+    };
+    let (mut lock, _) = PluginLock::load(Some(scope));
+    lock.upsert(locked.clone());
+    lock.save(scope)?;
+    Ok(locked)
+}
+
+/// Verify a package the same way [`install_verified`] does without writing
+/// anything to the vault. Used to show permission confirmations before install.
+pub fn inspect_verified(request: &InstallRequest<'_>) -> Result<milly_api::Manifest, String> {
+    Ok(check_package(request)?.manifest)
+}
+
+struct CheckedPackage {
+    package: crate::plugin_package::Package,
+    manifest: milly_api::Manifest,
+    sha256: String,
+}
+
+fn check_package(request: &InstallRequest<'_>) -> Result<CheckedPackage, String> {
     let actual = sha256(request.bytes);
     if !actual.eq_ignore_ascii_case(request.sha256) {
         return Err(format!(
@@ -447,21 +478,11 @@ pub fn install_verified(
             manifest.id, manifest.version, version
         ));
     }
-    crate::plugin_package::install(scope, &manifest.id, &package)
-        .map_err(|error| format!("{}: {error}", manifest.id))?;
-    let locked = PluginLockEntry {
-        id: manifest.id.clone(),
-        version: manifest.version.clone(),
-        source: request.source,
-        sha256: Some(actual),
-        repo: request.repo.map(str::to_owned),
-        tag: request.tag.map(str::to_owned),
-        commit: request.commit.map(str::to_owned),
-    };
-    let (mut lock, _) = PluginLock::load(Some(scope));
-    lock.upsert(locked.clone());
-    lock.save(scope)?;
-    Ok(locked)
+    Ok(CheckedPackage {
+        package,
+        manifest,
+        sha256: actual,
+    })
 }
 
 pub fn verify_signature(data: &[u8], signature: &str, key: &str) -> Result<(), String> {

@@ -247,6 +247,16 @@ widgets.
   `Tone::Danger` for failed/denied) and a **Clear journal** button. Empty
   journals use a `Control::Note` row and `settings.mcp.journalEmpty`; all
   copy lives in the locale files.
+- **Plugin safe mode and confirmations:** requesting dangerous plugin
+  permissions uses the shared `ConfirmDialog::danger` (mounted in Settings or
+  Extensions, or standalone) via `app::confirm::add_confirm_dialog`; cancelling
+  grants nothing. Settings -> Plugins -> Advanced adds the **Safe mode**
+  switch (`Setter::PluginSafeMode`) and a **Plugin journal** block with the
+  same read-only rows/status tags/clear pattern as the MCP journal. Plugins
+  missing grants show a **Needs permissions** `Row.tag` and an **Allow
+  permissions** button (`Action::PluginGrant`); the plugin detail lists the
+  missing permissions. Catalog/GitHub installs show one confirmation only when
+  dangerous permissions are requested or added.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

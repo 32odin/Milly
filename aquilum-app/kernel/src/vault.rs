@@ -64,6 +64,13 @@ impl KernelVault {
         {
             return Err(Error::Vault(format!("path escapes the scope: {relative}")));
         }
+        if candidate.components().any(|part| {
+            matches!(part, Component::Normal(value) if value.to_string_lossy().eq_ignore_ascii_case(".milly"))
+        }) {
+            return Err(Error::Vault(format!(
+                "path is reserved for Milly configuration: {relative}"
+            )));
+        }
         Ok(self.root_path().join(candidate))
     }
 

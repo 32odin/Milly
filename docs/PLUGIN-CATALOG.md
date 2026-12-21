@@ -98,6 +98,13 @@ The global settings section **Plugins** stores:
 - **Require signatures** - reject unsigned catalog packages (on by default).
 - **Plugin settings** - per-plugin text, number and boolean values, stored in
   `.milly/plugin-settings.json` next to the packs.
+- **Safe mode** (vault profile `safe_mode`) - new vaults keep third-party
+  packs installed but inactive until explicitly enabled; dangerous permissions
+  are confirmed and stored per plugin in `vault.toml` (`[plugins.grants]`).
+  Legacy profiles without the key keep the old behaviour.
+- **Plugin journal** - local `plugin-journal.json` in app data records plugin
+  launches, safe-mode denials, failures, grants, installs and enable/disable
+  actions; shown in Settings -> Plugins -> Advanced with a clear action.
 
 These are app-wide, not vault-scoped: the same trust root applies to every vault.
 
@@ -143,7 +150,13 @@ verification still runs on the reused package.
 1. Download the package bytes (HTTPS).
 2. Verify SHA-256 against the catalog entry.
 3. Parse the ZIP or legacy JSON package; reject unsafe ids, built-in ids,
-   manifest/version/api mismatches and unsafe archive entries.
+   manifest/version/api mismatches and unsafe archive entries. Inspect the
+   manifest permissions before writing anything.
+   If the package requests dangerous permissions (`vault_write`, `network`,
+   `filesystem`, `microphone`) on install, or adds them / misses a safe-mode
+   grant on update, show one confirmation dialog; cancelling writes nothing.
+   Confirmed installs grant those permissions in `vault.toml` and enable the
+   pack automatically.
 4. Write into a staging folder under `<vault>/.milly/` and swap it with:
    ```text
    <vault>/.milly/plugins/<id>/manifest.toml

@@ -30,17 +30,29 @@ impl App {
         let Some(Popup::Settings { mut dialog, menu }) = self.popup.take_if(|popup| matches!(popup, Popup::Settings { .. })) else { return Outcome::default() };
         let mut effect = Effect::None;
 
-        if let Some((confirm, kind)) = dialog.confirm.take() {
-            let Some(answer) = confirm.answer(id, action) else {
-                dialog.confirm = Some((confirm, kind));
+        let answered = match crate::app::confirm::poll_confirm(&mut dialog.confirm, id, action) {
+            crate::app::confirm::ConfirmPoll::Idle => None,
+            crate::app::confirm::ConfirmPoll::Pending => {
                 self.popup = Some(Popup::Settings { dialog, menu });
                 return Outcome::default();
-            };
-            crate::ui::dialog::close(root, confirm.layer);
+            }
+            crate::app::confirm::ConfirmPoll::Answered(answered) => Some(answered),
+        };
+        if let Some(answered) = answered {
+            let (answer, kind) = (answered.answer, answered.kind);
+            crate::ui::dialog::close(root, answered.layer);
             root.focus_on(Some(dialog.layer));
             match kind {
                 crate::ui::settings::schema::ConfirmKind::McpConfirmation { id } => {
                     self.workspace.core.mcp.answer_confirmation(id, answer == DialogAnswer::Confirm);
+                }
+                crate::ui::settings::schema::ConfirmKind::CatalogInstallConfirm { id } => {
+                    if answer == DialogAnswer::Confirm {
+                        effect = self.confirm_catalog_install(&id);
+                    } else {
+                        self.cancel_catalog_install(&id);
+                        effect = Effect::Content;
+                    }
                 }
                 kind if answer == DialogAnswer::Confirm => match kind {
                     crate::ui::settings::schema::ConfirmKind::Wipe(wipe) => {
@@ -56,6 +68,14 @@ impl App {
                     crate::ui::settings::schema::ConfirmKind::GithubUpdateConfirm { .. } => {
                         effect = self.install_github();
                     }
+                    crate::ui::settings::schema::ConfirmKind::PluginPermissions { index, enable } => {
+                        if self.confirm_plugin_permissions(index, enable) {
+                            effect = Effect::Everything;
+                        } else {
+                            effect = Effect::Content;
+                        }
+                    }
+                    crate::ui::settings::schema::ConfirmKind::CatalogInstallConfirm { .. } => {}
                     crate::ui::settings::schema::ConfirmKind::McpConfirmation { .. } => {}
                 },
                 _ => {}
@@ -214,6 +234,42 @@ impl App {
                 }
                 _ => {}
             }
+        }
+
+        if let Some(crate::ui::settings::controls::Changed::Bool(true)) = action.downcast_ref::<crate::ui::settings::controls::Changed>()
+            && let Some(Binding::Switch(crate::ui::settings::schema::Setter::PluginEnabled(index))) = dialog.bindings.get(&id)
+            && let Some(missing) = self.pending_enable_permissions(*index)
+        {
+            let index = *index;
+            let info = self.installed_plugins.get(index).cloned();
+            let (name, permissions) = match info {
+                Some(info) => {
+                    let permissions = missing
+                        .iter()
+                        .map(|id| crate::plugin_update::permission_label(id))
+                        .collect::<Vec<_>>()
+                        .join(" · ");
+                    (info.name, permissions)
+                }
+                None => (String::new(), missing.join(" · ")),
+            };
+            let description = crate::i18n::t_with(
+                "settings.plugins.permissionsConfirmDescription",
+                &[("plugin", &name), ("permissions", &permissions)],
+            );
+            let confirm = crate::app::confirm::add_confirm_dialog(
+                root,
+                &crate::i18n::t("settings.plugins.permissionsConfirmTitle"),
+                &description,
+                &crate::i18n::t("common.cancel"),
+                &crate::i18n::t("settings.plugins.allowPermissions"),
+            );
+            dialog.confirm = Some((
+                confirm,
+                crate::ui::settings::schema::ConfirmKind::PluginPermissions { index, enable: true },
+            ));
+            self.popup = Some(Popup::Settings { dialog, menu });
+            return Outcome::default();
         }
 
         let (mut effect, mut menu) = self.on_binding(root, &mut dialog.bindings, id, action);

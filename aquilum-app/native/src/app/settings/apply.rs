@@ -4,7 +4,7 @@ use crate::ui::settings::schema::{PluginScope, PluginTab};
 use crate::ui::widgets::Label;
 use milly_api::SettingValue;
 
-fn show_confirm(
+pub(in crate::app) fn show_confirm(
     root: &mut RenderRoot,
     dialog: &mut SettingsDialog,
     (layer, confirm): (masonry::core::NewWidget<crate::ui::dialog::Modal>, crate::ui::dialog::DialogIds),
@@ -13,6 +13,13 @@ fn show_confirm(
     root.add_layer(layer, Point::ORIGIN);
     root.focus_on(Some(confirm.layer));
     dialog.confirm = Some((confirm, kind));
+}
+
+fn permission_list(ids: &[String]) -> String {
+    ids.iter()
+        .map(|id| crate::plugin_update::permission_label(id))
+        .collect::<Vec<_>>()
+        .join(" · ")
 }
 
 fn secret_draft(root: &RenderRoot, dialog: &SettingsDialog, matches: impl Fn(&Setter) -> bool) -> Option<String> {
@@ -192,17 +199,6 @@ impl App {
             Action::GithubSelectAsset(index) => self.select_github_asset(index),
             Action::GithubInstall => self.install_github(),
             Action::GithubInstallConfirm => {
-                let Some(id) = self.github.target.clone() else {
-                    return self.install_github();
-                };
-                let Some(plugin) = self
-                    .installed_plugins
-                    .iter()
-                    .find(|plugin| plugin.id == id)
-                    .cloned()
-                else {
-                    return self.install_github();
-                };
                 let Some(asset) = self
                     .github
                     .release
@@ -216,24 +212,67 @@ impl App {
                 else {
                     return self.install_github();
                 };
-                let added = crate::plugin_update::added_permissions(&plugin, &asset.manifest);
-                let permissions = crate::plugin_update::labels(&added);
-                let description = crate::i18n::t_with(
-                    "settings.plugins.updateConfirmDescription",
-                    &[
-                        ("id", id.as_str()),
-                        ("from", plugin.version.as_str()),
-                        ("to", asset.manifest.version.as_str()),
-                        ("permissions", permissions.as_str()),
-                    ],
-                );
-                let dialog_ui = ConfirmDialog::new(
-                    &t("settings.plugins.updateConfirmTitle"),
-                    &description,
-                    &t("common.cancel"),
-                    &t("settings.plugins.update"),
-                );
-                show_confirm(root, dialog, dialog_ui, crate::ui::settings::schema::ConfirmKind::GithubUpdateConfirm { id });
+                let installed = self.github.target.as_ref().and_then(|id| {
+                    self.installed_plugins
+                        .iter()
+                        .find(|plugin| &plugin.id == id)
+                        .cloned()
+                });
+                if let Some(plugin) = installed {
+                    let id = plugin.id.clone();
+                    let mut added = crate::plugin_update::added_permissions(&plugin, &asset.manifest);
+                    for permission in crate::plugins::missing_grants(&self.vault_profile.plugins, &id, &asset.manifest.permissions) {
+                        if !added.contains(&permission) {
+                            added.push(permission);
+                        }
+                    }
+                    let permissions = crate::plugin_update::labels(&added);
+                    let description = crate::i18n::t_with(
+                        "settings.plugins.updateConfirmDescription",
+                        &[
+                            ("id", id.as_str()),
+                            ("from", plugin.version.as_str()),
+                            ("to", asset.manifest.version.as_str()),
+                            ("permissions", permissions.as_str()),
+                        ],
+                    );
+                    let dialog_ui = ConfirmDialog::new(
+                        &t("settings.plugins.updateConfirmTitle"),
+                        &description,
+                        &t("common.cancel"),
+                        &t("settings.plugins.update"),
+                    );
+                    show_confirm(root, dialog, dialog_ui, crate::ui::settings::schema::ConfirmKind::GithubUpdateConfirm { id });
+                } else {
+                    let dangerous =
+                        crate::plugins::install_confirmation_permissions(&asset.manifest.permissions);
+                    if dangerous.is_empty() {
+                        return self.install_github();
+                    }
+                    let permissions = crate::plugin_update::labels(&dangerous);
+                    let description = crate::i18n::t_with(
+                        "settings.plugins.installPermissionsDescription",
+                        &[
+                            ("plugin", asset.manifest.name.as_str()),
+                            ("version", asset.manifest.version.as_str()),
+                            ("permissions", permissions.as_str()),
+                        ],
+                    );
+                    let dialog_ui = ConfirmDialog::danger(
+                        &t("settings.plugins.permissionsConfirmTitle"),
+                        &description,
+                        &t("common.cancel"),
+                        &t("settings.plugins.installAndAllow"),
+                    );
+                    show_confirm(
+                        root,
+                        dialog,
+                        dialog_ui,
+                        crate::ui::settings::schema::ConfirmKind::GithubUpdateConfirm {
+                            id: asset.manifest.id.clone(),
+                        },
+                    );
+                }
                 Effect::None
             }
             Action::GithubCancel => self.cancel_github(),
@@ -253,6 +292,37 @@ impl App {
                     report!("{error}");
                     self.fail(root, &error);
                 }
+                Effect::Content
+            }
+            Action::PluginGrant(index) => {
+                let Some(info) = self.installed_plugins.get(index).cloned() else {
+                    return Effect::None;
+                };
+                let permissions = if info.missing_permissions.is_empty() {
+                    permission_list(&crate::plugins::dangerous_ids(&info.permissions).into_iter().map(str::to_owned).collect::<Vec<_>>())
+                } else {
+                    permission_list(&info.missing_permissions)
+                };
+                let description = crate::i18n::t_with(
+                    "settings.plugins.permissionsConfirmDescription",
+                    &[("plugin", &info.name), ("permissions", &permissions)],
+                );
+                let dialog_ui = ConfirmDialog::danger(
+                    &t("settings.plugins.permissionsConfirmTitle"),
+                    &description,
+                    &t("common.cancel"),
+                    &t("settings.plugins.allowPermissions"),
+                );
+                show_confirm(
+                    root,
+                    dialog,
+                    dialog_ui,
+                    crate::ui::settings::schema::ConfirmKind::PluginPermissions { index, enable: false },
+                );
+                Effect::None
+            }
+            Action::PluginJournalClear => {
+                crate::plugins::PluginJournal::open(&self.workspace.data_dir).clear();
                 Effect::Content
             }
             Action::PluginOpen(id) => {
@@ -506,28 +576,32 @@ impl App {
                     return Effect::None;
                 };
                 let mut profile = self.vault_profile.clone();
-                profile.plugins.enabled.retain(|id| id != &info.id);
-                profile.plugins.disabled.retain(|id| id != &info.id);
-                if enabled {
-                    if profile.plugins.enabled.is_empty() {
-                        if crate::vault_profile::default_off(&info.id) {
-                            // Turning on an opt-in plugin needs an explicit allowlist:
-                            // include every built-in currently enabled plus this one.
-                            profile.plugins.enabled = self
-                                .installed_plugins
-                                .iter()
-                                .filter(|plugin| plugin.source == crate::plugins::PluginSource::BuiltIn && plugin.enabled)
-                                .map(|plugin| plugin.id.clone())
-                                .collect();
-                            if !profile.plugins.enabled.iter().any(|id| id == &info.id) {
-                                profile.plugins.enabled.push(info.id.clone());
+                if enabled && profile.plugins.safe_mode && info.source != crate::plugins::PluginSource::BuiltIn {
+                    profile.plugins.enable(&info.id);
+                } else {
+                    profile.plugins.enabled.retain(|id| id != &info.id);
+                    profile.plugins.disabled.retain(|id| id != &info.id);
+                    if enabled {
+                        if profile.plugins.enabled.is_empty() {
+                            if crate::vault_profile::default_off(&info.id) {
+                                // Turning on an opt-in plugin needs an explicit allowlist:
+                                // include every built-in currently enabled plus this one.
+                                profile.plugins.enabled = self
+                                    .installed_plugins
+                                    .iter()
+                                    .filter(|plugin| plugin.source == crate::plugins::PluginSource::BuiltIn && plugin.enabled)
+                                    .map(|plugin| plugin.id.clone())
+                                    .collect();
+                                if !profile.plugins.enabled.iter().any(|id| id == &info.id) {
+                                    profile.plugins.enabled.push(info.id.clone());
+                                }
                             }
+                        } else {
+                            profile.plugins.enabled.push(info.id.clone());
                         }
                     } else {
-                        profile.plugins.enabled.push(info.id.clone());
+                        profile.plugins.disabled.push(info.id.clone());
                     }
-                } else {
-                    profile.plugins.disabled.push(info.id.clone());
                 }
                 if let Err(error) = profile.save(&scope) {
                     report!("Не удалось сохранить профиль базы: {error}");
@@ -535,6 +609,47 @@ impl App {
                     return Effect::None;
                 }
                 self.vault_profile = profile;
+                self.record_plugin_journal(
+                    &info.id,
+                    &info.version,
+                    info.source,
+                    if enabled {
+                        crate::plugins::PluginJournalEvent::Enabled
+                    } else {
+                        crate::plugins::PluginJournalEvent::Disabled
+                    },
+                    &[],
+                    None,
+                );
+                self.install_plugins();
+                Effect::Everything
+            }
+            Setter::PluginSafeMode => {
+                let Value::Bool(on) = value else { return Effect::None };
+                let Some(scope) = self.workspace.root.folder().map(Path::to_path_buf) else {
+                    report!("Безопасный режим доступен только в базе");
+                    self.queue_fail(t("settings.plugins.onlyInVault"));
+                    return Effect::None;
+                };
+                let mut profile = self.vault_profile.clone();
+                if profile.plugins.safe_mode == on {
+                    return Effect::None;
+                }
+                profile.plugins.safe_mode = on;
+                if let Err(error) = profile.save(&scope) {
+                    report!("Не удалось сохранить профиль базы: {error}");
+                    self.queue_fail(error);
+                    return Effect::None;
+                }
+                self.vault_profile = profile;
+                self.record_plugin_journal(
+                    "vault",
+                    "",
+                    crate::plugins::PluginSource::VaultPack,
+                    crate::plugins::PluginJournalEvent::SafeMode,
+                    &[],
+                    Some(if on { "enabled" } else { "disabled" }),
+                );
                 self.install_plugins();
                 Effect::Everything
             }

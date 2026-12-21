@@ -935,6 +935,10 @@ mod tests {
         let second = vault.create_note("День", "x").unwrap();
         assert_eq!(second, "День (1).md");
         assert!(vault.read("../escape.md").is_err());
+        assert!(vault.write(".milly/vault.toml", "x").is_err());
+        assert!(vault.write("sub/.milly/plugins.lock", "x").is_err());
+        assert!(vault.read(".milly/plugin-settings.json").is_err());
+        assert!(!root.join(".milly/vault.toml").exists());
         assert!(root.join("День.md").is_file());
         core.shutdown();
         let _ = std::fs::remove_dir_all(&directory);

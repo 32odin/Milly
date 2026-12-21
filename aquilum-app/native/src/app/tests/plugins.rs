@@ -1868,3 +1868,131 @@ fn a_developer_folder_loads_a_lua_pack_without_pinning_it() {
         Some("installed")
     );
 }
+
+#[test]
+fn a_safe_mode_vault_with_saved_grants_runs_its_pack_immediately_on_open() {
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    let folder = root.join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"1.0.0\"\napi_version = 1\nentry = \"main.lua\"\n\n[permissions]\nnetwork = true\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        "milly.command(\"demo.ping\", \"Demo: ping\", function() return { message = \"pong\" } end)\n",
+    )
+    .unwrap();
+    let mut profile = crate::vault_profile::VaultProfile::for_new_vault();
+    profile.plugins.enable("demo.lua");
+    profile.plugins.grant("demo.lua", &["network"]);
+    profile.save(&root).unwrap();
+    h.app.reload_vault_profile(&mut h.root);
+    h.settle();
+
+    assert!(
+        h.app.plugin_host.commands().list().iter().any(|command| command.id.as_str() == "demo.ping"),
+        "synced grants must activate the pack without reinstalling it"
+    );
+    assert!(h.app.installed_plugins.iter().any(|plugin| plugin.id == "demo.lua" && plugin.enabled && plugin.missing_permissions.is_empty()));
+}
+
+#[test]
+fn safe_mode_keeps_a_dangerous_pack_inactive_until_the_user_confirms_permissions() {
+    use crate::ui::dialog::DialogAnswer;
+    use crate::ui::settings::Binding;
+    use crate::ui::settings::controls::Changed;
+    use crate::ui::settings::schema::{ConfirmKind, Setter};
+
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    crate::vault_profile::VaultProfile::for_new_vault().save(&root).unwrap();
+    h.app.reload_vault_profile(&mut h.root);
+    let folder = root.join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"1.0.0\"\napi_version = 1\nentry = \"main.lua\"\n\n[permissions]\nnetwork = true\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        "milly.command(\"demo.ping\", \"Demo: ping\", function() return { message = \"pong\" } end)\n",
+    )
+    .unwrap();
+    h.app.install_plugins();
+
+    assert!(
+        !h.app.plugin_host.commands().list().iter().any(|command| command.id.as_str() == "demo.ping"),
+        "a dropped-in pack must not launch by itself in safe mode"
+    );
+    let index = h
+        .app
+        .installed_plugins
+        .iter()
+        .position(|plugin| plugin.id == "demo.lua")
+        .expect("pack is still installed and listed");
+    assert_eq!(h.app.installed_plugins[index].missing_permissions, ["network"]);
+
+    h.app.show_settings(&mut h.root, Section::Plugins);
+    h.settle();
+    let toggle = |h: &Harness| {
+        h.binding("demo switch", |binding| {
+            matches!(binding, Binding::Switch(Setter::PluginEnabled(at)) if *at == index)
+        })
+    };
+    h.act(toggle(&h), Changed::Bool(true));
+    let (layer, kind) = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog
+            .confirm
+            .as_ref()
+            .map(|(confirm, kind)| (confirm.layer, kind.clone()))
+            .expect("dangerous permissions require confirmation"),
+        _ => panic!("settings closed"),
+    };
+    assert_eq!(kind, ConfirmKind::PluginPermissions { index, enable: true });
+    h.act(layer, DialogAnswer::Cancel);
+    assert!(
+        !h.app.plugin_host.commands().list().iter().any(|command| command.id.as_str() == "demo.ping"),
+        "cancelling keeps the pack inactive"
+    );
+    assert!(
+        crate::vault_profile::VaultProfile::load(Some(&root))
+            .0
+            .plugins
+            .grants
+            .get("demo.lua")
+            .is_none(),
+        "cancelling grants nothing"
+    );
+
+    h.act(toggle(&h), Changed::Bool(true));
+    let layer = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog.confirm.as_ref().expect("confirmation again").0.layer,
+        _ => panic!("settings closed"),
+    };
+    h.act(layer, DialogAnswer::Confirm);
+    h.settle();
+    assert!(
+        h.app.plugin_host.commands().list().iter().any(|command| command.id.as_str() == "demo.ping"),
+        "confirmed permissions activate the pack"
+    );
+    let saved = crate::vault_profile::VaultProfile::load(Some(&root)).0;
+    assert!(saved.plugins.has_grant("demo.lua", "network"));
+    assert!(saved.plugins.allows("demo.lua"));
+    let journal = crate::plugins::PluginJournal::open(&h.app.workspace.data_dir).entries();
+    assert!(
+        journal
+            .iter()
+            .any(|entry| entry.plugin == "demo.lua" && entry.event == crate::plugins::PluginJournalEvent::Granted),
+        "{journal:?}"
+    );
+    assert!(
+        journal
+            .iter()
+            .any(|entry| entry.plugin == "demo.lua" && entry.event == crate::plugins::PluginJournalEvent::Activated),
+        "{journal:?}"
+    );
+}

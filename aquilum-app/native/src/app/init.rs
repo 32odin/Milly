@@ -137,6 +137,7 @@ impl App {
             titles_rx,
             catalog: crate::ui::settings::schema::CatalogState { cache_count, cache_bytes, ..Default::default() },
             catalog_data: None,
+            pending_catalog: None,
             catalog_previews: HashMap::new(),
             catalog_tx,
             catalog_rx,

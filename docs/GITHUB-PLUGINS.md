@@ -19,6 +19,11 @@ like any other vault pack.
 5. If the release contains several `.millypack` files, choose one from the list.
 6. Review the confirmation: repository, release, plugin id/name/version,
    permissions, SHA-256 and signature status. Press **Install from GitHub**.
+   If the manifest requests dangerous permissions (`vault_write`, `network`,
+   `filesystem`, `microphone`) the install (and any update adding them or
+   missing a safe-mode grant) asks for one explicit danger confirmation; after
+   confirmation safe-mode profiles grant the permissions in `vault.toml` and
+   enable the pack. Permission-free packages install in one click.
 
 Only GitHub **Releases** are used. Drafts, prereleases, arbitrary branches and
 tags that are not releases are ignored.

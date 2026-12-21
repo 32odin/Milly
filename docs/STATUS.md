@@ -6,6 +6,22 @@
 
 ## Where we are
 
+- **S4 complete - safe plugin mode (21.12.2026):** new vaults start with
+  `safe_mode = true`; older profiles keep the legacy behaviour and synced
+  grants in `vault.toml` activate already-installed packs on another device
+  without reinstalling them. Safe mode keeps dropped-in third-party packs
+  installed but inactive until enabled and granted dangerous permissions
+  (`vault_write`, `network`, `filesystem`, `microphone`), stored in
+  `[plugins.grants]`; catalog/GitHub installs and updates ask once with a
+  danger confirmation only when dangerous permissions are requested/added, then
+  grant and enable automatically. Settings -> Plugins -> Advanced has the safe
+  mode switch and a local restart-safe `plugin-journal.json` (launches,
+  denials, failures, grants, installs, enable/disable) with clear action.
+  Presets preserve safe mode and cannot silently enable third-party packs;
+  plugins cannot write `.milly/**` (self-enabling guard in kernel). Covered by
+  `milly-plugin-system` (policy, journal, profile, catalog inspect), kernel,
+  `plugin` / `extensions` / settings schema tests and health checks. Next is S5
+  (JSON Canvas read-only preview).
 - **S3 complete - MCP local action journal and confirmations (21.12.2026):**
   every MCP tool call is recorded in `mcp-journal.json` under the app data
   directory (tool, workspace context, affected files, time, status/error;

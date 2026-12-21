@@ -128,6 +128,8 @@ impl App {
             shortcut_capture: self.shortcut_capture.clone(),
             mcp: Some(self.workspace.core.mcp.status()),
             mcp_journal: self.workspace.core.mcp.journal(),
+            vault_safe_mode: self.vault_profile.plugins.safe_mode,
+            plugin_journal: milly_plugin_system::plugin_journal::PluginJournal::open(&self.workspace.data_dir).entries(),
             copied,
             trash_page,
             autostart: crate::autostart::available().then(crate::autostart::enabled),

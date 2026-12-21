@@ -8,8 +8,10 @@
 pub mod plugin_cache;
 pub mod plugin_catalog;
 pub mod plugin_github;
+pub mod plugin_journal;
 pub mod plugin_lock;
 pub mod plugin_package;
+pub mod plugin_policy;
 pub mod plugin_runtime;
 pub mod plugin_settings;
 pub mod plugin_update;

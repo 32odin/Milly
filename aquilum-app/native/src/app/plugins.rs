@@ -91,6 +91,120 @@ impl App {
         self.ribbon_buttons.clear();
     }
 
+    pub(in crate::app) fn record_plugin_journal(
+        &self,
+        plugin: &str,
+        version: &str,
+        source: crate::plugins::PluginSource,
+        event: crate::plugins::PluginJournalEvent,
+        permissions: &[&str],
+        message: Option<&str>,
+    ) {
+        crate::plugins::PluginJournal::open(&self.workspace.data_dir).record(
+            plugin,
+            version,
+            source.key(),
+            event,
+            permissions,
+            message,
+        );
+    }
+
+    /// Dangerous permissions that still need a confirmation before enabling
+    /// `index` in a safe-mode vault. `None` means the switch can flip directly.
+    pub(in crate::app) fn pending_enable_permissions(&self, index: usize) -> Option<Vec<String>> {
+        if !self.vault_profile.plugins.safe_mode {
+            return None;
+        }
+        let info = self.installed_plugins.get(index)?;
+        if info.source == crate::plugins::PluginSource::BuiltIn || info.missing_permissions.is_empty() {
+            return None;
+        }
+        Some(info.missing_permissions.clone())
+    }
+
+    /// Apply a confirmed enable/grant: store dangerous grants and optionally
+    /// add the plugin to the explicit allowlist.
+    pub(in crate::app) fn confirm_plugin_permissions(&mut self, index: usize, enable: bool) -> bool {
+        let Some(info) = self.installed_plugins.get(index).cloned() else {
+            return false;
+        };
+        let Some(scope) = self.workspace.root.folder().map(Path::to_path_buf) else {
+            self.queue_fail(crate::i18n::t("settings.plugins.onlyInVault"));
+            return false;
+        };
+        let dangerous: Vec<&str> = crate::plugins::dangerous_ids(&info.permissions);
+        let mut profile = self.vault_profile.clone();
+        profile.plugins.grant(&info.id, &dangerous);
+        if enable {
+            profile.plugins.enable(&info.id);
+        }
+        if let Err(error) = profile.save(&scope) {
+            report!("Не удалось сохранить профиль базы: {error}");
+            self.queue_fail(error);
+            return false;
+        }
+        self.vault_profile = profile;
+        let source = info.source;
+        self.record_plugin_journal(
+            &info.id,
+            &info.version,
+            source,
+            crate::plugins::PluginJournalEvent::Granted,
+            &dangerous,
+            None,
+        );
+        if enable && !info.enabled {
+            self.record_plugin_journal(
+                &info.id,
+                &info.version,
+                source,
+                crate::plugins::PluginJournalEvent::Enabled,
+                &dangerous,
+                None,
+            );
+        }
+        self.install_plugins();
+        true
+    }
+
+    /// After an explicit install/update, safe-mode profiles grant the package's
+    /// dangerous permissions (the user just confirmed them) and enable it.
+    pub(in crate::app) fn activate_installed_package(&mut self, id: &str, source: crate::plugins::PluginSource) {
+        let Some(scope) = self.workspace.root.folder().map(Path::to_path_buf) else {
+            return;
+        };
+        let path = scope
+            .join(crate::vault_profile::FOLDER)
+            .join("plugins")
+            .join(id)
+            .join("manifest.toml");
+        let Ok(manifest) = milly_api::Manifest::load(&path) else {
+            return;
+        };
+        if self.vault_profile.plugins.safe_mode {
+            let dangerous = crate::plugins::dangerous_ids(&manifest.permissions);
+            let mut profile = self.vault_profile.clone();
+            profile.plugins.grant(&manifest.id, &dangerous);
+            profile.plugins.enable(&manifest.id);
+            if let Err(error) = profile.save(&scope) {
+                report!("Не удалось сохранить профиль базы: {error}");
+                return;
+            }
+            self.vault_profile = profile;
+            if !dangerous.is_empty() {
+                self.record_plugin_journal(
+                    &manifest.id,
+                    &manifest.version,
+                    source,
+                    crate::plugins::PluginJournalEvent::Granted,
+                    &dangerous,
+                    None,
+                );
+            }
+        }
+    }
+
     /// Schedule a debounced plugin host rebuild after a vault pack file
     /// changed on disk (W7.58). Repeated writes reset the deadline.
     pub(in crate::app) fn schedule_plugin_reload(&mut self) {

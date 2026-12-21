@@ -223,9 +223,7 @@ impl App {
                 &allow,
             );
         } else {
-            let (layer, confirm) = crate::ui::dialog::ConfirmDialog::danger(&title, &description, &cancel, &allow);
-            root.add_layer(layer, Point::ORIGIN);
-            root.focus_on(Some(confirm.layer));
+            let confirm = super::confirm::add_confirm_dialog(root, &title, &description, &cancel, &allow);
             if let Some(Popup::Settings { dialog, .. }) = &mut self.popup {
                 dialog.confirm = Some((
                     confirm,

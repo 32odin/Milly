@@ -64,10 +64,31 @@ impl App {
     pub(in crate::app) fn on_extensions(
         &mut self,
         root: &mut RenderRoot,
-        dialog: ExtensionsIds,
+        mut dialog: ExtensionsIds,
         id: WidgetId,
         action: &ErasedAction,
     ) -> Outcome {
+        match super::confirm::poll_confirm(&mut dialog.confirm, id, action) {
+            super::confirm::ConfirmPoll::Pending => {
+                self.popup = Some(Popup::Extensions(dialog));
+                return Outcome::default();
+            }
+            super::confirm::ConfirmPoll::Answered(answered) => {
+                close(root, answered.layer);
+                root.focus_on(Some(dialog.layer));
+                if let crate::ui::settings::schema::ConfirmKind::CatalogInstallConfirm { id } = &answered.kind {
+                    if answered.answer == DialogAnswer::Confirm {
+                        let _ = self.confirm_catalog_install(id);
+                    } else {
+                        self.cancel_catalog_install(id);
+                    }
+                }
+                self.popup = Some(Popup::Extensions(dialog));
+                self.refresh_extensions(root);
+                return Outcome::default();
+            }
+            super::confirm::ConfirmPoll::Idle => {}
+        }
         if let Some(answer) = dialog.answer(id, action) {
             if answer == DialogAnswer::Cancel || answer == DialogAnswer::Confirm {
                 close(root, dialog.layer);

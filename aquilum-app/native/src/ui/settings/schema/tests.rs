@@ -1392,6 +1392,26 @@ fn github_update_shows_version_and_permission_diff_and_requires_confirmation() {
         && matches!(&row.control, Control::Status { text, .. } if text.as_str() == t("settings.plugins.permission.vaultRead").as_str())));
     assert!(found.iter().any(|row| row.label == t("settings.plugins.updatePermissionsAdded")
         && matches!(&row.control, Control::Status { text, .. } if text.as_str() == t("settings.plugins.permission.network").as_str())));
+
+    // A new GitHub install with dangerous permissions asks first too.
+    ctx.installed_plugins.clear();
+    ctx.plugin_page = None;
+    ctx.plugin_tab = PluginTab::Advanced;
+    ctx.github.target = None;
+    ctx.github.release.as_mut().unwrap().assets[0] = asset("network = true");
+    let found = rows(&ctx);
+    let confirm = found.iter().find(|row| row.label == t("settings.plugins.githubConfirm")).unwrap();
+    let Control::Buttons(buttons) = &confirm.control else {
+        panic!("confirmation buttons")
+    };
+    assert!(buttons.iter().any(|button| button.action == Action::GithubInstallConfirm));
+    ctx.github.release.as_mut().unwrap().assets[0] = asset("vault_read = true");
+    let found = rows(&ctx);
+    let confirm = found.iter().find(|row| row.label == t("settings.plugins.githubConfirm")).unwrap();
+    let Control::Buttons(buttons) = &confirm.control else {
+        panic!("confirmation buttons")
+    };
+    assert!(buttons.iter().any(|button| button.action == Action::GithubInstall));
 }
 
 #[test]
@@ -1655,4 +1675,57 @@ fn secret_plugin_settings_mask_values_and_show_the_storage_warning() {
     ));
     let secret = rows.iter().find(|row| row.label == "API token").unwrap();
     assert!(matches!(secret.control, Control::Secret { saved: true, available: false }));
+}
+
+#[test]
+fn plugin_advanced_settings_show_safe_mode_and_the_local_journal() {
+    use crate::plugins::PluginJournalEvent;
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.plugin_tab = PluginTab::Advanced;
+    ctx.vault_safe_mode = true;
+    ctx.plugin_journal = vec![crate::plugins::PluginJournalEntry {
+        id: 2,
+        plugin: "demo.lua".into(),
+        version: "1.0.0".into(),
+        source: "vault".into(),
+        event: PluginJournalEvent::Denied,
+        permissions: vec!["network".into()],
+        at_ms: 1_700_000_000_000,
+        message: Some("permissions not confirmed".into()),
+    }];
+    let blocks = blocks(Section::Plugins, &config, &ctx);
+    let advanced = blocks
+        .iter()
+        .find(|block| block.title == t("settings.plugins.section"))
+        .expect("advanced plugin block");
+    let safe = advanced
+        .rows
+        .iter()
+        .find(|row| row.label == t("settings.plugins.safeMode"))
+        .expect("safe mode switch");
+    assert_eq!(safe.control, Control::Switch(true));
+    assert!(matches!(safe.setter, Some(Setter::PluginSafeMode)));
+
+    let journal = blocks
+        .iter()
+        .find(|block| block.title == t("settings.plugins.journal"))
+        .expect("plugin journal block");
+    assert_eq!(journal.rows[0].label, "demo.lua 1.0.0");
+    let denied = t("settings.plugins.journalEvent.denied");
+    assert_eq!(
+        journal.rows[0].tag.as_ref().map(|(tag, tone)| (tag == &denied, *tone)),
+        Some((true, Tone::Danger))
+    );
+    assert!(journal.rows[0]
+        .description
+        .as_deref()
+        .unwrap_or_default()
+        .contains("permissions not confirmed"));
+    assert!(journal.rows.iter().any(|row| matches!(
+        &row.control,
+        Control::Buttons(buttons) if buttons.iter().any(|button| button.action == Action::PluginJournalClear)
+    )));
 }

@@ -134,6 +134,7 @@ fn a_preset_installed_from_the_catalog_replaces_the_vault_profile() {
         plugins: Plugins {
             enabled: vec!["milly.core".into(), "milly.math".into()],
             disabled: Vec::new(),
+            ..Plugins::default()
         },
     };
     h.app
@@ -222,4 +223,101 @@ fn theme_rows_expose_downloaded_preview_images() {
         .iter()
         .all(|row| row.preview.is_none()));
     assert!(!cached.exists());
+}
+
+#[test]
+fn a_catalog_install_with_dangerous_permissions_asks_once_and_then_activates_the_pack() {
+    use crate::ui::dialog::DialogAnswer;
+    use crate::ui::settings::schema::ConfirmKind;
+    use crate::plugin_catalog::{Catalog, CatalogEntry};
+
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    crate::vault_profile::VaultProfile::for_new_vault().save(&root).unwrap();
+    h.app.reload_vault_profile(&mut h.root);
+    let manifest_text = format!(
+        "id = \"demo.pack\"\nname = \"Demo pack\"\nversion = \"1.0.0\"\napi_version = {}\nentry = \"main.lua\"\n\n[permissions]\nnetwork = true\n",
+        milly_api::API_VERSION
+    );
+    let bytes = serde_json::json!({
+        "manifest": manifest_text,
+        "main_lua": "milly.command(\"demo.ping\", \"Demo: ping\", function() return { message = \"pong\" } end)\n",
+    })
+    .to_string()
+    .into_bytes();
+    let sha256 = crate::plugin_cache::sha256(&bytes);
+    h.app.catalog_data = Some(Catalog {
+        plugins: vec![CatalogEntry {
+            id: "demo.pack".into(),
+            name: "Demo pack".into(),
+            version: "1.0.0".into(),
+            download: "https://example.test/demo.pack-1.0.0.millypack".into(),
+            sha256,
+            description: None,
+            signature: None,
+        }],
+        themes: Vec::new(),
+        presets: Vec::new(),
+    });
+    let mut config = h.config();
+    config.plugins.require_signature = false;
+    h.app.workspace.core.settings.update_config(config).unwrap();
+    let manifest = milly_api::Manifest::parse(&manifest_text).unwrap();
+
+    h.app.show_settings(&mut h.root, Section::Plugins);
+    h.settle();
+    let send_confirm = |h: &mut Harness| {
+        h.app
+            .catalog_tx
+            .send(CatalogEvent::Confirm {
+                id: "demo.pack".into(),
+                manifest: manifest.clone(),
+                bytes: bytes.clone(),
+            })
+            .unwrap();
+        h.app.poll_catalog(&mut h.root);
+        h.settle();
+    };
+    send_confirm(&mut h);
+    let (layer, kind) = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog
+            .confirm
+            .as_ref()
+            .map(|(confirm, kind)| (confirm.layer, kind.clone()))
+            .expect("catalog permissions confirmation"),
+        _ => panic!("settings closed"),
+    };
+    assert_eq!(kind, ConfirmKind::CatalogInstallConfirm { id: "demo.pack".into() });
+    h.act(layer, DialogAnswer::Cancel);
+    assert!(h.app.pending_catalog.is_none());
+    assert!(!root.join(".milly/plugins/demo.pack/manifest.toml").exists());
+
+    send_confirm(&mut h);
+    let layer = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog.confirm.as_ref().expect("confirmation again").0.layer,
+        _ => panic!("settings closed"),
+    };
+    h.act(layer, DialogAnswer::Confirm);
+    assert!(
+        h.wait_for(|_| root.join(".milly/plugins/demo.pack/manifest.toml").is_file()),
+        "confirmed package was not installed"
+    );
+    h.wait_for(|h| {
+        h.app
+            .plugin_host
+            .commands()
+            .list()
+            .iter()
+            .any(|command| command.id.as_str() == "demo.ping")
+    });
+    let saved = crate::vault_profile::VaultProfile::load(Some(&root)).0;
+    assert!(saved.plugins.has_grant("demo.pack", "network"));
+    assert!(saved.plugins.allows("demo.pack"));
+    let journal = crate::plugins::PluginJournal::open(&h.app.workspace.data_dir).entries();
+    assert!(
+        journal
+            .iter()
+            .any(|entry| entry.plugin == "demo.pack" && entry.event == crate::plugins::PluginJournalEvent::Installed),
+        "{journal:?}"
+    );
 }

@@ -14,6 +14,7 @@
 //! disabled = ["milly.hello"]
 //! ```
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -57,22 +58,69 @@ pub struct Plugins {
     /// Excluded even when `enabled` is empty.
     #[serde(default)]
     pub disabled: Vec<String>,
+    /// Safe mode keeps third-party packs installed but inactive until they
+    /// are explicitly enabled and their dangerous permissions are granted.
+    /// Older profiles without this key keep the legacy behaviour (`false`).
+    #[serde(default)]
+    pub safe_mode: bool,
+    /// Explicitly granted permission ids per third-party plugin id.
+    #[serde(default)]
+    pub grants: BTreeMap<String, Vec<String>>,
 }
 
 impl Plugins {
-    /// Whether the built-in plugin `id` should activate in this vault.
+    /// Whether the plugin `id` should activate in this vault.
     pub fn allows(&self, id: &str) -> bool {
         if self.disabled.iter().any(|known| known == id) {
             return false;
+        }
+        if self.safe_mode && !crate::is_builtin_id(id) {
+            return self.enabled.iter().any(|known| known == id);
         }
         if !self.enabled.is_empty() {
             return self.enabled.iter().any(|known| known == id);
         }
         !default_off(id)
     }
+
+    /// Whether `plugin` was explicitly granted `permission`.
+    pub fn has_grant(&self, plugin: &str, permission: &str) -> bool {
+        self.grants
+            .get(plugin)
+            .is_some_and(|list| list.iter().any(|known| known == permission))
+    }
+
+    /// Remember permissions granted after an explicit user confirmation.
+    pub fn grant(&mut self, plugin: &str, permissions: &[&str]) {
+        let entry = self.grants.entry(plugin.to_owned()).or_default();
+        for permission in permissions {
+            if !entry.iter().any(|known| known == permission) {
+                entry.push((*permission).to_owned());
+            }
+        }
+    }
+
+    /// Ensure `plugin` is in the explicit allowlist and not disabled.
+    pub fn enable(&mut self, plugin: &str) {
+        self.disabled.retain(|known| known != plugin);
+        if !self.enabled.iter().any(|known| known == plugin) {
+            self.enabled.push(plugin.to_owned());
+        }
+    }
 }
 
 impl VaultProfile {
+    /// Profile written when creating a brand-new vault: safe mode is on.
+    pub fn for_new_vault() -> Self {
+        Self {
+            plugins: Plugins {
+                safe_mode: true,
+                ..Plugins::default()
+            },
+            ..Self::default()
+        }
+    }
+
     /// Whether `folder` looks like a vault: it carries Milly's own `.milly`
     /// profile or an Obsidian `.obsidian` folder. Used for drag-and-drop.
     pub fn is_vault(folder: &Path) -> bool {
@@ -197,6 +245,37 @@ mod tests {
         let (profile, error) = VaultProfile::load(Some(directory.path()));
         assert_eq!(profile, VaultProfile::default());
         assert_eq!(error, None);
+    }
+
+    #[test]
+    fn old_profiles_keep_the_legacy_behaviour_and_grant_defaults() {
+        let legacy = profile(
+            r#"
+            [plugins]
+            disabled = ["milly.math"]
+            "#,
+        );
+        assert!(!legacy.plugins.safe_mode);
+        assert!(legacy.plugins.grants.is_empty());
+        assert!(legacy.plugins.allows("demo.lua"), "legacy vault packs keep loading by default");
+        assert!(!legacy.plugins.allows("milly.math"));
+    }
+
+    #[test]
+    fn safe_mode_keeps_third_party_packs_off_until_enabled_and_granted() {
+        let mut safe = VaultProfile::for_new_vault();
+        assert!(safe.plugins.safe_mode);
+        assert!(safe.plugins.allows("milly.bases"), "built-ins keep their default behaviour");
+        assert!(!safe.plugins.allows("demo.lua"), "a fresh vault does not run dropped-in packs");
+        safe.plugins.enable("demo.lua");
+        assert!(safe.plugins.allows("demo.lua"));
+        assert!(!safe.plugins.has_grant("demo.lua", "network"));
+        safe.plugins.grant("demo.lua", &["network", "network"]);
+        assert_eq!(safe.plugins.grants["demo.lua"], ["network"]);
+        let saved = toml::to_string_pretty(&safe).unwrap();
+        assert!(saved.contains("safe_mode = true"));
+        let round_trip: VaultProfile = toml::from_str(&saved).unwrap();
+        assert_eq!(round_trip, safe);
     }
 
     #[test]

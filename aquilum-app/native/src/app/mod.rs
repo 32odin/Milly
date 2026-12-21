@@ -104,6 +104,11 @@ pub(in crate::app) enum Popup {
 
 pub(in crate::app) enum CatalogEvent {
     Loaded(Result<crate::plugin_catalog::CatalogFetch, String>),
+    Confirm {
+        id: String,
+        manifest: milly_api::Manifest,
+        bytes: Vec<u8>,
+    },
     Installed {
         id: String,
         result: Result<(), String>,
@@ -294,6 +299,7 @@ pub struct App {
     titles_rx: Receiver<(WidgetId, String, String)>,
     catalog: crate::ui::settings::schema::CatalogState,
     catalog_data: Option<crate::plugin_catalog::Catalog>,
+    pending_catalog: Option<(String, Vec<u8>, milly_api::Manifest)>,
     catalog_previews: HashMap<String, PathBuf>,
     catalog_tx: Sender<CatalogEvent>,
     catalog_rx: Receiver<CatalogEvent>,

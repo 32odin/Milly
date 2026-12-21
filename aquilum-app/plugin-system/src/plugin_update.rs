@@ -3,18 +3,10 @@
 //! When a release replaces an installed plugin, the update preview shows
 //! which permissions the new manifest adds or drops.
 
-use milly_api::{Manifest, Permissions};
+use milly_api::Manifest;
 
 use crate::plugin_runtime::PluginInfo;
-
-/// Permission ids in a stable order.
-pub const PERMISSION_IDS: [&str; 5] = [
-    "vault_read",
-    "vault_write",
-    "network",
-    "filesystem",
-    "microphone",
-];
+pub use crate::plugin_policy::PERMISSION_IDS;
 
 /// Permissions the new manifest requests that the installed plugin does not
 /// have.
@@ -36,15 +28,8 @@ pub fn removed_permissions(installed: &PluginInfo, new: &Manifest) -> Vec<&'stat
         .collect()
 }
 
-fn has(permissions: &Permissions, id: &str) -> bool {
-    match id {
-        "vault_read" => permissions.vault_read,
-        "vault_write" => permissions.vault_write,
-        "network" => permissions.network,
-        "filesystem" => permissions.filesystem,
-        "microphone" => permissions.microphone,
-        _ => false,
-    }
+fn has(permissions: &milly_api::Permissions, id: &str) -> bool {
+    crate::plugin_policy::has_permission(permissions, id)
 }
 
 #[cfg(test)]
