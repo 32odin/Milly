@@ -260,9 +260,12 @@ widgets.
 - **Editable Bases hits:** the built-in Bases scene keeps `Table` / `List`
   labels at the bottom with `HitRegion`s `base:view:*` (active view uses the
   `accent` token, inactive `text-muted`); table/list cells use
-  `open:<note>` and `property:<note>:<key>` hits so clicking a value opens the
-  note in the shared Properties panel. Errors use the same `notice` surface
-  style with an accent border and an actionable hint.
+  `open:<note>` and `property:<note>:<key>` hits so clicking a value (including
+  `formula.*` cells) opens the note in the shared Properties panel. Group
+  headings span the table in `accent` and summary rows use `text` with a
+  subtle grey row fill; list view uses `accent` group headings and `text-muted`
+  summary lines. Errors use the same `notice` surface style with an accent
+  border and an actionable hint.
 - **JSON Canvas editing:** canvas node cards use `surface`/`text`/`accent`
   tokens plus JSON Canvas colours; note cards show `status:` in `accent` and
   `#tags` in `text-muted`. A bottom toolbar row (`+ Text`, `+ Note`, `+ Link`,

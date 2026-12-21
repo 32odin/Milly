@@ -50,6 +50,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `.canvas`, preserving unknown JSON fields. Note cards on the canvas show
   live title, tags and status from frontmatter and note renames update canvas
   file references.
+- Bases v1.1: top-level `formulas` with arithmetic, string, conditional and
+  ISO-date expressions (usable in filters, sort, summaries and grouping),
+  `summaries` (`sum`/`avg`/`min`/`max`/`count`, top-level or per-view) and
+  `groupBy` (property + direction, formula columns included). Tables show group
+  headings with per-group summary rows; lists show group headings and summary
+  lines; formula cells keep Notes/Properties hits. Invalid formulas, summaries
+  and groupBy values render readable error scenes.
 
 ## [0.5.2] - 2026-12-20
 

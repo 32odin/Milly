@@ -1,4 +1,4 @@
-# How Bases work in Milly (v1)
+# How Bases work in Milly (v1.1)
 
 This is the reference for the current `milly.bases` plugin (ADR-0010/0011) and
 the baseline that ADR-0023 extends with plugin-provided views.
@@ -13,9 +13,16 @@ the baseline that ADR-0023 extends with plugin-provided views.
 ````md
 ```base
 filters: 'file.hasTag("book")'
+formulas:
+  value: price * quantity
+properties:
+  file.name: {}
+  author: {}
+  rating: {}
+  formula.value: {}
 views:
   - type: table
-    order: [file.name, author, rating]
+    order: [file.name, author, rating, formula.value]
     sort:
       - property: rating
         direction: desc
@@ -29,23 +36,40 @@ Both forms contain the same YAML document and are rendered by the same plugin.
 
 ```yaml
 filters: 'file.hasTag("book") and rating >= 4'
+formulas:
+  value: price * quantity
+  label: 'if(rating >= 4, "good", "low")'
 properties:
   file.name: {}
   author: {}
   rating: {}
+  formula.value: {}
 views:
   - type: table
-    order: [file.name, author, rating]
+    order: [file.name, author, rating, formula.value]
     sort:
-      - property: rating
+      - property: formula.value
         direction: desc
+    groupBy:
+      property: rating
+      direction: ASC
+    summaries:
+      rating: Average
+      formula.value: Sum
     limit: 20
 ```
 
 - `filters` is either an expression string, an array (implicit AND) or an object
   with `and` / `or` / `not`. Supported predicates include `file.hasTag`,
   `file.inFolder`, `file.hasLink`, comparisons, `contains`, `startsWith` and
-  `endsWith`.
+  `endsWith`, plus formulas (`formula.value > 10`).
+- `formulas` maps a formula name to a string expression. Formula columns are
+  addressed as `formula.<name>` in `order`, `sort`, `summaries`, `groupBy` and
+  filters. Formulas may reference note fields (`price` or `note.price`), file
+  helpers (`file.name`, `file.path`, `file.folder`, `file.tags`) and other
+  formulas (`formula.<name>`). Syntax errors and unknown `formula.<name>`
+  references are reported as readable error scenes; reference cycles resolve
+  to an empty value instead of hanging.
 - `views` is a list. Milly selects the first view: `table` (or no `type`) is
   the built-in table, `list` is the built-in list of notes with their property
   values, and any other `type` is dispatched to a plugin-provided base view.
@@ -53,26 +77,67 @@ views:
   without both, `file.name` comes first and every frontmatter key found in the
   filtered notes follows.
 - `sort` accepts `property` strings or `{ property, direction }` objects;
-  `direction` is `asc` (default) or `desc`.
-- `limit` trims the rows after filtering and sorting.
+  `direction` is `asc` (default) or `desc`. Sorting works on formula columns.
+- `groupBy` is placed in the view and accepts either
+  `{ property, direction }` (`asc` default, `desc` supported) or a plain
+  property name string. Groups are ordered by value; rows inside each group keep
+  the view's `sort` order, and blank/missing keys form a `No value` group that
+  stays last.
+- `summaries` maps a column to a summary name. It is accepted at the top level
+  or inside the first view; a view-level entry overrides the top-level entry
+  for the same column. Supported names (case-insensitive): `sum`, `avg` /
+  `average` / `mean`, `min`, `max`, `count`. Unknown summaries fail with a
+  clear error.
+- `limit` trims the rows after filtering and sorting (before grouping).
 - Values come from the shared note index (`NoteEntry` / `NoteField`):
-  text, number, boolean and list fields, plus `file.name` and path helpers.
+  text, number, boolean and list fields, plus `file.name`, path helpers and
+  evaluated formulas.
+
+## Formula expressions
+
+Formulas and filters share one expression language:
+
+- Logic and comparisons: `and`, `or`, `not`, `=`, `==`, `!=`, `>`, `>=`, `<`,
+  `<=`, parentheses.
+- Arithmetic: `+`, `-`, `*`, `/`, `%`, unary minus and parentheses. Division
+  or remainder by zero resolves to an empty value. `+` also concatenates
+  strings and shifts ISO dates by a number of days; subtracting two ISO dates
+  returns the number of days between them.
+- Strings and lists: `lower` / `lowercase`, `upper` / `uppercase`, `trim`,
+  `replace`, `concat`, `join`, `length` / `len`, `slice`, `contains`,
+  `startsWith`, `endsWith`, `number`, `string`.
+- Conditionals: `if(condition, then, else)` (the unused branch is not
+  evaluated).
+- Dates: `date("YYYY-MM-DD")`, `date(year, month, day)`, `today()`, `now()`,
+  `format(date, pattern)`, `year`, `month`, `day`. Dates are ISO
+  `YYYY-MM-DD` values; `format` accepts `YYYY`/`yyyy`, `MM`/`M`, `DD`/`dd`/`D`/`d`
+  tokens (`format(date, "YYYY/MM/DD")`), and date comparisons/sorting work in
+  chronological order.
 
 ## How it is rendered
 
 - The plugin receives the notes of the active scope through
   `RenderRequest::notes`; this requires the `vault_read` permission in the
   manifest.
-- It returns a neutral `Scene` table. The host paints it; the plugin never
-  touches Masonry/vello.
+- It returns a neutral `Scene`, painted by the host; the plugin never touches
+  Masonry/vello.
 - Text is measured through `RenderRequest::measure`, and colours come from the
-  active theme tokens, so a base follows light/dark/night and the accent colour.
-- A malformed YAML document, malformed view shape or invalid filter expression
-  renders a readable error scene (`Invalid YAML: …`, `Invalid filter
-  expression: …`) instead of crashing the note or silently losing the block.
+  active theme tokens, so a base follows light/dark/night and the accent
+  colour.
+- Table group headings use the `accent` token and span all columns; summary
+  rows are rendered at the bottom of each group (or at the bottom of an
+  ungrouped table) with labels such as `Sum: 15`, `Avg: 4`, `Min: 3`,
+  `Max: 5`, `Count: 3`. `count` counts non-empty values; numeric summaries use
+  numeric values, `min`/`max` fall back to text/date order, and missing numeric
+  values display `—`. List view shows group headings and summary lines too.
+- A malformed YAML document, malformed view shape, invalid filter/formula
+  expression, unsupported summary or invalid `groupBy` renders a readable error
+  scene (`Invalid YAML: …`, `Invalid formula …`, etc.) instead of crashing the
+  note or silently losing the block.
 - Table and list rows expose hit regions: clicking a note/cell opens that note
   and switches the right panel to the existing **Properties** panel, where
-  frontmatter values are edited through the usual mechanism.
+  frontmatter values are edited through the usual mechanism. Formula cells use
+  the same `property:<note>:formula.<name>` hit.
 - The bottom **Table / List** switcher rewrites a standalone `.base` file; the
   commands `Bases: switch the base block to table view` and `Bases: switch the
   base block to list view` rewrite the first fenced `base` block in the active
@@ -85,7 +150,8 @@ views:
 line edits rather than re-serializing the whole document. A default patch
 round-trips an existing Obsidian `.base` byte-for-byte; edits only touch the
 requested known keys and keep unknown keys/comments (including inline
-comments) intact.
+comments) intact. Formula expressions and YAML structure are validated after
+an edit, so a write cannot leave an unreadable document behind.
 
 ## Plugin view types (v1)
 
@@ -129,10 +195,15 @@ version components are zero (`0.2` equals `0.2.0`). A vault's
 - The built-in renderers are table and list. Cards, kanban, calendars,
   timelines and maps must arrive as plugin view types; only the small `hello`
   demo exists.
-- No formulas, summaries, grouping or per-view property formatting yet.
-- Editing is limited to the first view's type/order/sort/limit and the
-  top-level filter through `BasePatch`; arbitrary YAML editing or cell inline
-  editors are not implemented yet (cells open the Properties panel).
+- Formulas cover the core arithmetic/string/ISO-date subset listed above, not
+  the complete Obsidian formula function set (regex, `file.content`, link
+  helpers and list transforms are not implemented yet).
+- Per-view property formatting (`displayName`, column widths) and inline cell
+  editors are not implemented yet; cells open the Properties panel.
+- Editing `.base` metadata is limited to the first view's
+  type/order/sort/limit and the top-level filter through `BasePatch`;
+  formulas/summaries/groupBy are parsed and rendered but edited by hand in
+  YAML.
 
 ## Uniform output across devices
 

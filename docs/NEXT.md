@@ -9,8 +9,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   the refreshed FigCraft design kit are committed and pushed to `origin/main`;
   the working tree is clean. Final gates are green: full workspace tests,
   `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
-  ok`) and visual regression 86/86. Next slice: **S8 - Bases v1.1: formulas,
-  summaries, groupBy**.
+  ok`) and visual regression 86/86. Next slice: **S9 - source -> note links in
+  the reader**.
+- S8 complete - Bases v1.1 (21.12.2026): `milly.bases` now parses top-level
+  `formulas` (arithmetic, strings, `if`, ISO-date helpers, `formula.*`
+  references and filters) and evaluates them in table/list cells, sorting,
+  filters, summaries and grouping. `summaries` (`sum`/`avg`/`min`/`max`/`count`)
+  can live at the top level or in the view, and `groupBy` accepts a property
+  plus direction or a plain property string (formula columns included). Tables
+  render accent group headings with per-group summary rows; lists render group
+  headings and summary lines; formula cells keep `property:<note>:formula.<name>`
+  hits. Parsing errors for formulas, unknown formula references, unsupported
+  summaries and invalid groupBy directions render readable error scenes;
+  cycles resolve to empty values. Tests: `milly-plugin-bases` 46 (including a
+  5000-note formula/group/summary run), `aquilum-native` `app::tests::plugins`
+  52, `ui::plugin_view` 9, `ui::settings::schema::tests` 41, `ui::lint` 4,
+  `milly-i18n` 2 and full `aquilum-health` green; `docs/BASES.md` updated.
 - S7 complete - JSON Canvas editing (21.12.2026): `milly.canvas` gained
   lossless edit helpers (`move_node`, `add_text/file/link_node`, `add/delete
   edge`, `delete_node`, `rename_file_links`) preserving unknown top-level,

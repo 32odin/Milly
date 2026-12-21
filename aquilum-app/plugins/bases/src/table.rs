@@ -1,89 +1,240 @@
-//! Base table -> Scene.
+//! Base table -> Scene (columns, groups, summaries and hits).
 
 use milly_api::{
-    Brush, HitRegion, NoteEntry, Point, Rect, RenderRequest, Scene, SceneItem, Stroke, TextSpan,
+    Brush, Color, HitRegion, NoteEntry, PathSegment, Point, Rect, RenderRequest, Scene, SceneItem,
+    Stroke, TextSpan,
 };
 
 use super::base::{Base, Missing, Requirement, ViewKind};
-use super::filter::value_of;
+
+const PAD: f64 = 8.0;
+const MIN_WIDTH: f64 = 60.0;
+const MAX_WIDTH: f64 = 260.0;
+const MAX_CHARS: usize = 42;
+
+enum LayoutRow {
+    Group { label: String },
+    Note { index: usize },
+    Summary { cells: Vec<String> },
+}
 
 pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
     let rows = base.rows(request.notes());
     let columns = base.column_names(&rows);
+    if columns.is_empty() {
+        return empty_notice(request);
+    }
+    let size = request.font_size().max(12.0);
+    let row_height = (f64::from(size) * 1.8).max(28.0);
     let headers = columns
         .iter()
         .map(|column| header(column))
         .collect::<Vec<_>>();
     let cells = rows
         .iter()
-        .map(|note| columns.iter().map(|column| cell(column, note)).collect())
-        .collect::<Vec<Vec<_>>>();
-    let mut scene =
-        milly_api::table_scene(&headers, &cells, request.font_size(), request.measure());
-    if !columns.is_empty() {
-        let size = request.font_size().max(12.0);
-        let row = (f64::from(size) * 1.8).max(28.0);
-        let widths: Vec<f64> = columns
-            .iter()
-            .enumerate()
-            .map(|(index, column)| {
-                let widest = cells
-                    .iter()
-                    .map(|row| {
-                        request
-                            .measure()
-                            .measure_text(row.get(index).map_or("", String::as_str), size, None)
-                            .width
-                    })
-                    .fold(
-                        request.measure().measure_text(column, size, None).width,
-                        f64::max,
-                    );
-                (widest + 16.0).clamp(60.0, 260.0)
-            })
-            .collect();
-        for (row_index, note) in rows.iter().enumerate() {
-            let mut x = 0.0;
-            for (index, column) in columns.iter().enumerate() {
-                let hit_id = if column.eq_ignore_ascii_case("file.name")
-                    || column.eq_ignore_ascii_case("file.path")
-                    || column.eq_ignore_ascii_case("file.folder")
-                {
-                    format!("open:{}", note.path)
-                } else {
-                    format!("property:{}:{column}", note.path)
-                };
-                scene.hits.push(HitRegion {
-                    id: hit_id,
-                    rect: Rect::new(x, row * (row_index + 1) as f64, widths[index], row),
-                });
-                x += widths[index];
+        .map(|note| {
+            columns
+                .iter()
+                .map(|column| truncate(&base.cell(note, column)))
+                .collect::<Vec<_>>()
+        })
+        .collect::<Vec<_>>();
+    let layout = layout_rows(base, &rows, &columns);
+    let widths: Vec<f64> = columns
+        .iter()
+        .enumerate()
+        .map(|(index, _)| {
+            let mut widest = request
+                .measure()
+                .measure_text(&headers[index], size, None)
+                .width;
+            for row in &cells {
+                widest = widest.max(
+                    request
+                        .measure()
+                        .measure_text(row.get(index).map_or("", String::as_str), size, None)
+                        .width,
+                );
+            }
+            for item in &layout {
+                if let LayoutRow::Summary { cells } = item {
+                    let text = cells.get(index).map_or("", String::as_str);
+                    widest = widest.max(request.measure().measure_text(text, size, None).width);
+                }
+            }
+            (widest + PAD * 2.0).clamp(MIN_WIDTH, MAX_WIDTH)
+        })
+        .collect();
+    let width: f64 = widths.iter().sum();
+    let total_height = row_height * (layout.len() + 1) as f64;
+    let mut scene = Scene::new();
+    let subtle = Brush::Color(Color::rgba(127, 127, 127, 20));
+    let header_fill = Brush::Color(Color::rgba(127, 127, 127, 28));
+    scene.push(SceneItem::Rect {
+        rect: Rect::new(0.0, 0.0, width, row_height),
+        radius: 0.0,
+        fill: Some(header_fill),
+        stroke: None,
+    });
+    for (index, item) in layout.iter().enumerate() {
+        if matches!(item, LayoutRow::Group { .. } | LayoutRow::Summary { .. }) {
+            scene.push(SceneItem::Rect {
+                rect: Rect::new(0.0, row_height * (index + 1) as f64, width, row_height),
+                radius: 0.0,
+                fill: Some(subtle.clone()),
+                stroke: None,
+            });
+        }
+    }
+    let grid = Brush::Color(Color::rgba(127, 127, 127, 55));
+    let mut x = 0.0;
+    for column_width in &widths {
+        x += column_width;
+        push_grid_line(&mut scene, (x, 0.0), (x, total_height), &grid);
+    }
+    for boundary in 0..=layout.len() + 1 {
+        let y = row_height * boundary as f64;
+        push_grid_line(&mut scene, (0.0, y), (width, y), &grid);
+    }
+    let baseline = (row_height - f64::from(size)) / 2.0;
+    let mut x = 0.0;
+    for (index, column) in headers.iter().enumerate() {
+        push_table_text(&mut scene, column, x + PAD, baseline, size, "text");
+        x += widths[index];
+    }
+    for (layout_index, item) in layout.iter().enumerate() {
+        let top = row_height * (layout_index + 1) as f64;
+        let y = top + baseline;
+        match item {
+            LayoutRow::Group { label } => {
+                push_table_text(&mut scene, label, PAD, y, size, "accent");
+            }
+            LayoutRow::Note { index } => {
+                let note = rows[*index];
+                let mut x = 0.0;
+                for (column_index, column) in columns.iter().enumerate() {
+                    let text = cells[*index]
+                        .get(column_index)
+                        .map_or("", String::as_str)
+                        .to_owned();
+                    push_table_text(&mut scene, &text, x + PAD, y, size, "text-secondary");
+                    let hit_id = if column.eq_ignore_ascii_case("file.name")
+                        || column.eq_ignore_ascii_case("file.path")
+                        || column.eq_ignore_ascii_case("file.folder")
+                    {
+                        format!("open:{}", note.path)
+                    } else {
+                        format!("property:{}:{column}", note.path)
+                    };
+                    scene.hits.push(HitRegion {
+                        id: hit_id,
+                        rect: Rect::new(x, top, widths[column_index], row_height),
+                    });
+                    x += widths[column_index];
+                }
+            }
+            LayoutRow::Summary { cells } => {
+                let mut x = 0.0;
+                for (column_index, text) in cells.iter().enumerate() {
+                    if !text.is_empty() {
+                        push_table_text(&mut scene, text, x + PAD, y, size, "text");
+                    }
+                    x += widths[column_index];
+                }
             }
         }
-        let table_height = row * (cells.len() + 1) as f64;
-        view_switch(&mut scene, base, request, table_height + 8.0);
     }
+    if rows.is_empty() {
+        push_table_text(
+            &mut scene,
+            "No notes matched",
+            PAD,
+            row_height + PAD,
+            size,
+            "text-muted",
+        );
+    }
+    view_switch(&mut scene, base, request, total_height + 8.0);
     scene
+}
+
+fn layout_rows(base: &Base, rows: &[&NoteEntry], columns: &[String]) -> Vec<LayoutRow> {
+    let groups = base.group_indices(rows);
+    let grouped = base.group_by.is_some();
+    let mut layout = Vec::new();
+    for (label, indices) in groups {
+        if grouped {
+            let label = match &base.group_by {
+                Some(group_by) => format!(
+                    "{}: {} ({})",
+                    header(&group_by.property),
+                    label,
+                    indices.len()
+                ),
+                None => format!("{label} ({})", indices.len()),
+            };
+            layout.push(LayoutRow::Group { label });
+        }
+        for index in &indices {
+            layout.push(LayoutRow::Note { index: *index });
+        }
+        if !base.summaries.is_empty() {
+            let group_rows: Vec<&NoteEntry> = indices.iter().map(|index| rows[*index]).collect();
+            let cells = columns
+                .iter()
+                .map(|column| {
+                    base.summary_cell(&group_rows, column)
+                        .map(|cell| truncate(&cell))
+                        .unwrap_or_default()
+                })
+                .collect();
+            layout.push(LayoutRow::Summary { cells });
+        }
+    }
+    layout
+}
+
+fn truncate(text: &str) -> String {
+    if text.chars().nth(MAX_CHARS).is_none() {
+        return text.to_owned();
+    }
+    let mut shortened = String::with_capacity(MAX_CHARS * 4);
+    shortened.extend(text.chars().take(MAX_CHARS - 1));
+    shortened.push('…');
+    shortened
+}
+
+fn push_grid_line(scene: &mut Scene, start: (f64, f64), end: (f64, f64), brush: &Brush) {
+    let (x0, y0) = start;
+    let (x1, y1) = end;
+    scene.push(SceneItem::Path {
+        segments: vec![
+            PathSegment::MoveTo(Point::new(x0, y0)),
+            PathSegment::LineTo(Point::new(x1, y1)),
+        ],
+        fill: None,
+        stroke: Some(Stroke::new(1.0, brush.clone())),
+    });
+}
+
+fn push_table_text(scene: &mut Scene, text: &str, x: f64, y: f64, size: f32, token: &str) {
+    scene.push(SceneItem::Text {
+        spans: vec![TextSpan::new(text.to_owned())],
+        at: Point::new(x, y),
+        size,
+        brush: Brush::Token(token.into()),
+    });
 }
 
 pub(crate) fn empty_notice(request: &RenderRequest<'_>) -> Scene {
     let size = request.font_size().max(12.0);
     let mut scene = Scene::new();
-    scene.push(SceneItem::Text {
-        spans: vec![TextSpan::new("No notes matched".to_owned())],
-        at: Point::new(8.0, 8.0),
-        size,
-        brush: Brush::Token("text-muted".into()),
-    });
+    push_table_text(&mut scene, "No notes matched", PAD, PAD, size, "text-muted");
     scene
 }
 
 pub(crate) fn error(request: &RenderRequest<'_>, message: &str) -> Scene {
-    notice(
-        request,
-        message,
-        "Fix the YAML or filter expression and try again",
-    )
+    notice(request, message, "Fix the YAML or expression and try again")
 }
 
 pub(crate) fn view_switch(scene: &mut Scene, base: &Base, request: &RenderRequest<'_>, y: f64) {
@@ -206,28 +357,21 @@ fn notice(request: &RenderRequest<'_>, message: &str, hint: &str) -> Scene {
 }
 
 pub(crate) fn header(column: &str) -> String {
-    match column.to_ascii_lowercase().as_str() {
+    let lower = column.to_ascii_lowercase();
+    match lower.as_str() {
         "file.name" => "Name".into(),
-        _ => column.strip_prefix("note.").unwrap_or(column).to_owned(),
+        _ if lower.starts_with("note.") => column
+            .get(5..)
+            .map_or_else(|| column.to_owned(), str::to_owned),
+        _ if lower.starts_with("formula.") => column
+            .get(8..)
+            .map_or_else(|| column.to_owned(), str::to_owned),
+        _ => column.to_owned(),
     }
 }
 
-pub(crate) fn cell(column: &str, note: &NoteEntry) -> String {
-    match column.to_ascii_lowercase().as_str() {
-        "file.name" => note.title.clone(),
-        "file.path" => note.path.clone(),
-        "file.folder" => note
-            .path
-            .rsplit_once('/')
-            .map_or(String::new(), |(folder, _)| folder.to_owned()),
-        _ => match value_of(note, column) {
-            super::filter::Value::Text(text) => text,
-            super::filter::Value::Number(number) => format!("{number}"),
-            super::filter::Value::Bool(value) => value.to_string(),
-            super::filter::Value::List(items) => items.join(", "),
-            super::filter::Value::Missing => String::new(),
-        },
-    }
+pub(crate) fn cell(base: &Base, column: &str, note: &NoteEntry) -> String {
+    base.cell(note, column)
 }
 
 #[cfg(test)]
@@ -235,33 +379,22 @@ mod tests {
     use super::*;
     use milly_api::{Approximate, FieldValue, NoteField, SceneItem};
 
-    #[test]
-    fn a_table_contains_headers_and_cells() {
-        let note = NoteEntry {
-            path: "Books/a.md".into(),
-            title: "a".into(),
-            fields: vec![NoteField {
-                key: "rating".into(),
-                value: FieldValue::Number(5.0),
-            }],
-        };
-        let base =
-            Base::parse("views:\n  - type: table\n    order: [file.name, rating]\n").unwrap();
-        let request = RenderRequest {
-            language: "base",
-            body: "",
-            context: milly_api::RenderContext {
-                width: 400.0,
-                font_size: 14.0,
-                measure: &Approximate,
-                notes: std::slice::from_ref(&note),
-                plugins: &[],
-                dataview: None,
-            },
-            base_views: &milly_api::NoBaseViews,
-        };
-        let scene = table(&base, &request);
-        let texts: Vec<String> = scene
+    fn note(title: &str, fields: Vec<(&str, FieldValue)>) -> NoteEntry {
+        NoteEntry {
+            path: format!("Books/{title}.md"),
+            title: title.into(),
+            fields: fields
+                .into_iter()
+                .map(|(key, value)| NoteField {
+                    key: key.into(),
+                    value,
+                })
+                .collect(),
+        }
+    }
+
+    fn texts(scene: &Scene) -> Vec<String> {
+        scene
             .items
             .iter()
             .filter_map(|item| match item {
@@ -273,7 +406,33 @@ mod tests {
                 ),
                 _ => None,
             })
-            .collect();
+            .collect()
+    }
+
+    fn request<'a>(body: &'a str, notes: &'a [NoteEntry]) -> RenderRequest<'a> {
+        RenderRequest {
+            language: "base",
+            body,
+            context: milly_api::RenderContext {
+                width: 500.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes,
+                plugins: &[],
+                dataview: None,
+            },
+            base_views: &milly_api::NoBaseViews,
+        }
+    }
+
+    #[test]
+    fn a_table_contains_headers_and_cells() {
+        let note = note("a", vec![("rating", FieldValue::Number(5.0))]);
+        let body = "views:\n  - type: table\n    order: [file.name, rating]\n";
+        let base = Base::parse(body).unwrap();
+        let request = request(body, std::slice::from_ref(&note));
+        let scene = table(&base, &request);
+        let texts = texts(&scene);
         assert!(texts.iter().any(|text| text == "Name"));
         assert!(texts.iter().any(|text| text == "rating"));
         assert!(texts.iter().any(|text| text == "a"));
@@ -283,23 +442,122 @@ mod tests {
     #[test]
     fn an_empty_table_explains_itself() {
         let base = Base::parse("filters: 'type == \"book\"'\n").unwrap();
-        let request = RenderRequest {
-            language: "base",
-            body: "",
-            context: milly_api::RenderContext {
-                width: 400.0,
-                font_size: 14.0,
-                measure: &Approximate,
-                notes: &[],
-                plugins: &[],
-                dataview: None,
-            },
-            base_views: &milly_api::NoBaseViews,
-        };
+        let request = request("", &[]);
         let scene = table(&base, &request);
         assert!(scene.items.iter().any(|item| matches!(
             item,
             SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "No notes matched")
         )));
+    }
+
+    #[test]
+    fn formula_columns_are_sorted_displayed_and_hit_like_properties() {
+        let notes = vec![
+            note(
+                "a",
+                vec![
+                    ("price", FieldValue::Number(10.0)),
+                    ("quantity", FieldValue::Number(2.0)),
+                ],
+            ),
+            note(
+                "b",
+                vec![
+                    ("price", FieldValue::Number(3.0)),
+                    ("quantity", FieldValue::Number(5.0)),
+                ],
+            ),
+        ];
+        let body = "formulas:\n  total: price * quantity\nproperties:\n  file.name: {}\n  formula.total: {}\nviews:\n  - type: table\n    order: [file.name, formula.total]\n    sort:\n      - property: formula.total\n        direction: desc\n";
+        let base = Base::parse(body).unwrap();
+        let request = request(body, &notes);
+        let scene = table(&base, &request);
+        let texts = texts(&scene);
+        assert!(texts.iter().any(|text| text == "total"), "{texts:?}");
+        assert!(texts.iter().any(|text| text == "20"));
+        assert!(texts.iter().any(|text| text == "15"));
+        let row_b = scene
+            .hits
+            .iter()
+            .find(|hit| hit.id == "property:Books/b.md:formula.total")
+            .expect("formula cell hit");
+        assert!(row_b.rect.y > 28.0, "sorted order puts b first");
+    }
+
+    #[test]
+    fn summaries_compute_per_column_and_use_a_view_override() {
+        let notes = vec![
+            note("a", vec![("rating", FieldValue::Number(3.0))]),
+            note("b", vec![("rating", FieldValue::Number(5.0))]),
+            note("c", vec![("rating", FieldValue::Number(4.0))]),
+        ];
+        let body = "summaries:\n  rating: Sum\nviews:\n  - type: table\n    order: [file.name, rating]\n    summaries:\n      rating: Average\n      file.name: Count\n";
+        let base = Base::parse(body).unwrap();
+        let request = request(body, &notes);
+        let scene = table(&base, &request);
+        let texts = texts(&scene);
+        assert!(texts.iter().any(|text| text == "Avg: 4"), "{texts:?}");
+        assert!(texts.iter().any(|text| text == "Count: 3"), "{texts:?}");
+        assert!(!texts.iter().any(|text| text == "Sum: 12"));
+    }
+
+    #[test]
+    fn grouping_orders_groups_and_adds_headers_and_per_group_summaries() {
+        let notes = vec![
+            note(
+                "a",
+                vec![
+                    ("status", FieldValue::Text("done".into())),
+                    ("score", FieldValue::Number(2.0)),
+                ],
+            ),
+            note(
+                "b",
+                vec![
+                    ("status", FieldValue::Text("active".into())),
+                    ("score", FieldValue::Number(5.0)),
+                ],
+            ),
+            note(
+                "c",
+                vec![
+                    ("status", FieldValue::Text("done".into())),
+                    ("score", FieldValue::Number(4.0)),
+                ],
+            ),
+        ];
+        let body = "views:\n  - type: table\n    order: [file.name, status, score]\n    groupBy:\n      property: status\n      direction: ASC\n    summaries:\n      score: Sum\n";
+        let base = Base::parse(body).unwrap();
+        let request = request(body, &notes);
+        let scene = table(&base, &request);
+        let texts = texts(&scene);
+        assert!(
+            texts.iter().any(|text| text == "status: active (1)"),
+            "{texts:?}"
+        );
+        assert!(
+            texts.iter().any(|text| text == "status: done (2)"),
+            "{texts:?}"
+        );
+        assert!(texts.iter().any(|text| text == "Sum: 6"), "{texts:?}");
+        assert!(texts.iter().any(|text| text == "Sum: 5"), "{texts:?}");
+        let active = texts
+            .iter()
+            .position(|text| text == "status: active (1)")
+            .unwrap();
+        let done = texts
+            .iter()
+            .position(|text| text == "status: done (2)")
+            .unwrap();
+        assert!(active < done, "ascending group order");
+    }
+
+    #[test]
+    fn long_cells_are_truncated_for_table_display() {
+        assert_eq!(truncate("short"), "short");
+        let long = "x".repeat(50);
+        let cut = truncate(&long);
+        assert_eq!(cut.chars().count(), MAX_CHARS);
+        assert!(cut.ends_with('…'));
     }
 }

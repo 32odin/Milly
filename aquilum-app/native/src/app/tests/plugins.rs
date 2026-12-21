@@ -1249,14 +1249,14 @@ fn a_base_requirement_checks_the_active_plugin_version() {
             .join(" ")
     };
     let ok = scene_text(
-        "requires:\n  - id: milly.bases\n    version: '>=0.1,<0.2'\nviews:\n  - type: table\n",
+        "requires:\n  - id: milly.bases\n    version: '>=0.2,<0.3'\nviews:\n  - type: table\n",
     );
     assert!(!ok.contains("Base requires"), "{ok}");
     let bad = scene_text(
         "requires:\n  - id: milly.bases\n    version: '>=9.0'\nviews:\n  - type: table\n",
     );
     assert!(
-        bad.contains("Base requires milly.bases >=9.0 (active 0.1.0)"),
+        bad.contains("Base requires milly.bases >=9.0 (active 0.2.0)"),
         "{bad}"
     );
 }
@@ -1561,6 +1561,54 @@ fn a_fenced_base_command_rewrites_only_the_fence_and_keeps_the_note() {
     let after = std::fs::read_to_string(&note).unwrap();
     assert!(after.starts_with("---\ntitle: Board\n---\n# Heading\n\n```base\n# keep\nfilters: true\n"));
     assert!(after.contains("  - type: list # v\n    order: [file.name]\n    extra: keep\n```\n\nTail.\n"), "{after}");
+}
+
+#[test]
+fn a_base_with_formulas_summaries_and_grouping_renders_live_notes() {
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    std::fs::create_dir_all(root.join("Books")).unwrap();
+    std::fs::write(
+        root.join("Books/a.md"),
+        "---\nstatus: active\nprice: 10\nquantity: 2\n---\nbody\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("Books/b.md"),
+        "---\nstatus: done\nprice: 4\nquantity: 3\n---\nbody\n",
+    )
+    .unwrap();
+    let base = root.join("Board.base");
+    let body = "formulas:\n  total: price * quantity\nproperties:\n  file.name: {}\n  formula.total: {}\nviews:\n  - type: table\n    order: [file.name, status, formula.total]\n    groupBy:\n      property: status\n      direction: ASC\n    summaries:\n      formula.total: Sum\n";
+    std::fs::write(&base, body).unwrap();
+    let notes = milly_kernel::scan_notes(&root);
+    let scene = h
+        .app
+        .plugin_host
+        .block_renderers()
+        .render("base", body, 600.0, 14.0, &notes, None)
+        .expect("base scene");
+    let texts: Vec<String> = scene
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            milly_api::SceneItem::Text { spans, .. } => {
+                Some(spans.iter().map(|span| span.text.clone()).collect())
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(texts.iter().any(|text| text == "status: active (1)"), "{texts:?}");
+    assert!(texts.iter().any(|text| text == "status: done (1)"), "{texts:?}");
+    assert!(texts.iter().any(|text| text == "Sum: 20"), "{texts:?}");
+    assert!(texts.iter().any(|text| text == "Sum: 12"), "{texts:?}");
+    assert!(texts.iter().any(|text| text == "total"), "{texts:?}");
+    assert!(scene
+        .hits
+        .iter()
+        .any(|hit| hit.id == "property:Books/a.md:formula.total"));
+    assert!(h.open(base));
+    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })));
 }
 
 #[test]

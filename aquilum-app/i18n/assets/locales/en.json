@@ -603,7 +603,7 @@
         "math": "Math",
         "mathDesc": "Renders LaTeX math blocks inside notes.",
         "bases": "Bases",
-        "basesDesc": "Turns .base files and base blocks into filterable tables.",
+        "basesDesc": "Turns .base files and base blocks into filterable, grouped tables with formulas and summaries.",
         "dataview": "Dataview",
         "dataviewDesc": "Runs Dataview queries and shows them as tables.",
         "speech": "Dictation",

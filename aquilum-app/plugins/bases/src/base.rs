@@ -6,7 +6,7 @@ use milly_api::{ActivePlugin, NoteEntry};
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::{Yaml, YamlLoader};
 
-use super::filter::{self, Filter, Value};
+use super::filter::{self, EvalContext, Expr, Filter, Value};
 
 pub(crate) struct Requirement {
     pub(crate) id: String,
@@ -162,6 +162,44 @@ pub(crate) enum ViewKind {
     Plugin(String),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Summary {
+    Sum,
+    Average,
+    Min,
+    Max,
+    Count,
+}
+
+impl Summary {
+    fn parse(name: &str) -> Option<Self> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "sum" => Some(Summary::Sum),
+            "avg" | "average" | "mean" => Some(Summary::Average),
+            "min" | "minimum" => Some(Summary::Min),
+            "max" | "maximum" => Some(Summary::Max),
+            "count" => Some(Summary::Count),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Summary::Sum => "Sum",
+            Summary::Average => "Avg",
+            Summary::Min => "Min",
+            Summary::Max => "Max",
+            Summary::Count => "Count",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct GroupBy {
+    pub(crate) property: String,
+    pub(crate) descending: bool,
+}
+
 pub(crate) struct Base {
     pub(crate) filter: Filter,
     pub(crate) columns: Vec<String>,
@@ -170,6 +208,9 @@ pub(crate) struct Base {
     pub(crate) requires: Vec<Requirement>,
     /// Built-in table/list or a plugin-provided view type.
     pub(crate) view: ViewKind,
+    pub(crate) formulas: Vec<(String, Expr)>,
+    pub(crate) summaries: Vec<(String, Summary)>,
+    pub(crate) group_by: Option<GroupBy>,
 }
 
 impl Base {
@@ -193,14 +234,41 @@ impl Base {
             Some(kind) if kind.eq_ignore_ascii_case("list") => ViewKind::List,
             Some(kind) => ViewKind::Plugin(kind.trim().to_ascii_lowercase()),
         };
-        Ok(Base {
+        let base = Base {
             filter,
             columns: columns(hash, view),
             sort: sort(view),
             limit: limit(view),
             requires: requirements(get(hash, "requires")),
             view: kind,
-        })
+            formulas: formulas(hash)?,
+            summaries: summaries(hash, view)?,
+            group_by: group_by(hash, view)?,
+        };
+        base.validate_formula_refs()?;
+        Ok(base)
+    }
+
+    fn validate_formula_refs(&self) -> Result<(), String> {
+        let mut properties: Vec<&str> = self.columns.iter().map(String::as_str).collect();
+        properties.extend(self.sort.iter().map(|(property, _)| property.as_str()));
+        properties.extend(self.summaries.iter().map(|(property, _)| property.as_str()));
+        if let Some(group_by) = &self.group_by {
+            properties.push(group_by.property.as_str());
+        }
+        for property in properties {
+            let Some(name) = formula_name(property) else {
+                continue;
+            };
+            if !self
+                .formulas
+                .iter()
+                .any(|(key, _)| key.eq_ignore_ascii_case(name))
+            {
+                return Err(format!("Unknown formula `{name}` in `{property}`"));
+            }
+        }
+        Ok(())
     }
 
     /// The first dependency that is absent, incompatible, or has an invalid
@@ -236,17 +304,88 @@ impl Base {
     }
 
     pub(crate) fn rows<'a>(&self, notes: &'a [NoteEntry]) -> Vec<&'a NoteEntry> {
-        let mut rows: Vec<&NoteEntry> = notes
+        let mut rows: Vec<&'a NoteEntry> = notes
             .iter()
-            .filter(|note| self.filter.matches(note))
+            .filter(|note| self.filter.matches(note, &self.formulas))
             .collect();
         if !self.sort.is_empty() {
-            rows.sort_by(|left, right| compare(left, right, &self.sort));
+            rows.sort_by(|left, right| self.compare(left, right));
         }
         if let Some(limit) = self.limit {
             rows.truncate(limit);
         }
         rows
+    }
+
+    fn compare(&self, left: &NoteEntry, right: &NoteEntry) -> Ordering {
+        for (property, descending) in &self.sort {
+            let (left, right) = (self.value(left, property), self.value(right, property));
+            let order = match (left, right) {
+                (Value::Missing, Value::Missing) => Ordering::Equal,
+                (Value::Missing, _) => Ordering::Greater,
+                (_, Value::Missing) => Ordering::Less,
+                (left, right) => left.compare(&right).unwrap_or(Ordering::Equal),
+            };
+            let order = if *descending { order.reverse() } else { order };
+            if order != Ordering::Equal {
+                return order;
+            }
+        }
+        Ordering::Equal
+    }
+
+    /// Evaluate a column for a note, including `formula.<name>` columns.
+    pub(crate) fn value(&self, note: &NoteEntry, property: &str) -> Value {
+        EvalContext::new(note, &self.formulas).resolve(property)
+    }
+
+    pub(crate) fn cell(&self, note: &NoteEntry, column: &str) -> String {
+        self.value(note, column).display()
+    }
+
+    pub(crate) fn summary_for(&self, column: &str) -> Option<Summary> {
+        self.summaries
+            .iter()
+            .find(|(property, _)| property.eq_ignore_ascii_case(column))
+            .map(|(_, summary)| *summary)
+    }
+
+    pub(crate) fn summary_cell(&self, rows: &[&NoteEntry], column: &str) -> Option<String> {
+        let summary = self.summary_for(column)?;
+        let values: Vec<Value> = rows.iter().map(|note| self.value(note, column)).collect();
+        Some(format!(
+            "{}: {}",
+            summary.label(),
+            summary_text(summary, &values)
+        ))
+    }
+
+    /// Split rows into groups for `groupBy`, preserving the current row order
+    /// inside each group. Groups with blank keys sort last.
+    pub(crate) fn group_indices(&self, rows: &[&NoteEntry]) -> Vec<(String, Vec<usize>)> {
+        let Some(group_by) = &self.group_by else {
+            return vec![(String::new(), (0..rows.len()).collect())];
+        };
+        let mut buckets: Vec<(String, Value, Vec<usize>)> = Vec::new();
+        for (index, note) in rows.iter().enumerate() {
+            let value = self.value(note, &group_by.property);
+            let label = group_label(&value);
+            if let Some((_, _, indices)) = buckets
+                .iter_mut()
+                .find(|(existing, _, _)| existing == &label)
+            {
+                indices.push(index);
+            } else {
+                buckets.push((label, value, vec![index]));
+            }
+        }
+        buckets.sort_by(|(_, left, _), (_, right, _)| {
+            compare_groups(left, right, group_by.descending)
+        });
+        buckets
+            .into_iter()
+            .map(|(label, _, indices)| (label, indices))
+            .collect()
     }
 
     /// Explicit `order`/`properties`, otherwise `file.name` plus every
@@ -269,26 +408,6 @@ impl Base {
         names[1..].sort_by_key(|name| name.to_lowercase());
         names
     }
-}
-
-fn compare(left: &NoteEntry, right: &NoteEntry, sort: &[(String, bool)]) -> Ordering {
-    for (property, descending) in sort {
-        let (left, right) = (
-            filter::value_of(left, property),
-            filter::value_of(right, property),
-        );
-        let order = match (left, right) {
-            (Value::Missing, Value::Missing) => Ordering::Equal,
-            (Value::Missing, _) => Ordering::Greater,
-            (_, Value::Missing) => Ordering::Less,
-            (left, right) => left.compare(&right).unwrap_or(Ordering::Equal),
-        };
-        let order = if *descending { order.reverse() } else { order };
-        if order != Ordering::Equal {
-            return order;
-        }
-    }
-    Ordering::Equal
 }
 
 fn filter_node(node: &Yaml) -> Result<Filter, String> {
@@ -416,6 +535,208 @@ fn strings(node: &Yaml) -> Vec<String> {
         .unwrap_or_default()
 }
 
+fn formulas(hash: &Hash) -> Result<Vec<(String, Expr)>, String> {
+    let Some(node) = get(hash, "formulas") else {
+        return Ok(Vec::new());
+    };
+    let mapping = node
+        .as_hash()
+        .ok_or_else(|| "`formulas` must be a mapping".to_owned())?;
+    let mut out = Vec::new();
+    for (key, value) in mapping {
+        let name = key
+            .as_str()
+            .ok_or_else(|| "formula names must be strings".to_owned())?;
+        let source = value
+            .as_str()
+            .ok_or_else(|| format!("formula `{name}` must be a string expression"))?;
+        let expr = filter::parse_expr(source)
+            .ok_or_else(|| format!("Invalid formula `{name}`: invalid expression `{source}`"))?;
+        out.push((name.to_owned(), expr));
+    }
+    Ok(out)
+}
+
+fn summaries(hash: &Hash, view: Option<&Hash>) -> Result<Vec<(String, Summary)>, String> {
+    let mut out = summaries_node(get(hash, "summaries"))?;
+    if let Some(view) = view
+        && let Some(node) = get(view, "summaries")
+    {
+        for (property, summary) in summaries_node(Some(node))? {
+            if let Some(existing) = out
+                .iter_mut()
+                .find(|(name, _)| name.eq_ignore_ascii_case(&property))
+            {
+                existing.1 = summary;
+            } else {
+                out.push((property, summary));
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn summaries_node(node: Option<&Yaml>) -> Result<Vec<(String, Summary)>, String> {
+    let Some(node) = node else {
+        return Ok(Vec::new());
+    };
+    let mapping = node
+        .as_hash()
+        .ok_or_else(|| "`summaries` must be a mapping".to_owned())?;
+    let mut out = Vec::new();
+    for (key, value) in mapping {
+        let property = key
+            .as_str()
+            .ok_or_else(|| "summary column names must be strings".to_owned())?;
+        let name = value
+            .as_str()
+            .ok_or_else(|| format!("summary for `{property}` must be a string"))?;
+        let summary = Summary::parse(name).ok_or_else(|| {
+            format!(
+                "Unsupported summary `{name}` for `{property}` (supported: sum, avg, min, max, count)"
+            )
+        })?;
+        out.push((property.to_owned(), summary));
+    }
+    Ok(out)
+}
+
+fn group_by(hash: &Hash, view: Option<&Hash>) -> Result<Option<GroupBy>, String> {
+    let Some(node) = view
+        .and_then(|view| get(view, "groupBy"))
+        .or_else(|| get(hash, "groupBy"))
+    else {
+        return Ok(None);
+    };
+    match node {
+        Yaml::String(property) => {
+            let property = property.trim();
+            if property.is_empty() {
+                return Err("`groupBy` requires a property name".to_owned());
+            }
+            Ok(Some(GroupBy {
+                property: property.to_owned(),
+                descending: false,
+            }))
+        }
+        Yaml::Hash(map) => {
+            let property = get(map, "property")
+                .and_then(Yaml::as_str)
+                .map(str::trim)
+                .filter(|property| !property.is_empty())
+                .ok_or_else(|| "`groupBy` requires a string `property`".to_owned())?;
+            let descending = match get(map, "direction")
+                .and_then(Yaml::as_str)
+                .map(str::trim)
+                .filter(|direction| !direction.is_empty())
+            {
+                None => false,
+                Some(direction)
+                    if direction.eq_ignore_ascii_case("asc")
+                        || direction.eq_ignore_ascii_case("ascending") =>
+                {
+                    false
+                }
+                Some(direction)
+                    if direction.eq_ignore_ascii_case("desc")
+                        || direction.eq_ignore_ascii_case("descending") =>
+                {
+                    true
+                }
+                Some(direction) => {
+                    return Err(format!(
+                        "Invalid groupBy direction `{direction}` (expected asc or desc)"
+                    ));
+                }
+            };
+            Ok(Some(GroupBy {
+                property: property.to_owned(),
+                descending,
+            }))
+        }
+        _ => Err("`groupBy` must be a property name or a mapping with `property`".to_owned()),
+    }
+}
+
+fn formula_name(property: &str) -> Option<&str> {
+    (property.len() >= 8
+        && property.is_char_boundary(8)
+        && property[..8].eq_ignore_ascii_case("formula."))
+    .then(|| &property[8..])
+}
+
+fn is_blank(value: &Value) -> bool {
+    match value {
+        Value::Missing => true,
+        Value::Text(text) => text.trim().is_empty(),
+        Value::List(items) => items.is_empty(),
+        _ => false,
+    }
+}
+
+fn group_label(value: &Value) -> String {
+    if is_blank(value) {
+        "No value".to_owned()
+    } else {
+        value.display()
+    }
+}
+
+fn compare_groups(left: &Value, right: &Value, descending: bool) -> Ordering {
+    let (left_blank, right_blank) = (is_blank(left), is_blank(right));
+    match (left_blank, right_blank) {
+        (true, true) => Ordering::Equal,
+        (true, false) => Ordering::Greater,
+        (false, true) => Ordering::Less,
+        (false, false) => {
+            let order = left.compare(right).unwrap_or_else(|| {
+                group_label(left)
+                    .to_lowercase()
+                    .cmp(&group_label(right).to_lowercase())
+            });
+            if descending { order.reverse() } else { order }
+        }
+    }
+}
+
+fn summary_text(summary: Summary, values: &[Value]) -> String {
+    if summary == Summary::Count {
+        return values
+            .iter()
+            .filter(|value| !is_blank(value))
+            .count()
+            .to_string();
+    }
+    let numbers: Vec<f64> = values.iter().filter_map(Value::as_number).collect();
+    if !numbers.is_empty() {
+        let number = match summary {
+            Summary::Sum => numbers.iter().sum(),
+            Summary::Average => numbers.iter().sum::<f64>() / numbers.len() as f64,
+            Summary::Min => numbers.iter().copied().fold(f64::INFINITY, f64::min),
+            Summary::Max => numbers.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+            Summary::Count => unreachable!(),
+        };
+        return filter::format_number(number);
+    }
+    if matches!(summary, Summary::Min | Summary::Max) {
+        let mut texts: Vec<&str> = values
+            .iter()
+            .filter_map(Value::text)
+            .filter(|text| !text.trim().is_empty())
+            .collect();
+        texts.sort_by_key(|text| text.to_lowercase());
+        let chosen = if summary == Summary::Min {
+            texts.first()
+        } else {
+            texts.last()
+        };
+        if let Some(chosen) = chosen {
+            return (*chosen).to_owned();
+        }
+    }
+    "?".to_owned()
+}
+
 fn get<'a>(hash: &'a Hash, key: &str) -> Option<&'a Yaml> {
     hash.iter()
         .find(|(name, _)| {
@@ -514,21 +835,23 @@ mod tests {
         };
         assert_eq!(required.id, "milly.calendar");
         assert_eq!(required.version.as_deref(), Some(">=0.2"));
-        assert!(base
-            .missing(&[
+        assert!(
+            base.missing(&[
                 ActivePlugin::new("milly.dataview", "0.1.0"),
                 ActivePlugin::new("milly.calendar", "0.2.0"),
             ])
-            .is_none());
+            .is_none()
+        );
     }
 
     #[test]
     fn required_versions_must_satisfy_the_constraint() {
         let base =
             Base::parse("requires:\n  - id: milly.calendar\n    version: '>=0.2,<0.3'\n").unwrap();
-        assert!(base
-            .missing(&[ActivePlugin::new("milly.calendar", "0.2.1")])
-            .is_none());
+        assert!(
+            base.missing(&[ActivePlugin::new("milly.calendar", "0.2.1")])
+                .is_none()
+        );
         match base.missing(&[ActivePlugin::new("milly.calendar", "0.3.0")]) {
             Some(Missing::Version {
                 requirement,
@@ -612,5 +935,204 @@ mod tests {
             ViewKind::Plugin(kind) if kind == "demo"
         ));
         assert!(matches!(Base::parse("{}").unwrap().view, ViewKind::Table));
+    }
+
+    #[test]
+    fn formulas_evaluate_in_filters_sorting_cells_and_summaries() {
+        let mut first = note("a", "book", &["fiction"], 3.0);
+        first.fields.push(NoteField {
+            key: "price".into(),
+            value: FieldValue::Number(10.0),
+        });
+        first.fields.push(NoteField {
+            key: "quantity".into(),
+            value: FieldValue::Number(2.0),
+        });
+        let mut second = note("b", "book", &["fiction"], 5.0);
+        second.fields.push(NoteField {
+            key: "price".into(),
+            value: FieldValue::Number(3.0),
+        });
+        second.fields.push(NoteField {
+            key: "quantity".into(),
+            value: FieldValue::Number(5.0),
+        });
+        let notes = vec![first, second];
+        let base = Base::parse(
+            "filters: 'formula.total >= 15'\nformulas:\n  total: price * quantity\nproperties:\n  file.name: {}\n  formula.total: {}\nviews:\n  - type: table\n    order: [file.name, formula.total]\n    sort:\n      - property: formula.total\n        direction: desc\n    summaries:\n      formula.total: Sum\n",
+        )
+        .unwrap();
+        let rows = base.rows(&notes);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].title, "a");
+        assert_eq!(rows[1].title, "b");
+        assert_eq!(base.cell(rows[0], "formula.total"), "20");
+        assert_eq!(base.cell(rows[1], "formula.total"), "15");
+        assert_eq!(
+            base.summary_cell(&rows, "formula.total").as_deref(),
+            Some("Sum: 35")
+        );
+    }
+
+    #[test]
+    fn summaries_merge_top_level_with_view_overrides_and_reject_unknown_names() {
+        let base = Base::parse(
+            "summaries:\n  rating: Sum\n  file.name: Count\nviews:\n  - type: table\n    order: [file.name, rating]\n    summaries:\n      rating: Average\n",
+        )
+        .unwrap();
+        assert_eq!(base.summary_for("rating"), Some(Summary::Average));
+        assert_eq!(base.summary_for("FILE.NAME"), Some(Summary::Count));
+        let notes = vec![note("a", "book", &[], 3.0), note("b", "book", &[], 5.0)];
+        let rows = base.rows(&notes);
+        assert_eq!(
+            base.summary_cell(&rows, "rating").as_deref(),
+            Some("Avg: 4")
+        );
+        assert!(Summary::parse("median").is_none());
+        let error = Base::parse("summaries:\n  rating: Median\n")
+            .err()
+            .expect("unsupported summary");
+        assert!(error.contains("Unsupported summary"), "{error}");
+        let error = Base::parse("summaries: [sum]\n")
+            .err()
+            .expect("summaries mapping");
+        assert!(error.contains("mapping"), "{error}");
+    }
+
+    #[test]
+    fn group_by_parses_mapping_shorthand_and_rejects_invalid_values() {
+        let base = Base::parse(
+            "views:\n  - type: table\n    groupBy:\n      property: status\n      direction: DESC\n",
+        )
+        .unwrap();
+        let group = base.group_by.unwrap();
+        assert_eq!(group.property, "status");
+        assert!(group.descending);
+        let base = Base::parse("views:\n  - type: table\n    groupBy: status\n").unwrap();
+        let group = base.group_by.unwrap();
+        assert_eq!(group.property, "status");
+        assert!(!group.descending);
+        let error = Base::parse("views:\n  - type: table\n    groupBy:\n      direction: asc\n")
+            .err()
+            .expect("missing groupBy property");
+        assert!(error.contains("requires a string `property`"), "{error}");
+        let error = Base::parse(
+            "views:\n  - type: table\n    groupBy:\n      property: status\n      direction: sideways\n",
+        )
+        .err()
+        .expect("invalid groupBy direction");
+        assert!(error.contains("Invalid groupBy direction"), "{error}");
+    }
+
+    #[test]
+    fn grouping_orders_values_and_keeps_blank_groups_last() {
+        let notes = vec![
+            note("done", "", &[], 1.0),
+            note("active", "", &[], 2.0),
+            note("blank", "", &[], 3.0),
+        ];
+        let mut notes = notes;
+        notes[0].fields.push(NoteField {
+            key: "status".into(),
+            value: FieldValue::Text("done".into()),
+        });
+        notes[1].fields.push(NoteField {
+            key: "status".into(),
+            value: FieldValue::Text("active".into()),
+        });
+        let base = Base::parse(
+            "formulas:\n  bucket: status\nviews:\n  - type: table\n    groupBy: formula.bucket\n",
+        )
+        .unwrap();
+        let rows = base.rows(&notes);
+        let groups = base.group_indices(&rows);
+        let labels: Vec<&str> = groups.iter().map(|(label, _)| label.as_str()).collect();
+        assert_eq!(labels, vec!["active", "done", "No value"]);
+        let base = Base::parse(
+            "views:\n  - type: table\n    groupBy:\n      property: status\n      direction: desc\n",
+        )
+        .unwrap();
+        let groups = base.group_indices(&rows);
+        let labels: Vec<&str> = groups.iter().map(|(label, _)| label.as_str()).collect();
+        assert_eq!(labels, vec!["done", "active", "No value"]);
+    }
+
+    #[test]
+    fn invalid_formulas_and_unknown_formula_references_report_clear_errors() {
+        let error = Base::parse("formulas:\n  broken: price *\n")
+            .err()
+            .expect("formula syntax");
+        assert!(error.contains("Invalid formula `broken`"), "{error}");
+        let error = Base::parse("formulas:\n  broken: [1, 2]\n")
+            .err()
+            .expect("formula type");
+        assert!(error.contains("must be a string expression"), "{error}");
+        let error =
+            Base::parse("views:\n  - type: table\n    order: [file.name, formula.missing]\n")
+                .err()
+                .expect("unknown formula in order");
+        assert!(error.contains("Unknown formula `missing`"), "{error}");
+        let error = Base::parse(
+            "formulas:\n  total: '1'\nviews:\n  - type: table\n    summaries:\n      formula.other: Sum\n",
+        )
+        .err()
+        .expect("unknown formula in summaries");
+        assert!(error.contains("Unknown formula `other`"), "{error}");
+        let error = Base::parse(
+            "formulas:\n  total: '1'\nviews:\n  - type: table\n    groupBy: formula.other\n",
+        )
+        .err()
+        .expect("unknown formula in groupBy");
+        assert!(error.contains("Unknown formula `other`"), "{error}");
+    }
+
+    #[test]
+    fn circular_formulas_resolve_to_empty_values_without_hanging() {
+        let base = Base::parse("formulas:\n  a: formula.b + 1\n  b: formula.a + 1\n").unwrap();
+        let note = note("a", "book", &[], 3.0);
+        assert_eq!(base.value(&note, "formula.a"), Value::Missing);
+        assert_eq!(base.cell(&note, "formula.a"), "");
+    }
+
+    #[test]
+    fn five_thousand_notes_evaluate_formulas_grouping_and_summaries_quickly() {
+        let notes: Vec<NoteEntry> = (0..5000)
+            .map(|index| NoteEntry {
+                path: format!("Books/{index}.md"),
+                title: format!("Book {index}"),
+                fields: vec![
+                    NoteField {
+                        key: "price".into(),
+                        value: FieldValue::Number((index % 20) as f64 + 1.0),
+                    },
+                    NoteField {
+                        key: "quantity".into(),
+                        value: FieldValue::Number((index % 7 + 1) as f64),
+                    },
+                    NoteField {
+                        key: "status".into(),
+                        value: FieldValue::Text(
+                            if index % 2 == 0 { "done" } else { "queued" }.into(),
+                        ),
+                    },
+                ],
+            })
+            .collect();
+        let base = Base::parse(
+            "formulas:\n  total: price * quantity\nviews:\n  - type: table\n    order: [file.name, formula.total]\n    sort:\n      - property: formula.total\n        direction: desc\n    groupBy:\n      property: status\n    summaries:\n      formula.total: Sum\n",
+        )
+        .unwrap();
+        let started = std::time::Instant::now();
+        let rows = base.rows(&notes);
+        let groups = base.group_indices(&rows);
+        let summary = base.summary_cell(&rows, "formula.total").expect("summary");
+        assert_eq!(rows.len(), 5000);
+        assert_eq!(groups.len(), 2);
+        assert!(summary.starts_with("Sum: "), "{summary}");
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "5000 notes took {:?}",
+            started.elapsed()
+        );
     }
 }

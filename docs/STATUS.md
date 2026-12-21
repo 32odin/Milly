@@ -6,6 +6,18 @@
 
 ## Where we are
 
+- **S8 complete - Bases v1.1 (21.12.2026):** `milly.bases` adds top-level
+  `formulas` (arithmetic, string, conditional and ISO-date expressions with
+  `formula.*` references), `summaries` (`sum`/`avg`/`min`/`max`/`count`, top-level
+  or view-level overrides) and per-view `groupBy` (`{ property, direction }` or
+  shorthand). Formulas work in filters, cells, sorting, summaries and grouping;
+  tables render group headings with per-group summary rows, lists show group
+  headings/summary lines, and formula cells keep Notes/Properties hits. Invalid
+  formulas, unknown formula references, unsupported summaries and bad groupBy
+  directions show readable error scenes; cycles stay empty. Covered by
+  `milly-plugin-bases` parser/expression/formula/group/summary tests (including
+  5000 notes), native base rendering test and health checks. Next is S9
+  (reader source -> note links).
 - **S7 complete - JSON Canvas editing (21.12.2026):** `milly.canvas` can move,
   create (text/note/link/edge) and delete canvas nodes/edges, saving atomically
   to the original `.canvas` while preserving unknown JSON fields; the plugin

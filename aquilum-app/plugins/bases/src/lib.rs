@@ -1,8 +1,9 @@
-//! Obsidian Bases (v1 subset) as a compile-time Milly plugin.
+//! Obsidian Bases (v1.1 subset) as a compile-time Milly plugin.
 //!
-//! A ` ```base ` fence holds a small YAML document: filters, a table view with
-//! ordered properties, sorting and a limit. The plugin receives the notes of
-//! the active scope through `RenderRequest::notes` and renders a table scene.
+//! A ` ```base ` fence holds a YAML document with filters, formulas,
+//! properties, summaries and a table/list view with sorting, grouping and a
+//! limit. The plugin receives the notes of the active scope through
+//! `RenderRequest::notes` and renders a neutral scene.
 
 mod base;
 mod edit;
@@ -10,21 +11,21 @@ mod filter;
 mod list;
 mod table;
 
-pub use edit::{write_base, write_fence, BasePatch, SortSpec};
+pub use edit::{BasePatch, SortSpec, write_base, write_fence};
 
 use std::sync::Arc;
 
 use milly_api::{
-    BaseViewRequest, BlockNeeds, CommandResult, CommandSpec, DocumentApi, Error, Host, Manifest,
-    Plugin, PluginId, RenderRequest, Scene,
+    BaseViewRequest, BlockNeeds, CommandResult, CommandSpec, Error, Host, Manifest, Plugin,
+    PluginId, RenderRequest, Scene,
 };
 
 pub const MANIFEST: &str = r#"
 id = "milly.bases"
 name = "Bases"
-version = "0.1.0"
+version = "0.2.0"
 api_version = 7
-description = "Obsidian Bases views and YAML editing (filters, order, sort, limit)"
+description = "Obsidian Bases views and YAML editing (filters, formulas, summaries, groupBy)"
 
 [permissions]
 vault_read = true
@@ -202,9 +203,11 @@ mod tests {
     #[test]
     fn a_missing_view_type_explains_itself() {
         let scene = render(&request("views:\n  - type: calendar\n", &NoBaseViews)).expect("scene");
-        assert!(texts(&scene)
-            .iter()
-            .any(|text| text == "Base view `calendar` is not available"));
+        assert!(
+            texts(&scene)
+                .iter()
+                .any(|text| text == "Base view `calendar` is not available")
+        );
     }
 
     #[test]
@@ -234,10 +237,12 @@ mod tests {
         let texts = texts(&scene);
         assert!(texts.iter().any(|text| text == "a"));
         assert!(texts.iter().any(|text| text == "rating: 5"));
-        assert!(scene
-            .hits
-            .iter()
-            .any(|hit| hit.id == "property:Books/a.md:rating"));
+        assert!(
+            scene
+                .hits
+                .iter()
+                .any(|hit| hit.id == "property:Books/a.md:rating")
+        );
         assert!(scene.hits.iter().any(|hit| hit.id == "base:view:table"));
     }
 
@@ -255,6 +260,13 @@ mod tests {
     fn the_manifest_declares_bases_commands_and_write_permission() {
         let manifest = manifest();
         assert!(manifest.permissions.vault_write);
+        assert!(
+            manifest
+                .description
+                .as_deref()
+                .is_some_and(|description| description.contains("formulas"))
+        );
+        assert_eq!(manifest.version, "0.2.0");
         for id in ["bases.viewTable", "bases.viewList"] {
             assert!(
                 manifest
@@ -288,6 +300,111 @@ mod tests {
         assert!(
             text.contains("Base requires milly.calendar >=0.2 (active 0.1.0)"),
             "{text}"
+        );
+    }
+
+    #[test]
+    fn formulas_summaries_and_groups_render_through_the_base_renderer() {
+        let notes = vec![
+            milly_api::NoteEntry {
+                path: "Books/a.md".into(),
+                title: "a".into(),
+                fields: vec![
+                    milly_api::NoteField {
+                        key: "status".into(),
+                        value: milly_api::FieldValue::Text("active".into()),
+                    },
+                    milly_api::NoteField {
+                        key: "price".into(),
+                        value: milly_api::FieldValue::Number(10.0),
+                    },
+                    milly_api::NoteField {
+                        key: "quantity".into(),
+                        value: milly_api::FieldValue::Number(2.0),
+                    },
+                ],
+            },
+            milly_api::NoteEntry {
+                path: "Books/b.md".into(),
+                title: "b".into(),
+                fields: vec![
+                    milly_api::NoteField {
+                        key: "status".into(),
+                        value: milly_api::FieldValue::Text("done".into()),
+                    },
+                    milly_api::NoteField {
+                        key: "price".into(),
+                        value: milly_api::FieldValue::Number(4.0),
+                    },
+                    milly_api::NoteField {
+                        key: "quantity".into(),
+                        value: milly_api::FieldValue::Number(3.0),
+                    },
+                ],
+            },
+        ];
+        let body = "formulas:\n  total: price * quantity\nproperties:\n  file.name: {}\n  formula.total: {}\nviews:\n  - type: table\n    order: [file.name, status, formula.total]\n    groupBy:\n      property: status\n      direction: ASC\n    summaries:\n      formula.total: Sum\n";
+        let request = RenderRequest {
+            language: "base",
+            body,
+            context: milly_api::RenderContext {
+                width: 500.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &notes,
+                plugins: &[],
+                dataview: None,
+            },
+            base_views: &NoBaseViews,
+        };
+        let scene = render(&request).expect("scene");
+        let texts = texts(&scene);
+        assert!(texts.iter().any(|text| text == "total"), "{texts:?}");
+        assert!(
+            texts.iter().any(|text| text == "status: active (1)"),
+            "{texts:?}"
+        );
+        assert!(
+            texts.iter().any(|text| text == "status: done (1)"),
+            "{texts:?}"
+        );
+        assert!(texts.iter().any(|text| text == "20"), "{texts:?}");
+        assert!(texts.iter().any(|text| text == "12"), "{texts:?}");
+        assert!(texts.iter().any(|text| text == "Sum: 20"), "{texts:?}");
+        assert!(texts.iter().any(|text| text == "Sum: 12"), "{texts:?}");
+        assert!(
+            scene
+                .hits
+                .iter()
+                .any(|hit| hit.id == "property:Books/a.md:formula.total")
+        );
+    }
+
+    #[test]
+    fn invalid_formula_summary_and_group_by_blocks_render_readable_errors() {
+        let formula =
+            render(&request("formulas:\n  broken: price *\n", &NoBaseViews)).expect("error scene");
+        assert!(
+            texts(&formula)
+                .join(" ")
+                .contains("Invalid formula `broken`")
+        );
+        let summary =
+            render(&request("summaries:\n  rating: Median\n", &NoBaseViews)).expect("error scene");
+        assert!(
+            texts(&summary)
+                .join(" ")
+                .contains("Unsupported summary `Median`")
+        );
+        let group = render(&request(
+            "views:\n  - type: table\n    groupBy:\n      property: status\n      direction: sideways\n",
+            &NoBaseViews,
+        ))
+        .expect("error scene");
+        assert!(
+            texts(&group)
+                .join(" ")
+                .contains("Invalid groupBy direction")
         );
     }
 }

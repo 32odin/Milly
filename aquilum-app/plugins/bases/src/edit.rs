@@ -583,9 +583,11 @@ views:
         .unwrap();
         assert!(updated.contains("```txt\n```base\n```\n"));
         assert!(updated.contains("```base\nfilters: true\nviews:\n  - type: list\n```\n"));
-        assert!(write_fence("no fence here", &BasePatch::default())
-            .unwrap_err()
-            .contains("No ```base"));
+        assert!(
+            write_fence("no fence here", &BasePatch::default())
+                .unwrap_err()
+                .contains("No ```base")
+        );
         assert!(
             write_fence("```base\nfilters: true\n", &BasePatch::default())
                 .unwrap_err()
