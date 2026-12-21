@@ -6,6 +6,20 @@
 
 ## Where we are
 
+- **Neighbors panel plugin + API v10 (21.12.2026):** API v10 (ADR-0061, commit
+  `ca0a9add`) adds active-note `document_path` and incoming/outgoing `links`
+  (`LinkEntry`, `BlockNeeds.links`, Lua `links = true`, `ctx.links`), plus
+  `open:<path>` hits in fenced blocks for opening vault notes through wiki
+  resolution. Native fetches indexed backlinks/outgoing links for the active
+  note and refreshes link blocks on Markdown/link changes. External
+  `milly-extras` pack `neighbors.panel` (commit `a2c8cc2`) renders a grouped
+  `neighbors`/`neighborhood` panel with typed parent/child/reference roles,
+  source-type chips, deduplicated counts, filters/sort/limit and clickable
+  rows. Docs/ADR updated; tests: `milly-api` 25, `milly-kernel` 75,
+  `milly-plugin-bases` 40, `milly-plugin-dataview` 2, `aquilum-native`
+  `app::tests::plugins` 51, `ui::lint` 4; extras validation (8 plugins,
+  8 themes, 2 presets) and tooling tests 17; deterministic pack and kernel
+  smoke. Latest release remains 0.5.2 Beta.
 - **Task panel plugin + API v9 (21.12.2026):** API v9 (ADR-0060, commit
   `656b0e73`) adds indexed `TaskEntry` data to render contexts
   (`BlockNeeds.tasks`, gated by `vault_read`), Lua block needs

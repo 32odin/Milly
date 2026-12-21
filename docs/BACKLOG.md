@@ -689,8 +689,12 @@ first-party.
   `RenderContext`, Lua block-needs `ctx.tasks`/`ctx.dataview`, scene `hits`
   и `task:<path>|<line>` в fenced-блоках. Если новому паку не хватит
   Lua/Scene API — тогда отдельный маленький срез расширения API с ADR.
-- **Уже в плане:** E1 (cards/kanban/calendar), E2 («Сегодня»), E10
-  (типизированные связи), E12 (CLI/agent skill поверх MCP).
+- **Уже в плане:** E1 (cards/kanban/calendar), E2 («Сегодня»), E12
+  (CLI/agent skill поверх MCP). E10 (граф-«соседство» и типизированные связи)
+  реализован: API v10 (ADR-0061, `ca0a9add`) добавил `ctx.document_path`,
+  `ctx.links` и `open:`-хиты в fenced-блоках, а пак `neighbors.panel`
+  (`milly-extras` `a2c8cc2`) рисует входящие/исходящие связи с ролями
+  `parent`/`child`/`reference`, чипами типа и переходом по клику.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,
   HTML/JS-блоки, Jupyter, E14 — см. §18.6 роадмапа.

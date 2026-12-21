@@ -5,6 +5,24 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Neighbors panel plugin + API v10 (21.12.2026): core API v10 (ADR-0061,
+  commit `ca0a9add`) adds `LinkEntry`/`RenderContext.links`,
+  `RenderContext.document_path`, `BlockNeeds.links`, Lua block option
+  `links`, `ctx.links`/`ctx.document_path`, and `open:<path>` hits in fenced
+  blocks (mapped to wiki-note open, with path validation). Native fetches
+  `Core::backlinks` and `SearchService::outgoing_links` for the active note
+  when a renderer asks for links and maps them through
+  `milly_kernel::neighbor_links`; existing block invalidation refreshes after
+  link changes. Added external `milly-extras` pack `neighbors.panel` (commit
+  `a2c8cc2`): `neighbors`/`neighborhood` fence with `@title`, `@direction`,
+  `@role`, `@search`, `@limit`, `@sort`, `@kind`; cards derive
+  parent/child/reference roles and source-type chips from frontmatter and open
+  resolved neighbors on click. Tests: `milly-api` 25, `milly-kernel` 75,
+  `milly-plugin-bases` 40, `milly-plugin-dataview` 2, `aquilum-native`
+  `app::tests::plugins` 51, `ui::lint` 4; extras `validate.py` (8 plugins,
+  8 themes, 2 presets) and `test_tooling.py` 17; deterministic pack and
+  kernel smoke. Next: E2-E9/E11-E13 or localization BACKLOG §9 (separate
+  decision); latest published release remains 0.5.2 Beta.
 - Task panel plugin + API v9 (21.12.2026): core API v9 (ADR-0060, commit
   `656b0e73`) adds `TaskEntry`/`RenderContext.tasks`, `BlockNeeds.tasks`, Lua
   `milly.block` needs (`notes`/`dataview`/`tasks`), `ctx.tasks`/`ctx.dataview`,
@@ -19,8 +37,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-plugin-bases` 40, `milly-plugin-dataview` 2, `aquilum-native`
   `app::tests::plugins` 50, `ui::lint` 4; extras `validate.py` (7 plugins,
   8 themes, 2 presets) and `test_tooling.py` 16; deterministic pack and
-  kernel smoke. Next: E2-E13 or localization BACKLOG §9 (separate decision);
-  latest published release remains 0.5.2 Beta.
+  kernel smoke. Followed by `neighbors.panel`/API v10 above; remaining
+  roadmap items are E2-E9 and E11-E13 (or localization BACKLOG §9 as a
+  separate decision); latest published release remains 0.5.2 Beta.
 - Chart blocks plugin (21.12.2026): added the external `milly_extras` Lua pack
   `chart.fence` (`32odin/milly-extras` commit `8c9bdc2`): a `chart` fenced block
   renders bar, line and pie charts from CSV, JSON or simple YAML-like data
