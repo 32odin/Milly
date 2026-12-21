@@ -161,6 +161,10 @@ fn templates_path_and_trash_size() {
     let _lock = i18n::locked("ru");
     assert_eq!(format_size(512), "512 Б");
     assert_eq!(format_size(1_572_864), "1,5 МБ");
+    drop(_lock);
+    let _lock = i18n::locked("en");
+    assert_eq!(format_size(512), "512 B");
+    assert_eq!(format_size(1_572_864), "1.5 MB");
 }
 
 #[test]
@@ -664,6 +668,8 @@ fn language_is_automatic_by_default_and_writes_language_codes() {
         .expect("language dropdown");
     let Control::Dropdown { options, selected } = &language.control else { panic!("язык — выпадающий список") };
     assert_eq!(options[0], t("settings.ui.languageAuto"));
+    assert_eq!(options[1], "Русский");
+    assert_eq!(options[2], "English");
     assert_eq!((options.len(), *selected), (i18n::LANGUAGES.len() + 1, 0));
     let Some(Setter::Config(set)) = language.setter else { panic!("язык пишется в настройки") };
     set(&mut config, &Value::Index(1));

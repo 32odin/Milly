@@ -155,6 +155,7 @@ fn usage() -> String {
         "  export <note> [--format html|docx] [--out <path>]",
         "  open <note> [--app <milly-binary>]",
         "  plugin list",
+        "  i18n check                           (reports missing/extra locale keys)",
         "  semantic status",
         "  semantic model install <model.json> | semantic model remove",
         "  semantic index [--rebuild]",
@@ -210,6 +211,7 @@ pub fn execute(
         "export" => export(&global, rest, output),
         "open" => open(&global, rest, output),
         "plugin" => plugin(&global, rest, output),
+        "i18n" => i18n(&global, rest, output),
         "semantic" => semantic(&global, rest, output),
         "ingest" => ingest(&global, rest, output),
         other => Err(format!("unknown command <{other}>; run `milly-cli help`")),
@@ -872,6 +874,56 @@ fn plugin(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
     }
 }
 
+fn i18n(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    if rest != ["check"] {
+        return Err("i18n needs the `check` action".to_owned());
+    }
+    let issues = milly_i18n::audit_locales();
+    if global.json {
+        let rows: Vec<Value> = issues
+            .iter()
+            .map(|issue| {
+                json!({
+                    "language": issue.language,
+                    "key": issue.key,
+                    "kind": match issue.kind {
+                        milly_i18n::IssueKind::Missing => "missing",
+                        milly_i18n::IssueKind::Extra => "extra",
+                    },
+                })
+            })
+            .collect();
+        write_json(
+            output,
+            &json!({
+                "languages": milly_i18n::LANGUAGES.iter().map(|language| language.code).collect::<Vec<_>>(),
+                "issues": rows,
+            }),
+        )?;
+    } else if issues.is_empty() {
+        writeln!(
+            output,
+            "locales: {} languages, no missing or extra keys",
+            milly_i18n::LANGUAGES.len()
+        )
+        .map_err(|error| error.to_string())?;
+    } else {
+        for issue in &issues {
+            let kind = match issue.kind {
+                milly_i18n::IssueKind::Missing => "missing",
+                milly_i18n::IssueKind::Extra => "extra",
+            };
+            writeln!(output, "{}: {kind} {}", issue.language, issue.key)
+                .map_err(|error| error.to_string())?;
+        }
+    }
+    if issues.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("{} locale issue(s)", issues.len()))
+    }
+}
+
 fn semantic(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
     let action = rest.first().map(String::as_str).ok_or_else(|| {
         "semantic needs an action: status, model, index, remove or search".to_owned()
@@ -1529,6 +1581,19 @@ mod tests {
         let global = peel_globals(&mut args).unwrap();
         assert!(!global.json);
         assert_eq!(args, ["append", "n", "--", "--json", "--yes"]);
+    }
+
+    #[test]
+    fn i18n_check_reports_key_parity_in_text_and_json() {
+        let text = run(&["i18n", "check"], "").unwrap();
+        assert!(
+            text.contains("locales: 2 languages, no missing or extra keys"),
+            "{text}"
+        );
+        let json = run(&["--json", "i18n", "check"], "").unwrap();
+        let value: Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(value["languages"], json!(["ru", "en"]));
+        assert_eq!(value["issues"], json!([]));
     }
 
     #[test]

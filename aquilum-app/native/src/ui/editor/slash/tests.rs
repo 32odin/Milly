@@ -2,8 +2,8 @@ use super::ALL;
 
 #[test]
 fn every_command_has_a_distinct_name_in_every_language() {
-    for russian in [true, false] {
-        let section = &crate::i18n::locale(russian)["slash"];
+    for language in crate::i18n::LANGUAGES {
+        let section = &language.data()["slash"];
         let names: Vec<&str> = ALL.iter().map(|slash| section[slash.id].as_str().unwrap_or_else(|| panic!("нет перевода slash.{}", slash.id))).collect();
         let mut distinct = names.clone();
         distinct.sort_unstable();

@@ -87,10 +87,10 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         t("settings.ui.language"),
         None,
         Control::Dropdown {
-            options: std::iter::once(t("settings.ui.languageAuto")).chain(i18n::LANGUAGES.iter().map(|(_, name)| (*name).to_owned())).collect(),
-            selected: i18n::LANGUAGES.iter().position(|(code, _)| *code == config.ui.language).map_or(0, |at| at + 1),
+            options: std::iter::once(t("settings.ui.languageAuto")).chain(i18n::LANGUAGES.iter().map(|language| language.native_name.to_owned())).collect(),
+            selected: i18n::LANGUAGES.iter().position(|language| language.code == config.ui.language).map_or(0, |at| at + 1),
         },
-        |c, v| c.ui.language = index(v).checked_sub(1).and_then(|at| i18n::LANGUAGES.get(at)).map_or("", |(code, _)| code).to_owned(),
+        |c, v| c.ui.language = index(v).checked_sub(1).and_then(|at| i18n::LANGUAGES.get(at)).map_or("", |language| language.code).to_owned(),
     );
     let density = row(
         t("settings.ui.density"),

@@ -1,6 +1,6 @@
 # ADR-0048: Pure date/time crate boundary
 
-**Status:** Implemented
+**Status:** Implemented (amended by ADR-0066: formatters now take `&Locale` instead of `russian: bool` and `i18n::is_russian` is removed)
 **Date:** 2026-12-18
 
 ## Context

@@ -125,7 +125,7 @@ impl Dictation {
 }
 
 fn english() -> bool {
-    !crate::i18n::is_russian()
+    crate::i18n::current_language().speech_english
 }
 
 struct Worker {

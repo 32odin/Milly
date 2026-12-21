@@ -6,6 +6,19 @@
 
 ## Where we are
 
+- **Localization metadata and locale fallback (21.12.2026):** completed
+  BACKLOG §9 slices 1–2 (ADR-0066). `milly-i18n` stores `Language` metadata
+  (BCP-47 code, names, `ltr`/`rtl`, plural rule, number separators, speech
+  flag, `milly_time::Locale`) and parses `Locale` tags; selection and lookup
+  fall back exact tag/base → base language → English → key. `is_russian()`
+  and the Russian bool are gone. `milly-time` takes `&Locale`; dates,
+  placeholders, number formatting, mermaid xychart, dictation and settings
+  language options read metadata. Added `audit_locales()` and
+  `milly-cli i18n check [--json]`, key/fallback/data-only-locale tests and
+  the add-a-language recipe (including Android `values-<locale>/strings.xml`
+  and script/font checks) in `aquilum-app/i18n/README.md` and
+  `docs/COOKBOOK.md`. Tests: `milly-i18n` 6, `milly-time` 9, `milly-cli`
+  i18n 1; no new concrete language added.
 - **E9 OCR and local transcription (21.12.2026):** `aquilum-core::ingest`
   and `milly-cli ingest` add optional local ingestion. OCR uses a
   user-supplied glyph-template model pack at device-local

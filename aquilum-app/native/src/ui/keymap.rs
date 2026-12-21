@@ -19,7 +19,8 @@ mod tests {
                 std::iter::once(title).chain(rows.into_iter().map(|(label, _)| label))
             })
             .collect();
-        for json in [crate::i18n::locale(true), crate::i18n::locale(false)] {
+        for language in crate::i18n::LANGUAGES {
+            let json = language.data();
             for key in &listed {
                 assert!(
                     json["settings"]["shortcuts"][key].is_string(),

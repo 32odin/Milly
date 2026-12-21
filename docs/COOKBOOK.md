@@ -89,6 +89,25 @@ views.register(View {
 4. Add i18n keys to both `aquilum-app/i18n/assets/locales/{en,ru}.json`.
 5. Add a schema test; settings tests are slow, run only the new filter first.
 
+## Add an interface language
+
+1. Copy `aquilum-app/i18n/assets/locales/en.json` to
+   `assets/locales/<code>.json` and translate the values; keep every key.
+2. Add one `Language` entry to `LANGUAGES` in `aquilum-app/i18n/src/lib.rs`
+   with the BCP-47 code, display names, direction, plural rule, number
+   separators, speech model flag and `milly_time::Locale` data (month and
+   weekday names plus date/time style flags).
+3. Do not add language branches to `milly-time`, number formatting, templates
+   or dictation: they read `Language` metadata from `current_language()`.
+4. Keep `ui.language` automatic — the settings dropdown is generated from
+   `LANGUAGES`.
+5. On Android add `res/values-<locale>/strings.xml` with the six same resource
+   names as `res/values/strings.xml` (see `aquilum-app/i18n/README.md`); use
+   qualifiers such as `values-zh-rCN` or `values-b+sr+Latn` for region/script
+   variants, and check font fallback/width for the new script.
+6. Run `cargo test -p milly-i18n`, `cargo test -p milly-time`,
+   `cargo test -p milly-cli i18n` and `milly-cli i18n check`.
+
 ## Captions and figures
 
 - Syntax: `![Caption|300|right](pic.png)` / `![[pic.png|300|right|Caption]]`.

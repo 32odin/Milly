@@ -1,6 +1,6 @@
 use chrono::{DateTime, Datelike, Local, TimeZone, Timelike};
 
-use crate::calendar::{EN, RU};
+use crate::locale::Locale;
 
 pub fn now_ms() -> i64 {
     std::time::SystemTime::now()
@@ -17,11 +17,11 @@ pub fn local(epoch_ms: u64) -> Option<DateTime<Local>> {
     Local.timestamp_millis_opt(epoch_ms as i64).single()
 }
 
-pub fn time(epoch_ms: u64, russian: bool) -> String {
+pub fn time(epoch_ms: u64, locale: &Locale) -> String {
     let Some(at) = local(epoch_ms) else {
         return String::new();
     };
-    if russian {
+    if locale.time_24h {
         format!("{:02}:{:02}", at.hour(), at.minute())
     } else {
         let (pm, hour) = at.hour12();
@@ -44,28 +44,43 @@ pub fn clock(seconds: f64) -> String {
     }
 }
 
-pub fn day(epoch_ms: u64, with_year: bool, russian: bool) -> String {
+pub fn day(epoch_ms: u64, with_year: bool, locale: &Locale) -> String {
     let Some(at) = local(epoch_ms) else {
         return String::new();
     };
     let month = at.month0() as usize;
-    match (russian, with_year) {
-        (true, false) => format!("{} {}", at.day(), RU.months_of[month]),
-        (true, true) => format!("{} {} {} г.", at.day(), RU.months_of[month], at.year()),
-        (false, false) => format!("{} {}", EN.months[month], at.day()),
-        (false, true) => format!("{} {}, {}", EN.months[month], at.day(), at.year()),
+    let names = locale.names;
+    let month_name = if locale.genitive_after_day {
+        names.months_of[month]
+    } else {
+        names.months[month]
+    };
+    let date = if locale.day_first {
+        format!("{} {month_name}", at.day())
+    } else {
+        format!("{month_name} {}", at.day())
+    };
+    if with_year {
+        format!(
+            "{date}{}{}{}",
+            locale.year_separator,
+            at.year(),
+            locale.year_suffix
+        )
+    } else {
+        date
     }
 }
 
-pub fn date_time(epoch_ms: u64, russian: bool) -> String {
+pub fn date_time(epoch_ms: u64, locale: &Locale) -> String {
     if local(epoch_ms).is_none() {
         return String::new();
     }
-    let joint = if russian { " в " } else { " at " };
     format!(
-        "{}{joint}{}",
-        day(epoch_ms, false, russian),
-        time(epoch_ms, russian)
+        "{}{}{}",
+        day(epoch_ms, false, locale),
+        locale.date_connector,
+        time(epoch_ms, locale)
     )
 }
 
@@ -74,6 +89,8 @@ mod tests {
     use chrono::{Local, TimeZone};
 
     use super::*;
+    use crate::calendar::Names;
+    use crate::locale::{ENGLISH, Meridiem, Ordinal, RUSSIAN};
 
     fn local_ms() -> u64 {
         Local
@@ -93,13 +110,79 @@ mod tests {
     #[test]
     fn day_and_time_follow_the_requested_language() {
         let at = local_ms();
-        assert_eq!(day(at, false, true), "11 октября");
-        assert_eq!(day(at, true, true), "11 октября 2026 г.");
-        assert_eq!(day(at, false, false), "October 11");
-        assert_eq!(day(at, true, false), "October 11, 2026");
-        assert_eq!(time(at, true), "09:05");
-        assert_eq!(time(at, false), "09:05 AM");
-        assert_eq!(date_time(at, true), "11 октября в 09:05");
-        assert_eq!(date_time(at, false), "October 11 at 09:05 AM");
+        assert_eq!(day(at, false, &RUSSIAN), "11 октября");
+        assert_eq!(day(at, true, &RUSSIAN), "11 октября 2026 г.");
+        assert_eq!(day(at, false, &ENGLISH), "October 11");
+        assert_eq!(day(at, true, &ENGLISH), "October 11, 2026");
+        assert_eq!(time(at, &RUSSIAN), "09:05");
+        assert_eq!(time(at, &ENGLISH), "09:05 AM");
+        assert_eq!(date_time(at, &RUSSIAN), "11 октября в 09:05");
+        assert_eq!(date_time(at, &ENGLISH), "October 11 at 09:05 AM");
+    }
+
+    #[test]
+    fn a_new_locale_is_only_data() {
+        const NAMES: Names = Names {
+            months: [
+                "Januar",
+                "Februar",
+                "März",
+                "April",
+                "Mai",
+                "Juni",
+                "Juli",
+                "August",
+                "September",
+                "Oktober",
+                "November",
+                "Dezember",
+            ],
+            months_of: [
+                "Januar",
+                "Februar",
+                "März",
+                "April",
+                "Mai",
+                "Juni",
+                "Juli",
+                "August",
+                "September",
+                "Oktober",
+                "November",
+                "Dezember",
+            ],
+            months_short: [
+                "Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez",
+            ],
+            months_short_of: [
+                "Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez",
+            ],
+            weekdays: [
+                "Montag",
+                "Dienstag",
+                "Mittwoch",
+                "Donnerstag",
+                "Freitag",
+                "Samstag",
+                "Sonntag",
+            ],
+            weekdays_short: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+            weekdays_min: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+        };
+        let german = Locale {
+            names: &NAMES,
+            time_24h: true,
+            day_first: true,
+            genitive_after_day: false,
+            year_separator: " ",
+            year_suffix: "",
+            date_connector: " um ",
+            ordinal: Ordinal::Dot,
+            meridiem: Meridiem::English,
+        };
+        let at = local_ms();
+        assert_eq!(day(at, false, &german), "11 Oktober");
+        assert_eq!(day(at, true, &german), "11 Oktober 2026");
+        assert_eq!(date_time(at, &german), "11 Oktober um 09:05");
     }
 }

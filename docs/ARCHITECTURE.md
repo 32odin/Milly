@@ -32,7 +32,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `graph` (`milly-graph`) | Pure note-graph primitives: snapshot decoding, adjacency/spatial-grid queries, camera fit/glide/zoom motion, node metrics, row culling and software rasterization (ADR-0045) | none |
 | `fling` (`milly-fling`) | Pure fling and inertia physics for touch/touchpad scrolling: trail sampling/prediction, spline fling and Windows glide release curves (ADR-0046) | none |
 | `ime` (`milly-ime`) | Pure Android IME synchronization state: UTF-16/UTF-8 state mapping, editor mirror, session message handling and editor-neutral edits (ADR-0047) | none |
-| `time` (`milly-time`) | Pure date/time formatting, localized calendar names and `{{date}}`/`{{time}}` template placeholders (ADR-0048); shared by core date formatting and native UI adapters | chrono |
+| `time` (`milly-time`) | Pure date/time formatting, localized calendar names, data-driven `Locale` descriptors and `{{date}}`/`{{time}}` template placeholders (ADR-0048, ADR-0066); shared by core date formatting and native UI adapters | chrono |
 | `keymap` (`milly-keymap`) | Masonry-facing input mapping without widgets/theme/host (ADR-0049): command table, chord matching and labels, layout-independent shortcut keys, pointer helpers and gesture constants; `installed` feature gates developer commands | masonry (input types) |
 | `secrets` (`milly-secrets`) | Pure encrypted app-level secret store (ADR-0050): authenticated versioned envelope (BLAKE3 stream key/MAC), named values with rollback on write failure, atomic persistence and an explicit unavailable-store state; OS key protection stays in native | serde, serde_json, base64, blake3, uuid, atomic-write-file |
 | `reader` (`milly-reader`) | Pure book parsing and reading-flow primitives (ADR-0051): FB2/EPUB/MOBI/AZW book opening and lazy chapter DOMs, XML/HTML DOM, minimal ZIP/PalmDOC/CP1251 decoders, EPUB CFI parse/format/resolve, neutral flow blocks, hyphenation assets and title extraction; native keeps pages/layout/sessions/quotes/PDF/UI | base64, flate2, roxmltree |
@@ -40,7 +40,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `theme` (`milly-theme`) | Pure per-vault custom theme model, validation and settings profiles (ADR-0054): TOML load/save, path/name rules, Obsidian CSS import, palette resolution, color parse and WCAG contrast helpers, validation diagnostics, `Contrast`/`Density` profile keys and layout factors; native keeps token palettes, starter/apply, token parity checks and theme UI | serde, toml, atomic-write-file |
 | `motion` (`milly-motion`) | Pure UI animation profile runtime (ADR-0055): transition character (`Swift`/`Balanced`/`Gentle`/`Off`), thread-local active style, duration/travel scaling and progress/running/step/eased/approach helpers; native keeps token timings/easing and widget animation code | none |
 | `replay` (`milly-replay`) | Pure measurement summaries (`mean`, `percentiles`, `mb`), frame metrics (`Metrics`, live FPS summary gated by the `installed` feature, JSON output) and deterministic replay scenario driver (`Replay`, `Kind`, `Step`, frame accumulation and JSON summary); native keeps CLI/host wiring and scripts | none |
-| `i18n` (`milly-i18n`) | Pure localization runtime (ADR-0058): embedded Russian/English locale JSON, language selection from setting/system locale, lookup/fallback/interpolation and plurals; native keeps the theme-test lock helper and UI | serde_json, sys-locale |
+| `i18n` (`milly-i18n`) | Pure localization runtime (ADR-0058, ADR-0066): embedded locale JSON, `Language`/`Locale` metadata (direction, plurals, numbers, speech, date/time style), language selection from setting/system locale, lookup/fallback/interpolation, plurals and locale key audit; native keeps the theme-test lock helper and UI | milly-time, serde_json, sys-locale |
 | `formats` (`milly-formats`) | Pure lossless vault format helpers shared by plugins and MCP: JSON Canvas 1.0 parsing plus node/edge/file-link edits that preserve unknown fields, and Bases lossless YAML/fence patching that preserves comments, key order, CRLF and unknown keys; plugins remain thin semantic-validation adapters | serde_json, yaml-rust2 |
 | `core` (`aquilum-core`) | Upstream engine: files (including standalone-note transfer planning/execution, path join/relative/absolute/tree helpers, cross-platform file/folder naming and attachment path resolution), vault frontmatter keys/field helpers, SQLite metadata, Tantivy search, history (including diff presentation), diff/merge, bases/links, sync transport/worker, speech engine, text matcher/ranking, atomic JSON state files, quick capture (`milly://capture` URI parser and `Inbox/` note builder), MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync`, localized calendar names from `time` and format helpers from `formats` | `content`, `sync`, `time`, `formats` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
@@ -181,7 +181,8 @@ The target is a thin core with small focused crates; the existing `native` and
    state in `milly-ime` (ADR-0047) — UTF-16/UTF-8 state mapping, editor mirror,
    session handling and editor-neutral edits, with `native/src/ime_sync.rs`
    mapping edits to `masonry::core::Ime`; and date/time formatting, calendar
-   names and template placeholders in `milly-time` (ADR-0048) — `native`
+   names, data-driven date/time `Locale` descriptors and template placeholders
+   in `milly-time` (ADR-0048, ADR-0066) — `native`
    passes the current UI language through thin `dates.rs`/`placeholders.rs`
    adapters and `aquilum-core` re-exports `milly_time::calendar` for existing
    core paths; and input mapping in `milly-keymap` (ADR-0049) — command table,
@@ -221,7 +222,8 @@ The target is a thin core with small focused crates; the existing `native` and
    and `Contrast`/`Density` profile keys plus density factors moved into
    `milly-theme`, with native adapters re-exporting them and a native test
    asserting density-factor parity with design tokens; and the localization
-   runtime plus embedded locale assets in `milly-i18n` (ADR-0058), with
+   runtime, `Language` metadata and embedded locale assets in `milly-i18n`
+   (ADR-0058, ADR-0066), with
    `native/src/i18n.rs` re-exporting it and keeping theme-test locking; and
    frame metrics moved into `milly-replay::metrics` with the `installed`
    feature forwarded from native, leaving `native/src/metrics.rs` as a

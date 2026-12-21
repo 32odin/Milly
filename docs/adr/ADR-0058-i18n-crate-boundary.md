@@ -1,6 +1,6 @@
 # ADR-0058: Localization crate boundary
 
-**Status:** Implemented
+**Status:** Implemented (amended by ADR-0066: `Language`/`Locale` metadata replaces `is_russian()`, and `milly-i18n` depends on pure `milly-time`)
 **Date:** 2026-12-18
 
 ## Context

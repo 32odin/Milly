@@ -5,6 +5,21 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Localization abstraction (21.12.2026): completed BACKLOG §9 slices 1–2
+  (ADR-0066). `milly-i18n` now owns `Language`/`Locale` metadata (BCP-47
+  tags, native names, `ltr`/`rtl`, plural rule, `NumberFormat`, speech flag,
+  `milly_time::Locale`), exact→base→`en` selection, key fallback and
+  `audit_locales()`; `is_russian()`/`RUSSIAN` are removed. `milly-time`
+  takes `&Locale`; dates, placeholders, number formatting (`trash.rs`,
+  mermaid `xychart`), dictation and the settings language dropdown read
+  metadata. Added `milly-cli i18n check [--json]`, key-parity/fallback tests,
+  data-only new-locale test, and the "How to add a language" recipe (including
+  Android `values-<locale>/strings.xml`, font/width checks) in
+  `aquilum-app/i18n/README.md` and `docs/COOKBOOK.md`. Docs:
+  `docs/adr/ADR-0066-language-locale-metadata.md`, `docs/CLI.md`,
+  `docs/ARCHITECTURE.md`, `docs/BACKLOG.md` §9. Tests: `milly-i18n` 6,
+  `milly-time` 9, `milly-cli` i18n 1; `aquilum-health` all green; no new
+  concrete language added yet.
 - E9 OCR and local transcription (21.12.2026): added optional local
   `aquilum-core::ingest` and `milly-cli ingest` pipelines. OCR uses a
   user-supplied glyph-template model pack in `<app-data>/ocr/model.json`

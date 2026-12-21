@@ -1,22 +1,24 @@
 use chrono::{Datelike, Timelike};
 
-use crate::calendar::{EN, Names, RU};
+use crate::calendar::Names;
+use crate::locale::{Locale, Meridiem, Ordinal};
 
 const DEFAULT_DATE: &str = "YYYY-MM-DD";
 const DEFAULT_TIME: &str = "HH:mm";
 const LONGEST_TOKEN: usize = 4;
 
-struct Locale {
+struct Moment {
     names: &'static Names,
-    russian: bool,
+    ordinal: Ordinal,
+    meridiem: Meridiem,
     genitive: bool,
 }
 
-pub fn apply_placeholders(text: &str, russian: bool) -> String {
-    apply_at(text, &chrono::Local::now(), russian)
+pub fn apply_placeholders(text: &str, locale: &Locale) -> String {
+    apply_at(text, &chrono::Local::now(), locale)
 }
 
-fn apply_at<T: Datelike + Timelike>(text: &str, now: &T, russian: bool) -> String {
+fn apply_at<T: Datelike + Timelike>(text: &str, now: &T, locale: &Locale) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(start) = rest.find("{{") {
@@ -42,7 +44,7 @@ fn apply_at<T: Datelike + Timelike>(text: &str, now: &T, russian: bool) -> Strin
                     .map(str::trim)
                     .filter(|p| !p.is_empty())
                     .unwrap_or(default);
-                out.push_str(&format_moment(pattern, now, russian));
+                out.push_str(&format_moment(pattern, now, locale));
             }
             _ => out.push_str(&rest[start..start + 2 + end + 2]),
         }
@@ -75,32 +77,41 @@ fn month_follows_day(pattern: &str) -> bool {
     })
 }
 
-fn ordinal(day: u32, russian: bool) -> String {
-    let suffix = match (russian, day % 10, day % 100) {
-        (true, ..) => "-го",
-        (false, _, 11..=13) => "th",
-        (false, 1, _) => "st",
-        (false, 2, _) => "nd",
-        (false, 3, _) => "rd",
-        (false, ..) => "th",
-    };
-    format!("{day}{suffix}")
-}
-
-fn meridiem(hour: u32, upper: bool, russian: bool) -> &'static str {
-    match (russian, hour, upper) {
-        (true, 0..=3, _) => "ночи",
-        (true, 4..=11, _) => "утра",
-        (true, 12..=16, _) => "дня",
-        (true, ..) => "вечера",
-        (false, 12.., true) => "PM",
-        (false, _, true) => "AM",
-        (false, 12.., false) => "pm",
-        (false, ..) => "am",
+fn ordinal(day: u32, style: Ordinal) -> String {
+    match style {
+        Ordinal::Russian => format!("{day}-го"),
+        Ordinal::Dot => format!("{day}."),
+        Ordinal::English => {
+            let suffix = match (day % 10, day % 100) {
+                (_, 11..=13) => "th",
+                (1, _) => "st",
+                (2, _) => "nd",
+                (3, _) => "rd",
+                _ => "th",
+            };
+            format!("{day}{suffix}")
+        }
     }
 }
 
-fn part<T: Datelike + Timelike>(token: &str, now: &T, locale: &Locale) -> Option<String> {
+fn meridiem(hour: u32, upper: bool, style: Meridiem) -> &'static str {
+    match style {
+        Meridiem::Russian => match hour {
+            0..=3 => "ночи",
+            4..=11 => "утра",
+            12..=16 => "дня",
+            _ => "вечера",
+        },
+        Meridiem::English => match (hour, upper) {
+            (12.., true) => "PM",
+            (_, true) => "AM",
+            (12.., false) => "pm",
+            (_, false) => "am",
+        },
+    }
+}
+
+fn part<T: Datelike + Timelike>(token: &str, now: &T, locale: &Moment) -> Option<String> {
     let names = locale.names;
     let (month, weekday, hour12) = (
         now.month0() as usize,
@@ -126,7 +137,7 @@ fn part<T: Datelike + Timelike>(token: &str, now: &T, locale: &Locale) -> Option
             .to_owned(),
         "MM" => format!("{:02}", now.month()),
         "M" => now.month().to_string(),
-        "Do" => ordinal(now.day(), locale.russian),
+        "Do" => ordinal(now.day(), locale.ordinal),
         "DDDD" => format!("{:03}", now.ordinal()),
         "DDD" => now.ordinal().to_string(),
         "DD" => format!("{:02}", now.day()),
@@ -146,16 +157,17 @@ fn part<T: Datelike + Timelike>(token: &str, now: &T, locale: &Locale) -> Option
         "m" => now.minute().to_string(),
         "ss" => format!("{:02}", now.second()),
         "s" => now.second().to_string(),
-        "A" | "a" => meridiem(now.hour(), token == "A", locale.russian).to_owned(),
+        "A" | "a" => meridiem(now.hour(), token == "A", locale.meridiem).to_owned(),
         _ => return None,
     })
 }
 
-fn format_moment<T: Datelike + Timelike>(pattern: &str, now: &T, russian: bool) -> String {
-    let locale = Locale {
-        names: if russian { &RU } else { &EN },
-        russian,
-        genitive: russian && month_follows_day(pattern),
+fn format_moment<T: Datelike + Timelike>(pattern: &str, now: &T, locale: &Locale) -> String {
+    let moment = Moment {
+        names: locale.names,
+        ordinal: locale.ordinal,
+        meridiem: locale.meridiem,
+        genitive: locale.genitive_after_day && month_follows_day(pattern),
     };
     let mut out = String::new();
     let mut rest = pattern;
@@ -169,7 +181,7 @@ fn format_moment<T: Datelike + Timelike>(pattern: &str, now: &T, russian: bool) 
         }
         let token = (1..=LONGEST_TOKEN).rev().find_map(|len| {
             let token = rest.get(..len)?;
-            Some((token, part(token, now, &locale)?))
+            Some((token, part(token, now, &moment)?))
         });
         match token {
             Some((token, text)) => {
@@ -188,6 +200,7 @@ fn format_moment<T: Datelike + Timelike>(pattern: &str, now: &T, russian: bool) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::locale::{ENGLISH, RUSSIAN};
 
     fn at(
         year: i32,
@@ -211,19 +224,19 @@ mod tests {
     fn default_and_custom_formats_in_russian() {
         let now = sunday();
         assert_eq!(
-            apply_at("Сегодня {{date}}, время {{time}}", &now, true),
+            apply_at("Сегодня {{date}}, время {{time}}", &now, &RUSSIAN),
             "Сегодня 2026-10-11, время 09:05"
         );
         assert_eq!(
-            apply_at("{{ Date : dddd, D MMMM YYYY [в] H:mm:ss }}", &now, true),
+            apply_at("{{ Date : dddd, D MMMM YYYY [в] H:mm:ss }}", &now, &RUSSIAN),
             "воскресенье, 11 октября 2026 в 9:05:07"
         );
         assert_eq!(
-            apply_at("{{date:100%}} {{title}} {{date:}}", &now, true),
+            apply_at("{{date:100%}} {{title}} {{date:}}", &now, &RUSSIAN),
             "100% {{title}} 2026-10-11"
         );
         assert_eq!(
-            apply_at("{{date:YY.M.D}} {{time:HH-mm}}", &now, true),
+            apply_at("{{date:YY.M.D}} {{time:HH-mm}}", &now, &RUSSIAN),
             "26.10.11 09-05"
         );
     }
@@ -232,15 +245,15 @@ mod tests {
     fn day_of_year_weekday_and_week_tokens_follow_moment() {
         let now = sunday();
         assert_eq!(
-            apply_at("{{date:dd ddd dddd E d}}", &now, true),
+            apply_at("{{date:dd ddd dddd E d}}", &now, &RUSSIAN),
             "вс вс воскресенье 7 0"
         );
         assert_eq!(
-            apply_at("{{date:W WW Q DDD DDDD}}", &now, true),
+            apply_at("{{date:W WW Q DDD DDDD}}", &now, &RUSSIAN),
             "41 41 4 284 284"
         );
         assert_eq!(
-            apply_at("{{date:DDD DDDD W WW}}", &at(2026, 1, 5, 0, 0, 0), true),
+            apply_at("{{date:DDD DDDD W WW}}", &at(2026, 1, 5, 0, 0, 0), &RUSSIAN),
             "5 005 2 02"
         );
     }
@@ -248,28 +261,32 @@ mod tests {
     #[test]
     fn twelve_hour_clock_and_ordinals() {
         assert_eq!(
-            apply_at("{{time:h:mm A}} {{time:hh a}}", &sunday(), true),
+            apply_at("{{time:h:mm A}} {{time:hh a}}", &sunday(), &RUSSIAN),
             "9:05 утра 09 утра"
         );
         assert_eq!(
-            apply_at("{{time:h A}}", &at(2026, 1, 1, 0, 0, 0), true),
+            apply_at("{{time:h A}}", &at(2026, 1, 1, 0, 0, 0), &RUSSIAN),
             "12 ночи"
         );
         assert_eq!(
-            apply_at("{{time:h A}}", &at(2026, 1, 1, 13, 0, 0), true),
+            apply_at("{{time:h A}}", &at(2026, 1, 1, 13, 0, 0), &RUSSIAN),
             "1 дня"
         );
         assert_eq!(
-            apply_at("{{time:h A}}", &at(2026, 1, 1, 20, 0, 0), true),
+            apply_at("{{time:h A}}", &at(2026, 1, 1, 20, 0, 0), &RUSSIAN),
             "8 вечера"
         );
-        assert_eq!(apply_at("{{date:Do}}", &sunday(), true), "11-го");
+        assert_eq!(apply_at("{{date:Do}}", &sunday(), &RUSSIAN), "11-го");
         assert_eq!(
-            apply_at("{{time:h:mm A}} {{time:hh a}}", &sunday(), false),
+            apply_at("{{time:h:mm A}} {{time:hh a}}", &sunday(), &ENGLISH),
             "9:05 AM 09 am"
         );
         assert_eq!(
-            apply_at("{{time:h a}} {{time:H A}}", &at(2026, 1, 1, 0, 0, 0), false),
+            apply_at(
+                "{{time:h a}} {{time:H A}}",
+                &at(2026, 1, 1, 0, 0, 0),
+                &ENGLISH
+            ),
             "12 am 0 AM"
         );
         for (day, expected) in [
@@ -285,7 +302,7 @@ mod tests {
             (23, "23rd"),
         ] {
             assert_eq!(
-                apply_at("{{date:Do}}", &at(2026, 10, day, 0, 0, 0), false),
+                apply_at("{{date:Do}}", &at(2026, 10, day, 0, 0, 0), &ENGLISH),
                 expected
             );
         }
@@ -295,15 +312,15 @@ mod tests {
     fn names_follow_the_language() {
         let now = sunday();
         assert_eq!(
-            apply_at("{{date:dddd, MMMM Do YYYY h:mm a}}", &now, false),
+            apply_at("{{date:dddd, MMMM Do YYYY h:mm a}}", &now, &ENGLISH),
             "Sunday, October 11th 2026 9:05 am"
         );
         assert_eq!(
-            apply_at("{{date:ddd MMM D dd}}", &now, false),
+            apply_at("{{date:ddd MMM D dd}}", &now, &ENGLISH),
             "Sun Oct 11 Su"
         );
         assert_eq!(
-            apply_at("{{date:ddd MMM D dd}}", &now, true),
+            apply_at("{{date:ddd MMM D dd}}", &now, &RUSSIAN),
             "вс окт. 11 вс"
         );
     }
@@ -324,17 +341,17 @@ mod tests {
             ("D.MMMM", "7.май"),
         ] {
             assert_eq!(
-                apply_at(&format!("{{{{date:{pattern}}}}}"), &may, true),
+                apply_at(&format!("{{{{date:{pattern}}}}}"), &may, &RUSSIAN),
                 expected,
                 "{pattern}"
             );
         }
         assert_eq!(
-            apply_at("{{date:D MMMM}}", &at(2026, 3, 7, 0, 0, 0), true),
+            apply_at("{{date:D MMMM}}", &at(2026, 3, 7, 0, 0, 0), &RUSSIAN),
             "7 марта"
         );
         assert_eq!(
-            apply_at("{{date:MMMM}}", &at(2026, 3, 7, 0, 0, 0), true),
+            apply_at("{{date:MMMM}}", &at(2026, 3, 7, 0, 0, 0), &RUSSIAN),
             "март"
         );
     }
@@ -342,14 +359,17 @@ mod tests {
     #[test]
     fn brackets_and_unknown_letters_pass_through() {
         let now = sunday();
-        assert_eq!(apply_at("{{date:[Дата:] D}}", &now, true), "Дата: 11");
-        assert_eq!(apply_at("{{date:[YYYY] YYYY}}", &now, true), "YYYY 2026");
+        assert_eq!(apply_at("{{date:[Дата:] D}}", &now, &RUSSIAN), "Дата: 11");
         assert_eq!(
-            apply_at("{{date:Q-я четверть}}", &now, true),
+            apply_at("{{date:[YYYY] YYYY}}", &now, &RUSSIAN),
+            "YYYY 2026"
+        );
+        assert_eq!(
+            apply_at("{{date:Q-я четверть}}", &now, &RUSSIAN),
             "4-я четверть"
         );
         assert_eq!(
-            apply_at("{{date:YYYY-MM-DDTHH:mm:ss}}", &now, true),
+            apply_at("{{date:YYYY-MM-DDTHH:mm:ss}}", &now, &RUSSIAN),
             "2026-10-11T09:05:07"
         );
     }

@@ -3084,6 +3084,7 @@ dependencies = [
 name = "milly-i18n"
 version = "0.1.0"
 dependencies = [
+ "milly-time",
  "serde_json",
  "sys-locale",
 ]

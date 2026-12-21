@@ -17,7 +17,7 @@ pub fn local(epoch_ms: u64) -> Option<DateTime<Local>> {
 }
 
 pub fn time(epoch_ms: u64) -> String {
-    milly_time::time(epoch_ms, i18n::is_russian())
+    milly_time::time(epoch_ms, &i18n::current_language().time)
 }
 
 pub fn clock(seconds: f64) -> String {
@@ -25,9 +25,9 @@ pub fn clock(seconds: f64) -> String {
 }
 
 pub fn day(epoch_ms: u64, with_year: bool) -> String {
-    milly_time::day(epoch_ms, with_year, i18n::is_russian())
+    milly_time::day(epoch_ms, with_year, &i18n::current_language().time)
 }
 
 pub fn date_time(epoch_ms: u64) -> String {
-    milly_time::date_time(epoch_ms, i18n::is_russian())
+    milly_time::date_time(epoch_ms, &i18n::current_language().time)
 }

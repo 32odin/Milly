@@ -177,7 +177,7 @@ impl App {
 
     pub(super) fn dictation_state(&self) -> DictationState {
         DictationState {
-            english: !crate::i18n::is_russian(),
+            english: crate::i18n::current_language().speech_english,
             installed: self.dictation.installed(),
             progress: self.dictation.progress(),
             disk: self.dictation.disk(),

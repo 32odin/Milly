@@ -5,7 +5,7 @@ use super::super::tone::Tone;
 use super::canvas::{Canvas, FONT, LINE, LINK, Label, Pen};
 use super::spline::{joined, spline};
 use super::{hue, number, titled, unquote};
-use crate::i18n::{is_russian, t_with};
+use crate::i18n::{current_language, t_with};
 use crate::ui::tokens::size;
 
 const HEIGHT: f64 = 220.0;
@@ -53,7 +53,7 @@ fn short(value: f64) -> String {
         _ => return number(value),
     };
     let n = number((value / unit * 10.0).round() / 10.0);
-    let n = if is_russian() { n.replace('.', ",") } else { n };
+    let n = n.replace('.', current_language().number.decimal);
     t_with(key, &[("n", &n)])
 }
 

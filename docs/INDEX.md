@@ -83,6 +83,7 @@ task explicitly needs it.
 | Git capability/panel (API v14, E6) | `docs/adr/ADR-0065-git-plugin-capability.md` | `core/src/git.rs`, `kernel/src/vault.rs`, `plugins/git/src/lib.rs`, `native/src/plugins.rs`, `docs/GIT.md` | `cargo test -p aquilum-core --lib git`, `cargo test -p milly-plugin-git`, `cargo test -p milly-kernel --lib git_operations` |
 | Local semantic search (E8) | `docs/SEMANTIC.md` | `core/src/semantic.rs`, `cli/src/lib.rs`, `docs/CLI.md` | `cargo test -p aquilum-core --lib semantic`, `cargo test -p milly-cli --locked semantic` |
 | OCR and local transcription (E9) | `docs/INGEST.md` | `core/src/ingest.rs`, `core/src/speech/file.rs`, `cli/src/lib.rs`, `docs/CLI.md` | `cargo test -p aquilum-core --lib ingest`, `cargo test -p aquilum-core --lib speech::file`, `cargo test -p milly-cli --locked ingest` |
+| Localization metadata and locale fallback (BACKLOG §9) | `docs/adr/ADR-0066-language-locale-metadata.md` | `i18n/src/lib.rs`, `time/src/locale.rs`, `native/src/{dates,placeholders}.rs`, `cli/src/lib.rs` | `cargo test -p milly-i18n`, `cargo test -p milly-time`, `cargo test -p milly-cli i18n` |
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 | Design system for agents | `docs/DESIGN.md` | `docs/UI-AUDIT.md`, `docs/UI-ROADMAP.md` | `cargo test -p aquilum-native --lib ui::lint` |

@@ -1,3 +1,4 @@
+#[derive(Debug, PartialEq, Eq)]
 pub struct Names {
     pub months: [&'static str; 12],
     pub months_of: [&'static str; 12],
