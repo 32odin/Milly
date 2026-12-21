@@ -61,11 +61,12 @@ impl App {
         if let Some(error) = error {
             report!("Профиль vault не загружен: {error}");
         }
-        let (theme, theme_error) = crate::vault_theme::load(
+        let (theme, snippets, theme_error) = crate::vault_theme::load_with_snippets(
             self.workspace.root.folder(),
-            self.vault_profile.appearance.theme.as_deref(),
+            &self.vault_profile.appearance,
         );
         self.vault_theme = theme;
+        self.vault_snippets = snippets;
         if let Some(error) = theme_error {
             report!("Тема vault не загружена: {error}");
         }

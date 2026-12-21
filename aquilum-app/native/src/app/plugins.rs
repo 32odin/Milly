@@ -302,18 +302,19 @@ impl App {
             report!("Профиль vault не загружен: {error}");
             return;
         }
-        let (theme, theme_error) = crate::vault_theme::load(
+        let (theme, snippets, theme_error) = crate::vault_theme::load_with_snippets(
             self.workspace.root.folder(),
-            profile.appearance.theme.as_deref(),
+            &profile.appearance,
         );
         if let Some(error) = theme_error {
             report!("Тема vault не загружена: {error}");
         }
-        if profile == self.vault_profile && theme == self.vault_theme {
+        if profile == self.vault_profile && theme == self.vault_theme && snippets == self.vault_snippets {
             return;
         }
         self.vault_profile = profile;
         self.vault_theme = theme;
+        self.vault_snippets = snippets;
         self.install_plugins();
         self.replace_root(root);
     }

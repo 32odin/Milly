@@ -158,6 +158,18 @@ fn calm_of(setting: &str) -> Option<Calm> {
 }
 
 pub fn apply_setting_with_contrast(setting: &str, system_dark: bool, primary: &str, contrast: &str) {
+    apply_setting_with_contrast_and(setting, system_dark, primary, contrast, |_| {});
+}
+
+/// Like [`apply_setting_with_contrast`], then lets the caller patch individual
+/// tokens (used for vault CSS snippets applied over the built-in palette).
+pub fn apply_setting_with_contrast_and(
+    setting: &str,
+    system_dark: bool,
+    primary: &str,
+    contrast: &str,
+    customize: impl FnOnce(&mut Theme),
+) {
     let (dark, calm) = match setting {
         "dark" | "night" => (true, None),
         "dusk" => (true, Some(Calm::Dusk)),
@@ -167,7 +179,9 @@ pub fn apply_setting_with_contrast(setting: &str, system_dark: bool, primary: &s
     };
     let rgb = parse_hex(primary).unwrap_or(DEFAULT_PRIMARY);
     *PRIMARY.lock().unwrap_or_else(|e| e.into_inner()) = rgb;
-    publish(resolved(dark, rgb, Contrast::from_setting(contrast), calm), dark);
+    let mut theme = *resolved(dark, rgb, Contrast::from_setting(contrast), calm);
+    customize(&mut theme);
+    publish(Arc::new(theme), dark);
 }
 
 fn resolved(dark: bool, rgb: [u8; 3], contrast: Contrast, calm: Option<Calm>) -> Arc<Theme> {

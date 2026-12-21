@@ -21,7 +21,9 @@ pub use density::{DENSITIES, Density};
 
 pub const FOLDER: &str = ".milly";
 pub const THEMES: &str = "themes";
+pub const SNIPPETS: &str = "snippets";
 pub const FILE: &str = "theme.toml";
+pub const SNIPPET_EXTENSION: &str = "css";
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -273,7 +275,38 @@ impl VaultTheme {
     }
 }
 
+fn over(base: &mut Option<String>, value: &Option<String>) {
+    if let Some(value) = value {
+        *base = Some(value.clone());
+    }
+}
+
 impl Colors {
+    /// Copy every colour present in `other` over `self`; missing values keep
+    /// the existing colour.
+    pub fn merge(&mut self, other: &Colors) {
+        over(&mut self.bg_canvas, &other.bg_canvas);
+        over(&mut self.bg_surface, &other.bg_surface);
+        over(&mut self.bg_surface_hover, &other.bg_surface_hover);
+        over(&mut self.bg_surface_active, &other.bg_surface_active);
+        over(&mut self.editor_bg, &other.editor_bg);
+        over(&mut self.editor_text, &other.editor_text);
+        over(&mut self.text_primary, &other.text_primary);
+        over(&mut self.text_secondary, &other.text_secondary);
+        over(&mut self.text_link, &other.text_link);
+        over(&mut self.border_default, &other.border_default);
+        over(&mut self.border_subtle, &other.border_subtle);
+        over(&mut self.bg_accent, &other.bg_accent);
+        over(&mut self.icon_primary, &other.icon_primary);
+        over(&mut self.highlight_default, &other.highlight_default);
+        over(&mut self.highlight_red, &other.highlight_red);
+        over(&mut self.highlight_orange, &other.highlight_orange);
+        over(&mut self.highlight_yellow, &other.highlight_yellow);
+        over(&mut self.highlight_blue, &other.highlight_blue);
+        over(&mut self.highlight_green, &other.highlight_green);
+        over(&mut self.highlight_purple, &other.highlight_purple);
+    }
+
     pub fn entries(&self) -> [(&'static str, Option<&str>); 20] {
         [
             ("bg_canvas", self.bg_canvas.as_deref()),
@@ -396,6 +429,97 @@ fn safe_name(name: &str) -> bool {
     !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\'])
 }
 
+/// Whether `name` is a valid single CSS snippet file stem.
+pub fn safe_snippet_name(name: &str) -> bool {
+    safe_name(name)
+}
+
+/// Whether `path` is a CSS snippet file inside `.milly/snippets/` or
+/// read-only `.obsidian/snippets/`.
+pub fn is_snippet_path(path: &Path) -> bool {
+    let Some(folder) = path.parent() else {
+        return false;
+    };
+    let Some(scope) = folder.parent() else {
+        return false;
+    };
+    folder.file_name().is_some_and(|name| name == SNIPPETS)
+        && scope
+            .file_name()
+            .is_some_and(|name| name == FOLDER || name == ".obsidian")
+        && path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| extension.eq_ignore_ascii_case(SNIPPET_EXTENSION))
+}
+
+/// Installed snippet names from `.milly/snippets/*.css` and read-only
+/// `.obsidian/snippets/*.css`, sorted case-insensitively and deduplicated.
+pub fn installed_snippets(scope: &Path) -> Vec<String> {
+    let mut names = Vec::new();
+    for root in [
+        scope.join(FOLDER).join(SNIPPETS),
+        scope.join(".obsidian").join(SNIPPETS),
+    ] {
+        let Ok(entries) = fs::read_dir(root) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_file() || !is_snippet_path(&path) {
+                continue;
+            }
+            let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) else {
+                continue;
+            };
+            if safe_snippet_name(stem) {
+                names.push(stem.to_owned());
+            }
+        }
+    }
+    names.sort_by(|a, b| {
+        a.to_lowercase()
+            .cmp(&b.to_lowercase())
+            .then_with(|| a.cmp(b))
+    });
+    names.dedup();
+    names
+}
+
+/// Load one snippet and map only the supported colour variables. Selectors,
+/// arbitrary CSS properties, `var(...)`, `@import` and `url(...)` stay ignored.
+pub fn load_snippet(scope: &Path, name: &str) -> Result<Colors, String> {
+    if !safe_snippet_name(name) {
+        return Err(format!("snippet name is not a single file: {name}"));
+    }
+    let file = format!("{name}.{SNIPPET_EXTENSION}");
+    let native = scope.join(FOLDER).join(SNIPPETS).join(&file);
+    let obsidian = scope.join(".obsidian").join(SNIPPETS).join(&file);
+    let path = if native.is_file() {
+        native
+    } else if obsidian.is_file() {
+        obsidian
+    } else {
+        return Err(format!("snippet not found: {name}"));
+    };
+    let text = fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+    Ok(obsidian_colors(&text))
+}
+
+/// Merge the selected snippets in order; the last snippet wins. Missing or
+/// unsafe names are reported without blocking the rest.
+pub fn load_snippets(scope: &Path, names: &[String]) -> (Colors, Vec<String>) {
+    let mut merged = Colors::default();
+    let mut issues = Vec::new();
+    for name in names {
+        match load_snippet(scope, name) {
+            Ok(colors) => merged.merge(&colors),
+            Err(error) => issues.push(error),
+        }
+    }
+    (merged, issues)
+}
+
 /// Read the common Obsidian CSS variables. This is intentionally a small,
 /// one-way mapping: unsupported variables are ignored, not guessed.
 fn from_obsidian(css: &str) -> VaultTheme {
@@ -407,6 +531,13 @@ fn from_obsidian(css: &str) -> VaultTheme {
     } else {
         ThemeMode::Light
     };
+    VaultTheme {
+        mode,
+        colors: obsidian_colors(css),
+    }
+}
+
+fn obsidian_colors(css: &str) -> Colors {
     let mut colors = Colors::default();
     for line in css.lines() {
         let line = line.trim();
@@ -452,7 +583,7 @@ fn from_obsidian(css: &str) -> VaultTheme {
             _ => {}
         }
     }
-    VaultTheme { mode, colors }
+    colors
 }
 
 fn css_color(value: &str) -> Option<String> {
@@ -696,5 +827,66 @@ mod tests {
         let (theme, error) = VaultTheme::load(Some(directory.path()), Some("../outside"), &bases());
         assert!(theme.is_none());
         assert!(error.unwrap().contains("single folder"));
+    }
+
+    #[test]
+    fn css_snippets_map_only_colour_variables_and_merge_in_order() {
+        let directory = tempfile::tempdir().unwrap();
+        let native = directory.path().join(".milly/snippets");
+        let obsidian = directory.path().join(".obsidian/snippets");
+        std::fs::create_dir_all(&native).unwrap();
+        std::fs::create_dir_all(&obsidian).unwrap();
+        std::fs::write(
+            native.join("accent.css"),
+            "/* snippet */\n@import url('https://example.test/x.css');\nbody { color: red; }\n--background-primary: #102030;\n--text-accent: #123456;\n--unknown: #ffffff;\n--background-secondary: var(--accent);\n--text-normal: rgb(1, 2, 3);\n",
+        )
+        .unwrap();
+        std::fs::write(
+            obsidian.join("accent.css"),
+            "--background-primary: #ffffff;\n",
+        )
+        .unwrap();
+        std::fs::write(
+            obsidian.join("second.css"),
+            "--background-primary: #223344;\n--text-accent: #abcdef;\n",
+        )
+        .unwrap();
+
+        let colors = load_snippet(directory.path(), "accent").unwrap();
+        assert_eq!(colors.bg_canvas.as_deref(), Some("#102030"));
+        assert_eq!(colors.editor_bg.as_deref(), Some("#102030"));
+        assert_eq!(colors.text_link.as_deref(), Some("#123456"));
+        assert_eq!(colors.text_primary.as_deref(), Some("#010203"));
+        assert_eq!(colors.bg_surface, None, "var(...) is ignored");
+        assert_eq!(colors.highlight_red, None, "unknown variables are ignored");
+
+        let (merged, issues) = load_snippets(
+            directory.path(),
+            &["accent".into(), "second".into(), "../escape".into()],
+        );
+        assert_eq!(merged.bg_canvas.as_deref(), Some("#223344"));
+        assert_eq!(merged.editor_bg.as_deref(), Some("#223344"));
+        assert_eq!(merged.text_link.as_deref(), Some("#abcdef"));
+        assert_eq!(issues.len(), 1);
+        assert!(issues[0].contains("single file"), "{issues:?}");
+
+        assert_eq!(installed_snippets(directory.path()), ["accent", "second"]);
+        assert!(is_snippet_path(
+            &directory.path().join(".milly/snippets/accent.css")
+        ));
+        assert!(is_snippet_path(
+            &directory.path().join(".obsidian/snippets/accent.css")
+        ));
+        assert!(!is_snippet_path(
+            &directory.path().join(".milly/snippets/accent.txt")
+        ));
+        assert!(!is_snippet_path(
+            &directory.path().join(".milly/themes/accent.css")
+        ));
+        assert!(safe_snippet_name("my-accent"));
+        assert!(!safe_snippet_name("../accent"));
+
+        let error = load_snippet(directory.path(), "missing").unwrap_err();
+        assert!(error.contains("snippet not found"), "{error}");
     }
 }

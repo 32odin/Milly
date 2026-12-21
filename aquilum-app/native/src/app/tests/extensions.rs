@@ -130,6 +130,7 @@ fn a_preset_installed_from_the_catalog_replaces_the_vault_profile() {
         appearance: Appearance {
             theme: Some("dark".into()),
             accent: Some("#587382".into()),
+            snippets: Vec::new(),
         },
         plugins: Plugins {
             enabled: vec!["milly.core".into(), "milly.math".into()],

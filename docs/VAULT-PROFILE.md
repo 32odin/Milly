@@ -10,6 +10,7 @@ device-local.
 [appearance]
 theme = "work"        # light | dark | night | system | a custom theme name
 accent = "#e05a2b"
+snippets = ["focus"]  # selected CSS snippets, applied in order
 
 [plugins]
 enabled = ["milly.bases", "milly.dataview", "milly.hello", "demo.lua"]
@@ -112,6 +113,38 @@ Common variables are mapped: `--background-primary`, `--background-secondary`,
 `--background-modifier-border`. `.theme-dark`/`.theme-light` chooses the mode;
 `var(...)` references, named colours and unsupported variables are ignored. Milly
 never writes to `.obsidian/`.
+
+## CSS snippets
+
+Limited-scope CSS snippets override the resolved palette after the built-in
+theme or custom vault theme:
+
+```text
+<vault>/.milly/snippets/<name>.css      # native, syncable with the vault
+<vault>/.obsidian/snippets/<name>.css   # read-only Obsidian fallback
+```
+
+```css
+/* only the supported custom properties are mapped */
+--background-primary: #102030;
+--text-accent: #123456;
+--text-normal: #e6e6e6;
+```
+
+- Select snippets with `[appearance] snippets = ["focus", "readable"]` in
+  `.milly/vault.toml` or toggle them in **Settings -> Appearance -> CSS
+  snippets**; the list is built from both folders, native files win when the
+  same name exists in both.
+- Snippets are applied in selection order (last snippet wins), then colors are
+  merged over the active custom or built-in theme. Only the same colour
+  variables as the Obsidian theme import are mapped; selectors, arbitrary CSS
+  properties, `var(...)`, `@import` and `url(...)` are ignored, so a snippet
+  cannot load external resources or restyle widgets outside the palette.
+- Invalid, missing or unsafe snippet names are reported without blocking the
+  vault or the remaining snippets. Preset validation rejects path-like snippet
+  names.
+- `.milly/snippets/*.css` and `.obsidian/snippets/*.css` are watched live like
+  the profile and theme files. Milly never writes to `.obsidian/`.
 
 ## `.milly/plugins.lock`
 

@@ -15,6 +15,9 @@ decisions), [`UI-ROADMAP.md`](UI-ROADMAP.md) (ordered slices U1-U14),
    compiled only for the target OS).
 5. Scoped vault theme and Obsidian import; UI scale, fonts and reading
    typography.
+6. Selected vault CSS snippets (limited to the supported colour variables,
+   layered over the resolved theme; toggles live in Appearance when the vault
+   has snippet files).
 
 A new look or an OS difference is a new token/theme layer or a platform
 profile change — never a rewrite of screens or `cfg(target_os)` branches in

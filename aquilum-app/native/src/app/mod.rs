@@ -232,6 +232,7 @@ pub struct App {
     default_mode: crate::ui::editor::Mode,
     vault_profile: crate::vault_profile::VaultProfile,
     vault_theme: Option<crate::vault_theme::VaultTheme>,
+    vault_snippets: crate::vault_theme::Colors,
     shortcut_capture: Option<String>,
     shortcut_pending: Option<masonry::core::keyboard::Modifiers>,
     density: crate::ui::theme::Density,

@@ -172,11 +172,28 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             )
         })
         .collect();
-    vec![
+    let mut blocks = vec![
         Block { title: t("settings.ui.display"), rows: display },
-        Block { title: t("settings.ui.panelTabs"), rows: panel_rows },
-        Block { title: t("settings.font.section"), rows: fonts },
-    ]
+    ];
+    if ctx.workspace.is_some() && !ctx.vault_snippets.is_empty() {
+        let snippet_rows = ctx
+            .vault_snippets
+            .iter()
+            .enumerate()
+            .map(|(index, name)| {
+                bound(
+                    name.clone(),
+                    Some(t("settings.ui.snippetsHint")),
+                    Control::Switch(ctx.vault_snippet_selection.iter().any(|selected| selected == name)),
+                    Setter::Snippet(index),
+                )
+            })
+            .collect();
+        blocks.push(Block { title: t("settings.ui.snippets"), rows: snippet_rows });
+    }
+    blocks.push(Block { title: t("settings.ui.panelTabs"), rows: panel_rows });
+    blocks.push(Block { title: t("settings.font.section"), rows: fonts });
+    blocks
 }
 
 pub(super) fn editor(config: &AppConfig) -> Vec<Block> {

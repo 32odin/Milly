@@ -69,6 +69,19 @@ fn is_vault_config(path: &Path) -> bool {
                 .and_then(Path::file_name)
                 .is_some_and(|name| name == ".milly");
     }
+    if path
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("css"))
+    {
+        let Some(snippets) = path.parent() else {
+            return false;
+        };
+        return snippets.file_name().is_some_and(|name| name == "snippets")
+            && snippets
+                .parent()
+                .and_then(Path::file_name)
+                .is_some_and(|name| name == ".milly" || name == ".obsidian");
+    }
     false
 }
 
@@ -171,6 +184,16 @@ mod tests {
             assert_eq!(batch.scope, WatchScope::Listing);
             assert_eq!(batch.paths, [PathBuf::from(path)]);
         }
+        for path in [
+            "/vault/.milly/snippets/focus.css",
+            "/vault/.obsidian/snippets/focus.css",
+        ] {
+            let batch = classify(written(&[path]), root).unwrap();
+            assert_eq!(batch.scope, WatchScope::Listing, "{path}");
+            assert_eq!(batch.paths, [PathBuf::from(path)]);
+        }
+        assert!(classify(written(&["/vault/.milly/snippets/focus.txt"]), root).is_none());
+        assert!(classify(written(&["/vault/.milly/other/focus.css"]), root).is_none());
     }
 
     #[test]

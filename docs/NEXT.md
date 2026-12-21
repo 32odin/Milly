@@ -5,6 +5,21 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E13 CSS snippets (21.12.2026): added limited-scope Obsidian CSS snippets
+  (`.milly/snippets/<name>.css`, read-only `.obsidian/snippets/<name>.css`).
+  `milly-theme` maps only the supported colour variables (ignoring selectors,
+  arbitrary CSS, `var(...)`, `@import`, `url(...)`), lists/loads/merges
+  snippets in selection order and recognizes snippet watcher paths;
+  `plugin-system` adds `appearance.snippets` and rejects path-like names in
+  catalog presets; native layers snippet colours over built-in and custom
+  themes, reloads snippets from profile/watcher events, and adds toggle rows
+  under Settings -> Appearance -> CSS snippets. Tests: `milly-theme` 10,
+  `milly-plugin-system` 58, `aquilum-core` watcher classify 12,
+  `aquilum-native` vault_theme 6, appearance 17, extensions 6, `milly-i18n` 2,
+  `ui::lint` 4, visual regression 86/86 unchanged. Remaining roadmap items:
+  E3-E9; E2 full plugin tab/omnibox and
+  localization BACKLOG §9 stay optional follow-ups. Latest published release
+  remains 0.5.2 Beta.
 - E13 wikilink diagnostics (21.12.2026): extended external `milly-extras`
   pack `diagnostics.panel` (`a00c044`, version `0.2.0`) with fenced
   `wikilinks`/`linkcheck` blocks that read the active note's `ctx.links` and
@@ -14,8 +29,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `@unresolved`, `@filter`/`@only`, `@search`, `@limit`. Validation:
   `validate.py` 10 plugins/8 themes/5 presets, `test_tooling.py` 20,
   deterministic `diagnostics.panel-0.2.0.millypack` and local `milly-kernel`
-  Lua smoke for `wikilinks`/`linkcheck` passed. E13 CSS snippets remain not
-  implemented; remaining roadmap items are E3-E9 and E13 CSS snippets.
+  Lua smoke for `wikilinks`/`linkcheck` passed. CSS snippets landed in the
+  separate E13 slice above.
 - E12 companion CLI + agent skill (21.12.2026): added workspace crate
   `milly-cli` (`aquilum-app/cli`, binary `milly-cli`, not in the default GUI
   build) with headless `search`, `append`, `export`, `open` and `plugin list`
@@ -29,9 +44,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   reports built-ins and `.milly/plugins` packs with vault profile state.
   Tests: `milly-cli` 7, `aquilum-core` `mcp::` 92, `aquilum-health`
   architecture 2 + dependencies 1; `cargo fmt --check` and `clippy --no-deps`
-  clean for `milly-cli`. Remaining roadmap items: E3-E9 and E13 CSS snippets;
-  E2 full plugin tab/omnibox and localization BACKLOG §9 stay optional
-  follow-ups. Latest published release remains 0.5.2 Beta.
+  clean for `milly-cli`. Remaining roadmap items: E3-E9; E2 full plugin
+  tab/omnibox and localization BACKLOG §9 stay optional follow-ups. Latest
+  published release remains 0.5.2 Beta.
 - E11 paragraph/sentence focus (21.12.2026): added optional off-by-default
   **Focus on paragraph** / **Focus on sentence** note-menu toggles that dim
   text outside the caret's paragraph or sentence (`FocusScope` in

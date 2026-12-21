@@ -500,6 +500,40 @@ impl App {
                     Effect::Everything
                 }
             }
+            Setter::Snippet(index) => {
+                let Value::Bool(on) = value else { return Effect::None };
+                let Some(scope) = self.workspace.root.folder().map(Path::to_path_buf) else {
+                    self.queue_fail(t("settings.plugins.onlyInVault"));
+                    return Effect::None;
+                };
+                let installed = crate::vault_theme::installed_snippets(Some(&scope));
+                let Some(name) = installed.get(index).cloned() else { return Effect::None };
+                let mut profile = self.vault_profile.clone();
+                let selected = profile.appearance.snippets.iter().any(|known| known == &name);
+                if selected == on {
+                    return Effect::None;
+                }
+                if on {
+                    profile.appearance.snippets.push(name);
+                } else {
+                    profile.appearance.snippets.retain(|known| known != &name);
+                }
+                if let Err(error) = profile.save(&scope) {
+                    report!("theme profile save failed: {error}");
+                    self.queue_fail(error);
+                    return Effect::None;
+                }
+                self.vault_profile = profile;
+                let (snippets, issues) = crate::vault_theme::load_snippets(
+                    Some(&scope),
+                    &self.vault_profile.appearance.snippets,
+                );
+                for issue in issues {
+                    report!("CSS snippet: {issue}");
+                }
+                self.vault_snippets = snippets;
+                Effect::Restyle(false, true)
+            }
             Setter::PanelTab(key) => {
                 let Value::Bool(on) = value else { return Effect::None };
                 let mut config = self.workspace.core.settings.get_config();

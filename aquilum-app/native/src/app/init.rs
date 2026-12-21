@@ -35,9 +35,9 @@ impl App {
         let default_mode = crate::ui::editor::Mode::from_setting(&workspace.core.settings.get_config().editor.mode);
         let (vault_profile, profile_error) =
             crate::vault_profile::VaultProfile::load(workspace.root.folder());
-        let (vault_theme, theme_error) = crate::vault_theme::load(
+        let (vault_theme, vault_snippets, theme_error) = crate::vault_theme::load_with_snippets(
             workspace.root.folder(),
-            vault_profile.appearance.theme.as_deref(),
+            &vault_profile.appearance,
         );
         let density = crate::ui::theme::Density::from_setting(&workspace.core.settings.get_config().ui.density);
         let mut app = App {
@@ -74,6 +74,7 @@ impl App {
             default_mode,
             vault_profile,
             vault_theme,
+            vault_snippets,
             shortcut_capture: None,
             shortcut_pending: None,
             density,

@@ -169,6 +169,15 @@ fn parse_preset_profile(
     {
         return Err(format!("{id}: invalid accent color `{accent}`"));
     }
+    for snippet in &profile.appearance.snippets {
+        if snippet.is_empty()
+            || snippet == "."
+            || snippet == ".."
+            || snippet.contains(['/', '\\'])
+        {
+            return Err(format!("{id}: invalid snippet name `{snippet}`"));
+        }
+    }
     Ok(profile)
 }
 
@@ -801,6 +810,19 @@ mod tests {
 
         let error = parse_preset_profile("bad", "[appearance]\naccent = \"red\"\n").unwrap_err();
         assert!(error.contains("invalid accent color"), "{error}");
+
+        let with_snippets = parse_preset_profile(
+            "focus",
+            "[appearance]\nsnippets = [\"focus\"]\n",
+        )
+        .unwrap();
+        assert_eq!(with_snippets.appearance.snippets, ["focus"]);
+        let error = parse_preset_profile(
+            "bad",
+            "[appearance]\nsnippets = [\"../escape\"]\n",
+        )
+        .unwrap_err();
+        assert!(error.contains("invalid snippet name"), "{error}");
     }
 
     #[test]

@@ -324,6 +324,75 @@ fn custom_themes_appear_in_the_theme_dropdown_and_builtin_clears_the_override() 
 }
 
 #[test]
+fn css_snippets_are_listed_toggled_and_apply_over_the_theme() {
+    use crate::ui::settings::schema::{Setter, Value};
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    std::fs::create_dir_all(root.join(".milly/snippets")).unwrap();
+    std::fs::write(
+        root.join(".milly/snippets/accent.css"),
+        "--background-primary: #102030;\n--text-accent: #123456;\n",
+    )
+    .unwrap();
+    let mut profile = h.app.vault_profile.clone();
+    profile.appearance.snippets = vec!["accent".into()];
+    profile.save(&root).unwrap();
+    h.app.reload_vault_profile(&mut h.root);
+    h.settle();
+    assert_eq!(
+        theme::current().bg_canvas.to_rgba8().to_u8_array()[..3],
+        [0x10, 0x20, 0x30],
+        "the selected snippet colours the active palette"
+    );
+    assert_eq!(
+        theme::current().text_link.to_rgba8().to_u8_array()[..3],
+        [0x12, 0x34, 0x56]
+    );
+
+    h.app.open_settings(&mut h.root);
+    h.settle();
+    let ctx = h.app.settings_context(Section::Ui, None, 0);
+    assert_eq!(ctx.vault_snippets, ["accent"]);
+    assert_eq!(ctx.vault_snippet_selection, ["accent"]);
+    let blocks = crate::ui::settings::schema::blocks(Section::Ui, &h.config(), &ctx);
+    let snippets = blocks
+        .iter()
+        .find(|block| block.title == crate::i18n::t("settings.ui.snippets"))
+        .expect("CSS snippets block");
+    assert_eq!(snippets.rows.len(), 1);
+    assert_eq!(snippets.rows[0].label, "accent");
+    assert!(matches!(snippets.rows[0].control, crate::ui::settings::schema::Control::Switch(true)));
+    assert!(matches!(snippets.rows[0].setter, Some(Setter::Snippet(0))));
+
+    let effect = h.app.apply(Setter::Snippet(0), Value::Bool(false));
+    h.app.finish(&mut h.root, effect);
+    h.settle();
+    assert!(h.app.vault_profile.appearance.snippets.is_empty());
+    let (saved, error) = crate::vault_profile::VaultProfile::load(Some(&root));
+    assert_eq!(error, None);
+    assert!(saved.appearance.snippets.is_empty(), "snippet toggle persists in vault.toml");
+    let ctx = h.app.settings_context(Section::Ui, None, 0);
+    let blocks = crate::ui::settings::schema::blocks(Section::Ui, &h.config(), &ctx);
+    let snippets = blocks
+        .iter()
+        .find(|block| block.title == crate::i18n::t("settings.ui.snippets"))
+        .expect("CSS snippets block stays visible while a snippet file exists");
+    assert!(matches!(snippets.rows[0].control, crate::ui::settings::schema::Control::Switch(false)));
+
+    let effect = h.app.apply(Setter::Snippet(0), Value::Bool(true));
+    h.app.finish(&mut h.root, effect);
+    h.settle();
+    assert_eq!(h.app.vault_profile.appearance.snippets, ["accent"]);
+    assert_eq!(
+        theme::current().bg_canvas.to_rgba8().to_u8_array()[..3],
+        [0x10, 0x20, 0x30]
+    );
+    h.escape();
+    h.settle();
+    h.app.reload_vault_profile(&mut h.root);
+}
+
+#[test]
 fn right_panel_tabs_can_be_hidden_below_the_last_one_and_restored() {
     use crate::links::Mode;
     use crate::ui::settings::schema::{Setter, Value};

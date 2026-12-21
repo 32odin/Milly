@@ -6,6 +6,18 @@
 
 ## Where we are
 
+- **E13 CSS snippets (21.12.2026):** limited-scope Obsidian snippets from
+  `.milly/snippets/<name>.css` (native wins) and read-only
+  `.obsidian/snippets/<name>.css`, selected through `appearance.snippets` or
+  the new Settings -> Appearance -> CSS snippets switches. `milly-theme` owns
+  safe names, installed listing, restricted colour-variable parsing (selectors,
+  arbitrary CSS, `var(...)`, `@import`, `url(...)` ignored), ordered merging
+  and watcher path detection; native layers snippet colours over built-in and
+  custom themes, derives component tokens and reloads live; catalog presets
+  reject path-like snippet names. Docs: VAULT-PROFILE, DESIGN, NEXT/BACKLOG.
+  Tests: `milly-theme` 10, `milly-plugin-system` 58, `aquilum-core` watcher
+  classify 12, `aquilum-native` vault_theme 6, appearance 17, extensions 6,
+  `milly-i18n` 2, `ui::lint` 4, visual regression 86/86 unchanged.
 - **E13 wikilink diagnostics (21.12.2026):** external `milly-extras` pack
   `diagnostics.panel` version `0.2.0` (`a00c044`) adds fenced
   `wikilinks`/`linkcheck` blocks for the active note's links: summary counts,
@@ -13,7 +25,8 @@
   filter (`@unresolved`/`@filter`), direction/search/limit directives and
   `open:` hits on resolved rows. Validation (10 plugins, 8 themes, 5 presets),
   tooling tests 20, deterministic `diagnostics.panel-0.2.0.millypack` and a
-  local kernel Lua smoke passed. E13 CSS snippets remain unimplemented.
+  local kernel Lua smoke passed. CSS snippets landed in the separate E13
+  slice above.
 - **E12 companion CLI + agent skill (21.12.2026):** new workspace crate
   `milly-cli` (`aquilum-app/cli`, binary `milly-cli`, excluded from default
   GUI build) exposes headless `search`, `append`, `export`, `open` and

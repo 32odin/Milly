@@ -76,7 +76,8 @@ impl App {
                         } else if scoped
                             && (crate::vault_profile::VaultProfile::is_path(&path)
                                 || crate::plugin_lock::PluginLock::is_path(&path)
-                                || crate::vault_theme::VaultTheme::is_path(&path))
+                                || crate::vault_theme::VaultTheme::is_path(&path)
+                                || crate::vault_theme::is_snippet_path(&path))
                         {
                             profile_changed = true;
                         } else {

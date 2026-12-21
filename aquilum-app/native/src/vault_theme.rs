@@ -69,6 +69,90 @@ pub fn load(scope: Option<&Path>, name: Option<&str>) -> (Option<VaultTheme>, Op
     VaultTheme::load(scope, name, &bases())
 }
 
+/// Load the vault theme together with the selected CSS snippets.
+pub fn load_with_snippets(
+    scope: Option<&Path>,
+    appearance: &crate::vault_profile::Appearance,
+) -> (Option<VaultTheme>, Colors, Option<String>) {
+    let (theme, theme_error) = load(scope, appearance.theme.as_deref());
+    let (snippets, mut issues) = load_snippets(scope, &appearance.snippets);
+    if let Some(error) = theme_error {
+        issues.insert(0, error);
+    }
+    let error = issues.into_iter().reduce(|left, right| format!("{left}; {right}"));
+    (theme, snippets, error)
+}
+
+pub fn installed_snippets(scope: Option<&Path>) -> Vec<String> {
+    scope
+        .map(milly_theme::installed_snippets)
+        .unwrap_or_default()
+}
+
+pub fn load_snippets(scope: Option<&Path>, names: &[String]) -> (Colors, Vec<String>) {
+    match scope {
+        Some(scope) => milly_theme::load_snippets(scope, names),
+        None if names.is_empty() => (Colors::default(), Vec::new()),
+        None => (
+            Colors::default(),
+            vec!["CSS snippets are only available inside a vault".to_owned()],
+        ),
+    }
+}
+
+pub fn is_snippet_path(path: &Path) -> bool {
+    milly_theme::is_snippet_path(path)
+}
+
+fn apply_colors(target: &mut Theme, colors: &Colors) {
+    for (name, value) in colors.entries() {
+        if let Some(color) = parse(value) {
+            set_color(target, name, color);
+        }
+    }
+    derive_colors(target);
+}
+
+/// Apply either a custom vault theme or the built-in setting, then layer
+/// selected CSS snippet colors over the resolved palette. Returns the built-in
+/// theme key so night variants keep following `ui.night`.
+pub fn apply_theme<'a>(
+    custom: Option<&VaultTheme>,
+    setting_theme: &'a str,
+    system_dark: bool,
+    accent: &str,
+    contrast: &str,
+    snippets: &Colors,
+) -> &'a str {
+    if let Some(custom) = custom {
+        let mut colors = custom.colors.clone();
+        colors.merge(snippets);
+        let primary = colors.bg_accent.as_deref().unwrap_or(accent);
+        theme::apply_custom_with_contrast(custom.dark(), primary, contrast, |target| {
+            apply_colors(target, &colors);
+        });
+        if custom.dark() { "dark" } else { "light" }
+    } else {
+        let primary = snippets.bg_accent.as_deref().unwrap_or(accent);
+        let has_snippets = snippets
+            .entries()
+            .iter()
+            .any(|(_, value)| value.is_some());
+        theme::apply_setting_with_contrast_and(
+            setting_theme,
+            system_dark,
+            primary,
+            contrast,
+            |target| {
+                if has_snippets {
+                    apply_colors(target, snippets);
+                }
+            },
+        );
+        setting_theme
+    }
+}
+
 #[cfg(test)]
 pub fn validate(theme: &VaultTheme) -> milly_theme::ThemeValidation {
     theme.validate(&bases())
@@ -109,15 +193,7 @@ pub fn installed(scope: Option<&Path>) -> Vec<String> {
 
 /// Apply this custom theme with the selected contrast profile.
 pub fn apply_with_contrast(theme: &VaultTheme, accent: &str, contrast: &str) {
-    let primary = theme.colors.bg_accent.as_deref().unwrap_or(accent);
-    theme::apply_custom_with_contrast(theme.dark(), primary, contrast, |target| {
-        for (name, value) in theme.colors.entries() {
-            if let Some(color) = parse(value) {
-                set_color(target, name, color);
-            }
-        }
-        derive_colors(target);
-    });
+    apply_theme(Some(theme), "", false, accent, contrast, &Colors::default());
 }
 
 fn mix(a: Color, b: Color, share: f32) -> Color {
@@ -326,6 +402,52 @@ mod tests {
             vec!["gruvbox-dark".to_owned(), "Obsidian Default".to_owned()]
         );
         assert!(installed(None).is_empty());
+    }
+
+    #[test]
+    fn snippets_layer_over_builtin_and_custom_themes() {
+        let _lock = theme::test_lock();
+        let before = theme::is_dark();
+        let mut colors = Colors::default();
+        colors.bg_canvas = Some("#102030".into());
+        colors.editor_bg = Some("#102030".into());
+        colors.text_link = Some("#123456".into());
+        let night = apply_theme(
+            None,
+            "light",
+            false,
+            "#1471eb",
+            "standard",
+            &colors,
+        );
+        assert_eq!(night, "light");
+        assert_eq!(
+            theme::current().bg_canvas.to_rgba8().to_u8_array()[..3],
+            [0x10, 0x20, 0x30]
+        );
+
+        let custom = VaultTheme {
+            mode: ThemeMode::Dark,
+            colors: Colors {
+                bg_canvas: Some("#000000".into()),
+                text_link: Some("#ffffff".into()),
+                ..Colors::default()
+            },
+        };
+        let night = apply_theme(
+            Some(&custom),
+            "light",
+            false,
+            "#1471eb",
+            "standard",
+            &colors,
+        );
+        assert_eq!(night, "dark", "the custom dark mode wins over the setting");
+        let resolved = theme::current();
+        assert_eq!(resolved.bg_canvas.to_rgba8().to_u8_array()[..3], [0x10, 0x20, 0x30]);
+        assert_eq!(resolved.editor_bg.to_rgba8().to_u8_array()[..3], [0x10, 0x20, 0x30]);
+        assert_eq!(resolved.text_link.to_rgba8().to_u8_array()[..3], [0x12, 0x34, 0x56]);
+        theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
     }
 
     #[test]

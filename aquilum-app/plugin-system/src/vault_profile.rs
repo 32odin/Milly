@@ -40,6 +40,10 @@ pub struct Appearance {
     /// `#rrggbb`. `None` keeps the app setting.
     #[serde(default)]
     pub accent: Option<String>,
+    /// Selected CSS snippet names (`.milly/snippets/<name>.css` or read-only
+    /// `.obsidian/snippets/<name>.css`), applied in order after the theme.
+    #[serde(default)]
+    pub snippets: Vec<String>,
 }
 
 /// Built-ins that stay off until a vault explicitly opts in.
@@ -173,6 +177,7 @@ mod tests {
             [appearance]
             theme = "light"
             accent = "#e05a2b"
+            snippets = ["focus", "readable"]
 
             [plugins]
             enabled = ["milly.bases", "milly.dataview"]
@@ -181,6 +186,7 @@ mod tests {
         );
         assert_eq!(profile.appearance.theme.as_deref(), Some("light"));
         assert_eq!(profile.appearance.accent.as_deref(), Some("#e05a2b"));
+        assert_eq!(profile.appearance.snippets, ["focus", "readable"]);
         assert!(profile.plugins.allows("milly.bases"));
         assert!(!profile.plugins.allows("milly.hello"));
         assert!(!profile.plugins.allows("milly.speech"));

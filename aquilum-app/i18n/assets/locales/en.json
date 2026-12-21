@@ -428,6 +428,8 @@
       "contrastHint": "High contrast strengthens text, icons and borders for bright rooms or low-vision setups",
       "contrastStandard": "Standard",
       "contrastHigh": "High contrast",
+      "snippets": "CSS snippets",
+      "snippetsHint": "Maps only supported Obsidian color variables from the vault snippet file; selectors, @import and url() are ignored",
       "panelTabs": "Right sidebar tabs",
     "exportTheme": "Starter theme",
       "exportThemeHint": "Writes {{path}} from the current light/dark palette with all supported colors filled in",

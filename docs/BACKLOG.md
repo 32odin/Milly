@@ -709,9 +709,12 @@ first-party.
   сделаны диагностика дублирующихся имён (`diagnostics.panel`,
   `milly-extras` `1dc86a3`), диагностика wikilinks активной заметки
   (`wikilinks`/`linkcheck` в `diagnostics.panel` `0.2.0`, `milly-extras`
-  `a00c044`: unresolved-фильтр, счётчики, `xN` и `open:`-хиты) и новые
-  пресеты `journal`/`study`/`project`; CSS-сниппеты пока не реализованы. Из оставшегося плана: E3-E9 и CSS-сниппеты
-  E13; E1, E12 и остальные части E2/E10/E11/E13 закрыты.
+  `a00c044`: unresolved-фильтр, счётчики, `xN` и `open:`-хиты), новые
+  пресеты `journal`/`study`/`project` и CSS-сниппеты с ограниченной
+  областью (`.milly/snippets/*.css` и read-only `.obsidian/snippets/*.css`,
+  только поддерживаемые цветовые переменные, переключатели в
+  Settings -> Appearance, `appearance.snippets` в `vault.toml`, live-reload).
+  Из оставшегося плана: E3-E9; E1, E12 и E13 (включая CSS-сниппеты) закрыты.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,
   HTML/JS-блоки, Jupyter, E14 — см. §18.6 роадмапа.

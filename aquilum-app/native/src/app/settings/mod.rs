@@ -118,6 +118,7 @@ impl App {
         let large = self.workspace.core.sync.large().into_iter();
         let sync_large = large.filter(|large| workspace.as_deref().is_some_and(|root| root.join(&large.path).exists())).collect();
         let vault_themes = crate::vault_theme::installed(workspace.as_deref());
+        let vault_snippets = crate::vault_theme::installed_snippets(workspace.as_deref());
         Context {
             workspace,
             scale: self.interface.scale(),
@@ -125,6 +126,8 @@ impl App {
             vault_accent: self.vault_profile.appearance.accent.clone(),
             vault_themes,
             vault_theme: self.vault_profile.appearance.theme.clone(),
+            vault_snippets,
+            vault_snippet_selection: self.vault_profile.appearance.snippets.clone(),
             shortcut_capture: self.shortcut_capture.clone(),
             shortcut_pending: self
                 .shortcut_pending
