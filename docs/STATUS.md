@@ -6,6 +6,23 @@
 
 ## Where we are
 
+- **S3 complete - MCP local action journal and confirmations (21.12.2026):**
+  every MCP tool call is recorded in `mcp-journal.json` under the app data
+  directory (tool, workspace context, affected files, time, status/error;
+  newest first, capped at 200, atomic and restart-safe). Settings -> MCP
+  shows the journal with status tags and a **Clear journal** action, plus the
+  **Ask before changes** switch (`mcp.confirmWrites`, default on). Dangerous
+  tools (create/update/rename/move/delete notes, frontmatter, history restore/
+  name, trash restore/empty) create a pending entry, emit
+  `CoreEvent::McpConfirmation` and wait for an explicit approve/deny dialog;
+  denying, timing out or having no interactive host leaves the vault untouched
+  and records the refusal. Headless callers are denied rather than writing
+  silently, `mcp.allowWrite` still gates all writes, and approved edits keep
+  external changes made during the wait via the existing gate retry path.
+  Covered by `mcp::tests` and journal unit tests in `aquilum-core`,
+  `ui::settings::schema` and `app::tests::mcp` in `aquilum-native`; `ui::lint`,
+  `milly-i18n` and all `aquilum-health` checks pass. Next is S4 (safe plugin
+  mode).
 - **S2 complete - unlinked mentions in Backlinks (21.12.2026):** Backlinks now
   shows linked mentions first and an **Unlinked mentions** section for notes
   whose title or frontmatter aliases appear without `[[...]]`; code, math,

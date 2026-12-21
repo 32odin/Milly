@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use aquilum_core::mcp::McpStatus;
+use aquilum_core::mcp::{McpJournalEntry, McpStatus};
 use aquilum_core::settings::models::{AppConfig, SyncSettings};
 use aquilum_core::sync::{Cloud, Large, Size, SyncStatus};
 use super::Section;
@@ -149,6 +149,8 @@ pub struct Context {
     /// Binding key currently waiting for a new chord in Settings -> Shortcuts.
     pub shortcut_capture: Option<String>,
     pub mcp: Option<McpStatus>,
+    /// Recent local MCP actions, newest first.
+    pub mcp_journal: Vec<McpJournalEntry>,
     pub copied: Option<usize>,
     pub trash_page: usize,
     pub autostart: Option<bool>,
@@ -181,7 +183,7 @@ pub struct Context {
 impl Context {
     #[cfg(test)]
     pub fn new(scale: f64) -> Self {
-        Context { workspace: None, scale, home_page: String::new(), vault_accent: None, vault_themes: Vec::new(), vault_theme: None, shortcut_capture: None, mcp: None, copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
+        Context { workspace: None, scale, home_page: String::new(), vault_accent: None, vault_themes: Vec::new(), vault_theme: None, shortcut_capture: None, mcp: None, mcp_journal: Vec::new(), copied: None, trash_page: 0, autostart: None, update: None, clouds: Cloud::ALL.iter().map(|&cloud| CloudState { cloud, status: SyncStatus::Off(None), due: None, last: None, backup: false }).collect(), vault_sync: None, sync_large: Vec::new(), sync_size: Size::default(), dictation: None, catalog: CatalogState::default(), github: GithubState::default(), github_repo: String::new(), plugin_settings: Vec::new(), installed_plugins: Vec::new(), plugin_page: None, plugin_scope: PluginScope::default(), plugin_tab: PluginTab::Available, plugin_query: String::new(), secret_names: Vec::new(), secrets_warning: None }
     }
 }
 
@@ -203,6 +205,7 @@ pub enum Action {
     CreateTemplates,
     ExportTheme,
     NewToken,
+    McpJournalClear,
     Copy(usize, String),
     OpenUrl(String),
     AppSettings(String),
@@ -257,6 +260,7 @@ pub enum ConfirmKind {
     Rollback { id: String, version: String },
     ClearCache,
     GithubUpdateConfirm { id: String },
+    McpConfirmation { id: u64 },
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -38,8 +38,11 @@ impl App {
             };
             crate::ui::dialog::close(root, confirm.layer);
             root.focus_on(Some(dialog.layer));
-            if answer == DialogAnswer::Confirm {
-                match kind {
+            match kind {
+                crate::ui::settings::schema::ConfirmKind::McpConfirmation { id } => {
+                    self.workspace.core.mcp.answer_confirmation(id, answer == DialogAnswer::Confirm);
+                }
+                kind if answer == DialogAnswer::Confirm => match kind {
                     crate::ui::settings::schema::ConfirmKind::Wipe(wipe) => {
                         self.wipe(root, wipe);
                         effect = Effect::Content;
@@ -53,7 +56,9 @@ impl App {
                     crate::ui::settings::schema::ConfirmKind::GithubUpdateConfirm { .. } => {
                         effect = self.install_github();
                     }
-                }
+                    crate::ui::settings::schema::ConfirmKind::McpConfirmation { .. } => {}
+                },
+                _ => {}
             }
             return self.keep(dialog, menu, effect, root);
         }

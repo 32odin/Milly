@@ -127,6 +127,7 @@ impl App {
             vault_theme: self.vault_profile.appearance.theme.clone(),
             shortcut_capture: self.shortcut_capture.clone(),
             mcp: Some(self.workspace.core.mcp.status()),
+            mcp_journal: self.workspace.core.mcp.journal(),
             copied,
             trash_page,
             autostart: crate::autostart::available().then(crate::autostart::enabled),

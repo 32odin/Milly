@@ -236,6 +236,17 @@ widgets.
   trailing `IconButton` using `icons::LINK` and `backlinks.convertMention`;
   activating it opens the source and replaces the occurrence with `[[Title]]`
   or `[[Title|matched]]` as one undoable editor edit.
+- **MCP confirmations and journal:** dangerous MCP tool calls surface through
+  `ConfirmDialog::danger` (standalone popup, or the Settings dialog's own
+  confirm layer when Settings is open) with the tool name, affected files and
+  workspace; cancelling, Esc or the backdrop denies the call. Settings -> MCP
+  adds **Ask before changes** (`mcp.confirmWrites`) and an **Action journal**
+  block: one read-only `Row` per recent call (monospace-free tool name as
+  label, `time · workspace · files · error` description) with a `Row.tag`
+  status chip (`Tone::Success` for ok, `Tone::Secondary` for pending,
+  `Tone::Danger` for failed/denied) and a **Clear journal** button. Empty
+  journals use a `Control::Note` row and `settings.mcp.journalEmpty`; all
+  copy lives in the locale files.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

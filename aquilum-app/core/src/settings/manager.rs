@@ -118,6 +118,7 @@ mod tests {
 
         assert_eq!(config.mcp.token, "secret");
         assert_eq!(config.mcp.port, 8787);
+        assert!(config.mcp.confirm_writes, "confirmations are on by default for old profiles too");
         assert_eq!(config.editor.font.font_family, "iA Writer Quattro");
         assert!(config.analysis.enable_bm25f);
         assert!(config.ui.animations);

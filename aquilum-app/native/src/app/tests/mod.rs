@@ -17,6 +17,7 @@ mod graph;
 mod graph_reset;
 mod harness;
 mod keys;
+mod mcp;
 mod menu_keys;
 #[cfg(feature = "memory-probe")]
 mod memory;

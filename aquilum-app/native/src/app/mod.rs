@@ -314,4 +314,6 @@ pub struct App {
     pub save_error_ids: Option<crate::ui::note::SaveErrorIds>,
     pending_reveal: Option<(PathBuf, tabs::open::Reveal)>,
     pub(in crate::app) pending_mention: Option<crate::links::MentionEdit>,
+    /// Dangerous MCP calls waiting for the user's answer.
+    mcp_confirmations: std::collections::VecDeque<aquilum_core::mcp::McpConfirmationRequest>,
 }

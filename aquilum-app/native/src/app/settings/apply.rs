@@ -296,6 +296,11 @@ impl App {
                 Effect::Content
             }
             Action::NewToken => self.apply(Setter::Config(|c, _| c.mcp.token = schema::new_token()), Value::Bool(true)),
+            Action::McpJournalClear => {
+                self.workspace.core.mcp.clear_journal();
+                self.workspace.core.emit(aquilum_core::CoreEvent::McpJournalChanged);
+                Effect::Content
+            }
             Action::Copy(index, code) => {
                 if crate::clipboard::copy(code) {
                     dialog.copied = Some(index);

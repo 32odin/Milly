@@ -9,8 +9,27 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   the refreshed FigCraft design kit are committed and pushed to `origin/main`;
   the working tree is clean. Final gates are green: full workspace tests,
   `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
-  ok`) and visual regression 86/86. Next slice: **S3 - MCP local action journal
-  and confirmations**.
+  ok`) and visual regression 86/86. Next slice: **S4 - Safe plugin mode**.
+- S3 complete - MCP local action journal and confirmations (21.12.2026): every
+  MCP tool call is written to `mcp-journal.json` in the app data directory
+  (newest first, capped at 200, atomic writes) with tool name, workspace
+  context, affected files, time and outcome; the journal survives a restart
+  and is listed in Settings -> MCP with status tags and a **Clear journal**
+  button. Dangerous calls (`create_note`, `update_note`, `rename_note`,
+  `move_note`, `delete_note`, `set_frontmatter`, `restore_version`,
+  `name_version`, `restore_note`, `empty_trash`) wait on an explicit
+  approve/deny confirmation dialog (also inside open Settings) before touching
+  the vault; headless or non-interactive callers are denied, timeouts cancel
+  the call, and an external edit made while approval is pending is preserved
+  by the hash-checked merge-safe edit path. `mcp.confirmWrites` defaults to
+  true and can be switched off explicitly; `mcp.allowWrite` still gates all
+  writes. Tests: `aquilum-core` `mcp::` 72 (new journal/confirmation/merge-safe/
+  persistence tests), `aquilum-core` `settings::manager` 10,
+  `aquilum-native` `ui::settings::schema::tests` 40, `app::tests::dialogs::settings`
+  24, `app::tests::mcp` 1, `ui::lint` 4, `milly-i18n` 2 and full
+  `aquilum-health` (architecture, crutches, dead code, dependencies,
+  duplicates, secrets) pass. No visual references changed (journal and
+  confirmation rows appear only when present).
 - S2 complete - unlinked mentions in Backlinks (21.12.2026): the existing
   Backlinks panel now lists notes containing the current note's title or
   frontmatter aliases without `[[...]]`, with a dedicated **Unlinked mentions**

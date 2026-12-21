@@ -555,7 +555,26 @@
       "copy": "Copy",
       "claudeHint": "Run the command in a terminal",
       "codexHint": "Add to ~/.codex/config.toml",
-      "geminiHint": "Add to ~/.gemini/settings.json"
+      "geminiHint": "Add to ~/.gemini/settings.json",
+      "confirmWrites": "Ask before changes",
+      "confirmWritesHint": "Show a confirmation in Milly before an agent creates, edits, moves or deletes notes",
+      "confirmTitle": "Confirm MCP action",
+      "confirmDescription": "The AI agent wants to run {{tool}}.\nFiles: {{files}}\nWorkspace: {{workspace}}",
+      "confirmAllow": "Allow",
+      "journal": "Action journal",
+      "journalEmpty": "No MCP actions yet",
+      "journalLocal": "Stored locally",
+      "journalEntries": "Entries: {{count}}",
+      "journalMore": "Showing the latest {{shown}} of {{total}}",
+      "journalClear": "Clear journal",
+      "noContext": "No workspace",
+      "noFiles": "No files",
+      "journalStatus": {
+        "pending": "Waiting",
+        "ok": "Done",
+        "failed": "Failed",
+        "denied": "Declined"
+      }
     },
     "plugins": {
       "section": "Catalog and sources",

@@ -363,6 +363,8 @@ pub struct McpSettings {
     pub port: u16,
     pub token: String,
     pub allow_write: bool,
+    /// Ask the app user before an agent creates, edits, moves or deletes notes.
+    pub confirm_writes: bool,
     pub apps: bool,
 }
 
@@ -373,6 +375,7 @@ impl Default for McpSettings {
             port: 8787,
             token: String::new(),
             allow_write: true,
+            confirm_writes: true,
             apps: false,
         }
     }

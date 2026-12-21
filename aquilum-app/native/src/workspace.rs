@@ -85,6 +85,10 @@ impl EventHub {
 }
 
 impl EventSink for EventHub {
+    fn interactive(&self) -> bool {
+        !self.subscribers.lock().unwrap_or_else(|error| error.into_inner()).is_empty()
+    }
+
     fn emit(&self, event: CoreEvent) {
         let mut subscribers = self.subscribers.lock().unwrap_or_else(|error| error.into_inner());
         if subscribers.is_empty() {

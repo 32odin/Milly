@@ -15,6 +15,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   Cyrillic case-insensitive whole-word matching). Clicking a row opens the
   source at the mention; **Convert to link** opens the source and replaces the
   occurrence with `[[Title]]` or `[[Title|matched]]` as one undoable edit.
+- MCP local action journal and confirmations: every tool call is journaled in
+  `mcp-journal.json` (tool, workspace context, affected files, time, outcome)
+  and survives restarts; Settings -> MCP lists recent entries with status tags,
+  a **Clear journal** button and an **Ask before changes** switch
+  (`mcp.confirmWrites`, on by default). Dangerous calls (note writes, moves,
+  deletes, frontmatter and history/trash changes) wait for an explicit
+  approve/deny dialog before touching the vault; denying, timing out or a
+  missing interactive host leaves files unchanged, while confirmed edits keep
+  concurrent external changes through the existing merge-safe gate.
 
 ## [0.5.2] - 2026-12-20
 

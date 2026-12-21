@@ -32,6 +32,7 @@ fn vaults() -> Vaults {
     }
     let mut config = core.settings.get_config();
     config.mcp.allow_write = true;
+    config.mcp.confirm_writes = false;
     core.settings.update_config(config).unwrap();
     write(&from, "Созвон.md", "Итоги\n\n![[кадр.png]]\n\n![схема](Files/схема.png)\n\n[[Ретро]] и [[Общая]]\n");
     write(&from, "Ретро.md", "[[Созвон]]\n");

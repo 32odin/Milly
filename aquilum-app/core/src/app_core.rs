@@ -3,7 +3,7 @@ use crate::files::watcher::{WatchBatch, WatchScope, WatchSink, WorkspaceWatcher}
 use crate::history::HistoryService;
 use crate::mcp::active::ActiveNote;
 use crate::mcp::bridge::Navigation;
-use crate::mcp::{McpServer, McpStatus};
+use crate::mcp::{McpConfirmationRequest, McpServer, McpStatus};
 use crate::search::paths::{cache_key, canonical_path, root_of};
 use crate::search::{IndexNotifier, SearchService};
 use crate::settings::SettingsManager;
@@ -28,6 +28,8 @@ pub enum CoreEvent {
     LinksChanged,
     Navigate(Navigation),
     SyncChanged,
+    McpConfirmation(McpConfirmationRequest),
+    McpJournalChanged,
     Settle(std::sync::mpsc::SyncSender<()>),
 }
 
@@ -35,6 +37,12 @@ pub enum CoreEvent {
 /// synchronously: events are sent from the core's own threads, sometimes while it holds locks.
 pub trait EventSink: Send + Sync {
     fn emit(&self, event: CoreEvent);
+
+    /// Whether a UI host is listening and can answer interactive requests such
+    /// as confirming a dangerous MCP action. Headless sinks keep this false.
+    fn interactive(&self) -> bool {
+        false
+    }
 }
 
 impl<F: Fn(CoreEvent) + Send + Sync> EventSink for F {
@@ -88,7 +96,7 @@ impl Core {
                 wikixiv: WikixivService::new(),
                 watcher: WorkspaceWatcher::new(watch_sink),
                 active_note: ActiveNote::default(),
-                mcp: McpServer::new(),
+                mcp: McpServer::new(app_data_dir),
                 sync: Clouds::new(app_data_dir),
                 events,
             }
@@ -99,6 +107,11 @@ impl Core {
 
     pub fn emit(&self, event: CoreEvent) {
         self.events.emit(event);
+    }
+
+    /// True when an attached UI host can answer MCP confirmation requests.
+    pub fn interactive(&self) -> bool {
+        self.events.interactive()
     }
 
     pub(crate) fn synced(&self, paths: Vec<std::path::PathBuf>) {

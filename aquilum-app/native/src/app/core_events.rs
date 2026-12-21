@@ -46,9 +46,13 @@ impl App {
         let mut edited: Vec<PathBuf> = Vec::new();
         let mut rescan = false;
         let mut navigations = Vec::new();
+        let mut mcp_confirmations = Vec::new();
+        let mut mcp_journal_changed = false;
         for event in self.workspace.drain_events() {
             match event {
                 CoreEvent::Navigate(navigation) => navigations.push(navigation),
+                CoreEvent::McpConfirmation(request) => mcp_confirmations.push(request),
+                CoreEvent::McpJournalChanged => mcp_journal_changed = true,
                 CoreEvent::SyncChanged => {
                     self.refresh_section(root, crate::ui::settings::schema::Section::Sync);
                     crate::system::show_sync(&self.workspace.core.sync);
@@ -109,6 +113,15 @@ impl App {
                 }
             }
         }
+        for request in mcp_confirmations {
+            if !self.mcp_confirmations.iter().any(|pending| pending.id == request.id) {
+                self.mcp_confirmations.push_back(request);
+            }
+        }
+        if mcp_journal_changed {
+            self.refresh_section(root, crate::ui::settings::schema::Section::Mcp);
+        }
+        self.present_mcp_confirmation(root);
         if settings_file_changed {
             self.reload_plugin_settings_if_changed(root);
         }
@@ -184,4 +197,58 @@ impl App {
         self.sync_notices(root);
         title
     }
+
+    /// Show the next dangerous MCP call for approval once the current popup
+    /// allows it: either as a standalone danger confirmation or inside the
+    /// already open Settings dialog.
+    pub(in crate::app) fn present_mcp_confirmation(&mut self, root: &mut RenderRoot) {
+        let Some(request) = self.mcp_confirmations.front().cloned() else { return };
+        let settings_ready = matches!(&self.popup, Some(Popup::Settings { dialog, .. }) if dialog.confirm.is_none());
+        let free = self.popup.is_none();
+        if !settings_ready && !free {
+            return;
+        }
+        self.mcp_confirmations.pop_front();
+        let title = t("settings.mcp.confirmTitle");
+        let description = mcp_confirmation_description(&request);
+        let cancel = t("common.cancel");
+        let allow = t("settings.mcp.confirmAllow");
+        if free {
+            self.ask_danger(
+                root,
+                super::confirm::Confirmed::McpConfirmation(request.id),
+                &title,
+                &description,
+                &cancel,
+                &allow,
+            );
+        } else {
+            let (layer, confirm) = crate::ui::dialog::ConfirmDialog::danger(&title, &description, &cancel, &allow);
+            root.add_layer(layer, Point::ORIGIN);
+            root.focus_on(Some(confirm.layer));
+            if let Some(Popup::Settings { dialog, .. }) = &mut self.popup {
+                dialog.confirm = Some((
+                    confirm,
+                    crate::ui::settings::schema::ConfirmKind::McpConfirmation { id: request.id },
+                ));
+            }
+        }
+    }
+}
+
+fn mcp_confirmation_description(request: &aquilum_core::mcp::McpConfirmationRequest) -> String {
+    let files = if request.files.is_empty() {
+        t("settings.mcp.noFiles")
+    } else {
+        request.files.join(", ")
+    };
+    let context = if request.context.trim().is_empty() {
+        t("settings.mcp.noContext")
+    } else {
+        request.context.clone()
+    };
+    crate::i18n::t_with(
+        "settings.mcp.confirmDescription",
+        &[("tool", &request.tool), ("files", &files), ("workspace", &context)],
+    )
 }

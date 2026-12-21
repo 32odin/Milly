@@ -533,6 +533,65 @@ fn bm25f_and_tunable_settings_explain_their_meaning() {
 }
 
 #[test]
+fn mcp_settings_expose_confirmations_and_the_local_journal() {
+    use aquilum_core::mcp::{McpJournalEntry, McpJournalStatus};
+
+    let _lock = crate::i18n::locked("en");
+    let mut config = AppConfig::default();
+    assert!(config.mcp.confirm_writes, "confirmations are on by default");
+    let ctx = Context::new(1.0);
+    let rows: Vec<Row> = blocks(Section::Mcp, &config, &ctx).into_iter().flat_map(|block| block.rows).collect();
+    let confirm = rows.iter().find(|row| row.label == t("settings.mcp.confirmWrites")).expect("confirmation switch");
+    assert_eq!(confirm.control, Control::Switch(true));
+    let Some(Setter::Config(set)) = confirm.setter else { panic!("confirmation switch has no setter") };
+    set(&mut config, &Value::Bool(false));
+    assert!(!config.mcp.confirm_writes);
+
+    let journal_block = |ctx: &Context| {
+        blocks(Section::Mcp, &config, ctx)
+            .into_iter()
+            .find(|block| block.title == t("settings.mcp.journal"))
+            .expect("journal block")
+    };
+    let empty = journal_block(&Context::new(1.0));
+    assert!(empty.rows.iter().any(|row| row.label == t("settings.mcp.journalEmpty")));
+
+    let mut ctx = Context::new(1.0);
+    ctx.mcp_journal = vec![
+        McpJournalEntry {
+            id: 2,
+            tool: "create_note".into(),
+            context: "D:/vault".into(),
+            files: vec!["New.md".into()],
+            at_ms: 1_700_000_000_000,
+            status: McpJournalStatus::Denied,
+            error: Some("declined".into()),
+        },
+        McpJournalEntry {
+            id: 1,
+            tool: "list_notes".into(),
+            context: "D:/vault".into(),
+            files: Vec::new(),
+            at_ms: 1_700_000_000_000,
+            status: McpJournalStatus::Ok,
+            error: None,
+        },
+    ];
+    let filled = journal_block(&ctx);
+    assert_eq!(filled.rows[0].label, "create_note");
+    let denied = t("settings.mcp.journalStatus.denied");
+    assert_eq!(filled.rows[0].tag.as_ref().map(|(tag, tone)| (tag == &denied, *tone)), Some((true, Tone::Danger)));
+    let description = filled.rows[0].description.as_deref().unwrap_or_default();
+    assert!(description.contains("D:/vault") && description.contains("New.md") && description.contains("declined"), "{description}");
+    assert_eq!(filled.rows[1].label, "list_notes");
+    assert_eq!(filled.rows[1].tag.as_ref().map(|(_, tone)| *tone), Some(Tone::Success));
+    assert!(
+        filled.rows.iter().any(|row| matches!(&row.control, Control::Buttons(buttons) if buttons.iter().any(|button| button.action == Action::McpJournalClear))),
+        "journal has a clear action"
+    );
+}
+
+#[test]
 fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25f() {
     let _lock = crate::i18n::locked("ru");
     let config = AppConfig::default();

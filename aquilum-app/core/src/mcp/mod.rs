@@ -1,19 +1,28 @@
 pub mod active;
 pub mod bridge;
+mod journal;
 mod protocol;
 mod server;
 mod stdio;
+#[cfg(test)]
+mod tests;
 mod tools;
 mod vault;
 
+pub use journal::{
+    McpConfirmationRequest, McpJournalEntry, McpJournalStatus, CONFIRMATION_TIMEOUT,
+    JOURNAL_LIMIT,
+};
 pub use stdio::run_stdio_bridge;
 pub use tools::{call as invoke, definitions as tool_definitions};
 
+use crate::app_core::{Core, CoreEvent};
 use crate::settings::models::McpSettings;
+use journal::{ConfirmationOutcome, Confirmations, McpJournal};
 use serde::Serialize;
 use server::RunningServer;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
-use crate::app_core::Core;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,12 +59,16 @@ impl ServerState {
 
 pub struct McpServer {
     state: Mutex<ServerState>,
+    journal: McpJournal,
+    confirmations: Confirmations,
 }
 
 impl McpServer {
-    pub fn new() -> Self {
+    pub fn new(app_data_dir: &Path) -> Self {
         Self {
             state: Mutex::new(ServerState::default()),
+            journal: McpJournal::open(app_data_dir),
+            confirmations: Confirmations::new(),
         }
     }
 
@@ -66,6 +79,7 @@ impl McpServer {
         let reconfigured = state.port != settings.port || state.token != token;
 
         if state.running.is_some() && (!wanted || reconfigured) {
+            self.confirmations.cancel_all();
             if let Some(running) = state.running.take() {
                 running.stop();
             }
@@ -108,7 +122,58 @@ impl McpServer {
             .status()
     }
 
+    /// Recent MCP actions, newest first.
+    pub fn journal(&self) -> Vec<McpJournalEntry> {
+        self.journal.entries()
+    }
+
+    pub fn clear_journal(&self) {
+        self.journal.clear();
+    }
+
+    /// Approve or deny a pending dangerous tool call. Returns false when the
+    /// request already timed out, was answered, or was cancelled.
+    pub fn answer_confirmation(&self, id: u64, approved: bool) -> bool {
+        self.confirmations.answer(id, approved)
+    }
+
+    pub(crate) fn record_journal(
+        &self,
+        tool: &str,
+        context: &str,
+        files: Vec<String>,
+        status: McpJournalStatus,
+        error: Option<String>,
+    ) -> (u64, i64) {
+        let entry = self.journal.record(tool, context, files, status, error);
+        (entry.id, entry.at_ms)
+    }
+
+    pub(crate) fn finish_journal(
+        &self,
+        id: u64,
+        status: McpJournalStatus,
+        files: Vec<String>,
+        error: Option<String>,
+    ) {
+        self.journal.finish(id, status, files, error);
+    }
+
+    pub(crate) fn ask_confirmation(
+        &self,
+        core: &Core,
+        request: McpConfirmationRequest,
+    ) -> ConfirmationOutcome {
+        if !core.interactive() {
+            return ConfirmationOutcome::Unavailable;
+        }
+        self.confirmations.wait(request, |request| {
+            core.emit(CoreEvent::McpConfirmation(request));
+        })
+    }
+
     pub fn shutdown(&self) {
+        self.confirmations.cancel_all();
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(running) = state.running.take() {
             running.stop();

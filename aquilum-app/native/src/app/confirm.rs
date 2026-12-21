@@ -17,6 +17,7 @@ pub(in crate::app) enum Confirmed {
     ExportHtml,
     ExportDocx,
     TransferFailed(PathBuf, crate::transfer::TransferMode),
+    McpConfirmation(u64),
 }
 
 impl App {
@@ -34,8 +35,12 @@ impl App {
 
     fn apply_dialog_answer(&mut self, root: &mut RenderRoot, layer: WidgetId, answer: DialogAnswer, then: Confirmed) {
         crate::ui::dialog::close(root, layer);
-        if answer == DialogAnswer::Confirm {
-            self.finish_dialog(root, then);
+        match then {
+            Confirmed::McpConfirmation(id) => {
+                self.workspace.core.mcp.answer_confirmation(id, answer == DialogAnswer::Confirm);
+            }
+            other if answer == DialogAnswer::Confirm => self.finish_dialog(root, other),
+            _ => {}
         }
     }
 
@@ -69,6 +74,9 @@ impl App {
             Confirmed::ExportHtml => self.export_html(root),
             Confirmed::ExportDocx => self.export_docx(root),
             Confirmed::TransferFailed(note, mode) => self.transfer_to_vault(note, mode),
+            Confirmed::McpConfirmation(id) => {
+                self.workspace.core.mcp.answer_confirmation(id, true);
+            }
         }
     }
 

@@ -46,8 +46,80 @@ pub fn definitions() -> Vec<Value> {
     all
 }
 
+/// Tools that modify notes, metadata, history or trash. They are journaled
+/// with a pending entry and require an explicit user confirmation unless the
+/// confirmation switch is disabled in Settings -> MCP.
+fn is_dangerous(name: &str) -> bool {
+    matches!(
+        name,
+        "create_note"
+            | "update_note"
+            | "rename_note"
+            | "move_note"
+            | "delete_note"
+            | "set_frontmatter"
+            | "restore_version"
+            | "name_version"
+            | "restore_note"
+            | "empty_trash"
+    )
+}
+
 pub fn call(core: &Core, name: &str, arguments: &Value) -> Result<Value, String> {
     core.settle();
+    let planned_context = call_context(core, arguments);
+    let planned_files = planned_files(arguments);
+    let dangerous = is_dangerous(name);
+    let settings = core.settings.get_config().mcp;
+    let mut pending = None;
+    if dangerous && settings.allow_write && settings.confirm_writes {
+        let (id, at_ms) = core.mcp.record_journal(
+            name,
+            &planned_context,
+            planned_files.clone(),
+            super::McpJournalStatus::Pending,
+            None,
+        );
+        core.emit(crate::app_core::CoreEvent::McpJournalChanged);
+        let request = super::McpConfirmationRequest {
+            id,
+            tool: name.to_owned(),
+            context: planned_context.clone(),
+            files: planned_files.clone(),
+            at_ms,
+        };
+        match core.mcp.ask_confirmation(core, request) {
+            super::journal::ConfirmationOutcome::Approved => pending = Some(id),
+            outcome => {
+                let error = confirmation_error(outcome);
+                core.mcp.finish_journal(
+                    id,
+                    super::McpJournalStatus::Denied,
+                    planned_files,
+                    Some(error.clone()),
+                );
+                core.emit(crate::app_core::CoreEvent::McpJournalChanged);
+                return Err(error);
+            }
+        }
+    }
+    let result = dispatch(core, name, arguments);
+    let files = affected_files(dangerous, planned_files, &result);
+    let context = result_context(&result, &planned_context);
+    let (status, error) = match &result {
+        Ok(_) => (super::McpJournalStatus::Ok, None),
+        Err(error) => (super::McpJournalStatus::Failed, Some(error.clone())),
+    };
+    if let Some(id) = pending {
+        core.mcp.finish_journal(id, status, files, error);
+    } else {
+        let _ = core.mcp.record_journal(name, &context, files, status, error);
+    }
+    core.emit(crate::app_core::CoreEvent::McpJournalChanged);
+    result
+}
+
+fn dispatch(core: &Core, name: &str, arguments: &Value) -> Result<Value, String> {
     search::call(core, name, arguments)
         .or_else(|| notes::call(core, name, arguments))
         .or_else(|| frontmatter::call(core, name, arguments))
@@ -56,6 +128,145 @@ pub fn call(core: &Core, name: &str, arguments: &Value) -> Result<Value, String>
         .or_else(|| workspace::call(core, name, arguments))
         .or_else(|| sync::call(core, name, arguments))
         .unwrap_or_else(|| Err(format!("Неизвестный инструмент: {name}")))
+}
+
+fn confirmation_error(outcome: super::journal::ConfirmationOutcome) -> String {
+    match outcome {
+        super::journal::ConfirmationOutcome::Denied => {
+            "Действие MCP отклонено пользователем".to_owned()
+        }
+        super::journal::ConfirmationOutcome::TimedOut => {
+            "Подтверждение действия MCP не получено — действие отменено".to_owned()
+        }
+        super::journal::ConfirmationOutcome::Unavailable => {
+            "Подтверждение действия MCP недоступно: окно Milly не отвечает".to_owned()
+        }
+        super::journal::ConfirmationOutcome::Approved => {
+            "Подтверждение действия MCP не получено".to_owned()
+        }
+    }
+}
+
+fn call_context(core: &Core, arguments: &Value) -> String {
+    optional_text(arguments, "workspace")
+        .or_else(|| core.search.active_root().map(|root| root.to_string_lossy().into_owned()))
+        .unwrap_or_default()
+}
+
+fn result_context(result: &Result<Value, String>, fallback: &str) -> String {
+    match result {
+        Ok(value) => value
+            .get("workspace")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .unwrap_or_else(|| fallback.to_owned()),
+        Err(_) => fallback.to_owned(),
+    }
+}
+
+fn planned_files(arguments: &Value) -> Vec<String> {
+    let mut files = Vec::new();
+    for key in ["path", "note"] {
+        if let Some(value) = arguments.get(key).and_then(Value::as_str) {
+            push_unique(&mut files, value);
+        }
+    }
+    if let Some(notes) = arguments.get("notes").and_then(Value::as_array) {
+        for item in notes {
+            match item {
+                Value::String(value) => push_unique(&mut files, value),
+                Value::Object(map) => {
+                    for key in ["path", "note"] {
+                        if let Some(value) = map.get(key).and_then(Value::as_str) {
+                            push_unique(&mut files, value);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    files
+}
+
+fn affected_files(
+    dangerous: bool,
+    planned: Vec<String>,
+    result: &Result<Value, String>,
+) -> Vec<String> {
+    let mut files = if dangerous { planned.clone() } else { Vec::new() };
+    if let Ok(value) = result {
+        collect_result_files(value, &mut files);
+    }
+    if files.is_empty() {
+        planned
+    } else {
+        files
+    }
+}
+
+fn collect_result_files(value: &Value, files: &mut Vec<String>) {
+    let Some(object) = value.as_object() else { return };
+    for key in ["path", "note"] {
+        if let Some(path) = object.get(key).and_then(Value::as_str) {
+            push_unique(files, path);
+        }
+    }
+    for key in ["created", "moved", "updatedLinks", "deleted", "trash", "restored"] {
+        if let Some(value) = object.get(key) {
+            collect_named_paths(value, files);
+        }
+    }
+    if let Some(attachments) = object.get("files").and_then(Value::as_object) {
+        for key in ["moved", "copied"] {
+            if let Some(value) = attachments.get(key) {
+                collect_named_paths(value, files);
+            }
+        }
+    }
+    if let Some(notes) = object.get("notes").and_then(Value::as_array) {
+        for item in notes {
+            if let Some(path) = item.get("path").and_then(Value::as_str) {
+                push_unique(files, path);
+            }
+        }
+    }
+    if let Some(failed) = object.get("failed").and_then(Value::as_array) {
+        for item in failed {
+            if let Some(path) = item.get("path").and_then(Value::as_str) {
+                push_unique(files, path);
+            }
+        }
+    }
+}
+
+fn collect_named_paths(value: &Value, files: &mut Vec<String>) {
+    match value {
+        Value::String(path) => push_unique(files, path),
+        Value::Array(items) => {
+            for item in items {
+                collect_named_paths(item, files);
+            }
+        }
+        Value::Object(map) => {
+            if let Some(path) = map.get("path").and_then(Value::as_str) {
+                push_unique(files, path);
+            } else if let Some(from) = map.get("from").and_then(Value::as_str) {
+                push_unique(files, from);
+            }
+            if let Some(to) = map.get("to").and_then(Value::as_str) {
+                push_unique(files, to);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn push_unique(files: &mut Vec<String>, value: &str) {
+    let value = value.trim();
+    if !value.is_empty() && files.len() < 100 && !files.iter().any(|known| known == value) {
+        files.push(value.to_owned());
+    }
 }
 
 pub fn tool(name: &str, description: &str, properties: Value, required: &[&str]) -> Value {
