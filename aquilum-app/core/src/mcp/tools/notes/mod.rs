@@ -68,6 +68,20 @@ pub fn definitions() -> Vec<Value> {
             &["note", "content"],
         ),
         tool(
+            "add_link",
+            "Добавить вики-ссылку [[...]] в заметку: в конец или первым абзацем раздела heading. Остальной текст не меняется; цель передаётся без скобок [[ ]], подпись — отдельным полем label.",
+            json!({
+                "note": note_property(),
+                "target": { "type": "string", "description": "Цель ссылки без скобок, например «Проекты/План» или «Заметка#Раздел»" },
+                "label": { "type": "string", "description": "Подпись после |: [[цель|подпись]]" },
+                "heading": { "type": "string", "description": "Заголовок раздела; если не указан, ссылка добавляется в конец заметки" },
+                "open": { "type": "boolean", "description": "Открыть заметку вкладкой в приложении, по умолчанию да; в другой базе вкладка не открывается" },
+                "versionName": version_name_property(),
+                "workspace": workspace_property(),
+            }),
+            &["note", "target"],
+        ),
+        tool(
             "rename_note",
             "Переименовать заметку с обновлением всех входящих ссылок [[...]].",
             json!({
@@ -138,6 +152,7 @@ pub fn call(
         "read_note" => read_note(core, arguments),
         "create_note" => create_note(core, arguments),
         "update_note" => update_note(core, arguments),
+        "add_link" => add_link(core, arguments),
         "rename_note" => rename_note(core, arguments),
         "move_note" => move_note(core, arguments),
         "delete_note" => delete_note(core, arguments),
@@ -151,6 +166,7 @@ pub fn call(
 
 mod create;
 mod edit;
+mod links;
 mod list;
 mod moves;
 mod read;
@@ -162,6 +178,7 @@ mod transfer_tests;
 
 use create::*;
 use edit::*;
+use links::*;
 use list::*;
 use moves::*;
 use read::*;

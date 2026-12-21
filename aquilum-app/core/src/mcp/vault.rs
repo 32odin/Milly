@@ -90,6 +90,16 @@ impl Vault {
         self.any_path(input)
     }
 
+    /// Resolve an existing vault file by its path (without appending `.md`).
+    pub fn file_path(&self, input: &str) -> Result<PathBuf, String> {
+        let path = self.any_path(input)?;
+        if path.is_file() {
+            Ok(path)
+        } else {
+            Err(format!("Файл не найден: {}", self.relative(&path)))
+        }
+    }
+
     pub fn relative(&self, path: &Path) -> String {
         relative_slash_path(&self.root, path)
     }

@@ -312,3 +312,383 @@ fn the_journal_survives_a_restart_and_can_be_cleared() {
     );
     reopened.shutdown();
 }
+
+#[test]
+fn a_link_is_inserted_under_a_heading_after_confirmation() {
+    let fixture = fixture(true);
+    let note = fixture.vault.join("Связи.md");
+    fs::write(&note, "# Раздел\n\nстарое\n\n## Другой\n\nтекст\n").unwrap();
+    let core = Arc::clone(&fixture.core);
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let arguments = json!({
+        "workspace": workspace,
+        "note": "Связи",
+        "target": "Цель",
+        "label": "подпись",
+        "heading": "Раздел",
+        "open": false,
+    });
+    let call = std::thread::spawn(move || invoke(&core, "add_link", &arguments));
+
+    let request = fixture
+        .host
+        .next_request(Duration::from_secs(5))
+        .expect("confirmation request");
+    assert_eq!(request.tool, "add_link");
+    assert_eq!(request.files, ["Связи"]);
+    assert_eq!(
+        fs::read_to_string(&note).unwrap(),
+        "# Раздел\n\nстарое\n\n## Другой\n\nтекст\n",
+        "the note must not change before approval"
+    );
+    assert!(fixture.core.mcp.answer_confirmation(request.id, true));
+    let result = call.join().unwrap().unwrap();
+    assert_eq!(result["changed"], true);
+    assert_eq!(result["link"], "[[Цель|подпись]]");
+    assert_eq!(
+        fs::read_to_string(&note).unwrap(),
+        "# Раздел\n\n[[Цель|подпись]]\n\nстарое\n\n## Другой\n\nтекст\n"
+    );
+    let entry = fixture.core.mcp.journal().remove(0);
+    assert_eq!(entry.tool, "add_link");
+    assert_eq!(entry.status, McpJournalStatus::Ok);
+    assert!(entry.files.iter().any(|path| path == "Связи.md"));
+}
+
+#[test]
+fn a_link_rejects_brackets_and_can_append_without_a_heading() {
+    let fixture = fixture(true);
+    configure(&fixture.core, &fixture.vault, false);
+    let note = fixture.vault.join("Заметка.md");
+    fs::write(&note, "текст\n").unwrap();
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let error = invoke(
+        &fixture.core,
+        "add_link",
+        &json!({
+            "workspace": workspace,
+            "note": "Заметка",
+            "target": "Цель|плохо",
+            "open": false,
+        }),
+    )
+    .unwrap_err();
+    assert!(error.contains("Недопустимый символ"), "{error}");
+    assert_eq!(fs::read_to_string(&note).unwrap(), "текст\n");
+
+    let result = invoke(
+        &fixture.core,
+        "add_link",
+        &json!({
+            "workspace": workspace,
+            "note": "Заметка",
+            "target": "Цель",
+            "open": false,
+        }),
+    )
+    .unwrap();
+    assert_eq!(result["changed"], true);
+    assert_eq!(fs::read_to_string(&note).unwrap(), "текст\n\n[[Цель]]");
+}
+
+#[test]
+fn canvas_edits_preserve_unknown_fields_and_resolve_file_nodes() {
+    let fixture = fixture(true);
+    configure(&fixture.core, &fixture.vault, false);
+    fs::write(fixture.vault.join("Заметка.md"), "цель\n").unwrap();
+    let canvas = fixture.vault.join("Доска.canvas");
+    fs::write(
+        &canvas,
+        r#"{
+  "meta": {"keep": true},
+  "nodes": [
+    {"id":"a","type":"text","x":10,"y":20,"width":100,"height":50,"text":"A","custom":42},
+    {"id":"b","type":"file","x":200,"y":20,"width":120,"height":80,"file":"Заметка.md","extra":"keep"}
+  ],
+  "edges": [
+    {"id":"e1","fromNode":"a","toNode":"b","customEdge":true}
+  ]
+}"#,
+    )
+    .unwrap();
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+
+    let added = invoke(
+        &fixture.core,
+        "edit_canvas",
+        &json!({
+            "workspace": workspace,
+            "path": "Доска.canvas",
+            "action": "addText",
+            "x": 50, "y": 80, "text": "New", "width": 160, "height": 70,
+        }),
+    )
+    .unwrap();
+    assert_eq!(added["changed"], true);
+    assert_eq!(added["id"], "n1");
+
+    let file = invoke(
+        &fixture.core,
+        "edit_canvas",
+        &json!({
+            "workspace": workspace,
+            "path": "Доска.canvas",
+            "action": "addFile",
+            "file": "Заметка",
+        }),
+    )
+    .unwrap();
+    assert_eq!(file["id"], "n2");
+    let document: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&canvas).unwrap()).unwrap();
+    assert_eq!(document["nodes"][3]["file"], "Заметка.md");
+    assert_eq!(document["nodes"][3]["width"], 240.0);
+    assert_eq!(document["nodes"][3]["height"], 120.0);
+    assert_eq!(document["meta"]["keep"], true);
+    assert_eq!(document["nodes"][1]["extra"], "keep");
+
+    let edge = invoke(
+        &fixture.core,
+        "edit_canvas",
+        &json!({
+            "workspace": workspace,
+            "path": "Доска.canvas",
+            "action": "addEdge",
+            "from": "a", "to": "n1", "label": "next",
+        }),
+    )
+    .unwrap();
+    assert_eq!(edge["id"], "e2");
+
+    let moved = invoke(
+        &fixture.core,
+        "edit_canvas",
+        &json!({
+            "workspace": workspace,
+            "path": "Доска.canvas",
+            "action": "moveNode",
+            "id": "a", "dx": 30, "dy": -5,
+        }),
+    )
+    .unwrap();
+    assert_eq!(moved["changed"], true);
+    let document: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&canvas).unwrap()).unwrap();
+    assert_eq!(document["nodes"][0]["x"], 40.0);
+    assert_eq!(document["nodes"][0]["y"], 15.0);
+    assert_eq!(document["nodes"][0]["custom"], 42);
+    assert_eq!(document["edges"][0]["customEdge"], true);
+
+    let deleted = invoke(
+        &fixture.core,
+        "edit_canvas",
+        &json!({
+            "workspace": workspace,
+            "path": "Доска.canvas",
+            "action": "deleteEdge",
+            "id": "e1",
+        }),
+    )
+    .unwrap();
+    assert_eq!(deleted["changed"], true);
+    let document: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&canvas).unwrap()).unwrap();
+    assert!(document["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|edge| edge["id"] != "e1"));
+    assert!(document["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|edge| edge["id"] == "e2"));
+
+    let entry = fixture.core.mcp.journal().remove(0);
+    assert_eq!(entry.tool, "edit_canvas");
+    assert_eq!(entry.status, McpJournalStatus::Ok);
+    assert!(entry.files.iter().any(|path| path == "Доска.canvas"));
+}
+
+#[test]
+fn canvas_and_base_edits_are_gated_by_the_vault_profile() {
+    let fixture = fixture(true);
+    let profile = fixture.vault.join(".milly");
+    fs::create_dir_all(&profile).unwrap();
+    fs::write(
+        profile.join("vault.toml"),
+        "[plugins]\ndisabled = [\"milly.canvas\", \"milly.bases\"]\n",
+    )
+    .unwrap();
+    let canvas = fixture.vault.join("Доска.canvas");
+    fs::write(
+        &canvas,
+        r#"{"nodes":[{"id":"a","type":"text","x":0,"y":0,"width":10,"height":10,"text":"A"}],"edges":[]}"#,
+    )
+    .unwrap();
+    let base = fixture.vault.join("Книги.base");
+    fs::write(&base, "filters: true\n").unwrap();
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+
+    let error = invoke(
+        &fixture.core,
+        "edit_canvas",
+        &json!({
+            "workspace": workspace,
+            "path": "Доска.canvas",
+            "action": "moveNode",
+            "id": "a", "dx": 1, "dy": 1,
+        }),
+    )
+    .unwrap_err();
+    assert!(
+        error.contains("milly.canvas") && error.contains("выключен"),
+        "{error}"
+    );
+    assert_eq!(
+        fs::read_to_string(&canvas).unwrap(),
+        r#"{"nodes":[{"id":"a","type":"text","x":0,"y":0,"width":10,"height":10,"text":"A"}],"edges":[]}"#
+    );
+
+    let error = invoke(
+        &fixture.core,
+        "edit_base",
+        &json!({
+            "workspace": workspace,
+            "path": "Книги.base",
+            "view": "list",
+        }),
+    )
+    .unwrap_err();
+    assert!(
+        error.contains("milly.bases") && error.contains("выключен"),
+        "{error}"
+    );
+    assert_eq!(fs::read_to_string(&base).unwrap(), "filters: true\n");
+
+    let journal = fixture.core.mcp.journal();
+    assert_eq!(journal.len(), 2);
+    assert!(journal
+        .iter()
+        .all(|entry| entry.status == McpJournalStatus::Failed));
+    assert!(journal.iter().all(|entry| entry.error.is_some()));
+    assert!(
+        fixture
+            .host
+            .next_request(Duration::from_millis(100))
+            .is_none(),
+        "a disabled plugin must fail before asking for confirmation"
+    );
+}
+
+#[test]
+fn headless_canvas_edits_are_denied() {
+    let fixture = fixture(false);
+    let canvas = fixture.vault.join("Доска.canvas");
+    let original = r#"{"nodes":[{"id":"a","type":"text","x":0,"y":0,"width":10,"height":10,"text":"A"}],"edges":[]}"#;
+    fs::write(&canvas, original).unwrap();
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let error = invoke(
+        &fixture.core,
+        "edit_canvas",
+        &json!({
+            "workspace": workspace,
+            "path": "Доска.canvas",
+            "action": "deleteEdge",
+            "id": "e1",
+        }),
+    )
+    .unwrap_err();
+    assert!(error.contains("недоступно"), "{error}");
+    assert_eq!(fs::read_to_string(&canvas).unwrap(), original);
+    let entry = fixture.core.mcp.journal().remove(0);
+    assert_eq!(entry.tool, "edit_canvas");
+    assert_eq!(entry.status, McpJournalStatus::Denied);
+}
+
+#[test]
+fn base_edits_preserve_comments_unknown_keys_and_crlf() {
+    let fixture = fixture(true);
+    configure(&fixture.core, &fixture.vault, false);
+    let base = fixture.vault.join("Книги.base");
+    let source = "# top comment\nfilters: 'type == \"book\"' # keep me\nunknownKey:\n  nested: true\nproperties:\n  rating: {}\nviews:\n  - type: table # first view\n    order: [file.name, rating]\n    unknownViewKey: keep\n    limit: 20\n    sort:\n      - property: rating\n        direction: desc\n  - type: list\n    order: [file.name]\n"
+        .replace('\n', "\r\n");
+    fs::write(&base, &source).unwrap();
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+
+    let result = invoke(
+        &fixture.core,
+        "edit_base",
+        &json!({
+            "workspace": workspace,
+            "path": "Книги.base",
+            "filter": "rating >= 4",
+            "view": "list",
+            "order": ["file.name", "author", "rating"],
+            "sort": [{"property": "author", "direction": "asc"}],
+            "limit": 10,
+        }),
+    )
+    .unwrap();
+    assert_eq!(result["changed"], true);
+    assert_eq!(result["fenced"], false);
+    let updated = fs::read_to_string(&base).unwrap();
+    assert!(updated.contains("# top comment\r\n"));
+    assert!(updated.contains("filters: 'rating >= 4' # keep me\r\n"));
+    assert!(updated.contains("unknownKey:\r\n  nested: true\r\n"));
+    assert!(updated.contains("  - type: list # first view\r\n"));
+    assert!(updated.contains("    order: [file.name, author, rating]\r\n"));
+    assert!(updated.contains("    unknownViewKey: keep\r\n"));
+    assert!(updated.contains("    limit: 10\r\n"));
+    assert!(updated.contains("    sort:\r\n      - property: author\r\n        direction: asc\r\n"));
+    assert!(!updated.contains("desc"));
+    assert!(updated.ends_with("\r\n"));
+    let entry = fixture.core.mcp.journal().remove(0);
+    assert_eq!(entry.tool, "edit_base");
+    assert_eq!(entry.status, McpJournalStatus::Ok);
+    assert!(entry.files.iter().any(|path| path == "Книги.base"));
+}
+
+#[test]
+fn base_edits_rewrite_a_fenced_block_and_can_clear_the_limit() {
+    let fixture = fixture(true);
+    configure(&fixture.core, &fixture.vault, false);
+    let note = fixture.vault.join("Обзор.md");
+    fs::write(
+        &note,
+        "---\ntitle: board\n---\n# Heading\n\n```base\nfilters: true\nviews:\n  - type: table\n    limit: 5\n```\n\nAfter text.\n",
+    )
+    .unwrap();
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let result = invoke(
+        &fixture.core,
+        "edit_base",
+        &json!({
+            "workspace": workspace,
+            "path": "Обзор.md",
+            "view": "list",
+            "limit": 12,
+        }),
+    )
+    .unwrap();
+    assert_eq!(result["changed"], true);
+    assert_eq!(result["fenced"], true);
+    let updated = fs::read_to_string(&note).unwrap();
+    assert!(updated.starts_with("---\ntitle: board\n---\n# Heading\n\n```base\n"));
+    assert!(updated.contains("  - type: list\n    limit: 12\n```\n\nAfter text.\n"));
+
+    let cleared = invoke(
+        &fixture.core,
+        "edit_base",
+        &json!({
+            "workspace": workspace,
+            "path": "Обзор.md",
+            "clearLimit": true,
+        }),
+    )
+    .unwrap();
+    assert_eq!(cleared["changed"], true);
+    let updated = fs::read_to_string(&note).unwrap();
+    assert!(!updated.contains("limit: 12"));
+    assert!(updated.contains("  - type: list\n```\n\nAfter text.\n"));
+}

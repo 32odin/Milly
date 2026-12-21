@@ -5,6 +5,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- S11 second slice - semantic MCP operations (21.12.2026): added `add_link`
+  (append or insert under a heading, optional alias, keeps the rest of the
+  note), `edit_canvas` (addText/addFile/addLink/moveNode/deleteNode/addEdge/
+  deleteEdge through the shared `milly-formats` helpers) and `edit_base`
+  (`filter`/`view`/`order`/`sort`/`limit`/`clearLimit` on `.base` files or the
+  first fenced `base` block). All three are dangerous tools that go through
+  the existing journal/confirmation flow and hash-checked `gate` write path;
+  Canvas/Bases calls are pre-checked against `.milly/vault.toml` with a
+  read-only core mirror of plugin activation and fail without a confirmation
+  prompt when the built-in plugin is disabled; headless writes stay denied.
+  MCP instructions now point to the semantic tools. Tests: `aquilum-core`
+  `mcp::` 83 (new link/Canvas/Bases/confirmation/journal/profile tests). Next
+  in S11: per-fragment diff review of pending MCP changes.
 - S11 first slice - shared format helpers (21.12.2026): lossless Canvas
   parse/edit helpers and the Bases lossless YAML/fence writer moved into the
   new pure `milly-formats` crate (`write_base_with`/`write_fence_with` accept a

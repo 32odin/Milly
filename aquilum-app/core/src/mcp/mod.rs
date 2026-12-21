@@ -1,6 +1,7 @@
 pub mod active;
 pub mod bridge;
 mod journal;
+mod profile;
 mod protocol;
 mod server;
 mod stdio;

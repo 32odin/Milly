@@ -14,6 +14,7 @@ milly-time = { path = "../time" }
 milly-formats = { path = "../formats" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml = { workspace = true }
 atomic-write-file = "0.3.0"
 blake3 = "1.8.5"
 rusqlite = { version = "0.40.1", features = ["bundled"] }

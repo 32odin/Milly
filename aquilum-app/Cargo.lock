@@ -265,6 +265,7 @@ dependencies = [
  "tantivy-fst",
  "tar",
  "tempfile",
+ "toml",
  "unicode-normalization",
  "ureq",
  "url",

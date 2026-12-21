@@ -1,3 +1,5 @@
+mod bases;
+mod canvas;
 mod frontmatter;
 mod history;
 mod notes;
@@ -27,7 +29,8 @@ pub const INSTRUCTIONS: &str = concat!(
     "Порядок работы: незнакомую базу начинайте с list_notes sort=links — сверху окажутся хабы, ",
     "на которые ссылается больше всего заметок; дальше ищите, а не перебирайте наугад; ",
     "длинную заметку читайте не целиком, а через note_outline и нужный раздел; правьте ",
-    "разделом, а не всей заметкой.\n",
+    "разделом, а не всей заметкой. Для ссылок, .base и .canvas используйте семантические ",
+    "инструменты add_link, edit_base и edit_canvas.\n",
     "Фоновая работа с другой базой знаний: передайте её address из list_workspaces аргументом workspace — ",
     "поиск, чтение и правка пойдут в фоновом гостевом индексе, а у пользователя на экране ничего не переключится. ",
     "Запрещено вызывать switch_workspace и open_note для чтения или записи — они переключают видимое окно пользователя! ",
@@ -39,6 +42,8 @@ pub fn definitions() -> Vec<Value> {
     let mut all = search::definitions();
     all.extend(notes::definitions());
     all.extend(frontmatter::definitions());
+    all.extend(bases::definitions());
+    all.extend(canvas::definitions());
     all.extend(trash::definitions());
     all.extend(history::definitions());
     all.extend(workspace::definitions());
@@ -54,10 +59,13 @@ fn is_dangerous(name: &str) -> bool {
         name,
         "create_note"
             | "update_note"
+            | "add_link"
             | "rename_note"
             | "move_note"
             | "delete_note"
             | "set_frontmatter"
+            | "edit_base"
+            | "edit_canvas"
             | "restore_version"
             | "name_version"
             | "restore_note"
@@ -69,6 +77,17 @@ pub fn call(core: &Core, name: &str, arguments: &Value) -> Result<Value, String>
     core.settle();
     let planned_context = call_context(core, arguments);
     let planned_files = planned_files(arguments);
+    if let Err(error) = precheck(core, name, arguments) {
+        let _ = core.mcp.record_journal(
+            name,
+            &planned_context,
+            planned_files,
+            super::McpJournalStatus::Failed,
+            Some(error.clone()),
+        );
+        core.emit(crate::app_core::CoreEvent::McpJournalChanged);
+        return Err(error);
+    }
     let dangerous = is_dangerous(name);
     let settings = core.settings.get_config().mcp;
     let mut pending = None;
@@ -119,10 +138,25 @@ pub fn call(core: &Core, name: &str, arguments: &Value) -> Result<Value, String>
     result
 }
 
+fn precheck(core: &Core, name: &str, arguments: &Value) -> Result<(), String> {
+    let plugin = match name {
+        "edit_canvas" => "milly.canvas",
+        "edit_base" => "milly.bases",
+        _ => return Ok(()),
+    };
+    let vault = workspace::requested_vault(core, arguments)?;
+    if super::profile::allows_plugin(&vault.root, plugin)? {
+        return Ok(());
+    }
+    Err(format!("Плагин {plugin} выключен в профиле базы знаний"))
+}
+
 fn dispatch(core: &Core, name: &str, arguments: &Value) -> Result<Value, String> {
     search::call(core, name, arguments)
         .or_else(|| notes::call(core, name, arguments))
         .or_else(|| frontmatter::call(core, name, arguments))
+        .or_else(|| bases::call(core, name, arguments))
+        .or_else(|| canvas::call(core, name, arguments))
         .or_else(|| trash::call(core, name, arguments))
         .or_else(|| history::call(core, name, arguments))
         .or_else(|| workspace::call(core, name, arguments))
