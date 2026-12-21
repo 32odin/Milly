@@ -1,0 +1,31 @@
+# Maintainer: Dmitriy Chaplinskiy
+pkgname=milly-bin
+_pkgname=milly
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Fast local-first Markdown knowledge base"
+arch=('x86_64')
+url="https://github.com/32odin/Milly"
+license=('AGPL-3.0-only')
+provides=("${_pkgname}")
+conflicts=("${_pkgname}")
+options=('!strip' '!debug')
+depends=('glibc' 'gcc-libs' 'glib2' 'gtk3' 'libxkbcommon' 'libxkbcommon-x11' 'fontconfig' 'freetype2' 'alsa-lib' 'gstreamer' 'gst-plugins-base' 'gst-plugins-good' 'libx11' 'libxcursor' 'libxrandr' 'libxi' 'libxcb' 'wayland' 'fuse2' 'xdg-desktop-portal' 'xdg-desktop-portal-gtk')
+source=("${pkgname}-${pkgver}.AppImage::https://github.com/32odin/Milly/releases/download/v${pkgver}/Milly_${pkgver}_amd64.AppImage"
+        "milly.desktop::https://raw.githubusercontent.com/32odin/Milly/v${pkgver}/aquilum-app/native/packaging/milly.desktop"
+        "milly.png::https://raw.githubusercontent.com/32odin/Milly/v${pkgver}/aquilum-app/native/icons/512x512.png"
+        "LICENSE::https://raw.githubusercontent.com/32odin/Milly/v${pkgver}/LICENSE")
+noextract=("${pkgname}-${pkgver}.AppImage")
+sha256sums=('@APPIMAGE_SHA256@' '@DESKTOP_SHA256@' '@ICON_SHA256@' '@LICENSE_SHA256@')
+
+package() {
+  install -Dm755 "${srcdir}/${pkgname}-${pkgver}.AppImage" "${pkgdir}/opt/${_pkgname}/${_pkgname}.AppImage"
+  install -Dm644 "${srcdir}/milly.desktop" "${pkgdir}/usr/share/applications/milly.desktop"
+  install -Dm644 "${srcdir}/milly.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/milly.png"
+  install -Dm644 "${srcdir}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  cat > "${srcdir}/milly-wrapper" <<'EOF'
+#!/bin/sh
+exec /opt/milly/milly.AppImage "$@"
+EOF
+  install -Dm755 "${srcdir}/milly-wrapper" "${pkgdir}/usr/bin/milly"
+}

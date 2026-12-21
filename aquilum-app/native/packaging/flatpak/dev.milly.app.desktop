@@ -1,0 +1,9 @@
+[Desktop Entry]
+Categories=Office;
+Comment=Fast local-first Markdown knowledge base
+Exec=milly
+StartupWMClass=milly
+Icon=dev.milly.app
+Name=Milly
+Terminal=false
+Type=Application

@@ -5,6 +5,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- D2 Flatpak and AUR packages (21.12.2026): added the Flatpak manifest with
+  `dev.milly.app` desktop entry, AppStream metainfo and icons, plus the AUR
+  `milly-bin` template and renderer (`native/packaging/aur`). The Linux release
+  job builds and signs `Milly_<version>_amd64.flatpak`, renders
+  `dist/aur/PKGBUILD` with real AppImage/desktop/icon/LICENSE SHA-256 sums,
+  builds `milly-bin`, `.SRCINFO` and `Milly_<version>_amd64.pkg.tar.zst` in an
+  `archlinux:base-devel` container, and signs the package. The manifest job
+  requires the Flatpak/AUR artifacts, verifies all signatures and includes
+  them in `SHA256SUMS.txt` without changing `latest.json`. README/README.ru and
+  `docs/RELEASE.md` updated. Local validation: renderer smoke with a dummy
+  AppImage, `bash -n` for the new workflow scripts and PKGBUILD template,
+  metainfo XML parse and Flatpak source-path checks; the next Release workflow
+  run verifies the full builds. Next: S10 on request.
 - D1 portable ZIP for Windows (21.12.2026): `aquilum_core::paths::resolve_data_dir`
   now resolves an explicit `--data-dir`, then portable mode (`milly.portable`
   next to the executable, data in `data/` beside it), then the platform app-data

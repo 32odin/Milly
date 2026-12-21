@@ -1,4 +1,4 @@
-# Release packages for Windows, macOS, Linux and Android: cargo-packager (NSIS, portable ZIP, .app, DMG, AppImage), nfpm (deb, rpm) and Gradle (APK).
+# Release packages for Windows, macOS, Linux and Android: cargo-packager (NSIS, portable ZIP, .app, DMG, AppImage), nfpm (deb, rpm), Flatpak, AUR and Gradle (APK).
 # Run by hand. Every package is installed and launched on a clean machine before it is uploaded as an artifact;
 # the GitHub release is created from these artifacts by hand, so the updater never sees an unchecked build.
 # Milly release artifacts. The updater trusts only the Milly update feed and
@@ -453,6 +453,48 @@ jobs:
           dpkg-deb -I "$dist/Milly_${version}_amd64.deb"
           dpkg-deb -c "$dist/Milly_${version}_amd64.deb"
 
+      - name: Flatpak and AUR packages
+        working-directory: aquilum-app
+        timeout-minutes: 25
+        env:
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          dist="$GITHUB_WORKSPACE/dist"
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder appstream
+          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+          repo="$GITHUB_WORKSPACE/flatpak-repo"
+          build="$RUNNER_TEMP/milly-flatpak-build"
+          mkdir -p "$repo"
+          flatpak-builder --user --force-clean --repo="$repo" --default-branch=stable "$build" native/packaging/flatpak/dev.milly.app.yml
+          flatpak build-bundle "$repo" "$dist/Milly_${VERSION}_amd64.flatpak" dev.milly.app stable
+          cargo packager signer sign "$dist/Milly_${VERSION}_amd64.flatpak"
+          mkdir -p "$dist/aur"
+          python3 native/packaging/aur/render.py --version "$VERSION" --appimage "$dist/Milly_${VERSION}_amd64.AppImage" --output "$dist/aur/PKGBUILD"
+          docker run --rm \
+            -e VERSION="$VERSION" \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            -v "$dist:/dist" \
+            archlinux:base-devel bash -c '
+              set -euo pipefail
+              useradd -m builder
+              mkdir -p /tmp/aur
+              cp /repo/dist/aur/PKGBUILD /tmp/aur/PKGBUILD
+              cp "/repo/dist/Milly_${VERSION}_amd64.AppImage" "/tmp/aur/milly-bin-${VERSION}.AppImage"
+              cp /repo/aquilum-app/native/packaging/milly.desktop /tmp/aur/milly.desktop
+              cp /repo/aquilum-app/native/icons/512x512.png /tmp/aur/milly.png
+              cp /repo/LICENSE /tmp/aur/LICENSE
+              chown -R builder /tmp/aur
+              su - builder -c "cd /tmp/aur && makepkg --printsrcinfo > .SRCINFO && makepkg --nodeps --noconfirm"
+              cp /tmp/aur/.SRCINFO /dist/aur/.SRCINFO
+              cp "/tmp/aur/milly-bin-${VERSION}-1-x86_64.pkg.tar.zst" "/dist/Milly_${VERSION}_amd64.pkg.tar.zst"
+            '
+          cargo packager signer sign "$dist/Milly_${VERSION}_amd64.pkg.tar.zst"
+          ls -la "$dist" "$dist/aur"
+
       - name: AppImage under a window manager
         timeout-minutes: 10
         run: |
@@ -535,6 +577,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: packages-linux
+          include-hidden-files: true
           path: |
             dist/*.AppImage
             dist/*.AppImage.sig
@@ -542,6 +585,11 @@ jobs:
             dist/*.deb.sig
             dist/*.rpm
             dist/*.rpm.sig
+            dist/*.flatpak
+            dist/*.flatpak.sig
+            dist/*.pkg.tar.zst
+            dist/*.pkg.tar.zst.sig
+            dist/aur/
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -693,8 +741,10 @@ jobs:
           appimage="Milly_${version}_amd64.AppImage"
           deb="Milly_${version}_amd64.deb"
           rpm="Milly-${version}-1.x86_64.rpm"
+          flatpak="Milly_${version}_amd64.flatpak"
+          pacman="Milly_${version}_amd64.pkg.tar.zst"
           apk="Milly_${version}_arm64.apk"
-          for f in "$setup" "$setup_arm" "$portable_x64" "$portable_arm" "$apk" Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz "$appimage" "$deb" "$rpm" "Milly_${version}_aarch64.dmg" "Milly_${version}_x64.dmg"; do
+          for f in "$setup" "$setup_arm" "$portable_x64" "$portable_arm" "$flatpak" "$pacman" aur/PKGBUILD aur/.SRCINFO "$apk" Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz "$appimage" "$deb" "$rpm" "Milly_${version}_aarch64.dmg" "Milly_${version}_x64.dmg"; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
           cat > latest.json <<EOF
@@ -721,7 +771,7 @@ jobs:
           EOF
           jq . latest.json > /dev/null
           jq -r '.platforms | to_entries[] | "\(.key) -> \(.value.url)"' latest.json
-          sha256sum -- *.exe *.dmg *.AppImage *.deb *.rpm *.apk *.tar.gz *.zip *.sig latest.json > SHA256SUMS.txt
+          sha256sum -- *.exe *.dmg *.AppImage *.deb *.rpm *.flatpak *.pkg.tar.zst *.apk *.tar.gz *.zip aur/PKGBUILD aur/.SRCINFO *.sig latest.json > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           cat SHA256SUMS.txt
 

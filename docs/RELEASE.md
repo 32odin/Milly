@@ -147,6 +147,26 @@ smoke-tested in the Windows job, and it is included in `SHA256SUMS.txt` (but
 not in `latest.json`, so installed NSIS builds keep their normal update and
 data paths). An explicit `--data-dir` still overrides the portable location.
 
+## Linux Flatpak and AUR (D2)
+
+The Linux release job packages the existing Linux artifacts into two more
+formats without changing the app binary:
+
+- **Flatpak:** `aquilum-app/native/packaging/flatpak/dev.milly.app.yml` builds
+  a `dev.milly.app` bundle from the same `stage/milly` binary, desktop entry,
+  metainfo and icons; `flatpak-builder` runs in CI and
+  `Milly_<version>_amd64.flatpak` is signed with the Minisign key.
+- **AUR:** `aquilum-app/native/packaging/aur/PKGBUILD.in` plus `render.py`
+  produce `dist/aur/PKGBUILD` with real SHA-256 sums of the release AppImage,
+  desktop entry and icon; an `archlinux:base-devel` container builds
+  `milly-bin` and its `.SRCINFO` from the local artifacts, and the resulting
+  `Milly_<version>_amd64.pkg.tar.zst` is signed too.
+- Both packages are required by the `manifest` job, verified by the Minisign
+  loop, and covered by `SHA256SUMS.txt`; neither is advertised in
+  `latest.json` (the updater keeps using the AppImage/deb/rpm/installer
+  entries). Runtime/session smoke checks are manual for now; CI verifies the
+  builds, source checksums and signatures.
+
 ## Project security guards
 
 - [x] `.gitignore` excludes `*.key`, `*.p12`, `*.pfx`, `*.pem`, `*.jks`,

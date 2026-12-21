@@ -6,6 +6,18 @@
 
 ## Where we are
 
+- **D2 Flatpak and AUR packages (21.12.2026):** the Linux release job now
+  builds a `dev.milly.app` Flatpak bundle from the existing `stage/milly`
+  binary, desktop entry, metainfo and icons, signs
+  `Milly_<version>_amd64.flatpak`, renders an AUR `milly-bin` PKGBUILD with
+  real SHA-256 sums for the AppImage/desktop/icon/LICENSE, builds it with
+  `.SRCINFO` in an `archlinux:base-devel` container into
+  `Milly_<version>_amd64.pkg.tar.zst`, and signs that package too. The
+  manifest job requires both packages, checks their Minisign signatures and
+  adds them to `SHA256SUMS.txt` without touching `latest.json`. No core or UI
+  code changed; README/README.ru and `docs/RELEASE.md` document the new
+  formats. Locally checked with `bash -n`, metainfo XML parsing, manifest
+  source-path checks and the PKGBUILD renderer; CI Release run verifies builds.
 - **D1 portable ZIP for Windows (21.12.2026):** portable mode is detected by
   the `milly.portable` marker next to the executable and stores all app data in
   `data/` beside it; explicit `--data-dir` still wins and normal installs keep

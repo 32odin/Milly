@@ -73,7 +73,7 @@ Milly работает напрямую с обычными `.md` файлами
 
 - **Windows 10/11:** установщик x64 или ARM64 либо portable ZIP, который хранит данные в папке `data` рядом с `milly.exe` (без записи в реестр и системные папки; автообновление и автозапуск в portable-режиме отключены).
 - **macOS 12+:** `.dmg` для Apple Silicon или Intel.
-- **Linux (x86_64):** `.deb`, `.rpm` или AppImage.
+- **Linux (x86_64):** `.deb`, `.rpm`, AppImage или Flatpak-бандл; в Arch Linux можно собрать пакет `milly-bin` из релизного `PKGBUILD`.
 - **Android 8+:** APK для arm64.
 
 В Windows установщик ставит приложение для текущего пользователя. Бета-сборки для Windows и macOS пока не подписаны сертификатами ОС, поэтому SmartScreen или Gatekeeper могут предупредить:

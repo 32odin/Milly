@@ -73,7 +73,7 @@ Download a build for your platform from [Releases](https://github.com/32odin/Mil
 
 - **Windows 10/11:** x64 or ARM64 installer, or a portable ZIP that keeps its data in a `data` folder next to `milly.exe` (no registry or system data writes; auto-update and startup entry are disabled in portable mode).
 - **macOS 12+:** `.dmg` for Apple Silicon or Intel.
-- **Linux (x86_64):** `.deb`, `.rpm` or AppImage.
+- **Linux (x86_64):** `.deb`, `.rpm`, AppImage or Flatpak bundle; Arch Linux users can build the `milly-bin` package from the release `PKGBUILD`.
 - **Android 8+:** arm64 APK.
 
 On Windows, the installer installs per user. Windows and macOS beta builds are not OS-code-signed yet, so SmartScreen or Gatekeeper may warn:

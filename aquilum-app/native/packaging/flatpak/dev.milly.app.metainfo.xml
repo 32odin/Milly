@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.milly.app</id>
+  <name>Milly</name>
+  <summary>Fast local-first Markdown knowledge base</summary>
+  <description>
+    <p>Milly is a local-first Markdown knowledge base and editor. Notes stay as plain Markdown files on disk.</p>
+  </description>
+  <launchable type="desktop-id">dev.milly.app.desktop</launchable>
+  <url type="homepage">https://github.com/32odin/Milly</url>
+  <project_license>AGPL-3.0-only</project_license>
+  <developer_name>Dmitriy Chaplinskiy</developer_name>
+  <categories>
+    <category>Office</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>
