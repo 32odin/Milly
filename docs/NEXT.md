@@ -5,6 +5,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E11 path panel (21.12.2026): added the right-panel **Path** tab (`Mode::Path`,
+  key `path`) showing persisted navigation history entries with folder/current
+  markers; clicking a row opens the note, and back/forward navigation refreshes
+  the panel. The tab is off by default and can be enabled in Settings ->
+  Interface -> Right sidebar tabs; default snapshots now use the visible tab
+  set. Tests: `app::tests::panels::path` 2, `app::tests::panels::` 59,
+  `right_panel_tabs` 1, `ui::lint` 4, `milly-i18n` 2, visual regression 86/86
+  unchanged. Sentence/paragraph focus from E11 is not implemented yet.
 - E13 extras slice (21.12.2026): added external `milly_extras` pack
   `diagnostics.panel` (`32odin/milly-extras` commit `1dc86a3`): fenced
   `diagnostics`/`duplicates` blocks list duplicate note titles from `ctx.notes`

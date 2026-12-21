@@ -195,6 +195,9 @@ impl App {
         }
         self.tabs.open(path);
         self.show_active(root);
+        if self.panel_mode() == crate::links::Mode::Path && self.panel_visible() {
+            self.request_panel(root);
+        }
         Outcome { title: true, ..Outcome::default() }
     }
 }

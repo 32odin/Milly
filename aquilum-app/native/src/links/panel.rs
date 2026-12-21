@@ -24,6 +24,7 @@ pub fn run(core: &Core, request: &Request) -> Listing {
     let notice = |key: &str| Listing { generation: request.generation, items: Vec::new(), mentions: Vec::new(), notice: Some(t(key)) };
     match (request.mode, request.method) {
         (Mode::History | Mode::Outline, _) => listing(Vec::new(), "history.empty"),
+        (Mode::Path, _) => listing(Vec::new(), "path.empty"),
         (Mode::Properties, _) => listing(Vec::new(), "properties.emptyTitle"),
         (Mode::Footnotes, _) => super::footnotes(request.generation, &request.text),
         (Mode::Bookmarks, _) => {

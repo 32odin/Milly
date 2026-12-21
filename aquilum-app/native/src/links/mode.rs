@@ -9,13 +9,14 @@ pub enum Mode {
     Outgoing,
     Analysis,
     History,
+    Path,
     Bookmarks,
     Tags,
     Figures,
 }
 
 impl Mode {
-    pub const ALL: [Mode; 10] = [
+    pub const ALL: [Mode; 11] = [
         Mode::Properties,
         Mode::Outline,
         Mode::Footnotes,
@@ -24,6 +25,7 @@ impl Mode {
         Mode::Figures,
         Mode::Analysis,
         Mode::History,
+        Mode::Path,
         Mode::Bookmarks,
         Mode::Tags,
     ];
@@ -37,6 +39,7 @@ impl Mode {
             Mode::Outgoing => "outgoing",
             Mode::Analysis => "analysis",
             Mode::History => "history",
+            Mode::Path => "path",
             Mode::Bookmarks => "bookmarks",
             Mode::Tags => "tags",
             Mode::Figures => "figures",
@@ -56,6 +59,7 @@ impl Mode {
             Mode::Outgoing => "outgoingTab",
             Mode::Analysis => "tab",
             Mode::History => "historyTab",
+            Mode::Path => "pathTab",
             Mode::Bookmarks => "bookmarksTab",
             Mode::Tags => "tagsTab",
             Mode::Figures => "figuresTab",

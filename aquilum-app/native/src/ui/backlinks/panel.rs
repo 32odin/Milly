@@ -35,6 +35,7 @@ pub fn panel(mode: Mode, has_analysis: bool, width: f64, open: bool, from: bool,
             Mode::Figures => icons::CROP,
             Mode::Analysis => icons::GRAPH_ANALYSIS,
             Mode::History => icons::HISTORY,
+            Mode::Path => icons::ARROW_RIGHT,
             Mode::Bookmarks => icons::STAR,
             Mode::Tags => icons::TAG,
         };

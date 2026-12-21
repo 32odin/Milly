@@ -1,6 +1,7 @@
 mod drawer;
 mod open;
 mod outline;
+mod path;
 mod properties;
 mod screen;
 
@@ -103,6 +104,12 @@ impl App {
             if self.panel_visible() {
                 self.load_history(root);
             }
+            return;
+        }
+        if self.panel_mode() == Mode::Path {
+            self.listing = Some(self.path_listing());
+            self.panel_loading = false;
+            self.render_panel(root);
             return;
         }
         if matches!(self.panel_mode(), Mode::Bookmarks | Mode::Tags) {

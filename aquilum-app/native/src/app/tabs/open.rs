@@ -221,6 +221,9 @@ impl App {
         for visited in current.iter().chain([&path]) {
             self.navigation.push(visited);
         }
+        if self.panel_mode() == crate::links::Mode::Path && self.panel_visible() {
+            self.request_panel(root);
+        }
         true
     }
 

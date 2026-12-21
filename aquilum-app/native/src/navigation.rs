@@ -67,6 +67,14 @@ impl Navigation {
         self.index.is_some_and(|i| i + 1 < self.entries.len())
     }
 
+    pub fn entries(&self) -> &[PathBuf] {
+        &self.entries
+    }
+
+    pub fn index(&self) -> Option<usize> {
+        self.index
+    }
+
     fn save(&self) {
         let Some(root) = self.root.clone() else { return };
         let stored = Stored { entries: self.entries.iter().filter_map(|p| relative(&root, p)).collect(), index: self.index.map_or(-1, |i| i as i64) };

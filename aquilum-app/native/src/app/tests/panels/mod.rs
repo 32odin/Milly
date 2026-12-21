@@ -6,6 +6,7 @@ mod footnotes;
 mod history;
 mod links;
 mod outline;
+mod path;
 mod properties;
 mod room;
 mod search;

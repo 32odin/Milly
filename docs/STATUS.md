@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **E11 path panel (21.12.2026):** right panel gains an optional **Path** tab
+  (`Mode::Path`, key `path`, hidden by default) listing persisted navigation
+  history with relative folder/current markers, clickable note targets and
+  refresh on open/back/forward. Navigation exposes `entries()`/`index()`;
+  `ui/backlinks` renders the new mode; i18n keys added in `en`/`ru`; snapshots
+  use the default visible panel tabs. Tests: `app::tests::panels::path` 2,
+  panels 59, appearance tab toggle 1, `ui::lint` 4, `milly-i18n` 2, visual
+  regression 86/86 unchanged. Sentence/paragraph focus remains to do.
 - **E13 extras slice (21.12.2026):** external `milly-extras` pack
   `diagnostics.panel` (commit `1dc86a3`) renders duplicate note names from
   `ctx.notes` in `diagnostics`/`duplicates` fenced blocks with directives,
