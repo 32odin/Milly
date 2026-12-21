@@ -5,6 +5,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E9 OCR and local transcription (21.12.2026): added optional local
+  `aquilum-core::ingest` and `milly-cli ingest` pipelines. OCR uses a
+  user-supplied glyph-template model pack in `<app-data>/ocr/model.json`
+  (no bundled model/network), decodes PNM/PNG/JPEG/WebP/GIF/BMP to grayscale
+  in memory, recognizes line/glyph cells with confidence, and builds a
+  Markdown note with `title`/`source`/`ocr`/`page` frontmatter and a
+  `[p. N](<source#page=N>)` source link. Audio transcription decodes 16-bit
+  PCM WAV (mono/stereo, resampled to 16 kHz) in memory and uses the existing
+  local Accurate dictation models via `speech::transcribe_wav`, building a
+  note with `title`/`source`/`transcribed`/`duration_ms` and a
+  `[00:00](<source#t=0>)` link. Missing models give explicit hints; source
+  files are untouched; `--out` writes through journaled `create_note` with
+  `--yes`. Docs: `docs/INGEST.md`, `docs/CLI.md`. Tests: `aquilum-core`
+  ingest 3, `speech::file` 2; `milly-cli` 9. All planned E slices (E1, E3-E13)
+  are implemented; optional follow-ups remain E2 full plugin tab/omnibox and
+  localization BACKLOG §9.
 - E8 local semantic search (21.12.2026): added optional, network-free
   `aquilum-core::semantic` and `milly-cli semantic` commands. A user-supplied
   JSON model pack (`model.json` in device-local app data) supplies local token
@@ -16,7 +32,6 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   existing FTS query retaining semantic/lexical flags and boosting overlap.
   Missing model/index errors give explicit hints. Docs: `docs/SEMANTIC.md`,
   `docs/CLI.md`. Tests: `aquilum-core` semantic 4, `milly-cli` 8.
-  Remaining roadmap item: E9.
 - E6 Git panel (21.12.2026): added API v14 (ADR-0065) with dangerous
   `git` permission and `GitApi` (`status`, `diff`, `history`, `conflicts`,
   `stage`, `stage_all`, `commit`, `pull`, `push`). `aquilum-core::git` runs

@@ -160,6 +160,10 @@ fn usage() -> String {
         "  semantic index [--rebuild]",
         "  semantic remove",
         "  semantic search <query...> [--hybrid] [--limit <n>]",
+        "  ingest status",
+        "  ingest ocr-model install <model.json> | ingest ocr-model remove",
+        "  ingest ocr <image.pnm> [--source <name>] [--page <n>] [--title <t>] [--out <note> --yes]",
+        "  ingest audio <file.wav> [--source <name>] [--title <t>] [--out <note> --yes]",
         "",
         "Global options:",
         "  --data-dir <dir>   Milly data directory (default: platform app data)",
@@ -207,6 +211,7 @@ pub fn execute(
         "open" => open(&global, rest, output),
         "plugin" => plugin(&global, rest, output),
         "semantic" => semantic(&global, rest, output),
+        "ingest" => ingest(&global, rest, output),
         other => Err(format!("unknown command <{other}>; run `milly-cli help`")),
     }
 }
@@ -938,20 +943,43 @@ fn semantic_status(global: &Global, rest: &[String], output: &mut dyn Write) -> 
     .map_err(|error| error.to_string())
 }
 
-fn semantic_model(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+fn model_command<'a>(
+    rest: &'a [String],
+    context: &str,
+) -> Result<(&'a str, Option<&'a str>), String> {
     let action = rest
         .first()
         .map(String::as_str)
-        .ok_or_else(|| "semantic model needs install <path> or remove".to_owned())?;
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+        .ok_or_else(|| format!("{context} needs install <path> or remove"))?;
     match action {
         "install" => {
             let source = rest
                 .get(1)
-                .ok_or_else(|| "semantic model install needs a JSON model path".to_owned())?;
+                .map(String::as_str)
+                .ok_or_else(|| format!("{context} install needs a JSON model path"))?;
             if rest.len() > 2 {
-                return Err("semantic model install accepts one model path".into());
+                return Err(format!("{context} install accepts one model path"));
             }
+            Ok((action, Some(source)))
+        }
+        "remove" => {
+            if rest.len() > 1 {
+                return Err(format!("{context} remove takes no arguments"));
+            }
+            Ok((action, None))
+        }
+        other => Err(format!(
+            "unknown {context} action <{other}>; use install or remove"
+        )),
+    }
+}
+
+fn semantic_model(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    let (action, source) = model_command(rest, "semantic model")?;
+    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    match action {
+        "install" => {
+            let source = source.expect("install has a source");
             let info =
                 aquilum_core::semantic::install_model(session.core.data_dir(), Path::new(source))?;
             if global.json {
@@ -967,9 +995,6 @@ fn semantic_model(global: &Global, rest: &[String], output: &mut dyn Write) -> R
             }
         }
         "remove" => {
-            if rest.len() > 1 {
-                return Err("semantic model remove takes no arguments".into());
-            }
             let removed = aquilum_core::semantic::remove_model(session.core.data_dir())?;
             if global.json {
                 write_json(output, &json!({ "removed": removed }))
@@ -986,9 +1011,7 @@ fn semantic_model(global: &Global, rest: &[String], output: &mut dyn Write) -> R
                 .map_err(|error| error.to_string())
             }
         }
-        other => Err(format!(
-            "unknown semantic model action <{other}>; use install or remove"
-        )),
+        _ => unreachable!("model_command validates the action"),
     }
 }
 
@@ -1161,6 +1184,295 @@ fn write_semantic_hit(
         writeln!(output, "  {}", excerpt.trim()).map_err(|error| error.to_string())?;
     }
     Ok(())
+}
+
+fn ingest(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    let action = rest
+        .first()
+        .map(String::as_str)
+        .ok_or_else(|| "ingest needs an action: status, ocr-model, ocr or audio".to_owned())?;
+    let tail = &rest[1..];
+    match action {
+        "status" => ingest_status(global, tail, output),
+        "ocr-model" => ingest_ocr_model(global, tail, output),
+        "ocr" => ingest_ocr(global, tail, output),
+        "audio" => ingest_audio(global, tail, output),
+        other => Err(format!(
+            "unknown ingest action <{other}>; use status, ocr-model, ocr or audio"
+        )),
+    }
+}
+
+fn ingest_status(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    if !rest.is_empty() {
+        return Err("ingest status takes no arguments".into());
+    }
+    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let data_dir = session.core.data_dir();
+    let ocr_model = aquilum_core::ingest::load_ocr_model(data_dir)
+        .ok()
+        .flatten();
+    let speech_ready = aquilum_core::speech::ready(&aquilum_core::speech::root(data_dir));
+    if global.json {
+        return write_json(
+            output,
+            &json!({
+                "ocrModel": ocr_model.as_ref().map(|model| aquilum_core::ingest::ocr_info(model, data_dir)),
+                "speechReady": speech_ready,
+                "speechSupported": aquilum_core::speech::supported(),
+            }),
+        );
+    }
+    match ocr_model {
+        Some(model) => {
+            let info = aquilum_core::ingest::ocr_info(&model, data_dir);
+            writeln!(
+                output,
+                "ocr model: {} ({}x{}, {} glyphs, {} bytes)",
+                info.name, info.width, info.height, info.glyphs, info.bytes
+            )
+        }
+        None => writeln!(
+            output,
+            "ocr model: not installed (put a glyph model at {})",
+            aquilum_core::ingest::ocr_model_path(data_dir).display()
+        ),
+    }
+    .map_err(|error| error.to_string())?;
+    writeln!(
+        output,
+        "audio transcription: {}",
+        if speech_ready {
+            "ready (Accurate dictation model installed)"
+        } else {
+            "unavailable (install the Accurate tier in Settings -> Dictation)"
+        }
+    )
+    .map_err(|error| error.to_string())
+}
+
+fn ingest_ocr_model(
+    global: &Global,
+    rest: &[String],
+    output: &mut dyn Write,
+) -> Result<(), String> {
+    let (action, source) = model_command(rest, "ingest ocr-model")?;
+    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    match action {
+        "install" => {
+            let source = source.expect("install has a source");
+            let info = aquilum_core::ingest::install_ocr_model(
+                session.core.data_dir(),
+                Path::new(source),
+            )?;
+            if global.json {
+                let value = serde_json::to_value(&info).map_err(|error| error.to_string())?;
+                write_json(output, &value)
+            } else {
+                writeln!(
+                    output,
+                    "installed OCR model {} ({}x{}, {} glyphs, {} bytes)",
+                    info.name, info.width, info.height, info.glyphs, info.bytes
+                )
+                .map_err(|error| error.to_string())
+            }
+        }
+        "remove" => {
+            let removed = aquilum_core::ingest::remove_ocr_model(session.core.data_dir())?;
+            if global.json {
+                write_json(output, &json!({ "removed": removed }))
+            } else {
+                writeln!(
+                    output,
+                    "{}",
+                    if removed {
+                        "OCR model removed"
+                    } else {
+                        "no OCR model to remove"
+                    }
+                )
+                .map_err(|error| error.to_string())
+            }
+        }
+        _ => unreachable!("model_command validates the action"),
+    }
+}
+
+struct IngestArgs {
+    input: String,
+    source: Option<String>,
+    title: Option<String>,
+    page: u32,
+    out: Option<String>,
+    yes: bool,
+}
+
+fn parse_ingest_args(rest: &[String]) -> Result<IngestArgs, String> {
+    let mut input = None;
+    let mut args = IngestArgs {
+        input: String::new(),
+        source: None,
+        title: None,
+        page: 1,
+        out: None,
+        yes: false,
+    };
+    let mut i = 0;
+    while i < rest.len() {
+        let value = |i: &mut usize, flag: &str| -> Result<String, String> {
+            *i += 1;
+            rest.get(*i)
+                .cloned()
+                .ok_or_else(|| format!("missing value for {flag}"))
+        };
+        match rest[i].as_str() {
+            "--source" => args.source = Some(value(&mut i, "--source")?),
+            "--title" => args.title = Some(value(&mut i, "--title")?),
+            "--page" => {
+                let raw = value(&mut i, "--page")?;
+                args.page = raw
+                    .parse::<u32>()
+                    .map_err(|_| format!("invalid --page value <{raw}>"))?;
+            }
+            "--out" => args.out = Some(value(&mut i, "--out")?),
+            "--yes" | "-y" => args.yes = true,
+            "--" => {
+                if let Some(item) = rest.get(i + 1) {
+                    input = Some(item.clone());
+                }
+                break;
+            }
+            flag if flag.starts_with('-') => {
+                return Err(format!("unknown ingest option <{flag}>"));
+            }
+            item => {
+                if input.replace(item.to_owned()).is_some() {
+                    return Err("ingest accepts only one input file".into());
+                }
+            }
+        }
+        i += 1;
+    }
+    args.input = input.ok_or_else(|| "ingest needs an input file".to_owned())?;
+    Ok(args)
+}
+
+fn ingest_default_source(input: &str) -> String {
+    Path::new(input)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| input.to_owned())
+}
+
+fn save_ingested_note(
+    global: &Global,
+    args: &IngestArgs,
+    session: &Session,
+    note: &str,
+    output: &mut dyn Write,
+) -> Result<(), String> {
+    let Some(out) = &args.out else {
+        output
+            .write_all(note.as_bytes())
+            .map_err(|error| error.to_string())?;
+        return Ok(());
+    };
+    if !args.yes {
+        return Err("saving an ingested note changes the vault; pass --yes".into());
+    }
+    let value = aquilum_core::mcp::invoke_confirmed(
+        &session.core,
+        "create_note",
+        &json!({
+            "workspace": session.workspace,
+            "path": out,
+            "content": note,
+            "open": false,
+        }),
+    )?;
+    if global.json {
+        write_json(output, &value)
+    } else {
+        let path = value.get("path").and_then(Value::as_str).unwrap_or(out);
+        writeln!(output, "wrote {path}").map_err(|error| error.to_string())
+    }
+}
+
+fn ingest_bitmap(bytes: &[u8]) -> Result<aquilum_core::ingest::Bitmap, String> {
+    if bytes.starts_with(b"P1")
+        || bytes.starts_with(b"P2")
+        || bytes.starts_with(b"P4")
+        || bytes.starts_with(b"P5")
+    {
+        return aquilum_core::ingest::Bitmap::from_pnm(bytes);
+    }
+    let image = image::load_from_memory(bytes)
+        .map_err(|error| {
+            format!("unsupported image (PNM, PNG, JPEG, WebP, GIF or BMP expected): {error}")
+        })?
+        .to_luma8();
+    let (width, height) = image.dimensions();
+    aquilum_core::ingest::Bitmap::new(width as usize, height as usize, image.into_raw())
+}
+
+fn ingest_ocr(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    let args = parse_ingest_args(rest)?;
+    let bytes = fs::read(&args.input).map_err(|error| format!("{}: {error}", args.input))?;
+    let bitmap = ingest_bitmap(&bytes)?;
+    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let result = aquilum_core::ingest::ocr_bitmap(session.core.data_dir(), &bitmap)?;
+    let source = args
+        .source
+        .clone()
+        .unwrap_or_else(|| ingest_default_source(&args.input));
+    let note =
+        aquilum_core::ingest::ocr_note(&source, args.page, &result.text, args.title.as_deref());
+    if args.out.is_none() && global.json {
+        return write_json(
+            output,
+            &json!({
+                "text": result.text,
+                "confidence": result.confidence,
+                "lines": result.lines,
+                "source": source,
+                "page": args.page.max(1),
+                "note": note,
+            }),
+        );
+    }
+    save_ingested_note(global, &args, &session, &note, output)
+}
+
+fn ingest_audio(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
+    let args = parse_ingest_args(rest)?;
+    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let data_dir = session.core.data_dir();
+    let (text, wav) = aquilum_core::speech::transcribe_wav(
+        &aquilum_core::speech::root(data_dir),
+        Path::new(&args.input),
+    )?;
+    let source = args
+        .source
+        .clone()
+        .unwrap_or_else(|| ingest_default_source(&args.input));
+    let note = aquilum_core::ingest::transcript_note(
+        &source,
+        &text,
+        wav.duration_ms,
+        args.title.as_deref(),
+    );
+    if args.out.is_none() && global.json {
+        return write_json(
+            output,
+            &json!({
+                "text": text,
+                "durationMs": wav.duration_ms,
+                "source": source,
+                "note": note,
+            }),
+        );
+    }
+    save_ingested_note(global, &args, &session, &note, output)
 }
 
 fn write_json(output: &mut dyn Write, value: &Value) -> Result<(), String> {
@@ -1396,6 +1708,172 @@ mod tests {
         )
         .unwrap_err();
         assert!(error.contains("index is missing"), "{error}");
+    }
+
+    #[test]
+    fn ingest_ocr_model_and_notes_work_and_missing_models_hint() {
+        let (_dir, vault, data) = fixture();
+        let model = vault.join("ocr.json");
+        fs::write(
+            &model,
+            r#"{"name":"fixture","glyphs":{"H":["101","101","111","101","101"],"I":["111","010","010","010","111"],"A":["010","101","111","101","101"]}}"#,
+        )
+        .unwrap();
+        let scan = vault.join("scan.pgm");
+        fs::write(
+            &scan,
+            "P1\n14 5\n10101110000010\n10100100000101\n11100100000111\n10100100000101\n10101110000101\n",
+        )
+        .unwrap();
+        let root = vault.to_string_lossy().into_owned();
+        let store = data.to_string_lossy().into_owned();
+        let model_path = model.to_string_lossy().into_owned();
+        let scan_path = scan.to_string_lossy().into_owned();
+        let missing = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "ingest",
+                "ocr",
+                &scan_path,
+            ],
+            "",
+        )
+        .unwrap_err();
+        assert!(missing.contains("OCR model is not installed"), "{missing}");
+        let installed = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "ingest",
+                "ocr-model",
+                "install",
+                &model_path,
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(
+            installed.contains("installed OCR model fixture"),
+            "{installed}"
+        );
+        let output = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "ingest",
+                "ocr",
+                &scan_path,
+                "--source",
+                "Scans/Scan 1.pgm",
+                "--page",
+                "2",
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(output.contains("HI A"), "{output}");
+        assert!(
+            output.contains("[p. 2](<Scans/Scan 1.pgm#page=2>)"),
+            "{output}"
+        );
+        let mut png = Cursor::new(Vec::new());
+        let mut image = image::GrayImage::from_pixel(14, 5, image::Luma([255]));
+        for (y, row) in [
+            "10101110000010",
+            "10100100000101",
+            "11100100000111",
+            "10100100000101",
+            "10101110000101",
+        ]
+        .iter()
+        .enumerate()
+        {
+            for (x, pixel) in row.bytes().enumerate() {
+                if pixel == b'1' {
+                    image.put_pixel(x as u32, y as u32, image::Luma([0]));
+                }
+            }
+        }
+        image
+            .write_to(&mut png, image::ImageFormat::Png)
+            .map_err(|error| error.to_string())
+            .unwrap();
+        let png_path = vault.join("scan.png");
+        fs::write(&png_path, png.into_inner()).unwrap();
+        let png_text = png_path.to_string_lossy().into_owned();
+        let png_output = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "ingest",
+                "ocr",
+                &png_text,
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(png_output.contains("HI A"), "{png_output}");
+        let writes = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "ingest",
+                "ocr",
+                &scan_path,
+                "--out",
+                "Scan note",
+                "--yes",
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(writes.contains("wrote Scan note.md"), "{writes}");
+        let saved = fs::read_to_string(vault.join("Scan note.md")).unwrap();
+        assert!(
+            saved.contains("ocr: true") && saved.contains("HI A"),
+            "{saved}"
+        );
+        let status = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "--json",
+                "ingest",
+                "status",
+            ],
+            "",
+        )
+        .unwrap();
+        let value: Value = serde_json::from_str(&status).unwrap();
+        assert_eq!(value["ocrModel"]["glyphs"], 3);
+        assert_eq!(value["speechReady"], false);
+        let removed = run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "ingest",
+                "ocr-model",
+                "remove",
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(removed.contains("OCR model removed"), "{removed}");
     }
 
     #[test]

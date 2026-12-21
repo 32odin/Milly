@@ -6,6 +6,19 @@
 
 ## Where we are
 
+- **E9 OCR and local transcription (21.12.2026):** `aquilum-core::ingest`
+  and `milly-cli ingest` add optional local ingestion. OCR uses a
+  user-supplied glyph-template model pack at device-local
+  `<app-data>/ocr/model.json` (not bundled, no network), accepts PNM natively
+  plus PNG/JPEG/WebP/GIF/BMP via `image`, segments lines/glyphs with template
+  matching confidence, and generates Markdown notes with source/page links.
+  Local transcription decodes 16-bit PCM WAV (mono/stereo, linear resample to
+  16 kHz) in memory and calls the existing Accurate dictation models through
+  `speech::transcribe_wav`, generating notes with source/timecode links.
+  Missing models produce explicit hints; source files are not modified;
+  `--out` uses the journaled confirmed `create_note` MCP path. Docs:
+  `docs/INGEST.md`. Tests: `aquilum-core` ingest 3, `speech::file` 2,
+  `milly-cli` 9.
 - **E8 local semantic search (21.12.2026):** `aquilum-core::semantic` and
   `milly-cli semantic` add optional local embeddings without bundling a model
   or using network access. A user-supplied JSON model pack lives in

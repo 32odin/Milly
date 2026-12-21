@@ -11,6 +11,7 @@ pub mod fsrs;
 pub mod git;
 pub mod history;
 pub mod inbox;
+pub mod ingest;
 pub(crate) use milly_sync::server as http;
 pub mod link_title;
 pub mod log;

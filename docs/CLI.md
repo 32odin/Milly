@@ -23,6 +23,10 @@ milly-cli [--data-dir <dir>] [--vault <dir>] [--app <path>] [--json] <command> [
 | `semantic index [--rebuild]` | Rebuilds the device-local semantic index from Markdown notes using the installed model pack. |
 | `semantic remove` | Deletes the semantic index; the next search requires `semantic index --rebuild`. |
 | `semantic search <query...> [--hybrid] [--limit <n>]` | Cosine-searches indexed chunks and prints source path/line/excerpt; `--hybrid` fuses results with FTS and marks semantic/lexical sources. |
+| `ingest status [--json]` | Reports OCR model readiness and local speech-model availability. |
+| `ingest ocr-model install <file>` / `ingest ocr-model remove` | Installs or removes an optional local glyph-template OCR model pack; no network is used. |
+| `ingest ocr <image> [--source <name>] [--page <n>] [--title <t>] [--out <note> --yes]` | Runs local OCR over a PNM/PNG/JPEG/WebP/GIF/BMP image and prints or writes a Markdown note with a source/page link. |
+| `ingest audio <file.wav> [--source <name>] [--title <t>] [--out <note> --yes]` | Transcribes a 16-bit PCM WAV locally with the Accurate dictation model and prints or writes a Markdown note with a source/timecode link. |
 
 Notes are resolved like Milly links: a vault-relative path (`.md` is optional)
 first, then a unique title match. Paths outside the vault are rejected.
@@ -36,14 +40,16 @@ first, then a unique title match. Paths outside the vault are rejected.
 - `--app <path>` — GUI binary used by `open`; defaults to `MILLY_APP` or a
   sibling `milly`/`milly.exe`.
 - `--json` - machine-readable output for `search`, `export`, `open`,
-  `plugin list` and `semantic` commands.
+  `plugin list`, `semantic` and `ingest` commands.
 - `--` — stops option parsing, for text that starts with a dash.
 
 ## Safety
 
-Read-only commands (`search`, `export`, `open`, `plugin list`) never modify the
-vault. `append` requires the explicit `--yes` flag in addition to the existing
-`mcp.allowWrite` setting; it calls `aquilum_core::mcp::invoke_confirmed`, which
+Read-only commands (`search`, `export`, `open`, `plugin list`, `semantic
+status/search`, `ingest status`, `ingest ocr/audio` without `--out`) never
+modify the vault. `append` and `ingest ... --out` require the explicit `--yes`
+flag in addition to the existing `mcp.allowWrite` setting; they call
+`aquilum_core::mcp::invoke_confirmed`, which
 keeps the journal, proposal preview/rollback and `is_dangerous` checks but skips
 the interactive UI confirmation dialog. Normal interactive MCP calls keep
 asking for confirmation unchanged.

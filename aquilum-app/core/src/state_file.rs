@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde::Serialize;
 
 /// Read and parse a JSON state file; missing or malformed files yield `None`.
 pub fn load<T: DeserializeOwned>(path: &Path) -> Option<T> {
@@ -16,6 +16,15 @@ pub fn save<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
     crate::files::document::write_content_atomic(path, &json, None)
         .map(|_| ())
         .map_err(|error| error.to_string())
+}
+
+/// Remove a data file if present; a missing file is not an error.
+pub fn remove_optional(path: &Path) -> Result<bool, String> {
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(format!("{}: {error}", path.display())),
+    }
 }
 
 #[cfg(test)]

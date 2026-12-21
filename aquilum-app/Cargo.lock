@@ -3004,6 +3004,7 @@ name = "milly-cli"
 version = "0.5.2"
 dependencies = [
  "aquilum-core",
+ "image",
  "milly-export",
  "milly-i18n",
  "serde_json",

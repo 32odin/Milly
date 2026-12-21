@@ -689,7 +689,14 @@ first-party.
   `RenderContext`, Lua block-needs `ctx.tasks`/`ctx.dataview`, scene `hits`
   и `task:<path>|<line>` в fenced-блоках. Если новому паку не хватит
   Lua/Scene API — тогда отдельный маленький срез расширения API с ADR.
-- **Уже в плане:** E9. E8 закрыт: `aquilum-core::semantic` и команды
+- **Уже в плане:** обязательные срезы E-плана закрыты. E9 закрыт:
+  `aquilum-core::ingest` и `milly-cli ingest` дают локальный OCR по
+  опциональному glyph-template паку `ocr/model.json` (без встроенной модели и
+  сети; PNM/PNG/JPEG/WebP/GIF/BMP) и локальную транскрибацию 16-bit PCM WAV
+  через уже загруженные Accurate-модели диктовки; заметки получают frontmatter
+  и ссылки на страницу/таймкод, исходные файлы не меняются, без модели —
+  явная подсказка, см. `docs/INGEST.md`. E8 закрыт:
+  `aquilum-core::semantic` и команды
   `milly-cli semantic` дают локальный семантический поиск без сети и без
   встроенной модели: пользовательский JSON-пак `model.json` лежит в
   device-local данных, пересобираемый/удаляемый индекс хранит фрагменты с
@@ -748,8 +755,8 @@ first-party.
   областью (`.milly/snippets/*.css` и read-only `.obsidian/snippets/*.css`,
   только поддерживаемые цветовые переменные, переключатели в
   Settings -> Appearance, `appearance.snippets` в `vault.toml`, live-reload).
-  Из оставшегося плана: E9; E1, E3, E4, E5, E6, E7, E8, E12 и E13 (включая
-  CSS-сниппеты) закрыты.
+  Обязательные срезы E-плана (E1, E3-E13) закрыты; опциональные follow-up:
+  полная вкладка/омнибокс E2 и локализация BACKLOG §9.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,
   HTML/JS-блоки, Jupyter, E14 — см. §18.6 роадмапа.

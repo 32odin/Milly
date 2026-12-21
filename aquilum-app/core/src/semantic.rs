@@ -464,14 +464,11 @@ pub fn remove_index(data_dir: &Path) -> Result<bool, String> {
 }
 
 fn remove_data_file(data_dir: &Path, path: &Path) -> Result<bool, String> {
-    match std::fs::remove_file(path) {
-        Ok(()) => {
-            let _ = std::fs::remove_dir(root(data_dir));
-            Ok(true)
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(format!("{}: {error}", path.display())),
+    let removed = state_file::remove_optional(path)?;
+    if removed {
+        let _ = std::fs::remove_dir(root(data_dir));
     }
+    Ok(removed)
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
