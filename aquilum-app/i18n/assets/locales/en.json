@@ -113,7 +113,8 @@
   },
   "canvas": {
     "fileNotFound": "File not found: {{path}}",
-    "readFailed": "Could not read the canvas {{path}}"
+    "readFailed": "Could not read the canvas {{path}}",
+    "selectFirst": "Select a node or edge first"
   },
   "tabs": {
     "graph": "Graph",
@@ -610,7 +611,7 @@
         "books": "Reader",
         "booksDesc": "Reads books and supported document formats inside Milly.",
         "canvas": "Canvas",
-        "canvasDesc": "Previews JSON Canvas .canvas files as read-only boards."
+        "canvasDesc": "Opens JSON Canvas .canvas boards and edits nodes, edges and note cards."
       },
       "settingsSection": "All plugin settings",
       "installedSection": "Installed plugins",

@@ -1305,7 +1305,7 @@ fn a_base_file_opens_as_a_plugin_view() {
 }
 
 #[test]
-fn a_canvas_file_opens_as_a_read_only_plugin_view_with_working_hits() {
+fn a_canvas_file_opens_as_a_plugin_view_with_working_hits() {
     let mut h = Harness::new();
     let root = h.vault_root();
     std::fs::create_dir_all(root.join("Notes")).unwrap();
@@ -1338,9 +1338,14 @@ fn a_canvas_file_opens_as_a_read_only_plugin_view_with_working_hits() {
         .block_renderers()
         .render("canvas", body, 800.0, 14.0, &[], None)
         .expect("canvas renderer is registered");
-    let image_id = scene.hits.iter().find(|hit| hit.id == "open:Files/pic.png").map(|hit| hit.id.clone());
-    assert_eq!(image_id.as_deref(), Some("open:Files/pic.png"));
-    assert!(scene.hits.iter().any(|hit| hit.id == "open:Notes/Plan.md"));
+    let image_id = scene
+        .hits
+        .iter()
+        .find(|hit| hit.id == "canvas:img|open:Files/pic.png")
+        .map(|hit| hit.id.clone());
+    assert_eq!(image_id.as_deref(), Some("canvas:img|open:Files/pic.png"));
+    assert!(scene.hits.iter().any(|hit| hit.id == "canvas:n|open:Notes/Plan.md"));
+    assert!(scene.hits.iter().any(|hit| hit.id == "canvas:t|select"));
     let mut resolved = scene.clone();
     h.app.resolve_scene_images(&mut resolved, &canvas);
     assert!(resolved.items.iter().any(|item| matches!(
@@ -1352,7 +1357,10 @@ fn a_canvas_file_opens_as_a_read_only_plugin_view_with_working_hits() {
         Some(Popup::PluginView { layer }) => *layer,
         _ => panic!("plugin view closed"),
     };
-    h.act(layer, crate::ui::plugin_view::PluginViewAction::Hit("open:Notes/Plan.md".into()));
+    h.act(
+        layer,
+        crate::ui::plugin_view::PluginViewAction::Hit("canvas:n|open:Notes/Plan.md".into()),
+    );
     h.settle();
     assert!(h.app.popup.is_none());
     assert!(
@@ -1364,6 +1372,97 @@ fn a_canvas_file_opens_as_a_read_only_plugin_view_with_working_hits() {
         "clicking a file node opened {:?}",
         h.app.tabs.active().path()
     );
+}
+
+#[test]
+fn canvas_editing_moves_adds_deletes_undoes_and_updates_links_on_note_rename() {
+    use crate::ui::plugin_view::PluginViewAction;
+
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    std::fs::create_dir_all(root.join("Notes")).unwrap();
+    let old_note = root.join("Notes/Old.md");
+    std::fs::write(&old_note, "---\nstatus: active\ntags: [work]\n---\nbody\n").unwrap();
+    let canvas = root.join("Board.canvas");
+    let body = r##"{
+      "meta": {"keep": true},
+      "nodes": [
+        {"id":"t","type":"text","x":10,"y":20,"width":160,"height":70,"text":"A","custom":7},
+        {"id":"n","type":"file","x":220,"y":20,"width":200,"height":100,"file":"Notes/Old.md","extra":"keep"}
+      ],
+      "edges": [{"id":"e","fromNode":"t","toNode":"n"}]
+    }"##;
+    std::fs::write(&canvas, body).unwrap();
+    assert!(h.open(canvas.clone()));
+    let layer = |h: &Harness| match &h.app.popup {
+        Some(Popup::PluginView { layer }) => *layer,
+        _ => panic!("canvas view is not open"),
+    };
+    h.act(layer(&h), PluginViewAction::Hit("canvas:t|select".into()));
+    h.settle();
+    assert!(
+        matches!(h.app.popup, Some(Popup::PluginView { .. })),
+        "selecting a node keeps the canvas open"
+    );
+    assert_eq!(h.app.canvas_selection.as_deref(), Some("t"));
+    h.act(layer(&h), PluginViewAction::Drag { id: "canvas:t|select".into(), dx: 30.0, dy: -5.0 });
+    h.settle();
+    let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
+    assert_eq!(value["meta"]["keep"], true);
+    assert_eq!(value["nodes"][0]["x"], 40.0);
+    assert_eq!(value["nodes"][0]["y"], 15.0);
+    assert_eq!(value["nodes"][0]["custom"], 7);
+    assert_eq!(value["nodes"][1]["extra"], "keep");
+    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })));
+
+    h.act(layer(&h), PluginViewAction::Hit("canvas:action:add-text".into()));
+    h.settle();
+    let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
+    assert_eq!(value["nodes"].as_array().unwrap().len(), 3);
+    assert_eq!(value["nodes"][2]["text"], "New text");
+    assert_eq!(value["nodes"][0]["custom"], 7);
+
+    h.act(layer(&h), PluginViewAction::Hit("canvas:action:add-edge".into()));
+    h.settle();
+    let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
+    assert_eq!(value["edges"].as_array().unwrap().len(), 2);
+
+    h.act(layer(&h), PluginViewAction::Hit("canvas:action:delete".into()));
+    h.settle();
+    let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
+    assert_eq!(value["edges"].as_array().unwrap().len(), 1, "selected new edge was deleted");
+    h.act(layer(&h), PluginViewAction::Hit("canvas:action:delete".into()));
+    h.settle();
+    assert!(
+        matches!(h.app.popup, Some(Popup::PluginView { .. })),
+        "delete without a selection keeps the canvas open"
+    );
+
+    h.act(layer(&h), PluginViewAction::Hit("canvas:action:undo".into()));
+    h.settle();
+    let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
+    assert_eq!(value["edges"].as_array().unwrap().len(), 2, "undo restored the edge");
+    h.act(layer(&h), PluginViewAction::Hit("canvas:action:redo".into()));
+    h.settle();
+    let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
+    assert_eq!(value["edges"].as_array().unwrap().len(), 1, "redo removed it again");
+
+    let new_note = root.join("Archive/New.md");
+    std::fs::create_dir_all(new_note.parent().unwrap()).unwrap();
+    aquilum_core::files::gate::rename(&h.app.workspace.core, &old_note, &new_note).unwrap();
+    h.step();
+    let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
+    assert_eq!(value["nodes"][1]["file"], "Archive/New.md");
+    assert_eq!(value["nodes"][1]["extra"], "keep");
+    assert_eq!(value["meta"]["keep"], true);
+
+    // Live note card updates: a note content change refreshes the open canvas.
+    std::fs::write(&new_note, "---\nstatus: done\ntags: [done]\n---\nbody\n").unwrap();
+    h.app.workspace.core.emit(aquilum_core::CoreEvent::ContentChanged(vec![
+        new_note.to_string_lossy().into_owned(),
+    ]));
+    h.step();
+    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })), "canvas view refreshed without closing");
 }
 
 #[test]

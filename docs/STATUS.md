@@ -6,6 +6,16 @@
 
 ## Where we are
 
+- **S7 complete - JSON Canvas editing (21.12.2026):** `milly.canvas` can move,
+  create (text/note/link/edge) and delete canvas nodes/edges, saving atomically
+  to the original `.canvas` while preserving unknown JSON fields; the plugin
+  view supports node drag/selection (`PluginViewAction::Drag`), edge selection,
+  toolbar actions and undo/redo snapshots. Note file cards show live title,
+  `tags` and `status` from frontmatter and refresh on content events; note
+  renames update file/group references across vault canvas files. The built-in
+  remains disableable and styling uses theme tokens for light/dark. Covered by
+  canvas edit/scene tests, native canvas editing/rename/live tests, plugin
+  view drag tests and health checks. Next is S8 (Bases v1.1).
 - **S6 complete - editable Bases (21.12.2026):** `milly.bases` now renders both
   **table** and **list** views, reports malformed YAML/filter expressions as
   readable error scenes, and edits `.base` files and fenced `base` blocks

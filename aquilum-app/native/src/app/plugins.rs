@@ -411,6 +411,287 @@ impl App {
         Outcome::default()
     }
 
+    pub(in crate::app) fn reload_plugin_view(&mut self, root: &mut RenderRoot) {
+        let Some(file) = self.plugin_view_file.clone() else {
+            return;
+        };
+        if let Some(super::Popup::PluginView { layer }) = self.popup.take() {
+            root.remove_layer(layer);
+        }
+        let opened = if file
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("base"))
+        {
+            self.open_base(root, &file)
+        } else if file
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
+        {
+            self.open_canvas(root, &file)
+        } else {
+            false
+        };
+        if !opened {
+            self.plugin_view_file = None;
+            self.canvas_selection = None;
+        }
+    }
+
+    fn write_canvas_update(
+        &mut self,
+        root: &mut RenderRoot,
+        file: &Path,
+        old: &str,
+        updated: String,
+        push_undo: bool,
+    ) -> bool {
+        if updated == old {
+            self.reload_plugin_view(root);
+            return true;
+        }
+        if let Err(error) =
+            aquilum_core::files::document::write_content_atomic(file, &updated, None)
+        {
+            self.notify_error(root, format!("{}: {error}", file.display()));
+            return false;
+        }
+        if push_undo {
+            self.canvas_undo.push(old.to_owned());
+            if self.canvas_undo.len() > 50 {
+                self.canvas_undo.remove(0);
+            }
+            self.canvas_redo.clear();
+        }
+        self.reload_plugin_view(root);
+        true
+    }
+
+    pub(in crate::app) fn canvas_drag(
+        &mut self,
+        root: &mut RenderRoot,
+        hit: &str,
+        dx: f64,
+        dy: f64,
+    ) {
+        if !self.plugin_enabled("milly.canvas") {
+            self.reload_plugin_view(root);
+            return;
+        }
+        let Some(file) = self.plugin_view_file.clone().filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
+        }) else {
+            return;
+        };
+        let Some(node) = hit
+            .strip_prefix("canvas:")
+            .and_then(|rest| rest.split('|').next())
+            .filter(|node| !node.starts_with("edge:"))
+        else {
+            return;
+        };
+        let Ok(old) = std::fs::read_to_string(&file) else {
+            return;
+        };
+        match milly_plugin_canvas::move_node(&old, node, dx, dy) {
+            Ok(updated) => {
+                self.canvas_selection = Some(node.to_owned());
+                self.write_canvas_update(root, &file, &old, updated, true);
+            }
+            Err(error) => self.notify_error(root, error),
+        }
+    }
+
+    pub(in crate::app) fn canvas_action(
+        &mut self,
+        root: &mut RenderRoot,
+        action: &str,
+        source: Option<&Path>,
+    ) -> Outcome {
+        if !self.plugin_enabled("milly.canvas") {
+            self.reload_plugin_view(root);
+            return Outcome::default();
+        }
+        let Some(file) = source
+            .filter(|path| {
+                path.extension()
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
+            })
+            .map(Path::to_path_buf)
+            .or_else(|| {
+                self.plugin_view_file.clone().filter(|path| {
+                    path.extension()
+                        .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
+                })
+            })
+        else {
+            return Outcome::default();
+        };
+        if action == "undo" {
+            let Some(previous) = self.canvas_undo.pop() else {
+                return Outcome::default();
+            };
+            if let Ok(current) = std::fs::read_to_string(&file) {
+                self.canvas_redo.push(current.clone());
+                let _ = self.write_canvas_update(root, &file, &current, previous, false);
+            }
+            return Outcome::default();
+        }
+        if action == "redo" {
+            let Some(next) = self.canvas_redo.pop() else {
+                return Outcome::default();
+            };
+            if let Ok(current) = std::fs::read_to_string(&file) {
+                self.canvas_undo.push(current.clone());
+                let _ = self.write_canvas_update(root, &file, &current, next, false);
+            }
+            return Outcome::default();
+        }
+        let Ok(old) = std::fs::read_to_string(&file) else {
+            return Outcome::default();
+        };
+        let parsed = match milly_plugin_canvas::parse(&old) {
+            Ok(canvas) => canvas,
+            Err(error) => {
+                self.notify_error(root, error);
+                return Outcome::default();
+            }
+        };
+        let left = parsed.nodes.iter().map(|node| node.x).fold(0.0, f64::min).min(0.0);
+        let top = parsed
+            .nodes
+            .iter()
+            .map(|node| node.y + node.height)
+            .fold(0.0, f64::max)
+            + 20.0;
+        let result = match action {
+            "add-text" => milly_plugin_canvas::add_text_node(&old, left, top, "New text", 200.0, 80.0)
+                .map(|(updated, id)| {
+                    self.canvas_selection = Some(id);
+                    Some(updated)
+                }),
+            "add-link" => milly_plugin_canvas::add_link_node(
+                &old,
+                left,
+                top,
+                "https://example.com",
+                200.0,
+                80.0,
+            )
+            .map(|(updated, id)| {
+                self.canvas_selection = Some(id);
+                Some(updated)
+            }),
+            "add-note" => {
+                let relative = self.note.as_ref().and_then(|note| {
+                    self.tree.root().and_then(|root| {
+                        aquilum_core::search::paths::strip_root(root, &note.path)
+                            .map(aquilum_core::search::paths::slash_path)
+                    })
+                });
+                let file = relative.unwrap_or_else(|| "Note.md".to_owned());
+                milly_plugin_canvas::add_file_node(&old, left, top, &file, 220.0, 120.0).map(
+                    |(updated, id)| {
+                        self.canvas_selection = Some(id);
+                        Some(updated)
+                    },
+                )
+            }
+            "add-edge" => {
+                let from = self
+                    .canvas_selection
+                    .as_deref()
+                    .filter(|id| !id.starts_with("edge:"))
+                    .filter(|id| parsed.nodes.iter().any(|node| node.id == *id))
+                    .map(str::to_owned)
+                    .or_else(|| parsed.nodes.first().map(|node| node.id.clone()));
+                let to = from.as_ref().and_then(|from| {
+                    parsed
+                        .nodes
+                        .iter()
+                        .find(|node| &node.id != from)
+                        .map(|node| node.id.clone())
+                });
+                match (from, to) {
+                    (Some(from), Some(to)) => {
+                        milly_plugin_canvas::add_edge(&old, &from, &to, None).map(|(updated, id)| {
+                            self.canvas_selection = Some(format!("edge:{id}"));
+                            Some(updated)
+                        })
+                    }
+                    _ => Err("Add at least two nodes before creating an edge".to_owned()),
+                }
+            }
+            "delete" => {
+                let Some(selected) = self.canvas_selection.take() else {
+                    self.notify_info(root, crate::i18n::t("canvas.selectFirst"));
+                    return Outcome::default();
+                };
+                if let Some(edge) = selected.strip_prefix("edge:") {
+                    milly_plugin_canvas::delete_edge(&old, edge).map(Some)
+                } else {
+                    milly_plugin_canvas::delete_node(&old, &selected).map(Some)
+                }
+            }
+            _ => return Outcome::default(),
+        };
+        match result {
+            Ok(Some(updated)) => {
+                self.write_canvas_update(root, &file, &old, updated, true);
+            }
+            Ok(None) => {}
+            Err(error) => self.notify_error(root, error),
+        }
+        Outcome::default()
+    }
+
+    pub(in crate::app) fn update_canvases_for_moves(&mut self, moves: &[(String, String)]) {
+        let Some(vault) = self.tree.root().map(Path::to_path_buf) else {
+            return;
+        };
+        let mut relative = Vec::new();
+        for (from, to) in moves {
+            if let (Some(from), Some(to)) = (
+                aquilum_core::search::paths::strip_root(&vault, Path::new(from)),
+                aquilum_core::search::paths::strip_root(&vault, Path::new(to)),
+            ) {
+                relative.push((
+                    aquilum_core::search::paths::slash_path(from),
+                    aquilum_core::search::paths::slash_path(to),
+                ));
+            }
+        }
+        if relative.is_empty() {
+            return;
+        }
+        let mut canvases = Vec::new();
+        collect_canvas_files(&vault, &mut canvases);
+        for file in canvases {
+            let Ok(mut text) = std::fs::read_to_string(&file) else {
+                continue;
+            };
+            let mut changed = false;
+            for (old, new) in &relative {
+                match milly_plugin_canvas::rename_file_links(&text, old, new) {
+                    Ok(Some(updated)) => {
+                        text = updated;
+                        changed = true;
+                    }
+                    Ok(None) => {}
+                    Err(error) => report!("canvas {}: {error}", file.display()),
+                }
+            }
+            if !changed {
+                continue;
+            }
+            if let Err(error) =
+                aquilum_core::files::document::write_content_atomic(&file, &text, None)
+            {
+                report!("canvas {}: {error}", file.display());
+            }
+        }
+    }
+
     /// Show a scene a plugin command returned. Plugins never touch Masonry:
     /// the neutral display list is painted by [`crate::ui::plugin_view`].
     pub(in crate::app) fn open_plugin_scene(
@@ -452,6 +733,22 @@ impl App {
         hit: &str,
         source: Option<&Path>,
     ) -> Outcome {
+        if let Some(rest) = hit.strip_prefix("canvas:") {
+            if let Some(action) = rest.strip_prefix("action:") {
+                let outcome = self.canvas_action(root, action, source);
+                if !matches!(self.popup, Some(super::Popup::PluginView { .. })) {
+                    self.reload_plugin_view(root);
+                }
+                return outcome;
+            }
+            let (node, action) = rest.split_once('|').unwrap_or((rest, "select"));
+            if action == "select" {
+                self.canvas_selection = Some(node.to_owned());
+                self.reload_plugin_view(root);
+                return Outcome::default();
+            }
+            return self.open_plugin_hit(root, action, source);
+        }
         if let Some(url) = hit.strip_prefix("url:") {
             let url = url.trim();
             if url.starts_with("http://") || url.starts_with("https://") || url.starts_with("mailto:") {
@@ -678,6 +975,27 @@ impl App {
             }
         });
         true
+    }
+}
+
+fn collect_canvas_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with('.') {
+            continue;
+        }
+        if path.is_dir() {
+            collect_canvas_files(&path, out);
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
+        {
+            out.push(path);
+        }
     }
 }
 

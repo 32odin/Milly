@@ -1,7 +1,7 @@
 [package]
 name = "milly-plugin-canvas"
 version = "0.1.0"
-description = "Read-only JSON Canvas 1.0 previews as plugin-rendered Milly scenes"
+description = "JSON Canvas 1.0 boards with editing as plugin-rendered Milly scenes"
 authors = ["Dmitriy Chaplinskiy"]
 license = "AGPL-3.0-only"
 edition = "2024"

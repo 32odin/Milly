@@ -235,17 +235,7 @@ impl App {
             report!("файл {} не прочитан", path.display());
             return false;
         };
-        let notes = self
-            .tree
-            .root()
-            .map(milly_kernel::scan_notes)
-            .unwrap_or_default();
-        let width = (self.room().width() - 64.0).max(240.0);
-        let size = crate::ui::theme::editor_font_settings().size;
-        let scene = self
-            .plugin_host
-            .block_renderers()
-            .render("base", &body, width, size, &notes, None);
+        let scene = self.render_file_scene("base", &body);
         match scene {
             Some(scene) => {
                 self.open_plugin_scene_from(root, scene, Some(path.to_path_buf()));
@@ -258,7 +248,7 @@ impl App {
         }
     }
 
-    /// `.canvas` files are read-only JSON Canvas previews rendered by the
+    /// `.canvas` files are JSON Canvas boards rendered and edited through the
     /// built-in Canvas plugin in the plugin view.
     pub(in crate::app) fn open_canvas(&mut self, root: &mut RenderRoot, path: &Path) -> bool {
         if !self.plugin_enabled("milly.canvas") {
@@ -276,19 +266,79 @@ impl App {
             );
             return false;
         };
-        let width = (self.room().width() - 64.0).max(240.0);
-        let size = crate::ui::theme::editor_font_settings().size;
-        let Some(mut scene) = self
-            .plugin_host
-            .block_renderers()
-            .render("canvas", &body, width, size, &[], None)
-        else {
+        let Some(mut scene) = self.render_file_scene("canvas", &body) else {
             report!("файл {} не отрисован плагином Canvas", path.display());
             return false;
         };
         self.resolve_scene_images(&mut scene, path);
+        let same_open = self
+            .plugin_view_file
+            .as_deref()
+            .is_some_and(|open| same_path(open, path));
+        if !same_open {
+            self.canvas_selection = None;
+            self.canvas_undo.clear();
+            self.canvas_redo.clear();
+        }
+        if let Some(crate::app::Popup::PluginView { layer }) = self.popup.take() {
+            root.remove_layer(layer);
+        }
+        if let Some(selected) = self.canvas_selection.clone() {
+            self.highlight_canvas_selection(&mut scene, &body, &selected);
+        }
         self.open_plugin_scene_from(root, scene, Some(path.to_path_buf()));
         true
+    }
+
+    fn highlight_canvas_selection(
+        &self,
+        scene: &mut milly_api::Scene,
+        body: &str,
+        selected: &str,
+    ) {
+        let node = milly_plugin_canvas::parse(body)
+            .ok()
+            .and_then(|canvas| canvas.nodes.into_iter().find(|node| node.id == selected));
+        let (rect, radius) = match node {
+            Some(node) => (
+                milly_api::Rect::new(node.x, node.y, node.width, node.height),
+                10.0,
+            ),
+            None => {
+                let hit_id = format!("canvas:{selected}|select");
+                let Some(hit) = scene.hits.iter().find(|hit| hit.id == hit_id) else {
+                    return;
+                };
+                let pad = 6.0;
+                (
+                    milly_api::Rect::new(
+                        hit.rect.x - pad,
+                        hit.rect.y - pad,
+                        hit.rect.width + pad * 2.0,
+                        hit.rect.height + pad * 2.0,
+                    ),
+                    8.0,
+                )
+            }
+        };
+        scene.items.push(milly_api::SceneItem::Rect {
+            rect,
+            radius,
+            fill: None,
+            stroke: Some(milly_api::Stroke::new(
+                2.0,
+                milly_api::Brush::Token("accent".into()),
+            )),
+        });
+    }
+
+    fn render_file_scene(&self, language: &str, body: &str) -> Option<milly_api::Scene> {
+        let notes = self.tree.root().map(milly_kernel::scan_notes).unwrap_or_default();
+        let width = (self.room().width() - 64.0).max(240.0);
+        let size = crate::ui::theme::editor_font_settings().size;
+        self.plugin_host
+            .block_renderers()
+            .render(language, body, width, size, &notes, None)
     }
 
     pub(in crate::app) fn new_tab(&mut self, root: &mut RenderRoot) -> Outcome {

@@ -160,6 +160,9 @@ impl App {
             pending_mention: None,
             mcp_confirmations: Default::default(),
             plugin_view_file: None,
+            canvas_selection: None,
+            canvas_undo: Vec::new(),
+            canvas_redo: Vec::new(),
         };
         if let Some(error) = profile_error {
             report!("Профиль vault не загружен: {error}");

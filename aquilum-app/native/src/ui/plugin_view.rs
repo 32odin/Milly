@@ -32,6 +32,7 @@ const FALLBACK: Size = Size::new(size::PLUGIN_VIEW_FALLBACK_WIDTH, size::PLUGIN_
 pub enum PluginViewAction {
     Closed,
     Hit(String),
+    Drag { id: String, dx: f64, dy: f64 },
 }
 
 pub struct PluginView {
@@ -40,6 +41,7 @@ pub struct PluginView {
     content: Rect,
     room: Size,
     hits: Vec<HitRegion>,
+    press: Option<(String, Point)>,
 }
 
 impl PluginView {
@@ -54,7 +56,15 @@ impl PluginView {
             content,
             room: Size::ZERO,
             hits: scene.hits,
+            press: None,
         })
+    }
+
+    fn card_scale(&self) -> f64 {
+        let room = self.content_box(self.room);
+        (room.width() / self.content.width().max(1.0))
+            .min(room.height() / self.content.height().max(1.0))
+            .min(1.0)
     }
 
     fn hit_at(&self, local: Point) -> Option<String> {
@@ -64,6 +74,7 @@ impl PluginView {
         }
         self.hits
             .iter()
+            .rev()
             .find(|hit| {
                 let rect = Rect::new(
                     hit.rect.x,
@@ -261,18 +272,42 @@ impl Widget for PluginView {
         _props: &mut PropertiesMut<'_>,
         event: &PointerEvent,
     ) {
-        if let PointerEvent::Down(press) = event {
-            // Clicks inside the scene card belong to the plugin; the close
-            // button, the backdrop and Esc dismiss the view.
-            let local = ctx.local_position(press.state.position);
-            let inside = self.card().0.rect().contains(local);
-            if self.close_rect().contains(local) || !inside {
-                ctx.submit_action::<PluginViewAction>(PluginViewAction::Closed);
-                ctx.set_handled();
-            } else if let Some(hit) = self.hit_at(local) {
-                ctx.submit_action::<PluginViewAction>(PluginViewAction::Hit(hit));
+        match event {
+            PointerEvent::Down(press) => {
+                // Clicks inside the scene card belong to the plugin; the close
+                // button, the backdrop and Esc dismiss the view.
+                let local = ctx.local_position(press.state.position);
+                let inside = self.card().0.rect().contains(local);
+                if self.close_rect().contains(local) || !inside {
+                    ctx.submit_action::<PluginViewAction>(PluginViewAction::Closed);
+                    ctx.set_handled();
+                } else if let Some(hit) = self.hit_at(local) {
+                    self.press = Some((hit, local));
+                    ctx.capture_pointer();
+                    ctx.set_handled();
+                }
+            }
+            PointerEvent::Move(_) if self.press.is_some() => {
                 ctx.set_handled();
             }
+            PointerEvent::Up(up) => {
+                let Some((hit, start)) = self.press.take() else {
+                    return;
+                };
+                let local = ctx.local_position(up.state.position);
+                let scale = self.card_scale().max(0.0001);
+                let (dx, dy) = ((local.x - start.x) / scale, (local.y - start.y) / scale);
+                if dx.hypot(dy) > 2.0 {
+                    ctx.submit_action::<PluginViewAction>(PluginViewAction::Drag { id: hit, dx, dy });
+                } else {
+                    ctx.submit_action::<PluginViewAction>(PluginViewAction::Hit(hit));
+                }
+                ctx.set_handled();
+            }
+            PointerEvent::Cancel(_) => {
+                self.press = None;
+            }
+            _ => {}
         }
     }
 
@@ -464,7 +499,8 @@ mod tests {
         assert_eq!(target.as_deref(), Some("open:Notes/Plan.md"));
         let state = test_dir::pointer_at(at.x, at.y, 1.0);
         root.handle_pointer_event(test_dir::moved(test_dir::MOUSE, state.clone()));
-        root.handle_pointer_event(PointerEvent::Down(test_dir::primary(state)));
+        root.handle_pointer_event(PointerEvent::Down(test_dir::primary(state.clone())));
+        root.handle_pointer_event(PointerEvent::Up(test_dir::primary(state)));
         let signals = std::mem::take(&mut *signals.borrow_mut());
         assert!(signals.into_iter().any(|signal| match signal {
             RenderRootSignal::Action(action, _) => matches!(
@@ -473,6 +509,86 @@ mod tests {
             ),
             _ => false,
         }));
+    }
+
+    #[test]
+    fn later_hit_regions_win_over_overlapping_earlier_ones() {
+        use crate::test_dir;
+
+        let _theme = theme::test_lock();
+        let mut scene = Scene::new();
+        scene.push(rect());
+        scene.hits.push(milly_api::HitRegion {
+            id: "canvas:g|select".into(),
+            rect: milly_api::Rect::new(10.0, 20.0, 100.0, 40.0),
+        });
+        scene.hits.push(milly_api::HitRegion {
+            id: "canvas:t|select".into(),
+            rect: milly_api::Rect::new(20.0, 25.0, 30.0, 20.0),
+        });
+        let view = PluginView::new(scene);
+        let id = view.id();
+        let (mut root, _) = test_dir::watched(view.erased(), 640, 480);
+        let _ = root.redraw();
+        let target = {
+            let widget = root.get_widget(id).unwrap();
+            let view = widget.downcast::<PluginView>().unwrap().inner();
+            let (_, at) = view.card();
+            let inside = at * masonry::kurbo::Point::new(30.0, 30.0);
+            let outside = at * masonry::kurbo::Point::new(90.0, 50.0);
+            (view.hit_at(inside), view.hit_at(outside))
+        };
+        assert_eq!(target.0.as_deref(), Some("canvas:t|select"));
+        assert_eq!(target.1.as_deref(), Some("canvas:g|select"));
+    }
+
+    #[test]
+    fn dragging_a_hit_region_submits_scene_space_delta() {
+        use masonry::app::RenderRootSignal;
+        use masonry::core::PointerEvent;
+        use crate::test_dir;
+
+        let _theme = theme::test_lock();
+        let mut scene = Scene::new();
+        scene.push(rect());
+        scene.hits.push(milly_api::HitRegion {
+            id: "canvas:a|select".into(),
+            rect: milly_api::Rect::new(10.0, 20.0, 100.0, 40.0),
+        });
+        let view = PluginView::new(scene);
+        let id = view.id();
+        let (mut root, signals) = test_dir::watched(view.erased(), 640, 480);
+        let _ = root.redraw();
+        let (start, end) = {
+            let widget = root.get_widget(id).unwrap();
+            let view = widget.downcast::<PluginView>().unwrap().inner();
+            let (_, at) = view.card();
+            (
+                at * masonry::kurbo::Point::new(60.0, 40.0),
+                at * masonry::kurbo::Point::new(90.0, 50.0),
+            )
+        };
+        let down = test_dir::pointer_at(start.x, start.y, 1.0);
+        let moved_state = test_dir::pointer_at(end.x, end.y, 1.0);
+        root.handle_pointer_event(test_dir::moved(test_dir::MOUSE, down.clone()));
+        root.handle_pointer_event(PointerEvent::Down(test_dir::primary(down)));
+        root.handle_pointer_event(test_dir::moved(test_dir::MOUSE, moved_state.clone()));
+        root.handle_pointer_event(PointerEvent::Up(test_dir::primary(moved_state)));
+        let action = std::mem::take(&mut *signals.borrow_mut())
+            .into_iter()
+            .find_map(|signal| match signal {
+                RenderRootSignal::Action(action, _) => {
+                    let action = action.downcast_ref::<PluginViewAction>()?;
+                    match action {
+                        PluginViewAction::Drag { id, dx, dy } => Some((id.clone(), *dx, *dy)),
+                        _ => None,
+                    }
+                }
+                _ => None,
+            })
+            .expect("drag action");
+        assert_eq!(action.0, "canvas:a|select");
+        assert!((action.1 - 30.0).abs() < 0.01 && (action.2 - 10.0).abs() < 0.01, "{action:?}");
     }
 
     #[test]

@@ -45,6 +45,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   open the note with the existing **Properties** panel. Two commands
   (`Bases: switch the base block to table/list view`) rewrite the active
   note's base fence.
+- JSON Canvas editing: move, create and delete canvas nodes/edges with toolbar
+  actions, drag/selection, undo/redo and atomic saves to the original
+  `.canvas`, preserving unknown JSON fields. Note cards on the canvas show
+  live title, tags and status from frontmatter and note renames update canvas
+  file references.
 
 ## [0.5.2] - 2026-12-20
 

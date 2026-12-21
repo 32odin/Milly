@@ -1,29 +1,37 @@
-//! Read-only JSON Canvas 1.0 preview as a compile-time Milly plugin.
+//! JSON Canvas 1.0 viewing and editing as a compile-time Milly plugin.
 //!
 //! The plugin parses the `.canvas` JSON and turns it into a neutral [`Scene`]:
-//! groups behind the edges and nodes, text cards, file/link cards, labels and
-//! clickable hit regions. It never writes the file. Click handling and resolving
-//! attachment previews belong to the host.
+//! groups behind the edges and nodes, text cards, live note cards, file/link
+//! cards, labels and clickable hit regions. The edit helpers mutate the JSON
+//! value in place so unknown top-level, node and edge fields survive a save.
+//! Writing files, undo history and resolving attachment previews belong to the
+//! host.
 
+mod edit;
 mod parse;
 mod scene;
 
-pub use parse::{Canvas, Edge, Node, NodeKind};
-pub use scene::render_scene;
+pub use edit::{
+    add_edge, add_file_node, add_link_node, add_text_node, delete_edge, delete_node, move_node,
+    rename_file_links,
+};
+pub use parse::{parse, Canvas, Edge, Node, NodeKind};
+pub use scene::{render_scene, render_scene_with_notes};
 
 use std::sync::Arc;
 
-use milly_api::{Error, Host, Manifest, Plugin, PluginId, RenderRequest, Scene};
+use milly_api::{BlockNeeds, Error, Host, Manifest, Plugin, PluginId, RenderRequest, Scene};
 
 pub const MANIFEST: &str = r#"
 id = "milly.canvas"
 name = "Canvas"
-version = "0.1.0"
+version = "0.2.0"
 api_version = 1
-description = "Read-only JSON Canvas 1.0 previews"
+description = "JSON Canvas 1.0 boards with editing"
 
 [permissions]
 vault_read = true
+vault_write = true
 "#;
 
 pub struct CanvasPlugin;
@@ -37,7 +45,14 @@ impl Plugin for CanvasPlugin {
         let renderers = host
             .renderers()
             .ok_or_else(|| Error::Activation("host has no renderers".into()))?;
-        renderers.register_block("canvas".into(), Arc::new(render));
+        renderers.register_block_with(
+            "canvas".into(),
+            BlockNeeds {
+                notes: true,
+                dataview: false,
+            },
+            Arc::new(render),
+        );
         Ok(())
     }
 }
@@ -50,8 +65,9 @@ fn render(request: &RenderRequest<'_>) -> Option<Scene> {
         parse::parse(body)
     };
     Some(match result {
-        Ok(canvas) => render_scene(
+        Ok(canvas) => render_scene_with_notes(
             &canvas,
+            request.notes(),
             request.width(),
             request.font_size(),
             request.measure(),
@@ -78,6 +94,7 @@ mod tests {
         let manifest = manifest();
         assert_eq!(manifest.id, "milly.canvas");
         assert!(manifest.permissions.vault_read);
+        assert!(manifest.permissions.vault_write);
     }
 
     #[test]

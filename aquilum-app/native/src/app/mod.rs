@@ -324,4 +324,8 @@ pub struct App {
     mcp_confirmations: std::collections::VecDeque<aquilum_core::mcp::McpConfirmationRequest>,
     /// File whose scene is currently shown in the plugin view modal.
     plugin_view_file: Option<PathBuf>,
+    /// Selected canvas node (`n…`) or edge (`edge:…`).
+    canvas_selection: Option<String>,
+    canvas_undo: Vec<String>,
+    canvas_redo: Vec<String>,
 }

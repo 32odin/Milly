@@ -418,9 +418,21 @@ impl App {
                 }
                 Some(crate::ui::plugin_view::PluginViewAction::Hit(hit)) => {
                     let hit = hit.clone();
-                    let source = self.plugin_view_file.take();
+                    let source = self.plugin_view_file.clone();
                     root.remove_layer(layer);
-                    return self.open_plugin_hit(root, &hit, source.as_deref());
+                    let outcome = self.open_plugin_hit(root, &hit, source.as_deref());
+                    if !matches!(self.popup, Some(Popup::PluginView { .. })) {
+                        self.plugin_view_file = None;
+                        self.canvas_selection = None;
+                    }
+                    return outcome;
+                }
+                Some(crate::ui::plugin_view::PluginViewAction::Drag { id, dx, dy }) => {
+                    let (id, dx, dy) = (id.clone(), *dx, *dy);
+                    // A successful edit reloads and replaces this layer itself;
+                    // ignored drags (edge midpoint) must leave the view open.
+                    self.canvas_drag(root, &id, dx, dy);
+                    return Outcome::default();
                 }
                 None => self.popup = Some(Popup::PluginView { layer }),
             },

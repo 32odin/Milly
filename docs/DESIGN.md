@@ -263,6 +263,14 @@ widgets.
   `open:<note>` and `property:<note>:<key>` hits so clicking a value opens the
   note in the shared Properties panel. Errors use the same `notice` surface
   style with an accent border and an actionable hint.
+- **JSON Canvas editing:** canvas node cards use `surface`/`text`/`accent`
+  tokens plus JSON Canvas colours; note cards show `status:` in `accent` and
+  `#tags` in `text-muted`. A bottom toolbar row (`+ Text`, `+ Note`, `+ Link`,
+  `Edge`, `Delete`, `Undo`, `Redo`, `text-muted`) exposes `canvas:action:*`
+  hits; whole node cards are clickable/draggable (file and link cards open on
+  click and move on drag) and edge midpoints use `canvas:edge:<id>|select` for
+  selection. The selected node/edge gets an `accent` outline; everything is
+  rendered via the shared `PluginView` card without raw paint constants.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

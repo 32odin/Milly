@@ -178,6 +178,27 @@ impl App {
         if history_changed {
             self.refresh_history(root);
         }
+        if !renamed_notes.is_empty() {
+            self.update_canvases_for_moves(&renamed_notes);
+        }
+        let open_plugin_file = self.plugin_view_file.clone();
+        let open_canvas = open_plugin_file.as_ref().is_some_and(|path| {
+            path.extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
+        });
+        let open_base_changed = open_plugin_file.as_ref().is_some_and(|path| {
+            path.extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("base"))
+                && changed
+                    .iter()
+                    .chain(&edited)
+                    .any(|touched| aquilum_core::search::paths::same_path(touched, path))
+        });
+        if (open_canvas && (rescan || !changed.is_empty() || !edited.is_empty()))
+            || open_base_changed
+        {
+            self.reload_plugin_view(root);
+        }
         for (from, to) in renamed_notes {
             self.emit_plugin_event_from(
                 root,

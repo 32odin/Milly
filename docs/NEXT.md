@@ -9,8 +9,24 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   the refreshed FigCraft design kit are committed and pushed to `origin/main`;
   the working tree is clean. Final gates are green: full workspace tests,
   `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
-  ok`) and visual regression 86/86. Next slice: **S7 - JSON Canvas
-  editing**.
+  ok`) and visual regression 86/86. Next slice: **S8 - Bases v1.1: formulas,
+  summaries, groupBy**.
+- S7 complete - JSON Canvas editing (21.12.2026): `milly.canvas` gained
+  lossless edit helpers (`move_node`, `add_text/file/link_node`, `add/delete
+  edge`, `delete_node`, `rename_file_links`) preserving unknown top-level,
+  node and edge fields; the canvas view exposes whole-card node selection and
+  drag, edge selection and a `+ Text/+ Note/+ Link/Edge/Delete/Undo/Redo`
+  toolbar backed by atomic saves to the original `.canvas`, an undo/redo stack
+  and drag deltas in scene coordinates (`PluginViewAction::Drag`). Note cards are
+  live (frontmatter `tags`/`status` passed via `RenderRequest::notes` and
+  refreshed on content events), and note renames update `file` nodes and group
+  backgrounds in vault `.canvas` files while preserving unknown fields. The
+  plugin remains disableable and the canvas manifest declares `vault_write`.
+  Tests: `milly-plugin-canvas` 17, `aquilum-native` `app::tests::plugins` 51,
+  `ui::plugin_view` 9, `ui::settings::schema::tests` 41, `ui::lint` 4,
+  `milly-i18n` 2 and full `aquilum-health` green; light/dark frames were
+  rendered and checked for card, note metadata, edge and toolbar legibility
+  with theme tokens (accent selection outline).
 - S6 complete - editable Bases (21.12.2026): `milly.bases` adds the built-in
   **list** view alongside table, readable error scenes for malformed YAML and
   invalid filter expressions, lossless YAML editing (`write_base` /

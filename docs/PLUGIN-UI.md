@@ -67,8 +67,13 @@ and handles closing.
   Clicks inside the card belong to the plugin scene (the host does not dismiss
   on them); a scene cannot place focusable controls or capture keyboard input.
   `Scene::hits` add clickable regions: a click emits a structured
-  `PluginViewAction::Hit(id)` and the host handles it (for file-backed views,
-  `url:` opens a link and `open:` opens a vault note/file).
+  `PluginViewAction::Hit(id)`, a drag emits `PluginViewAction::Drag { id, dx,
+  dy }` in scene-space units, and the host handles them (for file-backed views,
+  `url:` opens a link, `open:` opens a vault note/file, and canvas hits edit the
+  board: `canvas:<node>|select` selects, `canvas:<node>|open:<file>` and
+  `canvas:<node>|url:<url>` click to open or drag the whole card, and
+  `canvas:action:*` runs toolbar actions; later hit regions win over earlier
+  ones).
 - Keep content inside the scene bounds (for example about 320×140 for a small
   card like `hello.card`). Text is single-line; the host does not wrap it.
 
