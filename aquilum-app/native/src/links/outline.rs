@@ -40,7 +40,7 @@ pub fn outline(generation: u64, body: RopeSlice<'_>, cancel: &Cancel) -> Option<
         .into_iter()
         .map(|(level, title, range)| Item { title, counter: None, target: Target::Spot(range), reasons: Vec::new(), depth: usize::from(level - top), level: Some(level) })
         .collect();
-    Some(Listing { generation, items, notice })
+    Some(Listing { generation, items, mentions: Vec::new(), notice })
 }
 
 #[cfg(test)]

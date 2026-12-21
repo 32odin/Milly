@@ -39,7 +39,7 @@ pub(super) fn snapshots(scene: &Scene) {
         } else {
             vec![item("Уход от Tauri", Some("92.4%")), item("Aquilum", Some("71.0%")), item("Очень длинное название заметки, которое не влезет", Some("12.5%"))]
         };
-        let listing = Listing { generation: 1, items, notice: None };
+        let listing = Listing { generation: 1, items, mentions: Vec::new(), notice: None };
         let methods = [Method::Bm25f, Method::AdamicAdar, Method::Wikixiv];
         let (body, _) = backlinks::body(mode, &methods, Method::Bm25f, Some(&listing), false);
         chrome.panel_parts.body.edit(&mut root, |mut slot| Slot::set_child(&mut slot, body));

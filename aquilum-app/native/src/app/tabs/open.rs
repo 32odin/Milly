@@ -63,6 +63,9 @@ impl App {
 
     fn show_tab(&mut self, root: &mut RenderRoot) -> bool {
         let tab = self.tabs.active().clone();
+        if self.pending_mention.as_ref().is_some_and(|edit| tab.path().is_none_or(|path| !same_path(path, &edit.path))) {
+            self.pending_mention = None;
+        }
         let opened = self.opened(tab.path().filter(|path| !self.shows(path)));
         let page = self.page();
         match tab.content {
@@ -99,6 +102,7 @@ impl App {
             }
             _ => self.leave_page(root),
         }
+        self.finish_pending_mention(root);
         if page == Page::Graph {
             self.show_graph(root);
         }

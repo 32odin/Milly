@@ -6,7 +6,7 @@ use aquilum_core::Core;
 use aquilum_core::search::analysis::models::AnalysisMethod;
 use aquilum_core::wikixiv::models::SearchRequest;
 
-use super::{Item, Listing, Method, Mode, Request, Target};
+use super::{Item, Listing, MentionEdit, MentionItem, Method, Mode, Request, Target};
 use crate::i18n::t;
 
 fn path_str(path: &Path) -> String {
@@ -19,8 +19,9 @@ pub fn run(core: &Core, request: &Request) -> Listing {
         generation: request.generation,
         notice: items.is_empty().then(|| t(empty)),
         items,
+        mentions: Vec::new(),
     };
-    let notice = |key: &str| Listing { generation: request.generation, items: Vec::new(), notice: Some(t(key)) };
+    let notice = |key: &str| Listing { generation: request.generation, items: Vec::new(), mentions: Vec::new(), notice: Some(t(key)) };
     match (request.mode, request.method) {
         (Mode::History | Mode::Outline, _) => listing(Vec::new(), "history.empty"),
         (Mode::Properties, _) => listing(Vec::new(), "properties.emptyTitle"),
@@ -76,7 +77,32 @@ pub fn run(core: &Core, request: &Request) -> Listing {
         (Mode::Backlinks, _) => {
             let items = core.backlinks(&workspace, &document).unwrap_or_default();
             let items = counted(items.into_iter().map(|link| (link.title, Target::Note(PathBuf::from(link.path), Some(link.offset)))));
-            listing(items, "backlinks.empty")
+            let target_title = aquilum_core::search::paths::title(&request.document);
+            let mentions: Vec<MentionItem> = core
+                .search
+                .unlinked_mentions(&workspace, &document)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|mention| {
+                    let replacement = if mention.matched == target_title {
+                        format!("[[{target_title}]]")
+                    } else {
+                        format!("[[{target_title}|{}]]", mention.matched)
+                    };
+                    let path = PathBuf::from(&mention.path);
+                    let target = Target::Note(path.clone(), Some(mention.offset));
+                    let edit = MentionEdit {
+                        path,
+                        range: mention.start..mention.end,
+                        matched: mention.matched,
+                        replacement,
+                        offset: mention.offset,
+                    };
+                    MentionItem { title: mention.title, target, edit }
+                })
+                .collect();
+            let notice = (items.is_empty() && mentions.is_empty()).then(|| t("backlinks.empty"));
+            Listing { generation: request.generation, items, mentions, notice }
         }
         (Mode::Outgoing, _) => {
             let items = core.search.outgoing_links(&workspace, &document).unwrap_or_default();
@@ -211,6 +237,27 @@ mod tests {
         assert!(matches!(&listing.items[0].target, Target::Spot(spot) if spot.start == 0));
         assert_eq!((listing.items[1].title.as_str(), listing.items[1].counter.as_deref()), ("Second", Some("2")));
         assert!(matches!(&listing.items[1].target, Target::Spot(spot) if spot.start == text.find("![Second").unwrap()));
+        core.shutdown();
+    }
+
+    #[test]
+    fn unlinked_mentions_use_titles_and_aliases_and_skip_code_and_frontmatter() {
+        let (vault, _data, core) = indexed(&[
+            ("Цель.md", "---\naliases: [Target Alias]\n---\nТело"),
+            ("source.md", "Цель и target alias.\n`Цель`\n```\nTarget Alias\n```\n"),
+            ("ignored.md", "---\naliases: [Цель]\n---\n`Target Alias`"),
+        ]);
+        let listing = run(&core, &request(vault.path(), "Цель.md", Mode::Backlinks));
+        assert_eq!(listing.mentions.len(), 2);
+        assert_eq!(listing.mentions[0].title, "source");
+        assert_eq!(listing.mentions[0].edit.matched, "Цель");
+        assert_eq!(listing.mentions[0].edit.replacement, "[[Цель]]");
+        assert_eq!(listing.mentions[1].edit.matched, "target alias");
+        assert_eq!(listing.mentions[1].edit.replacement, "[[Цель|target alias]]");
+        let source = std::fs::read_to_string(vault.path().join("source.md")).unwrap();
+        assert_eq!(&source[listing.mentions[0].edit.range.clone()], "Цель");
+        assert_eq!(&source[listing.mentions[1].edit.range.clone()], "target alias");
+        assert!(listing.notice.is_none());
         core.shutdown();
     }
 

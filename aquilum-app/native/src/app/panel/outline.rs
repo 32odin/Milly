@@ -23,6 +23,9 @@ impl App {
 
     pub(super) fn keep_rows(&mut self, root: &mut RenderRoot, listing: &Listing) -> bool {
         let Some(old) = &self.listing else { return false };
+        if !old.mentions.is_empty() || !listing.mentions.is_empty() {
+            return false;
+        }
         let same = |(a, b): (&Item, &Item)| a.counter == b.counter && a.depth == b.depth && a.level == b.level;
         if old.notice != listing.notice || old.items.len() != listing.items.len() || !old.items.iter().zip(&listing.items).all(same) {
             return false;

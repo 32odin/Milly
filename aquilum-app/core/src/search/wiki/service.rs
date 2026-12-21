@@ -1,11 +1,11 @@
 use super::repository::candidate_sources;
 use super::target::{notes_titled, relative_key, select_candidate, split, target_key, title_key};
 use super::{
-    backlinks, outgoing_links, plan_for_rename, resolve_many, LinkRewrite,
+    backlinks, outgoing_links, plan_for_rename, resolve_many, unlinked_mentions, LinkRewrite,
 };
 use crate::search::error::SearchError;
 use crate::search::paths::markdown_files;
-use crate::search::models::{Backlink, OutgoingLink, WikiLinkResolution};
+use crate::search::models::{Backlink, OutgoingLink, UnlinkedMention, WikiLinkResolution};
 use crate::search::paths::{canonical_path, inside};
 use crate::search::service::SearchService;
 use std::collections::HashSet;
@@ -37,6 +37,14 @@ impl SearchService {
                 })
                 .collect()
         })
+    }
+
+    pub fn unlinked_mentions(
+        &self,
+        workspace: &str,
+        document: &str,
+    ) -> Result<Vec<UnlinkedMention>, SearchError> {
+        self.with_metadata(workspace, |root, _connection| unlinked_mentions(root, &inside(root, document)?))
     }
 
     pub fn outgoing_links(

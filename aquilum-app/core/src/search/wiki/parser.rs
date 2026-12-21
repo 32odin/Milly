@@ -31,6 +31,12 @@ pub fn extract(source: &str) -> Vec<WikiLink> {
     found
 }
 
+pub(crate) fn link_ranges(source: &str) -> Vec<Range<usize>> {
+    let mut ranges = Vec::new();
+    scan(source, |cursor, end, _| ranges.push(cursor..end + 2));
+    ranges
+}
+
 pub fn attachments(source: &str) -> Vec<String> {
     let mut found = Vec::new();
     scan(source, |cursor, end, embed| {

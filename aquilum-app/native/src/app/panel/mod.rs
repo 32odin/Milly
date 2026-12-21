@@ -227,6 +227,17 @@ impl App {
                 self.request_panel(root);
                 return Some(Outcome::default());
             }
+            let edit = self
+                .panel_body
+                .as_ref()?
+                .converts
+                .iter()
+                .find(|(widget, _)| *widget == id)
+                .map(|(_, edit)| edit.clone());
+            if let Some(edit) = edit {
+                self.convert_mention(root, edit);
+                return Some(Outcome::default());
+            }
         }
         if let Some(ItemAction::Open { new_tab }) = action.downcast_ref::<ItemAction>()
             && let Some((_, target, _)) = self.panel_body.as_ref()?.items.iter().find(|(item, _, _)| *item == id)

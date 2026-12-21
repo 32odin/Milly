@@ -85,6 +85,7 @@ pub fn footnotes(generation: u64, text: &str) -> Listing {
     Listing {
         generation,
         items,
+        mentions: Vec::new(),
         notice,
     }
 }

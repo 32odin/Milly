@@ -5,6 +5,17 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+
+- Backlinks unlinked mentions: the panel lists notes where the current note's
+  title or frontmatter aliases appear without `[[...]]` (excluding frontmatter,
+  code, math, HTML, Markdown links/images and existing wiki links; Latin and
+  Cyrillic case-insensitive whole-word matching). Clicking a row opens the
+  source at the mention; **Convert to link** opens the source and replaces the
+  occurrence with `[[Title]]` or `[[Title|matched]]` as one undoable edit.
+
 ## [0.5.2] - 2026-12-20
 
 Milly 0.5.2 Beta adds spellchecking with correction suggestions, configurable

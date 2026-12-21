@@ -156,6 +156,7 @@ impl App {
             open_error_ids: None,
             save_error_ids: None,
             pending_reveal: None,
+            pending_mention: None,
         };
         if let Some(error) = profile_error {
             report!("Профиль vault не загружен: {error}");

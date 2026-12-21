@@ -9,8 +9,20 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   the refreshed FigCraft design kit are committed and pushed to `origin/main`;
   the working tree is clean. Final gates are green: full workspace tests,
   `clippy-new`, `cargo deny` (`advisories ok, bans ok, licenses ok, sources
-  ok`) and visual regression 86/86. Next slice: **S2 - Unlinked mentions in
-  Backlinks**.
+  ok`) and visual regression 86/86. Next slice: **S3 - MCP local action journal
+  and confirmations**.
+- S2 complete - unlinked mentions in Backlinks (21.12.2026): the existing
+  Backlinks panel now lists notes containing the current note's title or
+  frontmatter aliases without `[[...]]`, with a dedicated **Unlinked mentions**
+  section and a trailing link button. Frontmatter, fenced/inline code, math,
+  HTML, Markdown links/images and existing wiki links are excluded; Latin and
+  Cyrillic matches are case-insensitive with word boundaries. Clicking a row
+  opens the source note at the mention; the button opens that source and
+  converts the occurrence to `[[Title]]` or `[[Title|matched]]` as one
+  undoable editor edit. Tests: `aquilum-core` `search::wiki` 27,
+  `milly-content` 33, `links::panel` 6, `app::tests::panels::links` 10,
+  `ui::lint` 4, `milly-i18n` 2 and duplicate-code health pass. No visual
+  references changed (unlinked rows only appear when present).
 - S1 complete - callout polish and focus audit (21.12.2026): callout panel
   titles are bold with the tone accent (list callout backdrops use the
   `RADIUS_MD` token); focus audit closed the remaining interactive gaps:

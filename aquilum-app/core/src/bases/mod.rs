@@ -1,7 +1,7 @@
 pub mod links;
 
 use crate::app_core::Core;
-use crate::search::models::{Backlink, WikiLinkResolution};
+use crate::search::models::{Backlink, UnlinkedMention, WikiLinkResolution};
 use crate::search::paths::{canonical_path, roots_ending_with, strip_root};
 use crate::search::wiki::target::base_part;
 use crate::search::error::SearchError;
@@ -36,6 +36,10 @@ impl Core {
         let mut found = self.search.backlinks(workspace, document)?;
         found.extend(self.links_into(&self.bases(), &canonical_path(Path::new(document))));
         Ok(found)
+    }
+
+    pub fn unlinked_mentions(&self, workspace: &str, document: &str) -> Result<Vec<UnlinkedMention>, SearchError> {
+        self.search.unlinked_mentions(workspace, document)
     }
 
     pub fn resolve_wiki_links(&self, workspace: &str, source: &str, targets: &[String]) -> Result<WikiLinkResolution, SearchError> {

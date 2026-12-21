@@ -37,9 +37,26 @@ pub struct Item {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct MentionEdit {
+    pub path: PathBuf,
+    pub range: Range<usize>,
+    pub matched: String,
+    pub replacement: String,
+    pub offset: usize,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct MentionItem {
+    pub title: String,
+    pub target: Target,
+    pub edit: MentionEdit,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct Listing {
     pub generation: u64,
     pub items: Vec<Item>,
+    pub mentions: Vec<MentionItem>,
     pub notice: Option<String>,
 }
 

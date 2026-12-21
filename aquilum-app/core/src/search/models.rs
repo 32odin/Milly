@@ -67,6 +67,19 @@ pub struct Backlink {
     pub offset: usize,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnlinkedMention {
+    pub path: String,
+    pub title: String,
+    /// UTF-16 offset of the mention for opening the source note.
+    pub offset: usize,
+    /// Byte range of the matched text in the normalized source note.
+    pub start: usize,
+    pub end: usize,
+    pub matched: String,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OutgoingLink {

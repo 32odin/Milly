@@ -234,6 +234,45 @@ fn backlinks_panel_lists_and_opens_mentions() {
 }
 
 #[test]
+fn unlinked_mentions_open_and_convert_to_undoable_wikilinks() {
+    let mut h = Harness::new();
+    let vault = h.vault.path().to_path_buf();
+    let target = h.write_note("Цель.md", "Тело");
+    let source = h.write_note("source.md", "До Цель после\n");
+    h.app.tree.paths_changed(&mut h.root, &[vault.join("Цель.md"), source.clone()]);
+    h.open(target.clone());
+    let mut listing = h.wait_listing();
+    for _ in 0..50 {
+        if !listing.mentions.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        h.app.request_panel(&mut h.root);
+        listing = h.wait_listing();
+    }
+    assert_eq!(listing.mentions.len(), 1);
+    assert_eq!(listing.mentions[0].title, "source");
+    assert_eq!(listing.mentions[0].edit.replacement, "[[Цель]]");
+    let row = h.app.panel_body.as_ref().unwrap().items[0].0;
+    h.send(row, ItemAction::Open { new_tab: false });
+    h.parked();
+    assert_eq!(h.app.tabs.active().path(), Some(source.as_path()));
+
+    h.open(target.clone());
+    h.wait_listing();
+    let convert = h.app.panel_body.as_ref().unwrap().converts[0].0;
+    h.act(convert, Pressed);
+    h.parked();
+    assert_eq!(h.app.tabs.active().path(), Some(source.as_path()));
+    assert_eq!(h.app.text.to_string(), "До [[Цель]] после\n");
+
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    body.edit(&mut h.root, |mut editor| crate::ui::editor::TextEditor::undo(&mut editor, false));
+    h.deliver();
+    assert_eq!(h.app.text.to_string(), "До Цель после\n", "converting a mention is undoable");
+}
+
+#[test]
 fn history_panel_opens_version_and_reverts_it() {
     use aquilum_core::files::document::hash_file;
     use aquilum_core::files::gate;

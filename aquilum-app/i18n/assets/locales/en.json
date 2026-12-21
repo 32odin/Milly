@@ -177,6 +177,9 @@
     "backlinksTab": "Backlinks",
     "outgoingTab": "Links to other documents",
     "mentionsTitle": "Linked mentions",
+    "unlinkedTitle": "Unlinked mentions",
+    "convertMention": "Convert to link",
+
     "outgoingTitle": "Links to other documents",
     "empty": "No linked mentions",
     "outgoingEmpty": "No links to other documents",

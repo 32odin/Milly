@@ -11,10 +11,35 @@ use masonry::app::RenderRoot;
 
 use crate::app::App;
 use crate::app::tabs::open::Reveal;
-use crate::links::{self, Target};
+use crate::links::{self, MentionEdit, Target};
 use crate::system;
 
 impl App {
+    /// Open the source note at an unlinked mention and convert it into a wiki
+    /// link as an undoable editor edit once the note is active.
+    pub(in crate::app) fn convert_mention(&mut self, root: &mut RenderRoot, edit: MentionEdit) {
+        let reveal = Reveal::At(edit.offset);
+        let path = edit.path.clone();
+        self.pending_mention = Some(edit);
+        self.open_at(root, path, false, Some(reveal));
+    }
+
+    pub(in crate::app) fn finish_pending_mention(&mut self, root: &mut RenderRoot) {
+        let Some(edit) = self.pending_mention.clone() else { return };
+        if !self.shows(&edit.path) {
+            return;
+        }
+        self.pending_mention = None;
+        let current = self.text.to_string();
+        if current.get(edit.range.clone()) != Some(edit.matched.as_str()) {
+            return;
+        }
+        let change = (edit.range.clone(), edit.replacement.clone());
+        if self.change_note(root, &edit.path, Source::Me, |_| Some(change.clone())) {
+            self.request_panel(root);
+        }
+    }
+
     pub(in crate::app) fn open_target(&mut self, root: &mut RenderRoot, target: Target, new_tab: bool) -> bool {
         match target {
             Target::Note(path, offset) => self.open_at(root, path, new_tab, offset.map(Reveal::At)),

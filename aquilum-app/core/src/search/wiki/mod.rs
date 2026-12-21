@@ -1,6 +1,7 @@
 pub mod anchor;
 pub mod backlinks;
 pub mod edges;
+pub mod mentions;
 pub mod outgoing;
 pub mod parser;
 pub mod rename;
@@ -13,6 +14,7 @@ const LINK_LIST_LIMIT: usize = 200;
 
 pub use backlinks::backlinks;
 pub use edges::{for_each_link, read_documents};
+pub use mentions::unlinked_mentions;
 pub use outgoing::outgoing_links;
 pub use rename::{plan_for_rename, LinkRewrite};
 pub use repository::{candidate_sources, insert_links, WIKI_DDL};

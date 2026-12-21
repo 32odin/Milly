@@ -228,6 +228,14 @@ widgets.
   state uses `backlinks.footnotesEmpty`; tab visibility follows the configurable
   panel tabs (`footnotes` key), with a one-time migration from the previous
   default tab list (`panel_tabs_rev`).
+- **Backlinks unlinked mentions:** the **Backlinks** tab lists linked mentions
+  first, then an **Unlinked mentions** section for notes where the current
+  title or frontmatter alias appears as plain text outside code, math, HTML,
+  Markdown links/images, frontmatter and existing `[[...]]` links. Each row is
+  a normal interactive `DocumentItem` (opens the source at the mention) with a
+  trailing `IconButton` using `icons::LINK` and `backlinks.convertMention`;
+  activating it opens the source and replaces the occurrence with `[[Title]]`
+  or `[[Title|matched]]` as one undoable editor edit.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use

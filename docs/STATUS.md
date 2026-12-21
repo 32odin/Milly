@@ -6,6 +6,18 @@
 
 ## Where we are
 
+- **S2 complete - unlinked mentions in Backlinks (21.12.2026):** Backlinks now
+  shows linked mentions first and an **Unlinked mentions** section for notes
+  whose title or frontmatter aliases appear without `[[...]]`; code, math,
+  HTML, Markdown links/images, frontmatter and existing wiki links are
+  excluded, with Latin/Cyrillic case-insensitive whole-word matching. Clicking
+  a row opens the source at the mention; the link action opens the source and
+  converts the occurrence into `[[Title]]` or `[[Title|matched]]` as one
+  undoable editor edit. Covered by `core::search::wiki` mentions tests,
+  `links::panel` and `app::tests::panels::links`; shared protected-range
+  Markdown pruning lives in `milly-content::markdown`; `ui::lint`,
+  `milly-content`, `milly-i18n` and duplicate-code health pass. Next is S3
+  (MCP local action journal and confirmations).
 - **S1 complete - callout polish and focus audit (21.12.2026):** callout titles
   are bold tone accents and list callouts use the shared radius token; metadata
   toggle, titlebar tabs and dictation round buttons gained focus rings plus
