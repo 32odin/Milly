@@ -20,6 +20,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Settings and Search card ratios in tokens (22.12.2026): card size ratios
+  moved to `--q-settings-width-ratio`, `--q-settings-height-ratio` and
+  `--q-search-height-ratio`; tests cover both computed card sizes. Tests:
+  `ui::settings::tests` 1, `ui::search::results` 1.
 - Dialog accessible descriptions (22.12.2026): `Modal` carries an optional
   accessible description (`Modal::describe`) emitted next to the title;
   `ConfirmDialog` and `InfoDialog` attach their body text automatically.

@@ -356,7 +356,9 @@ widgets.
   `dialog_border`, float shadow; also used by `Splash`). Window card geometry
   comes from component tokens (`--q-dialog-window-max-width/-height`,
   `--q-dialog-window-{width,height}-ratio`, `--q-dialog-compact-height-ratio`,
-  `--q-dialog-scale-shrink`). Confirmations use
+  `--q-dialog-scale-shrink`); Settings and Search cards use
+  `--q-settings-{width,height}-ratio`, `--q-settings-max-*` and
+  `--q-search-height-ratio`/`--q-search-width`. Confirmations use
   `ConfirmDialog::{new,danger}` with cancel + confirm (no header close; Esc and
   the backdrop cancel, never confirm) and the `CONFIRM_DIALOG_WIDTH` token.
   Confirmation dialogs open with focus on **Cancel** (`DialogIds::cancel()`;

@@ -124,8 +124,10 @@ fn card_size(room: Size) -> Size {
         return window;
     }
     Size::new(
-        room.width.min(window.width * 0.9).min(size::SETTINGS_MAX_WIDTH),
-        (window.height * 0.85).min(size::SETTINGS_MAX_HEIGHT).min(room.height),
+        room.width.min(window.width * number::SETTINGS_WIDTH_RATIO).min(size::SETTINGS_MAX_WIDTH),
+        (window.height * number::SETTINGS_HEIGHT_RATIO)
+            .min(size::SETTINGS_MAX_HEIGHT)
+            .min(room.height),
     )
 }
 
@@ -347,4 +349,18 @@ pub fn content(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidge
         right: Length::px(size::SPACE_24),
     }));
     (column, bindings)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_card_size_follows_component_tokens() {
+        let room = Size::new(1200.0, 900.0);
+        let card = card_size(room);
+        assert!(card.width <= size::SETTINGS_MAX_WIDTH);
+        assert!(card.height <= size::SETTINGS_MAX_HEIGHT.min(room.height));
+        assert!(card.width <= (room.width + size::SPACE_32) * number::SETTINGS_WIDTH_RATIO);
+    }
 }

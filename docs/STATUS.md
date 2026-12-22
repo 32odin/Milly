@@ -26,6 +26,9 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Settings and Search card ratios in tokens (22.12.2026):** card sizing
+  ratios come from `--q-settings-*` and `--q-search-height-ratio` tokens with
+  size tests.
 - **Dialog accessible descriptions (22.12.2026):** `Modal::describe` exposes
   dialog body text as the accessible description; Confirm/Info dialogs use it.
   Tests: `ui::dialog` 6.

@@ -136,7 +136,7 @@ pub fn template_footer() -> (NewWidget<Flex>, WidgetId) {
 
 pub fn card_size(room: Size) -> Size {
     let window_height = room.height + size::SPACE_32;
-    Size::new(room.width.min(size::SEARCH_WIDTH), (window_height * 0.7).min(room.height))
+    Size::new(room.width.min(size::SEARCH_WIDTH), (window_height * number::SEARCH_HEIGHT_RATIO).min(room.height))
 }
 
 pub fn list_column(column: Flex) -> NewWidget<Flex> {
@@ -174,4 +174,18 @@ pub fn finish_list(widgets: Vec<NewWidget<ResultCard>>, cards: &mut Vec<WidgetId
 pub fn offset_of(kind: CardKind, index: usize) -> (f64, f64) {
     let top = size::SPACE_8 + index as f64 * (kind.height() + size::SPACE_6);
     (top, top + kind.height())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn search_card_size_follows_component_tokens() {
+        let room = Size::new(900.0, 500.0);
+        let card = card_size(room);
+        assert!(card.width <= size::SEARCH_WIDTH);
+        let expected = ((room.height + size::SPACE_32) * number::SEARCH_HEIGHT_RATIO).min(room.height);
+        assert!((card.height - expected).abs() < 0.01);
+    }
 }

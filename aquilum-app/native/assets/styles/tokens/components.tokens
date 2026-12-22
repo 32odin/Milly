@@ -218,6 +218,7 @@
 
   --q-search-width: 41rem;
   --q-search-height: 70vh;
+  --q-search-height-ratio: 0.7;
   --q-search-box-height: var(--q-size-48);
   --q-search-key-hint-color: var(--q-text-tertiary);
   --q-search-result-height: 6.75rem;
@@ -361,6 +362,8 @@
 
   --q-settings-width: 90vw;
   --q-settings-height: 85vh;
+  --q-settings-width-ratio: 0.9;
+  --q-settings-height-ratio: 0.85;
   --q-settings-max-width: 1100px;
   --q-settings-max-height: 1000px;
   --q-settings-nav-width: var(--q-size-224);
