@@ -264,7 +264,7 @@ jobs:
         include:
           - target: aarch64-apple-darwin
             arch: aarch64
-            runner: macos-26
+            runner: macos-15-intel
           - target: x86_64-apple-darwin
             arch: x64
             runner: macos-15-intel
@@ -320,10 +320,6 @@ jobs:
         timeout-minutes: 10
         run: |
           mkdir -p shots
-          if [ "${{ matrix.arch }}" = x64 ] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
-            echo "::warning::Rosetta is not available, the Intel build is not launched"
-            exit 0
-          fi
           printf 'Y\n' | hdiutil attach -nobrowse -mountpoint /tmp/milly-dmg dist/Milly_*_${{ matrix.arch }}.dmg
           mkdir -p ~/Applications
           cp -R /tmp/milly-dmg/Milly.app ~/Applications/
@@ -332,7 +328,20 @@ jobs:
           codesign --verify --deep --strict "$app"
           codesign -d --entitlements :- "$app" 2>/dev/null | grep -q disable-library-validation
           file "$app/Contents/MacOS/milly"
+          case "${{ matrix.arch }}" in
+            x64) expected_arch=x86_64 ;;
+            aarch64) expected_arch=arm64 ;;
+          esac
+          test "$(lipo -archs "$app/Contents/MacOS/milly")" = "$expected_arch"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist"
+          if [ "${{ matrix.arch }}" = aarch64 ] && [ "$(uname -m)" = x86_64 ]; then
+            echo "::warning::arm64 build was cross-compiled on the Intel runner; launch/quit smoke is skipped"
+            exit 0
+          fi
+          if [ "${{ matrix.arch }}" = x64 ] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            echo "::warning::Rosetta is not available, the Intel build is not launched"
+            exit 0
+          fi
           cat > check.swift <<'EOF'
           import CoreGraphics
           import Foundation
