@@ -19,8 +19,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `cargo-deny` advisories/bans/licenses/sources ok, `milly-cli i18n check` (2
   languages clean), extras validation/tooling 23, visual regression 86/86
   (two settings-shortcuts references refreshed in `1eb8a257`), and
-  `git diff --check`. Tagging and publishing `v0.6.0` is next; manual app smoke
-  and release workflow checks remain.
+  `git diff --check`. Windows debug manual smoke passed (2026-12-22, isolated
+  vault, no crashes): Today tab/search/task hit, tab reopen, Git panel and
+  staging/journal, semantic settings/rebuild and Semantic/Hybrid search, Vim
+  with `.milly/vimrc`, Footnotes, unlinked mentions, focus mode, Plugins/MCP/
+  Dictation settings, Canvas preview/add/undo/redo/close, Bases list/table,
+  and `milly-cli` search/plugin list/i18n/semantic/append/export/OCR/capture.
+  Tagging and publishing `v0.6.0` is next; speech/transcription with the
+  downloaded Accurate model + microphone, the release workflow and an update
+  from `0.5.2` remain.
 - Reopen closed tab UI slice (22.12.2026): `Ctrl/Cmd+Shift+T` reopens up to
   20 recently closed non-empty tabs in LIFO order. Reopening restores notes,
   graphs, daily feed tabs, plugin tabs and books, replaces an active empty tab,

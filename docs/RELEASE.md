@@ -297,9 +297,27 @@ formats without changing the app binary:
 - [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.0.md` and verify
       the live updater feed and published artifacts, including an update from
       an installed `0.5.2` build.
-- [ ] Run the remaining manual smoke checks in the app (Today plugin tab,
-      Git panel, semantic search/settings, OCR/ingest, reopen tabs, Vim, speech)
-      and record results before announcing the release.
+- [x] Manual app smoke on the Windows debug build of `ec2214ee` (2026-12-22,
+      isolated vault/data directory, no crashes): Today plugin tab opens,
+      searches and opens `Projects/Plan.md`; task hits toggle `Home.md`; Git
+      panel shows branch/status/history and stages the active note with
+      `git-journal.jsonl` entries and the commit-message hint; `Ctrl+W` then
+      `Ctrl+Shift+T` restores the closed note; Settings -> Data shows the
+      semantic model/index, **Rebuild** builds the index and search
+      Semantic/Hybrid modes return hits; Vim `daw`, `iX`, Esc and `:w` with
+      `.milly/vimrc` `expandtab tabstop=2` saves `X  \n`; Footnotes, unlinked
+      mentions, focus mode with outline/minimap, Plugins/MCP/Dictation
+      settings, Canvas preview + add/undo/redo/close (unknown fields and group
+      colour preserved), and Bases list -> table (comments/unknown keys
+      preserved) all work. `milly-cli` search, plugin list, i18n check,
+      semantic status/`search --hybrid`, append, export html/docx and OCR
+      model install/recognition/note save passed; `milly://capture` created and
+      opened `Inbox/` notes with duplicate numbering; OCR/audio missing-model
+      hints are explicit; MCP settings keep **Ask before changes** on and
+      `mcp-journal.json` recorded rollback hashes.
+- [ ] Complete the manual speech/transcription smoke with the downloaded
+      Accurate dictation model and microphone input (the settings download is
+      291.8 MB; offline audio ingest only verified the missing-model hint).
 
 ## Testing updates with a custom build version
 
