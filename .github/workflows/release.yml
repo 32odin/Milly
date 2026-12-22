@@ -463,7 +463,7 @@ jobs:
           set -euo pipefail
           dist="$GITHUB_WORKSPACE/dist"
           sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder appstream
+          sudo apt-get install -y flatpak flatpak-builder appstream appstream-compose
           flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
           repo="$GITHUB_WORKSPACE/flatpak-repo"
@@ -778,4 +778,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: release
+          include-hidden-files: true
           path: dist/
