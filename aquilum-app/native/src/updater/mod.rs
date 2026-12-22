@@ -14,6 +14,7 @@ pub use attempts::Attempt;
 use release::{PUBLIC_KEY, Release, find, verify};
 
 pub use apply::{UPDATE_DIR, apply};
+pub(crate) use apply::append_log;
 
 const CHUNK: usize = 64 * 1024;
 

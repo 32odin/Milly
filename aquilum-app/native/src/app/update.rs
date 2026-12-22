@@ -43,12 +43,18 @@ impl App {
         }
         if !waiting && let Some((version, url, payload)) = self.updater.take_ready() {
             self.updater.record_attempt(&version, &url);
-            match crate::updater::apply(&payload, || {
-                self.finish_dictation(root);
-                self.persist();
-            }) {
+            let log = self.workspace.data_dir.join("update-handoff.log");
+            match crate::updater::apply(
+                &payload,
+                || {
+                    self.finish_dictation(root);
+                    self.persist();
+                },
+                Some(&log),
+            ) {
                 Ok(()) => self.updater.handed_off(),
                 Err(error) => {
+                    crate::updater::append_log(&log, &format!("apply failed: {error}"));
                     report!("обновление не установлено: {error}");
                     self.updater.fail(error);
                 }

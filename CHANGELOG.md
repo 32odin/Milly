@@ -13,7 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   shutdown on the UI thread while applying an update, starts the hidden
   update helper without a shell/UAC prompt for per-user installs, and waits
   for the specific updating process instead of killing every `milly.exe`.
-  Notes and dictation state are still saved before the installer runs.
+  Notes and dictation state are still saved before the installer runs, and
+  each handoff stage is appended to `<data>/update-handoff.log` for diagnosis.
 
 ## [0.6.0] - 2026-12-22
 
