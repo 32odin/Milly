@@ -64,4 +64,22 @@ fn windows_system_dictionary_flags_typos_and_suggests_corrections() {
         "expected привет suggestions, got {russian:?}"
     );
     clear_test_words();
+    crate::spellcheck::release_backend();
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn releasing_the_spellcheck_backend_clears_cached_com_objects() {
+    use crate::spellcheck::{backend_loaded, release_backend, use_system_backend};
+    clear_test_words();
+    use_system_backend(true);
+    assert!(suggestions("helo").is_some());
+    assert!(backend_loaded(), "the system backend caches its COM checkers");
+    release_backend();
+    assert!(!backend_loaded(), "release drops the cached COM checkers");
+    use_system_backend(true);
+    assert!(suggestions("helo").is_some());
+    assert!(backend_loaded(), "the backend can initialize again after release");
+    release_backend();
+    clear_test_words();
 }

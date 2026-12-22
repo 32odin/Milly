@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Windows exit hang after spellcheck:** cached out-of-process Windows
+  spell-checker COM objects are now released on the UI thread during normal
+  shutdown instead of from a thread-local destructor inside `ExitProcess`,
+  where proxy cleanup could block in `CoWaitForMultipleHandles` and leave a
+  zombie Milly process with a live window. `desktop_main` also releases the
+  backend before `std::process::exit` as a fallback.
 - **Windows self-update handoff:** the app no longer runs the full core
   shutdown on the UI thread while applying an update, starts the hidden
   update helper without a shell/UAC prompt for per-user installs, and waits

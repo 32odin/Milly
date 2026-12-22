@@ -163,6 +163,7 @@ impl Host {
         }
         crate::video::close_all();
         crate::clipboard::release();
+        crate::spellcheck::release_backend();
         self.core.shutdown();
         self.hub.unsubscribe_all();
         event_loop.exit();

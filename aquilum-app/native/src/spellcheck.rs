@@ -225,6 +225,15 @@ pub(crate) fn edit_distance(a: &str, b: &str) -> usize {
     prev[b.len()]
 }
 
+/// Release cached spell-checker COM objects while the UI thread and process
+/// are still healthy. Releasing an out-of-process COM proxy from a
+/// thread-local destructor during `ExitProcess` can block in
+/// `CoWaitForMultipleHandles` and leave a zombie process with a live window.
+pub fn release_backend() {
+    #[cfg(target_os = "windows")]
+    windows_backend::release_backend();
+}
+
 #[cfg(target_os = "windows")]
 fn backend_suggestions(word: &str) -> Option<Vec<String>> {
     windows_backend::suggestions(word)
@@ -233,6 +242,11 @@ fn backend_suggestions(word: &str) -> Option<Vec<String>> {
 #[cfg(not(target_os = "windows"))]
 fn backend_suggestions(_word: &str) -> Option<Vec<String>> {
     None
+}
+
+#[cfg(all(test, target_os = "windows"))]
+pub(crate) fn backend_loaded() -> bool {
+    windows_backend::backend_loaded()
 }
 
 #[cfg(target_os = "windows")]
@@ -306,6 +320,21 @@ mod windows_backend {
         } else {
             checkers.english.as_ref()
         }
+    }
+
+    pub(super) fn release_backend() {
+        let _ = CHECKERS.try_with(|cell| {
+            if let Ok(mut checkers) = cell.try_borrow_mut() {
+                *checkers = None;
+            }
+        });
+    }
+
+    #[cfg(test)]
+    pub(super) fn backend_loaded() -> bool {
+        CHECKERS
+            .try_with(|cell| cell.try_borrow().is_ok_and(|checkers| checkers.is_some()))
+            .unwrap_or(false)
     }
 
     pub(super) fn suggestions(word: &str) -> Option<Vec<String>> {

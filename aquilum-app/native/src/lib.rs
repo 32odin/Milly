@@ -145,5 +145,6 @@ pub fn desktop_main() {
         report!("{err}");
         native_dialog::alert(err);
     }
+    spellcheck::release_backend();
     std::process::exit(i32::from(result.is_err()));
 }
