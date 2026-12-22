@@ -220,16 +220,12 @@ fn derive_colors(theme: &mut Theme) {
     theme.panel_bg = surface;
     theme.graph_settings_bg = surface;
     theme.graph_status_bg = surface;
-    let matte = |color: Color| color.multiply_alpha(number::MATTE_OPACITY as f32);
-    theme.dialog_bg = canvas;
-    theme.menu_bg = matte(canvas);
+    theme::apply_floating_surfaces(theme, canvas, canvas, surface, number::MATTE_OPACITY);
     theme.tab_bg_active = editor_bg;
     theme.tab_bg_hover = hover;
     theme.graph_backdrop = editor_bg;
     theme.graph_node_rim = canvas;
     theme.graph_label_halo = canvas;
-    theme.capsule_bg = matte(surface);
-    theme.dictation_bg = theme.capsule_bg;
     theme.editor_code_bg = subtle;
     theme.editor_table_header_bg = subtle;
     theme.editor_table_add_bg = surface;

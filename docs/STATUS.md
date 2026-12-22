@@ -26,6 +26,9 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Shared floating surface helper (22.12.2026):** `theme::apply_floating_surfaces`
+  centralizes the solid dialog + matte menu/capsule/dictation contract for
+  calm, custom and high-contrast themes.
 - **Shared file/tab command menu metadata (22.12.2026):** tab context menus
   reuse `FileCommand` labels/groups through `MenuCommand::Tab`, drop the
   duplicate `TabCommand` enum and magic row-index logic, and both menus build

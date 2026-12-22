@@ -229,7 +229,6 @@ fn apply_calm(theme: &mut Theme, calm: Calm) {
             p.calm_dusk_border,
         ),
     };
-    let matte = |color: Color| color.multiply_alpha(number::MATTE_OPACITY as f32);
     theme.bg_canvas = canvas;
     theme.bg_surface = surface;
     theme.bg_surface_raised = raised;
@@ -239,16 +238,24 @@ fn apply_calm(theme: &mut Theme, calm: Calm) {
     theme.sidebar_bg = sidebar;
     theme.tabs_bg = tabs;
     theme.tab_bg_active = canvas;
-    theme.dialog_bg = dialog;
-    theme.menu_bg = matte(canvas);
-    theme.capsule_bg = matte(raised);
-    theme.dictation_bg = theme.capsule_bg;
+    apply_floating_surfaces(theme, dialog, canvas, raised, number::MATTE_OPACITY);
     theme.block_bg = block;
     theme.panel_bg = panel;
     theme.graph_settings_bg = settings;
     theme.editor_code_bg = code;
     theme.border_solid = border;
     theme.editor_table_border = border;
+}
+
+/// Shared floating-surface contract for calm/custom palettes and high contrast:
+/// dialogs stay solid; menus, capsule and dictation take `opacity` (1.0 for
+/// reduced transparency).
+pub fn apply_floating_surfaces(theme: &mut Theme, dialog: Color, menu: Color, raised: Color, opacity: f64) {
+    let surface = |color: Color| if opacity >= 1.0 { color } else { color.multiply_alpha(opacity as f32) };
+    theme.dialog_bg = dialog;
+    theme.menu_bg = surface(menu);
+    theme.capsule_bg = surface(raised);
+    theme.dictation_bg = theme.capsule_bg;
 }
 
 fn apply_high_contrast(theme: &mut Theme, dark: bool) {
@@ -278,10 +285,7 @@ fn apply_high_contrast(theme: &mut Theme, dark: bool) {
     theme.workspace_row_border = palette.contrast_border_default;
     theme.block_border = palette.contrast_border_default;
     // Reduced-transparency contract: high contrast uses solid floating surfaces.
-    theme.dialog_bg = palette.bg_canvas;
-    theme.menu_bg = palette.bg_canvas;
-    theme.capsule_bg = palette.bg_surface_raised;
-    theme.dictation_bg = palette.bg_surface_raised;
+    apply_floating_surfaces(theme, palette.bg_canvas, palette.bg_canvas, palette.bg_surface_raised, 1.0);
     theme.plugin_view_backdrop = palette.viewer_bg;
 }
 

@@ -20,6 +20,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Shared floating surface helper (22.12.2026): `theme::apply_floating_surfaces`
+  now owns the dialog/menu/capsule/dictation surface contract for calm themes,
+  custom vault themes and the high-contrast solid fallback, removing duplicated
+  matte assignments between `ui/theme/colors.rs` and `vault_theme.rs`. Tests:
+  `ui::theme` 15, `vault_theme` 7.
 - Shared file/tab command menu metadata (22.12.2026): removed the duplicate
   `TabCommand` enum; titlebar tab menus now build `MenuCommand::Tab` from
   `FileCommand` labels/groups and resolve disabled/divided/shortcut by command

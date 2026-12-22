@@ -45,8 +45,10 @@ widgets.
   the surface colour in `--q-menu-bg`, `--q-capsule-bg` and `--q-dictation-bg`.
   Content-heavy dialogs keep a solid `--q-dialog-bg` (canvas in light,
   gray-750 in dark) so text never ghosts through; calm and custom vault themes
-  keep the same split through `number::MATTE_OPACITY`, and high contrast turns
-  the translucent surfaces and `plugin_view_backdrop` opaque. The editor
+  keep the same split through `number::MATTE_OPACITY` and the shared
+  `theme::apply_floating_surfaces` helper, and high contrast turns the
+  translucent surfaces and `plugin_view_backdrop` opaque through the same
+  helper with opacity 1.0. The editor
   canvas, sidebars and content panels stay opaque. Action buttons are flat
   matte: solid accent/danger fill with a token hover colour and hairline inner
   edge (`--q-button-primary-hover`, `--q-button-danger-hover`,
@@ -119,7 +121,9 @@ widgets.
   `SUGGEST_ROW_HEIGHT`); list rows (settings, documents, file tree) are 32px.
   Build menu entries with `menu::Entry::new(...)` and its icon/disabled/
   divided/shortcut/checked builder methods; checked marks share one right-hand
-  column and shortcuts use the muted small style.
+  column and shortcuts use the muted small style. File and tab context menus
+  share one `FileCommand` metadata source (labels, groups, disabled and
+  shortcut resolution) instead of parallel command enums or magic row indices.
 - **Read-only preview rows:** lists of affected files in lookup dialogs
   (replace-in-folder) use `DocumentItem::plain`: no hover fill, pointer cursor,
   focus target or click/Enter/context actions. Only rows that actually navigate
