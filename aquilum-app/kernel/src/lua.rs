@@ -22,7 +22,8 @@ use milly_api::{
     EventViewUpdate, FieldValue, Glyph, GlyphFont, GlyphRun, HitRegion, Host, LinkDirection,
     LinkEntry, Manifest, NoteEntry, PathSegment, Placement, Plugin, PluginId, Point, Rect,
     RenderRequest, Scene, SceneItem, SettingChoice, SettingCondition, SettingSpec, SettingValue,
-    Slot, Stroke, TaskEntry, TextSpan, View, ViewBody, ViewId,
+    Slot, Stroke, TabId, TabNeeds, TabRenderRequest, TabSpec, TaskEntry, TextSpan, View, ViewBody,
+    ViewId,
 };
 use mlua::{Function, HookTriggers, Lua, RegistryKey, Table, Value, VmState};
 
@@ -42,6 +43,7 @@ pub struct LuaPlugin {
     commands: Vec<LuaCommand>,
     settings: Vec<SettingSpec>,
     views: Vec<View>,
+    tabs: Vec<LuaTab>,
     base_views: Vec<LuaBaseView>,
     events: Vec<LuaEvent>,
     blocks: Vec<LuaBlock>,
@@ -55,6 +57,12 @@ struct LuaCommand {
     ribbon: bool,
     menus: Option<Vec<CommandMenu>>,
     check: Option<RegistryKey>,
+}
+
+struct LuaTab {
+    spec: TabSpec,
+    needs: TabNeeds,
+    handler: RegistryKey,
 }
 
 struct LuaBaseView {
@@ -223,6 +231,53 @@ impl LuaPlugin {
                 .map_err(script)?,
             )
             .map_err(script)?;
+        let tabs = Arc::clone(&registrations);
+        milly
+            .set(
+                "tab",
+                lua.create_function(
+                    move |lua,
+                          (id, title, handler, options): (
+                        String,
+                        String,
+                        Function,
+                        Option<Table>,
+                    )| {
+                        let key = lua.create_registry_value(handler)?;
+                        let mut needs = TabNeeds::default();
+                        let mut omnibox = None;
+                        if let Some(options) = options {
+                            needs.notes = options.get::<Option<bool>>("notes")?.unwrap_or(false);
+                            needs.tasks = options.get::<Option<bool>>("tasks")?.unwrap_or(false);
+                            needs.links = options.get::<Option<bool>>("links")?.unwrap_or(false);
+                            omnibox = match options.get::<Option<Value>>("omnibox")? {
+                                Some(Value::Boolean(true)) => Some("Search".to_owned()),
+                                Some(Value::String(text)) => Some(text.to_str()?.to_string()),
+                                Some(Value::Boolean(false)) | Some(Value::Nil) | None => None,
+                                Some(_) => {
+                                    return Err(mlua::Error::runtime(
+                                        "tab omnibox must be a string or boolean",
+                                    ));
+                                }
+                            };
+                        }
+                        if let Ok(mut registered) = tabs.lock() {
+                            registered.tabs.push(LuaTab {
+                                spec: TabSpec {
+                                    id: TabId::from(id),
+                                    title,
+                                    omnibox,
+                                },
+                                needs,
+                                handler: key,
+                            });
+                        }
+                        Ok(())
+                    },
+                )
+                .map_err(script)?,
+            )
+            .map_err(script)?;
         let base_views = Arc::clone(&registrations);
         milly
             .set(
@@ -317,6 +372,7 @@ impl LuaPlugin {
             commands,
             settings,
             views,
+            tabs,
             base_views,
             events,
             blocks,
@@ -333,6 +389,7 @@ impl LuaPlugin {
             commands,
             settings,
             views,
+            tabs,
             base_views,
             events,
             blocks,
@@ -373,6 +430,19 @@ impl Plugin for LuaPlugin {
                 .ok_or_else(|| Error::Activation("host has no views".into()))?;
             for view in self.views.drain(..) {
                 views.register(view);
+            }
+        }
+        if !self.tabs.is_empty() {
+            let tabs = host
+                .tabs()
+                .ok_or_else(|| Error::Activation("host has no tabs".into()))?;
+            for tab in self.tabs.drain(..) {
+                let handler = Handler::new(tab.handler, &self.lua, &self.dir, &self.budget, &setting_keys);
+                tabs.register(
+                    tab.spec,
+                    tab.needs,
+                    Arc::new(move |request| run_tab(&handler, request)),
+                );
             }
         }
         if !self.base_views.is_empty() {
@@ -448,6 +518,7 @@ struct Registrations {
     commands: Vec<LuaCommand>,
     settings: Vec<SettingSpec>,
     views: Vec<View>,
+    tabs: Vec<LuaTab>,
     base_views: Vec<LuaBaseView>,
     events: Vec<LuaEvent>,
     blocks: Vec<LuaBlock>,
@@ -579,6 +650,18 @@ fn actions(
     }
     if let Some(scene) = table.get::<Option<Table>>("scene").map_err(script)? {
         result.scene = Some(scene_from_table(&scene, pack).map_err(script)?);
+    }
+    if let Some(tab) = table.get::<Option<Value>>("tab").map_err(script)? {
+        let id = match tab {
+            Value::String(id) => id.to_str().map_err(script)?.to_string(),
+            Value::Table(tab) => tab.get::<String>("id").map_err(script)?,
+            _ => {
+                return Err(script(mlua::Error::runtime(
+                    "command result `tab` must be a tab id or a table with `id`",
+                )));
+            }
+        };
+        result.tab = Some(TabId::from(id));
     }
     if let Some(update) = table.get::<Option<Table>>("view_update").map_err(script)? {
         let id = update.get::<String>("id").map_err(script)?;
@@ -1154,10 +1237,17 @@ fn dataview_table(lua: &Lua, result: &DataviewResult) -> mlua::Result<Table> {
     Ok(table)
 }
 
-fn run_block(handler: &Handler, request: &RenderRequest<'_>) -> Option<Scene> {
-    let value = render_value(handler, |lua| block_context(lua, request))?;
+fn run_scene(
+    handler: &Handler,
+    make_context: impl FnOnce(&Lua) -> mlua::Result<Table>,
+) -> Option<Scene> {
+    let value = render_value(handler, make_context)?;
     let scene = value.get::<Option<Table>>("scene").ok().flatten()?;
     scene_from_table(&scene, &handler.dir).ok()
+}
+
+fn run_block(handler: &Handler, request: &RenderRequest<'_>) -> Option<Scene> {
+    run_scene(handler, |lua| block_context(lua, request))
 }
 
 fn render_context(lua: &Lua, body: &str, context: milly_api::RenderContext<'_>) -> mlua::Result<Table> {
@@ -1180,6 +1270,18 @@ fn render_context(lua: &Lua, body: &str, context: milly_api::RenderContext<'_>) 
 fn block_context(lua: &Lua, request: &RenderRequest<'_>) -> mlua::Result<Table> {
     let context = render_context(lua, request.body, request.context)?;
     context.set("language", request.language)?;
+    Ok(context)
+}
+
+fn run_tab(handler: &Handler, request: &TabRenderRequest<'_>) -> Option<Scene> {
+    run_scene(handler, |lua| tab_context(lua, request))
+}
+
+fn tab_context(lua: &Lua, request: &TabRenderRequest<'_>) -> mlua::Result<Table> {
+    let context = render_context(lua, "", request.context)?;
+    context.set("id", request.id)?;
+    context.set("title", request.title)?;
+    context.set("query", request.query)?;
     Ok(context)
 }
 
@@ -2050,6 +2152,84 @@ mod tests {
 
         let result = host.run("demo.loop").expect("registered");
         assert!(result.is_err(), "the watchdog must stop the loop");
+    }
+
+    #[test]
+    fn a_pack_registers_a_tab_renders_context_and_opens_it_from_a_command() {
+        let directory = pack_with_manifest(
+            r#"
+            milly.tab("today", "Today", function(ctx)
+              local first = ctx.notes[1]
+              local task = ctx.tasks[1]
+              return { scene = {
+                { text = (ctx.id or "") .. "|" .. (ctx.title or "") .. "|" .. (ctx.query or "") .. "|" .. (ctx.today or "") .. "|" .. tostring(ctx.hour or -1) .. "|" .. (first and first.path or "") .. "|" .. (task and task.text or ""), x = 0, y = 0, size = 12 },
+                hits = { { id = "open:" .. (first and first.path or ""), x = 0, y = 0, w = 40, h = 16 } },
+              } }
+            end, { notes = true, tasks = true, omnibox = "Find" })
+            milly.command("today.open", "Today: open", function()
+              return { tab = "today" }
+            end)
+            milly.command("today.open_table", "Today: open table", function()
+              return { tab = { id = "today" } }
+            end)
+            "#,
+            "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 15\nentry = \"main.lua\"\n[permissions]\nvault_read = true\n",
+        );
+        let plugin = LuaPlugin::load(directory.path()).unwrap();
+        let manifest = plugin.manifest().clone();
+        let mut registry = crate::PluginRegistry::new();
+        registry.register(manifest, Box::new(plugin)).unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+
+        let tabs = host.tab_renderers().tabs();
+        assert_eq!(tabs.len(), 1);
+        assert_eq!(tabs[0].id.as_str(), "today");
+        assert_eq!(tabs[0].title, "Today");
+        assert_eq!(tabs[0].omnibox.as_deref(), Some("Find"));
+        let needs = host.tab_renderers().tab_needs("today");
+        assert!(needs.notes && needs.tasks && !needs.links);
+
+        let notes = [NoteEntry {
+            path: "Notes/Plan.md".into(),
+            title: "Plan".into(),
+            fields: Vec::new(),
+            modified_ms: 1,
+        }];
+        let tasks = [TaskEntry {
+            path: "Notes/Plan.md".into(),
+            title: "Plan".into(),
+            line: 3,
+            done: false,
+            text: "Ship tasks".into(),
+        }];
+        let scene = host
+            .tab_renderers()
+            .render_tab(
+                "today",
+                "ship",
+                400.0,
+                14.0,
+                crate::RenderInputs {
+                    notes: &notes,
+                    tasks: &tasks,
+                    today: "2026-12-22",
+                    hour: 9,
+                    ..crate::RenderInputs::default()
+                },
+            )
+            .expect("tab scene");
+        assert!(matches!(
+            &scene.items[0],
+            SceneItem::Text { spans, .. }
+                if spans.iter().any(|span| span.text == "today|Today|ship|2026-12-22|9|Notes/Plan.md|Ship tasks")
+        ));
+        assert_eq!(scene.hits[0].id, "open:Notes/Plan.md");
+
+        let opened = host.run("today.open").unwrap().unwrap();
+        assert_eq!(opened.tab, Some(TabId::from("today")));
+        let opened = host.run("today.open_table").unwrap().unwrap();
+        assert_eq!(opened.tab, Some(TabId::from("today")));
     }
 
     #[test]

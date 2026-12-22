@@ -126,6 +126,12 @@ impl KernelHost {
         &self.renderers
     }
 
+    /// Shared plugin tab registry (ADR-0067). Native reads tab specs and renders
+    /// their scenes into main-area tabs.
+    pub fn tab_renderers(&self) -> &RendererRegistry {
+        &self.renderers
+    }
+
     /// Tell renderers which plugins are active in this vault, with versions
     /// (ADR-0023, ADR-0036).
     pub fn set_active_plugins(&self, plugins: Vec<milly_api::ActivePlugin>) {
@@ -223,7 +229,7 @@ impl KernelHost {
         self.views.emit(event);
     }
 
-    /// Install a font-backed measurer for plugin commands and block renderers.
+    /// Install a font-backed measurer for plugin commands, blocks and tabs.
     pub fn set_text_measure(&mut self, measure: std::sync::Arc<dyn TextMeasure>) {
         self.renderers.set_measure(std::sync::Arc::clone(&measure));
         self.measure = measure;
@@ -448,6 +454,10 @@ impl Host for KernelHost {
 
     fn views(&mut self) -> Option<&mut dyn milly_api::ViewRegistrar> {
         Some(&mut self.views)
+    }
+
+    fn tabs(&mut self) -> Option<&mut dyn milly_api::TabRegistrar> {
+        Some(&mut self.renderers)
     }
 
     fn measure_text(&self, text: &str, size: f32, max_width: Option<f64>) -> TextMetrics {
