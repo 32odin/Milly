@@ -13,6 +13,7 @@ mod embeds;
 mod feed_page;
 mod file_menu;
 mod files;
+mod focus;
 mod find;
 mod editor_requests;
 mod fsrs;

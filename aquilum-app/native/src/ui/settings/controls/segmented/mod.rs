@@ -9,6 +9,7 @@ pub struct Segmented {
     lines: Vec<text::Line>,
     rects: Vec<Rect>,
     shown: f64,
+    option_nodes: Vec<masonry::accesskit::NodeId>,
 }
 
 pub(super) const SEGMENT_PAD: f64 = size::SPACE_4;
@@ -18,7 +19,16 @@ pub(super) const SEGMENT_HEIGHT: f64 = size::SIZE_24;
 impl Segmented {
     pub fn new(options: Vec<String>, selected: usize) -> NewWidget<Self> {
         let lines = options.iter().map(|_| text::Line::default()).collect();
-        NewWidget::new(Segmented { options, selected, hovered: None, lines, rects: Vec::new(), shown: selected as f64 })
+        let option_nodes = (0..options.len()).map(|_| AccessCtx::next_node_id()).collect();
+        NewWidget::new(Segmented {
+            options,
+            selected,
+            hovered: None,
+            lines,
+            rects: Vec::new(),
+            shown: selected as f64,
+            option_nodes,
+        })
     }
 
     pub fn set(this: &mut WidgetMut<'_, Self>, selected: usize) {
@@ -214,11 +224,26 @@ impl Widget for Segmented {
     }
 
     fn accessibility(&mut self, ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
+        let disabled = ctx.is_disabled();
+        node.set_children(self.option_nodes.clone());
         if let Some(option) = self.options.get(self.selected) {
             node.set_value(option.clone());
         }
-        if ctx.is_disabled() {
+        if disabled {
             node.set_disabled();
+        }
+        for (index, option) in self.options.iter().enumerate() {
+            let Some(id) = self.option_nodes.get(index).copied() else { continue };
+            let mut child = Node::new(Role::RadioButton);
+            child.set_label(option.clone());
+            child.set_toggled(if index == self.selected { Toggled::True } else { Toggled::False });
+            if disabled {
+                child.set_disabled();
+            }
+            if let Some(rect) = self.rects.get(index) {
+                child.set_bounds(masonry::accesskit::Rect::new(rect.x0, rect.y0, rect.x1, rect.y1));
+            }
+            ctx.tree_update().nodes.push((id, child));
         }
     }
 
@@ -256,6 +281,34 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn segmented_exposes_radio_group_options_to_accessibility() {
+        let _theme = crate::ui::theme::test_lock();
+        let active = Segmented::new(vec!["A".into(), "B".into(), "C".into()], 1);
+        let id = active.id();
+        let option_nodes = active.widget.option_nodes.clone();
+        assert_eq!(option_nodes.len(), 3);
+        let (mut root, _signals) = crate::test_dir::watched(active.erased(), 240, 48);
+        root.handle_window_event(masonry::core::WindowEvent::EnableAccessTree);
+        let (_, update) = root.redraw();
+        let update = update.expect("accessibility tree update");
+        let find = |node_id: masonry::accesskit::NodeId| {
+            update.nodes.iter().find(|(id, _)| *id == node_id).map(|(_, node)| node).expect("accessibility node")
+        };
+        let group = find(id.into());
+        assert_eq!(group.role(), Role::RadioGroup);
+        let debug = format!("{group:?}");
+        assert!(debug.contains(&format!("children: {option_nodes:?}")), "radio group children: {debug}");
+        for (index, child_id) in option_nodes.iter().enumerate() {
+            let child = find(*child_id);
+            assert_eq!(child.role(), Role::RadioButton);
+            let debug = format!("{child:?}");
+            assert!(debug.contains(&format!("label: {:?}", ["A", "B", "C"][index])), "radio label: {debug}");
+            let expected = if index == 1 { Toggled::True } else { Toggled::False };
+            assert!(debug.contains(&format!("toggled: {expected:?}")), "radio selection: {debug}");
+        }
     }
 
     #[test]

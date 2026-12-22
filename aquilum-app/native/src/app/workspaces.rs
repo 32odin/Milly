@@ -56,6 +56,14 @@ impl WorkspacesState {
             _ => None,
         }
     }
+
+    pub(in crate::app) fn modal_layer(&self) -> Option<WidgetId> {
+        match &self.open {
+            Open::Menu(_, _) => None,
+            Open::Delete(confirm, _) => Some(confirm.layer),
+            Open::List | Open::Rename(_) => Some(self.dialog.layer),
+        }
+    }
 }
 
 impl App {

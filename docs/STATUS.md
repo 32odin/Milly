@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Accessibility finish (23.12.2026):** modal layers trap Tab/Shift+Tab
+  inside their own focusable descendants (wrapping, nested confirms included;
+  transient menus keep their own dismissal); `Segmented` exposes a
+  `RadioGroup` with per-option `RadioButton` children carrying labels,
+  toggled state, bounds and disabled state. Tests: `app::tests::keys` 6,
+  `ui::settings::controls` 15, `app::tests::dialogs` 56, `ui::dialog` 6.
 - **Editor leading default fix (22.12.2026):** `EditorSettings` default line
   height now matches the `1.65` editor token (it was `1.8`, so the app profile
   overrode the token); the theme test checks the pure default font helper and

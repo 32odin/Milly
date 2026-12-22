@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Accessibility finish (23.12.2026): modal layers (`Settings`, `Search`,
+  `Files`, `Replace`, `Templates`, `Workspaces`, confirms/info, What's New,
+  Extensions, Viewer, `PluginView`, including nested confirms) now trap Tab
+  and Shift+Tab among their own focusable descendants, wrapping at both ends;
+  transient menus keep their own dismissal. `Segmented` exposes a
+  `RadioGroup` with one `RadioButton` child per option (label, toggled state,
+  bounds and disabled propagation) instead of only a value. Tests:
+  `app::tests::keys` 6 (new modal Tab wrap test), `ui::settings::controls` 15
+  (new segmented accessibility test), `app::tests::dialogs` 56, `ui::dialog`
+  6.
 - Editor leading default fix (22.12.2026): `EditorSettings::default().line_height`
   was still `1.8` and overrode the `1.65` editor token when the app applied its
   profile. The default is now `1.65`, with a core default test and a theme test

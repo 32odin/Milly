@@ -63,8 +63,10 @@ widgets.
   (disabled controls are inert: no pointer/keyboard activation, default cursor,
   `IconButton`, `TextButton` and `Segmented` expose disabled/toggled state to
   accessibility, and disabled buttons dim consistently, including white icon
-  buttons; segmented controls use the shared 2px `focus_ring`, choose only on
-  a segment press and ignore clicks outside their segments)
+  buttons; segmented controls use the shared 2px `focus_ring`, expose a
+  `RadioGroup` with one `RadioButton` child per option (label, toggled state,
+  bounds and disabled propagation), choose only on a segment press and ignore
+  clicks outside their segments)
   (plus accent text/icon where it reads as selection). Destructive actions use
   `TextButton` `Variant::Danger` / `ConfirmDialog::danger`.
 - **Platform profile:** OS-dependent shell decisions go through
@@ -373,7 +375,10 @@ widgets.
   the confirm layout. Spotlight-style lookup dialogs (Search, Goto, Replace,
   Templates) stay headerless (search box + footer hints) but keep an accessible
   modal title and a footer close button. `PluginView` closes from its close
-  button, the backdrop or Esc, never from clicks inside the card.
+  button, the backdrop or Esc, never from clicks inside the card. Modal layers
+  trap Tab and Shift+Tab among their own focusable descendants (wrapping at
+  both ends) so focus never reaches the window behind them; transient menus
+  keep their own keyboard dismissal instead.
 - **Typography:** use the explicit `text::TextRole` levels via `Label::role` /
   `text::heading` / `text::section`: **Title** is 16px semibold primary for
   dialog and screen titles; **Section** is 12px semibold secondary for block
@@ -414,8 +419,9 @@ widgets.
   row (no matches means no Enter target). Menu items expose disabled state,
   checkable/selected state and their shortcut text to accessibility (disabled
   rows drop the click action and dim their check/chevron icon). Icon-only
-  controls keep accessible labels and tooltips. Do not steal dialog focus on pointer
-  down (Esc must keep closing the dialog).
+  controls keep accessible labels and tooltips. Modal dialogs wrap Tab and
+  Shift+Tab inside the dialog; Do not steal dialog focus on pointer down (Esc
+  must keep closing the dialog).
 - **Feedback:** inline/status errors for forms; one queued notice channel for
   global errors, update offers and mutation failures (errors use
   `TextRole::Error` and never clear a queued update bar); blocking failures use

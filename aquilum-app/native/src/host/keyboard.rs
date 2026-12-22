@@ -106,6 +106,13 @@ impl WindowHost {
             return;
         }
         if state == KeyState::Down
+            && key == Key::Named(NamedKey::Tab)
+            && let Some(root) = &mut self.root
+            && self.app.trap_modal_tab(root, !self.modifiers.shift())
+        {
+            return;
+        }
+        if state == KeyState::Down
             && let Some(paste @ (Command::Paste | Command::PastePlain)) = keymap::command(&[Scope::Text], &key, self.modifiers)
             && let Some(root) = &mut self.root
             && self.app.paste(root, paste == Command::PastePlain)

@@ -2,6 +2,34 @@ use super::*;
 use crate::ui::keymap::Command;
 
 #[test]
+fn tab_cycles_inside_an_open_confirmation_dialog() {
+    let mut h = Harness::new();
+    h.open(h.write_note("dialog.md", "body"));
+    let editor = h.app.editor_id().unwrap();
+    h.settle();
+    h.app.ask_danger(
+        &mut h.root,
+        crate::app::confirm::Confirmed::ResetGraph,
+        "Reset",
+        "Body",
+        "Cancel",
+        "Delete",
+    );
+    let (cancel, confirm) = match h.app.popup.as_ref() {
+        Some(Popup::Confirm(ids, _)) => (ids.cancel(), ids.confirm()),
+        _ => panic!("confirmation dialog did not open"),
+    };
+    assert_eq!(h.root.focused_widget(), Some(cancel));
+    h.key(Key::Named(NamedKey::Tab), Modifiers::empty());
+    assert_eq!(h.root.focused_widget(), Some(confirm));
+    h.key(Key::Named(NamedKey::Tab), Modifiers::empty());
+    assert_eq!(h.root.focused_widget(), Some(cancel), "Tab wraps inside the dialog");
+    h.key(Key::Named(NamedKey::Tab), Modifiers::SHIFT);
+    assert_eq!(h.root.focused_widget(), Some(confirm), "Shift+Tab wraps backwards");
+    assert_ne!(h.root.focused_widget(), Some(editor), "focus never reaches the editor behind the modal");
+}
+
+#[test]
 fn ctrl_shift_w_asks_the_host_to_close_the_window() {
     let mut h = Harness::new();
     let outcome = h.app.command(&mut h.root, Command::CloseWindow).expect("command handled");

@@ -163,6 +163,9 @@ impl Harness {
     }
 
     pub(super) fn key(&mut self, key: Key, modifiers: Modifiers) -> Outcome {
+        if key == Key::Named(NamedKey::Tab) && self.app.trap_modal_tab(&mut self.root, !modifiers.shift()) {
+            return self.deliver();
+        }
         crate::test_dir::key(&mut self.root, key, modifiers);
         self.deliver()
     }
