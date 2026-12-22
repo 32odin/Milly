@@ -363,7 +363,9 @@ widgets.
   Enter cancels instead of confirming), and `Variant::Danger` disables the
   modal-layer Enter shortcut (`enter_confirms = false`) so only an explicitly
   focused Confirm button can approve a destructive action; callers focus
-  `ids.cancel()` after adding the layer.
+  `ids.cancel()` after adding the layer. `Modal::describe` attaches the body
+  text as the dialog's accessible description, and Confirm/Info dialogs set it
+  automatically.
   Info/error messages use `InfoDialog` (header close + one primary
   close/retry/download action; `Role::AlertDialog` for errors) and never reuse
   the confirm layout. Spotlight-style lookup dialogs (Search, Goto, Replace,

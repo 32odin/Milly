@@ -27,6 +27,7 @@ impl InfoDialog {
     }
 
     fn build(title: &str, message: &str, action_label: &str, error: bool) -> (NewWidget<Modal>, InfoIds) {
+        let message_text = message;
         let close = NewWidget::new(IconButton::new(icons::X, t("common.close")));
         let close_id = close.id();
         let head = header(title, Some(close));
@@ -40,6 +41,7 @@ impl InfoDialog {
             .with_props(PropertySet::new().with(Padding::all(Length::px(size::DIALOG_PADDING))));
         let modal_role = if error { Role::AlertDialog } else { Role::Dialog };
         let dialog = Modal::new(card(head, content, footer), title, CardSize::Fit(size::CONFIRM_DIALOG_WIDTH), modal_role, true);
+        let dialog = Modal::describe(dialog, message_text);
         let ids = InfoIds { layer: dialog.id(), close: close_id, action: action_id };
         (dialog, ids)
     }
@@ -83,6 +85,7 @@ mod tests {
         assert_eq!(ids.answer(ids.layer, &ErasedAction::from(Box::new(DialogAnswer::Closed))), None);
         assert_eq!(ids.layer, dialog.id());
         assert_eq!(dialog.widget.title, "Info");
+        assert_eq!(dialog.widget.description, "Message");
         assert!(matches!(dialog.widget.role, Role::Dialog));
         let (error, _) = InfoDialog::error("Error", "Message", "Retry");
         assert_eq!(error.widget.title, "Error");

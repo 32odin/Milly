@@ -7,7 +7,24 @@ use crate::ui::widgets::{Intro, NORMAL};
 
 impl Modal {
     pub fn new(card: NewWidget<masonry::widgets::Flex>, title: &str, size: CardSize, role: Role, enter_confirms: bool) -> NewWidget<Self> {
-        NewWidget::new(Modal { card: card.to_pod(), title: title.to_owned(), size, role, enter_confirms, card_rect: Rect::ZERO, intro: Intro::new(NORMAL), closing: false, id: Default::default() })
+        NewWidget::new(Modal {
+            card: card.to_pod(),
+            title: title.to_owned(),
+            description: String::new(),
+            size,
+            role,
+            enter_confirms,
+            card_rect: Rect::ZERO,
+            intro: Intro::new(NORMAL),
+            closing: false,
+            id: Default::default(),
+        })
+    }
+
+    /// Attach an accessible description (usually the dialog body text).
+    pub fn describe(mut dialog: NewWidget<Self>, description: &str) -> NewWidget<Self> {
+        dialog.widget.description = description.to_owned();
+        dialog
     }
 
     #[cfg(test)]

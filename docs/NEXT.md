@@ -20,6 +20,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Dialog accessible descriptions (22.12.2026): `Modal` carries an optional
+  accessible description (`Modal::describe`) emitted next to the title;
+  `ConfirmDialog` and `InfoDialog` attach their body text automatically.
+  Tests: `ui::dialog` 6.
 - Color picker preset keys (22.12.2026): keys 1–6 in the focused picker choose
   the matching accent preset (same tokens as the swatch row), with updated
   en/ru accessibility hint and test coverage. Tests:

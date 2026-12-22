@@ -60,6 +60,7 @@ pub enum CardSize {
 pub struct Modal {
     card: WidgetPod<Flex>,
     title: String,
+    description: String,
     size: CardSize,
     role: Role,
     enter_confirms: bool,

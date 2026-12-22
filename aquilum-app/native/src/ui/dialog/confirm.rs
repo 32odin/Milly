@@ -25,6 +25,7 @@ impl ConfirmDialog {
 
     fn with_variant(title: &str, description: &str, cancel_label: &str, confirm_label: &str, variant: Variant) -> (NewWidget<Modal>, DialogIds) {
         let header = header(title, None::<NewWidget<Flex>>);
+        let description_text = description;
         let description = NewWidget::new(Label::role(description, TextRole::Description).selectable());
         let content = NewWidget::new(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(description))
             .with_props(PropertySet::new().with(Padding::all(Length::px(size::SPACE_24))));
@@ -43,6 +44,7 @@ impl ConfirmDialog {
         // modal layer: only an explicitly focused confirm button can do that.
         let enter_confirms = variant != Variant::Danger;
         let dialog = Modal::new(card(header, content, footer), title, CardSize::Fit(size::CONFIRM_DIALOG_WIDTH), Role::AlertDialog, enter_confirms);
+        let dialog = Modal::describe(dialog, description_text);
         let ids = DialogIds::of(&dialog, (cancel_id, confirm_id));
         (dialog, ids)
     }
@@ -97,6 +99,7 @@ mod tests {
     fn danger_confirm_dialogs_never_confirm_from_the_modal_layer() {
         let _theme = theme::test_lock();
         let (danger, ids) = ConfirmDialog::danger("Delete", "Body", "Cancel", "Delete");
+        assert_eq!(danger.widget.description, "Body", "the dialog body is exposed to accessibility");
         assert!(!danger.widget.enter_confirms, "Enter on the danger modal layer must not confirm");
         assert_eq!(ids.cancel(), ids.cancel);
         assert_ne!(ids.cancel(), ids.confirm(), "cancel and confirm are distinct targets");

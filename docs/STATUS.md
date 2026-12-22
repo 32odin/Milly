@@ -26,6 +26,9 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Dialog accessible descriptions (22.12.2026):** `Modal::describe` exposes
+  dialog body text as the accessible description; Confirm/Info dialogs use it.
+  Tests: `ui::dialog` 6.
 - **Color picker preset keys (22.12.2026):** keys 1–6 choose accent presets
   from the keyboard; en/ru hint updated. Tests:
   `ui::settings::controls::picker` 4.

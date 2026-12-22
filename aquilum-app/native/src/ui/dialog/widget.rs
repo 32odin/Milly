@@ -130,6 +130,9 @@ impl Widget for Modal {
 
     fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
         node.set_label(self.title.clone());
+        if !self.description.is_empty() {
+            node.set_description(self.description.clone());
+        }
         node.set_modal();
     }
 
