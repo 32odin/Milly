@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Milly 0.6.1 Beta prepared (23.12.2026): versions bumped to `0.6.1` with
+  `aquilum-app/scripts/set-version.ps1`, `CHANGELOG.md` gained
+  `[0.6.1] - 2026-12-23` (design refresh, editor leading, accessibility,
+  extras scene tokens, Windows updater/spellcheck fixes), curated notes are in
+  `docs/RELEASE-NOTES-0.6.1.md`, and the release checklist has the prepared
+  gates. Remaining manual steps: tag `v0.6.1`, run the Release workflow,
+  publish with the 0.6.1 notes and verify live feed/install smoke.
 - Accessibility finish (23.12.2026): modal layers (`Settings`, `Search`,
   `Files`, `Replace`, `Templates`, `Workspaces`, confirms/info, What's New,
   Extensions, Viewer, `PluginView`, including nested confirms) now trap Tab

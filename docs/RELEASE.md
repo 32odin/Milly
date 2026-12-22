@@ -345,6 +345,29 @@ formats without changing the app binary:
       missing-model hint). The owner confirmed the optional plugin can be
       verified after the 0.6.0 release.
 
+## Next release: 0.6.1 Beta (prepared)
+
+- [x] Bump versions to `0.6.1` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+      `aquilum-app/package.json` and `aquilum-app/Cargo.lock` with
+      `scripts/set-version.ps1`.
+- [x] Add `CHANGELOG.md` `[0.6.1] - 2026-12-23` and curated GitHub notes in
+      `docs/RELEASE-NOTES-0.6.1.md`.
+- [x] Run release-candidate gates on the prepared code (2026-12-23):
+      `cargo test --workspace --locked` passed; `clippy --no-deps -D warnings`
+      for the new crates passed; visual regression passed 86/86;
+      `aquilum-health --test duplicates` passed; milly-extras validation
+      passed (12 plugins, 8 themes, 5 presets) and tooling tests passed (23);
+      new files pass `rustfmt --check` and `git diff --check`. Local
+      `cargo-deny` is not installed on this machine and dependencies/lockfile
+      did not change since the 0.6.0 green run; the release/CI dependency gate
+      re-verifies licenses.
+- [ ] Push tag `v0.6.1` and run the **Release** workflow; verify all packages,
+      signatures and `latest.json`.
+- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.1.md` and verify
+      the live updater feed and published artifacts (install/update smoke).
+- [ ] Windows debug manual smoke on the release commit (interface refresh,
+      editor leading, modal Tab trap, settings, menus and plugin views).
+
 ## Testing updates with a custom build version
 
 To exercise the signed auto-update path on installed builds, produce test

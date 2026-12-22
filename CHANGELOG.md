@@ -5,7 +5,49 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.6.1] - 2026-12-23
+
+Milly 0.6.1 Beta is a focused polish release for the 0.6 line: a quieter matte
+design system, corrected editor reading rhythm, stronger keyboard and
+assistive-technology coverage, better plugin scene theming and two Windows
+stability fixes.
+
+### Added
+
+- **Matte design-system tokens:** shared `--q-matte-opacity`, matte menu,
+  capsule and dictation surfaces, flat action buttons with token hover/edge
+  colours, quieter two-layer floating elevation, dialog geometry and
+  settings/search card-ratio tokens, plus a shared `theme::apply_floating_surfaces`
+  contract for calm and custom vault themes and high-contrast opacity.
+- **Accessibility and keyboard:** modal layers (dialogs, lookups, confirmations,
+  What's New, extensions, viewer and plugin view, including nested confirms)
+  trap Tab/Shift+Tab inside their own focusable descendants; `Segmented`
+  exposes a `RadioGroup` with per-option `RadioButton` children; dialogs expose
+  accessible descriptions; menu items report disabled/checkable/selected state
+  and shortcuts; color picker supports keyboard hue/saturation/brightness and
+  preset keys 1-6; slider, button, switch, dropdown, input and picker focus and
+  disabled contracts are aligned on the shared focus ring.
+- **Plugin scene tokens:** host scene tokens gained `surface-subtle`, `border`,
+  `border-subtle`, `danger`, `success`, `warning` and `info`; `surface` now
+  resolves to the subtle panel fill instead of the editor background, so
+  milly-extras cards and chart axes follow the active theme. The milly-extras
+  chart palette now keeps at least 3:1 contrast on both light and dark editor
+  backgrounds.
+- **Unified UI metadata:** file and tab context menus share `FileCommand`
+  labels/groups/disabled/shortcut metadata through one entry builder; dialog
+  headers, cards, geometry and submenu anchoring use shared helpers/metrics.
+
+### Changed
+
+- **Editor typography:** live-preview text uses softer standard ink
+  (`--q-editor-text-opacity` 80%, full contrast in the high-contrast profile),
+  a 1.65 default line height that is now actually applied by the default app
+  profile, scaled H1-H3 spacing (16/8, 12/6, 8/4 at default font), wider list
+  start indent and a small list-item gap.
+- **Interface hierarchy and air:** stronger typography roles (title, section,
+  label, description, caption, error), roomier dialog/settings padding and
+  spacing, compact chip/tag rhythm, consistent dialog/settings headers and
+  layout-aware card sizing.
 
 ### Fixed
 
@@ -21,6 +63,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   for the specific updating process instead of killing every `milly.exe`.
   Notes and dictation state are still saved before the installer runs, and
   each handoff stage is appended to `<data>/update-handoff.log` for diagnosis.
+- **Safer destructive confirmations:** danger dialogs focus Cancel and never
+  confirm from Enter on the modal layer; menu keyboard selection stays in sync
+  with search; Reopen closed tab is disabled when no closed tab is available.
+- **Editor/input details:** input boxes use the shared focus ring; single-line
+  title selection grips tolerate half-pixel clip rounding; default editor line
+  height matches the token instead of overriding it with 1.8.
+- **Design-token guard:** `ui::lint` now covers plugin view, scene paint,
+  player paint, file-tree ghost, window chrome, picker paint and brand logos
+  instead of keeping general UI modules on the numeric-paint whitelist.
 
 ## [0.6.0] - 2026-12-22
 

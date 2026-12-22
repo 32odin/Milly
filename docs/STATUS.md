@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **Milly 0.6.1 Beta prepared (23.12.2026):** app, Android and companion CLI
+  versions are `0.6.1` (Cargo.toml/Cargo.lock/package.json); `CHANGELOG.md`
+  `[0.6.1] - 2026-12-23` and `docs/RELEASE-NOTES-0.6.1.md` collect the matte
+  design refresh, editor typography/leading fix, accessibility finish,
+  plugin scene tokens and Windows updater/spellcheck fixes. Release-candidate
+  gates: full workspace tests, clippy `--no-deps -D warnings` for new crates,
+  visual regression 86/86, aquilum-health duplicates, milly-extras
+  validation/tooling 23, new-file rustfmt and `git diff --check`. Remaining:
+  tag `v0.6.1`, Release workflow, publish 0.6.1 notes, live/install smoke.
 - **Accessibility finish (23.12.2026):** modal layers trap Tab/Shift+Tab
   inside their own focusable descendants (wrapping, nested confirms included;
   transient menus keep their own dismissal); `Segmented` exposes a
