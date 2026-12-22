@@ -20,6 +20,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Menu item accessibility states (22.12.2026): `MenuItem` now reports disabled
+  state (and drops the Click action when disabled), checkable/selected state
+  via `Toggled`/`Selected`, and shortcut text as the accessible description;
+  disabled check/chevron icons use the disabled text token. Tests: `ui::menu`
+  14. Docs: `docs/DESIGN.md`.
 - Color picker keyboard and tokens (22.12.2026): `ColorPicker` gained the
   shared focus ring, accessible label/hint (`colorPicker.label/hint`, en/ru)
   and hex value, and keyboard control: arrows adjust saturation/brightness

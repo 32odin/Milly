@@ -1,4 +1,4 @@
-use masonry::accesskit::{Action, Node, Role};
+use masonry::accesskit::{Action, Node, Role, Toggled};
 use masonry::core::{
     AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, Update, UpdateCtx,
     Widget, WidgetMut, render_text,
@@ -285,7 +285,13 @@ impl Widget for MenuItem {
         render_text(painter, Affine::translate((left, top)), layout, &[color.into()], true);
         if self.checked || matches!(self.kind, Kind::Parent | Kind::Disclosure) {
             let at = Point::new(bounds.x1 - size::PADDING_XS - size::SIZE_20, icon_top);
-            let color = if hovered { t.icon_on_accent } else { t.icon_muted };
+            let color = if self.disabled {
+                t.text_disabled
+            } else if hovered {
+                t.icon_on_accent
+            } else {
+                t.icon_muted
+            };
             let icon = if matches!(self.kind, Kind::Parent | Kind::Disclosure) { icons::CHEVRON_RIGHT } else { icons::CHECK };
             icon.draw(painter, at, size::ICON_M_SIZE, number::ICON_M_STRONG_STROKE, color);
         }
@@ -297,10 +303,19 @@ impl Widget for MenuItem {
 
     fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
         node.set_label(self.label.clone());
-        if self.checked {
+        if let Some(shortcut) = &self.shortcut {
+            node.set_description(shortcut.clone());
+        }
+        if self.checkable {
+            node.set_toggled(if self.checked { Toggled::True } else { Toggled::False });
+        } else if self.checked {
             node.set_selected(true);
         }
-        node.add_action(Action::Click);
+        if self.disabled {
+            node.set_disabled();
+        } else {
+            node.add_action(Action::Click);
+        }
     }
 
     fn children_ids(&self) -> ChildrenIds {

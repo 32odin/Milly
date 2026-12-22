@@ -382,8 +382,10 @@ widgets.
   keep displayed rows and keyboard-selectable rows separate: filtering skips
   disabled matches, the first selectable match is highlighted and scrolled
   into view immediately, and Enter always activates the visibly highlighted
-  row (no matches means no Enter target). Icon-only controls
-  keep accessible labels and tooltips. Do not steal dialog focus on pointer
+  row (no matches means no Enter target). Menu items expose disabled state,
+  checkable/selected state and their shortcut text to accessibility (disabled
+  rows drop the click action and dim their check/chevron icon). Icon-only
+  controls keep accessible labels and tooltips. Do not steal dialog focus on pointer
   down (Esc must keep closing the dialog).
 - **Feedback:** inline/status errors for forms; one queued notice channel for
   global errors, update offers and mutation failures (errors use
