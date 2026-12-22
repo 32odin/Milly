@@ -26,6 +26,10 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Slider focus ring and disabled contract (22.12.2026):** settings and menu
+  sliders use the shared focus ring; disabled settings sliders are inert,
+  dimmed, default-cursor and report disabled accessibility state. Tests:
+  `ui::settings::controls` 14, `ui::menu` 15.
 - **Dialog geometry tokens (22.12.2026):** `window_card_size` and modal scale
   shrink use component tokens instead of literals; `ui::dialog` 6.
 - **Submenu anchoring from menu row metrics (22.12.2026):** submenu top offsets

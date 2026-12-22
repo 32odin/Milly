@@ -20,6 +20,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Slider focus ring and disabled contract (22.12.2026): settings and menu
+  sliders now use the shared 2px `focus_ring` around the track; the settings
+  slider ignores pointer/keyboard/access actions while disabled, exposes
+  disabled state to accessibility, dims consistently and returns the default
+  cursor. Tests: `ui::settings::controls` 14 (new
+  `slider_keys_adjust_value_and_disabled_sliders_stay_inert`), `ui::menu` 15.
 - Dialog geometry tokens (22.12.2026): `window_card_size` and the modal
   intro scale use `--q-dialog-window-max-width/-height`,
   `--q-dialog-window-{width,height}-ratio`, `--q-dialog-compact-height-ratio`

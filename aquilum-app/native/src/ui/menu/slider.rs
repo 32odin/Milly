@@ -299,19 +299,14 @@ impl Widget for MenuSlider {
         painter
             .fill(Circle::new(center, size::SIZE_12 / 2.0), knob)
             .draw();
-        if ctx.is_focus_target() && !self.disabled {
-            let ring = RoundedRect::from_rect(
-                Rect::new(
-                    bounds.x0 + size::PADDING_XS,
-                    y - size::SIZE_16 / 2.0,
-                    bounds.x1 - size::PADDING_XS,
-                    y + size::SIZE_16 / 2.0,
-                ),
-                size::RADIUS_SM,
+        if ctx.has_focus_target() && !self.disabled {
+            let ring = Rect::new(
+                bounds.x0 + size::PADDING_XS,
+                y - size::SIZE_16 / 2.0,
+                bounds.x1 - size::PADDING_XS,
+                y + size::SIZE_16 / 2.0,
             );
-            painter
-                .stroke(ring, &Stroke::new(size::BORDER_1), t.text_accent)
-                .draw();
+            crate::ui::widgets::focus_ring(painter, ring, size::RADIUS_SM);
         }
     }
 
