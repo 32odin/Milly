@@ -12,6 +12,22 @@ pub fn offset_seconds() -> i64 {
     milly_time::offset_seconds()
 }
 
+/// Local date/hour and fixed timezone offset captured once per render.
+pub struct LocalClock {
+    pub today: String,
+    pub hour: u8,
+    pub offset_minutes: i64,
+}
+
+pub fn local_clock() -> LocalClock {
+    let now = Local::now();
+    LocalClock {
+        today: now.format("%Y-%m-%d").to_string(),
+        hour: chrono::Timelike::hour(&now) as u8,
+        offset_minutes: i64::from(now.offset().local_minus_utc() / 60),
+    }
+}
+
 pub fn local(epoch_ms: u64) -> Option<DateTime<Local>> {
     milly_time::local(epoch_ms)
 }

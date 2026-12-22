@@ -42,10 +42,21 @@ pub struct PluginView {
     room: Size,
     hits: Vec<HitRegion>,
     press: Option<(String, Point)>,
+    embedded: bool,
 }
 
 impl PluginView {
     pub fn new(scene: Scene) -> NewWidget<Self> {
+        Self::build(scene, false)
+    }
+
+    /// A plugin view embedded in a main-area tab: no modal card, close button
+    /// or backdrop dismissal; the host page owns scrolling and chrome.
+    pub fn new_embedded(scene: Scene) -> NewWidget<Self> {
+        Self::build(scene, true)
+    }
+
+    fn build(scene: Scene, embedded: bool) -> NewWidget<Self> {
         let draws = flatten(&scene.items);
         let content =
             bounds(&draws).unwrap_or_else(|| Rect::from_origin_size(Point::ORIGIN, FALLBACK));
@@ -57,6 +68,7 @@ impl PluginView {
             room: Size::ZERO,
             hits: scene.hits,
             press: None,
+            embedded,
         })
     }
 
@@ -67,11 +79,27 @@ impl PluginView {
             .min(1.0)
     }
 
+    fn embedded_scale(&self, width: f64) -> f64 {
+        (width / self.content.width().max(1.0)).min(1.0)
+    }
+
+    fn embedded_affine(&self) -> Affine {
+        let scale = self.embedded_scale(self.room.width);
+        let left = ((self.room.width - self.content.width() * scale) / 2.0).max(0.0);
+        Affine::translate((left - self.content.x0 * scale, -self.content.y0 * scale))
+            * Affine::scale(scale)
+    }
+
     fn hit_at(&self, local: Point) -> Option<String> {
-        let (card, at) = self.card();
-        if !card.rect().contains(local) {
-            return None;
-        }
+        let at = if self.embedded {
+            self.embedded_affine()
+        } else {
+            let (card, at) = self.card();
+            if !card.rect().contains(local) {
+                return None;
+            }
+            at
+        };
         self.hits
             .iter()
             .rev()
@@ -256,7 +284,7 @@ impl Widget for PluginView {
     type Action = PluginViewAction;
 
     fn accepts_focus(&self) -> bool {
-        true
+        !self.embedded
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
@@ -274,17 +302,26 @@ impl Widget for PluginView {
     ) {
         match event {
             PointerEvent::Down(press) => {
-                // Clicks inside the scene card belong to the plugin; the close
-                // button, the backdrop and Esc dismiss the view.
+                // Modal clicks inside the scene card belong to the plugin; the
+                // close button, backdrop and Esc dismiss the view. Embedded
+                // tab views only react to hit regions.
                 let local = ctx.local_position(press.state.position);
-                let inside = self.card().0.rect().contains(local);
-                if self.close_rect().contains(local) || !inside {
-                    ctx.submit_action::<PluginViewAction>(PluginViewAction::Closed);
-                    ctx.set_handled();
-                } else if let Some(hit) = self.hit_at(local) {
-                    self.press = Some((hit, local));
-                    ctx.capture_pointer();
-                    ctx.set_handled();
+                if self.embedded {
+                    if let Some(hit) = self.hit_at(local) {
+                        self.press = Some((hit, local));
+                        ctx.capture_pointer();
+                        ctx.set_handled();
+                    }
+                } else {
+                    let inside = self.card().0.rect().contains(local);
+                    if self.close_rect().contains(local) || !inside {
+                        ctx.submit_action::<PluginViewAction>(PluginViewAction::Closed);
+                        ctx.set_handled();
+                    } else if let Some(hit) = self.hit_at(local) {
+                        self.press = Some((hit, local));
+                        ctx.capture_pointer();
+                        ctx.set_handled();
+                    }
                 }
             }
             PointerEvent::Move(_) if self.press.is_some() => {
@@ -295,7 +332,12 @@ impl Widget for PluginView {
                     return;
                 };
                 let local = ctx.local_position(up.state.position);
-                let scale = self.card_scale().max(0.0001);
+                let scale = if self.embedded {
+                    self.embedded_scale(self.room.width)
+                } else {
+                    self.card_scale()
+                }
+                .max(0.0001);
                 let (dx, dy) = ((local.x - start.x) / scale, (local.y - start.y) / scale);
                 if dx.hypot(dy) > 2.0 {
                     ctx.submit_action::<PluginViewAction>(PluginViewAction::Drag { id: hit, dx, dy });
@@ -317,7 +359,9 @@ impl Widget for PluginView {
         _props: &mut PropertiesMut<'_>,
         event: &TextEvent,
     ) {
-        if keymap::pressed(&[Scope::Dialog], event) == Some(Command::Close) {
+        if !self.embedded
+            && keymap::pressed(&[Scope::Dialog], event) == Some(Command::Close)
+        {
             ctx.submit_action::<PluginViewAction>(PluginViewAction::Closed);
             ctx.set_handled();
         }
@@ -330,10 +374,26 @@ impl Widget for PluginView {
         ctx: &mut MeasureCtx<'_>,
         _props: &PropertiesRef<'_>,
         axis: Axis,
-        _len_req: LenReq,
-        _cross: Option<Length>,
+        len_req: LenReq,
+        cross: Option<Length>,
     ) -> Length {
-        ctx.context_size().length(axis).unwrap_or(Length::ZERO)
+        if !self.embedded {
+            return ctx.context_size().length(axis).unwrap_or(Length::ZERO);
+        }
+        match axis {
+            Axis::Horizontal => match len_req {
+                LenReq::MinContent => Length::ZERO,
+                LenReq::MaxContent => Length::px(self.content.width().ceil()),
+                LenReq::FitContent(space) => {
+                    Length::px(self.content.width().ceil().min(space.get()))
+                }
+            },
+            Axis::Vertical => {
+                let width = cross.map_or(self.content.width(), |length| length.get());
+                let scale = self.embedded_scale(width);
+                Length::px((self.content.height() * scale).ceil())
+            }
+        }
     }
 
     fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, size: Size) {
@@ -348,6 +408,18 @@ impl Widget for PluginView {
     ) {
         let room = self.room.to_rect();
         let theme = theme::current();
+        let (font_cx, layout_cx) = ctx.text_contexts();
+        let mut index = 0;
+        if self.embedded {
+            let at = self.embedded_affine();
+            painter.fill(room, theme.editor_bg).draw();
+            let draws = &self.draws;
+            let texts = &mut self.texts;
+            painter.with_fill_clip(room, |painter| {
+                paint_draws(draws, painter, at, texts, &mut index, font_cx, layout_cx);
+            });
+            return;
+        }
         painter.fill(room, theme.viewer_bg.with_alpha(0.9)).draw();
         let (card, at) = self.card();
         painter.fill(card, theme.editor_bg).draw();
@@ -358,8 +430,6 @@ impl Widget for PluginView {
                 theme.text_secondary.with_alpha(0.2),
             )
             .draw();
-        let (font_cx, layout_cx) = ctx.text_contexts();
-        let mut index = 0;
         let draws = &self.draws;
         let texts = &mut self.texts;
         painter.with_fill_clip(card, |painter| {
@@ -382,7 +452,11 @@ impl Widget for PluginView {
     }
 
     fn accessibility_role(&self) -> Role {
-        Role::Dialog
+        if self.embedded {
+            Role::GenericContainer
+        } else {
+            Role::Dialog
+        }
     }
 
     fn accessibility(
@@ -391,7 +465,9 @@ impl Widget for PluginView {
         _props: &PropertiesRef<'_>,
         node: &mut Node,
     ) {
-        node.set_modal();
+        if !self.embedded {
+            node.set_modal();
+        }
     }
 
     fn children_ids(&self) -> ChildrenIds {
@@ -399,7 +475,7 @@ impl Widget for PluginView {
     }
 
     fn as_layer(&mut self) -> Option<&mut dyn masonry::core::Layer> {
-        Some(self)
+        (!self.embedded).then_some(self as &mut dyn masonry::core::Layer)
     }
 }
 
@@ -509,6 +585,58 @@ mod tests {
             ),
             _ => false,
         }));
+    }
+
+    #[test]
+    fn an_embedded_plugin_view_submits_hits_without_modal_close_actions() {
+        use masonry::app::RenderRootSignal;
+        use masonry::core::PointerEvent;
+        use crate::test_dir;
+
+        let _theme = theme::test_lock();
+        let mut scene = Scene::new();
+        scene.push(rect());
+        scene.hits.push(milly_api::HitRegion {
+            id: "open:Notes/Plan.md".into(),
+            rect: milly_api::Rect::new(10.0, 20.0, 100.0, 40.0),
+        });
+        let view = PluginView::new_embedded(scene);
+        let id = view.id();
+        let (mut root, signals) = test_dir::watched(view.erased(), 640, 480);
+        let _ = root.redraw();
+        let click = |root: &mut masonry::app::RenderRoot, x: f64, y: f64| {
+            let state = test_dir::pointer_at(x, y, 1.0);
+            root.handle_pointer_event(test_dir::moved(test_dir::MOUSE, state.clone()));
+            root.handle_pointer_event(PointerEvent::Down(test_dir::primary(state.clone())));
+            root.handle_pointer_event(PointerEvent::Up(test_dir::primary(state)));
+        };
+        let point = {
+            let widget = root.get_widget(id).unwrap();
+            let view = widget.downcast::<PluginView>().unwrap().inner();
+            assert!(view.embedded, "the view is in embedded tab mode");
+            view.embedded_affine() * masonry::kurbo::Point::new(60.0, 40.0)
+        };
+        click(&mut root, point.x, point.y);
+        let first = std::mem::take(&mut *signals.borrow_mut());
+        assert!(first.into_iter().any(|signal| match signal {
+            RenderRootSignal::Action(action, _) => matches!(
+                action.downcast_ref::<PluginViewAction>(),
+                Some(PluginViewAction::Hit(hit)) if hit == "open:Notes/Plan.md"
+            ),
+            _ => false,
+        }));
+        click(&mut root, 2.0, 2.0);
+        let second = std::mem::take(&mut *signals.borrow_mut());
+        assert!(
+            second.into_iter().all(|signal| match signal {
+                RenderRootSignal::Action(action, _) => !matches!(
+                    action.downcast_ref::<PluginViewAction>(),
+                    Some(PluginViewAction::Closed)
+                ),
+                _ => true,
+            }),
+            "an embedded tab view must not emit Closed from a backdrop click"
+        );
     }
 
     #[test]
