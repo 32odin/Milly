@@ -1,59 +1,11 @@
 use super::*;
-use crate::ui::menu::{Submenu, Swatch};
+use crate::ui::menu::{Entry, Submenu, Swatch};
 use crate::ui::settings::controls::{Changed, DropdownButton};
 use crate::ui::file_tree::Decor;
 use crate::ui::palette;
 use crate::ui::icons::{self, Icon};
 use aquilum_core::search::paths::is_markdown;
 use masonry::kurbo::Rect;
-
-fn menu_entry<'a>(
-    label: &'a str,
-    icon: Icon,
-    disabled: bool,
-    divided: bool,
-) -> crate::ui::menu::Entry<'a> {
-    crate::ui::menu::Entry::new(label)
-        .icon(icon)
-        .disabled(disabled)
-        .divided(divided)
-}
-
-fn shortcut_entry<'a>(
-    entry: crate::ui::menu::Entry<'a>,
-    show: bool,
-    shortcut: &'a str,
-) -> crate::ui::menu::Entry<'a> {
-    if show && !shortcut.is_empty() {
-        entry.shortcut(shortcut)
-    } else {
-        entry
-    }
-}
-
-pub(in crate::app) fn command_menu_entries<'a>(
-    labels: &'a [(String, Icon)],
-    disabled: &[bool],
-    divided: &[bool],
-    shortcut: Option<(usize, &'a str)>,
-) -> Vec<crate::ui::menu::Entry<'a>> {
-    labels
-        .iter()
-        .enumerate()
-        .map(|(index, (label, icon))| {
-            let entry = menu_entry(
-                label,
-                *icon,
-                disabled.get(index).copied().unwrap_or(false),
-                divided.get(index).copied().unwrap_or(false),
-            );
-            let (show, keys) = shortcut
-                .filter(|(at, _)| *at == index)
-                .map_or((false, ""), |(_, keys)| (true, keys));
-            shortcut_entry(entry, show, keys)
-        })
-        .collect()
-}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(in crate::app) enum FileCommand {
@@ -96,7 +48,7 @@ impl FileCommand {
         commands
     }
 
-    fn group(self) -> u8 {
+    pub(in crate::app) fn group(self) -> u8 {
         match self {
             Self::NewNote | Self::NewFolder => 0,
             Self::OpenTab | Self::CopyLink => 1,
@@ -118,7 +70,7 @@ impl FileCommand {
         }
     }
 
-    fn label(self, note: bool) -> (String, Icon) {
+    pub(in crate::app) fn label(self, note: bool) -> (String, Icon) {
         match self {
             Self::NewNote => (t("fileTree.newNote"), icons::SQUARE_PEN),
             Self::NewFolder => (t("fileTree.newFolder"), icons::FOLDER_PLUS),
@@ -129,9 +81,9 @@ impl FileCommand {
             Self::Rename => (t("common.rename"), icons::PENCIL),
             Self::Duplicate => (t("common.duplicate"), icons::COPY),
             Self::Delete => (t("common.delete"), icons::TRASH),
-            Self::Close => super::tabs::titlebar::TabCommand::Close.label(),
-            Self::CloseSelected => super::tabs::titlebar::TabCommand::CloseSelected.label(),
-            Self::CloseOthers => super::tabs::titlebar::TabCommand::CloseOthers.label(),
+            Self::Close => (t("tabs.close"), icons::X),
+            Self::CloseSelected => (t("tabs.closeSelected"), icons::X),
+            Self::CloseOthers => (t("tabs.closeOthers"), icons::X),
             Self::ReopenTab => (t("tabs.reopenClosed"), icons::HISTORY),
             Self::Color => (t("palette.color"), icons::PALETTE),
             Self::Symbol => (t("fileTree.icon"), icons::STAR),
@@ -212,18 +164,23 @@ impl App {
             crate::ui::keymap::Scope::Global,
             crate::ui::keymap::Command::ReopenTab,
         );
-        let divided: Vec<bool> = (0..commands.len())
-            .map(|index| index > 0 && commands[index].group() != commands[index - 1].group())
-            .collect();
         let reopen_index = commands
             .iter()
             .position(|command| *command == FileCommand::ReopenTab);
-        let items = command_menu_entries(
-            &labels,
-            &disabled_flags,
-            &divided,
-            reopen_index.map(|at| (at, reopen_shortcut.as_str())),
-        );
+        let items: Vec<Entry<'_>> = labels
+            .iter()
+            .enumerate()
+            .map(|(index, (label, icon))| {
+                let mut entry = Entry::new(label)
+                    .icon(*icon)
+                    .disabled(disabled_flags.get(index).copied().unwrap_or(false))
+                    .divided(index > 0 && commands[index].group() != commands[index - 1].group());
+                if Some(index) == reopen_index && !reopen_shortcut.is_empty() {
+                    entry = entry.shortcut(reopen_shortcut.as_str());
+                }
+                entry
+            })
+            .collect();
         let names: Vec<String> = std::iter::once(t("palette.none")).chain(palette::NAMES.iter().map(|name| palette::label(name))).collect();
         let theme = crate::ui::theme::current();
         let colors = std::iter::once(None).chain(palette::NAMES.iter().map(|name| palette::color(name, &theme)));

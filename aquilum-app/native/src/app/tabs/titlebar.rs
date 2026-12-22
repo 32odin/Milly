@@ -2,30 +2,12 @@ use masonry::app::RenderRoot;
 use masonry::kurbo::{Point, Rect};
 use uuid::Uuid;
 
+use super::super::file_menu::FileCommand;
 use super::super::{App, MenuCommand, Outcome, Popup, WindowCommand};
 use crate::i18n::t;
 use crate::ui::icons;
-use crate::ui::menu::Menu;
+use crate::ui::menu::{Entry, Menu};
 use crate::ui::titlebar::{TitlebarAction, WindowButton};
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub(in crate::app) enum TabCommand {
-    Close,
-    CloseSelected,
-    CloseOthers,
-    Reopen,
-}
-
-impl TabCommand {
-    pub(in crate::app) fn label(self) -> (String, icons::Icon) {
-        match self {
-            Self::Close => (t("tabs.close"), icons::X),
-            Self::CloseSelected => (t("tabs.closeSelected"), icons::X),
-            Self::CloseOthers => (t("tabs.closeOthers"), icons::X),
-            Self::Reopen => (t("tabs.reopenClosed"), icons::HISTORY),
-        }
-    }
-}
 
 impl App {
     pub(in crate::app) fn on_titlebar(&mut self, root: &mut RenderRoot, action: &TitlebarAction) -> Outcome {
@@ -90,23 +72,28 @@ impl App {
     }
 
     fn open_tab_menu(&mut self, root: &mut RenderRoot, id: Uuid, at: Point) {
-        let commands = [TabCommand::Close, TabCommand::CloseSelected, TabCommand::CloseOthers, TabCommand::Reopen];
-        let labels: Vec<(String, icons::Icon)> = commands.iter().map(|command| command.label()).collect();
+        let commands = [FileCommand::Close, FileCommand::CloseSelected, FileCommand::CloseOthers, FileCommand::ReopenTab];
+        let labels: Vec<(String, icons::Icon)> = commands.iter().map(|command| command.label(false)).collect();
         let shortcut = crate::ui::keymap::label(
             crate::ui::keymap::Scope::Global,
             crate::ui::keymap::Command::ReopenTab,
         );
         let can_reopen = self.can_reopen_last_closed_tab();
-        let disabled: Vec<bool> = (0..commands.len())
-            .map(|index| index == 3 && !can_reopen)
+        let reopen_index = commands.iter().position(|command| *command == FileCommand::ReopenTab);
+        let items: Vec<Entry<'_>> = labels
+            .iter()
+            .enumerate()
+            .map(|(index, (label, icon))| {
+                let mut entry = Entry::new(label)
+                    .icon(*icon)
+                    .disabled(Some(index) == reopen_index && !can_reopen)
+                    .divided(index > 0 && commands[index].group() != commands[index - 1].group());
+                if Some(index) == reopen_index && !shortcut.is_empty() {
+                    entry = entry.shortcut(shortcut.as_str());
+                }
+                entry
+            })
             .collect();
-        let divided: Vec<bool> = (0..commands.len()).map(|index| index == 3).collect();
-        let items = super::super::file_menu::command_menu_entries(
-            &labels,
-            &disabled,
-            &divided,
-            Some((3, shortcut.as_str())),
-        );
         let menu = Menu::with_submenus(&t("tabs.context"), &items, &[]);
         self.show_menu(root, menu, Rect::from_points(at, at), |layer| Popup::Menu {
             layer,
@@ -114,16 +101,17 @@ impl App {
         });
     }
 
-    pub(in crate::app) fn tab_command(&mut self, root: &mut RenderRoot, tab: Uuid, command: TabCommand) -> Outcome {
+    pub(in crate::app) fn tab_command(&mut self, root: &mut RenderRoot, tab: Uuid, command: FileCommand) -> Outcome {
         match command {
-            TabCommand::Close => {
+            FileCommand::Close => {
                 self.tabs.close(tab);
                 self.show_active(root);
                 Outcome { title: true, ..Outcome::default() }
             }
-            TabCommand::CloseSelected => self.close_selected_tabs(root, tab),
-            TabCommand::CloseOthers => self.close_other_tabs(root, tab),
-            TabCommand::Reopen => self.reopen_last_closed_tab(root),
+            FileCommand::CloseSelected => self.close_selected_tabs(root, tab),
+            FileCommand::CloseOthers => self.close_other_tabs(root, tab),
+            FileCommand::ReopenTab => self.reopen_last_closed_tab(root),
+            _ => Outcome::default(),
         }
     }
 

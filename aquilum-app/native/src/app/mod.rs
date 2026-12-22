@@ -165,7 +165,7 @@ pub(in crate::app) enum MenuCommand {
     Note(note_page::menu::NoteCommand),
     Plugin(usize),
     TagNote(usize),
-    Tab(Uuid, tabs::titlebar::TabCommand),
+    Tab(Uuid, file_menu::FileCommand),
     Cover(crate::ui::book::CoverAction),
     Book(book::BookCommand),
     Slash { editor: WidgetId, slash: usize, index: usize },

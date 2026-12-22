@@ -20,6 +20,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Shared file/tab command menu metadata (22.12.2026): removed the duplicate
+  `TabCommand` enum; titlebar tab menus now build `MenuCommand::Tab` from
+  `FileCommand` labels/groups and resolve disabled/divided/shortcut by command
+  lookup instead of magic row index 3. Both file and tab menus construct
+  `Entry` builders directly (the parallel-array `command_menu_entries` helper
+  is gone). Tests: `app::tests::dialogs::tabs` 10.
 - Editor reading typography (22.12.2026): live-preview editor uses softer
   standard ink (`--q-editor-text-opacity` = `--q-opacity-80`, high contrast
   still uses the full contrast token), 1.65 editor line height

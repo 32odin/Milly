@@ -26,6 +26,10 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Shared file/tab command menu metadata (22.12.2026):** tab context menus
+  reuse `FileCommand` labels/groups through `MenuCommand::Tab`, drop the
+  duplicate `TabCommand` enum and magic row-index logic, and both menus build
+  `Entry` rows directly. Tests: `app::tests::dialogs::tabs` 10.
 - **Editor reading typography (22.12.2026):** softer standard editor ink
   (80% opacity token, full in high contrast), 1.65 line height, scaled H1–H3
   vertical spacing tokens (16/8, 12/6, 8/4 after tuning the first pass down),

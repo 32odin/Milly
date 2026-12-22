@@ -324,7 +324,7 @@ fn note_and_non_note_tab_menus_offer_reopen_closed_tab() {
         .position(|command| {
             matches!(
                 command,
-                crate::app::MenuCommand::Tab(_, crate::app::tabs::titlebar::TabCommand::Reopen)
+                crate::app::MenuCommand::Tab(_, crate::app::file_menu::FileCommand::ReopenTab)
             )
         })
         .expect("non-note tab menu lists Reopen closed tab");
@@ -350,7 +350,7 @@ fn a_non_note_tab_has_a_tab_menu() {
     let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
         panic!("меню вкладки графа не открыто")
     };
-    assert!(commands.contains(&crate::app::MenuCommand::Tab(graph, crate::app::tabs::titlebar::TabCommand::Close)));
+    assert!(commands.contains(&crate::app::MenuCommand::Tab(graph, crate::app::file_menu::FileCommand::Close)));
     let layer = *layer;
     h.send(layer, crate::ui::menu::MenuChoice::Item(0));
     h.settle();
