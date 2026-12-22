@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 14.
+//! Milly plugin contracts, API version 15.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 14;
+pub const API_VERSION: u32 = 15;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -139,6 +139,7 @@ typed_id!(CommandId);
 typed_id!(ViewId);
 typed_id!(SettingKey);
 typed_id!(BaseViewKind);
+typed_id!(TabId);
 
 /// One entry point: the host hands over its registries and the plugin wires
 /// itself in. Each registration returns a [`Subscription`] token identifying it;
@@ -189,6 +190,11 @@ pub trait Host {
 
     /// Declarative plugin views shown in fixed slots (ADR-0020).
     fn views(&mut self) -> Option<&mut dyn ViewRegistrar> {
+        None
+    }
+
+    /// Renderable main-area plugin tabs (ADR-0067).
+    fn tabs(&mut self) -> Option<&mut dyn TabRegistrar> {
         None
     }
 
@@ -263,6 +269,8 @@ pub struct CommandResult {
     pub message: Option<String>,
     /// A scene the host renders in a plugin view or fenced block.
     pub scene: Option<Scene>,
+    /// A registered plugin tab to open or focus (ADR-0067).
+    pub tab: Option<TabId>,
 }
 
 impl CommandResult {
@@ -271,6 +279,7 @@ impl CommandResult {
             open: Some(path.into()),
             message: None,
             scene: None,
+            tab: None,
         }
     }
 
@@ -279,6 +288,7 @@ impl CommandResult {
             open: None,
             message: Some(message.into()),
             scene: None,
+            tab: None,
         }
     }
 
@@ -287,6 +297,16 @@ impl CommandResult {
             open: None,
             message: None,
             scene: Some(scene),
+            tab: None,
+        }
+    }
+
+    pub fn tab(id: impl Into<TabId>) -> Self {
+        CommandResult {
+            open: None,
+            message: None,
+            scene: None,
+            tab: Some(id.into()),
         }
     }
 }
@@ -797,6 +817,101 @@ pub struct BlockNeeds {
     pub links: bool,
 }
 
+/// Metadata of a renderable main-area plugin tab (ADR-0067).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TabSpec {
+    pub id: TabId,
+    pub title: String,
+    /// When set, the host shows an omnibox with this placeholder above the
+    /// scene and passes its text to the renderer as `query`.
+    pub omnibox: Option<String>,
+}
+
+/// Host data a plugin tab renderer may request. Data is provided only when the
+/// manifest declares `vault_read` and the tab asks for it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TabNeeds {
+    pub notes: bool,
+    pub tasks: bool,
+    pub links: bool,
+}
+
+/// What a plugin tab renderer receives: the shared render context, the optional
+/// omnibox query and the tab identity.
+pub struct TabRenderRequest<'a> {
+    pub context: RenderContext<'a>,
+    pub id: &'a str,
+    pub title: &'a str,
+    pub query: &'a str,
+}
+
+impl<'a> TabRenderRequest<'a> {
+    pub fn context(&self) -> RenderContext<'a> {
+        self.context
+    }
+
+    pub fn width(&self) -> f64 {
+        self.context.width
+    }
+
+    pub fn font_size(&self) -> f32 {
+        self.context.font_size
+    }
+
+    pub fn measure(&self) -> &'a dyn TextMeasure {
+        self.context.measure
+    }
+
+    pub fn notes(&self) -> &'a [NoteEntry] {
+        self.context.notes
+    }
+
+    pub fn plugins(&self) -> &'a [ActivePlugin] {
+        self.context.plugins
+    }
+
+    pub fn tasks(&self) -> &'a [TaskEntry] {
+        self.context.tasks
+    }
+
+    pub fn links(&self) -> &'a [LinkEntry] {
+        self.context.links
+    }
+
+    pub fn today(&self) -> &'a str {
+        self.context.today
+    }
+
+    pub fn hour(&self) -> u8 {
+        self.context.hour
+    }
+
+    pub fn id(&self) -> &'a str {
+        self.id
+    }
+
+    pub fn title(&self) -> &'a str {
+        self.title
+    }
+
+    pub fn query(&self) -> &'a str {
+        self.query
+    }
+}
+
+pub type TabRender =
+    Arc<dyn for<'a> Fn(&TabRenderRequest<'a>) -> Option<Scene> + Send + Sync>;
+
+/// Registers main-area plugin tabs (ADR-0067). The host owns the tab chrome,
+/// scrolling, omnibox and hit routing; a tab only returns a neutral scene.
+pub trait TabRegistrar {
+    fn register(&mut self, spec: TabSpec, needs: TabNeeds, render: TabRender) -> Subscription;
+    /// Cancel a tab registration by token.
+    fn cancel(&mut self, _subscription: Subscription) -> bool {
+        false
+    }
+}
+
 /// Plain result of a Dataview query: headers and text cells.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DataviewResult {
@@ -1087,6 +1202,45 @@ mod tests {
             brush: Brush::Color(Color::rgb(1, 2, 3)),
         });
         assert_eq!(CommandResult::scene(scene).scene.unwrap().items.len(), 1);
+    }
+
+    #[test]
+    fn a_command_result_can_open_a_plugin_tab() {
+        assert_eq!(
+            CommandResult::tab("today").tab.as_ref().map(TabId::as_str),
+            Some("today")
+        );
+        assert!(CommandResult::default().tab.is_none());
+    }
+
+    #[test]
+    fn a_tab_request_exposes_query_and_today_clock() {
+        let spec = TabSpec {
+            id: TabId::from("today"),
+            title: "Today".into(),
+            omnibox: Some("Search".into()),
+        };
+        let request = TabRenderRequest {
+            context: RenderContext {
+                width: 640.0,
+                font_size: 14.0,
+                measure: &Approximate,
+                notes: &[],
+                plugins: &[],
+                dataview: None,
+                tasks: &[],
+                document_path: None,
+                links: &[],
+                today: "2026-12-22",
+                hour: 9,
+            },
+            id: spec.id.as_str(),
+            title: &spec.title,
+            query: "plan",
+        };
+        assert_eq!((request.id(), request.title(), request.query()), ("today", "Today", "plan"));
+        assert_eq!((request.today(), request.hour()), ("2026-12-22", 9));
+        assert_eq!(spec.omnibox.as_deref(), Some("Search"));
     }
 
     #[test]
