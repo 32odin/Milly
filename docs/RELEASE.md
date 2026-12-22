@@ -271,6 +271,36 @@ formats without changing the app binary:
       license gates and native checks. Workflow smoke tests verified clean
       install/update/launch/quit and Android release signing on all platforms.
 
+## Next release: 0.6.0 Beta (prepared)
+
+- [x] Bump versions to `0.6.0` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+      `aquilum-app/package.json` and `aquilum-app/Cargo.lock` with
+      `scripts/set-version.ps1` (the script now includes `milly-cli`).
+- [x] Add `CHANGELOG.md` `[0.6.0] - 2026-12-22` and curated GitHub notes in
+      `docs/RELEASE-NOTES-0.6.0.md`.
+- [x] Run release-candidate gates on the release code (2026-12-22):
+      `cargo check --workspace --locked` passed;
+      `cargo test --workspace --locked --no-fail-fast` passed; `aquilum-health`
+      passed (architecture, crutches, dead code, dependencies, duplicates,
+      secrets); clippy `--no-deps -D warnings` passed for the new crates plus
+      `milly-editor`, `milly-plugin-system` and `milly-plugin-git` after the
+      clippy fixes in `aee9eaff`; local `cargo-deny 0.22.3 --config deny.toml`
+      reported `advisories ok, bans ok, licenses ok, sources ok` with only
+      unused-allowance/yanked warnings; `milly-cli i18n check` reported 2
+      languages with no missing/extra keys; `milly-extras` validation passed
+      (12 plugins, 8 themes, 5 presets) and tooling tests 23 passed; visual
+      regression passed **86/86** after refreshing the two settings-shortcuts
+      references (`1eb8a257`); `git diff --check v0.5.2..HEAD` was clean.
+- [ ] Push tag `v0.6.0` and run the **Release** workflow; verify all packages,
+      signatures and `latest.json` (Windows x64/arm64 NSIS + portable ZIP,
+      macOS aarch64/x64, Linux AppImage/deb/rpm/Flatpak/AUR, Android APK).
+- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.0.md` and verify
+      the live updater feed and published artifacts, including an update from
+      an installed `0.5.2` build.
+- [ ] Run the remaining manual smoke checks in the app (Today plugin tab,
+      Git panel, semantic search/settings, OCR/ingest, reopen tabs, Vim, speech)
+      and record results before announcing the release.
+
 ## Testing updates with a custom build version
 
 To exercise the signed auto-update path on installed builds, produce test

@@ -5,63 +5,115 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-22
+
+Milly 0.6.0 Beta is the largest update since the fork. It adds plugin API v15
+with main-area plugin tabs and an omnibox, optional local semantic search and
+OCR/transcription, a companion CLI and quick capture, expandable Bases and
+Canvas workflows, safer MCP and plugin permissions, editor focus/Vim tools and
+a refreshed release pipeline with portable, Flatpak and AUR packages.
 
 ### Added
 
-- Backlinks unlinked mentions: the panel lists notes where the current note's
-  title or frontmatter aliases appear without `[[...]]` (excluding frontmatter,
-  code, math, HTML, Markdown links/images and existing wiki links; Latin and
-  Cyrillic case-insensitive whole-word matching). Clicking a row opens the
-  source at the mention; **Convert to link** opens the source and replaces the
-  occurrence with `[[Title]]` or `[[Title|matched]]` as one undoable edit.
-- MCP local action journal and confirmations: every tool call is journaled in
-  `mcp-journal.json` (tool, workspace context, affected files, time, outcome)
-  and survives restarts; Settings -> MCP lists recent entries with status tags,
-  a **Clear journal** button and an **Ask before changes** switch
-  (`mcp.confirmWrites`, on by default). Dangerous calls (note writes, moves,
-  deletes, frontmatter and history/trash changes) wait for an explicit
-  approve/deny dialog before touching the vault; denying, timing out or a
-  missing interactive host leaves files unchanged, while confirmed edits keep
-  concurrent external changes through the existing merge-safe gate.
-- Safe plugin mode: new vaults keep third-party packs installed but inactive
-  until explicitly enabled and dangerous permissions (`vault_write`, `network`,
-  `filesystem`, `microphone`) are confirmed; grants live in `vault.toml` and
-  travel with the vault, while old profiles keep the legacy behaviour. Catalog
-  and GitHub installs/updates ask once when dangerous permissions appear, then
-  enable the pack automatically. Settings -> Plugins -> Advanced gains a safe
-  mode switch and a local plugin launch/permission journal; presets preserve
-  safe mode, and plugins can no longer write Milly's `.milly/**` configuration
-  to enable themselves.
-- JSON Canvas read-only preview: new built-in `milly.canvas` plugin opens
-  `.canvas` files in the plugin view and renders text, file, link and group
-  nodes, edges with sides/labels/arrows, colour presets and coordinates. File
-  nodes open notes/files, link nodes open URLs, image attachments show local
-  previews, corrupted files show a readable error scene, and the built-in can
-  be disabled. Preview never modifies the canvas file.
-- Editable Bases: built-in **list** view, clear YAML/filter error scenes,
-  lossless rewriting of `.base` files and fenced `base` blocks preserving
-  unknown keys, comments and field order, view switch hits, and cell hits that
-  open the note with the existing **Properties** panel. Two commands
-  (`Bases: switch the base block to table/list view`) rewrite the active
-  note's base fence.
-- JSON Canvas editing: move, create and delete canvas nodes/edges with toolbar
-  actions, drag/selection, undo/redo and atomic saves to the original
-  `.canvas`, preserving unknown JSON fields. Note cards on the canvas show
-  live title, tags and status from frontmatter and note renames update canvas
-  file references.
-- Reader source links and quotes panel: the reader menu inserts page, chapter
-  and timestamp links as ordinary Markdown (`aquilum-reader:book=…&cfi=…`) that
-  open the book at that place and are rewritten when the book or note is
-  renamed. A reader overlay panel lists quotes and sources from the book note
-  and jumps to them in the book; `milly.books` metadata updated to `0.2.0`.
-- Bases v1.1: top-level `formulas` with arithmetic, string, conditional and
-  ISO-date expressions (usable in filters, sort, summaries and grouping),
-  `summaries` (`sum`/`avg`/`min`/`max`/`count`, top-level or per-view) and
-  `groupBy` (property + direction, formula columns included). Tables show group
-  headings with per-group summary rows; lists show group headings and summary
-  lines; formula cells keep Notes/Properties hits. Invalid formulas, summaries
-  and groupBy values render readable error scenes.
+- **Plugin tabs and omnibox (API v15):** `milly.tab` registers renderable
+  main-area tabs; commands can return `{ tab = "id" }`; the host renders a
+  scrollable embedded scene with a native search field, `Enter` activation of
+  the first actionable hit and tab hits `open:`, `task:`, `command:` and
+  `refresh`. Plugin tabs close with their plugin and remain transient.
+  `milly-extras` `today.panel` 0.2.0 opens a **Today** dashboard tab with the
+  existing `daily.open` command.
+- **Plugin platform:** safe mode for new vaults with explicit permission
+  confirmations and grants, a local plugin launch/permission journal, update
+  permission diffs and previews, retry actions for failed plugins/catalog
+  entries, and API v9-v15 capabilities: task blocks and scene hits, neighbor
+  links/open hits, local clock and note modification time, inbox triage hits,
+  FSRS review hits, Git capability/permission and plugin tabs.
+- **Optional built-in extras:** `milly.vim` (disabled by default) provides
+  modal Vim editing with motions, text objects, registers, macros, `.` repeat,
+  search, `:w/:q` and a safe `.milly/vimrc` subset; `milly.git` (disabled by
+  default, dangerous `git` permission) runs audited local Git commands and
+  adds a right-sidebar **Git** tab; compatible `milly-extras` packs add
+  bases cards/kanban/calendar, task/neighbors/diagnostics/FSRS/today panels,
+  callout/music/chart blocks and presets.
+- **Local semantic search:** optional, network-free local model/index support
+  in `aquilum-core::semantic` and `milly-cli semantic`; search popup
+  `Semantic`/`Hybrid` modes with fragment navigation and explicit
+  missing-model/index/mismatch hints; Settings -> Data -> Local semantic
+  search manages the model file, background index rebuild/remove and stats.
+  Models are user-supplied and never bundled or downloaded.
+- **OCR and local transcription:** optional local `aquilum-core::ingest` and
+  `milly-cli ingest` pipelines. OCR uses a user-supplied glyph-template model
+  and writes Markdown notes with source/page links; WAV transcription reuses
+  the local dictation models and writes source/timecode links. Missing models
+  give explicit hints and source files stay untouched.
+- **Companion CLI and quick capture:** `milly-cli` adds headless `search`,
+  confirmed journaled `append`, HTML/DOCX `export`, GUI `open`, `plugin list`,
+  `semantic`, `ingest` and `i18n check`, with the agent skill under
+  `skills/milly/`. `milly://capture?...` creates `Inbox/` notes with
+  title/source/created metadata; Windows/Linux/macOS registration helpers and
+  the Manifest V3 browser extension live in `milly-extras`.
+- **Editor and navigation:** focus-mode chapter outline with heading level
+  badges, document minimap and shared opacity control; optional paragraph and
+  sentence focus; optional reading time in the counter; **Footnotes** tab in
+  the right sidebar; callout polish and focus/Hover audit fixes; pending
+  shortcut-chord hints while recording shortcuts; **Reopen closed tab**
+  (`Ctrl/Cmd+Shift+T`, up to 20 closed tabs, also in note/non-note tab context
+  menus).
+- **Bases:** built-in editable **list** view, clear YAML/filter error scenes,
+  lossless rewriting of `.base` files and fenced blocks (unknown keys,
+  comments and field order preserved), view/cell hits, two switch-view
+  commands, and Bases v1.1 `formulas`, `summaries` and `groupBy` with readable
+  error scenes for invalid expressions.
+- **JSON Canvas:** read-only preview in the plugin view for text, file, link
+  and group nodes, edges with sides/labels/arrows, colours, coordinates and
+  local image attachments; editing adds move/create/delete for nodes and
+  edges, toolbar actions, drag/selection, undo/redo, atomic saves and live
+  note cards with rename updates.
+- **Reader and backlinks:** reader source links and quotes panel with page,
+  chapter and timestamp links that survive renames; unlinked mentions in
+  Backlinks with whole-word Latin/Cyrillic matching and an undoable
+  **Convert to link** action.
+- **MCP safety:** local `mcp-journal.json` with Settings -> MCP entries and
+  clear control; **Ask before changes** (`mcp.confirmWrites`, on by default)
+  gates dangerous calls with approve/deny dialogs, per-fragment diff review and
+  rollback, plus semantic link/canvas/base operations.
+- **CSS snippets:** limited-scope `.milly/snippets/*.css` and read-only
+  `.obsidian/snippets/*.css` with `appearance.snippets` in `vault.toml`,
+  Settings -> Appearance switches and live reload.
+- **Localization foundation:** `milly-i18n` owns `Language`/`Locale` metadata
+  (BCP-47 tags, direction, plural rule, number format, speech flag and
+  `milly_time::Locale`), exact/base/English fallback, key fallback and
+  `audit_locales()`; `milly-cli i18n check [--json]`; `milly-time` takes
+  `&Locale`; the add-a-language recipe includes Android resources. English and
+  Russian output stays compatible and no new concrete language is added yet.
+- **Distribution:** Windows portable ZIP with a local `data` folder beside
+  `milly.exe` (startup/updater disabled), Linux Flatpak bundle and Arch AUR
+  `milly-bin` package build, all signed and covered by `SHA256SUMS.txt` in CI.
+
+### Changed
+
+- Plugin API evolves through v15 while older manifests keep loading; the only
+  new plugin permission is the dangerous `git` capability.
+- New vaults default to plugin safe mode; third-party packs stay inactive until
+  explicitly enabled and dangerous permissions are granted. Catalog/GitHub
+  installs ask once when new dangerous permissions appear.
+- MCP writes and destructive operations require explicit confirmation by
+  default and are journaled; direct invocation remains available only through
+  the existing headless confirmation path.
+- `milly.speech`, `milly.vim` and `milly.git` are opt-in (disabled by default);
+  `milly.books` metadata is `0.2.0`.
+- `scripts/set-version.ps1` now bumps `milly-cli` together with the app crates.
+- Release notes/README and plugin catalog docs describe the new optional
+  features, API v15 and the rebuilt distribution formats.
+
+### Fixed
+
+- Callout blocks, focus rings and tab/focus audit leftovers were polished;
+  narrow context menus and duplicate/dead code health findings were cleaned up.
+- Vim engine clippy errors and an unused plugin-policy lifetime were fixed so
+  the release clippy gate is clean.
+- Visual regression references were refreshed for the changed settings
+  shortcuts and updated panels; visual regression passes 86/86.
 
 ## [0.5.2] - 2026-12-20
 

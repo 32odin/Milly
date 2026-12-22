@@ -10,6 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Release 0.6.0 Beta (prepared 22.12.2026): versions bumped to `0.6.0` in
+  `aquilum-app/{core,native,android,cli}/Cargo.toml`, `package.json` and
+  `Cargo.lock` (set-version now includes `milly-cli`); `CHANGELOG.md`
+  `[0.6.0] - 2026-12-22` and curated `docs/RELEASE-NOTES-0.6.0.md` added.
+  Release-candidate gates passed on the release code: full workspace tests,
+  `aquilum-health`, clippy `--no-deps -D warnings` (after `aee9eaff` fixes),
+  `cargo-deny` advisories/bans/licenses/sources ok, `milly-cli i18n check` (2
+  languages clean), extras validation/tooling 23, visual regression 86/86
+  (two settings-shortcuts references refreshed in `1eb8a257`), and
+  `git diff --check`. Tagging and publishing `v0.6.0` is next; manual app smoke
+  and release workflow checks remain.
 - Reopen closed tab UI slice (22.12.2026): `Ctrl/Cmd+Shift+T` reopens up to
   20 recently closed non-empty tabs in LIFO order. Reopening restores notes,
   graphs, daily feed tabs, plugin tabs and books, replaces an active empty tab,

@@ -27,7 +27,7 @@ function Update-FirstMatch {
     [IO.File]::WriteAllText($Path, $updated, [Text.UTF8Encoding]::new($false))
 }
 
-foreach ($relative in @('core/Cargo.toml', 'native/Cargo.toml', 'android/Cargo.toml')) {
+foreach ($relative in @('core/Cargo.toml', 'native/Cargo.toml', 'android/Cargo.toml', 'cli/Cargo.toml')) {
     Update-FirstMatch -Path (Join-Path $app $relative) -Pattern '(?m)^(version\s*=\s*")[^"]+(")' -Label 'package version'
 }
 
@@ -35,7 +35,7 @@ Update-FirstMatch -Path (Join-Path $app 'package.json') -Pattern '("version"\s*:
 
 $lockPath = Join-Path $app 'Cargo.lock'
 $lock = [IO.File]::ReadAllText($lockPath)
-foreach ($package in @('aquilum-core', 'aquilum-native', 'aquilum-android')) {
+foreach ($package in @('aquilum-core', 'aquilum-native', 'aquilum-android', 'milly-cli')) {
     $pattern = '(?m)^(\[\[package\]\]\r?\nname = "' + [regex]::Escape($package) + '"\r?\nversion = ")[^"]+(")'
     $regex = [regex]::new($pattern)
     if (-not $regex.IsMatch($lock)) {

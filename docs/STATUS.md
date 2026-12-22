@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Release candidate 0.6.0 Beta (prepared 22.12.2026):** app and CLI versions
+  are `0.6.0`; `CHANGELOG.md` `[0.6.0] - 2026-12-22` and
+  `docs/RELEASE-NOTES-0.6.0.md` are ready. Release gates passed: full
+  workspace tests, `aquilum-health`, clippy `--no-deps -D warnings` (after
+  `aee9eaff`), `cargo-deny` (advisories/bans/licenses/sources ok),
+  `milly-cli i18n check`, extras validation/tooling 23, visual regression
+  86/86 (after `1eb8a257`) and `git diff --check`. Next: tag and publish
+  `v0.6.0` and run live update/manual smoke checks.
 - **Reopen closed tab UI slice (22.12.2026):** `Ctrl/Cmd+Shift+T`
   (`ReopenTab`) reopens the last closed non-empty tab (up to 20, LIFO). It
   restores notes, graphs, daily feed tabs, plugin tabs and books, replaces an
