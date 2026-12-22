@@ -5,6 +5,16 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Windows self-update handoff:** the app no longer runs the full core
+  shutdown on the UI thread while applying an update, starts the hidden
+  update helper without a shell/UAC prompt for per-user installs, and waits
+  for the specific updating process instead of killing every `milly.exe`.
+  Notes and dictation state are still saved before the installer runs.
+
 ## [0.6.0] - 2026-12-22
 
 Milly 0.6.0 Beta is the largest update since the fork. It adds plugin API v15

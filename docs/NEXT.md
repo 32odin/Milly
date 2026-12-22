@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Windows self-update handoff fix (22.12.2026): after a 0.5.1 report of the
+  update freezing at 100%, `app/update.rs` now saves dictation/notes with
+  `persist()` instead of running the full `shutdown()` before handing off,
+  and the Windows helper is launched without `ShellExecuteW` for per-user
+  installs; its batch waits for the current PID (30 s timeout, then
+  `taskkill /PID`) instead of killing every `milly.exe` by image name.
+  Tests: `aquilum-native` `updater::` (9 passed, 1 ignored) plus an isolated
+  batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
+  the old updater binary and need a manual install once; ship this fix in the
+  next build.
 - Typography and air slice (22.12.2026): `TextRole::Title` is now 16px
   semibold (`Scale::Large`), a new `TextRole::Section` (12px semibold
   secondary, `text::section`) drives settings block titles and side-panel

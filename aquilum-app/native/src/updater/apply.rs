@@ -1,34 +1,64 @@
 pub const UPDATE_DIR: &str = "milly-update";
 
+/// Wait for this process to exit before replacing its executable, then run
+/// the signed installer silently and relaunch app. Never kill by image name:
+/// that could terminate the helper itself or another Milly window.
+#[cfg(target_os = "windows")]
+pub(super) fn update_script(pid: u32) -> String {
+    format!(
+        "@echo off\r\nsetlocal\r\ncd /d \"%~dp0\"\r\nset \"pid={pid}\"\r\nfor /l %%i in (1,1,30) do (\r\n  tasklist /FI \"PID eq %pid%\" /NH 2>nul | find \"%pid%\" >nul\r\n  if errorlevel 1 goto run\r\n  ping 127.0.0.1 -n 2 >nul\r\n)\r\ntaskkill /F /PID %pid% >nul 2>&1\r\n:run\r\n\"Milly-setup.exe\" /S /R\r\n"
+    )
+}
+
 #[cfg(target_os = "windows")]
 pub fn apply(payload: &[u8], before_exit: impl FnOnce()) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
     use windows::core::{HSTRING, w};
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let dir = std::env::temp_dir().join(UPDATE_DIR);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let installer = dir.join("Milly-setup.exe");
     std::fs::write(&installer, payload).map_err(|e| e.to_string())?;
     let bat = dir.join("update.bat");
-    let image = std::env::current_exe().ok().and_then(|exe| exe.file_name().map(|name| name.to_string_lossy().into_owned())).unwrap_or_else(|| "milly.exe".into());
-    let script = format!("@echo off\r\ncd /d \"%~dp0\"\r\nset n=0\r\n:wait\r\n(timeout /t 1 /nobreak >nul 2>&1 || ping 127.0.0.1 -n 2 >nul)\r\nset /a n+=1\r\ntaskkill /f /t /im \"{image}\" >nul 2>&1 && if %n% lss 10 goto wait\r\n\"Milly-setup.exe\" /S /R\r\n");
-    std::fs::write(&bat, script).map_err(|e| e.to_string())?;
-    let verb = if needs_elevation() { w!("runas") } else { w!("open") };
+    std::fs::write(&bat, update_script(std::process::id())).map_err(|e| e.to_string())?;
+    let elevated = needs_elevation();
     before_exit();
-    let started = unsafe {
-        ShellExecuteW(
-            None,
-            verb,
-            w!("cmd.exe"),
-            &HSTRING::from(format!("/c \"{}\"", bat.display())),
-            &HSTRING::from(dir.as_os_str()),
-            SW_HIDE,
-        )
-    };
-    if started.0 as isize <= 32 {
-        let code = (started.0 as isize).to_string();
-        return Err(crate::i18n::t_with("update.errors.installerNotStarted", &[("code", &code)]));
+    if elevated {
+        let started = unsafe {
+            ShellExecuteW(
+                None,
+                w!("runas"),
+                w!("cmd.exe"),
+                &HSTRING::from("/d /c update.bat"),
+                &HSTRING::from(dir.as_os_str()),
+                SW_HIDE,
+            )
+        };
+        if started.0 as isize <= 32 {
+            let code = (started.0 as isize).to_string();
+            return Err(crate::i18n::t_with("update.errors.installerNotStarted", &[("code", &code)]));
+        }
+    } else {
+        let mut command = Command::new("cmd.exe");
+        command
+            .arg("/d")
+            .arg("/c")
+            .arg("update.bat")
+            .current_dir(&dir)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW);
+        if let Err(error) = command.spawn() {
+            return Err(crate::i18n::t_with(
+                "update.errors.installerNotStarted",
+                &[("code", &error.to_string())],
+            ));
+        }
     }
     std::process::exit(0);
 }
@@ -98,4 +128,19 @@ pub fn apply(payload: &[u8], before_exit: impl FnOnce()) -> Result<(), String> {
     std::fs::rename(&fresh, &image).map_err(|e| e.to_string())?;
     crate::system::restart();
     std::process::exit(0);
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn update_helper_waits_for_this_pid_and_runs_the_installer() {
+        let script = update_script(4242);
+        assert!(script.contains("set \"pid=4242\""));
+        assert!(script.contains("tasklist /FI \"PID eq %pid%\" /NH 2>nul | find \"%pid%\" >nul"));
+        assert!(script.contains("taskkill /F /PID %pid%"));
+        assert!(script.contains("\"Milly-setup.exe\" /S /R"));
+        assert!(!script.contains("/im "), "must not kill every Milly process by image name");
+    }
 }

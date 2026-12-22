@@ -42,20 +42,14 @@ impl App {
             self.refresh_section(root, crate::ui::settings::schema::Section::System);
         }
         if !waiting && let Some((version, url, payload)) = self.updater.take_ready() {
-            let _ = root.redraw();
-            let mut closed = false;
             self.updater.record_attempt(&version, &url);
             match crate::updater::apply(&payload, || {
                 self.finish_dictation(root);
-                self.shutdown();
-                closed = true;
+                self.persist();
             }) {
                 Ok(()) => self.updater.handed_off(),
                 Err(error) => {
                     report!("обновление не установлено: {error}");
-                    if closed {
-                        std::process::exit(1);
-                    }
                     self.updater.fail(error);
                 }
             }
