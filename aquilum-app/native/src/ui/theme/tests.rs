@@ -190,6 +190,26 @@ fn calm_themes_tint_surfaces_keep_contrast_and_recolour_the_accent() {
 }
 
 #[test]
+fn editor_typography_uses_comfortable_leading_and_soft_standard_contrast() {
+    use super::colors::contrast;
+    use super::{apply_setting_with_contrast, current, test_lock};
+    let _lock = test_lock();
+    let before = super::is_dark();
+    for dark in [false, true] {
+        let setting = if dark { "dark" } else { "light" };
+        apply_setting_with_contrast(setting, dark, "#1471eb", "standard");
+        assert_eq!(super::editor_font_settings().line_height, 1.65, "{setting} editor leading");
+        let standard = current();
+        let soft = contrast(standard.editor_text, standard.editor_bg);
+        assert!(soft >= 4.5, "{setting} editor text keeps readable contrast: {soft:.2}");
+        apply_setting_with_contrast(setting, dark, "#1471eb", "high");
+        let high = current();
+        assert!(contrast(high.editor_text, high.editor_bg) > soft, "{setting} high contrast keeps full ink");
+    }
+    apply_setting_with_contrast(if before { "dark" } else { "light" }, before, "#1471eb", "standard");
+}
+
+#[test]
 fn floating_chrome_is_matte_and_high_contrast_turns_it_opaque() {
     use super::{apply_setting_with_contrast, current, test_lock};
     let _lock = test_lock();

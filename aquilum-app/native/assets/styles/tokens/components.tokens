@@ -127,18 +127,19 @@
 
   --q-editor-bg: var(--q-bg-primary);
   --q-editor-text: color-mix(in srgb, var(--q-text-primary) calc(var(--q-editor-text-opacity) * 100%), transparent);
-  --q-editor-text-opacity: var(--q-opacity-90);
+  --q-editor-text-opacity: var(--q-opacity-80);
   --q-editor-font-family: var(--q-font-family-editor);
   --q-editor-font-size: var(--q-font-size-16);
   --q-editor-font-weight: var(--q-font-weight-normal);
-  --q-editor-line-height: var(--q-font-line-height-prose);
+  --q-editor-line-height: 1.65;
   --q-editor-max-width: 65ch;
   --q-editor-padding-x: var(--q-space-24);
   --q-editor-padding-y: var(--q-space-32);
   --q-editor-scroll-past-end: 8rem;
   --q-editor-tab-size: 4;
   --q-editor-list-indent-width: var(--q-space-24);
-  --q-editor-list-padding-inline-start: var(--q-space-12);
+  --q-editor-list-padding-inline-start: var(--q-space-16);
+  --q-editor-list-item-gap: var(--q-space-4);
   --q-editor-list-marker-color: var(--q-text-muted);
   --q-editor-list-guide-gap: var(--q-space-12);
   --q-editor-list-guide-width: var(--q-border-1);
@@ -174,6 +175,12 @@
   --q-editor-heading-4-size: var(--q-editor-font-size);
   --q-editor-heading-5-size: var(--q-editor-font-size);
   --q-editor-heading-6-size: var(--q-editor-font-size);
+  --q-editor-heading-1-space-top: var(--q-space-24);
+  --q-editor-heading-1-space-bottom: var(--q-space-12);
+  --q-editor-heading-2-space-top: var(--q-space-20);
+  --q-editor-heading-2-space-bottom: var(--q-space-8);
+  --q-editor-heading-3-space-top: var(--q-space-16);
+  --q-editor-heading-3-space-bottom: var(--q-space-6);
   --q-editor-code-font: var(--q-font-family-mono);
   --q-editor-code-bg: var(--q-gray-100);
   --q-editor-code-radius: var(--q-rounded-sm);

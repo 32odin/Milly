@@ -208,6 +208,16 @@ widgets.
   and the `Details` block (id, source, version, health, permissions). Only real
   plugin manifests and settings feed these rows; the sidebar lists settings
   pages only for enabled built-ins that actually own one.
+- **Editor reading typography:** the live-preview editor uses soft standard
+  ink (`--q-editor-text-opacity` = 80% of `text_primary`, full contrast token
+  in the high-contrast profile) and comfortable 1.65 line height
+  (`--q-editor-line-height`). H1–H3 breathe through scaled component tokens
+  (`--q-editor-heading-{1,2,3}-space-{top,bottom}`, 24/12, 20/8, 16/6 at
+  default size; a heading at the very start/end of the note drops the outer
+  margin), H4–H6 keep the plain line rhythm. List items use the existing
+  `--q-editor-list-indent-width`/`--q-editor-list-padding-inline-start` tokens
+  (24/16) plus a small `--q-editor-list-item-gap` (4) above and below each
+  marker line; nested/continuation lines stay aligned with the hanging indent.
 - **Editor options:** Settings -> Editor exposes line numbers, indent guides,
   inline title, the word/character counter, optional reading time, YAML
   properties (Visible / Hidden / Source), auto-pairing, spellcheck and double

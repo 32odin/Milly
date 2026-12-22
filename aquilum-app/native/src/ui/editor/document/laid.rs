@@ -63,7 +63,34 @@ impl Document {
         let context = self.markdown.as_ref().map(|fonts| markdown::Context { inside, gutter, ..self.context(fonts) });
         let (frame, block) = (self.view(line), &self.blocks.get(line).1);
         let markdown = context.as_ref().map(|context| (context, &frame, block, self.local_selection(line, selection)));
-        let (layout, decor) = text::build(fcx, lcx, styles, &text, underline, self.width, markdown);
+        let (layout, mut decor) = text::build(fcx, lcx, styles, &text, underline, self.width, markdown);
+        if let Some(context) = &context {
+            let (top, bottom) = block_padding(block, context.fonts.size, line, self.lines.count());
+            decor.pad.0 += top;
+            decor.pad.1 += bottom;
+        }
         Laid { layout, decor }
+    }
+}
+
+/// Vertical rhythm for clean Markdown reading: H1-H3 breathe above and below,
+/// list items get a small gap so dense bullets do not stick together.
+fn block_padding(block: &Block, base: f32, line: usize, count: usize) -> (f64, f64) {
+    match block {
+        Block::Heading { level, .. } => {
+            let (mut top, mut bottom) = markdown::heading_space(*level, base);
+            if line == 0 {
+                top = 0.0;
+            }
+            if line + 1 == count {
+                bottom = 0.0;
+            }
+            (top, bottom)
+        }
+        Block::Item(_) => {
+            let gap = markdown::list_item_gap(base);
+            (gap, gap)
+        }
+        _ => (0.0, 0.0),
     }
 }

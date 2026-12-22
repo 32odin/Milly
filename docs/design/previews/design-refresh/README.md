@@ -16,3 +16,6 @@ reference rendered from `aquilum-app/native/testdata/visual`.
   headings, roomier Settings page, cards and rows.
 - `compare-panel-heading-light.png` — quiet 12px section headings in the
   right sidebar panel.
+- `compare-editor-light.png` / `compare-editor-light-markdown.png` /
+  `compare-editor-dark-markdown.png` — editor typography refresh: softer
+  standard ink, 1.65 line height, breathing room around H1–H3 and list items.

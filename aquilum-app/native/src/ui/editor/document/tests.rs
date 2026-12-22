@@ -69,6 +69,23 @@ fn blank_lines_collapse_until_double_line_break_is_enabled() {
 }
 
 #[test]
+fn headings_and_list_items_get_comfortable_vertical_rhythm() {
+    use crate::ui::tokens::size;
+    let doc = laid(markdown("# Title\n\nText\n\n## Sub\n\n### Small\n\n- one\n- two"));
+    let pad = |line: usize| doc.paragraph(line).decor().pad;
+    assert_eq!(doc.paragraph(0).block, &Block::Heading { level: 1, marker: 2 });
+    assert_eq!(pad(0), (0.0, size::EDITOR_HEADING_1_SPACE_BOTTOM), "H1 has no top margin at the document start");
+    assert_eq!(doc.paragraph(4).block, &Block::Heading { level: 2, marker: 3 });
+    assert_eq!(pad(4), (size::EDITOR_HEADING_2_SPACE_TOP, size::EDITOR_HEADING_2_SPACE_BOTTOM));
+    assert_eq!(doc.paragraph(6).block, &Block::Heading { level: 3, marker: 4 });
+    assert_eq!(pad(6), (size::EDITOR_HEADING_3_SPACE_TOP, size::EDITOR_HEADING_3_SPACE_BOTTOM));
+    assert_eq!(pad(8), (size::EDITOR_LIST_ITEM_GAP, size::EDITOR_LIST_ITEM_GAP), "list items get a small gap");
+    assert_eq!(pad(9), (size::EDITOR_LIST_ITEM_GAP, size::EDITOR_LIST_ITEM_GAP));
+    let single = laid(markdown("# Only"));
+    assert_eq!(single.paragraph(0).decor().pad, (0.0, 0.0), "a lone heading has no outer margins");
+}
+
+#[test]
 fn the_caret_keeps_its_blank_line_visible_and_it_collapses_again() {
     let mut doc = markdown("a\n\nb");
     let at_blank = 2..2;

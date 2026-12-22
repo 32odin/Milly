@@ -26,6 +26,11 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Editor reading typography (22.12.2026):** softer standard editor ink
+  (80% opacity token, full in high contrast), 1.65 line height, scaled H1–H3
+  vertical spacing tokens and list rhythm (16px start indent, 24px nesting,
+  4px item gap), with editor tests and refreshed visual references (86/86,
+  74 frames changed).
 - **Reopen closed tab availability (22.12.2026):** reopen menus disable when
   no remembered tab is still reopenable (deleted file or disabled plugin),
   using the same predicate as the reopen loop. Tests:

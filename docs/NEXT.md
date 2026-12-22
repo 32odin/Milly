@@ -20,6 +20,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Editor reading typography (22.12.2026): live-preview editor uses softer
+  standard ink (`--q-editor-text-opacity` = `--q-opacity-80`, high contrast
+  still uses the full contrast token), 1.65 editor line height
+  (`--q-editor-line-height`), scaled H1–H3 spacing tokens
+  (`--q-editor-heading-{1,2,3}-space-{top,bottom}`: 24/12, 20/8, 16/6 at the
+  default font; outer margins drop at the very start/end), and list item
+  rhythm: `--q-editor-list-padding-inline-start` 12→16, existing indent token
+  24, new `--q-editor-list-item-gap` 4 above/below marker lines. Visual
+  references refreshed (86 written, 74 changed). Compare frames:
+  `docs/design/previews/design-refresh/compare-editor-*.png`. Tests: `ui::theme`
+  15, `ui::editor::document` 51, `ui::editor::tests` 145, `ui::lint` 5, visual
+  regression updated 86/86.
 - Reopen closed tab availability (22.12.2026): `Tabs::has_reopenable` and
   `App::can_reopen_last_closed_tab` share the same validity rules as the
   reopen loop, so note and non-note tab menus disable **Reopen closed tab**

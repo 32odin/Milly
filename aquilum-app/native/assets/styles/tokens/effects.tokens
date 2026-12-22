@@ -21,6 +21,7 @@
   --q-opacity-0: 0;
   --q-opacity-50: 0.5;
   --q-opacity-60: 0.6;
+  --q-opacity-80: 0.8;
   --q-opacity-90: 0.9;
 
   --q-base-font-size: 16px;
