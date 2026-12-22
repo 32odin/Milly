@@ -2,16 +2,15 @@ mod color;
 mod paint;
 mod presets;
 
+use masonry::core::keyboard::{Key, KeyState, NamedKey};
 use masonry::core::{Layer, TextEvent};
 
 use super::*;
 use color::{hsv, rgb};
 
-const PAD: f64 = crate::ui::tokens::size::SPACE_12;
-const FIELD: Size = Size::new(208.0, 140.0);
-const GAP: f64 = 10.0;
-const HUE: f64 = crate::ui::tokens::size::SPACE_12;
-const KNOB: f64 = 7.0;
+fn field_size() -> Size {
+    Size::new(size::COLOR_PICKER_FIELD_WIDTH, size::COLOR_PICKER_FIELD_HEIGHT)
+}
 
 #[derive(Debug)]
 pub enum Picked {
@@ -47,11 +46,21 @@ impl ColorPicker {
     }
 
     pub fn size() -> Size {
-        Size::new(PAD * 2.0 + FIELD.width, PAD * 2.0 + presets::SWATCH + GAP + FIELD.height + GAP + HUE)
+        let field = field_size();
+        Size::new(
+            size::SPACE_12 * 2.0 + field.width,
+            size::SPACE_12 * 2.0 + size::COLOR_PICKER_SWATCH_SIZE + size::COLOR_PICKER_GAP + field.height + size::COLOR_PICKER_GAP + size::COLOR_PICKER_HUE_HEIGHT,
+        )
     }
 
     fn field(bounds: Rect) -> Rect {
-        Rect::from_origin_size((bounds.x0 + PAD, bounds.y0 + PAD + presets::SWATCH + GAP), FIELD)
+        Rect::from_origin_size(
+            (
+                bounds.x0 + size::SPACE_12,
+                bounds.y0 + size::SPACE_12 + size::COLOR_PICKER_SWATCH_SIZE + size::COLOR_PICKER_GAP,
+            ),
+            field_size(),
+        )
     }
 
     fn choose(&mut self, ctx: &mut EventCtx<'_>, color: masonry::peniko::Color) {
@@ -71,7 +80,7 @@ impl ColorPicker {
 
     fn hue_bar(bounds: Rect) -> Rect {
         let field = Self::field(bounds);
-        Rect::new(field.x0, field.y1 + GAP, field.x1, field.y1 + GAP + HUE)
+        Rect::new(field.x0, field.y1 + size::COLOR_PICKER_GAP, field.x1, field.y1 + size::COLOR_PICKER_GAP + size::COLOR_PICKER_HUE_HEIGHT)
     }
 
     fn hex(&self) -> String {
@@ -115,9 +124,9 @@ impl Widget for ColorPicker {
                     ctx.set_handled();
                     return;
                 }
-                let part = if Self::field(bounds).inflate(KNOB, KNOB).contains(at) {
+                let part = if Self::field(bounds).inflate(size::COLOR_PICKER_KNOB_RADIUS, size::COLOR_PICKER_KNOB_RADIUS).contains(at) {
                     Part::Field
-                } else if Self::hue_bar(bounds).inflate(KNOB, KNOB).contains(at) {
+                } else if Self::hue_bar(bounds).inflate(size::COLOR_PICKER_KNOB_RADIUS, size::COLOR_PICKER_KNOB_RADIUS).contains(at) {
                     Part::Hue
                 } else {
                     return;
@@ -143,7 +152,27 @@ impl Widget for ColorPicker {
         if matches!(keymap::pressed(&[Scope::Dialog], event), Some(Command::Close | Command::Confirm)) {
             self.close(ctx);
             ctx.set_handled();
+            return;
         }
+        let TextEvent::Keyboard(key) = event else { return };
+        if key.state != KeyState::Down {
+            return;
+        }
+        let before = self.hex();
+        let step = if key.modifiers.shift() { 0.01 } else { 0.05 };
+        match &key.key {
+            Key::Named(NamedKey::ArrowLeft) if key.modifiers.shift() => self.hue = (self.hue - 5.0).rem_euclid(360.0),
+            Key::Named(NamedKey::ArrowRight) if key.modifiers.shift() => self.hue = (self.hue + 5.0).rem_euclid(360.0),
+            Key::Named(NamedKey::ArrowLeft) => self.saturation = (self.saturation - step).clamp(0.0, 1.0),
+            Key::Named(NamedKey::ArrowRight) => self.saturation = (self.saturation + step).clamp(0.0, 1.0),
+            Key::Named(NamedKey::ArrowUp) => self.value = (self.value + step).clamp(0.0, 1.0),
+            Key::Named(NamedKey::ArrowDown) => self.value = (self.value - step).clamp(0.0, 1.0),
+            Key::Named(NamedKey::PageUp) => self.hue = (self.hue + 15.0).rem_euclid(360.0),
+            Key::Named(NamedKey::PageDown) => self.hue = (self.hue - 15.0).rem_euclid(360.0),
+            _ => return,
+        }
+        self.changed(ctx, &before);
+        ctx.set_handled();
     }
 
     fn accepts_focus(&self) -> bool {
@@ -160,6 +189,9 @@ impl Widget for ColorPicker {
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         self.draw(ctx, painter);
+        if ctx.has_focus_target() {
+            crate::ui::widgets::focus_ring(painter, ctx.content_box(), size::RADIUS_XL);
+        }
     }
 
     fn accessibility_role(&self) -> Role {
@@ -167,6 +199,8 @@ impl Widget for ColorPicker {
     }
 
     fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
+        node.set_label(crate::i18n::t("colorPicker.label"));
+        node.set_description(crate::i18n::t("colorPicker.hint"));
         node.set_value(self.hex());
     }
 
@@ -190,5 +224,61 @@ impl Layer for ColorPicker {
             return;
         }
         self.close(ctx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use masonry::app::RenderRootSignal;
+    use masonry::core::WidgetId;
+    use masonry::core::keyboard::Modifiers;
+
+    use super::*;
+
+    fn mount(hex: &str) -> (masonry::app::RenderRoot, crate::test_dir::Signals, WidgetId) {
+        let picker = ColorPicker::new(hex, Rect::ZERO);
+        let id = picker.id();
+        let (mut root, signals) = crate::test_dir::watched(picker.erased(), 260, 260);
+        let _ = root.redraw();
+        root.focus_on(Some(id));
+        (root, signals, id)
+    }
+
+    fn hex(root: &masonry::app::RenderRoot, id: WidgetId) -> String {
+        root.get_widget(id).unwrap().downcast::<ColorPicker>().unwrap().inner().hex_value()
+    }
+
+    fn emitted(signals: &crate::test_dir::Signals) -> Vec<String> {
+        std::mem::take(&mut *signals.borrow_mut())
+            .into_iter()
+            .filter_map(|signal| match signal {
+                RenderRootSignal::Action(action, _) => action.downcast_ref::<Picked>().and_then(|picked| match picked {
+                    Picked::Color(hex) => Some(hex.clone()),
+                    Picked::Closed(_) => None,
+                }),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn keyboard_adjusts_saturation_value_and_hue() {
+        let _theme = theme::test_lock();
+        let (mut root, signals, id) = mount("#ff0000");
+        assert_eq!(hex(&root, id), "#ff0000");
+        crate::test_dir::key(&mut root, Key::Named(NamedKey::ArrowLeft), Modifiers::empty());
+        let lighter = hex(&root, id);
+        assert_ne!(lighter, "#ff0000", "Left lowers saturation");
+        assert_eq!(emitted(&signals), [lighter.clone()]);
+        crate::test_dir::key(&mut root, Key::Named(NamedKey::ArrowDown), Modifiers::empty());
+        let darker = hex(&root, id);
+        assert_ne!(darker, lighter, "Down lowers brightness");
+        crate::test_dir::key(&mut root, Key::Named(NamedKey::PageUp), Modifiers::empty());
+        let warmer = hex(&root, id);
+        assert_ne!(warmer, darker, "PageUp rotates hue");
+        crate::test_dir::key(&mut root, Key::Named(NamedKey::ArrowRight), Modifiers::SHIFT);
+        let finer = hex(&root, id);
+        assert_ne!(finer, warmer, "Shift+Right rotates hue");
+        assert_eq!(root.focused_widget(), Some(id), "keyboard adjustment keeps focus on the picker");
     }
 }

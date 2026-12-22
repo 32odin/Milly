@@ -26,6 +26,11 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Color picker keyboard and tokens (22.12.2026):** `ColorPicker` uses the
+  shared focus ring, accessible label/hint and value, full keyboard control
+  (arrows, Shift+arrows, Page Up/Down, Enter/Esc), and `--q-color-picker-*`
+  geometry tokens; en/ru picker strings added. Tests: `ui::settings::controls`
+  12, `app::tests::dialogs::appearance` 17, `ui::lint` 5, `milly-i18n` 6.
 - **Segmented control contract (22.12.2026):** `Segmented` uses the shared
   focus ring, stays inert and dimmed while disabled, exposes its disabled state
   and only consumes presses on a segment; `ring` accepts generic `PaintSink`

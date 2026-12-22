@@ -261,6 +261,12 @@
   --q-color-picker-swatch-border: var(--q-black-alpha-12);
   --q-color-picker-field-light: var(--q-bg-static-white);
   --q-color-picker-field-dark: var(--q-black-alpha-main);
+  --q-color-picker-field-width: 13rem;
+  --q-color-picker-field-height: 8.75rem;
+  --q-color-picker-gap: 0.625rem;
+  --q-color-picker-hue-height: var(--q-space-12);
+  --q-color-picker-knob-radius: 0.4375rem;
+  --q-color-picker-swatch-size: 1.375rem;
   --q-video-controls-height: var(--q-size-40);
   --q-video-controls-padding: var(--q-space-12);
   --q-video-controls-gap: var(--q-space-12);

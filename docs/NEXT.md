@@ -20,6 +20,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Color picker keyboard and tokens (22.12.2026): `ColorPicker` gained the
+  shared focus ring, accessible label/hint (`colorPicker.label/hint`, en/ru)
+  and hex value, and keyboard control: arrows adjust saturation/brightness
+  (Shift = fine step), Shift+Left/Right and Page Up/Down rotate hue, Enter
+  applies and Esc closes. Field/swatch/gap/knob/hue geometry moved from Rust
+  constants to `--q-color-picker-*` tokens (same pixel values). Tests:
+  `ui::settings::controls` 12 (new `keyboard_adjusts_saturation_value_and_hue`),
+  `app::tests::dialogs::appearance` 17, `ui::lint` 5, `milly-i18n` 6.
 - Segmented control contract (22.12.2026): `Segmented` uses the shared
   `widgets::focus_ring` (2px outside ring instead of a hand-inset accent
   stroke), ignores pointer/keyboard input and hover while disabled, marks

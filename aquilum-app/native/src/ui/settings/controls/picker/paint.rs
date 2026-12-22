@@ -5,9 +5,10 @@ use super::*;
 
 fn knob(painter: &mut Painter<'_>, at: Point, fill: Color) {
     let t = theme::current();
-    painter.fill(Circle::new(at, KNOB), fill).draw();
-    painter.stroke(&Circle::new(at, KNOB), &Stroke::new(size::BORDER_2), t.color_picker_knob_ring).draw();
-    painter.stroke(&Circle::new(at, KNOB + size::BORDER_1), &Stroke::new(size::BORDER_1), t.color_picker_knob_outline).draw();
+    let radius = size::COLOR_PICKER_KNOB_RADIUS;
+    painter.fill(Circle::new(at, radius), fill).draw();
+    painter.stroke(&Circle::new(at, radius), &Stroke::new(size::BORDER_2), t.color_picker_knob_ring).draw();
+    painter.stroke(&Circle::new(at, radius + size::BORDER_1), &Stroke::new(size::BORDER_1), t.color_picker_knob_outline).draw();
 }
 
 impl ColorPicker {
@@ -47,7 +48,7 @@ impl ColorPicker {
         let bar = Self::hue_bar(bounds);
         let stops: Vec<ColorStop> = (0..=6).map(|i| ColorStop::from((i as f32 / 6.0, color(f64::from(i) * 60.0, 1.0, 1.0)))).collect();
         let rainbow = Gradient::new_linear((bar.x0, bar.y0), (bar.x1, bar.y0)).with_stops(stops.as_slice());
-        let bar_shape = RoundedRect::from_rect(bar, HUE / 2.0);
+        let bar_shape = RoundedRect::from_rect(bar, size::COLOR_PICKER_HUE_HEIGHT / 2.0);
         painter.fill(bar_shape, &rainbow).draw();
         ring(painter, bar_shape, t.border_default);
         let at = Point::new(bar.x0 + bar.width() * self.hue / 360.0, bar.center().y);

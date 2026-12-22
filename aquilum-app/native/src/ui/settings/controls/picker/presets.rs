@@ -1,11 +1,10 @@
 use masonry::kurbo::{Point, Rect};
 use masonry::peniko::Color;
 
-use super::{FIELD, PAD};
 use crate::ui::theme;
+use crate::ui::tokens::size;
 
 pub(super) const COUNT: usize = 6;
-pub(super) const SWATCH: f64 = 22.0;
 
 pub(super) fn colors() -> [Color; COUNT] {
     let t = theme::current();
@@ -18,13 +17,14 @@ pub(super) fn hex(color: Color) -> String {
 }
 
 pub(super) fn swatch(bounds: Rect, index: usize) -> Rect {
-    let gap = (FIELD.width - SWATCH * COUNT as f64) / (COUNT - 1) as f64;
-    let x = bounds.x0 + PAD + index as f64 * (SWATCH + gap);
-    Rect::new(x, bounds.y0 + PAD, x + SWATCH, bounds.y0 + PAD + SWATCH)
+    let swatch = size::COLOR_PICKER_SWATCH_SIZE;
+    let gap = (size::COLOR_PICKER_FIELD_WIDTH - swatch * COUNT as f64) / (COUNT - 1) as f64;
+    let x = bounds.x0 + size::SPACE_12 + index as f64 * (swatch + gap);
+    Rect::new(x, bounds.y0 + size::SPACE_12, x + swatch, bounds.y0 + size::SPACE_12 + swatch)
 }
 
 pub(super) fn at(bounds: Rect, point: Point) -> Option<usize> {
-    (0..COUNT).find(|&index| swatch(bounds, index).inflate(2.0, 2.0).contains(point))
+    (0..COUNT).find(|&index| swatch(bounds, index).inflate(size::SPACE_2, size::SPACE_2).contains(point))
 }
 
 #[cfg(test)]
@@ -56,8 +56,8 @@ mod tests {
         let bounds = Rect::new(0.0, 0.0, 232.0, 220.0);
         let first = swatch(bounds, 0);
         let last = swatch(bounds, COUNT - 1);
-        assert_eq!((first.x0, first.y0), (PAD, PAD));
-        assert_eq!(last.x1, PAD + FIELD.width);
+        assert_eq!((first.x0, first.y0), (size::SPACE_12, size::SPACE_12));
+        assert_eq!(last.x1, size::SPACE_12 + size::COLOR_PICKER_FIELD_WIDTH);
         for index in 0..COUNT {
             assert_eq!(at(bounds, swatch(bounds, index).center()), Some(index));
         }

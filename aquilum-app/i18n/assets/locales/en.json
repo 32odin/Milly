@@ -1224,6 +1224,10 @@
     "hideRightSidebar": "Hide the right sidebar",
     "showRightSidebar": "Show the right sidebar"
   },
+  "colorPicker": {
+    "label": "Color picker",
+    "hint": "Arrow keys adjust saturation and brightness; Shift+Left/Right or Page Up/Down adjust hue; Enter applies, Esc closes"
+  },
   "palette": {
     "color": "Color",
     "none": "No color",
