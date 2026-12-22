@@ -20,6 +20,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Color picker preset keys (22.12.2026): keys 1–6 in the focused picker choose
+  the matching accent preset (same tokens as the swatch row), with updated
+  en/ru accessibility hint and test coverage. Tests:
+  `ui::settings::controls::picker` 4.
 - Slider focus ring and disabled contract (22.12.2026): settings and menu
   sliders now use the shared 2px `focus_ring` around the track; the settings
   slider ignores pointer/keyboard/access actions while disabled, exposes

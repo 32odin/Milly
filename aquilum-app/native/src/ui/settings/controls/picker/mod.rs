@@ -158,6 +158,14 @@ impl Widget for ColorPicker {
         if key.state != KeyState::Down {
             return;
         }
+        if let Key::Character(digit) = &key.key
+            && let Ok(number) = digit.parse::<usize>()
+            && (1..=presets::COUNT).contains(&number)
+        {
+            self.choose(ctx, presets::colors()[number - 1]);
+            ctx.set_handled();
+            return;
+        }
         let before = self.hex();
         let step = if key.modifiers.shift() { 0.01 } else { 0.05 };
         match &key.key {
@@ -279,6 +287,8 @@ mod tests {
         crate::test_dir::key(&mut root, Key::Named(NamedKey::ArrowRight), Modifiers::SHIFT);
         let finer = hex(&root, id);
         assert_ne!(finer, warmer, "Shift+Right rotates hue");
+        crate::test_dir::key(&mut root, Key::Character("2".into()), Modifiers::empty());
+        assert_eq!(hex(&root, id), presets::hex(presets::colors()[1]), "digits select accent presets");
         assert_eq!(root.focused_widget(), Some(id), "keyboard adjustment keeps focus on the picker");
     }
 }

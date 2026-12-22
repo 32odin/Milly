@@ -1226,7 +1226,7 @@
   },
   "colorPicker": {
     "label": "Color picker",
-    "hint": "Arrow keys adjust saturation and brightness; Shift+Left/Right or Page Up/Down adjust hue; Enter applies, Esc closes"
+    "hint": "Keys 1–6 choose an accent preset; arrows adjust saturation and brightness; Shift+Left/Right or Page Up/Down adjust hue; Enter applies, Esc closes"
   },
   "palette": {
     "color": "Color",

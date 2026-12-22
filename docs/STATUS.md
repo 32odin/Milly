@@ -26,6 +26,9 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Color picker preset keys (22.12.2026):** keys 1–6 choose accent presets
+  from the keyboard; en/ru hint updated. Tests:
+  `ui::settings::controls::picker` 4.
 - **Slider focus ring and disabled contract (22.12.2026):** settings and menu
   sliders use the shared focus ring; disabled settings sliders are inert,
   dimmed, default-cursor and report disabled accessibility state. Tests:

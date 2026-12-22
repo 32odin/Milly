@@ -389,9 +389,9 @@ widgets.
   controls or touch targets.
 - **Color picker:** `ColorPicker` is a focused `ColorWell` layer with the
   shared `focus_ring`, accessible label/hint (`colorPicker.label/hint`) and
-  hex value, and full keyboard control: arrows change saturation/brightness
-  (Shift = fine step), Shift+Left/Right or Page Up/Down rotate hue, Enter
-  applies and Esc closes. Its geometry, swatch size, gap, knob and hue bar come
+  hex value, and full keyboard control: keys 1–6 choose accent presets,
+  arrows change saturation/brightness (Shift = fine step), Shift+Left/Right
+  or Page Up/Down rotate hue, Enter applies and Esc closes. Its geometry, swatch size, gap, knob and hue bar come
   from `--q-color-picker-*` tokens; presets are the only colour data and still
   come from `accent_preset_*` tokens.
 - **Focus and keyboard:** interactive controls are focusable, show the one
