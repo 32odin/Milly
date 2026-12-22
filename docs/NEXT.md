@@ -20,6 +20,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Searchable menu keyboard sync (22.12.2026): `Menu::Search` now keeps
+  displayed rows (`shown`) separate from keyboard-selectable positions
+  (`selectable`, skipping disabled rows and sliders); filtering highlights and
+  scrolls the first selectable match immediately, Up/Down wraps only over
+  selectable rows, and `chosen()` returns the same row that is visibly
+  highlighted (no target when only disabled rows match). Tests: `ui::menu` 14
+  (new `searchable_menus_skip_disabled_matches_and_highlight_the_chosen_row`).
+  Docs: `docs/DESIGN.md`.
 - Safe destructive confirmations (22.12.2026): `ConfirmDialog::danger` sets
   `enter_confirms = false` so Enter on the modal layer can never approve a
   deletion/wipe/rollback; `DialogIds` exposes `cancel()`/`confirm()` and every

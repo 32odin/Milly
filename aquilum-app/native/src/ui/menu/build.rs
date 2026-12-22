@@ -29,6 +29,13 @@ pub(super) struct Row {
     slider: Option<SliderEntry>,
 }
 
+impl Row {
+    /// Keyboard-selectable rows skip disabled entries and sliders.
+    pub(super) fn selectable(&self) -> bool {
+        !self.disabled && self.slider.is_none()
+    }
+}
+
 pub(super) fn lay<'a>(rows: &'a [Row], order: &'a [usize], query: &str, checked: Option<usize>, current: Option<usize>, kind: impl Fn(usize) -> Kind + 'a) -> impl Iterator<Item = (bool, NewWidget<dyn Widget>)> + 'a {
     let matcher = Matcher::new(query.trim(), IGNORE_CASE);
     let checkable = checked.is_some() || rows.iter().any(|row| row.checked.is_some());
@@ -128,8 +135,10 @@ impl Menu {
                 Kind::Watched
             }
         };
+        let selectable: Vec<usize> = order.iter().enumerate().filter(|&(_, &index)| rows[index].selectable()).map(|(position, _)| position).collect();
+        let initial = hint.map(|_| selectable.first().copied().unwrap_or(0));
         let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
-        for (divided, item) in lay(&rows, &order, query, checked, hint.map(|_| 0), kind) {
+        for (divided, item) in lay(&rows, &order, query, checked, initial, kind) {
             if divided {
                 column = column.with_fixed(Rule::separator());
             }
@@ -140,7 +149,7 @@ impl Menu {
         let (child, search) = match hint {
             Some(hint) => {
                 let (child, placeholder, field) = searched(hint, scroll);
-                (child.erased(), Some(Search { placeholder, field, rows, shown: order, current: 0 }))
+                (child.erased(), Some(Search { placeholder, field, rows, shown: order, selectable, current: 0 }))
             }
             None => (scroll.erased(), None),
         };

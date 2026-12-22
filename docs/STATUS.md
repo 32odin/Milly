@@ -26,6 +26,11 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Searchable menu keyboard sync (22.12.2026):** searchable menus track
+  displayed rows separately from keyboard-selectable positions, skip disabled
+  matches and sliders, highlight/scroll the first selectable result on filter,
+  and make Enter activate the visibly highlighted row only. Tests: `ui::menu`
+  14.
 - **Safe destructive confirmations (22.12.2026):** `ConfirmDialog::danger`
   disables modal-layer Enter confirmation and every host focuses the Cancel
   button via `DialogIds::cancel()` (standalone confirms, Settings, Workspaces

@@ -366,7 +366,11 @@ widgets.
   do not take focus. Titlebar tabs, the metadata toggle and dictation round
   buttons follow the same focus/Enter/Space contract. Every popup menu (file,
   tab, sort, windows, dropdowns, settings, workspaces) supports
-  Up/Down/Enter/Esc with wrapping, skipping disabled items. Icon-only controls
+  Up/Down/Enter/Esc with wrapping, skipping disabled items. Searchable menus
+  keep displayed rows and keyboard-selectable rows separate: filtering skips
+  disabled matches, the first selectable match is highlighted and scrolled
+  into view immediately, and Enter always activates the visibly highlighted
+  row (no matches means no Enter target). Icon-only controls
   keep accessible labels and tooltips. Do not steal dialog focus on pointer
   down (Esc must keep closing the dialog).
 - **Feedback:** inline/status errors for forms; one queued notice channel for

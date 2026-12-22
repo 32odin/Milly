@@ -100,6 +100,39 @@ fn a_searchable_menu_filters_its_items_moves_with_arrows_and_keeps_the_indices()
 }
 
 #[test]
+fn searchable_menus_skip_disabled_matches_and_highlight_the_chosen_row() {
+    let entries = [Entry::new("Rename"), Entry::new("Delete").disabled(true), Entry::new("Duplicate")];
+    let menu = Menu::searchable("Menu", &entries, "Search");
+    let layer = menu.id();
+    let mut root = RenderRoot::new(menu.erased(), |_| {}, crate::test_dir::options(300, 300, 1.0));
+    let _ = root.redraw();
+    let current = |root: &RenderRoot| {
+        let mut found = Vec::new();
+        fn walk(widget: WidgetRef<'_, dyn Widget>, found: &mut Vec<bool>) {
+            if let Some(item) = widget.downcast::<MenuItem>() {
+                found.push(item.inner().current);
+            }
+            widget.children().into_iter().for_each(|child| walk(child, found));
+        }
+        walk(root.get_layer_root(0), &mut found);
+        found
+    };
+    Menu::search(&mut root, layer, "e");
+    let _ = root.redraw();
+    assert_eq!(Menu::chosen(&root, layer), Some(0));
+    assert_eq!(current(&root), [true, false, false], "the first matching row is highlighted immediately");
+    Menu::step(&mut root, layer, true);
+    assert_eq!(Menu::chosen(&root, layer), Some(2), "keyboard navigation skips the disabled match");
+    assert_eq!(current(&root), [false, false, true]);
+    Menu::step(&mut root, layer, true);
+    assert_eq!(Menu::chosen(&root, layer), Some(0), "navigation wraps over selectable rows only");
+    Menu::search(&mut root, layer, "del");
+    let _ = root.redraw();
+    assert_eq!(Menu::chosen(&root, layer), None, "a query matching only disabled rows has no Enter target");
+    assert_eq!(current(&root), [false], "no invisible highlight is left behind");
+}
+
+#[test]
 fn any_menu_can_highlight_the_item_the_keys_point_at() {
     let menu = Menu::new("меню", &["Один", "Два", "Три"]);
     let layer = menu.id();

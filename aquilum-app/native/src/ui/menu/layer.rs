@@ -27,7 +27,10 @@ pub(super) struct Search {
     pub(super) placeholder: Handle<Placeholder>,
     pub(super) field: Handle<TextEditor>,
     pub(super) rows: Vec<Row>,
+    /// Row indices currently displayed, in rank order.
     pub(super) shown: Vec<usize>,
+    /// Positions inside `shown` that keyboard navigation may select.
+    pub(super) selectable: Vec<usize>,
     pub(super) current: usize,
 }
 
@@ -152,7 +155,9 @@ impl Menu {
         if let Some(search) = &menu.search {
             let labels: Vec<&str> = search.rows.iter().map(|row| row.label.as_str()).collect();
             let order = crate::rank::order(&labels, query);
-            let items: Vec<_> = lay(&search.rows, &order, query, None, Some(0), |_| Kind::Plain).collect();
+            let selectable: Vec<usize> = order.iter().enumerate().filter(|&(_, &index)| search.rows[index].selectable()).map(|(position, _)| position).collect();
+            let highlight = selectable.first().map_or(usize::MAX, |&position| order[position]);
+            let items: Vec<_> = lay(&search.rows, &order, query, None, None, |_| Kind::Plain).collect();
             let (placeholder, list) = (search.placeholder, menu.list);
             placeholder.edit(root, |mut placeholder| Placeholder::set_empty(&mut placeholder, query.is_empty()));
             list.edit(root, |mut scroll| {
@@ -168,9 +173,10 @@ impl Menu {
             });
             root.edit_widget(layer, |mut menu| {
                 if let Some(search) = &mut menu.downcast::<Menu>().widget.search {
-                    (search.shown, search.current) = (order, 0);
+                    (search.shown, search.selectable, search.current) = (order, selectable, 0);
                 }
             });
+            Self::point(root, layer, highlight);
             return;
         }
         let Some((placeholder, grid)) = menu.subs.iter().find(|sub| sub.shown).and_then(|sub| sub.search) else { return };
@@ -231,7 +237,7 @@ impl Menu {
         let menu = root.get_widget(layer)?.downcast::<Menu>()?;
         let menu = menu.inner();
         if let Some(search) = &menu.search {
-            return search.shown.get(search.current).copied();
+            return search.selectable.get(search.current).and_then(|&position| search.shown.get(position)).copied();
         }
         menu.current
     }
@@ -270,11 +276,11 @@ impl Menu {
         let moved = root.edit_widget(layer, |mut menu| {
             let menu = menu.downcast::<Menu>();
             if let Some(search) = &mut menu.widget.search {
-                if search.shown.is_empty() {
+                if search.selectable.is_empty() {
                     return None;
                 }
-                search.current = crate::ui::keymap::cycle(search.current, search.shown.len(), down);
-                return Some(search.shown[search.current]);
+                search.current = crate::ui::keymap::cycle(search.current, search.selectable.len(), down);
+                return Some(search.shown[search.selectable[search.current]]);
             }
             let enabled = &menu.widget.enabled;
             if enabled.is_empty() {
