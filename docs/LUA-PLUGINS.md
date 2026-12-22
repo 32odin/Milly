@@ -73,7 +73,10 @@ reviews (ADR-0064). API version 14 adds the dangerous `git` permission and
 `Host::git()`/`GitApi` for explicit local Git operations (ADR-0065); Lua packs
 still cannot run processes, so the built-in `milly.git` plugin is the consumer
 of that capability. The Lua pack only declares hit regions and needs
-`vault_read` for its blocks.
+`vault_read` for its blocks. API version 15 adds renderable main-area plugin
+tabs (`milly.tab`, `TabSpec`/`TabNeeds`, `CommandResult::tab`) and a host
+omnibox query (ADR-0067); manifests with older `api_version` values keep
+loading.
 
 ## `main.lua`
 
@@ -92,10 +95,54 @@ Registration API currently exposed to a pack:
 | `milly.command(id, title, fn [, options])` | register a command with optional `ribbon`, `menus` and `check` |
 | `milly.setting(key, title, default [, options])` | register a string/number/bool setting with optional description, group, order, choices, show_if, range and secret |
 | `milly.view(id, slot, placement, body)` | register a static view |
+| `milly.tab(id, title, fn [, options])` | register a main-area plugin tab scene; optional `notes`, `tasks`, `links` needs and `omnibox = "placeholder"`/`true` |
 | `milly.event(kind, fn)` | observe events and optionally return actions |
 | `milly.base_view(kind, fn)` | provide a `.base` `views[].type` |
 | `milly.block(language, fn [, options])` | render a fenced code block; optional `notes`, `dataview`, `tasks` and `links` needs |
 | `milly.log(text)` | write to the app log during activation |
+
+### Plugin tabs
+
+`milly.tab` registers a scene rendered in a native main-area tab. A command or
+ribbon button opens it by returning `{ tab = "today" }` (a table
+`{ tab = { id = "today" } }` is accepted too):
+
+```lua
+milly.tab("today", "Today", function(ctx)
+  return { scene = {
+    { text = "Today " .. ctx.today .. " query=" .. (ctx.query or ""), x = 0, y = 0, size = 14 },
+    hits = {
+      { id = "command:daily.open", x = 0, y = 0, w = 200, h = 24 },
+      { id = "refresh", x = 0, y = 28, w = 80, h = 20 },
+    },
+  } }
+end, { notes = true, tasks = true, omnibox = "Search notes…" })
+
+milly.command("today.open", "Today: open dashboard", function()
+  return { tab = "today" }
+end, { ribbon = true, menus = {} })
+```
+
+The tab callback gets the shared render context (`ctx.width`, `ctx.font_size`,
+`ctx.today`, `ctx.hour`, `ctx.notes`, `ctx.tasks`, `ctx.links`,
+`ctx.plugins`/`ctx.plugin_versions`) plus `ctx.id`, `ctx.title` and the omnibox
+text in `ctx.query`. `notes`, `tasks` and `links` still require `vault_read`.
+The returned table must contain a `scene`; put hits inside that scene table
+(`scene.hits`). The host draws the optional omnibox above the scene, keeps the
+field focused while the scene updates, scrolls the content and routes clicks:
+
+- `open:<path>` opens the note in a new tab (the plugin tab stays open);
+- `task:<path>|<line>` toggles the Markdown task through the undoable editor
+  path and re-renders the tab;
+- `command:<id>` runs the registered plugin command with its normal
+  availability, permissions and feedback, then re-renders if the tab stays
+  active;
+- `refresh` re-renders the active scene.
+
+Pressing `Enter` in the omnibox activates the first `open:`, `command:` or
+`task:` hit; `Esc` or the clear button resets the query. Tabs are transient
+across restarts and close when their plugin is disabled or removed. See
+[`PLUGIN-UI.md`](PLUGIN-UI.md) for visual guidance.
 
 Static view body:
 

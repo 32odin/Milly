@@ -6,6 +6,22 @@
 
 ## Where we are
 
+- **E2 Today plugin tab + API v15 (22.12.2026):** API v15 (ADR-0067) adds
+  renderable main-area plugin tabs (`milly.tab`, `TabId`,
+  `TabSpec`, `TabNeeds`, `TabRenderRequest`, `Host::tabs()`/`TabRegistrar`,
+  `CommandResult::tab`) and a host omnibox query (`ctx.query`). Native adds a
+  scrollable embedded `PluginView` page with a native search field; Enter
+  activates the first `open:`/`command:`/`task:` hit, and plugin-tab hits
+  support `open:` (new tab), `task:` (undoable toggle), `command:` (existing
+  plugin command with permissions/feedback) and `refresh`. Disabling/removing
+  a pack closes its tabs; plugin tabs are transient across restarts. External
+  `milly-extras` `today.panel` 0.2.0 (`c79f0ba`) registers the Today tab with
+  notes/tasks context, omnibox filtering, ribbon command `today.open`, a today
+  card via `command:daily.open`, recent notes, open tasks and the existing
+  fenced dashboard mode. Tests: `milly-api` 27, `milly-kernel` 78,
+  `aquilum-native` `app::tests::plugin_tabs` 1 and `ui::plugin_view` 10,
+  `ui::lint` 4; extras validation/tooling 23 and local kernel smoke of the
+  real pack.
 - **E6 Git right-sidebar tab (22.12.2026):** enabling the optional `milly.git`
   plugin adds a right-sidebar **Git** tab with branch/status, clickable changed
   files, recent commits and explicit Stage note/Stage all/Commit/Pull/Push/
@@ -172,7 +188,8 @@
   plugin crates (bases 40, dataview 2, canvas 8, math 2), `aquilum-native`
   `app::tests::plugins` 52, `ui::lint` 4; extras validation (10 plugins,
   8 themes, 5 presets), tooling tests 20, deterministic pack and kernel smoke.
-  E2 remains a fenced dashboard block rather than a full plugin tab/omnibox.
+  The fenced dashboard block was later completed by the E2 plugin tab/omnibox
+  (API v15, ADR-0067).
 - **E11 path panel (21.12.2026):** right panel gains an optional **Path** tab
   (`Mode::Path`, key `path`, hidden by default) listing persisted navigation
   history with relative folder/current markers, clickable note targets and

@@ -78,7 +78,9 @@ and `open:` hits for fenced blocks (ADR-0061); API v11 adds local
 adds host-handled inbox triage block hits (`move:`, `tag:`, `new:`,
 `undo:inbox`, ADR-0063); API v13 adds FSRS card review hits (`review:`,
 `undo:fsrs`, ADR-0064); API v14 adds the `git` permission and `GitApi` for
-explicit local Git commands (ADR-0065); older manifests keep loading.
+explicit local Git commands (ADR-0065); API v15 adds main-area plugin tabs
+(`milly.tab`, `CommandResult::tab`) and the host omnibox query (ADR-0067);
+older manifests keep loading.
 
 The installer still accepts the legacy JSON object with the manifest and the
 Lua source:

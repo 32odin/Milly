@@ -714,10 +714,14 @@ first-party.
   headless `search`, `append` (`--yes`, журнал/rollback через
   `mcp::invoke_confirmed`), `export` в HTML/DOCX, `open` через GUI-бинарник и
   `plugin list`; документация `docs/CLI.md`, agent skill
-  `skills/milly/SKILL.md`. Из E2 сделан fenced-дашборд `today.panel` (`milly-extras` `a1b6d4b`)
-  на API v11 (ADR-0062, `0c3dc9b8`): приветствие/дата, карточка сегодняшней
-  заметки, последние файлы и открытые задачи; полноценная вкладка/омнибокс
-  пока не реализованы. Из E11 сделаны панель **Path** в правой панели
+  `skills/milly/SKILL.md`. E2 закрыт вкладкой-плагином и омнибоксом: API v15
+  (ADR-0067) добавил `milly.tab`, `TabSpec`/`TabNeeds`, `TabRenderRequest`,
+  `CommandResult::tab` и `ctx.query`; native показывает прокручиваемую сцену
+  с нативным полем поиска (`Enter` открывает первый `open:`/`command:`/`task:`
+  хит, также есть `refresh`). Пак `today.panel` 0.2.0 (`milly-extras`
+  `c79f0ba`) открывает вкладку «Сегодня» командой `today.open`, использует
+  существующую `daily.open` для карточки заметки и сохраняет fenced-дашборд
+  `today`/`daily`. Из E11 сделаны панель **Path** в правой панели
   (история переходов, включена по умолчанию выключенной) и опциональный
   фокус на абзаце/предложении (меню заметки, затемнение текста вне текущего
   абзаца/предложения, по умолчанию выключен, без правок файлов). E10 (граф-«соседство» и типизированные связи)
@@ -733,8 +737,9 @@ first-party.
   областью (`.milly/snippets/*.css` и read-only `.obsidian/snippets/*.css`,
   только поддерживаемые цветовые переменные, переключатели в
   Settings -> Appearance, `appearance.snippets` в `vault.toml`, live-reload).
-  Обязательные срезы E-плана (E1, E3-E13) закрыты; опциональные follow-up:
-  полная вкладка/омнибокс E2 и локализация BACKLOG §9.
+  Все срезы E-плана (E1-E13) закрыты, включая полную вкладку/омнибокс E2
+  (API v15, ADR-0067); локализация BACKLOG §9 закрыта на уровне метаданных
+  языка и рецепта добавления языка.
 - **Не добавлять:** Excalidraw/draw.io JSON и SVG-генерацию как основной
   способ, D2/PlantUML без чистого Rust-рендерера, Typst/Org/AsciiDoc,
   HTML/JS-блоки, Jupyter, E14 — см. §18.6 роадмапа.

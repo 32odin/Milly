@@ -5,6 +5,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- E2 Today plugin tab + API v15 (22.12.2026): API v15 (ADR-0067) adds
+  renderable main-area plugin tabs (`milly.tab`, `TabId`/`TabSpec`/`TabNeeds`,
+  `TabRenderRequest`, `Host::tabs()`/`TabRegistrar`, `CommandResult::tab`) and
+  a host omnibox query (`ctx.query`). Native adds a scrollable embedded scene
+  page with a native search field; Enter activates the first actionable hit,
+  and tab hits support `open:` (new tab), `task:` (undoable toggle),
+  `command:` (existing plugin command) and `refresh`. Plugin tabs close when
+  their plugin is disabled and are transient across restarts. External
+  `today.panel` 0.2.0 (`milly-extras` `c79f0ba`) registers the Today tab,
+  omnibox, ribbon command `today.open`, today card through
+  `command:daily.open`, recent notes and open tasks while keeping the fenced
+  `today`/`daily` dashboard. Docs: `docs/adr/ADR-0067-plugin-tabs-and-omnibox.md`,
+  `docs/PLUGIN-UI.md`, `docs/LUA-PLUGINS.md`. Tests: `milly-api` 27,
+  `milly-kernel` 78, `aquilum-native` `app::tests::plugin_tabs` 1 and
+  `ui::plugin_view` 10, `ui::lint` 4; extras validation/tooling and local
+  kernel smoke of the real pack.
 - E6 Git right-sidebar tab (22.12.2026): enabling `milly.git` now adds a
   **Git** tab to the right sidebar (hidden when the plugin is off; no panel
   setting needed). It shows branch/status, clickable changed files, recent
@@ -63,10 +79,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `[00:00](<source#t=0>)` link. Missing models give explicit hints; source
   files are untouched; `--out` writes through journaled `create_note` with
   `--yes`. Docs: `docs/INGEST.md`, `docs/CLI.md`. Tests: `aquilum-core`
-  ingest 3, `speech::file` 2; `milly-cli` 9. All required E slices (E1,
-  E3-E13) are implemented; optional follow-ups remain the full E2 plugin
-  tab/omnibox (fenced `today.panel` already exists) and localization
-  BACKLOG §9.
+  ingest 3, `speech::file` 2; `milly-cli` 9. All E slices (E1-E13) are
+  implemented, including the E2 Today plugin tab/omnibox (API v15, ADR-0067);
+  the localization metadata foundation (BACKLOG §9 slices 1–2) is in place.
 - E8 local semantic search (21.12.2026): added optional, network-free
   `aquilum-core::semantic` and `milly-cli semantic` commands. A user-supplied
   JSON model pack (`model.json` in device-local app data) supplies local token
@@ -200,9 +215,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-plugin-dataview` 2, `milly-plugin-canvas` 8, `milly-plugin-math` 2,
   `aquilum-native` `app::tests::plugins` 52, `ui::lint` 4; extras
   `validate.py` (10 plugins, 8 themes, 5 presets), `test_tooling.py` 20,
-  deterministic pack and local kernel smoke. E2 is implemented as a fenced
-  dashboard block (not a full plugin tab/omnibox yet). Latest published
-  release remains 0.5.2 Beta.
+  deterministic pack and local kernel smoke. The fenced dashboard block was
+  later completed as the E2 Today plugin tab/omnibox in API v15 (ADR-0067).
+  Latest published release remains 0.5.2 Beta.
 - E11 path panel (21.12.2026): added the right-panel **Path** tab (`Mode::Path`,
   key `path`) showing persisted navigation history entries with folder/current
   markers; clicking a row opens the note, and back/forward navigation refreshes

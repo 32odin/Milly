@@ -52,6 +52,33 @@ A command can return a `Scene` shown in the plugin view modal
 (`ui/plugin_view.rs`). The host draws a card, fits the scene into the window
 and handles closing.
 
+### Plugin tabs
+
+API v15 adds main-area plugin tabs (`milly.tab`, ADR-0067). The host owns the
+tab strip, optional omnibox, scrolling, focus and background; a tab returns a
+neutral `Scene` like a modal view but is embedded without a card, close button,
+backdrop dismissal or Esc close. The host renders it at the page width (scaled
+down when the window is narrow) and re-renders only the scene body when the
+omnibox query changes, so the field keeps focus.
+
+- Give the scene a useful heading (for example a greeting and date); the host
+  does not add a duplicate page title.
+- Use the same tokens and sizes as modal scenes; keep hit regions aligned with
+  the drawn rows because the scene is centered and scaled as one unit.
+- Declare `omnibox = "placeholder"` when the tab should search; read the query
+  from `ctx.query`. When the query is non-empty, render the filtered results
+  first so `Enter` opens the most relevant actionable hit.
+- Supported tab hit ids: `open:<relative-path>` (opens in a new tab, keeping
+  the plugin tab), `task:<path>|<line>` (undoable task toggle),
+  `command:<registered-command-id>` (runs the existing command through its
+  permission/availability path) and `refresh` (redraw the scene). Put the
+  `hits` table inside the returned `scene`, not beside it.
+- Plugin tabs are vault-level: `ctx.document_path`/`ctx.links` are empty. Use
+  `command:daily.open` (or another existing command) for today's note instead
+  of creating a daily note in Lua.
+- Plugin tabs are not restored after restart; provide a ribbon/toolbar command
+  that returns `{ tab = "<id>" }` to reopen them.
+
 ### Layout and chrome
 
 - The scene uses its own coordinate space (points, top-left origin). The host
