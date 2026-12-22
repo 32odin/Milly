@@ -403,7 +403,8 @@ widgets.
   activate with Enter/Space (`widgets::activates_key`); non-interactive chips
   do not take focus. Settings and menu sliders use the shared ring around the
   track; disabled sliders ignore pointer/keyboard/access actions, report
-  disabled state and dim with the standard disabled look. Titlebar tabs, the metadata toggle and dictation round
+  disabled state and dim with the standard disabled look. Text fields and
+  dropdowns keep the focused border plus the same shared outer ring. Titlebar tabs, the metadata toggle and dictation round
   buttons follow the same focus/Enter/Space contract. Every popup menu (file,
   tab, sort, windows, dropdowns, settings, workspaces) supports
   Up/Down/Enter/Esc with wrapping, skipping disabled items. Searchable menus

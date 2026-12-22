@@ -149,14 +149,6 @@ enum Calm {
     Dusk,
 }
 
-fn calm_of(setting: &str) -> Option<Calm> {
-    match setting {
-        "paper" => Some(Calm::Paper),
-        "dusk" => Some(Calm::Dusk),
-        _ => None,
-    }
-}
-
 pub fn apply_setting_with_contrast(setting: &str, system_dark: bool, primary: &str, contrast: &str) {
     apply_setting_with_contrast_and(setting, system_dark, primary, contrast, |_| {});
 }

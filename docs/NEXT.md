@@ -20,6 +20,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Input field focus ring consistency (22.12.2026): `InputBox` now uses the
+  shared 2px `focus_ring` plus its `border_focus` inner stroke like dropdowns
+  and sliders; removed the unused `calm_of` helper and redundant `mut` in
+  Settings navigation. Visual references unchanged (86/86). Tests:
+  `ui::settings::schema` 49, `ui::theme` 15.
 - Extras scene token audit (22.12.2026): host scene tokens gained
   `surface-subtle`, `border`, `border-subtle`, `danger`, `success`, `warning`
   and `info`; `surface`/`surface-subtle` now resolve to the subtle panel fill

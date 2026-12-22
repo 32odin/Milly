@@ -163,7 +163,7 @@ fn nav_column(section: Section, compact: bool, plugin_pages: &[Section]) -> (New
     let height = nav_row_height(compact);
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     let mut ids = Vec::new();
-    let mut push = |column: Flex, ids: &mut Vec<(WidgetId, Section)>, item: Section, label: String, active: bool| {
+    let push = |column: Flex, ids: &mut Vec<(WidgetId, Section)>, item: Section, label: String, active: bool| {
         let button = NewWidget::new(ItemButton::new(item.icon(), label).active(active));
         ids.push((button.id(), item));
         column.with_fixed(NewWidget::new(SizedBox::new(button).height(height)))

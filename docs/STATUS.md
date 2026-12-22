@@ -26,6 +26,10 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Input field focus ring consistency (22.12.2026):** input boxes use the
+  shared focus ring plus focused border; dead theme helper and redundant mut
+  removed; visual references unchanged (86/86). Tests:
+  `ui::settings::schema` 49, `ui::theme` 15.
 - **Extras scene token audit (22.12.2026):** scene host tokens now cover
   subtle panels, borders and semantic status ink; `surface` maps to the subtle
   panel fill and `border` no longer falls back to text; milly-extras cards and

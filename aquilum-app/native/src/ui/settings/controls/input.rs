@@ -75,10 +75,7 @@ impl<W: Widget> Widget for InputBox<W> {
             painter.fill(shape, t.bg_surface).draw();
         }
         if ctx.has_focus_target() {
-            let width = size::BORDER_4 - size::BORDER_1;
-            let reach = size::BORDER_1 + width / 2.0;
-            let outer = RoundedRect::from_rect(ctx.content_box().inflate(reach, reach), size::RADIUS_XL + reach);
-            painter.stroke(&outer, &Stroke::new(width), t.border_focus_ring).draw();
+            crate::ui::widgets::focus_ring(painter, ctx.content_box(), size::RADIUS_XL);
             ring(painter, shape, t.border_focus);
         } else {
             ring(painter, shape, t.border_default);
