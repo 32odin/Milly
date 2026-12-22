@@ -7,6 +7,34 @@ use crate::ui::icons::{self, Icon};
 use aquilum_core::search::paths::is_markdown;
 use masonry::kurbo::Rect;
 
+/// Build menu entries from the shared `FileCommand` metadata. Groups become
+/// dividers, disabled state comes from the caller, and Reopen gets the live
+/// shortcut hint when present.
+pub(in crate::app) fn command_menu_entries<'a>(
+    commands: &[FileCommand],
+    labels: &'a [(String, Icon)],
+    disabled: impl Fn(usize, FileCommand) -> bool,
+    shortcut: Option<&'a str>,
+) -> Vec<Entry<'a>> {
+    let reopen_index = commands.iter().position(|command| *command == FileCommand::ReopenTab);
+    labels
+        .iter()
+        .enumerate()
+        .map(|(index, (label, icon))| {
+            let mut entry = Entry::new(label)
+                .icon(*icon)
+                .disabled(disabled(index, commands[index]))
+                .divided(index > 0 && commands[index].group() != commands[index - 1].group());
+            if Some(index) == reopen_index
+                && let Some(keys) = shortcut.filter(|keys| !keys.is_empty())
+            {
+                entry = entry.shortcut(keys);
+            }
+            entry
+        })
+        .collect()
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(in crate::app) enum FileCommand {
     NewNote,
@@ -164,23 +192,12 @@ impl App {
             crate::ui::keymap::Scope::Global,
             crate::ui::keymap::Command::ReopenTab,
         );
-        let reopen_index = commands
-            .iter()
-            .position(|command| *command == FileCommand::ReopenTab);
-        let items: Vec<Entry<'_>> = labels
-            .iter()
-            .enumerate()
-            .map(|(index, (label, icon))| {
-                let mut entry = Entry::new(label)
-                    .icon(*icon)
-                    .disabled(disabled_flags.get(index).copied().unwrap_or(false))
-                    .divided(index > 0 && commands[index].group() != commands[index - 1].group());
-                if Some(index) == reopen_index && !reopen_shortcut.is_empty() {
-                    entry = entry.shortcut(reopen_shortcut.as_str());
-                }
-                entry
-            })
-            .collect();
+        let items = command_menu_entries(
+            &commands,
+            &labels,
+            |index, _| disabled_flags.get(index).copied().unwrap_or(false),
+            Some(reopen_shortcut.as_str()),
+        );
         let names: Vec<String> = std::iter::once(t("palette.none")).chain(palette::NAMES.iter().map(|name| palette::label(name))).collect();
         let theme = crate::ui::theme::current();
         let colors = std::iter::once(None).chain(palette::NAMES.iter().map(|name| palette::color(name, &theme)));

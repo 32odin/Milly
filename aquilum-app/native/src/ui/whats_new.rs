@@ -118,7 +118,11 @@ mod tests {
         assert!(!text.contains("Deferred"), "planned items are not part of what's new: {text}");
         assert!(!text.contains("## ["), "the version heading is in the dialog title");
         assert!(text.contains("### Исправлено") || text.contains("### Изменено") || text.contains("### Добавлено"));
-        assert!(text.contains("Milly"), "the current changelog content is present");
+        let first_bullet = CHANGELOG
+            .lines()
+            .find(|line| line.starts_with("- "))
+            .expect("the changelog has an entry");
+        assert!(text.contains(first_bullet.trim()), "the current changelog content is present: {text}");
     }
 
     #[test]

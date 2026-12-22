@@ -6,7 +6,7 @@ use super::super::file_menu::FileCommand;
 use super::super::{App, MenuCommand, Outcome, Popup, WindowCommand};
 use crate::i18n::t;
 use crate::ui::icons;
-use crate::ui::menu::{Entry, Menu};
+use crate::ui::menu::Menu;
 use crate::ui::titlebar::{TitlebarAction, WindowButton};
 
 impl App {
@@ -79,21 +79,12 @@ impl App {
             crate::ui::keymap::Command::ReopenTab,
         );
         let can_reopen = self.can_reopen_last_closed_tab();
-        let reopen_index = commands.iter().position(|command| *command == FileCommand::ReopenTab);
-        let items: Vec<Entry<'_>> = labels
-            .iter()
-            .enumerate()
-            .map(|(index, (label, icon))| {
-                let mut entry = Entry::new(label)
-                    .icon(*icon)
-                    .disabled(Some(index) == reopen_index && !can_reopen)
-                    .divided(index > 0 && commands[index].group() != commands[index - 1].group());
-                if Some(index) == reopen_index && !shortcut.is_empty() {
-                    entry = entry.shortcut(shortcut.as_str());
-                }
-                entry
-            })
-            .collect();
+        let items = super::super::file_menu::command_menu_entries(
+            &commands,
+            &labels,
+            |_, command| command == FileCommand::ReopenTab && !can_reopen,
+            Some(shortcut.as_str()),
+        );
         let menu = Menu::with_submenus(&t("tabs.context"), &items, &[]);
         self.show_menu(root, menu, Rect::from_points(at, at), |layer| Popup::Menu {
             layer,

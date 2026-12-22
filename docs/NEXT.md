@@ -21,6 +21,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   plus `compare-editor-*.png` previews are refreshed. Tests: `aquilum-core`
   settings 13, `ui::theme` 15, `app::tests::notes::grips` 5, visual references
   86/86.
+- Full-gate fixes (22.12.2026): tab context menus and the file menu now build
+  their entries through one `command_menu_entries` helper, so
+  `aquilum-health::no_copied_code` stays green; the What's New test checks the
+  first changelog bullet instead of a literal `Milly` that the `[Unreleased]`
+  section no longer contains. Tests: `ui::whats_new` 2,
+  `aquilum-health --test duplicates` 1; clippy `--no-deps -D warnings` on the
+  new crates passed. `cargo deny` is not installed in this environment and no
+  dependency or lockfile changed since the last green `cargo-deny`.
 - Windows self-update handoff fix (22.12.2026): after a 0.5.1 report of the
   update freezing at 100%, `app/update.rs` now saves dictation/notes with
   `persist()` instead of running the full `shutdown()` before handing off,

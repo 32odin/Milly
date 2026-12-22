@@ -13,6 +13,13 @@
   rounding; 14 editor visual references and the `compare-editor-*.png`
   previews are refreshed. Tests: `aquilum-core` settings 13, `ui::theme` 15,
   `app::tests::notes::grips` 5, visual references 86/86.
+- **Full-gate fixes (22.12.2026):** tab/file menu entry construction is shared
+  (`command_menu_entries`) so the duplicate-code health test passes; the
+  What's New test follows the changelog's first bullet rather than a `Milly`
+  literal. Tests: `ui::whats_new` 2, `aquilum-health --test duplicates` 1;
+  clippy `--no-deps -D warnings` on the new crates green; `cargo-deny`
+  unavailable locally with no dependency or lockfile changes since its last
+  pass.
 - **Milly 0.6.0 Beta released 22.12.2026:** published at
   https://github.com/32odin/Milly/releases/tag/v0.6.0 (tag at `c51ade2a`,
   latest, 30 assets); app and CLI versions `0.6.0`,
