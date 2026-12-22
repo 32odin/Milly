@@ -27,7 +27,7 @@ impl Controls {
     fn paint_bar(&self, ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, state: &State, session: &Session) {
         let tm = theme::current();
         let bar = self.bar();
-        let shade = Gradient::new_linear((bar.x0, bar.y0), (bar.x0, bar.y1)).with_stops([tm.video_controls_bg.with_alpha(0.0), tm.video_controls_bg]);
+        let shade = Gradient::new_linear((bar.x0, bar.y0), (bar.x0, bar.y1)).with_stops([tm.video_controls_bg.multiply_alpha(number::OPACITY_0 as f32), tm.video_controls_bg]);
         painter.fill(RoundedRect::from_rect(bar, RoundedRectRadii::new(0.0, 0.0, self.radius, self.radius)), &shade).draw();
         let mut glyph = |control: Control, icon: Icon| paint_glyph(painter, self.place(control), icon, None, tm.video_controls_icon, size::VIDEO_ICON_SIZE, number::VIDEO_ICON_STROKE);
         glyph(Control::Toggle, if state.playing { icons::PAUSE } else { icons::PLAY });

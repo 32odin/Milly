@@ -121,6 +121,93 @@ fn non_test_ui_sources_use_design_tokens() {
     );
 }
 
+/// Paths where literal colours are part of generated art, diagram rendering,
+/// media overlays or snapshot fixtures rather than UI chrome. Everything else
+/// must read colours and alphas from `ui::tokens`.
+const COLOR_ALLOWED: &[&str] = &[
+    "ui/editor/embed/",
+    "ui/editor/table/view/paint.rs",
+    "ui/editor/markdown/brushes.rs",
+    "ui/editor/markdown/paint.rs",
+    "ui/editor/widget/selection_highlight.rs",
+    "ui/book/",
+    "ui/icons/logos.rs",
+    "ui/snapshot/",
+];
+
+const COLOR_CALLS: &[&str] = &[
+    "Color::from_rgb8(",
+    "Color::from_rgba8(",
+    "Color::from_rgb(",
+    "Color::from_rgba(",
+    "multiply_alpha(",
+    "with_alpha(",
+];
+
+fn colour_allowed(rel: &str) -> bool {
+    COLOR_ALLOWED.iter().any(|prefix| rel.starts_with(prefix))
+}
+
+/// Quoted `#rrggbb` or `#rrggbbaa` literals on a line.
+fn hex_colour_literal(line: &str) -> Option<&str> {
+    let bytes = line.as_bytes();
+    let mut at = 0;
+    while at + 1 < bytes.len() {
+        if bytes[at] == b'"' && bytes[at + 1] == b'#' {
+            let mut end = at + 2;
+            while end < bytes.len() && bytes[end].is_ascii_hexdigit() {
+                end += 1;
+            }
+            let digits = end - (at + 2);
+            if matches!(digits, 6 | 8) && bytes.get(end) == Some(&b'"') {
+                return Some(&line[at..=end]);
+            }
+        }
+        at += 1;
+    }
+    None
+}
+
+#[test]
+fn colours_and_alphas_come_from_tokens() {
+    let root = src_root();
+    let mut files = Vec::new();
+    collect(&root.join("ui"), &root, &mut files);
+    collect(&root.join("app"), &root, &mut files);
+    let mut violations = Vec::new();
+    for (rel, path) in files {
+        if colour_allowed(&rel) {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        let code = text.split("#[cfg(test)]").next().unwrap_or(&text);
+        for (index, line) in code.lines().enumerate() {
+            let trimmed = line.trim_start();
+            if trimmed.starts_with("//") || trimmed.starts_with('*') {
+                continue;
+            }
+            for literal in ["Color::WHITE", "Color::BLACK"] {
+                if line.contains(literal) {
+                    violations.push(format!("{}:{}: raw {literal} in {}", rel, index + 1, trimmed));
+                }
+            }
+            for call in COLOR_CALLS {
+                if numeric_argument(line, call) {
+                    violations.push(format!("{}:{}: {call} with a literal in {}", rel, index + 1, trimmed));
+                }
+            }
+            if let Some(hex) = hex_colour_literal(line) {
+                violations.push(format!("{}:{}: raw colour {hex} in {}", rel, index + 1, trimmed));
+            }
+        }
+    }
+    assert!(
+        violations.is_empty(),
+        "raw colours or alpha literals outside design tokens:\n{}",
+        violations.join("\n")
+    );
+}
+
 #[test]
 fn token_aliases_are_not_used_in_new_code() {
     let root = src_root();

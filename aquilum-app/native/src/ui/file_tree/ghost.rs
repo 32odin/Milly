@@ -11,7 +11,7 @@ use masonry::kurbo::{Affine, Axis, RoundedRect, Size};
 use masonry::layout::{LenReq, Length};
 
 use crate::ui::menu::box_shadow;
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::{text, theme};
 
 /// Смещение плашки от указателя.
@@ -71,11 +71,12 @@ impl Widget for DragGhost {
         let bounds = ctx.content_box();
         let shape = RoundedRect::from_rect(bounds, size::RADIUS_LG);
         box_shadow(painter, shape, t.elevation_md);
-        painter.fill(shape, t.bg_accent.multiply_alpha(0.9)).draw();
+        let alpha = number::OPACITY_90 as f32;
+        painter.fill(shape, t.bg_accent.multiply_alpha(alpha)).draw();
         let style = Self::style();
         let layout = self.line.layout(ctx, &self.label, bounds.width(), style);
         let origin = Affine::translate((bounds.x0 + size::SPACE_12, bounds.y0 + size::SPACE_4));
-        render_text(painter, origin, layout, &[t.text_on_accent.multiply_alpha(0.9).into()], true);
+        render_text(painter, origin, layout, &[t.text_on_accent.multiply_alpha(alpha).into()], true);
     }
 
     fn accessibility_role(&self) -> Role {

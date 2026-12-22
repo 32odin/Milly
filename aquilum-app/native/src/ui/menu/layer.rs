@@ -317,7 +317,7 @@ pub(super) fn paint_panel(painter: &mut Painter<'_>, rect: Rect) {
     let t = theme::current();
     let shape = RoundedRect::from_rect(rect, size::RADIUS_XL);
     box_shadow(painter, shape, t.elevation_float);
-    painter.fill(shape, t.dialog_bg).draw();
+    painter.fill(shape, t.menu_bg).draw();
     for ring in t.shadow_ring {
         painter.stroke(&shape, &Stroke::new(ring.spread), ring.color).draw();
     }

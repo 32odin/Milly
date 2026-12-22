@@ -156,4 +156,28 @@
     --q-space-80: var(--q-unit-80);
     --q-space-88: var(--q-unit-88);
     --q-space-96: var(--q-unit-96);
+
+    /* Named calm themes (Paper / Dusk). Same values in light and dark. */
+    --q-calm-paper-canvas: #f7f3eb;
+    --q-calm-paper-surface: #efe9df;
+    --q-calm-paper-raised: #ebe3d6;
+    --q-calm-paper-sidebar: #f0eadf;
+    --q-calm-paper-tabs: #ede6da;
+    --q-calm-paper-dialog: #faf6ef;
+    --q-calm-paper-block: #f2ece2;
+    --q-calm-paper-panel: #f4eee5;
+    --q-calm-paper-code: #eae2d4;
+    --q-calm-paper-settings: #f1ebe1;
+    --q-calm-paper-border: #d8cebd;
+    --q-calm-dusk-canvas: #15201d;
+    --q-calm-dusk-surface: #1d2b27;
+    --q-calm-dusk-raised: #24342f;
+    --q-calm-dusk-sidebar: #192521;
+    --q-calm-dusk-tabs: #1d2b27;
+    --q-calm-dusk-dialog: #22322d;
+    --q-calm-dusk-block: #21302b;
+    --q-calm-dusk-panel: #192521;
+    --q-calm-dusk-code: #202e2a;
+    --q-calm-dusk-settings: #23332e;
+    --q-calm-dusk-border: #344a43;
 }

@@ -26,6 +26,17 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Matte surfaces and colour-token slice (22.12.2026):** floating chrome
+  (menus, dialogs, capsule, dictation) paints through shared matte tokens
+  (`--q-matte-opacity` 90%, `--q-menu-bg`, `--q-dialog-bg`, `--q-capsule-bg`,
+  `--q-dictation-bg`); high contrast makes these surfaces opaque. Calm themes
+  (`Paper`/`Dusk`) moved from Rust string literals into `--q-calm-*` tokens,
+  picker/plugin-view/reader/graph/button/player colours use tokens, and the
+  new `ui::lint::colours_and_alphas_come_from_tokens` guard blocks raw colour
+  and alpha literals outside the documented art/diagram/snapshot whitelist.
+  Tests: `ui::lint` 5, `ui::theme` 14, `vault_theme` 7, `ui::menu` 13,
+  `ui::dialog` 4, `ui::settings::controls` 11, `ui::widgets` 27,
+  `ui::plugin_view` 10, `app::tests::dialogs::appearance` 17.
 - **Reopen closed tab UI slice (22.12.2026):** `Ctrl/Cmd+Shift+T`
   (`ReopenTab`) reopens the last closed non-empty tab (up to 20, LIFO). It
   restores notes, graphs, daily feed tabs, plugin tabs and books, replaces an

@@ -239,7 +239,10 @@
   --q-dialog-padding: var(--q-space-12);
   --q-dialog-gap: var(--q-space-8);
   --q-dialog-radius: var(--q-rounded-2xl);
-  --q-dialog-bg: var(--q-bg-canvas);
+  /* Matte floating surfaces: tinted translucent layers shared by menus, dialogs and capsules. */
+  --q-matte-opacity: var(--q-opacity-90);
+  --q-dialog-bg: color-mix(in srgb, var(--q-bg-canvas) calc(var(--q-matte-opacity) * 100%), transparent);
+  --q-menu-bg: color-mix(in srgb, var(--q-bg-canvas) calc(var(--q-matte-opacity) * 100%), transparent);
   --q-dialog-overlay-bg: var(--q-bg-overlay-subtle);
   --q-dialog-border: var(--q-border-subtle);
   --q-dialog-shadow: var(--q-elevation-float);
@@ -253,6 +256,11 @@
   --q-tooltip-padding-x: var(--q-space-8);
   --q-tooltip-padding-y: var(--q-space-4);
   --q-tooltip-max-width: 20rem;
+  --q-color-picker-knob-ring: var(--q-bg-static-white);
+  --q-color-picker-knob-outline: var(--q-black-alpha-30);
+  --q-color-picker-swatch-border: var(--q-black-alpha-12);
+  --q-color-picker-field-light: var(--q-bg-static-white);
+  --q-color-picker-field-dark: var(--q-black-alpha-main);
   --q-video-controls-height: var(--q-size-40);
   --q-video-controls-padding: var(--q-space-12);
   --q-video-controls-gap: var(--q-space-12);
@@ -269,6 +277,8 @@
   --q-video-flash-icon-size: var(--q-size-24);
   --q-video-flash-scale: 1.5;
   --q-viewer-bg: var(--q-black-alpha-main);
+  --q-plugin-view-backdrop: color-mix(in srgb, var(--q-viewer-bg) 90%, transparent);
+  --q-plugin-view-border: color-mix(in srgb, var(--q-text-secondary) 20%, transparent);
   --q-menu-divider: var(--q-icon-quiet);
   --q-menu-min-width: 8rem;
   --q-menu-list-max-height: 16rem;
@@ -282,7 +292,7 @@
   --q-suggest-max-height: calc(var(--q-suggest-row-height) * 6 + var(--q-gap-xs) * 2);
   --q-highlight-menu-max-height: calc(var(--q-suggest-row-height) * 7 + var(--q-padding-2xs) * 2 + var(--q-gap-xs) * 6);
 
-  --q-dictation-bg: var(--q-bg-surface-raised);
+  --q-dictation-bg: color-mix(in srgb, var(--q-bg-surface-raised) calc(var(--q-matte-opacity) * 100%), transparent);
   --q-dictation-shadow:
     0 8px 24px -4px var(--q-shadow-lg),
     0 1px 3px var(--q-shadow-lg);
@@ -312,7 +322,7 @@
   --q-dictation-key-font-size: 0.6875rem;
   --q-dictation-key-line-height: var(--q-size-16);
 
-  --q-capsule-bg: var(--q-bg-surface-raised);
+  --q-capsule-bg: color-mix(in srgb, var(--q-bg-surface-raised) calc(var(--q-matte-opacity) * 100%), transparent);
   --q-capsule-shadow: 0 2px 6px var(--q-shadow-md);
   --q-capsule-inset: var(--q-space-12);
   --q-capsule-padding-x: var(--q-space-4);
@@ -461,7 +471,8 @@
   --q-highlight-blue: var(--q-blue-400);
   --q-highlight-green: var(--q-green-400);
   --q-highlight-purple: var(--q-purple-400);
-  --q-dialog-bg: var(--q-gray-750);
+  --q-dialog-bg: color-mix(in srgb, var(--q-gray-750) calc(var(--q-matte-opacity) * 100%), transparent);
+  --q-menu-bg: color-mix(in srgb, var(--q-gray-750) calc(var(--q-matte-opacity) * 100%), transparent);
   --q-dialog-border: var(--q-border-default);
   --q-dialog-overlay-bg: var(--q-bg-overlay);
   --q-graph-status-bg: var(--q-gray-900);

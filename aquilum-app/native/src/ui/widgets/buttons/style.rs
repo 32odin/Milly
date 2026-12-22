@@ -101,6 +101,7 @@ pub fn paint_danger<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape: 
 }
 
 fn paint_solid_action<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape: RoundedRect, hovered: bool, shadow: &[Shadow], fill_color: Color, edge_color: Color) {
+    let t = theme::current();
     let (bounds, radii, edge) = (shape.rect(), shape.radii(), size::BUTTON_HIGHLIGHT_WIDTH);
     let inset = |by: f64| RoundedRect::from_rect(bounds.inset(-by), (
         (radii.top_left - by).max(0.0), (radii.top_right - by).max(0.0),
@@ -114,7 +115,8 @@ fn paint_solid_action<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape
     } else {
         (number::BUTTON_SHINE_FILL_DEFAULT, number::BUTTON_SHINE_RING_DEFAULT, Mix::Normal)
     };
-    let shine = |alpha: f64| Gradient::new_linear((bounds.x0, bounds.y0), (bounds.x0, bounds.y1)).with_stops([Color::WHITE.multiply_alpha(alpha as f32), Color::WHITE.multiply_alpha(0.0)]);
+    let clear = number::OPACITY_0 as f32;
+    let shine = |alpha: f64| Gradient::new_linear((bounds.x0, bounds.y0), (bounds.x0, bounds.y1)).with_stops([t.bg_static_white.multiply_alpha(alpha as f32), t.bg_static_white.multiply_alpha(clear)]);
     let group = GroupRef::new().with_composite(Composite::new(BlendMode::new(mix, Compose::SrcOver), 1.0));
     painter.with_group(group, |painter| painter.fill(inset(edge * 2.0), &shine(fill)).draw());
     painter.stroke(&inset(edge * 1.5), &Stroke::new(edge), &shine(ring)).draw();

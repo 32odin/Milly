@@ -10,6 +10,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Matte surfaces and colour-token slice (22.12.2026): floating chrome
+  (menus, dialogs, capsule, dictation) now paints through shared matte tokens
+  (`--q-matte-opacity` 90%, `--q-menu-bg`, `--q-dialog-bg`, `--q-capsule-bg`,
+  `--q-dictation-bg`); calm (`Paper`/`Dusk`) palettes moved into
+  `semantic.tokens` as `--q-calm-*` tokens, picker and plugin-view colours
+  gained component tokens, and custom/calm themes keep the matte alpha via
+  `number::MATTE_OPACITY`. High contrast switches floating surfaces and the
+  plugin-view backdrop to opaque solids. New `ui::lint` guard
+  `colours_and_alphas_come_from_tokens` forbids raw colour/alpha literals
+  outside art/diagram/snapshot whitelists. Tests: `ui::lint` 5, `ui::theme`
+  14, `vault_theme` 7, `ui::menu` 13, `ui::dialog` 4,
+  `ui::settings::controls` 11, `ui::plugin_view` 10, `ui::widgets` 27,
+  `app::tests::dialogs::appearance` 17. Docs: `docs/DESIGN.md`.
 - Milly 0.6.0 Beta released 22.12.2026:
   https://github.com/32odin/Milly/releases/tag/v0.6.0 (tag at `c51ade2a`,
   latest, 30 assets). Versions are `0.6.0` in

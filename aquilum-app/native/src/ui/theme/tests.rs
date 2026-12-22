@@ -171,7 +171,12 @@ fn calm_themes_tint_surfaces_keep_contrast_and_recolour_the_accent() {
         assert_ne!(calm.bg_canvas, base.bg_canvas, "{setting} has its own canvas");
         assert_eq!(calm.editor_bg, calm.bg_canvas);
         assert_eq!(calm.graph_backdrop, calm.editor_bg);
-        assert_eq!(calm.dialog_bg, calm.dialog_bg);
+        let matte = tokens::number::MATTE_OPACITY as f32;
+        assert!((calm.dialog_bg.components[3] - matte).abs() < 0.01, "{setting} dialog stays matte translucent");
+        assert!((calm.menu_bg.components[3] - matte).abs() < 0.01, "{setting} menu stays matte translucent");
+        assert!((calm.capsule_bg.components[3] - matte).abs() < 0.01, "{setting} capsule stays matte translucent");
+        assert_ne!(calm.dialog_bg, base.dialog_bg, "{setting} dialog follows the calm canvas");
+        assert_eq!(calm.capsule_bg, calm.dictation_bg);
         assert_eq!(calm.border_solid, calm.editor_table_border);
         assert!(contrast(calm.text_primary, calm.bg_canvas) >= 4.5, "{setting} primary text contrast");
         assert!(contrast(calm.editor_text, calm.editor_bg) >= 4.5, "{setting} editor text contrast");
@@ -180,6 +185,40 @@ fn calm_themes_tint_surfaces_keep_contrast_and_recolour_the_accent() {
         assert!(accent[0] > accent[2], "{setting} recolours the accent");
         apply_setting_with_contrast(setting, !dark, "#1471eb", "high");
         assert_eq!(current().bg_canvas, calm.bg_canvas, "{setting} high contrast keeps the calm canvas");
+    }
+    apply_setting_with_contrast(if before { "dark" } else { "light" }, before, "#1471eb", "standard");
+}
+
+#[test]
+fn floating_surfaces_are_matte_and_turn_opaque_in_high_contrast() {
+    use super::{apply_setting_with_contrast, current, test_lock};
+    let _lock = test_lock();
+    let before = super::is_dark();
+    let matte = tokens::number::MATTE_OPACITY as f32;
+    for dark in [false, true] {
+        let setting = if dark { "dark" } else { "light" };
+        apply_setting_with_contrast(setting, dark, "#1471eb", "standard");
+        let t = current();
+        for (name, color) in [
+            ("dialog", t.dialog_bg),
+            ("menu", t.menu_bg),
+            ("capsule", t.capsule_bg),
+            ("dictation", t.dictation_bg),
+            ("plugin view backdrop", t.plugin_view_backdrop),
+        ] {
+            assert!((color.components[3] - if name == "plugin view backdrop" { 0.9 } else { matte }).abs() < 0.01, "{setting} {name} is matte translucent: {}", color.components[3]);
+        }
+        apply_setting_with_contrast(setting, dark, "#1471eb", "high");
+        let high = current();
+        for (name, color) in [
+            ("dialog", high.dialog_bg),
+            ("menu", high.menu_bg),
+            ("capsule", high.capsule_bg),
+            ("dictation", high.dictation_bg),
+            ("plugin view backdrop", high.plugin_view_backdrop),
+        ] {
+            assert_eq!(color.components[3], 1.0, "{setting} {name} is opaque in high contrast");
+        }
     }
     apply_setting_with_contrast(if before { "dark" } else { "light" }, before, "#1471eb", "standard");
 }

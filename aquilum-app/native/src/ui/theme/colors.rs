@@ -10,7 +10,7 @@ use masonry::widgets::{Flex, ScrollBar};
 use aquilum_core::recent::Recent;
 
 use super::Contrast;
-use crate::ui::tokens::{self, Theme};
+use crate::ui::tokens::{self, Theme, number};
 
 static CURRENT: RwLock<Option<Arc<Theme>>> = RwLock::new(None);
 static DARK: AtomicBool = AtomicBool::new(false);
@@ -199,36 +199,54 @@ fn resolved(dark: bool, rgb: [u8; 3], contrast: Contrast, calm: Option<Calm>) ->
     Arc::new(custom)
 }
 
-fn calm_color(hex: &str) -> Color {
-    let [r, g, b] = parse_hex(hex).expect("valid calm theme colour");
-    Color::from_rgba8(r, g, b, 255)
-}
-
 fn apply_calm(theme: &mut Theme, calm: Calm) {
+    let p = tokens::LIGHT;
     let (canvas, surface, raised, sidebar, tabs, dialog, block, panel, code, settings, border) = match calm {
         Calm::Paper => (
-            "#f7f3eb", "#efe9df", "#ebe3d6", "#f0eadf", "#ede6da", "#faf6ef", "#f2ece2", "#f4eee5", "#eae2d4", "#f1ebe1", "#d8cebd",
+            p.calm_paper_canvas,
+            p.calm_paper_surface,
+            p.calm_paper_raised,
+            p.calm_paper_sidebar,
+            p.calm_paper_tabs,
+            p.calm_paper_dialog,
+            p.calm_paper_block,
+            p.calm_paper_panel,
+            p.calm_paper_code,
+            p.calm_paper_settings,
+            p.calm_paper_border,
         ),
         Calm::Dusk => (
-            "#15201d", "#1d2b27", "#24342f", "#192521", "#1d2b27", "#22322d", "#21302b", "#192521", "#202e2a", "#23332e", "#344a43",
+            p.calm_dusk_canvas,
+            p.calm_dusk_surface,
+            p.calm_dusk_raised,
+            p.calm_dusk_sidebar,
+            p.calm_dusk_tabs,
+            p.calm_dusk_dialog,
+            p.calm_dusk_block,
+            p.calm_dusk_panel,
+            p.calm_dusk_code,
+            p.calm_dusk_settings,
+            p.calm_dusk_border,
         ),
     };
-    let canvas = calm_color(canvas);
+    let matte = |color: Color| color.multiply_alpha(number::MATTE_OPACITY as f32);
     theme.bg_canvas = canvas;
-    theme.bg_surface = calm_color(surface);
-    theme.bg_surface_raised = calm_color(raised);
+    theme.bg_surface = surface;
+    theme.bg_surface_raised = raised;
     theme.bg_sunken = theme.bg_surface;
     theme.editor_bg = canvas;
     theme.graph_backdrop = canvas;
-    theme.sidebar_bg = calm_color(sidebar);
-    theme.tabs_bg = calm_color(tabs);
+    theme.sidebar_bg = sidebar;
+    theme.tabs_bg = tabs;
     theme.tab_bg_active = canvas;
-    theme.dialog_bg = calm_color(dialog);
-    theme.block_bg = calm_color(block);
-    theme.panel_bg = calm_color(panel);
-    theme.graph_settings_bg = calm_color(settings);
-    theme.editor_code_bg = calm_color(code);
-    let border = calm_color(border);
+    theme.dialog_bg = matte(dialog);
+    theme.menu_bg = theme.dialog_bg;
+    theme.capsule_bg = matte(raised);
+    theme.dictation_bg = theme.capsule_bg;
+    theme.block_bg = block;
+    theme.panel_bg = panel;
+    theme.graph_settings_bg = settings;
+    theme.editor_code_bg = code;
     theme.border_solid = border;
     theme.editor_table_border = border;
 }
@@ -259,6 +277,12 @@ fn apply_high_contrast(theme: &mut Theme, dark: bool) {
     theme.dialog_border = palette.contrast_border_default;
     theme.workspace_row_border = palette.contrast_border_default;
     theme.block_border = palette.contrast_border_default;
+    // Reduced-transparency contract: high contrast uses solid floating surfaces.
+    theme.dialog_bg = palette.bg_canvas;
+    theme.menu_bg = palette.bg_canvas;
+    theme.capsule_bg = palette.bg_surface_raised;
+    theme.dictation_bg = palette.bg_surface_raised;
+    theme.plugin_view_backdrop = palette.viewer_bg;
 }
 
 /// Apply a vault theme: start from the light/dark base + accent, then let the

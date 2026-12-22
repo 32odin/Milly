@@ -420,14 +420,14 @@ impl Widget for PluginView {
             });
             return;
         }
-        painter.fill(room, theme.viewer_bg.with_alpha(0.9)).draw();
+        painter.fill(room, theme.plugin_view_backdrop).draw();
         let (card, at) = self.card();
         painter.fill(card, theme.editor_bg).draw();
         painter
             .stroke(
                 card,
                 &Stroke::new(1.0),
-                theme.text_secondary.with_alpha(0.2),
+                theme.plugin_view_border,
             )
             .draw();
         let draws = &self.draws;

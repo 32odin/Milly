@@ -32,6 +32,22 @@ widgets.
   in `ui/lint.rs` (diagram engines, brand art, colour-picker math, media
   overlays, a few custom-painted editor/table details). `ui::lint` tests must
   stay green; do not widen the whitelist for new code.
+- **Colour literals have their own guard.** `ui::lint::colours_and_alphas_come_from_tokens`
+  rejects `Color::WHITE`/`Color::BLACK`, numeric `Color::from_rgb*`, literal
+  `with_alpha`/`multiply_alpha` arguments and quoted `#rrggbb`/`#rrggbbaa`
+  values outside diagram/editor paint modules, generated book art, brand logos
+  and snapshot fixtures. Named calm theme palettes live in `semantic.tokens`
+  (`--q-calm-paper-*`, `--q-calm-dusk-*`), picker chrome in
+  `--q-color-picker-*`, plugin-view overlays in `--q-plugin-view-*`; screens
+  never hard-code a colour.
+- **Matte floating surfaces.** Menus, dialogs, the compact editor capsule and
+  dictation use the shared matte layer: `--q-matte-opacity` (90%) mixed over
+  the surface colour in `--q-dialog-bg`, `--q-menu-bg`, `--q-capsule-bg` and
+  `--q-dictation-bg`. Menus paint `menu_bg`, dialogs `dialog_bg`; calm and
+  custom vault themes keep the same alpha through `number::MATTE_OPACITY`.
+  The high-contrast profile and reduced-transparency contract switch these
+  surfaces back to solid colours (including `plugin_view_backdrop`). The editor
+  canvas, sidebars and content panels stay opaque.
 - **Legacy aliases:** use `size::RADIUS_*`, never `size::ROUNDED_*`
   (the lint fails on it).
 - **Borders/rings:** use `style::inside_border(rect, radius)` and

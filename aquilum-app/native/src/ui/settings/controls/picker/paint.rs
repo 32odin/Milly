@@ -4,9 +4,10 @@ use super::color::color;
 use super::*;
 
 fn knob(painter: &mut Painter<'_>, at: Point, fill: Color) {
+    let t = theme::current();
     painter.fill(Circle::new(at, KNOB), fill).draw();
-    painter.stroke(&Circle::new(at, KNOB), &Stroke::new(2.0), Color::WHITE).draw();
-    painter.stroke(&Circle::new(at, KNOB + 1.0), &Stroke::new(1.0), Color::BLACK.with_alpha(0.25)).draw();
+    painter.stroke(&Circle::new(at, KNOB), &Stroke::new(size::BORDER_2), t.color_picker_knob_ring).draw();
+    painter.stroke(&Circle::new(at, KNOB + size::BORDER_1), &Stroke::new(size::BORDER_1), t.color_picker_knob_outline).draw();
 }
 
 impl ColorPicker {
@@ -15,7 +16,7 @@ impl ColorPicker {
         let bounds = ctx.content_box();
         let card = RoundedRect::from_rect(bounds, size::RADIUS_XL);
         box_shadow(painter, card, t.elevation_float);
-        painter.fill(card, t.dialog_bg).draw();
+        painter.fill(card, t.menu_bg).draw();
         box_shadow(painter, card, t.shadow_ring);
 
         let current = self.hex();
@@ -23,20 +24,21 @@ impl ColorPicker {
             let swatch = presets::swatch(bounds, index);
             let circle = Circle::new(swatch.center(), swatch.width() / 2.0);
             painter.fill(circle, preset).draw();
-            painter.stroke(&circle, &Stroke::new(1.0), Color::BLACK.with_alpha(0.12)).draw();
+            painter.stroke(&circle, &Stroke::new(size::BORDER_1), t.color_picker_swatch_border).draw();
             if presets::hex(preset) == current {
-                painter.stroke(&Circle::new(swatch.center(), swatch.width() / 2.0 + 3.0), &Stroke::new(2.0), preset).draw();
+                painter.stroke(&Circle::new(swatch.center(), swatch.width() / 2.0 + 3.0), &Stroke::new(size::BORDER_2), preset).draw();
             }
         }
 
         let field = Self::field(bounds);
         let shape = RoundedRect::from_rect(field, size::RADIUS_MD);
         painter.fill(shape, color(self.hue, 1.0, 1.0)).draw();
+        let clear = number::OPACITY_0 as f32;
         let across = Gradient::new_linear((field.x0, field.y0), (field.x1, field.y0))
-            .with_stops([ColorStop::from((0.0, Color::WHITE)), ColorStop::from((1.0, Color::WHITE.with_alpha(0.0)))]);
+            .with_stops([ColorStop::from((0.0, t.color_picker_field_light)), ColorStop::from((1.0, t.color_picker_field_light.multiply_alpha(clear)))]);
         painter.fill(shape, &across).draw();
         let down = Gradient::new_linear((field.x0, field.y0), (field.x0, field.y1))
-            .with_stops([ColorStop::from((0.0, Color::BLACK.with_alpha(0.0))), ColorStop::from((1.0, Color::BLACK))]);
+            .with_stops([ColorStop::from((0.0, t.color_picker_field_dark.multiply_alpha(clear))), ColorStop::from((1.0, t.color_picker_field_dark))]);
         painter.fill(shape, &down).draw();
         ring(painter, shape, t.border_default);
         let at = Point::new(field.x0 + field.width() * self.saturation, field.y0 + field.height() * (1.0 - self.value));

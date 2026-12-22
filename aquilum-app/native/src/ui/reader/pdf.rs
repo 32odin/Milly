@@ -98,8 +98,9 @@ impl ReaderView {
         let body = self.body;
         let offset = body.origin().to_vec2();
         let page = pdf.page_rect() + offset;
+        let tm = theme::current();
         painter.with_fill_clip(body, |painter| {
-            painter.fill(page, masonry::peniko::Color::WHITE).draw();
+            painter.fill(page, tm.bg_static_white).draw();
             if let Some((image, transform)) = pdf.image() {
                 painter.with_fill_clip(page, |painter| painter.draw_image(image, Affine::translate(offset) * transform));
             }
@@ -110,7 +111,6 @@ impl ReaderView {
             let layout = self.preview_line.layout(ctx, &message, (body.width() - size::SPACE_32).max(1.0), Style::ui(line));
             render_text(painter, Affine::translate((body.x0 + size::SPACE_16, body.y0 + size::SPACE_16)), layout, &[theme::current().text_secondary.into()], true);
         }
-        let tm = theme::current();
         let shape = RoundedRect::from_rect(self.pdf_bar, size::RADIUS_XL);
         painter.fill(shape, tm.bg_surface.multiply_alpha(number::OPACITY_60 as f32)).draw();
     }

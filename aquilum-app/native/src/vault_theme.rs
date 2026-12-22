@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use masonry::peniko::Color;
 
 use crate::ui::theme;
-use crate::ui::tokens::{self, Theme};
+use crate::ui::tokens::{self, Theme, number};
 
 pub use milly_theme::{Colors, ThemeBases, ThemeMode, VaultTheme, FILE};
 
@@ -220,14 +220,16 @@ fn derive_colors(theme: &mut Theme) {
     theme.panel_bg = surface;
     theme.graph_settings_bg = surface;
     theme.graph_status_bg = surface;
-    theme.dialog_bg = canvas;
+    let matte = |color: Color| color.multiply_alpha(number::MATTE_OPACITY as f32);
+    theme.dialog_bg = matte(canvas);
+    theme.menu_bg = theme.dialog_bg;
     theme.tab_bg_active = editor_bg;
     theme.tab_bg_hover = hover;
     theme.graph_backdrop = editor_bg;
     theme.graph_node_rim = canvas;
     theme.graph_label_halo = canvas;
-    theme.capsule_bg = surface;
-    theme.dictation_bg = surface;
+    theme.capsule_bg = matte(surface);
+    theme.dictation_bg = theme.capsule_bg;
     theme.editor_code_bg = subtle;
     theme.editor_table_header_bg = subtle;
     theme.editor_table_add_bg = surface;
@@ -381,6 +383,10 @@ mod tests {
             ("bg_accent", t.bg_accent, [0xaf, 0x3a, 0x03]),
         ] {
             assert_eq!(&actual.to_rgba8().to_u8_array()[..3], &expected, "{name} kept the built-in palette");
+        }
+        let matte = crate::ui::tokens::number::MATTE_OPACITY as f32;
+        for (name, color) in [("capsule_bg", t.capsule_bg), ("dictation_bg", t.dictation_bg), ("dialog_bg", t.dialog_bg), ("menu_bg", t.menu_bg)] {
+            assert!((color.components[3] - matte).abs() < 0.01, "{name} stays matte translucent in custom themes: {}", color.components[3]);
         }
         theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
     }

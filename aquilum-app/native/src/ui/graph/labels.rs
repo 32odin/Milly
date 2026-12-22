@@ -42,7 +42,7 @@ fn rasterize(labels: &[(&Label, usize)], scale: f64) -> Vec<(usize, Sprite)> {
         let mut y = 0.0;
         for ((label, _), (_, h)) in labels.iter().zip(&boxes) {
             let at = Affine::translate((pad as f64, y + pad as f64)) * Affine::scale(scale);
-            render_text(painter, at, &label.layout, &[Color::WHITE.into()], true);
+            render_text(painter, at, &label.layout, &[crate::ui::theme::current().bg_static_white.into()], true);
             y += *h as f64;
         }
     }) else {
