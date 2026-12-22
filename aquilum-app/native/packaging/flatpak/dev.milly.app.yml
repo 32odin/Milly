@@ -3,6 +3,9 @@ runtime: org.freedesktop.Platform
 runtime-version: "24.08"
 sdk: org.freedesktop.Sdk
 command: milly
+# flatpak-builder 1.2.2 cannot run appstream-compose inside the 24.08 runtime;
+# the metainfo file is still installed under /app/share/metainfo.
+appstream-compose: false
 finish-args:
   - --share=ipc
   - --socket=fallback-x11
