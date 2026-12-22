@@ -426,7 +426,7 @@ impl Widget for PluginView {
         painter
             .stroke(
                 card,
-                &Stroke::new(1.0),
+                &Stroke::new(size::BORDER_1),
                 theme.plugin_view_border,
             )
             .draw();

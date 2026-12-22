@@ -23,13 +23,6 @@ const ALLOWED: &[&str] = &[
     "ui/book/draw.rs",
     "ui/book/thumb.rs",
     "ui/book/star.rs",
-    "ui/settings/controls/picker/paint.rs",
-    "ui/icons/logos.rs",
-    "ui/scene_paint.rs",
-    "ui/plugin_view.rs",
-    "ui/player/paint.rs",
-    "ui/file_tree/ghost.rs",
-    "ui/titlebar/window.rs",
 ];
 
 const CALLS: &[&str] = &[

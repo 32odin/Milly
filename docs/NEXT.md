@@ -20,6 +20,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `app::tests::keys` 6 (new modal Tab wrap test), `ui::settings::controls` 15
   (new segmented accessibility test), `app::tests::dialogs` 56, `ui::dialog`
   6.
+- Lint whitelist tightened (23.12.2026): removed `ui/plugin_view.rs`,
+  `ui/scene_paint.rs`, `ui/player/paint.rs`, `ui/file_tree/ghost.rs`,
+  `ui/titlebar/window.rs`, `ui/settings/controls/picker/paint.rs` and
+  `ui/icons/logos.rs` from the numeric-paint whitelist after replacing the
+  last literal plugin-view card stroke with `size::BORDER_1`; `ui::lint` 5
+  and `ui::plugin_view` 10 green.
 - Editor leading default fix (22.12.2026): `EditorSettings::default().line_height`
   was still `1.8` and overrode the `1.65` editor token when the app applied its
   profile. The default is now `1.65`, with a core default test and a theme test

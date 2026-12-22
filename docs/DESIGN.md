@@ -29,9 +29,11 @@ widgets.
   (`bg_*`, `text_*`, `icon_*`, `border_*`, `shadow_*`, component tokens).
   Raw numeric `Length::px`, `Stroke::new`, `multiply_alpha`/`with_alpha` on
   literals and literal `Color::from_rgb*` are forbidden outside the whitelist
-  in `ui/lint.rs` (diagram engines, brand art, colour-picker math, media
-  overlays, a few custom-painted editor/table details). `ui::lint` tests must
-  stay green; do not widen the whitelist for new code.
+  in `ui/lint.rs` (diagram engines, book art, media overlays and a few
+  custom-painted editor/table details). General UI modules — plugin view,
+  scene paint, player paint, file-tree ghost, window chrome, colour-picker
+  paint and brand logos — stay inside the lint. `ui::lint` tests must stay
+  green; do not widen the whitelist for new code.
 - **Colour literals have their own guard.** `ui::lint::colours_and_alphas_come_from_tokens`
   rejects `Color::WHITE`/`Color::BLACK`, numeric `Color::from_rgb*`, literal
   `with_alpha`/`multiply_alpha` arguments and quoted `#rrggbb`/`#rrggbbaa`
