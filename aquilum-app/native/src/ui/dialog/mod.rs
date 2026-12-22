@@ -87,7 +87,7 @@ pub fn window_body_padding() -> masonry::properties::Padding {
     masonry::properties::Padding {
         left: Length::px(size::SPACE_24),
         right: Length::px(size::SPACE_24),
-        top: Length::px(size::SPACE_12),
+        top: Length::px(size::SPACE_16),
         bottom: Length::px(size::SPACE_24),
     }
 }

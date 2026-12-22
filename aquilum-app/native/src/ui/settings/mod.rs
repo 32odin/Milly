@@ -327,7 +327,7 @@ pub fn content(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidge
     let crumbs = schema::breadcrumbs(section, ctx);
     let intro = schema::intro(section, config, ctx);
     let tabs = tabs(section, ctx);
-    let top = if intro.is_some() || !crumbs.is_empty() || !tabs.is_empty() { size::GAP_XL } else { 0.0 };
+    let top = if intro.is_some() || !crumbs.is_empty() || !tabs.is_empty() { size::SPACE_16 } else { 0.0 };
     if !crumbs.is_empty() {
         column = column.with_fixed(breadcrumb_widget(crumbs, &mut bindings));
     }
@@ -342,9 +342,9 @@ pub fn content(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidge
     }
     let column = NewWidget::new(column).with_props(PropertySet::new().with(Padding {
         top: Length::px(top),
-        bottom: Length::px(size::GAP_XL),
-        left: Length::px(size::GAP_XL),
-        right: Length::px(size::GAP_XL),
+        bottom: Length::px(size::SPACE_24),
+        left: Length::px(size::SPACE_24),
+        right: Length::px(size::SPACE_24),
     }));
     (column, bindings)
 }

@@ -69,7 +69,7 @@ pub(super) fn intro_widget(intro: SectionIntro, bindings: &mut HashMap<WidgetId,
         .with_props(
             PropertySet::new()
                 .with(Gap::new(Length::px(size::GAP_LG)))
-                .with(Padding::all(Length::px(size::GAP_XL)))
+                .with(Padding::all(Length::px(size::SPACE_20)))
                 .with(CornerRadius { radius: Length::px(size::RADIUS_2XL) }),
         )
 }
@@ -90,16 +90,16 @@ pub(crate) fn block_widget(block: Block, bindings: &mut HashMap<WidgetId, Bindin
     let card = NewWidget::new(rows_column(block.rows, bindings)).with_class(style::CARD).with_props(
         PropertySet::new()
             .with(CornerRadius { radius: Length::px(size::RADIUS_2XL) })
-            .with(Padding { top: Length::ZERO, bottom: Length::ZERO, left: Length::px(size::GAP_XL), right: Length::px(size::GAP_XL) }),
+            .with(Padding { top: Length::ZERO, bottom: Length::ZERO, left: Length::px(size::SPACE_20), right: Length::px(size::SPACE_20) }),
     );
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     if !block.title.trim().is_empty() {
-        let title = NewWidget::new(Flex::row().with(NewWidget::new(text::heading(&block.title).selectable()), 1.0))
+        let title = NewWidget::new(Flex::row().with(NewWidget::new(text::section(&block.title).selectable()), 1.0))
             .with_props(PropertySet::new().with(Padding {
-                top: Length::px(size::GAP_XL),
-                bottom: Length::px(size::GAP_LG),
-                left: Length::px(size::GAP_LG),
-                right: Length::px(size::GAP_LG),
+                top: Length::px(size::SPACE_16),
+                bottom: Length::px(size::SPACE_12),
+                left: Length::px(size::SPACE_20),
+                right: Length::px(size::SPACE_20),
             }));
         column = column.with_fixed(title);
     }
@@ -138,7 +138,7 @@ fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<
     if let Control::Status { text: line, tone } = &row.control {
         text = text.with_fixed(status(line, *tone));
     }
-    let text = NewWidget::new(text).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_SM))));
+    let text = NewWidget::new(text).with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_MD))));
     let text = match (row.icon, row.logo) {
         (Some(icon), _) => NewWidget::new(
             Flex::row()
@@ -177,7 +177,7 @@ fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<
     };
     let line = line.with_props(PropertySet::new().with(Padding {
         top: Length::px(size::GAP_XL),
-        bottom: Length::px(size::GAP_LG),
+        bottom: Length::px(size::GAP_XL),
         left: Length::ZERO,
         right: Length::ZERO,
     }));

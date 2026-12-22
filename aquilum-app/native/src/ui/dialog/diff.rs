@@ -15,7 +15,7 @@ use crate::i18n::{t, t_with};
 use crate::ui::scroll::ScrollArea;
 use crate::ui::settings::controls::{Changed, Switch};
 use crate::ui::text::TextRole;
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{Chip, ChipTone, Font, Label, Leading, Rule, TextButton, Variant};
 use aquilum_core::mcp::{McpConfirmationRequest, McpDiffFragment, McpFileChangeKind, McpFileDiff};
 
@@ -182,7 +182,7 @@ fn file_header(file: &McpFileDiff) -> NewWidget<Flex> {
         McpFileChangeKind::Created => (t("settings.mcp.diffCreated"), ChipTone::Success),
         McpFileChangeKind::Deleted => (t("settings.mcp.diffDeleted"), ChipTone::Danger),
     };
-    let path = NewWidget::new(Label::role(&file.path, TextRole::Title).nowrap());
+    let path = NewWidget::new(Label::role(&file.path, TextRole::Label).weight(number::FONT_WEIGHT_UI_STRONG as f32).nowrap());
     let chip = Chip::badge(&label, tone);
     NewWidget::new(
         Flex::row()

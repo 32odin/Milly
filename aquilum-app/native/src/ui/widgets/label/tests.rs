@@ -119,7 +119,8 @@ fn text_roles_define_the_typography_levels_and_follow_the_ui_font_size() {
     set(14.0);
     let t = crate::ui::theme::current();
     let cases = [
-        (TextRole::Title, 14.0, 600.0, 17.0, t.text_primary),
+        (TextRole::Title, 16.0, 600.0, 19.0, t.text_primary),
+        (TextRole::Section, 12.0, 600.0, 17.0, t.text_secondary),
         (TextRole::Label, 14.0, 400.0, 19.0, t.text_primary),
         (TextRole::Description, 14.0, 400.0, 21.0, t.text_muted),
         (TextRole::Error, 14.0, 400.0, 21.0, t.text_danger),
@@ -133,14 +134,18 @@ fn text_roles_define_the_typography_levels_and_follow_the_ui_font_size() {
     }
     let heading = crate::ui::text::heading("Heading");
     let (_, style) = heading.style();
-    assert_eq!((style.size, style.weight), (14.0, 600.0));
+    assert_eq!((style.size, style.weight), (16.0, 600.0));
     assert_eq!(heading.text(), "Heading");
+    let section = crate::ui::text::section("Section");
+    let (_, style) = section.style();
+    assert_eq!((style.size, style.weight), (12.0, 600.0));
 
     set(32.0);
     let (_, title) = Label::role("Title", TextRole::Title).style();
+    let (_, section) = Label::role("Section", TextRole::Section).style();
     let (_, description) = Label::role("Description", TextRole::Description).style();
     let (_, caption) = Label::role("Caption", TextRole::Caption).style();
-    assert_eq!((title.line_height, description.line_height, caption.line_height), (38.0, 48.0, 37.0));
+    assert_eq!((title.line_height, section.line_height, description.line_height, caption.line_height), (44.0, 37.0, 48.0, 37.0));
     assert_eq!(text::Style::ui(20.0).line_height, 38.0);
     assert_eq!(crate::ui::widgets::ControlSize::S.text().size, 32.0);
     assert_eq!(crate::ui::widgets::ControlSize::S.height(), 50.0);

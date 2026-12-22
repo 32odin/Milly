@@ -338,13 +338,23 @@ widgets.
   Templates) stay headerless (search box + footer hints) but keep an accessible
   modal title and a footer close button. `PluginView` closes from its close
   button, the backdrop or Esc, never from clicks inside the card.
-- **Typography:** use the explicit `text::TextRole` levels via
-  `Label::role` / `text::heading`: dialog/section titles semibold primary;
-  row labels primary base; descriptions muted; captions small (12px scale);
-  errors use danger text, never muted or caption styles. Free-standing line
-  heights derive from the configured UI font size; fixed-height controls use
-  token minimums and grow with the font size instead of clipping (12–32).
-  Editor markdown headings use `EDITOR_HEADING_*_SIZE` component tokens.
+- **Typography:** use the explicit `text::TextRole` levels via `Label::role` /
+  `text::heading` / `text::section`: **Title** is 16px semibold primary for
+  dialog and screen titles; **Section** is 12px semibold secondary for block
+  and side-panel headings (`text::section`); row labels are base (14px)
+  primary; descriptions are muted; captions are small (12px scale); errors use
+  danger text, never muted or caption styles. All roles scale with the
+  configured UI font size (`Scale::Large`/`Base`/`Small`); free-standing line
+  heights derive from it, and fixed-height controls use token minimums and
+  grow instead of clipping (12–32). Editor markdown headings use
+  `EDITOR_HEADING_*_SIZE` component tokens.
+- **Air in dialogs and settings:** dialog header/footer padding is 16px with a
+  12px gap (`--q-dialog-padding`/`--q-dialog-gap`) and window bodies keep 24px
+  side/bottom margins; Settings pages use 24px outer padding, cards and the
+  intro use 20px inner padding, block titles align with card content, and
+  label/description stacks get a 6px gap. Dense editor panels keep their
+  existing rhythm; whitespace is added around content, never by shrinking
+  controls or touch targets.
 - **Focus and keyboard:** interactive controls are focusable, show the one
   shared `widgets::focus_ring` (`outside_border` + `border_focus_ring`), and
   activate with Enter/Space (`widgets::activates_key`); non-interactive chips

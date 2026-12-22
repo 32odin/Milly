@@ -23,7 +23,7 @@ pub fn section(cloud: Cloud<'_>) -> (NewWidget<dyn Widget>, Vec<(WidgetId, Strin
     }
     let mut column = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
-        .with_fixed(NewWidget::new(text::heading(&t("workspaces.cloud"))));
+        .with_fixed(NewWidget::new(text::section(&t("workspaces.cloud"))));
     match cloud {
         Cloud::Loading => column = column.with_fixed(NewWidget::new(Label::role(&t("workspaces.cloudLoading"), TextRole::Description))),
         Cloud::Failed(reason) => {

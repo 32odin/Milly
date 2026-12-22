@@ -159,6 +159,8 @@ fn mcp_code_scrolls_sideways() {
     assert_eq!(h.section(), Some(Section::Mcp));
     h.scroll((600.0, 400.0), 1.0, (0.0, -2000.0));
     h.settle();
+    h.scroll((600.0, 400.0), 1.0, (0.0, 120.0));
+    h.settle();
     fn find(root: &RenderRoot, id: WidgetId, out: &mut Vec<WidgetId>) {
         let Some(w) = root.get_widget(id) else { return };
         if w.downcast::<Sideways>().is_some() {
@@ -177,8 +179,9 @@ fn mcp_code_scrolls_sideways() {
     assert!(!blocks.is_empty(), "блоков кода нет");
     let offset = |h: &Harness, id| h.root.get_widget(id).unwrap().downcast::<Sideways>().unwrap().inner().offset();
     let visible = blocks.iter().copied().find(|&id| {
-        let r = h.root.get_widget(id).unwrap().ctx().bounding_box();
-        r.y0 > 60.0 && r.y1 < f64::from(H) - 20.0
+        let widget = h.root.get_widget(id).unwrap();
+        let r = widget.ctx().bounding_box();
+        widget.downcast::<Sideways>().unwrap().inner().viewport_ratio() < 1.0 && r.y0 > 60.0 && r.y1 < f64::from(H) - 20.0
     });
     let id = visible.expect("ни один блок кода не виден");
     let rect = h.root.get_widget(id).unwrap().ctx().bounding_box();

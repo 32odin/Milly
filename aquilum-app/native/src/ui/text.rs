@@ -17,6 +17,7 @@ use super::widgets::{Label, Leading, Scale};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextRole {
     Title,
+    Section,
     Label,
     Description,
     Caption,
@@ -27,6 +28,7 @@ impl TextRole {
     pub fn paint(self) -> fn(&Theme) -> Color {
         match self {
             TextRole::Title | TextRole::Label => |t| t.text_primary,
+            TextRole::Section => |t| t.text_secondary,
             TextRole::Description => |t| t.text_muted,
             TextRole::Caption => |t| t.text_tertiary,
             TextRole::Error => |t| t.text_danger,
@@ -35,14 +37,15 @@ impl TextRole {
 
     pub fn weight(self) -> Option<f32> {
         match self {
-            TextRole::Title => Some(number::FONT_WEIGHT_UI_STRONG as f32),
+            TextRole::Title | TextRole::Section => Some(number::FONT_WEIGHT_UI_STRONG as f32),
             _ => None,
         }
     }
 
     pub fn scale(self) -> Scale {
         match self {
-            TextRole::Caption => Scale::Small,
+            TextRole::Title => Scale::Large,
+            TextRole::Section | TextRole::Caption => Scale::Small,
             _ => Scale::Base,
         }
     }
@@ -50,9 +53,8 @@ impl TextRole {
     pub fn leading(self) -> Leading {
         let ratio = match self {
             TextRole::Title => number::FONT_LINE_HEIGHT_TIGHT,
-            TextRole::Label => number::FONT_LINE_HEIGHT_SNUG,
+            TextRole::Label | TextRole::Section | TextRole::Caption => number::FONT_LINE_HEIGHT_SNUG,
             TextRole::Description | TextRole::Error => number::FONT_LINE_HEIGHT_NORMAL,
-            TextRole::Caption => number::FONT_LINE_HEIGHT_SNUG,
         };
         Leading::Times(ratio as f32)
     }
@@ -99,6 +101,10 @@ pub fn caption_style() -> Style {
 
 pub fn small(base: f32) -> f32 {
     (base * 12.0 / 14.0).round()
+}
+
+pub fn large(base: f32) -> f32 {
+    (base * 16.0 / 14.0).round()
 }
 
 #[derive(Default)]
@@ -217,6 +223,10 @@ fn plain(text: &str, paint: super::widgets::Paint, weight: Option<f32>, leading:
 /// One heading primitive for dialog, settings, panel and workspace sections.
 pub fn heading(text: &str) -> Label {
     Label::role(text, TextRole::Title)
+}
+
+pub fn section(text: &str) -> Label {
+    Label::role(text, TextRole::Section)
 }
 
 /// Short heading-level badge label (`H1`..`H6`) used by outline lists.

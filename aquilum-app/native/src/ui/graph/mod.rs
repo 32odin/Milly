@@ -6,7 +6,7 @@ use masonry::core::{BrushIndex, EventCtx, PaintCtx, PointerEvent, PointerScrollE
 use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Point, Rect, RoundedRect, Size, Vec2};
 use masonry::parley::{FontContext, Layout, LayoutContext, StyleProperty};
-use masonry::peniko::{Color, ImageBrush};
+use masonry::peniko::ImageBrush;
 
 use super::text::{Line, Style};
 use super::theme;

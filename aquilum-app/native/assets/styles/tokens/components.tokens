@@ -235,8 +235,8 @@
   --q-input-l-content-height: var(--q-size-24);
   --q-input-l-icon-size: var(--q-size-24);
 
-  --q-dialog-padding: var(--q-space-12);
-  --q-dialog-gap: var(--q-space-8);
+  --q-dialog-padding: var(--q-space-16);
+  --q-dialog-gap: var(--q-space-12);
   --q-dialog-radius: var(--q-rounded-2xl);
   /* Matte floating chrome: menus, capsules and dictation are softly translucent;
      content-heavy dialogs stay solid for legibility. */

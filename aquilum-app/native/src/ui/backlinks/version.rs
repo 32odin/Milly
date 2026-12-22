@@ -33,7 +33,7 @@ pub fn version_view(heading: &str, can_revert: bool, can_restore: bool, lines: &
     buttons.push(restore.erased());
     buttons.push(back.erased());
     let actions = Wrap::new(buttons, 0.0);
-    let title = NewWidget::new(Label::role(heading, crate::ui::text::TextRole::Title).nowrap());
+    let title = NewWidget::new(Label::role(heading, crate::ui::text::TextRole::Section).nowrap());
     let title = NewWidget::new(Flex::row().with(title, 1.0)).with_props(PropertySet::new().with(Padding::from_vh(Length::ZERO, Length::px(size::SPACE_12))));
     let bar = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(title).with_fixed(actions);
     let bar = NewWidget::new(bar).with_props(super::bar_padding(size::SIZE_32 - size::SPACE_12));

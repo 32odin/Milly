@@ -30,6 +30,7 @@ impl Label {
         };
         let size = match self.scale {
             Scale::Base => base,
+            Scale::Large => text::large(base),
             Scale::Small => text::small(base),
             Scale::Px(px) => px,
         };

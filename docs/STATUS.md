@@ -26,6 +26,17 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Typography and air slice (22.12.2026):** `TextRole::Title` is 16px
+  semibold (`Scale::Large`), new `TextRole::Section` (12px semibold secondary,
+  `text::section`) for settings blocks and side-panel headings, labels 14px,
+  descriptions muted 14px, captions 12px, all scaling with the UI font size.
+  Dialog padding/gap tokens 16/12 and window body top padding 16; Settings
+  pages 24px outer padding, 20px card/intro padding, aligned block titles and
+  6px label/description gap. Visual references refreshed (86 written, 24
+  changed), compare frames in `docs/design/previews/design-refresh/`. Tests:
+  `ui::widgets::label` 5, `ui::dialog` 4,
+  `app::tests::dialogs::settings` 24, `ui::lint` 5, visual regression updated
+  86/86.
 - **Quiet matte chrome slice (22.12.2026):** Primary/Danger buttons are flat
   matte (solid fill, token hover and hairline inner edge, no gloss gradient;
   removed shine tokens), floating elevation uses a quieter two-layer token and

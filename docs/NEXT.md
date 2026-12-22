@@ -10,6 +10,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Typography and air slice (22.12.2026): `TextRole::Title` is now 16px
+  semibold (`Scale::Large`), a new `TextRole::Section` (12px semibold
+  secondary, `text::section`) drives settings block titles and side-panel
+  headings, while labels/descriptions/captions keep 14/14/12 roles. Dialog
+  padding/gap tokens are 16/12, window body top padding 16; Settings pages use
+  24px outer padding, 20px card/intro padding, aligned block titles and a 6px
+  label/description gap. The MCP code-scroll test now finds the first visible
+  overflowing code block instead of relying on an old scroll position. Visual
+  references refreshed (86 written, 24 changed: panels, history, settings
+  shortcuts, normal/markdown screens). Compare frames:
+  `docs/design/previews/design-refresh/`. Tests: `ui::widgets::label` 5,
+  `ui::dialog` 4, `app::tests::dialogs::settings` 24, `ui::lint` 5, visual
+  regression updated 86/86.
 - Quiet matte chrome slice (22.12.2026): flat matte Primary/Danger buttons
   (solid fill, token hover `--q-button-primary-hover`/`--q-button-danger-hover`,
   hairline `--q-button-edge`, no gloss gradient; shine tokens removed), softer

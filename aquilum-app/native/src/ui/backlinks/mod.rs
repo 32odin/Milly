@@ -32,7 +32,7 @@ fn notice(text: &str) -> NewWidget<Flex> {
 }
 
 fn heading_label(text: &str) -> NewWidget<Label> {
-    NewWidget::new(text::heading(text))
+    NewWidget::new(text::section(text))
 }
 
 /// Shared top bar geometry for history day headers and version views.

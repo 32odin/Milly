@@ -11,3 +11,8 @@ reference rendered from `aquilum-app/native/testdata/visual`.
 - `compare-menu-dark.png` — matte menu in the dark theme.
 - `compare-capsule-light.png` — compact editor capsule on the shared matte
   surface.
+- `compare-settings-typography-light.png` /
+  `compare-settings-typography-dark.png` — 16px dialog title, 12px section
+  headings, roomier Settings page, cards and rows.
+- `compare-panel-heading-light.png` — quiet 12px section headings in the
+  right sidebar panel.

@@ -23,6 +23,7 @@ pub enum Leading {
 #[derive(Clone, Copy, Debug)]
 pub enum Scale {
     Base,
+    Large,
     Small,
     Px(f32),
 }
