@@ -67,7 +67,7 @@ pub fn install_confirmation_permissions(permissions: &Permissions) -> Vec<&'stat
 }
 
 /// Dangerous permissions an installed plugin still needs granted in safe mode.
-pub fn missing_grants<'a>(
+pub fn missing_grants(
     profile: &Plugins,
     plugin: &str,
     permissions: &Permissions,

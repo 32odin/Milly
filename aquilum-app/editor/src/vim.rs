@@ -353,10 +353,10 @@ impl Vim {
             }
             return;
         }
-        if self.replaying == 0 {
-            if let Some((_, keys)) = &mut self.recording {
-                keys.push(key);
-            }
+        if self.replaying == 0
+            && let Some((_, keys)) = &mut self.recording
+        {
+            keys.push(key);
         }
 
         let capture = self.capturing_change || self.starts_change(key);
@@ -405,9 +405,7 @@ impl Vim {
         if self.replaying == 0 {
             if edited && !self.change_keys.is_empty() {
                 self.last_change = Some(std::mem::take(&mut self.change_keys));
-            } else if !self.capturing_change {
-                self.change_keys.clear();
-            } else if matches!(self.mode, VimMode::Normal) {
+            } else if !self.capturing_change || matches!(self.mode, VimMode::Normal) {
                 self.change_keys.clear();
             }
         }
@@ -419,21 +417,21 @@ impl Vim {
             return;
         }
         if let Some(marker) = self.pending.marker.take() {
-            if marker == '@' {
-                if let VimKey::Char(name) = key {
-                    let name = if name == '@' {
-                        self.last_macro
-                    } else {
-                        Some(name)
-                    };
-                    if let Some(name) = name {
-                        if let Some(keys) = self.macros.get(&name).cloned() {
-                            self.last_macro = Some(name);
-                            self.replay(&keys, buffer, outcome);
-                            self.finish_change(false);
-                            return;
-                        }
-                    }
+            if marker == '@'
+                && let VimKey::Char(name) = key
+            {
+                let name = if name == '@' {
+                    self.last_macro
+                } else {
+                    Some(name)
+                };
+                if let Some(name) = name
+                    && let Some(keys) = self.macros.get(&name).cloned()
+                {
+                    self.last_macro = Some(name);
+                    self.replay(&keys, buffer, outcome);
+                    self.finish_change(false);
+                    return;
                 }
             }
             self.pending.clear();
@@ -526,18 +524,18 @@ impl Vim {
             return;
         }
         let operator = self.pending.operator;
-        if let VimKey::Char(ch) = key {
-            if ch.is_ascii_digit() && (ch != '0' || self.pending.count.is_some()) {
-                let digit = ch.to_digit(10).unwrap_or(0) as usize;
-                self.pending.count = Some(
-                    self.pending
-                        .count
-                        .unwrap_or(0)
-                        .saturating_mul(10)
-                        .saturating_add(digit),
-                );
-                return;
-            }
+        if let VimKey::Char(ch) = key
+            && ch.is_ascii_digit() && (ch != '0' || self.pending.count.is_some())
+        {
+            let digit = ch.to_digit(10).unwrap_or(0) as usize;
+            self.pending.count = Some(
+                self.pending
+                    .count
+                    .unwrap_or(0)
+                    .saturating_mul(10)
+                    .saturating_add(digit),
+            );
+            return;
         }
         if let VimKey::Char('"') = key {
             self.pending.register_wait = true;
@@ -804,11 +802,11 @@ impl Vim {
                 self.jump_or_operator(target, true, backward, buffer);
             }
             _ => {
-                if let VimKey::Char(ch) = key {
-                    if !ch.is_ascii_digit() && !self.pending() {
-                        self.pending.clear();
-                        self.finish_change(false);
-                    }
+                if let VimKey::Char(ch) = key
+                    && !ch.is_ascii_digit() && !self.pending()
+                {
+                    self.pending.clear();
+                    self.finish_change(false);
                 }
             }
         }
@@ -1026,12 +1024,12 @@ impl Vim {
             }
             _ => {
                 let mut count = self.pending.count.unwrap_or(1).max(1);
-                if let VimKey::Char(ch) = key {
-                    if ch.is_ascii_digit() {
-                        count = count * 10 + ch.to_digit(10).unwrap_or(0) as usize;
-                        self.pending.count = Some(count);
-                        return;
-                    }
+                if let VimKey::Char(ch) = key
+                    && ch.is_ascii_digit()
+                {
+                    count = count * 10 + ch.to_digit(10).unwrap_or(0) as usize;
+                    self.pending.count = Some(count);
+                    return;
                 }
                 self.pending.count = None;
                 if let Some(motion) = key_to_motion(key, &mut self.pending) {
@@ -1132,9 +1130,7 @@ impl Vim {
         match at {
             InsertAt::Before => {}
             InsertAt::After => {
-                if cursor < text.len() && !text[cursor..].starts_with('\n') {
-                    buffer.set_cursor(next_char(&text, cursor));
-                } else if cursor < text.len() {
+                if cursor < text.len() {
                     buffer.set_cursor(next_char(&text, cursor));
                 }
             }
@@ -1338,7 +1334,7 @@ impl Vim {
                 );
                 buffer.set_cursor(at + prefix.len());
             } else {
-                buffer.replace(start..start, &format!("{inserted}"));
+                buffer.replace(start..start, &inserted);
                 buffer.set_cursor(start);
             }
         } else if after {
@@ -1529,13 +1525,7 @@ impl Vim {
                 break;
             }
             self.replay_budget -= 1;
-            if self.mode == VimMode::Normal {
-                self.dispatch(key, buffer, outcome);
-            } else if self.mode == VimMode::Insert {
-                self.dispatch(key, buffer, outcome);
-            } else {
-                self.dispatch(key, buffer, outcome);
-            }
+            self.dispatch(key, buffer, outcome);
             if self.edited {
                 outcome.edited = true;
             }
@@ -1967,7 +1957,6 @@ fn text_object(
         'w' | 'W' => {
             let big = object == 'W';
             let (start, end) = word_object_bounds(text, cursor, big)?;
-            let start = start;
             let mut end = end;
             for _ in 1..count.max(1) {
                 if let Some((next_start, next_end)) = word_object_bounds(text, end, big) {
@@ -2289,9 +2278,7 @@ fn is_space(ch: char) -> bool {
 fn word_class(ch: char, big: bool) -> u8 {
     if ch.is_whitespace() {
         0
-    } else if big {
-        1
-    } else if ch.is_alphanumeric() || ch == '_' {
+    } else if big || ch.is_alphanumeric() || ch == '_' {
         1
     } else {
         2
