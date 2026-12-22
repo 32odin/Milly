@@ -10,6 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Editor leading default fix (22.12.2026): `EditorSettings::default().line_height`
+  was still `1.8` and overrode the `1.65` editor token when the app applied its
+  profile. The default is now `1.65`, with a core default test and a theme test
+  keeping the default profile aligned with `--q-editor-line-height`; the pure
+  default font helper is tested directly, and the typography test restores the
+  global fonts it changes. Single-line editors now tolerate the half-pixel
+  clip rounding when deciding whether selection grips are visible, so title
+  grips stay reachable at the new leading. The 14 editor visual references
+  plus `compare-editor-*.png` previews are refreshed. Tests: `aquilum-core`
+  settings 13, `ui::theme` 15, `app::tests::notes::grips` 5, visual references
+  86/86.
 - Windows self-update handoff fix (22.12.2026): after a 0.5.1 report of the
   update freezing at 100%, `app/update.rs` now saves dictation/notes with
   `persist()` instead of running the full `shutdown()` before handing off,

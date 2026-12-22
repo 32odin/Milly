@@ -116,7 +116,7 @@ pub struct EditorSettings {
 impl Default for EditorSettings {
     fn default() -> Self {
         Self {
-            line_height: 1.8,
+            line_height: 1.65,
             max_width_ch: 65,
             smart_dashes: true,
             list_callouts: true,
@@ -456,7 +456,12 @@ impl Default for SyncSettings {
 
 #[cfg(test)]
 mod tests {
-    use super::{PRODUCTION_CATALOG_URL, PluginsSettings};
+    use super::{EditorSettings, PRODUCTION_CATALOG_URL, PluginsSettings};
+
+    #[test]
+    fn editor_defaults_to_the_comfortable_leading() {
+        assert_eq!(EditorSettings::default().line_height, 1.65);
+    }
 
     #[test]
     fn empty_catalog_url_falls_back_to_the_official_catalog() {

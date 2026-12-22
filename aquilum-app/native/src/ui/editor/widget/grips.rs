@@ -62,7 +62,11 @@ impl TextEditor {
         let (transform, clip) = (ctx.window_transform(), ctx.window_clip());
         let ends = self.ends().map(|caret| transform.transform_rect_bbox(caret));
         let frames = frames(ends);
-        let seen = |caret: Rect| (clip.x0..=clip.x1).contains(&caret.center().x) && (clip.y0..=clip.y1).contains(&caret.y1);
+        // Single-line editors clip at their measured height, which can round
+        // half a pixel tighter than the caret box.
+        let seen = |caret: Rect| {
+            (clip.x0..=clip.x1).contains(&caret.center().x) && (clip.y0..=clip.y1 + 0.5).contains(&caret.y1)
+        };
         let at: [Option<Point>; 2] = std::array::from_fn(|i| (wanted && seen(ends[i])).then_some(frames[i].origin()));
         if at[0] != self.grips.at[0] {
             sync::<false>(ctx, at[0]);

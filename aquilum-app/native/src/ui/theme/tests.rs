@@ -127,6 +127,8 @@ fn text_on_a_light_custom_accent_stays_readable_and_the_default_keeps_white() {
 fn reading_typography_is_separate_from_the_editor() {
     use super::{EditorFont, editor_font_settings, reading_font_settings, set_editor_font, set_reading_font, test_lock};
     let _lock = test_lock();
+    let before_editor = editor_font_settings();
+    let before_reading = reading_font_settings();
     set_editor_font(EditorFont { family: "iA Writer Mono".into(), size: 16.0, weight: 400.0, line_height: 1.8, max_width_ch: 65 });
     set_reading_font(EditorFont { family: "iA Writer Quattro".into(), size: 20.0, weight: 500.0, line_height: 2.0, max_width_ch: 55 });
     assert_eq!((editor_font_settings().size, reading_font_settings().size), (16.0, 20.0));
@@ -135,6 +137,8 @@ fn reading_typography_is_separate_from_the_editor() {
         _ => None,
     });
     assert_eq!(size, Some(20.0), "Reading text uses its own size");
+    set_editor_font((*before_editor).clone());
+    set_reading_font((*before_reading).clone());
 }
 
 #[test]
@@ -192,13 +196,18 @@ fn calm_themes_tint_surfaces_keep_contrast_and_recolour_the_accent() {
 #[test]
 fn editor_typography_uses_comfortable_leading_and_soft_standard_contrast() {
     use super::colors::contrast;
-    use super::{apply_setting_with_contrast, current, test_lock};
-    let _lock = test_lock();
+    use super::{apply_setting_with_contrast, current};
+    let _lock = super::test_lock();
     let before = super::is_dark();
+    assert_eq!(super::fonts::default_editor_font().line_height, 1.65, "theme editor leading");
+    assert_eq!(
+        aquilum_core::settings::models::EditorSettings::default().line_height,
+        tokens::number::EDITOR_LINE_HEIGHT as f32,
+        "the default profile matches the editor leading token"
+    );
     for dark in [false, true] {
         let setting = if dark { "dark" } else { "light" };
         apply_setting_with_contrast(setting, dark, "#1471eb", "standard");
-        assert_eq!(super::editor_font_settings().line_height, 1.65, "{setting} editor leading");
         let standard = current();
         let soft = contrast(standard.editor_text, standard.editor_bg);
         assert!(soft >= 4.5, "{setting} editor text keeps readable contrast: {soft:.2}");

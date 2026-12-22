@@ -81,15 +81,17 @@ pub fn set_editor_font(font: EditorFont) {
 }
 
 pub fn editor_font_settings() -> Arc<EditorFont> {
-    EDITOR_FONT.read().expect("шрифт редактора").clone().unwrap_or_else(|| {
-        Arc::new(EditorFont {
-            family: "iA Writer Mono".to_owned(),
-            size: size::EDITOR_FONT_SIZE as f32,
-            weight: number::EDITOR_FONT_WEIGHT as f32,
-            line_height: number::EDITOR_LINE_HEIGHT as f32,
-            max_width_ch: 65,
-        })
-    })
+    EDITOR_FONT.read().expect("шрифт редактора").clone().unwrap_or_else(|| Arc::new(default_editor_font()))
+}
+
+pub(super) fn default_editor_font() -> EditorFont {
+    EditorFont {
+        family: "iA Writer Mono".to_owned(),
+        size: size::EDITOR_FONT_SIZE as f32,
+        weight: number::EDITOR_FONT_WEIGHT as f32,
+        line_height: number::EDITOR_LINE_HEIGHT as f32,
+        max_width_ch: 65,
+    }
 }
 
 pub fn set_reading_font(font: EditorFont) {

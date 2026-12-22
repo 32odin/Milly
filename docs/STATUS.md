@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Editor leading default fix (22.12.2026):** `EditorSettings` default line
+  height now matches the `1.65` editor token (it was `1.8`, so the app profile
+  overrode the token); the theme test checks the pure default font helper and
+  restores global fonts; single-line selection grips tolerate half-pixel clip
+  rounding; 14 editor visual references and the `compare-editor-*.png`
+  previews are refreshed. Tests: `aquilum-core` settings 13, `ui::theme` 15,
+  `app::tests::notes::grips` 5, visual references 86/86.
 - **Milly 0.6.0 Beta released 22.12.2026:** published at
   https://github.com/32odin/Milly/releases/tag/v0.6.0 (tag at `c51ade2a`,
   latest, 30 assets); app and CLI versions `0.6.0`,
