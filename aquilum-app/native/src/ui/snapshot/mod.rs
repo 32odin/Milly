@@ -66,6 +66,7 @@ fn parts(text: &str) -> RootParts<'_> {
         tab_title: "Заметка",
         graph: None,
         feed: None,
+        plugin_tab: None,
         feed_enabled: true,
         feed_active: false,
         dictation: masonry::core::NewWidget::new(masonry::widgets::SizedBox::empty()).erased(),

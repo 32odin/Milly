@@ -27,6 +27,7 @@ mod notices;
 mod notes;
 mod open_file;
 mod panels;
+mod plugin_tabs;
 mod plugins;
 mod plugins_gating;
 mod perf;

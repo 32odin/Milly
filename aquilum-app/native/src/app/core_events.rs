@@ -200,6 +200,9 @@ impl App {
         {
             self.reload_plugin_view(root);
         }
+        if self.plugin_tab_active() && (rescan || !changed.is_empty() || !edited.is_empty()) {
+            self.refresh_plugin_tab(root);
+        }
         for (from, to) in renamed_notes {
             self.emit_plugin_event_from(
                 root,

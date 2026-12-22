@@ -59,6 +59,8 @@ impl App {
         if feed_closed {
             self.feed_back = None;
         }
+        self.plugin_tab_page = None;
+        let plugin_tabs_closed = self.close_disabled_plugin_tabs();
         let spot = self.dictation_spot(root);
         let widget = self.build_ui();
         root.set_default_properties(Arc::new(theme::default_properties()));
@@ -68,7 +70,7 @@ impl App {
         self.update.bar = None;
         self.notices.invalidate();
         self.show_update_bar(root);
-        if reading || feed_closed {
+        if reading || feed_closed || plugin_tabs_closed {
             self.show_active(root);
         }
     }
@@ -142,6 +144,7 @@ impl App {
         let note = self.note_widget();
         let graph = self.graph_widget();
         let feed = self.feed_widget();
+        let plugin_tab = self.plugin_tab_widget();
         let feed_enabled = self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID);
         let feed_active = self.feed_active();
         let dictation = self.dictation_controls(self.page() == ui::Page::Note);
@@ -173,6 +176,7 @@ impl App {
             has_analysis: !self.panel_methods().is_empty(),
             graph,
             feed,
+            plugin_tab,
             feed_enabled,
             feed_active,
             dictation,

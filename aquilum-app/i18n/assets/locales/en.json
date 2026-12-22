@@ -1521,5 +1521,9 @@
     "thousands": "{{n}}K",
     "millions": "{{n}}M",
     "percent": "{{n}}%"
+  },
+  "pluginTab": {
+    "notFound": "Plugin tab not found",
+    "renderFailed": "This plugin tab could not be rendered."
   }
 }

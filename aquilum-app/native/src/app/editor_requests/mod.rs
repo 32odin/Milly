@@ -49,7 +49,7 @@ impl App {
         }
     }
 
-    fn toggle_task_in_file(&mut self, root: &mut RenderRoot, target: &str, line: usize) {
+    pub(in crate::app) fn toggle_task_in_file(&mut self, root: &mut RenderRoot, target: &str, line: usize) {
         let Some(path) = self.resolve_plugin_path(target, None) else { return };
         if self.change_note(root, &path, aquilum_core::history::Source::Me, |text| toggle_task_line(text, line))
             && let Some(embeds) = &self.embeds

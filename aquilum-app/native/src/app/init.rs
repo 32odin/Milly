@@ -80,6 +80,7 @@ impl App {
             density,
             plugin_registry: milly_kernel::PluginRegistry::new(),
             plugin_host: milly_kernel::KernelHost::default(),
+            plugin_tab_page: None,
             secrets,
             installed_plugins: Vec::new(),
             plugin_page: None,

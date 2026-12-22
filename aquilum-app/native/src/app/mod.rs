@@ -30,6 +30,7 @@ mod note_page;
 mod notice;
 mod open_file;
 mod panel;
+mod plugin_tabs;
 mod plugins;
 #[cfg(feature = "memory-probe")]
 mod probe;
@@ -250,6 +251,8 @@ pub struct App {
     density: crate::ui::theme::Density,
     plugin_registry: milly_kernel::PluginRegistry,
     plugin_host: milly_kernel::KernelHost,
+    /// Handles of the active main-area plugin tab page (ADR-0067).
+    plugin_tab_page: Option<plugin_tabs::PluginTabPage>,
     /// App-level encrypted secrets, never stored in the vault.
     secrets: crate::secrets::SecretStore,
     /// Snapshot for Settings → Plugins, including disabled and broken packs.

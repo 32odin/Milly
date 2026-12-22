@@ -424,6 +424,13 @@ impl App {
                         ..Outcome::default()
                     };
                 }
+                if let Some(tab) = done.tab {
+                    let opened = self.open_plugin_tab(root, tab.as_str());
+                    return Outcome {
+                        title: opened,
+                        ..Outcome::default()
+                    };
+                }
                 if let Some(scene) = done.scene {
                     self.open_plugin_scene(root, scene);
                 }
@@ -776,6 +783,22 @@ impl App {
             }
             return self.open_plugin_hit(root, action, source);
         }
+        if hit == "refresh" {
+            return Outcome::default();
+        }
+        if let Some(command) = hit.strip_prefix("command:") {
+            return self.run_plugin_command_feedback(root, command);
+        }
+        if let Some(rest) = hit.strip_prefix("task:") {
+            let Some((path, line)) = rest.rsplit_once('|') else {
+                return Outcome::default();
+            };
+            let Ok(line) = line.parse::<usize>() else {
+                return Outcome::default();
+            };
+            self.toggle_task_in_file(root, path, line);
+            return Outcome::default();
+        }
         if let Some(url) = hit.strip_prefix("url:") {
             let url = url.trim();
             if url.starts_with("http://") || url.starts_with("https://") || url.starts_with("mailto:") {
@@ -827,7 +850,7 @@ impl App {
                 );
                 return Outcome::default();
             };
-            let title = self.open_at(root, path, false, None);
+            let title = self.open_at(root, path, self.plugin_tab_active(), None);
             self.interface.set_panel_mode("properties");
             self.request_panel(root);
             return Outcome { title, ..Outcome::default() };
@@ -849,7 +872,7 @@ impl App {
             })
             || super::book::is_book(&path);
         if opens_tab {
-            let title = self.open_at(root, path, false, None);
+            let title = self.open_at(root, path, self.plugin_tab_active(), None);
             return Outcome { title, ..Outcome::default() };
         }
         crate::system::open(&path.to_string_lossy());

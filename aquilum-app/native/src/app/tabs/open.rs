@@ -21,6 +21,7 @@ impl App {
             self.tabs.close_feed();
             self.feed_back = None;
         }
+        self.close_disabled_plugin_tabs();
         self.set_drawer(root, None);
         self.show_suggest(root, None);
         self.close_editor_menu(root);
@@ -31,6 +32,7 @@ impl App {
             Content::Graph => self.graph_shown(),
             Content::Book(_) => self.reads(tab),
             Content::Feed => self.feed_active(),
+            Content::PluginTab(_) => true,
         };
         if !self.show_tab(root) {
             self.refresh_tabs(root);
@@ -58,6 +60,7 @@ impl App {
             Content::Graph => Page::Graph,
             Content::Book(_) => Page::Reader,
             Content::Feed => Page::Feed,
+            Content::PluginTab(_) => Page::PluginTab,
         }
     }
 
@@ -108,6 +111,11 @@ impl App {
         }
         if page == Page::Feed {
             self.show_feed(root);
+        }
+        if page == Page::PluginTab {
+            self.show_plugin_tab(root);
+        } else {
+            self.clear_plugin_tab_page(root);
         }
         self.show_page(root, page);
         true

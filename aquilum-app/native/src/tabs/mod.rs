@@ -12,6 +12,16 @@ pub enum Content {
     Graph,
     Book(Box<Book>),
     Feed,
+    PluginTab(PluginTab),
+}
+
+/// A main-area tab rendered by a plugin tab renderer (ADR-0067). The host owns
+/// the tab chrome and omnibox; the tab id selects the registered renderer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PluginTab {
+    pub id: String,
+    pub title: String,
+    pub query: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -68,12 +78,30 @@ impl Tab {
         }
     }
 
+    pub fn plugin_tab(&self) -> Option<&PluginTab> {
+        match &self.content {
+            Content::PluginTab(tab) => Some(tab),
+            _ => None,
+        }
+    }
+
+    pub fn plugin_tab_mut(&mut self) -> Option<&mut PluginTab> {
+        match &mut self.content {
+            Content::PluginTab(tab) => Some(tab),
+            _ => None,
+        }
+    }
+
     pub fn is_graph(&self) -> bool {
         self.content == Content::Graph
     }
 
     pub fn is_feed(&self) -> bool {
         self.content == Content::Feed
+    }
+
+    pub fn is_plugin_tab(&self) -> bool {
+        matches!(self.content, Content::PluginTab(_))
     }
 
     pub fn document(&self) -> Option<&Path> {
@@ -87,6 +115,7 @@ impl Tab {
             Content::Graph => crate::i18n::t("tabs.graph"),
             Content::Book(book) => book.label(),
             Content::Feed => crate::i18n::t("tabs.feed"),
+            Content::PluginTab(tab) => tab.title.clone(),
         }
     }
 }
@@ -129,6 +158,11 @@ impl Tabs {
 
     pub fn active(&self) -> &Tab {
         &self.tabs[self.active_index()]
+    }
+
+    pub fn active_mut_plugin_tab(&mut self) -> Option<&mut PluginTab> {
+        let active = self.active;
+        self.tab_mut(active)?.plugin_tab_mut()
     }
 
     pub fn selected(&self) -> &[Uuid] {
@@ -269,6 +303,49 @@ impl Tabs {
 
     pub fn close_feed(&mut self) -> bool {
         let ids: Vec<Uuid> = self.tabs.iter().filter(|t| t.is_feed()).map(|t| t.id).collect();
+        let changed = !ids.is_empty();
+        for id in ids {
+            self.close(id);
+        }
+        changed
+    }
+
+    /// Open a plugin tab or focus the existing tab with the same plugin id.
+    pub fn open_plugin_tab(&mut self, id: String, title: String) {
+        self.clear_selection();
+        let existing = self
+            .tabs
+            .iter_mut()
+            .find(|t| t.plugin_tab().is_some_and(|open| open.id == id))
+            .map(|tab| {
+                if let Some(open) = tab.plugin_tab_mut() {
+                    open.title = title.clone();
+                }
+                tab.id
+            });
+        if let Some(id) = existing {
+            self.activate(id);
+            return;
+        }
+        self.push(Tab::new(Content::PluginTab(PluginTab {
+            id,
+            title,
+            query: String::new(),
+        })));
+    }
+
+    /// Close plugin tabs whose renderer is no longer registered (for example
+    /// after the owning vault pack was disabled or removed).
+    pub fn retain_plugin_tabs(&mut self, mut keep: impl FnMut(&str) -> bool) -> bool {
+        let ids: Vec<Uuid> = self
+            .tabs
+            .iter()
+            .filter(|tab| {
+                tab.plugin_tab()
+                    .is_some_and(|open| !keep(open.id.as_str()))
+            })
+            .map(|tab| tab.id)
+            .collect();
         let changed = !ids.is_empty();
         for id in ids {
             self.close(id);
