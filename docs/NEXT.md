@@ -3,6 +3,11 @@
 Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 [`INDEX.md`](INDEX.md). Recipes: [`COOKBOOK.md`](COOKBOOK.md).
 
+> **Sync note (22.12.2026):** `main` history was rewritten to split E2 into
+> `1cfa643c..e3846f01` (old tip `540040d9` / E2 `04f90aac`). A checkout that
+> still has the old history must run `git fetch origin` and then
+> `git reset --hard origin/main` before continuing.
+
 ## Now
 
 - Reopen closed tab UI slice (22.12.2026): `Ctrl/Cmd+Shift+T` reopens up to
