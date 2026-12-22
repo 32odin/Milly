@@ -239,8 +239,8 @@ fn apply_calm(theme: &mut Theme, calm: Calm) {
     theme.sidebar_bg = sidebar;
     theme.tabs_bg = tabs;
     theme.tab_bg_active = canvas;
-    theme.dialog_bg = matte(dialog);
-    theme.menu_bg = theme.dialog_bg;
+    theme.dialog_bg = dialog;
+    theme.menu_bg = matte(canvas);
     theme.capsule_bg = matte(raised);
     theme.dictation_bg = theme.capsule_bg;
     theme.block_bg = block;

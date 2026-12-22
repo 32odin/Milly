@@ -1,8 +1,7 @@
 use masonry::core::{BrushIndex, render_text};
-use masonry::imaging::{Composite, GroupRef, PaintSink, Painter};
+use masonry::imaging::{PaintSink, Painter};
 use masonry::kurbo::{Affine, Line, Point, Rect, RoundedRect, Stroke};
 use masonry::parley::Layout;
-use masonry::peniko::{BlendMode, Color, Compose, Gradient, Mix};
 
 use crate::ui::icons::Icon;
 use crate::ui::menu::box_shadow;
@@ -92,32 +91,22 @@ pub fn paint_button<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, bounds:
 
 pub fn paint_primary<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape: RoundedRect, hovered: bool, shadow: &[Shadow]) {
     let t = theme::current();
-    paint_solid_action(painter, shape, hovered, shadow, t.bg_accent, t.icon_accent);
+    paint_solid_action(painter, shape, hovered, shadow, t.bg_accent, t.button_primary_hover, t.button_edge);
 }
 
 pub fn paint_danger<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape: RoundedRect, hovered: bool, shadow: &[Shadow]) {
     let t = theme::current();
-    paint_solid_action(painter, shape, hovered, shadow, t.bg_danger, t.red_400);
+    paint_solid_action(painter, shape, hovered, shadow, t.bg_danger, t.button_danger_hover, t.button_edge);
 }
 
-fn paint_solid_action<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape: RoundedRect, hovered: bool, shadow: &[Shadow], fill_color: Color, edge_color: Color) {
-    let t = theme::current();
+/// Flat matte action: solid tinted fill, hairline inner edge, no gloss gradient.
+fn paint_solid_action<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape: RoundedRect, hovered: bool, shadow: &[Shadow], fill: masonry::peniko::Color, hover: masonry::peniko::Color, edge_color: masonry::peniko::Color) {
     let (bounds, radii, edge) = (shape.rect(), shape.radii(), size::BUTTON_HIGHLIGHT_WIDTH);
     let inset = |by: f64| RoundedRect::from_rect(bounds.inset(-by), (
         (radii.top_left - by).max(0.0), (radii.top_right - by).max(0.0),
         (radii.bottom_right - by).max(0.0), (radii.bottom_left - by).max(0.0),
     ));
     box_shadow(painter, shape, shadow);
-    painter.fill(shape, fill_color).draw();
+    painter.fill(shape, if hovered { hover } else { fill }).draw();
     painter.stroke(&inset(edge / 2.0), &Stroke::new(edge), edge_color).draw();
-    let (fill, ring, mix) = if hovered {
-        (number::BUTTON_SHINE_FILL_HOVER, number::BUTTON_SHINE_RING_HOVER, Mix::Overlay)
-    } else {
-        (number::BUTTON_SHINE_FILL_DEFAULT, number::BUTTON_SHINE_RING_DEFAULT, Mix::Normal)
-    };
-    let clear = number::OPACITY_0 as f32;
-    let shine = |alpha: f64| Gradient::new_linear((bounds.x0, bounds.y0), (bounds.x0, bounds.y1)).with_stops([t.bg_static_white.multiply_alpha(alpha as f32), t.bg_static_white.multiply_alpha(clear)]);
-    let group = GroupRef::new().with_composite(Composite::new(BlendMode::new(mix, Compose::SrcOver), 1.0));
-    painter.with_group(group, |painter| painter.fill(inset(edge * 2.0), &shine(fill)).draw());
-    painter.stroke(&inset(edge * 1.5), &Stroke::new(edge), &shine(ring)).draw();
 }

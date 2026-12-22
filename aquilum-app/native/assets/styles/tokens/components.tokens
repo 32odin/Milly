@@ -121,10 +121,9 @@
   --q-button-xs-gap: var(--q-space-6);
   --q-button-xs-line-height: var(--q-size-20);
   --q-button-highlight-width: 1px;
-  --q-button-shine-fill-default: 0.14;
-  --q-button-shine-fill-hover: 0.3;
-  --q-button-shine-ring-default: 0.22;
-  --q-button-shine-ring-hover: 0.32;
+  --q-button-primary-hover: color-mix(in srgb, var(--q-bg-accent) 92%, var(--q-bg-static-white));
+  --q-button-danger-hover: color-mix(in srgb, var(--q-bg-danger) 92%, var(--q-bg-static-white));
+  --q-button-edge: color-mix(in srgb, var(--q-bg-static-white) 16%, transparent);
 
   --q-editor-bg: var(--q-bg-primary);
   --q-editor-text: color-mix(in srgb, var(--q-text-primary) calc(var(--q-editor-text-opacity) * 100%), transparent);
@@ -239,9 +238,10 @@
   --q-dialog-padding: var(--q-space-12);
   --q-dialog-gap: var(--q-space-8);
   --q-dialog-radius: var(--q-rounded-2xl);
-  /* Matte floating surfaces: tinted translucent layers shared by menus, dialogs and capsules. */
-  --q-matte-opacity: var(--q-opacity-90);
-  --q-dialog-bg: color-mix(in srgb, var(--q-bg-canvas) calc(var(--q-matte-opacity) * 100%), transparent);
+  /* Matte floating chrome: menus, capsules and dictation are softly translucent;
+     content-heavy dialogs stay solid for legibility. */
+  --q-matte-opacity: 0.96;
+  --q-dialog-bg: var(--q-bg-canvas);
   --q-menu-bg: color-mix(in srgb, var(--q-bg-canvas) calc(var(--q-matte-opacity) * 100%), transparent);
   --q-dialog-overlay-bg: var(--q-bg-overlay-subtle);
   --q-dialog-border: var(--q-border-subtle);
@@ -471,7 +471,7 @@
   --q-highlight-blue: var(--q-blue-400);
   --q-highlight-green: var(--q-green-400);
   --q-highlight-purple: var(--q-purple-400);
-  --q-dialog-bg: color-mix(in srgb, var(--q-gray-750) calc(var(--q-matte-opacity) * 100%), transparent);
+  --q-dialog-bg: var(--q-gray-750);
   --q-menu-bg: color-mix(in srgb, var(--q-gray-750) calc(var(--q-matte-opacity) * 100%), transparent);
   --q-dialog-border: var(--q-border-default);
   --q-dialog-overlay-bg: var(--q-bg-overlay);

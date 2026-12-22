@@ -10,6 +10,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Quiet matte chrome slice (22.12.2026): flat matte Primary/Danger buttons
+  (solid fill, token hover `--q-button-primary-hover`/`--q-button-danger-hover`,
+  hairline `--q-button-edge`, no gloss gradient; shine tokens removed), softer
+  two-layer `--q-elevation-float` and `--q-shadow-action*` tokens. Matte
+  opacity tuned to 96% for menus/capsule/dictation; content-heavy dialogs are
+  solid again (`--q-dialog-bg` = canvas / dark gray-750) so text never ghosts
+  through, including calm and custom vault themes. `ui::lint` no longer needs
+  the `ui/widgets/buttons/style.rs` whitelist. Visual references refreshed
+  (86 written, 22 changed: buttons, menu, tree menu/toolbar, settings
+  shortcuts, phone capsule, hero, empty, no-vault, search footer). Compare
+  frames: `docs/design/previews/design-refresh/`. Tests: `ui::lint` 5,
+  `ui::theme` 14, `vault_theme` 7, visual regression updated 86/86.
 - Matte surfaces and colour-token slice (22.12.2026): floating chrome
   (menus, dialogs, capsule, dictation) now paints through shared matte tokens
   (`--q-matte-opacity` 90%, `--q-menu-bg`, `--q-dialog-bg`, `--q-capsule-bg`,

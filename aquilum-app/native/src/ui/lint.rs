@@ -30,7 +30,6 @@ const ALLOWED: &[&str] = &[
     "ui/player/paint.rs",
     "ui/file_tree/ghost.rs",
     "ui/titlebar/window.rs",
-    "ui/widgets/buttons/style.rs",
 ];
 
 const CALLS: &[&str] = &[

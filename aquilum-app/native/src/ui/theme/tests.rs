@@ -172,7 +172,7 @@ fn calm_themes_tint_surfaces_keep_contrast_and_recolour_the_accent() {
         assert_eq!(calm.editor_bg, calm.bg_canvas);
         assert_eq!(calm.graph_backdrop, calm.editor_bg);
         let matte = tokens::number::MATTE_OPACITY as f32;
-        assert!((calm.dialog_bg.components[3] - matte).abs() < 0.01, "{setting} dialog stays matte translucent");
+        assert_eq!(calm.dialog_bg.components[3], 1.0, "{setting} dialog stays solid for legibility");
         assert!((calm.menu_bg.components[3] - matte).abs() < 0.01, "{setting} menu stays matte translucent");
         assert!((calm.capsule_bg.components[3] - matte).abs() < 0.01, "{setting} capsule stays matte translucent");
         assert_ne!(calm.dialog_bg, base.dialog_bg, "{setting} dialog follows the calm canvas");
@@ -190,7 +190,7 @@ fn calm_themes_tint_surfaces_keep_contrast_and_recolour_the_accent() {
 }
 
 #[test]
-fn floating_surfaces_are_matte_and_turn_opaque_in_high_contrast() {
+fn floating_chrome_is_matte_and_high_contrast_turns_it_opaque() {
     use super::{apply_setting_with_contrast, current, test_lock};
     let _lock = test_lock();
     let before = super::is_dark();
@@ -206,7 +206,12 @@ fn floating_surfaces_are_matte_and_turn_opaque_in_high_contrast() {
             ("dictation", t.dictation_bg),
             ("plugin view backdrop", t.plugin_view_backdrop),
         ] {
-            assert!((color.components[3] - if name == "plugin view backdrop" { 0.9 } else { matte }).abs() < 0.01, "{setting} {name} is matte translucent: {}", color.components[3]);
+            let expected = match name {
+                "dialog" => 1.0,
+                "plugin view backdrop" => 0.9,
+                _ => matte,
+            };
+            assert!((color.components[3] - expected).abs() < 0.01, "{setting} {name} keeps its surface opacity: {}", color.components[3]);
         }
         apply_setting_with_contrast(setting, dark, "#1471eb", "high");
         let high = current();

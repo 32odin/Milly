@@ -221,8 +221,8 @@ fn derive_colors(theme: &mut Theme) {
     theme.graph_settings_bg = surface;
     theme.graph_status_bg = surface;
     let matte = |color: Color| color.multiply_alpha(number::MATTE_OPACITY as f32);
-    theme.dialog_bg = matte(canvas);
-    theme.menu_bg = theme.dialog_bg;
+    theme.dialog_bg = canvas;
+    theme.menu_bg = matte(canvas);
     theme.tab_bg_active = editor_bg;
     theme.tab_bg_hover = hover;
     theme.graph_backdrop = editor_bg;
@@ -385,8 +385,13 @@ mod tests {
             assert_eq!(&actual.to_rgba8().to_u8_array()[..3], &expected, "{name} kept the built-in palette");
         }
         let matte = crate::ui::tokens::number::MATTE_OPACITY as f32;
-        for (name, color) in [("capsule_bg", t.capsule_bg), ("dictation_bg", t.dictation_bg), ("dialog_bg", t.dialog_bg), ("menu_bg", t.menu_bg)] {
-            assert!((color.components[3] - matte).abs() < 0.01, "{name} stays matte translucent in custom themes: {}", color.components[3]);
+        for (name, color, expected) in [
+            ("capsule_bg", t.capsule_bg, matte),
+            ("dictation_bg", t.dictation_bg, matte),
+            ("menu_bg", t.menu_bg, matte),
+            ("dialog_bg", t.dialog_bg, 1.0),
+        ] {
+            assert!((color.components[3] - expected).abs() < 0.01, "{name} keeps its surface opacity in custom themes: {}", color.components[3]);
         }
         theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
     }

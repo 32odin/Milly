@@ -26,6 +26,15 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Quiet matte chrome slice (22.12.2026):** Primary/Danger buttons are flat
+  matte (solid fill, token hover and hairline inner edge, no gloss gradient;
+  removed shine tokens), floating elevation uses a quieter two-layer token and
+  softer action shadows. Menus, capsule and dictation keep 96% matte
+  translucency; dialogs stay solid so content never ghosts through in light,
+  dark, calm or custom themes. Visual references refreshed (86 written, 22
+  changed) with before/after frames in
+  `docs/design/previews/design-refresh/`. Tests: `ui::lint` 5, `ui::theme` 14,
+  `vault_theme` 7, visual regression updated 86/86.
 - **Matte surfaces and colour-token slice (22.12.2026):** floating chrome
   (menus, dialogs, capsule, dictation) paints through shared matte tokens
   (`--q-matte-opacity` 90%, `--q-menu-bg`, `--q-dialog-bg`, `--q-capsule-bg`,

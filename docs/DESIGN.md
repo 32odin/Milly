@@ -40,14 +40,18 @@ widgets.
   (`--q-calm-paper-*`, `--q-calm-dusk-*`), picker chrome in
   `--q-color-picker-*`, plugin-view overlays in `--q-plugin-view-*`; screens
   never hard-code a colour.
-- **Matte floating surfaces.** Menus, dialogs, the compact editor capsule and
-  dictation use the shared matte layer: `--q-matte-opacity` (90%) mixed over
-  the surface colour in `--q-dialog-bg`, `--q-menu-bg`, `--q-capsule-bg` and
-  `--q-dictation-bg`. Menus paint `menu_bg`, dialogs `dialog_bg`; calm and
-  custom vault themes keep the same alpha through `number::MATTE_OPACITY`.
-  The high-contrast profile and reduced-transparency contract switch these
-  surfaces back to solid colours (including `plugin_view_backdrop`). The editor
-  canvas, sidebars and content panels stay opaque.
+- **Matte floating surfaces.** Menus, the compact editor capsule and
+  dictation use the shared matte layer: `--q-matte-opacity` (96%) mixed over
+  the surface colour in `--q-menu-bg`, `--q-capsule-bg` and `--q-dictation-bg`.
+  Content-heavy dialogs keep a solid `--q-dialog-bg` (canvas in light,
+  gray-750 in dark) so text never ghosts through; calm and custom vault themes
+  keep the same split through `number::MATTE_OPACITY`, and high contrast turns
+  the translucent surfaces and `plugin_view_backdrop` opaque. The editor
+  canvas, sidebars and content panels stay opaque. Action buttons are flat
+  matte: solid accent/danger fill with a token hover colour and hairline inner
+  edge (`--q-button-primary-hover`, `--q-button-danger-hover`,
+  `--q-button-edge`), no gloss gradients; floating shadows use the quieter
+  two-layer `--q-elevation-float` and `--q-shadow-action*` tokens.
 - **Legacy aliases:** use `size::RADIUS_*`, never `size::ROUNDED_*`
   (the lint fails on it).
 - **Borders/rings:** use `style::inside_border(rect, radius)` and
