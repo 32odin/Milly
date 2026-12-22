@@ -33,7 +33,7 @@ pub(in crate::app) fn add_confirm_dialog(
 ) -> DialogIds {
     let (layer, ids) = ConfirmDialog::danger(title, description, cancel, confirm);
     root.add_layer(layer, Point::ORIGIN);
-    root.focus_on(Some(ids.layer));
+    root.focus_on(Some(ids.cancel()));
     ids
 }
 
@@ -74,7 +74,9 @@ impl App {
     /// Destructive confirmation with the danger confirm button.
     pub(in crate::app) fn ask_danger(&mut self, root: &mut RenderRoot, then: Confirmed, title: &str, description: &str, cancel: &str, confirm: &str) {
         let (layer, dialog) = ConfirmDialog::danger(title, description, cancel, confirm);
+        let cancel_id = dialog.cancel();
         self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Confirm(dialog, then));
+        root.focus_on(Some(cancel_id));
     }
 
     /// Error/info notice with a single action; destructive choices stay in `ask_danger`/`ConfirmDialog`.

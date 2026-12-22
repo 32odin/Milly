@@ -11,7 +11,7 @@ pub(in crate::app) fn show_confirm(
     kind: crate::ui::settings::schema::ConfirmKind,
 ) {
     root.add_layer(layer, Point::ORIGIN);
-    root.focus_on(Some(confirm.layer));
+    root.focus_on(Some(confirm.cancel()));
     dialog.confirm = Some((confirm, kind));
 }
 

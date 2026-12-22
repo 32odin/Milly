@@ -332,6 +332,11 @@ widgets.
   `dialog_border`, float shadow; also used by `Splash`). Confirmations use
   `ConfirmDialog::{new,danger}` with cancel + confirm (no header close; Esc and
   the backdrop cancel, never confirm) and the `CONFIRM_DIALOG_WIDTH` token.
+  Confirmation dialogs open with focus on **Cancel** (`DialogIds::cancel()`;
+  Enter cancels instead of confirming), and `Variant::Danger` disables the
+  modal-layer Enter shortcut (`enter_confirms = false`) so only an explicitly
+  focused Confirm button can approve a destructive action; callers focus
+  `ids.cancel()` after adding the layer.
   Info/error messages use `InfoDialog` (header close + one primary
   close/retry/download action; `Role::AlertDialog` for errors) and never reuse
   the confirm layout. Spotlight-style lookup dialogs (Search, Goto, Replace,

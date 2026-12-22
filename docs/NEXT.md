@@ -20,6 +20,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Safe destructive confirmations (22.12.2026): `ConfirmDialog::danger` sets
+  `enter_confirms = false` so Enter on the modal layer can never approve a
+  deletion/wipe/rollback; `DialogIds` exposes `cancel()`/`confirm()` and every
+  host (`app::confirm::{add_confirm_dialog,ask_danger}`, Settings `show_confirm`,
+  Workspaces delete) focuses Cancel on open. Enter on Cancel closes safely,
+  Enter on the modal layer does nothing, and the explicitly focused Confirm
+  button still approves. Tests: `ui::dialog` 5, `app::tests::tree_files` 4
+  (new `destructive_confirmation_starts_on_cancel_and_enter_never_deletes`).
+  Docs: `docs/DESIGN.md`.
 - Typography and air slice (22.12.2026): `TextRole::Title` is now 16px
   semibold (`Scale::Large`), a new `TextRole::Section` (12px semibold
   secondary, `text::section`) drives settings block titles and side-panel

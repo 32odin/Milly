@@ -87,7 +87,7 @@ impl App {
                     let description = t_with("workspaces.deleteDescription", &[("name", &name)]);
                     let (layer, confirm) = ConfirmDialog::danger(&t("workspaces.deleteTitle"), &description, &t("common.cancel"), &t("common.delete"));
                     root.add_layer(layer, Point::ORIGIN);
-                    root.focus_on(Some(confirm.layer));
+                    root.focus_on(Some(confirm.cancel()));
                     state.open = Open::Delete(confirm, vault);
                     return self.keep_vaults(state);
                 }

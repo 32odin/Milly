@@ -39,7 +39,10 @@ impl ConfirmDialog {
                 .with(Gap::new(Length::px(size::DIALOG_GAP)))
                 .with(Padding::all(Length::px(size::DIALOG_PADDING))),
         );
-        let dialog = Modal::new(card(header, content, footer), title, CardSize::Fit(size::CONFIRM_DIALOG_WIDTH), Role::AlertDialog, true);
+        // A destructive dialog must never be confirmed by a stray Enter on the
+        // modal layer: only an explicitly focused confirm button can do that.
+        let enter_confirms = variant != Variant::Danger;
+        let dialog = Modal::new(card(header, content, footer), title, CardSize::Fit(size::CONFIRM_DIALOG_WIDTH), Role::AlertDialog, enter_confirms);
         let ids = DialogIds::of(&dialog, (cancel_id, confirm_id));
         (dialog, ids)
     }
@@ -60,6 +63,16 @@ impl DialogIds {
         DialogIds { layer, cancel, confirm }
     }
 
+    /// Safe initial focus for confirmation dialogs: Enter activates Cancel,
+    /// never a destructive confirmation.
+    pub fn cancel(&self) -> WidgetId {
+        self.cancel
+    }
+
+    pub fn confirm(&self) -> WidgetId {
+        self.confirm
+    }
+
     pub fn answer(&self, id: WidgetId, action: &ErasedAction) -> Option<DialogAnswer> {
         if let Some(answer) = super::layer_answer(self.layer, id, action) {
             return answer;
@@ -72,5 +85,23 @@ impl DialogIds {
         } else {
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::theme;
+
+    #[test]
+    fn danger_confirm_dialogs_never_confirm_from_the_modal_layer() {
+        let _theme = theme::test_lock();
+        let (danger, ids) = ConfirmDialog::danger("Delete", "Body", "Cancel", "Delete");
+        assert!(!danger.widget.enter_confirms, "Enter on the danger modal layer must not confirm");
+        assert_eq!(ids.cancel(), ids.cancel);
+        assert_ne!(ids.cancel(), ids.confirm(), "cancel and confirm are distinct targets");
+        assert!(matches!(danger.widget.role, Role::AlertDialog));
+        let (normal, _) = ConfirmDialog::new("Continue", "Body", "Cancel", "Continue");
+        assert!(normal.widget.enter_confirms, "non-destructive confirmations keep Enter on the layer");
     }
 }

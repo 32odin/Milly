@@ -48,6 +48,41 @@ fn the_delete_key_asks_about_the_files_selected_in_the_tree() {
 }
 
 #[test]
+fn destructive_confirmation_starts_on_cancel_and_enter_never_deletes() {
+    use crate::ui::keymap::Command;
+    fn open_delete(h: &mut Harness, picture: &std::path::Path) -> (masonry::core::WidgetId, masonry::core::WidgetId, masonry::core::WidgetId) {
+        let row = h.app.tree.row_id(picture.file_name().unwrap().to_str().unwrap()).expect("строка файла в дереве");
+        let at = h.root.get_widget(row).unwrap().ctx().bounding_box().center();
+        h.click_with(at.x, at.y, crate::test_dir::command());
+        assert_eq!(h.app.tree.selection(), [picture.to_path_buf()], "row click selects the file");
+        assert!(h.app.command(&mut h.root, Command::DeleteFiles).is_some(), "DeleteFiles command needs tree focus");
+        let Some(Popup::Confirm(dialog, _)) = &h.app.popup else { panic!("Delete не спросил подтверждения") };
+        (dialog.layer, dialog.cancel(), dialog.confirm())
+    }
+    let mut h = Harness::new();
+    let picture = h.vault.path().join("картинка.png");
+    std::fs::write(&picture, [0u8; 8]).unwrap();
+    h.app.tree.paths_changed(&mut h.root, std::slice::from_ref(&picture));
+    let _ = h.root.redraw();
+
+    let (_, cancel, _) = open_delete(&mut h, &picture);
+    assert_eq!(h.root.focused_widget(), Some(cancel), "destructive confirmation focuses Cancel");
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    assert!(picture.exists(), "Enter on Cancel must not delete the file");
+    assert!(h.app.popup.is_none(), "Enter on Cancel closes the dialog without confirming");
+
+    h.app.tree.clear_selection(&mut h.root);
+    let (layer, _, confirm) = open_delete(&mut h, &picture);
+    h.root.focus_on(Some(layer));
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    assert!(picture.exists(), "Enter on the danger modal layer must not delete the file");
+    assert!(matches!(h.app.popup, Some(Popup::Confirm(..))), "the danger dialog stays open");
+    h.root.focus_on(Some(confirm));
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    assert!(h.wait_for(|_| !picture.exists()), "the explicitly focused confirm button still works");
+}
+
+#[test]
 fn a_cancelled_or_abandoned_tree_drag_leaves_no_ghost() {
     let mut h = Harness::new();
     let at = h.root.get_widget(h.app.tree.row_id("a").unwrap()).unwrap().ctx().bounding_box().center();

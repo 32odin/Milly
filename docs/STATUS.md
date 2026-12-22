@@ -26,6 +26,12 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Safe destructive confirmations (22.12.2026):** `ConfirmDialog::danger`
+  disables modal-layer Enter confirmation and every host focuses the Cancel
+  button via `DialogIds::cancel()` (standalone confirms, Settings, Workspaces
+  delete). Enter on Cancel closes safely; only an explicitly focused Confirm
+  button approves a destructive action. Tests: `ui::dialog` 5,
+  `app::tests::tree_files` 4.
 - **Typography and air slice (22.12.2026):** `TextRole::Title` is 16px
   semibold (`Scale::Large`), new `TextRole::Section` (12px semibold secondary,
   `text::section`) for settings blocks and side-panel headings, labels 14px,
