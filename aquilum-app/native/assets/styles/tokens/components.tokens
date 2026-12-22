@@ -175,12 +175,12 @@
   --q-editor-heading-4-size: var(--q-editor-font-size);
   --q-editor-heading-5-size: var(--q-editor-font-size);
   --q-editor-heading-6-size: var(--q-editor-font-size);
-  --q-editor-heading-1-space-top: var(--q-space-24);
-  --q-editor-heading-1-space-bottom: var(--q-space-12);
-  --q-editor-heading-2-space-top: var(--q-space-20);
-  --q-editor-heading-2-space-bottom: var(--q-space-8);
-  --q-editor-heading-3-space-top: var(--q-space-16);
-  --q-editor-heading-3-space-bottom: var(--q-space-6);
+  --q-editor-heading-1-space-top: var(--q-space-16);
+  --q-editor-heading-1-space-bottom: var(--q-space-8);
+  --q-editor-heading-2-space-top: var(--q-space-12);
+  --q-editor-heading-2-space-bottom: var(--q-space-6);
+  --q-editor-heading-3-space-top: var(--q-space-8);
+  --q-editor-heading-3-space-bottom: var(--q-space-4);
   --q-editor-code-font: var(--q-font-family-mono);
   --q-editor-code-bg: var(--q-gray-100);
   --q-editor-code-radius: var(--q-rounded-sm);

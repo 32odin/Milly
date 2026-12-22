@@ -68,7 +68,7 @@ mod tests {
         assert_eq!(heading_space(2, 16.0), (size::EDITOR_HEADING_2_SPACE_TOP, size::EDITOR_HEADING_2_SPACE_BOTTOM));
         assert_eq!(heading_space(3, 16.0), (size::EDITOR_HEADING_3_SPACE_TOP, size::EDITOR_HEADING_3_SPACE_BOTTOM));
         assert_eq!(heading_space(4, 16.0), (0.0, 0.0));
-        assert_eq!(heading_space(1, 24.0), (36.0, 18.0));
+        assert_eq!(heading_space(1, 24.0), (24.0, 12.0));
         assert_eq!(list_item_gap(16.0), size::EDITOR_LIST_ITEM_GAP);
         assert_eq!(list_item_gap(24.0), 6.0);
     }

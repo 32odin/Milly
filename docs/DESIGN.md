@@ -212,9 +212,11 @@ widgets.
   ink (`--q-editor-text-opacity` = 80% of `text_primary`, full contrast token
   in the high-contrast profile) and comfortable 1.65 line height
   (`--q-editor-line-height`). H1–H3 breathe through scaled component tokens
-  (`--q-editor-heading-{1,2,3}-space-{top,bottom}`, 24/12, 20/8, 16/6 at
+  (`--q-editor-heading-{1,2,3}-space-{top,bottom}`, 16/8, 12/6, 8/4 at
   default size; a heading at the very start/end of the note drops the outer
-  margin), H4–H6 keep the plain line rhythm. List items use the existing
+  margin), H4–H6 keep the plain line rhythm. Keep heading margins modest: the
+  line height already separates blocks, headings should not form large empty
+  gaps. List items use the existing
   `--q-editor-list-indent-width`/`--q-editor-list-padding-inline-start` tokens
   (24/16) plus a small `--q-editor-list-item-gap` (4) above and below each
   marker line; nested/continuation lines stay aligned with the hanging indent.

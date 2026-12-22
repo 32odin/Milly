@@ -24,7 +24,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   standard ink (`--q-editor-text-opacity` = `--q-opacity-80`, high contrast
   still uses the full contrast token), 1.65 editor line height
   (`--q-editor-line-height`), scaled H1–H3 spacing tokens
-  (`--q-editor-heading-{1,2,3}-space-{top,bottom}`: 24/12, 20/8, 16/6 at the
+  (`--q-editor-heading-{1,2,3}-space-{top,bottom}`: 16/8, 12/6, 8/4 at the
   default font; outer margins drop at the very start/end), and list item
   rhythm: `--q-editor-list-padding-inline-start` 12→16, existing indent token
   24, new `--q-editor-list-item-gap` 4 above/below marker lines. Visual
