@@ -96,9 +96,9 @@ impl App {
             crate::ui::keymap::Scope::Global,
             crate::ui::keymap::Command::ReopenTab,
         );
-        let has_closed = self.tabs.has_closed();
+        let can_reopen = self.can_reopen_last_closed_tab();
         let disabled: Vec<bool> = (0..commands.len())
-            .map(|index| index == 3 && !has_closed)
+            .map(|index| index == 3 && !can_reopen)
             .collect();
         let divided: Vec<bool> = (0..commands.len()).map(|index| index == 3).collect();
         let items = super::super::file_menu::command_menu_entries(

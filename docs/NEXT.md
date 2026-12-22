@@ -20,6 +20,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Reopen closed tab availability (22.12.2026): `Tabs::has_reopenable` and
+  `App::can_reopen_last_closed_tab` share the same validity rules as the
+  reopen loop, so note and non-note tab menus disable **Reopen closed tab**
+  when every remembered entry was deleted or its plugin disabled. Tests:
+  `app::tests::dialogs::tabs` 10 (no longer silently enabled on stale stacks).
 - Menu item accessibility states (22.12.2026): `MenuItem` now reports disabled
   state (and drops the Click action when disabled), checkable/selected state
   via `Toggled`/`Selected`, and shortcut text as the accessible description;

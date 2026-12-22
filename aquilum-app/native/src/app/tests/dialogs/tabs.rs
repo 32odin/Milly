@@ -267,7 +267,9 @@ fn reopening_closed_tabs_restores_notes_and_graph_and_skips_deleted_files() {
     h.open(gone.clone());
     h.app.close_active_tab(&mut h.root);
     h.settle();
+    assert!(h.app.can_reopen_last_closed_tab(), "closed note is reopenable while it exists");
     std::fs::remove_file(&gone).unwrap();
+    assert!(!h.app.can_reopen_last_closed_tab(), "deleted closed note must disable Reopen closed tab");
     let before = h.app.tabs.active_id();
     let outcome = h.app.command(&mut h.root, Command::ReopenTab).expect("missing note skipped");
     assert!(!outcome.title);

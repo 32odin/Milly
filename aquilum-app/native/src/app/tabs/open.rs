@@ -364,6 +364,23 @@ impl App {
         Outcome { title: true, ..Outcome::default() }
     }
 
+    fn tab_reopenable(&self, tab: &crate::tabs::Tab) -> bool {
+        match &tab.content {
+            Content::Empty => false,
+            Content::Note(path) => path.is_file(),
+            Content::Graph => true,
+            Content::Book(book) => book.file.is_file() && self.plugin_enabled("milly.books"),
+            Content::Feed => self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID),
+            Content::PluginTab(open) => self.plugin_host.tab_renderers().tab(open.id.as_str()).is_some(),
+        }
+    }
+
+    /// Whether a reopen command has at least one closed tab that would actually
+    /// come back (its file and plugin are still available).
+    pub(in crate::app) fn can_reopen_last_closed_tab(&self) -> bool {
+        self.tabs.has_reopenable(|tab| self.tab_reopenable(tab))
+    }
+
     /// Reopen the most recently closed tab, skipping entries whose file or
     /// plugin disappeared while closed.
     pub(in crate::app) fn reopen_last_closed_tab(&mut self, root: &mut RenderRoot) -> Outcome {
@@ -371,19 +388,7 @@ impl App {
             let Some(tab) = self.tabs.pop_closed() else {
                 return Outcome::default();
             };
-            let valid = match &tab.content {
-                Content::Empty => false,
-                Content::Note(path) => path.is_file(),
-                Content::Graph => true,
-                Content::Book(book) => {
-                    book.file.is_file() && self.plugin_enabled("milly.books")
-                }
-                Content::Feed => self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID),
-                Content::PluginTab(open) => {
-                    self.plugin_host.tab_renderers().tab(open.id.as_str()).is_some()
-                }
-            };
-            if !valid {
+            if !self.tab_reopenable(&tab) {
                 continue;
             }
             if self.tabs.reopen(tab) {

@@ -26,6 +26,10 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Reopen closed tab availability (22.12.2026):** reopen menus disable when
+  no remembered tab is still reopenable (deleted file or disabled plugin),
+  using the same predicate as the reopen loop. Tests:
+  `app::tests::dialogs::tabs` 10.
 - **Menu item accessibility states (22.12.2026):** menu items expose
   disabled/checkable/selected state and shortcut descriptions to accessibility,
   keep disabled rows out of the click action path, and dim their icons.

@@ -181,9 +181,10 @@ impl App {
         let mut commands = FileCommand::menu(folder, vault, tab.is_some(), self.files_undo.any());
         let note = is_markdown(&clicked);
         let mut labels: Vec<(String, Icon)> = commands.iter().map(|command| command.label(note)).collect();
+        let can_reopen = self.can_reopen_last_closed_tab();
         let mut disabled_flags: Vec<bool> = commands
             .iter()
-            .map(|command| *command == FileCommand::ReopenTab && !self.tabs.has_closed())
+            .map(|command| *command == FileCommand::ReopenTab && !can_reopen)
             .collect();
         if !folder && tab.is_none() {
             self.plugin_host

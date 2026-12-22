@@ -419,8 +419,8 @@ impl Tabs {
         self.closed.pop()
     }
 
-    pub fn has_closed(&self) -> bool {
-        !self.closed.is_empty()
+    pub fn has_reopenable(&self, valid: impl Fn(&Tab) -> bool) -> bool {
+        self.closed.iter().any(valid)
     }
 
     /// Restore a closed tab, or focus the equivalent already-open tab instead
