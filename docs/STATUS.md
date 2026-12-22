@@ -26,6 +26,10 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Segmented control contract (22.12.2026):** `Segmented` uses the shared
+  focus ring, stays inert and dimmed while disabled, exposes its disabled state
+  and only consumes presses on a segment; `ring` accepts generic `PaintSink`
+  painters. Tests: `ui::settings::controls` 12.
 - **Button state contract (22.12.2026):** `TextButton`/`IconButton` report
   disabled/toggled state in accessibility, ignore pointer/keyboard activation
   while disabled, use the default cursor, and dim IconButton (including white)

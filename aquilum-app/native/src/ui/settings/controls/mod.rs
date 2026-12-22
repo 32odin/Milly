@@ -48,7 +48,7 @@ pub(super) fn field_measure(axis: Axis, len_req: LenReq, height: Length) -> Leng
     }
 }
 
-pub(super) fn ring(painter: &mut Painter<'_>, shape: RoundedRect, color: masonry::peniko::Color) {
+pub(super) fn ring<S: masonry::imaging::PaintSink + ?Sized>(painter: &mut Painter<'_, S>, shape: RoundedRect, color: masonry::peniko::Color) {
     let outer = crate::ui::style::outside_border(shape.rect(), shape.radii().top_left);
     painter.stroke(&outer, &Stroke::new(size::BORDER_1), color).draw();
 }

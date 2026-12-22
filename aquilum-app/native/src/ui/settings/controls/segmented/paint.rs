@@ -1,7 +1,7 @@
 use super::*;
 
 impl Segmented {
-    pub(super) fn draw(&mut self, ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>) {
+    pub(super) fn draw<S: masonry::imaging::PaintSink + ?Sized>(&mut self, ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_, S>) {
         let t = theme::current();
         let bounds = ctx.content_box();
         let shape = RoundedRect::from_rect(bounds, size::RADIUS_XL);
@@ -25,8 +25,8 @@ impl Segmented {
             let y = rect.center().y - style.line_height / 2.0;
             render_text(painter, Affine::translate((x, y)), layout, &[color.into()], true);
         }
-        if ctx.is_focus_target() {
-            painter.stroke(&RoundedRect::from_rect(bounds.inflate(1.0, 1.0), size::RADIUS_XL + 1.0), &Stroke::new(size::BORDER_1), t.text_accent).draw();
+        if ctx.has_focus_target() && !ctx.is_disabled() {
+            crate::ui::widgets::focus_ring(painter, bounds, size::RADIUS_XL);
         }
     }
 }

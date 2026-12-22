@@ -59,8 +59,10 @@ widgets.
 - **States are distinct:** use `widgets::row_fill(hovered, selected)` — hover
   is neutral `bg_surface_hover`, selected/current is `bg_accent_subtle`
   (disabled controls are inert: no pointer/keyboard activation, default cursor,
-  `IconButton` and `TextButton` expose disabled/toggled state to accessibility,
-  and disabled buttons dim consistently, including white icon buttons)
+  `IconButton`, `TextButton` and `Segmented` expose disabled/toggled state to
+  accessibility, and disabled buttons dim consistently, including white icon
+  buttons; segmented controls use the shared 2px `focus_ring`, choose only on
+  a segment press and ignore clicks outside their segments)
   (plus accent text/icon where it reads as selection). Destructive actions use
   `TextButton` `Variant::Danger` / `ConfirmDialog::danger`.
 - **Platform profile:** OS-dependent shell decisions go through

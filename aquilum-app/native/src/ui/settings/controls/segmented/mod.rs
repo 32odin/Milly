@@ -73,7 +73,7 @@ impl Segmented {
     }
 
     fn choose(&mut self, ctx: &mut EventCtx<'_>, index: usize) {
-        if index != self.selected && index < self.options.len() {
+        if !ctx.is_disabled() && index != self.selected && index < self.options.len() {
             self.selected = index;
             ctx.request_anim_frame();
             ctx.request_paint_only();
@@ -96,6 +96,9 @@ impl Widget for Segmented {
     type Action = Changed;
 
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
+        if ctx.is_disabled() {
+            return;
+        }
         match event {
             PointerEvent::Move(update) => {
                 let hovered = self.segment_at(ctx.local_position(update.current.position));
@@ -111,8 +114,8 @@ impl Widget for Segmented {
             PointerEvent::Down(e) if crate::ui::keymap::pointer::press(e.button) => {
                 if let Some(index) = self.segment_at(ctx.local_position(e.state.position)) {
                     self.choose(ctx, index);
+                    ctx.set_handled();
                 }
-                ctx.set_handled();
             }
             _ => {}
         }
@@ -120,6 +123,9 @@ impl Widget for Segmented {
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
         use crate::ui::keymap::{self, Command, Scope};
+        if ctx.is_disabled() {
+            return;
+        }
         let last = self.options.len().saturating_sub(1);
         let index = match keymap::pressed(&[Scope::Choice], event) {
             Some(Command::Decrease) => self.selected.saturating_sub(1),
@@ -188,24 +194,99 @@ impl Widget for Segmented {
     }
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
-        self.draw(ctx, painter);
+        if ctx.is_disabled() {
+            let group = masonry::imaging::GroupRef::new().with_composite(masonry::imaging::Composite::new(
+                masonry::peniko::BlendMode::default(),
+                number::OPACITY_50 as f32,
+            ));
+            painter.with_group(group, |painter| self.draw(ctx, painter));
+        } else {
+            self.draw(ctx, painter);
+        }
     }
 
-    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
-        CursorIcon::Pointer
+    fn get_cursor(&self, ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
+        if ctx.is_disabled() { CursorIcon::Default } else { CursorIcon::Pointer }
     }
 
     fn accessibility_role(&self) -> Role {
         Role::RadioGroup
     }
 
-    fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
+    fn accessibility(&mut self, ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
         if let Some(option) = self.options.get(self.selected) {
             node.set_value(option.clone());
+        }
+        if ctx.is_disabled() {
+            node.set_disabled();
         }
     }
 
     fn children_ids(&self) -> ChildrenIds {
         ChildrenIds::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use masonry::app::RenderRootSignal;
+    use masonry::core::keyboard::{Key, Modifiers, NamedKey};
+    use masonry::core::{NewWidget, WidgetId};
+    use masonry::properties::types::CrossAxisAlignment;
+    use masonry::widgets::Flex;
+
+    use super::*;
+
+    fn mount(widget: NewWidget<Segmented>) -> (masonry::app::RenderRoot, crate::test_dir::Signals, WidgetId) {
+        let id = widget.id();
+        let row = NewWidget::new(Flex::row().cross_axis_alignment(CrossAxisAlignment::Start).with_fixed(widget));
+        let (mut root, signals) = crate::test_dir::watched(row.erased(), 240, 48);
+        let _ = root.redraw();
+        (root, signals, id)
+    }
+
+    fn choices(signals: &crate::test_dir::Signals) -> Vec<usize> {
+        std::mem::take(&mut *signals.borrow_mut())
+            .into_iter()
+            .filter_map(|signal| match signal {
+                RenderRootSignal::Action(action, _) => action.downcast_ref::<Changed>().and_then(|changed| match changed {
+                    Changed::Choice(index) => Some(*index),
+                    _ => None,
+                }),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn segmented_choice_keys_work_and_disabled_controls_stay_inert() {
+        let _theme = crate::ui::theme::test_lock();
+        let active = Segmented::new(vec!["A".into(), "B".into(), "C".into()], 0);
+        let id = active.id();
+        let (mut root, signals, _) = mount(active);
+        root.focus_on(Some(id));
+        crate::test_dir::key(&mut root, Key::Named(NamedKey::ArrowRight), Modifiers::empty());
+        let _ = root.redraw();
+        assert_eq!(choices(&signals), [1]);
+        crate::test_dir::key(&mut root, Key::Named(NamedKey::End), Modifiers::empty());
+        let _ = root.redraw();
+        assert_eq!(choices(&signals), [2]);
+
+        let locked = Segmented::new(vec!["A".into(), "B".into()], 0).disabled(true);
+        let id = locked.id();
+        let (mut root, signals, _) = mount(locked);
+        root.focus_on(Some(id));
+        assert_eq!(root.focused_widget(), None, "a disabled segmented control took focus");
+        crate::test_dir::key(&mut root, Key::Named(NamedKey::ArrowRight), Modifiers::empty());
+        let bounds = root.get_widget(id).unwrap().ctx().bounding_box();
+        let mut state = crate::test_dir::pointer_at(bounds.center().x, bounds.center().y, 1.0);
+        root.handle_pointer_event(crate::test_dir::moved(crate::test_dir::MOUSE, state.clone()));
+        state.buttons.insert(masonry::core::PointerButton::Primary);
+        root.handle_pointer_event(masonry::core::PointerEvent::Down(masonry::core::PointerButtonEvent {
+            pointer: crate::test_dir::MOUSE,
+            ..crate::test_dir::primary(state)
+        }));
+        let _ = root.redraw();
+        assert!(choices(&signals).is_empty(), "a disabled segmented control emitted a choice");
     }
 }
