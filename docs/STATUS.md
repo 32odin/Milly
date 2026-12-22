@@ -26,6 +26,11 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Extras scene token audit (22.12.2026):** scene host tokens now cover
+  subtle panels, borders and semantic status ink; `surface` maps to the subtle
+  panel fill and `border` no longer falls back to text; milly-extras cards and
+  chart axes follow the active theme. Validation: 12 plugins, 8 themes, 5
+  presets.
 - **Settings and Search card ratios in tokens (22.12.2026):** card sizing
   ratios come from `--q-settings-*` and `--q-search-height-ratio` tokens with
   size tests.

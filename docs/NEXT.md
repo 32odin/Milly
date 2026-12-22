@@ -20,6 +20,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Extras scene token audit (22.12.2026): host scene tokens gained
+  `surface-subtle`, `border`, `border-subtle`, `danger`, `success`, `warning`
+  and `info`; `surface`/`surface-subtle` now resolve to the subtle panel fill
+  instead of the editor background, so milly-extras cards get visible panels
+  and chart axes using `border` stop falling back to primary text. Docs
+  `docs/PLUGIN-UI.md` updated; tests `ui::plugin_view` 10. milly-extras
+  validation: 12 plugins, 8 themes, 5 presets pass.
 - Settings and Search card ratios in tokens (22.12.2026): card size ratios
   moved to `--q-settings-width-ratio`, `--q-settings-height-ratio` and
   `--q-search-height-ratio`; tests cover both computed card sizes. Tests:

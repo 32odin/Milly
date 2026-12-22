@@ -135,14 +135,19 @@ silent — check this table:
 | `text-muted`, `text-secondary` | Muted secondary text and metadata |
 | `accent` | Accent fill/edge (matches user accent recolouring) |
 | `link` | Link/text-accent colour |
-| `surface`, `background` | Editor/background surface |
+| `surface`, `surface-subtle` | Subtle panel/card fill over the background |
+| `background` | Editor/background surface |
+| `border`, `border-subtle` | Default and subtle hairline borders |
+| `danger`, `success`, `warning`, `info` | Semantic status ink |
 
 Rules:
 - Prefer `Brush::Token` for text, panels and accents so scenes follow the
   active theme. `Brush::Color` is appropriate only for semantic art/content
   colours that are not part of the host chrome (charts, covers, syntax).
-- Do not hard-code white/black backgrounds; use `surface`/`background` and
-  `text`/`text-muted` so scenes remain readable in dark and light themes.
+- Do not hard-code white/black backgrounds; use `surface` for panels/cards over
+  `background` and `text`/`text-muted` so scenes remain readable in dark and
+  light themes; use `border`/`border-subtle` for hairlines and the semantic
+  status tokens for state colour.
 - Use the same few colours as the host: accent for primary emphasis, secondary
   text for descriptions, subtle surface/edge for panels.
 

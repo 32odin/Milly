@@ -789,6 +789,10 @@ mod tests {
             color(&Brush::Token("missing".into())),
             theme::current().text_primary
         );
+        let current = theme::current();
+        assert_eq!(color(&Brush::Token("surface".into())), current.bg_surface_subtle);
+        assert_eq!(color(&Brush::Token("border".into())), current.border_default);
+        assert_eq!(color(&Brush::Token("danger".into())), current.text_danger);
         assert_eq!(affine(Transform::identity()), Affine::IDENTITY);
     }
 

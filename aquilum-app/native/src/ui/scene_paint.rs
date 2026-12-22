@@ -277,7 +277,14 @@ pub(crate) const HOST_UI_TOKENS: &[&str] = &[
     "accent",
     "link",
     "surface",
+    "surface-subtle",
     "background",
+    "border",
+    "border-subtle",
+    "danger",
+    "success",
+    "warning",
+    "info",
 ];
 
 fn token(name: &str) -> Color {
@@ -290,7 +297,14 @@ fn token(name: &str) -> Color {
         "text-muted" | "text-secondary" => theme.text_secondary,
         "accent" => theme.bg_accent,
         "link" => theme.text_link,
-        "surface" | "background" => theme.editor_bg,
+        "surface" | "surface-subtle" => theme.bg_surface_subtle,
+        "background" => theme.editor_bg,
+        "border" => theme.border_default,
+        "border-subtle" => theme.border_subtle,
+        "danger" => theme.text_danger,
+        "success" => theme.text_success,
+        "warning" => theme.text_warning,
+        "info" => theme.text_info,
         _ => theme.text_primary,
     }
 }
