@@ -13,7 +13,7 @@ use masonry::properties::types::CrossAxisAlignment;
 use masonry::widgets::Flex;
 
 use super::text;
-use super::tokens::{Theme, size};
+use super::tokens::{Theme, number, size};
 use super::widgets::{Intro, Rule, spaced};
 
 pub use confirm::{ConfirmDialog, DialogIds};
@@ -74,11 +74,13 @@ pub struct Modal {
 pub fn window_card_size(room: Size) -> Size {
     let window = Size::new(room.width + size::SPACE_32, room.height + size::SPACE_32);
     if crate::interface::WidthClass::of(window.width) == crate::interface::WidthClass::Compact {
-        return Size::new(window.width, (window.height * 0.88).min(room.height));
+        return Size::new(window.width, (window.height * number::DIALOG_COMPACT_HEIGHT_RATIO).min(room.height));
     }
     Size::new(
-        room.width.min(window.width * 0.9).min(760.0),
-        (window.height * 0.85).min(680.0).min(room.height),
+        room.width.min(window.width * number::DIALOG_WINDOW_WIDTH_RATIO).min(size::DIALOG_WINDOW_MAX_WIDTH),
+        (window.height * number::DIALOG_WINDOW_HEIGHT_RATIO)
+            .min(size::DIALOG_WINDOW_MAX_HEIGHT)
+            .min(room.height),
     )
 }
 
@@ -142,6 +144,17 @@ mod tests {
     use crate::ui::icons;
     use crate::ui::theme;
     use crate::ui::widgets::IconButton;
+
+    #[test]
+    fn window_card_size_respects_component_tokens() {
+        let desktop = window_card_size(Size::new(1200.0, 900.0));
+        assert!(desktop.width <= size::DIALOG_WINDOW_MAX_WIDTH);
+        assert!(desktop.height <= size::DIALOG_WINDOW_MAX_HEIGHT);
+        let narrow = Size::new(360.0, 700.0);
+        let sheet = window_card_size(narrow);
+        assert_eq!(sheet.width, narrow.width + size::SPACE_32);
+        assert!(sheet.height <= narrow.height);
+    }
 
     #[test]
     fn dialog_header_with_places_leading_and_close_around_the_title() {

@@ -26,6 +26,8 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Dialog geometry tokens (22.12.2026):** `window_card_size` and modal scale
+  shrink use component tokens instead of literals; `ui::dialog` 6.
 - **Submenu anchoring from menu row metrics (22.12.2026):** submenu top offsets
   use a shared `row_top` helper including panel padding and dividers, guarded
   by a test against actual laid-out row positions. Tests: `ui::menu` 15.

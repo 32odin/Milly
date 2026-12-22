@@ -20,6 +20,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Dialog geometry tokens (22.12.2026): `window_card_size` and the modal
+  intro scale use `--q-dialog-window-max-width/-height`,
+  `--q-dialog-window-{width,height}-ratio`, `--q-dialog-compact-height-ratio`
+  and `--q-dialog-scale-shrink` instead of literal ratios and pixel sizes;
+  same computed geometry, guarded by a new
+  `window_card_size_respects_component_tokens` test. Tests: `ui::dialog` 6,
+  `ui::lint` 5.
 - Submenu anchoring from menu row metrics (22.12.2026): submenu tops are
   computed by a shared `row_top` helper over rows (panel padding, row height,
   gaps and dividers) instead of an open-coded formula that missed the panel

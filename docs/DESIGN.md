@@ -353,7 +353,10 @@ widgets.
   rendered via the shared `PluginView` card without raw paint constants.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
-  `dialog_border`, float shadow; also used by `Splash`). Confirmations use
+  `dialog_border`, float shadow; also used by `Splash`). Window card geometry
+  comes from component tokens (`--q-dialog-window-max-width/-height`,
+  `--q-dialog-window-{width,height}-ratio`, `--q-dialog-compact-height-ratio`,
+  `--q-dialog-scale-shrink`). Confirmations use
   `ConfirmDialog::{new,danger}` with cancel + confirm (no header close; Esc and
   the backdrop cancel, never confirm) and the `CONFIRM_DIALOG_WIDTH` token.
   Confirmation dialogs open with focus on **Cancel** (`DialogIds::cancel()`;

@@ -253,6 +253,12 @@
   --q-dialog-overlay-bg: var(--q-bg-overlay-subtle);
   --q-dialog-border: var(--q-border-subtle);
   --q-dialog-shadow: var(--q-elevation-float);
+  --q-dialog-window-max-width: 47.5rem;
+  --q-dialog-window-max-height: 42.5rem;
+  --q-dialog-window-width-ratio: 0.9;
+  --q-dialog-window-height-ratio: 0.85;
+  --q-dialog-compact-height-ratio: 0.88;
+  --q-dialog-scale-shrink: 0.02;
   --q-splash-width: 16rem;
   --q-plugin-view-fallback-width: 22.5rem;
   --q-plugin-view-fallback-height: 10rem;
