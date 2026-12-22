@@ -26,6 +26,9 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Submenu anchoring from menu row metrics (22.12.2026):** submenu top offsets
+  use a shared `row_top` helper including panel padding and dividers, guarded
+  by a test against actual laid-out row positions. Tests: `ui::menu` 15.
 - **Shared floating surface helper (22.12.2026):** `theme::apply_floating_surfaces`
   centralizes the solid dialog + matte menu/capsule/dictation contract for
   calm, custom and high-contrast themes.

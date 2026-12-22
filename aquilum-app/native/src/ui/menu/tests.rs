@@ -133,6 +133,31 @@ fn searchable_menus_skip_disabled_matches_and_highlight_the_chosen_row() {
 }
 
 #[test]
+fn submenu_tops_follow_actual_menu_item_positions() {
+    let entries = [Entry::new("One"), Entry::new("Two").divided(true), Entry::new("More").submenu()];
+    let swatches = [super::Swatch { label: "Red", color: None, icon: None }];
+    let sub = super::Submenu { at: 2, items: &swatches, checked: 0, columns: 1, search: None };
+    let menu = Menu::with_submenus("Menu", &entries, std::slice::from_ref(&sub));
+    let layer = menu.id();
+    let mut root = RenderRoot::new(menu.erased(), |_| {}, crate::test_dir::options(300, 300, 1.0));
+    let _ = root.redraw();
+    let top = root.get_widget(layer).unwrap().downcast::<Menu>().unwrap().inner().subs[0].top;
+    let mut item_top = None;
+    fn walk(widget: WidgetRef<'_, dyn Widget>, item_top: &mut Option<f64>) {
+        if let Some(item) = widget.downcast::<MenuItem>() {
+            if item.inner().index() == 2 {
+                *item_top = Some(frame(widget).y0);
+            }
+        }
+        widget.children().into_iter().for_each(|child| walk(child, item_top));
+    }
+    walk(root.get_layer_root(0), &mut item_top);
+    let item_top = item_top.expect("submenu row laid out");
+    let menu_top = frame(root.get_layer_root(0)).y0;
+    assert!((top - (item_top - menu_top)).abs() < 1.0, "submenu top {top} should match row top {}", item_top - menu_top);
+}
+
+#[test]
 fn any_menu_can_highlight_the_item_the_keys_point_at() {
     let menu = Menu::new("меню", &["Один", "Два", "Три"]);
     let layer = menu.id();

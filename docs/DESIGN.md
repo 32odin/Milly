@@ -124,6 +124,9 @@ widgets.
   column and shortcuts use the muted small style. File and tab context menus
   share one `FileCommand` metadata source (labels, groups, disabled and
   shortcut resolution) instead of parallel command enums or magic row indices.
+  Submenu vertical offsets come from the same `row_top` metrics helper that
+  accounts for panel padding, row height, gaps and dividers, and a menu test
+  compares the offset with the actual laid-out row position.
 - **Read-only preview rows:** lists of affected files in lookup dialogs
   (replace-in-folder) use `DocumentItem::plain`: no hover fill, pointer cursor,
   focus target or click/Enter/context actions. Only rows that actually navigate

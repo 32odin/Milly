@@ -20,6 +20,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Submenu anchoring from menu row metrics (22.12.2026): submenu tops are
+  computed by a shared `row_top` helper over rows (panel padding, row height,
+  gaps and dividers) instead of an open-coded formula that missed the panel
+  padding; the new menu test compares every offset with the laid-out row.
+  Tests: `ui::menu` 15.
 - Shared floating surface helper (22.12.2026): `theme::apply_floating_surfaces`
   now owns the dialog/menu/capsule/dictation surface contract for calm themes,
   custom vault themes and the high-contrast solid fallback, removing duplicated

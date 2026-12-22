@@ -17,6 +17,22 @@ use crate::ui::widgets::Rule;
 
 const DIVIDER: f64 = size::BORDER_1 + 2.0 * size::SPACE_4;
 
+/// Top edge of row `at` inside the menu list, including panel padding and the
+/// dividers declared before that row.
+fn row_top(rows: &[Row], at: usize) -> f64 {
+    let mut y = size::PADDING_2XS;
+    for (index, row) in rows.iter().enumerate() {
+        if index > 0 && row.divided {
+            y += DIVIDER + size::GAP_XS;
+        }
+        if index == at {
+            return y;
+        }
+        y += MenuItem::height() + size::GAP_XS;
+    }
+    y
+}
+
 pub(super) struct Row {
     pub(super) label: String,
     icon: Option<icons::Icon>,
@@ -144,6 +160,7 @@ impl Menu {
             }
             column = column.with_fixed(item);
         }
+        let sub_tops: Vec<f64> = subs.iter().map(|sub| row_top(&rows, sub.at)).collect();
         let scroll = NewWidget::new(ScrollArea::new(panel(column)));
         let list = Handle::of(&scroll);
         let (child, search) = match hint {
@@ -165,13 +182,7 @@ impl Menu {
             trigger: None,
             natural: 0.0,
             cap: f64::INFINITY,
-            subs: subs
-                .iter()
-                .map(|sub| {
-                    let dividers = items.iter().take(sub.at + 1).skip(1).filter(|item| item.divided).count();
-                    Sub::new(sub, sub.at as f64 * (MenuItem::height() + size::GAP_XS) + dividers as f64 * (DIVIDER + size::GAP_XS))
-                })
-                .collect(),
+            subs: subs.iter().zip(sub_tops).map(|(sub, top)| Sub::new(sub, top)).collect(),
             main: Size::ZERO,
             holds: None,
             search,
