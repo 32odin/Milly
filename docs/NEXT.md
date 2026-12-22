@@ -20,6 +20,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   batch-script check with a stub installer. Users on 0.5.x/0.6.0 still have
   the old updater binary and need a manual install once; ship this fix in the
   next build.
+- Button state contract (22.12.2026): `TextButton`/`IconButton` expose
+  `disabled` and `toggled` state to accessibility (`Toggled::True/False` for
+  pressed/mode buttons, disabled nodes drop the Click action), disabled
+  controls ignore pointer/keyboard activation through shared `Press` and keys,
+  return the default cursor, and `IconButton` (including the white variant)
+  dims consistently. `focus_ring`/`paint_glyph` are generic over `PaintSink`.
+  Tests: `ui::widgets` 28 (new
+  `disabled_buttons_ignore_pointer_keyboard_and_focus`). Docs:
+  `docs/DESIGN.md`.
 - Searchable menu keyboard sync (22.12.2026): `Menu::Search` now keeps
   displayed rows (`shown`) separate from keyboard-selectable positions
   (`selectable`, skipping disabled rows and sliders); filtering highlights and

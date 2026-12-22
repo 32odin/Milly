@@ -47,7 +47,7 @@ use masonry::core::{AccessEvent, EventCtx, PointerButtonEvent, PointerEvent, Tex
 
 /// One focus ring for every focusable control: a 2px focus ring just outside
 /// the control bounds.
-pub fn focus_ring(painter: &mut masonry::imaging::Painter<'_>, bounds: masonry::kurbo::Rect, radius: f64) {
+pub fn focus_ring<S: masonry::imaging::PaintSink + ?Sized>(painter: &mut masonry::imaging::Painter<'_, S>, bounds: masonry::kurbo::Rect, radius: f64) {
     let ring = crate::ui::style::outside_border(bounds, radius);
     painter
         .stroke(
@@ -92,12 +92,16 @@ impl Press {
     }
 
     pub fn access(ctx: &mut EventCtx<'_>, event: &AccessEvent) {
-        if event.action == Action::Click {
+        if event.action == Action::Click && !ctx.is_disabled() {
             ctx.submit_action::<Pressed>(Pressed);
         }
     }
 
     pub fn click<'e>(&mut self, ctx: &mut EventCtx<'_>, event: &'e PointerEvent) -> Option<&'e PointerButtonEvent> {
+        if ctx.is_disabled() {
+            self.down = false;
+            return None;
+        }
         match event {
             PointerEvent::Down(e) if crate::ui::keymap::pointer::press(e.button) => {
                 self.down = true;

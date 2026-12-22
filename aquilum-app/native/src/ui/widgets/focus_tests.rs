@@ -87,6 +87,33 @@ fn plain_document_rows_do_not_take_focus_or_emit_actions() {
 }
 
 #[test]
+fn disabled_buttons_ignore_pointer_keyboard_and_focus() {
+    let _theme = crate::ui::theme::test_lock();
+    let widgets: [NewWidget<dyn Widget>; 2] = [
+        NewWidget::new(TextButton::new("Save", Variant::Primary)).disabled(true).erased(),
+        NewWidget::new(IconButton::new(crate::ui::icons::PLUS, "Add")).disabled(true).erased(),
+    ];
+    for widget in widgets {
+        let id = widget.id();
+        let (mut root, signals) = crate::test_dir::watched(widget, 160, 48);
+        let _ = root.redraw();
+        root.focus_on(Some(id));
+        assert_eq!(root.focused_widget(), None, "a disabled button took focus");
+        press(&mut root, Key::Named(NamedKey::Enter));
+        press(&mut root, Key::Character(" ".into()));
+        let bounds = root.get_widget(id).unwrap().ctx().bounding_box();
+        let mut state = crate::test_dir::pointer_at(bounds.center().x, bounds.center().y, 1.0);
+        root.handle_pointer_event(crate::test_dir::moved(crate::test_dir::MOUSE, state.clone()));
+        state.buttons.insert(PointerButton::Primary);
+        root.handle_pointer_event(PointerEvent::Down(crate::test_dir::primary(state.clone())));
+        state.buttons.remove(PointerButton::Primary);
+        root.handle_pointer_event(PointerEvent::Up(crate::test_dir::primary(state)));
+        let _ = root.redraw();
+        assert_eq!(actions::<Pressed>(&signals), 0, "a disabled button emitted an action");
+    }
+}
+
+#[test]
 fn all_chips_share_one_pill_height_and_primitive() {
     let _theme = crate::ui::theme::test_lock();
     let heights: Vec<f64> = [

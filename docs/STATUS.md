@@ -26,6 +26,11 @@
   follow-ups: speech/transcription manual smoke with the downloaded Accurate
   model and microphone (owner deferred), and live self-update smoke from
   `0.5.2` on Windows/macOS/Android.
+- **Button state contract (22.12.2026):** `TextButton`/`IconButton` report
+  disabled/toggled state in accessibility, ignore pointer/keyboard activation
+  while disabled, use the default cursor, and dim IconButton (including white)
+  uniformly; `focus_ring`/`paint_glyph` accept generic `PaintSink` painters.
+  Tests: `ui::widgets` 28.
 - **Searchable menu keyboard sync (22.12.2026):** searchable menus track
   displayed rows separately from keyboard-selectable positions, skip disabled
   matches and sliders, highlight/scroll the first selectable result on filter,

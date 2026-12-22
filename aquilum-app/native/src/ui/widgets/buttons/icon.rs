@@ -1,9 +1,9 @@
-use masonry::accesskit::{Action, Node, Role};
+use masonry::accesskit::{Action, Node, Role, Toggled};
 use masonry::core::{
     AccessCtx, AccessEvent, CursorIcon, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, Update, UpdateCtx,
     Widget, WidgetMut,
 };
-use masonry::imaging::Painter;
+use masonry::imaging::{PaintSink, Painter};
 use masonry::kurbo::{Axis, Point, Rect, RoundedRect, Size, Stroke, Vec2};
 use masonry::peniko::Color;
 use masonry::layout::{LenReq, Length};
@@ -110,7 +110,7 @@ impl Widget for IconButton {
     }
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
-        if crate::ui::widgets::activates_key(event) {
+        if !ctx.is_disabled() && crate::ui::widgets::activates_key(event) {
             ctx.submit_action::<Pressed>(Pressed);
             ctx.set_handled();
         }
@@ -140,9 +140,39 @@ impl Widget for IconButton {
     fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, _size: Size) {}
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
+        self.draw(ctx, painter);
+    }
+
+    fn get_cursor(&self, ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
+        if ctx.is_disabled() { CursorIcon::Default } else { CursorIcon::Pointer }
+    }
+
+    fn accessibility_role(&self) -> Role {
+        Role::Button
+    }
+
+    fn accessibility(&mut self, ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
+        node.set_label(self.label.clone());
+        if let Some(pressed) = self.pressed {
+            node.set_toggled(if pressed { Toggled::True } else { Toggled::False });
+        }
+        if ctx.is_disabled() {
+            node.set_disabled();
+        } else {
+            node.add_action(Action::Click);
+        }
+    }
+
+    fn children_ids(&self) -> ChildrenIds {
+        ChildrenIds::new()
+    }
+}
+
+impl IconButton {
+    fn draw<S: PaintSink + ?Sized>(&mut self, ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_, S>) {
         let t = theme::current();
         let bounds = ctx.content_box();
-        if ctx.has_focus_target() {
+        if ctx.has_focus_target() && !ctx.is_disabled() {
             let radius = if self.white { size::RADIUS_LG } else { self.size.radius() };
             crate::ui::widgets::focus_ring(painter, bounds, radius);
         }
@@ -150,12 +180,13 @@ impl Widget for IconButton {
             let shape = RoundedRect::from_rect(bounds, size::RADIUS_LG);
             crate::ui::menu::box_shadow(painter, shape, t.shadow_action);
             painter.fill(shape, t.bg_scrim).draw();
-            if ctx.is_hovered() || self.press.down {
+            if !ctx.is_disabled() && (ctx.is_hovered() || self.press.down) {
                 painter.fill(shape, t.bg_surface_overlay).draw();
                 painter.stroke(&crate::ui::style::outside_border(shape.rect(), size::RADIUS_LG), &Stroke::new(size::BORDER_1), t.border_contrast_inverse).draw();
             }
             let (glyph, stroke) = self.size.glyph(false);
-            self.icon.draw(painter, bounds.center() - Vec2::new(glyph / 2.0, glyph / 2.0), glyph, stroke, t.icon_muted);
+            let color = if ctx.is_disabled() { t.icon_disabled } else { t.icon_muted };
+            self.icon.draw(painter, bounds.center() - Vec2::new(glyph / 2.0, glyph / 2.0), glyph, stroke, color);
             return;
         }
         let idle = match self.pressed {
@@ -177,26 +208,9 @@ impl Widget for IconButton {
         let (glyph, stroke) = self.size.glyph(self.pressed.is_some());
         paint_glyph(painter, bounds, self.icon, background, color, glyph, stroke);
     }
-
-    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
-        CursorIcon::Pointer
-    }
-
-    fn accessibility_role(&self) -> Role {
-        Role::Button
-    }
-
-    fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
-        node.set_label(self.label.clone());
-        node.add_action(Action::Click);
-    }
-
-    fn children_ids(&self) -> ChildrenIds {
-        ChildrenIds::new()
-    }
 }
 
-pub fn paint_glyph(painter: &mut Painter<'_>, bounds: Rect, icon: Icon, background: Option<Color>, color: Color, glyph: f64, stroke: f64) {
+pub fn paint_glyph<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, bounds: Rect, icon: Icon, background: Option<Color>, color: Color, glyph: f64, stroke: f64) {
     if let Some(bg) = background {
         painter.fill(RoundedRect::from_rect(bounds, size::RADIUS_LG), bg).draw();
     }

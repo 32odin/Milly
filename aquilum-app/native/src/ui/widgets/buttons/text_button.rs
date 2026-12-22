@@ -1,4 +1,4 @@
-use masonry::accesskit::{Action, Node, Role};
+use masonry::accesskit::{Action, Node, Role, Toggled};
 use masonry::core::{
     AccessCtx, AccessEvent, CursorIcon, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, Update, UpdateCtx,
     NewWidget, PropertySet, Widget, WidgetMut,
@@ -21,6 +21,7 @@ pub struct TextButton {
     label: String,
     variant: Variant,
     pressed: bool,
+    checkable: bool,
     icons: [Option<Icon>; 2],
     line: text::Line,
     press: Press,
@@ -32,7 +33,7 @@ pub struct TextButton {
 
 impl TextButton {
     pub fn new(label: impl Into<String>, variant: Variant) -> Self {
-        TextButton { label: label.into(), variant, pressed: false, icons: [None, None], line: text::Line::default(), press: Press::default(), tip: Tip::new(false), size: ControlSize::S.fit(), joined: None, icon_only: false }
+        TextButton { label: label.into(), variant, pressed: false, checkable: false, icons: [None, None], line: text::Line::default(), press: Press::default(), tip: Tip::new(false), size: ControlSize::S.fit(), joined: None, icon_only: false }
     }
 
     pub fn keys(mut self, command: Command) -> Self {
@@ -78,13 +79,16 @@ impl TextButton {
 
     pub fn pressed(mut self, pressed: bool) -> Self {
         self.pressed = pressed;
+        self.checkable = true;
         self
     }
 
     pub fn set_pressed(this: &mut WidgetMut<'_, Self>, pressed: bool) {
-        if this.widget.pressed != pressed {
+        if this.widget.pressed != pressed || !this.widget.checkable {
             this.widget.pressed = pressed;
+            this.widget.checkable = true;
             this.ctx.request_paint_only();
+            this.ctx.request_accessibility_update();
         }
     }
 
@@ -135,7 +139,7 @@ impl Widget for TextButton {
     }
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
-        if crate::ui::widgets::activates_key(event) {
+        if !ctx.is_disabled() && crate::ui::widgets::activates_key(event) {
             ctx.submit_action::<Pressed>(Pressed);
             ctx.set_handled();
         }
@@ -185,17 +189,24 @@ impl Widget for TextButton {
         }
     }
 
-    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
-        CursorIcon::Pointer
+    fn get_cursor(&self, ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
+        if ctx.is_disabled() { CursorIcon::Default } else { CursorIcon::Pointer }
     }
 
     fn accessibility_role(&self) -> Role {
         Role::Button
     }
 
-    fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
+    fn accessibility(&mut self, ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
         node.set_label(self.label.clone());
-        node.add_action(Action::Click);
+        if self.checkable {
+            node.set_toggled(if self.pressed { Toggled::True } else { Toggled::False });
+        }
+        if ctx.is_disabled() {
+            node.set_disabled();
+        } else {
+            node.add_action(Action::Click);
+        }
     }
 
     fn children_ids(&self) -> ChildrenIds {
