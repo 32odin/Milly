@@ -10,24 +10,30 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
-- Release 0.6.0 Beta (prepared 22.12.2026): versions bumped to `0.6.0` in
+- Milly 0.6.0 Beta released 22.12.2026:
+  https://github.com/32odin/Milly/releases/tag/v0.6.0 (tag at `c51ade2a`,
+  latest, 30 assets). Versions are `0.6.0` in
   `aquilum-app/{core,native,android,cli}/Cargo.toml`, `package.json` and
-  `Cargo.lock` (set-version now includes `milly-cli`); `CHANGELOG.md`
-  `[0.6.0] - 2026-12-22` and curated `docs/RELEASE-NOTES-0.6.0.md` added.
-  Release-candidate gates passed on the release code: full workspace tests,
-  `aquilum-health`, clippy `--no-deps -D warnings` (after `aee9eaff` fixes),
-  `cargo-deny` advisories/bans/licenses/sources ok, `milly-cli i18n check` (2
-  languages clean), extras validation/tooling 23, visual regression 86/86
-  (two settings-shortcuts references refreshed in `1eb8a257`), and
-  `git diff --check`. Windows debug manual smoke passed (2026-12-22, isolated
-  vault, no crashes): Today tab/search/task hit, tab reopen, Git panel and
-  staging/journal, semantic settings/rebuild and Semantic/Hybrid search, Vim
-  with `.milly/vimrc`, Footnotes, unlinked mentions, focus mode, Plugins/MCP/
-  Dictation settings, Canvas preview/add/undo/redo/close, Bases list/table,
-  and `milly-cli` search/plugin list/i18n/semantic/append/export/OCR/capture.
-  Tagging and publishing `v0.6.0` is next; speech/transcription with the
-  downloaded Accurate model + microphone, the release workflow and an update
-  from `0.5.2` remain.
+  `Cargo.lock`; `CHANGELOG.md` `[0.6.0] - 2026-12-22` and curated
+  `docs/RELEASE-NOTES-0.6.0.md` are in the tag. Release-candidate gates
+  passed: full workspace tests, `aquilum-health`, clippy `--no-deps -D
+  warnings` (after `aee9eaff`), `cargo-deny`, `milly-cli i18n check`, extras
+  validation/tooling 23, visual regression 86/86 (`1eb8a257`) and
+  `git diff --check`. The Release workflow (run `50987824070`) is green:
+  Windows x64/arm64 NSIS + portable ZIP, macOS x64 and arm64 (arm64
+  cross-built on Intel because GitHub arm64 hosted runners were unavailable;
+  arm64 launch smoke skipped), Linux AppImage/deb/rpm/Flatpak/AUR, Android and
+  manifest. All 12 signatures verified; live `latest.json` reports `0.6.0`,
+  `/releases/latest` redirects to `v0.6.0`, live checksum hashes match, and
+  `updater::tests::verifies_real_release_signature` passed against the
+  published x64 installer. CI verified the Linux `.deb` upgrade `v0.5.2` ->
+  `0.6.0`; Windows clean-installed and checked portable isolation/uninstall.
+  Windows debug manual smoke passed (Today tab/search/task hit, tab reopen,
+  Git panel/journal, semantic settings/rebuild/search, Vim, Footnotes,
+  unlinked mentions, focus mode, settings, Canvas, Bases, CLI, OCR/capture).
+  Optional follow-up: speech/transcription manual smoke with the downloaded
+  Accurate model and microphone (owner deferred it); live self-update from
+  `0.5.2` on Windows/macOS/Android remains optional.
 - Reopen closed tab UI slice (22.12.2026): `Ctrl/Cmd+Shift+T` reopens up to
   20 recently closed non-empty tabs in LIFO order. Reopening restores notes,
   graphs, daily feed tabs, plugin tabs and books, replaces an active empty tab,

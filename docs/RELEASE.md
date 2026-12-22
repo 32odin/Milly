@@ -156,11 +156,16 @@ formats without changing the app binary:
   a `dev.milly.app` bundle from the same `stage/milly` binary, desktop entry,
   metainfo and icons; `flatpak-builder` runs in CI and
   `Milly_<version>_amd64.flatpak` is signed with the Minisign key.
+  AppStream compose is disabled in the manifest because flatpak-builder 1.2.2
+  cannot run `appstream-compose` inside the 24.08 runtime; `metainfo.xml` is
+  still installed under `/app/share/metainfo`.
 - **AUR:** `aquilum-app/native/packaging/aur/PKGBUILD.in` plus `render.py`
   produce `dist/aur/PKGBUILD` with real SHA-256 sums of the release AppImage,
   desktop entry and icon; an `archlinux:base-devel` container builds
   `milly-bin` and its `.SRCINFO` from the local artifacts, and the resulting
-  `Milly_<version>_amd64.pkg.tar.zst` is signed too.
+  `Milly_<version>_amd64.pkg.tar.zst` is signed too. The manifest job flattens
+  the sources to `PKGBUILD` and `SRCINFO` so `SHA256SUMS.txt` matches the
+  GitHub Release asset names.
 - Both packages are required by the `manifest` job, verified by the Minisign
   loop, and covered by `SHA256SUMS.txt`; neither is advertised in
   `latest.json` (the updater keeps using the AppImage/deb/rpm/installer
@@ -291,12 +296,31 @@ formats without changing the app binary:
       (12 plugins, 8 themes, 5 presets) and tooling tests 23 passed; visual
       regression passed **86/86** after refreshing the two settings-shortcuts
       references (`1eb8a257`); `git diff --check v0.5.2..HEAD` was clean.
-- [ ] Push tag `v0.6.0` and run the **Release** workflow; verify all packages,
-      signatures and `latest.json` (Windows x64/arm64 NSIS + portable ZIP,
-      macOS aarch64/x64, Linux AppImage/deb/rpm/Flatpak/AUR, Android APK).
-- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.0.md` and verify
-      the live updater feed and published artifacts, including an update from
-      an installed `0.5.2` build.
+- [x] Push tag `v0.6.0` (annotated, points at `c51ade2a`: release code
+      `ec2214ee` plus release CI fixes `b028b94d`, `98f2b7f0`, `c51ade2a`) and
+      run the **Release** workflow (run `50987824070`, green): preflight,
+      Windows x64/arm64 NSIS + portable ZIP, macOS x64 and arm64 (arm64
+      cross-built on `macos-15-intel` because GitHub's macOS arm64 hosted
+      runners were unavailable; DMG signature, metadata and `lipo` arch were
+      checked, arm64 launch/quit smoke was skipped), Linux
+      AppImage/deb/rpm/Flatpak/AUR, Android APK and manifest. All 14 packages,
+      12 updater signatures, `latest.json` and `SHA256SUMS.txt` passed; the
+      manifest job verified every signature and generated 13 platform entries
+      for version `0.6.0`.
+- [x] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.0.md` and verify
+      the live updater feed and published artifacts. **Milly 0.6.0 Beta** is
+      published at https://github.com/32odin/Milly/releases/tag/v0.6.0
+      (latest, not prerelease) with 30 assets (14 packages, 12 `.sig` files,
+      `latest.json`, `SHA256SUMS.txt`, `PKGBUILD`, `SRCINFO`). The live
+      `/releases/latest` redirects to `v0.6.0`;
+      `/releases/latest/download/latest.json` reports `0.6.0` with 13 platform
+      entries; live `latest.json` and `SHA256SUMS.txt` hashes match the
+      published assets; all 29 checksum lines match GitHub asset digests; and
+      the ignored `updater::tests::verifies_real_release_signature` test passed
+      against the live feed and downloaded x64 installer. CI verified the
+      installed Linux `.deb` upgrade `v0.5.2` -> `0.6.0`; the Windows job
+      clean-installed `0.6.0` (its previous-release lookup returned none) and
+      verified portable ZIP isolation and uninstall keeping data.
 - [x] Manual app smoke on the Windows debug build of `ec2214ee` (2026-12-22,
       isolated vault/data directory, no crashes): Today plugin tab opens,
       searches and opens `Projects/Plan.md`; task hits toggle `Home.md`; Git
@@ -315,9 +339,11 @@ formats without changing the app binary:
       opened `Inbox/` notes with duplicate numbering; OCR/audio missing-model
       hints are explicit; MCP settings keep **Ask before changes** on and
       `mcp-journal.json` recorded rollback hashes.
-- [ ] Complete the manual speech/transcription smoke with the downloaded
-      Accurate dictation model and microphone input (the settings download is
-      291.8 MB; offline audio ingest only verified the missing-model hint).
+- [ ] Optional follow-up: complete the manual speech/transcription smoke with
+      the downloaded Accurate dictation model and microphone input (the
+      settings download is 291.8 MB; offline audio ingest only verified the
+      missing-model hint). The owner confirmed the optional plugin can be
+      verified after the 0.6.0 release.
 
 ## Testing updates with a custom build version
 

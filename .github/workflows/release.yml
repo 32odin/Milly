@@ -735,6 +735,9 @@ jobs:
           echo "$key" | base64 -d > milly.pub
           cd dist
           ls -la
+          cp aur/PKGBUILD PKGBUILD
+          cp aur/.SRCINFO SRCINFO
+          rm -rf aur
           for sig in *.sig; do
             file="${sig%.sig}"
             base64 -d "$sig" > "/tmp/$file.minisig"
@@ -753,7 +756,7 @@ jobs:
           flatpak="Milly_${version}_amd64.flatpak"
           pacman="Milly_${version}_amd64.pkg.tar.zst"
           apk="Milly_${version}_arm64.apk"
-          for f in "$setup" "$setup_arm" "$portable_x64" "$portable_arm" "$flatpak" "$pacman" aur/PKGBUILD aur/.SRCINFO "$apk" Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz "$appimage" "$deb" "$rpm" "Milly_${version}_aarch64.dmg" "Milly_${version}_x64.dmg"; do
+          for f in "$setup" "$setup_arm" "$portable_x64" "$portable_arm" "$flatpak" "$pacman" PKGBUILD SRCINFO "$apk" Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz "$appimage" "$deb" "$rpm" "Milly_${version}_aarch64.dmg" "Milly_${version}_x64.dmg"; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
           cat > latest.json <<EOF
@@ -780,7 +783,7 @@ jobs:
           EOF
           jq . latest.json > /dev/null
           jq -r '.platforms | to_entries[] | "\(.key) -> \(.value.url)"' latest.json
-          sha256sum -- *.exe *.dmg *.AppImage *.deb *.rpm *.flatpak *.pkg.tar.zst *.apk *.tar.gz *.zip aur/PKGBUILD aur/.SRCINFO *.sig latest.json > SHA256SUMS.txt
+          sha256sum -- *.exe *.dmg *.AppImage *.deb *.rpm *.flatpak *.pkg.tar.zst *.apk *.tar.gz *.zip PKGBUILD SRCINFO *.sig latest.json > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           cat SHA256SUMS.txt
 

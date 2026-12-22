@@ -6,21 +6,26 @@
 
 ## Where we are
 
-- **Release candidate 0.6.0 Beta (prepared 22.12.2026):** app and CLI versions
-  are `0.6.0`; `CHANGELOG.md` `[0.6.0] - 2026-12-22` and
-  `docs/RELEASE-NOTES-0.6.0.md` are ready. Release gates passed: full
-  workspace tests, `aquilum-health`, clippy `--no-deps -D warnings` (after
-  `aee9eaff`), `cargo-deny` (advisories/bans/licenses/sources ok),
-  `milly-cli i18n check`, extras validation/tooling 23, visual regression
-  86/86 (after `1eb8a257`) and `git diff --check`. Windows debug manual smoke
-  passed (2026-12-22, isolated vault, no crashes): Today tab/search/task hit,
-  tab reopen, Git panel/staging/journal, semantic settings/rebuild and
-  Semantic/Hybrid search, Vim + `.milly/vimrc`, Footnotes, unlinked mentions,
-  focus mode, Plugins/MCP/Dictation settings, Canvas preview/add/undo/redo/
-  close, Bases list/table, and `milly-cli` search/plugin list/i18n/semantic/
-  append/export/OCR/capture. Next: tag and publish `v0.6.0`; speech/
-  transcription with the downloaded Accurate model + microphone, the release
-  workflow and an update from `0.5.2` remain.
+- **Milly 0.6.0 Beta released 22.12.2026:** published at
+  https://github.com/32odin/Milly/releases/tag/v0.6.0 (tag at `c51ade2a`,
+  latest, 30 assets); app and CLI versions `0.6.0`,
+  `CHANGELOG.md` `[0.6.0] - 2026-12-22` and `docs/RELEASE-NOTES-0.6.0.md`.
+  Release gates passed: full workspace tests, `aquilum-health`, clippy
+  `--no-deps -D warnings` (after `aee9eaff`), `cargo-deny`, `milly-cli i18n
+  check`, extras validation/tooling 23, visual regression 86/86 (`1eb8a257`)
+  and `git diff --check`. Release workflow run `50987824070` is green:
+  Windows x64/arm64 NSIS + portable ZIP, macOS x64 and cross-built arm64
+  (arm64 launch smoke skipped while GitHub arm64 runners were unavailable),
+  Linux AppImage/deb/rpm/Flatpak/AUR, Android and manifest; all 12 signatures
+  verified, live `latest.json`/checksums match, live
+  `verifies_real_release_signature` passed, Linux `.deb` upgrade from `v0.5.2`
+  verified and Windows clean-install/portable/uninstall smoke passed. Windows
+  debug manual smoke also passed (Today tab/search/task, tab reopen, Git
+  panel/journal, semantic settings/rebuild/search, Vim, Footnotes, unlinked
+  mentions, focus mode, settings, Canvas, Bases, CLI, OCR/capture). Optional
+  follow-ups: speech/transcription manual smoke with the downloaded Accurate
+  model and microphone (owner deferred), and live self-update smoke from
+  `0.5.2` on Windows/macOS/Android.
 - **Reopen closed tab UI slice (22.12.2026):** `Ctrl/Cmd+Shift+T`
   (`ReopenTab`) reopens the last closed non-empty tab (up to 20, LIFO). It
   restores notes, graphs, daily feed tabs, plugin tabs and books, replaces an
