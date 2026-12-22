@@ -419,6 +419,10 @@ impl Tabs {
         self.closed.pop()
     }
 
+    pub fn has_closed(&self) -> bool {
+        !self.closed.is_empty()
+    }
+
     /// Restore a closed tab, or focus the equivalent already-open tab instead
     /// of creating a duplicate. Returns true when the tab state changed.
     pub fn reopen(&mut self, tab: Tab) -> bool {

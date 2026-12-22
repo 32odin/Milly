@@ -275,6 +275,68 @@ fn reopening_closed_tabs_restores_notes_and_graph_and_skips_deleted_files() {
 }
 
 #[test]
+fn note_and_non_note_tab_menus_offer_reopen_closed_tab() {
+    let mut h = Harness::new();
+    let a = h.vault.path().join("a.md");
+    let b = h.write_note("b.md", "b");
+    h.open(a.clone());
+    h.app.open_in(&mut h.root, b.clone(), true);
+    h.settle();
+    h.app.close_active_tab(&mut h.root);
+    h.settle();
+    assert_eq!(
+        h.app.tabs.active().path().and_then(|path| path.file_name()),
+        a.file_name()
+    );
+
+    // Note tab context menu: Reopen closed tab restores the closed note.
+    let tab = h.app.tabs.active_id();
+    h.app
+        .on_titlebar(&mut h.root, &TitlebarAction::Menu(tab, masonry::kurbo::Point::new(300.0, 20.0)));
+    let index = h.app.menu_item(FileCommand::ReopenTab);
+    assert!(index < usize::MAX, "the note tab menu lists Reopen closed tab");
+    let Some(Popup::FileMenu { layer, .. }) = &h.app.popup else {
+        panic!("note tab menu did not open");
+    };
+    let layer = *layer;
+    h.send(layer, crate::ui::menu::MenuChoice::Item(index));
+    h.settle();
+    assert_eq!(
+        h.app.tabs.active().path().and_then(|path| path.file_name()),
+        b.file_name()
+    );
+
+    // Non-note tab context menu: Reopen closed tab reopens the latest note.
+    h.app.close_active_tab(&mut h.root);
+    h.settle();
+    h.app.open_feed(&mut h.root);
+    h.settle();
+    let feed = h.app.tabs.active_id();
+    h.app
+        .on_titlebar(&mut h.root, &TitlebarAction::Menu(feed, masonry::kurbo::Point::new(300.0, 20.0)));
+    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
+        panic!("non-note tab menu did not open");
+    };
+    let index = commands
+        .iter()
+        .position(|command| {
+            matches!(
+                command,
+                crate::app::MenuCommand::Tab(_, crate::app::tabs::titlebar::TabCommand::Reopen)
+            )
+        })
+        .expect("non-note tab menu lists Reopen closed tab");
+    let layer = *layer;
+    h.send(layer, crate::ui::menu::MenuChoice::Item(index));
+    h.settle();
+    assert_eq!(
+        h.app.tabs.active().path().and_then(|path| path.file_name()),
+        b.file_name()
+    );
+    assert!(h.app.tabs.has_feed(), "the feed tab stays open");
+}
+
+#[test]
 fn a_non_note_tab_has_a_tab_menu() {
     let mut h = Harness::new();
     h.app.open_graph(&mut h.root);

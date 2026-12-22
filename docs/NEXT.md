@@ -15,9 +15,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   graphs, daily feed tabs, plugin tabs and books, replaces an active empty tab,
   focuses an equivalent already-open tab instead of duplicating it, and skips
   files that disappeared or plugins that are disabled. The binding is listed
-  in Settings -> Shortcuts (`reopenTab` en/ru). Docs: `docs/UI-ROADMAP.md`.
-  Tests: `milly-keymap` 12, `aquilum-native` `tabs::tests` 12 and
-  `app::tests::dialogs::tabs`.
+  in Settings -> Shortcuts (`reopenTab` en/ru) and as **Reopen closed tab** in
+  both note-tab and non-note-tab context menus with the live shortcut hint;
+  the menu item is disabled when no closed tab is remembered. Docs:
+  `docs/UI-ROADMAP.md`. Tests: `milly-keymap` 12, `aquilum-native`
+  `tabs::tests` 12 and `app::tests::dialogs::tabs` 10.
 - E2 Today plugin tab + API v15 (22.12.2026): API v15 (ADR-0067) adds
   renderable main-area plugin tabs (`milly.tab`, `TabId`/`TabSpec`/`TabNeeds`,
   `TabRenderRequest`, `Host::tabs()`/`TabRegistrar`, `CommandResult::tab`) and

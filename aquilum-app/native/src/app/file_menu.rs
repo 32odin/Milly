@@ -7,6 +7,54 @@ use crate::ui::icons::{self, Icon};
 use aquilum_core::search::paths::is_markdown;
 use masonry::kurbo::Rect;
 
+fn menu_entry<'a>(
+    label: &'a str,
+    icon: Icon,
+    disabled: bool,
+    divided: bool,
+) -> crate::ui::menu::Entry<'a> {
+    crate::ui::menu::Entry::new(label)
+        .icon(icon)
+        .disabled(disabled)
+        .divided(divided)
+}
+
+fn shortcut_entry<'a>(
+    entry: crate::ui::menu::Entry<'a>,
+    show: bool,
+    shortcut: &'a str,
+) -> crate::ui::menu::Entry<'a> {
+    if show && !shortcut.is_empty() {
+        entry.shortcut(shortcut)
+    } else {
+        entry
+    }
+}
+
+pub(in crate::app) fn command_menu_entries<'a>(
+    labels: &'a [(String, Icon)],
+    disabled: &[bool],
+    divided: &[bool],
+    shortcut: Option<(usize, &'a str)>,
+) -> Vec<crate::ui::menu::Entry<'a>> {
+    labels
+        .iter()
+        .enumerate()
+        .map(|(index, (label, icon))| {
+            let entry = menu_entry(
+                label,
+                *icon,
+                disabled.get(index).copied().unwrap_or(false),
+                divided.get(index).copied().unwrap_or(false),
+            );
+            let (show, keys) = shortcut
+                .filter(|(at, _)| *at == index)
+                .map_or((false, ""), |(_, keys)| (true, keys));
+            shortcut_entry(entry, show, keys)
+        })
+        .collect()
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(in crate::app) enum FileCommand {
     NewNote,
@@ -21,6 +69,7 @@ pub(in crate::app) enum FileCommand {
     Close,
     CloseSelected,
     CloseOthers,
+    ReopenTab,
     Color,
     Symbol,
     Undo,
@@ -41,7 +90,7 @@ impl FileCommand {
             commands.extend([Self::Rename, Self::Duplicate]);
             commands.extend(files.then_some([Self::Color, Self::Symbol]).into_iter().flatten());
             commands.push(Self::Delete);
-            commands.extend(tab.then_some([Self::Close, Self::CloseSelected, Self::CloseOthers]).into_iter().flatten());
+            commands.extend(tab.then_some([Self::Close, Self::CloseSelected, Self::CloseOthers, Self::ReopenTab]).into_iter().flatten());
         }
         commands.extend((undo && files).then_some(Self::Undo));
         commands
@@ -55,7 +104,7 @@ impl FileCommand {
             Self::Rename | Self::Duplicate => 3,
             Self::Color | Self::Symbol => 4,
             Self::Delete => 5,
-            Self::Close | Self::CloseSelected | Self::CloseOthers => 6,
+            Self::Close | Self::CloseSelected | Self::CloseOthers | Self::ReopenTab => 6,
             Self::Undo => 7,
             Self::Plugin(_) => 8,
         }
@@ -83,6 +132,7 @@ impl FileCommand {
             Self::Close => super::tabs::titlebar::TabCommand::Close.label(),
             Self::CloseSelected => super::tabs::titlebar::TabCommand::CloseSelected.label(),
             Self::CloseOthers => super::tabs::titlebar::TabCommand::CloseOthers.label(),
+            Self::ReopenTab => (t("tabs.reopenClosed"), icons::HISTORY),
             Self::Color => (t("palette.color"), icons::PALETTE),
             Self::Symbol => (t("fileTree.icon"), icons::STAR),
             Self::Undo => (t("fileTree.undo"), icons::UNDO),
@@ -131,7 +181,10 @@ impl App {
         let mut commands = FileCommand::menu(folder, vault, tab.is_some(), self.files_undo.any());
         let note = is_markdown(&clicked);
         let mut labels: Vec<(String, Icon)> = commands.iter().map(|command| command.label(note)).collect();
-        let mut disabled_flags = vec![false; commands.len()];
+        let mut disabled_flags: Vec<bool> = commands
+            .iter()
+            .map(|command| *command == FileCommand::ReopenTab && !self.tabs.has_closed())
+            .collect();
         if !folder && tab.is_none() {
             self.plugin_host
                 .editor_queue()
@@ -154,16 +207,22 @@ impl App {
             }
             self.plugin_menu = ids;
         }
-        let items: Vec<crate::ui::menu::Entry<'_>> = labels
-            .iter()
-            .enumerate()
-            .map(|(index, (label, icon))| {
-                crate::ui::menu::Entry::new(label)
-                    .icon(*icon)
-                    .disabled(disabled_flags[index])
-                    .divided(index > 0 && commands[index].group() != commands[index - 1].group())
-            })
+        let reopen_shortcut = crate::ui::keymap::label(
+            crate::ui::keymap::Scope::Global,
+            crate::ui::keymap::Command::ReopenTab,
+        );
+        let divided: Vec<bool> = (0..commands.len())
+            .map(|index| index > 0 && commands[index].group() != commands[index - 1].group())
             .collect();
+        let reopen_index = commands
+            .iter()
+            .position(|command| *command == FileCommand::ReopenTab);
+        let items = command_menu_entries(
+            &labels,
+            &disabled_flags,
+            &divided,
+            reopen_index.map(|at| (at, reopen_shortcut.as_str())),
+        );
         let names: Vec<String> = std::iter::once(t("palette.none")).chain(palette::NAMES.iter().map(|name| palette::label(name))).collect();
         let theme = crate::ui::theme::current();
         let colors = std::iter::once(None).chain(palette::NAMES.iter().map(|name| palette::color(name, &theme)));
@@ -235,6 +294,7 @@ impl App {
                     return self.close_other_tabs(root, tab);
                 }
             }
+            FileCommand::ReopenTab => return self.reopen_last_closed_tab(root),
             FileCommand::Undo => {
                 self.undo_files();
             }

@@ -13,6 +13,7 @@ pub(in crate::app) enum TabCommand {
     Close,
     CloseSelected,
     CloseOthers,
+    Reopen,
 }
 
 impl TabCommand {
@@ -21,6 +22,7 @@ impl TabCommand {
             Self::Close => (t("tabs.close"), icons::X),
             Self::CloseSelected => (t("tabs.closeSelected"), icons::X),
             Self::CloseOthers => (t("tabs.closeOthers"), icons::X),
+            Self::Reopen => (t("tabs.reopenClosed"), icons::HISTORY),
         }
     }
 }
@@ -88,9 +90,23 @@ impl App {
     }
 
     fn open_tab_menu(&mut self, root: &mut RenderRoot, id: Uuid, at: Point) {
-        let commands = [TabCommand::Close, TabCommand::CloseSelected, TabCommand::CloseOthers];
+        let commands = [TabCommand::Close, TabCommand::CloseSelected, TabCommand::CloseOthers, TabCommand::Reopen];
         let labels: Vec<(String, icons::Icon)> = commands.iter().map(|command| command.label()).collect();
-        let items = crate::ui::menu::entries(&labels);
+        let shortcut = crate::ui::keymap::label(
+            crate::ui::keymap::Scope::Global,
+            crate::ui::keymap::Command::ReopenTab,
+        );
+        let has_closed = self.tabs.has_closed();
+        let disabled: Vec<bool> = (0..commands.len())
+            .map(|index| index == 3 && !has_closed)
+            .collect();
+        let divided: Vec<bool> = (0..commands.len()).map(|index| index == 3).collect();
+        let items = super::super::file_menu::command_menu_entries(
+            &labels,
+            &disabled,
+            &divided,
+            Some((3, shortcut.as_str())),
+        );
         let menu = Menu::with_submenus(&t("tabs.context"), &items, &[]);
         self.show_menu(root, menu, Rect::from_points(at, at), |layer| Popup::Menu {
             layer,
@@ -107,6 +123,7 @@ impl App {
             }
             TabCommand::CloseSelected => self.close_selected_tabs(root, tab),
             TabCommand::CloseOthers => self.close_other_tabs(root, tab),
+            TabCommand::Reopen => self.reopen_last_closed_tab(root),
         }
     }
 

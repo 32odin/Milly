@@ -259,7 +259,10 @@ rebindable in Settings -> Shortcuts). `Tabs` keeps the last 20 closed non-empty
 tabs; reopening works LIFO, replaces an active empty tab, focuses an equivalent
 already-open note/graph/feed/plugin tab instead of duplicating it, and skips
 notes/books whose files disappeared or plugin tabs whose plugin is disabled.
-Tests cover the keymap binding, tab-stack behavior and the native command path.
+Both note-tab and non-note-tab context menus list **Reopen closed tab** with the
+shortcut hint and disable it when the closed stack is empty. Tests cover the
+keymap binding, tab-stack behavior, the native command path and both tab
+context menus.
 
 ## Follow-up - Colored Markdown highlights (done)
 
