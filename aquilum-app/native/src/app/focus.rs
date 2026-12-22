@@ -20,7 +20,11 @@ fn modal_layer(popup: &Popup) -> Option<WidgetId> {
         Popup::Confirm(ids, _) => Some(ids.layer),
         Popup::Info(ids, _) => Some(ids.layer),
         Popup::WhatsNew(ids) => Some(ids.layer),
-        Popup::Extensions(ids) => Some(ids.confirm.as_ref().map_or(ids.layer, |(confirm, _)| confirm.layer)),
+        Popup::Extensions(ids) => Some(
+            ids.confirm
+                .as_ref()
+                .map_or(ids.layer, |(confirm, _)| confirm.layer),
+        ),
         Popup::Workspaces(state) => state.modal_layer(),
         Popup::Search(state) => Some(state.layer),
         Popup::Files(state) => Some(state.layer),
