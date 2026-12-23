@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- DOCX tilde code fences (23.12.2026): `document_xml` tracks fences via
+  `fence_marker`/`closes_fence`, so `~~~` blocks use the `Code` style and keep
+  their text verbatim instead of leaking fence lines into paragraphs. Tests:
+  `milly-export` 9 (new tilde fence test).
 - Figure references inside inline code (23.12.2026): `FigureIndex::replace_line`
   now skips references covered by inline code spans (matching backtick runs),
   so exports keep `[[#fig:name]]` literal inside inline code. Tests:

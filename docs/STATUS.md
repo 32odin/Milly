@@ -6,6 +6,9 @@
 
 ## Where we are
 
+- **DOCX tilde code fences (23.12.2026):** `document_xml` uses shared fence
+  helpers for `` ``` `` and `~~~` fences, emits `Code` style for fenced content
+  and skips fence markers. Tests: `milly-export` 9.
 - **Figure references inside inline code (23.12.2026):** `FigureIndex::replace_line`
   detects inline code spans (`code_ranges` with matching backtick runs) and
   leaves `[[#fig:name]]` literal inside them; fenced and prose references behave

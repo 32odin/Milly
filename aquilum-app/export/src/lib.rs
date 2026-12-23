@@ -127,17 +127,22 @@ fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>"#);
     xml.push_str(&paragraph_runs("Heading1", &text_run(title)));
     let lines: Vec<&str> = body.lines().collect();
-    let mut code = false;
+    let mut code: Option<(u8, usize)> = None;
     let mut index = 0;
     while index < lines.len() {
         let trimmed = lines[index].trim_end();
-        if trimmed.starts_with("```") {
-            code = !code;
+        let edge = trimmed.trim();
+        if let Some(marker) = code {
+            if milly_content::closes_fence(edge, marker) {
+                code = None;
+            } else {
+                xml.push_str(&paragraph_runs("Code", &text_run(trimmed)));
+            }
             index += 1;
             continue;
         }
-        if code {
-            xml.push_str(&paragraph_runs("Code", &text_run(trimmed)));
+        if let Some(marker) = milly_content::fence_marker(edge) {
+            code = Some(marker);
             index += 1;
             continue;
         }
@@ -861,6 +866,22 @@ mod tests {
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
         assert!(document.contains("See [[Note]] and ![[Note|Alias]] brackets."), "{document}");
         assert!(document.contains("Figure 1. Real"), "a real figure still exports: {document}");
+    }
+
+    #[test]
+    fn docx_renders_tilde_fences_as_code() {
+        let directory = tempfile::tempdir().unwrap();
+        let note = directory.path().join("note.md");
+        let body = "~~~rust\nlet x = **not bold**;\n~~~\n\nAfter\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert!(!document.contains("~~~"), "fence markers never reach the document: {document}");
+        assert!(document.contains("<w:pStyle w:val=\"Code\"/>"), "tilde block uses Code style: {document}");
+        assert!(document.contains("let x = **not bold**;"), "code text stays verbatim: {document}");
     }
 
     #[test]
