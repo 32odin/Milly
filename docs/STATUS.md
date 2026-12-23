@@ -6,15 +6,33 @@
 
 ## Where we are
 
-- **Milly 0.6.1 Beta prepared (23.12.2026):** app, Android and companion CLI
-  versions are `0.6.1` (Cargo.toml/Cargo.lock/package.json); `CHANGELOG.md`
-  `[0.6.1] - 2026-12-23` and `docs/RELEASE-NOTES-0.6.1.md` collect the matte
-  design refresh, editor typography/leading fix, accessibility finish,
-  plugin scene tokens and Windows updater/spellcheck fixes. Release-candidate
-  gates: full workspace tests, clippy `--no-deps -D warnings` for new crates,
-  visual regression 86/86, aquilum-health duplicates, milly-extras
-  validation/tooling 23, new-file rustfmt and `git diff --check`. Remaining:
-  tag `v0.6.1`, Release workflow, publish 0.6.1 notes, live/install smoke.
+- **Milly 0.6.1 Beta released 23.12.2026:** published at
+  https://github.com/32odin/Milly/releases/tag/v0.6.1 (tag at `014f70b9`,
+  latest, 30 assets); app, Android and companion CLI versions are `0.6.1`
+  (Cargo.toml/Cargo.lock/package.json); `CHANGELOG.md` `[0.6.1] - 2026-12-23`
+  and `docs/RELEASE-NOTES-0.6.1.md` collect the matte design refresh, editor
+  typography/leading fix, accessibility finish, plugin scene tokens and
+  Windows updater/spellcheck fixes. Release-candidate gates: full workspace
+  tests, clippy `--no-deps -D warnings` for new crates, visual regression
+  86/86, aquilum-health duplicates, milly-extras validation/tooling 23,
+  new-file rustfmt and `git diff --check`. Release workflow run `51200783250`
+  (attempt 3; attempts 1-2 were cancelled by GitHub before acquiring the
+  `macos-15-intel` x64 runner) is green: Windows x64/arm64 NSIS + portable
+  ZIP, macOS x64 and cross-built arm64 (x64 DMG launch/Cmd+Q smoke passed;
+  arm64 cross-build smoke skipped), Linux AppImage/deb/rpm/Flatpak/AUR,
+  Android and manifest. All 12 signatures verified locally and in CI; live
+  `/releases/latest` redirects to `v0.6.1`, live `latest.json` reports `0.6.1`
+  with 13 platform entries and matches the artifact, all 29 checksum lines
+  match asset digests, and the ignored
+  `updater::tests::verifies_real_release_signature` passed against the live
+  x64 installer. CI clean-installed `0.6.1` on Windows (portable isolation,
+  close window-state save, uninstall keeping data) and verified the Linux
+  `.deb` upgrade `v0.6.0` -> `0.6.1`. Windows debug smoke on `014f70b9`
+  rendered the matte UI/editor leading and closed cleanly (exit 0). Optional
+  follow-ups: speech/transcription manual smoke with the downloaded Accurate
+  model and microphone, and live self-update from `0.5.x`/`0.6.0` on
+  Windows/macOS/Android (older binaries carry the old updater and exit bugs;
+  the first 0.6.1 install is manual).
 - **Accessibility finish (23.12.2026):** modal layers trap Tab/Shift+Tab
   inside their own focusable descendants (wrapping, nested confirms included;
   transient menus keep their own dismissal); `Segmented` exposes a

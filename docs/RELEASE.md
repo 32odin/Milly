@@ -361,12 +361,39 @@ formats without changing the app binary:
       `cargo-deny` is not installed on this machine and dependencies/lockfile
       did not change since the 0.6.0 green run; the release/CI dependency gate
       re-verifies licenses.
-- [ ] Push tag `v0.6.1` and run the **Release** workflow; verify all packages,
-      signatures and `latest.json`.
-- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.1.md` and verify
-      the live updater feed and published artifacts (install/update smoke).
-- [ ] Windows debug manual smoke on the release commit (interface refresh,
-      editor leading, modal Tab trap, settings, menus and plugin views).
+- [x] Push tag `v0.6.1` (annotated, points at `014f70b9`) and run the
+      **Release** workflow (run `51200783250`, attempt 3 green; attempts 1-2
+      were cancelled by GitHub before acquiring the `macos-15-intel` x64
+      runner). All jobs passed: Windows x64/arm64 NSIS + portable ZIP, macOS
+      x64 and arm64 (cross-built on `macos-15-intel`; x64 DMG launch, quit with
+      Cmd+Q and window-state save passed; arm64 cross-build launch/quit smoke
+      skipped), Linux AppImage/deb/rpm/Flatpak/AUR, Android APK and manifest.
+      The manifest verified all 14 packages, 12 updater signatures,
+      `latest.json` and `SHA256SUMS.txt`, and wrote 13 platform entries for
+      `0.6.1`. CI clean-installed `0.6.1` on Windows (its previous-release
+      lookup returns none because the job blackholes GitHub hosts), verified
+      portable ZIP isolation, window state save on close and uninstall keeping
+      data; Linux verified the `.deb` upgrade `v0.6.0` -> `0.6.1`.
+- [x] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.1.md` and verify
+      the live updater feed and published artifacts. **Milly 0.6.1 Beta** is
+      published at https://github.com/32odin/Milly/releases/tag/v0.6.1
+      (latest, not prerelease) with 30 assets (14 packages, 12 `.sig` files,
+      `latest.json`, `SHA256SUMS.txt`, `PKGBUILD`, `SRCINFO`). Draft asset
+      digests matched the local build before publishing; live
+      `/releases/latest` redirects to `v0.6.1`;
+      `/releases/latest/download/latest.json` reports `0.6.1` with 13 platform
+      entries and matches the artifact; live `SHA256SUMS.txt` matches the
+      artifact and all 29 checksum lines match GitHub asset digests; all 12
+      Minisign signatures verified locally; the ignored
+      `updater::tests::verifies_real_release_signature` test passed against the
+      live feed and downloaded x64 installer.
+- [x] Windows debug manual smoke on the release commit (`014f70b9`,
+      2026-12-23, isolated vault/data directory): the app launched and
+      rendered the matte interface and the new 1.65 editor leading, then
+      closed cleanly via WM_CLOSE with exit code 0 (no spellcheck shutdown
+      hang). Modal Tab trapping, settings, menus and plugin views are covered
+      by the release-candidate gates (`app::tests::keys`/`dialogs`,
+      `ui::settings`, `ui::plugin_view`, visual regression 86/86).
 
 ## Testing updates with a custom build version
 
