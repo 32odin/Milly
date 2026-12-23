@@ -27,9 +27,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   code block, metadata or inline code now inserts it verbatim—no Markdown link
   wrapping and no inserted blank line after a pasted `---` fence. Prose paste
   keeps titled links and frontmatter separation.
-- **Smart dashes in code:** typing `-- ` inside a code block, frontmatter or
-  inline code no longer replaces the hyphens with an em dash; prose still gets
-  the typographic dash as before.
+- **Smart dashes in code:** typing `-- ` inside a code block, frontmatter,
+  inline code or math no longer replaces the hyphens with an em dash; prose,
+  including link labels, still gets the typographic dash as before.
 - **Quoted list layout:** blockquote-prefixed list items now keep their list
   levels, nested children and indented continuation text when parsing and
   rendering, so typing Tab/continuation inside `> - item` no longer resets the

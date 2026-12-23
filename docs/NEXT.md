@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Smart dashes in link labels (23.12.2026): `smart_dash` now uses the narrower
+  `in_code` check instead of all `literal_ranges`, so code/math stay untouched
+  while `-- ` in a Markdown link label still becomes an em dash. Tests:
+  `aquilum-native` widget paste 3 and smart-dash input test passed.
 - Double-backtick code suggestions (23.12.2026): slash/link suggestion context
   now checks shared `TextEditor::in_code` in addition to backtick parity, so
   inline code written as ``` ``code`` ``` does not open `[[` note links or `/`

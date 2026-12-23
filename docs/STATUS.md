@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Smart dashes in link labels (23.12.2026):** `smart_dash` uses `in_code`
+  (code/metadata/inline code+math) rather than `literal_context`, keeping
+  prose smart dashes in link labels working. Tests: native widget paste 3 and
+  input smart-dash test.
 - **Double-backtick code suggestions (23.12.2026):** `suggest_context` and
   `slash_typed` consult `TextEditor::in_code` (code blocks, metadata and inline
   `Code`/`Math` spans) so double-backtick inline code no longer triggers `[[`

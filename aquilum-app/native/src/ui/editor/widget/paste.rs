@@ -112,7 +112,7 @@ impl TextEditor {
         if !self.smart.dashes || self.doc.markdown.is_none() || text != " " || self.anchor != at || !before.ends_with("--") || before.ends_with("---") {
             return false;
         }
-        if self.literal_context(&(at..at)) {
+        if self.in_code(&(at..at)) {
             return false;
         }
         self.replace(at - 2..at, "— ", Kind::Typing);
@@ -185,5 +185,11 @@ mod tests {
         (inline.anchor, inline.focus) = (at, at);
         assert!(!inline.smart_dash(" "), "dashes stay intact in inline code");
         assert_eq!(inline.doc.whole(), "`x--`");
+
+        let mut link = TextEditor::new("[x--y](https://example.com)").markdown();
+        let at = link.doc.whole().find("x--y").unwrap() + 3;
+        (link.anchor, link.focus) = (at, at);
+        assert!(link.smart_dash(" "), "link label is prose");
+        assert_eq!(link.doc.whole(), "[x— y](https://example.com)");
     }
 }
