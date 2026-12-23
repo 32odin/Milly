@@ -14,6 +14,7 @@ pub(in crate::app) enum NoteCommand {
     Undo,
     Redo,
     Wide,
+    InsertDayPhotos,
     FocusOutline,
     FocusMap,
     FocusParagraph,
@@ -37,10 +38,11 @@ pub(in crate::app) enum NoteCommand {
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 18] = [
+const NOTE_COMMANDS: [NoteCommand; 19] = [
     NoteCommand::Undo,
     NoteCommand::Redo,
     NoteCommand::Wide,
+    NoteCommand::InsertDayPhotos,
     NoteCommand::FocusOutline,
     NoteCommand::FocusMap,
     NoteCommand::FocusParagraph,
@@ -64,6 +66,7 @@ impl NoteCommand {
             NoteCommand::Undo => (t("settings.shortcuts.undo"), icons::UNDO),
             NoteCommand::Redo => (t("settings.shortcuts.redo"), icons::REDO),
             NoteCommand::Wide => (t(if wide { "editor.normalWidth" } else { "editor.wideMode" }), icons::MOVE_HORIZONTAL),
+            NoteCommand::InsertDayPhotos => (t("editor.insertDayPhotos"), icons::IMAGE),
             NoteCommand::FocusOutline => (t("editor.focusOutline"), icons::TABLE_OF_CONTENTS),
             NoteCommand::FocusMap => (t("editor.focusMap"), icons::PANEL_RIGHT),
             NoteCommand::FocusParagraph => (t("editor.focusParagraph"), icons::ALIGN_LEFT),
@@ -95,6 +98,7 @@ impl App {
         let fields = self.fields().unwrap_or_default();
         let covers = if fields.has_page_cover() { Vec::new() } else { CoverAction::list(None, compact && fields.is_book()) };
         let transferable = self.transferable_note().is_some();
+        let daily = self.is_daily_note();
         let focus = self.interface.focus_mode();
         let shown = |command: NoteCommand| {
             let transfer = matches!(command, NoteCommand::TransferMove | NoteCommand::TransferCopy);
@@ -102,6 +106,7 @@ impl App {
             !((compact && command == NoteCommand::Wide)
                 || (!crate::system::DESKTOP && command == NoteCommand::Reveal)
                 || (transfer && !transferable)
+                || (command == NoteCommand::InsertDayPhotos && !daily)
                 || (focus_only && !focus))
         };
         let body = self.note_ids.as_ref().and_then(|ids| ids.body.get(root));
@@ -242,6 +247,7 @@ impl App {
                 }
             }
             (NoteCommand::Wide, _) => self.toggle_wide_mode(root),
+            (NoteCommand::InsertDayPhotos, _) => self.pick_day_photos(),
             (NoteCommand::FocusOutline, _) => self.toggle_focus_outline(root),
             (NoteCommand::FocusMap, _) => self.toggle_focus_map(root),
             (NoteCommand::FocusParagraph, _) => self.toggle_focus_paragraph(root),

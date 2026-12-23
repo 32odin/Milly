@@ -88,6 +88,14 @@ impl App {
         self.insert_media(root, &media, at);
     }
 
+    pub(in crate::app) fn pick_day_photos(&self) {
+        let Some(note) = self.note.as_ref().map(|note| note.path.clone()) else { return };
+        self.pick(move || {
+            let files = crate::native_dialog::pick_files("Images", &crate::images::EXTENSIONS);
+            (!files.is_empty()).then_some(super::book::Picked::DayPhotos(note, files))
+        });
+    }
+
     pub(in crate::app) fn insert_media(&mut self, root: &mut RenderRoot, sources: &[Source<'_>], at: Option<Point>) -> bool {
         let Some(ids) = &self.note_ids else { return false };
         let Some(body) = root.get_widget(ids.body.id()) else { return false };

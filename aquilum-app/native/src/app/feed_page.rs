@@ -31,7 +31,7 @@ struct FeedGroup {
     notes: Vec<FeedNote>,
 }
 
-fn parse_date_stem(stem: &str) -> Option<NaiveDate> {
+pub(in crate::app) fn parse_date_stem(stem: &str) -> Option<NaiveDate> {
     let date = stem.get(..10)?;
     if stem.len() > 10 && !matches!(stem.as_bytes()[10], b'-' | b'_' | b' ' | b'.') {
         return None;

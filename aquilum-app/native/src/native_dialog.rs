@@ -33,6 +33,10 @@ mod imp {
         rfd::FileDialog::new().add_filter(filter, extensions).pick_file()
     }
 
+    pub fn pick_files(filter: &str, extensions: &[&str]) -> Vec<PathBuf> {
+        rfd::FileDialog::new().add_filter(filter, extensions).pick_files().unwrap_or_default()
+    }
+
     pub fn pick_folder(start: Option<&Path>) -> Option<PathBuf> {
         let picker = rfd::FileDialog::new();
         match start {
@@ -71,6 +75,10 @@ mod imp {
 
     pub fn pick_file(_: &str, extensions: &[&str]) -> Option<PathBuf> {
         documents::pick(extensions)
+    }
+
+    pub fn pick_files(_: &str, extensions: &[&str]) -> Vec<PathBuf> {
+        documents::pick(extensions).into_iter().collect()
     }
 
     pub fn pick_folder(_: Option<&Path>) -> Option<PathBuf> {

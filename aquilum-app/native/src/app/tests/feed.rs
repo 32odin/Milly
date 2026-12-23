@@ -174,6 +174,79 @@ fn a_restored_feed_tab_keeps_note_tabs_and_disappears_when_the_plugin_is_disable
 }
 
 #[test]
+fn daily_note_actions_offer_day_photos_only_for_dated_daily_notes() {
+    use crate::app::note_page::menu::NoteCommand;
+    use crate::app::{MenuCommand, Popup};
+    use masonry::kurbo::Rect;
+
+    let mut h = Harness::new();
+    std::fs::create_dir_all(h.vault.path().join("Daily notes")).unwrap();
+    let has = |h: &mut Harness| {
+        h.app
+            .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
+        let commands = match &h.app.popup {
+            Some(Popup::Menu { commands, .. }) => commands.clone(),
+            _ => panic!("note menu did not open"),
+        };
+        h.escape();
+        commands.contains(&MenuCommand::Note(NoteCommand::InsertDayPhotos))
+    };
+    h.open(h.write_note("plain.md", "Body"));
+    assert!(!has(&mut h), "a regular note does not offer day photos");
+    h.open(h.write_note("Daily notes/2026-12-18.md", "# Day"));
+    assert!(has(&mut h), "a dated note in the daily folder offers day photos");
+    h.open(h.write_note("Daily notes/ideas.md", "Ideas"));
+    assert!(!has(&mut h), "an undated note in the daily folder does not offer day photos");
+
+    use crate::ui::settings::schema::{Setter, Value};
+    let index = h
+        .app
+        .plugin_host
+        .plugin_settings()
+        .iter()
+        .position(|setting| setting.plugin == "milly.daily-notes" && setting.key == "daily.folder")
+        .expect("daily folder setting");
+    h.app.apply(Setter::Plugin(index), Value::Text("Journal/2026".into()));
+    std::fs::create_dir_all(h.vault.path().join("Journal").join("2026")).unwrap();
+    h.open(h.write_note("Journal/2026/2026-12-18.md", "# Day"));
+    assert!(has(&mut h), "the configured daily folder is honoured");
+    h.open(h.write_note("2026-12-18.md", "# Day"));
+    assert!(!has(&mut h), "a root dated note stops being daily with a custom folder");
+}
+
+#[test]
+fn picked_day_photos_are_imported_into_the_daily_note() {
+    use crate::app::book::Picked;
+    use crate::ui::editor::TextEditor;
+
+    let mut h = Harness::new();
+    std::fs::create_dir_all(h.vault.path().join("Daily notes")).unwrap();
+    let note = h.write_note("Daily notes/2026-12-18.md", "# Day\n\nBody");
+    h.open(note.clone());
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    let len = h.app.text.to_string().len();
+    body.edit(&mut h.root, |mut editor| TextEditor::select_byte_range(&mut editor, len, len));
+    let source = crate::test_dir::tempdir();
+    let first = source.path().join("first.png");
+    let second = source.path().join("second.png");
+    image::RgbaImage::from_pixel(80, 40, image::Rgba([200, 30, 30, 255])).save(&first).unwrap();
+    image::RgbaImage::from_pixel(80, 40, image::Rgba([30, 30, 200, 255])).save(&second).unwrap();
+    h.app
+        .on_picked(&mut h.root, Picked::DayPhotos(note.clone(), vec![first.clone(), second.clone()]));
+    h.deliver();
+    let text = h.body_text();
+    assert_eq!(text.matches("![").count(), 2, "both picked photos are embedded: {text:?}");
+    assert!(text.starts_with("# Day\n\nBody\n"), "photos append below the note body: {text:?}");
+    for name in ["first.png", "second.png"] {
+        assert!(text.contains(&format!("Files/{name}")), "photo is linked in the note: {text:?}");
+        assert!(h.vault.path().join("Files").join(name).is_file(), "photo is copied into attachments: {name}");
+    }
+    let before = text.clone();
+    h.app.on_picked(&mut h.root, Picked::DayPhotos(h.vault.path().join("other.md"), vec![first, second]));
+    assert_eq!(h.body_text(), before, "picked photos are ignored after switching notes");
+}
+
+#[test]
 fn the_feed_reads_the_configured_daily_notes_folder() {
     let mut h = Harness::new();
     let folder = h.vault.path().join("Journal").join("2026");

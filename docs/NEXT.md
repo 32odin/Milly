@@ -10,6 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Daily note day photos (23.12.2026): the note actions menu now offers
+  **Insert today's photos** for dated notes in the configured Daily notes
+  folder (plus the legacy root daily note when the default folder is active).
+  It opens a native multi-select image picker (`native_dialog::pick_files`;
+  Android falls back to its single-file picker) and inserts all selected
+  images through the existing `insert_media`/attachments flow in one edit,
+  ignoring the result if the active note changed. Tests: `app::tests::feed` 8
+  (new menu visibility and multi-photo import tests), `milly-i18n` 6,
+  `milly-cli` 1, `ui::lint` 5, `aquilum-health` duplicates 1; i18n
+  `editor.insertDayPhotos` added (en/ru); `docs/DESIGN.md` and
+  `docs/USER-FEEDBACK-2026-12-23.md` updated.
 - Desktop mode capsule (23.12.2026): the desktop note toolbar now shows a
   compact top-right `Capsule` with Live/Source/Reading buttons, a divider and
   the Focus mode icon (modes and focus only, small controls, no text focus

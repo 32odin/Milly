@@ -34,6 +34,26 @@ impl App {
         crate::plugins::daily_folder_from(value.as_ref())
     }
 
+    /// Whether the active note is a dated daily note in the configured folder
+    /// (or the legacy root daily note while the default folder is selected).
+    pub(in crate::app) fn is_daily_note(&self) -> bool {
+        if !self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID) {
+            return false;
+        }
+        let (Some(root), Some(note)) = (self.tree.root(), self.note.as_ref()) else { return false };
+        let folder = self.daily_notes_folder();
+        let folder_path = root.join(&folder);
+        let in_folder = note.path.parent() == Some(folder_path.as_path());
+        let legacy = folder == crate::plugins::DAILY_FOLDER_DEFAULT && note.path.parent() == Some(root);
+        if !(in_folder || legacy) {
+            return false;
+        }
+        note.path
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .is_some_and(|stem| crate::app::feed_page::parse_date_stem(stem).is_some())
+    }
+
     /// Rebuild the plugin host for the current vault (ADR-0022).
     ///
     /// Vaults own their own profile: a home vault and a work vault can enable

@@ -16,6 +16,7 @@ pub(in crate::app) enum Picked {
     PageCover(PathBuf, PathBuf),
     BookCover(PathBuf, PathBuf),
     NoteImage(PathBuf, PathBuf),
+    DayPhotos(PathBuf, Vec<PathBuf>),
     Book(PathBuf, Option<PathBuf>),
     Pdf(PathBuf, crate::native_dialog::Destination),
     Html(PathBuf, crate::native_dialog::Destination),
@@ -127,6 +128,10 @@ impl App {
             Picked::NoteImage(note, file) if current(&note) => {
                 self.insert_media(root, &[Source::Path(&file)], None);
             }
+            Picked::DayPhotos(note, files) if current(&note) => {
+                let media: Vec<Source<'_>> = files.iter().map(|file| Source::Path(file)).collect();
+                self.insert_media(root, &media, None);
+            }
             Picked::Book(note, file) => {
                 self.set_book_busy(root, false);
                 if let Some(file) = file.filter(|_| current(&note) && self.books_enabled()) {
@@ -143,7 +148,7 @@ impl App {
             Picked::Transferred { note, vault, mode, result } => return self.transferred(root, note, vault, mode, result),
             #[cfg(any(target_os = "android", test))]
             Picked::Shared(title, text, files) => return self.save_shared(root, title.as_deref(), &text, &files),
-            Picked::PageCover(..) | Picked::BookCover(..) | Picked::NoteImage(..) | Picked::Pdf(..) | Picked::Html(..) | Picked::Docx(..) => {}
+            Picked::PageCover(..) | Picked::BookCover(..) | Picked::NoteImage(..) | Picked::DayPhotos(..) | Picked::Pdf(..) | Picked::Html(..) | Picked::Docx(..) => {}
         }
         false
     }

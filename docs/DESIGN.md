@@ -278,7 +278,12 @@ widgets.
   hidden). In live preview and reading view captions render under the image
   frame, centered on the image width, wrapped there, in muted italic editor text
   at 86% size (minimum 10px), keeping the localized figure number; image
-  alignment moves image and caption together. A whole-line `![[note]]` embed renders as a framed page card
+  alignment moves image and caption together. The note actions menu offers
+  **Insert today's photos** only for dated daily notes in the configured
+  Daily notes folder (and the legacy root daily note for the default folder):
+  a multi-select image picker imports every chosen file through the existing
+  attachment flow and inserts all image blocks in one edit (Android falls back
+  to its single-file picker). A whole-line `![[note]]` embed renders as a framed page card
   with a clickable accent title and a short plain-text excerpt (frontmatter
   excluded, cached and invalidated when the referenced note changes); a target
   that is not a note or does not resolve stays visible as its source text.
