@@ -1,5 +1,6 @@
 mod jobs;
 mod motion;
+#[cfg(test)]
 mod raster;
 
 pub use jobs::{Key, Pattern, image, set_waker, take_finished, trim};

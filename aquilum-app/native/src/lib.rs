@@ -45,7 +45,6 @@ mod output;
 mod plugin_catalog;
 mod plugin_cache;
 mod plugin_github;
-mod plugin_journal;
 mod plugin_lock;
 #[cfg(test)]
 mod plugin_package;
@@ -60,6 +59,7 @@ mod rank;
 mod rope;
 mod secrets;
 mod text_measure;
+#[cfg(any(test, feature = "memory-probe"))]
 mod stats;
 mod render;
 #[cfg(not(feature = "installed"))]
@@ -96,7 +96,6 @@ mod test_dir;
 mod vault_files;
 mod vault_profile;
 mod vault_theme;
-mod vault_toml;
 mod vsync;
 mod ui;
 mod updater;

@@ -149,11 +149,12 @@ enum Calm {
     Dusk,
 }
 
+#[cfg(test)]
 pub fn apply_setting_with_contrast(setting: &str, system_dark: bool, primary: &str, contrast: &str) {
     apply_setting_with_contrast_and(setting, system_dark, primary, contrast, |_| {});
 }
 
-/// Like [`apply_setting_with_contrast`], then lets the caller patch individual
+/// Like `apply_setting_with_contrast`, then lets the caller patch individual
 /// tokens (used for vault CSS snippets applied over the built-in palette).
 pub fn apply_setting_with_contrast_and(
     setting: &str,

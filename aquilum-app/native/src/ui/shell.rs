@@ -64,6 +64,7 @@ pub struct Chrome {
     pub feed_page: Handle<Slot>,
     pub plugin_page: Handle<Slot>,
     pub notice: Handle<Slot>,
+    #[cfg(test)]
     pub statusbar: WidgetId,
     pub graph_button: Option<WidgetId>,
     pub feed_button: Option<WidgetId>,
@@ -161,6 +162,7 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
     let content = NewWidget::new(ZStack::new().with(pages, ChildAlignment::ParentAligned).with(overlay, UnitPoint::TOP).with(dictation, UnitPoint::BOTTOM));
     let notice = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let notice_handle = Handle::of(&notice);
+    #[cfg(test)]
     let statusbar_id = statusbar.id();
     let main = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
@@ -205,6 +207,7 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
         feed_page: feed_handle,
         plugin_page: plugin_handle,
         notice: notice_handle,
+        #[cfg(test)]
         statusbar: statusbar_id,
         graph_button: rail.graph_button,
         feed_button: rail.feed_button,

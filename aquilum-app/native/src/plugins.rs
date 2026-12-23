@@ -16,7 +16,6 @@ pub use milly_plugin_system::plugin_journal::{
 };
 pub use milly_plugin_system::plugin_policy::{
     added_dangerous, dangerous_ids, install_confirmation_permissions, missing_grants,
-    permission_ids,
 };
 pub use milly_plugin_system::plugin_runtime::{PluginInfo, PluginRuntime, PluginSource};
 #[cfg(test)]

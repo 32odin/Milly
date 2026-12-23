@@ -143,7 +143,7 @@ impl App {
             Picked::Transferred { note, vault, mode, result } => return self.transferred(root, note, vault, mode, result),
             #[cfg(any(target_os = "android", test))]
             Picked::Shared(title, text, files) => return self.save_shared(root, title.as_deref(), &text, &files),
-            Picked::PageCover(..) | Picked::BookCover(..) | Picked::NoteImage(..) | Picked::Pdf(..) | Picked::Html(..) | Picked::Docx(..) | Picked::HtmlExported(..) | Picked::DocxExported(..) => {}
+            Picked::PageCover(..) | Picked::BookCover(..) | Picked::NoteImage(..) | Picked::Pdf(..) | Picked::Html(..) | Picked::Docx(..) => {}
         }
         false
     }

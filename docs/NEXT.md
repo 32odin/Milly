@@ -10,6 +10,20 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Compiler warning cleanup (23.12.2026): `aquilum-native` now builds with zero
+  crate warnings (only unchanged workspace-manifest and vendored `krilla`
+  notes remain): removed dead adapter modules (`plugin_journal.rs`,
+  `vault_toml.rs`) and unused imports/re-exports, gated test-only helpers and
+  fields (`Interface::load`, `DialogIds::confirm`, `Counter::text`,
+  `ReaderView::panel_open`, `PropertyPanel::bindings/add_open/error`,
+  `NoteIds::title_slot`, `Chrome.statusbar`, `cover::raster`, `stats`),
+  dropped the unused `Segmented::segment/options`, used `fn_addr_eq` for the
+  label painter check, removed unreachable `Picked` arms, and marked generated
+  token modules `allow(dead_code)` in `build.rs`. Tests: `interface::tests` 4,
+  `ui::dialog` 6, `ui::theme::tests` 14, `app::tests::reader::sources` 4,
+  `app::tests::panels::properties` 10, `ui::settings::controls` 15,
+  `app::tests::notes::display` 4, `app::tests::adaptive` 12, `ui::lint` 5,
+  `aquilum-health` duplicates 1; `docs/INDEX.md` updated.
 - Caret after image insertion (23.12.2026): inserting a picture on an empty
   paragraph, on a blank line between paragraphs, or at the start/end of a
   plain text line now places the image on its own block and leaves the caret

@@ -65,6 +65,7 @@ impl Counter {
         }
     }
 
+    #[cfg(test)]
     pub fn text(&self) -> &str {
         &self.text
     }

@@ -87,6 +87,7 @@ pub struct Interface {
 }
 
 impl Interface {
+    #[cfg(test)]
     pub fn load(data_dir: &Path) -> Self {
         Self::load_keyed(data_dir, crate::session::DEFAULT_WINDOW_ID)
     }

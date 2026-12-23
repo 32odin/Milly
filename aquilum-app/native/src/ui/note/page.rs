@@ -62,6 +62,7 @@ pub struct NoteIds {
     pub search: WidgetId,
     pub error_slot: Handle<Slot>,
     pub title_box: Handle<TitleField>,
+    #[cfg(test)]
     pub title_slot: Handle<Slot>,
     pub title: Handle<TextEditor>,
     pub metadata: Handle<Slot>,
@@ -294,6 +295,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let title_field = TitleField::new(title_area, view.title.is_empty());
     let title_box = Handle::of(&title_field);
     let title_slot = Slot::shown(title_field, view.inline_title);
+    #[cfg(test)]
     let title_slot_handle = Handle::of(&title_slot);
 
     let metadata = Slot::fit(metadata_widget(view.metadata));
@@ -390,6 +392,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         search: search_id,
         error_slot: error_slot_handle,
         title_box,
+        #[cfg(test)]
         title_slot: title_slot_handle,
         title,
         metadata: metadata_handle,

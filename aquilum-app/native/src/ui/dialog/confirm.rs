@@ -71,6 +71,7 @@ impl DialogIds {
         self.cancel
     }
 
+    #[cfg(test)]
     pub fn confirm(&self) -> WidgetId {
         self.confirm
     }

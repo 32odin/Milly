@@ -157,7 +157,7 @@ fn main() {
 
 ");
     for (module, items) in &consts {
-        writeln!(out, "pub mod {module} {{").unwrap();
+        writeln!(out, "#[allow(dead_code)]\npub mod {module} {{").unwrap();
         for (decl, literal) in items {
             writeln!(out, "    pub const {decl} = {literal};").unwrap();
         }

@@ -121,6 +121,7 @@ impl ReaderView {
         crate::reader::sources::timestamp_label(&cfi).map(|label| (label, cfi))
     }
 
+    #[cfg(test)]
     pub fn panel_open(&self) -> bool {
         self.panel_open
     }

@@ -5,7 +5,7 @@ use masonry::core::{
     Widget, render_text,
 };
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Axis, Circle, Point, Rect, RoundedRect, Size, Stroke};
+use masonry::kurbo::{Affine, Axis, Circle, Point, Rect, RoundedRect, Size};
 use masonry::layout::{LenReq, Length};
 
 use super::MenuChoice;

@@ -37,14 +37,17 @@ impl Default for PropertyPanel {
 }
 
 impl PropertyPanel {
+    #[cfg(test)]
     pub(in crate::app) fn bindings(&self) -> &PropertyBindings {
         &self.bindings
     }
 
+    #[cfg(test)]
     pub(in crate::app) fn add_open(&self) -> bool {
         self.add_open
     }
 
+    #[cfg(test)]
     pub(in crate::app) fn error(&self) -> Option<&str> {
         self.error.as_deref()
     }

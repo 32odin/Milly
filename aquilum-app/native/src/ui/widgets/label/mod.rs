@@ -92,7 +92,7 @@ impl Label {
     }
 
     pub fn set_paint(this: &mut masonry::core::WidgetMut<'_, Self>, paint: Paint) {
-        if this.widget.paint != paint {
+        if !std::ptr::fn_addr_eq(this.widget.paint, paint) {
             this.widget.paint = paint;
             this.ctx.request_paint_only();
         }
