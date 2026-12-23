@@ -49,6 +49,7 @@ pub struct Menu {
     pub(super) subs: Vec<Sub>,
     pub(super) main: Size,
     pub(super) holds: Option<WidgetId>,
+    pub(super) dismissible: bool,
     pub(super) search: Option<Search>,
     pub(super) enabled: Vec<usize>,
     pub(super) current: Option<usize>,
@@ -445,8 +446,10 @@ impl Widget for Menu {
 
 impl Layer for Menu {
     fn capture_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
+        if self.holds.is_some() && (!self.dismissible || !matches!(event, PointerEvent::Down(_))) {
+            return;
+        }
         let (position, scroll) = match event {
-            _ if self.holds.is_some() => return,
             PointerEvent::Down(e) => (e.state.position, false),
             PointerEvent::Scroll(e) => (e.state.position, true),
             _ => return,

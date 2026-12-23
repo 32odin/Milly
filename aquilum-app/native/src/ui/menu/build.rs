@@ -101,6 +101,14 @@ impl Menu {
         menu
     }
 
+    /// Keeps focus on `focused` while clicking menu rows, but still dismisses
+    /// the menu when the pointer goes down outside it.
+    pub fn holding_dismissible(mut menu: NewWidget<Self>, focused: WidgetId) -> NewWidget<Self> {
+        menu.widget.holds = Some(focused);
+        menu.widget.dismissible = true;
+        menu
+    }
+
     pub fn offered(label: &str, items: &[&str], query: &str, focused: WidgetId) -> NewWidget<Self> {
         let entries = plain_entries(items);
         Self::offered_entries(label, &entries, query, focused)
@@ -185,6 +193,7 @@ impl Menu {
             subs: subs.iter().zip(sub_tops).map(|(sub, top)| Sub::new(sub, top)).collect(),
             main: Size::ZERO,
             holds: None,
+            dismissible: false,
             search,
             enabled,
             current: None,

@@ -169,7 +169,9 @@ impl App {
     fn remove_editor_menu(&mut self, root: &mut RenderRoot) -> Option<WidgetId> {
         let (layer, editor, _, _) = self.editor_menu.take()?;
         self.editor_menu_spell = None;
-        root.remove_layer(layer);
+        if root.get_widget(layer).is_some() {
+            root.remove_layer(layer);
+        }
         Some(editor)
     }
 
@@ -236,7 +238,7 @@ impl App {
         if menu.formatting {
             entries.push(Entry::new(&formatting_label).icon(icons::TYPE).divided(true).submenu());
         }
-        let widget = Menu::holding(Menu::entries(&t("editor.actions"), &entries), editor);
+        let widget = Menu::holding_dismissible(Menu::entries(&t("editor.actions"), &entries), editor);
         let layer = widget.id();
         root.add_layer(widget, keep_at.unwrap_or(Point::ZERO));
         self.editor_menu = Some((layer, editor, commands, shortcuts_visible));
@@ -252,6 +254,10 @@ impl App {
             return true;
         }
         let Some((layer, editor, commands, _)) = self.editor_menu else { return false };
+        if id == layer && matches!(action.downcast_ref::<MenuChoice>(), Some(MenuChoice::Dismissed)) {
+            self.close_editor_menu(root);
+            return true;
+        }
         if !root.get_widget(layer).is_some_and(|menu| menu.find_widget_by_id(id).is_some()) {
             return false;
         }
@@ -320,7 +326,7 @@ impl App {
         ];
         let sub = Submenu { at: 4, items: &swatches, checked, columns: 1, search: None };
         let entries: Vec<Entry<'_>> = labels.iter().map(|label| Entry::new(label)).collect();
-        let menu = Menu::holding(Menu::with_submenus(&t("editor.formatting"), &entries, std::slice::from_ref(&sub)), editor);
+        let menu = Menu::holding_dismissible(Menu::with_submenus(&t("editor.formatting"), &entries, std::slice::from_ref(&sub)), editor);
         let commands = vec![
             MenuCommand::Format { editor, command: FormatCommand::Bold },
             MenuCommand::Format { editor, command: FormatCommand::Italic },

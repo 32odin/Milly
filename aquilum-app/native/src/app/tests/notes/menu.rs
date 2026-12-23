@@ -319,6 +319,31 @@ fn right_click_and_a_double_tap_on_empty_space_offer_paste_and_inserts() {
 }
 
 #[test]
+fn a_click_outside_the_editor_closes_the_context_and_formatting_menus() {
+    let (mut h, _) = opened(NOTE);
+    let word = caret_at(&mut h, 3);
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    let bounds = body.get(&h.root).unwrap().ctx().bounding_box();
+    let outside = Point::new((bounds.x0 - 24.0).max(4.0), bounds.center().y);
+    assert!(!bounds.contains(outside), "test point must be outside the editor: {outside:?} in {bounds:?}");
+
+    press(&mut h, word.center(), PointerButton::Secondary, 1);
+    let (frame, _) = menu(&h).expect("context menu");
+    assert!(!frame.contains(outside), "test point must be outside the menu: {outside:?} in {frame:?}");
+    h.click(outside.x, outside.y);
+    h.deliver();
+    assert!(menu(&h).is_none(), "clicking outside the editor closes the context menu");
+    assert!(h.app.editor_menu.is_none(), "the editor menu state is cleared");
+
+    let fmt_layer = open_formatting(&mut h, 3);
+    assert!(h.root.get_widget(fmt_layer).is_some(), "formatting menu is open");
+    h.click(outside.x, outside.y);
+    h.deliver();
+    assert!(h.app.popup.is_none(), "clicking outside the editor closes the formatting menu");
+    assert!(h.root.get_widget(fmt_layer).is_none(), "the formatting menu layer is removed");
+}
+
+#[test]
 fn the_edit_menu_closes_on_tap_escape_back_focus_loss_selection_change_and_typing() {
     let (mut h, editor) = opened(NOTE);
     let (word, elsewhere) = (caret_at(&mut h, 3), caret_at(&mut h, NOTE.find("слово").unwrap() + 4));

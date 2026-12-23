@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Editor context menu dismissal fix (23.12.2026): context and formatting menus
+  keep the editor focused but now dismiss on a pointer down outside them
+  (`Menu::holding_dismissible`; `ui/menu/layer.rs` still ignores held scroll so
+  scrolling keeps repositioning the menu). `on_editor_menu` clears the editor
+  menu state when the layer reports `Dismissed`, and `remove_editor_menu` skips
+  an already removed layer. Tests: `app::tests::notes::menu` 15 (new click
+  outside editor closes both menus), `ui::menu` 15, `notes::suggest` 9,
+  `ui::lint` 5.
 - Разбор пользовательских замечаний (23.12.2026): документы
   `Доработать!!!.md` и `идеи на будущее.md` (E:\Syncthing\App\Milly\MillyApp)
   разобраны по коду 0.6.1 и сведены в
