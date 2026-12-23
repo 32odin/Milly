@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- DOCX inline code (23.12.2026): `inline_xml` uses shared
+  `milly_content::code_ranges` to emit inline code as Consolas runs and remove
+  backtick markup; code text stays verbatim. Tests: `milly-export` 10 (new
+  inline-code test), `milly-content` 36.
 - DOCX tilde code fences (23.12.2026): `document_xml` tracks fences via
   `fence_marker`/`closes_fence`, so `~~~` blocks use the `Code` style and keep
   their text verbatim instead of leaking fence lines into paragraphs. Tests:

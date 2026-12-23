@@ -6,6 +6,9 @@
 
 ## Where we are
 
+- **DOCX inline code (23.12.2026):** `inline_xml` detects inline code spans via
+  shared `milly_content::code_ranges`, strips backticks and emits a monospace
+  Consolas run. Tests: `milly-export` 10, `milly-content` 36.
 - **DOCX tilde code fences (23.12.2026):** `document_xml` uses shared fence
   helpers for `` ``` `` and `~~~` fences, emits `Code` style for fenced content
   and skips fence markers. Tests: `milly-export` 9.

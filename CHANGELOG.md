@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **DOCX inline code:** backtick inline code in DOCX is rendered as a
+  monospace run with backticks removed instead of leaking raw markup.
 - **DOCX tilde fences:** DOCX export recognises `~~~` code fences just like
   backtick fences, keeps code verbatim, and no longer leaks fence markers into
   the document.

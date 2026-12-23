@@ -244,19 +244,46 @@ struct Link {
     url: String,
 }
 
+fn code_run(text: &str) -> String {
+    format!(
+        "<w:r><w:rPr><w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\"/></w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>",
+        xml_escape(text)
+    )
+}
+
 fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
     let mut out = String::new();
     let mut cursor = 0;
     let mut plain = 0;
+    let code = milly_content::code_ranges(text);
     loop {
         let image = text[cursor..].find("![").map(|offset| cursor + offset);
         let link = link_open(text, cursor);
-        let open = match (image, link) {
-            (Some(image), Some(link)) => image.min(link),
-            (Some(image), None) => image,
-            (None, Some(link)) => link,
-            (None, None) => break,
+        let ticks = text[cursor..].find('`').map(|offset| cursor + offset);
+        let open = match (image, link, ticks) {
+            (Some(image), Some(link), Some(ticks)) => image.min(link).min(ticks),
+            (Some(image), Some(link), None) => image.min(link),
+            (Some(image), None, Some(ticks)) => image.min(ticks),
+            (Some(image), None, None) => image,
+            (None, Some(link), Some(ticks)) => link.min(ticks),
+            (None, Some(link), None) => link,
+            (None, None, Some(ticks)) => ticks,
+            (None, None, None) => break,
         };
+        if ticks == Some(open)
+            && let Some(span) = code.iter().find(|span| span.start == open)
+        {
+            out.push_str(&mark_runs(&text[plain..open]));
+            let run = text[open..].bytes().take_while(|byte| *byte == b'`').count();
+            let mut inner = &text[open + run..span.end - run];
+            if inner.len() >= 2 && inner.starts_with(' ') && inner.ends_with(' ') && !inner.trim().is_empty() {
+                inner = &inner[1..inner.len() - 1];
+            }
+            out.push_str(&code_run(inner));
+            cursor = span.end;
+            plain = span.end;
+            continue;
+        }
         if image == Some(open) {
             if let Some((alt, source, end)) = image_at(text, open) {
                 out.push_str(&mark_runs(&text[plain..open]));
@@ -882,6 +909,22 @@ mod tests {
         assert!(!document.contains("~~~"), "fence markers never reach the document: {document}");
         assert!(document.contains("<w:pStyle w:val=\"Code\"/>"), "tilde block uses Code style: {document}");
         assert!(document.contains("let x = **not bold**;"), "code text stays verbatim: {document}");
+    }
+
+    #[test]
+    fn docx_renders_inline_code_without_backticks() {
+        let directory = tempfile::tempdir().unwrap();
+        let note = directory.path().join("note.md");
+        let body = "Use `let x = **y**;` now.\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert!(!document.contains('`'), "backticks are markup: {document}");
+        assert!(document.contains("let x = **y**;"), "inline code stays verbatim: {document}");
+        assert!(document.contains("w:ascii=\"Consolas\""), "inline code uses a monospace run: {document}");
     }
 
     #[test]

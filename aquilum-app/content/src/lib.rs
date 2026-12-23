@@ -290,7 +290,7 @@ impl FigureIndex {
 }
 
 /// Byte ranges of inline code spans (matching backtick runs) on one line.
-fn code_ranges(line: &str) -> Vec<std::ops::Range<usize>> {
+pub fn code_ranges(line: &str) -> Vec<std::ops::Range<usize>> {
     let bytes = line.as_bytes();
     let mut ranges = Vec::new();
     let mut at = 0;
