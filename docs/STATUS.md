@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Formatting shortcuts stay out of code (23.12.2026):** `TextEditor::in_code`
+  detects code blocks/metadata and inline code/math spans; `can_format` hides
+  formatting UI there and `toggle_mark` rejects wraps in code while allowing
+  removal of existing inline-code markers. Tests: native
+  `mark_shortcuts_stay_out_of_code`, editor keys 4, highlight 14.
 - **No link suggestions in frontmatter (23.12.2026):** `suggest_context` skips
   the frontmatter region (`in_frontmatter`), preventing wiki-link suggestions
   from corrupting YAML keys/values; property suggestions remain handled by

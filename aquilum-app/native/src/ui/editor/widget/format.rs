@@ -17,8 +17,32 @@ impl TextEditor {
         }
     }
 
+    fn in_code_block(&self, at: usize) -> bool {
+        let p = self.doc.paragraph(self.doc.at_offset(at));
+        p.block.is_code() || matches!(p.block, crate::ui::editor::markdown::Block::Meta)
+    }
+
+    fn in_code(&self, range: &Range<usize>) -> bool {
+        if self.in_code_block(range.start) {
+            return true;
+        }
+        let i = self.doc.at_offset(range.start);
+        let p = self.doc.paragraph(i);
+        let line = self.doc.line(i);
+        let start = range.start.saturating_sub(p.start).min(line.len());
+        let end = range.end.saturating_sub(p.start).min(line.len());
+        super::markdown::inline_spans(line).into_iter().any(|span| {
+            let overlap = if start == end {
+                span.whole.start < start && start < span.whole.end
+            } else {
+                span.whole.start < end && start < span.whole.end
+            };
+            overlap && matches!(span.kind, milly_editor::markdown::Kind::Code | milly_editor::markdown::Kind::Math)
+        })
+    }
+
     pub fn can_format(&self) -> bool {
-        self.doc.markdown.is_some() && !self.single_line && !self.readonly && self.relay.is_none()
+        self.doc.markdown.is_some() && !self.single_line && !self.readonly && self.relay.is_none() && !self.in_code(&self.selection())
     }
 
     pub fn preview_highlight(this: &mut WidgetMut<'_, Self>, color: HighlightColor) {
@@ -148,12 +172,18 @@ impl TextEditor {
 
     pub(super) fn toggle_mark(&mut self, mark: Mark) -> bool {
         let range = self.selection();
+        if self.in_code_block(range.start) {
+            return false;
+        }
         let (line_start, line_end) = (self.doc.line_at(range.start).start, self.doc.line_at(range.end).end);
         let text = &self.doc.copy(line_start..line_end);
         let local = range.start - line_start..range.end - line_start;
         match markdown::toggle(text, &local, mark) {
             Some(markdown::Toggle::Remove { whole, inside }) => self.remove_span(line_start, whole, inside),
             Some(markdown::Toggle::Wrap { target, marker }) => {
+                if self.in_code(&range) {
+                    return false;
+                }
                 let range = line_start + target.start..line_start + target.end;
                 let shift = |at: usize| at + marker.len();
                 self.dispatch(vec![(range.start..range.start, marker.to_owned()), (range.end..range.end, marker.to_owned())], Some((shift(self.anchor), shift(self.focus))), Kind::Other);

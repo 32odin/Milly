@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Formatting shortcuts stay out of code (23.12.2026): `can_format` and
+  `toggle_mark` check code blocks/metadata and inline `Kind::Code`/`Kind::Math`
+  spans; Ctrl/Cmd+B/I/Shift+S no longer wraps code, formatting menu is hidden
+  there, while Ctrl/Cmd+Shift+E can still remove inline-code backticks. Tests:
+  `aquilum-native` new `mark_shortcuts_stay_out_of_code`, editor keys 4 and
+  highlight 14 passed.
 - No link suggestions in frontmatter (23.12.2026): `suggest_context` now returns
   early before the frontmatter boundary, so typing `[[` in YAML metadata does
   not open note suggestions while property key/cover suggestions continue to

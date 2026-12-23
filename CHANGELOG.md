@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Formatting shortcuts in code:** Ctrl/Cmd+B/I/Shift+S and the formatting
+  context menu no longer wrap selected text inside code blocks or inline code;
+  removing existing inline-code markup with Ctrl/Cmd+Shift+E still works.
 - **Frontmatter suggestions:** typing `[[` in frontmatter/YAML no longer opens
   note-link suggestions; property key/cover suggestions stay unchanged.
 - **Smart paste in code:** pasting a bare URL or frontmatter-like text inside a

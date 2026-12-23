@@ -1,6 +1,7 @@
 use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 
-use super::support::{command_key, markdown_root, named, press, text};
+use super::support::{command_key, editor_id, markdown_root, named, press, text};
+use crate::ui::editor::TextEditor;
 
 #[test]
 fn ctrl_shift_e_wraps_the_word_under_the_caret_or_the_selection_in_backticks() {
@@ -44,6 +45,21 @@ fn shortcuts_toggle_bold_italic_and_strike() {
     }
     command_key(&mut root, "b");
     assert_eq!(text(&root), "~~слово~~", "каретка внутри жирного снимает его");
+}
+
+#[test]
+fn mark_shortcuts_stay_out_of_code() {
+    let mut block = markdown_root("```\nword\n```");
+    let id = editor_id(&block);
+    block.edit_widget(id, |mut w| TextEditor::select_byte_range(&mut w.downcast(), 4, 8));
+    command_key(&mut block, "b");
+    assert_eq!(text(&block), "```\nword\n```", "bold stays out of code blocks");
+
+    let mut inline = markdown_root("`word`");
+    let id = editor_id(&inline);
+    inline.edit_widget(id, |mut w| TextEditor::select_byte_range(&mut w.downcast(), 1, 5));
+    command_key(&mut inline, "b");
+    assert_eq!(text(&inline), "`word`", "bold stays out of inline code");
 }
 
 #[test]
