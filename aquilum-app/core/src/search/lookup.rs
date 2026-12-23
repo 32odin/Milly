@@ -2,7 +2,7 @@ use super::error::SearchError;
 use super::models::{SearchIndexStatus, SearchResponse};
 use super::paths::{canonical_workspace, same_path};
 use super::query::Request;
-use super::service::{OpenIndex, SearchService};
+use super::service::{workspace_root, OpenIndex, SearchService};
 use rusqlite::Connection;
 use std::path::{Path, PathBuf};
 
@@ -69,7 +69,13 @@ impl SearchService {
 
     pub fn with_metadata<T>(&self, workspace: &str, work: impl FnOnce(&Path, &Connection) -> Result<T, SearchError>) -> Result<T, SearchError> {
         if self.with_index(workspace, |_| Ok(())).is_err() {
-            self.prepare(workspace)?;
+            let root = workspace_root(workspace)?;
+            let active = self.active_root();
+            if active.as_deref().is_some_and(|active| !same_path(active, &root)) {
+                self.open_guest_visible(workspace)?;
+            } else {
+                self.prepare(workspace)?;
+            }
         }
         self.with_index(workspace, |open| work(&open.root, &crate::sqlite::read(&open.metadata_path)?))
     }

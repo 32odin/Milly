@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Loose note guest index lifetime (23.12.2026): link/field/Dataview metadata
+  queries no longer promote a loose note folder to the active workspace when its
+  guest index is missing or closed after idle; they reopen it as a guest beside
+  the active vault. `open_guest_visible` marks guest indexes used by the active
+  loose-note scope visible, so their scans and watcher edits emit index
+  notifications and refresh Search/Backlinks live. Tests: `aquilum-core`
+  `search::` 370 passed / 4 ignored (new guest tests: closed guest reopens
+  without replacing the active vault and visible guest announces scanned
+  index), `aquilum-native` loose-note tests 7 (including live backlinks
+  refresh) and search scope test 1.
 - Loose note folder watcher (23.12.2026): a loose note opened inside a vault
   session now watches its own folder beside the vault, so external edits in
   that folder refresh backlinks/outgoing and the open note without a manual

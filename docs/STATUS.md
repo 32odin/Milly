@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **Loose note guest index lifetime (23.12.2026):** metadata-backed queries
+  (`with_metadata`: backlinks, outgoing, mentions, fields, Dataview, suggest)
+  now reopen a missing/idle-closed guest index instead of calling `prepare` and
+  promoting the loose folder to the active workspace, which replaced the vault
+  index. Guest indexes opened for the visible active scope via
+  `open_guest_visible` announce scans and watcher updates, so Search and
+  Backlinks refresh live; background MCP/base guests stay quiet. Tests:
+  `aquilum-core` `search::` 370 passed / 4 ignored (guest 9), `aquilum-native`
+  loose-note tests 7 and search scope test 1.
 - **Loose note folder watcher (23.12.2026):** a loose note opened inside a
   vault session now watches its own folder beside the vault, so external edits
   in that folder refresh backlinks and the open note without waiting for a

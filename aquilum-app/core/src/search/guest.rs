@@ -30,12 +30,22 @@ impl Guest {
 
 impl SearchService {
     pub fn open_guest(&self, workspace: &str) -> Result<SearchIndexStatus, SearchError> {
+        self.open_guest_as(workspace, false)
+    }
+
+    /// Open a guest index that belongs to the visible UI scope: its updates
+    /// notify listeners and analysis may cache its graph.
+    pub fn open_guest_visible(&self, workspace: &str) -> Result<SearchIndexStatus, SearchError> {
+        self.open_guest_as(workspace, true)
+    }
+
+    fn open_guest_as(&self, workspace: &str, visible: bool) -> Result<SearchIndexStatus, SearchError> {
         let _opening = self.opening()?;
         let root = workspace_root(workspace)?;
         if let Some(status) = self.status_for_root(&root) {
             return Ok(status);
         }
-        if let Some(status) = self.guest_status(&root)? {
+        if let Some(status) = self.guest_status(&root, visible)? {
             return Ok(status);
         }
         let previous = self.guest.write().map_err(SearchError::task)?.take();
@@ -43,7 +53,7 @@ impl SearchService {
             eprintln!("[aquilum:guest] закрыта {}: агенту нужна другая база", previous.index.root.display());
         }
         let started = Instant::now();
-        let opened = self.open_index(root, false)?;
+        let opened = self.open_index(root, visible)?;
         eprintln!(
             "[aquilum:guest] открыта {} за {} мс",
             opened.root.display(),
@@ -67,13 +77,16 @@ impl SearchService {
         Ok(None)
     }
 
-    fn guest_status(&self, root: &Path) -> Result<Option<SearchIndexStatus>, SearchError> {
+    fn guest_status(&self, root: &Path, visible: bool) -> Result<Option<SearchIndexStatus>, SearchError> {
         let guest = self.guest.read().map_err(SearchError::task)?;
         Ok(guest
             .as_ref()
             .filter(|guest| same_path(&guest.index.root, root))
             .map(|guest| {
                 guest.touch();
+                if visible {
+                    guest.index.visible.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
                 guest.index.progress.snapshot()
             }))
     }

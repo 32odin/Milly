@@ -150,6 +150,48 @@ fn an_idle_guest_closes() {
 }
 
 #[test]
+fn a_closed_guest_reopens_for_links_without_replacing_the_active_vault() {
+    let fixture = Fixture::new();
+    let home = fixture.workspace("home", "Дом");
+    let other = fixture.workspace("other", "Цель");
+    let source = Path::new(&other).join("Источник.md");
+    fs::write(&source, "ссылка на [[Цель]]").unwrap();
+    fixture.service.prepare(&home).unwrap();
+    fixture.wait_scanned(&home);
+    fixture.service.open_guest(&other).unwrap();
+    fixture.wait_scanned(&other);
+    let generation = fixture.generation();
+    assert!(fixture.service.close_if_idle(generation, Duration::ZERO).is_none());
+    assert!(fixture.service.guest.read().unwrap().is_none());
+
+    let target = Path::new(&other).join("Цель.md");
+    let links = fixture.service.backlinks(&other, &target.to_string_lossy()).unwrap();
+    assert!(!links.is_empty(), "ссылка из гостевой папки снова найдена без ручного запроса");
+    assert!(same(&fixture.service.active_root().unwrap(), &home), "активный vault не подменён гостем");
+    let guest = fixture.service.guest.read().unwrap();
+    assert!(guest.as_ref().is_some_and(|guest| guest.index.is_visible()), "гостевой индекс открыт заново для UI");
+    drop(guest);
+    assert!(fixture.finds(&home, "Дом"));
+}
+
+#[test]
+fn a_visible_guest_announces_its_scanned_index() {
+    let fixture = Fixture::new();
+    let other = fixture.workspace("other", "Цель");
+    fixture.service.open_guest_visible(&other).unwrap();
+    fixture.wait_scanned(&other);
+    assert!(
+        fixture
+            .announced
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|announced| same(Path::new(announced), &other)),
+        "видимый гостевой индекс сообщает об обновлении"
+    );
+}
+
+#[test]
 fn a_write_reaches_the_guest_index() {
     let fixture = Fixture::new();
     let other = fixture.workspace("other", "Чужая");

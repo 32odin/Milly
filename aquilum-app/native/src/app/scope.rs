@@ -67,7 +67,7 @@ impl App {
         self.own(super::jobs::detach(
             "индекс папки заметки",
             move || {
-                if let Err(error) = core.search.open_guest(&folder.to_string_lossy()) {
+                if let Err(error) = core.search.open_guest_visible(&folder.to_string_lossy()) {
                     report!("индекс папки {} не открыт: {error}", folder.display());
                 }
             },
