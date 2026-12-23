@@ -10,8 +10,8 @@ pub use column::{ch_width, EditorColumn, Margin};
 pub use counter::{Counter, counter_text};
 pub use error::{open_error_page, save_error_banner, OpenErrorIds, SaveErrorIds};
 pub use focus_nav::{
-    FOCUS_NAV_OPACITY_DEFAULT, FOCUS_NAV_OPACITY_MAX, FOCUS_NAV_OPACITY_MIN,
-    FOCUS_NAV_OPACITY_STEP, FocusNavAction, FocusNavLayer, FocusNavState, OutlineHeading,
+    FOCUS_NAV_OPACITY_DEFAULT, FOCUS_NAV_OPACITY_MAX, FOCUS_NAV_OPACITY_MIN, FocusNavAction,
+    FocusNavLayer, FocusNavState, OutlineHeading,
 };
 pub use metadata::{metadata_widget, MetadataToggled};
 pub use page::{hero_parts, page, NoteIds, NoteView};

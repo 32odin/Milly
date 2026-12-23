@@ -230,6 +230,7 @@ impl Interface {
         self.state.focus_nav_opacity
     }
 
+    #[cfg(test)]
     pub fn set_focus_nav_opacity(&mut self, opacity: f64) {
         let opacity = normalize_opacity(opacity);
         if opacity != self.state.focus_nav_opacity {

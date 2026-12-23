@@ -163,79 +163,36 @@ fn note_menu_toggles_focus_navigators_and_restores_them() {
 }
 
 #[test]
-fn note_menu_slider_sets_focus_navigator_opacity_live_and_persists() {
+fn focus_note_menu_has_no_opacity_slider_and_keeps_the_default_navigator_opacity() {
     let mut h = focus_harness();
     assert!(
         (h.app.interface.focus_nav_opacity() - FOCUS_NAV_OPACITY_DEFAULT).abs() < 0.001,
-        "navigators start with subtle default opacity"
+        "navigators keep the subtle default opacity"
     );
     assert!((layer_opacity(&h) - FOCUS_NAV_OPACITY_DEFAULT).abs() < 0.001);
-
     h.app.open_note_actions_menu(
         &mut h.root,
         masonry::kurbo::Rect::new(10.0, 10.0, 42.0, 42.0),
     );
-    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
-        panic!("note actions menu did not open");
-    };
-    let layer = *layer;
-    let index = commands
-        .iter()
-        .position(|&command| command == crate::app::MenuCommand::Note(NoteCommand::FocusOpacity))
-        .expect("focus navigator opacity slider is in the note menu");
-    let frame = crate::ui::menu::Menu::slider_bounds(&h.root, layer)
-        .expect("note menu renders the opacity slider row");
-    let radius = size::SIZE_12 / 2.0;
-    let share = (0.45 - FOCUS_NAV_OPACITY_MIN) / (FOCUS_NAV_OPACITY_MAX - FOCUS_NAV_OPACITY_MIN);
-    let x = frame.x0 + radius + share * (frame.width() - radius * 2.0);
-    h.click(x, frame.center().y);
-    h.settle();
-    assert!(
-        (h.app.interface.focus_nav_opacity() - 0.45).abs() < 0.001,
-        "dragging the menu slider updates the opacity preference: {}",
-        h.app.interface.focus_nav_opacity()
-    );
-    assert!(
-        (layer_opacity(&h) - 0.45).abs() < 0.001,
-        "the navigator layer follows the slider live"
-    );
-    assert!(
-        matches!(h.app.popup, Some(Popup::Menu { .. })),
-        "adjusting the slider keeps the menu open"
-    );
-    h.act(layer, crate::ui::menu::MenuChoice::Slide(index, 0.75));
-    assert!(
-        (layer_opacity(&h) - 0.75).abs() < 0.001,
-        "slider actions route to the focus navigator opacity"
-    );
-    crate::disk::wait();
-    let loaded = crate::interface::Interface::load(h.app.workspace.data_dir.as_path());
-    assert!(
-        (loaded.focus_nav_opacity() - 0.75).abs() < 0.001,
-        "navigator opacity persists in interface.json"
-    );
-
-    h.escape();
-    h.settle();
-    h.app.toggle_focus_mode(&mut h.root);
-    h.settle();
-    h.app.open_note_actions_menu(
-        &mut h.root,
-        masonry::kurbo::Rect::new(10.0, 10.0, 42.0, 42.0),
-    );
-    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
+    let Some(Popup::Menu { commands, .. }) = &h.app.popup else {
         panic!("note actions menu did not open");
     };
     assert!(
         commands
             .iter()
-            .all(|&command| command != crate::app::MenuCommand::Note(NoteCommand::FocusOpacity)),
-        "opacity control is only offered in focus mode"
+            .any(|command| matches!(command, crate::app::MenuCommand::Note(NoteCommand::FocusOutline | NoteCommand::FocusMap))),
+        "the navigator toggles stay in the focus note menu"
     );
-    assert!(
-        crate::ui::menu::Menu::slider_bounds(&h.root, *layer).is_none(),
-        "no slider row is rendered outside focus mode"
+    assert_eq!(
+        commands
+            .iter()
+            .filter(|command| matches!(command, crate::app::MenuCommand::Note(NoteCommand::FocusOutline | NoteCommand::FocusMap)))
+            .count(),
+        2
     );
+    h.escape();
+    h.settle();
+    assert!((layer_opacity(&h) - FOCUS_NAV_OPACITY_DEFAULT).abs() < 0.001);
 }
 
 #[test]

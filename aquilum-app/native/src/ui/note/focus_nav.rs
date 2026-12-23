@@ -35,7 +35,6 @@ pub struct OutlineHeading {
 /// Opacity range and defaults for the focus-mode navigators.
 pub const FOCUS_NAV_OPACITY_MIN: f64 = 0.2;
 pub const FOCUS_NAV_OPACITY_MAX: f64 = 1.0;
-pub const FOCUS_NAV_OPACITY_STEP: f64 = 0.05;
 pub const FOCUS_NAV_OPACITY_DEFAULT: f64 = 0.6;
 
 /// What the note page should show in focus mode.

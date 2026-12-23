@@ -10,6 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Focus navigator opacity slider removed (23.12.2026): the focus-mode note menu
+  no longer shows the **Navigator opacity** slider row (`NoteCommand::FocusOpacity`
+  and `editor.focusOpacity` are gone); **Chapter outline** / **Document map**
+  toggles stay, and navigators keep the fixed default 60% group opacity
+  (persisted `focus_nav_opacity` remains clamped for old profiles). Inline
+  menu-slider infrastructure (`ui/menu/slider.rs`, `SliderEntry`,
+  `MenuChoice::Slide`) is removed with it. Tests: `app::tests::focus_nav` 4
+  (new no-slider/default-opacity test), `ui::menu` 14, `app::tests::notes::menu`
+  16, `app::tests::notes::menu_embeds` 2, `milly-i18n` 6, `milly-cli i18n` 1,
+  `ui::lint` 5, `aquilum-health` full green; `docs/DESIGN.md` and
+  `docs/USER-FEEDBACK-2026-12-23.md` updated.
 - Image captions from the context menu (23.12.2026): right-clicking an image
   block adds **Add caption** / **Edit caption** (opens `CaptionDialog` with the
   current caption and hint) and **Remove caption** when a caption exists;

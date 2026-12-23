@@ -287,14 +287,13 @@ widgets.
   translucent viewport band when scrollable, click/drag to seek). Both use
   `bg_surface_overlay`/`border_subtle` panels, `text_tertiary`/`text_accent`
   ink and never cover the editor column; they hide in full-width mode or when
-  the margin cannot fit them. Both navigators share one group opacity
-  (`focus_nav_opacity`, default 60%, range 20-100% in 5% steps) so the note
-  text stays visually dominant. The note menu shows checked **Chapter outline**
-  and **Document map** toggles only in focus mode together with an inline
-  **Navigator opacity** slider row (`MenuSlider`, `MenuChoice::Slide`) that
-  updates the overlay live without closing the menu and shows its percentage
-  hint. All preferences persist in `interface.json`; old profiles get the
-  default values. The outline hides when the note has no headings.
+  the margin cannot fit them. Both navigators share one fixed group opacity
+  (`focus_nav_opacity`, default 60%) so the note text stays visually dominant;
+  there is no opacity slider in the note menu. The note menu shows checked
+  **Chapter outline** and **Document map** toggles only in focus mode. All
+  preferences persist in `interface.json`; old profiles get the default values
+  (an older saved opacity is kept and clamped for compatibility). The outline
+  hides when the note has no headings.
 - **Paragraph and sentence focus:** two optional, off-by-default reading aids
   in the note menu (**Focus on paragraph**, **Focus on sentence**) dim the
   text outside the caret's paragraph or sentence to 32% ink without editing

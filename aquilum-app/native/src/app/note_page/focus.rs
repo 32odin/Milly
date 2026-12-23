@@ -55,11 +55,6 @@ impl App {
         self.sync_focus_nav(root);
     }
 
-    pub fn set_focus_nav_opacity(&mut self, root: &mut RenderRoot, opacity: f64) {
-        self.interface.set_focus_nav_opacity(opacity);
-        self.sync_focus_nav(root);
-    }
-
     pub fn toggle_focus_paragraph(&mut self, root: &mut RenderRoot) {
         let scope = if self.interface.focus_scope() == FocusScope::Paragraph {
             FocusScope::Off
