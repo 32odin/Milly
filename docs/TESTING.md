@@ -111,7 +111,7 @@ cargo deny check
 cargo clippy -p milly-api -p milly-content -p milly-graph -p milly-fling -p milly-ime -p milly-time -p milly-keymap -p milly-secrets -p milly-reader -p milly-cover -p milly-theme -p milly-motion -p milly-replay -p milly-i18n -p milly-export -p milly-cli \
   -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview \
   -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math \
-  -p milly-plugin-bases -- -D warnings
+  -p milly-plugin-bases --no-deps -- -D warnings
 ```
 
 `cargo fmt --check` is not a global gate yet: upstream code is not rustfmt-clean.
