@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Pasting quoted lists (23.12.2026):** `paste_items` strips the item's quote
+  prefix from pasted quoted lines before removing list markers, preventing
+  duplicated `> - > -` markers when copying between quoted lists. Tests:
+  `milly-editor` outline 6, native editor lists 8.
 - **Smart dashes in link labels (23.12.2026):** `smart_dash` uses `in_code`
   (code/metadata/inline code+math) rather than `literal_context`, keeping
   prose smart dashes in link labels working. Tests: native widget paste 3 and

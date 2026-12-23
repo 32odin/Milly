@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Pasting quoted lists:** pasting lines copied from a quoted list into a
+  quoted list item now strips the matching quote prefix before applying list
+  reflow, avoiding duplicated `> - > -` markers.
 - **Double-backtick inline code suggestions:** typing `[[` or `/` inside
   inline code written with double or longer backtick fences no longer opens
   note-link or slash-command suggestions.

@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Pasting quoted lists (23.12.2026): `paste_items` strips the owning item's
+  quote prefix from pasted lines before `unmarked`, so copying a quoted list
+  into a quoted item no longer produces `> - > -` markers. Tests: `milly-editor`
+  outline 6 (new quoted paste assertion), native editor lists 8.
 - Smart dashes in link labels (23.12.2026): `smart_dash` now uses the narrower
   `in_code` check instead of all `literal_ranges`, so code/math stay untouched
   while `-- ` in a Markdown link label still becomes an em dash. Tests:

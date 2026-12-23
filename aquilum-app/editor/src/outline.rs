@@ -67,10 +67,16 @@ pub fn unmarked(line: &str) -> &str {
     content.unwrap_or(line).trim_end()
 }
 
+fn unmarked_after<'a>(line: &'a str, quote: &str) -> &'a str {
+    let line = if quote.is_empty() { line } else { line.strip_prefix(quote).unwrap_or(line) };
+    unmarked(line)
+}
+
 /// Reflow pasted multi-line text as continuation items of `item`.
 pub fn paste_items(text: &str, item: &Item<'_>) -> Option<String> {
     let marker = format!("\n{}{}", item.indent, item.next());
-    let mut lines = text.lines().map(unmarked);
+    let quote = item.quote_prefix();
+    let mut lines = text.lines().map(|line| unmarked_after(line, quote));
     let first = lines.next()?.to_owned();
     Some(lines.map(str::trim_start).filter(|line| !line.is_empty()).fold(first, |out, line| out + &marker + line))
 }
@@ -242,6 +248,8 @@ mod tests {
         let ordered = Item::parse("3. [ ] a").unwrap();
         assert_eq!(paste_items("x\n4. y", &ordered).unwrap(), "x\n4. [ ] y");
         assert_eq!(paste_items("single", &item).unwrap(), "single");
+        let quoted = Item::parse("> - first").unwrap();
+        assert_eq!(paste_items("> - one\n> - two", &quoted).unwrap(), "one\n> - two");
     }
 
     #[test]
