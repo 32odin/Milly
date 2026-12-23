@@ -2,7 +2,7 @@ use masonry::core::{NewWidget, PropertySet, Widget, WidgetId};
 use masonry::layout::Length;
 use masonry::peniko::Color;
 use masonry::properties::types::CrossAxisAlignment;
-use masonry::properties::{Background, BorderColor, BorderWidth, CornerRadius, Gap, Padding};
+use masonry::properties::{Gap, Padding};
 use masonry::widgets::{Flex, SizedBox};
 
 use super::{heading_label, heading_row};
@@ -13,6 +13,7 @@ use crate::ui::palette;
 use crate::ui::scroll::ScrollArea;
 use crate::ui::search;
 use crate::ui::settings::controls::{InputBox, Switch};
+use crate::ui::style;
 use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::{Theme, number, size};
 use crate::ui::widgets::{Chip, IconButton, IconView, Label, TextButton, Variant, Wrap};
@@ -143,13 +144,7 @@ fn horizontal_padding(top: f64, bottom: f64) -> Padding {
 
 fn row_props() -> PropertySet {
     let tm = theme::current();
-    PropertySet::new()
-        .with(Background::Color(tm.bg_surface))
-        .with(BorderColor { color: tm.border_subtle })
-        .with(BorderWidth::all(Length::px(size::BORDER_1)))
-        .with(CornerRadius { radius: Length::px(size::RADIUS_XL) })
-        .with(Padding::all(Length::px(size::SPACE_8)))
-        .with(Gap::new(Length::px(size::SPACE_8)))
+    style::framed_card_props(size::SPACE_8, tm.bg_surface, Some(tm.border_subtle))
 }
 
 fn placeholder_field(value: &str, hint: &str) -> (NewWidget<search::Placeholder>, WidgetId, WidgetId) {

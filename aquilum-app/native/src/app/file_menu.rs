@@ -154,6 +154,15 @@ impl App {
         !self.interface.screen().compact && crate::ui::platform::Platform::CURRENT.shortcut_hints()
     }
 
+    pub(in crate::app) fn reopen_shortcut_hint(&self) -> Option<String> {
+        self.shortcut_hints_visible().then(|| {
+            crate::ui::keymap::label(
+                crate::ui::keymap::Scope::Global,
+                crate::ui::keymap::Command::ReopenTab,
+            )
+        })
+    }
+
     pub(super) fn open_file_menu(&mut self, root: &mut RenderRoot, targets: Vec<PathBuf>, clicked: PathBuf, folder: bool, at: Point, tab: Option<Uuid>) {
         let label = if tab.is_some() {
             t("tabs.actions")
@@ -193,12 +202,7 @@ impl App {
             }
             self.plugin_menu = ids;
         }
-        let reopen_shortcut = self.shortcut_hints_visible().then(|| {
-            crate::ui::keymap::label(
-                crate::ui::keymap::Scope::Global,
-                crate::ui::keymap::Command::ReopenTab,
-            )
-        });
+        let reopen_shortcut = self.reopen_shortcut_hint();
         let items = command_menu_entries(
             &commands,
             &labels,

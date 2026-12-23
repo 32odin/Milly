@@ -3,7 +3,7 @@ use masonry::kurbo::{Rect, RoundedRect};
 use masonry::layout::Length;
 use masonry::parley::{FontWeight, LineHeight};
 use masonry::peniko::Color;
-use masonry::properties::{Background, BorderColor, CaretColor, ContentColor, CornerRadius, Gap, Padding, SelectionColor};
+use masonry::properties::{Background, BorderColor, BorderWidth, CaretColor, ContentColor, CornerRadius, Gap, Padding, SelectionColor};
 use masonry::widgets::{Flex, SizedBox};
 
 use super::editor::TextEditor;
@@ -34,6 +34,15 @@ pub fn card_props(gap: f64) -> PropertySet {
         .with(CornerRadius { radius: Length::px(size::RADIUS_XL) })
         .with(Padding::all(Length::px(size::SPACE_8)))
         .with(Gap::new(Length::px(gap)))
+}
+
+/// A framed card with a surface fill and optional 1px border.
+pub fn framed_card_props(gap: f64, fill: Color, border: Option<Color>) -> PropertySet {
+    let mut props = card_props(gap).with(Background::Color(fill));
+    if let Some(color) = border {
+        props = props.with(BorderColor { color }).with(BorderWidth::all(Length::px(size::BORDER_1)));
+    }
+    props
 }
 
 fn editor_font_properties(font: &theme::EditorFont) -> Vec<StyleProperty> {
