@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::Interface;
@@ -27,6 +29,23 @@ impl Interface {
     pub fn set_graph(&mut self, prefs: GraphPrefs) {
         if self.state.graph != prefs {
             self.state.graph = prefs;
+            self.save();
+        }
+    }
+
+    pub fn graph_positions(&self) -> &BTreeMap<String, [f32; 2]> {
+        &self.state.graph_positions
+    }
+
+    pub fn remember_graph_positions(&mut self, positions: impl IntoIterator<Item = (String, [f32; 2])>) {
+        let mut changed = false;
+        for (path, position) in positions {
+            if self.state.graph_positions.get(&path).is_none_or(|old| *old != position) {
+                self.state.graph_positions.insert(path, position);
+                changed = true;
+            }
+        }
+        if changed {
             self.save();
         }
     }

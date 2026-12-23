@@ -41,6 +41,24 @@ fn bookmarks_toggle_persist_and_follow_renames() {
 }
 
 #[test]
+fn graph_node_positions_are_remembered_and_persisted() {
+    let dir = crate::test_dir::tempdir();
+    let mut interface = Interface::load(dir.path());
+    assert!(interface.graph_positions().is_empty());
+    interface.remember_graph_positions([("a.md".to_owned(), [1.5, -2.25])]);
+    interface.remember_graph_positions([("b.md".to_owned(), [3.0, 4.0])]);
+    crate::disk::wait();
+    let mut reloaded = Interface::load(dir.path());
+    assert_eq!(reloaded.graph_positions().get("a.md"), Some(&[1.5, -2.25]));
+    assert_eq!(reloaded.graph_positions().get("b.md"), Some(&[3.0, 4.0]));
+    reloaded.remember_graph_positions([("a.md".to_owned(), [9.0, 8.0])]);
+    crate::disk::wait();
+    let reloaded = Interface::load(dir.path());
+    assert_eq!(reloaded.graph_positions().get("a.md"), Some(&[9.0, 8.0]));
+    assert_eq!(reloaded.graph_positions().get("b.md"), Some(&[3.0, 4.0]));
+}
+
+#[test]
 fn focus_scope_is_off_by_default_and_persists() {
     use crate::ui::editor::FocusScope;
     let dir = crate::test_dir::tempdir();

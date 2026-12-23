@@ -62,8 +62,13 @@ impl GraphView {
             }
             PointerEvent::Up(up) => {
                 let Some(drag) = self.drag.take() else { return };
-                if !drag.panning()
-                    && let Some(node) = self.node_at(ctx.local_position(up.state.position))
+                if drag.panning() {
+                    if drag.node.is_some() {
+                        ctx.submit_action::<GraphAction>(GraphAction::Moved(self.moved.clone()));
+                    }
+                    return;
+                }
+                if let Some(node) = self.node_at(ctx.local_position(up.state.position))
                     && let Some(path) = self.graph.as_ref().map(|g| g.paths[node].clone())
                 {
                     ctx.submit_action::<GraphAction>(GraphAction::Open(path));

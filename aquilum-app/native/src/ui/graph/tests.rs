@@ -114,6 +114,13 @@ fn dragging_a_node_moves_it_without_panning_and_clicking_the_moved_node_opens_it
         )),
         "finishing a node drag does not open the note"
     );
+    assert!(
+        taken.iter().any(|signal| matches!(
+            signal,
+            masonry::app::RenderRootSignal::Action(action, _) if matches!(action.downcast_ref::<GraphAction>(), Some(GraphAction::Moved(moved)) if moved.get(&paths[0]) == Some(&moved_to))
+        )),
+        "finishing a node drag publishes the moved positions for persistence"
+    );
     assert_ne!(moved_to, before);
     assert_eq!(moved_camera, camera);
 
@@ -142,6 +149,29 @@ fn dragging_a_node_moves_it_without_panning_and_clicking_the_moved_node_opens_it
     let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
     assert_ne!((view.camera.center_x, view.camera.center_y), (camera.0, camera.1), "dragging empty space still pans the graph");
     assert_eq!(view.positions[0], moved_to, "panning leaves the dragged node at its chosen place");
+}
+
+#[test]
+fn restored_node_positions_are_applied_before_the_first_frame() {
+    let _theme = crate::ui::theme::test_lock();
+    let graph = Arc::new(synthetic(12));
+    let path = graph.paths[0].clone();
+    let saved = [4.5f32, -3.25f32];
+    let view = GraphView::new_restored(
+        Some(graph),
+        Status::Ready,
+        Display::default(),
+        HashMap::from([(path.clone(), saved)]),
+        None,
+        None,
+    );
+    let id = view.id();
+    let (mut root, _) = crate::test_dir::watched(view.erased(), 640, 480);
+    let _ = root.redraw();
+    let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
+    assert_eq!(view.positions[0], saved, "the restored graph uses the saved node position");
+    assert!(view.dragged.contains(&0), "the restored node is picked at its saved position");
+    assert_eq!(view.moved.get(&path), Some(&saved));
 }
 
 #[test]

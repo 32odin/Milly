@@ -81,6 +81,47 @@ fn a_graph_left_for_a_note_is_unloaded_and_drawn_again_on_return() {
 }
 
 #[test]
+fn dragging_a_graph_node_persists_its_position_across_view_recreation() {
+    let mut h = Harness::new();
+    let vault = h.vault.path().to_path_buf();
+    std::fs::write(vault.join("b.md"), "[[a]] [[c]]").unwrap();
+    std::fs::write(vault.join("c.md"), "[[a]]").unwrap();
+    h.app.tree.paths_changed(&mut h.root, &[vault.join("b.md"), vault.join("c.md")]);
+    h.app.open_graph(&mut h.root);
+    assert!(h.wait_for(|h| h.app.graph_loaded() == Some(3)), "graph did not load");
+    let view = h.app.graph_view().unwrap();
+    let area = h.root.get_widget(view).unwrap().ctx().bounding_box();
+    let mut spot = None;
+    'scan: for y in (area.y0 as i32..area.y1 as i32).step_by(6) {
+        for x in (area.x0 as i32..(area.x1 - 260.0) as i32).step_by(6) {
+            h.pointer_move(f64::from(x), f64::from(y));
+            if h.root.cursor_icon() == masonry::core::CursorIcon::Pointer {
+                spot = Some((f64::from(x), f64::from(y)));
+                break 'scan;
+            }
+        }
+    }
+    let (x, y) = spot.expect("a graph node under the pointer");
+    h.drag((x, y), (x + 40.0, y + 30.0));
+    h.settle();
+    let saved = h.app.interface.graph_positions().clone();
+    assert!(!saved.is_empty(), "dragging a node persists a position");
+    let (path, position) = saved.iter().next().map(|(path, position)| (path.clone(), *position)).unwrap();
+    let graph_tab = h.app.tabs.active_id();
+    let note = h.app.tabs.tabs().iter().find(|tab| !tab.is_graph()).unwrap().id;
+    assert!(h.app.tabs.select(note));
+    h.app.show_active(&mut h.root);
+    h.settle();
+    assert!(h.app.graph_view().is_none(), "leaving the graph releases its view");
+    assert!(h.app.tabs.select(graph_tab));
+    h.app.show_active(&mut h.root);
+    assert!(h.wait_for(|h| h.app.graph_loaded() == Some(3)), "graph did not load again");
+    let view = h.app.graph_view().unwrap();
+    let view = h.root.get_widget(view).unwrap().downcast::<crate::ui::graph::GraphView>().unwrap();
+    assert_eq!(view.inner().moved_position(&path), Some(position), "the recreated graph restores the dragged node");
+}
+
+#[test]
 #[ignore]
 fn graph_snapshot() {
     use masonry::core::{PointerScrollEvent, ScrollDelta};

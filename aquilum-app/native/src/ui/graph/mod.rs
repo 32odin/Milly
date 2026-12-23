@@ -63,6 +63,7 @@ impl Default for Display {
 pub enum GraphAction {
     Open(String),
     Camera(f64, f64, f64),
+    Moved(HashMap<String, [f32; 2]>),
     ShowAll,
     Retry,
 }

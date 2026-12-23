@@ -12,8 +12,20 @@ use crate::graph::Graph;
 use crate::graph::camera::Camera;
 
 impl GraphView {
+    #[cfg(test)]
     pub fn new(graph: Option<Arc<Graph>>, status: Status, display: Display, camera: Option<(f64, f64, f64)>, settings: Option<[NewWidget<dyn Widget>; 2]>) -> NewWidget<Self> {
-        NewWidget::new(Self::build(graph, status, display, camera, settings.map(|pods| pods.map(NewWidget::to_pod))))
+        Self::new_restored(graph, status, display, HashMap::new(), camera, settings)
+    }
+
+    pub fn new_restored(
+        graph: Option<Arc<Graph>>,
+        status: Status,
+        display: Display,
+        moved: HashMap<String, [f32; 2]>,
+        camera: Option<(f64, f64, f64)>,
+        settings: Option<[NewWidget<dyn Widget>; 2]>,
+    ) -> NewWidget<Self> {
+        NewWidget::new(Self::build_restored(graph, status, display, moved, camera, settings.map(|pods| pods.map(NewWidget::to_pod))))
     }
 
     pub(super) fn notice_action(&self) -> Option<NoticeAction> {
@@ -41,7 +53,19 @@ impl GraphView {
         NewWidget::new(TextButton::new(label, Variant::Primary).size(ControlSize::S)).to_pod()
     }
 
+    #[cfg(test)]
     pub(super) fn build(graph: Option<Arc<Graph>>, status: Status, display: Display, camera: Option<(f64, f64, f64)>, settings: Option<[WidgetPod<dyn Widget>; 2]>) -> Self {
+        Self::build_restored(graph, status, display, HashMap::new(), camera, settings)
+    }
+
+    fn build_restored(
+        graph: Option<Arc<Graph>>,
+        status: Status,
+        display: Display,
+        moved: HashMap<String, [f32; 2]>,
+        camera: Option<(f64, f64, f64)>,
+        settings: Option<[WidgetPod<dyn Widget>; 2]>,
+    ) -> Self {
         let mut view = GraphView {
             graph: None,
             positions: Vec::new(),
@@ -64,7 +88,7 @@ impl GraphView {
             hovered: None,
             pointer: None,
             drag: None,
-            moved: HashMap::new(),
+            moved,
             dragged: HashSet::new(),
             fades: HashMap::new(),
             shown_labels: Vec::new(),
@@ -132,6 +156,11 @@ impl GraphView {
     #[cfg(test)]
     pub fn retained(&self) -> (usize, usize) {
         (self.sprites.len(), self.surfaces.pool_len())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn moved_position(&self, path: &str) -> Option<[f32; 2]> {
+        self.moved.get(path).copied()
     }
 
     pub fn drop_frames(this: &mut WidgetMut<'_, Self>) {

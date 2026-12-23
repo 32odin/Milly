@@ -80,7 +80,8 @@ impl App {
                 .with(Gap::new(Length::px(size::SPACE_16))),
         );
         let camera = self.session.as_ref().and_then(|s| s.camera);
-        let view = GraphView::new(self.graph.data.clone(), self.graph_status(), self.graph_display(), camera, Some([panel.erased(), button.erased()]));
+        let moved = self.interface.graph_positions().iter().map(|(path, position)| (path.clone(), *position)).collect();
+        let view = GraphView::new_restored(self.graph.data.clone(), self.graph_status(), self.graph_display(), moved, camera, Some([panel.erased(), button.erased()]));
         self.graph.view = Some(Handle::of(&view));
         self.graph.controls = Some(controls);
         Some(view.erased())

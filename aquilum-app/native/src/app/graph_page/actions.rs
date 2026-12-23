@@ -25,6 +25,10 @@ impl App {
                         session.save_camera(&self.workspace.core, (*x, *y, *scale));
                     }
                 }
+                GraphAction::Moved(positions) => {
+                    self.interface
+                        .remember_graph_positions(positions.iter().map(|(path, position)| (path.clone(), *position)));
+                }
                 GraphAction::ShowAll => {
                     self.graph.share = 0.0;
                     self.refresh_created_hint(root);

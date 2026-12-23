@@ -10,6 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Persistent graph node positions (23.12.2026): dragging a graph node now
+  emits `GraphAction::Moved` with the full dragged-position map on pointer up;
+  the app merges it into `Interface` window state (`graph_positions`, keyed by
+  note path) so positions survive graph refresh, leaving and reopening the
+  graph tab, and app restarts. `GraphView::new_restored` applies saved
+  positions before the first frame and uses them for hit testing. Tests:
+  `ui::graph::tests` 3 (drag publishes moved action, restored positions test),
+  `interface::tests` 5 (new persistence/merge test), `app::tests::graph` 6
+  (new drag → leave tab → return restores position), `ui::lint` 5,
+  `aquilum-health` duplicates 1; docs `DESIGN.md` and
+  `docs/USER-FEEDBACK-2026-12-23.md` updated.
 - Daily note day photos (23.12.2026): the note actions menu now offers
   **Insert today's photos** for dated notes in the configured Daily notes
   folder (plus the legacy root daily note when the default folder is active).

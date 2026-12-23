@@ -5,6 +5,7 @@ mod screen;
 #[cfg(test)]
 mod tests;
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -52,6 +53,7 @@ struct State {
     focus_scope: String,
     wide: bool,
     graph: GraphPrefs,
+    graph_positions: BTreeMap<String, [f32; 2]>,
     dismissed_update: Option<String>,
 }
 
@@ -75,6 +77,7 @@ impl Default for State {
             focus_scope: String::new(),
             wide: false,
             graph: GraphPrefs::default(),
+            graph_positions: BTreeMap::new(),
             dismissed_update: None,
         }
     }
