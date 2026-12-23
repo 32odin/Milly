@@ -24,6 +24,7 @@ fn left_diff(a: &[u32], b: &[u32], columns: usize) -> usize {
 
 #[test]
 fn folded_table_source_lines_do_not_paint_spelling_underlines_over_the_table() {
+    let _theme = crate::ui::theme::test_lock();
     crate::spellcheck::set_test_words(&["hello", "world"]);
     let text = "| helo | world |\n| --- | --- |\n| helo | world |";
     let editor = |spellcheck| TextEditor::new(text).markdown().with_smart(Smart { spellcheck, ..Smart::default() });
@@ -36,6 +37,7 @@ fn folded_table_source_lines_do_not_paint_spelling_underlines_over_the_table() {
 
 #[test]
 fn line_numbers_shift_the_text_and_paint_the_gutter() {
+    let _theme = crate::ui::theme::test_lock();
     let plain = Smart { line_numbers: false, ..Smart::default() };
     let numbered = Smart { line_numbers: true, ..Smart::default() };
     let a = focused(TextEditor::new("one\ntwo").markdown().with_smart(plain), WIDTH, HEIGHT);
@@ -57,6 +59,7 @@ fn line_numbers_shift_the_text_and_paint_the_gutter() {
 
 #[test]
 fn indent_guides_can_be_turned_off() {
+    let _theme = crate::ui::theme::test_lock();
     let source = "- parent\n  - child 1\n  - child 2";
     let on = render(TextEditor::new(source).markdown(), "indent-guides-on.png");
     let off = render(
@@ -68,6 +71,7 @@ fn indent_guides_can_be_turned_off() {
 
 #[test]
 fn table_labels_toggle_and_the_header_row_has_its_own_background() {
+    let _theme = crate::ui::theme::test_lock();
     let source = "| Name | Value |\n| --- | --- |\n| alpha | 1 |";
     let on = render(TextEditor::new(source).markdown(), "table-labels-on.png");
     let off = render(
