@@ -39,11 +39,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   from 8px to 16px so line numbers no longer crowd the text; the gutter width
   and painted number offset share the same token. Tests:
   `ui::editor::tests::options::line_numbers_shift_the_text_and_paint_the_gutter`.
-- Spellcheck skips headings (23.12.2026): misspelled words inside Markdown
-  headings are no longer underlined and no longer offer spelling suggestions in
-  the editor context menu, while body paragraphs keep both (shared
-  `spell_paragraph` guard in `ui/editor/widget/spell.rs`). Tests:
-  `app::tests::notes::spellcheck` 3, `ui::lint` 5; `docs/DESIGN.md` updated.
+- Spellcheck floating-underline fix (23.12.2026): red wavy underlines floated
+  over rendered tables and their header row because folded/embedded source
+  lines (zero-height `Fold::Member`/`Fold::Head` rows) still had layouts and
+  were spell-checked at the block origin. `spell_paragraph` now checks only
+  visible laid paragraphs (`Fold::None`, no embed, not code); headings stay
+  checked and table-cell editing keeps its own editor spellcheck. Reverted the
+  mistaken heading skip from `d6798f52`. Tests:
+  `ui::editor::tests::options::folded_table_source_lines_do_not_paint_spelling_underlines_over_the_table`,
+  `app::tests::notes::spellcheck` 3 (heading still offers corrections),
+  `ui::lint` 5; `docs/DESIGN.md` updated.
 - Editor context menu cleanup (23.12.2026): removed **Insert book** from the
   caret menu (`EditorCommand::InsertBook` and the `editor.insertBook*` locale
   keys are gone); the caret menu keeps paste/select all/upload image/insert

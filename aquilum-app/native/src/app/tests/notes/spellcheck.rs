@@ -38,23 +38,16 @@ fn right_click_offers_and_applies_a_spelling_correction() {
 }
 
 #[test]
-fn spellcheck_skips_headings_but_keeps_body_suggestions() {
+fn spellcheck_still_checks_headings() {
     let _dictionary = Dictionary::install();
     let mut h = Harness::new();
     h.open(h.write_note("note.md", "# helo heading\n\nhelo paragraph\n"));
-    let heading = caret_at(&mut h, 3);
+    let heading = caret_at(&mut h, 2);
     press(&mut h, heading.center(), PointerButton::Secondary, 1);
     assert!(h.app.editor_menu.is_some(), "heading context menu still opens");
     assert!(
-        h.app.editor_menu_spell.is_none(),
-        "no spelling suggestions inside headings"
-    );
-    let body_offset = "# helo heading\n\n".len() + 1;
-    let body = caret_at(&mut h, body_offset);
-    press(&mut h, body.center(), PointerButton::Secondary, 1);
-    assert!(
         h.app.editor_menu_spell.is_some(),
-        "body misspellings still offer suggestions"
+        "misspellings inside headings still offer suggestions"
     );
 }
 

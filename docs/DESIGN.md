@@ -249,9 +249,11 @@ widgets.
   off collapses empty lines in Markdown preview; on keeps them as vertical
   spacing between paragraphs (Source mode always shows raw lines). Spellcheck
   marks misspelled words with a subtle danger-coloured wavy underline in live
-  preview and source mode, skipping frontmatter, code blocks and headings, and
-  offers up to five corrections at the top of the editor context menu (clicking
-  one replaces the word as an undoable edit).
+  preview and source mode and offers up to five corrections at the top of the
+  editor context menu (clicking one replaces the word as an undoable edit).
+  Headings and visible paragraphs are checked; frontmatter, code blocks and
+  folded/embedded source lines (rendered tables, embeds) are skipped so hidden
+  source text never draws underlines over the rendered block.
   On Windows the backend uses the system Spell Checking API with the installed
   Russian/English dictionaries; it still drives the system IME hint. Auto-pairing
   off disables bracket/quote pairing while `==` highlight pairs still work.

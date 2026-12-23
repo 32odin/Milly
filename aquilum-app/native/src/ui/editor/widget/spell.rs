@@ -18,8 +18,9 @@ impl TextEditor {
 
     fn spell_paragraph(&self, p: &Paragraph<'_>) -> bool {
         p.start >= self.doc.front()
+            && p.fold == Fold::None
+            && p.embed.is_none()
             && !p.block.is_code()
-            && !matches!(p.block, Block::Heading { .. })
     }
 
     pub(super) fn spell_range_at(&self, point: Point) -> Option<(usize, usize)> {

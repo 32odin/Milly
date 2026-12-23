@@ -23,6 +23,18 @@ fn left_diff(a: &[u32], b: &[u32], columns: usize) -> usize {
 }
 
 #[test]
+fn folded_table_source_lines_do_not_paint_spelling_underlines_over_the_table() {
+    crate::spellcheck::set_test_words(&["hello", "world"]);
+    let text = "| helo | world |\n| --- | --- |\n| helo | world |";
+    let editor = |spellcheck| TextEditor::new(text).markdown().with_smart(Smart { spellcheck, ..Smart::default() });
+    let on = render(editor(true), "spell-table-on.png");
+    let off = render(editor(false), "spell-table-off.png");
+    crate::spellcheck::clear_test_words();
+    let diff = on.iter().zip(&off).filter(|(a, b)| a != b).count();
+    assert_eq!(diff, 0, "folded table source lines must not draw spelling underlines over the table");
+}
+
+#[test]
 fn line_numbers_shift_the_text_and_paint_the_gutter() {
     let plain = Smart { line_numbers: false, ..Smart::default() };
     let numbered = Smart { line_numbers: true, ..Smart::default() };
