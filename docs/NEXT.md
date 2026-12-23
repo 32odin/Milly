@@ -230,9 +230,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   (dispatched on `main` with `ref=v0.6.2`) is green across all jobs and
   manifest. Local SHA256SUMS 29/29, draft asset digests 30/30, live
   `latest.json` (13 platform entries, matches artifact) and `SHA256SUMS.txt`
-  verified; live signature test passed. Windows debug manual smoke on the
-  release commit remains. Development on `main` can continue without moving
-  the `v0.6.2` tag; new changes go to the next version.
+  verified; live signature test passed. Windows debug manual smoke on
+  `1b509297` passed (isolated vault/data: interface, scrolling, desktop mode
+  capsule, note/context menus and Properties panel; WM_CLOSE exit code 0).
+  Development on `main` can continue without moving the `v0.6.2` tag; new
+  changes go to the next version.
 - Remaining feedback verification (23.12.2026): added
   `app::tests::dialogs::appearance::custom_vault_theme_colors_reach_editor_panels_tabs_and_capsule`
   asserting that a custom vault theme reaches editor canvas, sidebar, tabs,

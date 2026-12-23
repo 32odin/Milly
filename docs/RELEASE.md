@@ -445,8 +445,18 @@ formats without changing the app binary:
       matches the artifact and all 29 checksum lines match GitHub asset digests;
       the ignored `updater::tests::verifies_real_release_signature` test passed
       against the live feed and downloaded x64 installer.
-- [ ] Windows debug manual smoke on the release commit (interface, editor
-      scrolling, desktop mode capsule, menus and properties).
+- [x] Windows debug manual smoke on the release commit (`1b509297`,
+      24.12.2026, isolated vault/data directory): debug binary built from tag
+      `v0.6.2` launched and rendered the normal matte interface with the flat
+      desktop mode capsule; the capsule switched Live → Source → Reading →
+      Focus (source showed raw Markdown, reading hid metadata, focus kept the
+      capsule and minimap); inline metadata expanded and the right-side
+      Properties panel showed title/status/rating values and tag chips (outline
+      panel also opened); the note actions menu and editor context menu with
+      its Formatting flyout opened; scrolling a 1472-word note moved from
+      Section 1 to Sections 15-19 with the scrollbar advancing; the app closed
+      cleanly via WM_CLOSE with exit code 0 and no crash log. Screenshots were
+      captured in the smoke workspace.
 
 ## Testing updates with a custom build version
 

@@ -218,7 +218,10 @@
   jobs and manifest. Local SHA256SUMS 29/29, draft asset digests 30/30, live
   `latest.json` (13 platform entries, matches artifact) and `SHA256SUMS.txt`
   verified; live `updater::tests::verifies_real_release_signature` passed.
-  Windows debug manual smoke on the release commit remains.
+  Windows debug manual smoke on `1b509297` passed in an isolated vault/data
+  directory: normal matte interface, Live/Source/Reading/Focus capsule,
+  inline and right-side Properties panel, note actions and editor context
+  menus, long-note scrolling, and WM_CLOSE exit code 0 without a crash log.
 - **Milly 0.6.1 Beta released 23.12.2026:** published at
   https://github.com/32odin/Milly/releases/tag/v0.6.1 (tag at `014f70b9`,
   latest, 30 assets); app, Android and companion CLI versions are `0.6.1`
