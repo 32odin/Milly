@@ -1,7 +1,7 @@
 use masonry::app::RenderRoot;
 use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 
-use super::support::{command_key, editor_id, markdown_root, named, press, root, selected, text, typing, TAG};
+use super::support::{command_key, editor_id, focused, markdown_root, named, press, root, selected, text, typing, TAG};
 use crate::test_dir::command;
 use crate::ui::editor::Smart;
 use crate::ui::editor::TextEditor;
@@ -205,6 +205,22 @@ fn redo_restores_the_selection_inside_wrapped_brackets() {
     assert_eq!(text(&root), "abc");
     command_key(&mut root, "y");
     assert_eq!((text(&root).as_str(), selected(&root).as_str()), ("(abc)", "abc"));
+}
+
+#[test]
+fn single_line_fields_do_not_auto_pair_or_swallow_closers() {
+    let mut field = focused(TextEditor::single_line(""), 300, 40);
+    typing(&mut field, "(\"");
+    assert_eq!(text(&field), "(\"", "plain inputs insert characters literally");
+
+    let mut field = focused(TextEditor::single_line("()"), 300, 40);
+    named(&mut field, NamedKey::ArrowRight);
+    named(&mut field, NamedKey::Backspace);
+    assert_eq!(text(&field), ")", "Backspace removes one bracket, not a pair");
+
+    let mut field = focused(TextEditor::single_line(")"), 300, 40);
+    typing(&mut field, ")");
+    assert_eq!(text(&field), "))", "typing a closer inserts it before an existing one");
 }
 
 #[test]

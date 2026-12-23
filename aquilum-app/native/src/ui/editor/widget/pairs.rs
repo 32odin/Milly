@@ -33,6 +33,9 @@ impl TextEditor {
     }
 
     pub(super) fn handle_pair_typing(&mut self, text: &str) -> bool {
+        if self.single_line {
+            return false;
+        }
         let mut chars = text.chars();
         let Some(c) = chars.next() else { return false };
         if chars.next().is_some() {
@@ -182,7 +185,7 @@ impl TextEditor {
     }
 
     pub(super) fn handle_pair_backspace(&mut self) -> bool {
-        if !self.selection().is_empty() || self.focus == 0 {
+        if self.single_line || !self.selection().is_empty() || self.focus == 0 {
             return false;
         }
         let before = self.doc.before(self.focus);

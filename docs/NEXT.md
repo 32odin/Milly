@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Literal typing in single-line fields (24.12.2026): pair handling is disabled
+  for single-line inputs, so brackets/quotes are not auto-closed, an existing
+  closer does not swallow typed input and Backspace removes one character
+  instead of a whole pair. Tests: `aquilum-native` new
+  `single_line_fields_do_not_auto_pair_or_swallow_closers`, editor input 15,
+  highlight 14 and settings SecretField 4 passed.
 - DOCX inline code (23.12.2026): `inline_xml` uses shared
   `milly_content::code_ranges` to emit inline code as Consolas runs and remove
   backtick markup; code text stays verbatim. Tests: `milly-export` 10 (new

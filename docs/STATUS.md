@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Literal typing in single-line fields (24.12.2026):**
+  `handle_pair_typing`/`handle_pair_backspace` return early for `single_line`
+  editors so search, rename and settings fields insert raw characters and
+  Backspace deletes one character; multiline markdown pairing stays unchanged.
+  Tests: native `single_line_fields_do_not_auto_pair_or_swallow_closers`,
+  editor input 15, highlight 14, settings SecretField 4.
 - **DOCX inline code (23.12.2026):** `inline_xml` detects inline code spans via
   shared `milly_content::code_ranges`, strips backticks and emits a monospace
   Consolas run. Tests: `milly-export` 10, `milly-content` 36.
