@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Quoted list continuation Enter (23.12.2026): pressing Enter on a continuation
+  line inside a quoted list item (e.g. `>    x` under `> 1. a`) now finds the
+  owning item and opens the next quoted item instead of only continuing the
+  quote marker. Tests: `aquilum-native` new
+  `enter_on_a_continuation_line_inside_a_quote_opens_the_next_item`, numbering
+  9 and lists 8 passed.
 - Typing lists inside quotes (23.12.2026): `milly_editor::outline::Item` now
   parses a list item after blockquote markers and keeps the quote prefix in its
   indent, numbers and hanging text. Enter continues `> - item` as `> - `,

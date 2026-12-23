@@ -121,3 +121,14 @@ fn enter_on_a_continuation_line_opens_the_next_item() {
     typing(&mut root, "y");
     assert_eq!(text(&root), "1. a\n   x\n2. y\n3. b");
 }
+
+#[test]
+fn enter_on_a_continuation_line_inside_a_quote_opens_the_next_item() {
+    let mut root = markdown_root("> 1. a\n> 2. b");
+    to_line_end(&mut root, 0);
+    press(&mut root, Key::Named(NamedKey::Enter), Modifiers::SHIFT);
+    typing(&mut root, "x");
+    named(&mut root, NamedKey::Enter);
+    typing(&mut root, "y");
+    assert_eq!(text(&root), "> 1. a\n>    x\n> 2. y\n> 3. b");
+}

@@ -18,7 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **Typing lists inside quotes:** Enter, Tab, Shift+Tab, continuation lines and
   ordered numbering now keep a list item's blockquote prefix (`> - item` →
   `> - `, `> \t- item`) instead of breaking the quote/list syntax. Enter on an
-  empty quoted item exits the list but stays in the quote (`> `).
+  empty quoted item exits the list but stays in the quote (`> `); Enter on a
+  continuation line inside a quoted item opens the next item with the quote
+  prefix.
 - **DOCX literal brackets:** DOCX text no longer loses the text before a
   bracket or an invalid image/link opener; wiki links (`[[Note]]`), page embeds
   (`![[Note|Alias]]`) and literal brackets are preserved as written.

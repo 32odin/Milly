@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Quoted list continuation Enter (23.12.2026):** `TextEditor::continued`
+  falls back to the nearest preceding quoted list item when the block parser
+  has no list level for the line, matching indentation after the quote markers.
+  Enter on a continuation line inside `> 1. a` opens `> 2. ` and renumbers the
+  following items. Tests: `aquilum-native` numbering 9 (new quoted continuation
+  test) and lists 8.
 - **Typing lists inside quotes (23.12.2026):** `milly_editor::outline` knows
   blockquote prefixes in `Item`, `newline`, `indent_edits` and continuation
   detection, so Enter continues/numbers quoted list items, empty quoted items
