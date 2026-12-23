@@ -76,6 +76,13 @@ fn a_wiki_page_embed_renders_a_clickable_page_card() {
 }
 
 #[test]
+fn a_page_embed_with_an_alias_does_not_number_figures() {
+    let doc = markdown("![[Заметка|Псевдоним]]\n\n![First](a.png)\n\n![Second](b.png)");
+    assert_eq!(doc.figure_number(2), 1, "a page embed is not a figure");
+    assert_eq!(doc.figure_number(4), 2, "captioned images keep their numbering");
+}
+
+#[test]
 fn a_dataviewjs_block_stays_code_and_is_not_run_as_a_query() {
     let mut doc = markdown("```dataview\nLIST\n```\n```dataviewjs\nconst status = items.length ? \"OK\" : \"Empty\";\n```");
     doc.resolver = Some(Arc::new(Files));

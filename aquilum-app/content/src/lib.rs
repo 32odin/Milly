@@ -211,13 +211,10 @@ impl FigureIndex {
                 fence = Some(marker);
                 continue;
             }
-            if !is_image_line(trimmed) {
-                continue;
-            }
-            let image = parse_image(line);
-            if let Some(caption) = image.caption.as_deref().filter(|caption| !caption.trim().is_empty()) {
+            if let Some(image) = figure_image(line) {
                 index.count += 1;
-                index.entries.push(FigureEntry { number: index.count, label: image.label.clone(), caption: caption.to_owned(), offset: start });
+                let caption = image.caption.unwrap_or_default();
+                index.entries.push(FigureEntry { number: index.count, label: image.label.clone(), caption, offset: start });
                 if let Some(label) = image.label {
                     index.labels.entry(label).or_insert(index.count);
                 }
@@ -304,6 +301,20 @@ pub fn closes_fence(trimmed: &str, (byte, len): (u8, usize)) -> bool {
 pub fn is_image_line(trimmed: &str) -> bool {
     (trimmed.starts_with("![") && trimmed.ends_with(')'))
         || (trimmed.starts_with("![[") && trimmed.ends_with("]]"))
+}
+
+/// A standalone captioned image line that counts as a numbered figure.
+///
+/// Wiki page embeds (`![[note|alias]]`) look like wiki images but render as
+/// page cards, so they are never figures even when they carry an alias.
+pub fn figure_image(line: &str) -> Option<ImageSpec> {
+    let trimmed = line.trim();
+    if is_page_embed(trimmed) || !is_image_line(trimmed) {
+        return None;
+    }
+    let image = parse_image(trimmed);
+    image.caption.as_deref().filter(|caption| !caption.trim().is_empty())?;
+    Some(image)
 }
 
 pub fn format_image(spec: &ImageSpec) -> String {
@@ -563,6 +574,15 @@ mod tests {
         assert_eq!(index.number("fig:one"), Some(1));
         assert_eq!(index.number("fig:two"), Some(2));
         assert_eq!(index.number("fig:missing"), None);
+    }
+
+    #[test]
+    fn page_embeds_are_not_figures_even_with_an_alias() {
+        let body = "![[Заметка]]\n\n![[Другая|Псевдоним]]\n\n![Real {#fig:real}](a.png)\n";
+        let index = FigureIndex::scan(body);
+        assert_eq!(index.count(), 1, "page embeds are cards, not numbered figures");
+        assert_eq!(index.number("fig:real"), Some(1));
+        assert_eq!(index.entries()[0].caption, "Real");
     }
 
     #[test]

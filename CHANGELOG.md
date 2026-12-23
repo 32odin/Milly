@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Figure numbering with page embeds:** `![[note|alias]]` page cards are no
+  longer counted as numbered figures by the editor, Figures panel, HTML/DOCX
+  exports or `[[#fig:name]]` references. Figure recognition is shared through
+  `milly_content::figure_image`, so a page embed before a real captioned image
+  no longer shifts its number.
 
 ## [0.6.2] - 2026-12-23
 

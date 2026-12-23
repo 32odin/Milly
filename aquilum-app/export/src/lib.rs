@@ -462,29 +462,26 @@ fn html_figures(body: &str, caption: &dyn Fn(usize, &str) -> String) -> String {
             out.push('\n');
             continue;
         }
-        let image = milly_content::is_image_line(trimmed);
-        if image {
-            let parsed = milly_content::parse_image(trimmed);
-            if let Some(figure_caption) = parsed.caption.as_deref().filter(|caption| !caption.trim().is_empty()) {
-                figure += 1;
-                let label = caption(figure, figure_caption);
-                let width = parsed
-                    .width
-                    .map(|width| format!(" width=\"{width:.0}\""))
-                    .unwrap_or_default();
-                let id = parsed
-                    .label
-                    .as_deref()
-                    .map(|label| format!(" id=\"{}\"", escape(&milly_content::figure_anchor(label))))
-                    .unwrap_or_default();
-                out.push_str(&format!(
-                    "<figure{id}><img src=\"{}\" alt=\"{}\"{width}><figcaption>{}</figcaption></figure>\n",
-                    xml_escape(&parsed.src),
-                    xml_escape(figure_caption),
-                    xml_escape(&label)
-                ));
-                continue;
-            }
+        if let Some(parsed) = milly_content::figure_image(line) {
+            let figure_caption = parsed.caption.as_deref().unwrap_or_default();
+            figure += 1;
+            let label = caption(figure, figure_caption);
+            let width = parsed
+                .width
+                .map(|width| format!(" width=\"{width:.0}\""))
+                .unwrap_or_default();
+            let id = parsed
+                .label
+                .as_deref()
+                .map(|label| format!(" id=\"{}\"", escape(&milly_content::figure_anchor(label))))
+                .unwrap_or_default();
+            out.push_str(&format!(
+                "<figure{id}><img src=\"{}\" alt=\"{}\"{width}><figcaption>{}</figcaption></figure>\n",
+                xml_escape(&parsed.src),
+                xml_escape(figure_caption),
+                xml_escape(&label)
+            ));
+            continue;
         }
         out.push_str(line);
         out.push('\n');
@@ -739,6 +736,21 @@ mod tests {
         assert!(text.contains("<figure id=\"fig-first\">"), "the figure gets an anchor");
         assert!(text.contains("section class=\"figures\""), "the list is appended");
         assert!(text.contains("<a href=\"#fig-first\">Figure 1. First</a>"), "the list links to the figure");
+    }
+
+    #[test]
+    fn html_does_not_turn_a_page_embed_with_an_alias_into_a_figure() {
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(directory.path().join("pic.png"), b"123").unwrap();
+        let note = directory.path().join("note.md");
+        let body = "![[Заметка|Псевдоним]]\n\n![Pic {#fig:pic}](pic.png)\n\nSee [[#fig:pic]].\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let text = String::from_utf8(html("Title", body, &colors(), &note, Some(directory.path()), &labels).unwrap()).unwrap();
+        assert!(!text.contains("<img src=\"Заметка\""), "a page embed must not become an image: {text}");
+        assert_eq!(text.matches("<figure").count(), 1, "only the real captioned image is a figure: {text}");
+        assert!(text.contains("Figure 1. Pic"));
+        assert!(text.contains("<a href=\"#fig-pic\">Figure 1. Pic</a>"));
     }
 
     #[test]

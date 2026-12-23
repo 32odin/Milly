@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Figure numbering with page embeds (23.12.2026):** `![[note|alias]]` page
+  cards are no longer counted as numbered figures by the editor, Figures panel,
+  HTML export or `[[#fig:name]]` references. `milly_content::figure_image` is
+  the shared recognition rule for captioned image lines outside page embeds,
+  used by `FigureIndex::scan`, HTML `<figure>` rendering and
+  `Document::figure_number`. Tests: `milly-content` 34,
+  `milly-export` 5, `aquilum-native` `ui::editor::document::embed_tests` 9;
+  `docs/IMAGES.md` and `docs/INDEX.md` updated.
 - **Multi-window background sync (23.12.2026):** every open window's enabled
   vault now stays registered for cloud sync; focusing another window no longer
   replaces the previous vault. The shared sync service keeps per-vault scope,

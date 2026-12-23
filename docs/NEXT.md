@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Figure numbering with page embeds (23.12.2026): `![[note|alias]]` page
+  cards are no longer counted as figures by the editor caption counter, the
+  Figures panel, HTML export or `[[#fig:name]]` references. `milly_content::figure_image`
+  is now the single recognition rule for captioned image lines outside page
+  embeds, used by `FigureIndex::scan`, HTML `<figure>` rendering and
+  `Document::figure_number`. Tests: `milly-content` 34 (new page-embed/alias
+  test), `milly-export` 5 (new HTML page-embed test), `aquilum-native`
+  `ui::editor::document::embed_tests` 9 (new caption numbering test);
+  `docs/IMAGES.md` and `docs/INDEX.md` updated.
 - Multi-window background sync (23.12.2026): cloud sync now keeps every open
   window's enabled vault registered instead of following the focused window.
   `SyncService` holds per-vault scope, memory, due/retry state and generation;

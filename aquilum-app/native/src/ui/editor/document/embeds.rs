@@ -83,10 +83,10 @@ impl Document {
         doc
     }
 
-    fn figure_number(&self, first: usize) -> usize {
+    pub(super) fn figure_number(&self, first: usize) -> usize {
         (0..first)
             .filter(|&index| matches!(&self.blocks.get(index).1, Block::Image))
-            .filter(|&index| media::parse(self.line(index)).caption.is_some())
+            .filter(|&index| milly_content::figure_image(self.line(index)).is_some())
             .count()
             + 1
     }
