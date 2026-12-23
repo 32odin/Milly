@@ -18,8 +18,9 @@
   clippy `--no-deps -D warnings` for new crates, visual regression 86/86 (70
   references refreshed for the flat toolbar capsule), `aquilum-health`,
   local `cargo deny check`, `milly-cli i18n check` and `git diff --check`.
-  Tag push, Release workflow dispatch (manual; local `gh` is not
-  authenticated), publication and Windows manual smoke remain.
+  Tag `v0.6.2` (annotated, `1b509297`) is pushed to `main`; Release workflow
+  dispatch (manual; local `gh` is not authenticated), publication and Windows
+  manual smoke remain.
 - **Milly 0.6.1 Beta released 23.12.2026:** published at
   https://github.com/32odin/Milly/releases/tag/v0.6.1 (tag at `014f70b9`,
   latest, 30 assets); app, Android and companion CLI versions are `0.6.1`

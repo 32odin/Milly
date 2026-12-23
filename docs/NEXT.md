@@ -22,9 +22,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   full-gate regressions: speech test helper now enables the dictation button
   explicitly (product default stays hidden), editor render tests take the
   theme test lock, and `clippy-new`/`docs/TESTING.md` pass `--no-deps`.
-  Remaining: push tag `v0.6.2`, dispatch the manual **Release** workflow
-  (`gh` is not authenticated locally), publish the GitHub Release, and do the
-  Windows debug manual smoke.
+  Tag `v0.6.2` (annotated) is pushed at `1b509297`; remaining: dispatch the
+  manual **Release** workflow (`gh` is not authenticated locally), publish the
+  GitHub Release, and do the Windows debug manual smoke.
 - Remaining feedback verification (23.12.2026): added
   `app::tests::dialogs::appearance::custom_vault_theme_colors_reach_editor_panels_tabs_and_capsule`
   asserting that a custom vault theme reaches editor canvas, sidebar, tabs,

@@ -417,10 +417,10 @@ formats without changing the app binary:
       the dictation button explicitly, editor render tests take the theme test
       lock, and `clippy-new`/`docs/TESTING.md` pass `--no-deps` to skip
       inherited upstream warnings.
-- [ ] Push tag `v0.6.2` (annotated) and run the **Release** workflow; verify
-      all packages, signatures and `latest.json`. Local `gh` is not
-      authenticated, so workflow dispatch/publishing needs the GitHub UI or a
-      logged-in `gh`.
+- [x] Push tag `v0.6.2` (annotated, points at `1b509297`).
+- [ ] Run the **Release** workflow (manual `workflow_dispatch`) and verify all
+      packages, signatures and `latest.json`. Local `gh` is not authenticated,
+      so workflow dispatch needs the GitHub UI or a logged-in `gh`.
 - [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.2.md` and verify
       the live updater feed and published artifacts.
 - [ ] Windows debug manual smoke on the release commit (interface, editor
