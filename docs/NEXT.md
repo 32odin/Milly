@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Quoted list layout regression (24.12.2026): `milly_editor_ui::frame::base`
+  returns zero for quoted frames so list indentation inside blockquotes is
+  applied after the quote marker and does not shift the `>` bar. Tests:
+  `milly-editor-ui` 9, native `quote_markers_stay_by_their_bars_in_list_items_and_definitions`
+  and editor document reveal 9 passed.
 - DOCX table cell formatting (24.12.2026): `table_xml` emits cell paragraphs
   through `mark_runs`, so inline emphasis, highlights and code spans render as
   runs instead of literal Markdown markers. Tests: `milly-export` 12 (new table

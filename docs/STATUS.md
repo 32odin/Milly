@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Quoted list layout regression (24.12.2026):** `milly_editor_ui::frame::base`
+  ignores list base offset for quoted frames, keeping quote bars aligned while
+  list item spacing remains after `>`; fixes native reveal test regression.
+  Tests: `milly-editor-ui` 9, native reveal 9, embed 10.
 - **DOCX table cell formatting (24.12.2026):** `table_xml` now renders cell
   paragraphs through `mark_runs`, sharing emphasis/highlight/inline-code run
   logic with document paragraphs. Tests: `milly-export` 12.

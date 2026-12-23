@@ -72,6 +72,9 @@ pub mod frame {
     }
 
     fn base(frame: &Frame, fonts: &Fonts, m: FrameMetrics) -> f64 {
+        if frame.quote > 0 {
+            return 0.0;
+        }
         frame.list.map_or(0.0, |nest| m.list_start + m.list_level * nest.level as f64 + f64::from(fonts.ch) * nest.width as f64)
     }
 
