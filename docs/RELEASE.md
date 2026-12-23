@@ -419,10 +419,22 @@ formats without changing the app binary:
       inherited upstream warnings.
 - [x] Push tag `v0.6.2` (annotated, points at `1b509297`).
 - [ ] Run the **Release** workflow (manual `workflow_dispatch`) and verify all
-      packages, signatures and `latest.json`. Local `gh` is not authenticated,
-      so workflow dispatch needs the GitHub UI or a logged-in `gh`.
+      packages, signatures and `latest.json`. **Paused (23.12.2026):** run
+      `51295754801` was dispatched for `v0.6.2`; Windows x64/arm64, Linux and
+      Android succeeded, but every attempt through attempt 5 had both
+      `macos-15-intel` jobs cancelled by GitHub before runner acquisition
+      (`The job was not acquired by Runner of type hosted even after multiple
+      attempts`). `manifest` stayed skipped and no `v0.6.2` GitHub Release was
+      published, so `v0.6.1` remains latest. Resume when GitHub macOS hosted
+      runners are available by rerunning failed jobs
+      (`gh run rerun 51295754801 --failed` or GitHub UI) or dispatching a
+      fresh Release run with `ref=v0.6.2`, then verify all packages,
+      signatures and `latest.json`. (`gh` is authenticated in this
+      environment; the earlier "not authenticated" note applied to the
+      preparation session.)
 - [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.2.md` and verify
-      the live updater feed and published artifacts.
+      the live updater feed and published artifacts (blocked by the paused
+      Release workflow above).
 - [ ] Windows debug manual smoke on the release commit (interface, editor
       scrolling, desktop mode capsule, menus and properties).
 
