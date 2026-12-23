@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Shortcut hints hidden on compact file/tab menus (23.12.2026): shared
+  `App::shortcut_hints_visible()` now gates the editor menu and the note/tab
+  context menus, so Reopen closed tab no longer shows a desktop chord on
+  phones/compact layouts while desktop keeps it. Tests: `app::tests::tree_menu`
+  6 (new compact file/tab hint test), `app::tests::notes::menu` 14,
+  `app::tests::dialogs::tabs` 10, `ui::lint` 5; `docs/DESIGN.md` updated.
 - Dictation button hidden by default (23.12.2026): `DictationSettings::default()`
   now starts with `show_button = false`, so enabling the opt-in `milly.speech`
   plugin no longer adds the floating dictation button until the setting is

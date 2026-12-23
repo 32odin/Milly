@@ -183,8 +183,7 @@ impl App {
             (false, false, true) => MEDIA,
             (false, false, false) => PLAIN,
         };
-        let shortcuts_visible = !self.interface.screen().compact
-            && crate::ui::platform::Platform::CURRENT.shortcut_hints();
+        let shortcuts_visible = self.shortcut_hints_visible();
         let spell_suggestions = menu.spell.map_or_else(Vec::new, |range| {
             root.get_widget(editor)
                 .and_then(|w| w.downcast::<TextEditor>())

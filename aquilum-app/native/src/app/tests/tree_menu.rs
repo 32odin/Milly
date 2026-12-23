@@ -23,6 +23,30 @@ fn commands(h: &Harness) -> Vec<FileCommand> {
 }
 
 #[test]
+fn compact_file_and_tab_menus_hide_shortcut_hints() {
+    let mut h = Harness::new();
+    let note = h.write_note("note.md", "text");
+    h.open(note.clone());
+    let tab = h.app.tabs.active_id();
+    h.app.open_file_menu(&mut h.root, vec![note.clone()], note.clone(), false, Point::new(300.0, 200.0), Some(tab));
+    let Some(Popup::FileMenu { layer, .. }) = &h.app.popup else { panic!("file menu") };
+    let desktop = crate::ui::menu::Menu::shortcuts(&h.root, *layer);
+    assert!(desktop.iter().any(Option::is_some), "desktop file menu keeps shortcut hints: {desktop:?}");
+    h.escape();
+    h.deliver();
+    drop(h);
+
+    let mut h = super::adaptive::at_width(360.0);
+    let note = h.write_note("note.md", "text");
+    h.open(note.clone());
+    let tab = h.app.tabs.active_id();
+    h.app.open_file_menu(&mut h.root, vec![note.clone()], note.clone(), false, Point::new(120.0, 120.0), Some(tab));
+    let Some(Popup::FileMenu { layer, .. }) = &h.app.popup else { panic!("compact file menu") };
+    let compact = crate::ui::menu::Menu::shortcuts(&h.root, *layer);
+    assert!(compact.iter().all(Option::is_none), "compact file menu has no shortcut hints: {compact:?}");
+}
+
+#[test]
 fn each_place_in_the_tree_has_its_own_commands() {
     let mut h = Harness::new();
     let vault = h.vault.path().to_path_buf();

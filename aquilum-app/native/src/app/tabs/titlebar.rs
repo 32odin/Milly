@@ -74,16 +74,18 @@ impl App {
     fn open_tab_menu(&mut self, root: &mut RenderRoot, id: Uuid, at: Point) {
         let commands = [FileCommand::Close, FileCommand::CloseSelected, FileCommand::CloseOthers, FileCommand::ReopenTab];
         let labels: Vec<(String, icons::Icon)> = commands.iter().map(|command| command.label(false)).collect();
-        let shortcut = crate::ui::keymap::label(
-            crate::ui::keymap::Scope::Global,
-            crate::ui::keymap::Command::ReopenTab,
-        );
+        let shortcut = self.shortcut_hints_visible().then(|| {
+            crate::ui::keymap::label(
+                crate::ui::keymap::Scope::Global,
+                crate::ui::keymap::Command::ReopenTab,
+            )
+        });
         let can_reopen = self.can_reopen_last_closed_tab();
         let items = super::super::file_menu::command_menu_entries(
             &commands,
             &labels,
             |_, command| command == FileCommand::ReopenTab && !can_reopen,
-            Some(shortcut.as_str()),
+            shortcut.as_deref(),
         );
         let menu = Menu::with_submenus(&t("tabs.context"), &items, &[]);
         self.show_menu(root, menu, Rect::from_points(at, at), |layer| Popup::Menu {

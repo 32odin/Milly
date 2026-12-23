@@ -149,6 +149,11 @@ fn preview_highlight_color(root: &mut RenderRoot, editor: WidgetId, hex: &str, f
 }
 
 impl App {
+    /// Desktop hotkey hints are hidden on touch platforms and compact layouts.
+    pub(in crate::app) fn shortcut_hints_visible(&self) -> bool {
+        !self.interface.screen().compact && crate::ui::platform::Platform::CURRENT.shortcut_hints()
+    }
+
     pub(super) fn open_file_menu(&mut self, root: &mut RenderRoot, targets: Vec<PathBuf>, clicked: PathBuf, folder: bool, at: Point, tab: Option<Uuid>) {
         let label = if tab.is_some() {
             t("tabs.actions")
@@ -188,15 +193,17 @@ impl App {
             }
             self.plugin_menu = ids;
         }
-        let reopen_shortcut = crate::ui::keymap::label(
-            crate::ui::keymap::Scope::Global,
-            crate::ui::keymap::Command::ReopenTab,
-        );
+        let reopen_shortcut = self.shortcut_hints_visible().then(|| {
+            crate::ui::keymap::label(
+                crate::ui::keymap::Scope::Global,
+                crate::ui::keymap::Command::ReopenTab,
+            )
+        });
         let items = command_menu_entries(
             &commands,
             &labels,
             |index, _| disabled_flags.get(index).copied().unwrap_or(false),
-            Some(reopen_shortcut.as_str()),
+            reopen_shortcut.as_deref(),
         );
         let names: Vec<String> = std::iter::once(t("palette.none")).chain(palette::NAMES.iter().map(|name| palette::label(name))).collect();
         let theme = crate::ui::theme::current();

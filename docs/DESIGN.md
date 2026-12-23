@@ -107,7 +107,8 @@ widgets.
   with Bold, Italic, note-link brackets and image upload. In Reading view only
   the mode switcher stays; other commands remain in the note actions menu.
   Do not grow it into a crowded toolbar or duplicate desktop shortcuts on
-  phones (shortcut hints stay hidden on touch).
+  phones (shortcut hints stay hidden on touch and in compact editor, file and
+  tab menus).
 - **Icon metrics:** one base table in `components.tokens` defines icon
   size/stroke pairs: `ICON_XS` 12/1.2, `ICON_S` 16/1.6, `ICON_M` 20/1.2
   (`ICON_M_STRONG` 20/1.6 for checks/metadata), `ICON_L` 24/2, `ICON_XL`
