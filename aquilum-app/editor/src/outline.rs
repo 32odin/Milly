@@ -7,29 +7,36 @@ use std::ops::Range;
 
 use milly_content::markdown::indent::TAB;
 use milly_content::markdown::list as grammar;
+use milly_content::markdown::quote;
 
 pub struct Item<'a> {
     pub indent: &'a str,
+    offset: usize,
     found: grammar::Item,
 }
 
 impl Item<'_> {
     pub fn parse(line: &str) -> Option<Item<'_>> {
-        let found = grammar::item(line)?;
-        Some(Item { indent: &line[..found.indent.bytes], found })
+        let (offset, _) = quote::markers(line, usize::MAX);
+        let found = grammar::item(&line[offset..])?;
+        Some(Item { indent: &line[..offset + found.indent.bytes], offset, found })
     }
 
     pub fn content(&self) -> usize {
-        self.found.content
+        self.offset + self.found.content
     }
 
     pub fn content_column(&self) -> usize {
         self.found.content_column()
     }
 
+    fn quote_prefix(&self) -> &str {
+        &self.indent[..self.offset]
+    }
+
     pub fn number(&self) -> Option<(Range<usize>, u64)> {
         let marker = &self.found.marker;
-        self.found.number.map(|n| (marker.start..marker.end - 2, n))
+        self.found.number.map(|n| (self.offset + marker.start..self.offset + marker.end - 2, n))
     }
 
     pub fn next(&self) -> String {
@@ -74,10 +81,12 @@ pub fn indent_edits(start: usize, lines: &str, more: bool, deepest: impl Fn(usiz
     let mut edits = Vec::new();
     let mut at = start;
     for line in lines.split('\n') {
+        let (marker, _) = quote::markers(line, usize::MAX);
+        let content = &line[marker..];
         if !more {
-            edits.push((at..at + outdent_width(line), String::new()));
+            edits.push((at + marker..at + marker + outdent_width(content), String::new()));
         } else if !(several && line.trim().is_empty() || deepest(at)) {
-            edits.push((at..at, "\t".to_owned()));
+            edits.push((at + marker..at + marker, "\t".to_owned()));
         }
         at += line.len() + 1;
     }
@@ -107,11 +116,14 @@ pub fn newline(line: &str, local: usize, hard: bool, code_lead: Option<usize>, i
         return Newline::Insert(format!("\n{}", open.hanging()));
     }
     if let Some(item) = item {
-        return match (line[item.content()..].trim().is_empty(), item.indent.is_empty()) {
-            (true, false) => Newline::Outdent,
-            (true, true) => Newline::Replace(String::new()),
-            (false, _) => Newline::Insert(format!("\n{}{}", item.indent, item.next())),
-        };
+        if line[item.content()..].trim().is_empty() {
+            return if item.indent.len() > item.offset {
+                Newline::Outdent
+            } else {
+                Newline::Replace(item.quote_prefix().to_owned())
+            };
+        }
+        return Newline::Insert(format!("\n{}{}", item.indent, item.next()));
     }
     if let Some(open) = continued {
         return Newline::Insert(format!("\n{}{}", open.indent, open.next()));

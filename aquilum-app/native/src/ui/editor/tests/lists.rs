@@ -81,6 +81,29 @@ fn enter_continues_lists_and_quotes() {
 }
 
 #[test]
+fn enter_and_tab_keep_list_items_inside_quotes() {
+    let mut root = markdown_root("> - пункт");
+    click(&mut root, 590.0, 10.0);
+    named(&mut root, NamedKey::Enter);
+    assert_eq!(text(&root), "> - пункт\n> - ", "Enter continues the quoted list item");
+    named(&mut root, NamedKey::Enter);
+    assert_eq!(text(&root), "> - пункт\n> ", "Enter on an empty quoted item exits the list but keeps the quote");
+
+    let mut root = markdown_root("> 1. один");
+    click(&mut root, 590.0, 10.0);
+    named(&mut root, NamedKey::Enter);
+    typing(&mut root, "два");
+    assert_eq!(text(&root), "> 1. один\n> 2. два");
+
+    let mut root = markdown_root("> - один\n> - два");
+    click(&mut root, 590.0, 30.0);
+    named(&mut root, NamedKey::Tab);
+    assert_eq!(text(&root), "> - один\n> \t- два", "Tab nests inside the quote prefix");
+    press(&mut root, Key::Named(NamedKey::Tab), Modifiers::SHIFT);
+    assert_eq!(text(&root), "> - один\n> - два", "Shift+Tab outdents inside the quote prefix");
+}
+
+#[test]
 fn ordered_lists_renumber_in_one_undo_step() {
     let mut root = markdown_root("1. a\n2. b\n3. c");
     named(&mut root, NamedKey::ArrowDown);

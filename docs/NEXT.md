@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Typing lists inside quotes (23.12.2026): `milly_editor::outline::Item` now
+  parses a list item after blockquote markers and keeps the quote prefix in its
+  indent, numbers and hanging text. Enter continues `> - item` as `> - `,
+  ordered items continue their number, empty top-level quoted items become
+  `> `, continuation lines detect the post-quote indentation, and Tab/Shift+Tab
+  edit indentation after the quote prefix. Tests: `milly-editor` `outline::` 6,
+  `aquilum-native` new `enter_and_tab_keep_list_items_inside_quotes` and
+  `ui::editor::tests::lists` 8 passed.
 - DOCX literal brackets (23.12.2026): `inline_xml` now tracks the start of
   unflushed plain text separately from the scan cursor, so failed image/link
   candidates no longer drop preceding text or opener characters. Wiki links

@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Typing lists inside quotes:** Enter, Tab, Shift+Tab, continuation lines and
+  ordered numbering now keep a list item's blockquote prefix (`> - item` →
+  `> - `, `> \t- item`) instead of breaking the quote/list syntax. Enter on an
+  empty quoted item exits the list but stays in the quote (`> `).
 - **DOCX literal brackets:** DOCX text no longer loses the text before a
   bracket or an invalid image/link opener; wiki links (`[[Note]]`), page embeds
   (`![[Note|Alias]]`) and literal brackets are preserved as written.

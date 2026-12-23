@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Typing lists inside quotes (23.12.2026):** `milly_editor::outline` knows
+  blockquote prefixes in `Item`, `newline`, `indent_edits` and continuation
+  detection, so Enter continues/numbers quoted list items, empty quoted items
+  exit to `> `, and Tab/Shift+Tab indent/outdent after the quote prefix.
+  Tests: `milly-editor` `outline::` 6, `aquilum-native`
+  `enter_and_tab_keep_list_items_inside_quotes` and editor lists 8.
 - **DOCX literal brackets (23.12.2026):** `inline_xml` keeps a separate
   `plain` start so an invalid `![` or `[` candidate advances the scan cursor
   without dropping preceding text or the opener. Wiki links (`[[Note]]`), page

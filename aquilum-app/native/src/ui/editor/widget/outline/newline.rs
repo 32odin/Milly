@@ -9,7 +9,8 @@ impl TextEditor {
         let owner = (0..i).rev().map(|j| self.doc.paragraph(j)).find(|p| matches!(&p.block, Block::Item(item) if item.level() == nest.level))?;
         let item = Item::parse(self.doc.slice(owner.range()))?;
         let line = self.doc.line(i);
-        (Indent::of(line).columns == item.content_column()).then_some(item)
+        let (marker, _) = milly_content::markdown::quote::markers(line, usize::MAX);
+        (Indent::of(&line[marker..]).columns == item.content_column()).then_some(item)
     }
 
     pub(in super::super) fn newline(&mut self, hard: bool) -> bool {
