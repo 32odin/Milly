@@ -50,11 +50,18 @@ pub(crate) fn dock_fit(ctx: &mut LayoutCtx<'_>, child: &mut WidgetPod<dyn Widget
 /// A restrained floating pill that groups compact actions over content.
 pub struct Capsule {
     children: Vec<WidgetPod<dyn Widget>>,
+    shadow: bool,
 }
 
 impl Capsule {
     pub fn new() -> Self {
-        Capsule { children: Vec::new() }
+        Capsule { children: Vec::new(), shadow: true }
+    }
+
+    /// A toolbar-embedded capsule without floating shadow paint insets.
+    pub fn flat(mut self) -> Self {
+        self.shadow = false;
+        self
     }
 
     pub fn with(mut self, child: NewWidget<impl Widget + ?Sized>) -> Self {
@@ -124,7 +131,9 @@ impl Widget for Capsule {
     }
 
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, size_: Size) {
-        ctx.set_paint_insets(Insets::uniform(shadow_reach(theme::current().capsule_shadow)));
+        if self.shadow {
+            ctx.set_paint_insets(Insets::uniform(shadow_reach(theme::current().capsule_shadow)));
+        }
         let widths = self.widths(ctx);
         let natural = Self::natural_width(&widths);
         let available = (size_.width - size::CAPSULE_PADDING_X * 2.0).max(0.0);
@@ -158,7 +167,8 @@ impl Widget for Capsule {
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let t = theme::current();
-        paint_shell(painter, ctx.content_box(), t.capsule_shadow, t.capsule_bg);
+        let shadow = if self.shadow { t.capsule_shadow } else { &[] };
+        paint_shell(painter, ctx.content_box(), shadow, t.capsule_bg);
     }
 
     fn accessibility_role(&self) -> Role {

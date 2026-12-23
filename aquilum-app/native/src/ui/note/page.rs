@@ -212,6 +212,7 @@ fn note_capsule(mode: Mode, desktop: bool, focus: bool) -> (NewWidget<Slot>, New
     let desktop_focus = focus_button.id();
     let desktop_capsule = NewWidget::new(
         Capsule::new()
+            .flat()
             .with(desktop_modes)
             .with(capsule_divider())
             .with(focus_button),
