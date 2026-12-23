@@ -6,6 +6,16 @@
 
 ## Where we are
 
+- **Loose note folder watcher (23.12.2026):** a loose note opened inside a
+  vault session now watches its own folder beside the vault, so external edits
+  in that folder refresh backlinks and the open note without waiting for a
+  manual panel request. `App::sync_note_watch` follows the active note scope,
+  `release_index` releases both the vault and guest watch, and
+  `WorkspaceWatcher` reference-counts shared roots so closing one window or
+  leaving a loose tab does not stop another owner's watch. Tests:
+  `aquilum-core` `files::watcher` 21 (new shared-root release test),
+  `aquilum-native` new backlinks live-refresh test, existing loose-note
+  backlinks test and `app::tests::windows` 4 passed; `Known notes` updated.
 - **Figure numbering with page embeds (23.12.2026):** `![[note|alias]]` page
   cards are no longer counted as numbered figures by the editor, Figures panel,
   HTML export or `[[#fig:name]]` references. `milly_content::figure_image` is
@@ -1957,9 +1967,6 @@ Git. See `DEVELOPMENT.md`.
 
 ## Known notes
 
-- A loose note opened inside a vault session scopes backlinks/outgoing to its
-  own folder, but the file watcher stays on the vault, so changes made to other
-  notes of that folder refresh the panel only on the next request.
 - On a machine with a fresh stable toolchain, `cargo fmt --check` and
   `cargo clippy -D warnings` report pre-existing upstream code (the checkout is
   not rustfmt-clean, and newer clippy adds lints the upstream never had). Fixing

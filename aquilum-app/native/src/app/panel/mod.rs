@@ -31,6 +31,7 @@ impl App {
 
     pub(super) fn start_index(&mut self) {
         self.bind_sync();
+        self.sync_note_watch();
         let Some(root) = self.workspace.root.folder().map(std::path::Path::to_path_buf) else { return };
         let core = Arc::clone(&self.workspace.core);
         self.own(jobs::detach("индекс базы", move || {
@@ -44,12 +45,15 @@ impl App {
         }));
     }
 
-    /// Stop watching this window's vault (window closing or switching vault).
-    pub fn release_index(&self) {
+    /// Stop watching this window's vault and loose folder (window closing or switching vault).
+    pub fn release_index(&mut self) {
         if let Some(root) = self.workspace.root.folder() {
             let canonical = aquilum_core::search::paths::canonical_path(root);
             self.workspace.core.watcher.unwatch(&canonical);
             self.workspace.core.sync.unregister_vault(&canonical);
+        }
+        if let Some(guest) = self.guest_watch.take() {
+            self.workspace.core.watcher.unwatch(&guest);
         }
     }
 

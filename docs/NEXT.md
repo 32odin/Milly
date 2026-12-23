@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Loose note folder watcher (23.12.2026): a loose note opened inside a vault
+  session now watches its own folder beside the vault, so external edits in
+  that folder refresh backlinks/outgoing and the open note without a manual
+  panel request. `App::sync_note_watch` follows the active note scope,
+  `release_index` releases both watches, and `WorkspaceWatcher` reference-counts
+  shared roots across windows/guests. Tests: `aquilum-core` `files::watcher`
+  21 (new shared-root test), `aquilum-native` new
+  `a_loose_note_in_a_vault_refreshes_backlinks_when_its_folder_changes_externally`
+  plus existing loose-note backlinks and windows tests; `Known notes` updated.
 - Figure numbering with page embeds (23.12.2026): `![[note|alias]]` page
   cards are no longer counted as figures by the editor caption counter, the
   Figures panel, HTML export or `[[#fig:name]]` references. `milly_content::figure_image`

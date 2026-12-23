@@ -23,8 +23,35 @@ impl App {
         }
     }
 
+    /// Folder of the active loose note when it lives outside the vault root.
+    fn guest_folder(&self) -> Option<PathBuf> {
+        let scope = self.note_scope().map(|path| aquilum_core::search::paths::canonical_path(&path))?;
+        let vault = self.workspace.root.folder().map(aquilum_core::search::paths::canonical_path);
+        (vault.as_deref() != Some(scope.as_path())).then_some(scope)
+    }
+
+    /// Keep the watcher on the active loose note's folder too, so its backlinks
+    /// and open note refresh from external edits without a manual request.
+    pub(in crate::app) fn sync_note_watch(&mut self) {
+        let wanted = self.guest_folder();
+        if self.guest_watch == wanted {
+            return;
+        }
+        let core = std::sync::Arc::clone(&self.workspace.core);
+        if let Some(previous) = self.guest_watch.take() {
+            core.watcher.unwatch(&previous);
+        }
+        if let Some(folder) = wanted {
+            if let Err(error) = core.watcher.watch(&folder) {
+                report!("папка {} не под наблюдением: {error}", folder.display());
+            }
+            self.guest_watch = Some(folder);
+        }
+    }
+
     /// Index a loose note's folder as a guest so search and backlinks can scope
-    /// to it without dropping the vault index. The watcher stays on the vault.
+    /// to it without dropping the vault index. The folder is also watched while
+    /// it is the active note's scope.
     pub(in crate::app) fn prepare_note_scope(&mut self, note: &Path) {
         if self
             .tree

@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Loose note folder watching:** a loose note opened inside a vault session
+  now watches its own folder alongside the vault, so external edits in sibling
+  notes refresh backlinks and the open note live instead of waiting for the
+  next panel request. Shared watched roots are reference-counted across
+  windows and loose folders.
 - **Figure numbering with page embeds:** `![[note|alias]]` page cards are no
   longer counted as numbered figures by the editor, Figures panel, HTML/DOCX
   exports or `[[#fig:name]]` references. Figure recognition is shared through

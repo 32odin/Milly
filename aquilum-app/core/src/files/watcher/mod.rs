@@ -23,6 +23,9 @@ pub struct WorkspaceWatcher {
 }
 
 struct Running {
+    /// How many windows/scopes currently own this watch (vault root plus a
+    /// loose note folder, or two windows with the same guest folder).
+    owners: usize,
     stopping: Arc<AtomicBool>,
     wake: mpsc::Sender<WatchBatch>,
     thread: Option<JoinHandle<()>>,
@@ -55,7 +58,8 @@ impl WorkspaceWatcher {
             return Err("наблюдатель закрыт".to_owned());
         }
         let key = root.to_path_buf();
-        if running.contains_key(&key) {
+        if let Some(existing) = running.get_mut(&key) {
+            existing.owners += 1;
             return Ok(());
         }
 
@@ -83,6 +87,7 @@ impl WorkspaceWatcher {
         running.insert(
             key,
             Running {
+                owners: 1,
                 stopping,
                 wake,
                 thread: Some(thread),
@@ -91,11 +96,21 @@ impl WorkspaceWatcher {
         Ok(())
     }
 
-    /// Stop watching one root (a window closed); other windows keep their watch.
+    /// Release one owner of `root`; the OS watch stops after the last owner.
     pub fn unwatch(&self, root: &Path) {
         let mut running = self.running.lock().unwrap_or_else(|error| error.into_inner());
-        if let Some(previous) = running.remove(root) {
-            previous.stop();
+        let stop = match running.get_mut(root) {
+            Some(existing) if existing.owners > 1 => {
+                existing.owners -= 1;
+                false
+            }
+            Some(_) => true,
+            None => false,
+        };
+        if stop {
+            if let Some(previous) = running.remove(root) {
+                previous.stop();
+            }
         }
     }
 

@@ -76,6 +76,37 @@ fn watching_a_second_workspace_keeps_the_first_one() {
     watcher.close();
 }
 
+#[test]
+fn a_shared_root_stays_watched_until_every_owner_releases_it() {
+    let directory = tempfile::tempdir().unwrap();
+    let (sink, receiver) = collector();
+    let watcher = WorkspaceWatcher::new(sink);
+    watcher.watch(directory.path()).unwrap();
+    watcher.watch(directory.path()).unwrap();
+
+    watcher.unwatch(directory.path());
+    std::fs::write(directory.path().join("первая.md"), "текст").unwrap();
+    wait_for(&receiver, "первая.md", "корень остался под наблюдением первого владельца");
+
+    watcher.unwatch(directory.path());
+    std::fs::write(directory.path().join("вторая.md"), "текст").unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(1);
+    loop {
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        match receiver.recv_timeout(left) {
+            Ok(batch) if batch.paths.iter().any(|path| path.file_name().is_some_and(|name| name == "вторая.md")) => {
+                panic!("наблюдение не остановилось после последнего владельца");
+            }
+            Ok(_) => {}
+            Err(_) => break,
+        }
+    }
+    watcher.close();
+}
+
 fn wait_for(receiver: &mpsc::Receiver<WatchBatch>, name: &str, message: &str) {
     let deadline = std::time::Instant::now() + Duration::from_secs(10);
     loop {

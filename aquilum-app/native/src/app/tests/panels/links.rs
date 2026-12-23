@@ -173,6 +173,25 @@ fn a_loose_note_in_a_vault_session_gets_backlinks_from_its_own_folder() {
 }
 
 #[test]
+fn a_loose_note_in_a_vault_refreshes_backlinks_when_its_folder_changes_externally() {
+    let mut h = Harness::new();
+    let folder = crate::test_dir::tempdir();
+    let other = folder.path().join("a.md");
+    std::fs::write(&other, "без ссылки").unwrap();
+    let note = folder.path().join("b.md");
+    std::fs::write(&note, "заметка").unwrap();
+    h.open(note);
+    let listing = h.wait_listing();
+    assert!(listing.items.is_empty(), "в гостевой папке пока нет обратных ссылок");
+
+    std::fs::write(&other, "ссылка на [[b]]").unwrap();
+    assert!(
+        h.wait_for(|h| h.app.listing.as_ref().is_some_and(|listing| listing.items.iter().any(|item| item.title == "a"))),
+        "внешняя правка в гостевой папке должна обновить панель без ручного запроса"
+    );
+}
+
+#[test]
 fn a_folder_that_was_once_a_vault_does_not_double_count_single_file_backlinks() {
     let mut h = Harness::new();
     let folder = h.vault.path().to_path_buf();

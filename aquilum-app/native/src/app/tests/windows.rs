@@ -53,7 +53,7 @@ fn every_window_keeps_its_vault_registered_for_background_sync() {
         Arc::new(|| {}),
         false,
     );
-    let second_app = App::new_secondary(workspace, String::new(), "window-2");
+    let mut second_app = App::new_secondary(workspace, String::new(), "window-2");
     h.app.bind_sync();
     let service = core.sync.get(aquilum_core::sync::Cloud::Dropbox);
     let roots = service.vault_roots();

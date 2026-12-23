@@ -256,6 +256,8 @@ pub struct App {
     plugin_host: milly_kernel::KernelHost,
     /// Handles of the active main-area plugin tab page (ADR-0067).
     plugin_tab_page: Option<plugin_tabs::PluginTabPage>,
+    /// Loose note folder watched beside this window's vault, if any.
+    guest_watch: Option<PathBuf>,
     /// App-level encrypted secrets, never stored in the vault.
     secrets: crate::secrets::SecretStore,
     /// Snapshot for Settings → Plugins, including disabled and broken packs.

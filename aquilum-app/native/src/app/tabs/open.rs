@@ -44,6 +44,7 @@ impl App {
         self.show_version(root);
         self.refresh_tabs(root);
         self.sync_feed_button(root);
+        self.sync_note_watch();
         self.request_panel(root);
         self.workspace.core.active_note.set(self.note.as_ref().map(|n| n.path.clone()));
         if let Some(scope) = self.note_scope() {
