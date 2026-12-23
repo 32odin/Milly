@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Smart dashes stay out of code (23.12.2026):** `TextEditor::smart_dash`
+  checks the paragraph block (`is_code`/`Meta`) and inline `literal_ranges`
+  before replacing `-- ` with an em dash, keeping code snippets and frontmatter
+  exact while leaving prose smart dashes unchanged. Tests: native widget paste
+  3 (new `smart_dashes_stay_out_of_code`) and input smart-dash test passed.
 - **Quoted list block levels (23.12.2026):** `blocks::State::frame` handles
   list indentation inside blockquotes: `Frame.list` reports the owning quoted
   item, `lead` hides the indentation after the quote marker, and quoted list

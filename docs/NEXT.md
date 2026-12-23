@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Smart dashes stay out of code (23.12.2026): `smart_dash` now skips code
+  blocks, metadata/frontmatter, and inline literal ranges (`literal_ranges`),
+  so typing `-- ` in code or inline code leaves hyphens intact while prose still
+  receives the em dash. Tests: `aquilum-native` widget paste tests 3 (new code
+  test) and `double_hyphen_and_space_become_dash` passed.
 - Quoted list block levels (23.12.2026): `blocks::State::frame` now measures
   list indentation after blockquote markers, returns the list level for quoted
   continuations/nested items, hides that indentation in `lead`, and parses

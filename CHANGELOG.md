@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Smart dashes in code:** typing `-- ` inside a code block, frontmatter or
+  inline code no longer replaces the hyphens with an em dash; prose still gets
+  the typographic dash as before.
 - **Quoted list layout:** blockquote-prefixed list items now keep their list
   levels, nested children and indented continuation text when parsing and
   rendering, so typing Tab/continuation inside `> - item` no longer resets the

@@ -92,6 +92,16 @@ impl TextEditor {
         if !self.smart.dashes || self.doc.markdown.is_none() || text != " " || self.anchor != at || !before.ends_with("--") || before.ends_with("---") {
             return false;
         }
+        let i = self.doc.at_offset(at);
+        let p = self.doc.paragraph(i);
+        let line = self.doc.line(i);
+        let local = at.saturating_sub(p.start);
+        if p.block.is_code()
+            || matches!(p.block, crate::ui::editor::markdown::Block::Meta)
+            || super::markdown::literal_ranges(line).into_iter().any(|span| span.start < local && local < span.end)
+        {
+            return false;
+        }
         self.replace(at - 2..at, "— ", Kind::Typing);
         true
     }
@@ -129,6 +139,7 @@ impl TextEditor {
 
 #[cfg(test)]
 mod tests {
+    use super::TextEditor;
     use super::separate_pasted_frontmatter;
 
     #[test]
@@ -143,5 +154,20 @@ mod tests {
         for text in ["---\na: 1\n---\n\nтекст", "---\na: 1\n----\nтекст", "---\na: 1\n---abc\nтекст", "текст\n---\na: 1\n---\nтекст", "----\na: 1\n---\nтекст"] {
             assert!(matches!(separate_pasted_frontmatter(text), std::borrow::Cow::Borrowed(_)), "{text}");
         }
+    }
+
+    #[test]
+    fn smart_dashes_stay_out_of_code() {
+        let mut block = TextEditor::new("```\nx-- y\n```").markdown();
+        let at = block.doc.whole().find("x-- ").unwrap() + 3;
+        (block.anchor, block.focus) = (at, at);
+        assert!(!block.smart_dash(" "), "dashes stay intact in code blocks");
+        assert_eq!(block.doc.whole(), "```\nx-- y\n```");
+
+        let mut inline = TextEditor::new("`x--`").markdown();
+        let at = inline.doc.whole().find("--`").unwrap() + 2;
+        (inline.anchor, inline.focus) = (at, at);
+        assert!(!inline.smart_dash(" "), "dashes stay intact in inline code");
+        assert_eq!(inline.doc.whole(), "`x--`");
     }
 }
