@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Dictation button hidden by default (23.12.2026): `DictationSettings::default()`
+  now starts with `show_button = false`, so enabling the opt-in `milly.speech`
+  plugin no longer adds the floating dictation button until the setting is
+  turned on. Tests: `aquilum-core settings::dictation` default test, settings
+  schema dictation tests.
 - Settings navigation order and dead author keys (23.12.2026): **System** is
   now appended after enabled built-in plugin pages, so it stays the bottommost
   Settings row; removed the orphaned `settings.system.author`/`authorHint`

@@ -13,6 +13,16 @@ pub struct DictationSettings {
 
 impl Default for DictationSettings {
     fn default() -> Self {
-        Self { model: crate::speech::Tier::Accurate.key().to_owned(), source: "microphone".to_owned(), microphone: String::new(), playback: String::new(), show_button: true }
+        Self { model: crate::speech::Tier::Accurate.key().to_owned(), source: "microphone".to_owned(), microphone: String::new(), playback: String::new(), show_button: false }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dictation_button_is_hidden_by_default() {
+        assert!(!DictationSettings::default().show_button);
     }
 }
