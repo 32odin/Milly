@@ -12,7 +12,7 @@ use crate::history::store::millis;
 use crate::history::AQUILUM_FOLDER;
 use crate::search::paths::same_path;
 
-pub const PROGRESS_FOLDER: &str = "progress";
+pub use milly_sync::scope::PROGRESS_FOLDER;
 const EXTENSION: &str = "json";
 const EDGE: u64 = 4096;
 const KEY_LEN: usize = 32;

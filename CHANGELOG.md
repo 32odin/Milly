@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Sync scope extraction:** vault service-folder constants (`trash`,
+  `aquilum`, `quantum`, `history`, `progress`), hidden-name rules and the
+  trash/history/progress inclusion and fingerprint rules moved into
+  `milly-sync::scope`; core keeps the filesystem walker and settings adapter.
 - **Cloud profile extraction:** cloud keys, local sync folders, account
   filenames and OAuth client selection moved into `milly-sync::cloud`; core
   keeps the network wiring and hidden-vault visibility filtering.

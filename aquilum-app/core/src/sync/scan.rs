@@ -1,7 +1,7 @@
 use crate::files::trash::TRASH_FOLDER;
 use crate::history::store::{AQUILUM_FOLDER, HISTORY_FOLDER};
 use crate::progress::PROGRESS_FOLDER;
-use crate::search::paths::{is_hidden, is_visible_entry};
+use crate::search::paths::is_visible_entry;
 use crate::settings::models::SyncSettings;
 use std::fs;
 use std::io;
@@ -9,18 +9,16 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 use walkdir::{DirEntry, WalkDir};
 
-pub use milly_sync::scan::{LocalFile, UNKNOWN, absolute, key, relative, stat};
+pub use milly_sync::scan::{absolute, key, relative, stat, LocalFile, UNKNOWN};
+pub use milly_sync::scope::service;
 
 impl SyncSettings {
-    pub fn included(self, root: &Path, relative: &str) -> bool {
-        let mut parts = relative.split('/').peekable();
-        let trash = parts.next_if_eq(&TRASH_FOLDER).is_some();
-        let history = parts.next_if_eq(&AQUILUM_FOLDER).is_some() && parts.next_if_eq(&HISTORY_FOLDER).is_some();
-        (!trash || self.trash) && (!history || self.history) && (trash || history || progress(relative) || !is_hidden(root, &absolute(root, relative)))
+    pub fn included(self, relative: &str) -> bool {
+        milly_sync::scope::included(self.trash, self.history, relative)
     }
 
     pub fn fingerprint(self) -> String {
-        format!("trash={};history={};progress=true", self.trash, self.history)
+        milly_sync::scope::fingerprint(self.trash, self.history)
     }
 
     fn areas(self, root: &Path) -> Vec<PathBuf> {
@@ -30,20 +28,11 @@ impl SyncSettings {
     }
 }
 
-fn progress(relative: &str) -> bool {
-    let mut parts = relative.split('/');
-    matches!((parts.next(), parts.next(), parts.next(), parts.next()), (Some(AQUILUM_FOLDER), Some(PROGRESS_FOLDER), Some(name), None) if !name.starts_with('.'))
-}
-
-pub fn service(relative: &str) -> bool {
-    matches!(relative.split('/').next(), Some(TRASH_FOLDER | AQUILUM_FOLDER))
-}
-
 pub fn scan(root: &Path, scope: SyncSettings) -> io::Result<Vec<LocalFile>> {
     let mut files = Vec::new();
     walk(root, root, is_visible_entry, |_| true, &mut files)?;
     for area in scope.areas(root).iter().filter(|area| area.is_dir()) {
-        walk(root, area, |_| true, |relative| scope.included(root, relative), &mut files)?;
+        walk(root, area, |_| true, |relative| scope.included(relative), &mut files)?;
     }
     Ok(files)
 }
@@ -69,12 +58,9 @@ fn walk(
     Ok(())
 }
 
-
 pub fn stamp(path: &Path, modified: u64) -> io::Result<()> {
     if modified == 0 {
         return Ok(());
     }
     fs::File::options().write(true).open(path)?.set_modified(UNIX_EPOCH + Duration::from_millis(modified))
 }
-
-

@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Sync scope extraction (24.12.2026):** `milly_sync::scope` owns the vault
+  service-folder constants (`trash`/`aquilum`/`quantum`/`history`/`progress`),
+  hidden-name helpers, sync inclusion and fingerprint rules; core re-exports
+  the constants for existing paths and keeps `SyncSettings`/walker adapters.
+  Tests: `milly-sync` scope 2, core search paths 14, core sync 106 passed and 2
+  ignored.
 - **Cloud profile extraction (24.12.2026):** `milly_sync::cloud` owns the
   `Cloud` enum, keys, local sync folders, account filenames and OAuth client
   selection; core `sync/cloud.rs` keeps versioned web-agent wiring, provider

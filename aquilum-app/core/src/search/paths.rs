@@ -1,22 +1,10 @@
 use super::error::SearchError;
-use crate::files::trash::TRASH_FOLDER;
-use crate::history::store::QUANTUM_FOLDER;
-use crate::history::AQUILUM_FOLDER;
-use std::ffi::OsStr;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use unicode_normalization::{is_nfc, UnicodeNormalization};
 use walkdir::{DirEntry, WalkDir};
 
-const HIDDEN_NAMES: [&str; 7] = [
-    AQUILUM_FOLDER,
-    TRASH_FOLDER,
-    QUANTUM_FOLDER,
-    ".git",
-    ".obsidian",
-    ".milly",
-    ".DS_Store",
-];
+pub use milly_sync::scope::{is_hidden, is_hidden_name};
 
 pub fn title(path: impl AsRef<Path>) -> String {
     path.as_ref()
@@ -218,18 +206,6 @@ pub fn with_markdown_extension(path: PathBuf) -> PathBuf {
             PathBuf::from(value)
         }
     }
-}
-
-pub fn is_hidden_name(name: &OsStr) -> bool {
-    HIDDEN_NAMES.iter().any(|hidden| name == *hidden) || name.as_encoded_bytes().starts_with(b"._")
-}
-
-pub fn is_hidden(root: &Path, path: &Path) -> bool {
-    path.strip_prefix(root).is_ok_and(|relative| {
-        relative
-            .components()
-            .any(|component| matches!(component, Component::Normal(name) if is_hidden_name(name)))
-    })
 }
 
 #[cfg(test)]

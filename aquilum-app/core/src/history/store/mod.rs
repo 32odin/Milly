@@ -18,8 +18,7 @@ pub use legacy::{adopt_quantum_history, QUANTUM_FOLDER};
 pub use names::{names, remove_version_and_names, write_name};
 pub use retention::{clear, remove_expired, usage, Usage};
 
-pub const AQUILUM_FOLDER: &str = ".aquilum";
-pub const HISTORY_FOLDER: &str = "history";
+pub use milly_sync::scope::{AQUILUM_FOLDER, HISTORY_FOLDER};
 pub const VERSION_EXTENSION: &str = ".md";
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

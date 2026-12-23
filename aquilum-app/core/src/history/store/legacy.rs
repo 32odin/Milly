@@ -4,7 +4,7 @@ use std::fs;
 use std::path::Path;
 use walkdir::WalkDir;
 
-pub const QUANTUM_FOLDER: &str = ".quantum";
+pub use milly_sync::scope::QUANTUM_FOLDER;
 
 pub fn adopt_quantum_history(base: &Path) {
     let legacy = base.join(QUANTUM_FOLDER);

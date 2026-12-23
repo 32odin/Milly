@@ -17,6 +17,7 @@ pub mod records;
 pub mod remote;
 pub mod role;
 pub mod scan;
+pub mod scope;
 pub mod status;
 pub mod time;
 pub mod view;

@@ -11,7 +11,7 @@ use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use walkdir::WalkDir;
 
-pub const TRASH_FOLDER: &str = ".trash";
+pub use milly_sync::scope::TRASH_FOLDER;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

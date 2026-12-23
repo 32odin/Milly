@@ -38,7 +38,7 @@ fn local_change(root: &Path, path: &str, local: Option<&LocalFile>, record: Opti
 }
 
 pub fn edited(root: &Path, scope: SyncSettings, records: &Records, path: &str) -> bool {
-    if !scope.included(root, path) {
+    if !scope.included(path) {
         return false;
     }
     let local = fs::metadata(absolute(root, path)).ok().filter(|metadata| metadata.is_file()).and_then(|metadata| stat(&metadata).ok());

@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Sync scope extraction (24.12.2026): `milly-sync::scope` now owns service
+  folder constants, hidden-name checks, `included`/`fingerprint` and progress
+  matching; core re-exports constants and keeps the scan walker. Tests:
+  `milly-sync` scope 2, core search paths 14, core sync 106 passed (2 ignored).
 - Cloud profile extraction (24.12.2026): `milly-sync::cloud` now owns `Cloud`,
   provider keys, local sync folders, account filenames and OAuth client
   selection; core `sync/cloud.rs` keeps network wiring and visibility filter.
