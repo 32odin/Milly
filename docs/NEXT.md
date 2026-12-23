@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Smart URL paste stays out of code (23.12.2026): shared
+  `TextEditor::literal_context` detects code blocks, metadata and inline
+  literals; `paste_link` now skips them so pasting a bare URL into code inserts
+  the plain URL instead of a titled Markdown link. Tests: `aquilum-native`
+  new `pasted_url_stays_plain_inside_code`, existing URL paste test, clipboard
+  6 and widget paste 3 passed.
 - Smart dashes stay out of code (23.12.2026): `smart_dash` now skips code
   blocks, metadata/frontmatter, and inline literal ranges (`literal_ranges`),
   so typing `-- ` in code or inline code leaves hyphens intact while prose still

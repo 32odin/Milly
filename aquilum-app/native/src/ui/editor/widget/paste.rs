@@ -86,20 +86,33 @@ impl TextEditor {
         }
     }
 
+    /// Whether `range` sits in code, metadata or another inline literal where
+    /// prose smart transformations must not rewrite the user's text.
+    pub(super) fn literal_context(&self, range: &std::ops::Range<usize>) -> bool {
+        let i = self.doc.at_offset(range.start);
+        let p = self.doc.paragraph(i);
+        if p.block.is_code() || matches!(p.block, crate::ui::editor::markdown::Block::Meta) {
+            return true;
+        }
+        let line = self.doc.line(i);
+        let start = range.start.saturating_sub(p.start).min(line.len());
+        let end = range.end.saturating_sub(p.start).min(line.len());
+        super::markdown::literal_ranges(line).into_iter().any(|span| {
+            if start == end {
+                span.start < start && start < span.end
+            } else {
+                span.start < end && start < span.end
+            }
+        })
+    }
+
     pub(super) fn smart_dash(&mut self, text: &str) -> bool {
         let at = self.focus;
         let before = self.doc.before(at);
         if !self.smart.dashes || self.doc.markdown.is_none() || text != " " || self.anchor != at || !before.ends_with("--") || before.ends_with("---") {
             return false;
         }
-        let i = self.doc.at_offset(at);
-        let p = self.doc.paragraph(i);
-        let line = self.doc.line(i);
-        let local = at.saturating_sub(p.start);
-        if p.block.is_code()
-            || matches!(p.block, crate::ui::editor::markdown::Block::Meta)
-            || super::markdown::literal_ranges(line).into_iter().any(|span| span.start < local && local < span.end)
-        {
+        if self.literal_context(&(at..at)) {
             return false;
         }
         self.replace(at - 2..at, "— ", Kind::Typing);
@@ -112,6 +125,9 @@ impl TextEditor {
             return false;
         }
         let range = self.selection();
+        if self.literal_context(&range) {
+            return false;
+        }
         let before = self.doc.copy(self.doc.floor(range.start.saturating_sub(64))..range.start);
         if before.rfind("](").is_some_and(|i| !before[i..].contains([')', ' '])) {
             return false;

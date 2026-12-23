@@ -6,7 +6,7 @@ use masonry::core::NewWidget;
 use masonry::core::keyboard::{Code, Key, Modifiers, NamedKey};
 use masonry::core::{Ime, TextEvent};
 
-use super::support::{TAG, click, command_key, editor_id, focused, named, paste, root, text};
+use super::support::{TAG, click, command_key, editor_id, focused, markdown_root, named, paste, root, text};
 use crate::test_dir::{command, key_with_code};
 use crate::ui::editor::TextEditor;
 
@@ -100,6 +100,23 @@ fn pasted_url_becomes_titled_link() {
     assert_eq!(text(&root), r"[a\_b](https://example.com)[X\*Y](https://x.org/a)");
     paste(&mut root, "https://x.org/p.png");
     assert!(text(&root).ends_with(")https://x.org/p.png"));
+}
+
+#[test]
+fn pasted_url_stays_plain_inside_code() {
+    let mut inline = markdown_root("`x`");
+    named(&mut inline, NamedKey::End);
+    named(&mut inline, NamedKey::ArrowLeft);
+    paste(&mut inline, "https://example.com");
+    assert_eq!(text(&inline), "`xhttps://example.com`", "a URL inside inline code stays plain");
+
+    let mut block = markdown_root("```\nx\n```");
+    named(&mut block, NamedKey::End);
+    named(&mut block, NamedKey::ArrowDown);
+    named(&mut block, NamedKey::End);
+    paste(&mut block, "https://example.com");
+    assert!(!text(&block).contains("](https://example.com)"), "a URL inside a code block stays plain: {:?}", text(&block));
+    assert!(text(&block).contains("xhttps://example.com"), "{:?}", text(&block));
 }
 
 #[test]

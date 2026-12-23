@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Smart URL paste stays out of code (23.12.2026):** `TextEditor::literal_context`
+  centralizes the code/metadata/inline-literal check and is used by both
+  `smart_dash` and `paste_link`, so bare URLs pasted into code stay plain.
+  Tests: native `pasted_url_stays_plain_inside_code`, `pasted_url_becomes_titled_link`,
+  editor clipboard 6 and widget paste 3.
 - **Smart dashes stay out of code (23.12.2026):** `TextEditor::smart_dash`
   checks the paragraph block (`is_code`/`Meta`) and inline `literal_ranges`
   before replacing `-- ` with an em dash, keeping code snippets and frontmatter

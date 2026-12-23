@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Smart URL paste in code:** pasting a bare URL inside a code block, metadata
+  or inline code now inserts the plain URL instead of wrapping it in a Markdown
+  `[title](url)` link; prose paste still creates titled links.
 - **Smart dashes in code:** typing `-- ` inside a code block, frontmatter or
   inline code no longer replaces the hyphens with an em dash; prose still gets
   the typographic dash as before.
