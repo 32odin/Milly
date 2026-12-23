@@ -9,6 +9,10 @@ fn reset_graph_settings_shows_confirmation_dialog_and_restores_defaults() {
     h.app.tree.paths_changed(&mut h.root, &[vault.join("a.md"), vault.join("b.md")]);
     h.app.open_graph(&mut h.root);
     assert!(h.wait_for(|h| h.app.graph_loaded().is_some()), "граф не загрузился");
+    let view_id = h.app.graph_view().unwrap();
+    let paths = h.root.get_widget(view_id).unwrap().downcast::<crate::ui::graph::GraphView>().unwrap().inner().paths();
+    let dragged_path = paths[0].clone();
+    h.app.interface.remember_graph_positions([(dragged_path.clone(), [123.0, 456.0])]);
 
     let custom_prefs = crate::interface::GraphPrefs {
         node_size: 2.5,
@@ -46,4 +50,7 @@ fn reset_graph_settings_shows_confirmation_dialog_and_restores_defaults() {
     assert!(!h.app.reset_graph_dialog_layer().is_some(), "диалог остался открыт после подтверждения");
     assert_eq!(h.app.interface.graph(), crate::interface::GraphPrefs::default(), "настройки не сбросились к дефолтным");
     assert_eq!(h.app.graph_share(), 0.0, "фильтр по времени не сбросился в 0");
+    assert!(h.app.interface.graph_positions().get(&dragged_path).is_none(), "reset clears saved node positions");
+    let view = h.root.get_widget(view_id).unwrap().downcast::<crate::ui::graph::GraphView>().unwrap();
+    assert!(view.inner().moved_position(&dragged_path).is_none(), "reset restores the default graph layout");
 }

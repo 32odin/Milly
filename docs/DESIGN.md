@@ -409,7 +409,9 @@ widgets.
   drags keep panning, wheel/pinch zoom is unchanged). Dragged positions are
   remembered by note path across graph refreshes, view recreation and app
   restarts (stored in the window interface state and restored before the first
-  frame); double-click still glides back to fit the graph.
+  frame); double-click still glides back to fit the graph, and **Reset graph
+  settings** clears the saved positions and returns nodes to the default
+  layout with a fit glide.
 - **JSON Canvas editing:** canvas node cards use `surface`/`text`/`accent`
   tokens plus JSON Canvas colours; note cards show `status:` in `accent` and
   `#tags` in `text-muted`. A bottom toolbar row (`+ Text`, `+ Note`, `+ Link`,

@@ -163,6 +163,22 @@ impl GraphView {
         self.moved.get(path).copied()
     }
 
+    #[cfg(test)]
+    pub(crate) fn paths(&self) -> Vec<String> {
+        self.graph.as_ref().map(|graph| graph.paths.clone()).unwrap_or_default()
+    }
+
+    pub fn reset_positions(mut this: WidgetMut<'_, Self>) {
+        let Some(graph) = this.widget.graph.as_ref() else { return };
+        this.widget.positions = graph.positions.clone();
+        this.widget.moved.clear();
+        this.widget.dragged.clear();
+        this.widget.morph = None;
+        this.widget.glide();
+        this.widget.animating = true;
+        this.ctx.request_anim_frame();
+    }
+
     pub fn drop_frames(this: &mut WidgetMut<'_, Self>) {
         this.widget.surfaces = crate::render::Surfaces::default();
         this.widget.sprites.clear();

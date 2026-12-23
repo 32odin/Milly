@@ -53,8 +53,13 @@ fn graph_node_positions_are_remembered_and_persisted() {
     assert_eq!(reloaded.graph_positions().get("b.md"), Some(&[3.0, 4.0]));
     reloaded.remember_graph_positions([("a.md".to_owned(), [9.0, 8.0])]);
     crate::disk::wait();
-    let reloaded = Interface::load(dir.path());
+    let mut reloaded = Interface::load(dir.path());
     assert_eq!(reloaded.graph_positions().get("a.md"), Some(&[9.0, 8.0]));
+    assert_eq!(reloaded.graph_positions().get("b.md"), Some(&[3.0, 4.0]));
+    reloaded.forget_graph_positions(["a.md"]);
+    crate::disk::wait();
+    let reloaded = Interface::load(dir.path());
+    assert!(reloaded.graph_positions().get("a.md").is_none());
     assert_eq!(reloaded.graph_positions().get("b.md"), Some(&[3.0, 4.0]));
 }
 

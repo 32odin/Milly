@@ -6,7 +6,7 @@ use masonry::core::{ErasedAction, WidgetId};
 use super::{App, depth_hint};
 use crate::i18n::t;
 use crate::interface::GraphPrefs;
-use crate::ui::graph::GraphAction;
+use crate::ui::graph::{GraphAction, GraphView};
 use crate::ui::settings::controls::{Changed, Segmented, Slider, Switch};
 use crate::ui::widgets::{IconButton, Pressed};
 
@@ -97,6 +97,12 @@ impl App {
     pub(in crate::app) fn reset_graph_settings(&mut self, root: &mut RenderRoot) {
         let prefs = GraphPrefs { panel: self.interface.graph().panel, ..GraphPrefs::default() };
         self.interface.set_graph(prefs);
+        if let Some(paths) = self.graph.data.as_ref().map(|graph| graph.paths.clone()) {
+            self.interface.forget_graph_positions(paths.iter().map(String::as_str));
+        }
+        if let Some(view) = self.graph.view {
+            view.edit(root, GraphView::reset_positions);
+        }
         self.graph.share = 0.0;
         if let Some(c) = &self.graph.controls {
             root.edit_widget(c.node_size, |mut w| Slider::set(&mut w.downcast(), prefs.node_size, &format!("{:.2}×", prefs.node_size)));

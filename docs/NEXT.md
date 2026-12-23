@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Graph reset restores the layout (23.12.2026): **Reset graph settings** now
+  forgets the saved node positions for the current graph from the interface
+  state and resets the live `GraphView` to the original graph coordinates with
+  a fit glide, so resetting also undoes dragged-node layout. Tests:
+  `app::tests::graph_reset` 1 (also checks saved/live positions are cleared),
+  `interface::tests` 5 (forget positions), `ui::lint` 5,
+  `aquilum-health` duplicates 1; docs updated.
 - Persistent graph node positions (23.12.2026): dragging a graph node now
   emits `GraphAction::Moved` with the full dragged-position map on pointer up;
   the app merges it into `Interface` window state (`graph_positions`, keyed by

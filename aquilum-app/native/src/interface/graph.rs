@@ -49,4 +49,14 @@ impl Interface {
             self.save();
         }
     }
+
+    pub fn forget_graph_positions<'a>(&mut self, paths: impl IntoIterator<Item = &'a str>) {
+        let mut changed = false;
+        for path in paths {
+            changed |= self.state.graph_positions.remove(path).is_some();
+        }
+        if changed {
+            self.save();
+        }
+    }
 }
