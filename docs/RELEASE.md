@@ -421,7 +421,7 @@ formats without changing the app binary:
 - [ ] Run the **Release** workflow (manual `workflow_dispatch`) and verify all
       packages, signatures and `latest.json`. **Paused (23.12.2026):** run
       `51295754801` was dispatched for `v0.6.2`; Windows x64/arm64, Linux and
-      Android succeeded, but every attempt through attempt 5 had both
+      Android succeeded, but every attempt through attempt 6 had both
       `macos-15-intel` jobs cancelled by GitHub before runner acquisition
       (`The job was not acquired by Runner of type hosted even after multiple
       attempts`). `manifest` stayed skipped and no `v0.6.2` GitHub Release was

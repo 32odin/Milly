@@ -136,7 +136,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   Tag `v0.6.2` (annotated) is pushed at `1b509297`. Release activation is
   **paused** (23.12.2026): workflow run `51295754801` has Windows x64/arm64,
   Linux and Android green, but both `macos-15-intel` jobs were cancelled by
-  GitHub before runner acquisition on attempts 1-5
+  GitHub before runner acquisition on attempts 1-6
   (`The job was not acquired by Runner of type hosted...`), so `manifest` was
   skipped and no `v0.6.2` GitHub Release is published — `v0.6.1` remains
   latest. Resume with `gh run rerun 51295754801 --failed` or a fresh Release

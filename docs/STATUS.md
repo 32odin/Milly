@@ -126,7 +126,7 @@
   local `cargo deny check`, `milly-cli i18n check` and `git diff --check`.
   Tag `v0.6.2` (annotated, `1b509297`) is pushed to `main`. Release activation
   is paused on GitHub macOS hosted-runner capacity: run `51295754801`
-  (attempts 1-5) has Windows x64/arm64, Linux and Android green but both
+  (attempts 1-6) has Windows x64/arm64, Linux and Android green but both
   `macos-15-intel` jobs were cancelled before runner acquisition, leaving
   `manifest` skipped and no `v0.6.2` GitHub Release (`v0.6.1` remains latest).
   Resume later via rerun of run `51295754801` or a fresh Release dispatch at
