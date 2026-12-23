@@ -31,7 +31,8 @@ use model::{Counts, Lists, TreeModel};
 pub use model::{Decor, Press, Sort};
 use parts::Toolbar;
 use pinned::Pinned;
-use store::ExpandedStore;
+pub(crate) use store::is_decor_path;
+use store::{ExpandedStore, save_vault_decor};
 
 pub enum TreeAction {
     ContextMenu { targets: Vec<PathBuf>, clicked: PathBuf, folder: bool, at: masonry::kurbo::Point },
@@ -83,7 +84,7 @@ impl FileTree {
         let mut model = TreeModel::new(folder.map(Path::to_path_buf), expanded);
         model.set_sort(sort);
         for decor in Decor::ALL {
-            let entries = model.root().map(|r| store.decor(r, decor)).unwrap_or_default();
+            let entries = decor_for(&store, model.root(), decor);
             model.load_decor(decor, entries);
         }
         let mut tree = FileTree {
@@ -165,11 +166,27 @@ impl FileTree {
         self.refresh(root);
     }
 
+    /// Reload decor from the vault file after a synced or external change.
+    pub fn reload_decor(&mut self, root: &mut RenderRoot) {
+        self.refresh_decor();
+        self.refresh(root);
+    }
+
+    fn refresh_decor(&mut self) {
+        let workspace = self.model.root().map(Path::to_path_buf);
+        for decor in Decor::ALL {
+            self.model.replace_decor(decor, decor_for(&self.store, workspace.as_deref(), decor));
+        }
+    }
+
     fn save_decor(&mut self) {
         if let Some(root) = self.model.root().map(Path::to_path_buf) {
             for decor in Decor::ALL {
                 self.store.set_decor(&root, decor, &self.model.decor_entries(decor));
             }
+            let colors = self.model.decor_entries(Decor::Color);
+            let icons = self.model.decor_entries(Decor::Icon);
+            save_vault_decor(&root, &colors, &icons);
         }
     }
 
@@ -184,4 +201,9 @@ impl FileTree {
             self.store.set_offset(&root, self.offset);
         }
     }
+}
+
+fn decor_for(store: &ExpandedStore, root: Option<&Path>, decor: Decor) -> Vec<(PathBuf, String)> {
+    let Some(root) = root else { return Vec::new() };
+    store.vault_decor(root, decor).unwrap_or_else(|| store.decor(root, decor))
 }

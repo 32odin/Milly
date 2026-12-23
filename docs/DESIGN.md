@@ -303,6 +303,11 @@ widgets.
   add-property form stretches across the panel (key picker, value field,
   submit/cancel) inside the same horizontal inset as the list so controls
   never overlap in the compact drawer.
+- **Folder decor:** folder colors and icons live in
+  `<vault>/.milly/folder-decor.json` (relative paths), so they travel with the
+  vault across synced devices; the old app-data decor remains only as a
+  fallback when the vault file is absent. The watcher reloads an open tree when
+  that file changes, and folder renames/moves rewrite the relative paths.
 - **Footnotes tab:** the right-sidebar **Footnotes** tab (`Mode::Footnotes`,
   `links::footnotes`) lists `[^id]: text` definitions outside frontmatter and
   fenced code, joins indented continuation lines, shows the `[^id]` reference

@@ -112,11 +112,26 @@ impl TreeModel {
     }
 
     pub fn load_decor(&mut self, decor: Decor, entries: impl IntoIterator<Item = (PathBuf, String)>) {
+        self.apply_decor(decor, entries);
+        self.rebuild();
+    }
+
+    fn apply_decor(&mut self, decor: Decor, entries: impl IntoIterator<Item = (PathBuf, String)>) {
         for (path, name) in entries {
             if let Some(name) = decor.known(&name) {
                 self.decor.entry(identity(&path)).or_insert((path, [None; 2])).1[decor as usize] = Some(name);
             }
         }
+    }
+
+    /// Replace one decor channel with a fresh snapshot (for example after the
+    /// vault decor file changed on another synced device).
+    pub fn replace_decor(&mut self, decor: Decor, entries: impl IntoIterator<Item = (PathBuf, String)>) {
+        for (_, names) in self.decor.values_mut() {
+            names[decor as usize] = None;
+        }
+        self.decor.retain(|_, (_, names)| *names != [None; 2]);
+        self.apply_decor(decor, entries);
         self.rebuild();
     }
 

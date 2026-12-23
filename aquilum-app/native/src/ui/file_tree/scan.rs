@@ -16,6 +16,7 @@ fn ready<T>(slot: &mut Option<Receiver<T>>) -> Option<T> {
 impl FileTree {
     pub fn reload(&mut self, root: &mut RenderRoot) {
         self.model.reload_all();
+        self.refresh_decor();
         self.count_notes();
         self.reindex();
         self.refresh(root);

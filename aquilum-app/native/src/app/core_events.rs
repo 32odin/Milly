@@ -39,6 +39,7 @@ impl App {
         let mut profile_changed = false;
         let mut plugins_changed = false;
         let mut settings_file_changed = false;
+        let mut decor_changed = false;
         let mut created_notes: Vec<String> = Vec::new();
         let mut deleted_notes: Vec<String> = Vec::new();
         let mut renamed_notes: Vec<(String, String)> = Vec::new();
@@ -73,6 +74,8 @@ impl App {
                             plugins_changed = true;
                         } else if scoped && crate::plugin_settings::is_path(&path) {
                             settings_file_changed = true;
+                        } else if scoped && crate::ui::file_tree::is_decor_path(&path) {
+                            decor_changed = true;
                         } else if scoped
                             && (crate::vault_profile::VaultProfile::is_path(&path)
                                 || crate::plugin_lock::PluginLock::is_path(&path)
@@ -151,6 +154,9 @@ impl App {
         } else if !changed.is_empty() {
             self.tree.paths_changed(root, &changed);
             title |= self.close_missing_tabs(root, &changed);
+        }
+        if decor_changed {
+            self.tree.reload_decor(root);
         }
         for navigation in navigations {
             title |= match navigation {

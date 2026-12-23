@@ -14,6 +14,8 @@ pub(super) struct ExpandedStore {
     offsets: BTreeMap<String, f64>,
 }
 
+const DECOR_FILE: &str = "folder-decor.json";
+
 #[derive(Default, Deserialize, Serialize)]
 struct StoreFile {
     workspaces: BTreeMap<String, Vec<String>>,
@@ -25,6 +27,40 @@ struct StoreFile {
     icons: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default)]
     offsets: BTreeMap<String, f64>,
+}
+
+#[derive(Default, Deserialize, Serialize)]
+struct DecorFile {
+    #[serde(default)]
+    colors: BTreeMap<String, String>,
+    #[serde(default)]
+    icons: BTreeMap<String, String>,
+}
+
+fn vault_decor_path(root: &Path) -> PathBuf {
+    root.join(".milly").join(DECOR_FILE)
+}
+
+pub(crate) fn is_decor_path(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name == DECOR_FILE)
+        && path.parent().and_then(Path::file_name).is_some_and(|name| name == ".milly")
+}
+
+fn relative_decor(entries: &[(PathBuf, &str)], root: &Path) -> BTreeMap<String, String> {
+    entries
+        .iter()
+        .filter_map(|(path, name)| Some((path.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/"), (*name).to_owned())))
+        .collect()
+}
+
+pub(super) fn save_vault_decor(root: &Path, colors: &[(PathBuf, &str)], icons: &[(PathBuf, &str)]) {
+    let dir = root.join(".milly");
+    if let Err(error) = std::fs::create_dir_all(&dir) {
+        report!("не удалось создать каталог {}: {error}", dir.display());
+        return;
+    }
+    let file = DecorFile { colors: relative_decor(colors, root), icons: relative_decor(icons, root) };
+    crate::state_file::save(&vault_decor_path(root), &file, "иконки и цвета папок");
 }
 
 impl ExpandedStore {
@@ -58,11 +94,19 @@ impl ExpandedStore {
         self.decor[decor as usize].get(&identity(root)).into_iter().flatten().map(|(relative, name)| (root.join(relative), name.clone())).collect()
     }
 
+    /// Decor stored inside the vault (`.milly/folder-decor.json`) travels with
+    /// Syncthing to other devices; `None` means the vault has no file yet.
+    pub(super) fn vault_decor(&self, root: &Path, decor: Decor) -> Option<Vec<(PathBuf, String)>> {
+        let file = crate::state_file::load::<DecorFile>(&vault_decor_path(root))?;
+        let map = match decor {
+            Decor::Color => file.colors,
+            Decor::Icon => file.icons,
+        };
+        Some(map.into_iter().map(|(relative, name)| (root.join(relative), name)).collect())
+    }
+
     pub(super) fn set_decor(&mut self, root: &Path, decor: Decor, entries: &[(PathBuf, &str)]) {
-        let relative = entries
-            .iter()
-            .filter_map(|(path, name)| Some((path.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/"), (*name).to_owned())))
-            .collect();
+        let relative = relative_decor(entries, root);
         self.decor[decor as usize].insert(identity(root), relative);
         self.save();
     }

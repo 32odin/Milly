@@ -52,7 +52,10 @@ fn is_vault_config(path: &Path) -> bool {
     }
     let name = path.file_name();
     if name.is_some_and(|name| {
-        name == "vault.toml" || name == "plugins.lock" || name == "plugin-settings.json"
+        name == "vault.toml"
+            || name == "plugins.lock"
+            || name == "plugin-settings.json"
+            || name == "folder-decor.json"
     }) {
         return path
             .parent()
@@ -177,6 +180,7 @@ mod tests {
             "vault.toml",
             "plugins.lock",
             "plugin-settings.json",
+            "folder-decor.json",
             "themes/work/theme.toml",
         ] {
             let path = format!("/vault/.milly/{file}");

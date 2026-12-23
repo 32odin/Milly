@@ -54,6 +54,32 @@ fn folder_menu_opens_the_palette_on_hover_and_paints_the_folder() {
 }
 
 #[test]
+fn folder_decor_lives_in_the_vault_and_reloads_from_sync() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join("Work");
+    std::fs::create_dir(&folder).unwrap();
+    h.app.tree.paths_changed(&mut h.root, std::slice::from_ref(&folder));
+    h.app.tree.decorate(&mut h.root, Decor::Color, std::slice::from_ref(&folder), Some("green"));
+    h.app.tree.decorate(&mut h.root, Decor::Icon, &[folder.clone()], Some("star"));
+    let decor_file = h.vault.path().join(".milly").join("folder-decor.json");
+    assert!(decor_file.is_file(), "decor is stored inside the vault for sync");
+
+    let other_data = crate::test_dir::tempdir();
+    let other = FileTree::new(crate::workspace::Root::vault_opt(Some(h.vault.path().to_path_buf())), other_data.path(), std::sync::Arc::new(|| {}));
+    assert_eq!(other.decor(Decor::Color, &folder), Some("green"), "another device gets the synced color");
+    assert_eq!(other.decor(Decor::Icon, &folder), Some("star"), "another device gets the synced icon");
+
+    std::fs::write(&decor_file, r#"{"colors":{"Work":"blue"},"icons":{"Work":"rocket"}}"#).unwrap();
+    h.app.workspace.core.emit(aquilum_core::CoreEvent::WorkspaceChanged(vec![decor_file.to_string_lossy().into_owned()]));
+    h.app.on_core_events(&mut h.root);
+    assert_eq!(
+        (h.app.tree.decor(Decor::Color, &folder), h.app.tree.decor(Decor::Icon, &folder)),
+        (Some("blue"), Some("rocket")),
+        "an external synced decor file reloads in the open tree"
+    );
+}
+
+#[test]
 fn a_file_gets_a_color_and_an_icon_from_its_own_submenus() {
     let mut h = Harness::new();
     let note = h.vault.path().join("a.md");

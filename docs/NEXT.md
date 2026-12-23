@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Synced folder decor (23.12.2026): folder colors/icons are written to
+  `<vault>/.milly/folder-decor.json` (relative paths) and loaded from the vault
+  first, with the old app-data store kept as fallback; `.milly/folder-decor.json`
+  is classified as a vault config watch event and `App` reloads the open tree
+  when it arrives via sync. Tests: `app::tests::folder_colors` 4 (new cross-device
+  + live reload test), `ui::file_tree::model::tests` 9, `aquilum-core`
+  `files::watcher::classify` vault-config test, `ui::lint` 5, `aquilum-health`
+  duplicates 1; `docs/DESIGN.md` updated.
 - Heading hierarchy in the editor (23.12.2026): heading size tokens are now
   24/20/18/17/16/15 over 14 relative to the editor size (H2 1.43x, H3 1.29x
   body instead of 1.14x/1.0x), every level strictly decreasing and used by
