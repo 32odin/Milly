@@ -120,6 +120,16 @@ fn pasted_url_stays_plain_inside_code() {
 }
 
 #[test]
+fn pasted_frontmatter_inside_code_is_not_reflowed() {
+    let mut block = markdown_root("```\nx\n```");
+    named(&mut block, NamedKey::End);
+    named(&mut block, NamedKey::ArrowDown);
+    named(&mut block, NamedKey::End);
+    paste(&mut block, "---\na: 1\n---\ntext");
+    assert_eq!(text(&block), "```\nx---\na: 1\n---\ntext\n```");
+}
+
+#[test]
 fn select_all_then_paste_or_typing_replaces_a_huge_note_and_undo_brings_it_back() {
     let original: String = (0..30_000).map(|n| format!("строка {n} — текст\n")).collect();
     let mut root = focused(TextEditor::windowed(crop::Rope::from(original.as_str())).markdown(), 600, 400);

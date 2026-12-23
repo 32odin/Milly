@@ -187,8 +187,17 @@ impl TextEditor {
             TextEvent::Ime(ime) => self.ime(ctx, ime),
             TextEvent::ClipboardPaste(text) => {
                 let text = aquilum_core::files::document::normalize_line_endings(text.clone());
-                let separated = paste::separate_pasted_frontmatter(&text);
-                let pasted = self.pasted_items(&separated).map_or(separated, std::borrow::Cow::Owned);
+                let literal = self.literal_context(&self.selection());
+                let separated = if literal {
+                    std::borrow::Cow::Borrowed(text.as_str())
+                } else {
+                    paste::separate_pasted_frontmatter(&text)
+                };
+                let pasted = if literal {
+                    separated
+                } else {
+                    self.pasted_items(&separated).map_or(separated, std::borrow::Cow::Owned)
+                };
                 if !self.paste_link(ctx.widget_id(), &pasted) {
                     self.insert(&pasted, Kind::Other);
                 }

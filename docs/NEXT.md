@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Verbatim paste in code (23.12.2026): the paste path checks `literal_context`
+  once and skips both frontmatter reflow and list-item reflow, while
+  `paste_link` also skips code/metadata/literals, so pasted code blocks stay
+  byte-for-byte intact. Tests: `aquilum-native` new
+  `pasted_frontmatter_inside_code_is_not_reflowed`, clipboard 7, widget paste 3.
 - Smart URL paste stays out of code (23.12.2026): shared
   `TextEditor::literal_context` detects code blocks, metadata and inline
   literals; `paste_link` now skips them so pasting a bare URL into code inserts

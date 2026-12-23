@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Verbatim paste in code (23.12.2026):** `widget_events` checks
+  `literal_context` before `separate_pasted_frontmatter`/`pasted_items`, and
+  `paste_link` skips literals too, so frontmatter-like text and URLs pasted into
+  code stay exact. Tests: native `pasted_frontmatter_inside_code_is_not_reflowed`,
+  clipboard 7, widget paste 3.
 - **Smart URL paste stays out of code (23.12.2026):** `TextEditor::literal_context`
   centralizes the code/metadata/inline-literal check and is used by both
   `smart_dash` and `paste_link`, so bare URLs pasted into code stay plain.
