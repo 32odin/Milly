@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Sync role protocol extraction:** cloud main/backup role markers,
+  `settle` and `assign` moved from `aquilum-core::sync` into `milly-sync::role`,
+  leaving a thin re-export adapter in core.
+
 ### Fixed
 
 - **Multi-window background sync:** every open window's enabled vault stays

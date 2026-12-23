@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Sync role protocol extraction (24.12.2026): `milly-sync::role` now owns the
+  `.aquilum-main`/`.aquilum-backup` markers, `settle` and `assign`;
+  `core/src/sync/role.rs` is a thin re-export adapter. Tests: `milly-sync` 41,
+  `aquilum-core` sync clouds 8 and service 23 passed.
 - Figure numbering debt closed (24.12.2026): `Document::figure_number` now
   reads the cached `FigureIndex` entry by line offset instead of re-scanning
   blocks with `figure_image`; editor captions, Figures panel, HTML/DOCX

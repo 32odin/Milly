@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Sync role protocol extraction (24.12.2026):** `milly_sync::role` now holds
+  cloud role markers, `settle` and `assign`; core keeps a re-export adapter and
+  wraps network errors at the boundary. Tests: `milly-sync` 41, core sync
+  clouds 8, service 23.
 - **Figure numbering debt closed (24.12.2026):** `Document::figure_number`
   resolves captions from the cached `FigureIndex` entries by line offset (with
   a local scan fallback for unlaid test documents), removing the duplicate

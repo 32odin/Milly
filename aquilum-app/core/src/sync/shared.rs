@@ -77,7 +77,7 @@ impl Shared {
     }
 
     pub(super) fn assign(&self, backup: bool) -> Result<(), super::SyncError> {
-        super::role::assign(&*(self.open)(&self.folder, "")?, backup)
+        Ok(super::role::assign(&*(self.open)(&self.folder, "")?, backup)?)
     }
 
     pub(super) fn connected(&self) -> bool {
