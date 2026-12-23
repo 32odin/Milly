@@ -454,4 +454,26 @@ fn properties_panel_fits_in_the_compact_right_drawer() {
     let labels = panel_labels(&h);
     assert!(labels.iter().any(|label| label == &t("properties.title")));
     h.snapshot("properties-compact.png");
+
+    let add = h.app.properties.bindings().add[0];
+    h.act(add, Pressed);
+    h.settle();
+    let body = h.app.chrome.as_ref().unwrap().panel_parts.body.id();
+    let bounds = h.root.get_widget(body).unwrap().ctx().bounding_box();
+    let key = h.app.properties.bindings().new_key.expect("new key field");
+    let value = h.app.properties.bindings().new_value.expect("new value field");
+    let submit = h.app.properties.bindings().submit.expect("submit");
+    let cancel = h.app.properties.bindings().cancel.expect("cancel");
+    let rect = |id: WidgetId| h.root.get_widget(id).unwrap().ctx().bounding_box();
+    let (key, value, submit, cancel) = (rect(key), rect(value), rect(submit), rect(cancel));
+    for (name, rect) in [("key", key), ("value", value), ("submit", submit), ("cancel", cancel)] {
+        assert!(
+            rect.x0 >= bounds.x0 - 0.5 && rect.x1 <= bounds.x1 + 0.5,
+            "add-property {name} escapes the compact drawer: {rect:?} in {bounds:?}"
+        );
+    }
+    assert!(key.x1 <= value.x0 + 0.5, "key and value overlap: {key:?} {value:?}");
+    assert!(value.x1 <= submit.x0 + 0.5, "value overlaps submit: {value:?} {submit:?}");
+    assert!(submit.x1 <= cancel.x0 + 0.5, "submit and cancel overlap: {submit:?} {cancel:?}");
+    h.snapshot("properties-compact-add.png");
 }

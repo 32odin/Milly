@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Properties panel row layout fix (23.12.2026): frontmatter rows now use one
+  framed card (no nested key-cell frame, unfilled compact value inputs) and the
+  add-property form stretches across the panel instead of shrinking to its
+  intrinsic width, so submit/cancel no longer overlap the key/value fields in
+  the compact drawer. Compact test asserts the add form stays inside the
+  drawer and key/value/submit/cancel do not overlap. Tests:
+  `app::tests::panels::properties` 10, `ui::lint` 5; visual references
+  `panel-properties-{dark,light}.png` refreshed (plus pending shortcut-screen
+  refs from the earlier spellcheck/line-gap fixes). `docs/DESIGN.md` updated.
 - Shortcut hints hidden on compact file/tab menus (23.12.2026): shared
   `App::shortcut_hints_visible()` now gates the editor menu and the note/tab
   context menus, so Reopen closed tab no longer shows a desktop chord on

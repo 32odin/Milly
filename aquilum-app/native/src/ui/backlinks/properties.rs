@@ -148,24 +148,8 @@ fn row_props() -> PropertySet {
         .with(BorderColor { color: tm.border_subtle })
         .with(BorderWidth::all(Length::px(size::BORDER_1)))
         .with(CornerRadius { radius: Length::px(size::RADIUS_XL) })
-        .with(Padding::all(Length::px(size::SPACE_4)))
-        .with(Gap::new(Length::px(size::SPACE_4)))
-}
-
-fn key_cell_props() -> PropertySet {
-    let tm = theme::current();
-    PropertySet::new()
-        .with(Background::Color(tm.bg_surface_subtle))
-        .with(BorderColor { color: tm.border_subtle })
-        .with(BorderWidth::all(Length::px(size::BORDER_1)))
-        .with(CornerRadius { radius: Length::px(size::RADIUS_LG) })
-        .with(Padding {
-            left: Length::px(size::SPACE_6),
-            right: Length::px(size::SPACE_4),
-            top: Length::px(size::SPACE_4),
-            bottom: Length::px(size::SPACE_4),
-        })
-        .with(Gap::new(Length::px(size::SPACE_4)))
+        .with(Padding::all(Length::px(size::SPACE_8)))
+        .with(Gap::new(Length::px(size::SPACE_8)))
 }
 
 fn placeholder_field(value: &str, hint: &str) -> (NewWidget<search::Placeholder>, WidgetId, WidgetId) {
@@ -180,7 +164,7 @@ fn scalar_input(value: &str, hint: String, key: Option<&str>, bindings: &mut Pro
     if let Some(key) = key {
         bindings.inputs.push((field_id, key.to_owned()));
     }
-    let input = InputBox::compact(placeholder);
+    let input = InputBox::unfilled(InputBox::compact(placeholder));
     if let Some(key) = key {
         bindings.commits.push((input.id(), field_id, key.to_owned()));
     }
@@ -203,8 +187,7 @@ fn key_cell(key: &str, kind: aquilum_core::search::fields::FieldKind) -> NewWidg
         .cross_axis_alignment(CrossAxisAlignment::Center)
         .with_fixed(icon)
         .with(NewWidget::new(label), 1.0);
-    let inner = NewWidget::new(inner).with_props(key_cell_props());
-    NewWidget::new(SizedBox::new(inner).width(Length::px(size::PROPERTY_KEY_WIDTH)))
+    NewWidget::new(SizedBox::new(NewWidget::new(inner)).width(Length::px(size::PROPERTY_KEY_WIDTH)))
 }
 
 fn row_label(text: &str, role: TextRole) -> NewWidget<Label> {
@@ -271,19 +254,23 @@ pub fn body(model: PropertiesModel<'_>) -> (NewWidget<dyn Widget>, PropertyBindi
         let (key_placeholder, key_id, key_placeholder_id) = placeholder_field(model.new_key, &t("properties.keyPlaceholder"));
         bindings.placeholders.push((key_id, key_placeholder_id));
         bindings.new_key = Some(key_id);
-        let key_input = InputBox::compact(key_placeholder);
+        let key_input = InputBox::unfilled(InputBox::compact(key_placeholder));
         let picker = NewWidget::new(IconButton::new(icons::CHEVRON_DOWN, t("properties.chooseKey")).small());
         bindings.key_menu = Some(picker.id());
         let key_row = Flex::row()
             .cross_axis_alignment(CrossAxisAlignment::Center)
             .with(key_input, 1.0)
             .with_fixed(picker);
-        let key_cell = NewWidget::new(SizedBox::new(NewWidget::new(key_row).with_props(key_cell_props())).width(Length::px(size::PROPERTY_KEY_WIDTH)));
+        let key_cell = NewWidget::new(SizedBox::new(NewWidget::new(key_row)).width(Length::px(size::PROPERTY_KEY_WIDTH)));
 
         let (value_placeholder, value_id, value_placeholder_id) = placeholder_field(model.new_value, &t("properties.emptyValue"));
         bindings.placeholders.push((value_id, value_placeholder_id));
         bindings.new_value = Some(value_id);
-        let value_input = NewWidget::new(Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(InputBox::compact(value_placeholder), 1.0));
+        let value_input = NewWidget::new(
+            Flex::row()
+                .cross_axis_alignment(CrossAxisAlignment::Center)
+                .with(InputBox::unfilled(InputBox::compact(value_placeholder)), 1.0),
+        );
         let submit = NewWidget::new(IconButton::new(icons::CHECK, t("properties.addSubmit")).small());
         bindings.submit = Some(submit.id());
         let cancel = NewWidget::new(IconButton::new(icons::X, t("common.cancel")).small());
@@ -295,8 +282,8 @@ pub fn body(model: PropertiesModel<'_>) -> (NewWidget<dyn Widget>, PropertyBindi
             .with_fixed(submit)
             .with_fixed(cancel);
         let form = NewWidget::new(form).with_props(row_props());
-        let form = NewWidget::new(Flex::row().with_fixed(form))
-            .with_props(horizontal_padding(size::SPACE_4, size::SPACE_4));
+        let form = NewWidget::new(Flex::row().with(form, 1.0))
+            .with_props(horizontal_padding(size::SPACE_4, size::SPACE_16));
         column = column.with_fixed(form);
     }
     let mut list = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);

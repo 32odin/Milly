@@ -288,6 +288,13 @@ widgets.
   each title while keeping relative-depth indentation and tree guides.
   `links::Item.level` preserves the original markdown heading level, and outline
   rows rebuild when the level changes.
+- **Properties editor rows:** each frontmatter row is one framed card
+  (`bg_surface`, `border_subtle`, `RADIUS_XL`, `SPACE_8` padding and gap); the
+  key cell is a plain icon plus medium secondary label at `PROPERTY_KEY_WIDTH`
+  with no nested frame, value inputs are unfilled compact fields, and the
+  add-property form stretches across the panel (key picker, value field,
+  submit/cancel) inside the same horizontal inset as the list so controls
+  never overlap in the compact drawer.
 - **Footnotes tab:** the right-sidebar **Footnotes** tab (`Mode::Footnotes`,
   `links::footnotes`) lists `[^id]: text` definitions outside frontmatter and
   fenced code, joins indented continuation lines, shows the `[^id]` reference
