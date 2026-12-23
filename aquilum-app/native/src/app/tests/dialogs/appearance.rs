@@ -324,6 +324,48 @@ fn custom_themes_appear_in_the_theme_dropdown_and_builtin_clears_the_override() 
 }
 
 #[test]
+fn custom_vault_theme_colors_reach_editor_panels_tabs_and_capsule() {
+    let mut h = Harness::new();
+    let root = h.vault_root();
+    let mut custom = crate::vault_theme::starter(true, &crate::ui::tokens::DARK);
+    custom.colors.bg_canvas = Some("#102030".into());
+    custom.colors.bg_surface = Some("#182838".into());
+    custom.colors.editor_bg = Some("#102030".into());
+    custom.colors.editor_text = Some("#e6edf3".into());
+    custom.colors.text_primary = Some("#e6edf3".into());
+    custom.colors.text_secondary = Some("#9fb0c0".into());
+    custom.colors.text_link = Some("#7cc4ff".into());
+    custom.colors.border_default = Some("#33475c".into());
+    custom.colors.border_subtle = Some("#243546".into());
+    custom.colors.bg_accent = Some("#e05a2b".into());
+    custom.colors.icon_primary = Some("#d0dae5".into());
+    crate::vault_theme::save(&custom, &root, "extras-dark").unwrap();
+    let mut profile = h.app.vault_profile.clone();
+    profile.appearance.theme = Some("extras-dark".into());
+    profile.save(&root).unwrap();
+    h.app.reload_vault_profile(&mut h.root);
+    h.settle();
+    let note = h.write_note("theme.md", "# Theme\n\nBody text.");
+    h.open(note);
+    h.settle();
+    let t = theme::current();
+    for (name, actual, expected) in [
+        ("editor_bg", t.editor_bg, [0x10, 0x20, 0x30]),
+        ("bg_canvas", t.bg_canvas, [0x10, 0x20, 0x30]),
+        ("bg_surface", t.bg_surface, [0x18, 0x28, 0x38]),
+        ("sidebar_bg", t.sidebar_bg, [0x18, 0x28, 0x38]),
+        ("tabs_bg", t.tabs_bg, [0x18, 0x28, 0x38]),
+        ("panel_bg", t.panel_bg, [0x18, 0x28, 0x38]),
+        ("capsule_bg", t.capsule_bg, [0x18, 0x28, 0x38]),
+        ("dialog_bg", t.dialog_bg, [0x10, 0x20, 0x30]),
+        ("bg_accent", t.bg_accent, [0xe0, 0x5a, 0x2b]),
+    ] {
+        assert_eq!(&actual.to_rgba8().to_u8_array()[..3], &expected, "{name} did not follow the custom theme");
+    }
+    h.snapshot("custom-vault-theme.png");
+}
+
+#[test]
 fn css_snippets_are_listed_toggled_and_apply_over_the_theme() {
     use crate::ui::settings::schema::{Setter, Value};
     let mut h = Harness::new();

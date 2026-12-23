@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Remaining feedback verification (23.12.2026): added
+  `app::tests::dialogs::appearance::custom_vault_theme_colors_reach_editor_panels_tabs_and_capsule`
+  asserting that a custom vault theme reaches editor canvas, sidebar, tabs,
+  panel, capsule, dialog and accent tokens, and inspected the rendered custom
+  theme screen; marked the table header check as visually verified from the
+  earlier `table-labels-on.png` inspection. `docs/USER-FEEDBACK-2026-12-23.md`
+  now marks those checks done (remaining items are future ideas only).
 - Injected Unicode input hardening (23.12.2026): `VK_PACKET` text from layout
   switchers such as Caramba/Punto is now delivered straight to the editor as
   plain text with empty modifiers, bypassing global shortcuts and paste
