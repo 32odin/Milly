@@ -37,6 +37,44 @@ fn missing_media_stays_visible_as_text() {
     assert!(shown[1..].iter().all(|(h, f)| *h > 0.0 && *f == Fold::None), "{shown:?}");
 }
 
+struct Pages;
+
+impl Resolver for Pages {
+    fn dataview(&self, _: &str) -> (Fetch<Grid>, u64) {
+        (Fetch::Pending, 0)
+    }
+    fn media(&self, source: &str, _: bool) -> (Fetch<Media>, u64) {
+        (Fetch::Missing(source.to_owned()), 0)
+    }
+    fn book(&self, _: &str) -> (Fetch<Book>, u64) {
+        (Fetch::Pending, 0)
+    }
+    fn request(&self, _: Request) {}
+    fn page(&self, target: &str) -> Option<super::super::resolve::Page> {
+        (target == "Заметка").then(|| super::super::resolve::Page { title: "Заметка".into(), excerpt: "первая строка".into() })
+    }
+    fn page_stamp(&self) -> u64 {
+        7
+    }
+}
+
+#[test]
+fn a_wiki_page_embed_renders_a_clickable_page_card() {
+    let mut doc = markdown("![[Заметка]]\n\n![[Нет такой]]");
+    doc.resolver = Some(Arc::new(Pages));
+    let doc = laid(doc);
+    assert!(doc.paragraph(0).embed.is_some(), "page embed did not render a card");
+    let Some(super::super::embed::View::Drawing(drawing)) = doc.paragraph(0).embed.map(|embed| &embed.view) else {
+        panic!("page embed is not a drawing");
+    };
+    assert!(drawing.height > 0.0);
+    assert!(
+        drawing.hits.iter().any(|(_, action, _)| matches!(action, crate::ui::editor::embed::Action::Link { target } if target == "Заметка")),
+        "page card title is not clickable"
+    );
+    assert!(doc.paragraph(2).embed.is_none(), "a missing page stays as source text");
+}
+
 #[test]
 fn a_dataviewjs_block_stays_code_and_is_not_run_as_a_query() {
     let mut doc = markdown("```dataview\nLIST\n```\n```dataviewjs\nconst status = items.length ? \"OK\" : \"Empty\";\n```");

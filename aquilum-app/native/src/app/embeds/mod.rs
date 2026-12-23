@@ -20,7 +20,7 @@ use aquilum_core::search::paths::is_markdown;
 use aquilum_core::threads::Work;
 
 use super::jobs::Queue;
-use crate::ui::editor::resolve::{Book, Fetch, Grid, Media, Request, Resolver};
+use crate::ui::editor::resolve::{Book, Fetch, Grid, Media, Page, Request, Resolver};
 use cache::{Cache, Entry, claim, commit, settle, wanted};
 
 static MEDIA: Queue = Queue::new("вставки: картинки", Work::Background);
@@ -41,6 +41,8 @@ struct Inner {
     books: Cache<Book>,
     suggestions: Cache<Vec<String>>,
     previews: Mutex<HashMap<String, String>>,
+    pages: Mutex<HashMap<String, Page>>,
+    page_stamp: AtomicU64,
     links: Mutex<links::Links>,
     book_queue: Mutex<BookQueue>,
     requests: Mutex<Vec<Request>>,
@@ -90,6 +92,8 @@ impl Embeds {
             books: Cache::default(),
             suggestions: Cache::default(),
             previews: Mutex::default(),
+            pages: Mutex::default(),
+            page_stamp: AtomicU64::new(0),
             links: Mutex::default(),
             book_queue: Mutex::default(),
             requests: Mutex::new(Vec::new()),
@@ -138,6 +142,13 @@ impl Embeds {
         if paths.iter().any(|p| is_markdown(p)) {
             self.0.books.epoch.fetch_add(1, Ordering::AcqRel);
             self.0.blocks_epoch.fetch_add(1, Ordering::AcqRel);
+            self.0.page_stamp.fetch_add(1, Ordering::AcqRel);
+            if let Ok(mut pages) = self.0.pages.lock() {
+                pages.clear();
+            }
+            if let Ok(mut previews) = self.0.previews.lock() {
+                previews.clear();
+            }
             stale = true;
         }
         if stale {
@@ -196,8 +207,12 @@ fn forget(inner: &Arc<Inner>) {
     inner.suggestions.epoch.fetch_add(1, Ordering::AcqRel);
     inner.books.epoch.fetch_add(1, Ordering::AcqRel);
     inner.blocks_epoch.fetch_add(1, Ordering::AcqRel);
+    inner.page_stamp.fetch_add(1, Ordering::AcqRel);
     if let Ok(mut previews) = inner.previews.lock() {
         previews.clear();
+    }
+    if let Ok(mut pages) = inner.pages.lock() {
+        pages.clear();
     }
     links::refresh(inner);
     inner.touch(true);

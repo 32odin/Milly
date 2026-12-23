@@ -266,7 +266,11 @@ widgets.
   own block and leaves the caret on a fresh paragraph below it, so continued
   typing starts under the picture instead of extending the hidden image source
   line; inline list, quote and table-cell insertion keeps the caret after the
-  inserted media. Auto-pairing
+  inserted media. A whole-line `![[note]]` embed renders as a framed page card
+  with a clickable accent title and a short plain-text excerpt (frontmatter
+  excluded, cached and invalidated when the referenced note changes); a target
+  that is not a note or does not resolve stays visible as its source text.
+  Auto-pairing
   off disables bracket/quote pairing while `==` highlight pairs still work.
 - **Focus-mode navigators:** focus mode can use the free left/right page
   margins for two translucent overlays (`ui::note::focus_nav`): a chapter

@@ -11,7 +11,7 @@ use masonry::parley::{Alignment, FontContext, FontWeight, Layout, LayoutContext}
 use super::super::embed::{self, Font, MediaView, Spec, View};
 use super::super::embed::media;
 use super::super::highlight::Lang;
-use super::super::resolve::{Fetch, Grid, Media, Resolver};
+use super::super::resolve::{Fetch, Grid, Media, Page, Resolver};
 use super::super::markdown::{self, Block, Callout, Fonts, FrameLayout};
 use super::super::table::{self, TableLayout, TableView, Typeset};
 use super::{Document, Embed, fence_language, text};
@@ -22,6 +22,7 @@ enum Fetched {
     Table,
     Grid(Fetch<Grid>),
     Media(media::EmbedLine, Fetch<Media>, Option<Layout<BrushIndex>>),
+    Page { target: String, page: Page },
     Books(Vec<embed::BookRow>),
     Preview(Lang, String),
     Plugin { language: String, body: String },
@@ -162,10 +163,15 @@ impl Document {
                 });
                 let (fetched, stamp) = resolver.media(&line.src, line.wiki);
                 if matches!(fetched, Fetch::Missing(_)) {
-                    self.embeds.remove(first);
-                    return None;
+                    if line.wiki && let Some(page) = resolver.page(&line.src) {
+                        (Fetched::Page { target: line.src, page }, resolver.page_stamp())
+                    } else {
+                        self.embeds.remove(first);
+                        return None;
+                    }
+                } else {
+                    (Fetched::Media(line, fetched, caption), stamp)
                 }
-                (Fetched::Media(line, fetched, caption), stamp)
             }
             (Block::Callout { .. }, Some(resolver)) => {
                 let mut stamps = std::hash::DefaultHasher::new();
@@ -214,6 +220,7 @@ impl Document {
             }
             Fetched::Grid(grid) => View::Drawing(embed::dataview(&grid, available, self.print, &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec))),
             Fetched::Media(line, fetched, caption) => View::Media(MediaView::new(&fetched, line, caption, available, self.uncropped == Some(start))),
+            Fetched::Page { target, page } => View::Drawing(embed::page(&target, &page, available, &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec))),
             Fetched::Books(rows) => View::Drawing(embed::books(&rows, available, &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec))),
             Fetched::Preview(lang, body) => {
                 let drawing = match lang {

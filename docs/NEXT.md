@@ -10,6 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Page embeds `![[note]]` (23.12.2026): a whole-line wiki embed now classifies
+  as an embed block (`milly_content::is_page_embed`) and renders through the
+  media resolver as a framed `embed::page` drawing: clickable accent title
+  (opens the note) plus a short excerpt from the body (frontmatter excluded,
+  up to six lines/600 chars). The `Embeds` resolver caches page cards with a
+  stamp and clears them on `forget_paths` for Markdown changes, so external
+  edits refresh the card; unknown or non-note targets keep the source line
+  visible. Tests: `ui::editor::document::embed_tests` 8 (new clickable card +
+  missing fallback), `app::embeds::book` 3 (new excerpt/frontmatter/invalidate
+  test), `milly-editor` 106, `milly-content` 33, `ui::editor::tests` 150,
+  `app::tests::notes` 121; `docs/DESIGN.md` updated.
 - Compiler warning cleanup (23.12.2026): `aquilum-native` now builds with zero
   crate warnings (only unchanged workspace-manifest and vendored `krilla`
   notes remain): removed dead adapter modules (`plugin_journal.rs`,

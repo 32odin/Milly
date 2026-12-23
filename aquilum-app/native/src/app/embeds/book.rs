@@ -104,6 +104,37 @@ mod tests {
     }
 
     #[test]
+    fn a_page_embed_reads_the_note_excerpt_and_refreshes_after_external_changes() {
+        let vault = crate::test_dir::tempdir();
+        let data = crate::test_dir::tempdir();
+        let document = vault.path().join("a.md");
+        let target = vault.path().join("b.md");
+        std::fs::write(&document, "![[b]]").unwrap();
+        std::fs::write(&target, "---\ntitle: hidden\n---\n# Заголовок\n\nПервая строка").unwrap();
+        let core = Core::open(data.path(), Arc::new(|_| {}));
+        let embeds = Embeds::new(
+            Arc::clone(&core),
+            vault.path().to_path_buf(),
+            document,
+            data.path().join("cache"),
+            Arc::new(|| {}),
+            milly_kernel::RendererRegistry::default(),
+        );
+        let page = embeds.page("b").expect("page card");
+        assert_eq!(page.title, "b");
+        assert!(page.excerpt.contains("# Заголовок") && page.excerpt.contains("Первая строка"), "{:?}", page.excerpt);
+        assert!(!page.excerpt.contains("hidden"), "frontmatter is not part of the excerpt");
+        let stamp = embeds.page_stamp();
+        std::fs::write(&target, "Обновлённое тело").unwrap();
+        embeds.forget_paths(std::slice::from_ref(&target));
+        assert_ne!(embeds.page_stamp(), stamp, "external note changes invalidate the page card");
+        let page = embeds.page("b").expect("refreshed page card");
+        assert_eq!(page.excerpt, "Обновлённое тело");
+        assert!(embeds.page("нет-такой").is_none());
+        core.shutdown();
+    }
+
+    #[test]
     fn a_link_preview_has_the_title_and_first_line() {
         let vault = crate::test_dir::tempdir();
         let data = crate::test_dir::tempdir();

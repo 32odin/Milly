@@ -58,6 +58,13 @@ pub struct Media {
     pub path: Option<std::path::PathBuf>,
 }
 
+/// Preview card for a `![[note]]` page embed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Page {
+    pub title: String,
+    pub excerpt: String,
+}
+
 #[derive(Clone, Debug)]
 pub enum Request {
     TableMenu { at: Point, commands: Vec<(Command, bool)> },
@@ -107,6 +114,14 @@ pub trait Resolver: Send + Sync {
     /// One-line preview for a link target (title and first line).
     fn preview(&self, _target: &str) -> Option<String> {
         None
+    }
+    /// Page card for a `![[note]]` embed; `None` falls back to the source line.
+    fn page(&self, _target: &str) -> Option<Page> {
+        None
+    }
+    /// Changes when cached page cards must be rebuilt.
+    fn page_stamp(&self) -> u64 {
+        0
     }
     fn video_memory(&self, _video: &std::path::Path) -> Option<crate::video::Memory> {
         None

@@ -4,7 +4,7 @@ use std::sync::mpsc::channel;
 use std::sync::atomic::Ordering;
 
 use super::{Embeds, Entry, MEDIA, QUERIES, book, claim, dataview, links, media, refresh_after};
-use crate::ui::editor::resolve::{Book, Fetch, Grid, Media, Request, Resolver, Unresolved};
+use crate::ui::editor::resolve::{Book, Fetch, Grid, Media, Page, Request, Resolver, Unresolved};
 use crate::video::Memory;
 
 const SUGGESTIONS: usize = 12;
@@ -79,23 +79,16 @@ impl Resolver for Embeds {
 
     fn preview(&self, target: &str) -> Option<String> {
         let key = format!("{}\u{1}{target}", self.0.document.display());
-        if let Some(text) = self
-            .0
-            .previews
-            .lock()
-            .ok()
-            .and_then(|cache| cache.get(&key).cloned())
-        {
-            return Some(text);
-        }
-        let text = self.preview_text(target)?;
-        if let Ok(mut cache) = self.0.previews.lock() {
-            if cache.len() > 32 {
-                cache.clear();
-            }
-            cache.insert(key, text.clone());
-        }
-        Some(text)
+        cached(&self.0.previews, &key, || self.preview_text(target))
+    }
+
+    fn page(&self, target: &str) -> Option<Page> {
+        let key = format!("{}\u{1}{target}", self.0.document.display());
+        cached(&self.0.pages, &key, || self.page_text(target))
+    }
+
+    fn page_stamp(&self) -> u64 {
+        self.0.page_stamp.load(Ordering::Acquire)
     }
 
     fn suggest_min(&self) -> Option<usize> {
@@ -219,7 +212,7 @@ impl Embeds {
     /// Title + first non-empty body line for a link preview. Reading is capped
     /// and cached by preview; relative links resolve next to the note, the
     /// rest through the wiki index.
-    fn preview_text(&self, target: &str) -> Option<String> {
+    fn note_file(&self, target: &str) -> Option<PathBuf> {
         let target = target.split('#').next().unwrap_or(target).trim();
         if target.is_empty() {
             return None;
@@ -230,22 +223,30 @@ impl Embeds {
         } else {
             folder.join(format!("{target}.md"))
         };
-        let path = if direct.is_file() {
-            direct
-        } else {
-            let workspace = self.0.root.to_string_lossy().into_owned();
-            let source = self.0.document.to_string_lossy().into_owned();
-            let found = self
-                .0
-                .core
-                .resolve_wiki_links(&workspace, &source, &[target.to_owned()])
-                .ok()?;
-            PathBuf::from(found.paths.first()?.as_ref()?)
-        };
+        if direct.is_file() {
+            return Some(direct);
+        }
+        let workspace = self.0.root.to_string_lossy().into_owned();
+        let source = self.0.document.to_string_lossy().into_owned();
+        let found = self
+            .0
+            .core
+            .resolve_wiki_links(&workspace, &source, &[target.to_owned()])
+            .ok()?;
+        Some(PathBuf::from(found.paths.first()?.as_ref()?))
+    }
+
+    fn note_source(&self, target: &str) -> Option<(PathBuf, String)> {
+        let path = self.note_file(target)?;
         if std::fs::metadata(&path).ok()?.len() > 512 * 1024 {
             return None;
         }
         let text = std::fs::read_to_string(&path).ok()?;
+        Some((path, text))
+    }
+
+    fn preview_text(&self, target: &str) -> Option<String> {
+        let (path, text) = self.note_source(target)?;
         let line = crate::app::first_body_line(&text, false)?;
         let title = path.file_stem()?.to_string_lossy();
         let mut preview = format!("{title} — {}", line.trim_start_matches('#').trim());
@@ -255,4 +256,36 @@ impl Embeds {
         }
         Some(preview)
     }
+
+    fn page_text(&self, target: &str) -> Option<Page> {
+        let (path, text) = self.note_source(target)?;
+        let title = path.file_stem()?.to_string_lossy().into_owned();
+        let body = aquilum_core::search::analyzer::frontmatter_body(&text);
+        let lines: Vec<&str> = body
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .take(6)
+            .collect();
+        let mut excerpt = lines.join("\n");
+        if excerpt.chars().count() > 600 {
+            excerpt = excerpt.chars().take(599).collect::<String>();
+            excerpt.push('…');
+        }
+        Some(Page { title, excerpt })
+    }
+}
+
+fn cached<T: Clone>(cache: &std::sync::Mutex<std::collections::HashMap<String, T>>, key: &str, load: impl FnOnce() -> Option<T>) -> Option<T> {
+    if let Some(value) = cache.lock().ok().and_then(|cache| cache.get(key).cloned()) {
+        return Some(value);
+    }
+    let value = load()?;
+    if let Ok(mut cache) = cache.lock() {
+        if cache.len() > 32 {
+            cache.clear();
+        }
+        cache.insert(key.to_owned(), value.clone());
+    }
+    Some(value)
 }

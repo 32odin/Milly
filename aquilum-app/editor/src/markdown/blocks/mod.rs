@@ -160,7 +160,7 @@ impl State {
         }
         let block = if self.setext && underline(rest).is_some() {
             Block::Underline
-        } else if milly_content::is_embed(rest) {
+        } else if milly_content::is_embed(rest) || milly_content::is_page_embed(rest) {
             Block::Image
         } else if let Some(h) = heading(rest) {
             h

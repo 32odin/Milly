@@ -94,7 +94,7 @@ fn media_lines_follow_tauri_rules() {
 ![](f(1).png)");
     assert_eq!(b[0], Block::Image);
     assert_eq!(b[1], Block::Image);
-    assert_ne!(b[2], Block::Image, "вики-вставка без расширения медиа — не картинка");
+    assert_eq!(b[2], Block::Image, "вики-вставка заметки — отдельный блок-встраивание");
     assert_ne!(b[3], Block::Image, "две картинки в строке — не блок картинки");
     assert_eq!(b[4], Block::Image);
     assert_ne!(b[5], Block::Image);

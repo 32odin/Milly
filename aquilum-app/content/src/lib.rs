@@ -461,6 +461,16 @@ pub fn is_embed(line: &str) -> bool {
     balanced && embeddable(&parse_image(line).src)
 }
 
+/// Whether a whole line is a `![[note]]` page embed (a wiki embed whose
+/// target is not a media file).
+pub fn is_page_embed(line: &str) -> bool {
+    let line = line.trim();
+    let Some(inner) = line.strip_prefix("![[").and_then(|l| l.strip_suffix("]]")) else {
+        return false;
+    };
+    !inner.contains(['[', ']']) && media::kind(wiki_note(inner)).is_none()
+}
+
 /// Whether a line starts with an `<img` HTML tag (case-insensitive).
 pub fn is_html_image(text: &str) -> bool {
     text.get(..4)
