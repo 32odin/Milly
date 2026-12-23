@@ -262,24 +262,74 @@ impl FigureIndex {
     }
 
     fn replace_line(&self, line: &str, format: &dyn Fn(usize) -> String, out: &mut String) {
-        let mut rest = line;
-        while let Some(start) = rest.find("[[#fig:") {
-            out.push_str(&rest[..start]);
-            let after = &rest[start + 2..];
+        let code = code_ranges(line);
+        let mut at = 0;
+        while let Some(found) = line[at..].find("[[#fig:") {
+            let start = at + found;
+            if code.iter().any(|span| span.start <= start && start < span.end) {
+                out.push_str(&line[at..start + 2]);
+                at = start + 2;
+                continue;
+            }
+            let after = &line[start + 2..];
             let Some(end) = after.find("]]") else {
-                out.push_str(&rest[start..]);
+                out.push_str(&line[at..]);
                 return;
             };
+            out.push_str(&line[at..start]);
             let label = &after[..end];
             let label = label.trim().strip_prefix('#').unwrap_or(label.trim());
             match self.number(label) {
                 Some(number) => out.push_str(&format(number)),
-                None => out.push_str(&rest[start..start + 2 + end + 2]),
+                None => out.push_str(&line[start..start + 2 + end + 2]),
             }
-            rest = &after[end + 2..];
+            at = start + 2 + end + 2;
         }
-        out.push_str(rest);
+        out.push_str(&line[at..]);
     }
+}
+
+/// Byte ranges of inline code spans (matching backtick runs) on one line.
+fn code_ranges(line: &str) -> Vec<std::ops::Range<usize>> {
+    let bytes = line.as_bytes();
+    let mut ranges = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] != b'`' {
+            at += 1;
+            continue;
+        }
+        let mut run = 1;
+        while at + run < bytes.len() && bytes[at + run] == b'`' {
+            run += 1;
+        }
+        let open = at;
+        let mut scan = at + run;
+        let mut close = None;
+        while scan < bytes.len() {
+            if bytes[scan] != b'`' {
+                scan += 1;
+                continue;
+            }
+            let mut found = 1;
+            while scan + found < bytes.len() && bytes[scan + found] == b'`' {
+                found += 1;
+            }
+            if found == run {
+                close = Some(scan);
+                break;
+            }
+            scan += found;
+        }
+        match close {
+            Some(close) => {
+                ranges.push(open..close + run);
+                at = close + run;
+            }
+            None => at = open + run,
+        }
+    }
+    ranges
 }
 
 /// Opening Markdown code fence marker (` ``` ` or `~~~`) on a trimmed line.
@@ -615,6 +665,14 @@ mod tests {
         let text = index.replace_references(body, &|number| format!("Figure {number}"));
         assert!(text.contains("See Figure 1 and [[#fig:missing]]."));
         assert!(text.contains("```\n[[#fig:one]]\n```"), "code is untouched");
+    }
+
+    #[test]
+    fn references_inside_inline_code_stay_literal() {
+        let body = "![First {#fig:one}](a.png)\n\nSee [[#fig:one]], `[[#fig:one]]` and ``[[#fig:one]]``.\n";
+        let index = FigureIndex::scan(body);
+        let text = index.replace_references(body, &|number| format!("Figure {number}"));
+        assert!(text.contains("See Figure 1, `[[#fig:one]]` and ``[[#fig:one]]``."), "{text}");
     }
 
     #[test]

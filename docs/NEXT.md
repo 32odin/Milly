@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Figure references inside inline code (23.12.2026): `FigureIndex::replace_line`
+  now skips references covered by inline code spans (matching backtick runs),
+  so exports keep `[[#fig:name]]` literal inside inline code. Tests:
+  `milly-content` 36 (new inline-code reference test), `milly-export` 8.
 - Pasting quoted lists (23.12.2026): `paste_items` strips the owning item's
   quote prefix from pasted lines before `unmarked`, so copying a quoted list
   into a quoted item no longer produces `> - > -` markers. Tests: `milly-editor`

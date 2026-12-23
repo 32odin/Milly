@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Figure references in inline code:** `[[#fig:name]]` inside single- or
+  multi-backtick inline code is left literal in HTML/DOCX exports instead of
+  being replaced with a figure number.
 - **Pasting quoted lists:** pasting lines copied from a quoted list into a
   quoted list item now strips the matching quote prefix before applying list
   reflow, avoiding duplicated `> - > -` markers.

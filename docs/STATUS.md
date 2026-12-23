@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Figure references inside inline code (23.12.2026):** `FigureIndex::replace_line`
+  detects inline code spans (`code_ranges` with matching backtick runs) and
+  leaves `[[#fig:name]]` literal inside them; fenced and prose references behave
+  as before. Tests: `milly-content` 36, `milly-export` 8.
 - **Pasting quoted lists (23.12.2026):** `paste_items` strips the item's quote
   prefix from pasted quoted lines before removing list markers, preventing
   duplicated `> - > -` markers when copying between quoted lists. Tests:
