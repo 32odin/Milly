@@ -1,9 +1,6 @@
-use masonry::kurbo::Rect;
-
 use super::*;
-use crate::app::MenuCommand;
-use crate::app::note_page::menu::NoteCommand;
 use crate::ui::editor::Mode;
+use crate::ui::widgets::Pressed;
 
 fn toggle(h: &mut Harness) {
     h.app.command(&mut h.root, crate::ui::keymap::Command::ToggleSource);
@@ -92,38 +89,21 @@ fn a_new_note_tab_takes_the_default_mode_from_settings() {
 }
 
 #[test]
-fn the_note_actions_menu_switches_to_source_and_the_label_offers_live() {
+fn the_desktop_capsule_switches_to_source_and_back_to_live() {
     let mut h = Harness::new();
     h.open(h.write_note("Заметка.md", "# Заголовок\n"));
-
-    h.app
-        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
-    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
-        panic!("меню действий не открыто")
+    let (live, source) = {
+        let capsule = &h.app.note_ids.as_ref().unwrap().capsule;
+        (capsule.desktop_live, capsule.desktop_source)
     };
-    let (layer, index) = (
-        *layer,
-        commands
-            .iter()
-            .position(|&command| command == MenuCommand::Note(NoteCommand::Source))
-            .expect("пункт режима исходника"),
-    );
-    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
 
+    h.act(source, Pressed);
+    h.deliver();
     assert_eq!(h.app.editor_mode(), Mode::Source);
     assert_eq!(h.body_text(), "# Заголовок\n");
 
-    h.app
-        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
-    let Some(Popup::Menu { commands, .. }) = &h.app.popup else {
-        panic!("меню действий не открыто")
-    };
-    assert_eq!(
-        commands
-            .iter()
-            .filter(|&&command| command == MenuCommand::Note(NoteCommand::Source))
-            .count(),
-        1
-    );
-    h.escape();
+    h.act(live, Pressed);
+    h.deliver();
+    assert_eq!(h.app.editor_mode(), Mode::Live);
+    assert_eq!(h.body_text(), "# Заголовок\n");
 }

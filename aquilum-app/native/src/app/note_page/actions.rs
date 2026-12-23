@@ -152,15 +152,15 @@ impl App {
                 return Some(Outcome::default());
             }
             let capsule = &ids.capsule;
-            if id == capsule.live {
+            if id == capsule.live || id == capsule.desktop_live {
                 self.set_editor_mode(root, Mode::Live);
                 return Some(Outcome::default());
             }
-            if id == capsule.source {
+            if id == capsule.source || id == capsule.desktop_source {
                 self.set_editor_mode(root, Mode::Source);
                 return Some(Outcome::default());
             }
-            if id == capsule.reading {
+            if id == capsule.reading || id == capsule.desktop_reading {
                 self.set_editor_mode(root, Mode::Reading);
                 return Some(Outcome::default());
             }

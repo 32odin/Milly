@@ -72,7 +72,7 @@ impl App {
         self.hero_shown = None;
         self.refresh_hero(root);
         let Some(ids) = &self.note_ids else { return };
-        ids.capsule.set_shown(root, self.compact() || crate::ui::platform::Platform::CURRENT.is_mobile());
+        ids.capsule.set_layout(root, self.compact(), self.editor_mode());
         let (pad_left, pad_right) = if self.compact() {
             (size::SPACE_12, size::SPACE_4)
         } else {

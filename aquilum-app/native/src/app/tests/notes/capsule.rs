@@ -30,17 +30,59 @@ fn compact_note_floats_one_restrained_capsule_above_content() {
     assert_eq!(h.root.get_widget(bold).unwrap().downcast::<IconButton>().unwrap().inner().pressed(), None);
 }
 
+fn capsule_rect(h: &Harness) -> masonry::kurbo::Rect {
+    let bar = h.app.note_ids.as_ref().unwrap().capsule.bar.get(&h.root).unwrap();
+    bar.ctx().window_transform().transform_rect_bbox(bar.ctx().border_box())
+}
+
+fn desktop_capsule_rect(h: &Harness) -> masonry::kurbo::Rect {
+    let bar = h.app.note_ids.as_ref().unwrap().capsule.desktop_bar.get(&h.root).unwrap();
+    bar.ctx().window_transform().transform_rect_bbox(bar.ctx().border_box())
+}
+
+fn scroll_rect(h: &Harness) -> masonry::kurbo::Rect {
+    let scroll = h.app.note_ids.as_ref().unwrap().scroll.get(&h.root).unwrap();
+    scroll.ctx().window_transform().transform_rect_bbox(scroll.ctx().border_box())
+}
+
 #[test]
-fn desktop_note_hides_the_capsule_and_resizing_toggles_it() {
+fn desktop_note_shows_mode_capsule_top_right_and_resizing_moves_it_to_bottom() {
     let mut h = Harness::new();
     let note = h.write_note("note.md", "text");
     h.open(note);
     h.settle();
+    let (live, source, reading, bold, italic, link, image) = capsule_ids(&h);
+    let (desktop_live, desktop_source, desktop_reading) = {
+        let capsule = &h.app.note_ids.as_ref().unwrap().capsule;
+        (capsule.desktop_live, capsule.desktop_source, capsule.desktop_reading)
+    };
     assert!(!h.app.note_ids.as_ref().unwrap().capsule.shown.get(&h.root).unwrap().inner().is_shown());
+    assert!(h.app.note_ids.as_ref().unwrap().capsule.toolbar.get(&h.root).unwrap().inner().is_shown());
+    let (bar, scroll) = (desktop_capsule_rect(&h), scroll_rect(&h));
+    assert!(bar.y1 <= scroll.y0 + 0.5, "desktop mode capsule sits below the toolbar: {bar:?} vs {scroll:?}");
+    assert!(bar.x1 <= scroll.x1 + 0.5 && bar.x0 >= scroll.x0, "desktop mode capsule escapes the top-right corner: {bar:?} in {scroll:?}");
+    for id in [desktop_live, desktop_source, desktop_reading] {
+        assert!(!h.root.get_widget(id).unwrap().ctx().is_stashed(), "desktop capsule mode is hidden: {id:?}");
+    }
+    for id in [live, source, reading, bold, italic, link, image] {
+        assert!(h.root.get_widget(id).unwrap().ctx().is_stashed(), "desktop capsule hides the compact pill: {id:?}");
+    }
+
     super::super::adaptive::resize(&mut h, 360.0);
     assert!(h.app.note_ids.as_ref().unwrap().capsule.shown.get(&h.root).unwrap().inner().is_shown());
+    let (bar, scroll) = (capsule_rect(&h), scroll_rect(&h));
+    assert!((bar.center().x - scroll.center().x).abs() <= 1.0, "compact capsule is not centered: {bar:?} in {scroll:?}");
+    assert!((scroll.y1 - bar.y1 - size::CAPSULE_INSET).abs() <= 1.0, "compact capsule floats above the bottom edge: {bar:?} in {scroll:?}");
+    for id in [bold, italic, link, image] {
+        assert!(!h.root.get_widget(id).unwrap().ctx().is_stashed(), "compact capsule action is hidden: {id:?}");
+    }
+    for id in [desktop_live, desktop_source, desktop_reading] {
+        assert!(h.root.get_widget(id).unwrap().ctx().is_stashed(), "compact hides the desktop toolbar capsule: {id:?}");
+    }
+
     super::super::adaptive::resize(&mut h, 1000.0);
     assert!(!h.app.note_ids.as_ref().unwrap().capsule.shown.get(&h.root).unwrap().inner().is_shown());
+    assert!(h.app.note_ids.as_ref().unwrap().capsule.toolbar.get(&h.root).unwrap().inner().is_shown());
 }
 
 #[test]

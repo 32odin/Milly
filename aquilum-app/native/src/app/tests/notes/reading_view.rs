@@ -1,10 +1,7 @@
-use masonry::kurbo::Rect;
-
 use super::*;
-use crate::app::MenuCommand;
-use crate::app::note_page::menu::NoteCommand;
 use crate::ui::editor::Mode;
 use crate::ui::keymap::Command;
+use crate::ui::widgets::Pressed;
 
 fn toggle(h: &mut Harness, command: Command) {
     h.app.command(&mut h.root, command);
@@ -51,7 +48,7 @@ fn reading_view_hides_frontmatter_and_ignores_typing_and_paste() {
 }
 
 #[test]
-fn ctrl_e_leaves_reading_and_the_menu_switches_back_to_editing() {
+fn ctrl_e_leaves_reading_and_the_capsule_switches_to_editing_and_source() {
     let mut h = Harness::new();
     h.open(h.write_note("Заметка.md", "# Заголовок\n"));
     toggle(&mut h, Command::ToggleReading);
@@ -62,39 +59,20 @@ fn ctrl_e_leaves_reading_and_the_menu_switches_back_to_editing() {
     assert_eq!(h.app.editor_mode(), Mode::Live);
 
     toggle(&mut h, Command::ToggleReading);
-    h.app
-        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
-    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
-        panic!("меню действий не открыто")
+    let (live, source) = {
+        let capsule = &h.app.note_ids.as_ref().unwrap().capsule;
+        (capsule.desktop_live, capsule.desktop_source)
     };
-    let (layer, index) = (
-        *layer,
-        commands
-            .iter()
-            .position(|&command| command == MenuCommand::Note(NoteCommand::ReadingMode))
-            .expect("пункт режима чтения"),
-    );
-    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
-
+    h.act(live, Pressed);
+    h.deliver();
     assert_eq!(h.app.editor_mode(), Mode::Live);
 
-    h.app
-        .open_note_actions_menu(&mut h.root, Rect::new(10.0, 10.0, 42.0, 42.0));
-    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
-        panic!("меню действий не открыто")
-    };
-    let (layer, index) = (
-        *layer,
-        commands
-            .iter()
-            .position(|&command| command == MenuCommand::Note(NoteCommand::Source))
-            .expect("пункт режима исходника"),
-    );
-    h.act(layer, crate::ui::menu::MenuChoice::Item(index));
+    h.act(source, Pressed);
+    h.deliver();
     assert_eq!(
         h.app.editor_mode(),
         Mode::Source,
-        "из чтения меню открывает исходник"
+        "the capsule opens the source view from live"
     );
 }
 

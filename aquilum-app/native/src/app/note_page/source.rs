@@ -29,21 +29,6 @@ impl App {
         self.apply_mode(root, self.editor_mode().toggled());
     }
 
-    /// Show Source from any mode, or go back to Live when already in Source.
-    ///
-    /// The menu uses this, so "Source mode" from the reading view opens the raw
-    /// text instead of bouncing through Live.
-    pub(in crate::app) fn show_source_mode(&mut self, root: &mut RenderRoot) {
-        if self.tabs.active().path().is_none() {
-            return;
-        }
-        let mode = match self.editor_mode() {
-            Mode::Source => Mode::Live,
-            _ => Mode::Source,
-        };
-        self.apply_mode(root, mode);
-    }
-
     /// Toggle the read-only reading view for the active note.
     pub(in crate::app) fn toggle_reading_mode(&mut self, root: &mut RenderRoot) {
         if self.tabs.active().path().is_none() {

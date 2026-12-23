@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
@@ -82,32 +83,51 @@ pub struct NoteIds {
 pub struct NoteCapsule {
     #[cfg(test)]
     pub bar: Handle<Capsule>,
+    #[cfg(test)]
+    pub desktop_bar: Handle<Capsule>,
     pub dock: Handle<FloatingDock>,
     pub shown: Handle<Slot>,
+    pub toolbar: Handle<Slot>,
     pub actions: Handle<Slot>,
     pub live: WidgetId,
     pub source: WidgetId,
     pub reading: WidgetId,
+    pub desktop_live: WidgetId,
+    pub desktop_source: WidgetId,
+    pub desktop_reading: WidgetId,
     pub bold: WidgetId,
     pub italic: WidgetId,
     pub link: WidgetId,
     pub image: WidgetId,
+    desktop: Cell<bool>,
 }
 
 impl NoteCapsule {
     pub fn set_mode(&self, root: &mut RenderRoot, mode: Mode) {
-        for (id, active) in [(self.live, mode == Mode::Live), (self.source, mode == Mode::Source), (self.reading, mode == Mode::Reading)] {
+        for (id, active) in [
+            (self.live, mode == Mode::Live),
+            (self.source, mode == Mode::Source),
+            (self.reading, mode == Mode::Reading),
+            (self.desktop_live, mode == Mode::Live),
+            (self.desktop_source, mode == Mode::Source),
+            (self.desktop_reading, mode == Mode::Reading),
+        ] {
             root.edit_widget(id, |mut widget| {
                 if let Some(mut button) = widget.try_downcast::<IconButton>() {
                     IconButton::set_pressed(&mut button, active);
                 }
             });
         }
-        self.actions.edit(root, |mut slot| Slot::set_shown(&mut slot, mode != Mode::Reading));
+        let show_actions = !self.desktop.get() && mode != Mode::Reading;
+        self.actions.edit(root, |mut slot| Slot::set_shown(&mut slot, show_actions));
     }
 
-    pub fn set_shown(&self, root: &mut RenderRoot, shown: bool) {
-        self.shown.edit(root, |mut slot| Slot::set_shown(&mut slot, shown));
+    pub fn set_layout(&self, root: &mut RenderRoot, compact: bool, mode: Mode) {
+        let desktop = !compact && !crate::ui::platform::Platform::CURRENT.is_mobile();
+        self.desktop.set(desktop);
+        self.shown.edit(root, |mut slot| Slot::set_shown(&mut slot, !desktop));
+        self.toolbar.edit(root, |mut slot| Slot::set_shown(&mut slot, desktop));
+        self.set_mode(root, mode);
     }
 
     pub fn set_lift(&self, root: &mut RenderRoot, lift: f64) {
@@ -115,18 +135,29 @@ impl NoteCapsule {
     }
 }
 
-fn note_capsule(mode: Mode, shown: bool) -> (NewWidget<Slot>, NoteCapsule) {
-    let live = NewWidget::new(IconButton::mode(icons::SQUARE_PEN, t("editor.liveMode"), mode == Mode::Live));
-    let source = NewWidget::new(IconButton::mode(icons::CODE_XML, t("editor.sourceMode"), mode == Mode::Source));
-    let reading = NewWidget::new(IconButton::mode(icons::BOOK_OPEN, t("editor.readingMode"), mode == Mode::Reading));
-    let (live_id, source_id, reading_id) = (live.id(), source.id(), reading.id());
-    let modes = NewWidget::new(
+fn mode_buttons(mode: Mode, small: bool) -> (NewWidget<Flex>, WidgetId, WidgetId, WidgetId) {
+    let button = |icon, label: String, pressed: bool| {
+        let button = IconButton::mode(icon, label, pressed);
+        let button = if small { button.small() } else { button };
+        NewWidget::new(button)
+    };
+    let live = button(icons::SQUARE_PEN, t("editor.liveMode"), mode == Mode::Live);
+    let source = button(icons::CODE_XML, t("editor.sourceMode"), mode == Mode::Source);
+    let reading = button(icons::BOOK_OPEN, t("editor.readingMode"), mode == Mode::Reading);
+    let ids = (live.id(), source.id(), reading.id());
+    let row = NewWidget::new(
         Flex::row()
             .cross_axis_alignment(CrossAxisAlignment::Center)
             .with_fixed(live)
             .with_fixed(source)
             .with_fixed(reading),
     );
+    (row, ids.0, ids.1, ids.2)
+}
+
+fn note_capsule(mode: Mode, desktop: bool) -> (NewWidget<Slot>, NewWidget<Slot>, NoteCapsule) {
+    let (modes, live_id, source_id, reading_id) = mode_buttons(mode, false);
+    let (desktop_modes, desktop_live_id, desktop_source_id, desktop_reading_id) = mode_buttons(mode, true);
 
     let bold = NewWidget::new(IconButton::new(icons::BOLD, t("settings.shortcuts.bold")));
     let italic = NewWidget::new(IconButton::new(icons::ITALIC, t("settings.shortcuts.italic")));
@@ -150,7 +181,7 @@ fn note_capsule(mode: Mode, shown: bool) -> (NewWidget<Slot>, NoteCapsule) {
         .with_fixed(italic)
         .with_fixed(link)
         .with_fixed(image);
-    let actions = Slot::shown(NewWidget::new(actions), mode != Mode::Reading);
+    let actions = Slot::shown(NewWidget::new(actions), !desktop && mode != Mode::Reading);
     let actions_handle = Handle::of(&actions);
 
     let capsule = NewWidget::new(Capsule::new().with(modes).with(actions));
@@ -158,23 +189,37 @@ fn note_capsule(mode: Mode, shown: bool) -> (NewWidget<Slot>, NoteCapsule) {
     let bar = Handle::of(&capsule);
     let dock = FloatingDock::bottom_center(capsule);
     let dock_handle = Handle::of(&dock);
-    let slot = Slot::shown(dock, shown);
-    let shown_handle = Handle::of(&slot);
+    let bottom = Slot::shown(dock, !desktop);
+    let shown_handle = Handle::of(&bottom);
+
+    let desktop_capsule = NewWidget::new(Capsule::new().with(desktop_modes));
+    #[cfg(test)]
+    let desktop_bar = Handle::of(&desktop_capsule);
+    let desktop_slot = Slot::shown(desktop_capsule, desktop);
+    let toolbar_handle = Handle::of(&desktop_slot);
+
     let ids = NoteCapsule {
         #[cfg(test)]
         bar,
+        #[cfg(test)]
+        desktop_bar,
         dock: dock_handle,
         shown: shown_handle,
+        toolbar: toolbar_handle,
         actions: actions_handle,
         live: live_id,
         source: source_id,
         reading: reading_id,
+        desktop_live: desktop_live_id,
+        desktop_source: desktop_source_id,
+        desktop_reading: desktop_reading_id,
         bold: bold_id,
         italic: italic_id,
         link: link_id,
         image: image_id,
+        desktop: Cell::new(desktop),
     };
-    (slot, ids)
+    (bottom, desktop_slot, ids)
 }
 
 pub struct HeroParts {
@@ -227,7 +272,7 @@ fn caption_slot(text: Option<&str>, shown: bool) -> (Option<Handle<Caption>>, Op
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, actions: &str, progress: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
+pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, modes: Option<NewWidget<Slot>>, actions: &str, progress: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
     let focus = NewWidget::new(TextButton::new(t("editor.focusMode"), Variant::Ghost).keys(Command::FocusMode).size(ControlSize::Xs).pressed(focus_mode));
     let focus_id = focus.id();
     let focus_button = Handle::of(&focus);
@@ -248,7 +293,11 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
     if let Some(search) = search {
         right = right.with_fixed(search);
     }
-    let right = NewWidget::new(right.with_fixed(more)).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4))));
+    if let Some(modes) = modes {
+        right = right.with_fixed(modes);
+    }
+    let right = right.with_fixed(more);
+    let right = NewWidget::new(right).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4))));
     let mut toolbar = Flex::row().main_axis_alignment(MainAxisAlignment::SpaceBetween).cross_axis_alignment(CrossAxisAlignment::Center);
     if let Some(left) = left {
         toolbar = toolbar.with_fixed(left);
@@ -272,8 +321,8 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let map_text = if view.focus_nav.focus { view.body.to_string() } else { String::new() };
     let parts = hero_parts(view.hero);
     let editor_width = Arc::new(AtomicU64::new(0));
-    let capsule_shown = view.compact || crate::ui::platform::Platform::CURRENT.is_mobile();
-    let (capsule, capsule_ids) = note_capsule(mode, capsule_shown);
+    let desktop = !view.compact && !crate::ui::platform::Platform::CURRENT.is_mobile();
+    let (capsule, desktop_modes, capsule_ids) = note_capsule(mode, desktop);
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("editor.back")).keys(Command::Back)).disabled(!view.can_back);
     let forward = NewWidget::new(IconButton::new(icons::ARROW_RIGHT, t("editor.forward")).keys(Command::Forward)).disabled(!view.can_forward);
     let (back_id, forward_id) = (back.id(), forward.id());
@@ -283,7 +332,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let left = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(back).with_fixed(forward);
     let left = Slot::shown(NewWidget::new(left).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4)))), !view.focus_mode);
     let focus_hidden = vec![Handle::of(&left), Handle::of(&search)];
-    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), &t("editor.noteActions"), view.progress.then_some("0%"), view.focus_mode, view.compact);
+    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), Some(desktop_modes), &t("editor.noteActions"), view.progress.then_some("0%"), view.focus_mode, view.compact);
 
     let error_slot = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let error_slot_handle = Handle::of(&error_slot);

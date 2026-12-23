@@ -10,6 +10,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Desktop mode capsule (23.12.2026): the desktop note toolbar now shows a
+  compact top-right `Capsule` with Live/Source/Reading buttons (modes only,
+  small controls, no duplicated formatting shortcuts); the compact/touch note
+  page keeps its bottom-centered capsule with formatting actions. Mode rows
+  were removed from the note actions menu (keyboard shortcuts and `Ctrl+E`
+  still work), and `show_source_mode` was deleted with the menu branch. The
+  capsule switches between toolbar and bottom dock when crossing the compact
+  breakpoint. Tests: `app::tests::notes::capsule` 4 (desktop top-right,
+  compact bottom, resize), `app::tests::notes::source` 5,
+  `app::tests::notes::reading_view` 3, `app::tests::notes` 122, `ui::lint` 5,
+  `aquilum-health` duplicates 1; affected visual references refreshed;
+  `docs/DESIGN.md` and `docs/USER-FEEDBACK-2026-12-23.md` updated.
 - Block-list YAML preservation (23.12.2026): adding or removing items in a
   frontmatter block list keeps the indented `key:\n  - item` style instead of
   normalizing it to an inline array, and emptying the list writes `[]`. The

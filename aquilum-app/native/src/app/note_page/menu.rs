@@ -5,7 +5,7 @@ use super::super::{App, MenuCommand, Outcome, Popup};
 use crate::i18n::t;
 use crate::transfer::TransferMode;
 use crate::ui::book::CoverAction;
-use crate::ui::editor::{Mode, TextEditor};
+use crate::ui::editor::TextEditor;
 use crate::ui::icons;
 use crate::ui::menu::{Entry, Menu};
 
@@ -14,8 +14,6 @@ pub(in crate::app) enum NoteCommand {
     Undo,
     Redo,
     Wide,
-    Source,
-    ReadingMode,
     FocusOutline,
     FocusMap,
     FocusParagraph,
@@ -39,12 +37,10 @@ pub(in crate::app) enum NoteCommand {
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 20] = [
+const NOTE_COMMANDS: [NoteCommand; 18] = [
     NoteCommand::Undo,
     NoteCommand::Redo,
     NoteCommand::Wide,
-    NoteCommand::Source,
-    NoteCommand::ReadingMode,
     NoteCommand::FocusOutline,
     NoteCommand::FocusMap,
     NoteCommand::FocusParagraph,
@@ -63,13 +59,11 @@ const NOTE_COMMANDS: [NoteCommand; 20] = [
 ];
 
 impl NoteCommand {
-    fn entry(self, wide: bool, noted: bool, mode: Mode) -> (String, icons::Icon) {
+    fn entry(self, wide: bool, noted: bool) -> (String, icons::Icon) {
         match self {
             NoteCommand::Undo => (t("settings.shortcuts.undo"), icons::UNDO),
             NoteCommand::Redo => (t("settings.shortcuts.redo"), icons::REDO),
             NoteCommand::Wide => (t(if wide { "editor.normalWidth" } else { "editor.wideMode" }), icons::MOVE_HORIZONTAL),
-            NoteCommand::Source => (t(if mode == Mode::Source { "editor.liveMode" } else { "editor.sourceMode" }), icons::CODE_XML),
-            NoteCommand::ReadingMode => (t(if mode == Mode::Reading { "editor.editMode" } else { "editor.readingMode" }), if mode == Mode::Reading { icons::PENCIL } else { icons::BOOK_OPEN }),
             NoteCommand::FocusOutline => (t("editor.focusOutline"), icons::TABLE_OF_CONTENTS),
             NoteCommand::FocusMap => (t("editor.focusMap"), icons::PANEL_RIGHT),
             NoteCommand::FocusParagraph => (t("editor.focusParagraph"), icons::ALIGN_LEFT),
@@ -113,7 +107,6 @@ impl App {
         let body = self.note_ids.as_ref().and_then(|ids| ids.body.get(root));
         let can = |redo: bool| body.as_ref().is_some_and(|editor| editor.inner().can_undo(redo));
         let wide = self.interface.wide();
-        let mode = self.editor_mode();
         let bookmarked = self
             .note
             .as_ref()
@@ -130,7 +123,7 @@ impl App {
                     icons::STAR,
                 )
             } else {
-                command.entry(wide, false, mode)
+                command.entry(wide, false)
             };
             (MenuCommand::Note(command), entry, disabled)
         });
@@ -218,7 +211,7 @@ impl App {
         .into_iter()
         .filter(|&command| !(self.compact() && command == NoteCommand::Wide))
         .collect();
-        let labels: Vec<_> = commands.iter().map(|command| command.entry(wide, noted, Mode::Live)).collect();
+        let labels: Vec<_> = commands.iter().map(|command| command.entry(wide, noted)).collect();
         let entries: Vec<Entry<'_>> = labels
             .iter()
             .zip(&commands)
@@ -249,8 +242,6 @@ impl App {
                 }
             }
             (NoteCommand::Wide, _) => self.toggle_wide_mode(root),
-            (NoteCommand::Source, _) => self.show_source_mode(root),
-            (NoteCommand::ReadingMode, _) => self.toggle_reading_mode(root),
             (NoteCommand::FocusOutline, _) => self.toggle_focus_outline(root),
             (NoteCommand::FocusMap, _) => self.toggle_focus_map(root),
             (NoteCommand::FocusParagraph, _) => self.toggle_focus_paragraph(root),
