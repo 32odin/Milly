@@ -6,6 +6,9 @@
 
 ## Where we are
 
+- **DOCX table cell formatting (24.12.2026):** `table_xml` now renders cell
+  paragraphs through `mark_runs`, sharing emphasis/highlight/inline-code run
+  logic with document paragraphs. Tests: `milly-export` 12.
 - **Single-line paste stays verbatim (24.12.2026):** `widget_events` treats
   `single_line` like a literal paste context, skipping frontmatter/list reflow
   so flattened pasted text keeps single spaces. Tests: native

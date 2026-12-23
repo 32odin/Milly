@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- DOCX table cell formatting (24.12.2026): `table_xml` emits cell paragraphs
+  through `mark_runs`, so inline emphasis, highlights and code spans render as
+  runs instead of literal Markdown markers. Tests: `milly-export` 12 (new table
+  formatting test).
 - Single-line paste stays verbatim (24.12.2026): the paste path now treats
   `single_line` editors like literal contexts, skipping frontmatter/list reflow
   before flattening, so pasted metadata keeps single spaces between lines.

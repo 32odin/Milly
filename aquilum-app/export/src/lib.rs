@@ -215,9 +215,9 @@ fn table_xml(rows: &[Vec<String>]) -> String {
     for row in rows {
         xml.push_str("<w:tr>");
         for cell in row {
-            xml.push_str("<w:tc><w:p><w:r><w:t xml:space=\"preserve\">");
-            xml.push_str(&xml_escape(cell));
-            xml.push_str("</w:t></w:r></w:p></w:tc>");
+            xml.push_str("<w:tc><w:p>");
+            xml.push_str(&mark_runs(cell));
+            xml.push_str("</w:p></w:tc>");
         }
         xml.push_str("</w:tr>");
     }
@@ -336,17 +336,20 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
     out
 }
 
-fn styled_run(text: &str, bold: bool, italic: bool, strike: bool, color: Option<milly_content::highlight::HighlightColor>) -> String {
+fn styled_run(text: &str, bold: bool, italic: bool, strike: bool, code: bool, color: Option<milly_content::highlight::HighlightColor>) -> String {
     if text.is_empty() {
         return String::new();
     }
-    if !bold && !italic && !strike {
+    if !bold && !italic && !strike && !code {
         return match color {
             Some(color) => mark_run(text, color),
             None => text_run(text),
         };
     }
     let mut properties = String::new();
+    if code {
+        properties.push_str("<w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\"/>");
+    }
     if let Some(color) = color {
         properties.push_str(&format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\"/>", docx_fill(color)));
     }
@@ -366,19 +369,19 @@ fn styled_run(text: &str, bold: bool, italic: bool, strike: bool, color: Option<
 }
 
 fn emphasis_runs(text: &str, color: Option<milly_content::highlight::HighlightColor>) -> String {
-    let mut runs: Vec<(String, bool, bool, bool)> = Vec::new();
+    let mut runs: Vec<(String, bool, bool, bool, bool)> = Vec::new();
     let (mut bold, mut italic, mut strike) = (0usize, 0usize, 0usize);
-    let mut push = |text: &str, bold: bool, italic: bool, strike: bool| {
+    let mut push = |text: &str, bold: bool, italic: bool, strike: bool, code: bool| {
         if text.is_empty() {
             return;
         }
         if let Some(last) = runs.last_mut()
-            && (last.1, last.2, last.3) == (bold, italic, strike)
+            && (last.1, last.2, last.3, last.4) == (bold, italic, strike, code)
         {
             last.0.push_str(text);
             return;
         }
-        runs.push((text.to_owned(), bold, italic, strike));
+        runs.push((text.to_owned(), bold, italic, strike, code));
     };
     for event in Parser::new_ext(text, Options::ENABLE_STRIKETHROUGH) {
         match event {
@@ -388,15 +391,19 @@ fn emphasis_runs(text: &str, color: Option<milly_content::highlight::HighlightCo
             Event::End(TagEnd::Emphasis) => italic = italic.saturating_sub(1),
             Event::Start(Tag::Strikethrough) => strike += 1,
             Event::End(TagEnd::Strikethrough) => strike = strike.saturating_sub(1),
-            Event::Text(text) | Event::Code(text) | Event::InlineHtml(text) | Event::Html(text) => {
-                push(&text, bold > 0, italic > 0, strike > 0);
+            Event::Text(text) | Event::InlineHtml(text) | Event::Html(text) => {
+                push(&text, bold > 0, italic > 0, strike > 0, false);
             }
-            Event::SoftBreak | Event::HardBreak => push(" ", bold > 0, italic > 0, strike > 0),
+            Event::Code(text) => {
+                let text = text.strip_prefix(' ').filter(|value| value.ends_with(' ')).map_or(text.as_ref(), |value| &value[..value.len() - 1]);
+                push(text, bold > 0, italic > 0, strike > 0, true);
+            }
+            Event::SoftBreak | Event::HardBreak => push(" ", bold > 0, italic > 0, strike > 0, false),
             _ => {}
         }
     }
     runs.into_iter()
-        .map(|(text, bold, italic, strike)| styled_run(&text, bold, italic, strike, color))
+        .map(|(text, bold, italic, strike, code)| styled_run(&text, bold, italic, strike, code, color))
         .collect()
 }
 
@@ -973,6 +980,22 @@ mod tests {
         assert!(!document.contains("~~~"), "fence markers never reach the document: {document}");
         assert!(document.contains("<w:pStyle w:val=\"Code\"/>"), "tilde block uses Code style: {document}");
         assert!(document.contains("let x = **not bold**;"), "code text stays verbatim: {document}");
+    }
+
+    #[test]
+    fn docx_table_cells_render_inline_formatting() {
+        let directory = tempfile::tempdir().unwrap();
+        let note = directory.path().join("note.md");
+        let body = "| A | B |\n| --- | --- |\n| **bold** | `code` |\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert!(document.contains("<w:b/>") && document.contains(">bold</w:t>"), "{document}");
+        assert!(document.contains("w:ascii=\"Consolas\"") && document.contains(">code</w:t>"), "{document}");
+        assert!(!document.contains("**") && !document.contains('`'), "markers stay out of cells: {document}");
     }
 
     #[test]

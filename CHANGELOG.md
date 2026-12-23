@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   or delete matching pairs on Backspace; typed characters stay literal.
 - **Single-line paste:** pasting frontmatter-like text into a single-line field
   no longer inserts an extra blank-line space before flattening.
+- **DOCX table formatting:** table cells now render inline bold/italic/
+  strikethrough, highlights and inline code through the same run pipeline as
+  paragraphs instead of exposing raw Markdown markers.
 - **DOCX inline emphasis:** bold, italic and strikethrough Markdown is exported
   as real DOCX run properties (`w:b`, `w:i`, `w:strike`) instead of literal
   markers, and adjacent equal-style runs are merged.
