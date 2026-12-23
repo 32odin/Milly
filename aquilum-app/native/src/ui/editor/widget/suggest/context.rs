@@ -58,7 +58,7 @@ impl TextEditor {
     }
 
     pub(super) fn suggest_context(&self) -> Option<(usize, usize, String, Source)> {
-        if self.single_line || self.doc.markdown.is_none() || !self.selection().is_empty() {
+        if self.single_line || self.doc.markdown.is_none() || !self.selection().is_empty() || self.in_frontmatter() {
             return None;
         }
         let caret = self.focus;

@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- No link suggestions in frontmatter (23.12.2026): `suggest_context` now returns
+  early before the frontmatter boundary, so typing `[[` in YAML metadata does
+  not open note suggestions while property key/cover suggestions continue to
+  work. Tests: `aquilum-native` new `no_link_suggestions_in_frontmatter` and
+  editor suggest suite 6 passed.
 - Verbatim paste in code (23.12.2026): the paste path checks `literal_context`
   once and skips both frontmatter reflow and list-item reflow, while
   `paste_link` also skips code/metadata/literals, so pasted code blocks stay

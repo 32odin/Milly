@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **No link suggestions in frontmatter (23.12.2026):** `suggest_context` skips
+  the frontmatter region (`in_frontmatter`), preventing wiki-link suggestions
+  from corrupting YAML keys/values; property suggestions remain handled by
+  `property_suggest`. Tests: native `no_link_suggestions_in_frontmatter`,
+  editor suggest 6.
 - **Verbatim paste in code (23.12.2026):** `widget_events` checks
   `literal_context` before `separate_pasted_frontmatter`/`pasted_items`, and
   `paste_link` skips literals too, so frontmatter-like text and URLs pasted into

@@ -86,6 +86,18 @@ fn a_plain_word_matching_a_note_title_does_not_offer_a_link() {
 }
 
 #[test]
+fn no_link_suggestions_in_frontmatter() {
+    let source = "---\n\n---\nтекст";
+    let (mut root, titles) = editor(source);
+    caret_after(&mut root, source, "---\n");
+    typing(&mut root, "[[п");
+    assert!(
+        titles.0.lock().unwrap().iter().all(|shown| !shown),
+        "frontmatter must not open note-link suggestions"
+    );
+}
+
+#[test]
 fn nothing_is_suggested_while_the_caret_is_in_the_alias() {
     let source = "[[Заметки|Про]]";
     let (mut root, titles) = editor(source);

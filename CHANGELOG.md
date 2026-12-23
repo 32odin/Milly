@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Frontmatter suggestions:** typing `[[` in frontmatter/YAML no longer opens
+  note-link suggestions; property key/cover suggestions stay unchanged.
 - **Smart paste in code:** pasting a bare URL or frontmatter-like text inside a
   code block, metadata or inline code now inserts it verbatim—no Markdown link
   wrapping and no inserted blank line after a pasted `---` fence. Prose paste
