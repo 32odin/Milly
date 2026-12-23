@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Spellcheck skips headings (23.12.2026): misspelled words inside Markdown
+  headings are no longer underlined and no longer offer spelling suggestions in
+  the editor context menu, while body paragraphs keep both (shared
+  `spell_paragraph` guard in `ui/editor/widget/spell.rs`). Tests:
+  `app::tests::notes::spellcheck` 3, `ui::lint` 5; `docs/DESIGN.md` updated.
 - Editor context menu cleanup (23.12.2026): removed **Insert book** from the
   caret menu (`EditorCommand::InsertBook` and the `editor.insertBook*` locale
   keys are gone); the caret menu keeps paste/select all/upload image/insert

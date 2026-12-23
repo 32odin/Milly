@@ -16,13 +16,19 @@ impl TextEditor {
             && self.doc.markdown.is_some()
     }
 
+    fn spell_paragraph(&self, p: &Paragraph<'_>) -> bool {
+        p.start >= self.doc.front()
+            && !p.block.is_code()
+            && !matches!(p.block, Block::Heading { .. })
+    }
+
     pub(super) fn spell_range_at(&self, point: Point) -> Option<(usize, usize)> {
         if !self.spell_ready() {
             return None;
         }
         let (offset, _) = self.hit(point);
         let p = self.doc.paragraph(self.doc.at_offset(offset));
-        if p.start < self.doc.front() || p.block.is_code() {
+        if !self.spell_paragraph(&p) {
             return None;
         }
         let text = self.doc.slice(p.range());
@@ -54,7 +60,7 @@ impl TextEditor {
         }
         for i in shown {
             let p = self.doc.paragraph(i);
-            if p.start < self.doc.front() || p.block.is_code() {
+            if !self.spell_paragraph(&p) {
                 continue;
             }
             let Some(layout) = p.laid() else { continue };
