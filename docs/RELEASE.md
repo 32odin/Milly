@@ -422,16 +422,15 @@ formats without changing the app binary:
       packages, signatures and `latest.json`. **Paused (23.12.2026, extended
       24.12.2026):** run `51295754801` was dispatched for `v0.6.2`; Windows
       x64/arm64, Linux and Android succeeded, but every attempt through attempt
-      8 had both `macos-15-intel` jobs cancelled by GitHub before runner
+      9 had both `macos-15-intel` jobs cancelled by GitHub before runner
       acquisition (`The job was not acquired by Runner of type hosted even
       after multiple attempts`). This matches the upstream GitHub-hosted macOS
       capacity issue (`actions/runner-images#15291`); `manifest` stayed skipped
       and no `v0.6.2` GitHub Release was published, so `v0.6.1` remains
-      latest. Resume when GitHub macOS hosted runners are available by
-      rerunning failed jobs (`gh run rerun 51295754801 --failed` or GitHub UI)
-      or dispatching a fresh Release run with `ref=v0.6.2`, then verify all
-      packages, signatures and `latest.json`. (`gh` is authenticated in this
-      environment; the earlier "not authenticated" note applied to the
+      latest. The workflow now targets the separate `macos-26-intel` runner
+      pool; dispatch a fresh Release run on `main` with `ref=v0.6.2`, then
+      verify all packages, signatures and `latest.json`. (`gh` is authenticated
+      in this environment; the earlier "not authenticated" note applied to the
       preparation session.)
 - [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.2.md` and verify
       the live updater feed and published artifacts (blocked by the paused
