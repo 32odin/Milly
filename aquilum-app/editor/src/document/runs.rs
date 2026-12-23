@@ -21,13 +21,21 @@ pub fn run_end(lines: &impl Lines, line: usize) -> Option<(usize, Reveal)> {
     let count = lines.line_count();
     let until = |pred: &dyn Fn(&Block) -> bool| (line..count).find(|j| pred(lines.block(*j)));
     match lines.block(line) {
-        Block::Table { first: true, .. } => until(&|b| matches!(b, Block::Table { last: true, .. })).map(|end| (end, Part::Table.reveal())),
-        Block::Code { first: true, lang, .. } => {
+        Block::Table { first: true, .. } => {
+            until(&|b| matches!(b, Block::Table { last: true, .. }))
+                .map(|end| (end, Part::Table.reveal()))
+        }
+        Block::Code {
+            first: true, lang, ..
+        } => {
             let part = lines.drawn(line, *lang)?;
             until(&|b| matches!(b, Block::Code { last: true, .. })).map(|end| (end, part.reveal()))
         }
         Block::Image if lines.has_resolver() => Some((line, Part::Image.reveal())),
-        Block::Callout { kind: Callout::Book, .. } if lines.has_resolver() => {
+        Block::Callout {
+            kind: Callout::Book,
+            ..
+        } if lines.has_resolver() => {
             let mut end = line;
             let mut next = line + 1;
             while next < count {
@@ -52,14 +60,21 @@ pub fn run_end(lines: &impl Lines, line: usize) -> Option<(usize, Reveal)> {
 pub fn run_start(lines: &impl Lines, line: usize) -> usize {
     let covers = |head: usize| run_end(lines, head).is_some_and(|(end, _)| end >= line);
     let code = match lines.block(line) {
-        Block::Code { lang, .. } if lines.drawn(line, *lang).is_some() => (0..=line).rev().find(|&j| matches!(lines.block(j), Block::Code { first: true, .. })),
+        Block::Code { lang, .. } if lines.drawn(line, *lang).is_some() => (0..=line)
+            .rev()
+            .find(|&j| matches!(lines.block(j), Block::Code { first: true, .. })),
         _ => None,
     };
-    book_head(lines, line).or(code.filter(|&head| covers(head))).unwrap_or(line)
+    book_head(lines, line)
+        .or(code.filter(|&head| covers(head)))
+        .unwrap_or(line)
 }
 
 fn book_head(lines: &impl Lines, line: usize) -> Option<usize> {
-    let from = (0..=line).rev().take_while(|&j| lines.quote(j) > 0 || lines.is_blank(j)).last()?;
+    let from = (0..=line)
+        .rev()
+        .take_while(|&j| lines.quote(j) > 0 || lines.is_blank(j))
+        .last()?;
     let mut head = (from..=line).find(|&j| is_book(lines, j))?;
     loop {
         let (end, _) = run_end(lines, head)?;
@@ -71,7 +86,13 @@ fn book_head(lines: &impl Lines, line: usize) -> Option<usize> {
 }
 
 fn is_book(lines: &impl Lines, line: usize) -> bool {
-    matches!(lines.block(line), Block::Callout { kind: Callout::Book, .. })
+    matches!(
+        lines.block(line),
+        Block::Callout {
+            kind: Callout::Book,
+            ..
+        }
+    )
 }
 
 fn is_quoted(lines: &impl Lines, line: usize) -> bool {
@@ -112,11 +133,20 @@ mod tests {
     }
 
     fn source(blocks: Vec<Block>, quotes: Vec<u8>, blanks: Vec<bool>) -> Source {
-        Source { blocks, quotes, blanks, resolver: false, drawn: None }
+        Source {
+            blocks,
+            quotes,
+            blanks,
+            resolver: false,
+            drawn: None,
+        }
     }
 
     fn book() -> Block {
-        Block::Callout { range: 0..0, kind: Callout::Book }
+        Block::Callout {
+            range: 0..0,
+            kind: Callout::Book,
+        }
     }
 
     #[test]
@@ -124,8 +154,14 @@ mod tests {
         let table = source(
             vec![
                 Block::Text,
-                Block::Table { first: true, last: false },
-                Block::Table { first: false, last: true },
+                Block::Table {
+                    first: true,
+                    last: false,
+                },
+                Block::Table {
+                    first: false,
+                    last: true,
+                },
             ],
             vec![0; 3],
             vec![false; 3],
@@ -137,8 +173,18 @@ mod tests {
         let mut code = source(
             vec![
                 Block::Text,
-                Block::Code { first: true, last: false, fence: true, lang: Some(Lang::Math) },
-                Block::Code { first: false, last: true, fence: false, lang: None },
+                Block::Code {
+                    first: true,
+                    last: false,
+                    fence: true,
+                    lang: Some(Lang::Math),
+                },
+                Block::Code {
+                    first: false,
+                    last: true,
+                    fence: false,
+                    lang: None,
+                },
             ],
             vec![0; 3],
             vec![false; 3],
@@ -158,10 +204,18 @@ mod tests {
         image.resolver = true;
         assert_eq!(run_end(&image, 0), Some((0, Reveal::Above)));
 
-        let mut book = source(vec![book(), book(), Block::Text, book()], vec![1, 1, 1, 1], vec![false, false, true, false]);
+        let mut book = source(
+            vec![book(), book(), Block::Text, book()],
+            vec![1, 1, 1, 1],
+            vec![false, false, true, false],
+        );
         assert_eq!(run_end(&book, 0), None);
         book.resolver = true;
-        assert_eq!(run_end(&book, 0), Some((3, Reveal::Block)), "a quoted blank gap joins the next book line");
+        assert_eq!(
+            run_end(&book, 0),
+            Some((3, Reveal::Block)),
+            "a quoted blank gap joins the next book line"
+        );
         assert_eq!(run_start(&book, 3), 0);
     }
 }

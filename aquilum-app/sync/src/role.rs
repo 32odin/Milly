@@ -12,17 +12,19 @@ pub fn settle<E: From<RemoteError>>(
     used: impl FnOnce() -> Result<bool, E>,
 ) -> Result<bool, E> {
     let taken = cached && fresh;
-    Ok(match (top.find(MAIN)?.is_some(), top.find(COPY)?.is_some()) {
-        (true, _) if taken => return Err(RemoteError::Taken.into()),
-        (true, _) => false,
-        (_, true) => true,
-        _ if taken && used()? => return Err(RemoteError::Taken.into()),
-        _ if cached => {
-            mark(top, COPY)?;
-            true
-        }
-        _ => false,
-    })
+    Ok(
+        match (top.find(MAIN)?.is_some(), top.find(COPY)?.is_some()) {
+            (true, _) if taken => return Err(RemoteError::Taken.into()),
+            (true, _) => false,
+            (_, true) => true,
+            _ if taken && used()? => return Err(RemoteError::Taken.into()),
+            _ if cached => {
+                mark(top, COPY)?;
+                true
+            }
+            _ => false,
+        },
+    )
 }
 
 pub fn assign(top: &dyn Remote, backup: bool) -> RemoteResult<()> {

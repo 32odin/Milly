@@ -14,17 +14,24 @@ impl Document {
     }
 
     fn plugin_active(&self, language: &str) -> bool {
-        self.resolver.as_ref().is_none_or(|resolver| resolver.plugin_active(language))
+        self.resolver
+            .as_ref()
+            .is_none_or(|resolver| resolver.plugin_active(language))
     }
 
     fn drawn(&self, i: usize, lang: Option<Lang>) -> Option<Part> {
         match lang {
             Some(Lang::Mermaid) if self.plugin_active("mermaid") => Some(Part::Mermaid),
             Some(Lang::Math) if self.plugin_active("math") => Some(Part::Math),
-            Some(Lang::Dataview) if self.resolver.is_some() && self.plugin_active("dataview") => Some(Part::Dataview),
+            Some(Lang::Dataview) if self.resolver.is_some() && self.plugin_active("dataview") => {
+                Some(Part::Dataview)
+            }
             _ => {
                 let language = super::fence_language(self.line(i));
-                self.resolver.as_ref().filter(|resolver| resolver.can_render(&language)).map(|_| Part::Plugin)
+                self.resolver
+                    .as_ref()
+                    .filter(|resolver| resolver.can_render(&language))
+                    .map(|_| Part::Plugin)
             }
         }
     }
@@ -44,7 +51,9 @@ impl Lines for Document {
     }
 
     fn is_blank(&self, line: usize) -> bool {
-        self.text[self.lines.range(line)].trim_matches(|c: char| c.is_whitespace() || c == '>').is_empty()
+        self.text[self.lines.range(line)]
+            .trim_matches(|c: char| c.is_whitespace() || c == '>')
+            .is_empty()
     }
 
     fn drawn(&self, line: usize, lang: Option<Lang>) -> Option<Part> {
