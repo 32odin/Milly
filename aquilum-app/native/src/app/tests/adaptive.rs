@@ -193,7 +193,7 @@ fn hidden_compact_controls_are_stashed_and_refuse_focus() {
         h.root.focus_on(Some(id));
         assert_ne!(h.root.focused_widget(), Some(id), "hidden {what} took focus");
     }
-    let focus = h.app.note_ids.as_ref().unwrap().bar.focus;
+    let focus = h.app.note_ids.as_ref().unwrap().capsule.desktop_focus;
     assert!(hidden(&h, focus), "the focus-mode button should be stashed in the compact layout");
     h.root.focus_on(Some(focus));
     assert_ne!(h.root.focused_widget(), Some(focus), "hidden focus-mode button took focus");
@@ -205,7 +205,7 @@ fn hidden_compact_controls_are_stashed_and_refuse_focus() {
     assert!(!hidden(&h, list));
     h.root.focus_on(Some(list));
     assert_eq!(h.root.focused_widget(), Some(list));
-    let focus = h.app.note_ids.as_ref().unwrap().bar.focus;
+    let focus = h.app.note_ids.as_ref().unwrap().capsule.desktop_focus;
     assert!(!hidden(&h, focus));
     h.root.focus_on(Some(focus));
     assert_eq!(h.root.focused_widget(), Some(focus));

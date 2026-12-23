@@ -189,18 +189,16 @@ impl IconButton {
             self.icon.draw(painter, bounds.center() - Vec2::new(glyph / 2.0, glyph / 2.0), glyph, stroke, color);
             return;
         }
+        let active = self.pressed == Some(true);
         let idle = match self.pressed {
-            Some(true) => t.icon_secondary,
-            Some(false) => t.icon_muted,
+            Some(_) => t.icon_muted,
             None => t.icon_button_icon,
         };
         let (background, color) = if ctx.is_disabled() {
             (None, t.icon_disabled)
-        } else if self.press.down {
-            (Some(t.icon_button_bg_active), t.icon_button_icon_hover)
-        } else if self.pressed == Some(true) {
-            (Some(t.icon_button_bg_active), idle)
-        } else if ctx.is_hovered() {
+        } else if active {
+            (Some(t.bg_accent_subtle), t.icon_accent)
+        } else if self.press.down || ctx.is_hovered() {
             (Some(t.icon_button_bg_hover), t.icon_button_icon_hover)
         } else {
             (None, idle)

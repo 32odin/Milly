@@ -24,7 +24,7 @@ use crate::ui::scroll::ScrollArea;
 use crate::ui::style;
 use crate::ui::theme;
 use crate::ui::tokens::size;
-use crate::ui::widgets::{BAR_HEIGHT, Capsule, Caption, ControlSize, FloatingDock, IconButton, Rule, Slot, TextButton, Variant};
+use crate::ui::widgets::{BAR_HEIGHT, Capsule, Caption, FloatingDock, IconButton, Rule, Slot};
 
 pub struct NoteView<'a> {
     pub file_name: &'a str,
@@ -95,6 +95,7 @@ pub struct NoteCapsule {
     pub desktop_live: WidgetId,
     pub desktop_source: WidgetId,
     pub desktop_reading: WidgetId,
+    pub desktop_focus: WidgetId,
     pub bold: WidgetId,
     pub italic: WidgetId,
     pub link: WidgetId,
@@ -130,6 +131,14 @@ impl NoteCapsule {
         self.set_mode(root, mode);
     }
 
+    pub fn set_focus(&self, root: &mut RenderRoot, focus: bool) {
+        root.edit_widget(self.desktop_focus, |mut widget| {
+            if let Some(mut button) = widget.try_downcast::<IconButton>() {
+                IconButton::set_pressed(&mut button, focus);
+            }
+        });
+    }
+
     pub fn set_lift(&self, root: &mut RenderRoot, lift: f64) {
         self.dock.edit(root, |mut dock| FloatingDock::set_lift(&mut dock, lift));
     }
@@ -155,16 +164,8 @@ fn mode_buttons(mode: Mode, small: bool) -> (NewWidget<Flex>, WidgetId, WidgetId
     (row, ids.0, ids.1, ids.2)
 }
 
-fn note_capsule(mode: Mode, desktop: bool) -> (NewWidget<Slot>, NewWidget<Slot>, NoteCapsule) {
-    let (modes, live_id, source_id, reading_id) = mode_buttons(mode, false);
-    let (desktop_modes, desktop_live_id, desktop_source_id, desktop_reading_id) = mode_buttons(mode, true);
-
-    let bold = NewWidget::new(IconButton::new(icons::BOLD, t("settings.shortcuts.bold")));
-    let italic = NewWidget::new(IconButton::new(icons::ITALIC, t("settings.shortcuts.italic")));
-    let link = NewWidget::new(IconButton::new(icons::BRACKETS, t("editor.insertLink")));
-    let image = NewWidget::new(IconButton::new(icons::IMAGE, t("editor.uploadImage")));
-    let (bold_id, italic_id, link_id, image_id) = (bold.id(), italic.id(), link.id(), image.id());
-    let divider = NewWidget::new(
+fn capsule_divider() -> NewWidget<SizedBox> {
+    NewWidget::new(
         SizedBox::new(Rule::new(Axis::Vertical, || theme::current().capsule_divider))
             .height(Length::px(size::CAPSULE_DIVIDER_HEIGHT)),
     )
@@ -173,10 +174,21 @@ fn note_capsule(mode: Mode, desktop: bool) -> (NewWidget<Slot>, NewWidget<Slot>,
         right: Length::px(size::SPACE_4),
         top: Length::ZERO,
         bottom: Length::ZERO,
-    }));
+    }))
+}
+
+fn note_capsule(mode: Mode, desktop: bool, focus: bool) -> (NewWidget<Slot>, NewWidget<Slot>, NoteCapsule) {
+    let (modes, live_id, source_id, reading_id) = mode_buttons(mode, false);
+    let (desktop_modes, desktop_live_id, desktop_source_id, desktop_reading_id) = mode_buttons(mode, true);
+
+    let bold = NewWidget::new(IconButton::new(icons::BOLD, t("settings.shortcuts.bold")));
+    let italic = NewWidget::new(IconButton::new(icons::ITALIC, t("settings.shortcuts.italic")));
+    let link = NewWidget::new(IconButton::new(icons::BRACKETS, t("editor.insertLink")));
+    let image = NewWidget::new(IconButton::new(icons::IMAGE, t("editor.uploadImage")));
+    let (bold_id, italic_id, link_id, image_id) = (bold.id(), italic.id(), link.id(), image.id());
     let actions = Flex::row()
         .cross_axis_alignment(CrossAxisAlignment::Center)
-        .with_fixed(divider)
+        .with_fixed(capsule_divider())
         .with_fixed(bold)
         .with_fixed(italic)
         .with_fixed(link)
@@ -192,7 +204,18 @@ fn note_capsule(mode: Mode, desktop: bool) -> (NewWidget<Slot>, NewWidget<Slot>,
     let bottom = Slot::shown(dock, !desktop);
     let shown_handle = Handle::of(&bottom);
 
-    let desktop_capsule = NewWidget::new(Capsule::new().with(desktop_modes));
+    let focus_button = NewWidget::new(
+        IconButton::mode(icons::MAXIMIZE, t("editor.focusMode"), focus)
+            .keys(Command::FocusMode)
+            .small(),
+    );
+    let desktop_focus = focus_button.id();
+    let desktop_capsule = NewWidget::new(
+        Capsule::new()
+            .with(desktop_modes)
+            .with(capsule_divider())
+            .with(focus_button),
+    );
     #[cfg(test)]
     let desktop_bar = Handle::of(&desktop_capsule);
     let desktop_slot = Slot::shown(desktop_capsule, desktop);
@@ -213,6 +236,7 @@ fn note_capsule(mode: Mode, desktop: bool) -> (NewWidget<Slot>, NewWidget<Slot>,
         desktop_live: desktop_live_id,
         desktop_source: desktop_source_id,
         desktop_reading: desktop_reading_id,
+        desktop_focus,
         bold: bold_id,
         italic: italic_id,
         link: link_id,
@@ -230,9 +254,9 @@ pub struct HeroParts {
 }
 
 pub struct Bar {
-    pub focus: WidgetId,
-    pub focus_button: Handle<TextButton>,
-    pub focus_shown: Handle<Slot>,
+    pub focus: Option<WidgetId>,
+    pub focus_button: Option<Handle<IconButton>>,
+    pub focus_shown: Option<Handle<Slot>>,
     pub name: Handle<Caption>,
     pub name_shown: Handle<Slot>,
     progress: Option<Handle<Caption>>,
@@ -242,8 +266,12 @@ pub struct Bar {
 
 impl Bar {
     pub fn set_focus(&self, root: &mut RenderRoot, focus: bool, compact: bool) {
-        self.focus_button.edit(root, |mut b| TextButton::set_pressed(&mut b, focus));
-        self.focus_shown.edit(root, |mut v| Slot::set_shown(&mut v, !compact));
+        if let Some(button) = &self.focus_button {
+            button.edit(root, |mut b| IconButton::set_pressed(&mut b, focus));
+        }
+        if let Some(shown) = &self.focus_shown {
+            shown.edit(root, |mut v| Slot::set_shown(&mut v, !compact));
+        }
         self.name_shown.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact));
         if let Some(progress) = &self.progress_shown {
             progress.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact));
@@ -273,18 +301,32 @@ fn caption_slot(text: Option<&str>, shown: bool) -> (Option<Handle<Caption>>, Op
 
 #[allow(clippy::too_many_arguments)]
 pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, modes: Option<NewWidget<Slot>>, actions: &str, progress: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
-    let focus = NewWidget::new(TextButton::new(t("editor.focusMode"), Variant::Ghost).keys(Command::FocusMode).size(ControlSize::Xs).pressed(focus_mode));
-    let focus_id = focus.id();
-    let focus_button = Handle::of(&focus);
-    let focus = Slot::shown(focus, !compact);
-    let focus_shown = Handle::of(&focus);
+    let focus = if modes.is_none() {
+        let button = NewWidget::new(
+            IconButton::mode(icons::MAXIMIZE, t("editor.focusMode"), focus_mode).keys(Command::FocusMode),
+        );
+        let id = button.id();
+        let handle = Handle::of(&button);
+        let slot = Slot::shown(button, !compact);
+        let shown = Handle::of(&slot);
+        Some((id, handle, shown, slot))
+    } else {
+        None
+    };
+    let (focus_id, focus_button, focus_shown, focus) = match focus {
+        Some((id, button, shown, slot)) => (Some(id), Some(button), Some(shown), Some(slot)),
+        None => (None, None, None, None),
+    };
     let more = NewWidget::new(IconButton::new(icons::MORE_HORIZONTAL, actions.to_owned()));
     let more_id = more.id();
     let caption = NewWidget::new(Caption::new(name));
     let name = Handle::of(&caption);
     let caption = Slot::shown(caption, !focus_mode && !compact);
     let name_shown = Handle::of(&caption);
-    let mut right = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(focus);
+    let mut right = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
+    if let Some(focus) = focus {
+        right = right.with_fixed(focus);
+    }
     let shown = !focus_mode && !compact;
     let (progress_handle, progress_slot, progress_shown) = caption_slot(progress, shown);
     if let Some(slot) = progress_slot {
@@ -322,7 +364,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let parts = hero_parts(view.hero);
     let editor_width = Arc::new(AtomicU64::new(0));
     let desktop = !view.compact && !crate::ui::platform::Platform::CURRENT.is_mobile();
-    let (capsule, desktop_modes, capsule_ids) = note_capsule(mode, desktop);
+    let (capsule, desktop_modes, capsule_ids) = note_capsule(mode, desktop, view.focus_mode);
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("editor.back")).keys(Command::Back)).disabled(!view.can_back);
     let forward = NewWidget::new(IconButton::new(icons::ARROW_RIGHT, t("editor.forward")).keys(Command::Forward)).disabled(!view.can_forward);
     let (back_id, forward_id) = (back.id(), forward.id());

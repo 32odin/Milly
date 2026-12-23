@@ -195,7 +195,7 @@ impl App {
     }
 
     pub(super) fn owns_reader_widget(&self, id: WidgetId) -> bool {
-        self.reader.as_ref().is_some_and(|state| id == state.view.id() || state.ids.contains(id) || id == state.bar.focus || id == state.bar.more)
+        self.reader.as_ref().is_some_and(|state| id == state.view.id() || state.ids.contains(id) || state.bar.focus == Some(id) || id == state.bar.more)
     }
 
     pub(super) fn on_reader_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Outcome {
@@ -213,7 +213,7 @@ impl App {
                     state.moved(&cfi, fraction);
                 }
             }
-            None if pressed && id == state.bar.focus => self.toggle_focus_mode(root),
+            None if pressed && state.bar.focus == Some(id) => self.toggle_focus_mode(root),
             None if pressed && id == state.bar.more => {
                 let trigger = root.get_widget(id).map_or(masonry::kurbo::Rect::ZERO, |w| w.ctx().bounding_box());
                 self.open_reader_menu(root, trigger);

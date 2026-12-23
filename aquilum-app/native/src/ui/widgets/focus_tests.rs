@@ -114,6 +114,32 @@ fn disabled_buttons_ignore_pointer_keyboard_and_focus() {
 }
 
 #[test]
+fn mode_icon_buttons_mark_the_active_state_with_accent_colour() {
+    let _theme = crate::ui::theme::test_lock();
+    let render = |pressed: bool| {
+        let button = NewWidget::new(IconButton::mode(crate::ui::icons::SQUARE_PEN, "Mode", pressed));
+        let (mut root, _) = crate::test_dir::watched(button.erased(), 48, 48);
+        let (layers, _) = root.redraw();
+        let mut renderer = crate::render::Renderer::new(1);
+        renderer.render(&layers, 48, 48, 1.0, crate::ui::theme::background()).unwrap();
+        renderer.frame_pixels().to_vec()
+    };
+    let inactive = render(false);
+    let active = render(true);
+    let tinted = |pixels: &[u32]| {
+        pixels
+            .iter()
+            .filter(|&&pixel| {
+                let (r, b) = ((pixel >> 16) & 0xff, pixel & 0xff);
+                b > r + 8
+            })
+            .count()
+    };
+    assert!(tinted(&active) > tinted(&inactive) + 40, "active mode button is not accent-tinted: {} vs {}", tinted(&active), tinted(&inactive));
+    assert!(inactive.iter().zip(&active).filter(|(a, b)| a != b).count() > 100, "active and inactive mode buttons look identical");
+}
+
+#[test]
 fn all_chips_share_one_pill_height_and_primitive() {
     let _theme = crate::ui::theme::test_lock();
     let heights: Vec<f64> = [

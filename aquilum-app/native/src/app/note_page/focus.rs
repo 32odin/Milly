@@ -33,6 +33,7 @@ impl App {
                 shown.edit(root, |mut v| Slot::set_shown(&mut v, !focus));
             }
             ids.bar.set_focus(root, focus, self.compact());
+            ids.capsule.set_focus(root, focus);
         }
         if let Some(state) = &self.reader {
             state.bar.set_focus(root, focus, self.compact());

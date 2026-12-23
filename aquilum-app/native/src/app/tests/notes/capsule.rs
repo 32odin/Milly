@@ -52,16 +52,16 @@ fn desktop_note_shows_mode_capsule_top_right_and_resizing_moves_it_to_bottom() {
     h.open(note);
     h.settle();
     let (live, source, reading, bold, italic, link, image) = capsule_ids(&h);
-    let (desktop_live, desktop_source, desktop_reading) = {
+    let (desktop_live, desktop_source, desktop_reading, desktop_focus) = {
         let capsule = &h.app.note_ids.as_ref().unwrap().capsule;
-        (capsule.desktop_live, capsule.desktop_source, capsule.desktop_reading)
+        (capsule.desktop_live, capsule.desktop_source, capsule.desktop_reading, capsule.desktop_focus)
     };
     assert!(!h.app.note_ids.as_ref().unwrap().capsule.shown.get(&h.root).unwrap().inner().is_shown());
     assert!(h.app.note_ids.as_ref().unwrap().capsule.toolbar.get(&h.root).unwrap().inner().is_shown());
     let (bar, scroll) = (desktop_capsule_rect(&h), scroll_rect(&h));
     assert!(bar.y1 <= scroll.y0 + 0.5, "desktop mode capsule sits below the toolbar: {bar:?} vs {scroll:?}");
     assert!(bar.x1 <= scroll.x1 + 0.5 && bar.x0 >= scroll.x0, "desktop mode capsule escapes the top-right corner: {bar:?} in {scroll:?}");
-    for id in [desktop_live, desktop_source, desktop_reading] {
+    for id in [desktop_live, desktop_source, desktop_reading, desktop_focus] {
         assert!(!h.root.get_widget(id).unwrap().ctx().is_stashed(), "desktop capsule mode is hidden: {id:?}");
     }
     for id in [live, source, reading, bold, italic, link, image] {
@@ -76,13 +76,39 @@ fn desktop_note_shows_mode_capsule_top_right_and_resizing_moves_it_to_bottom() {
     for id in [bold, italic, link, image] {
         assert!(!h.root.get_widget(id).unwrap().ctx().is_stashed(), "compact capsule action is hidden: {id:?}");
     }
-    for id in [desktop_live, desktop_source, desktop_reading] {
+    for id in [desktop_live, desktop_source, desktop_reading, desktop_focus] {
         assert!(h.root.get_widget(id).unwrap().ctx().is_stashed(), "compact hides the desktop toolbar capsule: {id:?}");
     }
 
     super::super::adaptive::resize(&mut h, 1000.0);
     assert!(!h.app.note_ids.as_ref().unwrap().capsule.shown.get(&h.root).unwrap().inner().is_shown());
     assert!(h.app.note_ids.as_ref().unwrap().capsule.toolbar.get(&h.root).unwrap().inner().is_shown());
+}
+
+#[test]
+fn desktop_focus_mode_is_a_highlighted_icon_inside_the_capsule() {
+    let mut h = Harness::new();
+    h.open(h.write_note("note.md", "text"));
+    h.settle();
+    let focus = h.app.note_ids.as_ref().unwrap().capsule.desktop_focus;
+    let capsule = desktop_capsule_rect(&h);
+    let rect = h.root.get_widget(focus).unwrap().ctx().window_transform().transform_rect_bbox(h.root.get_widget(focus).unwrap().ctx().border_box());
+    assert!(rect.x0 >= capsule.x0 && rect.x1 <= capsule.x1 && rect.y0 >= capsule.y0 && rect.y1 <= capsule.y1, "focus control sits inside the capsule: {rect:?} in {capsule:?}");
+    let pressed = |h: &Harness| h.root.get_widget(focus).unwrap().downcast::<IconButton>().unwrap().inner().pressed();
+    assert_eq!(pressed(&h), Some(false));
+
+    h.act(focus, Pressed);
+    h.deliver();
+    h.settle();
+    assert!(h.app.interface.focus_mode());
+    assert_eq!(pressed(&h), Some(true), "active focus mode is highlighted");
+    assert!(!h.root.get_widget(focus).unwrap().ctx().is_stashed(), "focus mode keeps the capsule focus control visible");
+
+    h.act(focus, Pressed);
+    h.deliver();
+    h.settle();
+    assert!(!h.app.interface.focus_mode());
+    assert_eq!(pressed(&h), Some(false));
 }
 
 #[test]

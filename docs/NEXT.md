@@ -11,17 +11,24 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 ## Now
 
 - Desktop mode capsule (23.12.2026): the desktop note toolbar now shows a
-  compact top-right `Capsule` with Live/Source/Reading buttons (modes only,
-  small controls, no duplicated formatting shortcuts); the compact/touch note
-  page keeps its bottom-centered capsule with formatting actions. Mode rows
-  were removed from the note actions menu (keyboard shortcuts and `Ctrl+E`
-  still work), and `show_source_mode` was deleted with the menu branch. The
-  capsule switches between toolbar and bottom dock when crossing the compact
-  breakpoint. Tests: `app::tests::notes::capsule` 4 (desktop top-right,
-  compact bottom, resize), `app::tests::notes::source` 5,
-  `app::tests::notes::reading_view` 3, `app::tests::notes` 122, `ui::lint` 5,
-  `aquilum-health` duplicates 1; affected visual references refreshed;
-  `docs/DESIGN.md` and `docs/USER-FEEDBACK-2026-12-23.md` updated.
+  compact top-right `Capsule` with Live/Source/Reading buttons, a divider and
+  the Focus mode icon (modes and focus only, small controls, no text focus
+  label outside the capsule and no duplicated formatting shortcuts); the
+  compact/touch note page keeps its bottom-centered capsule with formatting
+  actions. Active mode and active Focus toggle use `bg_accent_subtle` with
+  `icon_accent` so the current mode is unmistakable; the reader toolbar Focus
+  toggle is an icon as well. Mode rows were removed from the note actions menu
+  (keyboard shortcuts and `Ctrl+E` still work), and `show_source_mode` was
+  deleted with the menu branch. The capsule switches between toolbar and bottom
+  dock when crossing the compact breakpoint. Tests:
+  `app::tests::notes::capsule` 5 (desktop top-right/focus icon, compact
+  bottom, resize), `app::tests::focus_mode` 5,
+  `ui::widgets::focus_tests::mode_icon_buttons_mark_the_active_state_with_accent_colour`,
+  `app::tests::notes::source` 5, `app::tests::notes::reading_view` 3,
+  `app::tests::notes` 123, `app::tests::adaptive` 12,
+  `app::tests::reader` 28, `ui::lint` 5, `aquilum-health` duplicates 1;
+  affected visual references refreshed; `docs/DESIGN.md` and
+  `docs/USER-FEEDBACK-2026-12-23.md` updated.
 - Block-list YAML preservation (23.12.2026): adding or removing items in a
   frontmatter block list keeps the indented `key:\n  - item` style instead of
   normalizing it to an inline array, and emptying the list writes `[]`. The

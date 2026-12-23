@@ -82,7 +82,7 @@ fn focus_mode_sits_out_a_narrow_screen_and_comes_back() {
     h.settle();
     h.app.toggle_focus_mode(&mut h.root);
     h.settle();
-    let button_hidden = |h: &Harness| h.root.get_widget(h.app.note_ids.as_ref().unwrap().bar.focus).unwrap().ctx().is_stashed();
+    let button_hidden = |h: &Harness| h.root.get_widget(h.app.note_ids.as_ref().unwrap().capsule.desktop_focus).unwrap().ctx().is_stashed();
     assert!(h.app.interface.focus_mode() && !button_hidden(&h));
 
     resize(&mut h, 360.0);

@@ -13,7 +13,6 @@ use masonry::widgets::Flex;
 use super::{Joined, Look, Variant, paint_button};
 use crate::ui::icons::Icon;
 use crate::ui::tokens::number;
-use crate::ui::keymap::Command;
 use crate::ui::widgets::{ControlSize, Press, Pressed, Tip};
 use crate::ui::text;
 
@@ -34,11 +33,6 @@ pub struct TextButton {
 impl TextButton {
     pub fn new(label: impl Into<String>, variant: Variant) -> Self {
         TextButton { label: label.into(), variant, pressed: false, checkable: false, icons: [None, None], line: text::Line::default(), press: Press::default(), tip: Tip::new(false), size: ControlSize::S.fit(), joined: None, icon_only: false }
-    }
-
-    pub fn keys(mut self, command: Command) -> Self {
-        self.tip.keys(command);
-        self
     }
 
     pub fn size(mut self, size: ControlSize) -> Self {

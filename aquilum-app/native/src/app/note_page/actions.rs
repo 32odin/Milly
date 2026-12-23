@@ -138,10 +138,6 @@ impl App {
             if id == ids.forward {
                 return Some(self.navigate(root, 1));
             }
-            if id == ids.bar.focus {
-                self.toggle_focus_mode(root);
-                return Some(Outcome::default());
-            }
             if id == ids.search {
                 self.open_find(root);
                 return Some(Outcome::default());
@@ -152,6 +148,10 @@ impl App {
                 return Some(Outcome::default());
             }
             let capsule = &ids.capsule;
+            if id == capsule.desktop_focus {
+                self.toggle_focus_mode(root);
+                return Some(Outcome::default());
+            }
             if id == capsule.live || id == capsule.desktop_live {
                 self.set_editor_mode(root, Mode::Live);
                 return Some(Outcome::default());
