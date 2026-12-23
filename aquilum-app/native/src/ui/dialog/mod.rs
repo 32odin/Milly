@@ -1,3 +1,4 @@
+mod caption;
 mod confirm;
 mod diff;
 mod info;
@@ -5,17 +6,19 @@ mod modal;
 mod widget;
 
 use masonry::accesskit::Role;
-use masonry::core::{ErasedAction, NewWidget, Widget, WidgetId, WidgetPod};
+use masonry::core::{ErasedAction, NewWidget, PropertySet, Widget, WidgetId, WidgetPod};
 use masonry::imaging::Painter;
 use masonry::kurbo::{Rect, RoundedRect, Size, Stroke};
 use masonry::layout::Length;
-use masonry::properties::types::CrossAxisAlignment;
+use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
+use masonry::properties::{Gap, Padding};
 use masonry::widgets::Flex;
 
 use super::text;
 use super::tokens::{Theme, number, size};
-use super::widgets::{Intro, Rule, spaced};
+use super::widgets::{Intro, Rule, TextButton, spaced};
 
+pub use caption::{CaptionDialog, CaptionIds};
 pub use confirm::{ConfirmDialog, DialogIds};
 pub use diff::{
     dialog as mcp_diff_dialog, description as mcp_confirmation_description, McpReview,
@@ -137,6 +140,21 @@ pub fn card(head: NewWidget<impl Widget + ?Sized>, body: NewWidget<impl Widget +
 
 pub fn close(root: &mut masonry::app::RenderRoot, layer: WidgetId) {
     root.edit_widget(layer, |mut widget| Modal::close(&mut widget.downcast()));
+}
+
+/// Shared right-aligned Cancel/Confirm footer for compact dialogs.
+pub(super) fn action_footer(cancel: NewWidget<TextButton>, confirm: NewWidget<TextButton>) -> NewWidget<Flex> {
+    NewWidget::new(
+        Flex::row()
+            .main_axis_alignment(MainAxisAlignment::End)
+            .with_fixed(cancel)
+            .with_fixed(confirm),
+    )
+    .with_props(
+        PropertySet::new()
+            .with(Gap::new(Length::px(size::DIALOG_GAP)))
+            .with(Padding::all(Length::px(size::DIALOG_PADDING))),
+    )
 }
 
 #[cfg(test)]

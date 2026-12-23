@@ -14,6 +14,7 @@ pub use view::MediaView;
 use crate::ui::tokens::size;
 
 const BUTTON: f64 = size::SIZE_24;
+pub(super) const CAPTION_GAP: f64 = size::SPACE_6;
 const BAR_PAD: f64 = size::SPACE_3;
 const BAR_GAP: f64 = size::SPACE_4;
 const SEPARATOR: f64 = size::BORDER_1;

@@ -25,7 +25,26 @@ recognised by their shape, so the remaining text becomes the caption.
 ```
 
 The image path stays first; the same size/alignment/crop tokens are recognised;
-the remaining label is the caption.
+the remaining label is the caption. Spaces around the label are trimmed, so
+`![[aaa.png| подпись под картинкой]]` and `![[aaa.png|300|left| подпись]]` work
+as well; the canonical writer emits the compact form without the leading space.
+
+## Editor controls
+
+Right-click an image block to open its context menu: **Add caption** (or
+**Edit caption** when one exists) opens a small dialog with the current caption,
+and **Remove caption** clears it. Save with the button or Enter, cancel with Esc
+or the backdrop. Changing a caption is one undoable edit and leaves the image
+embedded (the source line is not revealed). The menu actions apply to images,
+not videos.
+
+In live preview and reading view a caption is drawn **under the image frame**:
+centered on the image width (wrapping there), in the editor font at 86% size
+(minimum 10px), muted and italic. The automatic "Рис. N." / "Figure N." number
+prefix is kept. Image alignment (`left`/`center`/`right` tokens or the image
+toolbar) moves the image and its centered caption together, so the caption
+stays centered under the picture in every alignment. The same layout is used
+by PDF export; DOCX and HTML keep their own caption markup.
 
 ## HTML images
 

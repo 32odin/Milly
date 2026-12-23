@@ -482,6 +482,7 @@ impl App {
                 }
                 None => self.popup = Some(Popup::PluginView { layer }),
             },
+            Some(Popup::Caption(state)) => return self.on_caption_action(root, state, id, action),
             Some(Popup::HighlightPicker { layer, editor }) => match action.downcast_ref::<crate::ui::settings::controls::Picked>() {
                 Some(crate::ui::settings::controls::Picked::Color(hex)) => {
                     preview_highlight_color(root, editor, hex, false);

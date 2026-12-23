@@ -26,6 +26,7 @@ fn modal_layer(popup: &Popup) -> Option<WidgetId> {
                 .map_or(ids.layer, |(confirm, _)| confirm.layer),
         ),
         Popup::Workspaces(state) => state.modal_layer(),
+        Popup::Caption(state) => Some(state.layer()),
         Popup::Search(state) => Some(state.layer),
         Popup::Files(state) => Some(state.layer),
         Popup::Replace(state) => Some(state.layer),

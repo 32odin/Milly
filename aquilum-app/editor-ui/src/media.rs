@@ -115,6 +115,10 @@ mod tests {
         let e = parse("![[a.png|300|left|Подпись]]");
         assert_eq!(e.caption.as_deref(), Some("Подпись"));
         assert_eq!(format(&e), "![[a.png|300|left|Подпись]]");
+
+        let e = parse("![[aaa.png| подпись под картинкой]]");
+        assert_eq!((e.src.as_str(), e.caption.as_deref()), ("aaa.png", Some("подпись под картинкой")));
+        assert_eq!(format(&e), "![[aaa.png|подпись под картинкой]]");
     }
 
     #[test]

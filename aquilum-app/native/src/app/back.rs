@@ -33,6 +33,7 @@ impl Popup {
             Popup::Viewer { layer } => (*layer, Box::new(ViewerClosed)),
             Popup::PluginView { layer } => (*layer, Box::new(crate::ui::plugin_view::PluginViewAction::Closed)),
             Popup::HighlightPicker { layer, .. } => (*layer, Box::new(crate::ui::settings::controls::Picked::Closed(String::new()))),
+            Popup::Caption(state) => state.cancel(),
         }
     }
 }

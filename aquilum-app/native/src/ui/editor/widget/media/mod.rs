@@ -127,6 +127,34 @@ impl TextEditor {
         MediaOverlay { hovered: hover.is_some() || crop.is_some() || selected, selected, hover, crop, video, fade, session }
     }
 
+    /// The selected image block and its current caption (empty when none).
+    pub fn selected_image_caption(&self) -> Option<(usize, String)> {
+        let start = self.media.selected?;
+        let view = self.media_view(start)?;
+        (!view.video).then(|| (start, view.line.caption.clone().unwrap_or_default()))
+    }
+
+    /// Set or clear the caption of an image block as one undoable edit.
+    pub fn set_media_caption(this: &mut WidgetMut<'_, Self>, start: usize, caption: &str) -> bool {
+        let Some((mut line, video)) = this.widget.media_view(start).map(|view| (view.line.clone(), view.video)) else {
+            return false;
+        };
+        if video {
+            return false;
+        }
+        let caption = caption.trim();
+        let next = (!caption.is_empty()).then(|| caption.to_owned());
+        if line.caption == next {
+            return false;
+        }
+        line.caption = next;
+        this.widget.rewrite(start, &line);
+        this.widget.doc.source = None;
+        this.widget.follow_caret = true;
+        Self::edited(this);
+        true
+    }
+
     pub(super) fn media_source(&self, start: usize) -> std::ops::Range<usize> {
         let p = self.doc.paragraph(self.doc.at_offset(start));
         p.start + p.frame.lead..p.end()

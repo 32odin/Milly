@@ -19,7 +19,7 @@ fn the_edit_menu_copies_an_image_line_and_table_cells() {
     assert!(h.wait_for(|h| h.app.embeds.as_ref().unwrap().cached_media() == 2), "картинка не загрузилась");
     let (picture, width) = block_at(&h, text.find("![").unwrap());
     press(&mut h, picture + Vec2::new(width / 2.0, 40.0), PointerButton::Secondary, 1);
-    assert_eq!(menu(&h).map(|(_, commands)| commands), Some(vec![Cut, Copy, Paste, SelectAll]), "правый щелчок по картинке не выбрал её");
+    assert_eq!(menu(&h).map(|(_, commands)| commands), Some(vec![Cut, Copy, Paste, SelectAll, Caption]), "правый щелчок по картинке не выбрал её");
     choose(&mut h, 1);
     assert_eq!(h.copied.as_deref(), Some("![](pic.png)"));
 
@@ -37,4 +37,52 @@ fn the_edit_menu_copies_an_image_line_and_table_cells() {
     h.drag_with((apple.x, apple.y), (apple.x + 150.0, apple.y), TOUCH);
     choose(&mut h, 1);
     assert_eq!(h.copied.as_deref(), Some("яблоко\tгруша"));
+}
+
+#[test]
+fn image_context_menu_adds_edits_and_removes_a_centered_caption() {
+    let mut h = Harness::new();
+    image::RgbaImage::from_pixel(120, 80, image::Rgba([200, 60, 60, 255])).save(h.vault.path().join("pic.png")).unwrap();
+    h.open(h.write_note("caption.md", "![[pic.png]]"));
+    h.focus_editor();
+    assert!(h.wait_for(|h| h.app.embeds.as_ref().unwrap().cached_media() >= 1), "image did not load");
+    let (picture, width) = block_at(&h, 0);
+    let point = picture + Vec2::new(width / 2.0, 40.0);
+
+    press(&mut h, point, PointerButton::Secondary, 1);
+    assert_eq!(menu(&h).map(|(_, commands)| commands), Some(vec![Cut, Copy, Paste, SelectAll, Caption]));
+    choose(&mut h, 4);
+    h.deliver();
+    assert!(matches!(h.app.popup, Some(Popup::Caption(_))), "caption dialog is open");
+    assert!(h.root.focused_widget().is_some(), "caption field has focus");
+    h.type_text("Подпись под картинкой");
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.deliver();
+    assert_eq!(h.body_text(), "![[pic.png|Подпись под картинкой]]");
+    assert!(h.app.popup.is_none(), "saving closes the caption dialog");
+
+    press(&mut h, point, PointerButton::Secondary, 1);
+    assert_eq!(menu(&h).map(|(_, commands)| commands), Some(vec![Cut, Copy, Paste, SelectAll, Caption, RemoveCaption]));
+    choose(&mut h, 4);
+    h.deliver();
+    assert!(matches!(h.app.popup, Some(Popup::Caption(_))));
+    h.type_text("Новая");
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.deliver();
+    assert_eq!(h.body_text(), "![[pic.png|Новая]]");
+
+    press(&mut h, point, PointerButton::Secondary, 1);
+    choose(&mut h, 5);
+    h.deliver();
+    assert_eq!(h.body_text(), "![[pic.png]]");
+    assert!(h.app.popup.is_none());
+
+    press(&mut h, point, PointerButton::Secondary, 1);
+    choose(&mut h, 4);
+    h.deliver();
+    h.type_text("не сохранять");
+    h.escape();
+    h.deliver();
+    assert_eq!(h.body_text(), "![[pic.png]]", "Esc cancels the caption dialog");
+    assert!(h.app.popup.is_none());
 }

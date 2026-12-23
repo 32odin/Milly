@@ -6,7 +6,7 @@ use masonry::parley::{Alignment, Layout};
 use masonry::peniko::ImageBrush;
 
 use super::super::metrics::{IMAGE_PAD_X, IMAGE_PAD_Y};
-use super::{BAR_GAP, BAR_PAD, BUTTON, EmbedLine, FULL, INSET, MIN_HEIGHT, MIN_WIDTH, MediaHit, SEPARATOR, VIDEO_MIN_HEIGHT};
+use super::{BAR_GAP, BAR_PAD, BUTTON, CAPTION_GAP, EmbedLine, FULL, INSET, MIN_HEIGHT, MIN_WIDTH, MediaHit, SEPARATOR, VIDEO_MIN_HEIGHT};
 use crate::ui::editor::resolve::{Fetch, Media};
 
 pub struct MediaView {
@@ -50,8 +50,13 @@ impl MediaView {
                 _ => (room - w) / 2.0,
             };
         let frame = Rect::new(x, IMAGE_PAD_Y, x + w, IMAGE_PAD_Y + h);
-        let caption_height = caption.as_ref().map_or(0.0, |layout| layout.height() as f64 + 6.0);
+        let caption_height = caption.as_ref().map_or(0.0, |layout| layout.height() as f64 + CAPTION_GAP);
         MediaView { height: h + IMAGE_PAD_Y * 2.0 + caption_height, line, image, video, path, frame, room, caption, uncropped }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn caption_layout(&self) -> Option<&Layout<BrushIndex>> {
+        self.caption.as_ref()
     }
 
     pub fn crop(&self) -> [f64; 4] {

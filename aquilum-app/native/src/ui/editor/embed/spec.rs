@@ -15,7 +15,9 @@ pub struct Spec<'a> {
     pub font: Font,
     pub brush: BrushIndex,
     pub bold: bool,
+    pub italic: bool,
     pub weight: Option<f32>,
+    pub size: Option<f32>,
     pub links: &'a [Range<usize>],
     pub underline: bool,
     pub wrap: Option<f64>,
@@ -24,6 +26,6 @@ pub struct Spec<'a> {
 
 impl<'a> Spec<'a> {
     pub fn plain(text: &'a str, font: Font, brush: BrushIndex) -> Self {
-        Spec { text, font, brush, bold: false, weight: None, links: &[], underline: false, wrap: None, align: Alignment::Start }
+        Spec { text, font, brush, bold: false, italic: false, weight: None, size: None, links: &[], underline: false, wrap: None, align: Alignment::Start }
     }
 }

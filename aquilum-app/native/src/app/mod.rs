@@ -1,6 +1,7 @@
 mod actions;
 mod back;
 mod caches;
+mod caption;
 
 pub(crate) use caches::Moment;
 mod commands;
@@ -98,6 +99,7 @@ pub(in crate::app) enum Popup {
     Viewer { layer: WidgetId },
     PluginView { layer: WidgetId },
     HighlightPicker { layer: WidgetId, editor: WidgetId },
+    Caption(caption::CaptionState),
     Search(search::SearchState),
     Files(files::FilesState),
     Replace(replace::ReplaceState),

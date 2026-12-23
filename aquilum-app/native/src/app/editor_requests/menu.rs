@@ -21,6 +21,8 @@ pub enum EditorCommand {
     UploadImage,
     InsertTable,
     InsertFrontmatter,
+    Caption,
+    RemoveCaption,
 }
 
 const SELECTED: &[EditorCommand] = &[EditorCommand::Cut, EditorCommand::Copy, EditorCommand::Paste, EditorCommand::SelectAll];
@@ -33,6 +35,21 @@ const CARET: &[EditorCommand] = &[
 ];
 const MEDIA: &[EditorCommand] = &[EditorCommand::Paste, EditorCommand::SelectAll, EditorCommand::UploadImage];
 const PLAIN: &[EditorCommand] = &[EditorCommand::Paste, EditorCommand::SelectAll];
+const IMAGE: &[EditorCommand] = &[
+    EditorCommand::Cut,
+    EditorCommand::Copy,
+    EditorCommand::Paste,
+    EditorCommand::SelectAll,
+    EditorCommand::Caption,
+];
+const IMAGE_CAPTION: &[EditorCommand] = &[
+    EditorCommand::Cut,
+    EditorCommand::Copy,
+    EditorCommand::Paste,
+    EditorCommand::SelectAll,
+    EditorCommand::Caption,
+    EditorCommand::RemoveCaption,
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FormatCommand {
@@ -53,6 +70,8 @@ impl EditorCommand {
             EditorCommand::UploadImage => (t("editor.uploadImage"), icons::UPLOAD),
             EditorCommand::InsertTable => (t("editor.insertTable"), icons::TABLE),
             EditorCommand::InsertFrontmatter => (t("editor.insertFrontmatter"), icons::TAG),
+            EditorCommand::Caption => (t("editor.addCaption"), icons::TYPE),
+            EditorCommand::RemoveCaption => (t("editor.removeCaption"), icons::X),
         }
     }
 
@@ -182,11 +201,16 @@ impl App {
             self.remove_editor_menu(root);
             return;
         };
-        let commands = match (menu.selected, menu.inserts, menu.media) {
-            (true, ..) => SELECTED,
-            (false, true, _) => CARET,
-            (false, false, true) => MEDIA,
-            (false, false, false) => PLAIN,
+        let has_caption = menu.image == Some(true);
+        let commands: &'static [EditorCommand] = match menu.image {
+            Some(true) => IMAGE_CAPTION,
+            Some(false) => IMAGE,
+            None => match (menu.selected, menu.inserts, menu.media) {
+                (true, ..) => SELECTED,
+                (false, true, _) => CARET,
+                (false, false, true) => MEDIA,
+                (false, false, false) => PLAIN,
+            },
         };
         let shortcuts_visible = self.shortcut_hints_visible();
         let spell_suggestions = menu.spell.map_or_else(Vec::new, |range| {
@@ -208,7 +232,17 @@ impl App {
         };
         self.remove_editor_menu(root);
         let has_frontmatter = self.has_frontmatter();
-        let labels: Vec<(String, icons::Icon)> = commands.iter().map(|command| command.entry()).collect();
+        let labels: Vec<(String, icons::Icon)> = commands
+            .iter()
+            .map(|&command| match command {
+                EditorCommand::Caption => (
+                    t(if has_caption { "editor.editCaption" } else { "editor.addCaption" }),
+                    icons::TYPE,
+                ),
+                EditorCommand::RemoveCaption => (t("editor.removeCaption"), icons::X),
+                _ => command.entry(),
+            })
+            .collect();
         let shortcuts: Vec<Option<String>> = if shortcuts_visible {
             commands.iter().map(|command| command.shortcut()).collect()
         } else {
@@ -227,7 +261,7 @@ impl App {
         {
             let entry = Entry::new(label)
                 .icon(*icon)
-                .divided(spell_count > 0 && index == 0)
+                .divided((spell_count > 0 && index == 0) || (command == EditorCommand::Caption && index > 0))
                 .disabled(command == EditorCommand::InsertFrontmatter && has_frontmatter);
             let entry = match shortcut.as_deref() {
                 Some(shortcut) => entry.shortcut(shortcut),
@@ -409,6 +443,30 @@ impl App {
                     let mut text = self.text.clone();
                     text.insert(0, frontmatter::template(&[(frontmatter::TAGS, "[]")]));
                     self.commit_text(root, text);
+                }
+            }
+            EditorCommand::Caption => {
+                let info = root
+                    .get_widget(editor)
+                    .and_then(|widget| widget.downcast::<TextEditor>())
+                    .and_then(|editor| editor.inner().selected_image_caption());
+                if let Some((start, caption)) = info {
+                    self.open_caption_dialog(root, editor, start, &caption);
+                }
+            }
+            EditorCommand::RemoveCaption => {
+                let start = root
+                    .get_widget(editor)
+                    .and_then(|widget| widget.downcast::<TextEditor>())
+                    .and_then(|editor| editor.inner().selected_image_caption())
+                    .map(|(start, _)| start);
+                if let Some(start) = start {
+                    root.focus_on(Some(editor));
+                    root.edit_widget(editor, |mut widget| {
+                        if let Some(mut editor) = widget.try_downcast::<TextEditor>() {
+                            TextEditor::set_media_caption(&mut editor, start, "");
+                        }
+                    });
                 }
             }
         }

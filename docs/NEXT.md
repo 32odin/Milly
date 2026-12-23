@@ -10,6 +10,21 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Image captions from the context menu (23.12.2026): right-clicking an image
+  block adds **Add caption** / **Edit caption** (opens `CaptionDialog` with the
+  current caption and hint) and **Remove caption** when a caption exists;
+  missing-image/video menus are unchanged. Saving rewrites the image line as
+  `![[file.png|caption]]` (or the Markdown equivalent) as one undoable
+  `TextEditor::set_media_caption` edit and keeps the source hidden; Esc cancels.
+  The caption layout now uses the editor font at 86% size (min 10px), italic,
+  muted, centered under the image frame and wrapped to its width; image
+  alignment moves image and caption together. Tests:
+  `ui::editor::tests::images` 12 (caption rewrite/metrics/remove),
+  `app::tests::notes::menu_embeds` 2 (add/edit/remove/Esc flow),
+  `ui::dialog` 7 (dialog button mapping), `milly-editor-ui` 6 (spaced wiki
+  caption parse), `ui::editor::tests` 151, `ui::lint` 5,
+  `aquilum-health` duplicates 1; docs `IMAGES.md`, `DESIGN.md`, `COOKBOOK.md`
+  updated; i18n keys added (en/ru).
 - Page embeds `![[note]]` (23.12.2026): a whole-line wiki embed now classifies
   as an embed block (`milly_content::is_page_embed`) and renders through the
   media resolver as a framed `embed::page` drawing: clickable accent title

@@ -266,7 +266,13 @@ widgets.
   own block and leaves the caret on a fresh paragraph below it, so continued
   typing starts under the picture instead of extending the hidden image source
   line; inline list, quote and table-cell insertion keeps the caret after the
-  inserted media. A whole-line `![[note]]` embed renders as a framed page card
+  inserted media. Right-clicking an image offers **Add/Edit caption** and
+  **Remove caption**; caption text is edited in a small modal input dialog
+  (Enter/Save applies one undoable line rewrite, Esc cancels, source stays
+  hidden). In live preview and reading view captions render under the image
+  frame, centered on the image width, wrapped there, in muted italic editor text
+  at 86% size (minimum 10px), keeping the localized figure number; image
+  alignment moves image and caption together. A whole-line `![[note]]` embed renders as a framed page card
   with a clickable accent title and a short plain-text excerpt (frontmatter
   excluded, cached and invalidated when the referenced note changes); a target
   that is not a note or does not resolve stays visible as its source text.

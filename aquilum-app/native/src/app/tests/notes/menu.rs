@@ -34,7 +34,13 @@ pub(super) fn choose(h: &mut Harness, item: usize) {
     while list.children().len() == 1 {
         list = list.children()[0];
     }
-    let at = list.children()[item].ctx().bounding_box().center();
+    let row = list
+        .children()
+        .into_iter()
+        .filter(|child| child.downcast::<crate::ui::widgets::Rule>().is_none())
+        .nth(item)
+        .expect("menu row");
+    let at = row.ctx().bounding_box().center();
     press(h, at, PointerButton::Primary, 1);
 }
 

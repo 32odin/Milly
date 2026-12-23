@@ -73,6 +73,11 @@
     "findCommand": "Find a command",
     "uploadImage": "Upload image",
     "insertLink": "Insert link",
+    "addCaption": "Add caption",
+    "editCaption": "Edit caption",
+    "removeCaption": "Remove caption",
+    "captionTitle": "Image caption",
+    "captionHint": "Shown under the image, centered and italic.",
     "table": {
       "menuAria": "Table actions",
       "copy": "Copy table",
@@ -371,6 +376,7 @@
     "copy": "Copy",
     "paste": "Paste",
     "selectAll": "Select all",
+    "save": "Save",
     "reset": "Reset"
   },
   "settings": {

@@ -107,6 +107,8 @@ pub struct ContextMenu {
     pub inserts: bool,
     pub media: bool,
     pub formatting: bool,
+    /// Selected image block: `Some(has_caption)` for images, `None` otherwise.
+    pub image: Option<bool>,
     /// Misspelled word under the pointer, as absolute byte offsets.
     pub spell: Option<(usize, usize)>,
 }

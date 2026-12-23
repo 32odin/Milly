@@ -1,11 +1,11 @@
 use masonry::accesskit::Role;
 use masonry::core::{ErasedAction, NewWidget, PropertySet, WidgetId};
 use masonry::layout::Length;
-use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
-use masonry::properties::{Gap, Padding};
+use masonry::properties::types::CrossAxisAlignment;
+use masonry::properties::Padding;
 use masonry::widgets::Flex;
 
-use super::{CardSize, DialogAnswer, Modal, card, header};
+use super::{CardSize, DialogAnswer, Modal, action_footer, card, header};
 use crate::ui::text::TextRole;
 use crate::ui::tokens::size;
 use crate::ui::widgets::{Label, Pressed, TextButton, Variant};
@@ -32,14 +32,7 @@ impl ConfirmDialog {
         let cancel = NewWidget::new(TextButton::new(cancel_label, Variant::Ghost));
         let confirm = NewWidget::new(TextButton::new(confirm_label, variant));
         let (cancel_id, confirm_id) = (cancel.id(), confirm.id());
-        let footer = NewWidget::new(
-            Flex::row().main_axis_alignment(MainAxisAlignment::End).with_fixed(cancel).with_fixed(confirm),
-        )
-        .with_props(
-            PropertySet::new()
-                .with(Gap::new(Length::px(size::DIALOG_GAP)))
-                .with(Padding::all(Length::px(size::DIALOG_PADDING))),
-        );
+        let footer = action_footer(cancel, confirm);
         // A destructive dialog must never be confirmed by a stray Enter on the
         // modal layer: only an explicitly focused confirm button can do that.
         let enter_confirms = variant != Variant::Danger;

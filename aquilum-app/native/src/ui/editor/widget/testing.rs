@@ -27,6 +27,18 @@ impl TextEditor {
         self.doc.source.is_some()
     }
 
+    /// (caption layout width, image frame width, caption height) for the first
+    /// captioned media block.
+    pub fn first_caption_metrics(&self) -> Option<(f32, f64, f32)> {
+        (0..self.doc.line_count()).find_map(|i| {
+            let Some(crate::ui::editor::embed::View::Media(view)) = self.doc.paragraph(i).embed.map(|embed| &embed.view) else {
+                return None;
+            };
+            let caption = view.caption_layout()?;
+            Some((caption.width(), view.frame.width(), caption.height()))
+        })
+    }
+
     pub fn image_selected(&self) -> bool {
         self.media.selected.is_some()
     }

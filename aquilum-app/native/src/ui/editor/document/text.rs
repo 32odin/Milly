@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 
 use masonry::core::{BrushIndex, StyleSet};
-use masonry::parley::{Alignment, AlignmentOptions, FontContext, FontWeight, IndentOptions, Layout, LayoutContext, OverflowWrap, StyleProperty};
+use masonry::parley::{Alignment, AlignmentOptions, FontContext, FontStyle, FontWeight, IndentOptions, Layout, LayoutContext, OverflowWrap, StyleProperty};
 
 use super::super::embed::{Font, Spec};
 use super::super::markdown::{self, Block, Decor, Fonts, Frame};
@@ -44,12 +44,18 @@ pub fn spec_layout(fcx: &mut FontContext, lcx: &mut LayoutContext<BrushIndex>, s
             builder.push_default(StyleProperty::FontSize(f32::from(px)));
         }
     }
+    if let Some(size) = spec.size {
+        builder.push_default(StyleProperty::FontSize(size));
+    }
     builder.push_default(StyleProperty::Brush(spec.brush.clone()));
     builder.push_default(StyleProperty::OverflowWrap(OverflowWrap::Anywhere));
     if spec.bold {
         builder.push_default(StyleProperty::FontWeight(FontWeight::BOLD));
     } else if let Some(weight) = spec.weight {
         builder.push_default(StyleProperty::FontWeight(FontWeight::new(weight)));
+    }
+    if spec.italic {
+        builder.push_default(StyleProperty::FontStyle(FontStyle::Italic));
     }
     for link in spec.links {
         markdown::push(&mut builder, StyleProperty::Brush(markdown::LINK), link.clone());

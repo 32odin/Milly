@@ -24,8 +24,12 @@ impl TextEditor {
         let media = self.allows_media();
         let inserts = media && !self.table_active() && self.relay.is_none();
         let formatting = self.can_format();
+        let image = self.media.selected.and_then(|start| {
+            let view = self.media_view(start)?;
+            (!view.video).then(|| view.line.caption.is_some())
+        });
         let spell = self.spell_range_at(at);
-        let menu = ContextMenu { around: transform.transform_rect_bbox(local), selected: bounds.is_some(), inserts, media, formatting, spell };
+        let menu = ContextMenu { around: transform.transform_rect_bbox(local), selected: bounds.is_some(), inserts, media, formatting, image, spell };
         self.menu = Menu::Shown(Some(local), menu, None);
         submit(TextAction::Menu(Some(menu)));
     }

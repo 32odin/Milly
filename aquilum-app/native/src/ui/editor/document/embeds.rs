@@ -151,16 +151,6 @@ impl Document {
                 if let Some((_, width)) = self.resized.filter(|(at, _)| *at == start) {
                     line.params.resize(width);
                 }
-                let caption = line.caption.as_ref().map(|text| {
-                    let number = self.figure_number(first);
-                    let label = crate::i18n::t_with(
-                        "editor.figureCaption",
-                        &[("number", &number.to_string()), ("caption", text)],
-                    );
-                    let mut spec = Spec::plain(&label, Font::Ui(12), markdown::MUTED);
-                    spec.wrap = Some(available);
-                    text::spec_layout(fcx, lcx, styles, fonts, &spec)
-                });
                 let (fetched, stamp) = resolver.media(&line.src, line.wiki);
                 if matches!(fetched, Fetch::Missing(_)) {
                     if line.wiki && let Some(page) = resolver.page(&line.src) {
@@ -170,6 +160,25 @@ impl Document {
                         return None;
                     }
                 } else {
+                    let caption = line.caption.as_ref().map(|text| {
+                        let number = self.figure_number(first);
+                        let label = crate::i18n::t_with(
+                            "editor.figureCaption",
+                            &[("number", &number.to_string()), ("caption", text)],
+                        );
+                        let probe = MediaView::new(&fetched, line.clone(), None, available, self.uncropped == Some(start));
+                        let width = if probe.frame.width() > 1.0 {
+                            probe.frame.width()
+                        } else {
+                            (available - 2.0 * crate::ui::tokens::size::SPACE_4).max(1.0)
+                        };
+                        let mut spec = Spec::plain(&label, Font::Editor, markdown::MUTED);
+                        spec.wrap = Some(width.max(1.0));
+                        spec.align = Alignment::Center;
+                        spec.italic = true;
+                        spec.size = Some((fonts.size * 0.86).round().max(10.0));
+                        text::spec_layout(fcx, lcx, styles, fonts, &spec)
+                    });
                     (Fetched::Media(line, fetched, caption), stamp)
                 }
             }

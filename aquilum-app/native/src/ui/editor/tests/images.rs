@@ -73,6 +73,43 @@ fn an_image_is_inserted_at_the_caret_in_a_list_a_quote_and_a_table_cell() {
 }
 
 #[test]
+fn image_caption_edit_rewrites_the_line_and_wraps_under_the_picture() {
+    let mut root = focused(editor_with_images("![[a.png]]"), 600, 400);
+    let id = editor_id(&root);
+    assert!(root.edit_widget(id, |mut w| TextEditor::set_media_caption(&mut w.downcast(), 0, "Подпись под картинкой")));
+    let _ = root.redraw();
+    assert_eq!(text(&root), "![[a.png|Подпись под картинкой]]");
+    assert!(!source_shown(&root), "setting a caption keeps the image embedded without revealing its source");
+    let (caption_width, frame_width, caption_height) = root
+        .get_widget_with_tag(TAG)
+        .unwrap()
+        .inner()
+        .first_caption_metrics()
+        .expect("caption layout");
+    assert!(f64::from(caption_width) <= frame_width + 1.0, "caption stays under the image: {caption_width} vs {frame_width}");
+    assert!(caption_height < 60.0, "caption is one small text line: {caption_height}");
+    if let Ok(out) = std::env::var("AQ_OUT") {
+        let (layers, _) = root.redraw();
+        let mut renderer = crate::render::Renderer::new(2);
+        renderer.render(&layers, 600, 400, 1.0, crate::ui::theme::background()).unwrap();
+        std::fs::write(std::path::Path::new(&out).join("image-caption.png"), renderer.png()).unwrap();
+    }
+
+    tap_touch(&mut root, 300.0, 100.0);
+    let (start, caption) = root
+        .get_widget_with_tag(TAG)
+        .unwrap()
+        .inner()
+        .selected_image_caption()
+        .expect("selected image caption");
+    assert_eq!((start, caption.as_str()), (0, "Подпись под картинкой"));
+    assert!(root.edit_widget(id, |mut w| TextEditor::set_media_caption(&mut w.downcast(), 0, "  ")));
+    let _ = root.redraw();
+    assert_eq!(text(&root), "![[a.png]]");
+    assert!(root.get_widget_with_tag(TAG).unwrap().inner().first_caption_metrics().is_none());
+}
+
+#[test]
 fn an_image_inserted_on_its_own_line_leaves_the_caret_in_a_paragraph_below() {
     let mut root = focused(editor_with_images(""), 600, 400);
     assert!(insert_line(&mut root, "![](a.png)"));

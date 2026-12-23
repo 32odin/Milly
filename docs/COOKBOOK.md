@@ -114,11 +114,15 @@ views.register(View {
 
 ## Captions and figures
 
-- Syntax: `![Caption|300|right](pic.png)` / `![[pic.png|300|right|Caption]]`.
+- Syntax: `![Caption|300|right](pic.png)` / `![[pic.png|300|right|Caption]]`;
+  `![[pic.png| Caption]]` spaces are trimmed.
 - Label: `![Caption {#fig:name}](pic.png)`; reference: `[[#fig:name]]`.
 - Non-parameter tokens are caption; parameters are size/align/crop.
 - Numbers are computed, never written to the note.
-- Editor/PDF: `MediaView` caption; DOCX: caption line; HTML: `<figure>`.
+- Right-click image -> Add/Edit/Remove caption opens `CaptionDialog`; saving is
+  one undoable `TextEditor::set_media_caption` edit.
+- Editor/PDF: `MediaView` caption — centered under the image frame, wrapped to
+  its width, muted italic at 86% size; DOCX: caption line; HTML: `<figure>`.
 - HTML/DOCX resolve `[[#fig:name]]` to "Рис. N" / "Figure N".
 - HTML/DOCX also append a localized figure list; HTML links entries to anchors.
 - The right panel's **Figures** mode lists the open note's figures; click jumps.

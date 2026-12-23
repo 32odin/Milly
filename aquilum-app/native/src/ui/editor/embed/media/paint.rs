@@ -4,7 +4,7 @@ use masonry::kurbo::{Affine, BezPath, Circle, Rect, RoundedRect, Stroke, Vec2};
 use masonry::parley::Alignment;
 use masonry::peniko::{Brush, Color};
 
-use super::{HANDLE, MediaHit, MediaOverlay, MediaView, PLAY};
+use super::{CAPTION_GAP, HANDLE, MediaHit, MediaOverlay, MediaView, PLAY};
 use crate::ui::icons::{self, Icon};
 use crate::ui::menu::box_shadow;
 use crate::ui::theme;
@@ -51,9 +51,10 @@ impl MediaView {
         self.paint_picture(painter, at, overlay);
         self.paint_chrome(painter, at, overlay);
         if let Some(caption) = &self.caption {
+            let offset = ((self.frame.width() - f64::from(caption.width())) / 2.0).max(0.0);
             render_text(
                 painter,
-                Affine::translate((x + self.frame.x0, y + self.frame.y1 + 6.0)),
+                Affine::translate((x + self.frame.x0 + offset, y + self.frame.y1 + CAPTION_GAP)),
                 caption,
                 palette,
                 true,
