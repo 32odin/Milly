@@ -73,6 +73,67 @@ fn an_image_is_inserted_at_the_caret_in_a_list_a_quote_and_a_table_cell() {
 }
 
 #[test]
+fn an_image_inserted_on_its_own_line_leaves_the_caret_in_a_paragraph_below() {
+    let mut root = focused(editor_with_images(""), 600, 400);
+    assert!(insert_line(&mut root, "![](a.png)"));
+    let _ = root.redraw();
+    assert_eq!(text(&root), "![](a.png)\n");
+    assert_eq!(caret(&root), "![](a.png)\n".len());
+    assert!(!source_shown(&root), "the inserted image stays embedded, not as source");
+    typing(&mut root, "текст");
+    let _ = root.redraw();
+    assert_eq!(text(&root), "![](a.png)\nтекст");
+    assert_eq!(caret(&root), text(&root).len(), "typing continues below the image");
+    let rect = root.get_widget_with_tag(TAG).unwrap().inner().caret_rect();
+    assert!(rect.height() < 60.0, "caret stays text-sized below the image: {rect:?}");
+    assert!(!source_shown(&root));
+}
+
+#[test]
+fn an_image_inserted_on_a_blank_line_between_paragraphs_keeps_a_typing_line() {
+    let source = "до\n\nпосле";
+    let blank = source.find("\n\n").unwrap() + 1;
+    let mut root = focused(editor_with_images(source), 600, 400);
+    let id = editor_id(&root);
+    root.edit_widget(id, |mut w| TextEditor::select_byte_range(&mut w.downcast(), blank, blank));
+    let _ = root.redraw();
+    assert!(insert_line(&mut root, "![](a.png)"));
+    let _ = root.redraw();
+    assert_eq!(text(&root), "до\n![](a.png)\n\nпосле");
+    assert_eq!(caret(&root), "до\n![](a.png)\n".len());
+    assert!(!source_shown(&root));
+    typing(&mut root, "текст");
+    assert_eq!(text(&root), "до\n![](a.png)\nтекст\nпосле");
+}
+
+#[test]
+fn an_image_inserted_at_a_plain_line_edge_gets_its_own_paragraph() {
+    let mut root = focused(editor_with_images("до\nпосле"), 600, 400);
+    let id = editor_id(&root);
+    root.edit_widget(id, |mut w| TextEditor::select_byte_range(&mut w.downcast(), "до".len(), "до".len()));
+    let _ = root.redraw();
+    assert!(insert_line(&mut root, "![](a.png)"));
+    let _ = root.redraw();
+    assert_eq!(text(&root), "до\n![](a.png)\n\nпосле");
+    assert_eq!(caret(&root), "до\n![](a.png)\n".len());
+    assert!(!source_shown(&root));
+    typing(&mut root, "текст");
+    assert_eq!(text(&root), "до\n![](a.png)\nтекст\nпосле");
+
+    let mut root = focused(editor_with_images("после"), 600, 400);
+    let id = editor_id(&root);
+    root.edit_widget(id, |mut w| TextEditor::select_byte_range(&mut w.downcast(), 0, 0));
+    let _ = root.redraw();
+    assert!(insert_line(&mut root, "![](a.png)"));
+    let _ = root.redraw();
+    assert_eq!(text(&root), "![](a.png)\n\nпосле");
+    assert_eq!(caret(&root), "![](a.png)\n".len());
+    assert!(!source_shown(&root));
+    typing(&mut root, "до");
+    assert_eq!(text(&root), "![](a.png)\nдо\nпосле");
+}
+
+#[test]
 fn an_image_is_not_inserted_in_the_title_or_a_code_fence() {
     let mut root = focused(TextEditor::single_line("заголовок"), 600, 80);
     assert!(!insert_line(&mut root, "![](a.png)"), "картинка вставилась в заголовок");

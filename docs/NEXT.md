@@ -10,6 +10,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Caret after image insertion (23.12.2026): inserting a picture on an empty
+  paragraph, on a blank line between paragraphs, or at the start/end of a
+  plain text line now places the image on its own block and leaves the caret
+  on a fresh paragraph below it, so continued typing starts under the image
+  instead of becoming part of the image markdown line (which previously turned
+  the block into an inline image and produced a tall/garbled caret). Inline
+  insertion inside lists, quotes, text and table cells keeps the caret after
+  the inserted media; `insert_text` now requests follow-caret so the view
+  scrolls to the new position. Tests: `ui::editor::tests::images` 11 (new
+  own-line, blank-line-between-paragraphs and plain-line-edge cases),
+  `app::tests::notes::page` 14, `ui::editor::tests` 150, `ui::lint` 5;
+  `docs/DESIGN.md` updated.
 - Formatting flyout beside the context menu (23.12.2026): the editor **Formatting**
   menu now opens as a flyout placed beside the parent context menu (right, or
   left at the edge) while the context menu stays open; choosing a format

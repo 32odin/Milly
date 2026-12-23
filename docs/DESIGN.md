@@ -261,7 +261,12 @@ widgets.
   Russian/English dictionaries; it still drives the system IME hint. Vertical
   arrow and page navigation skips embedded tables and media blocks
   (`skip_tables`/`skip_media`), so the caret never gets stuck inside a tall
-  image; source-revealed image lines still navigate normally. Auto-pairing
+  image; source-revealed image lines still navigate normally. Inserting an
+  image on an empty paragraph or at the edge of a plain text line gives it its
+  own block and leaves the caret on a fresh paragraph below it, so continued
+  typing starts under the picture instead of extending the hidden image source
+  line; inline list, quote and table-cell insertion keeps the caret after the
+  inserted media. Auto-pairing
   off disables bracket/quote pairing while `==` highlight pairs still work.
 - **Focus-mode navigators:** focus mode can use the free left/right page
   margins for two translucent overlays (`ui::note::focus_nav`): a chapter

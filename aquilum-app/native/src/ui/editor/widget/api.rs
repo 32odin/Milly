@@ -177,8 +177,51 @@ impl TextEditor {
         if this.widget.table_active() {
             return false;
         }
-        Self::insert_text(this, &text);
+        let plan = this.widget.media_block_plan(&text);
+        if let Some((range, inserted, caret)) = plan {
+            this.widget.follow_caret = true;
+            this.widget.dispatch(vec![(range, inserted)], Some((caret, caret)), Kind::Other);
+            Self::edited(this);
+        } else {
+            Self::insert_text(this, &text);
+        }
         true
+    }
+
+    /// A block-level image inserted on an empty paragraph or at the edge of a
+    /// plain text line gets its own line and leaves the caret on a fresh
+    /// paragraph after it, so typing continues below the picture instead of
+    /// extending the image markdown line.
+    fn media_block_plan(&self, text: &str) -> Option<(Range<usize>, String, usize)> {
+        let range = self.selection();
+        if !range.is_empty() {
+            return None;
+        }
+        let doc = &self.doc;
+        let p = doc.paragraph(doc.at_offset(range.start));
+        let plain = matches!(p.block, Block::Text) && p.frame.quote == 0 && p.frame.list.is_none();
+        if !plain {
+            return None;
+        }
+        let line = doc.line_at(range.start);
+        let before = doc.copy(line.start..range.start);
+        let after = doc.copy(range.end..line.end);
+        if before.trim().is_empty() && after.trim().is_empty() {
+            let inserted = format!("{text}\n");
+            let caret = line.start + inserted.len();
+            return Some((line, inserted, caret));
+        }
+        if before.is_empty() && !after.is_empty() {
+            let inserted = format!("{text}\n\n");
+            let caret = line.start + text.len() + 1;
+            return Some((range, inserted, caret));
+        }
+        if !before.is_empty() && after.is_empty() {
+            let inserted = format!("\n{text}\n");
+            let caret = range.start + inserted.len();
+            return Some((range, inserted, caret));
+        }
+        None
     }
 
     pub fn apply_external(this: &mut WidgetMut<'_, Self>, range: Range<usize>, insert: &str, undoable: bool) {
@@ -259,6 +302,7 @@ impl TextEditor {
     pub fn insert_text(this: &mut WidgetMut<'_, Self>, text: &str) {
         let range = this.widget.selection();
         this.widget.replace(range, text, Kind::Other);
+        this.widget.follow_caret = true;
         Self::edited(this);
     }
 
