@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Quoted figures (23.12.2026): captioned images inside blockquotes are now
+  recognized by `milly_content::figure_line`/`figure_image`, so the editor,
+  FigureIndex/Figures panel, HTML/DOCX exports and `[[#fig:name]]` references
+  agree; quoted fenced code stays excluded. HTML export preserves the blockquote
+  prefix before `<figure>`. Tests: `milly-content` 35 (new quoted-figure/code
+  test), `milly-export` 6 (new quoted HTML test), `aquilum-native`
+  `ui::editor::document::embed_tests` 10 (new quoted caption number test);
+  `docs/IMAGES.md` updated.
 - Loose note guest index lifetime (23.12.2026): link/field/Dataview metadata
   queries no longer promote a loose note folder to the active workspace when its
   guest index is missing or closed after idle; they reopen it as a guest beside

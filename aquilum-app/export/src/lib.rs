@@ -462,7 +462,7 @@ fn html_figures(body: &str, caption: &dyn Fn(usize, &str) -> String) -> String {
             out.push('\n');
             continue;
         }
-        if let Some(parsed) = milly_content::figure_image(line) {
+        if let Some((prefix, parsed)) = milly_content::figure_line(line) {
             let figure_caption = parsed.caption.as_deref().unwrap_or_default();
             figure += 1;
             let label = caption(figure, figure_caption);
@@ -475,6 +475,7 @@ fn html_figures(body: &str, caption: &dyn Fn(usize, &str) -> String) -> String {
                 .as_deref()
                 .map(|label| format!(" id=\"{}\"", escape(&milly_content::figure_anchor(label))))
                 .unwrap_or_default();
+            out.push_str(prefix);
             out.push_str(&format!(
                 "<figure{id}><img src=\"{}\" alt=\"{}\"{width}><figcaption>{}</figcaption></figure>\n",
                 xml_escape(&parsed.src),
@@ -751,6 +752,22 @@ mod tests {
         assert_eq!(text.matches("<figure").count(), 1, "only the real captioned image is a figure: {text}");
         assert!(text.contains("Figure 1. Pic"));
         assert!(text.contains("<a href=\"#fig-pic\">Figure 1. Pic</a>"));
+    }
+
+    #[test]
+    fn html_numbers_quoted_captioned_images_as_figures() {
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(directory.path().join("pic.png"), b"123").unwrap();
+        let note = directory.path().join("note.md");
+        let body = "> ![Quoted {#fig:q}](pic.png)\n\n![After](pic.png)\n\nSee [[#fig:q]].\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let text = String::from_utf8(html("Title", body, &colors(), &note, Some(directory.path()), &labels).unwrap()).unwrap();
+        assert_eq!(text.matches("<figure").count(), 2, "{text}");
+        assert!(text.contains("<blockquote>") && text.contains("id=\"fig-q\""), "{text}");
+        assert!(text.contains("Figure 1. Quoted"), "{text}");
+        assert!(text.contains("Figure 2. After"), "{text}");
+        assert!(text.contains("See Figure 1."), "{text}");
     }
 
     #[test]

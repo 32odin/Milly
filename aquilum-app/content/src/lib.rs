@@ -200,7 +200,7 @@ impl FigureIndex {
         for line in body.split_inclusive('\n') {
             let start = offset;
             offset += line.len();
-            let trimmed = line.trim();
+            let trimmed = line_content(line).trim();
             if let Some((ch, len)) = fence {
                 if closes_fence(trimmed, (ch, len)) {
                     fence = None;
@@ -243,7 +243,7 @@ impl FigureIndex {
         let mut out = String::with_capacity(body.len());
         let mut fence: Option<(u8, usize)> = None;
         for line in body.split_inclusive('\n') {
-            let trimmed = line.trim_start();
+            let trimmed = line_content(line).trim_start();
             if let Some((ch, len)) = fence {
                 if closes_fence(trimmed, (ch, len)) {
                     fence = None;
@@ -303,18 +303,31 @@ pub fn is_image_line(trimmed: &str) -> bool {
         || (trimmed.starts_with("![[") && trimmed.ends_with("]]"))
 }
 
-/// A standalone captioned image line that counts as a numbered figure.
+/// Line content after any blockquote markers, matching the editor frame lead.
+fn line_content(line: &str) -> &str {
+    let (marker, _) = crate::markdown::quote::markers(line, usize::MAX);
+    &line[marker..]
+}
+
+/// A standalone captioned image line that counts as a numbered figure, with any
+/// blockquote prefix before its content.
 ///
 /// Wiki page embeds (`![[note|alias]]`) look like wiki images but render as
 /// page cards, so they are never figures even when they carry an alias.
-pub fn figure_image(line: &str) -> Option<ImageSpec> {
-    let trimmed = line.trim();
+pub fn figure_line(line: &str) -> Option<(&str, ImageSpec)> {
+    let (marker, _) = crate::markdown::quote::markers(line, usize::MAX);
+    let (prefix, content) = line.split_at(marker);
+    let trimmed = content.trim();
     if is_page_embed(trimmed) || !is_image_line(trimmed) {
         return None;
     }
     let image = parse_image(trimmed);
     image.caption.as_deref().filter(|caption| !caption.trim().is_empty())?;
-    Some(image)
+    Some((prefix, image))
+}
+
+pub fn figure_image(line: &str) -> Option<ImageSpec> {
+    figure_line(line).map(|(_, image)| image)
 }
 
 pub fn format_image(spec: &ImageSpec) -> String {
@@ -583,6 +596,16 @@ mod tests {
         assert_eq!(index.count(), 1, "page embeds are cards, not numbered figures");
         assert_eq!(index.number("fig:real"), Some(1));
         assert_eq!(index.entries()[0].caption, "Real");
+    }
+
+    #[test]
+    fn quoted_captioned_images_are_figures_but_quoted_code_is_not() {
+        let body = "> ![Quoted {#fig:quoted}](a.png)\n\n> ```\n> ![Code](b.png)\n> ```\n\n![After](c.png)\n";
+        let index = FigureIndex::scan(body);
+        assert_eq!(index.count(), 2, "quoted figures count, quoted code does not");
+        assert_eq!(index.number("fig:quoted"), Some(1));
+        assert_eq!(index.entries()[0].caption, "Quoted");
+        assert_eq!(index.entries()[1].caption, "After");
     }
 
     #[test]

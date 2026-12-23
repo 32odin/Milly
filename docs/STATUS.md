@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Quoted figures (23.12.2026):** blockquote-prefixed captioned images are
+  counted as figures by `milly_content::figure_line`/`figure_image` (matching
+  editor block frames), and blockquote code fences are skipped in figure scans
+  and reference substitution. Fixes duplicate editor caption numbers after a
+  quoted figure; HTML export keeps the blockquote prefix. Tests: `milly-content`
+  35, `milly-export` 6, `aquilum-native` `ui::editor::document::embed_tests` 10;
+  `docs/IMAGES.md` updated.
 - **Loose note guest index lifetime (23.12.2026):** metadata-backed queries
   (`with_metadata`: backlinks, outgoing, mentions, fields, Dataview, suggest)
   now reopen a missing/idle-closed guest index instead of calling `prepare` and

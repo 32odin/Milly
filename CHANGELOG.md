@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Quoted figures:** captioned images inside blockquotes now count as figures
+  consistently in the editor, Figures panel, HTML/DOCX exports and
+  `[[#fig:name]]` references; quoted fenced code is still excluded. Fixes
+  duplicate editor caption numbers after a quoted image.
 - **Loose note guest index lifetime:** link, field and Dataview queries now
   reopen a closed or missing guest index instead of promoting the loose note's
   folder to the active workspace and replacing the vault index. Guest indexes

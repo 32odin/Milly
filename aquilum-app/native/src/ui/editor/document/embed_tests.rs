@@ -83,6 +83,13 @@ fn a_page_embed_with_an_alias_does_not_number_figures() {
 }
 
 #[test]
+fn a_quoted_captioned_image_counts_as_a_figure() {
+    let doc = markdown("> ![Quoted](a.png)\n\n![After](b.png)");
+    assert_eq!(doc.figure_number(0), 1);
+    assert_eq!(doc.figure_number(2), 2, "a quoted figure shifts the next number");
+}
+
+#[test]
 fn a_dataviewjs_block_stays_code_and_is_not_run_as_a_query() {
     let mut doc = markdown("```dataview\nLIST\n```\n```dataviewjs\nconst status = items.length ? \"OK\" : \"Empty\";\n```");
     doc.resolver = Some(Arc::new(Files));

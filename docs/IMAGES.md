@@ -68,7 +68,11 @@ caption and is stripped before the editor or exporters see the text.
   captions and references.
 - Duplicate labels resolve to the first figure with that label; unknown labels
   stay literal so a typo is visible.
-- Images inside fenced code are never numbered or substituted.
+- Images inside fenced code are never numbered or substituted, including code
+  inside a blockquote.
+- Captioned images inside a blockquote (`> ![Caption](a.png)`) are numbered as
+  figures in the editor, Figures panel, exports and references; HTML keeps the
+  surrounding `<blockquote>`.
 - Wiki page embeds (`![[note]]`, `![[note|alias]]`) are page cards, not
   figures; they never take a number or appear in the figure list. Figure
   recognition is shared through `milly_content::figure_image` so the editor,
