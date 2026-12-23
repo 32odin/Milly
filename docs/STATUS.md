@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Double-backtick code suggestions (23.12.2026):** `suggest_context` and
+  `slash_typed` consult `TextEditor::in_code` (code blocks, metadata and inline
+  `Code`/`Math` spans) so double-backtick inline code no longer triggers `[[`
+  or `/` suggestions. Tests: native `no_link_suggestions_in_double_backtick_code`,
+  editor suggest 7, keys 4.
 - **Formatting shortcuts stay out of code (23.12.2026):** `TextEditor::in_code`
   detects code blocks/metadata and inline code/math spans; `can_format` hides
   formatting UI there and `toggle_mark` rejects wraps in code while allowing

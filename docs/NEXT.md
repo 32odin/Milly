@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Double-backtick code suggestions (23.12.2026): slash/link suggestion context
+  now checks shared `TextEditor::in_code` in addition to backtick parity, so
+  inline code written as ``` ``code`` ``` does not open `[[` note links or `/`
+  commands. Tests: `aquilum-native` new
+  `no_link_suggestions_in_double_backtick_code`, editor suggest 7, keys 4.
 - Formatting shortcuts stay out of code (23.12.2026): `can_format` and
   `toggle_mark` check code blocks/metadata and inline `Kind::Code`/`Kind::Math`
   spans; Ctrl/Cmd+B/I/Shift+S no longer wraps code, formatting menu is hidden

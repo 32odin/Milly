@@ -22,7 +22,7 @@ impl TextEditor {
         p.block.is_code() || matches!(p.block, crate::ui::editor::markdown::Block::Meta)
     }
 
-    fn in_code(&self, range: &Range<usize>) -> bool {
+    pub(super) fn in_code(&self, range: &Range<usize>) -> bool {
         if self.in_code_block(range.start) {
             return true;
         }

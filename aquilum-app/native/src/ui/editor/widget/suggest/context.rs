@@ -51,7 +51,7 @@ impl TextEditor {
         let before = self.doc.slice(line_start..caret);
         let slash = before.strip_suffix('/')?.len();
         let opened = before.rfind(OPEN).is_some_and(|open| !before[open..].contains(CLOSE));
-        if opened || before.matches('`').count() % 2 == 1 || before[..slash].chars().next_back().is_some_and(|c| !c.is_whitespace()) {
+        if opened || before.matches('`').count() % 2 == 1 || self.in_code(&(caret..caret)) || before[..slash].chars().next_back().is_some_and(|c| !c.is_whitespace()) {
             return None;
         }
         Some(line_start + slash)
@@ -68,7 +68,7 @@ impl TextEditor {
         }
         let Range { start: line_start, end: line_end } = paragraph.range();
         let before = self.typed_before(line_start);
-        if before.matches('`').count() % 2 == 1 {
+        if before.matches('`').count() % 2 == 1 || self.in_code(&(caret..caret)) {
             return None;
         }
         if let Some(open) = before.rfind(OPEN) {
