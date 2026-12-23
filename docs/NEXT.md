@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Разбор пользовательских замечаний (23.12.2026): документы
+  `Доработать!!!.md` и `идеи на будущее.md` (E:\Syncthing\App\Milly\MillyApp)
+  разобраны по коду 0.6.1 и сведены в
+  [`USER-FEEDBACK-2026-12-23.md`](USER-FEEDBACK-2026-12-23.md) со статусами,
+  оценками и приоритетами для релиза фиксов. Большинство пунктов уже закрыто;
+  открытые P1-кандидаты: закрытие ПКМ-меню по клику вне, удаление «Вставить
+  книгу» из меню, орфография в заголовках, зазор номеров строк, порядок
+  раздела «Система», дефолт `dictation.showButton`. Только документация; код не
+  менялся. Проверки: `aquilum-health` 9/9, `ui::lint` 5/5 зелёные.
 - Milly 0.6.1 Beta released 23.12.2026:
   https://github.com/32odin/Milly/releases/tag/v0.6.1 (tag at `014f70b9`,
   latest, 30 assets); versions are `0.6.1` in
