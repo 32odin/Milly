@@ -6,6 +6,20 @@
 
 ## Where we are
 
+- **Milly 0.6.2 Beta prepared (23.12.2026):** app, Android and companion CLI
+  versions are `0.6.2` (Cargo.toml/Cargo.lock/package.json); `CHANGELOG.md`
+  `[0.6.2] - 2026-12-23` and `docs/RELEASE-NOTES-0.6.2.md` collect the complete
+  23.12.2026 feedback batch (desktop mode capsule, image captions, page
+  embeds, properties/YAML safety, graph drag/persistence/reset, daily-note
+  photos, injected Unicode input hardening) plus release-gate fixes (flat
+  toolbar capsule, dictation test helper, editor theme test lock,
+  `clippy-new --no-deps`). Release-candidate gates on 2026-12-23 passed:
+  `cargo test --workspace --locked` (2924 passed, 0 failed, 61 ignored),
+  clippy `--no-deps -D warnings` for new crates, visual regression 86/86 (70
+  references refreshed for the flat toolbar capsule), `aquilum-health`,
+  local `cargo deny check`, `milly-cli i18n check` and `git diff --check`.
+  Tag push, Release workflow dispatch (manual; local `gh` is not
+  authenticated), publication and Windows manual smoke remain.
 - **Milly 0.6.1 Beta released 23.12.2026:** published at
   https://github.com/32odin/Milly/releases/tag/v0.6.1 (tag at `014f70b9`,
   latest, 30 assets); app, Android and companion CLI versions are `0.6.1`

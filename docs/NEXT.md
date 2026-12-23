@@ -10,6 +10,21 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Milly 0.6.2 Beta release prep (23.12.2026): versions bumped to `0.6.2` in
+  `aquilum-app/{core,native,android,cli}/Cargo.toml`, `package.json` and
+  `Cargo.lock`; `CHANGELOG.md` `[0.6.2] - 2026-12-23` and
+  `docs/RELEASE-NOTES-0.6.2.md` prepared. Full release candidate gates are
+  green: `cargo test --workspace --locked` (2924 passed, 0 failed, 61
+  ignored), clippy `--no-deps -D warnings` for new crates, visual regression
+  86/86 (70 refs refreshed after making the desktop toolbar capsule flat so
+  scroll damage stays inside the text column), `aquilum-health`, local
+  `cargo deny check`, `milly-cli i18n check`, `git diff --check`. Also fixed
+  full-gate regressions: speech test helper now enables the dictation button
+  explicitly (product default stays hidden), editor render tests take the
+  theme test lock, and `clippy-new`/`docs/TESTING.md` pass `--no-deps`.
+  Remaining: push tag `v0.6.2`, dispatch the manual **Release** workflow
+  (`gh` is not authenticated locally), publish the GitHub Release, and do the
+  Windows debug manual smoke.
 - Remaining feedback verification (23.12.2026): added
   `app::tests::dialogs::appearance::custom_vault_theme_colors_reach_editor_panels_tabs_and_capsule`
   asserting that a custom vault theme reaches editor canvas, sidebar, tabs,

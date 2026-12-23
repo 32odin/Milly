@@ -5,6 +5,78 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.6.2] - 2026-12-23
+
+Milly 0.6.2 Beta is a feedback-driven fix release for the 0.6 line. It lands
+the 23.12.2026 review batch and follow-up polish across the editor, metadata
+panel, desktop mode capsule, graph and daily notes, and hardens Windows input
+from layout switchers.
+
+### Added
+
+- **Desktop mode capsule:** the desktop note toolbar now has a compact
+  top-right capsule with Live/Source/Reading mode buttons, a divider and the
+  Focus mode icon; the current mode and active focus toggle use an accent
+  tint/icon, and the compact/touch page keeps its bottom capsule with editing
+  actions and its floating shadow. The toolbar capsule renders flat so its
+  shadow paint insets cannot leak into editor scroll damage. Mode rows are no
+  longer duplicated in the note actions menu.
+- **Image captions:** right-clicking an image opens **Add/Edit caption** and
+  **Remove caption**; captions are saved as `![[file.png|caption]]` (or the
+  Markdown equivalent), render centered under the image in muted italic text,
+  wrap to the image width and keep figure numbering.
+- **Page embeds:** whole-line `![[note]]` embeds render as clickable page cards
+  with a title and short body excerpt, cached and invalidated when the target
+  changes; unresolved or non-note targets remain source text.
+- **Daily note photos:** dated daily notes now offer **Insert today's photos**
+  in the note actions menu; a native multi-select image picker (single-file
+  fallback on Android) imports all chosen photos as attachments in one edit.
+- **Graph interaction:** nodes can be dragged without panning the camera, a
+  click still opens the note, dragged positions persist by note path in window
+  state across graph refreshes/restarts, and **Reset graph settings** clears
+  saved positions and fits the default layout again.
+- **Custom theme verification:** added a regression test covering custom vault
+  theme tokens across editor, sidebar, tabs, panel, capsule, dialog and accent.
+
+### Changed
+
+- **Editor typography and navigation:** heading sizes now decrease strictly
+  (24/20/18/17/16/15 over 14), line-number gutter spacing is 16px, embedded
+  media blocks are skipped by arrow/page navigation, and inserting an image on
+  a plain line/blank edge gives it its own block with the caret on a fresh
+  paragraph below.
+- **Properties panel:** rows use one framed card with unfilled compact inputs,
+  the add form stretches across the panel without overlapping controls, long
+  chips/keys wrap or ellipsize inside the compact drawer, nested YAML mappings
+  and block scalars are read-only with an edit-in-source hint, and block lists
+  keep their indented style when items are edited.
+- **Focus navigators:** removed the opacity slider from the focus-mode note
+  menu; navigators keep the fixed 60% default (old profiles remain clamped).
+- **Settings and compact chrome:** System stays last below built-in plugin
+  pages, dead author/Telegram locale keys were removed, dictation starts with
+  its button hidden, and compact file/tab/editor menus hide desktop shortcut
+  hints.
+
+### Fixed
+
+- **Editor menus and spellcheck:** context and formatting menus close on an
+  outside click; formatting opens as a flyout beside the context menu with
+  layered Esc; folded/embedded source lines no longer draw spellcheck
+  underlines over tables while headings stay checked; **Insert book** was
+  removed from the caret menu.
+- **Caret and images:** editing after an inline image no longer extends hidden
+  Markdown source; image captions and media blocks keep the caret and
+  navigation predictable.
+- **Windows input hardening:** injected Unicode from Caramba/Punto-style layout
+  switchers (`VK_PACKET`) is delivered straight to the editor as plain text
+  with cleared modifiers, bypassing shortcuts/paste so retyped words are not
+  swallowed or reinterpreted.
+- **Folder decor sync:** folder colors/icons are stored in
+  `<vault>/.milly/folder-decor.json`, loaded from the vault first and reloaded
+  when the watcher sees the file change.
+- **Compiler health:** `aquilum-native` builds with zero crate warnings and
+  `aquilum-health` duplicate/architecture checks stay green.
+
 ## [0.6.1] - 2026-12-23
 
 Milly 0.6.1 Beta is a focused polish release for the 0.6 line: a quieter matte

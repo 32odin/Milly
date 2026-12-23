@@ -395,6 +395,37 @@ formats without changing the app binary:
       by the release-candidate gates (`app::tests::keys`/`dialogs`,
       `ui::settings`, `ui::plugin_view`, visual regression 86/86).
 
+## Next release: 0.6.2 Beta (prepared)
+
+- [x] Bump versions to `0.6.2` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+      `aquilum-app/package.json` and `aquilum-app/Cargo.lock` with
+      `scripts/set-version.ps1`.
+- [x] Add `CHANGELOG.md` `[0.6.2] - 2026-12-23` and curated GitHub notes in
+      `docs/RELEASE-NOTES-0.6.2.md`.
+- [x] Run release-candidate gates on the prepared code (2026-12-23):
+      `cargo test --workspace --locked` passed (2924 passed, 0 failed, 61
+      ignored; `aquilum-native` 1264 passed / 49 ignored, `aquilum-core` 996
+      passed / 12 ignored); `clippy --no-deps -D warnings` for the new crates
+      passed; visual regression passed 86/86 (70 references refreshed for the
+      flat toolbar capsule); `aquilum-health` passed (architecture, crutches,
+      dead code, dependencies, duplicates, secrets); local `cargo deny check`
+      reported `advisories ok, bans ok, licenses ok, sources ok` with existing
+      unused-license and yanked-transitive warnings; `milly-cli i18n check`
+      reported 2 languages with no missing or extra keys; `git diff --check`
+      passed. Gate fixes: the desktop toolbar capsule is flat (no shadow paint
+      insets leaking into edit-scroll damage), the speech test helper enables
+      the dictation button explicitly, editor render tests take the theme test
+      lock, and `clippy-new`/`docs/TESTING.md` pass `--no-deps` to skip
+      inherited upstream warnings.
+- [ ] Push tag `v0.6.2` (annotated) and run the **Release** workflow; verify
+      all packages, signatures and `latest.json`. Local `gh` is not
+      authenticated, so workflow dispatch/publishing needs the GitHub UI or a
+      logged-in `gh`.
+- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.2.md` and verify
+      the live updater feed and published artifacts.
+- [ ] Windows debug manual smoke on the release commit (interface, editor
+      scrolling, desktop mode capsule, menus and properties).
+
 ## Testing updates with a custom build version
 
 To exercise the signed auto-update path on installed builds, produce test
