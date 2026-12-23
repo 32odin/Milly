@@ -242,6 +242,7 @@ struct Link {
 fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
     let mut out = String::new();
     let mut cursor = 0;
+    let mut plain = 0;
     loop {
         let image = text[cursor..].find("![").map(|offset| cursor + offset);
         let link = link_open(text, cursor);
@@ -253,7 +254,7 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
         };
         if image == Some(open) {
             if let Some((alt, source, end)) = image_at(text, open) {
-                out.push_str(&mark_runs(&text[cursor..open]));
+                out.push_str(&mark_runs(&text[plain..open]));
                 if let Some((data, name, cx, cy)) = image_media(state.note, state.root, source, state.next) {
                     let id = state.next;
                     state.next += 1;
@@ -278,10 +279,11 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
                     out.push_str(&text_run(alt));
                 }
                 cursor = end;
+                plain = end;
                 continue;
             }
         } else if let Some((label, url, end)) = link_at(text, open) {
-            out.push_str(&mark_runs(&text[cursor..open]));
+            out.push_str(&mark_runs(&text[plain..open]));
             let id = state.next;
             state.next += 1;
             state.links.push(Link {
@@ -293,11 +295,12 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
                 xml_escape(label)
             ));
             cursor = end;
+            plain = end;
             continue;
         }
         cursor = open + 1;
     }
-    out.push_str(&mark_runs(&text[cursor..]));
+    out.push_str(&mark_runs(&text[plain..]));
     out
 }
 
@@ -842,6 +845,22 @@ mod tests {
         assert!(document.contains("Figure 1. Real"), "{document}");
         assert!(document.matches("Figure 1. Real").count() >= 2, "caption and figure list agree: {document}");
         assert!(document.contains("See Figure 1."), "{document}");
+    }
+
+    #[test]
+    fn docx_preserves_literal_wiki_links_and_page_embeds() {
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(directory.path().join("pic.png"), b"png-bytes").unwrap();
+        let note = directory.path().join("note.md");
+        let body = "See [[Note]] and ![[Note|Alias]] brackets.\n\n![Real](pic.png)\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let bytes = docx("Title", body, &note, Some(directory.path()), &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert!(document.contains("See [[Note]] and ![[Note|Alias]] brackets."), "{document}");
+        assert!(document.contains("Figure 1. Real"), "a real figure still exports: {document}");
     }
 
     #[test]

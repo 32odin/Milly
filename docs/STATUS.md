@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **DOCX literal brackets (23.12.2026):** `inline_xml` keeps a separate
+  `plain` start so an invalid `![` or `[` candidate advances the scan cursor
+  without dropping preceding text or the opener. Wiki links (`[[Note]]`), page
+  embeds (`![[Note|Alias]]`) and literal brackets now survive DOCX export.
+  Tests: `milly-export` 8.
 - **DOCX inline images and figure numbering (23.12.2026):** `document_xml`
   computes whether a line is a `figure_line` once and passes it to `inline_xml`,
   so only standalone figures increment `state.figure` and get a figure caption;

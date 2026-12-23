@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- DOCX literal brackets (23.12.2026): `inline_xml` now tracks the start of
+  unflushed plain text separately from the scan cursor, so failed image/link
+  candidates no longer drop preceding text or opener characters. Wiki links
+  (`[[Note]]`), page embeds (`![[Note|Alias]]`) and literal brackets survive
+  DOCX export. Tests: `milly-export` 8 (new literal-brackets test).
 - DOCX inline images and figure numbering (23.12.2026): DOCX export now only
   numbers an image when its line is a shared `figure_line` figure; inline
   captioned images are embedded without taking a caption number, so following
