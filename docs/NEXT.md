@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Heading hierarchy in the editor (23.12.2026): heading size tokens are now
+  24/20/18/17/16/15 over 14 relative to the editor size (H2 1.43x, H3 1.29x
+  body instead of 1.14x/1.0x), every level strictly decreasing and used by
+  `heading_size`; H1-H3 spacing unchanged. Refreshed 12 editor visual references
+  (`screen-{dark,light}-{normal,focus,markdown,markdown-end,markdown-caret,after}.png`).
+  Tests: `ui::editor::markdown::metrics` 2, `ui::lint` 5; `docs/DESIGN.md`
+  updated.
 - Arrow navigation over embedded images (23.12.2026): `skip_media` mirrors
   `skip_tables` for Up/Down and page navigation, so arrows cross a rendered
   `![[…]]`/Markdown image block instead of landing/staying on its hidden source

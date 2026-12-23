@@ -27,7 +27,10 @@ pub(super) fn heading_size(level: u8, base: f32) -> f32 {
     let token = match level {
         1 => size::EDITOR_HEADING_1_SIZE,
         2 => size::EDITOR_HEADING_2_SIZE,
-        _ => size::EDITOR_HEADING_3_SIZE,
+        3 => size::EDITOR_HEADING_3_SIZE,
+        4 => size::EDITOR_HEADING_4_SIZE,
+        5 => size::EDITOR_HEADING_5_SIZE,
+        _ => size::EDITOR_HEADING_6_SIZE,
     };
     base * token as f32 / reference
 }
@@ -56,9 +59,20 @@ mod tests {
 
     #[test]
     fn editor_headings_follow_the_component_tokens_and_font_size() {
-        assert!((heading_size(1, 16.0) - size::EDITOR_HEADING_1_SIZE as f32).abs() < 0.01);
-        assert!((heading_size(2, 16.0) - size::EDITOR_HEADING_2_SIZE as f32).abs() < 0.01);
-        assert_eq!(heading_size(3, 16.0), 16.0);
+        let sizes = [1, 2, 3, 4, 5, 6].map(|level| heading_size(level, 16.0));
+        let tokens = [
+            size::EDITOR_HEADING_1_SIZE,
+            size::EDITOR_HEADING_2_SIZE,
+            size::EDITOR_HEADING_3_SIZE,
+            size::EDITOR_HEADING_4_SIZE,
+            size::EDITOR_HEADING_5_SIZE,
+            size::EDITOR_HEADING_6_SIZE,
+        ];
+        for (size, token) in sizes.iter().zip(tokens) {
+            assert!((size - token as f32).abs() < 0.01);
+        }
+        assert!(sizes.windows(2).all(|pair| pair[0] > pair[1]), "every heading level is distinct: {sizes:?}");
+        assert!(sizes[0] > sizes[1] && sizes[1] > sizes[2] && sizes[2] > 16.0, "H2/H3 stand apart from body text: {sizes:?}");
         assert!((heading_size(1, 24.0) - size::EDITOR_HEADING_1_SIZE as f32 * 1.5).abs() < 0.01);
     }
 

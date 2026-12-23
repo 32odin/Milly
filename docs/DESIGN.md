@@ -224,7 +224,10 @@ widgets.
 - **Editor reading typography:** the live-preview editor uses soft standard
   ink (`--q-editor-text-opacity` = 80% of `text_primary`, full contrast token
   in the high-contrast profile) and comfortable 1.65 line height
-  (`--q-editor-line-height`). H1–H3 breathe through scaled component tokens
+  (`--q-editor-line-height`). Heading sizes come from
+  `--q-editor-heading-{1..6}-size` (24/20/18/17/16/15 over 14 relative to the
+  editor size, strictly decreasing so every level stands apart from body
+  text). H1–H3 breathe through scaled component tokens
   (`--q-editor-heading-{1,2,3}-space-{top,bottom}`, 16/8, 12/6, 8/4 at
   default size; a heading at the very start/end of the note drops the outer
   margin), H4–H6 keep the plain line rhythm. Keep heading margins modest: the
