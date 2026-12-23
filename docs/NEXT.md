@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- DOCX inline emphasis (24.12.2026): `mark_runs` parses strong/emphasis/
+  strikethrough spans with pulldown-cmark and emits styled DOCX runs, merging
+  adjacent equal-style runs; highlights keep their shading. Tests: `milly-export`
+  11 (new bold/italic/strike test).
 - Literal typing in single-line fields (24.12.2026): pair handling is disabled
   for single-line inputs, so brackets/quotes are not auto-closed, an existing
   closer does not swallow typed input and Backspace removes one character

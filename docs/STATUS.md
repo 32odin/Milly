@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **DOCX inline emphasis (24.12.2026):** `emphasis_runs` parses Markdown
+  strong/emphasis/strikethrough into styled Word runs (`w:b`/`w:i`/`w:strike`)
+  and coalesces adjacent equal-style text; highlight shading composes with
+  them. Tests: `milly-export` 11.
 - **Literal typing in single-line fields (24.12.2026):**
   `handle_pair_typing`/`handle_pair_backspace` return early for `single_line`
   editors so search, rename and settings fields insert raw characters and

@@ -2,7 +2,7 @@ use std::io::{Cursor, Write};
 use std::path::Path;
 
 use base64::Engine;
-use pulldown_cmark::{Options, Parser, html};
+use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, html};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
@@ -336,19 +336,83 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
     out
 }
 
+fn styled_run(text: &str, bold: bool, italic: bool, strike: bool, color: Option<milly_content::highlight::HighlightColor>) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
+    if !bold && !italic && !strike {
+        return match color {
+            Some(color) => mark_run(text, color),
+            None => text_run(text),
+        };
+    }
+    let mut properties = String::new();
+    if let Some(color) = color {
+        properties.push_str(&format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\"/>", docx_fill(color)));
+    }
+    if bold {
+        properties.push_str("<w:b/>");
+    }
+    if italic {
+        properties.push_str("<w:i/>");
+    }
+    if strike {
+        properties.push_str("<w:strike/>");
+    }
+    format!(
+        "<w:r><w:rPr>{properties}</w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>",
+        xml_escape(text)
+    )
+}
+
+fn emphasis_runs(text: &str, color: Option<milly_content::highlight::HighlightColor>) -> String {
+    let mut runs: Vec<(String, bool, bool, bool)> = Vec::new();
+    let (mut bold, mut italic, mut strike) = (0usize, 0usize, 0usize);
+    let mut push = |text: &str, bold: bool, italic: bool, strike: bool| {
+        if text.is_empty() {
+            return;
+        }
+        if let Some(last) = runs.last_mut()
+            && (last.1, last.2, last.3) == (bold, italic, strike)
+        {
+            last.0.push_str(text);
+            return;
+        }
+        runs.push((text.to_owned(), bold, italic, strike));
+    };
+    for event in Parser::new_ext(text, Options::ENABLE_STRIKETHROUGH) {
+        match event {
+            Event::Start(Tag::Strong) => bold += 1,
+            Event::End(TagEnd::Strong) => bold = bold.saturating_sub(1),
+            Event::Start(Tag::Emphasis) => italic += 1,
+            Event::End(TagEnd::Emphasis) => italic = italic.saturating_sub(1),
+            Event::Start(Tag::Strikethrough) => strike += 1,
+            Event::End(TagEnd::Strikethrough) => strike = strike.saturating_sub(1),
+            Event::Text(text) | Event::Code(text) | Event::InlineHtml(text) | Event::Html(text) => {
+                push(&text, bold > 0, italic > 0, strike > 0);
+            }
+            Event::SoftBreak | Event::HardBreak => push(" ", bold > 0, italic > 0, strike > 0),
+            _ => {}
+        }
+    }
+    runs.into_iter()
+        .map(|(text, bold, italic, strike)| styled_run(&text, bold, italic, strike, color))
+        .collect()
+}
+
 fn mark_runs(text: &str) -> String {
     let spans = milly_content::highlight::spans(text);
     if spans.is_empty() {
-        return text_run(text);
+        return emphasis_runs(text, None);
     }
     let mut out = String::new();
     let mut cursor = 0;
     for span in spans {
-        out.push_str(&text_run(&text[cursor..span.whole.start]));
-        out.push_str(&mark_run(&text[span.text], span.color));
+        out.push_str(&emphasis_runs(&text[cursor..span.whole.start], None));
+        out.push_str(&emphasis_runs(&text[span.text], Some(span.color)));
         cursor = span.whole.end;
     }
-    out.push_str(&text_run(&text[cursor..]));
+    out.push_str(&emphasis_runs(&text[cursor..], None));
     out
 }
 
@@ -925,6 +989,23 @@ mod tests {
         assert!(!document.contains('`'), "backticks are markup: {document}");
         assert!(document.contains("let x = **y**;"), "inline code stays verbatim: {document}");
         assert!(document.contains("w:ascii=\"Consolas\""), "inline code uses a monospace run: {document}");
+    }
+
+    #[test]
+    fn docx_renders_bold_italic_and_strike() {
+        let directory = tempfile::tempdir().unwrap();
+        let note = directory.path().join("note.md");
+        let body = "**bold** *italic* ~~gone~~\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert!(document.contains("<w:b/>") && document.contains(">bold</w:t>"), "{document}");
+        assert!(document.contains("<w:i/>") && document.contains(">italic</w:t>"), "{document}");
+        assert!(document.contains("<w:strike/>") && document.contains(">gone</w:t>"), "{document}");
+        assert!(!document.contains("**") && !document.contains("~~"), "markers never reach the page: {document}");
     }
 
     #[test]
