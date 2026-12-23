@@ -10,6 +10,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Properties panel nested YAML and compact chips (23.12.2026): indented
+  mapping lines are no longer flattened into top-level fields
+  (`note_fields` skips them, preventing duplicate rows), and nested mappings /
+  block scalars render read-only with `properties.editInSource` instead of
+  being rewritten as one-line scalars. Long list chips and keys stay inside
+  the compact drawer: `Wrap` clamps each child to the available width and
+  `Chip` ellipsizes, with the list add field clamped too. Tests:
+  `app::tests::panels::properties` 12 (nested/block read-only preservation +
+  compact long chip/key geometry), `aquilum-core` `search::fields::parse` 15
+  (nested lines not flattened), `aquilum-core frontmatter` 35, `ui::widgets`
+  28, `ui::lint` 5, `aquilum-health` duplicates 1, `milly-i18n` 6,
+  `milly-cli i18n` 1; `docs/DESIGN.md` and
+  `docs/USER-FEEDBACK-2026-12-23.md` updated.
 - Focus navigator opacity slider removed (23.12.2026): the focus-mode note menu
   no longer shows the **Navigator opacity** slider row (`NoteCommand::FocusOpacity`
   and `editor.focusOpacity` are gone); **Chapter outline** / **Document map**

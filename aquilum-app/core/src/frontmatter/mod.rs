@@ -68,7 +68,7 @@ pub fn is_key(found: &str, key: &str) -> bool {
     names(key).any(|name| same_key(found, &name))
 }
 
-pub use crate::search::analyzer::frontmatter::{Bounds, fence};
+pub use crate::search::analyzer::frontmatter::{Bounds, fence, yaml_block};
 
 pub fn bounds_of(text: &dyn Content) -> Option<Bounds> {
     bounds(&document::head(text).ok()?)

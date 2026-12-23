@@ -23,6 +23,11 @@ fn note_fields_from_yaml(yaml: &str) -> Vec<Field> {
             }
             continue;
         }
+        // Indented mapping/scalar lines belong to the parent field, not a new
+        // top-level property; flattening them made nested YAML uneditable.
+        if line.starts_with([' ', '\t']) {
+            continue;
+        }
         let Some((key, value)) = trimmed.split_once(':') else {
             continue;
         };
@@ -201,6 +206,16 @@ mod tests {
             "первая строка\nkey: не поле"
         );
         assert_eq!(field(note, "author").text, "Ефремов");
+    }
+
+    #[test]
+    fn nested_mapping_lines_are_not_flattened_into_top_level_fields() {
+        let note = "---\ncustom:\n  nested: 1\n  inner:\n    deep: true\nauthor: Ann\n---\n";
+        let found = note_fields(note);
+        let keys: Vec<&str> = found.iter().map(|field| field.key.as_str()).collect();
+        assert_eq!(keys, ["custom", "author"], "nested keys stay inside their parent: {found:?}");
+        assert_eq!(field(note, "custom").text, "");
+        assert_eq!(field(note, "author").text, "Ann");
     }
 
     #[test]

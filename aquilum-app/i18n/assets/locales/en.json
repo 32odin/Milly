@@ -249,6 +249,7 @@
     "keyExists": "This property already exists.",
     "valueRequired": "Enter a value.",
     "writeFailed": "Could not update the metadata.",
+    "editInSource": "Nested and multiline values are edited in the YAML source.",
     "kind": {
       "text": "Text",
       "number": "Number",

@@ -402,6 +402,91 @@ fn properties_panel_keeps_link_values_quoted() {
 }
 
 #[test]
+fn properties_panel_keeps_nested_mappings_and_block_scalars_read_only() {
+    let mut h = Harness::new();
+    let source = "---\ncustom:\n  nested: 1\n  deep: [a, b]\ndescription: |\n  first line\n  second line\ntags:\n  - alpha\n  - beta\nauthor: Ann\n---\nBody";
+    let note = h.write_note("props.md", source);
+    show(&mut h, note);
+    let bindings = h.app.properties.bindings();
+    assert!(
+        bindings.inputs.iter().all(|(_, key)| key != "custom" && key != "description" && key != "nested"),
+        "nested mappings and block scalars are not exposed as one-line inputs"
+    );
+    assert!(
+        bindings.deletes.iter().all(|(_, key)| key != "custom" && key != "description" && key != "nested"),
+        "complex YAML rows cannot be deleted from the one-line panel"
+    );
+    list_input(&h, "tags");
+    let labels = panel_labels(&h);
+    assert!(labels.iter().any(|label| label == "custom"));
+    assert!(labels.iter().any(|label| label == "description"));
+    assert!(labels.iter().any(|label| label == "nested: 1\ndeep: [a, b]"), "nested summary is shown: {labels:?}");
+    assert!(labels.iter().any(|label| label == "first line\nsecond line"), "block scalar summary is shown: {labels:?}");
+    assert!(labels.iter().any(|label| label == &t("properties.editInSource")));
+    assert!(!labels.iter().any(|label| label == "nested"), "nested keys are not flattened into top-level rows");
+
+    let author = input(&h, "author");
+    h.act(author, TextAction::Entered("Bob".into()));
+    assert_eq!(
+        h.app.text.to_string(),
+        "---\ncustom:\n  nested: 1\n  deep: [a, b]\ndescription: |\n  first line\n  second line\ntags:\n  - alpha\n  - beta\nauthor: Bob\n---\nBody",
+        "editing a simple property preserves nested and block YAML untouched"
+    );
+}
+
+fn label_bounds(h: &Harness, text: &str) -> Option<masonry::kurbo::Rect> {
+    fn walk(widget: masonry::core::WidgetRef<'_, dyn masonry::core::Widget>, text: &str, found: &mut Option<masonry::kurbo::Rect>) {
+        if found.is_some() {
+            return;
+        }
+        if let Some(label) = widget.downcast::<crate::ui::widgets::Label>()
+            && label.inner().text() == text
+        {
+            *found = Some(widget.ctx().bounding_box());
+        }
+        for child in widget.children() {
+            walk(child, text, found);
+        }
+    }
+    let body = h.app.chrome.as_ref().expect("chrome").panel_parts.body.id();
+    let mut found = None;
+    walk(h.root.get_widget(body).expect("panel body"), text, &mut found);
+    found
+}
+
+#[test]
+fn properties_compact_rows_keep_long_chips_and_keys_inside_the_drawer() {
+    use crate::interface::Side;
+
+    let mut h = super::super::adaptive::at_width(360.0);
+    let long_tag = "very-long-tag-name-that-would-otherwise-overflow-the-compact-drawer-boundary";
+    let long_key = "very_long_property_key_that_wraps_in_the_compact_drawer";
+    let source = format!("---\ntags: [{long_tag}, second]\n{long_key}: value\n---\nBody");
+    let note = h.write_note("props.md", &source);
+    h.open(note);
+    let toggle = h.app.chrome.as_ref().unwrap().panel_toggle;
+    h.act(toggle, Pressed);
+    h.settle();
+    assert_eq!(h.app.interface.screen().drawer, Some(Side::Panel));
+    h.app.interface.set_panel_mode("properties");
+    h.app.request_panel(&mut h.root);
+    h.settle();
+    let body = h.app.chrome.as_ref().unwrap().panel_parts.body.id();
+    let bounds = h.root.get_widget(body).unwrap().ctx().bounding_box();
+    let chips: Vec<WidgetId> = h.app.properties.bindings().removes.iter().map(|(id, ..)| *id).collect();
+    assert_eq!(chips.len(), 2);
+    for id in chips {
+        let rect = h.root.get_widget(id).unwrap().ctx().bounding_box();
+        assert!(rect.x0 >= bounds.x0 - 0.5 && rect.x1 <= bounds.x1 + 0.5, "long chip escapes the compact drawer: {rect:?} in {bounds:?}");
+    }
+    let add = list_input(&h, "tags");
+    let add_rect = h.root.get_widget(add).unwrap().ctx().bounding_box();
+    assert!(add_rect.x0 >= bounds.x0 - 0.5 && add_rect.x1 <= bounds.x1 + 0.5, "list add field escapes the compact drawer: {add_rect:?} in {bounds:?}");
+    let key_rect = label_bounds(&h, long_key).expect("long key label");
+    assert!(key_rect.x0 >= bounds.x0 - 0.5 && key_rect.x1 <= bounds.x1 + 0.5, "long key escapes the compact drawer: {key_rect:?} in {bounds:?}");
+}
+
+#[test]
 fn properties_panel_syncs_with_external_changes_and_tab_switches() {
     let mut h = Harness::new();
     let first = h.write_note("first.md", "---\nstatus: draft\n---\nBody");

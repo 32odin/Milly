@@ -50,6 +50,9 @@ pub struct PropertyItem {
     /// Present for YAML lists and for the special tag/alias fields even when
     /// stored as a scalar, so the compact row can render removable chips.
     pub list: Option<Vec<String>>,
+    /// Nested mappings and block scalars stay read-only until a Map editor
+    /// exists; rewriting them as one-line scalars would destroy their YAML.
+    pub complex: bool,
 }
 
 pub struct PropertiesModel<'a> {
@@ -296,6 +299,24 @@ pub fn body(model: PropertiesModel<'_>) -> (NewWidget<dyn Widget>, PropertyBindi
         return (NewWidget::new(page).erased(), bindings);
     }
     for item in model.fields {
+        if item.complex {
+            let value = NewWidget::new(Label::role(&item.value, TextRole::Description).selectable()).erased();
+            let hint = row_label(&t("properties.editInSource"), TextRole::Caption).erased();
+            let control = NewWidget::new(
+                Flex::column()
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .with_fixed(value)
+                    .with_fixed(hint),
+            )
+            .erased();
+            let row = Flex::row()
+                .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                .with_fixed(key_cell(&item.key, item.kind))
+                .with(control, 1.0);
+            let card = NewWidget::new(row).with_props(row_props());
+            list = list.with_fixed(card);
+            continue;
+        }
         let is_list = item.list.is_some();
         let control: NewWidget<dyn Widget> = if is_list {
             list_value(item, model.editable, &mut bindings)

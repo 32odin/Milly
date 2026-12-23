@@ -62,6 +62,7 @@ fn properties(scene: &Scene) {
         kind,
         value: value.into(),
         list: list.map(|items| items.iter().map(|item| (*item).to_owned()).collect()),
+        complex: false,
     };
     let fields = [
         row("status", FieldKind::Text, "draft", None),

@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use aquilum_core::history::Source;
@@ -131,6 +132,68 @@ fn encode_new_value(key: &str, raw: &str) -> String {
     encode_value(None, raw)
 }
 
+struct RawProperty {
+    key: String,
+    value: String,
+    continuation: Vec<String>,
+}
+
+fn flush_complex(current: &mut Option<RawProperty>, out: &mut HashMap<String, String>) {
+    let Some(property) = current.take() else { return };
+    if property.continuation.is_empty() {
+        return;
+    }
+    let block_scalar = matches!(property.value.as_str(), "|" | ">" | "|-" | ">-" | "|+" | ">+");
+    let block_list = property.value.is_empty()
+        && property
+            .continuation
+            .iter()
+            .all(|line| line == "-" || line.starts_with("- "));
+    if block_scalar || !block_list {
+        out.insert(property.key, property.continuation.join("\n"));
+    }
+}
+
+/// Frontmatter keys whose value is a nested mapping or a block scalar. They
+/// are shown read-only because the string property writer would flatten them.
+fn complex_properties(text: &str) -> HashMap<String, String> {
+    let Some(yaml) = frontmatter::yaml_block(text) else {
+        return HashMap::new();
+    };
+    let mut out = HashMap::new();
+    let mut current: Option<RawProperty> = None;
+    for line in yaml.lines() {
+        let trimmed = line.trim();
+        if line.starts_with([' ', '\t']) || trimmed == "-" || trimmed.starts_with("- ") {
+            if let Some(property) = &mut current
+                && !trimmed.is_empty()
+                && !trimmed.starts_with('#')
+            {
+                property.continuation.push(trimmed.to_owned());
+            }
+            continue;
+        }
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let Some((key, value)) = trimmed.split_once(':') else {
+            continue;
+        };
+        let key = key.trim().trim_matches(['"', '\'']);
+        if key.is_empty() {
+            continue;
+        }
+        flush_complex(&mut current, &mut out);
+        current = Some(RawProperty {
+            key: key.to_lowercase(),
+            value: value.trim().to_owned(),
+            continuation: Vec::new(),
+        });
+    }
+    flush_complex(&mut current, &mut out);
+    out
+}
+
 fn field_text(root: &RenderRoot, id: Option<WidgetId>) -> Option<String> {
     let id = id?;
     root.get_widget(id)
@@ -153,23 +216,31 @@ impl App {
             self.properties.close_add();
         }
         let text = self.text.to_string();
+        let complex = complex_properties(&text);
         let fields: Vec<PropertyItem> = note_fields(&text)
             .into_iter()
             .map(|field| {
-                let list = match field.kind {
-                    FieldKind::List => Some(field.items.clone()),
-                    _ if is_list_key(&field.key) => Some(split_list_value(&field.text)),
-                    _ => None,
+                let complex_value = complex.get(&field.key.to_lowercase());
+                let list = if complex_value.is_some() {
+                    None
+                } else {
+                    match field.kind {
+                        FieldKind::List => Some(field.items.clone()),
+                        _ if is_list_key(&field.key) => Some(split_list_value(&field.text)),
+                        _ => None,
+                    }
                 };
-                let value = match field.kind {
-                    FieldKind::List => field.items.join(", "),
-                    _ => field.text,
+                let value = match (&complex_value, field.kind) {
+                    (Some(value), _) => value.as_str().to_owned(),
+                    (None, FieldKind::List) => field.items.join(", "),
+                    (None, _) => field.text,
                 };
                 PropertyItem {
                     key: field.key,
                     kind: field.kind,
                     value,
                     list,
+                    complex: complex_value.is_some(),
                 }
             })
             .collect();

@@ -316,7 +316,12 @@ widgets.
   with no nested frame, value inputs are unfilled compact fields, and the
   add-property form stretches across the panel (key picker, value field,
   submit/cancel) inside the same horizontal inset as the list so controls
-  never overlap in the compact drawer.
+  never overlap in the compact drawer. List chips wrap inside the available
+  width (a long chip ellipsizes instead of overflowing), and nested mappings /
+  block scalars (`key:` followed by indented mapping or `key: |` text) render
+  as read-only rows with the `properties.editInSource` hint because the
+  one-line scalar writer would flatten them; `note_fields` skips indented
+  mapping lines so nested keys never appear as duplicate top-level rows.
 - **Folder decor:** folder colors and icons live in
   `<vault>/.milly/folder-decor.json` (relative paths), so they travel with the
   vault across synced devices; the old app-data decor remains only as a
