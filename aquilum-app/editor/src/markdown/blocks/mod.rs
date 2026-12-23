@@ -133,10 +133,21 @@ impl State {
             return Frame::default();
         }
         let indent = Indent::of(line);
-        let list = self.levels.owner(indent.columns).filter(|_| indent.bytes < line.len()).map(|level| Nest { level, width: self.levels.width(level) });
-        let inset = if list.is_some() { indent.bytes } else { 0 };
+        let outer = self.levels.owner(indent.columns).filter(|_| indent.bytes < line.len()).map(|level| Nest { level, width: self.levels.width(level) });
+        let inset = if outer.is_some() { indent.bytes } else { 0 };
         let (marker, depth) = syntax::markers(&line[inset..], usize::MAX);
-        Frame { list, quote: u8::try_from(depth).unwrap_or(u8::MAX), inset, marker: inset + marker, lead: inset + marker, ..Frame::default() }
+        let marker = inset + marker;
+        let depth = u8::try_from(depth).unwrap_or(u8::MAX);
+        if depth == 0 {
+            return Frame { list: outer, quote: 0, inset, marker, lead: marker, ..Frame::default() };
+        }
+        let after = &line[marker..];
+        let inside = Indent::of(after);
+        if let Some(level) = self.levels.owner(inside.columns).filter(|_| inside.bytes < after.len()) {
+            let list = Nest { level, width: self.levels.width(level) };
+            return Frame { list: Some(list), quote: depth, inset, marker, lead: marker + inside.bytes, ..Frame::default() };
+        }
+        Frame { list: outer, quote: depth, inset, marker, lead: marker, ..Frame::default() }
     }
 
     fn classify(&mut self, line: &str, next: Option<&str>) -> (Frame, Block) {
@@ -166,7 +177,7 @@ impl State {
             h
         } else if rule(rest) {
             Block::Rule
-        } else if frame.quote > 0 && let Some(item) = self.item_at(line, frame.lead) {
+        } else if frame.quote > 0 && let Some(item) = self.item_at(line, frame.marker) {
             Block::Item(item)
         } else if frame.quote > 0 && let Some(c) = callout(line, frame.lead) {
             c

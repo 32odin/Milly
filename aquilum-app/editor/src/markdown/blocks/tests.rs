@@ -57,6 +57,18 @@ fn list_items_inside_quotes_keep_their_marker_and_box_after_the_quote_prefix() {
 }
 
 #[test]
+fn quoted_list_continuations_and_nesting_keep_their_level() {
+    let text = "> - parent\n>   continuation\n> \t- child";
+    let blocks = blocks(text);
+    let frames = frames(text);
+    assert!(frames[1].list.is_some(), "a continuation belongs to the quoted item");
+    assert_eq!(frames[1].lead, 4, "the continuation indent is hidden");
+    assert!(matches!(blocks[1], Block::Text));
+    assert!(frames[2].list.is_some());
+    assert_eq!(blocks[2].item().unwrap().level(), 1, "the child stays nested under the parent");
+}
+
+#[test]
 fn a_fence_inside_a_quote_is_code_until_the_quote_ends() {
     let text = "> ```js\n> > не цитата\n>\nтекст\n> ```\n> код";
     let b = blocks(text);

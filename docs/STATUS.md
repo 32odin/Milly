@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Quoted list block levels (23.12.2026):** `blocks::State::frame` handles
+  list indentation inside blockquotes: `Frame.list` reports the owning quoted
+  item, `lead` hides the indentation after the quote marker, and quoted list
+  items are parsed at `frame.marker` so nested indentation is preserved by
+  `Levels`. Quoted continuations and `> \t- child` nested items keep their
+  level; `step` no longer resets list levels on continuation text. Tests:
+  `milly-editor` 107, native editor lists 8, numbering 9, keys 3, quotes 3.
 - **Quoted list continuation Enter (23.12.2026):** `TextEditor::continued`
   falls back to the nearest preceding quoted list item when the block parser
   has no list level for the line, matching indentation after the quote markers.

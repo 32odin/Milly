@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Quoted list block levels (23.12.2026): `blocks::State::frame` now measures
+  list indentation after blockquote markers, returns the list level for quoted
+  continuations/nested items, hides that indentation in `lead`, and parses
+  quoted list items at `frame.marker`. Tab-created nested items and
+  Shift+Enter continuations inside `> - item` keep their list level and parent
+  instead of resetting the list. Tests: `milly-editor` 107 (new quoted
+  continuation/nesting block test), `aquilum-native` editor lists 8, numbering
+  9, keys 3 and quotes 3 passed.
 - Quoted list continuation Enter (23.12.2026): pressing Enter on a continuation
   line inside a quoted list item (e.g. `>    x` under `> 1. a`) now finds the
   owning item and opens the next quoted item instead of only continuing the

@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **Quoted list layout:** blockquote-prefixed list items now keep their list
+  levels, nested children and indented continuation text when parsing and
+  rendering, so typing Tab/continuation inside `> - item` no longer resets the
+  list or shows raw indentation.
 - **Typing lists inside quotes:** Enter, Tab, Shift+Tab, continuation lines and
   ordered numbering now keep a list item's blockquote prefix (`> - item` →
   `> - `, `> \t- item`) instead of breaking the quote/list syntax. Enter on an
