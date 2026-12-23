@@ -140,6 +140,11 @@ impl App {
                 if Menu::leave_sub(root, layer) {
                     return Some(super::super::Outcome::default());
                 }
+                if matches!(commands.first(), Some(MenuCommand::Format { .. })) {
+                    root.remove_layer(layer);
+                    self.popup = None;
+                    return Some(super::super::Outcome::default());
+                }
                 return None;
             }
             _ => return None,
@@ -275,11 +280,13 @@ impl App {
             }
             let index = index.saturating_sub(spell_count);
             if index == commands.len() {
-                let at = root.get_widget(layer).map(|menu| menu.ctx().bounding_box().origin()).unwrap_or(Point::ZERO);
+                let anchor = root
+                    .get_widget(layer)
+                    .map(|menu| menu.ctx().bounding_box())
+                    .unwrap_or_else(|| Rect::from_points(Point::ZERO, Point::ZERO));
                 let can_format = root.get_widget(editor).and_then(|w| w.downcast::<TextEditor>()).is_some_and(|w| w.inner().can_format());
                 if can_format {
-                    self.close_editor_menu(root);
-                    self.open_format_menu(root, editor, at);
+                    self.open_format_menu(root, editor, anchor);
                 }
                 return true;
             }
@@ -294,7 +301,7 @@ impl App {
         true
     }
 
-    pub(in crate::app) fn open_format_menu(&mut self, root: &mut RenderRoot, editor: WidgetId, at: Point) {
+    pub(in crate::app) fn open_format_menu(&mut self, root: &mut RenderRoot, editor: WidgetId, anchor: Rect) {
         let colors: Vec<HighlightColor> = std::iter::once(HighlightColor::Default).chain(HighlightColor::NAMED).collect();
         let current = root.get_widget(editor).and_then(|w| w.downcast::<TextEditor>()).and_then(|w| w.inner().highlight_at_selection());
         let swatch_labels: Vec<String> = colors.iter().map(|color| highlight_label(*color)).collect();
@@ -330,14 +337,12 @@ impl App {
             MenuCommand::Format { editor, command: FormatCommand::Code },
             MenuCommand::Format { editor, command: FormatCommand::Highlight(HighlightColor::Default) },
         ];
+        // Keep focus in the editor/context menu so the context menu stays open
+        // beside the flyout; keyboard navigation runs through `menu_key`.
         let layer = menu.id();
-        self.show_layer(root, menu, at, |layer| Popup::Menu { layer, commands });
-        let room = self.room();
-        root.edit_widget(layer, |mut w| {
-            if let Some(mut menu) = w.try_downcast::<Menu>() {
-                Menu::set_room(&mut menu, room - at.to_vec2(), Rect::from_points(at, at));
-            }
-        });
+        root.add_layer(menu, Point::ZERO);
+        self.popup = Some(Popup::Menu { layer, commands });
+        self.place_side_layer(root, layer, anchor);
     }
 
     pub(in crate::app) fn open_highlight_picker(&mut self, root: &mut RenderRoot, editor: WidgetId, anchor: Rect) {
@@ -360,6 +365,7 @@ impl App {
         if root.get_widget(editor).is_none() {
             return;
         }
+        self.close_editor_menu(root);
         root.focus_on(Some(editor));
         match command {
             FormatCommand::Bold => root.edit_widget(editor, |mut w| TextEditor::format_mark(&mut w.downcast(), Mark::Bold)),

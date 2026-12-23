@@ -11,6 +11,7 @@ use super::{App, Popup, jobs};
 use crate::ui::editor::resolve::Request;
 use crate::ui::editor::TextEditor;
 use crate::ui::menu::Menu;
+use crate::ui::tokens::size;
 use crate::ui::viewer::Viewer;
 use crate::ui::widgets::beside;
 
@@ -76,13 +77,24 @@ impl App {
     }
 
     pub(in crate::app) fn place_layer(&self, root: &mut RenderRoot, layer: WidgetId, trigger: Rect) {
+        self.place_directional_layer(root, layer, trigger, Axis::Vertical);
+    }
+
+    /// Place a flyout menu beside its parent menu (right, or left when the
+    /// right edge has no room).
+    pub(in crate::app) fn place_side_layer(&self, root: &mut RenderRoot, layer: WidgetId, trigger: Rect) {
+        self.place_directional_layer(root, layer, trigger, Axis::Horizontal);
+    }
+
+    fn place_directional_layer(&self, root: &mut RenderRoot, layer: WidgetId, trigger: Rect, axis: Axis) {
         let wanted = root.get_widget(layer).map(|w| w.downcast::<Menu>().map_or_else(|| w.ctx().bounding_box().size(), |menu| menu.inner().wanted()));
-        if let Some(size) = wanted {
+        if let Some(wanted) = wanted {
             let room = self.room();
-            let (at, height) = beside(trigger, size, room, Axis::Vertical, false);
+            let (at, fitted) = beside(trigger, wanted, room, axis, false);
+            let max_height = if axis == Axis::Vertical { fitted } else { (room.height() - 2.0 * size::SPACE_8).max(0.0) };
             root.edit_widget(layer, |mut w| {
                 if let Some(mut menu) = w.try_downcast::<Menu>() {
-                    Menu::set_max_height(&mut menu, height);
+                    Menu::set_max_height(&mut menu, max_height);
                     Menu::set_room(&mut menu, room - at.to_vec2(), trigger);
                 }
             });

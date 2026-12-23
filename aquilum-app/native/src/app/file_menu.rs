@@ -535,6 +535,7 @@ impl App {
                     } else if index == colors.len() {
                         let anchor = root.get_widget(layer).map(|w| w.ctx().bounding_box()).unwrap_or(Rect::from_points(Point::ZERO, Point::ZERO));
                         root.remove_layer(layer);
+                        self.close_editor_menu(root);
                         self.open_highlight_picker(root, editor, anchor);
                     } else {
                         self.popup = Some(Popup::Menu { layer, commands });

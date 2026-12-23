@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Formatting flyout beside the context menu (23.12.2026): the editor **Formatting**
+  menu now opens as a flyout placed beside the parent context menu (right, or
+  left at the edge) while the context menu stays open; choosing a format
+  option closes both and focuses the editor, Esc backs out submenu → flyout →
+  parent, and outside click closes both. Keyboard navigation for the flyout
+  runs through `App::menu_key` without stealing focus from the editor so the
+  parent menu is not dismissed by focus loss. Tests:
+  `app::tests::notes::menu` 15 (flyout position, Esc layers, outside click,
+  existing formatting/highlight tests), `ui::menu` 15, `ui::lint` 5,
+  `aquilum-health` duplicates 1; `docs/DESIGN.md` updated.
 - Synced folder decor (23.12.2026): folder colors/icons are written to
   `<vault>/.milly/folder-decor.json` (relative paths) and loaded from the vault
   first, with the old app-data store kept as fallback; `.milly/folder-decor.json`

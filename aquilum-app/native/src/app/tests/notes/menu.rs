@@ -84,7 +84,7 @@ fn a_touch_selection_brings_up_the_edit_menu_under_it_and_its_items_keep_the_edi
 fn open_formatting(h: &mut Harness, offset: usize) -> WidgetId {
     let word = caret_at(h, offset);
     press(h, word.center(), PointerButton::Secondary, 1);
-    assert!(menu(h).is_some(), "context menu");
+    let (context_frame, _) = menu(h).expect("context menu");
     let (layer, ..) = h.app.editor_menu.expect("selection menu");
     let mut list = h.root.get_widget(layer).unwrap();
     while list.children().len() == 1 {
@@ -93,11 +93,17 @@ fn open_formatting(h: &mut Harness, offset: usize) -> WidgetId {
     let formatting = list.children().last().expect("formatting row").ctx().bounding_box().center();
     press(h, formatting, PointerButton::Primary, 1);
     h.deliver();
-    assert!(h.app.editor_menu.is_none(), "the context menu turns into the formatting menu");
+    assert!(menu(h).is_some(), "the context menu stays open beside the formatting flyout");
     match &h.app.popup {
         Some(Popup::Menu { layer, commands }) => {
             assert_eq!(commands.len(), 5);
-            *layer
+            let layer = *layer;
+            let flyout = h.root.get_widget(layer).unwrap().ctx().bounding_box();
+            assert!(
+                flyout.x0 >= context_frame.x1 - 0.5 || flyout.x1 <= context_frame.x0 + 0.5,
+                "formatting menu flies out beside the context menu: {flyout:?} vs {context_frame:?}"
+            );
+            layer
         }
         _ => panic!("formatting menu is open"),
     }
@@ -132,6 +138,7 @@ fn formatting_menu_highlights_with_active_theme_swatches_and_toggles() {
     h.step();
     assert_eq!(h.body_text(), "==🔴hello== world");
     assert!(h.app.popup.is_none(), "choosing a highlight color closes the menu");
+    assert!(h.app.editor_menu.is_none(), "choosing a format option also closes the context menu");
     assert_eq!(h.root.focused_widget(), Some(h.app.editor_id().unwrap()));
 
     // Reopen: choose blue, then reopen and choose blue again to toggle it off.
@@ -157,22 +164,22 @@ fn formatting_highlight_submenu_works_from_the_keyboard() {
     let (mut h, _) = opened("hello world");
     let fmt_layer = open_formatting(&mut h, 3);
     for _ in 0..5 {
-        h.key(Key::Named(NamedKey::ArrowDown), Modifiers::empty());
+        key(&mut h, NamedKey::ArrowDown);
     }
     assert_eq!(Menu::chosen(&h.root, fmt_layer), Some(4), "Highlight row is selected");
     key(&mut h, NamedKey::ArrowRight);
     assert_eq!(Menu::chosen_sub(&h.root, fmt_layer), Some((4, 0)), "submenu opens on the checked/default color");
-    h.key(Key::Named(NamedKey::ArrowDown), Modifiers::empty());
-    h.key(Key::Named(NamedKey::ArrowDown), Modifiers::empty());
-    h.key(Key::Named(NamedKey::ArrowUp), Modifiers::empty());
+    key(&mut h, NamedKey::ArrowDown);
+    key(&mut h, NamedKey::ArrowDown);
+    key(&mut h, NamedKey::ArrowUp);
     assert_eq!(Menu::chosen_sub(&h.root, fmt_layer), Some((4, 1)), "arrows move inside the color submenu");
-    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    key(&mut h, NamedKey::Enter);
     h.step();
     assert_eq!(h.body_text(), "==🔴hello== world");
     assert!(h.app.popup.is_none());
 
     let editor = h.app.editor_id().unwrap();
-    h.app.open_format_menu(&mut h.root, editor, Point::new(300.0, 200.0));
+    h.app.open_format_menu(&mut h.root, editor, Rect::from_points(Point::new(300.0, 200.0), Point::new(300.0, 200.0)));
     let Some(Popup::Menu { layer, .. }) = &h.app.popup else { panic!("formatting menu") };
     let layer = *layer;
     for _ in 0..5 {
@@ -190,15 +197,27 @@ fn formatting_highlight_submenu_works_from_the_keyboard() {
     assert_eq!(Menu::chosen_sub(&h.root, layer), None, "Esc backs out of the submenu");
     assert!(matches!(h.app.popup, Some(Popup::Menu { .. })), "the formatting menu stays open");
     key(&mut h, NamedKey::ArrowRight);
-    h.escape();
-    h.deliver();
-    h.step();
-    assert_eq!(Menu::chosen_sub(&h.root, layer), None, "the menu widget also backs out of a submenu");
+    key(&mut h, NamedKey::Escape);
+    assert_eq!(Menu::chosen_sub(&h.root, layer), None, "Esc backs out of the submenu again");
     assert!(matches!(h.app.popup, Some(Popup::Menu { .. })));
+    key(&mut h, NamedKey::Escape);
+    assert!(h.app.popup.is_none(), "the second Esc closes the formatting flyout");
+}
+
+#[test]
+fn formatting_flyout_escape_returns_to_the_context_menu() {
+    let (mut h, _) = opened("hello world");
+    let fmt_layer = open_formatting(&mut h, 3);
+    assert!(h.app.menu_key(&mut h.root, &Key::Named(NamedKey::Escape), Modifiers::empty()).is_some());
+    h.deliver();
+    h.step();
+    assert!(h.app.popup.is_none(), "Esc closes the formatting flyout");
+    assert!(h.root.get_widget(fmt_layer).is_none(), "the flyout layer is removed");
+    assert!(h.app.editor_menu.is_some(), "the parent context menu stays open");
     h.escape();
     h.deliver();
     h.step();
-    assert!(h.app.popup.is_none());
+    assert!(h.app.editor_menu.is_none(), "the next Esc closes the context menu");
 }
 
 #[test]
@@ -229,7 +248,7 @@ fn formatting_menu_custom_color_picker_applies_hex_and_shows_it_in_the_swatch() 
     assert_eq!(h.root.focused_widget(), Some(h.app.editor_id().unwrap()));
 
     let editor = h.app.editor_id().unwrap();
-    h.app.open_format_menu(&mut h.root, editor, Point::new(300.0, 200.0));
+    h.app.open_format_menu(&mut h.root, editor, Rect::from_points(Point::new(300.0, 200.0), Point::new(300.0, 200.0)));
     let Some(Popup::Menu { layer, .. }) = &h.app.popup else { panic!("formatting menu") };
     let swatches = crate::ui::menu::Menu::swatches(&h.root, *layer);
     assert_eq!(swatches.last().copied().flatten(), Some(theme::highlight(C::Custom([0x12, 0xab, 0x34]))));
@@ -327,6 +346,7 @@ fn a_click_outside_the_editor_closes_the_context_and_formatting_menus() {
     h.deliver();
     assert!(h.app.popup.is_none(), "clicking outside the editor closes the formatting menu");
     assert!(h.root.get_widget(fmt_layer).is_none(), "the formatting menu layer is removed");
+    assert!(h.app.editor_menu.is_none(), "clicking outside also closes the parent context menu");
 }
 
 #[test]
