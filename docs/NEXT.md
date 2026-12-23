@@ -217,11 +217,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   explicitly (product default stays hidden), editor render tests take the
   theme test lock, and `clippy-new`/`docs/TESTING.md` pass `--no-deps`.
   Tag `v0.6.2` (annotated) is pushed at `1b509297`. Release activation is
-  **paused** (23.12.2026): workflow run `51295754801` has Windows x64/arm64,
-  Linux and Android green, but both `macos-15-intel` jobs were cancelled by
-  GitHub before runner acquisition on attempts 1-6
-  (`The job was not acquired by Runner of type hosted...`), so `manifest` was
-  skipped and no `v0.6.2` GitHub Release is published — `v0.6.1` remains
+  **paused** (23.12.2026, extended 24.12.2026): workflow run `51295754801` has
+  Windows x64/arm64, Linux and Android green, but both `macos-15-intel` jobs
+  were cancelled by GitHub before runner acquisition on attempts 1-8
+  (`The job was not acquired by Runner of type hosted...`; upstream
+  `actions/runner-images#15291` macOS hosted capacity issue), so `manifest`
+  was skipped and no `v0.6.2` GitHub Release is published — `v0.6.1` remains
   latest. Resume with `gh run rerun 51295754801 --failed` or a fresh Release
   dispatch with `ref=v0.6.2` once GitHub macOS hosted runners are available,
   then verify assets/signatures/`latest.json` and publish

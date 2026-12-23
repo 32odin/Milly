@@ -209,12 +209,12 @@
   local `cargo deny check`, `milly-cli i18n check` and `git diff --check`.
   Tag `v0.6.2` (annotated, `1b509297`) is pushed to `main`. Release activation
   is paused on GitHub macOS hosted-runner capacity: run `51295754801`
-  (attempts 1-6) has Windows x64/arm64, Linux and Android green but both
-  `macos-15-intel` jobs were cancelled before runner acquisition, leaving
-  `manifest` skipped and no `v0.6.2` GitHub Release (`v0.6.1` remains latest).
-  Resume later via rerun of run `51295754801` or a fresh Release dispatch at
-  `ref=v0.6.2`; publication, live verification and Windows debug manual smoke
-  remain.
+  (attempts 1-8) has Windows x64/arm64, Linux and Android green but both
+  `macos-15-intel` jobs were cancelled before runner acquisition (upstream
+  `actions/runner-images#15291`), leaving `manifest` skipped and no `v0.6.2`
+  GitHub Release (`v0.6.1` remains latest). Resume later via rerun of run
+  `51295754801` or a fresh Release dispatch at `ref=v0.6.2`; publication,
+  live verification and Windows debug manual smoke remain.
 - **Milly 0.6.1 Beta released 23.12.2026:** published at
   https://github.com/32odin/Milly/releases/tag/v0.6.1 (tag at `014f70b9`,
   latest, 30 assets); app, Android and companion CLI versions are `0.6.1`
