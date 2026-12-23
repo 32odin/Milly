@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Main verification after architecture slices (24.12.2026):
+  `cargo test --workspace --locked` passed (`aquilum-core` 1000 passed / 12
+  ignored, `aquilum-native` 1278 passed / 49 ignored, `milly-sync` 46 passed,
+  all other crates green); full `aquilum-health` passed; extracted files pass
+  `rustfmt --check` and `cargo clippy -p milly-editor -p milly-sync --no-deps
+  -- -D warnings`.
 - Sync scope extraction (24.12.2026): `milly-sync::scope` now owns service
   folder constants, hidden-name checks, `included`/`fingerprint` and progress
   matching; core re-exports constants and keeps the scan walker. Tests:
@@ -216,19 +222,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   full-gate regressions: speech test helper now enables the dictation button
   explicitly (product default stays hidden), editor render tests take the
   theme test lock, and `clippy-new`/`docs/TESTING.md` pass `--no-deps`.
-  Tag `v0.6.2` (annotated) is pushed at `1b509297`. Release activation is
-  **paused** (23.12.2026, extended 24.12.2026): workflow run `51295754801` has
-  Windows x64/arm64, Linux and Android green, but both `macos-15-intel` jobs
-  were cancelled by GitHub before runner acquisition on attempts 1-9
-  (`The job was not acquired by Runner of type hosted...`; upstream
-  `actions/runner-images#15291` macOS hosted capacity issue), so `manifest`
-  was skipped and no `v0.6.2` GitHub Release is published — `v0.6.1` remains
-  latest. The Release workflow now targets `macos-26-intel`; dispatch a fresh
-  run on `main` with `ref=v0.6.2`, then verify assets/signatures/`latest.json`
-  and publish `docs/RELEASE-NOTES-0.6.2.md`; Windows debug manual smoke
-  remains.
-  Development on `main` can continue without moving the `v0.6.2` tag; new
-  changes go to the next version.
+  Tag `v0.6.2` (annotated) is pushed at `1b509297`. **Milly 0.6.2 Beta is
+  published** at https://github.com/32odin/Milly/releases/tag/v0.6.2 (latest,
+  30 assets). Run `51295754801` attempts 1-9 were cancelled on `macos-15-intel`
+  by GitHub capacity (`actions/runner-images#15291`); the Release workflow now
+  targets `macos-26-intel` (`bb06f55c`) and fresh run `51405880012` attempt 2
+  (dispatched on `main` with `ref=v0.6.2`) is green across all jobs and
+  manifest. Local SHA256SUMS 29/29, draft asset digests 30/30, live
+  `latest.json` (13 platform entries, matches artifact) and `SHA256SUMS.txt`
+  verified; live signature test passed. Windows debug manual smoke on the
+  release commit remains. Development on `main` can continue without moving
+  the `v0.6.2` tag; new changes go to the next version.
 - Remaining feedback verification (23.12.2026): added
   `app::tests::dialogs::appearance::custom_vault_theme_colors_reach_editor_panels_tabs_and_capsule`
   asserting that a custom vault theme reaches editor canvas, sidebar, tabs,

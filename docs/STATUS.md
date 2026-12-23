@@ -207,15 +207,18 @@
   clippy `--no-deps -D warnings` for new crates, visual regression 86/86 (70
   references refreshed for the flat toolbar capsule), `aquilum-health`,
   local `cargo deny check`, `milly-cli i18n check` and `git diff --check`.
-  Tag `v0.6.2` (annotated, `1b509297`) is pushed to `main`. Release activation
-  is paused on GitHub macOS hosted-runner capacity: run `51295754801`
-  (attempts 1-9) has Windows x64/arm64, Linux and Android green but both
-  `macos-15-intel` jobs were cancelled before runner acquisition (upstream
-  `actions/runner-images#15291`), leaving `manifest` skipped and no `v0.6.2`
-  GitHub Release (`v0.6.1` remains latest). The workflow now targets
-  `macos-26-intel`; resume via a fresh Release dispatch on `main` at
-  `ref=v0.6.2`, then publication, live verification and Windows debug manual
-  smoke remain.
+  Tag `v0.6.2` (annotated, `1b509297`) is pushed to `main`. **Milly 0.6.2 Beta
+  released 23.12.2026 (UTC):** published at
+  https://github.com/32odin/Milly/releases/tag/v0.6.2 (latest, not
+  prerelease, 30 assets). Run `51295754801` attempts 1-9 were cancelled by
+  GitHub before acquiring `macos-15-intel` (upstream
+  `actions/runner-images#15291` capacity issue); the workflow switched to
+  `macos-26-intel` (`bb06f55c`) and fresh run `51405880012` attempt 2 (on
+  `main` with `ref=v0.6.2`) is green across all macOS/Windows/Linux/Android
+  jobs and manifest. Local SHA256SUMS 29/29, draft asset digests 30/30, live
+  `latest.json` (13 platform entries, matches artifact) and `SHA256SUMS.txt`
+  verified; live `updater::tests::verifies_real_release_signature` passed.
+  Windows debug manual smoke on the release commit remains.
 - **Milly 0.6.1 Beta released 23.12.2026:** published at
   https://github.com/32odin/Milly/releases/tag/v0.6.1 (tag at `014f70b9`,
   latest, 30 assets); app, Android and companion CLI versions are `0.6.1`

@@ -418,23 +418,33 @@ formats without changing the app binary:
       lock, and `clippy-new`/`docs/TESTING.md` pass `--no-deps` to skip
       inherited upstream warnings.
 - [x] Push tag `v0.6.2` (annotated, points at `1b509297`).
-- [ ] Run the **Release** workflow (manual `workflow_dispatch`) and verify all
-      packages, signatures and `latest.json`. **Paused (23.12.2026, extended
-      24.12.2026):** run `51295754801` was dispatched for `v0.6.2`; Windows
-      x64/arm64, Linux and Android succeeded, but every attempt through attempt
-      9 had both `macos-15-intel` jobs cancelled by GitHub before runner
-      acquisition (`The job was not acquired by Runner of type hosted even
-      after multiple attempts`). This matches the upstream GitHub-hosted macOS
-      capacity issue (`actions/runner-images#15291`); `manifest` stayed skipped
-      and no `v0.6.2` GitHub Release was published, so `v0.6.1` remains
-      latest. The workflow now targets the separate `macos-26-intel` runner
-      pool; dispatch a fresh Release run on `main` with `ref=v0.6.2`, then
-      verify all packages, signatures and `latest.json`. (`gh` is authenticated
-      in this environment; the earlier "not authenticated" note applied to the
-      preparation session.)
-- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.2.md` and verify
-      the live updater feed and published artifacts (blocked by the paused
-      Release workflow above).
+- [x] Run the **Release** workflow (manual `workflow_dispatch`) and verify all
+      packages, signatures and `latest.json`. Attempts 1-9 of run `51295754801`
+      had both `macos-15-intel` jobs cancelled by GitHub before runner
+      acquisition (upstream `actions/runner-images#15291` macOS hosted capacity
+      issue) while Windows x64/arm64, Linux and Android succeeded. Switched the
+      macOS matrix to `macos-26-intel` (`bb06f55c`) and dispatched fresh run
+      `51405880012` on `main` with `ref=v0.6.2`: attempt 1 was also cancelled
+      before acquisition, attempt 2 is green across preflight, Windows x64/arm64
+      NSIS + portable ZIP, macOS x64 and arm64 (cross-built on
+      `macos-26-intel`; x64 DMG launch, quit with Cmd+Q and window-state save
+      passed; arm64 cross-build launch/quit smoke skipped), Linux
+      AppImage/deb/rpm/Flatpak/AUR, Android APK and manifest. The manifest
+      verified all 14 packages, 12 updater signatures, `latest.json` and
+      `SHA256SUMS.txt`, and wrote 13 platform entries for `0.6.2`.
+- [x] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.2.md` and verify
+      the live updater feed and published artifacts. **Milly 0.6.2 Beta** is
+      published at https://github.com/32odin/Milly/releases/tag/v0.6.2 (latest,
+      not prerelease) with 30 assets (14 packages, 12 `.sig` files,
+      `latest.json`, `SHA256SUMS.txt`, `PKGBUILD`, `SRCINFO`); tag `v0.6.2`
+      remains annotated at `1b509297`. Local `SHA256SUMS.txt` verified 29/29
+      files; draft asset digests matched the local artifact 30/30; live
+      `/releases/latest` redirects to `v0.6.2`;
+      `/releases/latest/download/latest.json` reports `0.6.2` with 13 platform
+      entries and matches the artifact byte-for-byte; live `SHA256SUMS.txt`
+      matches the artifact and all 29 checksum lines match GitHub asset digests;
+      the ignored `updater::tests::verifies_real_release_signature` test passed
+      against the live feed and downloaded x64 installer.
 - [ ] Windows debug manual smoke on the release commit (interface, editor
       scrolling, desktop mode capsule, menus and properties).
 
