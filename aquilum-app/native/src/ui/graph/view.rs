@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use masonry::core::{NewWidget, Widget, WidgetMut, WidgetPod};
@@ -64,6 +64,8 @@ impl GraphView {
             hovered: None,
             pointer: None,
             drag: None,
+            moved: HashMap::new(),
+            dragged: HashSet::new(),
             fades: HashMap::new(),
             shown_labels: Vec::new(),
             labels: HashMap::new(),
@@ -94,6 +96,17 @@ impl GraphView {
         let morphs = keep && self.graph.as_ref().is_some_and(|g| g.len() == graph.len()) && graph.len() <= 100_000;
         let previous = std::mem::take(&mut self.positions);
         self.positions = if morphs { previous.clone() } else { graph.positions.clone() };
+        self.dragged.clear();
+        if !self.moved.is_empty() {
+            let known: HashSet<String> = graph.paths.iter().cloned().collect();
+            self.moved.retain(|path, _| known.contains(path));
+            for (index, path) in graph.paths.iter().enumerate() {
+                if let Some(&position) = self.moved.get(path) {
+                    self.positions[index] = position;
+                    self.dragged.insert(index);
+                }
+            }
+        }
         self.morph = morphs.then_some((previous, 0.0));
         let count = graph.len();
         self.marks = vec![0; count];

@@ -19,6 +19,9 @@ pub use metrics::{
     MAX_NODE_PIXELS, MIN_SPREAD, SUB_PIXEL_RADIUS, dimmed, highlight_state, radius_pixels,
     world_radius,
 };
+
+/// Extra screen pixels around a node that still count as hitting it.
+pub const PICK_SLACK_PIXELS: f64 = 4.0;
 pub use snapshot::Snapshot;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

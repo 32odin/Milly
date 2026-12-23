@@ -84,6 +84,7 @@ struct Drag {
     last: Point,
     travelled: f64,
     slop: f64,
+    node: Option<usize>,
 }
 
 impl Drag {
@@ -114,6 +115,9 @@ pub struct GraphView {
     hovered: Option<usize>,
     pointer: Option<Point>,
     drag: Option<Drag>,
+    /// Positions moved by dragging, keyed by note path so a graph refresh keeps them.
+    moved: HashMap<String, [f32; 2]>,
+    dragged: HashSet<usize>,
     fades: HashMap<usize, f64>,
     shown_labels: Vec<(usize, f64, bool)>,
     labels: HashMap<usize, Label>,

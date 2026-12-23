@@ -1,6 +1,5 @@
-use super::{Graph, MAX_NODE_PIXELS, radius_pixels};
+use super::{Graph, MAX_NODE_PIXELS, PICK_SLACK_PIXELS, radius_pixels};
 
-const PICK_SLACK_PIXELS: f64 = 4.0;
 const HIGHLIGHT_LIMIT: usize = 20_000;
 
 impl Graph {

@@ -389,6 +389,12 @@ widgets.
   (`ui::text::Line`) and keep the panel open after jumping; it is toggled from
   the reader actions menu (`reader.sources`), whose link actions stay disabled
   until the reader knows a page/chapter/timestamp.
+- **Note graph:** nodes are draggable with mouse or touch: dragging a node
+  moves it in graph coordinates without panning the camera, hit-testing follows
+  the moved position, and a plain click still opens the note (empty-space
+  drags keep panning, wheel/pinch zoom is unchanged). Dragged positions are
+  remembered by note path across graph refreshes while the view stays open;
+  double-click still glides back to fit the graph.
 - **JSON Canvas editing:** canvas node cards use `surface`/`text`/`accent`
   tokens plus JSON Canvas colours; note cards show `status:` in `accent` and
   `#tags` in `text-muted`. A bottom toolbar row (`+ Text`, `+ Note`, `+ Link`,

@@ -60,6 +60,91 @@ fn a_failed_graph_notice_uses_a_focusable_retry_button() {
 }
 
 #[test]
+fn dragging_a_node_moves_it_without_panning_and_clicking_the_moved_node_opens_it() {
+    use masonry::core::{PointerButton, PointerButtonEvent, PointerEvent};
+
+    let _theme = crate::ui::theme::test_lock();
+    let graph = Arc::new(synthetic(12));
+    let paths = graph.paths.clone();
+    let view = GraphView::new(Some(graph), Status::Ready, Display::default(), None, None);
+    let id = view.id();
+    let (mut root, signals) = crate::test_dir::watched(view.erased(), 640, 480);
+    let _ = root.redraw();
+    let drag = |root: &mut masonry::app::RenderRoot, from: Point, to: Point| {
+        let at = |p: Point, pressed: bool| {
+            let mut state = crate::test_dir::pointer_at(p.x, p.y, 1.0);
+            if pressed {
+                state.buttons.insert(PointerButton::Primary);
+            }
+            state
+        };
+        root.handle_pointer_event(crate::test_dir::moved(crate::test_dir::MOUSE, at(from, false)));
+        root.handle_pointer_event(PointerEvent::Down(crate::test_dir::primary(at(from, true))));
+        for step in 1..=8 {
+            let t = step as f64 / 8.0;
+            root.handle_pointer_event(crate::test_dir::moved(
+                crate::test_dir::MOUSE,
+                at(Point::new(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t), true),
+            ));
+        }
+        let mut state = at(to, false);
+        state.buttons.remove(PointerButton::Primary);
+        root.handle_pointer_event(PointerEvent::Up(PointerButtonEvent { pointer: crate::test_dir::MOUSE, button: Some(PointerButton::Primary), state }));
+        let _ = root.redraw();
+    };
+
+    let (start, before, camera) = {
+        let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
+        (view.screen(0), view.positions[0], (view.camera.center_x, view.camera.center_y, view.camera.scale))
+    };
+    drag(&mut root, start, Point::new(start.x + 40.0, start.y + 30.0));
+    let (moved_to, moved_camera, moved_screen) = {
+        let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
+        assert_ne!(view.positions[0], before, "dragging a node moves it");
+        assert_eq!((view.camera.center_x, view.camera.center_y, view.camera.scale), camera, "dragging a node does not pan the camera");
+        assert!(view.moved.contains_key(&paths[0]), "the dragged position is remembered by note path");
+        assert!(view.dragged.contains(&0), "the moved node uses its dragged position for hit testing");
+        (view.positions[0], (view.camera.center_x, view.camera.center_y, view.camera.scale), view.screen(0))
+    };
+    let taken = std::mem::take(&mut *signals.borrow_mut());
+    assert!(
+        !taken.iter().any(|signal| matches!(
+            signal,
+            masonry::app::RenderRootSignal::Action(action, _) if matches!(action.downcast_ref::<GraphAction>(), Some(GraphAction::Open(_)))
+        )),
+        "finishing a node drag does not open the note"
+    );
+    assert_ne!(moved_to, before);
+    assert_eq!(moved_camera, camera);
+
+    drag(&mut root, moved_screen, moved_screen);
+    let taken = std::mem::take(&mut *signals.borrow_mut());
+    assert!(
+        taken.iter().any(|signal| matches!(
+            signal,
+            masonry::app::RenderRootSignal::Action(action, _) if matches!(action.downcast_ref::<GraphAction>(), Some(GraphAction::Open(target)) if target == &paths[0])
+        )),
+        "a click on the moved node opens its note"
+    );
+
+    let empty = {
+        let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
+        (0..64)
+            .flat_map(|row| (0..80).map(move |col| Point::new(10.0 + f64::from(col) * 8.0, 10.0 + f64::from(row) * 7.0)))
+            .find(|&point| view.node_at(point).is_none())
+            .expect("empty graph spot")
+    };
+    let camera = {
+        let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
+        (view.camera.center_x, view.camera.center_y, view.camera.scale)
+    };
+    drag(&mut root, empty, Point::new(empty.x + 20.0, empty.y + 15.0));
+    let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
+    assert_ne!((view.camera.center_x, view.camera.center_y), (camera.0, camera.1), "dragging empty space still pans the graph");
+    assert_eq!(view.positions[0], moved_to, "panning leaves the dragged node at its chosen place");
+}
+
+#[test]
 #[ignore]
 fn million_notes_frame() {
     aq_trace::start();

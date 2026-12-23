@@ -21,7 +21,8 @@ impl GraphView {
                     ctx.request_anim_frame();
                     return;
                 }
-                self.drag = Some(Drag { last: p, travelled: 0.0, slop: pointer::drag_slop(down.pointer.pointer_type) });
+                let node = self.node_at(p);
+                self.drag = Some(Drag { last: p, travelled: 0.0, slop: pointer::drag_slop(down.pointer.pointer_type), node });
                 ctx.capture_pointer();
             }
             PointerEvent::Move(update) => {
@@ -30,10 +31,16 @@ impl GraphView {
                     let delta = p - drag.last;
                     drag.last = p;
                     drag.travelled += delta.x.abs() + delta.y.abs();
-                    if drag.panning() {
-                        self.camera.pan_by(delta.x, delta.y);
-                        self.hover(None);
-                        self.moved();
+                    let panning = drag.panning();
+                    let node = drag.node;
+                    if panning {
+                        if let Some(node) = node {
+                            self.drag_node(node, delta);
+                        } else {
+                            self.camera.pan_by(delta.x, delta.y);
+                            self.hover(None);
+                            self.moved();
+                        }
                         ctx.request_anim_frame();
                     }
                     return;
@@ -102,5 +109,22 @@ impl GraphView {
             }
             _ => {}
         }
+    }
+
+    fn drag_node(&mut self, node: usize, delta: Vec2) {
+        let spread = self.display.spread;
+        let per_unit = self.camera.scale * spread;
+        if per_unit <= 1e-9 {
+            return;
+        }
+        let position = &mut self.positions[node];
+        position[0] += (delta.x / per_unit) as f32;
+        position[1] -= (delta.y / per_unit) as f32;
+        let position = *position;
+        self.dragged.insert(node);
+        if let Some(path) = self.graph.as_ref().and_then(|graph| graph.paths.get(node)) {
+            self.moved.insert(path.clone(), position);
+        }
+        self.animating = true;
     }
 }

@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Graph node dragging (23.12.2026): dragging a node moves it in graph
+  coordinates without panning the camera, hit-testing follows the dragged
+  position (moved nodes are checked before the spatial grid and excluded from
+  original-position picks), a plain click still opens the note, empty-space
+  drags keep panning, and dragged positions are remembered by note path across
+  graph data refreshes; `milly-graph` exports `PICK_SLACK_PIXELS` so the widget
+  pick radius matches `Graph::pick`. Tests: `ui::graph::tests` 2 (new node
+  drag/click/pan test), `milly-graph` 6, `app::tests::graph` 5, `ui::lint` 5,
+  `aquilum-health` duplicates 1; `docs/DESIGN.md` and
+  `docs/USER-FEEDBACK-2026-12-23.md` updated.
 - Properties panel nested YAML and compact chips (23.12.2026): indented
   mapping lines are no longer flattened into top-level fields
   (`note_fields` skips them, preventing duplicate rows), and nested mappings /
