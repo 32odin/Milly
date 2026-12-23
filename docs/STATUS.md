@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Sync status model extraction (24.12.2026):** `milly_sync::status` owns the
+  `SyncStatus` enum, connection/description helpers, failed extraction and
+  severity order; core `state.rs` re-exports it and keeps `VaultState`/`State`
+  settling. Tests: `milly-sync` status 2, core sync status 2, service 23.
 - **Editor reveal-run extraction (24.12.2026):** `milly_editor::document::runs`
   now holds multi-line reveal-run resolution (`run_end`/`run_start` and book
   callout heads); native `document/runs.rs` implements the `Lines` adapter with

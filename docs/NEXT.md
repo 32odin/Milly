@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Sync status model extraction (24.12.2026): `SyncStatus` plus
+  `connected`/`describe`/`failed`/`severity` now live in `milly-sync::status`;
+  core keeps vault state settling and re-exports the type. Tests: `milly-sync`
+  status 2, core sync status 2 and service 23.
 - Editor reveal-run extraction (24.12.2026): `milly_editor::document::runs`
   now owns table/code/image/book-callout reveal-run boundaries and the
   `run_start`/`run_end` helpers; native `document/runs.rs` is the line-source

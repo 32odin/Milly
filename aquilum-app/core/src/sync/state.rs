@@ -8,33 +8,7 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Instant, SystemTime};
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum SyncStatus {
-    Off(Option<String>),
-    Login,
-    Ready,
-    Running(Progress),
-    Deletions { planned: usize, synced: usize },
-    Offline,
-    Unsynced { files: usize, first: String },
-    Failed(String),
-}
-
-impl SyncStatus {
-    pub fn connected(&self) -> bool {
-        !matches!(self, Self::Off(_) | Self::Login)
-    }
-
-    pub fn describe(&self) -> String {
-        match self {
-            Self::Deletions { planned, synced } => format!("ждёт разрешения удалить {planned} из {synced} файлов"),
-            Self::Offline => "нет сети".to_owned(),
-            Self::Unsynced { files, first } => format!("не синхронизировано файлов: {files}, первый — {first}"),
-            Self::Failed(error) => error.clone(),
-            other => format!("{other:?}"),
-        }
-    }
-}
+pub use milly_sync::status::SyncStatus;
 
 pub struct VaultState {
     pub root: PathBuf,
@@ -103,7 +77,7 @@ impl State {
         if self.login.is_some() {
             SyncStatus::Login
         } else if !connected {
-            let error = self.problem.as_ref().and_then(failed).or_else(|| self.vaults.iter().find_map(|vault| vault.problem.as_ref().and_then(failed)));
+            let error = self.problem.as_ref().and_then(SyncStatus::failed).or_else(|| self.vaults.iter().find_map(|vault| vault.problem.as_ref().and_then(SyncStatus::failed)));
             SyncStatus::Off(error.cloned())
         } else if let Some(progress) = self.running {
             SyncStatus::Running(progress)
@@ -111,7 +85,7 @@ impl State {
             let mut problem = self.problem.clone();
             for vault in &self.vaults {
                 let Some(candidate) = &vault.problem else { continue };
-                if problem.as_ref().is_none_or(|current| severity(candidate) > severity(current)) {
+                if problem.as_ref().is_none_or(|current| candidate.severity() > current.severity()) {
                     problem = Some(candidate.clone());
                 }
             }
@@ -152,23 +126,6 @@ impl State {
         }
         self.passes = self.passes.wrapping_add(1);
         true
-    }
-}
-
-fn failed(status: &SyncStatus) -> Option<&String> {
-    match status {
-        SyncStatus::Failed(error) => Some(error),
-        _ => None,
-    }
-}
-
-fn severity(status: &SyncStatus) -> u8 {
-    match status {
-        SyncStatus::Off(_) | SyncStatus::Login | SyncStatus::Ready | SyncStatus::Running(_) => 0,
-        SyncStatus::Offline => 1,
-        SyncStatus::Unsynced { .. } => 2,
-        SyncStatus::Failed(_) => 3,
-        SyncStatus::Deletions { .. } => 4,
     }
 }
 

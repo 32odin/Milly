@@ -27,7 +27,7 @@ health (architecture and source checks only; no workspace dependencies)
 | --- | --- | --- |
 | `api` (`milly-api`) | Plugin contract: `Host`, commands, events, settings, views, blocks, documents, speech, scenes, manifests, `ActivePlugin` | none |
 | `content` (`milly-content`) | Pure Markdown content primitives shared by core, editor and exports: images/figures, media extension classification, HTML image detection, highlight syntax/choices/filtering, tags, embed detection, pure Markdown grammar (indent/fence/line/list/quote), generic byte-content abstraction + read/splice/collect/Blake3 hashing | blake3 |
-| `sync` (`milly-sync`) | Pure sync protocol primitives: remote trait/errors and file/delta descriptors, retrying HTTP transport/dialect/auth hook and stream copy, Watch/Halt stop wrappers, full OAuth login (PKCE, loopback/app-link callbacks, token refresh) and token-account persistence, local HTTP server framing, Dropbox/Yandex Disk provider clients, civil time conversion, local/remote decision table/backup remapping/version drift, record model, SQLite records store/migrations, local file descriptors/path normalization/scanning helpers, full/delta view lookup, progress counters/stages, persisted memory/large/size models, Dropbox block-content hashing and cloud main/backup role markers and assignment | `content`, sha2, ureq, serde_json, rusqlite |
+| `sync` (`milly-sync`) | Pure sync protocol primitives: remote trait/errors and file/delta descriptors, retrying HTTP transport/dialect/auth hook and stream copy, Watch/Halt stop wrappers, full OAuth login (PKCE, loopback/app-link callbacks, token refresh) and token-account persistence, local HTTP server framing, Dropbox/Yandex Disk provider clients, civil time conversion, local/remote decision table/backup remapping/version drift, record model, SQLite records store/migrations, local file descriptors/path normalization/scanning helpers, full/delta view lookup, progress counters/stages, sync status model/severity, persisted memory/large/size models, Dropbox block-content hashing and cloud main/backup role markers and assignment | `content`, sha2, ureq, serde_json, rusqlite |
 | `export` (`milly-export`) | Pure HTML/DOCX rendering, figure captions, local image embedding, OOXML | `content` |
 | `graph` (`milly-graph`) | Pure note-graph primitives: snapshot decoding, adjacency/spatial-grid queries, camera fit/glide/zoom motion, node metrics, row culling and software rasterization (ADR-0045) | none |
 | `fling` (`milly-fling`) | Pure fling and inertia physics for touch/touchpad scrolling: trail sampling/prediction, spline fling and Windows glide release curves (ADR-0046) | none |
@@ -164,8 +164,8 @@ The target is a thin core with small focused crates; the existing `native` and
    retrying HTTP transport/dialect, record/view models, SQLite records store,
    local scan descriptors/path helpers, memory models, Dropbox content
    hashing, OAuth login/account persistence, local HTTP server framing,
-   cloud main/backup role markers/assignment and Dropbox/Yandex provider
-   clients); the sync orchestration worker, cloud
+   cloud main/backup role markers/assignment, sync status model and
+   Dropbox/Yandex provider clients); the sync orchestration worker, cloud
    profiles, scanning/skip rules and sync state/conflict engine remain in
    `core/src/sync`. `core/src/speech` stays in `core` until
    model/plugin contracts exist. Both remain deliberately unexposed to

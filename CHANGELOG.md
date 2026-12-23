@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Sync status model extraction:** `SyncStatus`, its connection/description
+  helpers and severity order moved into `milly-sync::status`; core keeps the
+  state machine and re-exports the status type.
 - **Editor reveal-run extraction:** multi-line reveal-run resolution for
   tables, drawn code blocks, images, book callouts and plugin fences moved from
   the native document into `milly-editor::document::runs`, with the native
