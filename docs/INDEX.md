@@ -138,9 +138,6 @@ cargo deny check
   `native/src/ui/{keymap,motion}.rs`, `native/src/history/diff.rs`,
   `native/src/reader/mod.rs` and `native/src/cover/{raster,motion}.rs` are the
   thin adapters for the extracted crates.
-- Figure recognition is shared in `milly-content` (`figure_image`) between
-  `FigureIndex`, HTML export and editor captions; the editor still counts block
-  order separately from `FigureIndex`'s line scan, so keep the two aligned.
 - Plugin lifecycle/subscriptions are owned by `milly-plugin-system` and the
   kernel registries; subscriptions are cancellable tokens (API v8, ADR-0043).
   API v9 adds indexed Markdown tasks to render contexts, Lua block needs,

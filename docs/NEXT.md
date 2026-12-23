@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Figure numbering debt closed (24.12.2026): `Document::figure_number` now
+  reads the cached `FigureIndex` entry by line offset instead of re-scanning
+  blocks with `figure_image`; editor captions, Figures panel, HTML/DOCX
+  exports and references share one numbering source. Tests: native document
+  embed 10, reveal 9, `milly-editor-ui` 9; `docs/INDEX.md` debt removed.
 - Quoted list layout regression (24.12.2026): `milly_editor_ui::frame::base`
   returns zero for quoted frames so list indentation inside blockquotes is
   applied after the quote marker and does not shift the `>` bar. Tests:

@@ -84,11 +84,19 @@ impl Document {
     }
 
     pub(super) fn figure_number(&self, first: usize) -> usize {
-        (0..first)
-            .filter(|&index| matches!(&self.blocks.get(index).1, Block::Image))
-            .filter(|&index| milly_content::figure_image(self.line(index)).is_some())
-            .count()
-            + 1
+        let start = self.start(first);
+        let number = |index: &milly_content::FigureIndex| index.entries().iter().find(|entry| entry.offset == start).map(|entry| entry.number);
+        if let Some(figures) = &self.figures {
+            if let Some(number) = number(figures) {
+                return number;
+            }
+        } else {
+            let figures = milly_content::FigureIndex::scan(&self.full.to_string());
+            if let Some(number) = number(&figures) {
+                return number;
+            }
+        }
+        1
     }
 
     pub fn table_at(&self, start: usize) -> Option<(Range<usize>, &TableView)> {

@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   or delete matching pairs on Backspace; typed characters stay literal.
 - **Single-line paste:** pasting frontmatter-like text into a single-line field
   no longer inserts an extra blank-line space before flattening.
+- **Editor figure numbering source:** editor captions now read their number
+  directly from the cached `FigureIndex` entry instead of maintaining a second
+  block-by-block figure scan, closing the last figure-numbering debt.
 - **Quoted list bars:** list indentation inside blockquotes no longer shifts
   the quote bar horizontally; `Frame` layout keeps quote bars aligned at the
   left while item indentation applies after the quote marker.

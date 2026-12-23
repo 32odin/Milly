@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Figure numbering debt closed (24.12.2026):** `Document::figure_number`
+  resolves captions from the cached `FigureIndex` entries by line offset (with
+  a local scan fallback for unlaid test documents), removing the duplicate
+  block-level figure scan noted in `INDEX.md`; `FigureIndex` is now the single
+  numbering source. Tests: native embed 10, reveal 9, `milly-editor-ui` 9.
 - **Quoted list layout regression (24.12.2026):** `milly_editor_ui::frame::base`
   ignores list base offset for quoted frames, keeping quote bars aligned while
   list item spacing remains after `>`; fixes native reveal test regression.
