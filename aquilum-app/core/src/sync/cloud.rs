@@ -1,76 +1,49 @@
+//! Thin adapter: pure cloud profile identity lives in `milly-sync`; network
+//! wiring and vault visibility filtering stay in core.
+
 use super::dropbox::{self, Dropbox};
 use super::yandex::{self, Yandex};
-use super::{Account, Client, Remote, RemoteError, SyncError, Tokens};
+use super::{Account, Remote, RemoteError, SyncError, Tokens};
 use crate::web_agent::{agent, web_agent, TRANSFER_TIMEOUT};
 use crate::search::paths::is_hidden_name;
 use std::ffi::OsStr;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Cloud {
-    Dropbox,
-    Yandex,
+pub use milly_sync::cloud::Cloud;
+
+pub(super) fn account(cloud: Cloud, folder: &Path) -> Result<Account, SyncError> {
+    Ok(Account::open(cloud.client(), web_agent("sync"), folder.join(cloud.account_file()))?.ok_or(RemoteError::Auth)?)
 }
 
-impl Cloud {
-    pub const ALL: [Cloud; 2] = [Cloud::Dropbox, Cloud::Yandex];
+pub(super) fn save(cloud: Cloud, folder: &Path, tokens: Tokens) -> io::Result<()> {
+    Account::new(cloud.client(), web_agent("sync"), folder.join(cloud.account_file()), tokens).map(drop)
+}
 
-    pub fn key(self) -> &'static str {
-        match self {
-            Self::Dropbox => "dropbox",
-            Self::Yandex => "yandex",
-        }
-    }
+pub(super) fn open(cloud: Cloud, folder: &Path, name: &str) -> Result<Arc<dyn Remote>, SyncError> {
+    let (account, agent) = (account(cloud, folder)?, agent("sync", TRANSFER_TIMEOUT));
+    Ok(match cloud {
+        Cloud::Dropbox => Arc::new(Dropbox::new(account, agent, name)),
+        Cloud::Yandex => Arc::new(Yandex::new(account, agent, name)),
+    })
+}
 
-    pub fn folder(self, app_data: &Path) -> PathBuf {
-        if self == Self::Dropbox { app_data.join("sync") } else { app_data.join(format!("sync-{}", self.key())) }
-    }
+pub(super) fn owner(cloud: Cloud, folder: &Path) -> Result<String, SyncError> {
+    let account = account(cloud, folder)?;
+    Ok(match cloud {
+        Cloud::Dropbox => dropbox::owner(account, web_agent("sync"))?,
+        Cloud::Yandex => yandex::owner(account, web_agent("sync"))?,
+    })
+}
 
-    pub(super) fn account_file(self) -> String {
-        format!("{}.json", self.key())
-    }
-
-    pub(super) fn client(self) -> Client {
-        match self {
-            Self::Dropbox => dropbox::CLIENT,
-            Self::Yandex => yandex::CLIENT,
-        }
-    }
-
-    pub(super) fn account(self, folder: &Path) -> Result<Account, SyncError> {
-        Ok(Account::open(self.client(), web_agent("sync"), folder.join(self.account_file()))?.ok_or(RemoteError::Auth)?)
-    }
-
-    pub(super) fn save(self, folder: &Path, tokens: Tokens) -> io::Result<()> {
-        Account::new(self.client(), web_agent("sync"), folder.join(self.account_file()), tokens).map(drop)
-    }
-
-    pub(super) fn open(self, folder: &Path, name: &str) -> Result<Arc<dyn Remote>, SyncError> {
-        let (account, agent) = (self.account(folder)?, agent("sync", TRANSFER_TIMEOUT));
-        Ok(match self {
-            Self::Dropbox => Arc::new(Dropbox::new(account, agent, name)),
-            Self::Yandex => Arc::new(Yandex::new(account, agent, name)),
-        })
-    }
-
-    pub(super) fn owner(self, folder: &Path) -> Result<String, SyncError> {
-        let account = self.account(folder)?;
-        Ok(match self {
-            Self::Dropbox => dropbox::owner(account, web_agent("sync"))?,
-            Self::Yandex => yandex::owner(account, web_agent("sync"))?,
-        })
-    }
-
-    pub(super) fn vaults(self, folder: &Path) -> Result<Vec<String>, SyncError> {
-        let account = self.account(folder)?;
-        let names = match self {
-            Self::Dropbox => dropbox::vaults(account, web_agent("sync"))?,
-            Self::Yandex => yandex::vaults(account, web_agent("sync"))?,
-        };
-        Ok(visible(names))
-    }
+pub(super) fn vaults(cloud: Cloud, folder: &Path) -> Result<Vec<String>, SyncError> {
+    let account = account(cloud, folder)?;
+    let names = match cloud {
+        Cloud::Dropbox => dropbox::vaults(account, web_agent("sync"))?,
+        Cloud::Yandex => yandex::vaults(account, web_agent("sync"))?,
+    };
+    Ok(visible(names))
 }
 
 fn visible(mut names: Vec<String>) -> Vec<String> {
@@ -81,10 +54,11 @@ fn visible(mut names: Vec<String>) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{visible, Cloud};
+    use super::Cloud;
     use crate::sync::Phone;
-    use std::path::Path;
     use url::Url;
+
+    use super::visible;
 
     #[test]
     fn the_phone_returns_to_the_app_after_login_to_any_cloud() {
@@ -100,17 +74,8 @@ mod tests {
     }
 
     #[test]
-    fn every_cloud_keeps_its_own_folder_and_dropbox_keeps_the_old_one() {
-        let data = Path::new("data");
-        assert_eq!(Cloud::Dropbox.folder(data), data.join("sync"));
-        assert_eq!(Cloud::Yandex.folder(data), data.join("sync-yandex"));
-        assert_ne!(Cloud::Dropbox.account_file(), Cloud::Yandex.account_file());
-        assert!(!Cloud::Yandex.folder(data).starts_with(Cloud::Dropbox.folder(data)), "отключение Dropbox не должно задеть Яндекс");
-    }
-
-    #[test]
     fn vaults_are_the_visible_folders_in_reading_order() {
-        let names = ["NeuroNet", ".obsidian", "aquilum", "._Мусор"].map(String::from).to_vec();
+        let names = ["NeuroNet", ".obsidian", "aquilum", "._скрыт"].map(String::from).to_vec();
         assert_eq!(visible(names), ["aquilum", "NeuroNet"]);
     }
 }

@@ -27,7 +27,7 @@ pub struct SyncService {
 
 impl SyncService {
     pub fn new(app_data: &Path, cloud: Cloud) -> Self {
-        Self::with(cloud, cloud.folder(app_data), app_data.join(crate::log::FILE), Box::new(move |folder, name| cloud.open(folder, name)))
+        Self::with(cloud, cloud.folder(app_data), app_data.join(crate::log::FILE), Box::new(move |folder, name| super::cloud::open(cloud, folder, name)))
     }
 
     pub(super) fn with(cloud: Cloud, folder: PathBuf, log: PathBuf, open: Open) -> Self {
@@ -270,7 +270,7 @@ impl SyncService {
         let mut state = self.shared.lock();
         let waiting = crate::threads::background("вход в облако", move || {
             let tokens = login.finish(&web_agent("sync"), &stop).map_err(|error| error.to_string());
-            let connected = tokens.and_then(|tokens| start_over(shared.cloud, &shared.folder, tokens, backup, |folder| shared.cloud.owner(folder).ok()).map_err(|error| error.to_string()));
+            let connected = tokens.and_then(|tokens| start_over(shared.cloud, &shared.folder, tokens, backup, |folder| super::cloud::owner(shared.cloud, folder).ok()).map_err(|error| error.to_string()));
             match &connected {
                 Ok(true) => shared.report("вход в тот же аккаунт, записи сверки сохранены"),
                 Ok(false) => shared.report("вход в новый или другой аккаунт, сверка начнётся заново"),
@@ -320,7 +320,7 @@ impl SyncService {
     }
 
     pub fn vaults(&self) -> Result<Vec<String>, SyncError> {
-        self.shared.cloud.vaults(&self.shared.folder)
+        super::cloud::vaults(self.shared.cloud, &self.shared.folder)
     }
 }
 
@@ -339,7 +339,7 @@ fn allow_vault(vault: &mut VaultState, paths: &[String]) {
 pub(super) fn start_over(cloud: Cloud, folder: &Path, tokens: Tokens, backup: bool, owner: impl FnOnce(&Path) -> Option<String>) -> io::Result<bool> {
     fs::create_dir_all(folder)?;
     let known = fs::read_to_string(folder.join(ACCOUNT_ID)).ok();
-    cloud.save(folder, tokens)?;
+    super::cloud::save(cloud, folder, tokens)?;
     let account = owner(folder);
     let kept = account.is_some() && account == known;
     if !kept {

@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Cloud profile extraction (24.12.2026): `milly-sync::cloud` now owns `Cloud`,
+  provider keys, local sync folders, account filenames and OAuth client
+  selection; core `sync/cloud.rs` keeps network wiring and visibility filter.
+  Tests: `milly-sync` cloud 3, core sync clouds 8 and cloud 2.
 - Sync status model extraction (24.12.2026): `SyncStatus` plus
   `connected`/`describe`/`failed`/`severity` now live in `milly-sync::status`;
   core keeps vault state settling and re-exports the type. Tests: `milly-sync`

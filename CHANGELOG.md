@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Cloud profile extraction:** cloud keys, local sync folders, account
+  filenames and OAuth client selection moved into `milly-sync::cloud`; core
+  keeps the network wiring and hidden-vault visibility filtering.
 - **Sync status model extraction:** `SyncStatus`, its connection/description
   helpers and severity order moved into `milly-sync::status`; core keeps the
   state machine and re-exports the status type.

@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Cloud profile extraction (24.12.2026):** `milly_sync::cloud` owns the
+  `Cloud` enum, keys, local sync folders, account filenames and OAuth client
+  selection; core `sync/cloud.rs` keeps versioned web-agent wiring, provider
+  open/owner/vaults calls and hidden-vault visibility. Tests: `milly-sync` cloud
+  3, core sync clouds 8, core sync cloud 2.
 - **Sync status model extraction (24.12.2026):** `milly_sync::status` owns the
   `SyncStatus` enum, connection/description helpers, failed extraction and
   severity order; core `state.rs` re-exports it and keeps `VaultState`/`State`
