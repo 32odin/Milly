@@ -87,6 +87,26 @@ fn an_image_is_not_inserted_in_the_title_or_a_code_fence() {
 }
 
 #[test]
+fn arrow_keys_cross_an_embedded_image_block_without_getting_stuck() {
+    let text = "до\n![](a.png)\nпосле";
+    let image = "до\n".len();
+    let next = text.find("после").unwrap();
+    let mut root = focused(editor_with_images(text), 600, 400);
+    let place = |root: &mut RenderRoot, offset: usize| {
+        let id = editor_id(root);
+        root.edit_widget(id, |mut w| TextEditor::select_byte_range(&mut w.downcast(), offset, offset));
+        let _ = root.redraw();
+    };
+    place(&mut root, 0);
+    named(&mut root, NamedKey::ArrowDown);
+    assert_eq!(caret(&root), next, "ArrowDown skips the embedded image block to the next paragraph");
+    place(&mut root, image);
+    assert!(!source_shown(&root), "caret on the image keeps the picture embedded");
+    named(&mut root, NamedKey::ArrowUp);
+    assert!(caret(&root) < image, "ArrowUp leaves the image line for the previous paragraph");
+}
+
+#[test]
 fn a_touch_tap_shows_image_controls_and_the_corner_grip_resizes() {
     let mut root = unfocused(editor_with_images("![](a.png)\nтекст"), 600, 400);
     tap_touch(&mut root, 300.0, 100.0);

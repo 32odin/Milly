@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Arrow navigation over embedded images (23.12.2026): `skip_media` mirrors
+  `skip_tables` for Up/Down and page navigation, so arrows cross a rendered
+  `![[…]]`/Markdown image block instead of landing/staying on its hidden source
+  line; source-revealed image editing (`Fold::Above`) is unchanged. Tests:
+  `ui::editor::tests::images` 8 (new `arrow_keys_cross_an_embedded_image_block_without_getting_stuck`),
+  `ui::editor::tests::selection` 5, `ui::lint` 5; `docs/DESIGN.md` updated.
 - Properties panel row layout fix (23.12.2026): frontmatter rows now use one
   framed card (no nested key-cell frame, unfilled compact value inputs) and the
   add-property form stretches across the panel instead of shrinking to its

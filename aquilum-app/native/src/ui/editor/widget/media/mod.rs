@@ -94,6 +94,28 @@ impl TextEditor {
         }
     }
 
+    /// Arrow navigation skips an embedded media block instead of getting stuck
+    /// inside its tall hidden source line (the source-revealed state is left
+    /// alone so editing the image markdown still navigates line by line).
+    pub(super) fn skip_media(&mut self, forward: bool) {
+        if !self.laid_out() {
+            return;
+        }
+        let i = self.doc.at_offset(self.focus);
+        let p = self.doc.paragraph(i);
+        let embedded = p.fold == Fold::Head && matches!(p.embed.map(|embed| &embed.view), Some(View::Media(_)));
+        if !embedded {
+            return;
+        }
+        let target = if forward {
+            (p.end() + 1).min(self.doc.len())
+        } else {
+            p.start.saturating_sub(1)
+        };
+        self.focus = target;
+        self.anchor = target;
+    }
+
     pub(super) fn media_overlay(&self, start: usize) -> MediaOverlay {
         let m = &self.media;
         let crop = m.crop.filter(|(s, _)| *s == start).map(|(_, c)| c);

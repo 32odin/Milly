@@ -199,6 +199,7 @@ impl TextEditor {
         };
         editor.move_to(target, extend);
         editor.skip_tables(down);
+        editor.skip_media(down);
         Self::repaint(this);
     }
 

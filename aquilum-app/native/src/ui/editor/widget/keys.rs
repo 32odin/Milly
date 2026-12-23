@@ -92,6 +92,7 @@ impl TextEditor {
                 let target = self.vertical(down);
                 self.move_to(target, extend);
                 self.skip_tables(down);
+                self.skip_media(down);
             }
             (Some(edge @ (Command::LineStart | Command::LineEnd | Command::DocumentStart | Command::DocumentEnd)), _) => {
                 let target = match edge {

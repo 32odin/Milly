@@ -255,7 +255,10 @@ widgets.
   folded/embedded source lines (rendered tables, embeds) are skipped so hidden
   source text never draws underlines over the rendered block.
   On Windows the backend uses the system Spell Checking API with the installed
-  Russian/English dictionaries; it still drives the system IME hint. Auto-pairing
+  Russian/English dictionaries; it still drives the system IME hint. Vertical
+  arrow and page navigation skips embedded tables and media blocks
+  (`skip_tables`/`skip_media`), so the caret never gets stuck inside a tall
+  image; source-revealed image lines still navigate normally. Auto-pairing
   off disables bracket/quote pairing while `==` highlight pairs still work.
 - **Focus-mode navigators:** focus mode can use the free left/right page
   margins for two translucent overlays (`ui::note::focus_nav`): a chapter
