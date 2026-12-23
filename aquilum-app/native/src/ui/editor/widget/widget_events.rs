@@ -187,7 +187,7 @@ impl TextEditor {
             TextEvent::Ime(ime) => self.ime(ctx, ime),
             TextEvent::ClipboardPaste(text) => {
                 let text = aquilum_core::files::document::normalize_line_endings(text.clone());
-                let literal = self.literal_context(&self.selection());
+                let literal = self.single_line || self.literal_context(&self.selection());
                 let separated = if literal {
                     std::borrow::Cow::Borrowed(text.as_str())
                 } else {

@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Single-line paste stays verbatim (24.12.2026): the paste path now treats
+  `single_line` editors like literal contexts, skipping frontmatter/list reflow
+  before flattening, so pasted metadata keeps single spaces between lines.
+  Tests: `aquilum-native` new `single_line_paste_does_not_reflow_frontmatter`,
+  editor input 16, widget paste 3.
 - DOCX inline emphasis (24.12.2026): `mark_runs` parses strong/emphasis/
   strikethrough spans with pulldown-cmark and emits styled DOCX runs, merging
   adjacent equal-style runs; highlights keep their shading. Tests: `milly-export`

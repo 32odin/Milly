@@ -1,7 +1,7 @@
 use masonry::app::RenderRoot;
 use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 
-use super::support::{command_key, editor_id, focused, markdown_root, named, press, root, selected, text, typing, TAG};
+use super::support::{command_key, editor_id, focused, markdown_root, named, paste, press, root, selected, text, typing, TAG};
 use crate::test_dir::command;
 use crate::ui::editor::Smart;
 use crate::ui::editor::TextEditor;
@@ -221,6 +221,13 @@ fn single_line_fields_do_not_auto_pair_or_swallow_closers() {
     let mut field = focused(TextEditor::single_line(")"), 300, 40);
     typing(&mut field, ")");
     assert_eq!(text(&field), "))", "typing a closer inserts it before an existing one");
+}
+
+#[test]
+fn single_line_paste_does_not_reflow_frontmatter() {
+    let mut field = focused(TextEditor::single_line(""), 600, 40);
+    paste(&mut field, "---\na: 1\n---\ntext");
+    assert_eq!(text(&field), "--- a: 1 --- text");
 }
 
 #[test]

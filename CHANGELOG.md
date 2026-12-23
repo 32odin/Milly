@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **Single-line input typing:** search, rename and other single-line text
   fields no longer auto-insert closing brackets/quotes, skip existing closers
   or delete matching pairs on Backspace; typed characters stay literal.
+- **Single-line paste:** pasting frontmatter-like text into a single-line field
+  no longer inserts an extra blank-line space before flattening.
 - **DOCX inline emphasis:** bold, italic and strikethrough Markdown is exported
   as real DOCX run properties (`w:b`, `w:i`, `w:strike`) instead of literal
   markers, and adjacent equal-style runs are merged.

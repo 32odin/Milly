@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Single-line paste stays verbatim (24.12.2026):** `widget_events` treats
+  `single_line` like a literal paste context, skipping frontmatter/list reflow
+  so flattened pasted text keeps single spaces. Tests: native
+  `single_line_paste_does_not_reflow_frontmatter`, editor input 16, widget
+  paste 3.
 - **DOCX inline emphasis (24.12.2026):** `emphasis_runs` parses Markdown
   strong/emphasis/strikethrough into styled Word runs (`w:b`/`w:i`/`w:strike`)
   and coalesces adjacent equal-style text; highlight shading composes with
