@@ -17,7 +17,7 @@ impl TextEditor {
         }
     }
 
-    fn in_code_block(&self, at: usize) -> bool {
+    pub(super) fn in_code_block(&self, at: usize) -> bool {
         let p = self.doc.paragraph(self.doc.at_offset(at));
         p.block.is_code() || matches!(p.block, crate::ui::editor::markdown::Block::Meta)
     }
@@ -26,19 +26,12 @@ impl TextEditor {
         if self.in_code_block(range.start) {
             return true;
         }
-        let i = self.doc.at_offset(range.start);
-        let p = self.doc.paragraph(i);
-        let line = self.doc.line(i);
-        let start = range.start.saturating_sub(p.start).min(line.len());
-        let end = range.end.saturating_sub(p.start).min(line.len());
-        super::markdown::inline_spans(line).into_iter().any(|span| {
-            let overlap = if start == end {
-                span.whole.start < start && start < span.whole.end
-            } else {
-                span.whole.start < end && start < span.whole.end
-            };
-            overlap && matches!(span.kind, milly_editor::markdown::Kind::Code | milly_editor::markdown::Kind::Math)
-        })
+        let line = self.doc.line(self.doc.at_offset(range.start));
+        let spans = super::markdown::inline_spans(line)
+            .into_iter()
+            .filter(|span| matches!(span.kind, milly_editor::markdown::Kind::Code | milly_editor::markdown::Kind::Math))
+            .map(|span| span.whole);
+        self.overlapping_spans(range, spans)
     }
 
     pub fn can_format(&self) -> bool {

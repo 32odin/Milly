@@ -86,24 +86,31 @@ impl TextEditor {
         }
     }
 
-    /// Whether `range` sits in code, metadata or another inline literal where
-    /// prose smart transformations must not rewrite the user's text.
-    pub(super) fn literal_context(&self, range: &std::ops::Range<usize>) -> bool {
+    /// Whether `range` overlaps one of line-local `spans` (caret inside a span
+    /// when empty).
+    pub(super) fn overlapping_spans(&self, range: &std::ops::Range<usize>, spans: impl Iterator<Item = std::ops::Range<usize>>) -> bool {
         let i = self.doc.at_offset(range.start);
         let p = self.doc.paragraph(i);
-        if p.block.is_code() || matches!(p.block, crate::ui::editor::markdown::Block::Meta) {
-            return true;
-        }
         let line = self.doc.line(i);
         let start = range.start.saturating_sub(p.start).min(line.len());
         let end = range.end.saturating_sub(p.start).min(line.len());
-        super::markdown::literal_ranges(line).into_iter().any(|span| {
+        spans.into_iter().any(|span| {
             if start == end {
                 span.start < start && start < span.end
             } else {
                 span.start < end && start < span.end
             }
         })
+    }
+
+    /// Whether `range` sits in code, metadata or another inline literal where
+    /// prose smart transformations must not rewrite the user's text.
+    pub(super) fn literal_context(&self, range: &std::ops::Range<usize>) -> bool {
+        if self.in_code_block(range.start) {
+            return true;
+        }
+        let line = self.doc.line(self.doc.at_offset(range.start));
+        self.overlapping_spans(range, super::markdown::literal_ranges(line).into_iter())
     }
 
     pub(super) fn smart_dash(&mut self, text: &str) -> bool {

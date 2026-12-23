@@ -247,9 +247,7 @@ impl SyncService {
     pub fn allow(&self, paths: Vec<String>) {
         self.shared.change(|state| {
             for vault in state.vaults.iter_mut().filter(|vault| vault.scope.enabled) {
-                vault.memory.large.iter_mut().filter(|large| paths.contains(&large.path)).for_each(|large| large.kept = false);
-                vault.memory.allowed.extend(paths.iter().cloned());
-                vault.due = Some(Instant::now());
+                allow_vault(vault, &paths);
             }
         });
     }
@@ -257,9 +255,7 @@ impl SyncService {
     pub fn allow_for(&self, root: &Path, paths: Vec<String>) {
         self.shared.change(|state| {
             if let Some(vault) = state.vaults.iter_mut().find(|vault| vault.root == root && vault.scope.enabled) {
-                vault.memory.large.iter_mut().filter(|large| paths.contains(&large.path)).for_each(|large| large.kept = false);
-                vault.memory.allowed.extend(paths);
-                vault.due = Some(Instant::now());
+                allow_vault(vault, &paths);
             }
         });
     }
@@ -332,6 +328,12 @@ impl Drop for SyncService {
     fn drop(&mut self) {
         self.close();
     }
+}
+
+fn allow_vault(vault: &mut VaultState, paths: &[String]) {
+    vault.memory.large.iter_mut().filter(|large| paths.contains(&large.path)).for_each(|large| large.kept = false);
+    vault.memory.allowed.extend(paths.iter().cloned());
+    vault.due = Some(Instant::now());
 }
 
 pub(super) fn start_over(cloud: Cloud, folder: &Path, tokens: Tokens, backup: bool, owner: impl FnOnce(&Path) -> Option<String>) -> io::Result<bool> {

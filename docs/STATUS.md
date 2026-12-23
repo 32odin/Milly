@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Health duplicate cleanup (24.12.2026):** extracted `allow_vault` in
+  `SyncService` and `overlapping_spans` in editor widget helpers; the
+  `aquilum-health` duplicates check is green again. Tests: core sync service
+  23, native widget paste 3, editor keys 4.
 - **Sync role protocol extraction (24.12.2026):** `milly_sync::role` now holds
   cloud role markers, `settle` and `assign`; core keeps a re-export adapter and
   wraps network errors at the boundary. Tests: `milly-sync` 41, core sync

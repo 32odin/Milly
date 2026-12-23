@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **Sync role protocol extraction:** cloud main/backup role markers,
   `settle` and `assign` moved from `aquilum-core::sync` into `milly-sync::role`,
   leaving a thin re-export adapter in core.
+- **Duplicate cleanup:** shared `allow_vault` in sync service and
+  `overlapping_spans` in the editor widget removed the duplicate blocks reported
+  by `aquilum-health`.
 
 ### Fixed
 

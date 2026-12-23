@@ -10,6 +10,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Health duplicate cleanup (24.12.2026): sync `allow`/`allow_for` share
+  `allow_vault`; editor code/literal detection shares `overlapping_spans`.
+  `aquilum-health` `duplicates` passes; sync service 23, editor paste 3, keys 4.
 - Sync role protocol extraction (24.12.2026): `milly-sync::role` now owns the
   `.aquilum-main`/`.aquilum-backup` markers, `settle` and `assign`;
   `core/src/sync/role.rs` is a thin re-export adapter. Tests: `milly-sync` 41,
