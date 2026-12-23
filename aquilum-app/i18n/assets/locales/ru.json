@@ -66,8 +66,6 @@
     "selectAllMatches": "Выделить все совпадения",
     "closeSearch": "Закрыть поиск",
     "regexError": "Ошибка regex",
-    "insertBook": "Вставить книгу",
-    "insertBookTitle": "Название книги",
     "insertTable": "Вставить таблицу",
     "insertFrontmatter": "Вставить метаданные",
     "commands": "Команды",

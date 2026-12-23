@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Editor context menu cleanup (23.12.2026): removed **Insert book** from the
+  caret menu (`EditorCommand::InsertBook` and the `editor.insertBook*` locale
+  keys are gone); the caret menu keeps paste/select all/upload image/insert
+  table/insert metadata. Tests: `app::tests::notes::menu` 14, `ui::lint` 5,
+  `milly-i18n` 6.
 - Editor context menu dismissal fix (23.12.2026): context and formatting menus
   keep the editor focused but now dismiss on a pointer down outside them
   (`Menu::holding_dismissible`; `ui/menu/layer.rs` still ignores held scroll so

@@ -19,7 +19,6 @@ pub enum EditorCommand {
     Paste,
     SelectAll,
     UploadImage,
-    InsertBook,
     InsertTable,
     InsertFrontmatter,
 }
@@ -29,7 +28,6 @@ const CARET: &[EditorCommand] = &[
     EditorCommand::Paste,
     EditorCommand::SelectAll,
     EditorCommand::UploadImage,
-    EditorCommand::InsertBook,
     EditorCommand::InsertTable,
     EditorCommand::InsertFrontmatter,
 ];
@@ -53,7 +51,6 @@ impl EditorCommand {
             EditorCommand::Paste => (t("common.paste"), icons::CLIPBOARD),
             EditorCommand::SelectAll => (t("common.selectAll"), icons::TEXT_SELECT),
             EditorCommand::UploadImage => (t("editor.uploadImage"), icons::UPLOAD),
-            EditorCommand::InsertBook => (t("editor.insertBook"), icons::BOOK_OPEN),
             EditorCommand::InsertTable => (t("editor.insertTable"), icons::TABLE),
             EditorCommand::InsertFrontmatter => (t("editor.insertFrontmatter"), icons::TAG),
         }
@@ -401,10 +398,6 @@ impl App {
             }
             EditorCommand::SelectAll => edit(root, &TextEditor::select_everything),
             EditorCommand::UploadImage => self.pick_image(super::super::book::Picked::NoteImage),
-            EditorCommand::InsertBook => {
-                let placeholder = t("editor.insertBookTitle");
-                edit(root, &|e| TextEditor::insert_text(e, &format!("> [!book] [[{placeholder}]]\n")));
-            }
             EditorCommand::InsertTable => edit(root, &TextEditor::insert_table),
             EditorCommand::InsertFrontmatter => {
                 if !self.has_frontmatter() {

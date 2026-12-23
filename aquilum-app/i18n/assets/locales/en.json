@@ -66,8 +66,6 @@
     "selectAllMatches": "Select all matches",
     "closeSearch": "Close search",
     "regexError": "Regex error",
-    "insertBook": "Insert book",
-    "insertBookTitle": "Book title",
     "insertTable": "Insert table",
     "insertFrontmatter": "Insert metadata",
     "commands": "Commands",
