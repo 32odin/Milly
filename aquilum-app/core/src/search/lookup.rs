@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 impl SearchService {
     pub fn search(&self, workspace: &str, request: &Request) -> Result<SearchResponse, SearchError> {
-        let found = self.with_index(workspace, |open| {
+        let found = self.with_open_index(workspace, |open| {
             let found = open.index.search(&Request { metadata: Some(&open.metadata_path), cancel: request.cancel.clone(), ..*request })?;
             Ok(SearchResponse { query_terms: found.terms, results: found.results, has_more: found.has_more, status: open.progress.snapshot() })
         });
@@ -16,6 +16,32 @@ impl SearchService {
             Err(SearchError::Unavailable { .. }) => Ok(SearchResponse::idle()),
             found => found,
         }
+    }
+
+    /// Ensure a workspace has an open index, opening it as a visible guest
+    /// beside a different active workspace instead of replacing it.
+    pub(crate) fn ensure_open(&self, workspace: &str) -> Result<(), SearchError> {
+        if self.with_index(workspace, |_| Ok(())).is_ok() {
+            return Ok(());
+        }
+        let root = workspace_root(workspace)?;
+        let active = self.active_root();
+        if active.as_deref().is_some_and(|active| !same_path(active, &root)) {
+            self.open_guest_visible(workspace)?;
+        } else {
+            self.prepare(workspace)?;
+        }
+        Ok(())
+    }
+
+    /// Run a query after reopening a missing or idle-closed index when needed.
+    pub(crate) fn with_open_index<T>(
+        &self,
+        workspace: &str,
+        read: impl FnOnce(&OpenIndex) -> Result<T, SearchError>,
+    ) -> Result<T, SearchError> {
+        self.ensure_open(workspace)?;
+        self.with_index(workspace, read)
     }
 
     pub fn with_index<T>(
@@ -68,15 +94,7 @@ impl SearchService {
     }
 
     pub fn with_metadata<T>(&self, workspace: &str, work: impl FnOnce(&Path, &Connection) -> Result<T, SearchError>) -> Result<T, SearchError> {
-        if self.with_index(workspace, |_| Ok(())).is_err() {
-            let root = workspace_root(workspace)?;
-            let active = self.active_root();
-            if active.as_deref().is_some_and(|active| !same_path(active, &root)) {
-                self.open_guest_visible(workspace)?;
-            } else {
-                self.prepare(workspace)?;
-            }
-        }
+        self.ensure_open(workspace)?;
         self.with_index(workspace, |open| work(&open.root, &crate::sqlite::read(&open.metadata_path)?))
     }
 

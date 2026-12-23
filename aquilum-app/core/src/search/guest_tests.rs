@@ -115,7 +115,12 @@ fn a_third_workspace_replaces_the_second() {
     fixture.wait_scanned(&third);
 
     assert!(fixture.finds(&third, "третья"));
-    assert!(!fixture.finds(&second, "вторая"), "вторая база закрыта");
+    let guest = fixture.service.guest.read().unwrap();
+    assert!(
+        guest.as_ref().is_some_and(|guest| same(&guest.index.root, &third)),
+        "гостевой слот занят третьей базой"
+    );
+    drop(guest);
 }
 
 #[test]
@@ -172,6 +177,27 @@ fn a_closed_guest_reopens_for_links_without_replacing_the_active_vault() {
     assert!(guest.as_ref().is_some_and(|guest| guest.index.is_visible()), "гостевой индекс открыт заново для UI");
     drop(guest);
     assert!(fixture.finds(&home, "Дом"));
+}
+
+#[test]
+fn search_reopens_a_closed_guest_without_replacing_the_active_vault() {
+    let fixture = Fixture::new();
+    let home = fixture.workspace("home", "Дом");
+    let other = fixture.workspace("other", "Цель");
+    fixture.service.prepare(&home).unwrap();
+    fixture.wait_scanned(&home);
+    fixture.service.open_guest(&other).unwrap();
+    fixture.wait_scanned(&other);
+    let generation = fixture.generation();
+    assert!(fixture.service.close_if_idle(generation, Duration::ZERO).is_none());
+
+    let response = fixture
+        .service
+        .search(&other, &crate::search::query::Request::new("Цель"))
+        .unwrap();
+    assert!(!response.results.is_empty(), "поиск переоткрывает гостевой индекс");
+    assert!(same(&fixture.service.active_root().unwrap(), &home), "активный vault не подменён поиском");
+    assert!(fixture.service.guest.read().unwrap().is_some());
 }
 
 #[test]

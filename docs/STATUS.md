@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Search after guest idle close (23.12.2026):** `SearchService::ensure_open`
+  and `with_open_index` reopen a missing or idle-closed index as a visible guest
+  beside a different active vault; full-text search, `note_fields_for_filter`,
+  `analyze_document`/`incoming_links` and `resolve_wiki_links` now use it (as
+  metadata queries already did). The third-workspace guest test checks the slot
+  owner directly instead of relying on a failed search. Tests: `aquilum-core`
+  `search::` 371 passed / 4 ignored, `aquilum-native` loose-note 7 and search
+  scope 1.
 - **Quoted figures (23.12.2026):** blockquote-prefixed captioned images are
   counted as figures by `milly_content::figure_line`/`figure_image` (matching
   editor block frames), and blockquote code fences are skipped in figure scans

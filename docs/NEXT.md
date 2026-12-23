@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Search after guest idle close (23.12.2026): central `ensure_open` /
+  `with_open_index` reopens a missing or idle-closed index as a visible guest
+  beside the active vault; used by full-text search, fields filters, analysis
+  and wiki-link resolution, not just metadata queries. A loose note's search
+  now works after the 5-minute guest idle close without replacing the vault
+  index. Tests: `aquilum-core` `search::` 371 passed / 4 ignored (new guest
+  test for search reopening; third-workspace test asserts slot ownership),
+  `aquilum-native` loose-note 7 and search scope 1 passed.
 - Quoted figures (23.12.2026): captioned images inside blockquotes are now
   recognized by `milly_content::figure_line`/`figure_image`, so the editor,
   FigureIndex/Figures panel, HTML/DOCX exports and `[[#fig:name]]` references

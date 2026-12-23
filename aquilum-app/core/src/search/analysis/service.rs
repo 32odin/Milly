@@ -21,7 +21,7 @@ impl SearchService {
         limit: Option<usize>,
         config: &AppConfig,
     ) -> Result<Vec<AnalysisResult>, SearchError> {
-        self.with_index(workspace, |open| {
+        self.with_open_index(workspace, |open| {
             let status = open.progress.snapshot();
             if status.updating {
                 return Err(SearchError::Unavailable {
@@ -65,7 +65,7 @@ impl SearchService {
         workspace: &str,
         documents: &[PathBuf],
     ) -> Result<Vec<usize>, SearchError> {
-        self.with_index(workspace, |open| Ok(self.link_graph(open, open.progress.snapshot().revision)?.incoming_counts(documents)))
+        self.with_open_index(workspace, |open| Ok(self.link_graph(open, open.progress.snapshot().revision)?.incoming_counts(documents)))
     }
 
     fn link_graph(&self, open: &OpenIndex, revision: u64) -> Result<Arc<GraphSnapshot>, SearchError> {

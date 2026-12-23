@@ -54,7 +54,7 @@ impl SearchService {
         equals: &[(String, String)],
         has: &[String],
     ) -> Result<Option<NoteFieldRows>, SearchError> {
-        let found = self.with_index(workspace, |open| {
+        let found = self.with_open_index(workspace, |open| {
             let status = open.progress.snapshot();
             if status.state != SearchIndexState::Ready || status.updating {
                 return Ok(None);

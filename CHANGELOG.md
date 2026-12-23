@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   consistently in the editor, Figures panel, HTML/DOCX exports and
   `[[#fig:name]]` references; quoted fenced code is still excluded. Fixes
   duplicate editor caption numbers after a quoted image.
+- **Search after guest idle close:** full-text search, fields filters, analysis
+  and wiki-link resolution now reopen a missing or idle-closed guest index
+  beside the active vault instead of failing or returning idle results, so a
+  loose note's search keeps working after the 5-minute guest idle close.
 - **Loose note guest index lifetime:** link, field and Dataview queries now
   reopen a closed or missing guest index instead of promoting the loose note's
   folder to the active workspace and replacing the vault index. Guest indexes

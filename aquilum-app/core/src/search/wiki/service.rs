@@ -61,7 +61,7 @@ impl SearchService {
         source: &str,
         targets: &[String],
     ) -> Result<WikiLinkResolution, SearchError> {
-        self.with_index(workspace, |open| {
+        self.with_open_index(workspace, |open| {
             let source = inside(&open.root, source)?;
             Ok(WikiLinkResolution {
                 paths: resolve_many(&crate::sqlite::read(&open.metadata_path)?, &open.root, &source, targets)?
