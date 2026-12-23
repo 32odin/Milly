@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Editor reveal-run extraction (24.12.2026):** `milly_editor::document::runs`
+  now holds multi-line reveal-run resolution (`run_end`/`run_start` and book
+  callout heads); native `document/runs.rs` implements the `Lines` adapter with
+  block state, quote depth, blank lines and plugin renderer decisions. Tests:
+  `milly-editor` runs 2, native document 54.
 - **Health duplicate cleanup (24.12.2026):** extracted `allow_vault` in
   `SyncService` and `overlapping_spans` in editor widget helpers; the
   `aquilum-health` duplicates check is green again. Tests: core sync service

@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Editor reveal-run extraction (24.12.2026): `milly_editor::document::runs`
+  now owns table/code/image/book-callout reveal-run boundaries and the
+  `run_start`/`run_end` helpers; native `document/runs.rs` is the line-source
+  adapter. Tests: `milly-editor` runs 2, native document 54.
 - Health duplicate cleanup (24.12.2026): sync `allow`/`allow_for` share
   `allow_vault`; editor code/literal detection shares `overlapping_spans`.
   `aquilum-health` `duplicates` passes; sync service 23, editor paste 3, keys 4.

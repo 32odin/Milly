@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Editor reveal-run extraction:** multi-line reveal-run resolution for
+  tables, drawn code blocks, images, book callouts and plugin fences moved from
+  the native document into `milly-editor::document::runs`, with the native
+  document implementing the line source adapter.
 - **Sync role protocol extraction:** cloud main/backup role markers,
   `settle` and `assign` moved from `aquilum-core::sync` into `milly-sync::role`,
   leaving a thin re-export adapter in core.
