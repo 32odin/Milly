@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- DOCX inline images and figure numbering (23.12.2026): DOCX export now only
+  numbers an image when its line is a shared `figure_line` figure; inline
+  captioned images are embedded without taking a caption number, so following
+  figures and the figure list/references no longer shift. Tests: `milly-export`
+  7 (new DOCX inline-image test); `docs/IMAGES.md` updated.
 - Search after guest idle close (23.12.2026): central `ensure_open` /
   `with_open_index` reopens a missing or idle-closed index as a visible guest
   beside the active vault; used by full-text search, fields filters, analysis

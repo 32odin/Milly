@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **DOCX inline images and figure numbering (23.12.2026):** `document_xml`
+  computes whether a line is a `figure_line` once and passes it to `inline_xml`,
+  so only standalone figures increment `state.figure` and get a figure caption;
+  inline captioned images stay embedded without shifting the following figure
+  numbers, list or references. Tests: `milly-export` 7; `docs/IMAGES.md`
+  updated.
 - **Search after guest idle close (23.12.2026):** `SearchService::ensure_open`
   and `with_open_index` reopen a missing or idle-closed index as a visible guest
   beside a different active vault; full-text search, `note_fields_for_filter`,

@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   affected vault, focusing another window no longer unbinds the first, and
   closing or switching one window unregisters only that vault. Settings and
   large-file state remain scoped to the current vault.
+- **DOCX inline images and figure numbers:** inline captioned images no longer
+  take a figure number or shift the numbering of standalone figures in DOCX
+  exports; only lines recognized by the shared `figure_line` rule are numbered.
 - **Quoted figures:** captioned images inside blockquotes now count as figures
   consistently in the editor, Figures panel, HTML/DOCX exports and
   `[[#fig:name]]` references; quoted fenced code is still excluded. Fixes

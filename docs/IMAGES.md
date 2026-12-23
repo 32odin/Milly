@@ -73,6 +73,8 @@ caption and is stripped before the editor or exporters see the text.
 - Captioned images inside a blockquote (`> ![Caption](a.png)`) are numbered as
   figures in the editor, Figures panel, exports and references; HTML keeps the
   surrounding `<blockquote>`.
+- Inline captioned images (`Text ![Caption](a.png)`) are not numbered figures
+  in the editor, panel or exports; DOCX embeds them without a figure caption.
 - Wiki page embeds (`![[note]]`, `![[note|alias]]`) are page cards, not
   figures; they never take a number or appear in the figure list. Figure
   recognition is shared through `milly_content::figure_image` so the editor,

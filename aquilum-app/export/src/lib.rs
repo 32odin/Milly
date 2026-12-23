@@ -176,7 +176,8 @@ fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'
         } else {
             ("Normal", trimmed.to_owned())
         };
-        let runs = inline_xml(&text, state);
+        let figure = milly_content::figure_line(trimmed).is_some();
+        let runs = inline_xml(&text, state, figure);
         xml.push_str(&paragraph_runs(style, &runs));
     }
     if !figures.entries().is_empty() {
@@ -238,7 +239,7 @@ struct Link {
     url: String,
 }
 
-fn inline_xml(text: &str, state: &mut Docx<'_>) -> String {
+fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
     let mut out = String::new();
     let mut cursor = 0;
     loop {
@@ -262,10 +263,11 @@ fn inline_xml(text: &str, state: &mut Docx<'_>) -> String {
                         bytes: data,
                     });
                     out.push_str(&image_xml(id, &name, cx, cy));
-                    if let Some(figure_caption) = milly_content::parse_image(&format!(
-                        "![{alt}]({source})"
-                    ))
-                    .caption
+                    if figure
+                        && let Some(figure_caption) = milly_content::parse_image(&format!(
+                            "![{alt}]({source})"
+                        ))
+                        .caption
                     {
                         state.figure += 1;
                         let label = (state.caption)(state.figure, &figure_caption);
@@ -821,6 +823,25 @@ mod tests {
             .unwrap();
         assert!(rels.contains("https://example.com"));
         assert!(rels.contains("media/image3.png"));
+    }
+
+    #[test]
+    fn docx_inline_captioned_image_does_not_shift_figure_numbers() {
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(directory.path().join("pic.png"), b"png-bytes").unwrap();
+        let note = directory.path().join("note.md");
+        let body = "Text ![Inline](pic.png) tail.\n\n![Real {#fig:real}](pic.png)\n\nSee [[#fig:real]].\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let bytes = docx("Title", body, &note, Some(directory.path()), &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert!(!document.contains("Figure 1. Inline"), "an inline image is not a numbered figure: {document}");
+        assert!(!document.contains("Figure 2."), "figure numbers are not shifted: {document}");
+        assert!(document.contains("Figure 1. Real"), "{document}");
+        assert!(document.matches("Figure 1. Real").count() >= 2, "caption and figure list agree: {document}");
+        assert!(document.contains("See Figure 1."), "{document}");
     }
 
     #[test]
