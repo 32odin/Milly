@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Line number gutter air (23.12.2026): `--q-editor-line-number-gap` increased
+  from 8px to 16px so line numbers no longer crowd the text; the gutter width
+  and painted number offset share the same token. Tests:
+  `ui::editor::tests::options::line_numbers_shift_the_text_and_paint_the_gutter`.
 - Spellcheck skips headings (23.12.2026): misspelled words inside Markdown
   headings are no longer underlined and no longer offer spelling suggestions in
   the editor context menu, while body paragraphs keep both (shared

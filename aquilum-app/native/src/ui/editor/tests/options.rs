@@ -33,6 +33,10 @@ fn line_numbers_shift_the_text_and_paint_the_gutter() {
         b.get_widget_with_tag(TAG).unwrap().inner().caret_rect().x0,
     );
     assert!(xb > xa + 8.0, "line-number gutter moves the caret right: {xa} -> {xb}");
+    assert!(
+        crate::ui::tokens::size::EDITOR_LINE_NUMBER_GAP >= 16.0,
+        "line numbers keep a readable gap from the text"
+    );
 
     let off = render(TextEditor::new("one\ntwo\nthree").markdown().with_smart(plain), "line-numbers-off.png");
     let on = render(TextEditor::new("one\ntwo\nthree").markdown().with_smart(numbered), "line-numbers-on.png");
