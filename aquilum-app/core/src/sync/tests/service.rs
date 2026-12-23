@@ -84,6 +84,59 @@ fn turning_the_vault_off_holds_the_pass_until_it_is_turned_on() {
 }
 
 #[test]
+fn every_registered_vault_syncs_and_keeps_the_other_vaults_working() {
+    let (device, folder) = (Device::new(), tempfile::tempdir().unwrap());
+    let second = tempfile::tempdir().unwrap();
+    let second_root = canonical_path(second.path());
+    fs::write(device.root.join("first.md"), "first").unwrap();
+    fs::write(second_root.join("second.md"), "second").unwrap();
+    let (top, first_remote, second_remote) = (Arc::new(FakeRemote::default()), Arc::new(FakeRemote::default()), Arc::new(FakeRemote::default()));
+    let first_name = device.root.file_name().unwrap().to_string_lossy().into_owned();
+    let second_name = second_root.file_name().unwrap().to_string_lossy().into_owned();
+    let (open_top, open_first, open_second) = (Arc::clone(&top), Arc::clone(&first_remote), Arc::clone(&second_remote));
+    let service = SyncService::with(
+        crate::sync::Cloud::Dropbox,
+        folder.path().to_path_buf(),
+        folder.path().join(crate::log::FILE),
+        Box::new(move |_, name| {
+            let remote: Arc<dyn Remote> = if name.is_empty() {
+                open_top.clone()
+            } else if name == first_name {
+                open_first.clone()
+            } else if name == second_name {
+                open_second.clone()
+            } else {
+                open_first.clone()
+            };
+            Ok(remote)
+        }),
+    );
+    fs::create_dir_all(folder.path()).unwrap();
+    fs::write(folder.path().join("dropbox.json"), "{}").unwrap();
+    service.start(Arc::downgrade(&device.core), Vec::new());
+    service.set_vaults(vec![(device.root.clone(), NOTES_ONLY), (second_root.clone(), NOTES_ONLY)], 0);
+    until("both vaults synced", || synced(&service) && first_remote.text("first.md").is_some() && second_remote.text("second.md").is_some());
+
+    assert_eq!(first_remote.text("second.md"), None, "vaults keep separate cloud folders");
+    assert_eq!(second_remote.text("first.md"), None, "vaults keep separate cloud folders");
+    assert_eq!(service.vault_roots().len(), 2);
+
+    let passes_before = service.passes();
+    let new_note = second_root.join("third.md");
+    fs::write(&new_note, "third").unwrap();
+    assert!(service.touch(&[new_note], false, Duration::ZERO));
+    until("second vault picks up its edit", || second_remote.text("third.md").is_some() && service.passes() > passes_before);
+    assert_eq!(service.passes(), passes_before + 1, "edit in one vault did not run the other vault");
+    assert_eq!(first_remote.text("third.md"), None);
+
+    service.update_vault(&second_root, SyncSettings { enabled: false, ..NOTES_ONLY }, 0);
+    assert_eq!(service.vault_roots(), vec![device.root.clone()], "disabling one vault keeps the other active");
+    service.unregister_vault(&device.root);
+    assert!(!service.vault_enabled(), "closing the last synced window stops syncing");
+    finish(service);
+}
+
+#[test]
 fn after_a_pass_nothing_starts_by_itself_until_the_hidden_hourly_check() {
     let (laptop, phone, remote, folder) = (Device::new(), Device::new(), Arc::new(FakeRemote::default()), tempfile::tempdir().unwrap());
     laptop.write("Заметка.md", "текст");

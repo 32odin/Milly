@@ -96,7 +96,9 @@ impl App {
                 Effect::Content
             }
             Action::SyncAllowDeletions(cloud) => {
-                core.sync.allow_deletions(cloud);
+                if let Some(root) = workspace.as_deref() {
+                    core.sync.allow_deletions_for(cloud, root);
+                }
                 Effect::Content
             }
             Action::SyncMakeMain(cloud) => {
@@ -112,7 +114,9 @@ impl App {
                 Effect::Content
             }
             Action::SyncSend(paths) => {
-                core.sync.allow(paths);
+                if let Some(root) = workspace.as_deref() {
+                    core.sync.allow_for(root, paths);
+                }
                 Effect::Content
             }
             Action::Reveal(path) => {

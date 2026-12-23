@@ -28,6 +28,44 @@ fn rect(h: &Harness, id: WidgetId) -> Rect {
 }
 
 #[test]
+fn every_window_keeps_its_vault_registered_for_background_sync() {
+    use aquilum_core::search::paths::canonical_path;
+    use aquilum_core::settings::models::SyncSettings;
+
+    let h = Harness::new();
+    let first = canonical_path(&h.vault_root());
+    let second = crate::test_dir::tempdir();
+    let second_root = canonical_path(second.path());
+    std::fs::write(second_root.join("b.md"), "b").unwrap();
+    let core = Arc::clone(&h.app.workspace.core);
+    let enabled = SyncSettings { enabled: true, ..SyncSettings::default() };
+    core.ui_state.resolve_workspace(&first.to_string_lossy(), 1).unwrap();
+    core.ui_state.set_sync(&first.to_string_lossy(), &enabled).unwrap();
+    core.ui_state.resolve_workspace(&second_root.to_string_lossy(), 1).unwrap();
+    core.ui_state.set_sync(&second_root.to_string_lossy(), &enabled).unwrap();
+    h.app.bind_sync();
+
+    let workspace = crate::workspace::Workspace::attach(
+        Arc::clone(&core),
+        Arc::clone(&h.app.workspace.hub),
+        &h.app.workspace.data_dir,
+        crate::workspace::Root::Vault(second_root.clone()),
+        Arc::new(|| {}),
+        false,
+    );
+    let second_app = App::new_secondary(workspace, String::new(), "window-2");
+    h.app.bind_sync();
+    let service = core.sync.get(aquilum_core::sync::Cloud::Dropbox);
+    let roots = service.vault_roots();
+    assert!(roots.contains(&first), "first window's vault disappeared: {roots:?}");
+    assert!(roots.contains(&second_root), "second window's vault was not registered: {roots:?}");
+
+    second_app.release_index();
+    assert_eq!(service.vault_roots(), vec![first], "closing one window must leave the other window syncing");
+    drop(second_app);
+}
+
+#[test]
 fn the_keyboard_cycles_windows_and_wraps() {
     let mut h = Harness::new();
     attach(&mut h);

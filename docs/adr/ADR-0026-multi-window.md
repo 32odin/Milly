@@ -60,8 +60,11 @@ two editors, shared focus/command palette). Multi-window matches the existing
 
 ## Known interim limits
 
-- Sync tracks one cloud vault at a time: it follows the focused window. Both
-  vaults keep their own sync records, but only the focused one syncs.
+- Multi-window cloud sync (resolved 23.12.2026): every open window's enabled
+  vault stays registered with the shared sync service and keeps its own sync
+  records, scope, retry window and queue, so all open vaults sync in the
+  background instead of only the focused one. Settings actions and large-file
+  state remain scoped to the current window's vault.
 - Theme reads are scoped per window (`theme::with_scope` while events, layout and
   paint run), so two vault themes no longer recolour each other. Fonts and the UI
   language are app-wide settings (not vault-profile fields), so they stay shared

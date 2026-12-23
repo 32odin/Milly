@@ -2,7 +2,7 @@ use super::records::Memory;
 use super::{Outcome, Progress, RemoteError, SyncError};
 use crate::history::store::millis;
 use crate::settings::models::SyncSettings;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -36,47 +36,37 @@ impl SyncStatus {
     }
 }
 
-#[derive(Default)]
-pub struct State {
-    pub vault: Option<(PathBuf, SyncSettings, i64)>,
+pub struct VaultState {
+    pub root: PathBuf,
+    pub scope: SyncSettings,
+    pub offset_seconds: i64,
     pub memory: Memory,
-    pub running: Option<Progress>,
     pub problem: Option<SyncStatus>,
     pub allow_deletions: bool,
     pub due: Option<Instant>,
     pub asked: Option<Instant>,
-    pub epoch: u64,
-    pub passes: u64,
     pub failures: u32,
-    pub closed: bool,
-    pub login: Option<(Arc<AtomicBool>, JoinHandle<()>)>,
+    pub epoch: u64,
 }
 
-impl State {
-    pub fn status(&self, connected: bool) -> SyncStatus {
-        if self.login.is_some() {
-            SyncStatus::Login
-        } else if !connected {
-            SyncStatus::Off(match &self.problem {
-                Some(SyncStatus::Failed(error)) => Some(error.clone()),
-                _ => None,
-            })
-        } else if let Some(progress) = self.running {
-            SyncStatus::Running(progress)
-        } else {
-            self.problem.clone().unwrap_or(SyncStatus::Ready)
-        }
+impl VaultState {
+    pub fn new(root: PathBuf, scope: SyncSettings, offset_seconds: i64, memory: Memory, epoch: u64) -> Self {
+        let due = scope.enabled.then(Instant::now);
+        Self { root, scope, offset_seconds, memory, problem: None, allow_deletions: false, due, asked: None, failures: 0, epoch }
     }
 
-    pub fn restart(&mut self) {
-        self.epoch += 1;
-        (self.memory, self.running, self.problem, self.failures) = (Memory::default(), None, None, 0);
-        self.due = Some(Instant::now());
+    pub fn reconfigure(&mut self, scope: SyncSettings, offset_seconds: i64, epoch: u64) {
+        self.scope = scope;
+        self.offset_seconds = offset_seconds;
+        self.epoch = epoch;
+        self.problem = None;
+        self.allow_deletions = false;
+        self.asked = None;
+        self.failures = 0;
+        self.due = scope.enabled.then(Instant::now);
     }
 
     pub fn settle(&mut self, passed: Result<Outcome, SyncError>) {
-        self.running = None;
-        self.passes = self.passes.wrapping_add(1);
         self.problem = match passed {
             Ok(outcome) if outcome.stopped => return,
             Ok(outcome) if outcome.failed.is_empty() => {
@@ -94,6 +84,91 @@ impl State {
             Err(error) if offline(&error) => Some(SyncStatus::Offline),
             Err(error) => Some(SyncStatus::Failed(error.to_string())),
         };
+    }
+}
+
+#[derive(Default)]
+pub struct State {
+    pub vaults: Vec<VaultState>,
+    pub running: Option<Progress>,
+    pub problem: Option<SyncStatus>,
+    pub passes: u64,
+    pub closed: bool,
+    pub login: Option<(Arc<AtomicBool>, JoinHandle<()>)>,
+    pub next_epoch: u64,
+}
+
+impl State {
+    pub fn status(&self, connected: bool) -> SyncStatus {
+        if self.login.is_some() {
+            SyncStatus::Login
+        } else if !connected {
+            let error = self.problem.as_ref().and_then(failed).or_else(|| self.vaults.iter().find_map(|vault| vault.problem.as_ref().and_then(failed)));
+            SyncStatus::Off(error.cloned())
+        } else if let Some(progress) = self.running {
+            SyncStatus::Running(progress)
+        } else {
+            let mut problem = self.problem.clone();
+            for vault in &self.vaults {
+                let Some(candidate) = &vault.problem else { continue };
+                if problem.as_ref().is_none_or(|current| severity(candidate) > severity(current)) {
+                    problem = Some(candidate.clone());
+                }
+            }
+            problem.unwrap_or(SyncStatus::Ready)
+        }
+    }
+
+    pub fn restart(&mut self) {
+        self.running = None;
+        self.problem = None;
+        let mut next = self.next_epoch;
+        for vault in &mut self.vaults {
+            next = next.wrapping_add(1);
+            vault.epoch = next;
+            vault.memory = Memory::default();
+            vault.problem = None;
+            vault.allow_deletions = false;
+            vault.asked = None;
+            vault.failures = 0;
+            vault.due = vault.scope.enabled.then(Instant::now);
+        }
+        self.next_epoch = next;
+    }
+
+    pub fn find(&self, root: &Path, epoch: u64) -> Option<&VaultState> {
+        self.vaults.iter().find(|vault| vault.root == root && vault.epoch == epoch)
+    }
+
+    pub fn find_mut(&mut self, root: &Path, epoch: u64) -> Option<&mut VaultState> {
+        self.vaults.iter_mut().find(|vault| vault.root == root && vault.epoch == epoch)
+    }
+
+    pub fn settle(&mut self, root: &Path, epoch: u64, passed: Result<Outcome, SyncError>) -> bool {
+        self.running = None;
+        {
+            let Some(vault) = self.find_mut(root, epoch) else { return false };
+            vault.settle(passed);
+        }
+        self.passes = self.passes.wrapping_add(1);
+        true
+    }
+}
+
+fn failed(status: &SyncStatus) -> Option<&String> {
+    match status {
+        SyncStatus::Failed(error) => Some(error),
+        _ => None,
+    }
+}
+
+fn severity(status: &SyncStatus) -> u8 {
+    match status {
+        SyncStatus::Off(_) | SyncStatus::Login | SyncStatus::Ready | SyncStatus::Running(_) => 0,
+        SyncStatus::Offline => 1,
+        SyncStatus::Unsynced { .. } => 2,
+        SyncStatus::Failed(_) => 3,
+        SyncStatus::Deletions { .. } => 4,
     }
 }
 

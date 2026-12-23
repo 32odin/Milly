@@ -827,10 +827,19 @@ first-party.
    `instance.lock`/`instance.port`/настройки/MCP-порт) и, при необходимости,
    показ профиля в Windows-меню/заголовке. Пока достаточно документировать
    portable/`--data-dir` как способ запуска второй независимой копии.
-3. **Известное ограничение ADR-0026:** sync идёт за фокусным окном (оба vault
-   хранят свои записи, но синхронизируется только активный). Учитывать при
-   работе с двумя базами; отдельный срез — фоновая синхронизация нескольких
-   открытых vault.
+3. **Фоновая синхронизация нескольких открытых vault — СДЕЛАНО (23.12.2026).**
+   Раньше sync шёл за фокусным окном (оба vault хранят свои записи, но
+   синхронизируется только активный). Теперь каждое открытое окно оставляет
+   свой включённый vault зарегистрированным с отдельными scope, памятью,
+   retry-окном и очередью проходов; фокус не сменяет vault, правки и изменения
+   в облаке запрашивают только затронутый vault, закрытие или смена vault в
+   одном окне снимает только его регистрацию. Настройки и списки больших
+   файлов остаются в контексте текущего окна. Тесты:
+   `aquilum-core` `sync::` 109 passed / 2 ignored
+   (`every_registered_vault_syncs_and_keeps_the_other_vaults_working`),
+   `aquilum-native` `app::tests::windows` 4
+   (`every_window_keeps_its_vault_registered_for_background_sync`), cloud-vault
+   panel 2, per-vault sync toggle 1. ADR-0026 обновлён.
 
 **Модули (ориентир):** `native/src/app/workspaces*.rs`, `native/src/ui/workspaces/**`,
 `native/src/app/commands.rs`, `native/src/host/**`, `native/src/instance.rs`,

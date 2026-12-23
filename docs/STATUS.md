@@ -6,6 +6,20 @@
 
 ## Where we are
 
+- **Multi-window background sync (23.12.2026):** every open window's enabled
+  vault now stays registered for cloud sync; focusing another window no longer
+  replaces the previous vault. The shared sync service keeps per-vault scope,
+  memory, due/retry windows and generations, rotates through due vaults in the
+  background, requests only the vault touched by an edit or remote change, and
+  unregisters one vault when its window closes or switches workspace without
+  stopping the others. Settings large-file/deletion/allow actions are scoped to
+  the current vault. Tests: `aquilum-core` `sync::` 109 passed / 2 ignored
+  (`every_registered_vault_syncs_and_keeps_the_other_vaults_working`),
+  `aquilum-native` `app::tests::windows` 4
+  (`every_window_keeps_its_vault_registered_for_background_sync`), cloud-vault
+  panel 2, per-vault sync toggle 1. `docs/BACKLOG.md` §11.3 and
+  `docs/adr/ADR-0026-multi-window.md` updated; this is the first slice planned
+  for the next release after the paused 0.6.2 publication.
 - **Milly 0.6.2 Beta prepared (23.12.2026):** app, Android and companion CLI
   versions are `0.6.2` (Cargo.toml/Cargo.lock/package.json); `CHANGELOG.md`
   `[0.6.2] - 2026-12-23` and `docs/RELEASE-NOTES-0.6.2.md` collect the complete

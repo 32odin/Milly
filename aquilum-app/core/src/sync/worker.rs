@@ -1,7 +1,7 @@
 use super::cycle::Watch;
 use super::records::{Large, Size};
 use super::role;
-use super::shared::Shared;
+use super::shared::{ask, Shared};
 use super::state::{State, SyncStatus};
 use super::{run, Outcome, Progress, Remote, RemoteError, SyncError, Vault};
 use crate::app_core::{Core, CoreEvent};
@@ -31,6 +31,7 @@ struct Job {
 struct Pass<'a> {
     shared: &'a Shared,
     core: &'a Core,
+    root: &'a Path,
     epoch: u64,
     shown: Mutex<Instant>,
 }
@@ -38,8 +39,8 @@ struct Pass<'a> {
 impl Watch for Pass<'_> {
     fn measured(&self, large: Vec<Large>, size: Size) {
         self.shared.change(|state| {
-            if state.epoch == self.epoch {
-                (state.memory.large, state.memory.size) = (large, size);
+            if let Some(vault) = state.find_mut(self.root, self.epoch) {
+                (vault.memory.large, vault.memory.size) = (large, size);
             }
         });
         self.core.emit(CoreEvent::SyncChanged);
@@ -47,7 +48,7 @@ impl Watch for Pass<'_> {
 
     fn progress(&self, progress: Progress) {
         let mut state = self.shared.lock();
-        if state.epoch == self.epoch {
+        if state.find(self.root, self.epoch).is_some() {
             state.running = Some(progress);
         }
         drop(state);
@@ -60,7 +61,7 @@ impl Watch for Pass<'_> {
 
     fn stopped(&self) -> bool {
         let state = self.shared.lock();
-        state.closed || state.epoch != self.epoch
+        state.closed || state.find(self.root, self.epoch).is_none()
     }
 }
 
@@ -68,7 +69,7 @@ pub fn work(shared: &Shared, core: &Weak<Core>, peers: &[Arc<Shared>]) {
     while let Some(job) = wait(shared) {
         let Some(core) = core.upgrade() else { return };
         core.emit(CoreEvent::SyncChanged);
-        let watch = Pass { shared, core: &core, epoch: job.epoch, shown: Mutex::new(Instant::now()) };
+        let watch = Pass { shared, core: &core, root: &job.root, epoch: job.epoch, shown: Mutex::new(Instant::now()) };
         let backup = shared.backup();
         let turn = (!backup).then(|| TURN.lock().unwrap_or_else(PoisonError::into_inner));
         let alone = !peers.iter().any(|peer| !std::ptr::eq(&**peer, shared) && peer.syncing());
@@ -79,21 +80,23 @@ pub fn work(shared: &Shared, core: &Weak<Core>, peers: &[Arc<Shared>]) {
         drop(turn);
         let mut changed = None;
         shared.change(|state| {
-            if state.epoch == job.epoch {
-                let before = state.problem.clone();
-                state.settle(passed);
-                if state.problem != before {
-                    changed = Some(state.problem.clone());
-                }
-                if matches!(state.problem, Some(SyncStatus::Offline | SyncStatus::Unsynced { .. } | SyncStatus::Failed(_))) {
-                    state.failures = state.failures.saturating_add(1);
-                    let retry = Instant::now() + retry_after(state.failures);
-                    state.due = Some(state.due.map_or(retry, |due| due.min(retry)));
-                } else {
-                    state.failures = 0;
-                }
-                let _ = role.map(|role| shared.remember(role));
+            let Some(before) = state.find(&job.root, job.epoch).map(|vault| vault.problem.clone()) else { return };
+            if !state.settle(&job.root, job.epoch, passed) {
+                return;
             }
+            if let Some(vault) = state.find_mut(&job.root, job.epoch) {
+                if matches!(vault.problem, Some(SyncStatus::Offline | SyncStatus::Unsynced { .. } | SyncStatus::Failed(_))) {
+                    vault.failures = vault.failures.saturating_add(1);
+                    let retry = Instant::now() + retry_after(vault.failures);
+                    vault.due = Some(vault.due.map_or(retry, |due| due.min(retry)));
+                } else {
+                    vault.failures = 0;
+                }
+                if vault.problem != before {
+                    changed = Some(vault.problem.clone());
+                }
+            }
+            let _ = role.map(|role| shared.remember(role));
         });
         match changed {
             Some(Some(problem)) => shared.report(&format!("проход не завершён: {}", problem.describe())),
@@ -108,30 +111,77 @@ pub fn work(shared: &Shared, core: &Weak<Core>, peers: &[Arc<Shared>]) {
 }
 
 pub fn listen(shared: &Shared) {
-    while let Some((name, cursor, passes)) = subject(shared) {
-        match (shared.open)(&shared.folder, &name).and_then(|remote| Ok(remote.changed(&cursor)?)) {
-            Ok(changed) => {
-                let state = shared.lock();
-                if state.running.is_none() && state.passes == passes && (changed || state.problem == Some(SyncStatus::Offline)) {
-                    shared.ask(state, Duration::ZERO);
-                    rest(shared, None, |state| state.passes != passes || state.vault.is_none());
+    while let Some(subjects) = subjects(shared) {
+        let passes = shared.lock().passes;
+        let (changed, failed) = std::thread::scope(|scope| {
+            let handles: Vec<_> = subjects
+                .into_iter()
+                .map(|(name, cursor)| {
+                    scope.spawn(move || {
+                        let changed = match (shared.open)(&shared.folder, &name).and_then(|remote| Ok(remote.changed(&cursor)?)) {
+                            Ok(changed) => changed,
+                            Err(_) => return (name, false, true),
+                        };
+                        (name, changed, false)
+                    })
+                })
+                .collect();
+            let mut changed = Vec::new();
+            let mut failed = false;
+            for handle in handles {
+                match handle.join() {
+                    Ok((name, one, error)) => {
+                        if one {
+                            changed.push(name);
+                        }
+                        failed |= error;
+                    }
+                    Err(_) => failed = true,
                 }
             }
-            Err(_) => rest(shared, Some(RETRY), |_| false),
+            (changed, failed)
+        });
+        if failed && changed.is_empty() {
+            rest(shared, Some(RETRY), |_| false);
+            continue;
+        }
+        let mut state = shared.lock();
+        let mut asked = false;
+        if state.running.is_none() && state.passes == passes {
+            let offline = state.vaults.iter().any(|vault| vault.scope.enabled && vault.problem == Some(SyncStatus::Offline));
+            for vault in state.vaults.iter_mut().filter(|vault| vault.scope.enabled) {
+                let name = vault.root.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+                if offline || changed.contains(&name) {
+                    ask(vault, Duration::ZERO);
+                    asked = true;
+                }
+            }
+        }
+        drop(state);
+        if asked {
+            rest(shared, None, |state| state.passes != passes || !state.vaults.iter().any(|vault| vault.scope.enabled));
         }
     }
 }
 
-fn subject(shared: &Shared) -> Option<(String, String, u64)> {
+fn subjects(shared: &Shared) -> Option<Vec<(String, String)>> {
     let mut state = shared.lock();
     loop {
         if state.closed {
             return None;
         }
-        let root = state.vault.as_ref().map(|(root, ..)| root.clone()).filter(|_| state.running.is_none() && !shared.backup());
-        let cursor = root.as_ref().and_then(|root| shared.records(root)).and_then(|records| records.state("cursor").ok().flatten());
-        if let (Some(root), Some(cursor)) = (root, cursor) {
-            return Some((root.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(), cursor, state.passes));
+        let entries: Vec<(String, String)> = state
+            .vaults
+            .iter()
+            .filter(|vault| vault.scope.enabled)
+            .filter_map(|vault| {
+                let cursor = shared.records(&vault.root)?.state("cursor").ok().flatten()?;
+                let name = vault.root.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+                Some((name, cursor))
+            })
+            .collect();
+        if state.running.is_none() && !shared.backup() && !entries.is_empty() {
+            return Some(entries);
         }
         state = shared.signal.wait_timeout(state, RECHECK).expect("ожидание синхронизации").0;
     }
@@ -156,16 +206,28 @@ fn wait(shared: &Shared) -> Option<Job> {
             return None;
         }
         let now = Instant::now();
-        match (state.vault.clone(), state.due) {
-            (Some((root, scope, offset_seconds)), Some(due)) if due <= now && shared.connected() => {
-                (state.due, state.asked) = (Some(now + SAFETY), None);
+        let connected = shared.connected();
+        let due = state.vaults.iter().position(|vault| vault.scope.enabled && vault.due.is_some_and(|due| due <= now));
+        if connected {
+            if let Some(index) = due {
+                let (root, scope, offset_seconds, allowed, allow_deletions, epoch) = {
+                    let vault = &mut state.vaults[index];
+                    vault.due = Some(now + SAFETY);
+                    vault.asked = None;
+                    let allowed = vault.memory.allowed.clone();
+                    let allow_deletions = std::mem::take(&mut vault.allow_deletions);
+                    (vault.root.clone(), vault.scope, vault.offset_seconds, allowed, allow_deletions, vault.epoch)
+                };
                 state.running = Some(Progress::default());
-                let (allowed, allow_deletions) = (state.memory.allowed.clone(), std::mem::take(&mut state.allow_deletions));
-                return Some(Job { root, scope, offset_seconds, allowed, allow_deletions, epoch: state.epoch });
+                return Some(Job { root, scope, offset_seconds, allowed, allow_deletions, epoch });
             }
-            (Some(_), Some(due)) if due > now => state = shared.signal.wait_timeout(state, (due - now).min(RECHECK)).expect("ожидание синхронизации").0,
-            _ => state = shared.signal.wait(state).expect("ожидание синхронизации"),
         }
+        let next = state.vaults.iter().filter(|vault| vault.scope.enabled).filter_map(|vault| vault.due).min();
+        let wait = connected.then(|| next.map(|due| due.saturating_duration_since(now).min(RECHECK))).flatten();
+        state = match wait {
+            Some(delay) if !delay.is_zero() => shared.signal.wait_timeout(state, delay).expect("ожидание синхронизации").0,
+            _ => shared.signal.wait(state).expect("ожидание синхронизации"),
+        };
     }
 }
 

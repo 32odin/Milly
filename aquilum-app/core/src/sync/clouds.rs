@@ -43,8 +43,16 @@ impl Clouds {
         self.main().map(SyncService::large).unwrap_or_default()
     }
 
+    pub fn large_for(&self, root: &Path) -> Vec<Large> {
+        self.main().map(|service| service.large_for(root)).unwrap_or_default()
+    }
+
     pub fn size(&self) -> Size {
         self.main().map(SyncService::size).unwrap_or_default()
+    }
+
+    pub fn size_for(&self, root: &Path) -> Size {
+        self.main().map(|service| service.size_for(root)).unwrap_or_default()
     }
 
     pub fn make_main(&self, core: &Arc<Core>, cloud: Cloud) {
@@ -74,8 +82,20 @@ impl Clouds {
         }
     }
 
+    pub fn allow_deletions_for(&self, cloud: Cloud, root: &Path) {
+        let service = self.get(cloud);
+        service.allow_deletions_for(root);
+        if !service.backup() {
+            self.all().filter(|other| other.backup()).for_each(|other| other.allow_deletions_for(root));
+        }
+    }
+
     pub fn allow(&self, paths: Vec<String>) {
         self.all().for_each(|service| service.allow(paths.clone()));
+    }
+
+    pub fn allow_for(&self, root: &Path, paths: Vec<String>) {
+        self.all().for_each(|service| service.allow_for(root, paths.clone()));
     }
 
     pub fn vaults(&self) -> Result<Vec<String>, SyncError> {
@@ -105,8 +125,24 @@ impl Clouds {
         self.all().for_each(|service| service.set_vault(vault.clone(), offset_seconds));
     }
 
+    pub fn set_vaults(&self, vaults: Vec<(PathBuf, SyncSettings)>, offset_seconds: i64) {
+        self.all().for_each(|service| service.set_vaults(vaults.clone(), offset_seconds));
+    }
+
+    pub fn register_vault(&self, root: PathBuf, sync: SyncSettings, offset_seconds: i64) {
+        self.all().for_each(|service| service.register_vault(root.clone(), sync, offset_seconds));
+    }
+
+    pub fn update_vault(&self, root: &Path, sync: SyncSettings, offset_seconds: i64) {
+        self.all().for_each(|service| service.update_vault(root, sync, offset_seconds));
+    }
+
+    pub fn unregister_vault(&self, root: &Path) {
+        self.all().for_each(|service| service.unregister_vault(root));
+    }
+
     pub fn touched(&self, paths: &[PathBuf], rescan: bool, delay: Duration) -> bool {
-        self.all().filter(|service| service.touched(paths, rescan)).inspect(|service| service.request(delay)).count() > 0
+        self.all().filter(|service| service.touch(paths, rescan, delay)).count() > 0
     }
 
     pub fn request(&self, delay: Duration) {

@@ -5,6 +5,17 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Multi-window background sync:** every open window's enabled vault stays
+  registered for cloud sync with its own scope, retry window and queue instead
+  of the focused window replacing the previous vault. Edits request only the
+  affected vault, focusing another window no longer unbinds the first, and
+  closing or switching one window unregisters only that vault. Settings and
+  large-file state remain scoped to the current vault.
+
 ## [0.6.2] - 2026-12-23
 
 Milly 0.6.2 Beta is a feedback-driven fix release for the 0.6 line. It lands

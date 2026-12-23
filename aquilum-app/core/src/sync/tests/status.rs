@@ -1,10 +1,18 @@
-use crate::sync::state::State;
+use crate::settings::models::SyncSettings;
+use crate::sync::state::{State, VaultState};
 use crate::sync::{Outcome, RemoteError, SyncError, SyncStatus};
+use std::path::Path;
+use std::time::Instant;
 
 fn settled(passed: Result<Vec<(&str, RemoteError)>, RemoteError>) -> SyncStatus {
+    let root = Path::new("vault");
     let mut state = State::default();
+    let mut vault = VaultState::new(root.to_path_buf(), SyncSettings { enabled: true, ..SyncSettings::default() }, 0, Default::default(), 0);
+    vault.due = Some(Instant::now());
+    state.vaults.push(vault);
+    state.running = Some(Default::default());
     let passed = passed.map(|failed| Outcome { failed: failed.into_iter().map(|(path, error)| (path.to_owned(), error.into())).collect(), ..Outcome::default() });
-    state.settle(passed.map_err(SyncError::from));
+    assert!(state.settle(root, 0, passed.map_err(SyncError::from)));
     state.status(true)
 }
 

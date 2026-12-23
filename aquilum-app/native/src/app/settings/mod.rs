@@ -116,8 +116,9 @@ impl App {
         let workspace = self.tree.root().map(Path::to_path_buf);
         let known = workspace.as_deref().and_then(|root| self.workspace.core.ui_state.workspace(root));
         let home_page = known.as_ref().map(|known| known.home_page.clone()).unwrap_or_default();
-        let large = self.workspace.core.sync.large().into_iter();
-        let sync_large = large.filter(|large| workspace.as_deref().is_some_and(|root| root.join(&large.path).exists())).collect();
+        let large = workspace.as_deref().map(|root| self.workspace.core.sync.large_for(root)).unwrap_or_default();
+        let sync_large = large.into_iter().filter(|large| workspace.as_deref().is_some_and(|root| root.join(&large.path).exists())).collect();
+        let sync_size = workspace.as_deref().map(|root| self.workspace.core.sync.size_for(root)).unwrap_or_default();
         let vault_themes = crate::vault_theme::installed(workspace.as_deref());
         let vault_snippets = crate::vault_theme::installed_snippets(workspace.as_deref());
         Context {
@@ -146,7 +147,7 @@ impl App {
             clouds: self.workspace.core.sync.each().map(|(cloud, service)| crate::ui::settings::schema::CloudState { cloud, status: service.status(), due: service.due(), last: service.last(), backup: service.backup() }).collect(),
             vault_sync: known.map(|known| known.sync),
             sync_large,
-            sync_size: self.workspace.core.sync.size(),
+            sync_size,
             dictation: (section == Section::Dictation && aquilum_core::speech::supported()).then(|| self.dictation_state()),
             catalog: self.catalog.clone(),
             github: self.github.clone(),

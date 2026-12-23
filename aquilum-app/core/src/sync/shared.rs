@@ -1,14 +1,14 @@
 use super::records::Records;
-use super::Cloud;
-use super::state::State;
+use super::state::{State, VaultState};
 use super::worker::Open;
-use crate::search::paths::{cache_key, canonical_path};
+use super::Cloud;
 use crate::files::missing_ok;
+use crate::search::paths::{cache_key, canonical_path};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 use std::sync::{Condvar, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 pub(super) const BACKUP_MARK: &str = "backup";
 pub(super) const FRESH: &[u8] = b"new";
@@ -29,7 +29,7 @@ impl Shared {
     }
 
     pub(super) fn report(&self, message: &str) {
-        let offset = self.lock().vault.as_ref().map_or(0, |(_, _, offset)| *offset);
+        let offset = self.lock().vaults.iter().find(|vault| vault.scope.enabled).map_or(0, |vault| vault.offset_seconds);
         crate::log::write(&self.log, offset, &format!("синхронизация с {}: {message}", self.cloud.key()));
     }
 
@@ -46,13 +46,10 @@ impl Shared {
     }
 
     pub(super) fn request(&self, delay: Duration) {
-        self.ask(self.lock(), delay);
-    }
-
-    pub(super) fn ask(&self, mut state: MutexGuard<'_, State>, delay: Duration) {
-        let now = Instant::now();
-        let first = *state.asked.get_or_insert(now);
-        state.due = Some((now + delay).min(first + PATIENCE));
+        let mut state = self.lock();
+        for vault in state.vaults.iter_mut().filter(|vault| vault.scope.enabled) {
+            ask(vault, delay);
+        }
         drop(state);
         self.signal.notify_all();
     }
@@ -68,8 +65,14 @@ impl Shared {
     pub(super) fn hold(&self, backup: bool) {
         let _ = self.remember(backup);
         self.change(|state| {
-            state.epoch += 1;
-            (state.running, state.due) = (None, None);
+            state.running = None;
+            let mut next = state.next_epoch;
+            for vault in &mut state.vaults {
+                next = next.wrapping_add(1);
+                vault.epoch = next;
+                vault.due = None;
+            }
+            state.next_epoch = next;
         });
     }
 
@@ -91,12 +94,20 @@ impl Shared {
     pub(super) fn change(&self, edit: impl FnOnce(&mut State)) {
         let mut state = self.lock();
         edit(&mut state);
-        if let Some(records) = state.vault.as_ref().and_then(|(root, ..)| self.records(root)) {
-            let _ = records.remember(&state.memory);
+        for vault in &state.vaults {
+            if let Some(records) = self.records(&vault.root) {
+                let _ = records.remember(&vault.memory);
+            }
         }
         drop(state);
         self.signal.notify_all();
     }
+}
+
+pub(super) fn ask(vault: &mut VaultState, delay: Duration) {
+    let now = Instant::now();
+    let first = *vault.asked.get_or_insert(now);
+    vault.due = Some((now + delay).min(first + PATIENCE));
 }
 
 pub(super) fn mark(folder: &Path, content: Option<&[u8]>) -> io::Result<()> {

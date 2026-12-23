@@ -215,6 +215,7 @@ impl App {
         if let Err(error) = core.ui_state.set_sync(&path.to_string_lossy(), &sync) {
             report!("настройки синхронизации базы не сохранены: {error:?}");
         }
+        self.workspace.core.sync.update_vault(path, sync, crate::dates::offset_seconds());
         if self.is_current(path) {
             self.bind_sync();
         }

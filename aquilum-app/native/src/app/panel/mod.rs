@@ -22,8 +22,11 @@ use crate::ui::widgets::{IconButton, ItemAction, Pressed, Slot};
 impl App {
     pub(crate) fn bind_sync(&self) {
         let core = &self.workspace.core;
-        let vault = self.workspace.root.folder().map(std::path::Path::to_path_buf).and_then(|root| core.ui_state.workspace(&root).map(|known| (root, known.sync)));
-        core.sync.set_vault(vault, crate::dates::offset_seconds());
+        let Some(root) = self.workspace.root.folder().map(aquilum_core::search::paths::canonical_path) else { return };
+        match core.ui_state.workspace(&root) {
+            Some(known) => core.sync.register_vault(root, known.sync, crate::dates::offset_seconds()),
+            None => core.sync.unregister_vault(&root),
+        }
     }
 
     pub(super) fn start_index(&mut self) {
@@ -46,6 +49,7 @@ impl App {
         if let Some(root) = self.workspace.root.folder() {
             let canonical = aquilum_core::search::paths::canonical_path(root);
             self.workspace.core.watcher.unwatch(&canonical);
+            self.workspace.core.sync.unregister_vault(&canonical);
         }
     }
 

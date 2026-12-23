@@ -1,8 +1,8 @@
 use super::decide::edited;
 use super::records::{Large, Size};
 use super::scan::relative;
-use super::shared::{mark, Shared, FRESH};
-use super::state::{State, SyncStatus};
+use super::shared::{ask, mark, Shared, FRESH};
+use super::state::{State, SyncStatus, VaultState};
 use super::worker::{listen, work, Open};
 use super::{Cloud, SyncError, Tokens};
 use crate::app_core::{Core, CoreEvent};
@@ -49,20 +49,53 @@ impl SyncService {
         self.shared.lock().status(self.shared.connected())
     }
 
+    pub fn vault_roots(&self) -> Vec<PathBuf> {
+        self.shared.lock().vaults.iter().filter(|vault| vault.scope.enabled).map(|vault| vault.root.clone()).collect()
+    }
+
     pub fn vault_root(&self) -> Option<PathBuf> {
-        self.shared.lock().vault.as_ref().map(|(root, _, _)| root.clone())
+        self.vault_roots().into_iter().next()
     }
 
     pub fn vault_enabled(&self) -> bool {
-        self.shared.lock().vault.is_some()
+        self.shared.lock().vaults.iter().any(|vault| vault.scope.enabled)
     }
 
     pub fn large(&self) -> Vec<Large> {
-        self.shared.lock().memory.large.clone()
+        self.shared
+            .lock()
+            .vaults
+            .iter()
+            .filter(|vault| vault.scope.enabled)
+            .flat_map(|vault| vault.memory.large.clone())
+            .collect()
+    }
+
+    pub fn large_for(&self, root: &Path) -> Vec<Large> {
+        self.shared
+            .lock()
+            .vaults
+            .iter()
+            .find(|vault| vault.root == root)
+            .map(|vault| vault.memory.large.clone())
+            .unwrap_or_default()
     }
 
     pub fn size(&self) -> Size {
-        self.shared.lock().memory.size
+        self.shared
+            .lock()
+            .vaults
+            .iter()
+            .filter(|vault| vault.scope.enabled)
+            .fold(Size::default(), |mut total, vault| {
+                total.synced = total.synced.saturating_add(vault.memory.size.synced);
+                total.files = total.files.saturating_add(vault.memory.size.files);
+                total
+            })
+    }
+
+    pub fn size_for(&self, root: &Path) -> Size {
+        self.shared.lock().vaults.iter().find(|vault| vault.root == root).map(|vault| vault.memory.size).unwrap_or_default()
     }
 
     pub fn passes(&self) -> u64 {
@@ -70,36 +103,123 @@ impl SyncService {
     }
 
     pub fn last(&self) -> Option<u64> {
-        self.shared.lock().memory.done
+        self.shared
+            .lock()
+            .vaults
+            .iter()
+            .filter(|vault| vault.scope.enabled)
+            .filter_map(|vault| vault.memory.done)
+            .max()
     }
 
     pub fn due(&self) -> Option<Instant> {
         let state = self.shared.lock();
-        let waiting = state.vault.is_some() && matches!(state.status(self.shared.connected()), SyncStatus::Ready | SyncStatus::Offline | SyncStatus::Unsynced { .. } | SyncStatus::Failed(_));
-        state.due.filter(|_| waiting)
+        let enabled = state.vaults.iter().any(|vault| vault.scope.enabled);
+        let waiting = enabled && matches!(state.status(self.shared.connected()), SyncStatus::Ready | SyncStatus::Offline | SyncStatus::Unsynced { .. } | SyncStatus::Failed(_));
+        let due = state.vaults.iter().filter(|vault| vault.scope.enabled).filter_map(|vault| vault.due).min();
+        due.filter(|_| waiting)
     }
 
-    pub fn set_vault(&self, vault: Option<(PathBuf, SyncSettings)>, offset_seconds: i64) {
-        let vault = vault.filter(|(_, sync)| sync.enabled);
-        if matches!((&vault, &self.shared.lock().vault), (Some((root, sync)), Some((current, scope, _))) if root == current && sync == scope) {
-            return;
-        }
-        let memory = vault.as_ref().and_then(|(root, _)| self.shared.records(root)).map(|records| records.recall()).unwrap_or_default();
+    pub fn set_vaults(&self, vaults: Vec<(PathBuf, SyncSettings)>, offset_seconds: i64) {
+        let incoming = vaults.into_iter().map(|(root, scope)| (root, scope, offset_seconds)).collect::<Vec<_>>();
+        let memories = incoming
+            .iter()
+            .map(|(root, _, _)| self.shared.records(root).map(|records| records.recall()))
+            .collect::<Vec<_>>();
         self.shared.change(|state| {
-            state.restart();
-            state.memory = memory;
-            state.vault = vault.map(|(root, sync)| (root, sync, offset_seconds));
+            let mut old = std::mem::take(&mut state.vaults);
+            let mut next = Vec::with_capacity(incoming.len());
+            let mut epoch = state.next_epoch;
+            for ((root, scope, offset), memory) in incoming.into_iter().zip(memories) {
+                if let Some(index) = old.iter().position(|vault| vault.root == root) {
+                    let mut vault = old.remove(index);
+                    if vault.scope == scope && vault.offset_seconds == offset {
+                        next.push(vault);
+                    } else {
+                        epoch = epoch.wrapping_add(1);
+                        vault.reconfigure(scope, offset, epoch);
+                        next.push(vault);
+                    }
+                } else {
+                    epoch = epoch.wrapping_add(1);
+                    next.push(VaultState::new(root, scope, offset, memory.unwrap_or_default(), epoch));
+                }
+            }
+            state.vaults = next;
+            state.next_epoch = epoch;
         });
     }
 
-    pub fn touched(&self, paths: &[PathBuf], rescan: bool) -> bool {
-        let Some((root, scope, _)) = self.shared.lock().vault.clone() else { return false };
-        let Some(records) = self.shared.records(&root) else { return false };
+    pub fn set_vault(&self, vault: Option<(PathBuf, SyncSettings)>, offset_seconds: i64) {
+        self.set_vaults(vault.into_iter().collect(), offset_seconds);
+    }
+
+    pub fn register_vault(&self, root: PathBuf, scope: SyncSettings, offset_seconds: i64) {
+        let memory = self.shared.records(&root).map(|records| records.recall()).unwrap_or_default();
+        self.shared.change(|state| {
+            let mut epoch = state.next_epoch;
+            if let Some(vault) = state.vaults.iter_mut().find(|vault| vault.root == root) {
+                if vault.scope != scope || vault.offset_seconds != offset_seconds {
+                    epoch = epoch.wrapping_add(1);
+                    vault.reconfigure(scope, offset_seconds, epoch);
+                }
+            } else {
+                epoch = epoch.wrapping_add(1);
+                state.vaults.push(VaultState::new(root, scope, offset_seconds, memory, epoch));
+            }
+            state.next_epoch = epoch;
+        });
+    }
+
+    pub fn update_vault(&self, root: &Path, scope: SyncSettings, offset_seconds: i64) {
+        self.shared.change(|state| {
+            let Some(index) = state.vaults.iter().position(|vault| vault.root == root) else { return };
+            let (current, offset) = (state.vaults[index].scope.clone(), state.vaults[index].offset_seconds);
+            if current == scope && offset == offset_seconds {
+                return;
+            }
+            let epoch = state.next_epoch.wrapping_add(1);
+            state.next_epoch = epoch;
+            state.vaults[index].reconfigure(scope, offset_seconds, epoch);
+        });
+    }
+
+    pub fn unregister_vault(&self, root: &Path) {
+        self.shared.change(|state| state.vaults.retain(|vault| vault.root != root));
+    }
+
+    fn matches(&self, vault: &VaultState, paths: &[PathBuf], rescan: bool) -> bool {
         if rescan {
             return true;
         }
-        let watched = canonical_path(&root);
-        paths.iter().any(|path| path.starts_with(&watched) && edited(&root, scope, &records, &relative(&watched, path)))
+        let Some(records) = self.shared.records(&vault.root) else { return false };
+        let watched = canonical_path(&vault.root);
+        paths.iter().any(|path| path.starts_with(&watched) && edited(&vault.root, vault.scope, &records, &relative(&watched, path)))
+    }
+
+    pub fn touched(&self, paths: &[PathBuf], rescan: bool) -> bool {
+        let state = self.shared.lock();
+        state.vaults.iter().filter(|vault| vault.scope.enabled).any(|vault| self.matches(vault, paths, rescan))
+    }
+
+    pub fn touch(&self, paths: &[PathBuf], rescan: bool, delay: Duration) -> bool {
+        let mut state = self.shared.lock();
+        let matched: Vec<PathBuf> = state
+            .vaults
+            .iter()
+            .filter(|vault| vault.scope.enabled && self.matches(vault, paths, rescan))
+            .map(|vault| vault.root.clone())
+            .collect();
+        for root in &matched {
+            if let Some(vault) = state.vaults.iter_mut().find(|vault| vault.root == *root) {
+                ask(vault, delay);
+            }
+        }
+        drop(state);
+        if !matched.is_empty() {
+            self.shared.signal.notify_all();
+        }
+        !matched.is_empty()
     }
 
     pub fn request(&self, delay: Duration) {
@@ -108,16 +228,39 @@ impl SyncService {
 
     pub fn allow_deletions(&self) {
         self.shared.change(|state| {
-            state.allow_deletions = true;
-            state.due = Some(Instant::now());
+            for vault in state.vaults.iter_mut().filter(|vault| vault.scope.enabled) {
+                vault.allow_deletions = true;
+                vault.due = Some(Instant::now());
+            }
+        });
+    }
+
+    pub fn allow_deletions_for(&self, root: &Path) {
+        self.shared.change(|state| {
+            if let Some(vault) = state.vaults.iter_mut().find(|vault| vault.root == root && vault.scope.enabled) {
+                vault.allow_deletions = true;
+                vault.due = Some(Instant::now());
+            }
         });
     }
 
     pub fn allow(&self, paths: Vec<String>) {
         self.shared.change(|state| {
-            state.memory.large.iter_mut().filter(|large| paths.contains(&large.path)).for_each(|large| large.kept = false);
-            state.memory.allowed.extend(paths);
-            state.due = Some(Instant::now());
+            for vault in state.vaults.iter_mut().filter(|vault| vault.scope.enabled) {
+                vault.memory.large.iter_mut().filter(|large| paths.contains(&large.path)).for_each(|large| large.kept = false);
+                vault.memory.allowed.extend(paths.iter().cloned());
+                vault.due = Some(Instant::now());
+            }
+        });
+    }
+
+    pub fn allow_for(&self, root: &Path, paths: Vec<String>) {
+        self.shared.change(|state| {
+            if let Some(vault) = state.vaults.iter_mut().find(|vault| vault.root == root && vault.scope.enabled) {
+                vault.memory.large.iter_mut().filter(|large| paths.contains(&large.path)).for_each(|large| large.kept = false);
+                vault.memory.allowed.extend(paths);
+                vault.due = Some(Instant::now());
+            }
         });
     }
 
