@@ -171,9 +171,16 @@ fn nav_column(section: Section, compact: bool, plugin_pages: &[Section]) -> (New
 
     column = column.with_fixed(caption_heading(&t("settings.groups.settings"), size::GAP_SM));
     for &item in Section::APP_SECTIONS {
+        if item == Section::System {
+            continue;
+        }
         column = push(column, &mut ids, item, item.label(), item == section);
     }
     for &item in plugin_pages {
+        column = push(column, &mut ids, item, item.label(), item == section);
+    }
+    if Section::APP_SECTIONS.contains(&Section::System) {
+        let item = Section::System;
         column = push(column, &mut ids, item, item.label(), item == section);
     }
 
@@ -362,5 +369,18 @@ mod tests {
         assert!(card.width <= size::SETTINGS_MAX_WIDTH);
         assert!(card.height <= size::SETTINGS_MAX_HEIGHT.min(room.height));
         assert!(card.width <= (room.width + size::SPACE_32) * number::SETTINGS_WIDTH_RATIO);
+    }
+
+    #[test]
+    fn system_stays_the_last_navigation_section_with_plugin_pages() {
+        let pages = [Section::Dictation, Section::Reader];
+        let (_column, ids) = sidebar_column(Section::Ui, false, "", &[], &pages);
+        let order: Vec<Section> = ids.into_iter().map(|(_, section)| section).collect();
+        assert_eq!(order.last(), Some(&Section::System));
+        let system = order.iter().position(|section| *section == Section::System).unwrap();
+        for page in pages {
+            let index = order.iter().position(|section| *section == page).unwrap();
+            assert!(index < system, "{page:?} stays above System");
+        }
     }
 }

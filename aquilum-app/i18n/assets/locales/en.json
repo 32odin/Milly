@@ -894,8 +894,6 @@
       "launch": "Launch at sign-in",
       "launchUnavailable": "Launch at sign-in is only available in the installed app, not in a development build",
       "about": "About",
-      "author": "Author: Dmitriy Chaplinskiy",
-      "authorHint": "Contact on Telegram",
       "version": "Version {{version}}",
       "versionHint": "Include it when reporting a problem",
       "repository": "Repository",

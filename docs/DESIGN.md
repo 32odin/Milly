@@ -141,7 +141,8 @@ widgets.
   per row, search and a gear button only on enabled plugins that own a native
   settings page (`milly.speech` → Dictation, `milly.books` → Reader); those
   pages also appear in the sidebar group while enabled and disappear when the
-  plugin is disabled. Built-in plugins without settings (Mermaid, Math, Bases,
+  plugin is disabled; **System** always stays the last navigation row below
+  those pages. Built-in plugins without settings (Mermaid, Math, Bases,
   Dataview, Daily notes) only have a toggle in the list, no gear and no sidebar
   row. The internal core plugin stays hidden and the demo Hello plugin is no
   longer registered. The existing Available/Advanced plugin catalog remains

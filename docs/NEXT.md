@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Settings navigation order and dead author keys (23.12.2026): **System** is
+  now appended after enabled built-in plugin pages, so it stays the bottommost
+  Settings row; removed the orphaned `settings.system.author`/`authorHint`
+  locale keys (en/ru). Tests: `ui::settings::tests` 2 (new navigation order
+  test), `ui::lint` 5, `milly-i18n` 6; `docs/DESIGN.md` updated.
 - Line number gutter air (23.12.2026): `--q-editor-line-number-gap` increased
   from 8px to 16px so line numbers no longer crowd the text; the gutter width
   and painted number offset share the same token. Tests:
