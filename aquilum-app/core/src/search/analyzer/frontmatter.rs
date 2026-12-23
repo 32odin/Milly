@@ -90,7 +90,10 @@ fn apply(lines: &mut Vec<String>, key: &str, value: Option<&str>, same: &impl Fn
     let mut next = Vec::with_capacity(lines.len());
     next.extend_from_slice(&lines[..at]);
     if let Some(value) = value {
-        next.push(format!("{raw}: {value}"));
+        let mut parts = value.split('\n');
+        let first = parts.next().unwrap_or("");
+        next.push(if first.is_empty() { format!("{raw}:") } else { format!("{raw}: {first}") });
+        next.extend(parts.map(str::to_owned));
     }
     next.extend(lines[at + 1..end].iter().filter(|line| !continuation(line)).cloned());
     next.extend_from_slice(&lines[end..]);

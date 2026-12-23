@@ -88,25 +88,31 @@ fn split_list_value(value: &str) -> Vec<String> {
         .collect()
 }
 
+fn encode_list_item(item: &str) -> String {
+    let plain = !item.is_empty()
+        && !item.contains([',', '[', ']', '{', '}', '#', ':', '"', '\'', '\\'])
+        && !item.starts_with('-')
+        && item.trim() == item;
+    if plain {
+        item.to_owned()
+    } else {
+        format!("\"{}\"", item.replace('\\', "\\\\").replace('"', "\\\""))
+    }
+}
+
 fn encode_list_items(items: &[String]) -> String {
     if items.is_empty() {
         return "[]".to_owned();
     }
-    let parts: Vec<String> = items
-        .iter()
-        .map(|item| {
-            let plain = !item.is_empty()
-                && !item.contains([',', '[', ']', '{', '}', '#', ':', '"', '\'', '\\'])
-                && !item.starts_with('-')
-                && item.trim() == item.as_str();
-            if plain {
-                item.clone()
-            } else {
-                format!("\"{}\"", item.replace('\\', "\\\\").replace('"', "\\\""))
-            }
-        })
-        .collect();
+    let parts: Vec<String> = items.iter().map(|item| encode_list_item(item)).collect();
     format!("[{}]", parts.join(", "))
+}
+
+fn encode_block_list(items: &[String]) -> Option<String> {
+    if items.is_empty() {
+        return None;
+    }
+    Some(items.iter().map(|item| format!("\n  - {}", encode_list_item(item))).collect())
 }
 
 fn encode_value(kind: Option<FieldKind>, raw: &str) -> String {
@@ -138,7 +144,14 @@ struct RawProperty {
     continuation: Vec<String>,
 }
 
-fn flush_complex(current: &mut Option<RawProperty>, out: &mut HashMap<String, String>) {
+#[derive(Default)]
+struct PropertyShape {
+    /// Read-only summary for nested mappings and block scalars.
+    complex: Option<String>,
+    block_list: bool,
+}
+
+fn flush_shape(current: &mut Option<RawProperty>, out: &mut HashMap<String, PropertyShape>) {
     let Some(property) = current.take() else { return };
     if property.continuation.is_empty() {
         return;
@@ -149,14 +162,17 @@ fn flush_complex(current: &mut Option<RawProperty>, out: &mut HashMap<String, St
             .continuation
             .iter()
             .all(|line| line == "-" || line.starts_with("- "));
-    if block_scalar || !block_list {
-        out.insert(property.key, property.continuation.join("\n"));
-    }
+    let shape = if block_scalar || !block_list {
+        PropertyShape { complex: Some(property.continuation.join("\n")), block_list: false }
+    } else {
+        PropertyShape { complex: None, block_list: true }
+    };
+    out.insert(property.key, shape);
 }
 
-/// Frontmatter keys whose value is a nested mapping or a block scalar. They
-/// are shown read-only because the string property writer would flatten them.
-fn complex_properties(text: &str) -> HashMap<String, String> {
+/// Frontmatter keys with their YAML shape: nested mappings / block scalars are
+/// read-only, block lists keep their indented form when edited from the panel.
+fn property_shapes(text: &str) -> HashMap<String, PropertyShape> {
     let Some(yaml) = frontmatter::yaml_block(text) else {
         return HashMap::new();
     };
@@ -183,14 +199,14 @@ fn complex_properties(text: &str) -> HashMap<String, String> {
         if key.is_empty() {
             continue;
         }
-        flush_complex(&mut current, &mut out);
+        flush_shape(&mut current, &mut out);
         current = Some(RawProperty {
             key: key.to_lowercase(),
             value: value.trim().to_owned(),
             continuation: Vec::new(),
         });
     }
-    flush_complex(&mut current, &mut out);
+    flush_shape(&mut current, &mut out);
     out
 }
 
@@ -216,11 +232,12 @@ impl App {
             self.properties.close_add();
         }
         let text = self.text.to_string();
-        let complex = complex_properties(&text);
+        let shapes = property_shapes(&text);
         let fields: Vec<PropertyItem> = note_fields(&text)
             .into_iter()
             .map(|field| {
-                let complex_value = complex.get(&field.key.to_lowercase());
+                let shape = shapes.get(&field.key.to_lowercase());
+                let complex_value = shape.and_then(|shape| shape.complex.as_ref());
                 let list = if complex_value.is_some() {
                     None
                 } else {
@@ -338,6 +355,16 @@ impl App {
         Some((field.key, items))
     }
 
+    fn encode_list(&self, key: &str, items: &[String]) -> String {
+        let block = property_shapes(&self.text.to_string())
+            .get(&key.to_lowercase())
+            .is_some_and(|shape| shape.block_list);
+        if block && let Some(encoded) = encode_block_list(items) {
+            return encoded;
+        }
+        encode_list_items(items)
+    }
+
     fn add_list_items(&mut self, root: &mut RenderRoot, key: &str, raw: &str) {
         let incoming = split_list_value(raw);
         if incoming.is_empty() {
@@ -349,7 +376,8 @@ impl App {
                 items.push(item);
             }
         }
-        let result = self.set_property(root, &actual, Some(encode_list_items(&items)));
+        let encoded = self.encode_list(&actual, &items);
+        let result = self.set_property(root, &actual, Some(encoded));
         self.apply_property_write(result, false);
         self.refresh_properties(root);
     }
@@ -360,7 +388,8 @@ impl App {
             return;
         }
         items.remove(index);
-        let result = self.set_property(root, &actual, Some(encode_list_items(&items)));
+        let encoded = self.encode_list(&actual, &items);
+        let result = self.set_property(root, &actual, Some(encoded));
         self.apply_property_write(result, false);
         self.refresh_properties(root);
     }

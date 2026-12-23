@@ -322,6 +322,9 @@ widgets.
   as read-only rows with the `properties.editInSource` hint because the
   one-line scalar writer would flatten them; `note_fields` skips indented
   mapping lines so nested keys never appear as duplicate top-level rows.
+  Indented block lists keep their block style when items are added or removed
+  from the panel (an emptied list becomes inline `[]`), and the YAML writer
+  replaces the whole continuation block without leaking old item lines.
 - **Folder decor:** folder colors and icons live in
   `<vault>/.milly/folder-decor.json` (relative paths), so they travel with the
   vault across synced devices; the old app-data decor remains only as a

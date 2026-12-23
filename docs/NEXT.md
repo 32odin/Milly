@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Block-list YAML preservation (23.12.2026): adding or removing items in a
+  frontmatter block list keeps the indented `key:\n  - item` style instead of
+  normalizing it to an inline array, and emptying the list writes `[]`. The
+  generic YAML writer now accepts multiline values and replaces/removes the
+  whole continuation block without leaving stale item lines. Tests:
+  `app::tests::panels::properties` 13 (new block-list edit test),
+  `aquilum-core frontmatter` 36 (multiline update/removal), `aquilum-core`
+  `search::fields` 30; docs `DESIGN.md` and
+  `docs/USER-FEEDBACK-2026-12-23.md` updated.
 - Graph node dragging (23.12.2026): dragging a node moves it in graph
   coordinates without panning the camera, hit-testing follows the dragged
   position (moved nodes are checked before the spatial grid and excluded from

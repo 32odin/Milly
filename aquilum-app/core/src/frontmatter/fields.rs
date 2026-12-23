@@ -71,6 +71,15 @@ mod tests {
     }
 
     #[test]
+    fn multiline_values_write_block_lists_without_leaving_stray_lines() {
+        let doc = "---\ntags:\n  - old\n  - stale\nauthor: Ann\n---\nBody";
+        let next = apply(doc, &[("tags", "\n  - alpha\n  - beta".into())]);
+        assert_eq!(next, "---\ntags:\n  - alpha\n  - beta\nauthor: Ann\n---\nBody");
+        let removed = apply(doc, &[("tags", String::new())]);
+        assert_eq!(removed, "---\nauthor: Ann\n---\nBody", "removing a block list removes its item lines too");
+    }
+
+    #[test]
     fn keys_ignore_case_in_lookup_and_rewrite() {
         let doc = "---\nCover: true\npage_cover: pattern:polka\nBOOK_COVER: Files/x.png\n---\nтекст";
         let fields = parse(doc).unwrap();

@@ -434,6 +434,37 @@ fn properties_panel_keeps_nested_mappings_and_block_scalars_read_only() {
     );
 }
 
+#[test]
+fn properties_panel_keeps_block_lists_in_block_style_when_editing_items() {
+    let mut h = Harness::new();
+    let source = "---\ntags:\n  - alpha\n  - beta\nauthor: Ann\n---\nBody";
+    let note = h.write_note("props.md", source);
+    show(&mut h, note);
+    assert_eq!(chips(&h), ["alpha", "beta"]);
+
+    h.act(remove_chip(&h, "tags", 0), Pressed);
+    assert_eq!(h.app.text.to_string(), "---\ntags:\n  - beta\nauthor: Ann\n---\nBody");
+    assert_eq!(chips(&h), ["beta"]);
+
+    let tags = list_input(&h, "tags");
+    h.act(tags, TextAction::Entered("two words, rust".into()));
+    assert_eq!(
+        h.app.text.to_string(),
+        "---\ntags:\n  - beta\n  - two words\n  - rust\nauthor: Ann\n---\nBody",
+        "editing a block list keeps its indented style and removes the old item lines"
+    );
+    assert_eq!(chips(&h), ["beta", "two words", "rust"]);
+
+    h.act(remove_chip(&h, "tags", 2), Pressed);
+    h.act(remove_chip(&h, "tags", 1), Pressed);
+    h.act(remove_chip(&h, "tags", 0), Pressed);
+    assert_eq!(
+        h.app.text.to_string(),
+        "---\ntags: []\nauthor: Ann\n---\nBody",
+        "removing the last item leaves a valid empty inline list"
+    );
+}
+
 fn label_bounds(h: &Harness, text: &str) -> Option<masonry::kurbo::Rect> {
     fn walk(widget: masonry::core::WidgetRef<'_, dyn masonry::core::Widget>, text: &str, found: &mut Option<masonry::kurbo::Rect>) {
         if found.is_some() {
