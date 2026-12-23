@@ -17,6 +17,27 @@ fn typed_key(logical: &wk::Key, text: Option<&str>) -> Key {
     }
 }
 
+/// Injected Unicode packets are always text input. Return the packet text so
+/// the host can bypass shortcut/paste handling and clear stale modifier state.
+fn injected_text<'a>(logical: &wk::Key, text: Option<&'a str>) -> Option<&'a str> {
+    match logical {
+        wk::Key::Unidentified(_) => text.filter(|text| !text.is_empty()),
+        _ => None,
+    }
+}
+
+fn injected_event(text: &str, state: KeyState, code: Code, location: Location) -> KeyboardEvent {
+    KeyboardEvent {
+        state,
+        key: Key::Character(text.to_owned()),
+        code,
+        location,
+        modifiers: masonry::core::keyboard::Modifiers::empty(),
+        repeat: false,
+        is_composing: false,
+    }
+}
+
 impl WindowHost {
     pub(super) fn text_event(&mut self, event: TextEvent) {
         if let Some(root) = &mut self.root {
@@ -92,6 +113,7 @@ impl WindowHost {
     }
 
     pub(super) fn keyboard(&mut self, event: winit::event::KeyEvent) {
+        let injected = injected_text(&event.logical_key, event.text.as_deref()).map(str::to_owned);
         let key = typed_key(&event.logical_key, event.text.as_deref());
         let code = match event.physical_key {
             PhysicalKey::Code(code) => code,
@@ -101,6 +123,11 @@ impl WindowHost {
             ElementState::Pressed => KeyState::Down,
             ElementState::Released => KeyState::Up,
         };
+        let location: Location = event.location;
+        if let Some(text) = injected {
+            self.text_event(TextEvent::Keyboard(injected_event(&text, state, code, location)));
+            return;
+        }
         let key = keymap::shortcut_key(key, code, self.modifiers);
         if state == KeyState::Down && self.shortcut(&key, event.repeat) {
             return;
@@ -119,7 +146,6 @@ impl WindowHost {
         {
             return;
         }
-        let location: Location = event.location;
         self.text_event(TextEvent::Keyboard(KeyboardEvent {
             state,
             key,
@@ -143,5 +169,18 @@ mod tests {
         assert_eq!(typed_key(&unidentified, None), Key::Named(NamedKey::Unidentified));
         assert_eq!(typed_key(&wk::Key::Named(wk::NamedKey::Enter), Some("\r")), Key::Named(NamedKey::Enter));
         assert_eq!(typed_key(&wk::Key::Character("a".into()), Some("a")), Key::Character("a".into()));
+    }
+
+    #[test]
+    fn injected_unicode_packets_bypass_shortcuts_and_stale_modifiers() {
+        let packet = wk::Key::Unidentified(wk::NativeKey::Windows(0xE7));
+        assert_eq!(injected_text(&packet, Some("привет")), Some("привет"));
+        assert_eq!(injected_text(&packet, Some("")), None);
+        assert_eq!(injected_text(&packet, None), None);
+        assert_eq!(injected_text(&wk::Key::Character("a".into()), Some("a")), None);
+        let event = injected_event("привет", KeyState::Down, Code::Unidentified, Location::Standard);
+        assert_eq!(event.key, Key::Character("привет".into()));
+        assert_eq!(event.modifiers, masonry::core::keyboard::Modifiers::empty());
+        assert_eq!(event.state, KeyState::Down);
     }
 }

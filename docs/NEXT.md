@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Now
 
+- Injected Unicode input hardening (23.12.2026): `VK_PACKET` text from layout
+  switchers such as Caramba/Punto is now delivered straight to the editor as
+  plain text with empty modifiers, bypassing global shortcuts and paste
+  handling so stale Ctrl/Shift state cannot swallow or reinterpret a retyped
+  word. Tests: `host::keyboard::tests` 2 (packet detection and synthesized
+  event with cleared modifiers); `docs/USER-FEEDBACK-2026-12-23.md` row 3
+  updated.
 - Graph reset restores the layout (23.12.2026): **Reset graph settings** now
   forgets the saved node positions for the current graph from the interface
   state and resets the live `GraphView` to the original graph coordinates with
