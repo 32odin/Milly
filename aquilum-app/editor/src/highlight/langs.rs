@@ -1,3 +1,5 @@
+use milly_content::markdown::fence::info_language;
+
 use super::Lang;
 
 const RUST: &[&str] = &[
@@ -39,7 +41,7 @@ const LUA: &[&str] = &["and", "break", "do", "else", "elseif", "end", "false", "
 
 impl Lang {
     pub fn from_info(info: &str) -> Option<Lang> {
-        let name = info.split_whitespace().next().unwrap_or_default().to_ascii_lowercase();
+        let name = info_language(info);
         Some(match name.as_str() {
             "rust" | "rs" => Lang::Rust,
             "js" | "javascript" | "jsx" | "ts" | "typescript" | "tsx" | "mjs" | "dataviewjs" => Lang::Script,

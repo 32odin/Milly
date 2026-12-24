@@ -42,6 +42,11 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Fence language/body extraction (24.12.2026):
+  `milly_content::markdown::fence` now owns `info_language`, `language` and
+  `body`; editor `Lang::from_info` and native code embeds delegate to them.
+  Tests: `milly-content` fence 5, `milly-editor` highlight 7, native
+  `ui::editor::document` 53; clippy `milly-content`/`milly-editor` clean.
 - Media crop geometry extraction (24.12.2026):
   `milly_editor_ui::media::crop` now owns `FULL`, crop-rect/handle mapping
   and crop-box drag clamping/rounding; native `MediaView` delegates to it.

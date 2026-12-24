@@ -43,6 +43,25 @@ impl Fence {
     }
 }
 
+/// Lowercase language token from a fence info string.
+pub fn info_language(info: &str) -> String {
+    info.split_whitespace().next().unwrap_or_default().to_ascii_lowercase()
+}
+
+/// Language token from a fence opening line, ignoring indent, marker and attributes.
+pub fn language(line: &str) -> String {
+    info_language(line.trim_start().trim_start_matches(['`', '~']))
+}
+
+/// Body lines between the opening and optional closing fence lines.
+pub fn body(lines: &[&str], closed: bool) -> String {
+    let end = lines.len().saturating_sub(usize::from(closed));
+    if end <= 1 {
+        return String::new();
+    }
+    lines[1..end].join("\n")
+}
+
 pub fn outside(text: &str) -> impl Iterator<Item = (usize, &str)> {
     let mut inside: Option<Fence> = None;
     text.lines().enumerate().filter(move |(_, line)| {
@@ -72,6 +91,22 @@ mod tests {
         assert!(Fence::open("```a`b", INDENT_LIMIT).is_none());
         assert!(Fence::open("~~~a`b", INDENT_LIMIT).is_some());
         assert!(Fence::open("``", INDENT_LIMIT).is_none());
+    }
+
+    #[test]
+    fn fence_language_ignores_markers_attributes_and_case() {
+        assert_eq!(language("```hello title"), "hello");
+        assert_eq!(language("  ~~~Rust title"), "rust");
+        assert_eq!(language("```"), "");
+        assert_eq!(info_language("  SQL  extra "), "sql");
+    }
+
+    #[test]
+    fn code_body_drops_opening_and_closing_fence_lines() {
+        assert_eq!(body(&["```rust", "fn main() {}", "```"], true), "fn main() {}");
+        assert_eq!(body(&["```rust", "let x = 1;"], false), "let x = 1;");
+        assert_eq!(body(&["```rust", "```"], true), "");
+        assert_eq!(body(&["```rust"], false), "");
     }
 
     #[test]

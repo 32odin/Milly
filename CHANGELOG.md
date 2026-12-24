@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Fence language and body helpers:** fence info/language token parsing and
+  fenced-body extraction moved into `milly-content::markdown::fence`; editor
+  highlighting and native code embeds use the shared helpers.
 - **Media crop geometry:** crop rect/handle mapping and crop-box drag
   clamping/rounding moved into `milly-editor-ui::media::crop`; native
   `MediaView` delegates and re-exports `FULL`.

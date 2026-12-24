@@ -19,3 +19,10 @@ fn highlights_common_tokens() {
     assert!(html.contains(&("input", Token::Keyword)));
     assert!(html.contains(&("type", Token::Property)));
 }
+
+#[test]
+fn languages_parse_case_insensitively_from_fence_info() {
+    assert_eq!(Lang::from_info(" Rust title=x "), Some(Lang::Rust));
+    assert_eq!(Lang::from_info("DATAVIEWJS"), Some(Lang::Script));
+    assert_eq!(Lang::from_info("unknown"), None);
+}

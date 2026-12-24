@@ -1,3 +1,4 @@
+use milly_content::markdown::fence::language;
 use milly_editor::document::runs::{self, Lines};
 use milly_editor::highlight::Lang;
 use milly_editor::markdown::{Block, Part, Reveal};
@@ -27,7 +28,7 @@ impl Document {
                 Some(Part::Dataview)
             }
             _ => {
-                let language = super::fence_language(self.line(i));
+                let language = language(self.line(i));
                 self.resolver
                     .as_ref()
                     .filter(|resolver| resolver.can_render(&language))

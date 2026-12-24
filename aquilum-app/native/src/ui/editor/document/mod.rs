@@ -189,17 +189,6 @@ impl Document {
     }
 }
 
-/// Fence language without backticks or attributes: ```` ```hello title ```` →
-/// `hello`.
-pub(super) fn fence_language(line: &str) -> String {
-    line.trim_start()
-        .trim_start_matches(['`', '~'])
-        .split_whitespace()
-        .next()
-        .unwrap_or_default()
-        .to_ascii_lowercase()
-}
-
 #[cfg(test)]
 impl Document {
     /// Number of fenced blocks drawn by a plugin renderer.

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use masonry::core::{BrushIndex, StyleProperty, StyleSet};
 use masonry::parley::{Alignment, FontContext, FontWeight, Layout, LayoutContext};
+use milly_content::markdown::fence;
 
 use super::super::embed::{self, Font, MediaView, Spec, View};
 use super::super::embed::media;
@@ -12,7 +13,7 @@ use super::super::highlight::Lang;
 use super::super::resolve::{Fetch, Grid, Media, Page, Resolver};
 use super::super::markdown::{self, Block, Callout, Fonts, FrameLayout};
 use super::super::table::{self, TableLayout, TableView, Typeset};
-use super::{Document, Embed, fence_language, text};
+use super::{Document, Embed, text};
 
 const LABEL_SIZE: u8 = 12;
 
@@ -114,10 +115,10 @@ impl Document {
             (Block::Table { .. }, _) if !self.cell => (Fetched::Table, 0),
             (Block::Code { lang, .. }, resolver) => {
                 let closed = lines.len() > 1 && matches!(self.blocks.get(last).1, Block::Code { fence: true, .. });
-                let body = lines[1..lines.len() - usize::from(closed)].join("\n");
+                let body = fence::body(&lines, closed);
                 let language = match lang {
                     Some(Lang::Math) => "math".to_owned(),
-                    _ => fence_language(lines[0]),
+                    _ => fence::language(lines[0]),
                 };
                 let plugin = !matches!(lang, Some(Lang::Dataview))
                     && resolver.is_some_and(|resolver| resolver.can_render(&language));
