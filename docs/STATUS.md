@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Editor reveal/fold placement extraction (24.12.2026):**
+  `milly_editor_ui::layout` owns reveal-run openness (selection/span/source),
+  beside-start/beside-end fold choices, cached folded height lookup, far-run
+  skipping and open block-reveal preview gating; native `place.rs` applies the
+  decisions to document heights and embeds. Tests: `milly-editor-ui` layout 4,
+  native document 54.
 - **Editor classification extraction (24.12.2026):**
   `milly_editor::document::classify` owns the line-classification pass over a
   loaded window, frontmatter meta/rule handling, block cache updates, invalidated

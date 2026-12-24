@@ -2,8 +2,8 @@ use std::ops::Range;
 
 use masonry::core::{BrushIndex, StyleSet};
 use masonry::parley::{FontContext, LayoutContext};
+use milly_editor_ui::layout;
 
-use super::super::super::markdown::Reveal;
 use super::super::{Document, Fold};
 
 impl Document {
@@ -29,26 +29,22 @@ impl Document {
             let mut source = i;
             if let Some((end, reveal)) = self.run_end(i) {
                 let span = self.start(i)..self.base + self.lines.end(end);
-                let open = reveal.opened(selection, &span) || reveal == Reveal::Above && self.source == Some(span.start);
+                let open = layout::run_open(reveal, selection, &span, self.source);
                 let held = self.pins.iter().any(|&pin| span.start <= pin && pin <= span.end);
-                let known = match self.heights.fold(i) {
-                    Fold::Head => Some(self.heights.get(i)),
-                    Fold::Above => Some(self.heights.get(i) - self.heights.text(i)),
-                    _ => None,
-                };
+                let known = layout::known_height(self.heights.fold(i), self.heights.get(i), self.heights.text(i));
                 let guess = known.unwrap_or_else(|| (i..=end).map(|k| self.heights.text(k)).sum());
-                let far = !held && (top + guess < keep.0 || top > keep.1);
+                let far = layout::run_far(held, top, guess, keep);
                 let built = if far {
                     self.embeds.remove(i);
                     Some(guess)
                 } else {
-                    (!(open && reveal == Reveal::Block)).then(|| self.embed(i, end, fcx, lcx, styles, width)).flatten()
+                    layout::can_build(reveal, open).then(|| self.embed(i, end, fcx, lcx, styles, width)).flatten()
                 };
                 if let Some(height) = built {
-                    let beside = match reveal {
-                        Reveal::Above if open => Some((i, Fold::Above)),
-                        Reveal::Below if open => Some((end, Fold::Below)),
-                        _ => None,
+                    let beside = match layout::fold_run(reveal, open) {
+                        layout::RunFold::BesideStart(fold) => Some((i, fold)),
+                        layout::RunFold::BesideEnd(fold) => Some((end, fold)),
+                        layout::RunFold::Folded => None,
                     };
                     if let Some((at, fold)) = beside {
                         for k in i..at {

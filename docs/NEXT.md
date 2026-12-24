@@ -42,6 +42,12 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Editor reveal/fold placement extraction (24.12.2026):
+  `milly_editor_ui::layout` owns run-open checks, beside-edge fold placement,
+  cached folded-height lookup, far-run skipping and open block-reveal gating;
+  native `document/layout/place.rs` keeps document mutation and embed building.
+  Tests: `milly-editor-ui` layout 4, native document 54; clippy
+  `milly-editor-ui` clean.
 - Editor classification extraction (24.12.2026):
   `milly_editor::document::classify` now owns the document classification loop
   (state stepping, frontmatter meta/rule lines, cache updates and early-stop

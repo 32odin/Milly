@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Editor reveal/fold placement rules:** open-run selection/source checks,
+  beside-edge fold placement, cached folded-height lookup, far-run skipping and
+  open block-reveal gating moved into `milly-editor-ui::layout`; native layout
+  keeps the document mutation and embed building.
 - **Editor classification pass extraction:** the document line-classification
   loop (state stepping, frontmatter meta/rule lines, cache updates and
   early-stop dirty-range tracking) moved into
