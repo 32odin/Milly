@@ -42,6 +42,11 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Find active-block filtering extraction (24.12.2026):
+  `milly_editor::search::select_only` now filters block matches to the
+  requested global active index; native `Search::ranges` delegates.
+  Tests: `milly-editor` search 6, native widget matching 2; clippy
+  `milly-editor` clean.
 - Line diff and change derivation extraction (24.12.2026):
   `milly_content::diff` now owns line diff/hunk primitives and core merge
   re-exports them; `milly_editor::change::between` derives narrowed

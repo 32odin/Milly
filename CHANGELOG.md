@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Find active-block filtering:** `milly-editor::search::select_only` now
+  filters a block's matches down to the requested global active index; native
+  `Search::ranges` delegates.
 - **Line diff and editor change derivation:** pure line-diff/hunk primitives
   moved into `milly-content::diff` with core merge re-exports; narrow
   line/word editor change derivation moved into `milly-editor::change`, so

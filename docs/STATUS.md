@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Find active-block filtering extraction (24.12.2026):**
+  `milly_editor::search::select_only` filters a block's matches down to the
+  requested global active index; native `Search::ranges` delegates.
+  Tests: `milly-editor` search 6, native widget matching 2; clippy
+  `milly-editor` clean.
 - **Line diff and change derivation extraction (24.12.2026):**
   `milly_content::diff` owns line diff/hunk/apply primitives and core
   `documents::merge::line_diff` re-exports them; `milly_editor::change::between`

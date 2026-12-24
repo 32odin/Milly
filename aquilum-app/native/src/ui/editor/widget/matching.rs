@@ -33,10 +33,7 @@ impl Search {
         };
         let first = *seen;
         *seen += found.len();
-        match self.only {
-            None => found,
-            Some(k) => found.into_iter().enumerate().filter(|(i, _)| first + i == k).map(|(_, r)| r).collect(),
-        }
+        milly_editor::search::select_only(found, first, self.only)
     }
 }
 

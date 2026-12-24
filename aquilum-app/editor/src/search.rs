@@ -53,6 +53,20 @@ pub fn step(active: usize, total: usize, delta: isize) -> usize {
     }
 }
 
+/// Keep only the match with global index `only`, given `first` matches before
+/// the current text block.
+pub fn select_only(found: Vec<Range<usize>>, first: usize, only: Option<usize>) -> Vec<Range<usize>> {
+    match only {
+        None => found,
+        Some(k) => found
+            .into_iter()
+            .enumerate()
+            .filter(|(i, _)| first + i == k)
+            .map(|(_, r)| r)
+            .collect(),
+    }
+}
+
 /// Collect regex matches up to `limit`, polling `cancelled` periodically.
 pub fn regex_ranges(text: &str, regex: &Regex, limit: usize, cancelled: impl Fn() -> bool) -> Vec<Range<usize>> {
     let mut found = Vec::new();
@@ -94,6 +108,14 @@ mod tests {
         assert_eq!(visible(&matches, 1, true, 0..101), &[5..7]);
         assert_eq!(visible(&matches, 1, false, 6..12), &[5..7, 10..12]);
         assert_eq!(visible(&matches, 9, true, 0..101), &matches[..]);
+    }
+
+    #[test]
+    fn only_keeps_the_requested_global_match() {
+        let found = vec![10..11, 20..21];
+        assert_eq!(select_only(found.clone(), 3, None), found);
+        assert_eq!(select_only(found.clone(), 3, Some(4)), vec![20..21]);
+        assert!(select_only(found, 3, Some(1)).is_empty());
     }
 
     #[test]
