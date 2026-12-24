@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Reveal-block entry extraction (24.12.2026):**
+  `milly_editor::document::reveal` owns `RevealLines`, `entered_range` (mapping
+  a selection to callout/fence/setext block byte spans) and `stale_lines`
+  (lines needing layout eviction when a block is left); native `layout/cache.rs`
+  adapts the document and evicts cached layouts. Tests: `milly-editor` reveal
+  2, native document 54.
 - **Suggestion context extraction (24.12.2026):** `milly_editor::suggest`
   owns `slash_offset` (trailing slash, wiki/backtick/word boundaries, code
   flag) and `link_context` (open `[[`, query start, `|`/`#`/`]]` terminator

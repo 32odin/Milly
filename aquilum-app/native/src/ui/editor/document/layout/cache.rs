@@ -3,9 +3,11 @@ use std::ops::{Range, RangeInclusive};
 use masonry::core::{BrushIndex, StyleSet};
 use masonry::parley::{FontContext, LayoutContext};
 
-use super::super::Document;
-use crate::ui::editor::markdown::{Block, Callout, Part, Reveal};
 use milly_editor::document::ranges;
+use milly_editor::document::reveal::{self, RevealLines};
+
+use super::super::Document;
+use crate::ui::editor::markdown::Block;
 
 impl Document {
     pub fn invalidate(&mut self, offset: usize) {
@@ -18,6 +20,31 @@ impl Document {
         self.laid.clear();
         self.mark(0..self.lines.count());
     }
+}
+
+impl RevealLines for Document {
+    fn line_count(&self) -> usize {
+        self.lines.count()
+    }
+
+    fn line_at_offset(&self, offset: usize) -> usize {
+        self.at_offset(offset)
+    }
+
+    fn line_start(&self, line: usize) -> usize {
+        self.start(line)
+    }
+
+    fn block(&self, line: usize) -> &Block {
+        Document::block(self, line)
+    }
+
+    fn panels(&self, line: usize) -> u8 {
+        self.paragraph(line).frame.panels
+    }
+}
+
+impl Document {
 
     pub fn around(&self, i: usize, same: impl Fn(usize) -> bool, starts: impl Fn(usize) -> bool) -> (usize, usize) {
         ranges::around(self.lines.count(), i, same, starts)
@@ -30,33 +57,11 @@ impl Document {
 
     pub(super) fn enter(&mut self, selection: Option<&Range<usize>>) {
         let (base, end) = self.loaded_range();
-        let (frame, block) = (|j: usize| &self.blocks.get(j).0, |j: usize| &self.blocks.get(j).1);
-        let header = |j: usize| frame(j).panels == 1 && matches!(block(j), Block::Callout { kind: Callout::Typed(_), .. });
-        let unit = |i: usize| match (frame(i).panels > 0, block(i)) {
-            (true, _) if Part::Callout.reveal() == Reveal::Block => self.around(i, |j| frame(j).panels > 0, header),
-            (false, Block::Code { .. }) if Part::Fence.reveal() == Reveal::Block => self.code_run(i),
-            (false, Block::Heading { marker: 0, .. }) if Part::Setext.reveal() == Reveal::Block => (i, (i + 1).min(self.lines.count() - 1)),
-            (false, Block::Underline) if Part::Setext.reveal() == Reveal::Block => (i.saturating_sub(1), i),
-            _ => (i, i),
-        };
-        let entered = selection.filter(|s| s.start <= end && base <= s.end).map(|s| {
-            let (first, last) = (unit(self.at_offset(s.start.max(base))).0, unit(self.at_offset(s.end.min(end))).1);
-            (self.start(first), self.start(last))
-        });
+        let entered = reveal::entered_range(self, selection, base, end);
         if entered == self.entered {
             return;
         }
-        let mut stale = Vec::new();
-        for (from, to) in [(self.entered, entered), (entered, self.entered)] {
-            let Some((first, last)) = from else { continue };
-            for i in self.at_offset(first)..=self.at_offset(last) {
-                let kept = to.is_some_and(|(a, b)| (a..=b).contains(&self.start(i)));
-                if !kept && (frame(i).panels > 0 || matches!(block(i), Block::Code { fence: true, .. } | Block::Underline)) {
-                    stale.push(i);
-                }
-            }
-        }
-        for i in stale {
+        for i in reveal::stale_lines(self, self.entered, entered) {
             self.laid.remove(i);
         }
         self.entered = entered;

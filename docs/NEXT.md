@@ -42,6 +42,11 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Reveal-block entry extraction (24.12.2026):
+  `milly_editor::document::reveal` owns `RevealLines`, `entered_range` and
+  `stale_lines` for callouts, fences, setext headings/underlines; native
+  layout/cache keeps only `Document` state and cached layout eviction. Tests:
+  `milly-editor` reveal 2, native document 54; clippy `milly-editor` clean.
 - Suggestion context extraction (24.12.2026): `milly_editor::suggest` now
   owns `slash_offset` and `link_context` (query start, terminator shift and
   close state); native `widget/suggest/context.rs` keeps document/`in_code`

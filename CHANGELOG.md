@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Reveal-block entry tracking:** selection-to-reveal-block spans and stale
+  line bookkeeping for callouts, fences, setext headings and underlines moved
+  into `milly-editor::document::reveal`; native layout keeps cached-layout
+  eviction and document state.
 - **Suggestion context parsing:** slash-command boundaries and wiki-link
   `[[query` context parsing moved into `milly-editor::suggest`; native widget
   code keeps document/`in_code` checks and suggestion presentation.
