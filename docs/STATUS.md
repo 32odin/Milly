@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Outline continuation extraction (24.12.2026):** `milly_editor::outline`
+  owns `OutlineSource` (block/quote/list level/text/start) and `continued`
+  for plain and quoted continuation-line ownership; native
+  `outline/newline.rs` only invokes the editor newline action. Tests:
+  `milly-editor` outline 9, native editor lists 8 and numbering 9.
 - **Ordered-list renumbering extraction (24.12.2026):**
   `milly_editor::outline` owns `NumberingSource` and `renumber` (walking back
   to the list boundary, per-level counters, reset after non-list boundaries);

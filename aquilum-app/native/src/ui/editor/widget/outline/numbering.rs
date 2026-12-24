@@ -1,12 +1,16 @@
 use super::*;
 
-impl milly_editor::outline::NumberingSource for Document {
+impl milly_editor::outline::OutlineSource for Document {
     fn line_count(&self) -> usize {
         self.line_count()
     }
 
     fn block(&self, line: usize) -> &Block {
         Document::block(self, line)
+    }
+
+    fn quote(&self, line: usize) -> u8 {
+        self.paragraph(line).frame.quote
     }
 
     fn list_level(&self, line: usize) -> Option<usize> {

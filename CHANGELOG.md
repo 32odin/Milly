@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Outline continuation lookup:** finding the owning list item for plain and
+  quoted continuation lines moved into `milly-editor::outline::continued`;
+  native newline handling keeps only the cursor/document action.
 - **Ordered-list renumbering traversal:** the list boundary walk and per-level
   renumbering pass moved into `milly-editor::outline` (`NumberingSource` +
   `renumber`); native `widget/outline/numbering.rs` is the document adapter.

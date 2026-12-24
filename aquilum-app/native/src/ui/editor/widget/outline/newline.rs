@@ -1,36 +1,9 @@
 use super::item::Item;
 use super::*;
-use aquilum_core::markdown::indent::Indent;
 
 impl TextEditor {
     fn continued(&self, i: usize) -> Option<Item<'_>> {
-        let p = self.doc.paragraph(i);
-        let line = self.doc.line(i);
-        let (marker, _) = milly_content::markdown::quote::markers(line, usize::MAX);
-        let columns = Indent::of(&line[marker..]).columns;
-        if let (Block::Text, Some(nest)) = (p.block, p.frame.list) {
-            let owner = (0..i).rev().map(|j| self.doc.paragraph(j)).find(|p| matches!(&p.block, Block::Item(item) if item.level() == nest.level))?;
-            let item = Item::parse(self.doc.slice(owner.range()))?;
-            return (columns == item.content_column()).then_some(item);
-        }
-        if !matches!(p.block, Block::Text) || p.frame.quote == 0 || self.doc.slice(p.range()).trim().is_empty() {
-            return None;
-        }
-        for j in (0..i).rev() {
-            let candidate = self.doc.paragraph(j);
-            if candidate.frame.quote != p.frame.quote {
-                return None;
-            }
-            match candidate.block {
-                Block::Item(_) => {
-                    let item = Item::parse(self.doc.slice(candidate.range()))?;
-                    return (columns == item.content_column()).then_some(item);
-                }
-                Block::Text if !self.doc.slice(candidate.range()).trim().is_empty() => continue,
-                _ => return None,
-            }
-        }
-        None
+        milly_editor::outline::continued(&self.doc, i)
     }
 
     pub(in super::super) fn newline(&mut self, hard: bool) -> bool {

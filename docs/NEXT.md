@@ -42,6 +42,12 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Outline continuation extraction (24.12.2026): `milly_editor::outline`
+  now owns `OutlineSource` (shared with renumbering) and `continued` for
+  plain/quoted list continuation ownership; native `outline/newline.rs` keeps
+  only the cursor/document action. Tests: `milly-editor` outline 9 (new
+  continuation test), native lists 8 and numbering 9; clippy `milly-editor`
+  clean.
 - Ordered-list renumbering extraction (24.12.2026): `milly_editor::outline`
   now owns `NumberingSource` and the `renumber` list-boundary traversal;
   native `widget/outline/numbering.rs` is the document adapter. Tests:

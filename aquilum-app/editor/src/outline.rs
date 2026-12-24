@@ -5,7 +5,7 @@
 
 use std::ops::Range;
 
-use milly_content::markdown::indent::TAB;
+use milly_content::markdown::indent::{Indent, TAB};
 use milly_content::markdown::list as grammar;
 use milly_content::markdown::quote;
 
@@ -209,25 +209,61 @@ pub fn quote_break(line: &str, marker: usize) -> QuoteBreak {
     QuoteBreak::Insert(format!("\n{quote}"))
 }
 
-/// Line source for ordered-list renumbering.
-pub trait NumberingSource {
+/// Line source for outline continuation and ordered-list renumbering.
+pub trait OutlineSource {
     fn line_count(&self) -> usize;
     fn block(&self, line: usize) -> &Block;
+    fn quote(&self, line: usize) -> u8;
     fn list_level(&self, line: usize) -> Option<usize>;
     fn text(&self, line: usize) -> &str;
     fn start(&self, line: usize) -> usize;
 }
 
-fn listed(source: &impl NumberingSource, line: usize) -> bool {
+fn listed(source: &impl OutlineSource, line: usize) -> bool {
     matches!(source.block(line), Block::Item(_) | Block::Code { .. })
         || source.list_level(line).is_some()
         || source.text(line).trim().is_empty()
 }
 
+/// Find the list item that owns a continuation line at `line`, if any.
+pub fn continued<'a>(source: &'a impl OutlineSource, line: usize) -> Option<Item<'a>> {
+    let (marker, _) = quote::markers(source.text(line), usize::MAX);
+    let columns = Indent::of(&source.text(line)[marker..]).columns;
+    if matches!(source.block(line), Block::Text)
+        && let Some(level) = source.list_level(line)
+    {
+        let owner = (0..line)
+            .rev()
+            .find(|&j| matches!(source.block(j), Block::Item(item) if item.level() == level))?;
+        let item = Item::parse(source.text(owner))?;
+        return (columns == item.content_column()).then_some(item);
+    }
+    if !matches!(source.block(line), Block::Text)
+        || source.quote(line) == 0
+        || source.text(line).trim().is_empty()
+    {
+        return None;
+    }
+    for j in (0..line).rev() {
+        if source.quote(j) != source.quote(line) {
+            return None;
+        }
+        match source.block(j) {
+            Block::Item(_) => {
+                let item = Item::parse(source.text(j))?;
+                return (columns == item.content_column()).then_some(item);
+            }
+            Block::Text if !source.text(j).trim().is_empty() => continue,
+            _ => return None,
+        }
+    }
+    None
+}
+
 /// Renumber ordered items around `[first, last]` line indices, walking the
 /// surrounding list until the first non-list boundary.
 pub fn renumber(
-    source: &impl NumberingSource,
+    source: &impl OutlineSource,
     first: usize,
     last: usize,
 ) -> Vec<(Range<usize>, String)> {
@@ -467,12 +503,15 @@ mod tests {
         }
     }
 
-    impl NumberingSource for Fake {
+    impl OutlineSource for Fake {
         fn line_count(&self) -> usize {
             self.lines.len()
         }
         fn block(&self, line: usize) -> &Block {
             &self.blocks[line].1
+        }
+        fn quote(&self, line: usize) -> u8 {
+            self.blocks[line].0.quote
         }
         fn list_level(&self, line: usize) -> Option<usize> {
             self.blocks[line].0.list.map(|nest| nest.level)
@@ -518,5 +557,23 @@ mod tests {
             renumber(&fresh, 1, 1).is_empty(),
             "a new list starts at its own number"
         );
+    }
+
+    #[test]
+    fn continuation_finds_owning_list_items_in_plain_and_quoted_blocks() {
+        let list = Fake::new(&["1. first", "   text", "not indented"]);
+        assert_eq!(
+            continued(&list, 1).map(|item| item.next()),
+            Some("2. ".to_owned())
+        );
+        assert!(continued(&list, 2).is_none());
+        let quoted = Fake::new(&["> 1. first", ">    text", "> not indented"]);
+        assert_eq!(
+            continued(&quoted, 1).map(|item| item.next()),
+            Some("2. ".to_owned())
+        );
+        assert!(continued(&quoted, 2).is_none());
+        let plain = Fake::new(&["plain"]);
+        assert!(continued(&plain, 0).is_none());
     }
 }
