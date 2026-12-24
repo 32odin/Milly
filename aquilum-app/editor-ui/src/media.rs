@@ -1,5 +1,7 @@
 //! Masonry-aligned image/media line model and Markdown serialization.
 
+pub mod crop;
+
 use masonry::parley::Alignment;
 
 #[derive(Clone, Debug, PartialEq)]

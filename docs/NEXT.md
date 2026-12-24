@@ -42,6 +42,11 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Media crop geometry extraction (24.12.2026):
+  `milly_editor_ui::media::crop` now owns `FULL`, crop-rect/handle mapping
+  and crop-box drag clamping/rounding; native `MediaView` delegates to it.
+  Tests: `milly-editor-ui` 21, native `ui::editor::embed` 37; clippy
+  `milly-editor-ui` clean.
 - Wiki-link and book-header extraction (24.12.2026):
   `milly_content::wiki` now owns target/anchor/label parts, base/attachment
   checks and markdown-extension stripping; core `search/wiki/target` and

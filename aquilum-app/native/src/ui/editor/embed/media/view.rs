@@ -6,7 +6,7 @@ use masonry::parley::{Alignment, Layout};
 use masonry::peniko::ImageBrush;
 
 use super::super::metrics::{IMAGE_PAD_X, IMAGE_PAD_Y};
-use super::{BAR_GAP, BAR_PAD, BUTTON, CAPTION_GAP, EmbedLine, FULL, INSET, MIN_HEIGHT, MIN_WIDTH, MediaHit, SEPARATOR, VIDEO_MIN_HEIGHT};
+use super::{BAR_GAP, BAR_PAD, BUTTON, CAPTION_GAP, EmbedLine, FULL, INSET, MIN_CROP, MIN_HEIGHT, MIN_WIDTH, MediaHit, SEPARATOR, VIDEO_MIN_HEIGHT};
 use crate::ui::editor::resolve::{Fetch, Media};
 
 pub struct MediaView {
@@ -112,22 +112,14 @@ impl MediaView {
     }
 
     pub fn crop_rect(&self, crop: [f64; 4]) -> Rect {
-        let f = self.frame;
-        Rect::new(f.x0 + f.width() * crop[0] / 100.0, f.y0 + f.height() * crop[1] / 100.0, f.x0 + f.width() * crop[2] / 100.0, f.y0 + f.height() * crop[3] / 100.0)
+        milly_editor_ui::media::crop::rect(self.frame, crop)
     }
 
     pub fn handles(&self, crop: [f64; 4]) -> [Point; 8] {
-        let r = self.crop_rect(crop);
-        let (cx, cy) = (r.center().x, r.center().y);
-        [
-            Point::new(r.x0, r.y0),
-            Point::new(cx, r.y0),
-            Point::new(r.x1, r.y0),
-            Point::new(r.x1, cy),
-            Point::new(r.x1, r.y1),
-            Point::new(cx, r.y1),
-            Point::new(r.x0, r.y1),
-            Point::new(r.x0, cy),
-        ]
+        milly_editor_ui::media::crop::handles(self.frame, crop)
+    }
+
+    pub fn drag_crop(&self, start: [f64; 4], handle: Option<u8>, dx: f64, dy: f64) -> [f64; 4] {
+        milly_editor_ui::media::crop::drag(start, handle, dx, dy, self.frame.width(), self.frame.height(), MIN_CROP)
     }
 }

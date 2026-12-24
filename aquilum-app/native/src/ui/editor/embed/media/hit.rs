@@ -1,6 +1,6 @@
 use masonry::kurbo::Point;
 
-use super::{HANDLE_HIT, MIN_CROP, MediaView, PLAY};
+use super::{HANDLE_HIT, MediaView, PLAY};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MediaHit {
@@ -73,35 +73,5 @@ impl MediaView {
             return MediaHit::Play;
         }
         MediaHit::Image
-    }
-
-    pub fn drag_crop(&self, start: [f64; 4], handle: Option<u8>, dx: f64, dy: f64) -> [f64; 4] {
-        let (px, py) = (dx / self.frame.width().max(1.0) * 100.0, dy / self.frame.height().max(1.0) * 100.0);
-        let [mut l, mut t, mut r, mut b] = start;
-        let round = |v: f64| (v * 10.0).round() / 10.0;
-        match handle {
-            None => {
-                let (w, h) = (r - l, b - t);
-                l = (l + px).clamp(0.0, 100.0 - w);
-                t = (t + py).clamp(0.0, 100.0 - h);
-                r = l + w;
-                b = t + h;
-            }
-            Some(i) => {
-                if matches!(i, 0 | 6 | 7) {
-                    l = (l + px).clamp(0.0, r - MIN_CROP);
-                }
-                if matches!(i, 2 | 3 | 4) {
-                    r = (r + px).clamp(l + MIN_CROP, 100.0);
-                }
-                if matches!(i, 0 | 1 | 2) {
-                    t = (t + py).clamp(0.0, b - MIN_CROP);
-                }
-                if matches!(i, 4 | 5 | 6) {
-                    b = (b + py).clamp(t + MIN_CROP, 100.0);
-                }
-            }
-        }
-        [round(l), round(t), round(r), round(b)]
     }
 }

@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Media crop geometry:** crop rect/handle mapping and crop-box drag
+  clamping/rounding moved into `milly-editor-ui::media::crop`; native
+  `MediaView` delegates and re-exports `FULL`.
 - **Wiki-link and book-header parsing:** pure wiki-link target parts
   (`Target`, `split`, base/attachment checks, markdown-extension stripping)
   moved into `milly-content::wiki` and core re-exports them; book callout

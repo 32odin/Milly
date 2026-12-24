@@ -26,4 +26,4 @@ pub const MIN_WIDTH: f64 = size::SIZE_96;
 const MIN_HEIGHT: f64 = size::SIZE_48;
 const VIDEO_MIN_HEIGHT: f64 = size::SPACE_120;
 pub const MIN_CROP: f64 = size::SPACE_5;
-pub const FULL: [f64; 4] = [0.0, 0.0, 100.0, 100.0];
+pub use milly_editor_ui::media::crop::FULL;

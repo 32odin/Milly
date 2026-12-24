@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Media crop geometry extraction (24.12.2026):**
+  `milly_editor_ui::media::crop` owns `FULL`, crop-rect/handle mapping and
+  crop-box drag clamping/rounding; native `MediaView::crop_rect`,
+  `handles` and `drag_crop` delegate and `FULL` is re-exported. Tests:
+  `milly-editor-ui` 21, native `ui::editor::embed` 37; clippy
+  `milly-editor-ui` clean.
 - **Wiki-link and book-header extraction (24.12.2026):**
   `milly_content::wiki` owns pure wiki-link `Parts`/`Target` parsing, escaped
   pipe handling, base/attachment helpers and `strip_markdown_extension`; core
