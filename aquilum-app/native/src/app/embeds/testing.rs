@@ -17,6 +17,18 @@ impl Embeds {
     }
 
     #[cfg(test)]
+    pub fn ready_media(&self) -> usize {
+        self.0
+            .media
+            .entries
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .filter(|entry| matches!(entry.value, Fetch::Ready(_)))
+            .count()
+    }
+
+    #[cfg(test)]
     pub fn cached_book(&self, target: &str) -> Option<Book> {
         match &self.0.books.entries.lock().unwrap_or_else(|e| e.into_inner()).get(target)?.value {
             Fetch::Ready(book) => Some(book.clone()),

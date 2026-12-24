@@ -16,7 +16,7 @@ fn the_edit_menu_copies_an_image_line_and_table_cells() {
     image::RgbaImage::from_pixel(120, 80, image::Rgba([200, 60, 60, 255])).save(h.vault.path().join("pic.png")).unwrap();
     h.open(h.write_note("Вставки.md", text));
     h.focus_editor();
-    assert!(h.wait_for(|h| h.app.embeds.as_ref().unwrap().cached_media() == 2), "картинка не загрузилась");
+    assert!(h.wait_for(|h| h.app.embeds.as_ref().unwrap().ready_media() == 1), "картинка не загрузилась");
     h.settle();
     let (picture, width) = block_at(&h, text.find("![").unwrap());
     press(&mut h, picture + Vec2::new(width / 2.0, 40.0), PointerButton::Secondary, 1);
@@ -46,7 +46,7 @@ fn image_context_menu_adds_edits_and_removes_a_centered_caption() {
     image::RgbaImage::from_pixel(120, 80, image::Rgba([200, 60, 60, 255])).save(h.vault.path().join("pic.png")).unwrap();
     h.open(h.write_note("caption.md", "![[pic.png]]"));
     h.focus_editor();
-    assert!(h.wait_for(|h| h.app.embeds.as_ref().unwrap().cached_media() >= 1), "image did not load");
+    assert!(h.wait_for(|h| h.app.embeds.as_ref().unwrap().ready_media() >= 1), "image did not load");
     h.settle();
     let (picture, width) = block_at(&h, 0);
     let point = picture + Vec2::new(width / 2.0, 40.0);
