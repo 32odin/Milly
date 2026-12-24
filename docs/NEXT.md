@@ -42,6 +42,11 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Prose paste helper extraction (24.12.2026):
+  `milly_editor::markdown` now owns `is_bare_url`, `separate_pasted_frontmatter`
+  and `overlaps`; native paste keeps only the frontmatter-bounds wrapper and
+  editor document mapping. Tests: `milly-editor` paste 4, native clipboard 7;
+  clippy `milly-editor` clean.
 - Find state extraction (24.12.2026):
   `milly_editor::search` now owns `Status`, `status`, `clamp_active`,
   `visible`, `inside_block` and `step`; native find delegates and re-exports

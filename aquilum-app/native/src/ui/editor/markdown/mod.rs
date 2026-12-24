@@ -17,7 +17,6 @@ pub use milly_editor::markdown::book_header;
 pub use blocks::classify;
 pub use brushes::{ACCENT, DANGER, DIAGRAM_MUTED, IDEA, INFO, LINK, MUTED, ON_ACCENT, SECONDARY, SUCCESS, SYNTAX, TEXT, WARNING, hue_ink, palette, tone};
 pub use decor::{Boxed, Decor, Link};
-pub use inline::bare_urls;
 pub use inline::inline as inline_spans;
 pub use inline::literal_ranges;
 #[cfg(test)]

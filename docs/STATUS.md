@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Prose paste helper extraction (24.12.2026):**
+  `milly_editor::markdown` owns `is_bare_url`, `separate_pasted_frontmatter`
+  and `overlaps`; native paste wraps frontmatter bounds detection and
+  re-exports `is_bare_url`, while document-local span mapping stays native.
+  Tests: `milly-editor` paste 4, native clipboard 7; clippy `milly-editor`
+  clean.
 - **Find state extraction (24.12.2026):**
   `milly_editor::search` owns `Status`, `status`, `clamp_active`, `visible`,
   `inside_block` and `step`; native find delegates and re-exports `Status`.

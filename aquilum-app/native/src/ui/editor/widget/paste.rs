@@ -55,19 +55,10 @@ impl Smart {
 }
 
 pub fn separate_pasted_frontmatter(text: &str) -> std::borrow::Cow<'_, str> {
-    use std::borrow::Cow::{Borrowed, Owned};
-    let Some(end) = crate::frontmatter::end(text) else { return Borrowed(text) };
-    match text[end..].strip_prefix('\n') {
-        None if end == text.len() => Owned(format!("{text}\n\n")),
-        Some(rest) if !rest.starts_with('\n') => Owned(format!("{}\n\n{rest}", &text[..end])),
-        _ => Borrowed(text),
-    }
+    milly_editor::markdown::separate_pasted_frontmatter(text, crate::frontmatter::end(text))
 }
 
-/// Текст — одна голая ссылка: такую вставку (и присланное через «Поделиться») подписывают заголовком страницы.
-pub fn is_bare_url(text: &str) -> bool {
-    markdown::bare_urls(text).first().is_some_and(|url| *url == (0..text.len()))
-}
+pub use milly_editor::markdown::is_bare_url;
 
 impl TextEditor {
     pub fn with_smart(mut self, smart: Smart) -> Self {
@@ -94,13 +85,7 @@ impl TextEditor {
         let line = self.doc.line(i);
         let start = range.start.saturating_sub(p.start).min(line.len());
         let end = range.end.saturating_sub(p.start).min(line.len());
-        spans.into_iter().any(|span| {
-            if start == end {
-                span.start < start && start < span.end
-            } else {
-                span.start < end && start < span.end
-            }
-        })
+        milly_editor::markdown::overlaps(&(start..end), spans)
     }
 
     /// Whether `range` sits in code, metadata or another inline literal where
@@ -163,21 +148,6 @@ impl TextEditor {
 #[cfg(test)]
 mod tests {
     use super::TextEditor;
-    use super::separate_pasted_frontmatter;
-
-    #[test]
-    fn pasted_frontmatter_gets_a_blank_line_after_the_closing_fence() {
-        assert_eq!(separate_pasted_frontmatter("---\na: 1\n---\nтекст"), "---\na: 1\n---\n\nтекст");
-        assert_eq!(separate_pasted_frontmatter("---\na: 1\n---"), "---\na: 1\n---\n\n");
-        assert_eq!(separate_pasted_frontmatter("---\na: 1\n---  \nтекст"), "---\na: 1\n---  \n\nтекст");
-    }
-
-    #[test]
-    fn only_a_real_fence_line_counts() {
-        for text in ["---\na: 1\n---\n\nтекст", "---\na: 1\n----\nтекст", "---\na: 1\n---abc\nтекст", "текст\n---\na: 1\n---\nтекст", "----\na: 1\n---\nтекст"] {
-            assert!(matches!(separate_pasted_frontmatter(text), std::borrow::Cow::Borrowed(_)), "{text}");
-        }
-    }
 
     #[test]
     fn smart_dashes_stay_out_of_code() {

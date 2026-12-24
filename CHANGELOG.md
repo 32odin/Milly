@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Prose paste helpers:** bare-URL detection, pasted frontmatter
+  blank-line separation and line-local span overlap checks moved into
+  `milly-editor::markdown::paste`; native paste wraps frontmatter bounds
+  detection and re-exports `is_bare_url`.
 - **Find state helpers:** status counters, active-index clamping, visible
   match filtering, block-relative active indexing and cyclic stepping moved
   into `milly-editor::search`; native find delegates and re-exports `Status`.
