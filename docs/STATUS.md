@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Line diff and change derivation extraction (24.12.2026):**
+  `milly_content::diff` owns line diff/hunk/apply primitives and core
+  `documents::merge::line_diff` re-exports them; `milly_editor::change::between`
+  derives narrowed line/word changes from text, while native `change::between`
+  only converts rope input. Tests: `milly-content` diff 2, `milly-editor`
+  change 11, core merge 25; clippy `milly-content`/`milly-editor` clean.
 - **Blank-line collapse extraction (24.12.2026):**
   `milly_editor_ui::layout::{BlankLine, collapses_blank}` owns the empty-line
   collapse conditions and caret/selection span checks; native document

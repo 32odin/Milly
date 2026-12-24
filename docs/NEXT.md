@@ -42,6 +42,12 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Line diff and change derivation extraction (24.12.2026):
+  `milly_content::diff` now owns line diff/hunk primitives and core merge
+  re-exports them; `milly_editor::change::between` derives narrowed
+  line/word changes from text, and native `change::between` only converts
+  rope input. Tests: `milly-content` diff 2, `milly-editor` change 11, core
+  merge 25; clippy `milly-content`/`milly-editor` clean.
 - Blank-line collapse extraction (24.12.2026):
   `milly_editor_ui::layout::{BlankLine, collapses_blank}` owns empty-line
   collapse conditions and caret/selection span checks; native document

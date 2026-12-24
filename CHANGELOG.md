@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Line diff and editor change derivation:** pure line-diff/hunk primitives
+  moved into `milly-content::diff` with core merge re-exports; narrow
+  line/word editor change derivation moved into `milly-editor::change`, so
+  native `change::between` only converts rope input.
 - **Blank-line collapse rule:** empty-line collapse conditions and
   caret/selection span checks moved into `milly-editor-ui::layout`
   (`BlankLine`, `collapses_blank`); native document passes its line state.

@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 pub mod content;
+pub mod diff;
 pub mod highlight;
 pub mod markdown;
 pub mod media;
