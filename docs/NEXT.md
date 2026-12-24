@@ -42,6 +42,11 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Ordered-list renumbering extraction (24.12.2026): `milly_editor::outline`
+  now owns `NumberingSource` and the `renumber` list-boundary traversal;
+  native `widget/outline/numbering.rs` is the document adapter. Tests:
+  `milly-editor` outline 8 (new nested/reset/boundary tests), native lists 8,
+  numbering 9; clippy `milly-editor` clean.
 - Editor reveal/fold placement extraction (24.12.2026):
   `milly_editor_ui::layout` owns run-open checks, beside-edge fold placement,
   cached folded-height lookup, far-run skipping and open block-reveal gating;

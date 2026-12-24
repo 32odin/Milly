@@ -9,6 +9,8 @@ use milly_content::markdown::indent::TAB;
 use milly_content::markdown::list as grammar;
 use milly_content::markdown::quote;
 
+use crate::markdown::Block;
+
 pub struct Item<'a> {
     pub indent: &'a str,
     offset: usize,
@@ -19,7 +21,11 @@ impl Item<'_> {
     pub fn parse(line: &str) -> Option<Item<'_>> {
         let (offset, _) = quote::markers(line, usize::MAX);
         let found = grammar::item(&line[offset..])?;
-        Some(Item { indent: &line[..offset + found.indent.bytes], offset, found })
+        Some(Item {
+            indent: &line[..offset + found.indent.bytes],
+            offset,
+            found,
+        })
     }
 
     pub fn content(&self) -> usize {
@@ -36,11 +42,17 @@ impl Item<'_> {
 
     pub fn number(&self) -> Option<(Range<usize>, u64)> {
         let marker = &self.found.marker;
-        self.found.number.map(|n| (self.offset + marker.start..self.offset + marker.end - 2, n))
+        self.found
+            .number
+            .map(|n| (self.offset + marker.start..self.offset + marker.end - 2, n))
     }
 
     pub fn next(&self) -> String {
-        let task = if self.found.task.is_some() { "[ ] " } else { "" };
+        let task = if self.found.task.is_some() {
+            "[ ] "
+        } else {
+            ""
+        };
         match self.found.number {
             Some(n) => format!("{}{} {task}", n + 1, self.found.bullet),
             None => format!("{} {task}", self.found.bullet),
@@ -63,12 +75,19 @@ pub fn outdent_width(line: &str) -> usize {
 /// Strip an existing list marker (including pasted bot-created bullets).
 pub fn unmarked(line: &str) -> &str {
     let bare = line.trim_start();
-    let content = bare.strip_prefix('•').map(str::trim_start).or_else(|| grammar::item(bare).map(|item| &bare[item.content..]));
+    let content = bare
+        .strip_prefix('•')
+        .map(str::trim_start)
+        .or_else(|| grammar::item(bare).map(|item| &bare[item.content..]));
     content.unwrap_or(line).trim_end()
 }
 
 fn unmarked_after<'a>(line: &'a str, quote: &str) -> &'a str {
-    let line = if quote.is_empty() { line } else { line.strip_prefix(quote).unwrap_or(line) };
+    let line = if quote.is_empty() {
+        line
+    } else {
+        line.strip_prefix(quote).unwrap_or(line)
+    };
     unmarked(line)
 }
 
@@ -78,11 +97,21 @@ pub fn paste_items(text: &str, item: &Item<'_>) -> Option<String> {
     let quote = item.quote_prefix();
     let mut lines = text.lines().map(|line| unmarked_after(line, quote));
     let first = lines.next()?.to_owned();
-    Some(lines.map(str::trim_start).filter(|line| !line.is_empty()).fold(first, |out, line| out + &marker + line))
+    Some(
+        lines
+            .map(str::trim_start)
+            .filter(|line| !line.is_empty())
+            .fold(first, |out, line| out + &marker + line),
+    )
 }
 
 /// Compute line-wise indent/outdent edits for a selected block of lines.
-pub fn indent_edits(start: usize, lines: &str, more: bool, deepest: impl Fn(usize) -> bool) -> Vec<(Range<usize>, String)> {
+pub fn indent_edits(
+    start: usize,
+    lines: &str,
+    more: bool,
+    deepest: impl Fn(usize) -> bool,
+) -> Vec<(Range<usize>, String)> {
     let several = lines.contains('\n');
     let mut edits = Vec::new();
     let mut at = start;
@@ -90,7 +119,10 @@ pub fn indent_edits(start: usize, lines: &str, more: bool, deepest: impl Fn(usiz
         let (marker, _) = quote::markers(line, usize::MAX);
         let content = &line[marker..];
         if !more {
-            edits.push((at + marker..at + marker + outdent_width(content), String::new()));
+            edits.push((
+                at + marker..at + marker + outdent_width(content),
+                String::new(),
+            ));
         } else if !(several && line.trim().is_empty() || deepest(at)) {
             edits.push((at + marker..at + marker, "\t".to_owned()));
         }
@@ -110,15 +142,29 @@ pub enum Newline {
 }
 
 /// Compute the line-local newline action without touching the document.
-pub fn newline(line: &str, local: usize, hard: bool, code_lead: Option<usize>, item: Option<&Item<'_>>, continued: Option<&Item<'_>>, quote_marker: Option<usize>) -> Newline {
+pub fn newline(
+    line: &str,
+    local: usize,
+    hard: bool,
+    code_lead: Option<usize>,
+    item: Option<&Item<'_>>,
+    continued: Option<&Item<'_>>,
+    quote_marker: Option<usize>,
+) -> Newline {
     if let Some(lead) = code_lead {
-        return if lead == 0 || local < lead { Newline::None } else { Newline::Insert(format!("\n{}", &line[..lead])) };
+        return if lead == 0 || local < lead {
+            Newline::None
+        } else {
+            Newline::Insert(format!("\n{}", &line[..lead]))
+        };
     }
     if item.is_some_and(|item| local < item.content()) {
         return Newline::None;
     }
     if hard {
-        let Some(open) = item.or(continued) else { return Newline::None };
+        let Some(open) = item.or(continued) else {
+            return Newline::None;
+        };
         return Newline::Insert(format!("\n{}", open.hanging()));
     }
     if let Some(item) = item {
@@ -134,7 +180,9 @@ pub fn newline(line: &str, local: usize, hard: bool, code_lead: Option<usize>, i
     if let Some(open) = continued {
         return Newline::Insert(format!("\n{}{}", open.indent, open.next()));
     }
-    let Some(marker) = quote_marker else { return Newline::None };
+    let Some(marker) = quote_marker else {
+        return Newline::None;
+    };
     match quote_break(line, marker) {
         QuoteBreak::Remove => Newline::Replace("\n".to_owned()),
         QuoteBreak::Insert(text) => Newline::Insert(text),
@@ -153,8 +201,58 @@ pub fn quote_break(line: &str, marker: usize) -> QuoteBreak {
         return QuoteBreak::Remove;
     }
     let quote = &line[..marker];
-    let quote = if quote.ends_with(' ') { quote.to_owned() } else { format!("{quote} ") };
+    let quote = if quote.ends_with(' ') {
+        quote.to_owned()
+    } else {
+        format!("{quote} ")
+    };
     QuoteBreak::Insert(format!("\n{quote}"))
+}
+
+/// Line source for ordered-list renumbering.
+pub trait NumberingSource {
+    fn line_count(&self) -> usize;
+    fn block(&self, line: usize) -> &Block;
+    fn list_level(&self, line: usize) -> Option<usize>;
+    fn text(&self, line: usize) -> &str;
+    fn start(&self, line: usize) -> usize;
+}
+
+fn listed(source: &impl NumberingSource, line: usize) -> bool {
+    matches!(source.block(line), Block::Item(_) | Block::Code { .. })
+        || source.list_level(line).is_some()
+        || source.text(line).trim().is_empty()
+}
+
+/// Renumber ordered items around `[first, last]` line indices, walking the
+/// surrounding list until the first non-list boundary.
+pub fn renumber(
+    source: &impl NumberingSource,
+    first: usize,
+    last: usize,
+) -> Vec<(Range<usize>, String)> {
+    let mut i = first;
+    while i > 0 && listed(source, i - 1) {
+        i -= 1;
+    }
+    let mut numbering = Numbering::default();
+    let mut out = Vec::new();
+    while i < source.line_count() && (i <= last || listed(source, i)) {
+        match source.block(i) {
+            Block::Item(item) => {
+                if let Some(edit) =
+                    numbering.item(item.level(), item.ordered, source.text(i), source.start(i))
+                {
+                    out.push(edit);
+                }
+            }
+            _ if source.list_level(i).is_some() => numbering.nest(source.list_level(i).unwrap()),
+            _ if listed(source, i) => {}
+            _ => numbering.clear(),
+        }
+        i += 1;
+    }
+    out
 }
 
 /// Ordered-list renumbering state machine.
@@ -164,17 +262,31 @@ pub struct Numbering {
 }
 
 impl Numbering {
-    pub fn item(&mut self, level: usize, ordered: bool, line: &str, start: usize) -> Option<(Range<usize>, String)> {
+    pub fn item(
+        &mut self,
+        level: usize,
+        ordered: bool,
+        line: &str,
+        start: usize,
+    ) -> Option<(Range<usize>, String)> {
         let previous = self.counters.get(level).copied().flatten();
         self.counters.resize(level, None);
-        let number = ordered.then(|| Item::parse(line).and_then(|found| found.number())).flatten();
+        let number = ordered
+            .then(|| Item::parse(line).and_then(|found| found.number()))
+            .flatten();
         let Some((digits, number)) = number else {
             self.counters.push(None);
             return None;
         };
-        let expected = previous.map_or(if level == 0 { number } else { 1 }, |previous| previous + 1);
+        let expected =
+            previous.map_or(if level == 0 { number } else { 1 }, |previous| previous + 1);
         self.counters.push(Some(expected));
-        (number != expected).then(|| (start + digits.start..start + digits.end, expected.to_string()))
+        (number != expected).then(|| {
+            (
+                start + digits.start..start + digits.end,
+                expected.to_string(),
+            )
+        })
     }
 
     pub fn nest(&mut self, level: usize) {
@@ -213,43 +325,88 @@ mod tests {
 
     #[test]
     fn newline_actions_cover_code_lists_continuations_and_quotes() {
-        assert_eq!(newline("    code", 6, false, Some(4), None, None, None), Newline::Insert("\n    ".into()));
-        assert_eq!(newline("    code", 2, false, Some(4), None, None, None), Newline::None);
+        assert_eq!(
+            newline("    code", 6, false, Some(4), None, None, None),
+            Newline::Insert("\n    ".into())
+        );
+        assert_eq!(
+            newline("    code", 2, false, Some(4), None, None, None),
+            Newline::None
+        );
         let item = Item::parse("  - a").unwrap();
-        assert_eq!(newline("  - a", 4, false, None, Some(&item), None, None), Newline::Insert("\n  - ".into()));
+        assert_eq!(
+            newline("  - a", 4, false, None, Some(&item), None, None),
+            Newline::Insert("\n  - ".into())
+        );
         let empty = Item::parse("  - ").unwrap();
-        assert_eq!(newline("  - ", 4, false, None, Some(&empty), None, None), Newline::Outdent);
+        assert_eq!(
+            newline("  - ", 4, false, None, Some(&empty), None, None),
+            Newline::Outdent
+        );
         let top = Item::parse("- ").unwrap();
-        assert_eq!(newline("- ", 2, false, None, Some(&top), None, None), Newline::Replace(String::new()));
-        assert_eq!(newline("  - a", 2, true, None, Some(&item), None, None), Newline::None);
-        assert_eq!(newline("  - a", 4, true, None, Some(&item), None, None), Newline::Insert("\n    ".into()));
+        assert_eq!(
+            newline("- ", 2, false, None, Some(&top), None, None),
+            Newline::Replace(String::new())
+        );
+        assert_eq!(
+            newline("  - a", 2, true, None, Some(&item), None, None),
+            Newline::None
+        );
+        assert_eq!(
+            newline("  - a", 4, true, None, Some(&item), None, None),
+            Newline::Insert("\n    ".into())
+        );
         let cont = Item::parse("1. [ ] a").unwrap();
-        assert_eq!(newline("  text", 6, false, None, None, Some(&cont), None), Newline::Insert("\n2. [ ] ".into()));
-        assert_eq!(newline("> a", 3, false, None, None, None, Some(2)), Newline::Insert("\n> ".into()));
-        assert_eq!(newline(">", 1, false, None, None, None, Some(1)), Newline::Replace("\n".into()));
-        assert_eq!(newline("plain", 2, false, None, None, None, None), Newline::None);
+        assert_eq!(
+            newline("  text", 6, false, None, None, Some(&cont), None),
+            Newline::Insert("\n2. [ ] ".into())
+        );
+        assert_eq!(
+            newline("> a", 3, false, None, None, None, Some(2)),
+            Newline::Insert("\n> ".into())
+        );
+        assert_eq!(
+            newline(">", 1, false, None, None, None, Some(1)),
+            Newline::Replace("\n".into())
+        );
+        assert_eq!(
+            newline("plain", 2, false, None, None, None, None),
+            Newline::None
+        );
     }
 
     #[test]
     fn indent_edits_indent_lines_and_skip_blank_or_deepest_ones() {
         let edits = indent_edits(10, "a\n\nb", true, |_| false);
-        assert_eq!(edits, vec![(10..10, "\t".to_owned()), (13..13, "\t".to_owned())]);
+        assert_eq!(
+            edits,
+            vec![(10..10, "\t".to_owned()), (13..13, "\t".to_owned())]
+        );
         let edits = indent_edits(10, "a\nb", true, |at| at == 12);
         assert_eq!(edits, vec![(10..10, "\t".to_owned())]);
         let edits = indent_edits(10, "\t a\n  b", false, |_| false);
-        assert_eq!(edits, vec![(10..11, String::new()), (14..16, String::new())]);
+        assert_eq!(
+            edits,
+            vec![(10..11, String::new()), (14..16, String::new())]
+        );
         assert!(indent_edits(0, "", false, |_| false).is_empty());
     }
 
     #[test]
     fn pasted_lines_become_continuation_items_without_duplicate_markers() {
         let item = Item::parse("  - first").unwrap();
-        assert_eq!(paste_items("one\ntwo\n\n  - three", &item).unwrap(), "one\n  - two\n  - three");
+        assert_eq!(
+            paste_items("one\ntwo\n\n  - three", &item).unwrap(),
+            "one\n  - two\n  - three"
+        );
         let ordered = Item::parse("3. [ ] a").unwrap();
         assert_eq!(paste_items("x\n4. y", &ordered).unwrap(), "x\n4. [ ] y");
         assert_eq!(paste_items("single", &item).unwrap(), "single");
         let quoted = Item::parse("> - first").unwrap();
-        assert_eq!(paste_items("> - one\n> - two", &quoted).unwrap(), "one\n> - two");
+        assert_eq!(
+            paste_items("> - one\n> - two", &quoted).unwrap(),
+            "one\n> - two"
+        );
     }
 
     #[test]
@@ -270,12 +427,96 @@ mod tests {
     fn ordered_lists_renumber_per_level_and_reset_after_clear() {
         let mut numbering = Numbering::default();
         assert_eq!(numbering.item(0, true, "1. a", 0), None);
-        assert_eq!(numbering.item(0, true, "4. b", 10), Some((10..11, "2".to_owned())));
+        assert_eq!(
+            numbering.item(0, true, "4. b", 10),
+            Some((10..11, "2".to_owned()))
+        );
         assert_eq!(numbering.item(1, true, "1) c", 20), None);
-        assert_eq!(numbering.item(1, true, "3) d", 30), Some((30..31, "2".to_owned())));
+        assert_eq!(
+            numbering.item(1, true, "3) d", 30),
+            Some((30..31, "2".to_owned()))
+        );
         numbering.nest(0);
-        assert_eq!(numbering.item(0, true, "9. e", 40), Some((40..41, "3".to_owned())));
+        assert_eq!(
+            numbering.item(0, true, "9. e", 40),
+            Some((40..41, "3".to_owned()))
+        );
         numbering.clear();
         assert_eq!(numbering.item(0, true, "5. f", 50), None);
+    }
+
+    struct Fake {
+        lines: Vec<&'static str>,
+        starts: Vec<usize>,
+        blocks: Vec<(crate::markdown::Frame, Block)>,
+    }
+
+    impl Fake {
+        fn new(lines: &[&'static str]) -> Self {
+            let mut starts = Vec::new();
+            let mut at = 0;
+            for line in lines {
+                starts.push(at);
+                at += line.len() + 1;
+            }
+            Fake {
+                lines: lines.to_vec(),
+                starts,
+                blocks: crate::markdown::classify(lines.iter().copied()),
+            }
+        }
+    }
+
+    impl NumberingSource for Fake {
+        fn line_count(&self) -> usize {
+            self.lines.len()
+        }
+        fn block(&self, line: usize) -> &Block {
+            &self.blocks[line].1
+        }
+        fn list_level(&self, line: usize) -> Option<usize> {
+            self.blocks[line].0.list.map(|nest| nest.level)
+        }
+        fn text(&self, line: usize) -> &str {
+            self.lines[line]
+        }
+        fn start(&self, line: usize) -> usize {
+            self.starts[line]
+        }
+    }
+
+    #[test]
+    fn renumber_walks_back_to_the_list_and_ignores_following_text() {
+        let fake = Fake::new(&["1. one", "5. two", "3. three", "", "plain", "7. after"]);
+        let edits = renumber(&fake, 1, 1);
+        assert_eq!(
+            edits,
+            vec![(fake.starts[1]..fake.starts[1] + 1, "2".to_owned())]
+        );
+    }
+
+    #[test]
+    fn renumber_handles_nested_levels_and_resets_after_a_paragraph() {
+        let fake = Fake::new(&[
+            "1. a", "  1. b", "  5. c", "1. d", "", "plain", "1. e", "5. f",
+        ]);
+        let edits = renumber(&fake, 3, 3);
+        assert_eq!(
+            edits,
+            vec![
+                (fake.starts[2] + 2..fake.starts[2] + 3, "2".to_owned()),
+                (fake.starts[3]..fake.starts[3] + 1, "2".to_owned()),
+            ]
+        );
+        let reset = renumber(&fake, 7, 7);
+        assert_eq!(
+            reset,
+            vec![(fake.starts[7]..fake.starts[7] + 1, "2".to_owned())]
+        );
+        let fresh = Fake::new(&["plain", "5. first"]);
+        assert!(
+            renumber(&fresh, 1, 1).is_empty(),
+            "a new list starts at its own number"
+        );
     }
 }

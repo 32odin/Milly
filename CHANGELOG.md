@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Ordered-list renumbering traversal:** the list boundary walk and per-level
+  renumbering pass moved into `milly-editor::outline` (`NumberingSource` +
+  `renumber`); native `widget/outline/numbering.rs` is the document adapter.
 - **Editor reveal/fold placement rules:** open-run selection/source checks,
   beside-edge fold placement, cached folded-height lookup, far-run skipping and
   open block-reveal gating moved into `milly-editor-ui::layout`; native layout

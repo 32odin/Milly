@@ -1,31 +1,29 @@
 use super::*;
-use milly_editor::outline::Numbering;
 
-fn listed(doc: &Document, i: usize) -> bool {
-    let p = doc.paragraph(i);
-    matches!(p.block, Block::Item(_) | Block::Code { .. }) || p.frame.list.is_some() || doc.slice(p.range()).trim().is_empty()
+impl milly_editor::outline::NumberingSource for Document {
+    fn line_count(&self) -> usize {
+        self.line_count()
+    }
+
+    fn block(&self, line: usize) -> &Block {
+        Document::block(self, line)
+    }
+
+    fn list_level(&self, line: usize) -> Option<usize> {
+        self.paragraph(line).frame.list.map(|nest| nest.level)
+    }
+
+    fn text(&self, line: usize) -> &str {
+        let p = self.paragraph(line);
+        self.slice(p.range())
+    }
+
+    fn start(&self, line: usize) -> usize {
+        self.paragraph(line).start
+    }
 }
 
 pub(in super::super) fn renumbered(doc: &Document, edited: Range<usize>) -> Vec<(Range<usize>, String)> {
-    let (mut i, last) = (doc.at_offset(edited.start), doc.at_offset(edited.end));
-    while i > 0 && listed(doc, i - 1) {
-        i -= 1;
-    }
-    let mut numbering = Numbering::default();
-    let mut out = Vec::new();
-    while i < doc.line_count() && (i <= last || listed(doc, i)) {
-        let p = doc.paragraph(i);
-        match &p.block {
-            Block::Item(item) => {
-                if let Some(edit) = numbering.item(item.level(), item.ordered, doc.slice(p.range()), p.start) {
-                    out.push(edit);
-                }
-            }
-            _ if let Some(nest) = p.frame.list => numbering.nest(nest.level),
-            _ if listed(doc, i) => {}
-            _ => numbering.clear(),
-        }
-        i += 1;
-    }
-    out
+    let (first, last) = (doc.at_offset(edited.start), doc.at_offset(edited.end));
+    milly_editor::outline::renumber(doc, first, last)
 }

@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Ordered-list renumbering extraction (24.12.2026):**
+  `milly_editor::outline` owns `NumberingSource` and `renumber` (walking back
+  to the list boundary, per-level counters, reset after non-list boundaries);
+  native `widget/outline/numbering.rs` supplies line blocks/list levels/text.
+  Tests: `milly-editor` outline 8, native editor lists 8 and numbering 9;
+  clippy `milly-editor` clean.
 - **Editor reveal/fold placement extraction (24.12.2026):**
   `milly_editor_ui::layout` owns reveal-run openness (selection/span/source),
   beside-start/beside-end fold choices, cached folded height lookup, far-run
