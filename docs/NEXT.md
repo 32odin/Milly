@@ -42,6 +42,11 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Media image fit extraction (24.12.2026):
+  `milly_editor_ui::media::layout::image_rect` now owns cover-fit placement
+  and scale math for cropped images; native media painting delegates.
+  Tests: `milly-editor-ui` 24, native `ui::editor::embed` 37; clippy
+  `milly-editor-ui` clean.
 - Prose paste helper extraction (24.12.2026):
   `milly_editor::markdown` now owns `is_bare_url`, `separate_pasted_frontmatter`
   and `overlaps`; native paste keeps only the frontmatter-bounds wrapper and

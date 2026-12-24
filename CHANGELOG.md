@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Media image fit:** cover-fit placement and scale math for cropped images
+  moved into `milly-editor-ui::media::layout::image_rect`; native media
+  painting keeps only the brush adapter.
 - **Prose paste helpers:** bare-URL detection, pasted frontmatter
   blank-line separation and line-local span overlap checks moved into
   `milly-editor::markdown::paste`; native paste wraps frontmatter bounds

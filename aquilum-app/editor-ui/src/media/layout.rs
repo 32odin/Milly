@@ -75,6 +75,18 @@ pub fn frame(input: Input, available: f64, caption: Option<f64>, metrics: Metric
     }
 }
 
+/// Place a crop-scaled image inside `frame`; returns the image rectangle and
+/// scale factor.
+pub fn image_rect(image: (f64, f64), frame: Rect, crop: [f64; 4]) -> (Rect, f64) {
+    let (iw, ih) = image;
+    let [l, t, r, b] = crop;
+    let (w, h) = (iw * (r - l) / 100.0, ih * (b - t) / 100.0);
+    let k = (frame.width() / w).max(frame.height() / h);
+    let x = frame.x0 + (frame.width() - w * k) / 2.0 - iw * l / 100.0 * k;
+    let y = frame.y0 + (frame.height() - h * k) / 2.0 - ih * t / 100.0 * k;
+    (Rect::new(x, y, x + iw * k, y + ih * k), k)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -182,5 +194,25 @@ mod tests {
         );
         assert_eq!(uncropped.frame.width(), 500.0);
         assert_eq!(uncropped.frame.height(), 250.0);
+    }
+
+    #[test]
+    fn image_fit_covers_the_frame_and_honors_crop_bounds() {
+        let frame = Rect::new(0.0, 0.0, 100.0, 100.0);
+        let (placed, scale) = image_rect((200.0, 100.0), frame, FULL);
+        assert_eq!(placed, Rect::new(-50.0, 0.0, 150.0, 100.0));
+        assert_eq!(scale, 1.0);
+
+        let (cropped, scale) = image_rect((200.0, 100.0), frame, [25.0, 0.0, 75.0, 100.0]);
+        assert_eq!(cropped, Rect::new(-50.0, 0.0, 150.0, 100.0));
+        assert_eq!(scale, 1.0);
+
+        let (wide, scale) = image_rect(
+            (200.0, 100.0),
+            Rect::new(0.0, 0.0, 50.0, 100.0),
+            [0.0, 0.0, 50.0, 100.0],
+        );
+        assert_eq!(wide, Rect::new(-25.0, 0.0, 175.0, 100.0));
+        assert_eq!(scale, 1.0);
     }
 }

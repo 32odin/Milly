@@ -18,13 +18,8 @@ const ICON_STROKE: f64 = crate::ui::tokens::number::ICON_BUTTON_ICON_STROKE;
 const FOCUS: f64 = 1.0;
 const RING: f64 = 4.0;
 
-fn place(image: &masonry::peniko::ImageBrush, frame: Rect, [l, t, r, b]: [f64; 4]) -> (Rect, f64) {
-    let (iw, ih) = (f64::from(image.image.width), f64::from(image.image.height));
-    let (w, h) = (iw * (r - l) / 100.0, ih * (b - t) / 100.0);
-    let k = (frame.width() / w).max(frame.height() / h);
-    let x = frame.x0 + (frame.width() - w * k) / 2.0 - iw * l / 100.0 * k;
-    let y = frame.y0 + (frame.height() - h * k) / 2.0 - ih * t / 100.0 * k;
-    (Rect::new(x, y, x + iw * k, y + ih * k), k)
+fn place(image: &masonry::peniko::ImageBrush, frame: Rect, crop: [f64; 4]) -> (Rect, f64) {
+    milly_editor_ui::media::layout::image_rect((f64::from(image.image.width), f64::from(image.image.height)), frame, crop)
 }
 
 pub fn draw_image(painter: &mut Painter<'_, impl masonry::imaging::PaintSink + ?Sized>, image: &masonry::peniko::ImageBrush, frame: Rect, crop: [f64; 4]) {
