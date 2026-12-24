@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Milly 0.6.3 Beta prepared (24.12.2026):**
+- **Milly 0.6.3 Beta published (24.12.2026):**
   App, Android and companion CLI versions are `0.6.3` (Cargo.toml/Cargo.lock/
   package.json); `CHANGELOG.md` `[0.6.3] - 2026-12-24` and
   `docs/RELEASE-NOTES-0.6.3.md` describe this maintenance/polish release
@@ -17,9 +17,22 @@
   clippy `--no-deps -D warnings` for the new crates, visual regression 86/86,
   full `aquilum-health`, `cargo deny check` (advisories/bans/licenses/sources
   ok), `milly-cli i18n check` (2 languages, no missing/extra keys) and
-  `git diff --check`. Gate fix: visible guest-index announcement test waits for
-  the notifier callback. Tag `v0.6.3`, Release workflow and publication remain
-  pending; `v0.6.2` at `1b509297` is still the latest published release.
+  `git diff --check`. Tag `v0.6.3` is annotated at `44cad111`. GitHub hosted
+  macOS runners cancelled every macOS job before acquisition across
+  `macos-26-intel`, `macos-15` and `macos-15-intel` (upstream
+  `actions/runner-images#15291`), and no macOS test hardware is available, so
+  macOS packages were deferred to the next larger slice. New Release input
+  `skip_macos` (`cfe64152`, default `false`) skips both macOS jobs and omits
+  macOS files plus `darwin-*` entries from `latest.json`/`SHA256SUMS.txt`. Green
+  run `51615860508` (`ref=v0.6.3`, `skip_macos=true`) built Windows x64/arm64
+  NSIS + portable ZIP, Linux AppImage/deb/rpm/Flatpak/AUR and Android APK; the
+  manifest verified 10 packages, 10 signatures, 9 platform entries in
+  `latest.json` and `SHA256SUMS.txt`. **Milly 0.6.3 Beta** is published as the
+  latest release at https://github.com/32odin/Milly/releases/tag/v0.6.3 with 24
+  assets; live `latest.json`/`SHA256SUMS.txt` match the artifact byte-for-byte,
+  all 24 asset digests match, and the ignored live updater signature test
+  passed. macOS `0.6.2` remains the current Mac build until the next larger
+  slice; Windows debug manual smoke for 0.6.3 is still optional/pending.
 - **Post-extraction speech smoke and sync audit (24.12.2026):**
   Ran the ignored Accurate-tier streaming test from `aquilum-core` through
   `CoreSpawner`/`Session` wrapper with the existing isolated model root and

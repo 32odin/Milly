@@ -10,6 +10,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Milly 0.6.3 Beta published (24.12.2026).** Tag `v0.6.3` is annotated at
+  `44cad111`; green Release run `51615860508` (`main` `cfe64152`,
+  `ref=v0.6.3`, `skip_macos=true`) built Windows x64/arm64 NSIS + portable ZIP,
+  Linux AppImage/deb/rpm/Flatpak/AUR and Android APK, and the manifest verified
+  10 packages, 10 signatures, `latest.json` (9 platform entries, no darwin) and
+  `SHA256SUMS.txt`. Published as latest release with 24 assets:
+  https://github.com/32odin/Milly/releases/tag/v0.6.3. Live feed/checksums match
+  the artifact byte-for-byte, all 24 asset digests match, and the ignored live
+  updater signature test passed. macOS packages were deferred to the next larger
+  slice because all hosted macOS pools cancelled before runner acquisition
+  (`actions/runner-images#15291`) and no macOS test hardware is available;
+  macOS `0.6.2` remains the current Mac build. `skip_macos` stays `false` by
+  default for future full releases.
 - [x] **Live self-update smoke 0.6.1 → 0.6.2.** Installed the published
   0.6.1 x64 NSIS build silently into `%LOCALAPPDATA%\Milly` and launched it
   with an isolated APPDATA. The updater fetched the live Milly feed, verified
@@ -51,39 +64,49 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   remote/cloud wiring). Pure decision/view/scan/status/role/halt/watcher
   primitives already live in `milly-sync`; no clean extraction remains, so the
   architecture extraction phase is closed.
-- [ ] **Next product milestone:** choose the next feature/version scope outside
-  `BACKLOG §9–11` (or prepare a release if only refactors are pending). Do not
-  take features from `BACKLOG §9–11`.
+- [ ] **Next product milestone:** choose the next larger feature/version scope
+  outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
+  healthy hosted runner pool is available. Do not take features from
+  `BACKLOG §9–11`.
 - **Local build note:** use a separate `CARGO_TARGET_DIR` for every temporary
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
 
-State at handoff: `main` has **Milly 0.6.3 Beta prepared** (maintenance/polish
-release; versions `0.6.3`, changelog and release notes, all release-candidate
-gates green; tag `v0.6.3`, workflow and publication pending). The published
-latest tag remains `v0.6.2` at `1b509297`; `main` includes the
+State at handoff: **Milly 0.6.3 Beta is published** as the latest release at
+tag `v0.6.3` (annotated at `44cad111`) from green Release run `51615860508`
+(`main` `cfe64152`, `skip_macos=true`): Windows x64/arm64 NSIS + portable ZIP,
+Linux AppImage/deb/rpm/Flatpak/AUR and Android APK, with 10 packages, 10
+signatures, `latest.json` (9 platform entries, no darwin) and `SHA256SUMS.txt`.
+macOS packages were deferred to the next larger slice because hosted macOS
+pools cancelled before runner acquisition (`actions/runner-images#15291`) and
+no macOS test hardware is available; macOS `0.6.2` remains the current Mac
+build. The Release workflow on `main` now supports `skip_macos` (default
+`false`) and targets `macos-15-intel` when macOS is enabled. `main` includes the
 editor/editor-ui/content extraction series through `2ed85207`, the speech
-crate extraction (ADR-0068) and the 0.6.3 polish/gate fix. Release workflow
-targets `macos-26-intel` (`bb06f55c`), publication docs (`d96094e8`) and
-Windows smoke docs (`db4ccfd1`). Offline Accurate speech smoke passed through
-the core adapter (11 drafts, final transcription with punctuation);
-architecture extraction is closed after the sync tail audit.
+crate extraction (ADR-0068) and the 0.6.3 polish/gate fixes. Offline Accurate
+speech smoke passed through the core adapter (11 drafts, final transcription
+with punctuation); architecture extraction is closed after the sync tail audit.
 
 ## Now
 
-- Milly 0.6.3 Beta release prep (24.12.2026):
-  versions bumped to `0.6.3` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+- Milly 0.6.3 Beta published (24.12.2026):
+  versions `0.6.3` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
   `aquilum-app/package.json` and `aquilum-app/Cargo.lock`; `CHANGELOG.md`
-  `[0.6.3] - 2026-12-24` and `docs/RELEASE-NOTES-0.6.3.md` prepared as a
-  maintenance/polish release. Full release-candidate gates are green:
+  `[0.6.3] - 2026-12-24` and `docs/RELEASE-NOTES-0.6.3.md` describe the
+  maintenance/polish release. Release-candidate gates are green:
   `cargo test --workspace --locked` (3011 passed, 0 failed, 61 ignored),
   clippy `--no-deps -D warnings` for the new crates, visual regression 86/86,
   full `aquilum-health`, local `cargo deny check`, `milly-cli i18n check` (2
-  languages, no missing/extra keys), `git diff --check`. Small warning cleanup:
-  removed unused `MediaView::aspect`; `milly-speech` declares explicit local
-  lints. Gate fix: visible guest-index announcement test now polls the notifier
-  callback. Tag `v0.6.3`, Release workflow and publication remain pending
-  (`docs/RELEASE.md`); `v0.6.2` remains the latest published release.
+  languages, no missing/extra keys), `git diff --check`. Tag `v0.6.3` is
+  annotated at `44cad111`; Release run `51615860508` on `main` `cfe64152` with
+  `skip_macos=true` built Windows/Linux/Android and `manifest` passed (10
+  packages, 10 signatures, 9 platform entries in `latest.json`, no darwin
+  entries). Published latest release:
+  https://github.com/32odin/Milly/releases/tag/v0.6.3 with 24 assets. Live
+  `latest.json`/`SHA256SUMS.txt` match byte-for-byte, all 24 asset digests match,
+  and `updater::tests::verifies_real_release_signature` passed against the live
+  feed. macOS packages are deferred to the next larger slice; macOS `0.6.2`
+  stays current. Optional follow-up: Windows debug manual smoke for `0.6.3`.
 - Post-extraction speech smoke and sync audit (24.12.2026):
   ignored Accurate-tier streaming test passed through `aquilum-core::speech`
   with existing model root (`russian-16k.wav`, 11 drafts, final punctuation);

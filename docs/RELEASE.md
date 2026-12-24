@@ -493,10 +493,38 @@ formats without changing the app binary:
       passed. Gate fix: the visible guest-index announcement test now polls the
       notifier callback with a bounded timeout instead of racing scan
       completion.
-- [ ] Push tag `v0.6.3` (annotated) and run the **Release** workflow; verify
-      all packages, signatures and `latest.json`.
-- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.3.md` and verify
-      the live updater feed and published artifacts.
+- [x] Push tag `v0.6.3` (annotated, points at `44cad111`).
+- [x] Run the **Release** workflow and verify all packages, signatures and
+      `latest.json`. Runs `51595230528`, `51602898639`, `51609461213` and
+      `51612175035` failed only because GitHub cancelled both macOS jobs
+      (`macos-26-intel`, `macos-15` arm64 and `macos-15-intel`) before runner
+      acquisition (upstream `actions/runner-images#15291`); Windows x64/arm64,
+      Linux and Android succeeded. With no macOS test hardware and the hosted
+      runner outage ongoing, macOS packages were deferred to the next larger
+      slice: `cfe64152` added the boolean `skip_macos` Release input (skips both
+      macOS jobs and omits macOS files plus `darwin-*` entries from
+      `SHA256SUMS.txt`/`latest.json`; default `false` keeps full releases).
+      Fresh run `51615860508` on `main` with `ref=v0.6.3` and
+      `skip_macos=true` is green across preflight, Windows x64/arm64 NSIS +
+      portable ZIP, Linux AppImage/deb/rpm/Flatpak/AUR, Android APK and
+      `manifest`; both macOS jobs were skipped. The manifest verified all 10
+      packages, 10 updater signatures, `latest.json` (9 platform entries, no
+      darwin entries) and `SHA256SUMS.txt`. macOS `0.6.2` remains the current
+      Mac build; update macOS in the next larger slice.
+- [x] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.3.md` and verify
+      the live updater feed and published artifacts. **Milly 0.6.3 Beta** is
+      published at https://github.com/32odin/Milly/releases/tag/v0.6.3 (latest,
+      not prerelease) with 24 assets (10 packages, 10 `.sig` files,
+      `latest.json`, `SHA256SUMS.txt`, `PKGBUILD`, `SRCINFO`); tag `v0.6.3`
+      remains annotated at `44cad111`, and the workflow ran from `main`
+      `cfe64152`. Local `SHA256SUMS.txt` verified 24/24 files; published asset
+      digests matched the local artifact 24/24; live `/releases/latest`
+      redirects to `v0.6.3`; live `/releases/latest/download/latest.json`
+      reports `0.6.3` with 9 platform entries (Windows, Linux, Android; no
+      darwin entries) and matches the artifact byte-for-byte; live
+      `SHA256SUMS.txt` matches the artifact; the ignored
+      `updater::tests::verifies_real_release_signature` test passed against the
+      live feed and downloaded x64 installer.
 - [ ] Windows debug manual smoke on the release commit (interface, editor,
       sync, export and existing vault compatibility).
 
