@@ -8,6 +8,36 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 > still has the old history must run `git fetch origin` and then
 > `git reset --hard origin/main` before continuing.
 
+## Next tasks (handoff)
+
+- [ ] **Live self-update smoke 0.6.1 → 0.6.2.** The 0.6.2 release, live
+  `latest.json`, `SHA256SUMS.txt` and signature verification are done, but a
+  real installed 0.6.1 build has not yet auto-updated through the signed feed
+  to 0.6.2. Install/use the published 0.6.1 build on Windows, let the
+  updater fetch `https://github.com/32odin/Milly/releases/latest/download/latest.json`,
+  confirm it verifies the signature and installs 0.6.2, then verify the app
+  relaunches and reports 0.6.2.
+- [ ] **Optional speech/transcription manual smoke** (0.6.0 follow-up): download
+  the Accurate dictation model (~291.8 MB), test microphone input and
+  transcription into a note; offline audio ingest only verified the
+  missing-model hint. Not blocking 0.6.2.
+- [ ] **Next architecture slice:** expand `milly-editor-ui` with pure
+  layout/presentation primitives and keep thin `native` adapters; remaining
+  `milly-editor` widgets/layout and `core/src/sync` orchestration are mostly
+  host-bound (`Core`, SQLite, filesystem, Masonry/theme). Speech extraction
+  needs an ADR for model/plugin contracts first. Do not take features from
+  `BACKLOG §9–11`.
+- [ ] **Local build note:** use a separate `CARGO_TARGET_DIR` for every
+  temporary worktree; sharing one target directory across worktrees can leave
+  stale rlibs and confusing compile/test failures.
+
+State at handoff: `v0.6.2` tag is `1b509297` (published, latest);
+`main` is pushed with the architecture extraction series (`560b715c`,
+`7c287adb`, `44793f37`, `4b16058f`, `5ce585f6`, `01ce5e79`), release workflow
+on `macos-26-intel` (`bb06f55c`), publication docs (`d96094e8`) and Windows
+smoke docs (`db4ccfd1`). Full workspace tests, full `aquilum-health`, new-file
+rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
+
 ## Now
 
 - Main verification after architecture slices (24.12.2026):
