@@ -7,6 +7,7 @@
 pub mod caret;
 pub mod layout;
 pub mod media;
+pub mod panel;
 pub mod spacing;
 
 use std::borrow::Cow;

@@ -15,6 +15,7 @@ pub const ICON: f64 = size::BUTTON_ICON_SIZE;
 pub const ICON_GAP: f64 = size::GAP_MD;
 pub const BUTTON: f64 = size::SIZE_32;
 const STROKE: f64 = crate::ui::tokens::number::ICON_BUTTON_ICON_STROKE;
+const METRICS: milly_editor_ui::panel::Metrics = milly_editor_ui::panel::Metrics { pad: PAD, header_pad: HEADER_PAD, button: BUTTON };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
@@ -96,24 +97,23 @@ impl Tone {
 }
 
 pub fn header_pad(line: f32) -> f64 {
-    (f64::from(line).max(BUTTON) - f64::from(line)) / 2.0 + HEADER_PAD
+    milly_editor_ui::panel::header_pad(line, METRICS)
 }
 
 pub fn header(line: f32) -> f64 {
-    f64::from(line) + header_pad(line) * 2.0
+    milly_editor_ui::panel::header(line, METRICS)
 }
 
 pub fn digits(lines: usize) -> usize {
-    (lines.max(1).ilog10() as usize + 1).max(2)
+    milly_editor_ui::panel::digits(lines)
 }
 
 pub fn gutter(digits: usize, ch: f32) -> f64 {
-    if digits == 0 { 0.0 } else { digits as f64 * f64::from(ch) + PAD }
+    milly_editor_ui::panel::gutter(digits, ch, METRICS)
 }
 
 pub fn button(rect: Rect, header: f64) -> Rect {
-    let top = rect.y0 + (header - BUTTON) / 2.0;
-    Rect::new(rect.x1 - HEADER_PAD - BUTTON, top, rect.x1 - HEADER_PAD, top + BUTTON)
+    milly_editor_ui::panel::button(rect, header, METRICS)
 }
 
 pub struct Header {

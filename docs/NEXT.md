@@ -42,6 +42,11 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Panel geometry extraction (24.12.2026):
+  `milly_editor_ui::panel` now owns header padding/height, digit gutter width
+  and header button placement; native `embed::panel` keeps token metrics,
+  colors and painting. Tests: `milly-editor-ui` panel 3, native
+  `ui::editor::embed` 37; clippy `milly-editor-ui` clean.
 - Find active-block filtering extraction (24.12.2026):
   `milly_editor::search::select_only` now filters block matches to the
   requested global active index; native `Search::ranges` delegates.

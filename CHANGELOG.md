@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Panel header and gutter geometry:** panel header padding/height, digit
+  gutter width and header button placement moved into `milly-editor-ui::panel`;
+  native `embed::panel` keeps only token metrics, colors and painting.
 - **Find active-block filtering:** `milly-editor::search::select_only` now
   filters a block's matches down to the requested global active index; native
   `Search::ranges` delegates.
