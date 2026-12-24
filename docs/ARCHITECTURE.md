@@ -270,9 +270,11 @@ The target is a thin core with small focused crates; the existing `native` and
    clippy passed through `2ed85207`. Speech extraction landed in
    `milly-speech` (ADR-0068): the engine/catalog/store/file pipeline moved out
    of `core/src/speech`, which now keeps only downloader/thread adapters and
-   ignored model smoke tests. Next optional architecture tail: sync
-   decision/conflict helpers if useful; sync orchestration/scan-walker stays
-   host-bound in `core/src/sync`.
+   ignored model smoke tests. The sync tail audit (24.12.2026) found the
+   remaining `core/src/sync` files host-bound (`Core`, files gate/history,
+   SQLite records, fs scan/apply, remote/cloud wiring); pure sync primitives
+   already live in `milly-sync`. Architecture extraction phase is closed; next
+   is product milestone/release scope.
 
 ## Related documents
 
