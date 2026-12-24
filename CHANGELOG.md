@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Blank-line collapse rule:** empty-line collapse conditions and
+  caret/selection span checks moved into `milly-editor-ui::layout`
+  (`BlankLine`, `collapses_blank`); native document passes its line state.
 - **Media image fit:** cover-fit placement and scale math for cropped images
   moved into `milly-editor-ui::media::layout::image_rect`; native media
   painting keeps only the brush adapter.

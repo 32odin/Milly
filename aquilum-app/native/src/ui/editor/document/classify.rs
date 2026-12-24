@@ -31,19 +31,18 @@ impl Document {
     }
 
     pub(super) fn collapses_blank(&self, line: usize, selection: Option<&std::ops::Range<usize>>) -> bool {
-        if !(self.markdown.is_some()
-            && !self.plain
-            && !self.double_break
-            && matches!(self.blocks.get(line).1, Block::Text)
-            && self.text[self.lines.range(line)].trim().is_empty())
-        {
-            return false;
-        }
-        let span = self.span(line);
-        let holds = |at: usize| span.start <= at && at <= span.end;
-        let at_selection = selection.is_some_and(|selection| holds(selection.start) || holds(selection.end));
-        let at_caret = self.pins.iter().any(|&pin| holds(pin));
-        !(at_selection || at_caret)
+        milly_editor_ui::layout::collapses_blank(
+            milly_editor_ui::layout::BlankLine {
+                markdown: self.markdown.is_some(),
+                plain: self.plain,
+                double_break: self.double_break,
+                text_block: matches!(self.blocks.get(line).1, Block::Text),
+                blank: self.text[self.lines.range(line)].trim().is_empty(),
+            },
+            &self.span(line),
+            selection,
+            &self.pins,
+        )
     }
 
     pub(in crate::ui::editor) fn ensure_fonts(&mut self, fcx: &mut masonry::parley::FontContext, lcx: &mut masonry::parley::LayoutContext<masonry::core::BrushIndex>, styles: &masonry::core::StyleSet) {

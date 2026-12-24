@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Blank-line collapse extraction (24.12.2026):**
+  `milly_editor_ui::layout::{BlankLine, collapses_blank}` owns the empty-line
+  collapse conditions and caret/selection span checks; native document
+  delegates. Tests: `milly-editor-ui` 25, native `ui::editor::document` 53;
+  clippy `milly-editor-ui` clean.
 - **Media image fit extraction (24.12.2026):**
   `milly_editor_ui::media::layout::image_rect` owns cover-fit placement and
   scale math for cropped images; native media painting delegates.

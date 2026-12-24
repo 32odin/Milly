@@ -52,6 +52,33 @@ pub fn can_build(reveal: Reveal, open: bool) -> bool {
     !(open && reveal == Reveal::Block)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BlankLine {
+    pub markdown: bool,
+    pub plain: bool,
+    pub double_break: bool,
+    pub text_block: bool,
+    pub blank: bool,
+}
+
+/// Empty Markdown source lines collapse to zero height unless the caret or a
+/// selection endpoint touches the line span.
+pub fn collapses_blank(
+    line: BlankLine,
+    span: &Range<usize>,
+    selection: Option<&Range<usize>>,
+    pins: &[usize],
+) -> bool {
+    if !(line.markdown && !line.plain && !line.double_break && line.text_block && line.blank) {
+        return false;
+    }
+    let holds = |at: usize| span.start <= at && at <= span.end;
+    let at_selection =
+        selection.is_some_and(|selection| holds(selection.start) || holds(selection.end));
+    let at_caret = pins.iter().any(|&pin| holds(pin));
+    !(at_selection || at_caret)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -87,6 +114,72 @@ mod tests {
         assert_eq!(known_height(Fold::Above, 120.0, 20.0), Some(100.0));
         assert_eq!(known_height(Fold::Member, 120.0, 20.0), None);
         assert_eq!(known_height(Fold::None, 120.0, 20.0), None);
+    }
+
+    #[test]
+    fn blank_lines_collapse_only_in_markdown_and_away_from_the_caret() {
+        let line = |markdown, plain, double_break, text_block, blank| BlankLine {
+            markdown,
+            plain,
+            double_break,
+            text_block,
+            blank,
+        };
+        let span = 10..11;
+        assert!(collapses_blank(
+            line(true, false, false, true, true),
+            &span,
+            None,
+            &[]
+        ));
+        assert!(!collapses_blank(
+            line(false, false, false, true, true),
+            &span,
+            None,
+            &[]
+        ));
+        assert!(!collapses_blank(
+            line(true, true, false, true, true),
+            &span,
+            None,
+            &[]
+        ));
+        assert!(!collapses_blank(
+            line(true, false, true, true, true),
+            &span,
+            None,
+            &[]
+        ));
+        assert!(!collapses_blank(
+            line(true, false, false, false, true),
+            &span,
+            None,
+            &[]
+        ));
+        assert!(!collapses_blank(
+            line(true, false, false, true, false),
+            &span,
+            None,
+            &[]
+        ));
+        assert!(!collapses_blank(
+            line(true, false, false, true, true),
+            &span,
+            Some(&(10..10)),
+            &[]
+        ));
+        assert!(!collapses_blank(
+            line(true, false, false, true, true),
+            &span,
+            None,
+            &[11]
+        ));
+        assert!(collapses_blank(
+            line(true, false, false, true, true),
+            &span,
+            Some(&(20..20)),
+            &[21]
+        ));
     }
 
     #[test]
