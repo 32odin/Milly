@@ -3,6 +3,7 @@
 
 pub mod align;
 mod blocks;
+pub mod classify;
 mod checkpoints;
 pub mod estimate;
 mod heights;

@@ -42,6 +42,12 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Editor classification extraction (24.12.2026):
+  `milly_editor::document::classify` now owns the document classification loop
+  (state stepping, frontmatter meta/rule lines, cache updates and early-stop
+  dirty range); native `document/classify.rs` is the loaded-window `Source`
+  adapter. Tests: `milly-editor` classify 3, native document 54; clippy
+  `milly-editor` clean.
 - Corporate proxy support (24.12.2026): `milly-sync::proxy` resolves
   `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` (case-insensitive variants, credentials
   in URL) and honours `NO_PROXY` domains/subdomains/ports/wildcard; loopback is

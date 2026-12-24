@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
+use milly_editor::document::classify::{self as engine, Source};
 pub(super) use milly_editor::document::Blocks;
-use super::super::markdown::{self, Block, Fonts, Frame};
+use super::super::markdown::{self, Block, Fonts};
 use super::{Document, text};
 
 impl Document {
@@ -100,13 +101,6 @@ impl Document {
         self.classify_from(0, self.lines.count());
     }
 
-    fn following(&self, j: usize) -> Option<Cow<'_, str>> {
-        if j + 1 < self.lines.count() {
-            return Some(Cow::Borrowed(&self.text[self.lines.range(j + 1)]));
-        }
-        (self.end() < self.len()).then(|| Cow::Owned(self.full.line(self.line_of(self.end() + 1)).chunks().collect()))
-    }
-
     pub(super) fn classify_from(&mut self, from: usize, until: usize) {
         if self.markdown.is_none() {
             return;
@@ -115,27 +109,49 @@ impl Document {
         let front = if self.base == 0 { crate::frontmatter::end(&self.text).unwrap_or(0) } else { 0 };
         let (from, until) = if front == self.front { (from, until) } else { (0, count) };
         self.front = front;
-        let mut state = from.checked_sub(1).and_then(|i| self.blocks.state(i)).unwrap_or(self.entry);
-        for j in from..count {
-            let line = &self.text[self.lines.range(j)];
-            let next = self.following(j);
-            let block = if self.lines.start(j) >= front {
-                state.step(line, next.as_deref())
-            } else if crate::frontmatter::fence(line) {
-                (Frame::default(), Block::Rule)
-            } else {
-                (Frame::default(), Block::Meta)
-            };
-            drop(next);
-            let (changed, same) = self.blocks.set(j, state, block);
-            if changed {
-                self.laid.remove(j);
-            }
-            if j + 1 >= until && same {
-                self.mark(from..j + 1);
-                return;
-            }
+        let (end, len, entry) = (self.end(), self.len(), self.entry);
+        let view = ClassifyView { text: &self.text, lines: &self.lines, full: &self.full, end, len };
+        let laid = &mut self.laid;
+        let mark = engine::classify_from(&mut self.blocks, &view, entry, front, from, until, |j| {
+            laid.remove(j);
+        });
+        self.mark(mark);
+    }
+}
+
+struct ClassifyView<'a> {
+    text: &'a str,
+    lines: &'a super::lines::Lines,
+    full: &'a crop::Rope,
+    end: usize,
+    len: usize,
+}
+
+impl Source for ClassifyView<'_> {
+    fn line_count(&self) -> usize {
+        self.lines.count()
+    }
+
+    fn line(&self, line: usize) -> &str {
+        &self.text[self.lines.range(line)]
+    }
+
+    fn line_start(&self, line: usize) -> usize {
+        self.lines.start(line)
+    }
+
+    fn following(&self, j: usize) -> Option<Cow<'_, str>> {
+        if j + 1 < self.lines.count() {
+            return Some(Cow::Borrowed(&self.text[self.lines.range(j + 1)]));
         }
-        self.mark(from..count);
+        (self.end < self.len).then(|| {
+            let at = self.end + 1;
+            let line = self.full.line_of_byte(crate::rope::floor(self.full, at));
+            Cow::Owned(self.full.line(line).chunks().collect())
+        })
+    }
+
+    fn front_fence(&self, line: &str) -> bool {
+        crate::frontmatter::fence(line)
     }
 }

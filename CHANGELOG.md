@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Editor classification pass extraction:** the document line-classification
+  loop (state stepping, frontmatter meta/rule lines, cache updates and
+  early-stop dirty-range tracking) moved into
+  `milly-editor::document::classify`; native keeps the loaded-window line source
+  and invalidation callback.
 - **Corporate HTTP proxy support:** Milly's HTTP agents now read
   `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` (and lowercase variants) from the
   environment, including credentials in the proxy URL. `NO_PROXY` bypasses

@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Editor classification extraction (24.12.2026):**
+  `milly_editor::document::classify` owns the line-classification pass over a
+  loaded window, frontmatter meta/rule handling, block cache updates, invalidated
+  line callbacks and early-stop dirty range; native implements the `Source`
+  adapter. Tests: `milly-editor` classify 3, native document 54; clippy
+  `milly-editor` clean.
 - **Corporate proxy support (24.12.2026):** `milly_sync::proxy` parses
   `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` (lowercase too) and `NO_PROXY`
   (hosts, suffix domains, ports, `*`), bypasses loopback and applies proxy only
