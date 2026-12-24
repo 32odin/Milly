@@ -58,20 +58,32 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
 
-State at handoff: `v0.6.2` tag is `1b509297` (published, latest); `main`
-includes the editor/editor-ui/content extraction series through `2ed85207`
-and the speech crate extraction (ADR-0068), release workflow on
-`macos-26-intel` (`bb06f55c`), publication docs (`d96094e8`) and Windows smoke
-docs (`db4ccfd1`). Full workspace tests passed on `ba87b1db`
-(`aquilum-native` 1274 passed/49 ignored, `aquilum-core` 970 passed/12
-ignored, `milly-speech` 25 passed); full `aquilum-health`, `cargo deny check`
-and `milly-speech` clippy passed on the speech extraction. The offline
-Accurate speech smoke also passed through the core adapter after extraction
-(11 drafts, final transcription with punctuation); architecture extraction is
-closed after the sync tail audit.
+State at handoff: `main` has **Milly 0.6.3 Beta prepared** (maintenance/polish
+release; versions `0.6.3`, changelog and release notes, all release-candidate
+gates green; tag `v0.6.3`, workflow and publication pending). The published
+latest tag remains `v0.6.2` at `1b509297`; `main` includes the
+editor/editor-ui/content extraction series through `2ed85207`, the speech
+crate extraction (ADR-0068) and the 0.6.3 polish/gate fix. Release workflow
+targets `macos-26-intel` (`bb06f55c`), publication docs (`d96094e8`) and
+Windows smoke docs (`db4ccfd1`). Offline Accurate speech smoke passed through
+the core adapter (11 drafts, final transcription with punctuation);
+architecture extraction is closed after the sync tail audit.
 
 ## Now
 
+- Milly 0.6.3 Beta release prep (24.12.2026):
+  versions bumped to `0.6.3` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+  `aquilum-app/package.json` and `aquilum-app/Cargo.lock`; `CHANGELOG.md`
+  `[0.6.3] - 2026-12-24` and `docs/RELEASE-NOTES-0.6.3.md` prepared as a
+  maintenance/polish release. Full release-candidate gates are green:
+  `cargo test --workspace --locked` (3011 passed, 0 failed, 61 ignored),
+  clippy `--no-deps -D warnings` for the new crates, visual regression 86/86,
+  full `aquilum-health`, local `cargo deny check`, `milly-cli i18n check` (2
+  languages, no missing/extra keys), `git diff --check`. Small warning cleanup:
+  removed unused `MediaView::aspect`; `milly-speech` declares explicit local
+  lints. Gate fix: visible guest-index announcement test now polls the notifier
+  callback. Tag `v0.6.3`, Release workflow and publication remain pending
+  (`docs/RELEASE.md`); `v0.6.2` remains the latest published release.
 - Post-extraction speech smoke and sync audit (24.12.2026):
   ignored Accurate-tier streaming test passed through `aquilum-core::speech`
   with existing model root (`russian-16k.wav`, 11 drafts, final punctuation);

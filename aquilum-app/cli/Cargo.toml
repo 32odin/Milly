@@ -1,6 +1,6 @@
 [package]
 name = "milly-cli"
-version = "0.6.2"
+version = "0.6.3"
 description = "Companion CLI for Milly: search, append, export, open notes and inspect plugins without the UI"
 authors = ["Dmitriy Chaplinskiy"]
 license = "AGPL-3.0-only"

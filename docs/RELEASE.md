@@ -473,6 +473,33 @@ formats without changing the app binary:
       cleanly via WM_CLOSE with exit code 0 and no crash log. Screenshots were
       captured in the smoke workspace.
 
+## Next release: 0.6.3 Beta (prepared)
+
+- [x] Bump versions to `0.6.3` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+      `aquilum-app/package.json` and `aquilum-app/Cargo.lock` with
+      `scripts/set-version.ps1`.
+- [x] Add `CHANGELOG.md` `[0.6.3] - 2026-12-24` and curated GitHub notes in
+      `docs/RELEASE-NOTES-0.6.3.md`.
+- [x] Run release-candidate gates on the prepared code (24.12.2026):
+      `cargo test --workspace --locked` passed (3011 passed, 0 failed, 61
+      ignored; `aquilum-native` 1274 passed / 49 ignored, `aquilum-core` 970
+      passed / 12 ignored, `milly-speech` 25 passed); clippy
+      `--no-deps -D warnings` for `milly-content`/`milly-editor`/
+      `milly-editor-ui`/`milly-speech`/`milly-sync` passed; visual regression
+      passed 86/86; full `aquilum-health` passed; local `cargo deny check`
+      reported `advisories ok, bans ok, licenses ok, sources ok` (existing
+      unused-license and yanked-transitive warnings); `milly-cli i18n check`
+      reported 2 languages with no missing or extra keys; `git diff --check`
+      passed. Gate fix: the visible guest-index announcement test now polls the
+      notifier callback with a bounded timeout instead of racing scan
+      completion.
+- [ ] Push tag `v0.6.3` (annotated) and run the **Release** workflow; verify
+      all packages, signatures and `latest.json`.
+- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.3.md` and verify
+      the live updater feed and published artifacts.
+- [ ] Windows debug manual smoke on the release commit (interface, editor,
+      sync, export and existing vault compatibility).
+
 ## Testing updates with a custom build version
 
 To exercise the signed auto-update path on installed builds, produce test

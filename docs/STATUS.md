@@ -6,6 +6,20 @@
 
 ## Where we are
 
+- **Milly 0.6.3 Beta prepared (24.12.2026):**
+  App, Android and companion CLI versions are `0.6.3` (Cargo.toml/Cargo.lock/
+  package.json); `CHANGELOG.md` `[0.6.3] - 2026-12-24` and
+  `docs/RELEASE-NOTES-0.6.3.md` describe this maintenance/polish release
+  (reliability fixes, corporate proxy/TLS, internal architecture extraction,
+  warning/test stability cleanup). Release-candidate gates passed:
+  `cargo test --workspace --locked` (3011 passed, 0 failed, 61 ignored;
+  `aquilum-native` 1274/49, `aquilum-core` 970/12, `milly-speech` 25),
+  clippy `--no-deps -D warnings` for the new crates, visual regression 86/86,
+  full `aquilum-health`, `cargo deny check` (advisories/bans/licenses/sources
+  ok), `milly-cli i18n check` (2 languages, no missing/extra keys) and
+  `git diff --check`. Gate fix: visible guest-index announcement test waits for
+  the notifier callback. Tag `v0.6.3`, Release workflow and publication remain
+  pending; `v0.6.2` at `1b509297` is still the latest published release.
 - **Post-extraction speech smoke and sync audit (24.12.2026):**
   Ran the ignored Accurate-tier streaming test from `aquilum-core` through
   `CoreSpawner`/`Session` wrapper with the existing isolated model root and

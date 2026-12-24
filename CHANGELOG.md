@@ -5,7 +5,12 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.6.3] - 2026-12-24
+
+Milly 0.6.3 Beta is a maintenance and polish release for the 0.6 line. It
+collects editor, export and sync reliability fixes, corporate proxy/TLS support
+and the completed internal architecture extraction (speech engine in
+`milly-speech`, editor/editor-ui/content helpers) without adding new workflows.
 
 ### Changed
 
