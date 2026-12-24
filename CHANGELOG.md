@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Parley caret geometry:** point hit-testing, word/sentence/all unit ranges
+  and grapheme-aware caret stepping moved into `milly-editor-ui::caret`;
+  native `ui/editor/caret.rs` is a thin re-export adapter.
 - **Reveal-block entry tracking:** selection-to-reveal-block spans and stale
   line bookkeeping for callouts, fences, setext headings and underlines moved
   into `milly-editor::document::reveal`; native layout keeps cached-layout

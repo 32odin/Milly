@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Parley caret geometry extraction (24.12.2026):**
+  `milly_editor_ui::caret` owns point hit-testing, word/all/empty unit ranges
+  and visual/word cursor stepping snapped to grapheme boundaries; native
+  `ui/editor/caret.rs` re-exports `hit`/`unit`/`step` plus pure `around`/
+  `erase_range` from `milly-editor`. Tests: `milly-editor-ui` 17, native
+  document 54.
 - **Reveal-block entry extraction (24.12.2026):**
   `milly_editor::document::reveal` owns `RevealLines`, `entered_range` (mapping
   a selection to callout/fence/setext block byte spans) and `stale_lines`

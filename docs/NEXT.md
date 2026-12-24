@@ -42,6 +42,12 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Parley caret geometry extraction (24.12.2026):
+  `milly_editor_ui::caret` now owns `hit`, `unit` (word/line/all) and
+  `step` (visual/word cursor movement with grapheme boundaries); native
+  `ui/editor/caret.rs` only re-exports the adapter. Tests: `milly-editor-ui`
+  17 passed (2 new caret tests); native document 54; clippy `milly-editor-ui`
+  clean.
 - Reveal-block entry extraction (24.12.2026):
   `milly_editor::document::reveal` owns `RevealLines`, `entered_range` and
   `stale_lines` for callouts, fences, setext headings/underlines; native
