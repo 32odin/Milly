@@ -174,9 +174,12 @@ The target is a thin core with small focused crates; the existing `native` and
    resolution and Dropbox/Yandex provider clients); the sync orchestration
    worker, cloud network wiring,
    filesystem scan walker and sync state/conflict engine remain in
-   `core/src/sync`. `core/src/speech` stays in `core` until
-   model/plugin contracts exist. Both remain deliberately unexposed to
-   untrusted plugins.
+   `core/src/sync`. ADR-0068 defines the speech boundary: `milly-speech` (leaf
+   crate) will own the engine/audio pipeline, catalog and install/unpack logic,
+   while `core/src/speech` keeps the TLS/proxy-aware downloader and thread
+   defaults and `native/src/dictation` keeps capture/UI. Speech models/engines
+   remain host-owned and deliberately unexposed to untrusted plugins; any
+   plugin model/provider contract needs a later ADR and API version bump.
 3. **Native pure-module extraction (editor series completed 24.12.2026).**
    Small, self-contained pieces of `native` move into focused crates as their
    own slices, leaving thin adapters in `native`. Done so far: note-graph primitives in

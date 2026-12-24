@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Speech crate/model contracts ADR (24.12.2026):**
+  `docs/adr/ADR-0068-speech-crate-and-model-contracts.md` accepts the
+  `milly-speech` leaf crate boundary (engine/audio pipeline, catalog and
+  install/unpack; host injects TLS/proxy downloader and thread policy) and
+  keeps plugins on the existing observation-only `SpeechApi` (`API_VERSION`
+  15); speech models and engines remain host-owned. Next slice: extract
+  catalog/store/file helpers.
 - **Handoff refresh (24.12.2026):**
   `docs/NEXT.md` and `docs/ARCHITECTURE.md` now reflect the completed
   editor/editor-ui/content extraction series through `2ed85207`: pure editor

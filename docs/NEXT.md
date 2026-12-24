@@ -31,9 +31,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   Masonry/theme). The next structural step is an ADR for `core/src/speech`
   model/plugin contracts before extraction. Do not take features from
   `BACKLOG §9–11`.
-- **Next architecture decision:** write the speech model/plugin-contract ADR
-  (`docs/adr/`), then extract pure speech engine pieces if the contract allows.
-  Optional sync tail (decision/conflict helpers) can follow separately.
+- [x] **Speech model/plugin-contract ADR (24.12.2026):**
+  `docs/adr/ADR-0068-speech-crate-and-model-contracts.md` defines the leaf
+  `milly-speech` crate boundary, host-owned model catalog with injected
+  downloader, and unchanged observation-only `SpeechApi` (`API_VERSION` stays
+  15).
+- [ ] **Next architecture slice:** extract `core/src/speech` into the leaf
+  `milly-speech` crate in slices (skeleton + catalog/store/file first, then
+  engine/session pipeline, adapter thinning and health/docs updates). Optional
+  sync tail (decision/conflict helpers) can follow separately.
 - **Local build note:** use a separate `CARGO_TARGET_DIR` for every temporary
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
@@ -48,6 +54,12 @@ passed/12 ignored); targeted tests, full `aquilum-health` and clippy for
 
 ## Now
 
+- Speech crate/model contracts ADR (24.12.2026):
+  added `ADR-0068-speech-crate-and-model-contracts.md`; `milly-speech` is
+  planned as a leaf crate for engine/pipeline/catalog/store with injected
+  downloader/thread policy, while `SpeechApi`/`SpeechEvent` stay
+  control/status/observation-only and models stay host-owned. Next slice:
+  extract catalog/store/file helpers first.
 - Handoff refresh (24.12.2026): `docs/NEXT.md` next tasks/state and
   `docs/ARCHITECTURE.md` extraction status updated after the editor,
   editor-ui and content extraction series; speech ADR is the next structural
