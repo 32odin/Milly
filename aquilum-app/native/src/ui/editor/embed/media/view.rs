@@ -6,7 +6,7 @@ use masonry::parley::Layout;
 use masonry::peniko::ImageBrush;
 
 use super::super::metrics::{IMAGE_PAD_X, IMAGE_PAD_Y};
-use super::{BAR_GAP, BAR_PAD, BUTTON, CAPTION_GAP, EmbedLine, FULL, INSET, MIN_CROP, MIN_HEIGHT, MIN_WIDTH, MediaHit, SEPARATOR, VIDEO_MIN_HEIGHT};
+use super::{CAPTION_GAP, EmbedLine, FULL, METRICS, MIN_CROP, MediaHit};
 use crate::ui::editor::resolve::{Fetch, Media};
 
 pub struct MediaView {
@@ -80,47 +80,19 @@ impl MediaView {
     }
 
     pub fn min_width(&self) -> f64 {
-        MIN_WIDTH.max(self.toolbar_width() + INSET * 2.0).max(((if self.video { VIDEO_MIN_HEIGHT } else { MIN_HEIGHT }) * self.aspect()).round())
-    }
-
-    fn buttons(&self) -> Vec<Option<MediaHit>> {
-        let mut out = Vec::new();
-        if !self.video {
-            out.extend([Some(MediaHit::Zoom), None]);
-        }
-        out.extend([Some(MediaHit::Align), None, Some(MediaHit::Crop), None, Some(MediaHit::Source)]);
-        out
-    }
-
-    fn toolbar_width(&self) -> f64 {
-        let items = self.buttons();
-        let widths: f64 = items.iter().map(|b| if b.is_some() { BUTTON } else { SEPARATOR }).sum();
-        widths + BAR_GAP * (items.len() - 1) as f64 + BAR_PAD * 2.0
+        milly_editor_ui::media::overlay::min_width(self.frame, self.video, METRICS)
     }
 
     pub fn toolbar(&self) -> Rect {
-        let w = self.toolbar_width();
-        Rect::new(self.frame.x1 - INSET - w, self.frame.y0 + INSET, self.frame.x1 - INSET, self.frame.y0 + INSET + BUTTON + BAR_PAD * 2.0)
+        milly_editor_ui::media::overlay::toolbar(self.frame, self.video, METRICS)
     }
 
     pub fn toolbar_items(&self) -> Vec<(Option<MediaHit>, Rect)> {
-        let bar = self.toolbar();
-        let mut x = bar.x0 + BAR_PAD;
-        let y = bar.y0 + BAR_PAD;
-        self.buttons()
-            .into_iter()
-            .map(|b| {
-                let w = if b.is_some() { BUTTON } else { SEPARATOR };
-                let rect = if b.is_some() { Rect::new(x, y, x + w, y + BUTTON) } else { Rect::new(x, bar.center().y - 8.0, x + w, bar.center().y + 8.0) };
-                x += w + BAR_GAP;
-                (b, rect)
-            })
-            .collect()
+        milly_editor_ui::media::overlay::toolbar_items(self.frame, self.video, METRICS)
     }
 
     pub fn grip(&self) -> Rect {
-        let bottom = self.frame.y1 - INSET;
-        Rect::new(self.frame.x1 - INSET - BUTTON, bottom - BUTTON, self.frame.x1 - INSET, bottom)
+        milly_editor_ui::media::overlay::grip(self.frame, METRICS)
     }
 
     pub fn crop_rect(&self, crop: [f64; 4]) -> Rect {

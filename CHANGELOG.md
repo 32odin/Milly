@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Media overlay geometry and hit-testing:** `MediaHit`, media toolbar
+  button widths/rects, grip, minimum media width and overlay hit priority
+  moved into `milly-editor-ui::media::overlay`; native `MediaView` keeps only
+  player-control hit mapping and re-exports `MediaHit`.
 - **Panel header and gutter geometry:** panel header padding/height, digit
   gutter width and header button placement moved into `milly-editor-ui::panel`;
   native `embed::panel` keeps only token metrics, colors and painting.

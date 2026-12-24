@@ -42,6 +42,12 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Media overlay geometry extraction (24.12.2026):
+  `milly_editor_ui::media::overlay` now owns `MediaHit`, toolbar
+  widths/rects/items, grip, minimum media width and overlay hit priority;
+  native `MediaView` keeps only player-control hit mapping and re-exports
+  `MediaHit`. Tests: `milly-editor-ui` 29, native `ui::editor::embed` 37;
+  clippy `milly-editor-ui` clean.
 - Panel geometry extraction (24.12.2026):
   `milly_editor_ui::panel` now owns header padding/height, digit gutter width
   and header button placement; native `embed::panel` keeps token metrics,

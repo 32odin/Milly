@@ -2,6 +2,7 @@
 
 pub mod crop;
 pub mod layout;
+pub mod overlay;
 
 use masonry::parley::Alignment;
 

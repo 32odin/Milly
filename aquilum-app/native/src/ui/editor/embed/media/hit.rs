@@ -1,24 +1,6 @@
 use masonry::kurbo::Point;
 
-use super::{HANDLE_HIT, MediaView, PLAY};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MediaHit {
-    Zoom,
-    Align,
-    Crop,
-    Source,
-    Grip,
-    Play,
-    Image,
-    Handle(u8),
-    CropBox,
-    Toggle,
-    Mute,
-    Bar,
-    Full,
-    Outside,
-}
+use super::{METRICS, MediaHit, MediaView};
 
 #[derive(Clone, Debug, Default)]
 pub struct MediaOverlay {
@@ -39,39 +21,18 @@ impl MediaOverlay {
 
 impl MediaView {
     pub fn hit(&self, p: Point, overlay: &MediaOverlay, reach: f64) -> MediaHit {
-        if self.frame.area() <= 0.0 {
-            return MediaHit::Outside;
-        }
-        if let Some(crop) = overlay.crop
-            && let Some(i) = self.handles(crop).iter().position(|h| (*h - p).hypot() <= HANDLE_HIT + reach)
-        {
-            return MediaHit::Handle(i as u8);
-        }
-        if !self.video && (overlay.hovered || overlay.crop.is_some()) && self.grip().inflate(reach, reach).contains(p) {
-            return MediaHit::Grip;
-        }
-        if overlay.controls()
-            && let Some(hit) = self.control_hit(p)
-        {
-            return hit;
-        }
-        if (overlay.hovered || overlay.crop.is_some())
-            && let Some((Some(b), _)) = self.toolbar_items().into_iter().find(|(b, r)| b.is_some() && r.contains(p))
-        {
-            return b;
-        }
-        if !self.frame.contains(p) {
-            return MediaHit::Outside;
-        }
-        if overlay.crop.is_some() {
-            return MediaHit::CropBox;
-        }
-        if overlay.video.is_some() {
-            return MediaHit::Toggle;
-        }
-        if self.video && (p - self.frame.center()).hypot() <= PLAY / 2.0 {
-            return MediaHit::Play;
-        }
-        MediaHit::Image
+        milly_editor_ui::media::overlay::hit(
+            milly_editor_ui::media::overlay::HitState {
+                frame: self.frame,
+                video: self.video,
+                hovered: overlay.hovered,
+                crop: overlay.crop,
+                video_loaded: overlay.video.is_some(),
+                reach,
+            },
+            p,
+            METRICS,
+            |point| overlay.controls().then(|| self.control_hit(point)).flatten(),
+        )
     }
 }
