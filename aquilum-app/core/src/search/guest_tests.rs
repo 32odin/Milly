@@ -58,6 +58,20 @@ impl Fixture {
             .is_ok_and(|response| !response.results.is_empty())
     }
 
+    fn wait_announced(&self, workspace: &str) {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !self
+            .announced
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|announced| same(Path::new(announced), workspace))
+        {
+            assert!(Instant::now() < deadline, "индекс {workspace} не объявил обновление");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
     fn generation(&self) -> u64 {
         self.service
             .guest
@@ -206,15 +220,7 @@ fn a_visible_guest_announces_its_scanned_index() {
     let other = fixture.workspace("other", "Цель");
     fixture.service.open_guest_visible(&other).unwrap();
     fixture.wait_scanned(&other);
-    assert!(
-        fixture
-            .announced
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|announced| same(Path::new(announced), &other)),
-        "видимый гостевой индекс сообщает об обновлении"
-    );
+    fixture.wait_announced(&other);
 }
 
 #[test]
