@@ -177,9 +177,9 @@ The target is a thin core with small focused crates; the existing `native` and
    `core/src/sync`. `core/src/speech` stays in `core` until
    model/plugin contracts exist. Both remain deliberately unexposed to
    untrusted plugins.
-3. **Native pure-module extraction (in progress).** Small, self-contained
-   pieces of `native` move into focused crates as their own slices, leaving
-   thin adapters in `native`. Done so far: note-graph primitives in
+3. **Native pure-module extraction (editor series completed 24.12.2026).**
+   Small, self-contained pieces of `native` move into focused crates as their
+   own slices, leaving thin adapters in `native`. Done so far: note-graph primitives in
    `milly-graph` (ADR-0045) — snapshot decoding, graph build, spatial queries,
    camera motion, node metrics, row culling and rasterization, with
    `native/src/graph.rs` keeping only the `aquilum-core` snapshot bridge; and
@@ -253,11 +253,18 @@ The target is a thin core with small focused crates; the existing `native` and
    with `native/src/file_ops.rs` re-exporting them; and attachment folder/file
    name helpers (`normalize_folder`, `split_name`, `attachments_dir`,
    `resolve`) moved into `aquilum-core::files::names`, with
-   `native/src/vault_files.rs` keeping only settings/gate wiring. The native
-   unloading series is complete: remaining native modules are host/UI
-   adapters (Masonry/vello/winit, OS integration, plugin host, settings
-   screens and file gates). Next: run the full workspace/clippy/deny gates and
-   continue with release preparation.
+   `native/src/vault_files.rs` keeping only settings/gate wiring. The
+   editor/editor-ui/content extraction series then moved pure document/reveal/
+   outline/search/paste/change helpers, media/crop/overlay/panel geometry,
+   type scaling, caret hit-testing and fence/wiki/book/line-diff primitives
+   into `milly-content`, `milly-editor` and `milly-editor-ui` with thin native
+   adapters (through `2ed85207`). Remaining native modules are host/UI adapters
+   (Masonry/vello/winit, OS integration, plugin host, settings screens and
+   file gates); remaining editor widgets/layout need host/theme state. Full
+   workspace tests passed on `96e9dea0`; targeted tests, health and new-crate
+   clippy passed through `2ed85207`. Next structural step: speech
+   model/plugin-contract ADR before extracting `core/src/speech`; sync
+   orchestration/conflict/scan-walker stays host-bound in `core/src/sync`.
 
 ## Related documents
 

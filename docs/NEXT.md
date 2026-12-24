@@ -23,25 +23,36 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   session test with a synthetic 16 kHz Russian recording; 11 drafts and two
   final transcripts (including punctuation) passed. Physical microphone capture
   remains hardware-dependent; simulated microphone/echo tests cover the logic.
-- [ ] **Next architecture slice:** expand `milly-editor-ui` with pure
-  layout/presentation primitives and keep thin `native` adapters; remaining
-  `milly-editor` widgets/layout and `core/src/sync` orchestration are mostly
-  host-bound (`Core`, SQLite, filesystem, Masonry/theme). Speech extraction
-  needs an ADR for model/plugin contracts first. Do not take features from
+- [x] **Editor/editor-ui/content extraction series (24.12.2026):** moved the
+  remaining pure editor presentation/content helpers into `milly-content`,
+  `milly-editor` and `milly-editor-ui` with thin native adapters, ending at
+  `2ed85207`. Remaining `milly-editor` widgets/layout and `core/src/sync`
+  orchestration are mostly host-bound (`Core`, SQLite, filesystem,
+  Masonry/theme). The next structural step is an ADR for `core/src/speech`
+  model/plugin contracts before extraction. Do not take features from
   `BACKLOG §9–11`.
-- [ ] **Local build note:** use a separate `CARGO_TARGET_DIR` for every
-  temporary worktree; sharing one target directory across worktrees can leave
-  stale rlibs and confusing compile/test failures.
+- **Next architecture decision:** write the speech model/plugin-contract ADR
+  (`docs/adr/`), then extract pure speech engine pieces if the contract allows.
+  Optional sync tail (decision/conflict helpers) can follow separately.
+- **Local build note:** use a separate `CARGO_TARGET_DIR` for every temporary
+  worktree; sharing one target directory across worktrees can leave stale
+  rlibs and confusing compile/test failures.
 
-State at handoff: `v0.6.2` tag is `1b509297` (published, latest);
-`main` is pushed with the architecture extraction series (`560b715c`,
-`7c287adb`, `44793f37`, `4b16058f`, `5ce585f6`, `01ce5e79`), release workflow
-on `macos-26-intel` (`bb06f55c`), publication docs (`d96094e8`) and Windows
-smoke docs (`db4ccfd1`). Full workspace tests, full `aquilum-health`, new-file
-rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
+State at handoff: `v0.6.2` tag is `1b509297` (published, latest); `main`
+includes the editor/editor-ui/content extraction series through `2ed85207`,
+release workflow on `macos-26-intel` (`bb06f55c`), publication docs
+(`d96094e8`) and Windows smoke docs (`db4ccfd1`). Full workspace tests passed
+on `96e9dea0` (`aquilum-native` 1274 passed/49 ignored, `aquilum-core` 995
+passed/12 ignored); targeted tests, full `aquilum-health` and clippy for
+`milly-content`/`milly-editor`/`milly-editor-ui` passed through `2ed85207`.
 
 ## Now
 
+- Handoff refresh (24.12.2026): `docs/NEXT.md` next tasks/state and
+  `docs/ARCHITECTURE.md` extraction status updated after the editor,
+  editor-ui and content extraction series; speech ADR is the next structural
+  decision, remaining editor widgets/layout and sync orchestration are
+  host-bound.
 - Media overlay geometry extraction (24.12.2026):
   `milly_editor_ui::media::overlay` now owns `MediaHit`, toolbar
   widths/rects/items, grip, minimum media width and overlay hit priority;

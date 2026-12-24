@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Handoff refresh (24.12.2026):**
+  `docs/NEXT.md` and `docs/ARCHITECTURE.md` now reflect the completed
+  editor/editor-ui/content extraction series through `2ed85207`: pure editor
+  presentation/content helpers live in
+  `milly-content`/`milly-editor`/`milly-editor-ui`, while remaining editor
+  widgets/layout and sync orchestration are host-bound. Next structural step:
+  speech model/plugin-contract ADR.
 - **Media overlay geometry extraction (24.12.2026):**
   `milly_editor_ui::media::overlay` owns `MediaHit`, toolbar widths/rects/
   items, grip, minimum media width and overlay hit priority; native
