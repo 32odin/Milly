@@ -107,14 +107,7 @@ pub fn relative_slash_path(root: &Path, path: &Path) -> String {
 }
 
 pub fn strip_markdown_extension(value: &str) -> &str {
-    value
-        .get(..value.len().saturating_sub(3))
-        .filter(|_| {
-            value
-                .get(value.len().saturating_sub(3)..)
-                .is_some_and(|end| end.eq_ignore_ascii_case(".md"))
-        })
-        .unwrap_or(value)
+    milly_content::wiki::strip_markdown_extension(value)
 }
 
 pub fn inside(root: &Path, path: &str) -> Result<PathBuf, SearchError> {

@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Wiki-link and book-header parsing:** pure wiki-link target parts
+  (`Target`, `split`, base/attachment checks, markdown-extension stripping)
+  moved into `milly-content::wiki` and core re-exports them; book callout
+  header parsing moved into `milly-editor::markdown::book_header`.
 - **Editor type scaling:** heading-size scaling, H1-H3 spacing rounding and
   list-gap scaling moved into `milly-editor-ui::spacing::TypeTokens`; native
   keeps only the design-token values.

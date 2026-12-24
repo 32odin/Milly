@@ -3,8 +3,6 @@ use std::hash::{Hash, Hasher};
 use std::ops::Range;
 use std::sync::Arc;
 
-use aquilum_core::search::paths::strip_markdown_extension;
-use aquilum_core::search::wiki::target::split;
 use masonry::core::{BrushIndex, StyleProperty, StyleSet};
 use masonry::parley::{Alignment, FontContext, FontWeight, Layout, LayoutContext};
 
@@ -64,15 +62,6 @@ impl Typeset for Cells<'_> {
     fn coordinates(&self) -> bool {
         self.coordinates
     }
-}
-
-fn book_header(header: &str) -> (bool, String, String) {
-    let header = header.trim();
-    let Some(rest) = header.strip_prefix("[[") else {
-        return (false, header.to_owned(), strip_markdown_extension(header).to_owned());
-    };
-    let link = split(rest.find("]]").map_or(rest, |close| &rest[..close]));
-    (true, link.note.to_owned(), strip_markdown_extension(link.label.unwrap_or(link.note)).to_owned())
 }
 
 impl Document {
@@ -198,7 +187,7 @@ impl Document {
                         _ => None,
                     })
                     .map(|(line, header)| {
-                        let (wiki, target, title) = book_header(header);
+                        let (wiki, target, title) = markdown::book_header(header);
                         let (mut book, stamp) = resolver.book(&target);
                         if let Fetch::Ready(book) = &mut book {
                             book.linked |= wiki;
@@ -261,17 +250,4 @@ impl Document {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::book_header;
 
-    #[test]
-    fn book_headers_split_note_alias_and_extension() {
-        assert_eq!(book_header(" [[Книга]] "), (true, "Книга".into(), "Книга".into()));
-        assert_eq!(book_header("[[Папка/Книга.MD|Красивое имя]]"), (true, "Папка/Книга.MD".into(), "Красивое имя".into()));
-        assert_eq!(book_header("[[Книга.md#Глава 1]]"), (true, "Книга.md".into(), "Книга".into()));
-        assert_eq!(book_header("[[a|b|c]]"), (true, "a".into(), "b|c".into()));
-        assert_eq!(book_header("[[Книга]] и ещё"), (true, "Книга".into(), "Книга".into()));
-        assert_eq!(book_header("C# in depth.MD"), (false, "C# in depth.MD".into(), "C# in depth".into()));
-    }
-}

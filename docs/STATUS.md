@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **Wiki-link and book-header extraction (24.12.2026):**
+  `milly_content::wiki` owns pure wiki-link `Parts`/`Target` parsing, escaped
+  pipe handling, base/attachment helpers and `strip_markdown_extension`; core
+  `search::wiki::target` re-exports and keeps filesystem helpers, and
+  `search::paths` delegates extension stripping.
+  `milly_editor::markdown::book_header` now parses `[[note|alias]]` book
+  callout headers; native `document/embeds.rs` delegates to the adapter. Tests: `milly-content` 42
+  (wiki 6), `milly-editor` book 1, core target 1 and paths 14, native document
+  53.
 - **Editor type scaling extraction (24.12.2026):**
   `milly_editor_ui::spacing::TypeTokens` owns heading-size scaling, H1-H3
   spacing rounding, list-item gap scaling and `BlockSpacing` construction;

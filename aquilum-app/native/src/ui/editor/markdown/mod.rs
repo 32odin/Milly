@@ -12,6 +12,7 @@ mod style;
 mod tests;
 
 pub use blocks::{Block, Callout, Frame, FrameLayout, Item, LIST_CALLOUT_SYMBOLS, State};
+pub use milly_editor::markdown::book_header;
 #[cfg(test)]
 pub use blocks::classify;
 pub use brushes::{ACCENT, DANGER, DIAGRAM_MUTED, IDEA, INFO, LINK, MUTED, ON_ACCENT, SECONDARY, SUCCESS, SYNTAX, TEXT, WARNING, hue_ink, palette, tone};

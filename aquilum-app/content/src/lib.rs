@@ -10,6 +10,7 @@ pub mod highlight;
 pub mod markdown;
 pub mod media;
 pub mod tags;
+pub mod wiki;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Align {

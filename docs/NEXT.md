@@ -42,6 +42,14 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Wiki-link and book-header extraction (24.12.2026):
+  `milly_content::wiki` now owns target/anchor/label parts, base/attachment
+  checks and markdown-extension stripping; core `search/wiki/target` and
+  `search/paths` delegate/re-export it. Book header parsing moved to
+  `milly_editor::markdown::book_header`; native embeds call the adapter.
+  Tests: `milly-content` wiki 6 (plus content 42 total), core target 1 and
+  paths 14, `milly-editor` book 1, native document 53; clippy
+  `milly-content`/`milly-editor` clean.
 - Editor type scaling extraction (24.12.2026):
   `milly_editor_ui::spacing::TypeTokens` now owns heading-size scaling,
   H1-H3 spacing rounding and list-gap scaling; native `markdown/metrics.rs`
