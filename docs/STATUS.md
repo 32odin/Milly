@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Find state extraction (24.12.2026):**
+  `milly_editor::search` owns `Status`, `status`, `clamp_active`, `visible`,
+  `inside_block` and `step`; native find delegates and re-exports `Status`.
+  Tests: `milly-editor` search 5, native widget matching 2; clippy
+  `milly-editor` clean.
 - **Media frame sizing extraction (24.12.2026):**
   `milly_editor_ui::media::layout` owns `Metrics`, `Input`, `Frame`, `room`
   and `frame` (crop-aware aspect zoom, explicit width/height, alignment,

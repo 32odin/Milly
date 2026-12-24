@@ -42,6 +42,11 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Find state extraction (24.12.2026):
+  `milly_editor::search` now owns `Status`, `status`, `clamp_active`,
+  `visible`, `inside_block` and `step`; native find delegates and re-exports
+  `Status`. Tests: `milly-editor` search 5, native widget matching 2; clippy
+  `milly-editor` clean.
 - Media frame sizing extraction (24.12.2026):
   `milly_editor_ui::media::layout` now owns room calculation, crop-aware
   aspect zoom, explicit width/height, alignment and caption-height math;

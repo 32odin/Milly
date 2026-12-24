@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Find state helpers:** status counters, active-index clamping, visible
+  match filtering, block-relative active indexing and cyclic stepping moved
+  into `milly-editor::search`; native find delegates and re-exports `Status`.
 - **Media frame sizing:** image/video room, crop-aware aspect, explicit
   width/height, alignment and caption-height math moved into
   `milly-editor-ui::media::layout`; native `MediaView::new` only resolves

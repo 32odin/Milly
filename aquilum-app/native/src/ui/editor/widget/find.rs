@@ -7,14 +7,8 @@ use regex::Regex;
 use super::matching::{FIND, find_in, find_regex_in};
 use super::*;
 use crate::ui::editor::change::{self, Change};
-
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Status {
-    pub current: usize,
-    pub total: usize,
-    pub more: bool,
-    pub invalid: bool,
-}
+pub use milly_editor::search::Status;
+use milly_editor::search;
 
 #[derive(Default)]
 pub(super) struct Find {
@@ -31,13 +25,7 @@ pub(super) struct Find {
 
 impl TextEditor {
     fn find_status(&self) -> Status {
-        let total = self.find.matches.len();
-        Status {
-            current: if total == 0 { 0 } else { self.find.active + 1 },
-            total,
-            more: total == FIND.limit,
-            invalid: self.find.invalid,
-        }
+        search::status(self.find.matches.len(), self.find.active, FIND.limit, self.find.invalid)
     }
 
     pub fn find_status_public(&self) -> Status {
@@ -106,7 +94,7 @@ impl TextEditor {
                 self.search_in_background(move |rope| find_in(rope, &matcher, &cancel));
             }
         }
-        self.find.active = self.find.active.min(self.find.matches.len().saturating_sub(1));
+        self.find.active = search::clamp_active(self.find.active, self.find.matches.len());
     }
 
     pub(super) fn refind(&mut self, changes: &[Change]) {
@@ -128,21 +116,13 @@ impl TextEditor {
         if !self.find.only_active {
             return Some(Search { query, regex, only: None });
         }
-        let active = self.find.matches.get(self.find.active)?;
-        let before = self.find.matches.partition_point(|m| m.start < block.start);
-        (block.start <= active.start && active.end <= block.end)
-            .then(|| Search { query, regex, only: Some(self.find.active - before) })
+        let only = search::inside_block(&self.find.matches, self.find.active, block)?;
+        Some(Search { query, regex, only: Some(only) })
     }
 
     pub(super) fn find_marks(&self, shown: &std::ops::RangeInclusive<usize>) -> &[Range<usize>] {
-        let matches = &self.find.matches;
-        match matches.get(self.find.active) {
-            Some(active) if self.find.only_active => std::slice::from_ref(active),
-            _ => {
-                let visible = self.shown_bytes(shown);
-                &matches[matches.partition_point(|m| m.end < visible.start)..matches.partition_point(|m| m.start <= visible.end)]
-            }
-        }
+        let visible = self.shown_bytes(shown);
+        search::visible(&self.find.matches, self.find.active, self.find.only_active, visible)
     }
 
     pub fn find(this: &mut WidgetMut<'_, Self>, query: &str) -> Status {
@@ -162,7 +142,7 @@ impl TextEditor {
         let found = this.widget.find.pending.as_ref()?.try_recv().ok()?;
         let find = &mut this.widget.find;
         find.pending = None;
-        find.active = find.active.min(found.len().saturating_sub(1));
+        find.active = search::clamp_active(find.active, found.len());
         find.matches = found;
         this.ctx.request_render();
         Some(this.widget.find_status())
@@ -172,7 +152,7 @@ impl TextEditor {
         let total = this.widget.find.matches.len();
         if total > 0 {
             let find = &mut this.widget.find;
-            find.active = crate::ui::keymap::cycle(find.active, total, delta > 0);
+            find.active = search::step(find.active, total, delta);
             find.only_active = true;
             this.ctx.request_render();
         }
