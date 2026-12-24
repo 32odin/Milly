@@ -65,19 +65,10 @@ impl Document {
         let markdown = context.as_ref().map(|context| (context, &frame, block, self.local_selection(line, selection)));
         let (layout, mut decor) = text::build(fcx, lcx, styles, &text, underline, self.width, markdown);
         if let Some(context) = &context {
-            let (top, bottom) = milly_editor_ui::spacing::block_padding(block, line, self.lines.count(), block_spacing(context.fonts.size));
+            let (top, bottom) = milly_editor_ui::spacing::block_padding(block, line, self.lines.count(), markdown::block_spacing(context.fonts.size));
             decor.pad.0 += top;
             decor.pad.1 += bottom;
         }
         Laid { layout, decor }
-    }
-}
-
-/// Vertical rhythm for clean Markdown reading: token values stay here while
-/// the block/edge rules live in `milly-editor-ui::spacing`.
-fn block_spacing(base: f32) -> milly_editor_ui::spacing::BlockSpacing {
-    milly_editor_ui::spacing::BlockSpacing {
-        headings: [markdown::heading_space(1, base), markdown::heading_space(2, base), markdown::heading_space(3, base)],
-        list_gap: markdown::list_item_gap(base),
     }
 }

@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Editor type scaling extraction (24.12.2026):**
+  `milly_editor_ui::spacing::TypeTokens` owns heading-size scaling, H1-H3
+  spacing rounding, list-item gap scaling and `BlockSpacing` construction;
+  native `markdown/metrics.rs` keeps the token constants and thin wrappers.
+  Tests: `milly-editor-ui` 18, native document 54, native markdown 10.
 - **Parley caret geometry extraction (24.12.2026):**
   `milly_editor_ui::caret` owns point hit-testing, word/all/empty unit ranges
   and visual/word cursor stepping snapped to grapheme boundaries; native

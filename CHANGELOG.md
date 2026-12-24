@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Editor type scaling:** heading-size scaling, H1-H3 spacing rounding and
+  list-gap scaling moved into `milly-editor-ui::spacing::TypeTokens`; native
+  keeps only the design-token values.
 - **Parley caret geometry:** point hit-testing, word/sentence/all unit ranges
   and grapheme-aware caret stepping moved into `milly-editor-ui::caret`;
   native `ui/editor/caret.rs` is a thin re-export adapter.

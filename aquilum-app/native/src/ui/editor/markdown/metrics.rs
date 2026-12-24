@@ -1,6 +1,25 @@
 use crate::ui::tokens::size;
+use milly_editor_ui::spacing::{BlockSpacing, TypeTokens};
 
 pub use milly_editor_ui::Fonts;
+
+const TOKENS: TypeTokens = TypeTokens {
+    reference: size::EDITOR_FONT_SIZE as f32,
+    heading_sizes: [
+        size::EDITOR_HEADING_1_SIZE as f32,
+        size::EDITOR_HEADING_2_SIZE as f32,
+        size::EDITOR_HEADING_3_SIZE as f32,
+        size::EDITOR_HEADING_4_SIZE as f32,
+        size::EDITOR_HEADING_5_SIZE as f32,
+        size::EDITOR_HEADING_6_SIZE as f32,
+    ],
+    heading_spaces: [
+        (size::EDITOR_HEADING_1_SPACE_TOP, size::EDITOR_HEADING_1_SPACE_BOTTOM),
+        (size::EDITOR_HEADING_2_SPACE_TOP, size::EDITOR_HEADING_2_SPACE_BOTTOM),
+        (size::EDITOR_HEADING_3_SPACE_TOP, size::EDITOR_HEADING_3_SPACE_BOTTOM),
+    ],
+    list_gap: size::EDITOR_LIST_ITEM_GAP,
+};
 
 pub const LIST_START: f64 = size::EDITOR_LIST_PADDING_INLINE_START;
 pub const LIST_LEVEL: f64 = size::EDITOR_LIST_INDENT_WIDTH;
@@ -23,34 +42,11 @@ pub(super) const WARNING_STROKE: f64 = size::BORDER_2;
 /// Editor heading sizes come from the component tokens and follow the
 /// configured editor font size.
 pub(super) fn heading_size(level: u8, base: f32) -> f32 {
-    let reference = size::EDITOR_FONT_SIZE as f32;
-    let token = match level {
-        1 => size::EDITOR_HEADING_1_SIZE,
-        2 => size::EDITOR_HEADING_2_SIZE,
-        3 => size::EDITOR_HEADING_3_SIZE,
-        4 => size::EDITOR_HEADING_4_SIZE,
-        5 => size::EDITOR_HEADING_5_SIZE,
-        _ => size::EDITOR_HEADING_6_SIZE,
-    };
-    base * token as f32 / reference
+    TOKENS.heading_size(level, base)
 }
 
-/// Vertical breathing room around H1-H3, scaled with the editor font size.
-/// Other levels keep the plain line rhythm.
-pub(crate) fn heading_space(level: u8, base: f32) -> (f64, f64) {
-    let (top, bottom) = match level {
-        1 => (size::EDITOR_HEADING_1_SPACE_TOP, size::EDITOR_HEADING_1_SPACE_BOTTOM),
-        2 => (size::EDITOR_HEADING_2_SPACE_TOP, size::EDITOR_HEADING_2_SPACE_BOTTOM),
-        3 => (size::EDITOR_HEADING_3_SPACE_TOP, size::EDITOR_HEADING_3_SPACE_BOTTOM),
-        _ => return (0.0, 0.0),
-    };
-    let scale = f64::from(base) / size::EDITOR_FONT_SIZE;
-    ((top * scale).round(), (bottom * scale).round())
-}
-
-pub(crate) fn list_item_gap(base: f32) -> f64 {
-    let scale = f64::from(base) / size::EDITOR_FONT_SIZE;
-    (size::EDITOR_LIST_ITEM_GAP * scale).round()
+pub(crate) fn block_spacing(base: f32) -> BlockSpacing {
+    TOKENS.block_spacing(base)
 }
 
 #[cfg(test)]
@@ -78,12 +74,12 @@ mod tests {
 
     #[test]
     fn heading_and_list_spacing_use_component_tokens_and_scale_with_font_size() {
-        assert_eq!(heading_space(1, 16.0), (size::EDITOR_HEADING_1_SPACE_TOP, size::EDITOR_HEADING_1_SPACE_BOTTOM));
-        assert_eq!(heading_space(2, 16.0), (size::EDITOR_HEADING_2_SPACE_TOP, size::EDITOR_HEADING_2_SPACE_BOTTOM));
-        assert_eq!(heading_space(3, 16.0), (size::EDITOR_HEADING_3_SPACE_TOP, size::EDITOR_HEADING_3_SPACE_BOTTOM));
-        assert_eq!(heading_space(4, 16.0), (0.0, 0.0));
-        assert_eq!(heading_space(1, 24.0), (24.0, 12.0));
-        assert_eq!(list_item_gap(16.0), size::EDITOR_LIST_ITEM_GAP);
-        assert_eq!(list_item_gap(24.0), 6.0);
+        assert_eq!(TOKENS.heading_space(1, 16.0), (size::EDITOR_HEADING_1_SPACE_TOP, size::EDITOR_HEADING_1_SPACE_BOTTOM));
+        assert_eq!(TOKENS.heading_space(2, 16.0), (size::EDITOR_HEADING_2_SPACE_TOP, size::EDITOR_HEADING_2_SPACE_BOTTOM));
+        assert_eq!(TOKENS.heading_space(3, 16.0), (size::EDITOR_HEADING_3_SPACE_TOP, size::EDITOR_HEADING_3_SPACE_BOTTOM));
+        assert_eq!(TOKENS.heading_space(4, 16.0), (0.0, 0.0));
+        assert_eq!(TOKENS.heading_space(1, 24.0), (24.0, 12.0));
+        assert_eq!(TOKENS.list_item_gap(16.0), size::EDITOR_LIST_ITEM_GAP);
+        assert_eq!(TOKENS.list_item_gap(24.0), 6.0);
     }
 }

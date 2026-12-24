@@ -42,6 +42,12 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Editor type scaling extraction (24.12.2026):
+  `milly_editor_ui::spacing::TypeTokens` now owns heading-size scaling,
+  H1-H3 spacing rounding and list-gap scaling; native `markdown/metrics.rs`
+  only supplies design-token values. Tests: `milly-editor-ui` 18, native
+  document 54, native `ui::editor::markdown` 10; clippy `milly-editor-ui`
+  clean.
 - Parley caret geometry extraction (24.12.2026):
   `milly_editor_ui::caret` now owns `hit`, `unit` (word/line/all) and
   `step` (visual/word cursor movement with grapheme boundaries); native

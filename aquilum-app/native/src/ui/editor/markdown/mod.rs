@@ -23,7 +23,7 @@ pub use inline::literal_ranges;
 pub use inline::{Kind as SpanKind, hashtags};
 pub use mark::{HighlightChange, Mark, Toggle, highlight_at, highlight_change, toggle, word_at};
 pub use metrics::{BULLET, CHECKBOX, Fonts, LIST_LEVEL, LIST_START, QUOTE_BAR, QUOTE_INSET};
-pub(crate) use metrics::{heading_space, list_item_gap};
+pub(crate) use metrics::block_spacing;
 pub use paint::{line_at, line_middle, paint_backgrounds, paint_boxes, paint_bullet, paint_check, range_rects, x_at};
 pub use reveal::{Part, touches};
 #[cfg(test)]
