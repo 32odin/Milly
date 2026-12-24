@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Editor block spacing extraction:** heading/list block vertical padding
+  rules moved into `milly-editor-ui::spacing`; native keeps only design-token
+  values and font-size scaling.
 - **Sync scope extraction:** vault service-folder constants (`trash`,
   `aquilum`, `quantum`, `history`, `progress`), hidden-name rules and the
   trash/history/progress inclusion and fingerprint rules moved into

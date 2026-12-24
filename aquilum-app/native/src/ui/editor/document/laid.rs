@@ -65,7 +65,7 @@ impl Document {
         let markdown = context.as_ref().map(|context| (context, &frame, block, self.local_selection(line, selection)));
         let (layout, mut decor) = text::build(fcx, lcx, styles, &text, underline, self.width, markdown);
         if let Some(context) = &context {
-            let (top, bottom) = block_padding(block, context.fonts.size, line, self.lines.count());
+            let (top, bottom) = milly_editor_ui::spacing::block_padding(block, line, self.lines.count(), block_spacing(context.fonts.size));
             decor.pad.0 += top;
             decor.pad.1 += bottom;
         }
@@ -73,24 +73,11 @@ impl Document {
     }
 }
 
-/// Vertical rhythm for clean Markdown reading: H1-H3 breathe above and below,
-/// list items get a small gap so dense bullets do not stick together.
-fn block_padding(block: &Block, base: f32, line: usize, count: usize) -> (f64, f64) {
-    match block {
-        Block::Heading { level, .. } => {
-            let (mut top, mut bottom) = markdown::heading_space(*level, base);
-            if line == 0 {
-                top = 0.0;
-            }
-            if line + 1 == count {
-                bottom = 0.0;
-            }
-            (top, bottom)
-        }
-        Block::Item(_) => {
-            let gap = markdown::list_item_gap(base);
-            (gap, gap)
-        }
-        _ => (0.0, 0.0),
+/// Vertical rhythm for clean Markdown reading: token values stay here while
+/// the block/edge rules live in `milly-editor-ui::spacing`.
+fn block_spacing(base: f32) -> milly_editor_ui::spacing::BlockSpacing {
+    milly_editor_ui::spacing::BlockSpacing {
+        headings: [markdown::heading_space(1, base), markdown::heading_space(2, base), markdown::heading_space(3, base)],
+        list_gap: markdown::list_item_gap(base),
     }
 }

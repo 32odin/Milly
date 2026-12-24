@@ -5,6 +5,7 @@
 //! native app, theme tokens, host services or plugin APIs.
 
 pub mod media;
+pub mod spacing;
 
 use std::borrow::Cow;
 use std::sync::Arc;

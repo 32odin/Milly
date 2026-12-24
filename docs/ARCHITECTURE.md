@@ -50,7 +50,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `native` (`aquilum-native`) | Masonry/vello UI, OS integration, editor, reader, settings screens, file pickers, jobs, built-in plugin implementations/i18n adapters and host wiring | `api`, `kernel`, `plugin-system`, `editor`, `editor-ui`, `graph`, `fling`, `ime`, `time`, `keymap`, `secrets`, `reader`, `cover`, `theme`, `motion`, `replay`, `i18n`, `content`, `export`, `core`, built-in plugins |
 | `android` | Mobile wrapper | `native` |
 | `editor` (`milly-editor`) | Pure editor primitives extracted so far: document changes/mapping, undo/redo history/edit derivation, document line index/interned block cache/Fenwick heights/sparse cache/checkpoint tracking/line walker/scan batching, Markdown table model/parse/serialize/merge/move/column fitting/widget navigation/selection text/reorder gaps/context commands, syntax-highlighting language table/tokenizer, inline Markdown spans/extra marks/bare URLs, mark selection/toggle/highlight-change helpers, ATX heading closing-hash detection and reveal rules, Markdown block classification/state/items/callouts/frames, outline/list item continuation/renumbering helpers, caret text primitives (grapheme boundaries, erase, around, surrounding excerpt), bracket/quote pairing and suggestion-context helpers, shared regex compile/replacement edits (`patterns`), pure layout height estimation, window geometry, line-range/fold queries including span merging, multi-line reveal-run ranges and aligned-slot computation; layout and widgets still live in `native/src/ui/editor` | `content` |
-| `editor-ui` (`milly-editor-ui`) | Masonry/Parley-facing editor presentation primitives without app theme/token/host dependencies (ADR-0044); currently `Fonts`, frame layout math, Parley paint geometry/background range filling and the masonry-aligned media line model; native keeps theme/token adapters and re-exports | `editor`, `content` (optional) + masonry |
+| `editor-ui` (`milly-editor-ui`) | Masonry/Parley-facing editor presentation primitives without app theme/token/host dependencies (ADR-0044); currently `Fonts`, frame layout math, block vertical-rhythm rules, Parley paint geometry/background range filling and the masonry-aligned media line model; native keeps theme/token adapters and re-exports | `editor`, `content` (optional) + masonry |
 | `health` (`aquilum-health`) | Repository checks: dependency direction, dead code, duplicates, single gateways, unfinished code | none |
 
 Hard rules:
@@ -157,7 +157,8 @@ The target is a thin core with small focused crates; the existing `native` and
    classification, embed/HTML detection and pure Markdown grammar) with thin
    native adapters. UI-bound presentation primitives have a narrow
    `milly-editor-ui` crate (ADR-0044), currently owning Masonry/Parley `Fonts`
-   text metrics; layout/widget code that needs app theme tokens or host
+   text metrics, frame layout math, paint geometry and pure block vertical
+   rhythm rules; layout/widget code that needs app theme tokens or host
    services stays in native for now.
 2. **Speech and sync engines.** Pure sync protocol pieces are being extracted
    into `milly-sync` (decision table, progress, remote contract/descriptors,

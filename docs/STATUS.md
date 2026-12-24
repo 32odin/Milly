@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Editor block spacing extraction (24.12.2026):** `milly_editor_ui::spacing`
+  owns heading/list vertical padding rules (H1-H3 spacing, first/last-line
+  clamping, symmetric list gap); native `document/laid.rs` builds the token
+  values and keeps font-size scaling. Tests: `milly-editor-ui` 11, native
+  document 54; clippy `milly-editor-ui --no-deps -- -D warnings` passed.
 - **Sync scope extraction (24.12.2026):** `milly_sync::scope` owns the vault
   service-folder constants (`trash`/`aquilum`/`quantum`/`history`/`progress`),
   hidden-name helpers, sync inclusion and fingerprint rules; core re-exports

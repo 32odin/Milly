@@ -42,6 +42,10 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Editor block spacing extraction (24.12.2026): `milly_editor_ui::spacing`
+  now applies heading/list vertical-rhythm rules and first/last-line clamping;
+  native keeps token values and font-size scaling. Tests: `milly-editor-ui` 11,
+  native document 54; clippy `milly-editor-ui --no-deps` clean.
 - Main verification after architecture slices (24.12.2026):
   `cargo test --workspace --locked` passed (`aquilum-core` 1000 passed / 12
   ignored, `aquilum-native` 1278 passed / 49 ignored, `milly-sync` 46 passed,
