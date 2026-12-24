@@ -42,6 +42,12 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Media frame sizing extraction (24.12.2026):
+  `milly_editor_ui::media::layout` now owns room calculation, crop-aware
+  aspect zoom, explicit width/height, alignment and caption-height math;
+  native `MediaView::new` only resolves fetched data and metrics.
+  Tests: `milly-editor-ui` 23, native `ui::editor::embed` 37; clippy
+  `milly-editor-ui` clean.
 - Fence language/body extraction (24.12.2026):
   `milly_content::markdown::fence` now owns `info_language`, `language` and
   `body`; editor `Lang::from_info` and native code embeds delegate to them.

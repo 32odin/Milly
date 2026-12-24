@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Media frame sizing extraction (24.12.2026):**
+  `milly_editor_ui::media::layout` owns `Metrics`, `Input`, `Frame`, `room`
+  and `frame` (crop-aware aspect zoom, explicit width/height, alignment,
+  caption gap); native `MediaView::new` resolves fetched media and delegates.
+  Tests: `milly-editor-ui` 23, native `ui::editor::embed` 37; clippy
+  `milly-editor-ui` clean.
 - **Fence language/body extraction (24.12.2026):**
   `milly_content::markdown::fence` owns `info_language`, `language` and
   `body`; editor `Lang::from_info` and native code embeds delegate to them.

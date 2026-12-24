@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Media frame sizing:** image/video room, crop-aware aspect, explicit
+  width/height, alignment and caption-height math moved into
+  `milly-editor-ui::media::layout`; native `MediaView::new` only resolves
+  fetched data and design-token metrics.
 - **Fence language and body helpers:** fence info/language token parsing and
   fenced-body extraction moved into `milly-content::markdown::fence`; editor
   highlighting and native code embeds use the shared helpers.

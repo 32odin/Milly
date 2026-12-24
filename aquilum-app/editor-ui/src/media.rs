@@ -1,6 +1,7 @@
 //! Masonry-aligned image/media line model and Markdown serialization.
 
 pub mod crop;
+pub mod layout;
 
 use masonry::parley::Alignment;
 
