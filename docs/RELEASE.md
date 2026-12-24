@@ -510,6 +510,12 @@ packages with a distinct version without editing the repository:
   runners without committing it: Windows NSIS, macOS app/DMG, Linux
   AppImage/deb/rpm, Android `versionName`/`versionCode` and `latest.json` carry
   that version.
+- Run the **Release** workflow with `skip_macos=true` when macOS packages are
+  intentionally deferred (for example, during a temporary macOS hosted-runner
+  outage or before macOS test hardware is available). Both macOS jobs are
+  skipped; `manifest` then omits the macOS files and `darwin-*` entries from
+  `SHA256SUMS.txt` and `latest.json`, while still requiring Windows x64/arm64,
+  Linux and Android. Leave it `false` for full releases.
 - Locally run
   `pwsh -NoProfile -ExecutionPolicy Bypass -File aquilum-app/scripts/set-version.ps1 -Version 0.5.1`
   (updates `core`/`native`/`android` `Cargo.toml`, `package.json` and

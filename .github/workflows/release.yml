@@ -6,6 +6,8 @@
 # MILLY_UPDATE_SIGNING_KEY_PASSWORD must be configured before running this.
 # Optional `version` overrides the app version for all package formats without
 # changing Cargo.toml/package.json in the repository (useful for update tests).
+# Optional `skip_macos` omits the macOS jobs and darwin entries from latest.json
+# for maintenance releases while macOS runners are unavailable or untested.
 name: Release
 
 on:
@@ -19,6 +21,11 @@ on:
         description: Optional app version override (MAJOR.MINOR.PATCH); empty uses Cargo.toml
         required: false
         default: ""
+      skip_macos:
+        description: Skip macOS packages and omit darwin entries from latest.json
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -258,6 +265,7 @@ jobs:
 
   macos:
     needs: preflight
+    if: ${{ !inputs.skip_macos }}
     strategy:
       fail-fast: false
       matrix:
@@ -706,6 +714,7 @@ jobs:
 
   manifest:
     needs: [windows, macos, linux, android]
+    if: ${{ always() && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' && (needs.macos.result == 'success' || (inputs.skip_macos && needs.macos.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -727,6 +736,8 @@ jobs:
           path: dist
 
       - name: Verify signatures and write latest.json
+        env:
+          SKIP_MACOS: ${{ inputs.skip_macos }}
         run: |
           sudo apt-get update
           sudo apt-get install -y minisign
@@ -756,9 +767,18 @@ jobs:
           flatpak="Milly_${version}_amd64.flatpak"
           pacman="Milly_${version}_amd64.pkg.tar.zst"
           apk="Milly_${version}_arm64.apk"
-          for f in "$setup" "$setup_arm" "$portable_x64" "$portable_arm" "$flatpak" "$pacman" PKGBUILD SRCINFO "$apk" Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz "$appimage" "$deb" "$rpm" "Milly_${version}_aarch64.dmg" "Milly_${version}_x64.dmg"; do
+          required=("$setup" "$setup_arm" "$portable_x64" "$portable_arm" "$flatpak" "$pacman" PKGBUILD SRCINFO "$apk" "$appimage" "$deb" "$rpm")
+          if [ "$SKIP_MACOS" != "true" ]; then
+            required+=(Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz "Milly_${version}_aarch64.dmg" "Milly_${version}_x64.dmg")
+          fi
+          for f in "${required[@]}"; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
+          darwin_json=""
+          if [ "$SKIP_MACOS" != "true" ]; then
+            printf -v darwin_json '    "darwin-aarch64": %s,\n    "darwin-aarch64-app": %s,\n    "darwin-x86_64": %s,\n    "darwin-x86_64-app": %s,\n' \
+              "$(entry Milly_aarch64.app.tar.gz)" "$(entry Milly_aarch64.app.tar.gz)" "$(entry Milly_x64.app.tar.gz)" "$(entry Milly_x64.app.tar.gz)"
+          fi
           cat > latest.json <<EOF
           {
             "version": "$version",
@@ -769,11 +789,7 @@ jobs:
               "windows-x86_64-nsis": $(entry "$setup"),
               "windows-aarch64": $(entry "$setup_arm"),
               "windows-aarch64-nsis": $(entry "$setup_arm"),
-              "darwin-aarch64": $(entry Milly_aarch64.app.tar.gz),
-              "darwin-aarch64-app": $(entry Milly_aarch64.app.tar.gz),
-              "darwin-x86_64": $(entry Milly_x64.app.tar.gz),
-              "darwin-x86_64-app": $(entry Milly_x64.app.tar.gz),
-              "linux-x86_64": $(entry "$appimage"),
+          ${darwin_json}    "linux-x86_64": $(entry "$appimage"),
               "linux-x86_64-appimage": $(entry "$appimage"),
               "linux-x86_64-deb": $(entry "$deb"),
               "linux-x86_64-rpm": $(entry "$rpm"),
@@ -783,7 +799,11 @@ jobs:
           EOF
           jq . latest.json > /dev/null
           jq -r '.platforms | to_entries[] | "\(.key) -> \(.value.url)"' latest.json
-          sha256sum -- *.exe *.dmg *.AppImage *.deb *.rpm *.flatpak *.pkg.tar.zst *.apk *.tar.gz *.zip PKGBUILD SRCINFO *.sig latest.json > SHA256SUMS.txt
+          files=(*.exe *.AppImage *.deb *.rpm *.flatpak *.pkg.tar.zst *.apk *.zip PKGBUILD SRCINFO *.sig latest.json)
+          if [ "$SKIP_MACOS" != "true" ]; then
+            files+=(*.dmg *.tar.gz)
+          fi
+          sha256sum -- "${files[@]}" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           cat SHA256SUMS.txt
 

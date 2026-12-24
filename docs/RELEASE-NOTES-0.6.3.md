@@ -1,7 +1,9 @@
 # Milly 0.6.3 Beta
 
 Seventh public beta of Milly, a quiet local-first Markdown workspace for
-Windows, macOS, Linux and Android.
+Windows, Linux and Android. This maintenance build does not include macOS
+packages; macOS `0.6.2` remains the current Mac release until the next larger
+slice.
 
 **Status:** Public beta - **Version:** `0.6.3` - **Date:** 2026-12-24
 
@@ -58,8 +60,10 @@ no WebView. The desktop interface is native Rust on Masonry, winit and
   86/86, full `aquilum-health`, local `cargo deny check` (`advisories ok,
   bans ok, licenses ok, sources ok`), `milly-cli i18n check` (2 languages, no
   missing/extra keys) and `git diff --check`.
-- Windows/macOS builds remain deliberately unsigned beta artifacts; updater
-  signatures and `SHA256SUMS.txt` verify downloads.
+- Windows builds remain deliberately unsigned beta artifacts; updater
+  signatures and `SHA256SUMS.txt` verify downloads. macOS packages are deferred
+  to the next larger slice while macOS hosted runners are unavailable and
+  macOS testing hardware is not available.
 
 ## Install
 
@@ -67,14 +71,17 @@ Download the artifact matching your platform from the GitHub Release:
 
 - **Windows 10/11:** `Milly_0.6.3_x64-setup.exe`, `Milly_0.6.3_arm64-setup.exe`,
   or `Milly_0.6.3_<arch>-portable.zip`
-- **macOS 12+:** `Milly_0.6.3_aarch64.dmg` or `Milly_0.6.3_x64.dmg`
 - **Linux (x86_64):** `.deb`, `.rpm`, `Milly_0.6.3_amd64.AppImage`,
   `Milly_0.6.3_amd64.flatpak`, or the Arch `milly-bin` package
 - **Android 8+:** `Milly_0.6.3_arm64.apk`
+- **macOS:** no `0.6.3` package in this maintenance release; macOS `0.6.2`
+  remains available at https://github.com/32odin/Milly/releases/tag/v0.6.2 and
+  will be updated with the next larger slice.
 
 Release artifacts are signed for the Milly updater with the Milly minisign
-key; `latest.json` points only at `github.com/32odin/Milly`. Installed 0.6.2
-builds update through Milly's own feed.
+key; `latest.json` points only at `github.com/32odin/Milly` and lists the
+published Windows, Linux and Android targets. Installed 0.6.2 Windows, Linux
+and Android builds update through Milly's own feed.
 
 Verify a download against the SHA-256 digests on the release page (and the
 attached `SHA256SUMS.txt`): `sha256sum -c SHA256SUMS.txt` on Linux/macOS, or
@@ -85,12 +92,9 @@ attached `SHA256SUMS.txt`): `sha256sum -c SHA256SUMS.txt` on Linux/macOS, or
 - Windows builds are not Authenticode-signed yet, so SmartScreen may warn;
   choose **More info -> Run anyway** only for installers downloaded from this
   repository.
-- macOS builds are not notarized yet. If Gatekeeper blocks launch, right-click
-  `Milly.app` and choose **Open**, or run
-  `xattr -dr com.apple.quarantine /Applications/Milly.app` for a build
-  downloaded from this repository.
 - OS code signing is intentionally deferred for this free Markdown editor;
-  auto-updates are still authenticated by the Milly minisign signature.
+  auto-updates are still authenticated by the Milly minisign signature. macOS
+  `0.6.2` remains the current Mac build until macOS packages return.
 - Existing Aquilum desktop data is migrated automatically on first launch;
   keep a backup of your vault and data directory before testing a beta.
 - Please report issues with the platform, version, steps to reproduce and,
