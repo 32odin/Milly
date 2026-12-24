@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Corporate TLS roots:** Milly's HTTPS agents now combine the bundled
+  `webpki-roots` with the desktop OS trust store (and `SSL_CERT_FILE` /
+  `SSL_CERT_DIR`) through one shared `milly-sync::tls` configuration. Corporate
+  and antivirus root certificates are trusted automatically on Windows, macOS
+  and Linux while the bundled roots remain as fallback; Android keeps the
+  bundled roots only.
 - **Editor block spacing extraction:** heading/list block vertical padding
   rules moved into `milly-editor-ui::spacing`; native keeps only design-token
   values and font-size scaling.

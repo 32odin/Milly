@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **Corporate TLS roots (24.12.2026):** `milly_sync::tls` owns a cached rustls
+  client config merging bundled `webpki-roots` with desktop OS roots from
+  `rustls-native-certs` (respecting `SSL_CERT_FILE`/`SSL_CERT_DIR`); Android
+  keeps bundled roots only. `aquilum-core::web_agent`, `milly-sync::http` and
+  plugin/system agents use it, so corporate/antivirus roots (e.g. Ideco) are
+  trusted by updates, sync and downloads while public roots stay bundled.
+  `milly-sync` 49 tests (3 TLS), live ignored updater signature test passed,
+  `cargo deny` advisories/bans/licenses/sources ok; Android cargo tree shows
+  no `rustls-native-certs`.
 - **Editor block spacing extraction (24.12.2026):** `milly_editor_ui::spacing`
   owns heading/list vertical padding rules (H1-H3 spacing, first/last-line
   clamping, symmetric list gap); native `document/laid.rs` builds the token

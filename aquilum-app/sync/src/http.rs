@@ -15,7 +15,12 @@ const LONGEST_PAUSE: Duration = Duration::from_secs(60);
 const COPY_BLOCK: usize = 64 * 1024;
 
 pub fn agent(_purpose: &str, timeout: Duration) -> Agent {
-    ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(5)).timeout_read(timeout).user_agent("Milly").build()
+    ureq::AgentBuilder::new()
+        .tls_config(crate::tls::config())
+        .timeout_connect(Duration::from_secs(5))
+        .timeout_read(timeout)
+        .user_agent("Milly")
+        .build()
 }
 
 pub fn web_agent(_purpose: &str) -> Agent {

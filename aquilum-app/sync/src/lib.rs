@@ -20,6 +20,7 @@ pub mod scan;
 pub mod scope;
 pub mod status;
 pub mod time;
+pub mod tls;
 pub mod view;
 pub mod watch;
 pub mod yandex;

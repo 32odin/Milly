@@ -10,6 +10,7 @@ pub fn web_agent(purpose: &str) -> Agent {
 
 pub fn agent(purpose: &str, timeout: Duration) -> Agent {
     AgentBuilder::new()
+        .tls_config(milly_sync::tls::config())
         .timeout_connect(TIMEOUT)
         .timeout_read(timeout)
         .max_idle_connections_per_host(crate::sync::TRANSFERS)

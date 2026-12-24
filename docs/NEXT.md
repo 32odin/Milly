@@ -42,6 +42,14 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Corporate TLS roots (24.12.2026): `milly-sync::tls` now builds one cached
+  rustls config from bundled `webpki-roots` plus desktop native OS roots
+  (`rustls-native-certs`, including `SSL_CERT_FILE`/`SSL_CERT_DIR`); Android
+  stays webpki-only. Core, sync and plugin-system HTTP agents all use it, so
+  Ideco/antivirus root certificates work in the app, updater and downloads
+  without losing fallback roots. Tests: `milly-sync` 49 (3 TLS), live ignored
+  updater signature test passed over the new TLS config; `cargo deny` ok;
+  Android tree has no `rustls-native-certs`.
 - Editor block spacing extraction (24.12.2026): `milly_editor_ui::spacing`
   now applies heading/list vertical-rhythm rules and first/last-line clamping;
   native keeps token values and font-size scaling. Tests: `milly-editor-ui` 11,

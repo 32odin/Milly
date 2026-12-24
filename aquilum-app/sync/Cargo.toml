@@ -17,9 +17,14 @@ rusqlite = { version = "0.40.1", features = ["bundled"] }
 serde.workspace = true
 serde_json = "1"
 httparse = "1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 sha2 = "0.11.1"
 ureq = "2.12"
 url = "2.5.8"
+webpki-roots = "0.26"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rustls-native-certs = "0.7"
 
 [lints]
 workspace = true
