@@ -42,7 +42,8 @@ pub(super) struct Api {
     pub(super) online_endpoint: unsafe extern "C" fn(R, S) -> i32,
     pub(super) resampler_create: unsafe extern "C" fn(i32, i32, f32, i32) -> *const Resampler,
     pub(super) resampler_destroy: unsafe extern "C" fn(*const Resampler),
-    pub(super) resample: unsafe extern "C" fn(*const Resampler, *const f32, i32, i32) -> *const Resampled,
+    pub(super) resample:
+        unsafe extern "C" fn(*const Resampler, *const f32, i32, i32) -> *const Resampled,
     pub(super) resampled_free: unsafe extern "C" fn(*const Resampled),
     _library: Library,
     _runtime: Library,

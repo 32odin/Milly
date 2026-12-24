@@ -1,22 +1,28 @@
 use super::api::{Api, Recognizer, Stream};
 use super::online::{Feature, OnlineConfig};
-use super::{transcript, Files};
+use super::{Files, transcript};
 use std::path::Path;
 use std::sync::Arc;
 
 const TAIL_SECONDS: f32 = 0.66;
-pub(in crate::speech) const LONGEST_PHRASE: f32 = 15.0;
+pub(crate) const LONGEST_PHRASE: f32 = 15.0;
 
 struct Shared {
     api: Arc<Api>,
     recognizer: *const Recognizer,
 }
 
+// Streams share one recognizer and are decoded sequentially by the dictation worker.
+unsafe impl Send for Shared {}
+unsafe impl Sync for Shared {}
+
 impl Drop for Shared {
-    fn drop(&mut self) { unsafe { (self.api.online_destroy)(self.recognizer) }; }
+    fn drop(&mut self) {
+        unsafe { (self.api.online_destroy)(self.recognizer) };
+    }
 }
 
-pub(in crate::speech) struct Draft {
+pub(crate) struct Draft {
     shared: Arc<Shared>,
     stream: *const Stream,
     rate: i32,
@@ -34,7 +40,10 @@ impl Draft {
     pub(super) fn open(api: Arc<Api>, dir: &Path, rate: i32, english: bool) -> Option<Draft> {
         let files = Files::open(dir, super::draft(english))?;
         let mut config: OnlineConfig = unsafe { std::mem::zeroed() };
-        config.feat = Feature { sample_rate: 16_000, feature_dim: 80 };
+        config.feat = Feature {
+            sample_rate: 16_000,
+            feature_dim: 80,
+        };
         config.model.transducer = files.transducer();
         config.model.tokens = files.at(3);
         config.model.num_threads = 1;
@@ -53,55 +62,87 @@ impl Draft {
             unsafe { (api.online_destroy)(recognizer) };
             return None;
         }
-        Some(Draft { shared: Arc::new(Shared { api, recognizer }), stream, rate, text: String::new(), words: Vec::new(), last: 0, fed: 0 })
+        Some(Draft {
+            shared: Arc::new(Shared { api, recognizer }),
+            stream,
+            rate,
+            text: String::new(),
+            words: Vec::new(),
+            last: 0,
+            fed: 0,
+        })
     }
 
-    pub(in crate::speech) fn fork(&self) -> Option<Draft> {
+    pub(crate) fn fork(&self) -> Option<Draft> {
         let stream = unsafe { (self.shared.api.online_stream)(self.shared.recognizer) };
-        (!stream.is_null()).then(|| Draft { shared: Arc::clone(&self.shared), stream, rate: self.rate, text: String::new(), words: Vec::new(), last: 0, fed: 0 })
+        (!stream.is_null()).then(|| Draft {
+            shared: Arc::clone(&self.shared),
+            stream,
+            rate: self.rate,
+            text: String::new(),
+            words: Vec::new(),
+            last: 0,
+            fed: 0,
+        })
     }
 
-    pub(in crate::speech) fn accept(&mut self, samples: &[f32]) -> bool {
-        unsafe { (self.shared.api.online_accept)(self.stream, self.rate, samples.as_ptr(), samples.len() as i32) };
+    pub(crate) fn accept(&mut self, samples: &[f32]) -> bool {
+        unsafe {
+            (self.shared.api.online_accept)(
+                self.stream,
+                self.rate,
+                samples.as_ptr(),
+                samples.len() as i32,
+            )
+        };
         self.fed += samples.len();
         self.decode()
     }
 
-    pub(in crate::speech) fn text(&self) -> &str {
+    pub(crate) fn text(&self) -> &str {
         &self.text
     }
 
     /// Сколько звука принято после последнего распознанного токена; `None`, пока слов нет.
-    pub(in crate::speech) fn since(&self) -> Option<usize> {
+    pub(crate) fn since(&self) -> Option<usize> {
         (!self.words.is_empty()).then(|| self.fed.saturating_sub(self.last))
     }
 
     /// Текст до и после места в звуке, отстоящего от конца принятого на `age` отсчётов; граница идёт по началу слова.
-    pub(in crate::speech) fn split(&self, age: usize) -> (&str, &str) {
+    pub(crate) fn split(&self, age: usize) -> (&str, &str) {
         let cut = self.fed.saturating_sub(age);
-        let at = self.words.iter().find(|&&(_, place)| place >= cut).map_or(self.text.len(), |&(offset, _)| offset);
+        let at = self
+            .words
+            .iter()
+            .find(|&&(_, place)| place >= cut)
+            .map_or(self.text.len(), |&(offset, _)| offset);
         self.text.split_at_checked(at).unwrap_or((&self.text, ""))
     }
 
-    pub(in crate::speech) fn endpoint(&self) -> bool {
+    pub(crate) fn endpoint(&self) -> bool {
         unsafe { (self.shared.api.online_endpoint)(self.shared.recognizer, self.stream) != 0 }
     }
 
-    pub(in crate::speech) fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         unsafe { (self.shared.api.online_reset)(self.shared.recognizer, self.stream) };
         self.forget();
     }
 
-    pub(in crate::speech) fn finish(&mut self) {
+    pub(crate) fn finish(&mut self) {
         let silence = vec![0.0; (self.rate as f32 * TAIL_SECONDS) as usize];
         unsafe {
-            (self.shared.api.online_accept)(self.stream, self.rate, silence.as_ptr(), silence.len() as i32);
+            (self.shared.api.online_accept)(
+                self.stream,
+                self.rate,
+                silence.as_ptr(),
+                silence.len() as i32,
+            );
             (self.shared.api.online_finished)(self.stream);
         }
         self.decode();
     }
 
-    pub(in crate::speech) fn restart(&mut self) {
+    pub(crate) fn restart(&mut self) {
         unsafe {
             (self.shared.api.online_stream_destroy)(self.stream);
             self.stream = (self.shared.api.online_stream)(self.shared.recognizer);
@@ -126,10 +167,16 @@ impl Draft {
             if !stepped {
                 return false;
             }
-            transcript((self.shared.api.online_json)(self.shared.recognizer, self.stream), self.shared.api.online_json_free)
+            transcript(
+                (self.shared.api.online_json)(self.shared.recognizer, self.stream),
+                self.shared.api.online_json_free,
+            )
         };
         let place = |seconds: f64| ((heard.start_time + seconds) * f64::from(self.rate)) as usize;
-        let lead = heard.tokens.first().map_or(0, |token| token.len() - token.trim_start().len());
+        let lead = heard
+            .tokens
+            .first()
+            .map_or(0, |token| token.len() - token.trim_start().len());
         self.words.clear();
         let mut offset = 0_usize;
         for (token, &time) in heard.tokens.iter().zip(&heard.timestamps) {

@@ -243,27 +243,23 @@ dependencies = [
  "atomic-write-file",
  "base64",
  "blake3",
- "bzip2",
  "httparse",
  "levenshtein_automata",
- "libloading 0.8.9",
  "memchr",
  "milly-content",
  "milly-formats",
+ "milly-speech",
  "milly-sync",
  "milly-time",
  "notify",
- "ort",
  "pulldown-cmark",
  "rusqlite",
  "rust-stemmers",
  "serde",
  "serde_json",
- "sha2",
  "simdutf8",
  "tantivy",
  "tantivy-fst",
- "tar",
  "tempfile",
  "toml",
  "unicode-normalization",
@@ -3243,6 +3239,20 @@ dependencies = [
  "serde_json",
  "tempfile",
  "uuid",
+]
+
+[[package]]
+name = "milly-speech"
+version = "0.1.0"
+dependencies = [
+ "bzip2",
+ "libloading 0.8.9",
+ "ort",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tar",
+ "tempfile",
 ]
 
 [[package]]

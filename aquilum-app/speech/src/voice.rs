@@ -18,7 +18,13 @@ struct Echo {
 
 impl Voice {
     pub(super) fn new(microphone: usize, reference: Option<usize>) -> Voice {
-        let echo = reference.map(|reference| Echo { reference, dtln: Dtln::new(), align: Align::new(), lines: Default::default(), delays: [0; 2] });
+        let echo = reference.map(|reference| Echo {
+            reference,
+            dtln: Dtln::new(),
+            align: Align::new(),
+            lines: Default::default(),
+            delays: [0; 2],
+        });
         Voice { microphone, echo }
     }
 
@@ -26,7 +32,12 @@ impl Voice {
         self.echo.as_ref().map(|echo| echo.reference)
     }
 
-    pub(super) fn process(&mut self, models: Option<&mut Models>, heard: &[f32], played: &[f32]) -> Vec<f32> {
+    pub(super) fn process(
+        &mut self,
+        models: Option<&mut Models>,
+        heard: &[f32],
+        played: &[f32],
+    ) -> Vec<f32> {
         let mut clean = Vec::with_capacity(heard.len());
         match (&mut self.echo, models) {
             (Some(echo), Some(models)) => echo.cancel(models, heard, played, &mut clean),
@@ -36,7 +47,10 @@ impl Voice {
     }
 
     pub(super) fn rest(&mut self) -> Vec<f32> {
-        self.echo.as_mut().map(|echo| echo.lines[0].drain(..).collect()).unwrap_or_default()
+        self.echo
+            .as_mut()
+            .map(|echo| echo.lines[0].drain(..).collect())
+            .unwrap_or_default()
     }
 }
 
@@ -56,9 +70,21 @@ impl Echo {
         self.lines[1].extend(played);
         let (mut fresh, mut reference, mut out) = ([0.0; SHIFT], [0.0; SHIFT], [0.0; SHIFT]);
         while self.lines.iter().all(|line| line.len() >= SHIFT) {
-            fresh.iter_mut().zip(self.lines[0].drain(..SHIFT)).for_each(|(slot, sample)| *slot = sample);
-            reference.iter_mut().zip(self.lines[1].drain(..SHIFT)).for_each(|(slot, sample)| *slot = sample);
-            if self.dtln.process(models, &fresh, &reference, &mut out).is_none() { out = fresh; }
+            fresh
+                .iter_mut()
+                .zip(self.lines[0].drain(..SHIFT))
+                .for_each(|(slot, sample)| *slot = sample);
+            reference
+                .iter_mut()
+                .zip(self.lines[1].drain(..SHIFT))
+                .for_each(|(slot, sample)| *slot = sample);
+            if self
+                .dtln
+                .process(models, &fresh, &reference, &mut out)
+                .is_none()
+            {
+                out = fresh;
+            }
             clean.extend_from_slice(&out);
         }
     }

@@ -1,3 +1,4 @@
+use super::Spawner;
 use super::engine::Fine;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
@@ -17,23 +18,39 @@ pub(super) struct Finals {
 
 impl Finals {
     /// Модель грузится уже в своём потоке — одновременно с черновой.
-    pub(super) fn start(open: impl FnOnce() -> Option<Fine> + Send + 'static) -> Result<Finals, String> {
+    pub(super) fn start(
+        open: impl FnOnce() -> Option<Fine> + Send + 'static,
+        spawner: &dyn Spawner,
+    ) -> Result<Finals, String> {
         let (jobs, inbox) = mpsc::channel();
         let (finished, done) = mpsc::channel();
         let (ready, opened) = mpsc::channel();
-        let worker = crate::threads::background("чистовик диктовки", move || {
-            let Some(mut fine) = open() else { return };
-            if ready.send(()).is_err() { return; }
-            for job in inbox {
-                match job {
-                    Job::Terms(terms) => fine.set_terms(&terms),
-                    Job::Phrase(channel, audio) => {
-                        if finished.send((channel, fine.transcribe(&audio))).is_err() { return; }
+        let worker = spawner.spawn(
+            "speech finals",
+            Box::new(move || {
+                let Some(mut fine) = open() else { return };
+                if ready.send(()).is_err() {
+                    return;
+                }
+                for job in inbox {
+                    match job {
+                        Job::Terms(terms) => fine.set_terms(&terms),
+                        Job::Phrase(channel, audio) => {
+                            if finished.send((channel, fine.transcribe(&audio))).is_err() {
+                                return;
+                            }
+                        }
                     }
                 }
-            }
-        }).map_err(|error| error.to_string())?;
-        Ok(Finals { jobs: Some(jobs), done, opened, worker: Some(worker), waiting: 0 })
+            }),
+        )?;
+        Ok(Finals {
+            jobs: Some(jobs),
+            done,
+            opened,
+            worker: Some(worker),
+            waiting: 0,
+        })
     }
 
     /// Дожидается загрузки модели; `false` — модель не открылась.
@@ -42,11 +59,16 @@ impl Finals {
     }
 
     pub(super) fn terms(&self, terms: &[String]) {
-        if let Some(jobs) = &self.jobs { let _ = jobs.send(Job::Terms(terms.to_vec())); }
+        if let Some(jobs) = &self.jobs {
+            let _ = jobs.send(Job::Terms(terms.to_vec()));
+        }
     }
 
     pub(super) fn transcribe(&mut self, channel: usize, audio: Vec<f32>) -> bool {
-        let sent = self.jobs.as_ref().is_some_and(|jobs| jobs.send(Job::Phrase(channel, audio)).is_ok());
+        let sent = self
+            .jobs
+            .as_ref()
+            .is_some_and(|jobs| jobs.send(Job::Phrase(channel, audio)).is_ok());
         self.waiting += usize::from(sent);
         sent
     }
@@ -67,6 +89,8 @@ impl Finals {
 impl Drop for Finals {
     fn drop(&mut self) {
         drop(self.jobs.take());
-        if let Some(worker) = self.worker.take() { let _ = worker.join(); }
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
     }
 }

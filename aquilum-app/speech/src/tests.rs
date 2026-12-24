@@ -1,6 +1,6 @@
 use super::catalog::Library;
 use super::unpack::unpack;
-use super::{installed, missing_bytes, tidy, Tier};
+use super::{Tier, installed, missing_bytes, tidy};
 use bzip2::write::BzEncoder;
 use std::fs;
 use std::path::Path;
@@ -14,7 +14,9 @@ fn archive(path: &Path, files: &[(&str, usize)]) {
         header.set_size(*bytes as u64);
         header.set_mode(0o644);
         header.set_cksum();
-        builder.append_data(&mut header, format!("pack/lib/{name}"), data.as_slice()).unwrap();
+        builder
+            .append_data(&mut header, format!("pack/lib/{name}"), data.as_slice())
+            .unwrap();
     }
     builder.into_inner().unwrap().finish().unwrap();
 }
@@ -31,11 +33,23 @@ fn tiers_round_trip_through_their_keys() {
 fn only_the_two_engine_libraries_are_unpacked() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("engine.tar.bz2");
-    archive(&path, &[("runtime.dll", 300), ("unused.lib", 50), ("api.dll", 120)]);
-    let runtime = Library { name: "runtime.dll", bytes: 300 };
-    let api = Library { name: "api.dll", bytes: 120 };
+    archive(
+        &path,
+        &[("runtime.dll", 300), ("unused.lib", 50), ("api.dll", 120)],
+    );
+    let runtime = Library {
+        name: "runtime.dll",
+        bytes: 300,
+    };
+    let api = Library {
+        name: "api.dll",
+        bytes: 120,
+    };
     unpack(&path, "", [&runtime, &api], dir.path()).unwrap();
-    let mut names: Vec<String> = fs::read_dir(dir.path()).unwrap().map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    let mut names: Vec<String> = fs::read_dir(dir.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
     names.sort();
     assert_eq!(names, ["api.dll", "engine.tar.bz2", "runtime.dll"]);
 }
@@ -45,8 +59,14 @@ fn a_size_mismatch_leaves_no_partial_file() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("engine.tar.bz2");
     archive(&path, &[("runtime.dll", 300), ("api.dll", 120)]);
-    let runtime = Library { name: "runtime.dll", bytes: 301 };
-    let api = Library { name: "api.dll", bytes: 120 };
+    let runtime = Library {
+        name: "runtime.dll",
+        bytes: 301,
+    };
+    let api = Library {
+        name: "api.dll",
+        bytes: 120,
+    };
     assert!(unpack(&path, "", [&runtime, &api], dir.path()).is_err());
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
 }
@@ -55,9 +75,23 @@ fn a_size_mismatch_leaves_no_partial_file() {
 fn the_libraries_come_from_the_folder_of_this_processor() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("engine.tar.bz2");
-    archive(&path, &[("x86/runtime.so", 30), ("arm64-v8a/runtime.so", 300), ("x86/api.so", 12), ("arm64-v8a/api.so", 120)]);
-    let runtime = Library { name: "runtime.so", bytes: 300 };
-    let api = Library { name: "api.so", bytes: 120 };
+    archive(
+        &path,
+        &[
+            ("x86/runtime.so", 30),
+            ("arm64-v8a/runtime.so", 300),
+            ("x86/api.so", 12),
+            ("arm64-v8a/api.so", 120),
+        ],
+    );
+    let runtime = Library {
+        name: "runtime.so",
+        bytes: 300,
+    };
+    let api = Library {
+        name: "api.so",
+        bytes: 120,
+    };
     unpack(&path, "arm64-v8a", [&runtime, &api], dir.path()).unwrap();
     assert_eq!(fs::metadata(dir.path().join("api.so")).unwrap().len(), 120);
 }
@@ -87,13 +121,18 @@ fn both_languages_share_the_accurate_model() {
 
 #[test]
 fn cleanup_keeps_both_drafts_and_drops_an_outdated_accurate_model() {
-    use super::catalog::{DRAFT, ECHO, ENGLISH, ENGINE, ENGINE_FOLDER, FINAL};
-    let Some(engine) = ENGINE.as_ref() else { return };
+    use super::catalog::{DRAFT, ECHO, ENGINE, ENGINE_FOLDER, ENGLISH, FINAL};
+    let Some(engine) = ENGINE.as_ref() else {
+        return;
+    };
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let sized = |folder: &str, name: &str, bytes: u64| {
         fs::create_dir_all(root.join(folder)).unwrap();
-        fs::File::create(root.join(folder).join(name)).unwrap().set_len(bytes).unwrap();
+        fs::File::create(root.join(folder).join(name))
+            .unwrap()
+            .set_len(bytes)
+            .unwrap();
     };
     for item in engine.files() {
         sized(ENGINE_FOLDER, item.name, item.bytes);
@@ -120,5 +159,9 @@ fn cleanup_keeps_both_drafts_and_drops_an_outdated_accurate_model() {
     fs::remove_dir_all(root.join(ENGINE_FOLDER)).unwrap();
     tidy(root);
     assert_eq!(installed(root, false), None);
-    assert_eq!(missing_bytes(root, Tier::Accurate, false), engine.archive.bytes, "без движка стёрлись модели");
+    assert_eq!(
+        missing_bytes(root, Tier::Accurate, false),
+        engine.archive.bytes,
+        "без движка стёрлись модели"
+    );
 }

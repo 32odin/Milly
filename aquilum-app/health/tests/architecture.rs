@@ -55,9 +55,9 @@ fn internal_dependencies(root: &Path, member: &str, workspace: &BTreeSet<String>
 
 fn allowed(name: &str) -> Option<&'static [&'static str]> {
     match name {
-        "milly-api" | "aquilum-health" | "milly-content" | "milly-formats" | "milly-graph" | "milly-fling" | "milly-ime" | "milly-time" | "milly-keymap" | "milly-secrets" | "milly-reader" | "milly-cover" | "milly-theme" | "milly-motion" | "milly-replay" => Some(&[]),
+        "milly-api" | "aquilum-health" | "milly-content" | "milly-speech" | "milly-formats" | "milly-graph" | "milly-fling" | "milly-ime" | "milly-time" | "milly-keymap" | "milly-secrets" | "milly-reader" | "milly-cover" | "milly-theme" | "milly-motion" | "milly-replay" => Some(&[]),
         "milly-i18n" => Some(&["milly-time"]),
-        "aquilum-core" => Some(&["milly-content", "milly-sync", "milly-time", "milly-formats"]),
+        "aquilum-core" => Some(&["milly-content", "milly-sync", "milly-speech", "milly-time", "milly-formats"]),
         "milly-cli" => Some(&["aquilum-core", "milly-export", "milly-i18n"]),
         "milly-export" => Some(&["milly-content"]),
         "milly-sync" => Some(&["milly-content"]),
@@ -129,6 +129,7 @@ fn pure_layers_do_not_reference_ui_or_host_crates() {
         ("api/", &["aquilum_core", "milly_kernel", "milly_content", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("content/", &["aquilum_core", "milly_kernel", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("sync/", &["aquilum_core", "milly_kernel", "milly_editor", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
+        ("speech/", &["aquilum_core", "milly_kernel", "milly_editor", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("export/", &["aquilum_core", "milly_kernel", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("kernel/", &["aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),
         ("editor/", &["aquilum_core", "milly_kernel", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),

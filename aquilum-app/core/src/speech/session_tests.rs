@@ -1,4 +1,4 @@
-use super::{Session, Update};
+﻿use super::{Session, Update};
 
 #[test]
 #[ignore = "downloads ~260 MB: AQUILUM_SPEECH_ROOT=<папка> AQUILUM_SPEECH_WAV=<16-bit mono wav>"]
@@ -12,9 +12,9 @@ fn installs_the_accurate_tier_and_transcribes_a_recording() {
             eprintln!("{done} / {total}");
         }
     };
-    super::super::install(&root, super::super::Tier::Accurate, false, &mut progress, &Default::default()).unwrap();
-    assert_eq!(super::super::installed(&root, false), Some(super::super::Tier::Accurate));
-    assert_eq!(super::super::disk_bytes(&root), super::super::Tier::Accurate.installed_bytes(false));
+    super::install(&root, super::Tier::Accurate, false, &mut progress, &Default::default()).unwrap();
+    assert_eq!(super::installed(&root, false), Some(super::Tier::Accurate));
+    assert_eq!(super::disk_bytes(&root), super::Tier::Accurate.installed_bytes(false));
     assert_eq!(u32::from_le_bytes(wav[24..28].try_into().unwrap()), 16_000);
     let samples: Vec<f32> = wav[44..].chunks_exact(2).map(|pair| i16::from_le_bytes([pair[0], pair[1]]) as f32 / 32768.0).collect();
     let mut session = Session::open(&root, 2, false).unwrap();
@@ -32,9 +32,9 @@ fn installs_the_accurate_tier_and_transcribes_a_recording() {
 fn english_accurate_tier_transcribes_a_recording() {
     let root = std::path::PathBuf::from(std::env::var("AQUILUM_SPEECH_ROOT").unwrap());
     let wav = std::fs::read(std::env::var("AQUILUM_ENGLISH_WAV").unwrap()).unwrap();
-    super::super::install(&root, super::super::Tier::Accurate, true, &mut |_, _| {}, &Default::default()).unwrap();
-    assert_eq!(super::super::installed(&root, true), Some(super::super::Tier::Accurate));
-    assert_eq!(super::super::installed(&root, false), Some(super::super::Tier::Accurate));
+    super::install(&root, super::Tier::Accurate, true, &mut |_, _| {}, &Default::default()).unwrap();
+    assert_eq!(super::installed(&root, true), Some(super::Tier::Accurate));
+    assert_eq!(super::installed(&root, false), Some(super::Tier::Accurate));
     let samples: Vec<f32> = wav[44..].chunks_exact(2).map(|pair| i16::from_le_bytes([pair[0], pair[1]]) as f32 / 32768.0).collect();
     let mut session = Session::open(&root, 1, true).unwrap();
     session.start(&[vec![16_000]]).unwrap();

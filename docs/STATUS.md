@@ -6,6 +6,17 @@
 
 ## Where we are
 
+- **Speech crate extraction (24.12.2026):**
+  Added the leaf `milly-speech` crate (`aquilum-app/speech`) owning the local
+  speech engine, audio pipeline, model catalog/store and WAV/file
+  transcription per ADR-0068. `aquilum-core::speech` is now a thin adapter
+  re-exporting primitives and injecting the TLS/proxy-aware `Downloader`,
+  thread `Spawner`/thread defaults and existing source-compatible wrappers;
+  `native/src/dictation` remains host capture/UI. Removed speech runtime deps
+  from `aquilum-core`; health architecture/source/dead-code/duplicate/crutch
+  gates cover the new crate. Tests: `milly-speech` 25 passed, core speech
+  smoke 6 ignored, workspace check, CLI ingest and health passed; clippy
+  `milly-speech` clean.
 - **Speech crate/model contracts ADR (24.12.2026):**
   `docs/adr/ADR-0068-speech-crate-and-model-contracts.md` accepts the
   `milly-speech` leaf crate boundary (engine/audio pipeline, catalog and

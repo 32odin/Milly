@@ -62,7 +62,7 @@ pub fn decode_wav(bytes: &[u8]) -> Result<Wav, String> {
     if channels == 0 || channels > 2 {
         return Err("only mono or stereo WAV audio is supported".into());
     }
-    if rate < 4_000 || rate > 192_000 {
+    if !(4_000..=192_000).contains(&rate) {
         return Err(format!("unsupported WAV sample rate: {rate}"));
     }
     let data = data.ok_or("WAV file has no data chunk")?;
@@ -115,7 +115,7 @@ fn unavailable() -> String {
 }
 
 /// Transcribe 16 kHz mono samples with the installed local accurate model.
-pub fn transcribe_samples(root: &Path, samples: &[f32]) -> Result<String, String> {
+pub fn transcribe_samples(root: &Path, samples: &[f32], threads: usize) -> Result<String, String> {
     if !super::supported() {
         return Err("local speech engine is not available on this platform".into());
     }
@@ -124,7 +124,6 @@ pub fn transcribe_samples(root: &Path, samples: &[f32]) -> Result<String, String
     }
     let engine =
         super::engine::Engine::load(root).map_err(|error| format!("speech engine: {error}"))?;
-    let threads = crate::threads::count(crate::threads::Work::Burst);
     let open = engine
         .fine(root, TARGET_RATE as i32, threads)
         .ok_or_else(unavailable)?;
@@ -137,10 +136,10 @@ pub fn transcribe_samples(root: &Path, samples: &[f32]) -> Result<String, String
 }
 
 /// Transcribe a WAV file in memory without modifying the source file.
-pub fn transcribe_wav(root: &Path, path: &Path) -> Result<(String, Wav), String> {
+pub fn transcribe_wav(root: &Path, path: &Path, threads: usize) -> Result<(String, Wav), String> {
     let bytes = std::fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let wav = decode_wav(&bytes)?;
-    let text = transcribe_samples(root, &wav.samples)?;
+    let text = transcribe_samples(root, &wav.samples, threads)?;
     Ok((text, wav))
 }
 
@@ -190,7 +189,7 @@ mod tests {
     #[test]
     fn missing_dictation_model_gives_an_explicit_hint() {
         let dir = tempfile::tempdir().unwrap();
-        let error = transcribe_samples(dir.path(), &[0.0; 100]).unwrap_err();
+        let error = transcribe_samples(dir.path(), &[0.0; 100], 1).unwrap_err();
         assert!(
             error.contains("Accurate dictation model") || error.contains("not available"),
             "{error}"

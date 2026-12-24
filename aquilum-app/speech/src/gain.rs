@@ -17,24 +17,44 @@ pub(super) struct Gain {
 
 impl Gain {
     pub(super) fn new() -> Gain {
-        Gain { floor: 1.0, level: TARGET, gain: 1.0 }
+        Gain {
+            floor: 1.0,
+            level: TARGET,
+            gain: 1.0,
+        }
     }
 
     /// Выравнивает громкость кадрами по 10 мс: тихий микрофон или тихий собеседник поднимаются до разборчивого уровня.
     pub(super) fn level(&mut self, samples: &mut [f32]) {
-        samples.chunks_mut(FRAME).for_each(|frame| self.apply(frame));
+        samples
+            .chunks_mut(FRAME)
+            .for_each(|frame| self.apply(frame));
     }
 
     fn apply(&mut self, frame: &mut [f32]) {
-        let power = frame.iter().map(|sample| sample * sample).sum::<f32>() / frame.len().max(1) as f32;
-        self.floor = if power < self.floor { power.max(1e-12) } else { self.floor * FLOOR_RISE };
+        let power =
+            frame.iter().map(|sample| sample * sample).sum::<f32>() / frame.len().max(1) as f32;
+        self.floor = if power < self.floor {
+            power.max(1e-12)
+        } else {
+            self.floor * FLOOR_RISE
+        };
         if power > self.floor * SPEECH_OVER_FLOOR {
             self.level += (power - self.level) * SETTLE;
         }
-        let wanted = (TARGET / self.level).sqrt().min((NOISE_CAP / self.floor).sqrt()).clamp(1.0, MAX_GAIN);
-        let step = if wanted > self.gain * FAR || wanted * FAR < self.gain { FAST } else { STEP };
+        let wanted = (TARGET / self.level)
+            .sqrt()
+            .min((NOISE_CAP / self.floor).sqrt())
+            .clamp(1.0, MAX_GAIN);
+        let step = if wanted > self.gain * FAR || wanted * FAR < self.gain {
+            FAST
+        } else {
+            STEP
+        };
         self.gain = wanted.clamp(self.gain / step, self.gain * step);
-        frame.iter_mut().for_each(|sample| *sample = (*sample * self.gain).clamp(-1.0, 1.0));
+        frame
+            .iter_mut()
+            .for_each(|sample| *sample = (*sample * self.gain).clamp(-1.0, 1.0));
     }
 }
 
@@ -44,11 +64,13 @@ mod tests {
 
     fn speech(seconds: usize, level: f32, pause: f32) -> Vec<f32> {
         let mut seed = 9_u32;
-        (0..seconds * 16_000).map(|at| {
-            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            let noise = (seed >> 8) as f32 / (1 << 24) as f32 - 0.5;
-            noise * if at % 8_000 < 5_000 { level } else { pause }
-        }).collect()
+        (0..seconds * 16_000)
+            .map(|at| {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let noise = (seed >> 8) as f32 / (1 << 24) as f32 - 0.5;
+                noise * if at % 8_000 < 5_000 { level } else { pause }
+            })
+            .collect()
     }
 
     fn power(samples: &[f32]) -> f32 {

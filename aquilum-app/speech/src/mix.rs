@@ -20,13 +20,19 @@ struct Feed {
 
 impl Feed {
     fn new(resample: Option<Resample>) -> Feed {
-        Feed { resample, queue: VecDeque::new() }
+        Feed {
+            resample,
+            queue: VecDeque::new(),
+        }
     }
 }
 
 impl Lane {
     pub(super) fn new(resamples: Vec<Option<Resample>>) -> Lane {
-        Lane { feeds: resamples.into_iter().map(Feed::new).collect(), produced: 0 }
+        Lane {
+            feeds: resamples.into_iter().map(Feed::new).collect(),
+            produced: 0,
+        }
     }
 
     pub(super) fn retune(&mut self, feed: usize, resample: Option<Resample>) {
@@ -37,7 +43,9 @@ impl Lane {
     }
 
     pub(super) fn push(&mut self, feed: usize, samples: &[f32]) {
-        let Some(feed) = self.feeds.get_mut(feed) else { return };
+        let Some(feed) = self.feeds.get_mut(feed) else {
+            return;
+        };
         match &feed.resample {
             Some(resample) => resample.run(samples, &mut feed.queue),
             None => feed.queue.extend(samples),
@@ -48,13 +56,19 @@ impl Lane {
         let due = (elapsed.saturating_sub(LATENCY).as_secs_f64() * f64::from(RATE)) as u64;
         let count = due.saturating_sub(self.produced) as usize;
         for feed in &mut self.feeds {
-            feed.queue.drain(..feed.queue.len().saturating_sub(count + BACKLOG));
+            feed.queue
+                .drain(..feed.queue.len().saturating_sub(count + BACKLOG));
         }
         self.take(count)
     }
 
     pub(super) fn rest(&mut self) -> Vec<f32> {
-        let count = self.feeds.iter().map(|feed| feed.queue.len()).max().unwrap_or(0);
+        let count = self
+            .feeds
+            .iter()
+            .map(|feed| feed.queue.len())
+            .max()
+            .unwrap_or(0);
         self.take(count)
     }
 
@@ -63,7 +77,10 @@ impl Lane {
         let mut samples = vec![0.0; count];
         for feed in &mut self.feeds {
             let available = count.min(feed.queue.len());
-            samples.iter_mut().zip(feed.queue.drain(..available)).for_each(|(slot, sample)| *slot += sample);
+            samples
+                .iter_mut()
+                .zip(feed.queue.drain(..available))
+                .for_each(|(slot, sample)| *slot += sample);
         }
         samples
     }
@@ -89,7 +106,10 @@ mod tests {
         let ramp: Vec<f32> = (0..10_000).map(|i| i as f32).collect();
         lane.push(0, &ramp);
         let samples = lane.pull(Duration::from_millis(220));
-        assert_eq!(samples.first().copied(), Some((10_000 - 1600 - BACKLOG) as f32));
+        assert_eq!(
+            samples.first().copied(),
+            Some((10_000 - 1600 - BACKLOG) as f32)
+        );
         assert_eq!(lane.rest().len(), BACKLOG);
     }
 

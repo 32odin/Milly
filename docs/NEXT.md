@@ -36,24 +36,38 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-speech` crate boundary, host-owned model catalog with injected
   downloader, and unchanged observation-only `SpeechApi` (`API_VERSION` stays
   15).
-- [ ] **Next architecture slice:** extract `core/src/speech` into the leaf
-  `milly-speech` crate in slices (skeleton + catalog/store/file first, then
-  engine/session pipeline, adapter thinning and health/docs updates). Optional
-  sync tail (decision/conflict helpers) can follow separately.
+- [x] **Speech crate extraction (24.12.2026):** moved the engine/audio
+  pipeline, model catalog/store and WAV/file transcription into the leaf
+  `milly-speech` crate; `aquilum-core::speech` now only wires the TLS/proxy
+  downloader and thread spawner/defaults and re-exports primitives; native
+  dictation remains host capture/UI. `milly-speech` tests (25 passed, 6 ignored
+  model smoke tests in core), workspace check, clippy and health gates passed.
+- [ ] **Next architecture decision:** optional sync tail (decision/conflict
+  helpers); otherwise continue release preparation. Do not take features from
+  `BACKLOG §9–11`.
 - **Local build note:** use a separate `CARGO_TARGET_DIR` for every temporary
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
 
 State at handoff: `v0.6.2` tag is `1b509297` (published, latest); `main`
-includes the editor/editor-ui/content extraction series through `2ed85207`,
-release workflow on `macos-26-intel` (`bb06f55c`), publication docs
-(`d96094e8`) and Windows smoke docs (`db4ccfd1`). Full workspace tests passed
-on `96e9dea0` (`aquilum-native` 1274 passed/49 ignored, `aquilum-core` 995
-passed/12 ignored); targeted tests, full `aquilum-health` and clippy for
-`milly-content`/`milly-editor`/`milly-editor-ui` passed through `2ed85207`.
+includes the editor/editor-ui/content extraction series through `2ed85207`
+and the speech crate extraction (ADR-0068), release workflow on
+`macos-26-intel` (`bb06f55c`), publication docs (`d96094e8`) and Windows smoke
+docs (`db4ccfd1`). Full workspace tests last passed on `96e9dea0`
+(`aquilum-native` 1274 passed/49 ignored, `aquilum-core` 995 passed/12
+ignored); targeted `milly-speech`/`aquilum-core`/`aquilum-native`/CLI tests,
+full `aquilum-health` and `milly-speech` clippy passed on the speech
+extraction.
 
 ## Now
 
+- Speech crate extraction (24.12.2026):
+  `milly-speech` now owns the engine/audio pipeline, model catalog/store,
+  WAV decode and file transcription (ADR-0068); `aquilum-core::speech` keeps
+  thin TLS/proxy downloader and thread adapters with source-compatible
+  wrappers; `native/src/dictation` unchanged as host capture/UI. Health gates
+  include the new leaf crate. Tests: `milly-speech` 25 passed; core speech
+  smoke 6 ignored; workspace check, CLI ingest test and full health passed.
 - Speech crate/model contracts ADR (24.12.2026):
   added `ADR-0068-speech-crate-and-model-contracts.md`; `milly-speech` is
   planned as a leaf crate for engine/pipeline/catalog/store with injected

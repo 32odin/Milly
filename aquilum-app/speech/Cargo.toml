@@ -1,0 +1,21 @@
+[package]
+name = "milly-speech"
+version = "0.1.0"
+description = "Local speech engine, audio pipeline, model catalog and file transcription"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11.1"
+tar = "0.4"
+bzip2 = "0.6"
+libloading = "0.8"
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24"] }
+
+[dev-dependencies]
+tempfile = "3"

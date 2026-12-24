@@ -95,5 +95,5 @@ dictation model is ready.
 ## Tests
 
 - `cargo test -p aquilum-core --lib ingest`
-- `cargo test -p aquilum-core --lib speech::file`
+- `cargo test -p milly-speech file`
 - `cargo test -p milly-cli --locked ingest`

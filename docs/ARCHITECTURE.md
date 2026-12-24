@@ -28,6 +28,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `api` (`milly-api`) | Plugin contract: `Host`, commands, events, settings, views, blocks, documents, speech, scenes, manifests, `ActivePlugin` | none |
 | `content` (`milly-content`) | Pure Markdown content primitives shared by core, editor and exports: images/figures, media extension classification, HTML image detection, highlight syntax/choices/filtering, tags, embed detection, pure Markdown grammar (indent/fence/language/body/line/list/quote), wiki-link target/attachment parsing and markdown-extension stripping, line-level diff/hunk primitives, generic byte-content abstraction + read/splice/collect/Blake3 hashing | blake3 |
 | `sync` (`milly-sync`) | Pure sync protocol primitives: remote trait/errors and file/delta descriptors, retrying HTTP transport/dialect/auth hook and stream copy, Watch/Halt stop wrappers, full OAuth login (PKCE, loopback/app-link callbacks, token refresh) and token-account persistence, local HTTP server framing, Dropbox/Yandex Disk provider clients, civil time conversion, local/remote decision table/backup remapping/version drift, record model, SQLite records store/migrations, local file descriptors/path normalization/scanning helpers, sync scope service-folder/hidden-name/inclusion rules, full/delta view lookup, progress counters/stages, sync status model/severity, cloud profile keys/folders/OAuth clients, persisted memory/large/size models, Dropbox block-content hashing, cloud main/backup role markers and assignment and the shared hybrid TLS root configuration (bundled webpki + desktop OS store, webpki-only on Android) and environment proxy resolution with `NO_PROXY` bypass | `content`, sha2, ureq, rustls, webpki-roots, rustls-native-certs (desktop), serde_json, rusqlite |
+| `speech` (`milly-speech`) | Local speech engine, audio pipeline, model catalog and install/unpack/file transcription (ADR-0068): sherpa-onnx FFI, streaming draft/accurate recognizers, resampling, DTLN echo cancellation, gain/mix/voice/track phrase handling, session updates, WAV decode, pinned model descriptors and checksum/atomic download; host injects network streams and thread spawning, no core/API/plugin/UI dependencies | serde, serde_json, sha2, tar, bzip2, libloading, ort |
 | `export` (`milly-export`) | Pure HTML/DOCX rendering, figure captions, local image embedding, OOXML | `content` |
 | `graph` (`milly-graph`) | Pure note-graph primitives: snapshot decoding, adjacency/spatial-grid queries, camera fit/glide/zoom motion, node metrics, row culling and software rasterization (ADR-0045) | none |
 | `fling` (`milly-fling`) | Pure fling and inertia physics for touch/touchpad scrolling: trail sampling/prediction, spline fling and Windows glide release curves (ADR-0046) | none |
@@ -42,7 +43,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `replay` (`milly-replay`) | Pure measurement summaries (`mean`, `percentiles`, `mb`), frame metrics (`Metrics`, live FPS summary gated by the `installed` feature, JSON output) and deterministic replay scenario driver (`Replay`, `Kind`, `Step`, frame accumulation and JSON summary); native keeps CLI/host wiring and scripts | none |
 | `i18n` (`milly-i18n`) | Pure localization runtime (ADR-0058, ADR-0066): embedded locale JSON, `Language`/`Locale` metadata (direction, plurals, numbers, speech, date/time style), language selection from setting/system locale, lookup/fallback/interpolation, plurals and locale key audit; native keeps the theme-test lock helper and UI | milly-time, serde_json, sys-locale |
 | `formats` (`milly-formats`) | Pure lossless vault format helpers shared by plugins and MCP: JSON Canvas 1.0 parsing plus node/edge/file-link edits that preserve unknown fields, and Bases lossless YAML/fence patching that preserves comments, key order, CRLF and unknown keys; plugins remain thin semantic-validation adapters | serde_json, yaml-rust2 |
-| `core` (`aquilum-core`) | Upstream engine: files (including standalone-note transfer planning/execution, path join/relative/absolute/tree helpers, cross-platform file/folder naming and attachment path resolution), vault frontmatter keys/field helpers, SQLite metadata, Tantivy search, history (including diff presentation), diff/merge, bases/links, sync transport/worker, speech engine, text matcher/ranking, atomic JSON state files, quick capture (`milly://capture` URI parser and `Inbox/` note builder), MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync`, localized calendar names from `time` and format helpers from `formats` | `content`, `sync`, `time`, `formats` |
+| `core` (`aquilum-core`) | Upstream engine: files (including standalone-note transfer planning/execution, path join/relative/absolute/tree helpers, cross-platform file/folder naming and attachment path resolution), vault frontmatter keys/field helpers, SQLite metadata, Tantivy search, history (including diff presentation), diff/merge, bases/links, sync transport/worker, speech adapter (TLS/proxy downloader, thread defaults and re-exported `milly-speech` primitives), text matcher/ranking, atomic JSON state files, quick capture (`milly://capture` URI parser and `Inbox/` note builder), MCP; re-exports shared byte-content/Markdown primitives from `content`, pure sync protocol types from `sync`, localized calendar names from `time` and format helpers from `formats` | `content`, `sync`, `speech`, `time`, `formats` |
 | `kernel` (`milly-kernel`) | Headless plugin runtime: manifests, commands, events, settings, secrets, views, base views, renderers, documents, Lua packs | `api`, `core` |
 | `plugin-system` (`milly-plugin-system`) | Headless plugin system: `.millypack` parsing/atomic install, vault `vault.toml`/`plugins.lock`/`plugin-settings.json`/TOML persistence, app package cache, server catalog/trust, GitHub release source, update permission diffs, runtime builder for built-ins + vault/dev packs, activation and lock drift | `api`, `kernel`, `core` |
 | `plugins/*` | Compile-time plugins; depend only on `milly-api`, shared pure helpers from `milly-formats` where needed, plus their own rendering engine (for example `yaml-rust2`, `ratex`, `mermaid-rs-renderer`) | `api`, `formats` |
@@ -174,12 +175,13 @@ The target is a thin core with small focused crates; the existing `native` and
    resolution and Dropbox/Yandex provider clients); the sync orchestration
    worker, cloud network wiring,
    filesystem scan walker and sync state/conflict engine remain in
-   `core/src/sync`. ADR-0068 defines the speech boundary: `milly-speech` (leaf
-   crate) will own the engine/audio pipeline, catalog and install/unpack logic,
-   while `core/src/speech` keeps the TLS/proxy-aware downloader and thread
-   defaults and `native/src/dictation` keeps capture/UI. Speech models/engines
-   remain host-owned and deliberately unexposed to untrusted plugins; any
-   plugin model/provider contract needs a later ADR and API version bump.
+   `core/src/sync`. ADR-0068 speech boundary is implemented: the leaf
+   `milly-speech` crate owns the engine/audio pipeline, catalog and
+   install/unpack logic, while `core/src/speech` is a thin adapter wiring the
+   TLS/proxy-aware downloader and thread spawner/defaults, and
+   `native/src/dictation` keeps capture/UI. Speech models/engines remain
+   host-owned and deliberately unexposed to untrusted plugins; any plugin
+   model/provider contract needs a later ADR and API version bump.
 3. **Native pure-module extraction (editor series completed 24.12.2026).**
    Small, self-contained pieces of `native` move into focused crates as their
    own slices, leaving thin adapters in `native`. Done so far: note-graph primitives in
@@ -265,9 +267,12 @@ The target is a thin core with small focused crates; the existing `native` and
    (Masonry/vello/winit, OS integration, plugin host, settings screens and
    file gates); remaining editor widgets/layout need host/theme state. Full
    workspace tests passed on `96e9dea0`; targeted tests, health and new-crate
-   clippy passed through `2ed85207`. Next structural step: speech
-   model/plugin-contract ADR before extracting `core/src/speech`; sync
-   orchestration/conflict/scan-walker stays host-bound in `core/src/sync`.
+   clippy passed through `2ed85207`. Speech extraction landed in
+   `milly-speech` (ADR-0068): the engine/catalog/store/file pipeline moved out
+   of `core/src/speech`, which now keeps only downloader/thread adapters and
+   ignored model smoke tests. Next optional architecture tail: sync
+   decision/conflict helpers if useful; sync orchestration/scan-walker stays
+   host-bound in `core/src/sync`.
 
 ## Related documents
 

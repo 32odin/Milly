@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Speech crate extraction:** the local speech engine, audio pipeline,
+  model catalog/store and WAV/file transcription moved into the leaf
+  `milly-speech` crate (ADR-0068); `aquilum-core::speech` keeps the
+  TLS/proxy-aware downloader and thread spawner/defaults with source-compatible
+  wrappers, and the existing observation-only `SpeechApi` contract is
+  unchanged.
 - **Media overlay geometry and hit-testing:** `MediaHit`, media toolbar
   button widths/rects, grip, minimum media width and overlay hit priority
   moved into `milly-editor-ui::media::overlay`; native `MediaView` keeps only

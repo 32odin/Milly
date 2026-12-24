@@ -1,5 +1,7 @@
-use super::catalog::{draft, Engine, Model, Tier, DRAFT, ECHO, ECHO_NEEDED, ENGLISH, ENGINE, ENGINE_FOLDER, FINAL};
-use super::fetch::fetch;
+use super::catalog::{
+    DRAFT, ECHO, ECHO_NEEDED, ENGINE, ENGINE_FOLDER, ENGLISH, Engine, FINAL, Model, Tier, draft,
+};
+use super::fetch::{Downloader, fetch};
 use super::unpack::unpack;
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -19,25 +21,50 @@ pub enum Failure {
 
 pub fn installed(root: &Path, english: bool) -> Option<Tier> {
     let engine = ENGINE.as_ref()?;
-    (engine_ready(root, engine) && model_ready(root, draft(english)) && (!ECHO_NEEDED || model_ready(root, &ECHO))).then(|| if model_ready(root, &FINAL) { Tier::Accurate } else { Tier::Light })
+    (engine_ready(root, engine)
+        && model_ready(root, draft(english))
+        && (!ECHO_NEEDED || model_ready(root, &ECHO)))
+    .then(|| {
+        if model_ready(root, &FINAL) {
+            Tier::Accurate
+        } else {
+            Tier::Light
+        }
+    })
 }
 
 pub fn missing_bytes(root: &Path, tier: Tier, english: bool) -> u64 {
     let Some(engine) = ENGINE.as_ref() else {
         return 0;
     };
-    let engine_bytes = if engine_ready(root, engine) { 0 } else { engine.archive.bytes };
+    let engine_bytes = if engine_ready(root, engine) {
+        0
+    } else {
+        engine.archive.bytes
+    };
     let model_bytes: u64 = tier
         .models(english)
         .iter()
-        .flat_map(|model| model.files.iter().filter(|item| !present(&root.join(model.folder).join(item.name), item.bytes)))
+        .flat_map(|model| {
+            model
+                .files
+                .iter()
+                .filter(|item| !present(&root.join(model.folder).join(item.name), item.bytes))
+        })
         .map(|item| item.bytes)
         .sum();
     engine_bytes + model_bytes
 }
 
-pub fn install(root: &Path, tier: Tier, english: bool, progress: &mut dyn FnMut(u64, u64), cancel: &AtomicBool) -> Result<(), Failure> {
-    let result = download(root, tier, english, progress, cancel);
+pub fn install(
+    root: &Path,
+    tier: Tier,
+    english: bool,
+    progress: &mut dyn FnMut(u64, u64),
+    cancel: &AtomicBool,
+    downloader: &dyn Downloader,
+) -> Result<(), Failure> {
+    let result = download(root, tier, english, progress, cancel, downloader);
     if result.is_err() {
         tidy(root);
     } else if tier == Tier::Light {
@@ -51,7 +78,13 @@ pub fn remove(root: &Path) -> io::Result<()> {
 }
 
 pub fn disk_bytes(root: &Path) -> u64 {
-    let files = |dir: &Path| fs::read_dir(dir).into_iter().flatten().flatten().collect::<Vec<_>>();
+    let files = |dir: &Path| {
+        fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .collect::<Vec<_>>()
+    };
     files(root)
         .iter()
         .flat_map(|folder| files(&folder.path()))
@@ -63,7 +96,9 @@ pub fn disk_bytes(root: &Path) -> u64 {
 
 pub fn tidy(root: &Path) {
     // Без движка модели не стираются: на Android до 0.3.41 он лежал в APK, и после обновления докачивается только он.
-    let usable = [&DRAFT, &ENGLISH].into_iter().any(|model| model_ready(root, model));
+    let usable = [&DRAFT, &ENGLISH]
+        .into_iter()
+        .any(|model| model_ready(root, model));
     if !usable {
         let _ = remove_folder(root);
         return;
@@ -75,7 +110,14 @@ pub fn tidy(root: &Path) {
     }
 }
 
-fn download(root: &Path, tier: Tier, english: bool, progress: &mut dyn FnMut(u64, u64), cancel: &AtomicBool) -> Result<(), Failure> {
+fn download(
+    root: &Path,
+    tier: Tier,
+    english: bool,
+    progress: &mut dyn FnMut(u64, u64),
+    cancel: &AtomicBool,
+    downloader: &dyn Downloader,
+) -> Result<(), Failure> {
     let engine = ENGINE.as_ref().ok_or(Failure::Unsupported)?;
     let total = missing_bytes(root, tier, english);
     let mut done = 0;
@@ -88,7 +130,14 @@ fn download(root: &Path, tier: Tier, english: bool, progress: &mut dyn FnMut(u64
         let dir = root.join(ENGINE_FOLDER);
         fs::create_dir_all(&dir).map_err(Failure::Disk)?;
         let archive = dir.join(ARCHIVE);
-        fetch(&source.url(), &archive, source.sha256, &mut step, cancel)?;
+        fetch(
+            downloader,
+            &source.url(),
+            &archive,
+            source.sha256,
+            &mut step,
+            cancel,
+        )?;
         let unpacked = unpack(&archive, source.folder, engine.files(), &dir);
         fs::remove_file(&archive).map_err(Failure::Disk)?;
         unpacked.map_err(Failure::Disk)?;
@@ -96,8 +145,19 @@ fn download(root: &Path, tier: Tier, english: bool, progress: &mut dyn FnMut(u64
     for model in tier.models(english) {
         let dir = root.join(model.folder);
         fs::create_dir_all(&dir).map_err(Failure::Disk)?;
-        for item in model.files.iter().filter(|item| !present(&dir.join(item.name), item.bytes)) {
-            fetch(&model.url(item), &dir.join(item.name), item.sha256, &mut step, cancel)?;
+        for item in model
+            .files
+            .iter()
+            .filter(|item| !present(&dir.join(item.name), item.bytes))
+        {
+            fetch(
+                downloader,
+                &model.url(item),
+                &dir.join(item.name),
+                item.sha256,
+                &mut step,
+                cancel,
+            )?;
         }
     }
     Ok(())
@@ -111,11 +171,17 @@ fn remove_folder(path: &Path) -> io::Result<()> {
 }
 
 fn engine_ready(root: &Path, engine: &Engine) -> bool {
-    engine.files().iter().all(|library| present(&root.join(ENGINE_FOLDER).join(library.name), library.bytes))
+    engine
+        .files()
+        .iter()
+        .all(|library| present(&root.join(ENGINE_FOLDER).join(library.name), library.bytes))
 }
 
 fn model_ready(root: &Path, model: &Model) -> bool {
-    model.files.iter().all(|item| present(&root.join(model.folder).join(item.name), item.bytes))
+    model
+        .files
+        .iter()
+        .all(|item| present(&root.join(model.folder).join(item.name), item.bytes))
 }
 
 fn present(path: &Path, bytes: u64) -> bool {

@@ -1,7 +1,7 @@
 use super::api::{Api, Resampler};
 use std::sync::Arc;
 
-pub(in crate::speech) struct Resample {
+pub(crate) struct Resample {
     api: Arc<Api>,
     handle: *const Resampler,
 }
@@ -14,7 +14,7 @@ impl Resample {
         (!handle.is_null()).then_some(Resample { api, handle })
     }
 
-    pub(in crate::speech) fn run(&self, input: &[f32], out: &mut impl Extend<f32>) {
+    pub(crate) fn run(&self, input: &[f32], out: &mut impl Extend<f32>) {
         unsafe {
             let result = (self.api.resample)(self.handle, input.as_ptr(), input.len() as i32, 0);
             if result.is_null() {
@@ -22,7 +22,11 @@ impl Resample {
             }
             let samples = (*result).samples;
             if !samples.is_null() {
-                out.extend(std::slice::from_raw_parts(samples, (*result).n.max(0) as usize).iter().copied());
+                out.extend(
+                    std::slice::from_raw_parts(samples, (*result).n.max(0) as usize)
+                        .iter()
+                        .copied(),
+                );
             }
             (self.api.resampled_free)(result);
         }

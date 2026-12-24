@@ -1,6 +1,6 @@
 # ADR-0068: Speech engine crate and model/plugin contracts
 
-**Status:** Accepted
+**Status:** Implemented
 **Date:** 2026-12-24
 
 ## Context

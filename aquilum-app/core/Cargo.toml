@@ -9,6 +9,7 @@ workspace = ".."
 
 [dependencies]
 milly-content = { path = "../content" }
+milly-speech = { path = "../speech" }
 milly-sync = { path = "../sync" }
 milly-time = { path = "../time" }
 milly-formats = { path = "../formats" }
@@ -30,11 +31,6 @@ pulldown-cmark = "0.13.4"
 ureq = "2.12"
 url = "2.5.8"
 base64 = "0.22.1"
-sha2 = "0.11.1"
-tar = "0.4"
-bzip2 = "0.6"
-libloading = "0.8"
-ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24"] }
 httparse = "1"
 memchr = "2"
 simdutf8 = "0.1.5"
