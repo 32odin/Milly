@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **Post-extraction speech smoke and sync audit (24.12.2026):**
+  Ran the ignored Accurate-tier streaming test from `aquilum-core` through
+  `CoreSpawner`/`Session` wrapper with the existing isolated model root and
+  `russian-16k.wav`: 1 passed, 11 drafts, final Russian transcription with
+  punctuation. Audited the remaining `core/src/sync` files: they are host-bound
+  (`Core`, files gate/history, SQLite records, fs scan/apply, remote/cloud
+  wiring); pure sync decision/view/scan/status/role/halt/watcher primitives
+  already live in `milly-sync`. Architecture extraction phase is closed;
+  next is product milestone/release scope.
 - **Speech crate extraction (24.12.2026):**
   Added the leaf `milly-speech` crate (`aquilum-app/speech`) owning the local
   speech engine, audio pipeline, model catalog/store and WAV/file

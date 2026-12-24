@@ -42,9 +42,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   downloader and thread spawner/defaults and re-exports primitives; native
   dictation remains host capture/UI. `milly-speech` tests (25 passed, 6 ignored
   model smoke tests in core), workspace check, clippy and health gates passed.
-- [ ] **Next architecture decision:** optional sync tail (decision/conflict
-  helpers); otherwise continue release preparation. Do not take features from
-  `BACKLOG §9–11`.
+- [x] **Speech smoke after extraction (24.12.2026):** ran the ignored
+  Accurate-tier streaming test through the `aquilum-core::speech` adapter with
+  the existing isolated model root and `russian-16k.wav`: 1 passed, 11 drafts,
+  final Russian transcription with punctuation.
+- [x] **Sync tail audit (24.12.2026):** remaining `core/src/sync` files are
+  host-bound (`Core`, files gate/history, SQLite records, fs scan/apply,
+  remote/cloud wiring). Pure decision/view/scan/status/role/halt/watcher
+  primitives already live in `milly-sync`; no clean extraction remains, so the
+  architecture extraction phase is closed.
+- [ ] **Next product milestone:** choose the next feature/version scope outside
+  `BACKLOG §9–11` (or prepare a release if only refactors are pending). Do not
+  take features from `BACKLOG §9–11`.
 - **Local build note:** use a separate `CARGO_TARGET_DIR` for every temporary
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
@@ -56,10 +65,19 @@ and the speech crate extraction (ADR-0068), release workflow on
 docs (`db4ccfd1`). Full workspace tests passed on `ba87b1db`
 (`aquilum-native` 1274 passed/49 ignored, `aquilum-core` 970 passed/12
 ignored, `milly-speech` 25 passed); full `aquilum-health`, `cargo deny check`
-and `milly-speech` clippy passed on the speech extraction.
+and `milly-speech` clippy passed on the speech extraction. The offline
+Accurate speech smoke also passed through the core adapter after extraction
+(11 drafts, final transcription with punctuation); architecture extraction is
+closed after the sync tail audit.
 
 ## Now
 
+- Post-extraction speech smoke and sync audit (24.12.2026):
+  ignored Accurate-tier streaming test passed through `aquilum-core::speech`
+  with existing model root (`russian-16k.wav`, 11 drafts, final punctuation);
+  `core/src/sync` tail audited and remaining files are host-bound, so
+  architecture extraction phase is closed. Next: choose next product
+  milestone/release scope.
 - Speech crate extraction (24.12.2026):
   `milly-speech` now owns the engine/audio pipeline, model catalog/store,
   WAV decode and file transcription (ADR-0068); `aquilum-core::speech` keeps
