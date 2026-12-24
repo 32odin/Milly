@@ -445,6 +445,16 @@ formats without changing the app binary:
       matches the artifact and all 29 checksum lines match GitHub asset digests;
       the ignored `updater::tests::verifies_real_release_signature` test passed
       against the live feed and downloaded x64 installer.
+- [x] Live self-update smoke `0.6.1 → 0.6.2` on Windows (24.12.2026):
+      installed the published `Milly_0.6.1_x64-setup.exe` silently into
+      `%LOCALAPPDATA%\Milly` and launched it with an isolated APPDATA. The app
+      fetched the live Milly feed, downloaded and verified the signed 0.6.2
+      installer, wrote `update-handoff.log` stages through `installer exited
+      code 0`, replaced the app with registry `DisplayVersion` `0.6.2`, and
+      relaunched a visible process; `update-attempt.json` was cleared, window
+      state saved on WM_CLOSE, and silent uninstall removed the app and
+      registry entry while preserving data. The default APPDATA stayed
+      untouched.
 - [x] Windows debug manual smoke on the release commit (`1b509297`,
       24.12.2026, isolated vault/data directory): debug binary built from tag
       `v0.6.2` launched and rendered the normal matte interface with the flat

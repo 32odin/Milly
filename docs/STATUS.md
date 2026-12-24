@@ -222,6 +222,11 @@
   directory: normal matte interface, Live/Source/Reading/Focus capsule,
   inline and right-side Properties panel, note actions and editor context
   menus, long-note scrolling, and WM_CLOSE exit code 0 without a crash log.
+  Live self-update smoke `0.6.1 → 0.6.2` passed on Windows: installed published
+  0.6.1 NSIS into `%LOCALAPPDATA%\Milly`, isolated APPDATA, auto-downloaded and
+  verified signed 0.6.2 installer, helper completed with exit code 0, registry
+  became `0.6.2`, relaunched window appeared, attempt file cleared, window
+  state saved and silent uninstall removed app/registry while keeping data.
 - **Milly 0.6.1 Beta released 23.12.2026:** published at
   https://github.com/32odin/Milly/releases/tag/v0.6.1 (tag at `014f70b9`,
   latest, 30 assets); app, Android and companion CLI versions are `0.6.1`

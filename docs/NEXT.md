@@ -10,13 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [ ] **Live self-update smoke 0.6.1 → 0.6.2.** The 0.6.2 release, live
-  `latest.json`, `SHA256SUMS.txt` and signature verification are done, but a
-  real installed 0.6.1 build has not yet auto-updated through the signed feed
-  to 0.6.2. Install/use the published 0.6.1 build on Windows, let the
-  updater fetch `https://github.com/32odin/Milly/releases/latest/download/latest.json`,
-  confirm it verifies the signature and installs 0.6.2, then verify the app
-  relaunches and reports 0.6.2.
+- [x] **Live self-update smoke 0.6.1 → 0.6.2.** Installed the published
+  0.6.1 x64 NSIS build silently into `%LOCALAPPDATA%\Milly` and launched it
+  with an isolated APPDATA. The updater fetched the live Milly feed, verified
+  the signed installer, handed off through the helper and ran the silent
+  installer with `/R`; registry `DisplayVersion` became `0.6.2`, the app
+  relaunched with a window, `update-attempt.json` was cleared, window state
+  saved on WM_CLOSE, and uninstall `/S` removed the app and registry entry
+  while keeping data.
 - [ ] **Optional speech/transcription manual smoke** (0.6.0 follow-up): download
   the Accurate dictation model (~291.8 MB), test microphone input and
   transcription into a note; offline audio ingest only verified the
