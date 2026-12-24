@@ -53,11 +53,10 @@ State at handoff: `v0.6.2` tag is `1b509297` (published, latest); `main`
 includes the editor/editor-ui/content extraction series through `2ed85207`
 and the speech crate extraction (ADR-0068), release workflow on
 `macos-26-intel` (`bb06f55c`), publication docs (`d96094e8`) and Windows smoke
-docs (`db4ccfd1`). Full workspace tests last passed on `96e9dea0`
-(`aquilum-native` 1274 passed/49 ignored, `aquilum-core` 995 passed/12
-ignored); targeted `milly-speech`/`aquilum-core`/`aquilum-native`/CLI tests,
-full `aquilum-health` and `milly-speech` clippy passed on the speech
-extraction.
+docs (`db4ccfd1`). Full workspace tests passed on `ba87b1db`
+(`aquilum-native` 1274 passed/49 ignored, `aquilum-core` 970 passed/12
+ignored, `milly-speech` 25 passed); full `aquilum-health`, `cargo deny check`
+and `milly-speech` clippy passed on the speech extraction.
 
 ## Now
 

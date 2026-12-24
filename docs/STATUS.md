@@ -14,9 +14,11 @@
   thread `Spawner`/thread defaults and existing source-compatible wrappers;
   `native/src/dictation` remains host capture/UI. Removed speech runtime deps
   from `aquilum-core`; health architecture/source/dead-code/duplicate/crutch
-  gates cover the new crate. Tests: `milly-speech` 25 passed, core speech
-  smoke 6 ignored, workspace check, CLI ingest and health passed; clippy
-  `milly-speech` clean.
+  gates cover the new crate. Tests: full workspace `cargo test --workspace
+  --locked` passed on `ba87b1db` (`aquilum-native` 1274 passed/49 ignored,
+  `aquilum-core` 970 passed/12 ignored, `milly-speech` 25 passed); core speech
+  smoke 6 ignored, CLI ingest, full health, `cargo deny check` and clippy
+  `milly-speech` passed.
 - **Speech crate/model contracts ADR (24.12.2026):**
   `docs/adr/ADR-0068-speech-crate-and-model-contracts.md` accepts the
   `milly-speech` leaf crate boundary (engine/audio pipeline, catalog and
