@@ -227,6 +227,11 @@
   verified signed 0.6.2 installer, helper completed with exit code 0, registry
   became `0.6.2`, relaunched window appeared, attempt file cleared, window
   state saved and silent uninstall removed app/registry while keeping data.
+  Optional speech smoke passed offline: downloaded the Accurate tier
+  (291,570,662 bytes) into an isolated root and the ignored streaming session
+  test transcribed a synthetic 16 kHz Russian Irina recording into 11 drafts
+  and two punctuated finals; physical microphone capture remains
+  hardware-dependent.
 - **Milly 0.6.1 Beta released 23.12.2026:** published at
   https://github.com/32odin/Milly/releases/tag/v0.6.1 (tag at `014f70b9`,
   latest, 30 assets); app, Android and companion CLI versions are `0.6.1`

@@ -339,11 +339,16 @@ formats without changing the app binary:
       opened `Inbox/` notes with duplicate numbering; OCR/audio missing-model
       hints are explicit; MCP settings keep **Ask before changes** on and
       `mcp-journal.json` recorded rollback hashes.
-- [ ] Optional follow-up: complete the manual speech/transcription smoke with
-      the downloaded Accurate dictation model and microphone input (the
-      settings download is 291.8 MB; offline audio ingest only verified the
-      missing-model hint). The owner confirmed the optional plugin can be
-      verified after the 0.6.0 release.
+- [x] Speech/transcription smoke (24.12.2026): downloaded the Accurate
+      dictation tier (291,570,662 bytes across the engine, Russian draft,
+      final and echo models) into an isolated speech root and ran the ignored
+      `speech::session::tests::installs_the_accurate_tier_and_transcribes_a_recording`
+      test with a 16 kHz mono synthetic Russian recording (Microsoft Irina).
+      The streaming session produced 11 drafts and two finals — «Мили проверяет
+      диктовку и распознавание речи.» and «Привет, это тестовая запись.» — with
+      install/installed/disk-size assertions passing. Physical microphone
+      capture stays hardware-dependent; the simulated microphone/echo paths
+      are covered by the session tests.
 
 ## Next release: 0.6.1 Beta (prepared)
 

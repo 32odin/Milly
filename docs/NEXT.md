@@ -18,10 +18,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   relaunched with a window, `update-attempt.json` was cleared, window state
   saved on WM_CLOSE, and uninstall `/S` removed the app and registry entry
   while keeping data.
-- [ ] **Optional speech/transcription manual smoke** (0.6.0 follow-up): download
-  the Accurate dictation model (~291.8 MB), test microphone input and
-  transcription into a note; offline audio ingest only verified the
-  missing-model hint. Not blocking 0.6.2.
+- [x] **Speech/transcription smoke** (0.6.0 follow-up): downloaded the
+  Accurate tier (~291.6 MB) into an isolated root and ran the ignored streaming
+  session test with a synthetic 16 kHz Russian recording; 11 drafts and two
+  final transcripts (including punctuation) passed. Physical microphone capture
+  remains hardware-dependent; simulated microphone/echo tests cover the logic.
 - [ ] **Next architecture slice:** expand `milly-editor-ui` with pure
   layout/presentation primitives and keep thin `native` adapters; remaining
   `milly-editor` widgets/layout and `core/src/sync` orchestration are mostly
