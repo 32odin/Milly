@@ -17,6 +17,7 @@ fn the_edit_menu_copies_an_image_line_and_table_cells() {
     h.open(h.write_note("Вставки.md", text));
     h.focus_editor();
     assert!(h.wait_for(|h| h.app.embeds.as_ref().unwrap().cached_media() == 2), "картинка не загрузилась");
+    h.settle();
     let (picture, width) = block_at(&h, text.find("![").unwrap());
     press(&mut h, picture + Vec2::new(width / 2.0, 40.0), PointerButton::Secondary, 1);
     assert_eq!(menu(&h).map(|(_, commands)| commands), Some(vec![Cut, Copy, Paste, SelectAll, Caption]), "правый щелчок по картинке не выбрал её");
@@ -46,6 +47,7 @@ fn image_context_menu_adds_edits_and_removes_a_centered_caption() {
     h.open(h.write_note("caption.md", "![[pic.png]]"));
     h.focus_editor();
     assert!(h.wait_for(|h| h.app.embeds.as_ref().unwrap().cached_media() >= 1), "image did not load");
+    h.settle();
     let (picture, width) = block_at(&h, 0);
     let point = picture + Vec2::new(width / 2.0, 40.0);
 
