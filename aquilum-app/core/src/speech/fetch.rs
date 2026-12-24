@@ -4,7 +4,6 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use ureq::Agent;
 
 const CHUNK: usize = 64 * 1024;
 
@@ -14,16 +13,17 @@ pub(super) fn part(path: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
-pub(super) fn fetch(agent: &Agent, url: &str, target: &Path, sha256: &str, step: &mut dyn FnMut(u64), cancel: &AtomicBool) -> Result<(), Failure> {
+pub(super) fn fetch(url: &str, target: &Path, sha256: &str, step: &mut dyn FnMut(u64), cancel: &AtomicBool) -> Result<(), Failure> {
     let part = part(target);
-    let result = write(agent, url, &part, sha256, step, cancel).and_then(|()| fs::rename(&part, target).map_err(Failure::Disk));
+    let result = write(url, &part, sha256, step, cancel).and_then(|()| fs::rename(&part, target).map_err(Failure::Disk));
     if result.is_err() {
         let _ = fs::remove_file(&part);
     }
     result
 }
 
-fn write(agent: &Agent, url: &str, part: &Path, sha256: &str, step: &mut dyn FnMut(u64), cancel: &AtomicBool) -> Result<(), Failure> {
+fn write(url: &str, part: &Path, sha256: &str, step: &mut dyn FnMut(u64), cancel: &AtomicBool) -> Result<(), Failure> {
+    let agent = crate::web_agent::agent_for("speech", crate::web_agent::TRANSFER_TIMEOUT, url);
     let response = agent.get(url).call().map_err(|error| Failure::Network(error.to_string()))?;
     let mut reader = response.into_reader();
     let mut file = File::create(part).map_err(Failure::Disk)?;

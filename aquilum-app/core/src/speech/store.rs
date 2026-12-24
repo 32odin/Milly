@@ -1,7 +1,6 @@
 use super::catalog::{draft, Engine, Model, Tier, DRAFT, ECHO, ECHO_NEEDED, ENGLISH, ENGINE, ENGINE_FOLDER, FINAL};
 use super::fetch::fetch;
 use super::unpack::unpack;
-use crate::web_agent::{agent, TRANSFER_TIMEOUT};
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::Path;
@@ -79,7 +78,6 @@ pub fn tidy(root: &Path) {
 fn download(root: &Path, tier: Tier, english: bool, progress: &mut dyn FnMut(u64, u64), cancel: &AtomicBool) -> Result<(), Failure> {
     let engine = ENGINE.as_ref().ok_or(Failure::Unsupported)?;
     let total = missing_bytes(root, tier, english);
-    let agent = agent("speech", TRANSFER_TIMEOUT);
     let mut done = 0;
     let mut step = |bytes: u64| {
         done += bytes;
@@ -90,7 +88,7 @@ fn download(root: &Path, tier: Tier, english: bool, progress: &mut dyn FnMut(u64
         let dir = root.join(ENGINE_FOLDER);
         fs::create_dir_all(&dir).map_err(Failure::Disk)?;
         let archive = dir.join(ARCHIVE);
-        fetch(&agent, &source.url(), &archive, source.sha256, &mut step, cancel)?;
+        fetch(&source.url(), &archive, source.sha256, &mut step, cancel)?;
         let unpacked = unpack(&archive, source.folder, engine.files(), &dir);
         fs::remove_file(&archive).map_err(Failure::Disk)?;
         unpacked.map_err(Failure::Disk)?;
@@ -99,7 +97,7 @@ fn download(root: &Path, tier: Tier, english: bool, progress: &mut dyn FnMut(u64
         let dir = root.join(model.folder);
         fs::create_dir_all(&dir).map_err(Failure::Disk)?;
         for item in model.files.iter().filter(|item| !present(&dir.join(item.name), item.bytes)) {
-            fetch(&agent, &model.url(item), &dir.join(item.name), item.sha256, &mut step, cancel)?;
+            fetch(&model.url(item), &dir.join(item.name), item.sha256, &mut step, cancel)?;
         }
     }
     Ok(())

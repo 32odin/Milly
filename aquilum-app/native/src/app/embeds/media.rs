@@ -78,7 +78,7 @@ fn download(inner: &Inner, url: &str) -> Option<PathBuf> {
         let _ = std::fs::File::options().append(true).open(&target).and_then(|f| f.set_modified(std::time::SystemTime::now()));
         return Some(target);
     }
-    let response = aquilum_core::web_agent::web_agent("images").get(url).call().ok()?;
+    let response = aquilum_core::web_agent::web_agent_for("images", url).get(url).call().ok()?;
     if let Err(error) = std::fs::create_dir(&inner.cache)
         && error.kind() != std::io::ErrorKind::AlreadyExists
     {

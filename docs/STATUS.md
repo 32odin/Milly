@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Corporate proxy support (24.12.2026):** `milly_sync::proxy` parses
+  `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` (lowercase too) and `NO_PROXY`
+  (hosts, suffix domains, ports, `*`), bypasses loopback and applies proxy only
+  to Milly agents, leaving local MCP direct. `web_agent_for`/`agent_for` wired
+  through updater, plugin catalog/GitHub, speech downloads, link titles and
+  remote images. Tests: `milly-sync` proxy 5, TLS 3; live ignored updater
+  signature test passed; clippy `milly-sync` clean.
 - **Corporate TLS roots (24.12.2026):** `milly_sync::tls` owns a cached rustls
   client config merging bundled `webpki-roots` with desktop OS roots from
   `rustls-native-certs` (respecting `SSL_CERT_FILE`/`SSL_CERT_DIR`); Android

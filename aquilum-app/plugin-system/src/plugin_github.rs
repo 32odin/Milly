@@ -535,8 +535,11 @@ fn github_get(
     what: &str,
     etag: Option<&str>,
 ) -> Result<ureq::Response, String> {
-    let agent =
-        aquilum_core::web_agent::agent("plugin github", aquilum_core::web_agent::TRANSFER_TIMEOUT);
+    let agent = aquilum_core::web_agent::agent_for(
+        "plugin github",
+        aquilum_core::web_agent::TRANSFER_TIMEOUT,
+        url,
+    );
     let mut request = agent
         .get(url)
         .set("Accept", accept)

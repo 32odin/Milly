@@ -187,7 +187,7 @@ fn valid_hex_color(text: &str) -> bool {
 }
 
 fn download_bytes(url: &str, purpose: &str, limit: Option<u64>) -> Result<Vec<u8>, String> {
-    let agent = aquilum_core::web_agent::agent(purpose, aquilum_core::web_agent::TRANSFER_TIMEOUT);
+    let agent = aquilum_core::web_agent::agent_for(purpose, aquilum_core::web_agent::TRANSFER_TIMEOUT, url);
     let response = agent.get(url).call().map_err(|error| error.to_string())?;
     let mut bytes = Vec::new();
     let mut reader = response.into_reader();
@@ -266,9 +266,10 @@ impl Catalog {
             Some(root) => read_cache(root, url),
             None => (None, None, None),
         };
-        let agent = aquilum_core::web_agent::agent(
+        let agent = aquilum_core::web_agent::agent_for(
             "plugin catalog",
             aquilum_core::web_agent::TRANSFER_TIMEOUT,
+            url,
         );
         let mut request = agent.get(url);
         if let Some(etag) = etag.as_deref() {

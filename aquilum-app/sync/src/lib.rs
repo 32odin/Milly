@@ -13,6 +13,7 @@ pub mod http;
 pub mod oauth;
 pub mod server;
 pub mod progress;
+pub mod proxy;
 pub mod records;
 pub mod remote;
 pub mod role;

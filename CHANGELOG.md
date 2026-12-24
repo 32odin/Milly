@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Corporate HTTP proxy support:** Milly's HTTP agents now read
+  `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` (and lowercase variants) from the
+  environment, including credentials in the proxy URL. `NO_PROXY` bypasses
+  exact hosts, domains, subdomains, ports and `*`; loopback and local MCP
+  traffic stay direct. URL-aware requests (updater, plugin catalog/GitHub,
+  speech downloads, image/link fetching) pick the bypass per URL.
 - **Corporate TLS roots:** Milly's HTTPS agents now combine the bundled
   `webpki-roots` with the desktop OS trust store (and `SSL_CERT_FILE` /
   `SSL_CERT_DIR`) through one shared `milly-sync::tls` configuration. Corporate

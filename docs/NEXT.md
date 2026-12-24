@@ -42,6 +42,14 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Corporate proxy support (24.12.2026): `milly-sync::proxy` resolves
+  `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` (case-insensitive variants, credentials
+  in URL) and honours `NO_PROXY` domains/subdomains/ports/wildcard; loopback is
+  always direct. Core/sync agents apply proxy env, while URL-aware callers
+  (updater, plugin catalog/GitHub, speech downloads, link titles, remote images)
+  use `web_agent_for`/`agent_for` so `NO_PROXY` bypasses per URL and local MCP
+  stays unaffected. Tests: `milly-sync` proxy 5, TLS 3; live updater signature
+  test passed; clippy `milly-sync` clean.
 - Corporate TLS roots (24.12.2026): `milly-sync::tls` now builds one cached
   rustls config from bundled `webpki-roots` plus desktop native OS roots
   (`rustls-native-certs`, including `SSL_CERT_FILE`/`SSL_CERT_DIR`); Android

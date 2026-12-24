@@ -15,12 +15,15 @@ const LONGEST_PAUSE: Duration = Duration::from_secs(60);
 const COPY_BLOCK: usize = 64 * 1024;
 
 pub fn agent(_purpose: &str, timeout: Duration) -> Agent {
-    ureq::AgentBuilder::new()
+    let mut builder = ureq::AgentBuilder::new()
         .tls_config(crate::tls::config())
         .timeout_connect(Duration::from_secs(5))
         .timeout_read(timeout)
-        .user_agent("Milly")
-        .build()
+        .user_agent("Milly");
+    if let Some(proxy) = crate::proxy::from_env() {
+        builder = builder.proxy(proxy);
+    }
+    builder.build()
 }
 
 pub fn web_agent(_purpose: &str) -> Agent {

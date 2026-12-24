@@ -8,8 +8,20 @@ pub fn web_agent(purpose: &str) -> Agent {
     agent(purpose, TIMEOUT)
 }
 
+pub fn web_agent_for(purpose: &str, url: &str) -> Agent {
+    agent_for(purpose, TIMEOUT, url)
+}
+
 pub fn agent(purpose: &str, timeout: Duration) -> Agent {
-    AgentBuilder::new()
+    build(purpose, timeout, milly_sync::proxy::from_env())
+}
+
+pub fn agent_for(purpose: &str, timeout: Duration, url: &str) -> Agent {
+    build(purpose, timeout, milly_sync::proxy::for_url(url))
+}
+
+fn build(purpose: &str, timeout: Duration, proxy: Option<ureq::Proxy>) -> Agent {
+    let mut builder = AgentBuilder::new()
         .tls_config(milly_sync::tls::config())
         .timeout_connect(TIMEOUT)
         .timeout_read(timeout)
@@ -17,6 +29,9 @@ pub fn agent(purpose: &str, timeout: Duration) -> Agent {
         .user_agent(&format!(
             "Milly/{} (local-first notes; {purpose})",
             env!("CARGO_PKG_VERSION")
-        ))
-        .build()
+        ));
+    if let Some(proxy) = proxy {
+        builder = builder.proxy(proxy);
+    }
+    builder.build()
 }
