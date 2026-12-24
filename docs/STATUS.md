@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Suggestion context extraction (24.12.2026):** `milly_editor::suggest`
+  owns `slash_offset` (trailing slash, wiki/backtick/word boundaries, code
+  flag) and `link_context` (open `[[`, query start, `|`/`#`/`]]` terminator
+  shift and close state); native suggest context keeps document and inline
+  code guards. Tests: `milly-editor` suggest 3, native suggest app tests 9;
+  clippy `milly-editor` clean.
 - **Outline continuation extraction (24.12.2026):** `milly_editor::outline`
   owns `OutlineSource` (block/quote/list level/text/start) and `continued`
   for plain and quoted continuation-line ownership; native

@@ -42,6 +42,11 @@ rustfmt and `milly-editor`/`milly-sync` clippy passed on `main`.
 
 ## Now
 
+- Suggestion context extraction (24.12.2026): `milly_editor::suggest` now
+  owns `slash_offset` and `link_context` (query start, terminator shift and
+  close state); native `widget/suggest/context.rs` keeps document/`in_code`
+  guards. Tests: `milly-editor` suggest 3, native `app::tests::notes::suggest`
+  9; clippy `milly-editor` clean.
 - Outline continuation extraction (24.12.2026): `milly_editor::outline`
   now owns `OutlineSource` (shared with renumbering) and `continued` for
   plain/quoted list continuation ownership; native `outline/newline.rs` keeps

@@ -1,6 +1,6 @@
 use super::*;
 
-use milly_editor::suggest::{key_char, link_stop};
+use milly_editor::suggest::{self, key_char};
 
 impl TextEditor {
     fn in_frontmatter(&self) -> bool {
@@ -49,11 +49,7 @@ impl TextEditor {
         }
         let line_start = paragraph.range().start;
         let before = self.doc.slice(line_start..caret);
-        let slash = before.strip_suffix('/')?.len();
-        let opened = before.rfind(OPEN).is_some_and(|open| !before[open..].contains(CLOSE));
-        if opened || before.matches('`').count() % 2 == 1 || self.in_code(&(caret..caret)) || before[..slash].chars().next_back().is_some_and(|c| !c.is_whitespace()) {
-            return None;
-        }
+        let slash = suggest::slash_offset(before, self.in_code(&(caret..caret)))?;
         Some(line_start + slash)
     }
 
@@ -68,20 +64,11 @@ impl TextEditor {
         }
         let Range { start: line_start, end: line_end } = paragraph.range();
         let before = self.typed_before(line_start);
-        if before.matches('`').count() % 2 == 1 || self.in_code(&(caret..caret)) {
+        if self.in_code(&(caret..caret)) {
             return None;
         }
-        if let Some(open) = before.rfind(OPEN) {
-            let query = &before[open + OPEN.len()..];
-            if !query.contains(CLOSE) {
-                if query.contains(['|', '#']) {
-                    return None;
-                }
-                let after = self.doc.slice(caret..line_end);
-                let stop = link_stop(after);
-                return Some((line_start + open + OPEN.len(), caret + stop.unwrap_or(0), query.to_owned(), Source::Link { close: stop.is_none() }));
-            }
-        }
-        None
+        let after = self.doc.slice(caret..line_end);
+        let link = suggest::link_context(&before, after)?;
+        Some((line_start + link.start, caret + link.end_shift, link.query, Source::Link { close: link.needs_close }))
     }
 }
