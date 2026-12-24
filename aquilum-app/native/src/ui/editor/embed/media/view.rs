@@ -75,10 +75,6 @@ impl MediaView {
         if self.uncropped { FULL } else { self.line.params.crop.unwrap_or(FULL) }
     }
 
-    pub fn aspect(&self) -> f64 {
-        self.frame.width() / self.frame.height().max(1.0)
-    }
-
     pub fn min_width(&self) -> f64 {
         milly_editor_ui::media::overlay::min_width(self.frame, self.video, METRICS)
     }

@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Compiler and manifest hygiene:** removed the unused native media aspect
+  helper and gave `milly-speech` explicit local lints (FFI `unsafe` allowance),
+  so `aquilum-native` and `milly-speech` build without crate/manifest warnings.
 - **Speech crate extraction:** the local speech engine, audio pipeline,
   model catalog/store and WAV/file transcription moved into the leaf
   `milly-speech` crate (ADR-0068); `aquilum-core::speech` keeps the

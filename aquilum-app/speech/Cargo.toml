@@ -19,3 +19,10 @@ ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "
 
 [dev-dependencies]
 tempfile = "3"
+
+[lints.rust]
+# Speech engine FFI (libloading/ort) requires unsafe; other crates keep forbid.
+unsafe_code = "allow"
+
+[lints.clippy]
+all = "warn"
