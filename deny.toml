@@ -8,10 +8,10 @@
 # Report yanked crates as warnings rather than failing.
 yanked = "warn"
 # Advisories inherited from upstream Aquilum; ignored in the baseline fork.
-# TODO: address in a dedicated dependency-upgrade slice.
+# RUSTSEC-2026-0459 (bundled SQLite) is closed by rusqlite/libsqlite3-sys 0.41.
+# Remaining ignores: owner = Milly maintainer, review by 2027-01-31 (or the
+# next dependency-upgrade slice; update this list when upstream replaces them).
 ignore = [
-    # libsqlite3-sys 0.38 (rusqlite 0.40) bundles SQLite < 3.54 (CVE). Upgrade to rusqlite 0.41.
-    "RUSTSEC-2026-0459",
     # ttf-parser unmaintained (via mermaid-rs-renderer, ab_glyph/winit).
     "RUSTSEC-2026-0192",
     # chrono unmaintained (via aquilum-native).
@@ -51,6 +51,8 @@ multiple-versions = "allow"
 wildcards = "allow"
 
 [sources]
-# The workspace vendors engine forks and depends on a pinned xilem git rev.
-unknown-registry = "allow"
-unknown-git = "allow"
+# Only crates.io and the pinned xilem git repository are allowed; local
+# workspace forks use path dependencies and do not need a source exception.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = ["https://github.com/linebender/xilem"]

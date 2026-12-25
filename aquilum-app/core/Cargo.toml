@@ -18,7 +18,7 @@ serde_json = "1"
 toml = { workspace = true }
 atomic-write-file = "0.3.0"
 blake3 = "1.8.5"
-rusqlite = { version = "0.40.1", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
 uuid = { version = "1.23.5", features = ["v4", "serde"] }
 tantivy = { version = "0.26.1", default-features = false, features = ["mmap", "lz4-compression", "stemmer"] }
 tantivy-fst = "0.5.0"
