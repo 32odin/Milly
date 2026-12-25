@@ -994,7 +994,7 @@ mod tests {
         );
         assert!(!milly_api::VaultApi::exists(&vault, "escape.md"));
         assert!(
-            milly_api::VaultApi::write(&mut vault, "escape.md", "changed").is_err(),
+            milly_api::VaultApi::write(&mut vault, "escape.md", "changed", None).is_err(),
             "write followed a symlink outside the scope"
         );
         assert_eq!(
@@ -1012,7 +1012,7 @@ mod tests {
             );
         }
         if dangling_made {
-            assert!(milly_api::VaultApi::write(&mut vault, "dangling.md", "x").is_err());
+            assert!(milly_api::VaultApi::write(&mut vault, "dangling.md", "x", None).is_err());
             assert!(!outside.join("new.md").exists());
         }
 
@@ -1045,6 +1045,46 @@ mod tests {
     }
 
     #[test]
+    fn stale_plugin_writes_are_rejected_and_can_be_forced() {
+        let (directory, core, mut vault) = test_vault();
+        let root = vault.root_path();
+        vault.set_permissions(Permissions {
+            vault_read: true,
+            vault_write: true,
+            ..Permissions::default()
+        });
+        let relative = vault.create_note("Versioned", "A").unwrap();
+        let base = vault.read_versioned(&relative).unwrap();
+        assert_eq!(base.text, "A");
+
+        std::fs::write(root.join(&relative), "B").unwrap();
+        assert!(
+            vault.write(&relative, "C", Some(&base.hash)).is_err(),
+            "stale hash must not overwrite a newer revision"
+        );
+        assert_eq!(std::fs::read_to_string(root.join(&relative)).unwrap(), "B");
+
+        assert!(
+            vault.write(&relative, "C", None).is_err(),
+            "existing files require the current hash"
+        );
+        let current = vault.read_versioned(&relative).unwrap();
+        assert_eq!(current.text, "B");
+        vault
+            .write(&relative, "C", Some(&current.hash))
+            .unwrap();
+        assert_eq!(vault.read(&relative).unwrap(), "C");
+
+        vault.write_force(&relative, "D").unwrap();
+        assert_eq!(vault.read(&relative).unwrap(), "D");
+        vault.write("new.md", "N", None).unwrap();
+        assert_eq!(vault.read("new.md").unwrap(), "N");
+
+        core.shutdown();
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
     fn the_kernel_vault_creates_reads_writes_and_numbers_names() {
         let (directory, core, mut vault) = test_vault();
         let root = vault.root_path();
@@ -1056,13 +1096,16 @@ mod tests {
 
         let first = vault.create_note("День", "# День\n").unwrap();
         assert_eq!(first, "День.md");
-        vault.write("День.md", "изменено").unwrap();
+        let version = vault.read_versioned("День.md").unwrap();
+        vault
+            .write("День.md", "изменено", Some(&version.hash))
+            .unwrap();
         assert_eq!(vault.read("День.md").unwrap(), "изменено");
         let second = vault.create_note("День", "x").unwrap();
         assert_eq!(second, "День (1).md");
         assert!(vault.read("../escape.md").is_err());
-        assert!(vault.write(".milly/vault.toml", "x").is_err());
-        assert!(vault.write("sub/.milly/plugins.lock", "x").is_err());
+        assert!(vault.write(".milly/vault.toml", "x", None).is_err());
+        assert!(vault.write("sub/.milly/plugins.lock", "x", None).is_err());
         assert!(vault.read(".milly/plugin-settings.json").is_err());
         assert!(!root.join(".milly/vault.toml").exists());
         assert!(root.join("День.md").is_file());

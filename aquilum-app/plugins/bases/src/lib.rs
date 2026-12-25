@@ -95,14 +95,14 @@ fn switch_view(host: &mut dyn Host, view: &str) -> Result<CommandResult, Error> 
     let vault = host
         .vault()
         .ok_or_else(|| Error::Vault("host has no vault".into()))?;
-    let text = vault.read(&document.path)?;
+    let version = vault.read_versioned(&document.path)?;
     let patch = BasePatch {
         view: Some(view.to_owned()),
         ..BasePatch::default()
     };
-    let updated = write_fence(&text, &patch).map_err(Error::Vault)?;
-    if updated != text {
-        vault.write(&document.path, &updated)?;
+    let updated = write_fence(&version.text, &patch).map_err(Error::Vault)?;
+    if updated != version.text {
+        vault.write(&document.path, &updated, Some(&version.hash))?;
     }
     Ok(CommandResult::message(format!("Base view: {view}")))
 }

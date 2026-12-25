@@ -78,11 +78,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `Vault::any_path`, rejecting symlink/junction escapes and dangling links;
   `.milly` checked canonically. Core MCP vault 8 tests, kernel vault 15 tests
   green.
-- [ ] **Security audit follow-up remaining (25.12.2026):** confirmed P1
-  M-04 and P2 M-05–M-08 are recorded in
+- [x] **Security audit slice 4 (25.12.2026):** M-04 versioned `VaultApi`
+  writes (ADR-0070, API v17): `read_versioned` + hash-checked `write` with
+  `write_force`; `milly.bases` uses it, `milly.daily-notes` creates with
+  `None`. Kernel 87 tests, bases 40, git 2, native check green.
+- [ ] **Security audit follow-up remaining (25.12.2026):** confirmed P2
+  M-05–M-08 are recorded in
   [`SECURITY-AUDIT-2026-12-25.md`](SECURITY-AUDIT-2026-12-25.md) and
-  [`BACKLOG.md`](BACKLOG.md) §12. Next: M-04 (versioned `VaultApi` write),
-  M-05 (resumable rollback), M-08 (Git background), M-06 (advisories).
+  [`BACKLOG.md`](BACKLOG.md) §12. Next: M-05 (resumable rollback), M-08 (Git
+  background), M-06 (advisories).
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
   healthy hosted runner pool is available. Do not take features from

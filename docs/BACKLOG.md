@@ -868,9 +868,12 @@ first-party.
   symlink/junction; **СДЕЛАНО 25.12.2026:** `core::search::paths::resolve_inside`
   для kernel/MCP, отклонение выхода/висячих ссылок, `.milly` по
   каноническому пути; symlink-тесты kernel и MCP.
-- **M-04** — `KernelVault::write` передаёт `expected_hash = None`;
-  read-modify-write плагина может молча перезаписать свежую внешнюю правку.
-  Нужна версионированная запись/optimistic concurrency (ADR + API).
+- **M-04** — `KernelVault::write` передавал `expected_hash = None`;
+  read-modify-write плагина мог молча перезаписать свежую внешнюю правку;
+  **СДЕЛАНО 25.12.2026 (API v17, ADR-0070):** `read_versioned` + хеш в
+  `write`, `write_force` для явной перезаписи, race-safe создание;
+  `milly.bases` обновлён; тест
+  `stale_plugin_writes_are_rejected_and_can_be_forced`.
 
 **Подтверждено (P2):**
 - **M-05** — `core/src/mcp/mod.rs::rollback` не возобновляем при ошибке в
@@ -903,8 +906,8 @@ first-party.
    `milly-api`, `milly-kernel` 85 passed, `milly-plugin-git/system`,
    native secret smoke.
 3. M-03 — **СДЕЛАНО (25.12.2026):** безопасный resolver путей (kernel/MCP,
-   symlink/junction). M-04 + M-05: версионированная запись, возобновляемый
-   откат MCP — открыто, разбить на отдельные срезы.
+   symlink/junction). M-04 — **СДЕЛАНО (25.12.2026):** версионированная
+   запись (ADR-0070, API v17). M-05: возобновляемый откат MCP — открыто.
 4. M-08 + M-06: Git в фоне с таймаутом/отменой; ревизия RUSTSEC и
    hardening `manifest.entry`/лимита памяти.
 

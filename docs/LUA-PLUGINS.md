@@ -76,8 +76,10 @@ of that capability. The Lua pack only declares hit regions and needs
 `vault_read` for its blocks. API version 15 adds renderable main-area plugin
 tabs (`milly.tab`, `TabSpec`/`TabNeeds`, `CommandResult::tab`) and a host
 omnibox query (ADR-0067); API version 16 scopes `ctx.secrets` and
-`Host::secrets()` to the pack's own secret settings (ADR-0069); manifests with
-older `api_version` values keep loading.
+`Host::secrets()` to the pack's own secret settings (ADR-0069); API version 17
+adds versioned `VaultApi` reads/writes (`read_versioned`, hash-checked
+`write`, explicit `write_force`, ADR-0070); manifests with older
+`api_version` values keep loading.
 
 ## `main.lua`
 

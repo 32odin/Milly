@@ -17,7 +17,7 @@
 | M-01 | ✅ | P1 | `ctx.secrets` отдаёт все секреты — **сделано 25.12.2026 (API v16)** |
 | M-02 | ✅ | P1 | `insert`/`replace` из команды обходят `vault_write` — **сделано 25.12.2026** |
 | M-03 | ⚠️ | P1/P2 | чтение через symlink может выйти за границы vault — **сделано 25.12.2026** |
-| M-04 | ✅ | P1/P2 | запись плагина без ожидаемого хеша перезаписывает свежие правки |
+| M-04 | ✅ | P1/P2 | запись плагина без ожидаемого хеша — **сделано 25.12.2026 (API v17)** |
 | M-05 | ✅ | P2 | откат MCP не возобновляем при ошибке в середине |
 | M-06 | ✅ | P2 | три RUSTSEC в `deny.toml` игнорируются; нужна ревизия |
 | M-07 | ✅ | P2/P3 | `exists` не проверяет `vault_read` — **сделано 25.12.2026** |
@@ -107,7 +107,16 @@ permission отбрасывается с предупреждением в ло�
   границей хранилища, относительные и абсолютные пути, чтение через
   ссылку.
 
-### M-04 — запись плагина без optimistic concurrency (P1/P2)
+### M-04 — запись плагина без optimistic concurrency (P1/P2) — СДЕЛАНО 25.12.2026 (API v17)
+
+**Статус:** ADR-0070, `API_VERSION = 17`. `VersionedText` +
+`VaultApi::read_versioned` отдают нормализованный текст и BLAKE3 хеш сырых
+байтов; `write(..., expected_hash)` требует хеш для существующего файла,
+`None` допустим только для создания нового (через race-safe `gate::create`),
+`write_force` — явная перезапись. `milly.bases` переведён на versioned
+read/write, `milly.daily-notes` создаёт новую заметку с `None`. Тест:
+`stale_plugin_writes_are_rejected_and_can_be_forced`; kernel/api/bases/git
+тесты и `cargo check -p aquilum-native` зелёные.
 
 - `kernel/src/vault.rs::write()` передаёт в `gate::write(..., None, ...)`,
   а `core/src/files/document.rs::atomic()` проверяет конфликт только при
@@ -204,9 +213,8 @@ permission отбрасывается с предупреждением в ло�
    `milly-plugin-git/system` + native secret smoke зелёные.
 3. **Целостность путей и записи (P1/P2, ADR).** M-03 — **СДЕЛАНО
    25.12.2026:** единый resolver путей для kernel/MCP с symlink/junction-
-   тестами. M-04: версионированная запись `VaultApi` (expected hash) с
-   конфликтом/merge; M-05: возобновляемый откат MCP. Разбить на отдельные
-   срезы.
+   тестами. M-04 — **СДЕЛАНО 25.12.2026:** версионированная запись
+   `VaultApi` (ADR-0070, API v17). M-05: возобновляемый откат MCP — открыто.
 4. **Отзывчивость и зависимости (P2).** M-08: Git в фон с таймаутом/лимитом
    вывода/отменой; M-06: ревизия RUSTSEC-исключений и sources. Попутно —
    hardening `manifest.entry` и `set_memory_limit`.

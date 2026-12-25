@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 16.
+//! Milly plugin contracts, API version 17.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 16;
+pub const API_VERSION: u32 = 17;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -312,13 +312,32 @@ impl CommandResult {
     }
 }
 
+/// Text content plus the content hash needed for optimistic writes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VersionedText {
+    pub text: String,
+    /// BLAKE3 hash of the raw file bytes (API v17, ADR-0070).
+    pub hash: String,
+}
+
 /// Note access available to plugins. Paths are relative to the active scope
 /// (a vault root or a loose note's folder).
 pub trait VaultApi {
     fn root(&self) -> std::path::PathBuf;
     fn exists(&self, relative: &str) -> bool;
     fn read(&self, relative: &str) -> Result<String, Error>;
-    fn write(&mut self, relative: &str, text: &str) -> Result<(), Error>;
+    /// Read text together with the content hash for `write`.
+    fn read_versioned(&self, relative: &str) -> Result<VersionedText, Error>;
+    /// Write `text` with optimistic concurrency (API v17, ADR-0070).
+    ///
+    /// For an existing file `expected_hash` must be `Some` and match the
+    /// current content hash; a mismatch returns an error and leaves the file
+    /// untouched. `None` is accepted only when creating a new file. Use
+    /// [`write_force`](Self::write_force) for a deliberate overwrite.
+    fn write(&mut self, relative: &str, text: &str, expected_hash: Option<&str>)
+    -> Result<(), Error>;
+    /// Deliberately overwrite a file without checking its current version.
+    fn write_force(&mut self, relative: &str, text: &str) -> Result<(), Error>;
     /// Create a new note, numbering the name when it is taken. Returns the
     /// vault-relative path.
     fn create_note(&mut self, title: &str, text: &str) -> Result<String, Error>;

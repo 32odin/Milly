@@ -6,7 +6,9 @@ use aquilum_core::files::entries::first_free;
 use aquilum_core::files::gate;
 use aquilum_core::history::Source;
 use aquilum_core::search::paths::slash_path;
-use milly_api::{DataviewResult, Error, GitApi, NoteEntry, Permissions, VaultApi};
+use milly_api::{
+    DataviewResult, Error, GitApi, NoteEntry, Permissions, VaultApi, VersionedText,
+};
 
 /// A vault/scope adapter over `core`. Relative paths are resolved against the
 /// current scope, which the app updates when the active tab or workspace
@@ -190,7 +192,45 @@ impl VaultApi for KernelVault {
             .map_err(|error| Error::Vault(format!("{}: {error}", path.display())))
     }
 
-    fn write(&mut self, relative: &str, text: &str) -> Result<(), Error> {
+    fn read_versioned(&self, relative: &str) -> Result<VersionedText, Error> {
+        self.readable()?;
+        let path = self.path(relative)?;
+        let bytes = std::fs::read(&path)
+            .map_err(|error| Error::Vault(format!("{}: {error}", path.display())))?;
+        let hash = aquilum_core::files::document::hash_bytes(&bytes);
+        let text = aquilum_core::files::document::text_from_bytes(bytes)
+            .map_err(|error| Error::Vault(format!("{}: {error}", path.display())))?;
+        Ok(VersionedText { text, hash })
+    }
+
+    fn write(
+        &mut self,
+        relative: &str,
+        text: &str,
+        expected_hash: Option<&str>,
+    ) -> Result<(), Error> {
+        self.writable()?;
+        let path = self.path(relative)?;
+        if !path.parent().is_some_and(Path::is_dir) {
+            return Err(Error::Vault(format!("{}: no folder", path.display())));
+        }
+        match expected_hash {
+            Some(expected) => {
+                gate::write(&self.core, &path, text, Some(expected), Source::Me, Some("plugin"))
+                    .map(|_| ())
+                    .map_err(|error| Error::Vault(format!("{}: {error}", path.display())))
+            }
+            None if path.exists() => Err(Error::Vault(format!(
+                "{}: write requires the current file hash; use read_versioned or write_force",
+                path.display()
+            ))),
+            None => gate::create(&self.core, &path, &text, Source::Me, Some("plugin"))
+                .map(|_| ())
+                .map_err(|error| Error::Vault(format!("{}: {error}", path.display()))),
+        }
+    }
+
+    fn write_force(&mut self, relative: &str, text: &str) -> Result<(), Error> {
         self.writable()?;
         let path = self.path(relative)?;
         if !path.parent().is_some_and(Path::is_dir) {

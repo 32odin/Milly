@@ -162,7 +162,7 @@ fn run_daily(host: &mut dyn Host) -> Result<CommandResult, Error> {
         let directory = vault.root().join(&folder);
         std::fs::create_dir_all(&directory)
             .map_err(|error| Error::Vault(format!("{}: {error}", directory.display())))?;
-        vault.write(&name, &format!("# {date}\n\n"))?;
+        vault.write(&name, &format!("# {date}\n\n"), None)?;
         name
     };
     Ok(CommandResult::open(relative))
