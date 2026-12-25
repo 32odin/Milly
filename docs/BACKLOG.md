@@ -858,8 +858,10 @@ first-party.
   ADR-0031 описывает их как app-wide. Нужен контракт владения/namespace и
   ADR + бамп API.
 - **M-02** — `insert`/`replace` из результата Lua-команды
-  (`kernel/src/lua.rs::actions`) не проверяют `vault_write`, в отличие от
-  событий; native применяет правку и автосохранение.
+  (`kernel/src/lua.rs::actions`) не проверяли `vault_write`, в отличие от
+  событий; **СДЕЛАНО 25.12.2026:** `EditorQueue` fail-closed, правки без
+  permission отбрасываются с предупреждением; `milly.hello` получил
+  `vault_write = true`; тесты kernel/lua и `LUA-PLUGINS.md`.
 - **M-03** — `KernelVault::path/read` и относительная ветка MCP
   (`core/src/mcp/vault.rs::any_path`) не проверяют канонический путь после
   symlink/junction; нужен единый безопасный resolver (P1/P2 в зависимости от
@@ -877,9 +879,9 @@ first-party.
   `unknown-registry`/`unknown-git`; проверить advisories и обновить
   зависимости (в `Cargo.lock` `rusqlite 0.40.2` /
   `libsqlite3-sys 0.38.2`).
-- **M-07** — `KernelVault::exists` не проверяет `vault_read`; сейчас
-  `VaultApi` не экспонируется Lua, поэтому практический приоритет ниже
-  (P2/P3), но контракт стоит выровнять.
+- **M-07** — `KernelVault::exists` не проверял `vault_read`; **СДЕЛАНО
+  25.12.2026:** проверка через `readable()`, тест
+  `vault_exists_requires_vault_read_permission`.
 - **M-08** — `core/src/git.rs::run` блокирующий, без таймаута/лимита
   вывода; `load_git_panel` и команды `git.pull`/`git.push` выполняются на
   UI-потоке.
@@ -891,8 +893,9 @@ first-party.
 а также общий чек-лист MCP/vendor/подписи/лицензий.
 
 **Порядок срезов:**
-1. M-02 + M-07: единый edit-gate и `exists` через `readable()`; тесты
-   kernel/native.
+1. M-02 + M-07 — **СДЕЛАНО (25.12.2026):** единый edit-gate и `exists`
+   через `readable()`; тесты `milly-kernel` 83 passed, `milly-plugin-hello`
+   собирается.
 2. M-01: owner-scoped секреты, ADR/API, тест с двумя синтетическими
    плагинами (команда и `check`).
 3. M-03 + M-04 + M-05: безопасный resolver путей, версионированная запись,

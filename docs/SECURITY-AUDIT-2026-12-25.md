@@ -15,12 +15,12 @@
 | ID | Статус | Приоритет | Кратко |
 | --- | --- | --- | --- |
 | M-01 | ✅ | P1 | `ctx.secrets` отдаёт Lua-плагину все секреты приложения |
-| M-02 | ✅ | P1 | `insert`/`replace` из команды обходят `vault_write` |
+| M-02 | ✅ | P1 | `insert`/`replace` из команды обходят `vault_write` — **сделано 25.12.2026** |
 | M-03 | ⚠️ | P1/P2 | чтение через symlink может выйти за границы vault |
 | M-04 | ✅ | P1/P2 | запись плагина без ожидаемого хеша перезаписывает свежие правки |
 | M-05 | ✅ | P2 | откат MCP не возобновляем при ошибке в середине |
 | M-06 | ✅ | P2 | три RUSTSEC в `deny.toml` игнорируются; нужна ревизия |
-| M-07 | ✅ | P2/P3 | `exists` не проверяет `vault_read` |
+| M-07 | ✅ | P2/P3 | `exists` не проверяет `vault_read` — **сделано 25.12.2026** |
 | M-08 | ✅ | P2 | Git `status`/`history`/`pull`/`push` блокируют UI без таймаута |
 
 ## Подтверждённые замечания
@@ -43,7 +43,16 @@
   секрет B ни через команду, ни через `check`; тест на отсутствие утечки в
   `plugin-settings.json` и лог.
 
-### M-02 — команды редактора обходят `vault_write` (P1)
+### M-02 — команды редактора обходят `vault_write` (P1) — СДЕЛАНО 25.12.2026
+
+**Статус:** `EditorQueue` теперь fail-closed и разрешает правки только при
+`vault_write` активного плагина (`KernelHost::apply_permissions`), поэтому
+обход закрыт и для Lua-команд, и для Rust-плагинов. Попытка правки без
+permission отбрасывается с предупреждением в логе; `milly.hello` (команда
+вставки) получил `vault_write = true`. Тесты: kernel `command_edits_require_vault_write`,
+`command_edits_queue_with_vault_write`, `a_plugin_command_without_vault_write_cannot_insert_text`,
+`edits_are_dropped_until_write_is_allowed`; документация `LUA-PLUGINS.md`
+обновлена.
 
 - `kernel/src/lua.rs::actions()` при `insert`/`replace` сразу вызывает
   `host.editor()?.insert_text()` / `replace_range()` без проверки
@@ -119,7 +128,11 @@
 - Актуальность самих RUSTSEC и воздействие на релиз не проверялись; это
   подтверждённое исключение политики, а не доказанная уязвимость.
 
-### M-07 — `exists` не проверяет `vault_read` (P2/P3)
+### M-07 — `exists` не проверяет `vault_read` (P2/P3) — СДЕЛАНО 25.12.2026
+
+**Статус:** `KernelVault::exists()` теперь требует `vault_read` (через
+`readable()`), без permission возвращает `false`. Тест:
+`vault_exists_requires_vault_read_permission`.
 
 - `kernel/src/vault.rs::exists()` вызывает `is_file()` без `readable()`,
   тогда как `read` проверяет разрешение. Раскрытие метаданных о
@@ -163,9 +176,10 @@
 
 ## План работ по срезам
 
-1. **Права редактора и метаданных (quick, P1).** M-02 + M-07: единый
-   edit-gate с проверкой `vault_write`, `exists` через `readable()`; тесты
-   `milly-kernel` и `aquilum-native` на попытку правки без permission.
+1. **Права редактора и метаданных (quick, P1) — СДЕЛАНО 25.12.2026.**
+   M-02 + M-07: `EditorQueue` fail-closed с проверкой `vault_write`,
+   `exists` через `readable()`; тесты `milly-kernel` (83 passed) и
+   `milly-plugin-hello` (сборка); `LUA-PLUGINS.md` обновлён.
 2. **Секреты (P1, ADR).** M-01: owner-scoped секреты / namespace на плагин,
    отдельный ADR и бамп `api_version`; тест с двумя синтетическими плагинами
    (команда и `check`), проверка отсутствия утечек.

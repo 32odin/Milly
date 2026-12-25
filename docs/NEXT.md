@@ -64,12 +64,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   remote/cloud wiring). Pure decision/view/scan/status/role/halt/watcher
   primitives already live in `milly-sync`; no clean extraction remains, so the
   architecture extraction phase is closed.
-- [ ] **Security audit follow-up planned (25.12.2026):** external audit
-  evaluated against `main` `5a24f68`; confirmed P1 items M-01–M-04 and P2
-  items M-05–M-08 are recorded in
+- [x] **Security audit slice 1 (25.12.2026):** M-02 (Lua/plugin command edits
+  gated by `vault_write` via fail-closed `EditorQueue`, `milly.hello` declares
+  the permission) and M-07 (`exists` requires `vault_read`) are fixed;
+  `milly-kernel` 83 passed, `milly-plugin-hello` builds, docs updated.
+- [ ] **Security audit follow-up remaining (25.12.2026):** confirmed P1
+  M-01, M-03, M-04 and P2 M-05–M-08 are recorded in
   [`SECURITY-AUDIT-2026-12-25.md`](SECURITY-AUDIT-2026-12-25.md) and
-  [`BACKLOG.md`](BACKLOG.md) §12. First slices: M-02 + M-07 (editor/metadata
-  permissions), then M-01 (owner-scoped secrets), M-03/M-04, M-08.
+  [`BACKLOG.md`](BACKLOG.md) §12. Next: M-01 (owner-scoped secrets), then
+  M-03/M-04, M-08, M-05/M-06.
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
   healthy hosted runner pool is available. Do not take features from

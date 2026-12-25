@@ -175,7 +175,7 @@ impl VaultApi for KernelVault {
     }
 
     fn exists(&self, relative: &str) -> bool {
-        self.path(relative).is_ok_and(|path| path.is_file())
+        self.readable().is_ok() && self.path(relative).is_ok_and(|path| path.is_file())
     }
 
     fn read(&self, relative: &str) -> Result<String, Error> {

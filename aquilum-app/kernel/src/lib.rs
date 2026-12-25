@@ -311,6 +311,7 @@ impl KernelHost {
             );
             return;
         }
+        let previous = self.editor.set_allowed(permissions.vault_write);
         if let Some(text) = result.insert {
             self.editor.insert_text(&text);
         }
@@ -318,6 +319,7 @@ impl KernelHost {
             self.editor
                 .replace_range(replace.start..replace.end, &replace.text);
         }
+        self.editor.set_allowed(previous);
     }
 
     /// Run a registered command. The entry is taken out of the map while it
@@ -336,10 +338,17 @@ impl KernelHost {
         self.settings.set_owner(entry.owner.clone());
         self.commands.set_owner(entry.owner.clone());
         let result = (entry.run)(self);
+        let denied = self.editor.take_denied();
         self.commands.set_owner(None);
         self.settings.set_owner(None);
         self.apply_permissions(Permissions::default());
         self.commands.put(entry.spec.id.clone(), entry);
+        if denied > 0 {
+            self.push(
+                Level::Warn,
+                "command edit ignored: the plugin does not declare vault_write",
+            );
+        }
         Some(result)
     }
 
@@ -376,6 +385,7 @@ impl KernelHost {
         self.commands.set_permissions(permissions.clone());
         self.renderers.set_permissions(permissions.clone());
         self.speech.set_allowed(permissions.microphone);
+        self.editor.set_allowed(permissions.vault_write);
     }
 
     fn push(&self, level: Level, message: &str) {
@@ -915,6 +925,26 @@ mod tests {
     }
 
     #[test]
+    fn vault_exists_requires_vault_read_permission() {
+        let (directory, core, vault) = test_vault();
+        let root = vault.root_path();
+        std::fs::write(root.join("note.md"), "x").unwrap();
+
+        assert!(
+            !milly_api::VaultApi::exists(&vault, "note.md"),
+            "exists leaked metadata without vault_read"
+        );
+        vault.set_permissions(Permissions {
+            vault_read: true,
+            ..Permissions::default()
+        });
+        assert!(milly_api::VaultApi::exists(&vault, "note.md"));
+
+        core.shutdown();
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
     fn a_plugin_command_is_registered_and_runs_through_the_host() {
         let mut registry = PluginRegistry::new();
         registry
@@ -1270,7 +1300,10 @@ mod tests {
     fn a_plugin_command_can_insert_text_into_the_queue() {
         let mut registry = PluginRegistry::new();
         registry
-            .register(manifest("editor.plugin"), Box::new(EditorPlugin))
+            .register(
+                manifest_with("editor.plugin", "[permissions]\nvault_write = true\n"),
+                Box::new(EditorPlugin),
+            )
             .unwrap();
         let mut host = KernelHost::default();
         registry.activate(&mut host);
@@ -1283,6 +1316,28 @@ mod tests {
             host.editor_queue().take(),
             [crate::TextEdit::Insert("from a plugin".into())]
         );
+    }
+
+    #[test]
+    fn a_plugin_command_without_vault_write_cannot_insert_text() {
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(manifest("editor.plugin"), Box::new(EditorPlugin))
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        host.editor_queue().set_note(Some("C:/vault/a.md".into()));
+
+        let result = host.run("editor.insert").unwrap().unwrap();
+
+        assert_eq!(result.message.as_deref(), Some("inserted"));
+        assert!(
+            host.editor_queue().take().is_empty(),
+            "command edit bypassed vault_write"
+        );
+        assert!(host.messages().iter().any(
+            |(level, message)| *level == Level::Warn && message.contains("vault_write")
+        ));
     }
 
     #[test]

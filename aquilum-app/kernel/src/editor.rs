@@ -25,6 +25,9 @@ pub struct EditorQueue {
 struct State {
     path: Option<String>,
     edits: Vec<TextEdit>,
+    /// Whether the active plugin may queue edits (`vault_write`). Fail closed.
+    allowed: bool,
+    denied: usize,
 }
 
 impl EditorQueue {
@@ -37,6 +40,26 @@ impl EditorQueue {
         if let Ok(mut state) = self.inner.lock() {
             state.path = path;
         }
+    }
+
+    /// Allow or deny queued edits; returns the previous setting.
+    pub(crate) fn set_allowed(&self, allowed: bool) -> bool {
+        self.inner
+            .lock()
+            .map(|mut state| {
+                let previous = state.allowed;
+                state.allowed = allowed;
+                previous
+            })
+            .unwrap_or(false)
+    }
+
+    /// Number of edits rejected since the last call.
+    pub(crate) fn take_denied(&self) -> usize {
+        self.inner
+            .lock()
+            .map(|mut state| std::mem::take(&mut state.denied))
+            .unwrap_or(0)
     }
 
     /// Take pending edits; the editor applies them in order.
@@ -55,16 +78,24 @@ impl EditorApi for EditorQueue {
 
     fn insert_text(&mut self, text: &str) {
         if let Ok(mut state) = self.inner.lock() {
-            state.edits.push(TextEdit::Insert(text.to_owned()));
+            if state.allowed {
+                state.edits.push(TextEdit::Insert(text.to_owned()));
+            } else {
+                state.denied += 1;
+            }
         }
     }
 
     fn replace_range(&mut self, range: Range<usize>, text: &str) {
         if let Ok(mut state) = self.inner.lock() {
-            state.edits.push(TextEdit::Replace {
-                range,
-                text: text.to_owned(),
-            });
+            if state.allowed {
+                state.edits.push(TextEdit::Replace {
+                    range,
+                    text: text.to_owned(),
+                });
+            } else {
+                state.denied += 1;
+            }
         }
     }
 }
@@ -77,6 +108,7 @@ mod tests {
     fn edits_are_queued_and_taken_once() {
         let queue = EditorQueue::new();
         queue.set_note(Some("C:/vault/a.md".into()));
+        queue.set_allowed(true);
         let mut api: Box<dyn EditorApi> = Box::new(queue.clone());
         assert_eq!(api.note_path().as_deref(), Some("C:/vault/a.md"));
         api.insert_text("one");
@@ -92,5 +124,20 @@ mod tests {
             ]
         );
         assert!(queue.take().is_empty());
+    }
+
+    #[test]
+    fn edits_are_dropped_until_write_is_allowed() {
+        let queue = EditorQueue::new();
+        let mut api: Box<dyn EditorApi> = Box::new(queue.clone());
+        api.insert_text("denied");
+        api.replace_range(0..1, "denied");
+        assert!(queue.take().is_empty());
+        assert_eq!(queue.take_denied(), 2);
+
+        queue.set_allowed(true);
+        api.insert_text("allowed");
+        assert_eq!(queue.take(), [TextEdit::Insert("allowed".into())]);
+        assert_eq!(queue.take_denied(), 0);
     }
 }

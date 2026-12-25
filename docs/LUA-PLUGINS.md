@@ -180,9 +180,10 @@ end)
 ```
 
 `insert` and `replace` require `vault_write` in the manifest; without it the
-edit is ignored and a warning goes to the log. A `note_saved` handler may edit
-as well: the host suppresses the save event caused by that edit, so a handler
-that always inserts cannot loop forever.
+edit is ignored and a warning goes to the log. The same rule applies to
+`insert`/`replace` returned by a command (see below). A `note_saved` handler
+may edit as well: the host suppresses the save event caused by that edit, so a
+handler that always inserts cannot loop forever.
 
 The event table has `kind`, `path` and `from` (the old path for
 `note_renamed`).
@@ -442,6 +443,9 @@ their box and stay centred, so diagrams keep their proportions. `glyphs.font`
 is a TTF/OTF font file inside the pack; glyph ids are font-specific and suit
 advanced typesetting rather than ordinary text (use `text` for that). Pack assets
 may not use absolute paths or `..` to escape the pack folder.
+
+`insert` and `replace` require `vault_write` in the manifest; otherwise the
+host drops the edit and logs a warning.
 
 The host applies these through the same queues as Rust plugins; Lua never
 receives `Host`, Masonry widgets or raw coordinates.

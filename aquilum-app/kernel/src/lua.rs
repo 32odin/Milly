@@ -1780,6 +1780,61 @@ mod tests {
     }
 
     #[test]
+    fn command_edits_require_vault_write() {
+        let directory = pack(
+            r#"
+            milly.command("demo.edit", "Demo: edit", function()
+              return { insert = "x", replace = { start = 0, stop = 0, text = "!" } }
+            end)
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+        host.editor_queue().set_note(Some("/vault/a.md".into()));
+
+        host.run("demo.edit").unwrap().unwrap();
+        assert!(
+            host.editor_queue().take().is_empty(),
+            "command edit bypassed vault_write"
+        );
+        assert!(host.messages().iter().any(
+            |(level, message)| *level == crate::Level::Warn && message.contains("vault_write")
+        ));
+    }
+
+    #[test]
+    fn command_edits_queue_with_vault_write() {
+        let directory = pack_with_manifest(
+            r#"
+            milly.command("demo.edit", "Demo: edit", function()
+              return { insert = "hello", replace = { start = 0, stop = 0, text = "!" } }
+            end)
+            "#,
+            "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n[permissions]\nvault_write = true\n",
+        );
+        let plugin = LuaPlugin::load(directory.path()).unwrap();
+        let manifest = plugin.manifest().clone();
+        let mut registry = crate::PluginRegistry::new();
+        registry.register(manifest, Box::new(plugin)).unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        host.editor_queue().set_note(Some("/vault/a.md".into()));
+
+        host.run("demo.edit").unwrap().unwrap();
+        assert_eq!(
+            host.editor_queue().take(),
+            [
+                crate::TextEdit::Insert("hello".into()),
+                crate::TextEdit::Replace {
+                    range: 0..0,
+                    text: "!".into()
+                },
+            ]
+        );
+    }
+
+    #[test]
     fn a_scene_draws_pack_images_and_raw_glyphs() {
         let directory = pack(
             r##"

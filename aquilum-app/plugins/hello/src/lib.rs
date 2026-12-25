@@ -20,6 +20,9 @@ version = "0.1.0"
 api_version = 1
 description = "Example plugin with two commands"
 
+[permissions]
+vault_write = true
+
 [[commands]]
 id = "hello.say"
 title = "Hello: say hi"
