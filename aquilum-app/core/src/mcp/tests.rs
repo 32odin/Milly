@@ -1,4 +1,7 @@
-use super::{invoke, invoke_confirmed, McpConfirmationRequest, McpFileChangeKind, McpJournalStatus};
+use super::{
+    invoke, invoke_confirmed, McpConfirmationRequest, McpFileChangeKind, McpJournalStatus,
+    McpRollbackFile,
+};
 use crate::app_core::{Core, CoreEvent, EventSink};
 use serde_json::json;
 use std::collections::VecDeque;
@@ -983,6 +986,64 @@ fn rollback_refuses_an_external_edit_made_after_the_action() {
         .unwrap_err();
     assert!(error.contains("Конфликт"), "{error}");
     assert_eq!(fs::read_to_string(&note).unwrap(), "внешняя правка\n");
+}
+
+#[test]
+fn rollback_resumes_after_partial_progress_and_skips_restored_files() {
+    let fixture = fixture(true);
+    let first = fixture.vault.join("first.md");
+    let second = fixture.vault.join("second.md");
+    let gone = fixture.vault.join("gone.md");
+    fs::write(&first, "before").unwrap();
+    fs::write(&second, "second-after").unwrap();
+    let root = fixture.vault.to_string_lossy().into_owned();
+    let (id, _) = fixture.core.mcp.record_journal(
+        "demo",
+        "test",
+        Vec::new(),
+        McpJournalStatus::Ok,
+        None,
+    );
+    fixture.core.mcp.set_journal_rollback(
+        id,
+        vec![
+            McpRollbackFile {
+                root: root.clone(),
+                path: first.to_string_lossy().into_owned(),
+                before: Some("before".into()),
+                after_hash: Some(crate::files::document::hash_bytes(b"after")),
+            },
+            McpRollbackFile {
+                root: root.clone(),
+                path: second.to_string_lossy().into_owned(),
+                before: Some("second-before".into()),
+                after_hash: Some(crate::files::document::hash_bytes(b"second-after")),
+            },
+            McpRollbackFile {
+                root,
+                path: gone.to_string_lossy().into_owned(),
+                before: None,
+                after_hash: Some(crate::files::document::hash_bytes(b"created")),
+            },
+        ],
+    );
+
+    let touched = fixture
+        .core
+        .mcp
+        .rollback(&fixture.core, id)
+        .expect("resumable rollback succeeds");
+    assert_eq!(touched, [second.to_string_lossy().into_owned()]);
+    assert_eq!(fs::read_to_string(&first).unwrap(), "before");
+    assert_eq!(fs::read_to_string(&second).unwrap(), "second-before");
+    let entry = fixture
+        .core
+        .mcp
+        .journal()
+        .into_iter()
+        .find(|entry| entry.id == id)
+        .expect("journal entry");
+    assert!(!entry.can_rollback(), "rollback is cleared after resume");
 }
 
 #[test]

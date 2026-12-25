@@ -173,63 +173,44 @@ impl McpServer {
     }
 
     /// Roll back an applied journal action when every touched file still has
-    /// the hash recorded right after that action.
+    /// the hash recorded right after that action. Progress is persisted after
+    /// each restored file and already-restored files are skipped, so a retry
+    /// resumes an interrupted rollback instead of conflicting with itself.
     pub fn rollback(&self, core: &Core, id: u64) -> Result<Vec<String>, String> {
         let files = self
             .journal
             .rollback_files(id)
             .ok_or_else(|| "У этого действия нет доступного отката".to_owned())?;
+        let mut pending = Vec::new();
         for file in &files {
-            let path = Path::new(&file.path);
-            match &file.after_hash {
-                Some(expected) => {
-                    let current = crate::files::document::hash_file(path).map_err(|error| {
-                        format!(
-                            "Файл «{}» недоступен для отката: {error}",
-                            path.display()
-                        )
-                    })?;
-                    if current != *expected {
-                        return Err(format!(
-                            "Конфликт: файл «{}» изменился после действия — откат невозможен",
-                            path.display()
-                        ));
-                    }
-                }
-                None => {
-                    if path.exists() {
-                        return Err(format!(
-                            "Конфликт: файл «{}» уже существует — откат невозможен",
-                            path.display()
-                        ));
-                    }
-                }
+            match rollback_state(file)? {
+                RollbackState::Done => {}
+                RollbackState::Pending => pending.push(file.clone()),
             }
         }
+        if pending.is_empty() {
+            self.journal.clear_rollback(id);
+            core.emit(CoreEvent::McpJournalChanged);
+            return Ok(Vec::new());
+        }
+        // Drop files that were already restored (for example after a crash
+        // before the journal save) and persist the remaining work up front.
+        self.journal.set_rollback(id, pending.clone());
         let mut touched = Vec::new();
-        for file in &files {
+        while let Some(file) = pending.first().cloned() {
             let path = Path::new(&file.path);
-            match (&file.before, &file.after_hash) {
-                (Some(content), Some(hash)) => {
-                    crate::files::gate::write(core, path, content, Some(hash), crate::history::Source::Agent, None)
-                        .map_err(|error| rollback_error(path, error))?;
-                }
-                (None, Some(_)) => {
-                    crate::files::gate::trash(core, Path::new(&file.root), path)
-                        .map_err(|error| rollback_error(path, error))?;
-                }
-                (Some(content), None) => {
-                    if let Some(parent) = path.parent() {
-                        let _ = std::fs::create_dir_all(parent);
-                    }
-                    crate::files::gate::create(core, path, content, crate::history::Source::Agent, None)
-                        .map_err(|error| rollback_error(path, error))?;
-                }
-                (None, None) => continue,
-            }
+            apply_rollback(core, &file).map_err(|error| {
+                core.emit(CoreEvent::McpJournalChanged);
+                rollback_error(path, error)
+            })?;
+            pending.remove(0);
             touched.push(path.to_string_lossy().into_owned());
+            if pending.is_empty() {
+                self.journal.clear_rollback(id);
+            } else {
+                self.journal.set_rollback(id, pending.clone());
+            }
         }
-        self.journal.clear_rollback(id);
         core.emit(CoreEvent::McpJournalChanged);
         Ok(touched)
     }
@@ -253,6 +234,99 @@ impl McpServer {
         if let Some(running) = state.running.take() {
             running.stop();
         }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RollbackState {
+    Pending,
+    Done,
+}
+
+fn rollback_hash(path: &Path) -> Result<Option<String>, String> {
+    match crate::files::document::hash_file(path) {
+        Ok(hash) => Ok(Some(hash)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(format!(
+            "Файл «{}» недоступен для отката: {error}",
+            path.display()
+        )),
+    }
+}
+
+fn rollback_before_hash(file: &McpRollbackFile) -> Option<String> {
+    file.before
+        .as_deref()
+        .map(|before| crate::files::document::hash_bytes(before.as_bytes()))
+}
+
+fn rollback_state(file: &McpRollbackFile) -> Result<RollbackState, String> {
+    let path = Path::new(&file.path);
+    let before = rollback_before_hash(file);
+    match (&file.before, &file.after_hash) {
+        (Some(_), Some(after)) => match rollback_hash(path)? {
+            Some(current) if current == *after => Ok(RollbackState::Pending),
+            Some(current) if before.as_deref() == Some(current.as_str()) => {
+                Ok(RollbackState::Done)
+            }
+            Some(_) => Err(format!(
+                "Конфликт: файл «{}» изменился после действия — откат невозможен",
+                path.display()
+            )),
+            None => Err(format!(
+                "Файл «{}» недоступен для отката",
+                path.display()
+            )),
+        },
+        (None, Some(after)) => match rollback_hash(path)? {
+            None => Ok(RollbackState::Done),
+            Some(current) if current == *after => Ok(RollbackState::Pending),
+            Some(_) => Err(format!(
+                "Конфликт: файл «{}» изменился после действия — откат невозможен",
+                path.display()
+            )),
+        },
+        (Some(_), None) => match rollback_hash(path)? {
+            None => Ok(RollbackState::Pending),
+            Some(current) if before.as_deref() == Some(current.as_str()) => {
+                Ok(RollbackState::Done)
+            }
+            Some(_) => Err(format!(
+                "Конфликт: файл «{}» уже существует — откат невозможен",
+                path.display()
+            )),
+        },
+        (None, None) => Ok(RollbackState::Done),
+    }
+}
+
+fn apply_rollback(core: &Core, file: &McpRollbackFile) -> Result<(), String> {
+    let path = Path::new(&file.path);
+    match (&file.before, &file.after_hash) {
+        (Some(content), Some(hash)) => {
+            crate::files::gate::write(
+                core,
+                path,
+                content,
+                Some(hash),
+                crate::history::Source::Agent,
+                None,
+            )
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+        }
+        (None, Some(_)) => crate::files::gate::trash(core, Path::new(&file.root), path)
+            .map(|_| ())
+            .map_err(|error| error.to_string()),
+        (Some(content), None) => {
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            crate::files::gate::create(core, path, content, crate::history::Source::Agent, None)
+                .map(|_| ())
+                .map_err(|error| error.to_string())
+        }
+        (None, None) => Ok(()),
     }
 }
 
