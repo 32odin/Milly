@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 15.
+//! Milly plugin contracts, API version 16.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 15;
+pub const API_VERSION: u32 = 16;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -174,7 +174,8 @@ pub trait Host {
         None
     }
 
-    /// App-level secrets (never vault-synced). Plugins reference them by name.
+    /// App-level secrets (never vault-synced). Since API v16 the host exposes
+    /// only secret settings owned by the running plugin (ADR-0069).
     fn secrets(&mut self) -> Option<&mut dyn SecretsApi> {
         None
     }
@@ -598,11 +599,14 @@ pub trait SettingsApi {
 /// App-level secret store exposed to plugins by stable name. Secrets are not
 /// stored in the vault and are never returned to the settings UI in plain text.
 pub trait SecretsApi {
+    /// A secret owned by the running plugin (API v16, ADR-0069); other
+    /// plugins' secrets and host-only secrets return `None`.
     fn get(&self, name: &str) -> Option<String>;
     fn contains(&self, name: &str) -> bool {
         self.get(name).is_some()
     }
-    /// Known secret names (values are fetched one by one with [`get`](Self::get)).
+    /// Secret names owned by the running plugin. Values are fetched one by
+    /// one with [`get`](Self::get).
     fn names(&self) -> Vec<String> {
         Vec::new()
     }

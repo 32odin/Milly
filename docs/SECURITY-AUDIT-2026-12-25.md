@@ -14,7 +14,7 @@
 
 | ID | Статус | Приоритет | Кратко |
 | --- | --- | --- | --- |
-| M-01 | ✅ | P1 | `ctx.secrets` отдаёт Lua-плагину все секреты приложения |
+| M-01 | ✅ | P1 | `ctx.secrets` отдаёт все секреты — **сделано 25.12.2026 (API v16)** |
 | M-02 | ✅ | P1 | `insert`/`replace` из команды обходят `vault_write` — **сделано 25.12.2026** |
 | M-03 | ⚠️ | P1/P2 | чтение через symlink может выйти за границы vault |
 | M-04 | ✅ | P1/P2 | запись плагина без ожидаемого хеша перезаписывает свежие правки |
@@ -25,7 +25,16 @@
 
 ## Подтверждённые замечания
 
-### M-01 — общий доступ к секретам (P1)
+### M-01 — общий доступ к секретам (P1) — СДЕЛАНО 25.12.2026 (API v16)
+
+**Статус:** ADR-0069, `API_VERSION = 16`. `SecretRegistry` и Lua
+`ctx.secrets`/`Host::secrets()` owner-scoped: плагин видит только ключи
+своих `secret = true` настроек; чужие секреты и host-only
+(`milly.github.token`) отсутствуют также в `check`. Владелец выводится из
+зарегистрированных настроек, формат хранилища не менялся. Тесты:
+`a_pack_reads_only_its_own_secrets_in_commands_and_checks`,
+`secrets_are_visible_only_to_their_owning_plugin`; `milly-api`/`milly-kernel`
+зелёные.
 
 - `aquilum-app/kernel/src/lua.rs::context()` перечисляет все имена
   `SecretsApi::names()` и кладёт значения в `ctx.secrets` без фильтра по
@@ -180,9 +189,10 @@ permission отбрасывается с предупреждением в ло�
    M-02 + M-07: `EditorQueue` fail-closed с проверкой `vault_write`,
    `exists` через `readable()`; тесты `milly-kernel` (83 passed) и
    `milly-plugin-hello` (сборка); `LUA-PLUGINS.md` обновлён.
-2. **Секреты (P1, ADR).** M-01: owner-scoped секреты / namespace на плагин,
-   отдельный ADR и бамп `api_version`; тест с двумя синтетическими плагинами
-   (команда и `check`), проверка отсутствия утечек.
+2. **Секреты (P1, ADR) — СДЕЛАНО 25.12.2026.** M-01: owner-scoped секреты
+   (ADR-0069, API v16), тест с двумя синтетическими плагинами (команда и
+   `check`), проверка отсутствия утечек; `milly-api` + `milly-kernel` +
+   `milly-plugin-git/system` + native secret smoke зелёные.
 3. **Целостность путей и записи (P1/P2, ADR).** M-03 + M-04 + M-05: единый
    resolver путей для kernel/MCP с symlink/junction-тестами; версионированная
    запись `VaultApi` (expected hash) с конфликтом/merge; возобновляемый

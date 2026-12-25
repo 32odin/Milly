@@ -1,6 +1,6 @@
 # ADR-0031: App-level secret storage and Secret settings
 
-**Status:** Accepted
+**Status:** Accepted (amended by [ADR-0069](ADR-0069-owner-scoped-secrets.md): API v16 scopes plugin access to their own secret settings)
 **Date:** 2026-12-14
 
 ## Context

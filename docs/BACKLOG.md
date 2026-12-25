@@ -853,10 +853,11 @@ first-party.
 [`SECURITY-AUDIT-2026-12-25.md`](SECURITY-AUDIT-2026-12-25.md).
 
 **Подтверждено (P1):**
-- **M-01** — `ctx.secrets` отдаёт Lua-плагину (и команде, и `check`)
-  все секреты приложения без фильтра по владельцу; `SecretRegistry` общий,
-  ADR-0031 описывает их как app-wide. Нужен контракт владения/namespace и
-  ADR + бамп API.
+- **M-01** — `ctx.secrets` отдавал Lua-плагину (и команде, и `check`)
+  все секреты приложения без фильтра по владельцу; **СДЕЛАНО 25.12.2026
+  (API v16, ADR-0069):** `SecretRegistry`/`Host::secrets()`/`ctx.secrets`
+  owner-scoped — плагин видит только свои `secret = true` настройки; чужие
+  и host-only секреты недоступны; тесты kernel/settings/Lua и native smoke.
 - **M-02** — `insert`/`replace` из результата Lua-команды
   (`kernel/src/lua.rs::actions`) не проверяли `vault_write`, в отличие от
   событий; **СДЕЛАНО 25.12.2026:** `EditorQueue` fail-closed, правки без
@@ -896,8 +897,10 @@ first-party.
 1. M-02 + M-07 — **СДЕЛАНО (25.12.2026):** единый edit-gate и `exists`
    через `readable()`; тесты `milly-kernel` 83 passed, `milly-plugin-hello`
    собирается.
-2. M-01: owner-scoped секреты, ADR/API, тест с двумя синтетическими
-   плагинами (команда и `check`).
+2. M-01 — **СДЕЛАНО (25.12.2026):** owner-scoped секреты (ADR-0069, API
+   v16), тест с двумя синтетическими плагинами (команда и `check`);
+   `milly-api`, `milly-kernel` 85 passed, `milly-plugin-git/system`,
+   native secret smoke.
 3. M-03 + M-04 + M-05: безопасный resolver путей, версионированная запись,
    возобновляемый откат MCP (можно разбить на отдельные срезы).
 4. M-08 + M-06: Git в фоне с таймаутом/отменой; ревизия RUSTSEC и

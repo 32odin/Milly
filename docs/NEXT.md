@@ -68,11 +68,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   gated by `vault_write` via fail-closed `EditorQueue`, `milly.hello` declares
   the permission) and M-07 (`exists` requires `vault_read`) are fixed;
   `milly-kernel` 83 passed, `milly-plugin-hello` builds, docs updated.
+- [x] **Security audit slice 2 (25.12.2026):** M-01 owner-scoped secrets
+  (ADR-0069, API v16): `Host::secrets()`/`ctx.secrets` expose only the running
+  plugin's own secret settings; host-only and other packs' secrets are absent
+  from commands and `check`. `milly-api`/`milly-kernel` (85 passed),
+  `milly-plugin-git`/`milly-plugin-system` and native secret test green.
 - [ ] **Security audit follow-up remaining (25.12.2026):** confirmed P1
-  M-01, M-03, M-04 and P2 M-05–M-08 are recorded in
+  M-03, M-04 and P2 M-05–M-08 are recorded in
   [`SECURITY-AUDIT-2026-12-25.md`](SECURITY-AUDIT-2026-12-25.md) and
-  [`BACKLOG.md`](BACKLOG.md) §12. Next: M-01 (owner-scoped secrets), then
-  M-03/M-04, M-08, M-05/M-06.
+  [`BACKLOG.md`](BACKLOG.md) §12. Next: M-03/M-04, M-08, M-05/M-06.
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
   healthy hosted runner pool is available. Do not take features from

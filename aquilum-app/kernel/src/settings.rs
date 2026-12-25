@@ -57,10 +57,15 @@ impl PluginSetting {
 }
 
 /// In-memory app secrets loaded from native's app-level store. Plugins read
-/// them by name; the vault settings file only keeps `secret:<key>` references.
+/// only the secrets owned by their own secret settings (API v16, ADR-0069);
+/// the vault settings file only keeps `secret:<key>` references.
 #[derive(Default)]
 pub struct SecretRegistry {
     values: BTreeMap<String, String>,
+    /// Secret setting key -> owning plugin id. Unlisted names are host-only.
+    owners: BTreeMap<String, String>,
+    /// Plugin whose command/check is running; `None` exposes no plugin secrets.
+    owner: Option<PluginId>,
 }
 
 impl SecretRegistry {
@@ -78,15 +83,38 @@ impl SecretRegistry {
             }
         }
     }
+
+    pub(crate) fn set_owner(&mut self, owner: Option<PluginId>) {
+        self.owner = owner;
+    }
+
+    pub(crate) fn set_owners(&mut self, owners: BTreeMap<String, String>) {
+        self.owners = owners;
+    }
+
+    fn visible(&self, name: &str) -> bool {
+        self.owner.as_ref().is_some_and(|owner| {
+            self.owners
+                .get(name)
+                .is_some_and(|expected| expected == owner.as_str())
+        })
+    }
 }
 
 impl SecretsApi for SecretRegistry {
     fn get(&self, name: &str) -> Option<String> {
+        if !self.visible(name) {
+            return None;
+        }
         self.values.get(name).cloned()
     }
 
     fn names(&self) -> Vec<String> {
-        self.values.keys().cloned().collect()
+        self.values
+            .keys()
+            .filter(|name| self.visible(name))
+            .cloned()
+            .collect()
     }
 }
 
@@ -219,6 +247,20 @@ impl SettingsRegistry {
                 plugin,
                 key,
                 value,
+            })
+            .collect()
+    }
+
+    /// Registered secret setting keys mapped to their owning plugin id.
+    pub fn secret_owners(&self) -> BTreeMap<String, String> {
+        self.specs
+            .iter()
+            .filter_map(|(key, registered)| {
+                let owner = registered.owner.as_ref()?;
+                registered
+                    .spec
+                    .secret
+                    .then(|| (key.as_str().to_owned(), owner.as_str().to_owned()))
             })
             .collect()
     }
@@ -553,6 +595,42 @@ mod tests {
         let theme = snapshot.iter().find(|setting| setting.key == "demo.theme").unwrap();
         assert_eq!(theme.error, None);
         assert_eq!(theme.value, SettingValue::Text("dark".into()));
+    }
+
+    #[test]
+    fn secrets_are_visible_only_to_their_owning_plugin() {
+        let mut secrets = SecretRegistry::default();
+        secrets.replace(BTreeMap::from([
+            ("demo.a.token".into(), "a-secret".into()),
+            ("demo.b.token".into(), "b-secret".into()),
+            ("milly.github.token".into(), "host-secret".into()),
+        ]));
+        let mut settings = SettingsRegistry::default();
+        settings.set_owner(Some(PluginId::from("demo.a")));
+        let mut spec_a = spec();
+        spec_a.key = SettingKey::from("demo.a.token");
+        spec_a.secret = true;
+        settings.register(spec_a);
+        settings.set_owner(Some(PluginId::from("demo.b")));
+        let mut spec_b = spec();
+        spec_b.key = SettingKey::from("demo.b.token");
+        spec_b.secret = true;
+        settings.register(spec_b);
+        secrets.set_owners(settings.secret_owners());
+
+        assert_eq!(secrets.get("demo.a.token"), None);
+        assert!(secrets.names().is_empty());
+
+        secrets.set_owner(Some(PluginId::from("demo.a")));
+        assert_eq!(secrets.get("demo.a.token").as_deref(), Some("a-secret"));
+        assert_eq!(secrets.get("demo.b.token"), None);
+        assert_eq!(secrets.get("milly.github.token"), None);
+        assert_eq!(secrets.names(), ["demo.a.token"]);
+
+        secrets.set_owner(Some(PluginId::from("demo.b")));
+        assert_eq!(secrets.get("demo.a.token"), None);
+        assert_eq!(secrets.get("demo.b.token").as_deref(), Some("b-secret"));
+        assert_eq!(secrets.names(), ["demo.b.token"]);
     }
 
     #[test]

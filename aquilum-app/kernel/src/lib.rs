@@ -203,8 +203,15 @@ impl KernelHost {
 
     /// Called by [`PluginRegistry::activate`] while a plugin registers its specs.
     pub(crate) fn set_settings_owner(&mut self, owner: Option<PluginId>) {
+        self.set_current_owner(owner);
+    }
+
+    fn set_current_owner(&mut self, owner: Option<PluginId>) {
         self.commands.set_owner(owner.clone());
-        self.settings.set_owner(owner);
+        self.settings.set_owner(owner.clone());
+        let secret_owners = self.settings.secret_owners();
+        self.secrets.set_owners(secret_owners);
+        self.secrets.set_owner(owner);
     }
 
     /// Plugin-provided `.base` view types (ADR-0023), for renderer tests.
@@ -335,12 +342,10 @@ impl KernelHost {
             )));
         }
         self.apply_permissions(entry.permissions.clone());
-        self.settings.set_owner(entry.owner.clone());
-        self.commands.set_owner(entry.owner.clone());
+        self.set_current_owner(entry.owner.clone());
         let result = (entry.run)(self);
         let denied = self.editor.take_denied();
-        self.commands.set_owner(None);
-        self.settings.set_owner(None);
+        self.set_current_owner(None);
         self.apply_permissions(Permissions::default());
         self.commands.put(entry.spec.id.clone(), entry);
         if denied > 0 {
@@ -366,14 +371,12 @@ impl KernelHost {
 
     fn check_entry(&mut self, entry: &mut crate::command::CommandEntry) -> bool {
         self.apply_permissions(entry.permissions.clone());
-        self.settings.set_owner(entry.owner.clone());
-        self.commands.set_owner(entry.owner.clone());
+        self.set_current_owner(entry.owner.clone());
         let available = match &mut entry.check {
             Some(check) => check(self),
             None => true,
         };
-        self.commands.set_owner(None);
-        self.settings.set_owner(None);
+        self.set_current_owner(None);
         self.apply_permissions(Permissions::default());
         available
     }
@@ -435,6 +438,8 @@ impl Host for KernelHost {
     }
 
     fn secrets(&mut self) -> Option<&mut dyn SecretsApi> {
+        let secret_owners = self.settings.secret_owners();
+        self.secrets.set_owners(secret_owners);
         Some(&mut self.secrets)
     }
 

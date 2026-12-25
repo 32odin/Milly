@@ -75,8 +75,9 @@ still cannot run processes, so the built-in `milly.git` plugin is the consumer
 of that capability. The Lua pack only declares hit regions and needs
 `vault_read` for its blocks. API version 15 adds renderable main-area plugin
 tabs (`milly.tab`, `TabSpec`/`TabNeeds`, `CommandResult::tab`) and a host
-omnibox query (ADR-0067); manifests with older `api_version` values keep
-loading.
+omnibox query (ADR-0067); API version 16 scopes `ctx.secrets` and
+`Host::secrets()` to the pack's own secret settings (ADR-0069); manifests with
+older `api_version` values keep loading.
 
 ## `main.lua`
 
@@ -266,7 +267,10 @@ while `.milly/plugin-settings.json` contains only the `secret:<key>` reference.
 The settings UI shows a masked field with Save and Clear; the stored plaintext
 never returns to the UI. A pack reads the current value by name from
 `ctx.secrets` (or the same key in `ctx.settings`); a missing or cleared secret is
-absent, so check for `nil`:
+absent, so check for `nil`. Since API v16 `ctx.secrets` is owner-scoped: it
+contains only keys of this pack's own `secret = true` settings (ADR-0069);
+other packs' secrets and host-only secrets such as `milly.github.token` are
+absent even if their names are known:
 
 ```lua
 milly.setting("demo.token", "API token", "", { secret = true })
@@ -279,7 +283,8 @@ milly.command("demo.check", "Demo: check", function(ctx)
 end)
 ```
 
-Secrets are app-wide (shared by vaults). API version 3 adds secret settings and
+The secret store is app-wide (shared by vaults), but plugin access is
+owner-scoped since API v16 (ADR-0069). API version 3 adds secret settings and
 `ctx.secrets`; older manifests and `api_version = 0/1/2` still load.
 
 A base view is a `views[].type`:

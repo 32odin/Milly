@@ -175,7 +175,7 @@ mod tests {
 id = "milly.bases"
 name = "Bases"
 version = "0.1.0"
-api_version = 15
+api_version = 16
 entry = "native"
 description = "Таблицы Obsidian Bases"
 author = "Milly"

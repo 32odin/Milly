@@ -15,7 +15,7 @@ pub const MANIFEST: &str = r#"
 id = "milly.git"
 name = "Git"
 version = "0.1.0"
-api_version = 15
+api_version = 16
 description = "Optional local Git panel: status, diff, history, conflicts, stage, commit, pull and push."
 
 [permissions]

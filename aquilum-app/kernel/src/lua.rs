@@ -1625,9 +1625,12 @@ mod tests {
             end)
             "#,
         );
-        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let plugin = LuaPlugin::load(directory.path()).unwrap();
+        let manifest = plugin.manifest().clone();
+        let mut registry = crate::PluginRegistry::new();
+        registry.register(manifest, Box::new(plugin)).unwrap();
         let mut host = KernelHost::default();
-        plugin.activate(&mut host).unwrap();
+        registry.activate(&mut host);
 
         assert_eq!(host.run("demo.check").unwrap().unwrap().message.as_deref(), Some("missing"));
         host.replace_secrets(std::collections::BTreeMap::from([(
@@ -1649,6 +1652,67 @@ mod tests {
 
         host.set_secret("demo.token", None);
         assert_eq!(host.run("demo.check").unwrap().unwrap().message.as_deref(), Some("missing"));
+    }
+
+    #[test]
+    fn a_pack_reads_only_its_own_secrets_in_commands_and_checks() {
+        let a_dir = pack_with_manifest(
+            r#"
+            milly.setting("demo.a.token", "A token", "", { secret = true })
+            milly.command("a.read", "A: read", function(ctx)
+              return { message = tostring(ctx.secrets["demo.a.token"])
+                .. "|" .. tostring(ctx.secrets["demo.b.token"])
+                .. "|" .. tostring(ctx.secrets["milly.github.token"])
+                .. "|" .. tostring(ctx.settings["demo.a.token"]) }
+            end, {
+              check = function(ctx)
+                return ctx.secrets["demo.b.token"] == nil and ctx.secrets["milly.github.token"] == nil
+              end,
+            })
+            "#,
+            "id = \"demo.a\"\nname = \"A\"\nversion = \"0.1.0\"\napi_version = 16\nentry = \"main.lua\"\n",
+        );
+        let b_dir = pack_with_manifest(
+            r#"
+            milly.setting("demo.b.token", "B token", "", { secret = true })
+            milly.command("b.read", "B: read", function(ctx)
+              return { message = tostring(ctx.secrets["demo.b.token"])
+                .. "|" .. tostring(ctx.secrets["demo.a.token"]) }
+            end, {
+              check = function(ctx)
+                return ctx.secrets["demo.a.token"] == nil
+              end,
+            })
+            "#,
+            "id = \"demo.b\"\nname = \"B\"\nversion = \"0.1.0\"\napi_version = 16\nentry = \"main.lua\"\n",
+        );
+        let a_plugin = LuaPlugin::load(a_dir.path()).unwrap();
+        let b_plugin = LuaPlugin::load(b_dir.path()).unwrap();
+        let mut registry = crate::PluginRegistry::new();
+        registry
+            .register(a_plugin.manifest().clone(), Box::new(a_plugin))
+            .unwrap();
+        registry
+            .register(b_plugin.manifest().clone(), Box::new(b_plugin))
+            .unwrap();
+        let mut host = KernelHost::default();
+        host.replace_secrets(std::collections::BTreeMap::from([
+            ("demo.a.token".into(), "a-secret".into()),
+            ("demo.b.token".into(), "b-secret".into()),
+            ("milly.github.token".into(), "host-secret".into()),
+        ]));
+        registry.activate(&mut host);
+
+        assert!(host.available("a.read"));
+        assert_eq!(
+            host.run("a.read").unwrap().unwrap().message.as_deref(),
+            Some("a-secret|nil|nil|a-secret")
+        );
+        assert!(host.available("b.read"));
+        assert_eq!(
+            host.run("b.read").unwrap().unwrap().message.as_deref(),
+            Some("b-secret|nil")
+        );
     }
 
     #[test]
