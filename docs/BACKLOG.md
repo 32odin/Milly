@@ -844,3 +844,62 @@ first-party.
 **Модули (ориентир):** `native/src/app/workspaces*.rs`, `native/src/ui/workspaces/**`,
 `native/src/app/commands.rs`, `native/src/host/**`, `native/src/instance.rs`,
 `native/src/args.rs`, `docs/DESIGN.md`, локали en/ru.
+
+## 12. Аудит безопасности 25.12.2026 — план (запланировано)
+
+**Записано 25.12.2026.** Разбор внешнего `AUDIT_REPORT.md` по `main`
+`5a24f68`; код не менялся, интеграционные тесты не запускались. Подробный
+разбор, подтверждения по файлам и тестовые критерии —
+[`SECURITY-AUDIT-2026-12-25.md`](SECURITY-AUDIT-2026-12-25.md).
+
+**Подтверждено (P1):**
+- **M-01** — `ctx.secrets` отдаёт Lua-плагину (и команде, и `check`)
+  все секреты приложения без фильтра по владельцу; `SecretRegistry` общий,
+  ADR-0031 описывает их как app-wide. Нужен контракт владения/namespace и
+  ADR + бамп API.
+- **M-02** — `insert`/`replace` из результата Lua-команды
+  (`kernel/src/lua.rs::actions`) не проверяют `vault_write`, в отличие от
+  событий; native применяет правку и автосохранение.
+- **M-03** — `KernelVault::path/read` и относительная ветка MCP
+  (`core/src/mcp/vault.rs::any_path`) не проверяют канонический путь после
+  symlink/junction; нужен единый безопасный resolver (P1/P2 в зависимости от
+  доверия к содержимому vault).
+- **M-04** — `KernelVault::write` передаёт `expected_hash = None`;
+  read-modify-write плагина может молча перезаписать свежую внешнюю правку.
+  Нужна версионированная запись/optimistic concurrency (ADR + API).
+
+**Подтверждено (P2):**
+- **M-05** — `core/src/mcp/mod.rs::rollback` не возобновляем при ошибке в
+  середине: уже восстановленные файлы ломают повторную проверку
+  `after_hash`.
+- **M-06** — `deny.toml` игнорирует `RUSTSEC-2026-0459`,
+  `RUSTSEC-2026-0192`, `RUSTSEC-2026-0543`, разрешены
+  `unknown-registry`/`unknown-git`; проверить advisories и обновить
+  зависимости (в `Cargo.lock` `rusqlite 0.40.2` /
+  `libsqlite3-sys 0.38.2`).
+- **M-07** — `KernelVault::exists` не проверяет `vault_read`; сейчас
+  `VaultApi` не экспонируется Lua, поэтому практический приоритет ниже
+  (P2/P3), но контракт стоит выровнять.
+- **M-08** — `core/src/git.rs::run` блокирующий, без таймаута/лимита
+  вывода; `load_git_panel` и команды `git.pull`/`git.push` выполняются на
+  UI-потоке.
+
+**Проверить/мелочи:** невалидируемый `manifest.entry` в
+`LuaPlugin::load` (выход за папку пака), игнорирование ошибки
+`set_memory_limit`, TOCTOU проверки хеша и `commit()` в
+`files/document.rs`, восстановление permissions/owner при panic callback,
+а также общий чек-лист MCP/vendor/подписи/лицензий.
+
+**Порядок срезов:**
+1. M-02 + M-07: единый edit-gate и `exists` через `readable()`; тесты
+   kernel/native.
+2. M-01: owner-scoped секреты, ADR/API, тест с двумя синтетическими
+   плагинами (команда и `check`).
+3. M-03 + M-04 + M-05: безопасный resolver путей, версионированная запись,
+   возобновляемый откат MCP (можно разбить на отдельные срезы).
+4. M-08 + M-06: Git в фоне с таймаутом/отменой; ревизия RUSTSEC и
+   hardening `manifest.entry`/лимита памяти.
+
+**Модули (ориентир):** `kernel/src/{lua.vault,lib,settings}.rs`,
+`core/src/{git.rs,mcp/{mod,vault}.rs,files/document.rs}`,
+`native/src/app/git_panel.rs`, `deny.toml`.
