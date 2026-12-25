@@ -98,6 +98,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   command registration are restored after a panic. `milly-kernel` 90 passed.
   TOCTOU between `document::atomic` hash check and commit is documented as a
   residual limitation requiring OS-level locking.
+- [x] **MCP plugin profile parity (25.12.2026):** `mcp::profile` now lists
+  `milly.vim` and `milly.git` as opt-in built-ins (`DEFAULT_OFF`), matching
+  `milly-plugin-system`; MCP profile tests pass (5). Security audit series is
+  complete; only unconfirmed general-checklist items remain.
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
   healthy hosted runner pool is available. Do not take features from
