@@ -213,12 +213,18 @@ read/write, `milly.daily-notes` создаёт новую заметку с `Non
 - `set_memory_limit` — **СДЕЛАНО 25.12.2026:** ошибка установки лимита
   теперь возвращает `Error::Activation`; лимит 16 MiB проверяется тестом
   `a_pack_cannot_exceed_the_lua_memory_limit`.
-- `core/src/files/document.rs::atomic()`: проверка хеша и `commit()`
-  разделены во времени — внешний редактор может изменить файл между ними;
-  проверить стратегию reconciliation/блокировок.
-- `KernelHost::run`: восстановление `permissions`/`owner` не защищено
-  guard-ом; при panic callback очистка не выполнится — проверить перехват
-  panic выше.
+- `core/src/files/document.rs::atomic()` — **проверено, остаточный риск:**
+  проверка хеша выполняется непосредственно перед `commit()`, но внешний
+  редактор, не уважающий блокировки, может изменить файл в этом окне;
+  переносимое закрытие требует OS-level file locking/merge и отдельного
+  ADR. В коде окно задокументировано; это известное ограничение, не
+  забытый баг.
+- `KernelHost::run`/`check_entry`/events/activation — **СДЕЛАНО 25.12.2026:**
+  callback-вызовы обёрнуты в `catch_unwind`, owner/permissions и запись
+  команды восстанавливаются в любом случае; паника превращается в
+  `Error::Activation`/запись в лог. Тест
+  `a_panicking_command_restores_owner_and_permissions`; `milly-kernel` 90
+  passed.
 - MCP-токены/подтверждения/журнал/параллельные запросы, vendor-форки,
   подписание обновлений и лицензионные вопросы — общий список для полного
   аудита, не подтверждённые дефекты.

@@ -898,9 +898,12 @@ first-party.
 
 **Проверить/мелочи:** `manifest.entry` в `LuaPlugin::load` теперь
 валидируется через `resolve_inside`, ошибка `set_memory_limit` возвращается
-как `Error::Activation` (**сделано 25.12.2026**). Остаются TOCTOU проверки
-хеша и `commit()` в `files/document.rs`, восстановление permissions/owner при
-panic callback, общий чек-лист MCP/vendor/подписи/лицензий.
+как `Error::Activation` (**сделано 25.12.2026**). Восстановление permissions/owner при panic callback
+тоже **сделано 25.12.2026** (`catch_unwind` в run/check/events/activation,
+тест `a_panicking_command_restores_owner_and_permissions`). TOCTOU между
+проверкой хеша и `commit()` в `files/document.rs` проверен и оставлен как
+задокументированный остаточный риск (нужен отдельный дизайн file locking);
+общий чек-лист MCP/vendor/подписи/лицензий — для полного аудита.
 
 **Порядок срезов:**
 1. M-02 + M-07 — **СДЕЛАНО (25.12.2026):** единый edit-gate и `exists`

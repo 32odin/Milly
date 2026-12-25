@@ -93,6 +93,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `set_memory_limit` returns `Error::Activation`; tests
   `a_manifest_entry_cannot_escape_the_pack_folder` and
   `a_pack_cannot_exceed_the_lua_memory_limit` pass (kernel Lua 28 passed).
+- [x] **Callback panic hardening (25.12.2026):** command/check/event/plugin
+  activation callbacks are wrapped in `catch_unwind`; owner, permissions and
+  command registration are restored after a panic. `milly-kernel` 90 passed.
+  TOCTOU between `document::atomic` hash check and commit is documented as a
+  residual limitation requiring OS-level locking.
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
   healthy hosted runner pool is available. Do not take features from

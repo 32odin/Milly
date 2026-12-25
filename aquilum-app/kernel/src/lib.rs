@@ -273,11 +273,20 @@ impl KernelHost {
         self.push(Level::Info, &label);
         self.events.emit(&event);
         let mut actions = self.events.take_actions(kind);
+        let mut panicked = false;
         for (_, permissions, handler) in &mut actions {
-            let result = handler(&event);
-            self.apply_event_result(permissions, result);
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                handler(&event)
+            }));
+            match result {
+                Ok(result) => self.apply_event_result(permissions, result),
+                Err(_) => panicked = true,
+            }
         }
         self.events.restore_actions(kind, actions);
+        if panicked {
+            self.push(Level::Error, "plugin event handler panicked");
+        }
     }
 
     /// Messages an event handler wants the app to show. The native layer drains
@@ -343,7 +352,9 @@ impl KernelHost {
         }
         self.apply_permissions(entry.permissions.clone());
         self.set_current_owner(entry.owner.clone());
-        let result = (entry.run)(self);
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            (entry.run)(self)
+        }));
         let denied = self.editor.take_denied();
         self.set_current_owner(None);
         self.apply_permissions(Permissions::default());
@@ -354,7 +365,13 @@ impl KernelHost {
                 "command edit ignored: the plugin does not declare vault_write",
             );
         }
-        Some(result)
+        match outcome {
+            Ok(result) => Some(result),
+            Err(_) => {
+                self.push(Level::Error, "plugin command panicked");
+                Some(Err(Error::Activation("plugin command panicked".into())))
+            }
+        }
     }
 
     /// Whether a registered command can run in the current context: commands
@@ -372,13 +389,21 @@ impl KernelHost {
     fn check_entry(&mut self, entry: &mut crate::command::CommandEntry) -> bool {
         self.apply_permissions(entry.permissions.clone());
         self.set_current_owner(entry.owner.clone());
-        let available = match &mut entry.check {
-            Some(check) => check(self),
-            None => true,
-        };
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            match &mut entry.check {
+                Some(check) => check(self),
+                None => true,
+            }
+        }));
         self.set_current_owner(None);
         self.apply_permissions(Permissions::default());
-        available
+        match outcome {
+            Ok(available) => available,
+            Err(_) => {
+                self.push(Level::Error, "plugin command check panicked");
+                false
+            }
+        }
     }
 
     fn apply_permissions(&mut self, permissions: Permissions) {
@@ -546,8 +571,13 @@ impl PluginRegistry {
         for (id, registered) in self.plugins.iter_mut() {
             host.apply_permissions(registered.manifest.permissions.clone());
             host.set_settings_owner(Some(id.clone()));
-            registered.plugin.deactivate(host);
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                registered.plugin.deactivate(host);
+            }));
             host.set_settings_owner(None);
+            if outcome.is_err() {
+                host.log().error(&format!("plugin {id} panicked during deactivation"));
+            }
         }
         host.apply_permissions(Permissions::default());
     }
@@ -558,8 +588,16 @@ impl PluginRegistry {
             .map(|(id, registered)| {
                 host.apply_permissions(registered.manifest.permissions.clone());
                 host.set_settings_owner(Some(id.clone()));
-                let result = registered.plugin.activate(host);
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    registered.plugin.activate(host)
+                }))
+                .unwrap_or_else(|_| {
+                    Err(Error::Activation(format!(
+                        "plugin {id} panicked during activation"
+                    )))
+                });
                 host.set_settings_owner(None);
+                host.apply_permissions(Permissions::default());
                 (id.clone(), result)
             })
             .collect()
@@ -570,7 +608,7 @@ impl PluginRegistry {
 mod tests {
     use super::*;
     use std::sync::Arc;
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
     use milly_api::{CommandSpec, SettingSpec, SettingValue, Subscription};
 
@@ -777,6 +815,33 @@ mod tests {
                         .ok_or_else(|| Error::Editor("no editor".into()))?
                         .insert_text("from a plugin");
                     Ok(CommandResult::message("inserted"))
+                }),
+            );
+            Ok(())
+        }
+    }
+
+    struct PanicOncePlugin {
+        fired: Arc<AtomicBool>,
+    }
+
+    impl Plugin for PanicOncePlugin {
+        fn id(&self) -> PluginId {
+            PluginId::from("panic.plugin")
+        }
+
+        fn activate(&mut self, host: &mut dyn Host) -> Result<(), Error> {
+            let commands = host
+                .commands()
+                .ok_or_else(|| Error::Activation("no commands".into()))?;
+            let fired = Arc::clone(&self.fired);
+            commands.register(
+                CommandSpec::new("panic.once", "Panic once"),
+                Box::new(move |_| {
+                    if !fired.swap(true, Ordering::SeqCst) {
+                        panic!("plugin callback boom");
+                    }
+                    Ok(CommandResult::message("recovered"))
                 }),
             );
             Ok(())
@@ -1457,6 +1522,49 @@ mod tests {
         assert!(host.messages().iter().any(
             |(level, message)| *level == Level::Warn && message.contains("vault_write")
         ));
+    }
+
+    #[test]
+    fn a_panicking_command_restores_owner_and_permissions() {
+        let mut registry = PluginRegistry::new();
+        registry
+            .register(
+                manifest_with("panic.plugin", "[permissions]\nvault_write = true\n"),
+                Box::new(PanicOncePlugin {
+                    fired: Arc::new(AtomicBool::new(false)),
+                }),
+            )
+            .unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+
+        let error = host.run("panic.once").unwrap().unwrap_err();
+        assert!(
+            matches!(&error, Error::Activation(message) if message.contains("panicked")),
+            "{error}"
+        );
+        assert!(host
+            .messages()
+            .iter()
+            .any(|(level, message)| *level == Level::Error && message.contains("panicked")));
+
+        milly_api::EditorApi::insert_text(
+            host.editor().expect("host editor"),
+            "denied after panic",
+        );
+        assert!(
+            host.editor_queue().take().is_empty(),
+            "vault_write permission leaked after panic"
+        );
+        assert_eq!(
+            host.run("panic.once")
+                .unwrap()
+                .unwrap()
+                .message
+                .as_deref(),
+            Some("recovered"),
+            "command must return to the registry after panic"
+        );
     }
 
     #[test]

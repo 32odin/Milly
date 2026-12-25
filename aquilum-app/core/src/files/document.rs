@@ -83,6 +83,8 @@ pub fn atomic(path: &Path, expected_hash: Option<&str>, fill: impl FnOnce(&mut H
     fill(&mut out)?;
     let hash = out.finish()?;
     if let Some(expected) = expected_hash {
+        // Check immediately before commit; an external writer that ignores
+        // Milly has no portable way to lock this window (see ADR-0070).
         let actual = match hash_file(path) {
             Ok(hash) => Some(hash),
             Err(error) if error.kind() == ErrorKind::NotFound => None,
