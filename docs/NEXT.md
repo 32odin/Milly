@@ -73,10 +73,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   plugin's own secret settings; host-only and other packs' secrets are absent
   from commands and `check`. `milly-api`/`milly-kernel` (85 passed),
   `milly-plugin-git`/`milly-plugin-system` and native secret test green.
+- [x] **Security audit slice 3 (25.12.2026):** M-03 safe path resolver
+  `core::search::paths::resolve_inside` used by `KernelVault` and MCP
+  `Vault::any_path`, rejecting symlink/junction escapes and dangling links;
+  `.milly` checked canonically. Core MCP vault 8 tests, kernel vault 15 tests
+  green.
 - [ ] **Security audit follow-up remaining (25.12.2026):** confirmed P1
-  M-03, M-04 and P2 M-05–M-08 are recorded in
+  M-04 and P2 M-05–M-08 are recorded in
   [`SECURITY-AUDIT-2026-12-25.md`](SECURITY-AUDIT-2026-12-25.md) and
-  [`BACKLOG.md`](BACKLOG.md) §12. Next: M-03/M-04, M-08, M-05/M-06.
+  [`BACKLOG.md`](BACKLOG.md) §12. Next: M-04 (versioned `VaultApi` write),
+  M-05 (resumable rollback), M-08 (Git background), M-06 (advisories).
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
   healthy hosted runner pool is available. Do not take features from

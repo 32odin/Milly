@@ -1,6 +1,7 @@
 use crate::app_core::Core;
 use crate::search::paths::{
-    markdown_files, relative_components, relative_slash_path, strip_root, with_markdown_extension,
+    markdown_files, relative_components, relative_slash_path, resolve_inside,
+    with_markdown_extension,
 };
 use crate::search::wiki::target::notes_titled;
 use std::path::{Path, PathBuf};
@@ -119,20 +120,13 @@ impl Vault {
             return Err(format!("Путь должен быть внутри базы знаний: {input}"));
         }
         if Path::new(trimmed).is_absolute() {
-            let path = crate::search::paths::canonical_path(Path::new(trimmed));
-            return self.ensure_inside(path);
+            return resolve_inside(&self.root, Path::new(trimmed))
+                .map_err(|_| format!("Путь вне базы знаний: {trimmed}"));
         }
         let relative = relative_components(trimmed)
             .ok_or_else(|| format!("Путь должен быть внутри базы знаний: {input}"))?;
-        Ok(self.root.join(relative))
-    }
-
-    fn ensure_inside(&self, path: PathBuf) -> Result<PathBuf, String> {
-        if strip_root(&self.root, &path).is_some() {
-            Ok(path)
-        } else {
-            Err(format!("Путь вне базы знаний: {}", path.to_string_lossy()))
-        }
+        resolve_inside(&self.root, &relative)
+            .map_err(|_| format!("Путь должен быть внутри базы знаний: {input}"))
     }
 }
 
@@ -231,6 +225,42 @@ mod tests {
             "чужая база не пускает пути из другой базы"
         );
         assert_eq!(foreign.relative(&foreign.root.join("Новая.md")), "Новая.md");
+    }
+
+    #[cfg(unix)]
+    fn make_file_symlink(target: &std::path::Path, link: &std::path::Path) -> bool {
+        std::os::unix::fs::symlink(target, link).is_ok()
+    }
+
+    #[cfg(windows)]
+    fn make_file_symlink(target: &std::path::Path, link: &std::path::Path) -> bool {
+        std::os::windows::fs::symlink_file(target, link).is_ok()
+    }
+
+    #[cfg(not(any(unix, windows)))]
+    fn make_file_symlink(_target: &std::path::Path, _link: &std::path::Path) -> bool {
+        false
+    }
+
+    #[test]
+    fn rejects_paths_through_symlinks_outside_the_vault() {
+        let (directory, vault) = vault();
+        let outside = directory.path().join("outside.md");
+        fs::write(&outside, "secret").unwrap();
+        let escape = vault.root.join("escape.md");
+        if !make_file_symlink(&outside, &escape) {
+            return;
+        }
+        let good = vault.root.join("good.md");
+        let _ = make_file_symlink(&vault.root.join("Идея.md"), &good);
+
+        assert!(vault.note_path("escape.md").is_err());
+        assert!(vault.note("escape.md").is_err());
+        assert!(vault.file_path("escape.md").is_err());
+        assert!(vault
+            .note_path(&escape.to_string_lossy())
+            .is_err());
+        assert!(vault.note_path("good.md").is_ok());
     }
 
     #[test]

@@ -133,6 +133,72 @@ pub fn canonical_path(path: &Path) -> PathBuf {
     normalize_extended_prefix(resolved.unwrap_or_else(|_| path.to_path_buf()))
 }
 
+/// Resolve a relative or absolute path inside `root`, following existing
+/// symlinks/junctions only when the final target stays under the canonical
+/// root. Missing trailing components are appended to the canonical nearest
+/// existing ancestor. A path whose nearest existing component cannot be
+/// canonicalized (for example a dangling symlink) is rejected.
+pub fn resolve_inside(root: &Path, path: &Path) -> Result<PathBuf, String> {
+    let canonical_root = normalize_extended_prefix(
+        fs::canonicalize(root)
+            .map_err(|error| format!("cannot resolve workspace root: {error}"))?,
+    );
+    let candidate = if path.is_absolute() {
+        if path
+            .components()
+            .any(|part| matches!(part, Component::ParentDir))
+        {
+            return Err(format!("path escapes the workspace: {}", path.display()));
+        }
+        path.to_path_buf()
+    } else {
+        let mut relative = PathBuf::new();
+        for part in path.components() {
+            match part {
+                Component::Normal(value) => relative.push(value),
+                Component::CurDir => {}
+                _ => return Err(format!("path escapes the workspace: {}", path.display())),
+            }
+        }
+        if relative.as_os_str().is_empty() {
+            return Err("empty path".into());
+        }
+        canonical_root.join(relative)
+    };
+    let mut ancestor = candidate.as_path();
+    let mut tail: Vec<std::ffi::OsString> = Vec::new();
+    loop {
+        match fs::canonicalize(ancestor) {
+            Ok(found) => {
+                let mut resolved = normalize_extended_prefix(found);
+                for part in tail.iter().rev() {
+                    resolved.push(part);
+                }
+                if strip_root(&canonical_root, &resolved).is_none() {
+                    return Err(format!("path escapes the workspace: {}", path.display()));
+                }
+                return Ok(resolved);
+            }
+            Err(_) => {
+                if fs::symlink_metadata(ancestor).is_ok() {
+                    return Err(format!("cannot resolve path safely: {}", path.display()));
+                }
+                let Some(name) = ancestor.file_name() else {
+                    return Err(format!("cannot resolve path: {}", path.display()));
+                };
+                tail.push(name.to_os_string());
+                let Some(parent) = ancestor.parent() else {
+                    return Err(format!("cannot resolve path: {}", path.display()));
+                };
+                if parent == ancestor {
+                    return Err(format!("cannot resolve path: {}", path.display()));
+                }
+                ancestor = parent;
+            }
+        }
+    }
+}
+
 pub fn normalize_extended_prefix(path: PathBuf) -> PathBuf {
     {
         let value = path.to_string_lossy();

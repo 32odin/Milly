@@ -949,6 +949,77 @@ mod tests {
         let _ = std::fs::remove_dir_all(&directory);
     }
 
+    #[cfg(unix)]
+    fn make_file_symlink(target: &std::path::Path, link: &std::path::Path) -> bool {
+        std::os::unix::fs::symlink(target, link).is_ok()
+    }
+
+    #[cfg(windows)]
+    fn make_file_symlink(target: &std::path::Path, link: &std::path::Path) -> bool {
+        std::os::windows::fs::symlink_file(target, link).is_ok()
+    }
+
+    #[cfg(not(any(unix, windows)))]
+    fn make_file_symlink(_target: &std::path::Path, _link: &std::path::Path) -> bool {
+        false
+    }
+
+    #[test]
+    fn vault_paths_do_not_follow_symlinks_outside_the_scope() {
+        let (directory, core, mut vault) = test_vault();
+        let root = vault.root_path();
+        let outside = directory.join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("secret.md"), "outside-secret").unwrap();
+        std::fs::write(root.join("inside.md"), "inside").unwrap();
+        let escape = root.join("escape.md");
+        if !make_file_symlink(&outside.join("secret.md"), &escape) {
+            core.shutdown();
+            let _ = std::fs::remove_dir_all(&directory);
+            return;
+        }
+        let good = root.join("good.md");
+        let _ = make_file_symlink(&root.join("inside.md"), &good);
+        let dangling = root.join("dangling.md");
+        let dangling_made = make_file_symlink(&outside.join("new.md"), &dangling);
+
+        vault.set_permissions(Permissions {
+            vault_read: true,
+            vault_write: true,
+            ..Permissions::default()
+        });
+        assert!(
+            milly_api::VaultApi::read(&vault, "escape.md").is_err(),
+            "read followed a symlink outside the scope"
+        );
+        assert!(!milly_api::VaultApi::exists(&vault, "escape.md"));
+        assert!(
+            milly_api::VaultApi::write(&mut vault, "escape.md", "changed").is_err(),
+            "write followed a symlink outside the scope"
+        );
+        assert_eq!(
+            std::fs::read_to_string(outside.join("secret.md")).unwrap(),
+            "outside-secret"
+        );
+        assert_eq!(
+            milly_api::VaultApi::read(&vault, "inside.md").unwrap(),
+            "inside"
+        );
+        if good.exists() {
+            assert_eq!(
+                milly_api::VaultApi::read(&vault, "good.md").unwrap(),
+                "inside"
+            );
+        }
+        if dangling_made {
+            assert!(milly_api::VaultApi::write(&mut vault, "dangling.md", "x").is_err());
+            assert!(!outside.join("new.md").exists());
+        }
+
+        core.shutdown();
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
     #[test]
     fn a_plugin_command_is_registered_and_runs_through_the_host() {
         let mut registry = PluginRegistry::new();

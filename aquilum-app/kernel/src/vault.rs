@@ -56,14 +56,19 @@ impl KernelVault {
         let normalized = aquilum_core::git::normalize_relative(relative)
             .map_err(|error| Error::Vault(error.replace("repository", "scope")))?;
         let candidate = Path::new(&normalized);
-        if candidate.components().any(|part| {
-            matches!(part, Component::Normal(value) if value.to_string_lossy().eq_ignore_ascii_case(".milly"))
-        }) {
+        if has_reserved_milly(candidate) {
             return Err(Error::Vault(format!(
                 "path is reserved for Milly configuration: {relative}"
             )));
         }
-        Ok(self.root_path().join(candidate))
+        let resolved = aquilum_core::search::paths::resolve_inside(&self.root_path(), candidate)
+            .map_err(|error| Error::Vault(error.replace("workspace", "scope")))?;
+        if has_reserved_milly(&resolved) {
+            return Err(Error::Vault(format!(
+                "path is reserved for Milly configuration: {relative}"
+            )));
+        }
+        Ok(resolved)
     }
 
     fn readable(&self) -> Result<(), Error> {
@@ -222,6 +227,12 @@ impl VaultApi for KernelVault {
         self.readable()?;
         Ok(crate::notes::scan(&self.root_path()))
     }
+}
+
+fn has_reserved_milly(path: &Path) -> bool {
+    path.components().any(|part| {
+        matches!(part, Component::Normal(value) if value.to_string_lossy().eq_ignore_ascii_case(".milly"))
+    })
 }
 
 fn note_title(title: &str) -> String {

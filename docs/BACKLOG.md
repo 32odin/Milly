@@ -864,9 +864,10 @@ first-party.
   permission отбрасываются с предупреждением; `milly.hello` получил
   `vault_write = true`; тесты kernel/lua и `LUA-PLUGINS.md`.
 - **M-03** — `KernelVault::path/read` и относительная ветка MCP
-  (`core/src/mcp/vault.rs::any_path`) не проверяют канонический путь после
-  symlink/junction; нужен единый безопасный resolver (P1/P2 в зависимости от
-  доверия к содержимому vault).
+  (`core/src/mcp/vault.rs::any_path`) не проверяли канонический путь после
+  symlink/junction; **СДЕЛАНО 25.12.2026:** `core::search::paths::resolve_inside`
+  для kernel/MCP, отклонение выхода/висячих ссылок, `.milly` по
+  каноническому пути; symlink-тесты kernel и MCP.
 - **M-04** — `KernelVault::write` передаёт `expected_hash = None`;
   read-modify-write плагина может молча перезаписать свежую внешнюю правку.
   Нужна версионированная запись/optimistic concurrency (ADR + API).
@@ -901,8 +902,9 @@ first-party.
    v16), тест с двумя синтетическими плагинами (команда и `check`);
    `milly-api`, `milly-kernel` 85 passed, `milly-plugin-git/system`,
    native secret smoke.
-3. M-03 + M-04 + M-05: безопасный resolver путей, версионированная запись,
-   возобновляемый откат MCP (можно разбить на отдельные срезы).
+3. M-03 — **СДЕЛАНО (25.12.2026):** безопасный resolver путей (kernel/MCP,
+   symlink/junction). M-04 + M-05: версионированная запись, возобновляемый
+   откат MCP — открыто, разбить на отдельные срезы.
 4. M-08 + M-06: Git в фоне с таймаутом/отменой; ревизия RUSTSEC и
    hardening `manifest.entry`/лимита памяти.
 
