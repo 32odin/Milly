@@ -101,7 +101,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 - [x] **MCP plugin profile parity (25.12.2026):** `mcp::profile` now lists
   `milly.vim` and `milly.git` as opt-in built-ins (`DEFAULT_OFF`), matching
   `milly-plugin-system`; MCP profile tests pass (5). Security audit series is
-  complete; only unconfirmed general-checklist items remain.
+  complete. The general checklist (MCP auth/confirmations/journal, vendor
+  forks, update signing, licenses) was reviewed without confirmed defects;
+  `THIRD_PARTY_NOTICES.md` now covers all vendored crates accurately.
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
   healthy hosted runner pool is available. Do not take features from

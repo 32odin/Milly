@@ -17,11 +17,16 @@ Milly использует сторонние зависимости и ассе
 | `uuid` | 1.23.5 | MIT/Apache-2.0 | https://crates.io/crates/uuid |
 | `notify` | 8.2.0 | MIT/Apache-2.0 | https://crates.io/crates/notify |
 | `winit` | =0.31.0-beta.3 | MIT/Apache-2.0 | https://crates.io/crates/winit |
-| `masonry` (xilem) | rev `271a27a…` | MIT/Apache-2.0 | https://github.com/linebender/xilem |
-| `vello_cpu` | vendor | MIT/Apache-2.0 | https://github.com/linebender/vello |
-| `ratex-*` | 0.1.14 | MIT | https://crates.io/crates/ratex-parser |
-| `mermaid-rs-renderer` | vendor | MIT | https://github.com/Freaction/mermaid-rs-renderer |
-| `krilla` | 0.8 | MIT | https://crates.io/crates/krilla |
+| `masonry` (xilem) | 0.4.0 vendor | Apache-2.0 | https://github.com/linebender/xilem |
+| `masonry_core` (xilem) | 0.4.0 vendor | Apache-2.0 | https://github.com/linebender/xilem |
+| `vello_cpu` | 0.3.0 vendor | Apache-2.0 OR MIT | https://github.com/linebender/vello |
+| `glifo` | 0.4.0 vendor | Apache-2.0 OR MIT | https://github.com/linebender/vello |
+| `ratex-parser` | 0.1.14 vendor | MIT | https://github.com/erweixin/RaTeX |
+| `mermaid-rs-renderer` | 0.3.1 vendor | MIT | https://github.com/1jehuang/mermaid-rs-renderer |
+| `krilla` | 0.8.2 vendor | MIT OR Apache-2.0 | https://github.com/LaurenzV/krilla |
+| `hayro` | 0.9.0 vendor | Apache-2.0 OR MIT | https://github.com/LaurenzV/hayro |
+| `subsetter` | 0.2.6 vendor | MIT OR Apache-2.0 | https://github.com/typst/subsetter |
+| `winit-android` | 0.31.0-beta.3 vendor | Apache-2.0 | https://github.com/rust-windowing/winit |
 
 ## Ассеты
 
