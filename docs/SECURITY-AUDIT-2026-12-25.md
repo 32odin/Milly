@@ -87,7 +87,9 @@ permission отбрасывается с предупреждением в ло�
 `.milly` проверяется и по каноническому пути. Тесты:
 `vault_paths_do_not_follow_symlinks_outside_the_scope`,
 `rejects_paths_through_symlinks_outside_the_vault`; MCP/kernel vault срезы
-зелёные. TOCTOU между проверкой и открытием остаётся отдельной темой.
+зелёные. Окно TOCTOU между проверкой и `commit()` закрыто в ADR-0071
+(см. ниже); остаточный риск — только некооперативные внешние писатели на
+Unix.
 
 - `kernel/src/vault.rs::path()` нормализует путь лексически
   (`normalize_relative`) и делает `root.join(...)`; `read` использует
@@ -213,12 +215,17 @@ read/write, `milly.daily-notes` создаёт новую заметку с `Non
 - `set_memory_limit` — **СДЕЛАНО 25.12.2026:** ошибка установки лимита
   теперь возвращает `Error::Activation`; лимит 16 MiB проверяется тестом
   `a_pack_cannot_exceed_the_lua_memory_limit`.
-- `core/src/files/document.rs::atomic()` — **проверено, остаточный риск:**
-  проверка хеша выполняется непосредственно перед `commit()`, но внешний
-  редактор, не уважающий блокировки, может изменить файл в этом окне;
-  переносимое закрытие требует OS-level file locking/merge и отдельного
-  ADR. В коде окно задокументировано; это известное ограничение, не
-  забытый баг.
+- `core/src/files/document.rs::atomic()` — **СДЕЛАНО 25.12.2026 (ADR-0071):**
+  проверка хеша и `commit()` выполняются под `WriteLock`: per-path sidecar-
+  блокировка в `<temp>/milly-write-locks` сериализует все окна/процессы
+  Milly, а существующий файл дополнительно берётся под эксклюзивную
+  OS-блокировку (`flock`/`LockFileEx`) и читается через тот же дескриптор.
+  Ожидание ограничено 5 секундами; контракт `Conflict` не изменился. Тесты:
+  `files::write_lock::tests::a_second_writer_waits_for_the_lock`, `files::`
+  87 passed. Остаточная оговорка: на Unix некооперативный внешний процесс,
+  игнорирующий advisory locks, всё ещё может изменить файл в окне
+  check/rename — переносимой обязательной блокировки там нет; это описано
+  в ADR-0071.
 - `KernelHost::run`/`check_entry`/events/activation — **СДЕЛАНО 25.12.2026:**
   callback-вызовы обёрнуты в `catch_unwind`, owner/permissions и запись
   команды восстанавливаются в любом случае; паника превращается в

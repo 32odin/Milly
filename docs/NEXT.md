@@ -104,6 +104,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   complete. The general checklist (MCP auth/confirmations/journal, vendor
   forks, update signing, licenses) was reviewed without confirmed defects;
   `THIRD_PARTY_NOTICES.md` now covers all vendored crates accurately.
+- [x] **Conditional write locking (25.12.2026):** ADR-0071 adds `WriteLock`
+  (per-path sidecar lock + exclusive target file lock, 5s timeout) around the
+  hash check and `AtomicWriteFile::commit`; all Milly writers serialize and
+  cooperative/mandatory OS locks protect the critical section. `files::` 87
+  tests pass; residual Unix uncooperative-writer caveat is documented.
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
   healthy hosted runner pool is available. Do not take features from

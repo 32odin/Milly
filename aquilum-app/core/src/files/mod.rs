@@ -15,6 +15,7 @@ pub mod transfer;
 pub mod trash;
 pub mod watcher;
 pub mod workspace;
+mod write_lock;
 
 #[cfg(test)]
 mod tests;

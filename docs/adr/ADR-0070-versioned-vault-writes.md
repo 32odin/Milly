@@ -37,9 +37,9 @@ written by an external editor or another window (security audit M-04).
 - A stale read-modify-write from a plugin is rejected instead of erasing a
   newer external edit; the plugin can re-read and retry or use `write_force`
   when the user deliberately requests overwrite.
-- Host-side file locking/TOCTOU between the hash check and commit remains the
-  same limitation as the existing editor/agent write path; this ADR closes
-  the missing plugin API contract without changing the gate.
+- Host-side file locking/TOCTOU between the hash check and commit is addressed
+  separately by [ADR-0071](ADR-0071-conditional-write-locking.md); this ADR
+  closes the missing plugin API contract without changing the gate.
 - Rust plugins that call `VaultApi::write` must be updated to the new
   signature; existing Lua manifests and secret/setting contracts are
   unaffected.

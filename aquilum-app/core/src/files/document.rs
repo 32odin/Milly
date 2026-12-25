@@ -5,7 +5,7 @@ use std::fs;
 use super::content::FileContent;
 use crate::text::content::{self, Content, HashedWriter};
 use crate::search::pages::Pages;
-use std::io::ErrorKind;
+use super::write_lock::WriteLock;
 use std::ops::Range;
 use std::path::Path;
 
@@ -82,19 +82,15 @@ pub fn atomic(path: &Path, expected_hash: Option<&str>, fill: impl FnOnce(&mut H
     let mut out = HashedWriter::new(&mut file);
     fill(&mut out)?;
     let hash = out.finish()?;
+    let mut lock = WriteLock::acquire(path)?;
     if let Some(expected) = expected_hash {
-        // Check immediately before commit; an external writer that ignores
-        // Milly has no portable way to lock this window (see ADR-0070).
-        let actual = match hash_file(path) {
-            Ok(hash) => Some(hash),
-            Err(error) if error.kind() == ErrorKind::NotFound => None,
-            Err(error) => return Err(error.into()),
-        };
+        let actual = lock.target_hash()?;
         if actual.as_deref() != Some(expected) {
             return Err(FileCommandError::Conflict { expected_hash: expected.to_owned(), actual_hash: actual });
         }
     }
     file.commit()?;
+    drop(lock);
     Ok(FileWriteResult { hash })
 }
 
