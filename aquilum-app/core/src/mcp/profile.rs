@@ -22,10 +22,12 @@ const BUILTINS: &[&str] = &[
     "milly.speech",
     "milly.books",
     "milly.canvas",
+    "milly.vim",
+    "milly.git",
 ];
 
 /// Built-ins that stay off until a vault explicitly opts in.
-const DEFAULT_OFF: &[&str] = &["milly.speech"];
+const DEFAULT_OFF: &[&str] = &["milly.speech", "milly.vim", "milly.git"];
 
 #[derive(Default, Deserialize)]
 struct Profile {
@@ -93,6 +95,16 @@ mod tests {
         assert!(allows_plugin(directory.path(), "milly.canvas").unwrap());
         assert!(allows_plugin(directory.path(), "milly.bases").unwrap());
         assert!(!allows_plugin(directory.path(), "milly.speech").unwrap());
+        assert!(!allows_plugin(directory.path(), "milly.vim").unwrap());
+        assert!(!allows_plugin(directory.path(), "milly.git").unwrap());
+    }
+
+    #[test]
+    fn opt_in_builtins_can_be_enabled() {
+        let directory = vault_with("[plugins]\nenabled = [\"milly.vim\", \"milly.git\"]\n");
+        assert!(allows_plugin(directory.path(), "milly.vim").unwrap());
+        assert!(allows_plugin(directory.path(), "milly.git").unwrap());
+        assert!(!allows_plugin(directory.path(), "milly.canvas").unwrap());
     }
 
     #[test]

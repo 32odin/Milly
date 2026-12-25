@@ -225,6 +225,11 @@ read/write, `milly.daily-notes` создаёт новую заметку с `Non
   `Error::Activation`/запись в лог. Тест
   `a_panicking_command_restores_owner_and_permissions`; `milly-kernel` 90
   passed.
+- MCP-профиль плагинов — **СДЕЛАНО 25.12.2026:** `mcp::profile` приведён в
+  соответствие с `milly_plugin_system::is_builtin_id` и `DEFAULT_OFF`:
+  `milly.vim` и `milly.git` считаются opt-in built-ins, поэтому в
+  `safe_mode` без явного `enabled` не разрешаются; тест
+  `opt_in_builtins_can_be_enabled`.
 - MCP-токены/подтверждения/журнал/параллельные запросы, vendor-форки,
   подписание обновлений и лицензионные вопросы — общий список для полного
   аудита, не подтверждённые дефекты.
