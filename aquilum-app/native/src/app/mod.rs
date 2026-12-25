@@ -160,6 +160,13 @@ pub(in crate::app) enum GithubEvent {
     },
 }
 
+pub(in crate::app) enum GitEvent {
+    Finished {
+        action: &'static str,
+        result: Result<String, String>,
+    },
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub(in crate::app) enum MenuCommand {
     DictationSource(&'static str),
@@ -332,6 +339,8 @@ pub struct App {
     github_repo: String,
     github_tx: Sender<GithubEvent>,
     github_rx: Receiver<GithubEvent>,
+    git_tx: Sender<GitEvent>,
+    git_rx: Receiver<GitEvent>,
     hold: Option<Instant>,
     updater: crate::updater::Updater,
     update: update::UpdateView,

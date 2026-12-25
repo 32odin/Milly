@@ -27,6 +27,7 @@ impl App {
         let (titles_tx, titles_rx) = channel();
         let (catalog_tx, catalog_rx) = channel();
         let (github_tx, github_rx) = channel();
+        let (git_tx, git_rx) = channel();
         let workspace_wake = Arc::clone(&workspace.wake);
         let data_dir = workspace.data_dir.clone();
         let auto_update = workspace.core.settings.get_config().updates.auto;
@@ -152,6 +153,8 @@ impl App {
             github_repo: String::new(),
             github_tx,
             github_rx,
+            git_tx,
+            git_rx,
             hold: None,
             dictation: crate::dictation::Dictation::new(&data_dir, Arc::clone(&workspace_wake)),
             spoken: Default::default(),

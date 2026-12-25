@@ -5,10 +5,10 @@
 //! or a plugin command; every call is recorded in a device-local JSONL journal.
 
 use std::fs::OpenOptions;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Component, Path};
-use std::process::Command;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
@@ -157,17 +157,33 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-fn run(root: &Path, args: &[&str]) -> Result<String, String> {
-    let output = Command::new("git")
+/// Local read/stage/commit operations should return quickly.
+const LOCAL_TIMEOUT: Duration = Duration::from_secs(15);
+/// Network pull/push still gets a clear bound without blocking indefinitely.
+const SYNC_TIMEOUT: Duration = Duration::from_secs(60);
+const MAX_OUTPUT_BYTES: usize = 2 * 1024 * 1024;
+
+fn run(root: &Path, args: &[&str], timeout: Duration) -> Result<String, String> {
+    let child = Command::new("git")
         .arg("-C")
         .arg(root)
         .args(args)
         .env("GIT_TERMINAL_PROMPT", "0")
-        .output()
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
         .map_err(|error| format!("git is not available: {error}"))?;
-    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
-    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    if output.status.success() {
+    let (status, stdout, stderr, exceeded) = wait_with_timeout(child, timeout, MAX_OUTPUT_BYTES)?;
+    if exceeded {
+        return Err(format!(
+            "git output exceeded {} KiB",
+            MAX_OUTPUT_BYTES / 1024
+        ));
+    }
+    let stdout = String::from_utf8_lossy(&stdout).into_owned();
+    let stderr = String::from_utf8_lossy(&stderr).into_owned();
+    if status.success() {
         Ok(stdout)
     } else {
         let message = if stderr.trim().is_empty() {
@@ -177,6 +193,74 @@ fn run(root: &Path, args: &[&str]) -> Result<String, String> {
         };
         Err(message.trim().to_owned())
     }
+}
+
+fn read_limited(mut reader: impl Read, limit: usize) -> (Vec<u8>, bool) {
+    let mut kept = Vec::new();
+    let mut exceeded = false;
+    let mut buffer = [0_u8; 8192];
+    loop {
+        match reader.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(read) => {
+                if kept.len() + read > limit {
+                    exceeded = true;
+                    let room = limit.saturating_sub(kept.len());
+                    kept.extend_from_slice(&buffer[..room.min(read)]);
+                } else {
+                    kept.extend_from_slice(&buffer[..read]);
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        }
+    }
+    (kept, exceeded)
+}
+
+fn wait_with_timeout(
+    mut child: Child,
+    timeout: Duration,
+    limit: usize,
+) -> Result<(ExitStatus, Vec<u8>, Vec<u8>, bool), String> {
+    let stdout = child
+        .stdout
+        .take()
+        .map(|pipe| std::thread::spawn(move || read_limited(pipe, limit)));
+    let stderr = child
+        .stderr
+        .take()
+        .map(|pipe| std::thread::spawn(move || read_limited(pipe, limit)));
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stdout.map(|handle| handle.join());
+                let _ = stderr.map(|handle| handle.join());
+                return Err(format!("git timed out after {}s", timeout.as_secs()));
+            }
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stdout.map(|handle| handle.join());
+                let _ = stderr.map(|handle| handle.join());
+                return Err(format!("git wait failed: {error}"));
+            }
+        }
+    };
+    let (stdout, stdout_exceeded) = stdout
+        .and_then(|handle| handle.join().ok())
+        .unwrap_or_default();
+    let (stderr, stderr_exceeded) = stderr
+        .and_then(|handle| handle.join().ok())
+        .unwrap_or_default();
+    Ok((status, stdout, stderr, stdout_exceeded || stderr_exceeded))
 }
 
 pub fn normalize_relative(path: &str) -> Result<String, String> {
@@ -270,7 +354,7 @@ fn validate_root(root: &Path) -> Result<(), String> {
 
 pub fn status(root: &Path) -> Result<Status, String> {
     validate_root(root)?;
-    let output = run(root, &["status", "--porcelain=v1", "-z", "--branch"])?;
+    let output = run(root, &["status", "--porcelain=v1", "-z", "--branch"], LOCAL_TIMEOUT)?;
     Ok(parse_status(&output))
 }
 
@@ -288,7 +372,7 @@ pub fn diff(root: &Path, path: Option<&str>, staged: bool) -> Result<String, Str
     if let Some(path) = &path {
         args.push(path);
     }
-    run(root, &args)
+    run(root, &args, LOCAL_TIMEOUT)
 }
 
 pub fn history(root: &Path, path: Option<&str>, limit: usize) -> Result<Vec<Commit>, String> {
@@ -310,7 +394,7 @@ pub fn history(root: &Path, path: Option<&str>, limit: usize) -> Result<Vec<Comm
     if let Some(path) = &path {
         args.push(path);
     }
-    let output = match run(root, &args) {
+    let output = match run(root, &args, LOCAL_TIMEOUT) {
         Ok(output) => output,
         Err(error)
             if error.contains("does not have any commits")
@@ -357,13 +441,13 @@ pub fn stage(root: &Path, paths: &[String]) -> Result<String, String> {
     }
     let mut args = vec!["add", "--"];
     args.extend(normalized.iter().map(String::as_str));
-    run(root, &args)?;
+    run(root, &args, LOCAL_TIMEOUT)?;
     Ok(format!("Staged: {}", normalized.join(", ")))
 }
 
 pub fn stage_all(root: &Path) -> Result<String, String> {
     validate_root(root)?;
-    run(root, &["add", "-A", "--"])?;
+    run(root, &["add", "-A", "--"], LOCAL_TIMEOUT)?;
     Ok("Staged all changes".into())
 }
 
@@ -377,13 +461,13 @@ pub fn commit(root: &Path, message: &str) -> Result<String, String> {
         return Err("commit message is too long".into());
     }
     // Commit only what the user has already staged; never auto-stage.
-    run(root, &["commit", "-m", message])?;
+    run(root, &["commit", "-m", message], LOCAL_TIMEOUT)?;
     Ok(format!("Committed: {message}"))
 }
 
 pub fn pull(root: &Path) -> Result<String, String> {
     validate_root(root)?;
-    let output = run(root, &["pull", "--no-rebase", "--no-edit"])?;
+    let output = run(root, &["pull", "--no-rebase", "--no-edit"], SYNC_TIMEOUT)?;
     Ok(if output.trim().is_empty() {
         "Pull finished".into()
     } else {
@@ -393,7 +477,7 @@ pub fn pull(root: &Path) -> Result<String, String> {
 
 pub fn push(root: &Path) -> Result<String, String> {
     validate_root(root)?;
-    let output = run(root, &["push"])?;
+    let output = run(root, &["push"], SYNC_TIMEOUT)?;
     Ok(if output.trim().is_empty() {
         "Push finished".into()
     } else {
@@ -429,6 +513,40 @@ mod tests {
             &["config", "user.email", "milly@example.invalid"],
         );
         Some(dir)
+    }
+
+    #[test]
+    fn read_limited_caps_output_and_reports_overflow() {
+        let (kept, exceeded) = read_limited(std::io::Cursor::new(b"abcdefghij"), 4);
+        assert_eq!(kept, b"abcd");
+        assert!(exceeded);
+        let (kept, exceeded) = read_limited(std::io::Cursor::new(b"abc"), 4);
+        assert_eq!(kept, b"abc");
+        assert!(!exceeded);
+    }
+
+    #[test]
+    fn a_slow_git_like_child_is_killed_at_the_timeout() {
+        #[cfg(windows)]
+        let child = Command::new("cmd")
+            .args(["/C", "ping -n 6 127.0.0.1 >nul"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn();
+        #[cfg(unix)]
+        let child = Command::new("sh")
+            .args(["-c", "sleep 5"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn();
+        #[cfg(not(any(unix, windows)))]
+        let child: Result<std::process::Child, std::io::Error> =
+            Err(std::io::Error::other("unsupported"));
+        let Ok(child) = child else { return };
+        let error = wait_with_timeout(child, Duration::from_millis(100), 1024).unwrap_err();
+        assert!(error.contains("timed out"), "{error}");
     }
 
     #[test]

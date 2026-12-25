@@ -1,10 +1,11 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use aquilum_core::git::{self, Commit, Journal, Status};
 use aquilum_core::search::paths::{is_markdown, is_plain_text, slash_path, strip_root};
 use masonry::app::RenderRoot;
 
-use super::{App, Outcome};
+use super::{App, GitEvent, Outcome, jobs};
 use crate::links::Mode;
 use crate::ui::backlinks::{self, GitAction, GitModel};
 use crate::ui::widgets::Slot;
@@ -108,8 +109,10 @@ impl App {
             GitAction::StageActive => Some("git.stage"),
             GitAction::StageAll => Some("git.stage_all"),
             GitAction::Commit => Some("git.commit"),
-            GitAction::Pull => Some("git.pull"),
-            GitAction::Push => Some("git.push"),
+            GitAction::Pull | GitAction::Push => {
+                self.start_git_sync(root, action);
+                return;
+            }
         };
         if let Some(command) = command {
             self.run_plugin_command_feedback(root, command);
@@ -118,6 +121,57 @@ impl App {
             self.load_git_panel();
         }
         self.render_panel(root);
+    }
+
+    fn start_git_sync(&mut self, root: &mut RenderRoot, action: GitAction) {
+        let Some(repo) = self.tree.root().map(Path::to_path_buf) else {
+            return;
+        };
+        let op = match action {
+            GitAction::Pull => "pull",
+            GitAction::Push => "push",
+            _ => return,
+        };
+        let data_dir = self.workspace.data_dir.clone();
+        let tx = self.git_tx.clone();
+        let wake = Arc::clone(&self.workspace.wake);
+        self.notify_info(root, format!("Git: {op} started"));
+        self.own(jobs::deliver("git sync", tx, &wake, move || {
+            let result = match op {
+                "pull" => git::pull(&repo),
+                _ => git::push(&repo),
+            };
+            let journal = Journal::new(&data_dir);
+            journal.record(op, &repo, &result);
+            Some(GitEvent::Finished { action: op, result })
+        }));
+    }
+
+    pub(in crate::app) fn poll_git(&mut self, root: &mut RenderRoot) {
+        let mut finished = false;
+        while let Ok(event) = self.git_rx.try_recv() {
+            finished = true;
+            match event {
+                GitEvent::Finished { action, result } => match result {
+                    Ok(detail) => {
+                        let detail = detail.trim();
+                        let message = if detail.is_empty() {
+                            format!("Git: {action} finished")
+                        } else {
+                            format!("Git: {action} finished: {detail}")
+                        };
+                        self.notify_info(root, message);
+                    }
+                    Err(error) => {
+                        self.notify_error(root, format!("Git: {action} failed: {error}"));
+                    }
+                },
+            }
+        }
+        if finished && self.panel_mode() == Mode::Git && self.panel_visible() {
+            self.load_git_panel();
+            self.render_panel(root);
+        }
     }
 
     pub(super) fn open_git_row(

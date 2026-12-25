@@ -29,6 +29,7 @@ impl App {
         self.on_update(root);
         self.poll_catalog(root);
         self.poll_github(root);
+        self.poll_git(root);
         self.on_retention_done(root);
         self.undo_failed_renames(root);
         self.poll_find(root);
