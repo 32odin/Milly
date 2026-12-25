@@ -88,10 +88,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   pull/push with status notices, M-06 rusqlite 0.41.1 /
   libsqlite3-sys 0.39.1, RUSTSEC-2026-0459 removed and sources tightened.
   Core 974 tests, sync 54, git 5, native git panel 2 green.
-- [ ] **Security audit remaining hardening:** optional follow-up for
-  `manifest.entry` path validation and ignored `set_memory_limit` result;
-  see [`SECURITY-AUDIT-2026-12-25.md`](SECURITY-AUDIT-2026-12-25.md) and
-  [`BACKLOG.md`](BACKLOG.md) §12.
+- [x] **Security audit remaining hardening (25.12.2026):** `manifest.entry`
+  is validated inside the pack folder through `resolve_inside`, and a failed
+  `set_memory_limit` returns `Error::Activation`; tests
+  `a_manifest_entry_cannot_escape_the_pack_folder` and
+  `a_pack_cannot_exceed_the_lua_memory_limit` pass (kernel Lua 28 passed).
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
   healthy hosted runner pool is available. Do not take features from

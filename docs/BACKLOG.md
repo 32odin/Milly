@@ -896,11 +896,11 @@ first-party.
   уведомлениями и обновлением панели; локальный status/history ограничены
   таймаутом.
 
-**Проверить/мелочи:** невалидируемый `manifest.entry` в
-`LuaPlugin::load` (выход за папку пака), игнорирование ошибки
-`set_memory_limit`, TOCTOU проверки хеша и `commit()` в
-`files/document.rs`, восстановление permissions/owner при panic callback,
-а также общий чек-лист MCP/vendor/подписи/лицензий.
+**Проверить/мелочи:** `manifest.entry` в `LuaPlugin::load` теперь
+валидируется через `resolve_inside`, ошибка `set_memory_limit` возвращается
+как `Error::Activation` (**сделано 25.12.2026**). Остаются TOCTOU проверки
+хеша и `commit()` в `files/document.rs`, восстановление permissions/owner при
+panic callback, общий чек-лист MCP/vendor/подписи/лицензий.
 
 **Порядок срезов:**
 1. M-02 + M-07 — **СДЕЛАНО (25.12.2026):** единый edit-gate и `exists`
@@ -915,8 +915,8 @@ first-party.
    запись (ADR-0070, API v17). M-05 — **СДЕЛАНО (25.12.2026):**
    возобновляемый откат MCP.
 4. M-08 + M-06 — **СДЕЛАНО (25.12.2026):** Git-таймауты/лимит и фоновые
-   pull/push; rusqlite 0.41.1, ревизия исключений и sources. Осталось
-   попутное hardening `manifest.entry`/`set_memory_limit`.
+   pull/push; rusqlite 0.41.1, ревизия исключений и sources; hardening
+   `manifest.entry`/`set_memory_limit` — **сделано (25.12.2026)**.
 
 **Модули (ориентир):** `kernel/src/{lua.vault,lib,settings}.rs`,
 `core/src/{git.rs,mcp/{mod,vault}.rs,files/document.rs}`,

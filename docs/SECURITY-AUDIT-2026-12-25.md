@@ -206,12 +206,13 @@ read/write, `milly.daily-notes` создаёт новую заметку с `Non
 
 ## Дополнительные гипотезы
 
-- `manifest.entry`: `kernel/src/lua.rs::load()` берёт `manifest.entry`, если
-  он оканчивается на `.lua`, и делает `dir.join(entry)` без проверки выхода
-  за папку плагина; валидация `.millypack` проверяет имена файлов архива, но
-  не строку `entry`. Поднять в отдельное harden-замечание.
-- `let _ = lua.set_memory_limit(16 * 1024 * 1024)` игнорирует ошибку
-  установки лимита памяти.
+- `manifest.entry` — **СДЕЛАНО 25.12.2026:** `LuaPlugin::load` принимает
+  только относительный путь из нормальных компонентов и разрешает его через
+  `resolve_inside` внутри папки плагина; тест
+  `a_manifest_entry_cannot_escape_the_pack_folder`.
+- `set_memory_limit` — **СДЕЛАНО 25.12.2026:** ошибка установки лимита
+  теперь возвращает `Error::Activation`; лимит 16 MiB проверяется тестом
+  `a_pack_cannot_exceed_the_lua_memory_limit`.
 - `core/src/files/document.rs::atomic()`: проверка хеша и `commit()`
   разделены во времени — внешний редактор может изменить файл между ними;
   проверить стратегию reconciliation/блокировок.
@@ -238,8 +239,8 @@ read/write, `milly.daily-notes` создаёт новую заметку с `Non
    (ADR-0070, API v17). M-05 — **25.12.2026:** возобновляемый откат MCP.
 4. **Отзывчивость и зависимости (P2) — СДЕЛАНО.** M-08 — **25.12.2026:**
    Git с таймаутом/лимитом вывода и фоновыми pull/push. M-06 — **25.12.2026:**
-   rusqlite 0.41.1, ревизия исключений и sources. Попутно — hardening
-   `manifest.entry` и `set_memory_limit` (ещё открыто).
+   rusqlite 0.41.1, ревизия исключений и sources. Попутно — **СДЕЛАНО
+   25.12.2026:** hardening `manifest.entry` и `set_memory_limit`.
 
 ## Ограничения
 

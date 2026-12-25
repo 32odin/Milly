@@ -12,7 +12,7 @@
 //! ```
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -33,6 +33,8 @@ const ACTIVATION_BUDGET: Duration = Duration::from_millis(250);
 const COMMAND_BUDGET: Duration = Duration::from_millis(150);
 /// How often the hook checks the wall clock. Low values cost more overhead.
 const INSTRUCTION_STEP: u32 = 100_000;
+/// Per-pack Lua heap cap; a failure to install it is an activation error.
+const MEMORY_LIMIT: usize = 16 * 1024 * 1024;
 
 /// A loaded `.milly/plugins/<id>` pack.
 pub struct LuaPlugin {
@@ -116,16 +118,30 @@ impl LuaPlugin {
             .unwrap_or_else(|_| dir.to_path_buf());
         let manifest = read_manifest(&dir)?;
         let entry = if manifest.entry.ends_with(".lua") {
-            manifest.entry.clone()
+            manifest.entry.as_str()
         } else {
-            "main.lua".to_owned()
+            "main.lua"
         };
-        let source = fs::read_to_string(dir.join(&entry)).map_err(|error| {
-            Error::Activation(format!("{}: {error}", dir.join(&entry).display()))
+        let relative = Path::new(entry);
+        if relative.as_os_str().is_empty()
+            || relative
+                .components()
+                .any(|part| !matches!(part, Component::Normal(_)))
+        {
+            return Err(Error::Activation(format!(
+                "invalid manifest entry `{}`",
+                manifest.entry
+            )));
+        }
+        let path = aquilum_core::search::paths::resolve_inside(&dir, relative).map_err(|error| {
+            Error::Activation(format!("manifest entry `{}`: {error}", manifest.entry))
+        })?;
+        let source = fs::read_to_string(&path).map_err(|error| {
+            Error::Activation(format!("{}: {error}", path.display()))
         })?;
 
         let lua = Lua::new();
-        let _ = lua.set_memory_limit(16 * 1024 * 1024);
+        lua.set_memory_limit(MEMORY_LIMIT).map_err(script)?;
         let budget = Arc::new(Mutex::new(None));
         let hook_budget = Arc::clone(&budget);
         lua.set_hook(
@@ -363,7 +379,7 @@ impl LuaPlugin {
 
         with_budget(&budget, ACTIVATION_BUDGET, || {
             lua.load(&source)
-                .set_name(&entry)
+                .set_name(entry)
                 .exec()
                 .map_err(script)
         })?;
@@ -1397,6 +1413,31 @@ mod tests {
             text,
             "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
         )
+    }
+
+    #[test]
+    fn a_manifest_entry_cannot_escape_the_pack_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let pack_dir = root.path().join("pack");
+        std::fs::create_dir_all(&pack_dir).unwrap();
+        std::fs::write(
+            pack_dir.join("manifest.toml"),
+            "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.1.0\"\napi_version = 17\nentry = \"../escape.lua\"\n",
+        )
+        .unwrap();
+        std::fs::write(pack_dir.join("main.lua"), "milly.log('main')").unwrap();
+        std::fs::write(root.path().join("escape.lua"), "milly.log('escape')").unwrap();
+
+        let error = LuaPlugin::load(&pack_dir).err().expect("path escape must fail");
+        assert!(matches!(error, Error::Activation(_)), "{error}");
+        assert!(error.to_string().contains("manifest entry"), "{error}");
+    }
+
+    #[test]
+    fn a_pack_cannot_exceed_the_lua_memory_limit() {
+        let directory = pack("milly.log(string.rep('x', 20 * 1024 * 1024))");
+        let error = LuaPlugin::load(directory.path()).err().expect("oversized Lua heap must fail");
+        assert!(matches!(error, Error::Activation(_)), "{error}");
     }
 
     #[test]
