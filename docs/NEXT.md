@@ -82,11 +82,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   writes (ADR-0070, API v17): `read_versioned` + hash-checked `write` with
   `write_force`; `milly.bases` uses it, `milly.daily-notes` creates with
   `None`. Kernel 87 tests, bases 40, git 2, native check green.
-- [ ] **Security audit follow-up remaining (25.12.2026):** confirmed P2
-  M-05–M-08 are recorded in
-  [`SECURITY-AUDIT-2026-12-25.md`](SECURITY-AUDIT-2026-12-25.md) and
-  [`BACKLOG.md`](BACKLOG.md) §12. Next: M-05 (resumable rollback), M-08 (Git
-  background), M-06 (advisories).
+- [x] **Security audit slices 5–7 (25.12.2026):** M-05 resumable MCP
+  rollback (skip already-restored files, persist per-step progress), M-08 Git
+  timeouts (15s local / 60s sync), 2 MiB output cap and background
+  pull/push with status notices, M-06 rusqlite 0.41.1 /
+  libsqlite3-sys 0.39.1, RUSTSEC-2026-0459 removed and sources tightened.
+  Core 974 tests, sync 54, git 5, native git panel 2 green.
+- [ ] **Security audit remaining hardening:** optional follow-up for
+  `manifest.entry` path validation and ignored `set_memory_limit` result;
+  see [`SECURITY-AUDIT-2026-12-25.md`](SECURITY-AUDIT-2026-12-25.md) and
+  [`BACKLOG.md`](BACKLOG.md) §12.
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
   healthy hosted runner pool is available. Do not take features from

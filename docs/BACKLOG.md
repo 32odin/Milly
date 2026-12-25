@@ -877,19 +877,24 @@ first-party.
 
 **Подтверждено (P2):**
 - **M-05** — `core/src/mcp/mod.rs::rollback` не возобновляем при ошибке в
-  середине: уже восстановленные файлы ломают повторную проверку
-  `after_hash`.
-- **M-06** — `deny.toml` игнорирует `RUSTSEC-2026-0459`,
+  середине; **СДЕЛАНО 25.12.2026:** уже восстановленные файлы распознаются и
+  пропускаются, план сохраняется после каждого шага, повторный вызов
+  продолжает откат; тест
+  `rollback_resumes_after_partial_progress_and_skips_restored_files`.
+- **M-06** — `deny.toml` игнорировал `RUSTSEC-2026-0459`,
   `RUSTSEC-2026-0192`, `RUSTSEC-2026-0543`, разрешены
-  `unknown-registry`/`unknown-git`; проверить advisories и обновить
-  зависимости (в `Cargo.lock` `rusqlite 0.40.2` /
-  `libsqlite3-sys 0.38.2`).
+  `unknown-registry`/`unknown-git`; **СДЕЛАНО 25.12.2026:** `rusqlite`
+  0.41.1 / `libsqlite3-sys` 0.39.1, 0459 убран из ignore; для двух
+  unmaintained-исключений указаны владелец и срок пересмотра (2027-01-31);
+  sources ограничены crates.io + linebender/xilem.
 - **M-07** — `KernelVault::exists` не проверял `vault_read`; **СДЕЛАНО
   25.12.2026:** проверка через `readable()`, тест
   `vault_exists_requires_vault_read_permission`.
-- **M-08** — `core/src/git.rs::run` блокирующий, без таймаута/лимита
-  вывода; `load_git_panel` и команды `git.pull`/`git.push` выполняются на
-  UI-потоке.
+- **M-08** — `core/src/git.rs::run` был блокирующим, без таймаута/лимита
+  вывода; `git.pull`/`git.push` выполнялись на UI-потоке; **СДЕЛАНО
+  25.12.2026:** таймауты 15/60 с, лимит вывода 2 MiB, фоновые pull/push с
+  уведомлениями и обновлением панели; локальный status/history ограничены
+  таймаутом.
 
 **Проверить/мелочи:** невалидируемый `manifest.entry` в
 `LuaPlugin::load` (выход за папку пака), игнорирование ошибки
@@ -907,9 +912,11 @@ first-party.
    native secret smoke.
 3. M-03 — **СДЕЛАНО (25.12.2026):** безопасный resolver путей (kernel/MCP,
    symlink/junction). M-04 — **СДЕЛАНО (25.12.2026):** версионированная
-   запись (ADR-0070, API v17). M-05: возобновляемый откат MCP — открыто.
-4. M-08 + M-06: Git в фоне с таймаутом/отменой; ревизия RUSTSEC и
-   hardening `manifest.entry`/лимита памяти.
+   запись (ADR-0070, API v17). M-05 — **СДЕЛАНО (25.12.2026):**
+   возобновляемый откат MCP.
+4. M-08 + M-06 — **СДЕЛАНО (25.12.2026):** Git-таймауты/лимит и фоновые
+   pull/push; rusqlite 0.41.1, ревизия исключений и sources. Осталось
+   попутное hardening `manifest.entry`/`set_memory_limit`.
 
 **Модули (ориентир):** `kernel/src/{lua.vault,lib,settings}.rs`,
 `core/src/{git.rs,mcp/{mod,vault}.rs,files/document.rs}`,
