@@ -51,6 +51,17 @@ jobs:
       - name: Resolve commit SHA
         id: sha
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Validate release ref
+        env:
+          RELEASE_REF: ${{ inputs.ref }}
+        run: |
+          case "$RELEASE_REF" in
+            main|v[0-9]*.[0-9]*.[0-9]*) ;;
+            *)
+              echo "::error::release ref must be main or a vX.Y.Z tag, got '$RELEASE_REF'"
+              exit 1
+              ;;
+          esac
       - name: Validate version override
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -59,26 +70,6 @@ jobs:
             echo "::error::version override must be MAJOR.MINOR.PATCH, got '$RELEASE_VERSION'"
             exit 1
           fi
-      - name: Check release secrets
-        env:
-          MILLY_UPDATE_SIGNING_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
-          MILLY_UPDATE_SIGNING_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
-          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
-        run: |
-          missing=0
-          for name in MILLY_UPDATE_SIGNING_KEY MILLY_UPDATE_SIGNING_KEY_PASSWORD ANDROID_KEYSTORE ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_CERT_SHA256; do
-            value="${!name}"
-            if [ -z "$value" ]; then
-              echo "::error::repository secret $name is missing"
-              missing=1
-            fi
-          done
-          exit "$missing"
-
   windows:
     needs: preflight
     strategy:
@@ -121,9 +112,6 @@ jobs:
       - name: Package
         shell: pwsh
         working-directory: aquilum-app
-        env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
         run: |
           $release = "..\.artifacts\cargo-native\release"
           $dist = "$env:GITHUB_WORKSPACE\dist"
@@ -132,7 +120,6 @@ jobs:
           $setup = Get-ChildItem "$dist\*-setup.exe" | Select-Object -First 1
           $name = $setup.Name -replace '^(aquilum-app|milly)_', 'Milly_'
           Move-Item $setup.FullName "$dist\$name"
-          Move-Item "$($setup.FullName).sig" "$dist\$name.sig"
           $version = (cargo metadata --no-deps --format-version 1 --manifest-path Cargo.toml | ConvertFrom-Json).packages | Where-Object name -eq 'aquilum-native' | ForEach-Object version
           $stage = Join-Path $env:RUNNER_TEMP "milly-portable-${{ matrix.arch }}"
           Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
@@ -141,7 +128,6 @@ jobs:
           New-Item -ItemType File -Force "$stage\milly.portable" | Out-Null
           $portable = "$dist\Milly_${version}_${{ matrix.arch }}-portable.zip"
           Compress-Archive -Path "$stage\*" -DestinationPath $portable -Force
-          cargo packager signer sign $portable
           Get-ChildItem $dist
 
       - name: Portable ZIP launch and data isolation
@@ -264,12 +250,10 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: packages-windows-${{ matrix.arch }}
+          name: unsigned-windows-${{ matrix.arch }}
           path: |
             dist/*-setup.exe
-            dist/*-setup.exe.sig
             dist/*-portable.zip
-            dist/*-portable.zip.sig
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -325,16 +309,12 @@ jobs:
 
       - name: Package
         working-directory: aquilum-app
-        env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
         run: |
           release=../.artifacts/cargo-native/${{ matrix.target }}/release
           cp "$release/aquilum-native" "$release/milly"
           cargo packager -p aquilum-native --release --target ${{ matrix.target }} --formats app,dmg --out-dir "$GITHUB_WORKSPACE/dist"
           cd "$GITHUB_WORKSPACE/dist"
           mv Milly.app.tar.gz Milly_${{ matrix.arch }}.app.tar.gz
-          mv Milly.app.tar.gz.sig Milly_${{ matrix.arch }}.app.tar.gz.sig
           tar -tzf Milly_${{ matrix.arch }}.app.tar.gz | head -3
           tar -tzf Milly_${{ matrix.arch }}.app.tar.gz | head -1 | grep -q '^Milly.app/'
           ls -la
@@ -398,11 +378,10 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: packages-macos-${{ matrix.arch }}
+          name: unsigned-macos-${{ matrix.arch }}
           path: |
             dist/*.dmg
             dist/*.app.tar.gz
-            dist/*.app.tar.gz.sig
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -462,8 +441,6 @@ jobs:
       - name: Package
         working-directory: aquilum-app
         env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
           APPIMAGE_EXTRACT_AND_RUN: 1
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "aquilum-native") | .version')
@@ -474,14 +451,11 @@ jobs:
           cargo packager -p aquilum-native --release --formats appimage --out-dir "$dist"
           image=$(ls "$dist"/*.AppImage)
           mv "$image" "$dist/Milly_${version}_amd64.AppImage"
-          mv "$image.sig" "$dist/Milly_${version}_amd64.AppImage.sig"
           mkdir -p native/packaging/stage
           cp "$release/aquilum-native" native/packaging/stage/milly
           cd native
           VERSION=$version nfpm package -f packaging/nfpm.yaml -p deb -t "$dist/Milly_${version}_amd64.deb"
           VERSION=$version nfpm package -f packaging/nfpm.yaml -p rpm -t "$dist/Milly-${version}-1.x86_64.rpm"
-          cargo packager signer sign "$dist/Milly_${version}_amd64.deb"
-          cargo packager signer sign "$dist/Milly-${version}-1.x86_64.rpm"
           ls -la "$dist"
           dpkg-deb -I "$dist/Milly_${version}_amd64.deb"
           dpkg-deb -c "$dist/Milly_${version}_amd64.deb"
@@ -489,9 +463,6 @@ jobs:
       - name: Flatpak and AUR packages
         working-directory: aquilum-app
         timeout-minutes: 25
-        env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           dist="$GITHUB_WORKSPACE/dist"
@@ -504,7 +475,6 @@ jobs:
           mkdir -p "$repo"
           flatpak-builder --user --force-clean --repo="$repo" --default-branch=stable "$build" native/packaging/flatpak/dev.milly.app.yml
           flatpak build-bundle "$repo" "$dist/Milly_${VERSION}_amd64.flatpak" dev.milly.app stable
-          cargo packager signer sign "$dist/Milly_${VERSION}_amd64.flatpak"
           mkdir -p "$dist/aur"
           python3 native/packaging/aur/render.py --version "$VERSION" --appimage "$dist/Milly_${VERSION}_amd64.AppImage" --output "$dist/aur/PKGBUILD"
           docker run --rm \
@@ -525,7 +495,6 @@ jobs:
               cp /tmp/aur/.SRCINFO /dist/aur/.SRCINFO
               cp "/tmp/aur/milly-bin-${VERSION}-1-x86_64.pkg.tar.zst" "/dist/Milly_${VERSION}_amd64.pkg.tar.zst"
             '
-          cargo packager signer sign "$dist/Milly_${VERSION}_amd64.pkg.tar.zst"
           ls -la "$dist" "$dist/aur"
 
       - name: AppImage under a window manager
@@ -611,19 +580,14 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: packages-linux
+          name: unsigned-linux
           include-hidden-files: true
           path: |
             dist/*.AppImage
-            dist/*.AppImage.sig
             dist/*.deb
-            dist/*.deb.sig
             dist/*.rpm
-            dist/*.rpm.sig
             dist/*.flatpak
-            dist/*.flatpak.sig
             dist/*.pkg.tar.zst
-            dist/*.pkg.tar.zst.sig
             dist/aur/
 
       - uses: actions/upload-artifact@v7
@@ -640,10 +604,6 @@ jobs:
     env:
       NDK_VERSION: 29.0.14206865
       BUILD_TOOLS: 36.0.0
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -685,20 +645,6 @@ jobs:
           cargo install cargo-ndk --locked
           cargo install cargo-packager --version ${{ env.CARGO_PACKAGER_VERSION }} --locked
 
-      - name: Signing key of the installed app
-        env:
-          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-        run: |
-          test -n "$ANDROID_KEYSTORE" || { echo "::error::secret ANDROID_KEYSTORE is missing"; exit 1; }
-          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "::error::secret ANDROID_KEYSTORE_PASSWORD is missing"; exit 1; }
-          test -n "$ANDROID_KEY_ALIAS" || { echo "::error::secret ANDROID_KEY_ALIAS is missing"; exit 1; }
-          test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::secret ANDROID_KEY_PASSWORD is missing"; exit 1; }
-          test -n "$ANDROID_CERT_SHA256" || { echo "::error::secret ANDROID_CERT_SHA256 is missing"; exit 1; }
-          install -d -m 700 "$RUNNER_TEMP/signing"
-          umask 077
-          echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/signing/milly-release.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/signing/milly-release.jks" >> "$GITHUB_ENV"
-
       - name: Build
         working-directory: aquilum-app
         run: |
@@ -707,20 +653,124 @@ jobs:
           cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build --locked -p aquilum-android --release
           gradle -p android --quiet assembleRelease "-PappVersion=$version" -Pshrink
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/Milly_${version}_arm64.apk"
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/dist/Milly_${version}_arm64-unsigned.apk"
 
-      - name: Same signer as the installed app
-        run: |
-          test -n "$ANDROID_CERT_SHA256" || { echo "secret ANDROID_CERT_SHA256 is missing"; exit 1; }
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --print-certs "dist/Milly_${VERSION}_arm64.apk" | tee certs.txt
-          grep -q "SHA-256 digest: $ANDROID_CERT_SHA256" certs.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-android
+          path: |
+            dist/*-unsigned.apk
 
-      - name: Sign for the updater
+  sign-desktop:
+    needs: [preflight, windows, linux, macos]
+    if: ${{ always() && needs.windows.result == 'success' && needs.linux.result == 'success' && (needs.macos.result == 'success' || (inputs.skip_macos && needs.macos.result == 'skipped')) }}
+    environment: release-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-packager
+        run: cargo install cargo-packager --version ${{ env.CARGO_PACKAGER_VERSION }} --locked
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: unsigned-windows-*
+          merge-multiple: true
+          path: dist
+
+      - uses: actions/download-artifact@v7
+        if: ${{ !inputs.skip_macos }}
+        with:
+          pattern: unsigned-macos-*
+          merge-multiple: true
+          path: dist
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: unsigned-linux
+          path: dist
+
+      - name: Sign desktop packages
         env:
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
+          SKIP_MACOS: ${{ inputs.skip_macos }}
         run: |
-          cargo packager signer sign "dist/Milly_${VERSION}_arm64.apk"
+          set -euo pipefail
+          test -n "$CARGO_PACKAGER_SIGN_PRIVATE_KEY" || { echo "::error::secret MILLY_UPDATE_SIGNING_KEY is missing"; exit 1; }
+          test -n "$CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD" || { echo "::error::secret MILLY_UPDATE_SIGNING_KEY_PASSWORD is missing"; exit 1; }
+          shopt -s nullglob
+          files=(dist/*-setup.exe dist/*-portable.zip dist/*.app.tar.gz dist/*.AppImage dist/*.deb dist/*.rpm dist/*.flatpak dist/*.pkg.tar.zst)
+          expected=9
+          if [ "$SKIP_MACOS" != "true" ]; then expected=11; fi
+          test "${#files[@]}" -eq "$expected" || { echo "unexpected unsigned package count: ${#files[@]}, expected $expected"; printf '%s\n' "${files[@]}"; exit 1; }
+          for file in "${files[@]}"; do
+            cargo packager signer sign "$file"
+            test -s "$file.sig" || { echo "missing signature for $file"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-signed
+          include-hidden-files: true
+          path: dist/
+
+  sign-android:
+    needs: [preflight, android]
+    environment: release-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BUILD_TOOLS: 36.0.0
+    steps:
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-packager
+        run: cargo install cargo-packager --version ${{ env.CARGO_PACKAGER_VERSION }} --locked
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: unsigned-android
+          path: dist
+
+      - name: Sign the APK with the installed app key and updater key
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.MILLY_UPDATE_SIGNING_KEY }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.MILLY_UPDATE_SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_CERT_SHA256 CARGO_PACKAGER_SIGN_PRIVATE_KEY CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD; do
+            test -n "${!name}" || { echo "::error::secret $name is missing"; exit 1; }
+          done
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" "build-tools;$BUILD_TOOLS" >/dev/null
+          shopt -s nullglob
+          files=(dist/*-unsigned.apk)
+          test "${#files[@]}" -eq 1 || { echo "expected one unsigned APK, got ${#files[@]}"; exit 1; }
+          input="${files[0]}"
+          output="${input%-unsigned.apk}.apk"
+          install -d -m 700 "$RUNNER_TEMP/signing"
+          umask 077
+          echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/signing/milly-release.jks"
+          apksigner="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
+          "$apksigner" sign --ks "$RUNNER_TEMP/signing/milly-release.jks" --ks-pass "env:ANDROID_KEYSTORE_PASSWORD" --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass "env:ANDROID_KEY_PASSWORD" --out "$output" "$input"
+          rm -f "$input"
+          "$apksigner" verify --print-certs "$output" | tee certs.txt
+          grep -q "SHA-256 digest: $ANDROID_CERT_SHA256" certs.txt
+          cargo packager signer sign "$output"
+          test -s "$output.sig" || { echo "missing APK updater signature"; exit 1; }
           ls -la dist
 
       - uses: actions/upload-artifact@v7
@@ -731,8 +781,8 @@ jobs:
             dist/*.apk.sig
 
   manifest:
-    needs: [preflight, windows, macos, linux, android]
-    if: ${{ always() && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' && (needs.macos.result == 'success' || (inputs.skip_macos && needs.macos.result == 'skipped')) }}
+    needs: [preflight, windows, macos, linux, android, sign-desktop, sign-android]
+    if: ${{ always() && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' && needs.sign-desktop.result == 'success' && needs.sign-android.result == 'success' && (needs.macos.result == 'success' || (inputs.skip_macos && needs.macos.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

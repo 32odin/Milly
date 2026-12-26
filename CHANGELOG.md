@@ -33,6 +33,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Release signing isolation (H10):** Release workflow builds run without
+  signing secrets and upload unsigned packages; signing moved to dedicated
+  `sign-desktop`/`sign-android` jobs in the `release-signing` environment,
+  which only download artifacts and never execute project code. The manual ref
+  is restricted to `main` or `vMAJOR.MINOR.PATCH` tags, resolved once to a
+  commit SHA and built with `--locked`; Android build jobs produce an unsigned
+  APK, and the signing job applies the release key, verifies the certificate
+  digest and signs the updater package. Release docs describe the required
+  environment protection.
 - **MCP journal ownership and durable writes (M6):** the MCP journal now lives
   in `mcp-journal.sqlite3` with SQLite transactions and `AUTOINCREMENT` IDs, so
   concurrent GUI/CLI instances share entries without id collisions or lost

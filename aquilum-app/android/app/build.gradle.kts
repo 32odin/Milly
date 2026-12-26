@@ -15,9 +15,9 @@ val releaseSigning = mapOf(
     "ANDROID_KEY_PASSWORD" to providers.environmentVariable("ANDROID_KEY_PASSWORD"),
 )
 val releaseRequested = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
-val missingReleaseSigning = releaseSigning.filterValues { it.orNull.isNullOrBlank() }.keys
-if (releaseRequested && missingReleaseSigning.isNotEmpty()) {
-    throw org.gradle.api.GradleException("Release signing is not configured; set ${missingReleaseSigning.joinToString(", ")}")
+val releaseSigningReady = releaseSigning.values.all { !it.orNull.isNullOrBlank() }
+if (releaseRequested && !releaseSigningReady) {
+    logger.lifecycle("Release signing is not configured; building an unsigned release APK")
 }
 
 android {
@@ -37,11 +37,13 @@ android {
         getByName("debug") {
             storeFile = file("${System.getProperty("user.home")}/.android/debug.keystore")
         }
-        create("release") {
-            releaseSigning["ANDROID_KEYSTORE_PATH"]?.orNull?.let { storeFile = file(it) }
-            releaseSigning["ANDROID_KEYSTORE_PASSWORD"]?.orNull?.let { storePassword = it }
-            releaseSigning["ANDROID_KEY_ALIAS"]?.orNull?.let { keyAlias = it }
-            releaseSigning["ANDROID_KEY_PASSWORD"]?.orNull?.let { keyPassword = it }
+        if (releaseSigningReady) {
+            create("release") {
+                storeFile = file(releaseSigning.getValue("ANDROID_KEYSTORE_PATH").orNull!!)
+                storePassword = releaseSigning.getValue("ANDROID_KEYSTORE_PASSWORD").orNull
+                keyAlias = releaseSigning.getValue("ANDROID_KEY_ALIAS").orNull
+                keyPassword = releaseSigning.getValue("ANDROID_KEY_PASSWORD").orNull
+            }
         }
     }
 
@@ -50,7 +52,9 @@ android {
             isMinifyEnabled = shrink
             isShrinkResources = shrink
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

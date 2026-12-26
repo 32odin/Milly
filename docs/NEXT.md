@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Review fix H10 — release signing isolation (26.12.2026):** manual ref
+  restricted to `main`/`vX.Y.Z` and pinned to one preflight SHA with
+  `--locked`; build jobs have no signing secrets and upload unsigned packages;
+  new `sign-desktop`/`sign-android` jobs in the `release-signing` environment
+  sign artifacts without checking out project code, verify Android certificate
+  digest and updater signatures. Android Gradle produces an unsigned release
+  APK when signing variables are absent; local unsigned release Gradle build
+  passed, workflow YAML parsed. GitHub environment protection rules must be
+  configured in repository settings. Remaining static-only: M8 OS credential
+  storage, L5 action pinning.
 - [x] **Review fix M6 — MCP journal ownership (26.12.2026):** moved the MCP
   journal to SQLite (`mcp-journal.sqlite3`) with transactionally allocated IDs,
   per-instance owner locks for live pending confirmations, one-time legacy JSON

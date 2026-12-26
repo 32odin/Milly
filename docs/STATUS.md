@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Review fix H10 — release signing isolation (26.12.2026):** release builds
+  are separated from signing: ref validated to `main`/`vX.Y.Z` and pinned to one
+  SHA, build jobs use no signing secrets and upload unsigned packages, and new
+  `sign-desktop`/`sign-android` jobs in the `release-signing` environment sign
+  artifacts without project checkout. Android unsigned release Gradle build and
+  workflow YAML parse passed; GitHub environment protection must be configured
+  in repository settings. Remaining static-only: M8 OS credential storage, L5
+  action pinning.
 - **Review fix M6 — MCP journal ownership (26.12.2026):** MCP journal moved to
   SQLite with stable auto-increment IDs, transactional concurrent access,
   owner-lock liveness for pending entries, legacy JSON migration and mandatory

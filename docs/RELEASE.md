@@ -39,11 +39,33 @@ Auto-updates are never pointed at Aquilum.
       published Milly installer, and the 2026-12-20 update smoke below fetched
       `latest.json` and `Milly_0.5.0_x64-setup.exe` from `32odin/Milly`.
 
+## Release signing isolation
+
+The Release workflow separates building from signing (review finding H10):
+
+- The manual `ref` input is validated in `preflight` to be `main` or a
+  `vMAJOR.MINOR.PATCH` tag, resolved once to an immutable commit SHA, and all
+  build jobs check out that SHA and use `--locked` builds.
+- Windows, macOS, Linux and Android build jobs have no signing secrets. They
+  upload unsigned artifacts (`unsigned-windows-*`, `unsigned-macos-*`,
+  `unsigned-linux`, `unsigned-android`). The Windows/macOS/Linux jobs still run
+  their install/launch smoke tests on the unsigned packages.
+- `sign-desktop` and `sign-android` run in the `release-signing` GitHub
+  environment, download only the unsigned artifacts, and never check out or
+  execute project code. `sign-desktop` signs the desktop packages with
+  `cargo packager signer sign`; `sign-android` signs the unsigned APK with
+  `apksigner` using the release keystore, verifies the certificate digest, and
+  signs the APK for the updater.
+- Secrets are referenced only in the signing jobs. Configure the
+  `release-signing` environment in GitHub repository settings with required
+  reviewers and deployment-branch protection for `main` and `v*` release tags.
+
 ## Android release signing
 
-Android release builds now use a dedicated release signing config and fail
-before Gradle if the signing environment is missing. The workflow requires
-these repository secrets:
+Android release builds use a dedicated release signing config when all signing
+variables are present; otherwise Gradle builds `app-release-unsigned.apk` for
+the separate `sign-android` job. The signing job requires these repository
+secrets:
 
 - `ANDROID_KEYSTORE` ? base64 of the release keystore file
 - `ANDROID_KEYSTORE_PASSWORD`
@@ -103,8 +125,8 @@ If OS signing is revisited later:
   `aquilum-app/native/Cargo.toml` and add sign/notarize/staple steps to the
   Release workflow.
 - Add signing secrets to GitHub only after the certificate is issued, extend
-  the Release `preflight` to require them when signing is enabled, and never
-  commit certificates or private keys.
+  the protected `release-signing` signing jobs to use them, and never commit
+  certificates or private keys.
 
 ## Release pipeline and packaging
 
@@ -179,10 +201,12 @@ formats without changing the app binary:
 - [x] `aquilum-app/health/tests/secrets.rs` fails if the repository contains
       private-key markers, secret/signing file extensions, or loses a required
       `.gitignore` exclusion.
-- [x] Release workflow has a `preflight` job that fails before packaging when
-      updater signing, Android keystore or certificate secrets are missing.
-- [x] Android release build uses the dedicated release signing config and no
-      longer silently signs release APKs with the debug key.
+- [x] Release workflow build jobs have no signing secrets; `sign-desktop` and
+      `sign-android` in the separate `release-signing` environment fail before
+      signing when updater or Android signing secrets are missing.
+- [x] Android release build uses the dedicated release signing config when
+      configured and never silently signs release APKs with the debug key; the
+      signing job verifies the certificate digest before publishing.
 
 ## User-facing links and documents
 
