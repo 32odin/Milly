@@ -54,6 +54,15 @@ impl KernelVault {
             .unwrap_or_default()
     }
 
+    fn writable_path(&self, relative: &str) -> Result<PathBuf, Error> {
+        self.writable()?;
+        let path = self.path(relative)?;
+        if !path.parent().is_some_and(Path::is_dir) {
+            return Err(Error::Vault(format!("{}: no folder", path.display())));
+        }
+        Ok(path)
+    }
+
     fn path(&self, relative: &str) -> Result<PathBuf, Error> {
         let normalized = aquilum_core::git::normalize_relative(relative)
             .map_err(|error| Error::Vault(error.replace("repository", "scope")))?;
@@ -209,11 +218,7 @@ impl VaultApi for KernelVault {
         text: &str,
         expected_hash: Option<&str>,
     ) -> Result<(), Error> {
-        self.writable()?;
-        let path = self.path(relative)?;
-        if !path.parent().is_some_and(Path::is_dir) {
-            return Err(Error::Vault(format!("{}: no folder", path.display())));
-        }
+        let path = self.writable_path(relative)?;
         match expected_hash {
             Some(expected) => {
                 gate::write(&self.core, &path, text, Some(expected), Source::Me, Some("plugin"))
@@ -231,11 +236,7 @@ impl VaultApi for KernelVault {
     }
 
     fn write_force(&mut self, relative: &str, text: &str) -> Result<(), Error> {
-        self.writable()?;
-        let path = self.path(relative)?;
-        if !path.parent().is_some_and(Path::is_dir) {
-            return Err(Error::Vault(format!("{}: no folder", path.display())));
-        }
+        let path = self.writable_path(relative)?;
         gate::write(&self.core, &path, text, None, Source::Me, Some("plugin"))
             .map(|_| ())
             .map_err(|error| Error::Vault(format!("{}: {error}", path.display())))

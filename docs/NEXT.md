@@ -33,6 +33,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `KernelVault::exists` require `vault_read`, `daily.open` had stopped reusing
   an existing root `YYYY-MM-DD.md` note and created a duplicate in
   `Daily notes/`. Existing regression test passes.
+- [x] **Health gate cleanup (26.12.2026):** `core::git::wait_with_timeout`
+  spawns pipe readers through `aquilum_core::threads::spawn`, and duplicated
+  child cleanup / rollback-state / writable-path blocks were extracted in
+  `core/src/git.rs`, `core/src/mcp/mod.rs` and `kernel/src/vault.rs`. Full
+  `aquilum-health` passes; core git/mcp and kernel vault tests pass.
 - [x] **Milly 0.6.3 Beta published (24.12.2026).** Tag `v0.6.3` is annotated at
   `44cad111`; green Release run `51615860508` (`main` `cfe64152`,
   `ref=v0.6.3`, `skip_macos=true`) built Windows x64/arm64 NSIS + portable ZIP,

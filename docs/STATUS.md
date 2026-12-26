@@ -20,6 +20,11 @@
   `vault_read` alongside `vault_write`, restoring reuse of an existing root
   `YYYY-MM-DD.md` after M-07 made `KernelVault::exists` require `vault_read`.
   The existing daily-open regression test passes.
+- **Health gate cleanup (26.12.2026):** `core::git::wait_with_timeout` uses
+  `aquilum_core::threads::spawn` for stdout/stderr readers; child cleanup,
+  rollback-state branching and writable-path validation were extracted in
+  `core/src/git.rs`, `core/src/mcp/mod.rs` and `kernel/src/vault.rs`. Full
+  `aquilum-health` passes again.
 - **Milly 0.6.3 Beta published (24.12.2026):**
   App, Android and companion CLI versions are `0.6.3` (Cargo.toml/Cargo.lock/
   package.json); `CHANGELOG.md` `[0.6.3] - 2026-12-24` and

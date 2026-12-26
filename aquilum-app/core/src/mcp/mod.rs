@@ -260,43 +260,25 @@ fn rollback_before_hash(file: &McpRollbackFile) -> Option<String> {
         .map(|before| crate::files::document::hash_bytes(before.as_bytes()))
 }
 
+fn rollback_conflict(path: &Path, detail: &str) -> String {
+    format!("Конфликт: файл «{}» {detail}", path.display())
+}
+
 fn rollback_state(file: &McpRollbackFile) -> Result<RollbackState, String> {
     let path = Path::new(&file.path);
     let before = rollback_before_hash(file);
-    match (&file.before, &file.after_hash) {
-        (Some(_), Some(after)) => match rollback_hash(path)? {
-            Some(current) if current == *after => Ok(RollbackState::Pending),
-            Some(current) if before.as_deref() == Some(current.as_str()) => {
-                Ok(RollbackState::Done)
-            }
-            Some(_) => Err(format!(
-                "Конфликт: файл «{}» изменился после действия — откат невозможен",
-                path.display()
-            )),
-            None => Err(format!(
-                "Файл «{}» недоступен для отката",
-                path.display()
-            )),
-        },
-        (None, Some(after)) => match rollback_hash(path)? {
-            None => Ok(RollbackState::Done),
-            Some(current) if current == *after => Ok(RollbackState::Pending),
-            Some(_) => Err(format!(
-                "Конфликт: файл «{}» изменился после действия — откат невозможен",
-                path.display()
-            )),
-        },
-        (Some(_), None) => match rollback_hash(path)? {
-            None => Ok(RollbackState::Pending),
-            Some(current) if before.as_deref() == Some(current.as_str()) => {
-                Ok(RollbackState::Done)
-            }
-            Some(_) => Err(format!(
-                "Конфликт: файл «{}» уже существует — откат невозможен",
-                path.display()
-            )),
-        },
-        (None, None) => Ok(RollbackState::Done),
+    let current = rollback_hash(path)?;
+    match (before.as_deref(), file.after_hash.as_deref(), current.as_deref()) {
+        (None, None, _) => Ok(RollbackState::Done),
+        (None, Some(_), None) => Ok(RollbackState::Done),
+        (None, Some(after), Some(current)) if current == after => Ok(RollbackState::Pending),
+        (None, Some(_), Some(_)) => Err(rollback_conflict(path, "изменился после действия — откат невозможен")),
+        (Some(_), Some(_), None) => Err(format!("Файл «{}» недоступен для отката", path.display())),
+        (Some(_), Some(after), Some(current)) if current == after => Ok(RollbackState::Pending),
+        (Some(before), _, Some(current)) if before == current => Ok(RollbackState::Done),
+        (Some(_), None, None) => Ok(RollbackState::Pending),
+        (Some(_), None, Some(_)) => Err(rollback_conflict(path, "уже существует — откат невозможен")),
+        (Some(_), Some(_), Some(_)) => Err(rollback_conflict(path, "изменился после действия — откат невозможен")),
     }
 }
 

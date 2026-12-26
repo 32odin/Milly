@@ -218,6 +218,17 @@ fn read_limited(mut reader: impl Read, limit: usize) -> (Vec<u8>, bool) {
     (kept, exceeded)
 }
 
+fn stop_with_readers(
+    mut child: Child,
+    stdout: Option<std::thread::JoinHandle<(Vec<u8>, bool)>>,
+    stderr: Option<std::thread::JoinHandle<(Vec<u8>, bool)>>,
+) {
+    let _ = child.kill();
+    let _ = child.wait();
+    let _ = stdout.map(|handle| handle.join());
+    let _ = stderr.map(|handle| handle.join());
+}
+
 fn wait_with_timeout(
     mut child: Child,
     timeout: Duration,
@@ -226,11 +237,15 @@ fn wait_with_timeout(
     let stdout = child
         .stdout
         .take()
-        .map(|pipe| std::thread::spawn(move || read_limited(pipe, limit)));
+        .map(|pipe| crate::threads::spawn("git-stdout", move || read_limited(pipe, limit)))
+        .transpose()
+        .map_err(|error| format!("git stdout reader: {error}"))?;
     let stderr = child
         .stderr
         .take()
-        .map(|pipe| std::thread::spawn(move || read_limited(pipe, limit)));
+        .map(|pipe| crate::threads::spawn("git-stderr", move || read_limited(pipe, limit)))
+        .transpose()
+        .map_err(|error| format!("git stderr reader: {error}"))?;
     let deadline = Instant::now() + timeout;
     let status = loop {
         match child.try_wait() {
@@ -239,17 +254,11 @@ fn wait_with_timeout(
                 std::thread::sleep(Duration::from_millis(5));
             }
             Ok(None) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                let _ = stdout.map(|handle| handle.join());
-                let _ = stderr.map(|handle| handle.join());
+                stop_with_readers(child, stdout, stderr);
                 return Err(format!("git timed out after {}s", timeout.as_secs()));
             }
             Err(error) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                let _ = stdout.map(|handle| handle.join());
-                let _ = stderr.map(|handle| handle.join());
+                stop_with_readers(child, stdout, stderr);
                 return Err(format!("git wait failed: {error}"));
             }
         }
