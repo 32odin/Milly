@@ -19,6 +19,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   4 passed (including skip/forget with valid fallback and empty-list cleanup),
   `app::tests::panels::workspaces` 9 passed, full `aquilum-health` green,
   `git diff --check`; no UI or i18n changes.
+- [x] **Formatting rules guide in vault_test (26.12.2026):** added
+  `vault_test/Notes/Правила форматирования.md` — a Russian quick reference for
+  base Markdown, wiki links/embeds, inline tags, callouts and list callouts,
+  highlights and colors, image captions/figures/labels, math/Mermaid/Dataview/
+  Bases syntax and editor input settings. Linked from `vault_test/README.md`,
+  `00 Начало.md`, `Оформление и сноски.md` and `Диаграммы и математика.md`;
+  wiki links validated; `docs/COOKBOOK.md` points to keeping it current.
 - [x] **vault_test demo vault (26.12.2026):** added `vault_test/` with six
   project notes, standalone/fenced Bases examples (formulas, summaries,
   grouping, filters/sort/limit), optional `bases.kanban` / `bases.cards` /

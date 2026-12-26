@@ -132,8 +132,8 @@ views.register(View {
 
 - `vault_test/` is Milly's living demo vault. When formatting features,
   behavior or display rules change or gain new options, update or extend the
-  relevant example files and keep `vault_test/00 Начало.md` and
-  `vault_test/README.md` in sync.
+  relevant example files and keep `vault_test/Notes/Правила форматирования.md`,
+  `vault_test/00 Начало.md` and `vault_test/README.md` in sync.
 - Keep frontmatter, Bases, JSON Canvas and wiki links valid when adding notes;
   run `milly-cli --vault vault_test search <term>` (or the link checker) and
   open the changed examples before committing.

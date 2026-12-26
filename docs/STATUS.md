@@ -33,6 +33,12 @@
   and forget-fallback selection. Validation: `workspace::tests` 4 passed (new
   stale-vault skip/cleanup tests), `app::tests::panels::workspaces` 9 passed,
   full `aquilum-health` green, `git diff --check`.
+- **Formatting rules guide in vault_test (26.12.2026):** added
+  `vault_test/Notes/Правила форматирования.md` covering base Markdown, wiki
+  links/embeds, inline tags, callouts and list callouts, highlights/colors,
+  image captions/figures/labels, math/Mermaid/Dataview/Bases syntax and editor
+  input settings; linked from the README tour and related notes, with wiki
+  links validated and the COOKBOOK maintenance rule updated.
 - **vault_test demo vault (26.12.2026):** a self-contained sample vault with
   project metadata, Bases tables/formulas/summaries/groupBy, optional
   Kanban/Cards/Calendar view samples, Mermaid Kanban and diagrams, Dataview,
