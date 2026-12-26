@@ -207,10 +207,11 @@ impl App {
                 app.updater.install();
             }
             let remote = app.workspace.data_dir.join("remote");
+            let cleanup_data = app.workspace.data_dir.clone();
             app.own(jobs::detach("очистка временных файлов", move || {
                 embeds::prune_remote(&remote);
                 if crate::updater::available() {
-                    aquilum_core::files::remove_matching(&std::env::temp_dir(), |name| name.starts_with(crate::updater::UPDATE_DIR));
+                    crate::updater::cleanup_attempt(&cleanup_data);
                 }
             }));
         }

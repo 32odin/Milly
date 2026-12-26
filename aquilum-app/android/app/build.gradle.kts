@@ -3,6 +3,10 @@ plugins {
 }
 
 val appVersion: String = providers.gradleProperty("appVersion").getOrElse("0.0.0")
+val versionParts = appVersion.split('.').map { it.toIntOrNull() ?: -1 }
+require(versionParts.size == 3 && versionParts.all { it in 0..99 }) {
+    "appVersion must be MAJOR.MINOR.PATCH with each component in 0..99, got '$appVersion'"
+}
 val shrink = providers.gradleProperty("shrink").isPresent
 val releaseSigning = mapOf(
     "ANDROID_KEYSTORE_PATH" to providers.environmentVariable("ANDROID_KEYSTORE_PATH"),
@@ -26,7 +30,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionName = appVersion
-        versionCode = appVersion.split('.').fold(0) { code, part -> code * 100 + part.toInt() }
+        versionCode = versionParts.fold(0) { code, part -> code * 100 + part }
     }
 
     signingConfigs {

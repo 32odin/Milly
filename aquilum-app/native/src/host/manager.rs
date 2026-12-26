@@ -216,7 +216,7 @@ impl Host {
             return true;
         }
         let log = self.data_dir.join("update-handoff.log");
-        match crate::updater::apply(&update.payload, || {}, Some(&log)) {
+        match crate::updater::apply(&update.payload, || {}, Some(&log), &self.data_dir) {
             Ok(()) => {
                 if let Some(host) = self.windows.get_mut(&origin) {
                     host.app.update_handed_off();

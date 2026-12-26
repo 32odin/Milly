@@ -17,6 +17,7 @@ aquilum-core = { path = "../core" }
 milly-export = { path = "../export" }
 milly-i18n = { path = "../i18n" }
 image.workspace = true
+same-file = "1"
 serde_json = "1"
 toml.workspace = true
 

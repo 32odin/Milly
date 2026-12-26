@@ -4,6 +4,35 @@ use crate::sync::transfer::TRANSFERS;
 use std::time::Duration;
 
 #[test]
+fn remote_paths_escaping_the_vault_are_ignored() {
+    let remote = FakeRemote::default();
+    remote.put("../escape.md", "evil");
+    remote.put("ok.md", "safe");
+    let device = Device::new();
+
+    let outcome = device.sync(&remote);
+
+    assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
+    assert_eq!(device.read("ok.md").as_deref(), Some("safe"));
+    assert!(!device.root.parent().unwrap().join("escape.md").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_symlinked_folder_cannot_write_outside_the_vault() {
+    let remote = FakeRemote::default();
+    let device = Device::new();
+    let outside = tempfile::tempdir().unwrap();
+    std::os::unix::fs::symlink(outside.path(), device.root.join("link")).unwrap();
+    remote.put("link/evil.md", "evil");
+
+    let outcome = device.sync(&remote);
+
+    assert!(!outcome.failed.is_empty());
+    assert!(!outside.path().join("evil.md").exists());
+}
+
+#[test]
 fn a_folder_deleted_in_the_cloud_takes_its_notes_along() {
     let remote = FakeRemote::default();
     let device = Device::new();

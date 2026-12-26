@@ -5,36 +5,45 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub struct SettingsManager {
     config_path: PathBuf,
     current_config: RwLock<AppConfig>,
+    write_blocked: AtomicBool,
 }
 
 impl SettingsManager {
     pub fn new(app_data_dir: &Path) -> Self {
         let config_path = app_data_dir.join("settings.json");
-        let current_config = Self::load_or_default(&config_path);
+        let (current_config, write_blocked) = Self::load_or_default(&config_path);
         Self {
             config_path,
             current_config: RwLock::new(current_config),
+            write_blocked: AtomicBool::new(write_blocked),
         }
     }
 
-    fn load_or_default(path: &Path) -> AppConfig {
+    fn load_or_default(path: &Path) -> (AppConfig, bool) {
         match fs::read_to_string(path) {
             Ok(content) => match parse(&content) {
-                Ok(config) => return config,
-                Err(error) => set_aside_unreadable(path, &error),
+                Ok(config) => return (config, false),
+                Err(error) => {
+                    set_aside_unreadable(path, &error);
+                    return (AppConfig::default(), true);
+                }
             },
             Err(error) if error.kind() == ErrorKind::NotFound => {}
-            Err(error) => eprintln!("[aquilum:settings] не удалось прочитать {}: {error}", path.display()),
+            Err(error) => {
+                eprintln!("[aquilum:settings] не удалось прочитать {}: {error}", path.display());
+                return (AppConfig::default(), true);
+            }
         }
         let default_config = AppConfig::default();
         if let Err(error) = write_config(path, &default_config) {
             eprintln!("[aquilum:settings] не удалось записать настройки по умолчанию: {error}");
         }
-        default_config
+        (default_config, false)
     }
 
     pub fn get_config(&self) -> AppConfig {
@@ -42,6 +51,12 @@ impl SettingsManager {
     }
 
     pub fn update_config(&self, new_config: AppConfig) -> Result<(), String> {
+        if self.write_blocked.load(Ordering::Relaxed) {
+            return Err(format!(
+                "{}: настройки не прочитаны; запись остановлена до исправления файла",
+                self.config_path.display()
+            ));
+        }
         write_config(&self.config_path, &new_config)?;
         *self.current_config.write().unwrap() = new_config;
         Ok(())
@@ -90,7 +105,10 @@ fn write_config(path: &Path, config: &AppConfig) -> Result<(), String> {
 }
 
 fn set_aside_unreadable(path: &Path, error: &serde_json::Error) {
-    let backup = path.with_extension("json.unreadable");
+    let millis = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_millis());
+    let backup = path.with_extension(format!("json.unreadable-{millis}"));
     eprintln!(
         "[aquilum:settings] {} не разобран ({error}), копия сохранена в {}",
         path.display(),
@@ -104,6 +122,24 @@ fn set_aside_unreadable(path: &Path, error: &serde_json::Error) {
 #[cfg(test)]
 mod tests {
     use super::SettingsManager;
+
+    #[test]
+    fn a_broken_settings_file_is_kept_and_writes_are_blocked() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        std::fs::write(&path, "{broken").unwrap();
+        let manager = SettingsManager::new(dir.path());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{broken");
+        let error = manager.update_config(manager.get_config()).unwrap_err();
+        assert!(error.contains("запись остановлена"), "{error}");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{broken");
+        let backups = std::fs::read_dir(dir.path())
+            .unwrap()
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().contains("unreadable"))
+            .count();
+        assert_eq!(backups, 1);
+    }
 
     #[test]
     fn partial_settings_keep_present_values_and_fill_the_rest() {
@@ -209,15 +245,20 @@ mod tests {
     }
 
     #[test]
-    fn unreadable_settings_are_set_aside_before_defaults_are_written() {
+    fn unreadable_settings_are_backed_up_and_the_original_is_kept() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
         std::fs::write(&path, "{ broken").unwrap();
 
-        SettingsManager::new(dir.path());
+        let manager = SettingsManager::new(dir.path());
 
-        let backup = std::fs::read_to_string(dir.path().join("settings.json.unreadable")).unwrap();
-        assert_eq!(backup, "{ broken");
-        assert!(std::fs::read_to_string(&path).unwrap().contains("\"mcp\""));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ broken");
+        let backup = std::fs::read_dir(dir.path())
+            .unwrap()
+            .flatten()
+            .find(|entry| entry.file_name().to_string_lossy().starts_with("settings.json.unreadable-"))
+            .expect("timestamped backup");
+        assert_eq!(std::fs::read_to_string(backup.path()).unwrap(), "{ broken");
+        assert!(manager.update_config(manager.get_config()).is_err());
     }
 }

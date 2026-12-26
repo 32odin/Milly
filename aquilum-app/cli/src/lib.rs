@@ -168,7 +168,7 @@ fn usage() -> String {
         "Commands:",
         "  search <query...> [--folder <dir>] [--limit <n>]",
         "  append <note> [text...] --yes        (text also reads from stdin)",
-        "  export <note> [--format html|docx] [--out <path>]",
+        "  export <note> [--format html|docx] [--out <path>] [--force]",
         "  open <note> [--app <milly-binary>]",
         "  plugin list",
         "  i18n check                           (reports missing/extra locale keys)",
@@ -472,6 +472,7 @@ fn export(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
     let mut note: Option<String> = None;
     let mut format: Option<ExportFormat> = None;
     let mut out: Option<PathBuf> = None;
+    let mut force = false;
     let mut i = 0;
     while i < rest.len() {
         match rest[i].as_str() {
@@ -489,6 +490,7 @@ fn export(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
                     .ok_or_else(|| "missing value for --out".to_owned())?;
                 out = Some(PathBuf::from(value));
             }
+            "--force" => force = true,
             "--" => {
                 if let Some(value) = rest.get(i + 1) {
                     note = Some(value.clone());
@@ -525,7 +527,7 @@ fn export(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
     let config = session.core.settings.get_config();
     milly_i18n::set_language(&config.ui.language);
     let path = resolve_note(&session.root, &note)?;
-    let written = export_note(&session.root, &path, &format, out)?;
+    let written = export_note(&session.root, &path, &format, out, force)?;
     if global.json {
         write_json(
             output,
@@ -545,6 +547,7 @@ fn export_note(
     note: &Path,
     format: &ExportFormat,
     out: Option<PathBuf>,
+    force: bool,
 ) -> Result<PathBuf, String> {
     let raw = fs::read_to_string(note).map_err(|error| format!("{}: {error}", note.display()))?;
     let body = frontmatter::body(&raw);
@@ -553,6 +556,20 @@ fn export_note(
         .map(|stem| stem.to_string_lossy().into_owned())
         .unwrap_or_default();
     let out = out.unwrap_or_else(|| note.with_extension(format.extension()));
+    if out.exists() {
+        if same_file(note, &out) {
+            return Err(format!(
+                "output would overwrite the source note: {}",
+                out.display()
+            ));
+        }
+        if !force {
+            return Err(format!(
+                "output already exists: {} (pass --force to replace)",
+                out.display()
+            ));
+        }
+    }
     let caption = |number: usize, text: &str| {
         milly_i18n::t_with(
             "editor.figureCaption",
@@ -576,8 +593,13 @@ fn export_note(
     if let Some(parent) = out.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
     }
-    fs::write(&out, bytes).map_err(|error| format!("{}: {error}", out.display()))?;
+    aquilum_core::files::document::write_content_atomic(&out, &bytes.as_slice(), None)
+        .map_err(|error| format!("{}: {error}", out.display()))?;
     Ok(out)
+}
+
+fn same_file(left: &Path, right: &Path) -> bool {
+    same_file::is_same_file(left, right).unwrap_or(false)
 }
 
 fn resolve_note(root: &Path, input: &str) -> Result<PathBuf, String> {
@@ -587,14 +609,14 @@ fn resolve_note(root: &Path, input: &str) -> Result<PathBuf, String> {
     }
     let direct = if Path::new(trimmed).is_absolute() {
         let path = aquilum_core::search::paths::with_markdown_extension(PathBuf::from(trimmed));
-        if !path.starts_with(root) {
-            return Err(format!("note is outside the vault: {trimmed}"));
-        }
-        path
+        aquilum_core::search::paths::resolve_inside(root, &path)
+            .map_err(|_| format!("note is outside the vault: {trimmed}"))?
     } else {
         let relative = aquilum_core::search::paths::relative_components(trimmed)
             .ok_or_else(|| format!("note must stay inside the vault: {trimmed}"))?;
-        aquilum_core::search::paths::with_markdown_extension(root.join(relative))
+        let path = aquilum_core::search::paths::with_markdown_extension(root.join(relative));
+        aquilum_core::search::paths::resolve_inside(root, &path)
+            .map_err(|_| format!("note must stay inside the vault: {trimmed}"))?
     };
     if direct.is_file() {
         return Ok(direct);
@@ -602,7 +624,8 @@ fn resolve_note(root: &Path, input: &str) -> Result<PathBuf, String> {
     let mut matches = notes_titled(root, trimmed);
     match matches.len() {
         0 => Err(format!("note not found: {trimmed}")),
-        1 => Ok(matches.remove(0)),
+        1 => aquilum_core::search::paths::resolve_inside(root, &matches.remove(0))
+            .map_err(|_| format!("note must stay inside the vault: {trimmed}")),
         _ => Err(format!(
             "several notes share the title <{trimmed}>: {}",
             matches
@@ -2076,6 +2099,50 @@ mod tests {
         .unwrap();
         let bytes = fs::read(&docx).unwrap();
         assert_eq!(&bytes[..2], b"PK", "docx is a zip archive");
+    }
+
+    #[test]
+    fn export_never_overwrites_the_source_or_existing_output_without_force() {
+        let (_dir, vault, data) = fixture();
+        let note = vault.join("Story.md");
+        fs::write(&note, "# Story\n\nBody\n").unwrap();
+        let root = vault.to_string_lossy().into_owned();
+        let store = data.to_string_lossy().into_owned();
+        let note_out = note.to_string_lossy().into_owned();
+
+        let error = run(
+            &[
+                "--vault", &root, "--data-dir", &store, "export", "Story", "--out", &note_out,
+                "--force",
+            ],
+            "",
+        )
+        .unwrap_err();
+        assert!(error.contains("source note"), "{error}");
+        assert_eq!(fs::read_to_string(&note).unwrap(), "# Story\n\nBody\n");
+
+        let html = vault.join("Story.html");
+        fs::write(&html, "existing").unwrap();
+        let html_out = html.to_string_lossy().into_owned();
+        let error = run(
+            &[
+                "--vault", &root, "--data-dir", &store, "export", "Story", "--out", &html_out,
+            ],
+            "",
+        )
+        .unwrap_err();
+        assert!(error.contains("--force"), "{error}");
+        assert_eq!(fs::read_to_string(&html).unwrap(), "existing");
+
+        run(
+            &[
+                "--vault", &root, "--data-dir", &store, "export", "Story", "--out", &html_out,
+                "--force",
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(fs::read_to_string(&html).unwrap().contains("<h1"));
     }
 
     #[test]

@@ -10,18 +10,18 @@ Milly использует сторонние зависимости и ассе
 
 | Пакет | Версия | Лицензия | Ссылка |
 |--------|--------|----------|--------|
-| `pulldown-cmark` | 0.13.4 | MIT/Apache-2.0 | https://crates.io/crates/pulldown-cmark |
+| `pulldown-cmark` | 0.13.6 | MIT/Apache-2.0 | https://crates.io/crates/pulldown-cmark |
 | `regex` | 1.13.2 | MIT/Apache-2.0 | https://crates.io/crates/regex |
-| `tantivy` | 0.26.1 | MIT/Apache-2.0 | https://crates.io/crates/tantivy |
+| `tantivy` | 0.26.2 | MIT/Apache-2.0 | https://crates.io/crates/tantivy |
 | `serde` | 1.x | MIT/Apache-2.0 | https://crates.io/crates/serde |
 | `uuid` | 1.23.5 | MIT/Apache-2.0 | https://crates.io/crates/uuid |
-| `notify` | 8.2.0 | MIT/Apache-2.0 | https://crates.io/crates/notify |
+| `notify` | 8.2.2 | MIT/Apache-2.0 | https://crates.io/crates/notify |
 | `winit` | =0.31.0-beta.3 | MIT/Apache-2.0 | https://crates.io/crates/winit |
 | `masonry` (xilem) | 0.4.0 vendor | Apache-2.0 | https://github.com/linebender/xilem |
 | `masonry_core` (xilem) | 0.4.0 vendor | Apache-2.0 | https://github.com/linebender/xilem |
 | `vello_cpu` | 0.3.0 vendor | Apache-2.0 OR MIT | https://github.com/linebender/vello |
 | `glifo` | 0.4.0 vendor | Apache-2.0 OR MIT | https://github.com/linebender/vello |
-| `ratex-parser` | 0.1.14 vendor | MIT | https://github.com/erweixin/RaTeX |
+| `ratex-parser` | 0.1.16 | MIT | https://github.com/erweixin/RaTeX |
 | `mermaid-rs-renderer` | 0.3.1 vendor | MIT | https://github.com/1jehuang/mermaid-rs-renderer |
 | `krilla` | 0.8.2 vendor | MIT OR Apache-2.0 | https://github.com/LaurenzV/krilla |
 | `hayro` | 0.9.0 vendor | Apache-2.0 OR MIT | https://github.com/LaurenzV/hayro |

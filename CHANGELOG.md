@@ -33,6 +33,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Cross-review hardening, batch 3 (M7, M10, M12, M13, M17–M22, M20, L1–L2,
+  L6–L7):** damaged settings/secrets are backed up/kept read-only instead of
+  being silently replaced; sync rejects escaping remote paths and symlinked
+  local parents; Yandex pagination/downloads detect truncation and version
+  changes; CLI export resolves notes safely, never overwrites the source, and
+  requires `--force` for existing output; reader ZIP entries and update
+  downloads have memory/size limits; updater versions follow SemVer; release
+  builds resolve one commit SHA, use `--locked`, verify every expected
+  signature and platform entry, and clean only their own update attempt;
+  Android `versionCode` validates numeric components 0–99; CI paths cover the
+  whole app; architecture checks resolve renamed/inherited dependencies;
+  unused `ratex-parser` patch and stale metadata versions are gone.
 - **Cross-review data-safety fixes, batch 2 (H3, H4, H6, H7, H9, H11, M5):**
   editor saves always pass the expected content hash under the write lock
   (timestamps no longer bypass conflict detection) and reload compares content

@@ -26,6 +26,12 @@ fn versions_compare_numerically() {
     assert!(newer("0.3.17", "0.3.16"));
     assert!(!newer("0.3.16-beta.1", "0.3.16"));
     assert!(newer("1.0.0", "0.9.9"));
+    assert!(newer("1.0.0", "1.0.0-rc.1"));
+    assert!(newer("1.0.0-beta.2", "1.0.0-beta.1"));
+    assert!(!newer("1.0.0-beta.1", "1.0.0"));
+    assert!(!newer("1.0.0+build.5", "1.0.0"));
+    assert!(!newer("1.0.0-2", "1.0.0"));
+    assert!(!newer("not-a-version", "1.0.0"));
 }
 
 #[test]

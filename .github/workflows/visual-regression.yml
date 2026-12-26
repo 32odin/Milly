@@ -3,18 +3,14 @@ name: Visual regression
 on:
   pull_request:
     paths:
-      - "aquilum-app/native/**"
-      - "aquilum-app/content/**"
-      - "aquilum-app/Cargo.toml"
-      - "aquilum-app/Cargo.lock"
+      - "aquilum-app/**"
+      - "rust-toolchain.toml"
       - ".github/workflows/visual-regression.yml"
   push:
     branches: [main]
     paths:
-      - "aquilum-app/native/**"
-      - "aquilum-app/content/**"
-      - "aquilum-app/Cargo.toml"
-      - "aquilum-app/Cargo.lock"
+      - "aquilum-app/**"
+      - "rust-toolchain.toml"
       - ".github/workflows/visual-regression.yml"
   workflow_dispatch:
     inputs:

@@ -122,8 +122,15 @@ impl Yandex {
             let count = page.items.len();
             page.items.into_iter().for_each(&mut visit);
             offset += count;
-            if count == 0 || offset >= page.total {
+            if offset >= page.total {
                 return Ok(());
+            }
+            if count == 0 {
+                return Err(RemoteError::Failed(format!(
+                    "Яндекс Диск вернул неполный список {}: {offset} из {}",
+                    self.path(folder),
+                    page.total
+                )));
             }
         }
     }
@@ -219,7 +226,9 @@ impl Remote for Yandex {
     fn download(&self, file: &RemoteFile, out: &mut dyn Write) -> RemoteResult<()> {
         let link: Link = self.get("/resources/download", &[("path", &self.path(&file.path))])?;
         let response = self.http.send("GET", &link.href, &[], Body::Empty, Ok)?;
-        copy(&mut response.into_reader(), out)
+        copy(&mut response.into_reader(), out)?;
+        self.current(file)?;
+        Ok(())
     }
 
     fn upload(&self, path: &str, content: &dyn Content, _: u64, replaces: Option<&RemoteFile>) -> RemoteResult<RemoteFile> {

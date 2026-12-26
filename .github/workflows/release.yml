@@ -41,7 +41,16 @@ jobs:
   preflight:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Resolve commit SHA
+        id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Validate version override
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -85,7 +94,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.preflight.outputs.sha }}
 
       - name: Override app version
         if: ${{ inputs.version != '' }}
@@ -107,7 +116,7 @@ jobs:
 
       - name: Build
         working-directory: aquilum-app
-        run: cargo build --release -p aquilum-native --features installed
+        run: cargo build --release --locked -p aquilum-native --features installed
 
       - name: Package
         shell: pwsh
@@ -287,7 +296,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.preflight.outputs.sha }}
 
       - name: Override app version
         if: ${{ inputs.version != '' }}
@@ -312,7 +321,7 @@ jobs:
 
       - name: Build
         working-directory: aquilum-app
-        run: cargo build --release -p aquilum-native --features installed --target ${{ matrix.target }}
+        run: cargo build --release --locked -p aquilum-native --features installed --target ${{ matrix.target }}
 
       - name: Package
         working-directory: aquilum-app
@@ -409,7 +418,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.preflight.outputs.sha }}
 
       - name: Override app version
         if: ${{ inputs.version != '' }}
@@ -448,7 +457,7 @@ jobs:
 
       - name: Build
         working-directory: aquilum-app
-        run: cargo build --release -p aquilum-native --features installed
+        run: cargo build --release --locked -p aquilum-native --features installed
 
       - name: Package
         working-directory: aquilum-app
@@ -638,7 +647,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.preflight.outputs.sha }}
 
       - name: Override app version
         if: ${{ inputs.version != '' }}
@@ -695,7 +704,7 @@ jobs:
         run: |
           version=$(grep -m1 '^version' native/Cargo.toml | cut -d'"' -f2)
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build -p aquilum-android --release
+          cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build --locked -p aquilum-android --release
           gradle -p android --quiet assembleRelease "-PappVersion=$version" -Pshrink
           mkdir -p "$GITHUB_WORKSPACE/dist"
           cp android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/Milly_${version}_arm64.apk"
@@ -722,14 +731,14 @@ jobs:
             dist/*.apk.sig
 
   manifest:
-    needs: [windows, macos, linux, android]
+    needs: [preflight, windows, macos, linux, android]
     if: ${{ always() && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' && (needs.macos.result == 'success' || (inputs.skip_macos && needs.macos.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.preflight.outputs.sha }}
 
       - name: Override app version
         if: ${{ inputs.version != '' }}
@@ -758,14 +767,11 @@ jobs:
           cp aur/PKGBUILD PKGBUILD
           cp aur/.SRCINFO SRCINFO
           rm -rf aur
-          for sig in *.sig; do
-            file="${sig%.sig}"
-            base64 -d "$sig" > "/tmp/$file.minisig"
-            minisign -Vm "$file" -x "/tmp/$file.minisig" -p ../milly.pub -q
-            echo "signature ok: $file"
-          done
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$version"
-          entry() { printf '{"signature":"%s","url":"%s/%s"}' "$(cat "$1.sig")" "$url" "$1"; }
+          entry() {
+            test -s "$1.sig" || { echo "missing or empty signature for $1"; exit 1; }
+            printf '{"signature":"%s","url":"%s/%s"}' "$(cat "$1.sig")" "$url" "$1"
+          }
           setup="Milly_${version}_x64-setup.exe"
           setup_arm="Milly_${version}_arm64-setup.exe"
           portable_x64="Milly_${version}_x64-portable.zip"
@@ -777,12 +783,26 @@ jobs:
           pacman="Milly_${version}_amd64.pkg.tar.zst"
           apk="Milly_${version}_arm64.apk"
           required=("$setup" "$setup_arm" "$portable_x64" "$portable_arm" "$flatpak" "$pacman" PKGBUILD SRCINFO "$apk" "$appimage" "$deb" "$rpm")
+          signed=("$setup" "$setup_arm" "$portable_x64" "$portable_arm" "$flatpak" "$pacman" "$apk" "$appimage" "$deb" "$rpm")
           if [ "$SKIP_MACOS" != "true" ]; then
             required+=(Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz "Milly_${version}_aarch64.dmg" "Milly_${version}_x64.dmg")
+            signed+=(Milly_aarch64.app.tar.gz Milly_x64.app.tar.gz)
           fi
           for f in "${required[@]}"; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
+          for f in "${signed[@]}"; do
+            test -s "$f.sig" || { echo "missing signature for $f"; exit 1; }
+            base64 -d "$f.sig" > "/tmp/$f.minisig"
+            test -s "/tmp/$f.minisig" || { echo "empty signature for $f"; exit 1; }
+            minisign -Vm "$f" -x "/tmp/$f.minisig" -p ../milly.pub -q
+            echo "signature ok: $f"
+          done
+          actual_sigs=$(find . -maxdepth 1 -name '*.sig' -type f | wc -l)
+          if [ "$actual_sigs" -ne "${#signed[@]}" ]; then
+            echo "unexpected signature count: $actual_sigs, expected ${#signed[@]}"
+            exit 1
+          fi
           darwin_json=""
           if [ "$SKIP_MACOS" != "true" ]; then
             printf -v darwin_json '    "darwin-aarch64": %s,\n    "darwin-aarch64-app": %s,\n    "darwin-x86_64": %s,\n    "darwin-x86_64-app": %s,\n' \

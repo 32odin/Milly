@@ -31,12 +31,80 @@ fn target() -> Option<String> {
     Some(format!("{os}-{arch}"))
 }
 
-fn version(text: &str) -> Vec<u64> {
-    text.trim().trim_start_matches('v').split(['.', '-', '+']).map_while(|part| part.parse().ok()).collect()
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct Version<'a> {
+    core: [u64; 3],
+    prerelease: Vec<&'a str>,
+}
+
+fn parse_version(text: &str) -> Option<Version<'_>> {
+    let text = text.trim().trim_start_matches('v');
+    let without_build = text.split_once('+').map_or(text, |(left, _)| left);
+    let (core, prerelease) = without_build
+        .split_once('-')
+        .map_or((without_build, None), |(core, pre)| (core, Some(pre)));
+    let mut parts = core.split('.');
+    let core = [
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+    ];
+    if parts.next().is_some() {
+        return None;
+    }
+    let prerelease = match prerelease {
+        Some(pre) if pre.is_empty() => return None,
+        Some(pre) => {
+            let parts: Vec<&str> = pre.split('.').collect();
+            if parts.iter().any(|part| {
+                part.is_empty()
+                    || !part
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+            }) {
+                return None;
+            }
+            parts
+        }
+        None => Vec::new(),
+    };
+    Some(Version { core, prerelease })
+}
+
+fn compare_prerelease(left: &[&str], right: &[&str]) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    match (left.is_empty(), right.is_empty()) {
+        (true, true) => return Ordering::Equal,
+        (true, false) => return Ordering::Greater,
+        (false, true) => return Ordering::Less,
+        _ => {}
+    }
+    for (a, b) in left.iter().zip(right) {
+        let ordering = match (a.parse::<u64>(), b.parse::<u64>()) {
+            (Ok(a), Ok(b)) => a.cmp(&b),
+            (Ok(_), Err(_)) => Ordering::Less,
+            (Err(_), Ok(_)) => Ordering::Greater,
+            (Err(_), Err(_)) => a.cmp(b),
+        };
+        if ordering != Ordering::Equal {
+            return ordering;
+        }
+    }
+    left.len().cmp(&right.len())
 }
 
 pub(super) fn newer(candidate: &str, current: &str) -> bool {
-    version(candidate) > version(current)
+    let (Some(candidate), Some(current)) = (parse_version(candidate), parse_version(current))
+    else {
+        return false;
+    };
+    match candidate.core.cmp(&current.core) {
+        std::cmp::Ordering::Equal => {
+            compare_prerelease(&candidate.prerelease, &current.prerelease)
+                == std::cmp::Ordering::Greater
+        }
+        ordering => ordering == std::cmp::Ordering::Greater,
+    }
 }
 
 pub(super) fn find() -> Result<Option<Release>, String> {

@@ -8,7 +8,7 @@
 # Report yanked crates as warnings rather than failing.
 yanked = "warn"
 # Advisories inherited from upstream Aquilum; ignored in the baseline fork.
-# RUSTSEC-2026-0459 (bundled SQLite) is closed by rusqlite/libsqlite3-sys 0.41.
+# RUSTSEC-2026-0459 (bundled SQLite) is closed by rusqlite 0.41.1 / libsqlite3-sys 0.39.1.
 # Remaining ignores: owner = Milly maintainer, review by 2027-01-31 (or the
 # next dependency-upgrade slice; update this list when upstream replaces them).
 ignore = [

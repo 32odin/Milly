@@ -33,6 +33,11 @@ foreach ($relative in @('core/Cargo.toml', 'native/Cargo.toml', 'android/Cargo.t
 
 Update-FirstMatch -Path (Join-Path $app 'package.json') -Pattern '("version"\s*:\s*")[^"]+(")' -Label 'package.json version'
 
+$lockJsonPath = Join-Path $app 'package-lock.json'
+$lockJson = [IO.File]::ReadAllText($lockJsonPath)
+$lockJson = [regex]::Replace($lockJson, '("version"\s*:\s*")[^"]+(")', '${1}' + $Version + '${2}', 2)
+[IO.File]::WriteAllText($lockJsonPath, $lockJson, [Text.UTF8Encoding]::new($false))
+
 $lockPath = Join-Path $app 'Cargo.lock'
 $lock = [IO.File]::ReadAllText($lockPath)
 foreach ($package in @('aquilum-core', 'aquilum-native', 'aquilum-android', 'milly-cli')) {

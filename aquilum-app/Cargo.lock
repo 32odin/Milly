@@ -3014,6 +3014,7 @@ dependencies = [
  "image",
  "milly-export",
  "milly-i18n",
+ "same-file",
  "serde_json",
  "tempfile",
  "toml",
@@ -7379,7 +7380,3 @@ dependencies = [
  "syn 3.0.10",
  "winnow",
 ]
-
-[[patch.unused]]
-name = "ratex-parser"
-version = "0.1.14"

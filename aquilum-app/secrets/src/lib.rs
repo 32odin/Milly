@@ -32,6 +32,7 @@ pub struct SecretStore {
     key: Option<[u8; 32]>,
     values: BTreeMap<String, String>,
     warning: Option<String>,
+    read_only: bool,
 }
 
 impl SecretStore {
@@ -47,6 +48,7 @@ impl SecretStore {
             key: None,
             values: BTreeMap::new(),
             warning: Some(reason),
+            read_only: true,
         }
     }
 
@@ -56,17 +58,20 @@ impl SecretStore {
             key: Some(key),
             values: BTreeMap::new(),
             warning: None,
+            read_only: false,
         };
         match std::fs::read_to_string(&store.path) {
             Ok(text) => match decrypt(&key, &text) {
                 Ok(values) => store.values = values,
                 Err(error) => {
                     store.warning = Some(format!("cannot read secret store: {error}"));
+                    store.read_only = true;
                 }
             },
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => {
                 store.warning = Some(format!("cannot read secret store: {error}"));
+                store.read_only = true;
             }
         }
         store
@@ -84,51 +89,62 @@ impl SecretStore {
         self.values.clone()
     }
 
-    pub fn set(&mut self, name: &str, value: &str) -> Result<(), String> {
-        let previous = self.values.insert(name.to_owned(), value.to_owned());
-        if let Err(error) = self.save() {
-            match previous {
-                Some(previous) => {
-                    self.values.insert(name.to_owned(), previous);
-                }
-                None => {
-                    self.values.remove(name);
-                }
-            }
-            return Err(error);
-        }
-        Ok(())
-    }
-
-    pub fn remove(&mut self, name: &str) -> Result<(), String> {
-        let previous = self.values.remove(name);
-        if let Err(error) = self.save() {
-            if let Some(previous) = previous {
-                self.values.insert(name.to_owned(), previous);
-            }
-            return Err(error);
-        }
-        Ok(())
-    }
-
-    fn save(&mut self) -> Result<(), String> {
-        let Some(key) = self.key else {
+    fn writable_key(&self) -> Result<[u8; 32], String> {
+        if self.read_only {
             return Err(self
                 .warning
                 .clone()
-                .unwrap_or_else(|| "secure secret storage is unavailable".into()));
-        };
+                .unwrap_or_else(|| "secret store is read-only".into()));
+        }
+        self.key
+            .ok_or_else(|| self.warning.clone().unwrap_or_else(|| "secure secret storage is unavailable".into()))
+    }
+
+    pub fn set(&mut self, name: &str, value: &str) -> Result<(), String> {
+        let key = self.writable_key()?;
+        let mut values = self.read_current(&key)?;
+        values.insert(name.to_owned(), value.to_owned());
+        self.write_values(key, values)
+    }
+
+    pub fn remove(&mut self, name: &str) -> Result<(), String> {
+        let key = self.writable_key()?;
+        let mut values = self.read_current(&key)?;
+        if values.remove(name).is_none() {
+            self.values = values;
+            return Ok(());
+        }
+        self.write_values(key, values)
+    }
+
+    fn read_current(&self, key: &[u8; 32]) -> Result<BTreeMap<String, String>, String> {
+        match std::fs::read_to_string(&self.path) {
+            Ok(text) => decrypt(key, &text)
+                .map_err(|error| format!("cannot read secret store: {error}")),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                Ok(BTreeMap::new())
+            }
+            Err(error) => Err(format!("cannot read secret store: {error}")),
+        }
+    }
+
+    fn write_values(
+        &mut self,
+        key: [u8; 32],
+        values: BTreeMap<String, String>,
+    ) -> Result<(), String> {
         if let Some(parent) = self.path.parent() {
             std::fs::create_dir_all(parent)
                 .map_err(|error| format!("cannot create secret store folder: {error}"))?;
         }
-        let text = encrypt(&key, &self.values)?;
+        let text = encrypt(&key, &values)?;
         let mut file = atomic_write_file::AtomicWriteFile::open(&self.path)
             .map_err(|error| format!("cannot write secret store: {error}"))?;
         file.write_all(text.as_bytes())
             .map_err(|error| format!("cannot write secret store: {error}"))?;
         file.commit()
             .map_err(|error| format!("cannot write secret store: {error}"))?;
+        self.values = values;
         self.warning = None;
         Ok(())
     }
@@ -253,6 +269,21 @@ mod tests {
     }
 
     #[test]
+    fn two_open_stores_merge_their_changes_instead_of_overwriting_each_other() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = [9u8; 32];
+        let mut first = SecretStore::open_with_key(dir.path(), key);
+        let mut second = SecretStore::open_with_key(dir.path(), key);
+        first.set("a.token", "one").unwrap();
+        second.set("b.token", "two").unwrap();
+
+        let reloaded = SecretStore::open_with_key(dir.path(), key);
+        assert_eq!(get(&reloaded, "a.token").as_deref(), Some("one"));
+        assert_eq!(get(&reloaded, "b.token").as_deref(), Some("two"));
+        assert_eq!(get(&first, "b.token"), None, "stale local view until its next write");
+    }
+
+    #[test]
     fn a_wrong_key_or_broken_store_is_unreadable_and_warns() {
         let dir = tempfile::tempdir().unwrap();
         let mut store = SecretStore::open_with_key(dir.path(), [1u8; 32]);
@@ -266,9 +297,16 @@ mod tests {
         );
 
         std::fs::write(dir.path().join(FILE), "{not json").unwrap();
-        let broken = SecretStore::open_with_key(dir.path(), [1u8; 32]);
+        let mut broken = SecretStore::open_with_key(dir.path(), [1u8; 32]);
         assert_eq!(get(&broken, "demo.token"), None);
         assert!(broken.warning().is_some());
+        assert!(broken.set("demo.token", "new").is_err());
+        assert!(broken.remove("demo.token").is_err());
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join(FILE)).unwrap(),
+            "{not json",
+            "a damaged store is never overwritten"
+        );
     }
 
     #[test]

@@ -3,6 +3,14 @@ use std::path::Path;
 
 pub const UPDATE_DIR: &str = "milly-update";
 
+/// Remove only this profile's own stale update attempt directory.
+pub fn cleanup_attempt(data_dir: &Path) {
+    let dir = data_dir.join(UPDATE_DIR);
+    if dir.is_dir() {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
 /// Append one line to the persistent update handoff log. Logging must never
 /// prevent an update from starting, so all I/O errors are ignored.
 pub(crate) fn append_log(path: &Path, line: &str) {
@@ -45,7 +53,12 @@ pub(super) fn update_script(pid: u32, log: Option<&Path>) -> String {
 }
 
 #[cfg(target_os = "windows")]
-pub fn apply(payload: &[u8], before_exit: impl FnOnce(), log: Option<&Path>) -> Result<(), String> {
+pub fn apply(
+    payload: &[u8],
+    before_exit: impl FnOnce(),
+    log: Option<&Path>,
+    data_dir: &Path,
+) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     use std::process::{Command, Stdio};
     use windows::Win32::UI::Shell::ShellExecuteW;
@@ -57,7 +70,7 @@ pub fn apply(payload: &[u8], before_exit: impl FnOnce(), log: Option<&Path>) -> 
             append_log(path, line);
         }
     };
-    let dir = std::env::temp_dir().join(UPDATE_DIR);
+    let dir = data_dir.join(UPDATE_DIR);
     let elevated = needs_elevation();
     log_line(&format!("handoff start pid={} elevated={elevated} dir={}", std::process::id(), dir.display()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -134,12 +147,17 @@ fn needs_elevation() -> bool {
 }
 
 #[cfg(target_os = "macos")]
-pub fn apply(payload: &[u8], before_exit: impl FnOnce(), _log: Option<&Path>) -> Result<(), String> {
+pub fn apply(
+    payload: &[u8],
+    before_exit: impl FnOnce(),
+    _log: Option<&Path>,
+    _data_dir: &Path,
+) -> Result<(), String> {
     let bundle = crate::system::app_path()
         .filter(|path| path.extension().is_some_and(|extension| extension == "app"))
         .ok_or_else(|| crate::i18n::t("update.errors.macosNotBundle"))?;
     let parent = bundle.parent().ok_or_else(|| crate::i18n::t("update.errors.macosNoBundleFolder"))?;
-    let staging = parent.join(format!(".{UPDATE_DIR}"));
+    let staging = parent.join(format!(".{UPDATE_DIR}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&staging);
     std::fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
     let gz = flate2::read::GzDecoder::new(payload);
@@ -168,19 +186,38 @@ pub fn supported() -> bool {
 }
 
 #[cfg(target_os = "android")]
-pub fn apply(payload: &[u8], _before_exit: impl FnOnce(), _log: Option<&Path>) -> Result<(), String> {
+pub fn apply(
+    payload: &[u8],
+    _before_exit: impl FnOnce(),
+    _log: Option<&Path>,
+    _data_dir: &Path,
+) -> Result<(), String> {
     crate::android::install_update(payload)
 }
 
 #[cfg(target_os = "linux")]
-pub fn apply(payload: &[u8], before_exit: impl FnOnce(), _log: Option<&Path>) -> Result<(), String> {
+pub fn apply(
+    payload: &[u8],
+    before_exit: impl FnOnce(),
+    _log: Option<&Path>,
+    _data_dir: &Path,
+) -> Result<(), String> {
     use std::os::unix::fs::PermissionsExt;
     let image = crate::system::appimage().ok_or_else(|| crate::i18n::t("update.errors.appImageOnly"))?;
-    let fresh = image.with_extension("update");
-    std::fs::write(&fresh, payload).map_err(|e| e.to_string())?;
-    std::fs::set_permissions(&fresh, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+    let fresh = image.with_extension(format!("update-{}", std::process::id()));
+    if let Err(error) = std::fs::write(&fresh, payload) {
+        let _ = std::fs::remove_file(&fresh);
+        return Err(error.to_string());
+    }
+    if let Err(error) = std::fs::set_permissions(&fresh, std::fs::Permissions::from_mode(0o755)) {
+        let _ = std::fs::remove_file(&fresh);
+        return Err(error.to_string());
+    }
     before_exit();
-    std::fs::rename(&fresh, &image).map_err(|e| e.to_string())?;
+    if let Err(error) = std::fs::rename(&fresh, &image) {
+        let _ = std::fs::remove_file(&fresh);
+        return Err(error.to_string());
+    }
     crate::system::restart();
     std::process::exit(0);
 }

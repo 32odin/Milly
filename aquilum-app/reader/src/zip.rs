@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::io::Read;
 
+const MAX_ENTRY: usize = 64 * 1024 * 1024;
 const END: u32 = 0x0605_4b50;
 const CENTRAL: u32 = 0x0201_4b50;
 const LOCAL: u32 = 0x0403_4b50;
@@ -66,6 +67,9 @@ impl Zip {
 
     pub fn read(&self, name: &str) -> Option<Vec<u8>> {
         let entry = self.entries.get(name)?;
+        if entry.size > MAX_ENTRY {
+            return None;
+        }
         let at = entry.local;
         if u32_at(&self.data, at)? != LOCAL {
             return None;
@@ -74,13 +78,14 @@ impl Zip {
             at + 30 + u16_at(&self.data, at + 26)? as usize + u16_at(&self.data, at + 28)? as usize;
         let raw = self.data.get(start..start + entry.compressed)?;
         match entry.method {
-            0 => Some(raw.to_vec()),
+            0 => (raw.len() == entry.size).then(|| raw.to_vec()),
             8 => {
-                let mut out = Vec::with_capacity(entry.size);
+                let mut out = Vec::with_capacity(entry.size.min(MAX_ENTRY));
                 flate2::read::DeflateDecoder::new(raw)
+                    .take((MAX_ENTRY + 1) as u64)
                     .read_to_end(&mut out)
                     .ok()?;
-                Some(out)
+                (out.len() == entry.size && out.len() <= MAX_ENTRY).then_some(out)
             }
             _ => None,
         }

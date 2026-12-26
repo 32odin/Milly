@@ -47,7 +47,19 @@ pub fn service(relative: &str) -> bool {
     )
 }
 
+pub fn safe_relative(relative: &str) -> bool {
+    !relative.is_empty()
+        && !relative.starts_with('/')
+        && !relative.contains(['\\', '\0'])
+        && relative
+            .split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..")
+}
+
 pub fn included(trash_enabled: bool, history_enabled: bool, relative: &str) -> bool {
+    if !safe_relative(relative) {
+        return false;
+    }
     let mut parts = relative.split('/').peekable();
     let trash = parts.next_if_eq(&TRASH_FOLDER).is_some();
     let history =
@@ -70,6 +82,16 @@ fn hidden_relative(relative: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn paths_escaping_the_vault_are_never_included() {
+        for path in ["../escape.md", "notes/../../escape.md", "/etc/passwd", "notes//a.md", "notes\\a.md", ""] {
+            assert!(is_hidden(Path::new("vault"), &Path::new(path)) || !included(true, true, path), "{path}");
+        }
+        assert!(!included(true, true, "../escape.md"));
+        assert!(!included(true, true, "notes/../escape.md"));
+        assert!(included(true, true, "notes/ok.md"));
+    }
 
     #[test]
     fn service_folders_and_system_names_are_hidden() {

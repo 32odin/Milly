@@ -32,6 +32,35 @@ fn internal_dependencies(root: &Path, member: &str, workspace: &BTreeSet<String>
     let path = root.join(member).join("Cargo.toml");
     let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     let manifest: toml::Table = text.parse().expect("member Cargo.toml");
+    let root_manifest: toml::Table = std::fs::read_to_string(root.join("Cargo.toml"))
+        .expect("workspace Cargo.toml")
+        .parse()
+        .expect("workspace Cargo.toml");
+    let workspace_deps = root_manifest
+        .get("workspace")
+        .and_then(|workspace| workspace.get("dependencies"))
+        .and_then(toml::Value::as_table);
+    let package_name = |key: &str, value: &toml::Value| -> String {
+        if let Some(table) = value.as_table() {
+            if let Some(package) = table.get("package").and_then(toml::Value::as_str) {
+                return package.to_owned();
+            }
+            if table
+                .get("workspace")
+                .and_then(toml::Value::as_bool)
+                .unwrap_or(false)
+                && let Some(workspace_table) = workspace_deps
+                && let Some(workspace_value) = workspace_table.get(key)
+                && let Some(package) = workspace_value
+                    .as_table()
+                    .and_then(|table| table.get("package"))
+                    .and_then(toml::Value::as_str)
+            {
+                return package.to_owned();
+            }
+        }
+        key.to_owned()
+    };
     let mut tables: Vec<&toml::Table> = ["dependencies", "build-dependencies", "dev-dependencies"]
         .iter()
         .filter_map(|key| manifest.get(*key)?.as_table())
@@ -47,9 +76,8 @@ fn internal_dependencies(root: &Path, member: &str, workspace: &BTreeSet<String>
     }
     tables
         .iter()
-        .flat_map(|table| table.keys())
-        .filter(|name| workspace.contains(*name))
-        .cloned()
+        .flat_map(|table| table.iter().map(|(key, value)| package_name(key, value)))
+        .filter(|name| workspace.contains(name))
         .collect()
 }
 

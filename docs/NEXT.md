@@ -10,6 +10,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Review fixes batch 3 — medium hardening (26.12.2026):** addressed M7
+  (damaged settings/secrets preserved read-only), M10 (sync path containment),
+  M12 (CLI export `--force`/no source overwrite/temp atomic write), M13
+  (reader ZIP and update download limits), M17 (CI path coverage), M18/H10
+  partial (single preflight SHA + `--locked` builds), M19 (explicit all-signed
+  release verification), M20 (removed unused `ratex-parser` patch and fixed
+  notices), M21 (secret store merges latest file on write), M22 (per-profile
+  update attempt dir/unique staging), L1 (SemVer), L2 (Android versionCode
+  bounds), L3 (architecture dependency package aliases), L6/L7 (deny comment,
+  package-lock/notices versions). Tests: core settings 11, secrets 4, sync
+  scope 3 and safety 7, CLI export 2, reader 4, updater 4, architecture 2;
+  native check and Android debug Gradle build green. Remaining: H10 signing
+  isolation, M6/M8/M9/M11/M14–M16/L4–L5 and other static-only items.
 - [x] **Review fixes batch 2 — saves, canvas and update handoff (26.12.2026):**
   addressed H3 (always hash-check saves, content-based reload), H4 (held
   background buffers after leaving a tab, retry/notice, close blocked while

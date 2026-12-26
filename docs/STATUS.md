@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **Review fixes batch 3 — medium hardening (26.12.2026):** addressed M7, M10,
+  M12, M13, M17, M19–M22, L1–L3, L6–L7 plus partial M18/H10 (single SHA,
+  `--locked`). Damaged settings/secrets preserved read-only; sync containment;
+  CLI export `--force` and atomic writes; ZIP/update size limits; release
+  workflow SHA pinning and explicit signature verification; SemVer updater;
+  Android versionCode bounds; architecture alias-aware dependency checks;
+  metadata/notices cleanup. Validation: listed targeted tests, native check,
+  Android debug Gradle build and YAML parse. Remaining review items: H10 full
+  signing isolation, M6/M8/M9/M11/M14–M16/L4–L5.
 - **Review fixes batch 2 — saves, canvas and update handoff (26.12.2026):**
   fixed H3, H4, H6, H7, H9, H11 and M5: hash-checked editor saves/reloads,
   background held buffers with retry/close blocking, full-content MCP

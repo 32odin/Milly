@@ -3,18 +3,14 @@ name: Application checks
 on:
   pull_request:
     paths:
-      - "aquilum-app/Cargo.toml"
-      - "aquilum-app/Cargo.lock"
-      - "aquilum-app/.cargo/**"
-      - "aquilum-app/api/**"
-      - "aquilum-app/kernel/**"
-      - "aquilum-app/plugin-system/**"
-      - "aquilum-app/editor/**"
-      - "aquilum-app/core/**"
-      - "aquilum-app/cli/**"
-      - "aquilum-app/health/**"
-      - "aquilum-app/native/**"
-      - "aquilum-app/plugins/**"
+      - "aquilum-app/**"
+      - "rust-toolchain.toml"
+      - ".github/workflows/app-checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "aquilum-app/**"
+      - "rust-toolchain.toml"
       - ".github/workflows/app-checks.yml"
 
 permissions:

@@ -13,10 +13,11 @@ use std::sync::{Arc, Mutex};
 pub use attempts::Attempt;
 use release::{PUBLIC_KEY, Release, find, verify};
 
-pub use apply::{UPDATE_DIR, apply};
+pub use apply::{apply, cleanup_attempt};
 pub(crate) use apply::append_log;
 
 const CHUNK: usize = 64 * 1024;
+const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Status {
@@ -112,17 +113,30 @@ impl Updater {
         self.set(Status::Downloading { version: release.version.clone(), done: 0, total: None });
         let agent = aquilum_core::web_agent::agent_for("updates", aquilum_core::web_agent::TRANSFER_TIMEOUT, &release.url);
         let response = agent.get(&release.url).call().map_err(|e| e.to_string())?;
-        let total = response.header("Content-Length").and_then(|v| v.parse().ok());
+        let total: Option<u64> = response.header("Content-Length").and_then(|v| v.parse().ok());
+        if let Some(total) = total
+            && total > MAX_DOWNLOAD
+        {
+            return Err(format!("обновление слишком большое: {total} байт"));
+        }
         let mut reader = response.into_reader();
-        let mut data = Vec::with_capacity(total.unwrap_or(0) as usize);
+        let mut data = Vec::with_capacity(total.unwrap_or(0).min(8 * 1024 * 1024) as usize);
         let mut buffer = vec![0u8; CHUNK];
         loop {
             let read = reader.read(&mut buffer).map_err(|e| e.to_string())?;
             if read == 0 {
                 break;
             }
+            if data.len() as u64 + read as u64 > MAX_DOWNLOAD {
+                return Err("обновление превысило допустимый размер".to_owned());
+            }
             data.extend_from_slice(&buffer[..read]);
             self.set(Status::Downloading { version: release.version.clone(), done: data.len() as u64, total });
+        }
+        if let Some(total) = total
+            && data.len() as u64 != total
+        {
+            return Err("обновление скачано не полностью".to_owned());
         }
         verify(&data, &release.signature, PUBLIC_KEY)?;
         *self.payload.lock().unwrap_or_else(|e| e.into_inner()) = Some((release.version.clone(), release.url.clone(), data));

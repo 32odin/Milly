@@ -15,7 +15,7 @@ milly-cli [--data-dir <dir> | --profile <name>] [--vault <dir>] [--app <path>] [
 | --- | --- |
 | `search <query...> [--folder <dir>] [--limit <n>]` | Builds/reuses the vault search index and runs `search_notes`; prints paths, headings and snippets, or JSON with `--json`. |
 | `append <note> [text...] --yes` | Appends text to a note through the MCP `update_note` path. Without `--yes` it refuses; text can come from arguments or stdin. The write is journaled with a rollback snapshot. |
-| `export <note> [--format html\|docx] [--out <path>]` | Renders a note with `milly-export` (frontmatter excluded, figure labels follow `ui.language`). Format defaults to HTML, or DOCX when `--out` ends with `.docx`; without `--out` the file is written next to the note. |
+| `export <note> [--format html\|docx] [--out <path>] [--force]` | Renders a note with `milly-export` (frontmatter excluded, figure labels follow `ui.language`). Format defaults to HTML, or DOCX when `--out` ends with `.docx`; without `--out` the file is written next to the note. Existing output requires `--force`; the source note is never overwritten. |
 | `open <note> [--app <path>]` | Resolves the note and starts the Milly app binary with `--vault <dir> --open <note>` (plus `--profile` or `--data-dir` when given). The binary defaults to `MILLY_APP` or a sibling `milly` next to `milly-cli`. |
 | `plugin list` | Lists built-in plugins and `.milly/plugins/*` packs with their effective on/off state from `.milly/vault.toml` (disabled list, allowlist, safe mode). |
 | `i18n check [--json]` | Audits every embedded locale against canonical English and reports missing or unexpected extra keys; exits non-zero on issues. |
