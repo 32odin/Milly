@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Review fix L5 - pinned CI actions and tool versions (26.12.2026):** all
+  workflow actions pinned by full commit SHA; `dtolnay/rust-toolchain` uses
+  explicit `1.100.1`; `cargo-deny-action` sets `rust-version: 1.100.1`;
+  `cargo-ndk` pinned to `4.1.2`; Rust jobs log `rustc -Vv`, `cargo -V`,
+  `cargo install --list` and tool versions; pin policy/update cadence and pin
+  list documented in `docs/RELEASE.md`. All workflow YAML parsed. All 40
+  review findings have fixes (including earlier documented partial/simplified
+  scope for H2, M11 and M13).
 - [x] **Review fix M8 - platform-protected tokens (26.12.2026):** moved
   platform key backends into `milly-secrets` (Windows DPAPI, macOS Keychain,
   Linux Secret Service with `0600` local fallback) and sealed cloud OAuth

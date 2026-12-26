@@ -26,13 +26,20 @@ jobs:
   visual:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
 
-      - uses: swatinem/rust-cache@v2
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: aquilum-app -> ../.artifacts/cargo-native
+
+      - name: Show tool versions
+        run: |
+          rustc -Vv
+          cargo -V
 
       - name: Install Linux dependencies
         run: |
@@ -67,7 +74,7 @@ jobs:
 
       - name: Upload rendered snapshots
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-snapshots
           path: |
@@ -78,7 +85,7 @@ jobs:
 
       - name: Upload updated references
         if: always() && inputs.update-references
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-references
           path: aquilum-app/native/testdata/visual

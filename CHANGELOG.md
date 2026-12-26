@@ -33,6 +33,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Pinned CI actions and tool versions (L5):** all GitHub Actions in
+  `.github/workflows/` are pinned to full commit SHAs with version comments;
+  Rust is installed explicitly as `1.100.1` (matching `rust-toolchain.toml`)
+  instead of the moving `stable` branch, `cargo-deny-action` pins
+  `rust-version` to `1.100.1`, and `cargo-ndk` is pinned to `4.1.2`. Rust
+  jobs log `rustc -Vv`, `cargo -V`, installed cargo tools and tool versions;
+  `docs/RELEASE.md` documents the pin list and update cadence.
 - **Platform-protected cloud and MCP tokens (M8):** OAuth access/refresh tokens
   and the MCP token are no longer written as plain JSON. `milly-secrets` now
   owns the platform key backends (Windows DPAPI, macOS Keychain, Linux Secret

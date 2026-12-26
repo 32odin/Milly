@@ -89,6 +89,10 @@ AQUILUM_VISUAL_UPDATE=1 \
   cargo test -p aquilum-native --lib visual_regression -- --ignored --nocapture
 ```
 
+CI workflows pin third-party actions by full commit SHA and Rust to `1.100.1`;
+Rust jobs print `rustc -Vv` and `cargo -V` so the selected toolchain is visible
+in logs. See `docs/RELEASE.md` for pins and the update cadence.
+
 ## Architecture checks
 
 ```bash

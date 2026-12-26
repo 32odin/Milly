@@ -60,6 +60,32 @@ The Release workflow separates building from signing (review finding H10):
   `release-signing` environment in GitHub repository settings with required
   reviewers and deployment-branch protection for `main` and `v*` release tags.
 
+## Pinned Actions and tool versions (L5)
+
+Every third-party GitHub Action is pinned to a full commit SHA with a version
+comment; moving tags such as `@v7`, `@v2` or `@stable` are not used in
+workflows. Review and update these pins monthly and before each release (check
+upstream release notes/tags, update SHA and comment together, then parse the
+YAML and run the relevant workflow). Current pins (2026-12-26):
+
+- `actions/checkout` `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1)
+- `actions/upload-artifact` `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (v7.0.2)
+- `actions/download-artifact` `37930b1c2abaa49bbe596cd826c3c89aef350131` (v7.0.0)
+- `actions/setup-java` `b6effb05e454b25005698d916606bdc6ffcbf961` (v5.7.0)
+- `gradle/actions/setup-gradle` `0723195856401067f7a2779048b490ace7a47d7c` (v5.0.2)
+- `swatinem/rust-cache` `d1527c8f67ef9af357290475d4af4b0fab8f12e0` (v2.9.3)
+- `EmbarkStudios/cargo-deny-action` `bb119f768ea239e765aeaef5769558d4f21213aa` (v2.1.5)
+- `dtolnay/rust-toolchain` `d915a31d3cb64096b97269d1c7dd6373c82e7d31` (v1/master)
+  with explicit `toolchain: "1.100.1"` matching `rust-toolchain.toml`.
+
+Tool versions are pinned in workflow env/inputs: Rust `1.100.1` (CI and
+`cargo-deny-action` `rust-version`), `cargo-packager` `0.11.8`,
+`cargo-ndk` `4.1.2`, `nfpm` `2.47.0`, Android NDK `29.0.14206865`,
+build-tools `36.0.0`, Gradle `9.6.0` and Temurin Java 21. Rust jobs print
+`rustc -Vv` and `cargo -V` in a **Show tool versions** step (plus
+`cargo install --list` and tool versions where applicable), so the selected
+compiler and installed helpers are verifiable from the workflow log.
+
 ## Android release signing
 
 Android release builds use a dedicated release signing config when all signing

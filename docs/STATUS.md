@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **Review fix L5 - pinned CI actions and tool versions (26.12.2026):** every
+  workflow action is pinned to a full commit SHA with a version comment;
+  `dtolnay/rust-toolchain` installs explicit `1.100.1` matching
+  `rust-toolchain.toml`; `cargo-deny-action` pins `rust-version: 1.100.1`;
+  `cargo-ndk` pinned to `4.1.2`; Rust jobs log `rustc -Vv`, `cargo -V`,
+  `cargo install --list` and tool versions; pin list and monthly/pre-release
+  update cadence documented in `docs/RELEASE.md`. Workflow YAML parsed. All 40
+  review findings have fixes (including earlier documented partial/simplified
+  scope for H2, M11 and M13).
 - **Review fix M8 - platform-protected tokens (26.12.2026):** `milly-secrets`
   now owns platform key backends (Windows DPAPI, macOS Keychain, Linux Secret
   Service with `0600` local fallback) and seals cloud OAuth and MCP token files
