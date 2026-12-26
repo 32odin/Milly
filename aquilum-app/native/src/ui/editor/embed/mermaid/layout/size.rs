@@ -2,6 +2,7 @@ use masonry::kurbo::Point;
 use mermaid_rs_renderer::NodeShape;
 
 use super::super::canvas::{BODY, CAPTION, FONT, Text, chip_rect, wrap};
+use super::super::style::{MIN_NODE_WIDTH, NODE_PAD_X, NODE_PAD_Y};
 use crate::ui::tokens::size;
 
 const WRAP: f64 = 200.0;
@@ -27,7 +28,7 @@ pub(super) fn leaf(label: &Text) -> (f64, f64) {
 pub(super) fn node(shape: NodeShape, label: &Text, across: bool) -> (f64, f64) {
     let k = BODY / FONT;
     let (tw, th) = (label.width * k, label.height() * k);
-    let pad = size::GAP_3XL;
+    let (pad_x, pad_y) = (NODE_PAD_X, NODE_PAD_Y);
     let empty = label.lines.iter().all(|line| line.trim().is_empty());
     match shape {
         _ if label.lines.iter().any(|line| line.trim() == "---") => super::super::class::size(label),
@@ -36,13 +37,13 @@ pub(super) fn node(shape: NodeShape, label: &Text, across: bool) -> (f64, f64) {
             let d = tw.hypot(th) + size::GAP_2XL;
             (d, d)
         }
-        NodeShape::Diamond => (tw + pad * 2.5, th + pad * 2.0 + (tw - WIDE).max(0.0) * 0.3),
+        NodeShape::Diamond => (tw + pad_x * 2.4, th + pad_y * 2.4 + (tw - WIDE).max(0.0) * 0.3),
         NodeShape::ForkJoin if across => (BAR.1, BAR.0),
         NodeShape::ForkJoin => BAR,
         NodeShape::Text => (label.width, label.height()),
-        NodeShape::Stadium | NodeShape::Hexagon => (tw + pad * 2.0, th + size::GAP_XL + 2.0),
-        NodeShape::Cylinder => (tw + pad * 2.0, th + pad * 1.5),
-        NodeShape::Parallelogram | NodeShape::ParallelogramAlt | NodeShape::Trapezoid | NodeShape::TrapezoidAlt | NodeShape::Asymmetric => (tw + th + pad * 2.0, th + pad),
-        _ => ((tw + pad * 2.0).max(WIDE), th + pad),
+        NodeShape::Stadium | NodeShape::Hexagon => (tw + pad_x * 2.0, th + pad_y * 2.0 + 2.0),
+        NodeShape::Cylinder => (tw + pad_x * 2.0, th + pad_y * 2.0 + 6.0),
+        NodeShape::Parallelogram | NodeShape::ParallelogramAlt | NodeShape::Trapezoid | NodeShape::TrapezoidAlt | NodeShape::Asymmetric => (tw + th + pad_x * 2.0, th + pad_y * 2.0),
+        _ => ((tw + pad_x * 2.0).max(MIN_NODE_WIDTH), th + pad_y * 2.0),
     }
 }

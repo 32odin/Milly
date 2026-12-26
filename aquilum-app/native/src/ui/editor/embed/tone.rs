@@ -6,7 +6,7 @@ use super::shade::{Look, Shade};
 use crate::ui::theme;
 
 pub(super) fn level(tone: panel::Tone, step: u16) -> Color {
-    let tm = theme::palette();
+    let tm = theme::current();
     let row = match tone {
         panel::Tone::Accent => [tm.blue_100, tm.blue_200, tm.blue_300, tm.blue_400, tm.blue_500, tm.blue_600, tm.blue_700, tm.blue_800],
         panel::Tone::Info => [tm.teal_100, tm.teal_200, tm.teal_300, tm.teal_400, tm.teal_500, tm.teal_600, tm.teal_700, tm.teal_800],
@@ -21,10 +21,10 @@ pub(super) fn level(tone: panel::Tone, step: u16) -> Color {
 
 pub(super) fn tune(tone: panel::Tone) -> (f64, u16) {
     match tone {
-        panel::Tone::Accent => (0.46, 400),
-        panel::Tone::Warning => (0.40, 300),
-        panel::Tone::Idea | panel::Tone::Surface => (0.32, 300),
-        _ => (0.40, 400),
+        panel::Tone::Accent => (0.42, 400),
+        panel::Tone::Warning => (0.38, 300),
+        panel::Tone::Idea | panel::Tone::Surface => (0.30, 300),
+        _ => (0.38, 400),
     }
 }
 

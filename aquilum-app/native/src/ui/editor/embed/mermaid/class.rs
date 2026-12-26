@@ -6,6 +6,7 @@ use super::super::shade::Look;
 use super::super::tone::{Tone, tint};
 use super::canvas::{BORDER, Canvas, HEAD, Label, Pen, SMALL, Text, clean, width};
 use super::scene::Placed;
+use super::style;
 use crate::ui::tokens::size;
 
 const PAD: f64 = 8.0;
@@ -59,7 +60,7 @@ pub(super) fn size(label: &Text) -> (f64, f64) {
 pub(super) fn draw(n: &Placed, h: Hue, canvas: &mut Canvas) {
     let r = n.rect;
     let (head, body) = parts(&n.label.lines);
-    let radius = size::RADIUS_2XL;
+    let radius = style::NODE_RADIUS;
     canvas.shape(RoundedRect::from_rect(r, radius), Some(Tone::Role(h, Look::Tile)), None);
     let inner = r.inflate(-BORDER, -BORDER);
     let bottom = inner.y0 + top(&head);

@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Theme-adaptive global Mermaid style (26.12.2026):** `mermaid/style.rs` is
+  now the single source for diagram typography, spacing, radii, node padding,
+  connector widths, arrow sizes, dash pattern and editor-font scaling
+  (0.9–1.25). Palette levels use `theme::current()` so accent and custom vault
+  themes recolor nodes/edges; soft light/dark `Shade` alphas improve contrast
+  and proportions across all diagram kinds. Validation: native
+  embed::mermaid 22, app::tests::plugins 58, ui::lint 5, native check and
+  aquilum-health green.
 - **Native-only Mermaid diagrams (26.12.2026):** Mermaid blocks always render
   through the native `embed::mermaid` path; the `milly.mermaid` Rust/SVG plugin
   was removed from built-ins, settings, locales, CLI plugin list, workspace and

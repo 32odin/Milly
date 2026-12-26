@@ -22,6 +22,7 @@ mod scene;
 mod sequence;
 mod shape;
 mod spline;
+mod style;
 #[cfg(test)]
 mod tests;
 mod timeline;

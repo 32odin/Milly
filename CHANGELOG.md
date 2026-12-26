@@ -33,6 +33,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Theme-adaptive global Mermaid style:** added `mermaid/style.rs` as the single
+  source for diagram typography, spacing, corner radii, node padding, connector
+  thickness, arrowhead sizes and dash pattern. Diagram scale follows the
+  editor font size within safe bounds, while node padding/width and rounding
+  are unified across shapes. `tone::level` now reads the active `theme::current`
+  palette instead of the base light/dark palette, so accent and custom vault
+  themes recolor diagram nodes and edges; `Shade` gradients and line/area
+  alphas were softened for more balanced light/dark contrast.
 - **Native-only Mermaid diagrams:** Mermaid fenced blocks are now always drawn
   by the built-in native renderer with Milly theme palette, shapes, arrowheads,
   scroll and print layout. The default `milly.mermaid` Rust/SVG plugin was

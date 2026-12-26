@@ -5,9 +5,8 @@ use super::super::super::shade::Look;
 use super::super::super::tone::Tone;
 use super::super::canvas::{Canvas, LINK, Pen};
 use super::super::shape::polygon;
+use super::super::style::{ARROW_HEAD as HEAD, ARROW_MARK as MARK};
 
-const HEAD: f64 = 9.0;
-const MARK: f64 = 6.0;
 const DIAMOND: f64 = HEAD * std::f64::consts::SQRT_2;
 
 pub(super) fn cardinality(mark: Option<Mark>) -> Option<&'static str> {

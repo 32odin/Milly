@@ -8,7 +8,7 @@ use super::super::super::panel::Tone as Hue;
 use super::FONT;
 use crate::ui::tokens::size;
 
-pub(super) const CHIP: f64 = 11.0;
+pub(super) use super::super::style::CHIP;
 const SEMIBOLD: f32 = 600.0;
 const MEDIUM: f32 = 500.0;
 

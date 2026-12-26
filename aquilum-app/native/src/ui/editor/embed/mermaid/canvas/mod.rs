@@ -18,21 +18,12 @@ pub(super) use pen::Pen;
 pub(super) use text::{Label, Text, chip_rect, clean, single, width, wrap};
 use text::{CHIP, aligned};
 
-pub(super) const FONT: f64 = 14.0;
-pub(super) const CAPTION: f64 = 10.0;
-pub(super) const SMALL: f64 = 11.0;
-pub(super) const BODY: f64 = 12.0;
-pub(super) const HEAD: f64 = 13.0;
-pub(super) const LINE: f64 = FONT * 1.5;
-pub(super) const BORDER: f64 = 1.0;
-pub(super) const LINK: f64 = 1.5;
-pub(super) const BOLD: f64 = 1.08;
-const MIN_SCALE: f64 = 0.85;
-const SLACK: f64 = 4.0;
+pub(super) use super::style::{BODY, BOLD, BORDER, CAPTION, FONT, HEAD, LINE, LINK, SMALL};
+use super::style::{self, CHIP_RADIUS, MIN_SCALE, SLACK};
 const MARGIN: f64 = PAD;
 
 fn plate(r: Rect, hue: Hue, items: &mut Vec<Item>) {
-    let path = RoundedRect::from_rect(r, size::RADIUS_LG).to_path(0.1);
+    let path = RoundedRect::from_rect(r, CHIP_RADIUS).to_path(0.1);
     let shade = Shade { hue, look: Look::Plate, rim: false };
     items.push(Item::Path(path.clone(), Paint::Shade(shade), None));
     items.push(Item::Path(path, Paint::Shade(Shade { rim: true, ..shade }), Some(Stroke::new(BORDER))));
@@ -111,7 +102,7 @@ impl Canvas {
     pub fn finish(mut self, available: f64, print: bool, make: &mut dyn FnMut(&Spec) -> Layout<BrushIndex>) -> Option<Drawing> {
         self.heading();
         let bounds = self.bounds.filter(|b| b.width() > 0.0 && b.height() > 0.0)?;
-        let fit = (available / bounds.width()).min(1.0);
+        let fit = (available / bounds.width()).min(style::current().scale);
         let scale = fit.max(MIN_SCALE);
         let width = bounds.width() * scale;
         let left = ((available - width) / 2.0).max(0.0);

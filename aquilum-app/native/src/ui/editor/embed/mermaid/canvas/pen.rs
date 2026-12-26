@@ -4,8 +4,7 @@ use super::super::super::panel::Tone as Hue;
 use super::super::super::shade::{Look, Shade, narrow, small};
 use super::super::super::tone::{Paint, Tone};
 use super::BORDER;
-
-const DASH: [f64; 2] = [5.0, 4.0];
+use super::super::style::DASH;
 
 #[derive(Clone, Copy)]
 pub struct Pen {

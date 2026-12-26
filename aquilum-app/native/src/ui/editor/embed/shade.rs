@@ -73,13 +73,13 @@ fn style(look: Look, hue: Hue, dark: bool) -> (Fill, Fill) {
     let (rim, glow) = tune(hue);
     let to = |other: Option<Hue>| other.unwrap_or(hue);
     match (look, dark) {
-        (Look::Tile, false) => (Some((Diagonal, Surface, H(100, 1.0))), flat(H(500, rim as f32))),
-        (Look::Tile | Look::Solid, true) => (Some((Diagonal, H(500, 0.30), H(500, 0.10))), Some((Diagonal, H(glow, 1.0), H(500, 0.16)))),
-        (Look::Solid, false) => (Some((Diagonal, H(500, 0.70), H(500, 1.0))), None),
+        (Look::Tile, false) => (Some((Diagonal, Surface, H(100, 0.94))), flat(H(500, rim as f32))),
+        (Look::Tile | Look::Solid, true) => (Some((Diagonal, H(500, 0.24), H(500, 0.09))), Some((Diagonal, H(glow, 0.82), H(500, 0.16)))),
+        (Look::Solid, false) => (Some((Diagonal, H(500, 0.64), H(500, 0.90))), None),
         (Look::Head, false) => (Some((Across, H(500, 0.80), H(500, 1.0))), None),
         (Look::Head, true) => (Some((Across, H(500, 0.60), H(500, 0.30))), None),
-        (Look::Cell, false) => (Some((Diagonal, H(500, 0.12), H(500, 0.03))), Some((Diagonal, H(500, 0.20), H(500, 0.05)))),
-        (Look::Cell, true) => (Some((Diagonal, H(500, 0.20), H(500, 0.05))), Some((Diagonal, H(500, 0.60), H(500, 0.05)))),
+        (Look::Cell, false) => (Some((Diagonal, H(500, 0.10), H(500, 0.03))), Some((Diagonal, H(500, 0.16), H(500, 0.04)))),
+        (Look::Cell, true) => (Some((Diagonal, H(500, 0.18), H(500, 0.04))), Some((Diagonal, H(500, 0.50), H(500, 0.04)))),
         (Look::Bar, _) => (Some((Down, H(400, 1.0), H(500, 1.0))), None),
         (Look::Zone, false) => (flat(H(500, 0.08)), None),
         (Look::Zone, true) => (None, None),
@@ -95,8 +95,8 @@ fn style(look: Look, hue: Hue, dark: bool) -> (Fill, Fill) {
         (Look::Dot | Look::Flat, _) => (flat(H(500, 1.0)), None),
         (Look::Ring, false) => (flat(Canvas), flat(H(500, 1.0))),
         (Look::Ring, true) => (flat(H(200, 1.0)), flat(H(400, 1.0))),
-        (Look::Faint, _) => (flat(H(500, 0.35)), None),
-        (Look::Area, _) => (Some((Down, H(500, 0.30), H(500, 0.01))), None),
+        (Look::Faint, _) => (flat(H(500, 0.32)), None),
+        (Look::Area, _) => (Some((Down, H(500, 0.28), H(500, 0.01))), None),
         (Look::Seam, false) => (flat(H(500, 0.20)), None),
         (Look::Seam, true) => (flat(H(500, 0.25)), None),
         (Look::Tip, false) => (flat(H(500, 0.80)), None),
@@ -107,11 +107,11 @@ fn style(look: Look, hue: Hue, dark: bool) -> (Fill, Fill) {
         (Look::Orb, true) => (Some((Orb, H(400, 1.0), To(Hue::Idea, 400, 1.0))), None),
         (Look::Sheet, false) => (Some((Down, Canvas, Surface)), flat(Mono(0.08))),
         (Look::Sheet, true) => (Some((Down, Mono(0.08), Mono(0.03))), flat(Mono(0.20))),
-        (Look::Line(None), _) => (flat(H(500, 0.90)), None),
-        (Look::Line(Some(other)), false) => (Some((Along, H(500, 0.90), To(other, 500, 0.70))), None),
-        (Look::Line(Some(other)), true) => (Some((Along, H(500, 0.90), To(other, 400, 1.0))), None),
-        (Look::Wash(other), false) => (Some((Across, H(500, 0.32), To(to(other), 500, 0.20))), None),
-        (Look::Wash(other), true) => (Some((Across, H(500, 0.46), To(to(other), 500, 0.40))), None),
+        (Look::Line(None), _) => (flat(H(500, 0.78)), None),
+        (Look::Line(Some(other)), false) => (Some((Along, H(500, 0.78), To(other, 500, 0.62))), None),
+        (Look::Line(Some(other)), true) => (Some((Along, H(500, 0.82), To(other, 400, 0.72))), None),
+        (Look::Wash(other), false) => (Some((Across, H(500, 0.28), To(to(other), 500, 0.18))), None),
+        (Look::Wash(other), true) => (Some((Across, H(500, 0.38), To(to(other), 500, 0.32))), None),
     }
 }
 

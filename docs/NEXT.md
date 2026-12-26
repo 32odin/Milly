@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Theme-adaptive global Mermaid style (26.12.2026):** added
+  `embed/mermaid/style.rs` with shared typography, padding, radii, gaps, line
+  widths, arrow sizes, dash pattern and editor-font scale (0.9–1.25). Mermaid
+  diagrams now read `theme::current()` palette levels so accent/custom vault
+  themes affect nodes and edges; `Shade` gradients/line alphas softened for
+  calmer light/dark contrast; node padding/width and radii unified. Tests:
+  native embed::mermaid 22, app::tests::plugins 58, ui::lint 5, native check
+  and aquilum-health green.
 - [x] **Native-only Mermaid diagrams (26.12.2026):** `Lang::Mermaid` always
   routes to `embed::mermaid`; the built-in `milly.mermaid` SVG plugin, its
   settings/i18n entries, workspace member, native dependency and CLI builtin

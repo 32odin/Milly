@@ -3,6 +3,7 @@ use std::f64::consts::PI;
 use masonry::kurbo::{Arc, BezPath, Circle, Line, PathEl, Point, Rect, RoundedRect, Shape, Vec2};
 use mermaid_rs_renderer::NodeShape;
 
+use super::style;
 use crate::ui::tokens::size;
 
 const TOLERANCE: f64 = 0.1;
@@ -94,8 +95,8 @@ impl Node {
         let rounded = |radius: f64| RoundedRect::from_rect(self.rect, radius).to_path(TOLERANCE);
         Some(match self.shape {
             NodeShape::Text => return None,
-            NodeShape::Rectangle | NodeShape::ActorBox | NodeShape::Subroutine => rounded(size::RADIUS_2XL.min(h / 2.0)),
-            NodeShape::RoundRect => rounded(size::RADIUS_2XL.min(h / 2.0)),
+            NodeShape::Rectangle | NodeShape::ActorBox | NodeShape::Subroutine => rounded(style::NODE_RADIUS.min(h / 2.0)),
+            NodeShape::RoundRect => rounded(style::NODE_RADIUS.min(h / 2.0)),
             NodeShape::MindmapDefault => rounded(h / 2.0),
             NodeShape::Stadium => rounded(h / 2.0),
             NodeShape::ForkJoin => rounded(size::RADIUS_SM),

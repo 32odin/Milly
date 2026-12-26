@@ -7,7 +7,7 @@ use super::super::shape::Side;
 use super::Arrow;
 use crate::ui::tokens::size::GAP_MD;
 
-const REACH: f64 = 40.0;
+const REACH: f64 = super::super::style::LOOP_REACH;
 const LEGS: f64 = 0.2;
 
 fn chip(edge: &Edge, normal: Vec2) -> (f64, Option<Text>) {

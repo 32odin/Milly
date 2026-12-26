@@ -3,10 +3,8 @@ use masonry::kurbo::{BezPath, CubicBez, ParamCurve, Point, Vec2};
 use super::super::canvas::{Canvas, Pen};
 use super::head::End;
 use super::super::shape::Port;
-use crate::ui::tokens::size;
+use super::super::style::{ARROW_BEND as BEND, ARROW_CORNER as CORNER};
 
-const CORNER: f64 = size::RADIUS_XL;
-const BEND: f64 = 16.0;
 const SAMPLES: usize = 32;
 const STEPS: usize = 40;
 

@@ -11,14 +11,14 @@ use super::super::tone::{Tone, ink, vivid};
 use super::canvas::{BODY, CAPTION, Canvas, FONT, Label, Pen};
 use super::scene::{Placed, Scene, Wire};
 use super::shape::{Node, Side};
-use super::{arrow, class, hue, layout};
+use super::{arrow, class, hue, layout, style};
 use crate::ui::tokens::size;
 
 const DOT: f64 = 7.0;
 const HALO: f64 = 16.0;
 
 pub(super) fn note(canvas: &mut Canvas, r: Rect, text: &str) {
-    canvas.shape(RoundedRect::from_rect(r, size::RADIUS_LG), Some(Tone::Panel(Hue::Warning)), None);
+    canvas.shape(RoundedRect::from_rect(r, style::NOTE_RADIUS), Some(Tone::Panel(Hue::Warning)), None);
     canvas.label(Label { width: r.width(), ..Label::new(r.center(), text, BODY, ink(Hue::Warning)).medium() });
 }
 
@@ -51,7 +51,7 @@ pub(super) fn draw(graph: &Graph, scene: &Scene, loops: &[Edge], canvas: &mut Ca
     }
     for (i, frame) in scene.frames.iter().enumerate() {
         let (r, h) = (frame.rect, hue(i));
-        canvas.shape(RoundedRect::from_rect(r, size::RADIUS_3XL), Some(Tone::Role(h, Look::Bound)), None);
+        canvas.shape(RoundedRect::from_rect(r, style::GROUP_RADIUS), Some(Tone::Role(h, Look::Bound)), None);
         let at = Point::new(r.x0 + size::GAP_XL, r.y0 + frame.title.height() / 2.0 + size::GAP_MD);
         canvas.label(Label::block(at, &frame.title, BODY, ink(h)).start(frame.title.width).bold());
     }

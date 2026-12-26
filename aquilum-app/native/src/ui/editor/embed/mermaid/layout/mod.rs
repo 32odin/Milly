@@ -19,10 +19,8 @@ use super::canvas::Text;
 use super::scene::{Frame, Placed, Scene, Wire};
 use net::{Kind, Net};
 use place::Gaps;
+pub(super) use super::style::{NODE_GAP, RANK_GAP};
 pub(super) use tree::tree;
-
-pub(super) const NODE_GAP: f64 = 56.0;
-pub(super) const RANK_GAP: f64 = 72.0;
 
 fn at(direction: Direction, x: f64, y: f64) -> Point {
     match direction {

@@ -1,0 +1,76 @@
+//! One global diagram style derived from the active Milly theme.
+//!
+//! Every Mermaid renderer should take typography, spacing, radii and stroke
+//! proportions from this module so light/dark themes, custom vault themes and
+//! the user's editor font size produce one coherent look across diagram kinds.
+
+use crate::ui::tokens::size;
+use crate::ui::theme;
+
+pub(super) const FONT: f64 = 14.0;
+pub(super) const CAPTION: f64 = 10.0;
+pub(super) const SMALL: f64 = 11.0;
+pub(super) const BODY: f64 = 12.0;
+pub(super) const HEAD: f64 = 13.0;
+pub(super) const CHIP: f64 = 11.0;
+pub(super) const LINE: f64 = FONT * 1.5;
+pub(super) const BORDER: f64 = 1.0;
+pub(super) const LINK: f64 = 1.5;
+pub(super) const BOLD: f64 = 1.08;
+pub(super) const MIN_SCALE: f64 = 0.85;
+pub(super) const SLACK: f64 = 4.0;
+pub(super) const DASH: [f64; 2] = [5.0, 4.0];
+
+pub(super) const NODE_RADIUS: f64 = size::RADIUS_2XL;
+pub(super) const GROUP_RADIUS: f64 = size::RADIUS_3XL;
+pub(super) const NOTE_RADIUS: f64 = size::RADIUS_XL;
+pub(super) const CHIP_RADIUS: f64 = size::RADIUS_LG;
+
+pub(super) const NODE_PAD_X: f64 = 16.0;
+pub(super) const NODE_PAD_Y: f64 = 10.0;
+pub(super) const MIN_NODE_WIDTH: f64 = 112.0;
+pub(super) const NODE_GAP: f64 = 56.0;
+pub(super) const RANK_GAP: f64 = 72.0;
+
+pub(super) const ARROW_HEAD: f64 = 8.5;
+pub(super) const ARROW_MARK: f64 = 5.5;
+pub(super) const ARROW_BEND: f64 = 16.0;
+pub(super) const ARROW_CORNER: f64 = size::RADIUS_XL;
+pub(super) const LOOP_REACH: f64 = 40.0;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct DiagramStyle {
+    /// Scale of the diagram relative to the default editor font size.
+    pub scale: f64,
+}
+
+impl DiagramStyle {
+    pub(super) fn from_font_size(font_size: f32) -> Self {
+        let base = size::EDITOR_FONT_SIZE as f32;
+        let scale = if base > 0.0 { f64::from(font_size) / f64::from(base) } else { 1.0 };
+        Self { scale: scale.clamp(0.9, 1.25) }
+    }
+
+    pub(super) fn current() -> Self {
+        Self::from_font_size(theme::editor_font_settings().size)
+    }
+}
+
+pub(super) fn current() -> DiagramStyle {
+    DiagramStyle::current()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DiagramStyle;
+
+    #[test]
+    fn diagram_scale_follows_the_editor_font_size_with_safe_bounds() {
+        let base = crate::ui::tokens::size::EDITOR_FONT_SIZE as f32;
+        assert!((DiagramStyle::from_font_size(base).scale - 1.0).abs() < 1e-9);
+        assert_eq!(DiagramStyle::from_font_size(base + 4.0).scale, 1.25);
+        assert_eq!(DiagramStyle::from_font_size(base - 8.0).scale, 0.9);
+        assert_eq!(DiagramStyle::from_font_size(base * 2.0).scale, 1.25);
+        assert_eq!(DiagramStyle::from_font_size(base * 0.5).scale, 0.9);
+    }
+}
