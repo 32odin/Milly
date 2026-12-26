@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Dataview list polish:** Dataview `LIST` and `TASK` cards now separate rows
+  with soft `Tone::Grid` dividers matching the table grid, with a regression
+  test for both shapes.
 - **Complete Mermaid gallery:** `vault_test/Notes/Галерея Mermaid.md` now covers
   the remaining diagram kinds too: timeline, gitGraph, xychart, treemap,
   block-beta, requirementDiagram, C4 and ZenUML.

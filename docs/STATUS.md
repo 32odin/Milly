@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Dataview list polish (26.12.2026):** Dataview `LIST` and `TASK` cards draw
+  soft `Tone::Grid` dividers between rows, matching table row separators.
+  Validation: native ui::editor 317, ui::lint 5, native check and
+  aquilum-health green.
 - **Complete Mermaid gallery (26.12.2026):** `vault_test/Notes/Галерея
   Mermaid.md` covers all diagram kinds including timeline, gitGraph, xychart,
   treemap, block-beta, requirementDiagram, C4 and ZenUML; those sources are

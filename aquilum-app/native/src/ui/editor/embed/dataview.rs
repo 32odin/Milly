@@ -124,7 +124,8 @@ pub fn dataview(grid: &Fetch<Grid>, available: f64, print: bool, make: &mut dyn 
             }
         }
         None => {
-            for row in grid.rows.iter() {
+            let count = grid.rows.len();
+            for (r, row) in grid.rows.iter().enumerate() {
                 let check = task(row.iter().flatten());
                 let (text, links) = cell_text(row.iter().flatten());
                 let ranges: Vec<Range<usize>> = links.iter().map(|(r, _)| r.clone()).collect();
@@ -143,6 +144,9 @@ pub fn dataview(grid: &Fetch<Grid>, available: f64, print: bool, make: &mut dyn 
                 hits.extend(link_hits(&layout, at, &links));
                 body.push(Item::Text(at, layout, text));
                 y += h;
+                if r + 1 < count {
+                    body.push(Item::Fill(Rect::new(PAD, y - 1.0, PAD + inner, y).to_rounded_rect(0.0), Tone::Grid));
+                }
             }
         }
     }
@@ -205,6 +209,26 @@ mod tests {
         assert_eq!(fills.iter().filter(|tone| **tone == Tone::SurfaceHover).count(), 1);
         assert_eq!(fills.iter().filter(|tone| **tone == Tone::SurfaceSubtle).count(), 1);
         assert!(fills.iter().any(|tone| *tone == Tone::Grid));
+    }
+
+    #[test]
+    fn dataview_lists_and_tasks_separate_rows_with_soft_dividers() {
+        for shape in [Shape::List, Shape::Tasks] {
+            let grid = Grid {
+                shape,
+                title: None,
+                columns: Vec::new(),
+                rows: vec![
+                    vec![vec![Part::Text("one".into())]],
+                    vec![vec![Part::Text("two".into())]],
+                    vec![vec![Part::Text("three".into())]],
+                ]
+                .into(),
+            };
+            let drawing = dataview(&Fetch::Ready(grid), 600.0, false, &mut |_| Layout::default());
+            let dividers = drawing.items.iter().filter(|item| matches!(item, Item::Fill(_, Tone::Grid))).count();
+            assert_eq!(dividers, 2, "{shape:?}");
+        }
     }
 
     #[test]

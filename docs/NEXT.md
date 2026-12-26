@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Dataview list polish (26.12.2026):** Dataview `LIST` and `TASK` cards
+  separate rows with soft `Tone::Grid` dividers; added a shape-loop test.
+  Validation: native ui::editor 317, ui::lint 5, native check and
+  aquilum-health green.
 - [x] **Complete Mermaid gallery (26.12.2026):** expanded
   `vault_test/Notes/Галерея Mermaid.md` with timeline, gitGraph, xychart,
   treemap, block-beta, requirementDiagram, C4 and ZenUML; README updated.
