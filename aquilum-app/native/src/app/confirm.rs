@@ -66,6 +66,12 @@ pub(in crate::app) enum Confirmed {
     ExportHtml,
     ExportDocx,
     TransferFailed(PathBuf, crate::transfer::TransferMode),
+    TransferPlan {
+        note: PathBuf,
+        vault: PathBuf,
+        mode: crate::transfer::TransferMode,
+        plan: crate::transfer::TransferPlan,
+    },
     McpConfirmation(crate::ui::dialog::McpReview),
     CatalogInstall(String),
 }
@@ -156,6 +162,9 @@ impl App {
             Confirmed::ExportHtml => self.export_html(root),
             Confirmed::ExportDocx => self.export_docx(root),
             Confirmed::TransferFailed(note, mode) => self.transfer_to_vault(root, note, mode),
+            Confirmed::TransferPlan { note, vault, mode, plan } => {
+                self.execute_transfer(note, vault, mode, plan);
+            }
             Confirmed::McpConfirmation(review) => {
                 self.answer_mcp_review(review, DialogAnswer::Confirm);
             }

@@ -26,6 +26,13 @@ pub(in crate::app) enum Picked {
     DocxExported(Result<(), String>),
     SemanticDone { task: Option<SemanticTask>, result: Result<(), String> },
     Transferred { note: PathBuf, vault: PathBuf, mode: crate::transfer::TransferMode, result: Result<crate::transfer::TransferReport, String> },
+    TransferPreview {
+        note: PathBuf,
+        vault: PathBuf,
+        folder: PathBuf,
+        mode: crate::transfer::TransferMode,
+        result: Result<crate::transfer::TransferPlan, String>,
+    },
     #[cfg(any(target_os = "android", test))]
     Shared(Option<String>, String, Vec<PathBuf>),
 }
@@ -151,6 +158,10 @@ impl App {
             Picked::SemanticDone { task, result } => self.finish_semantic_task(root, task, result),
             Picked::Transferred { note, vault, mode, result } => {
                 outcome.title = self.transferred(root, note, vault, mode, result);
+                return outcome;
+            }
+            Picked::TransferPreview { note, vault, folder, mode, result } => {
+                self.transfer_preview(root, note, vault, folder, mode, result);
                 return outcome;
             }
             #[cfg(any(target_os = "android", test))]

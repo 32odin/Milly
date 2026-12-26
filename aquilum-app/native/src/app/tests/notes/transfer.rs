@@ -152,6 +152,75 @@ fn adding_a_loose_note_uses_the_vault_folder_menu_and_opens_the_copy() {
 }
 
 #[test]
+fn moving_a_loose_note_lists_attachments_and_moves_only_after_confirmation() {
+    let mut h = Harness::new();
+    let folder = crate::test_dir::tempdir();
+    let note = folder.path().join("Move me.md");
+    let picture = folder.path().join("pic.png");
+    let shared = folder.path().join("shared.png");
+    std::fs::write(&note, "![[pic.png]] ![[shared.png]]").unwrap();
+    std::fs::write(&picture, b"pic").unwrap();
+    std::fs::write(&shared, b"shared").unwrap();
+    std::fs::write(folder.path().join("Other.md"), "![[shared.png]]").unwrap();
+    h.open(note.clone());
+
+    h.app
+        .transfer_to_vault(&mut h.root, note.clone(), TransferMode::Move);
+    let Some(Popup::Menu { layer, .. }) = &h.app.popup else {
+        panic!("folder menu did not open");
+    };
+    let layer = *layer;
+    h.act(layer, MenuChoice::Item(0));
+    assert!(
+        h.wait_for(|h| matches!(h.app.popup, Some(Popup::Confirm(..)))),
+        "Move must wait for confirmation"
+    );
+    let Some(Popup::Confirm(dialog, crate::app::confirm::Confirmed::TransferPlan { plan, .. })) =
+        &h.app.popup
+    else {
+        panic!("move confirmation did not open");
+    };
+    assert_eq!(plan.files.len(), 2);
+    let (dialog_layer, cancel) = (dialog.layer, dialog.cancel());
+    let shown = super::texts(h.root.get_widget(dialog_layer).unwrap());
+    assert!(shown.iter().any(|line| line.contains("Move me.md")), "{shown:?}");
+    assert!(shown.iter().any(|line| line.contains("pic.png")), "{shown:?}");
+    assert!(shown.iter().any(|line| line.contains("shared.png")), "{shown:?}");
+    assert!(
+        shown
+            .iter()
+            .any(|line| line.contains(&crate::i18n::t("editor.transferMoveShared"))),
+        "shared attachment is marked as kept in the source: {shown:?}"
+    );
+    assert!(note.is_file() && picture.is_file() && shared.is_file());
+
+    h.act(cancel, crate::ui::widgets::Pressed);
+    assert!(h.app.popup.is_none());
+    assert!(note.is_file() && picture.is_file() && shared.is_file());
+
+    h.app
+        .transfer_to_vault(&mut h.root, note.clone(), TransferMode::Move);
+    let Some(Popup::Menu { layer, .. }) = &h.app.popup else {
+        panic!("folder menu did not open again");
+    };
+    let layer = *layer;
+    h.act(layer, MenuChoice::Item(0));
+    assert!(h.wait_for(|h| matches!(h.app.popup, Some(Popup::Confirm(..)))));
+    let Some(Popup::Confirm(dialog, _)) = &h.app.popup else {
+        unreachable!()
+    };
+    let dialog_layer = dialog.layer;
+    h.act(dialog_layer, crate::ui::dialog::DialogAnswer::Confirm);
+    let moved = h.vault.path().join("Move me.md");
+    assert!(h.wait_for(|_| moved.is_file() && !note.exists()));
+    h.parked();
+    h.settle();
+    assert!(!picture.exists() && shared.is_file(), "shared source stays");
+    assert!(h.vault.path().join("attachments").join("pic.png").is_file());
+    assert!(h.vault.path().join("attachments").join("shared.png").is_file());
+}
+
+#[test]
 fn a_failed_transfer_shows_a_dialog_and_keeps_the_workspace() {
     let mut h = Harness::new();
     let folder = crate::test_dir::tempdir();

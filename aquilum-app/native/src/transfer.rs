@@ -5,7 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-pub use aquilum_core::files::transfer::{TransferMode, TransferReport};
+pub use aquilum_core::files::transfer::{
+    TransferMode, TransferPlan, TransferReport, execute_plan, preview,
+};
 
 /// Transfer `note` and the files it references into `folder` inside `vault`.
 pub fn transfer_note(

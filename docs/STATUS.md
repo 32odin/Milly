@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Review fix H2 - complete move preview (26.12.2026):** Move-to-vault builds
+  a `TransferPlan` before touching disk and shows a confirmation listing the
+  note, attachments to move and shared attachments kept in the source; only
+  the confirmed plan executes. Preview errors/cancel keep sources intact.
+  Validation: core files::transfer 18, native app::tests::notes::transfer 6,
+  milly-i18n 6; locale JSON valid. Remaining optional full-fidelity follow-ups:
+  M11, M13.
 - **Review fix L5 - pinned CI actions and tool versions (26.12.2026):** every
   workflow action is pinned to a full commit SHA with a version comment;
   `dtolnay/rust-toolchain` installs explicit `1.100.1` matching

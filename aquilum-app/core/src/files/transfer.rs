@@ -412,6 +412,26 @@ pub struct TransferReport {
     pub warnings: Vec<String>,
 }
 
+/// Read the source note and compute its transfer plan without touching the disk.
+///
+/// Callers that show a confirmation (the desktop Move flow) preview the plan
+/// first and later pass the same plan to [`execute_plan`], so the user confirms
+/// exactly the files that will be moved.
+pub fn preview(note: &Path, vault: &Path, folder: &Path) -> Result<TransferPlan, String> {
+    let source =
+        std::fs::read_to_string(note).map_err(|error| format!("{}: {error}", note.display()))?;
+    plan(note, &source, vault, folder)
+}
+
+/// Execute a plan produced by [`preview`] or [`plan`].
+pub fn execute_plan(
+    plan: &TransferPlan,
+    source_note: &Path,
+    mode: TransferMode,
+) -> Result<TransferReport, String> {
+    execute(plan, source_note, mode)
+}
+
 /// Transfer `note` and the files it references into `folder` inside `vault`.
 ///
 /// The plan is computed by [`plan`]. Everything is copied first and the
@@ -423,9 +443,7 @@ pub fn transfer_note(
     folder: &Path,
     mode: TransferMode,
 ) -> Result<TransferReport, String> {
-    let source =
-        std::fs::read_to_string(note).map_err(|error| format!("{}: {error}", note.display()))?;
-    let plan = plan(note, &source, vault, folder)?;
+    let plan = preview(note, vault, folder)?;
     execute(&plan, note, mode)
 }
 
@@ -689,8 +707,10 @@ mod tests {
         let source_dir = tempfile::tempdir().unwrap();
         let vault = tempfile::tempdir().unwrap();
         std::fs::write(source_dir.path().join("draft.png"), b"draft").unwrap();
+        std::fs::write(source_dir.path().join("draft.txt"), b"text").unwrap();
         let note = source_dir.path().join("Note.md");
-        std::fs::write(&note, "---\nstatus: draft.png\n---\nтекст\n").unwrap();
+        std::fs::write(&note, "---\nstatus: draft.png\nrelated: draft.txt\n---\nтекст\n")
+            .unwrap();
 
         let report = transfer_note(&note, vault.path(), vault.path(), TransferMode::Move).unwrap();
 
@@ -699,8 +719,32 @@ mod tests {
             std::fs::read(source_dir.path().join("draft.png")).unwrap(),
             b"draft"
         );
+        assert_eq!(
+            std::fs::read(source_dir.path().join("draft.txt")).unwrap(),
+            b"text"
+        );
         let attachments = vault.path().join("attachments");
         assert!(!attachments.exists() || std::fs::read_dir(attachments).unwrap().next().is_none());
+    }
+
+    #[test]
+    fn preview_reports_the_attachments_before_execute_touches_anything() {
+        let source_dir = tempfile::tempdir().unwrap();
+        let vault = tempfile::tempdir().unwrap();
+        std::fs::write(source_dir.path().join("pic.png"), b"pic").unwrap();
+        let note = source_dir.path().join("Note.md");
+        std::fs::write(&note, "![[pic.png]]").unwrap();
+
+        let preview = preview(&note, vault.path(), vault.path()).unwrap();
+        assert_eq!(preview.files.len(), 1);
+        assert_eq!(preview.files[0].from, source_dir.path().join("pic.png"));
+        assert!(note.is_file());
+        assert!(source_dir.path().join("pic.png").is_file());
+
+        let report = execute_plan(&preview, &note, TransferMode::Move).unwrap();
+        assert_eq!(report.attachments.len(), 1);
+        assert!(!note.exists());
+        assert!(!source_dir.path().join("pic.png").exists());
     }
 
     #[test]

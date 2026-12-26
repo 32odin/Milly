@@ -13,10 +13,47 @@ use masonry::kurbo::{Point, Rect};
 use super::super::book::Picked;
 use super::super::confirm::Confirmed;
 use super::super::{App, MenuCommand, Popup};
-use crate::i18n::t;
+use crate::i18n::{t, t_with};
 use crate::transfer::{self, TransferMode, TransferReport};
 use crate::ui::icons;
 use crate::ui::menu::{Entry, Menu};
+
+fn transfer_move_description(
+    note: &Path,
+    vault: &Path,
+    folder: &Path,
+    plan: &transfer::TransferPlan,
+) -> String {
+    let note_name = note
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let target = if same_path(vault, folder) {
+        t("editor.transferFolderRoot")
+    } else {
+        slash_path(folder.strip_prefix(vault).unwrap_or(folder))
+    };
+    let source_root = note.parent().unwrap_or_else(|| Path::new(""));
+    let mut lines = vec![t_with(
+        "editor.transferMoveIntro",
+        &[("note", &note_name), ("folder", &target)],
+    )];
+    if plan.files.is_empty() {
+        lines.push(t("editor.transferMoveNoAttachments"));
+    } else {
+        lines.push(t("editor.transferMoveAttachments"));
+        for file in &plan.files {
+            let shown = file.from.strip_prefix(source_root).unwrap_or(&file.from);
+            let shown = slash_path(shown);
+            if file.keep_source {
+                lines.push(format!("• {shown} — {}", t("editor.transferMoveShared")));
+            } else {
+                lines.push(format!("• {shown}"));
+            }
+        }
+    }
+    lines.join("\n")
+}
 
 impl App {
     /// The open note if it lives outside every known vault; only such a note can be transferred.
@@ -45,13 +82,24 @@ impl App {
         self.pick(move || {
             let vault = crate::native_dialog::pick_folder(start.as_deref())?;
             let folder = crate::native_dialog::pick_folder(Some(&vault))?;
-            let result = transfer::transfer_note(&note, &vault, &folder, mode);
-            Some(Picked::Transferred {
-                note,
-                vault,
-                mode,
-                result,
-            })
+            if mode == TransferMode::Move {
+                let result = transfer::preview(&note, &vault, &folder);
+                Some(Picked::TransferPreview {
+                    note,
+                    vault,
+                    folder,
+                    mode,
+                    result,
+                })
+            } else {
+                let result = transfer::transfer_note(&note, &vault, &folder, mode);
+                Some(Picked::Transferred {
+                    note,
+                    vault,
+                    mode,
+                    result,
+                })
+            }
         });
     }
 
@@ -115,8 +163,77 @@ impl App {
         folder: PathBuf,
         mode: TransferMode,
     ) {
+        let (job_note, job_vault, job_folder) = (note.clone(), vault.clone(), folder.clone());
         self.pick(move || {
-            let result = transfer::transfer_note(&note, &vault, &folder, mode);
+            if mode == TransferMode::Move {
+                let result = transfer::preview(&job_note, &job_vault, &job_folder);
+                Some(Picked::TransferPreview {
+                    note,
+                    vault,
+                    folder,
+                    mode,
+                    result,
+                })
+            } else {
+                let result = transfer::transfer_note(&job_note, &job_vault, &job_folder, mode);
+                Some(Picked::Transferred {
+                    note,
+                    vault,
+                    mode,
+                    result,
+                })
+            }
+        });
+    }
+
+    /// Show the exact list of files a move will copy/delete and wait for an
+    /// explicit confirmation before changing anything on disk.
+    pub(in crate::app) fn transfer_preview(
+        &mut self,
+        root: &mut RenderRoot,
+        note: PathBuf,
+        vault: PathBuf,
+        folder: PathBuf,
+        mode: TransferMode,
+        result: Result<transfer::TransferPlan, String>,
+    ) {
+        match result {
+            Ok(plan) => {
+                let title = t("editor.transferMoveTitle");
+                let description = transfer_move_description(&note, &vault, &folder, &plan);
+                let confirm = t("editor.transferMoveConfirm");
+                self.ask_danger(
+                    root,
+                    Confirmed::TransferPlan { note, vault, mode, plan },
+                    &title,
+                    &description,
+                    &t("common.cancel"),
+                    &confirm,
+                );
+            }
+            Err(reason) => {
+                report!("Перенос в базу не выполнен: {reason}");
+                self.inform(
+                    root,
+                    Confirmed::TransferFailed(note, mode),
+                    &t("editor.transferFailedTitle"),
+                    &reason,
+                    &t("common.retry"),
+                    true,
+                );
+            }
+        }
+    }
+
+    pub(in crate::app) fn execute_transfer(
+        &mut self,
+        note: PathBuf,
+        vault: PathBuf,
+        mode: TransferMode,
+        plan: transfer::TransferPlan,
+    ) {
+        self.pick(move || {
+            let result = transfer::execute_plan(&plan, &note, mode);
             Some(Picked::Transferred {
                 note,
                 vault,

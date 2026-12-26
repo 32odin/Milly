@@ -33,6 +33,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Move-to-vault attachment preview (H2):** moving a loose note into a vault
+  now builds the transfer plan first and shows a confirmation dialog listing
+  the source note, every attachment that will be moved, and shared attachments
+  that stay in the source folder. Nothing is copied or deleted until the user
+  confirms; preview errors keep the source untouched and show the existing
+  retry dialog. Frontmatter still treats only explicit file fields as
+  attachments, and escaping paths or notes are never moved.
 - **Pinned CI actions and tool versions (L5):** all GitHub Actions in
   `.github/workflows/` are pinned to full commit SHAs with version comments;
   Rust is installed explicitly as `1.100.1` (matching `rust-toolchain.toml`)

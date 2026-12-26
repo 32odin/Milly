@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Review fix H2 - complete move preview (26.12.2026):** desktop
+  "Move to vault" now runs `transfer::preview` in the background, shows a
+  danger confirmation listing the note, moved attachments and shared
+  attachments kept in the source, and executes that exact `TransferPlan` only
+  after confirmation. Cancel/preview errors leave source and vault untouched.
+  Tests: core files::transfer 18, native app::tests::notes::transfer 6,
+  milly-i18n 6; locale JSON validated. Remaining optional full-fidelity review
+  follow-ups: M11 and M13.
 - [x] **Review fix L5 - pinned CI actions and tool versions (26.12.2026):** all
   workflow actions pinned by full commit SHA; `dtolnay/rust-toolchain` uses
   explicit `1.100.1`; `cargo-deny-action` sets `rust-version: 1.100.1`;
