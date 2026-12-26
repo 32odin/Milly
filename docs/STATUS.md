@@ -6,6 +6,22 @@
 
 ## Where we are
 
+- **Milly 0.6.4 Beta prepared (26.12.2026):** versions are `0.6.4` across
+  `aquilum-app/{core,native,android,cli}`, `package.json` and `Cargo.lock`;
+  `CHANGELOG.md` `[0.6.4] - 2026-12-26` and `docs/RELEASE-NOTES-0.6.4.md` cover
+  the post-0.6.3 security audit/API v16–v17, plugin-owned settings placement,
+  vault-switch destination dialog, named CLI profiles (ADR-0072), daily notes
+  and health fixes, plus the new `vault_test/` demo vault (`b2ed4548`).
+  Release-candidate gates passed (full workspace 3046 passed / 0 failed / 61
+  ignored; native 1288/49, core 978/12, speech 25; clippy new crates, visual
+  86/86, full health, `cargo deny check`, i18n check, `git diff --check`).
+  Tag, workflow and publication remain pending; macOS packages are planned to
+  return in this build.
+- **vault_test demo vault (26.12.2026):** a self-contained sample vault with
+  project metadata, Bases tables/formulas/summaries/groupBy, optional
+  Kanban/Cards/Calendar view samples, Mermaid Kanban and diagrams, Dataview,
+  JSON Canvas, daily notes, templates, Markdown/callouts/images and a README
+  tour.
 - **Named CLI profiles (26.12.2026):** ADR-0072 adds `--profile <name>` to the
   desktop app, companion CLI and `--mcp-stdio`; each profile uses
   `<app-data>/profiles/<name>` (portable `data/profiles/<name>`) with its own

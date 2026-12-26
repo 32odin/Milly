@@ -10,6 +10,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **vault_test demo vault (26.12.2026):** added `vault_test/` with six
+  project notes, standalone/fenced Bases examples (formulas, summaries,
+  grouping, filters/sort/limit), optional `bases.kanban` / `bases.cards` /
+  `bases.calendar` views, Mermaid Kanban and diagrams, Dataview queries/tasks,
+  JSON Canvas, daily notes, templates, Markdown/callout/image examples and
+  `.milly/vault.toml`; `README.md` and `00 Начало.md` document the tour and
+  catalog plugins. Committed as `b2ed4548`.
+- [ ] **Milly 0.6.4 Beta release prep (26.12.2026):** versions bumped to
+  `0.6.4`, `CHANGELOG.md` `[0.6.4] - 2026-12-26` and
+  `docs/RELEASE-NOTES-0.6.4.md` prepared; includes post-0.6.3 security audit,
+  plugin settings placement, vault-switch choice dialog, named profiles and
+  `vault_test`. Release-candidate gates passed: full workspace tests (3046
+  passed, 0 failed, 61 ignored; native 1288/49, core 978/12, speech 25),
+  clippy new crates, visual regression 86/86, full `aquilum-health`, `cargo
+  deny check`, `milly-cli i18n check` and `git diff --check`. Tag/workflow/
+  publication pending (macOS packages should return in this build).
 - [x] **Named CLI profiles (26.12.2026):** ADR-0072 adds `--profile <name>` to
   the desktop app and `milly-cli`; data lives in `<app-data>/profiles/<name>`
   (portable `data/profiles/<name>`) with separate instance lock/port,

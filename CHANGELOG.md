@@ -5,6 +5,86 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.6.4] - 2026-12-26
+
+Milly 0.6.4 Beta is the next numbered build of the 0.6 line. It collects the
+25.12 security audit hardening, puts plugin-owned settings on plugin pages,
+adds a vault-switch destination choice and named CLI profiles, and adds a
+self-contained `vault_test` demo vault. macOS packages return in this release.
+
+### Added
+
+- **Named CLI profiles:** `--profile <name>` on the desktop app, `milly-cli`
+  and `--mcp-stdio` stores independent app data in
+  `<app-data>/profiles/<name>` (portable `data/profiles/<name>`): separate
+  instance lock/port, settings, vault list, secrets, caches, sync records, MCP
+  port/journal and window state. Names are validated as one safe folder
+  component and `--profile` conflicts with `--data-dir`. The profile name is
+  shown in the title and Windows menu (`Milly (beta)`), and Codex MCP snippets
+  pass `--profile` (ADR-0072).
+- **Vault-switch destination dialog:** choosing another vault from the list,
+  Open folder, cloud vaults or a dropped folder in a non-empty desktop window
+  asks **Open in this window** / **Open in a new window** through the shared
+  `ChoiceDialog` (Cancel/Esc/backdrop cancel, safe Cancel focus, Tab trap).
+  Empty windows, compact layouts and Android open in place; a vault already
+  open in another window is focused with an info notice instead of duplicated.
+  Cloud folders and sync are prepared only after a choice.
+- **`vault_test/` demo vault:** a ready-to-open sample vault with project
+  metadata, Bases tables/formulas/summaries/groupBy, optional Kanban/Cards/
+  Calendar view examples, Mermaid Kanban and diagrams, Dataview queries/tasks,
+  JSON Canvas, daily notes, templates, Markdown/callout examples and an image
+  attachment. `vault_test/README.md` and `00 Начало.md` explain the tour and
+  which optional catalog plugins (`bases.kanban`, `bases.cards`,
+  `bases.calendar`) unlock the plugin-provided Bases views.
+
+### Changed
+
+- **Plugin-owned settings placement:** Settings navigation lists only
+  application sections, with System last. Settings registered by plugins and
+  native built-in pages (Dictation, Reader) live on the owning plugin's page
+  inside Plugins (Built-in / Third-party), including a plugin's own intro,
+  settings search and Details block. Settings buttons appear only on plugins
+  that contribute settings; legacy saved dictation/reader selections reopen
+  the owning plugin page or fall back to the Built-in list. Plugin-owned
+  sections are skipped by application-wide settings search; FigCraft previews
+  and `docs/DESIGN.md` updated.
+- **Versioned vault writes (API v17, ADR-0070):** `VaultApi` gained
+  `read_versioned` and hash-checked `write` with an explicit `write_force`;
+  `milly.bases` uses optimistic concurrency and stale plugin writes are
+  rejected instead of overwriting fresh external edits.
+- **Owner-scoped plugin secrets (API v16, ADR-0069):** `ctx.secrets` and
+  `Host::secrets()` expose only the running plugin's own secret settings;
+  other packs' and host-only secrets are unavailable to Lua commands and
+  checks.
+- **Conditional write locking (ADR-0071):** per-path sidecar locks and
+  exclusive target-file locks around hash checks and atomic commits serialize
+  all Milly writers and close the hash-check/commit TOCTOU window.
+- **Toolchain and dependency hygiene:** `rusqlite` 0.41.1 /
+  `libsqlite3-sys` 0.39.1 remove RUSTSEC-2026-0459; advisory exceptions are
+  dated and sources are restricted to crates.io plus the pinned Xilem repos;
+  `THIRD_PARTY_NOTICES.md` covers all vendored crates.
+
+### Fixed
+
+- **Daily notes permission lookup:** `milly.daily-notes` declares `vault_read`
+  alongside `vault_write`, so `daily.open` reuses an existing root
+  `YYYY-MM-DD.md` note again instead of creating a duplicate in `Daily notes/`
+  after `KernelVault::exists` became permission-gated.
+- **Plugin sandbox hardening:** plugin command edits require `vault_write`
+  (`EditorQueue` fails closed), `KernelVault::exists` requires `vault_read`,
+  vault/MCP paths are resolved canonically so symlink/junction escapes and
+  dangling links are rejected, Lua pack entry paths are validated inside the
+  pack, memory-limit failures surface as activation errors, and callbacks that
+  panic restore host owner/permissions/commands.
+- **MCP and Git reliability:** MCP rollback resumes after partial progress by
+  skipping already-restored files and persisting each step; Git commands are
+  bounded by timeouts and a 2 MiB output cap, and GUI pull/push run in the
+  background with status notices.
+- **Release/health gates:** the shared `core::git` pipe readers go through
+  `aquilum_core::threads::spawn`, duplicate blocks in `git.rs`, `mcp/mod.rs`
+  and `kernel/vault.rs` were extracted, and the visible guest-index test polls
+  its notifier with a bounded timeout.
+
 ## [0.6.3] - 2026-12-24
 
 Milly 0.6.3 Beta is a maintenance and polish release for the 0.6 line. It
