@@ -10,6 +10,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Vault switch destination dialog (26.12.2026):** selecting another vault
+  in a non-empty desktop window (workspace row, Open folder, cloud vault,
+  drag-and-dropped vault folder) now asks **Open in this window** / **Open in a
+  new window** via the shared `ChoiceDialog` (Cancel/Esc/backdrop cancel, safe
+  Cancel focus, Tab trap, en/ru strings, `CHOICE_DIALOG_WIDTH`). Empty windows
+  open the first vault directly; compact layouts and Android stay in the current
+  window; a vault already open in another window is focused with an info notice
+  instead of duplicated (window directory entries now carry the vault path).
+  Cloud vaults create the folder and enable sync only after a choice, including
+  for a new window. Covers BACKLOG §11 item 1; item 2 (named profiles) remains
+  optional. Tests: `ui::dialog::confirm` choice routing, `app::tests::panels`
+  choice/cancel/new window/empty/already-open/picker/drag-drop/compact/Tab,
+  pure desktop=false helper test. Validation: `cargo check -p aquilum-native
+  --tests`, `ui::lint` 5/5, `milly-cli i18n check` (2 languages), full
+  `aquilum-health` green, visual regression 86/86 (no reference changes),
+  `git diff --check`.
 - [x] **Plugin-owned settings placement (26.12.2026):** Settings navigation now
   lists only application sections (`Section::APP_SECTIONS`) with System last;
   plugin-owned settings never appear as application rows. Settings registered
@@ -138,30 +154,36 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   cooperative/mandatory OS locks protect the critical section. `files::` 87
   tests pass; residual Unix uncooperative-writer caveat is documented.
 - [ ] **Next product milestone:** choose the next larger feature/version scope
-  outside `BACKLOG §9–11`; include macOS packages again when test hardware or a
-  healthy hosted runner pool is available. Do not take features from
-  `BACKLOG §9–11`.
+  (for example BACKLOG §11 item 2 named profiles if needed, Chinese
+  localization §9.2 when a translator is available, or prepare the next release
+  with macOS packages once test hardware or a healthy hosted runner pool is
+  available).
 - **Local build note:** use a separate `CARGO_TARGET_DIR` for every temporary
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
 
 State at handoff: **Milly 0.6.3 Beta is published** as the latest release at
 tag `v0.6.3` (annotated at `44cad111`) from green Release run `51615860508`
-(`main` `cfe64152`, `skip_macos=true`): Windows x64/arm64 NSIS + portable ZIP,
-Linux AppImage/deb/rpm/Flatpak/AUR and Android APK, with 10 packages, 10
-signatures, `latest.json` (9 platform entries, no darwin) and `SHA256SUMS.txt`.
-macOS packages were deferred to the next larger slice because hosted macOS
-pools cancelled before runner acquisition (`actions/runner-images#15291`) and
-no macOS test hardware is available; macOS `0.6.2` remains the current Mac
-build. The Release workflow on `main` now supports `skip_macos` (default
-`false`) and targets `macos-15-intel` when macOS is enabled. `main` includes the
-editor/editor-ui/content extraction series through `2ed85207`, the speech
-crate extraction (ADR-0068) and the 0.6.3 polish/gate fixes. Offline Accurate
-speech smoke passed through the core adapter (11 drafts, final transcription
-with punctuation); architecture extraction is closed after the sync tail audit.
+(`main` `cfe64152`, `skip_macos=true`); macOS `0.6.2` remains the current Mac
+build and the Release workflow supports `skip_macos` (default `false`). Since
+0.6.3 `main` includes the 25.12 security audit/hardening series (API v16/v17,
+ADR-0069/0070/0071), the 26.12 plugin-owned settings placement, the Daily notes
+`vault_read` repair, health-gate cleanup and the 26.12 vault-switch destination
+dialog (BACKLOG §11 item 1). All S/E roadmap slices and §18 items are complete;
+remaining planned work is optional (§11 item 2 profiles, §9.2 Chinese
+localization) or the next release with macOS packages.
 
 ## Now
 
+- Vault switch destination dialog (26.12.2026):
+  `ChoiceDialog` in `ui/dialog/confirm.rs` (cancel + secondary + primary,
+  `CHOICE_DIALOG_WIDTH`, safe Cancel focus, layer Enter disabled) asks on a
+  non-empty desktop window whether to open a selected vault here or in a new
+  window; empty windows, compact/Android and already-open vaults behave as
+  specified in BACKLOG §11.1. Tests cover choice/cancel/Esc/new-window, cloud
+  folder/sync preparation, picker/drag-and-drop, compact, focus Tab wrap,
+  already-open focus notice and desktop=false logic; `ui::lint`, i18n check,
+  full `aquilum-health` and visual regression 86/86 pass.
 - Milly 0.6.3 Beta published (24.12.2026):
   versions `0.6.3` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
   `aquilum-app/package.json` and `aquilum-app/Cargo.lock`; `CHANGELOG.md`

@@ -16,9 +16,12 @@ use crate::ui::menu::MenuChoice;
 use crate::ui::widgets::{Pressed, Slot};
 use crate::ui::workspaces::{self, RowAction, Rows, WorkspaceDialog};
 
+mod choice;
 pub(super) mod cloud;
 pub(super) mod manage;
 mod switch;
+
+pub(in crate::app) use choice::OpenVaultChoice;
 
 pub(super) struct WorkspacesState {
     pub(super) dialog: WorkspaceDialog,
@@ -198,7 +201,7 @@ impl App {
         match (vault, row) {
             (Some((_, path)), Some(RowAction::Open)) => {
                 self.popup = Some(Popup::Workspaces(state));
-                return self.switch_workspace(root, path);
+                return self.request_open_vault(root, path, false);
             }
             (Some((vault, _)), Some(RowAction::Menu(at))) => self.open_vault_menu(root, &mut state, vault, *at),
             _ => {}

@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
@@ -6,7 +6,7 @@ use aquilum_core::ui_state::models::KnownWorkspace;
 use masonry::app::RenderRoot;
 use masonry::core::WidgetId;
 
-use super::{App, Outcome, Popup, WorkspacesState};
+use super::{App, Popup, WorkspacesState};
 use crate::app::jobs;
 use crate::ui::handle::Handle;
 use crate::ui::widgets::Slot;
@@ -51,22 +51,10 @@ impl App {
 
     pub(in crate::app) fn poll_cloud(&mut self, root: &mut RenderRoot) {
         if let Some(Popup::Workspaces(WorkspacesState { cloud: Some(cloud), vaults, .. })) = &mut self.popup
-            && let Ok(listed) = cloud.listed.1.try_recv()
+            && let Ok(loaded) = cloud.listed.1.try_recv()
         {
-            cloud.show(root, listed, vaults);
+            cloud.show(root, loaded, vaults);
         }
-    }
-
-    pub(in crate::app) fn join_cloud(&mut self, root: &mut RenderRoot, path: PathBuf) -> Outcome {
-        if let Err(error) = std::fs::create_dir_all(&path) {
-            report!("папка базы {} не создана: {error}", path.display());
-            self.fail(root, &error);
-        }
-        let outcome = self.switch_workspace(root, path.clone());
-        if self.is_current(&path) {
-            self.update_sync(&path, |sync| sync.enabled = true);
-        }
-        outcome
     }
 }
 

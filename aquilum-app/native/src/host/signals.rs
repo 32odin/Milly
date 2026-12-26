@@ -1,6 +1,20 @@
 use super::*;
 
 impl WindowHost {
+    /// Apply app outcomes produced outside an action dispatch (core events,
+    /// drag-and-drop): retitle, focus another window or spawn a new one.
+    pub(super) fn apply_app_outcome(&mut self, outcome: Outcome) {
+        if outcome.title {
+            self.show_title();
+        }
+        for folder in outcome.new_window {
+            self.open_in_new_window(folder);
+        }
+        if let Some(WindowCommand::Focus(target)) = outcome.window {
+            self.focus_target = Some(target);
+        }
+    }
+
     pub(super) fn handle_signals(&mut self, event_loop: &dyn ActiveEventLoop) {
         let Some(window) = self.window.clone() else { return };
         let signals = std::mem::take(&mut *self.signals.borrow_mut());

@@ -499,7 +499,7 @@ impl App {
                 }
                 _ => self.popup = Some(Popup::HighlightPicker { layer, editor }),
             },
-            Some(popup @ (Popup::Settings { .. } | Popup::Search(_) | Popup::Files(_) | Popup::Replace(_) | Popup::Templates(_) | Popup::Workspaces(_))) => self.popup = Some(popup),
+            Some(popup @ (Popup::Settings { .. } | Popup::Search(_) | Popup::Files(_) | Popup::Replace(_) | Popup::Templates(_) | Popup::Workspaces(_) | Popup::OpenVault(_))) => self.popup = Some(popup),
             None => {}
         }
         Outcome::default()

@@ -17,6 +17,15 @@ impl App {
         &self.window_id
     }
 
+    /// Vault directory shown by this window, if any (published to the window
+    /// directory so other windows can focus it instead of duplicating it).
+    pub(crate) fn workspace_root_path(&self) -> Option<std::path::PathBuf> {
+        match &self.workspace.root {
+            Root::Vault(path) => Some(path.clone()),
+            Root::SingleFile(_) | Root::Empty => None,
+        }
+    }
+
     /// Short human label for the window switcher: the vault folder, the single
     /// file name, or "Milly" for an empty workspace.
     pub fn workspace_label(&self) -> String {

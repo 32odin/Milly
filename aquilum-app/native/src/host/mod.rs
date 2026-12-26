@@ -21,7 +21,7 @@ use winit::window::{ResizeDirection, Window, WindowAttributes, WindowId};
 
 use crate::Args;
 use crate::a11y::{self, Accessibility};
-use crate::app::{App, WindowCommand};
+use crate::app::{App, Outcome, WindowCommand};
 use crate::window_state::WindowState;
 use crate::workspace::Workspace;
 use crate::metrics::Metrics;

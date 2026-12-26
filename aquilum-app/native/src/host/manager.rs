@@ -52,6 +52,7 @@ impl Host {
             .map(|host| crate::window_directory::WindowEntry {
                 id: host.app.window_id().to_owned(),
                 label: host.app.workspace_label(),
+                path: host.app.workspace_root_path(),
             })
             .collect();
         entries.sort_by_key(|entry| crate::window_directory::order(&entry.id));

@@ -10,7 +10,7 @@ fn a_loose_note_opens_from_the_picked_path() {
     let path = folder.path().join("Свободная.md");
     std::fs::write(&path, "# Снаружи\n\nтекст\n").unwrap();
 
-    let titled = h.app.on_picked(&mut h.root, Picked::OpenFile(path.clone()));
+    let titled = h.app.on_picked(&mut h.root, Picked::OpenFile(path.clone())).title;
     h.parked();
 
     assert!(titled);
@@ -30,7 +30,7 @@ fn opening_a_loose_note_without_a_vault_adopts_its_folder() {
     let path = folder.path().join("Один.md");
     std::fs::write(&path, "один\n").unwrap();
 
-    let opened = h.app.on_picked(&mut h.root, Picked::OpenFile(path.clone()));
+    let opened = h.app.on_picked(&mut h.root, Picked::OpenFile(path.clone())).title;
     h.parked();
 
     assert!(opened);
@@ -98,7 +98,7 @@ fn a_file_the_editor_cannot_open_is_not_reported_as_opened() {
     let path = folder.path().join("картинка.png");
     std::fs::write(&path, b"\x89PNG").unwrap();
 
-    let titled = h.app.on_picked(&mut h.root, Picked::OpenFile(path.clone()));
+    let titled = h.app.on_picked(&mut h.root, Picked::OpenFile(path.clone())).title;
     h.parked();
 
     assert!(!titled);

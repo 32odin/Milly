@@ -352,6 +352,7 @@
   --q-capsule-divider-height: var(--q-size-16);
 
   --q-confirm-dialog-width: 20.5rem;
+  --q-choice-dialog-width: 32rem;
   --q-workspace-dialog-width: var(--q-size-448);
   --q-workspace-dialog-max-height: var(--q-size-512);
   --q-workspace-row-radius: var(--q-radius-lg);

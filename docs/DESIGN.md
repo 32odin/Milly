@@ -443,9 +443,16 @@ widgets.
   Enter cancels instead of confirming), and `Variant::Danger` disables the
   modal-layer Enter shortcut (`enter_confirms = false`) so only an explicitly
   focused Confirm button can approve a destructive action; callers focus
-  `ids.cancel()` after adding the layer. `Modal::describe` attaches the body
-  text as the dialog's accessible description, and Confirm/Info dialogs set it
-  automatically.
+  `ids.cancel()` after adding the layer. Two-way non-destructive choices use
+  `ChoiceDialog` (cancel + secondary + primary, `CHOICE_DIALOG_WIDTH`, focus on
+  Cancel, layer Enter disabled) so a destination is selected only from an
+  explicitly focused action button; Esc/backdrop cancels. Switching vaults from
+  a non-empty desktop window uses that dialog (**Open in this window** primary,
+  **Open in a new window** secondary); empty windows, compact layouts and
+  Android open directly in place, and a vault already shown in another window
+  focuses that window with an info notice instead of duplicating it. `Modal::describe`
+  attaches the body text as the dialog's accessible description, and
+  Confirm/Info/Choice dialogs set it automatically.
   Info/error messages use `InfoDialog` (header close + one primary
   close/retry/download action; `Role::AlertDialog` for errors) and never reuse
   the confirm layout. Spotlight-style lookup dialogs (Search, Goto, Replace,

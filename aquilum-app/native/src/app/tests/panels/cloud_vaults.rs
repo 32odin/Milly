@@ -2,7 +2,7 @@ use super::*;
 use crate::app::book::Picked;
 use crate::i18n::{t, t_with};
 use crate::ui::widgets::Pressed;
-use aquilum_core::search::paths::same_path;
+use aquilum_core::search::paths::{canonical_path, same_path};
 use aquilum_core::settings::models::SyncSettings;
 use aquilum_core::sync::SyncStatus;
 
@@ -66,7 +66,12 @@ fn a_vault_from_the_cloud_is_created_opened_and_synced() {
     h.snapshot("cloud-vaults.png");
     let target = places.path().join("Работа");
     h.app.picked_tx.send(Picked::CloudVault(target.clone())).unwrap();
-    assert!(h.app.on_core_events(&mut h.root));
+    let outcome = h.app.on_core_events(&mut h.root);
+    assert!(!outcome.title, "облачная база сначала спрашивает окно");
+    assert!(!target.exists(), "папка не создаётся до подтверждения");
+    let (_, _, primary, _) = super::workspaces::choice_ids(&h);
+    let outcome = h.act(primary, Pressed);
+    assert!(outcome.title);
 
     assert!(target.is_dir());
     assert!(same_path(h.app.tree.root().unwrap(), &target));
@@ -75,4 +80,25 @@ fn a_vault_from_the_cloud_is_created_opened_and_synced() {
     assert_eq!(sync, SyncSettings { enabled: true, ..SyncSettings::default() });
     let core = std::sync::Arc::clone(&h.app.workspace.core);
     assert!(wait_until(500, 10, || matches!(core.sync.get(aquilum_core::sync::Cloud::Dropbox).status(), SyncStatus::Failed(_))), "проход для новой базы не запущен: {:?}", core.sync.get(aquilum_core::sync::Cloud::Dropbox).status());
+}
+
+#[test]
+fn a_cloud_vault_can_open_in_a_new_window_with_sync_enabled() {
+    let places = crate::test_dir::tempdir();
+    let mut h = Harness::new();
+    sign_in(&h);
+    open_workspaces(&mut h);
+    let current = h.app.tree.root().unwrap().to_path_buf();
+    let target = places.path().join("Облако");
+    h.app.picked_tx.send(Picked::CloudVault(target.clone())).unwrap();
+    let outcome = h.app.on_core_events(&mut h.root);
+    assert!(!outcome.title);
+    let (_, _, _, alternate) = super::workspaces::choice_ids(&h);
+    let outcome = h.act(alternate, Pressed);
+    assert_eq!(outcome.new_window, vec![canonical_path(&target)]);
+    assert!(target.is_dir(), "the cloud folder is created for the new window");
+    assert!(same_path(h.app.tree.root().unwrap(), &current), "the current window stays unchanged");
+    assert!(h.app.popup.is_none());
+    let sync = h.app.workspace.core.ui_state.workspace(&target).unwrap().sync;
+    assert!(sync.enabled, "the new cloud vault starts syncing");
 }

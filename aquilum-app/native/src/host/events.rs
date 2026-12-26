@@ -75,12 +75,12 @@ impl WindowHost {
         }
         #[cfg(target_os = "android")]
         self.ime_inbox();
-        let mut retitle = false;
+        let mut outcome = Outcome::default();
         if let Some(root) = &mut self.root {
             if let Some(dark) = self.system_theme.take() {
                 self.app.system_theme_changed(root, dark);
             }
-            retitle = self.app.on_core_events(root);
+            outcome = self.app.on_core_events(root);
             if self.args.focus && let Some(editor) = self.app.editor_id() {
                 root.focus_on(Some(editor));
                 self.args.focus = false;
@@ -98,9 +98,7 @@ impl WindowHost {
                 }
             }
         }
-        if retitle {
-            self.show_title();
-        }
+        self.apply_app_outcome(outcome);
         self.handle_signals(event_loop);
     }
 

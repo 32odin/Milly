@@ -19,7 +19,7 @@ use super::tokens::{Theme, number, size};
 use super::widgets::{Intro, Rule, TextButton, spaced};
 
 pub use caption::{CaptionDialog, CaptionIds};
-pub use confirm::{ConfirmDialog, DialogIds};
+pub use confirm::{ChoiceAnswer, ChoiceDialog, ChoiceIds, ConfirmDialog, DialogIds};
 pub use diff::{
     dialog as mcp_diff_dialog, description as mcp_confirmation_description, McpReview,
 };
@@ -142,19 +142,22 @@ pub fn close(root: &mut masonry::app::RenderRoot, layer: WidgetId) {
     root.edit_widget(layer, |mut widget| Modal::close(&mut widget.downcast()));
 }
 
-/// Shared right-aligned Cancel/Confirm footer for compact dialogs.
-pub(super) fn action_footer(cancel: NewWidget<TextButton>, confirm: NewWidget<TextButton>) -> NewWidget<Flex> {
-    NewWidget::new(
-        Flex::row()
-            .main_axis_alignment(MainAxisAlignment::End)
-            .with_fixed(cancel)
-            .with_fixed(confirm),
-    )
-    .with_props(
+/// Shared right-aligned action footer for compact dialogs (Cancel + action,
+/// or Cancel + secondary + primary for a two-way choice).
+pub(super) fn action_footer_buttons(buttons: impl IntoIterator<Item = NewWidget<TextButton>>) -> NewWidget<Flex> {
+    let mut row = Flex::row().main_axis_alignment(MainAxisAlignment::End);
+    for button in buttons {
+        row = row.with_fixed(button);
+    }
+    NewWidget::new(row).with_props(
         PropertySet::new()
             .with(Gap::new(Length::px(size::DIALOG_GAP)))
             .with(Padding::all(Length::px(size::DIALOG_PADDING))),
     )
+}
+
+pub(super) fn action_footer(cancel: NewWidget<TextButton>, confirm: NewWidget<TextButton>) -> NewWidget<Flex> {
+    action_footer_buttons([cancel, confirm])
 }
 
 #[cfg(test)]

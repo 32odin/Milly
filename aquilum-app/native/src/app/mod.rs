@@ -105,6 +105,7 @@ pub(in crate::app) enum Popup {
     Replace(replace::ReplaceState),
     Templates(templates::TemplatesState),
     Workspaces(workspaces::WorkspacesState),
+    OpenVault(workspaces::OpenVaultChoice),
     Confirm(DialogIds, confirm::Confirmed),
     Info(InfoIds, confirm::Confirmed),
     WhatsNew(crate::ui::whats_new::WhatsNewIds),
@@ -190,6 +191,17 @@ pub struct Outcome {
     pub window: Option<WindowCommand>,
     /// Folders to open in separate windows (one window = one vault).
     pub new_window: Vec<PathBuf>,
+}
+
+impl Outcome {
+    pub(crate) fn merge(&mut self, next: Outcome) {
+        self.title |= next.title;
+        self.rescale |= next.rescale;
+        if self.window.is_none() {
+            self.window = next.window;
+        }
+        self.new_window.extend(next.new_window);
+    }
 }
 
 /// First non-empty body line of a note, excluding YAML frontmatter. Headings

@@ -1,10 +1,11 @@
 use super::*;
 
 impl App {
-    pub fn on_core_events(&mut self, root: &mut RenderRoot) -> bool {
+    pub fn on_core_events(&mut self, root: &mut RenderRoot) -> Outcome {
+        let mut outcome = Outcome::default();
         let mut title = false;
         while let Ok(picked) = self.picked_rx.try_recv() {
-            title |= self.on_picked(root, picked);
+            outcome.merge(self.on_picked(root, picked));
         }
         self.refresh_covers(root);
         let requests = self.embeds.as_ref().map(embeds::Embeds::take_requests).unwrap_or_default();
@@ -227,7 +228,8 @@ impl App {
         self.flush_plugin_event_actions(root, None);
         self.refresh_event_views(root);
         self.sync_notices(root);
-        title
+        outcome.title |= title;
+        outcome
     }
 
     /// Show the next dangerous MCP call for approval once the current popup

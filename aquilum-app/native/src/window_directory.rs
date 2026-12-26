@@ -3,6 +3,7 @@
 //! The host owns the real windows; every `App` gets a shared read-only view of
 //! their vault labels so a menu or a keybinding can ask the host to focus one.
 
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 /// One OS window, addressed by its stable session id (`main`, `window-2`, ...).
@@ -10,6 +11,10 @@ use std::sync::{Arc, Mutex};
 pub struct WindowEntry {
     pub id: String,
     pub label: String,
+    /// Vault directory shown by this window, when it is not empty and not a
+    /// single loose file. Used to focus an existing vault instead of opening a
+    /// duplicate window.
+    pub path: Option<PathBuf>,
 }
 
 #[derive(Default)]
@@ -55,12 +60,13 @@ mod tests {
     fn entries_keep_the_host_order() {
         let directory = shared();
         directory.set(vec![
-            WindowEntry { id: "main".into(), label: "Work".into() },
-            WindowEntry { id: "window-2".into(), label: "Personal".into() },
+            WindowEntry { id: "main".into(), label: "Work".into(), path: Some(PathBuf::from("/work")) },
+            WindowEntry { id: "window-2".into(), label: "Personal".into(), path: Some(PathBuf::from("/personal")) },
         ]);
         let entries = directory.entries();
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[1].label, "Personal");
+        assert_eq!(entries[1].path.as_deref(), Some(std::path::Path::new("/personal")));
     }
 
     #[test]

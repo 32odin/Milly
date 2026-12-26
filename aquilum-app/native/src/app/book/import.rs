@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use masonry::app::RenderRoot;
 
-use super::super::{App, SemanticTask, jobs};
+use super::super::{App, Outcome, SemanticTask, jobs};
 use super::BOOK_EXTENSIONS;
 use crate::frontmatter::{self, BOOK_COVER, BOOK_FILE, COVER, PAGE_COVER, PAGE_COVER_POSITION, PAGES, READ_PERCENT};
 use crate::ui::widgets::TextButton;
@@ -102,19 +102,23 @@ impl App {
         self.pick(move || Some(picked(note, crate::native_dialog::pick_file("Images", &crate::images::EXTENSIONS)?)));
     }
 
-    pub(in crate::app) fn on_picked(&mut self, root: &mut RenderRoot, picked: Picked) -> bool {
+    pub(in crate::app) fn on_picked(&mut self, root: &mut RenderRoot, picked: Picked) -> Outcome {
+        let mut outcome = Outcome::default();
         let current = |note: &PathBuf| self.shows(note);
         match picked {
-            Picked::Workspace(path) => return self.switch_workspace(root, path).title,
+            Picked::Workspace(path) => return self.request_open_vault(root, path, false),
+            Picked::CloudVault(path) => return self.request_open_vault(root, path, true),
             Picked::OpenFile(path) => {
-                let opened = self.open_picked_file(root, path.clone());
-                if !opened {
+                outcome.title = self.open_picked_file(root, path.clone());
+                if !outcome.title {
                     report!("файл не открыт: {}", path.display());
                 }
-                return opened;
+                return outcome;
             }
-            Picked::NewVault(made) => return self.vault_made(root, made),
-            Picked::CloudVault(path) => return self.join_cloud(root, path).title,
+            Picked::NewVault(made) => {
+                outcome.title = self.vault_made(root, made);
+                return outcome;
+            }
             Picked::PageCover(note, file) if current(&note) => {
                 if let Some(relative) = self.import_cover(root, Source::Path(&file)) {
                     self.set_fields(root, &[(COVER, "true".into()), (PAGE_COVER, relative), (PAGE_COVER_POSITION, String::new())]);
@@ -145,12 +149,18 @@ impl App {
             Picked::HtmlExported(written) => self.html_written(root, written),
             Picked::DocxExported(written) => self.docx_written(root, written),
             Picked::SemanticDone { task, result } => self.finish_semantic_task(root, task, result),
-            Picked::Transferred { note, vault, mode, result } => return self.transferred(root, note, vault, mode, result),
+            Picked::Transferred { note, vault, mode, result } => {
+                outcome.title = self.transferred(root, note, vault, mode, result);
+                return outcome;
+            }
             #[cfg(any(target_os = "android", test))]
-            Picked::Shared(title, text, files) => return self.save_shared(root, title.as_deref(), &text, &files),
+            Picked::Shared(title, text, files) => {
+                outcome.title = self.save_shared(root, title.as_deref(), &text, &files);
+                return outcome;
+            }
             Picked::PageCover(..) | Picked::BookCover(..) | Picked::NoteImage(..) | Picked::DayPhotos(..) | Picked::Pdf(..) | Picked::Html(..) | Picked::Docx(..) => {}
         }
-        false
+        outcome
     }
 
     fn import_cover(&mut self, root: &mut RenderRoot, source: Source<'_>) -> Option<String> {

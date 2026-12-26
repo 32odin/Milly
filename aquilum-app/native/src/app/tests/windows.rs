@@ -12,9 +12,9 @@ use crate::window_directory::{WindowDirectory, WindowEntry};
 fn directory() -> Arc<WindowDirectory> {
     let directory = Arc::new(WindowDirectory::default());
     directory.set(vec![
-        WindowEntry { id: "main".into(), label: "Work".into() },
-        WindowEntry { id: "window-2".into(), label: "Personal".into() },
-        WindowEntry { id: "window-3".into(), label: "Archive".into() },
+        WindowEntry { id: "main".into(), label: "Work".into(), path: None },
+        WindowEntry { id: "window-2".into(), label: "Personal".into(), path: None },
+        WindowEntry { id: "window-3".into(), label: "Archive".into(), path: None },
     ]);
     directory
 }
@@ -80,7 +80,7 @@ fn the_keyboard_cycles_windows_and_wraps() {
 fn a_single_window_has_nothing_to_cycle() {
     let mut h = Harness::new();
     let directory = Arc::new(WindowDirectory::default());
-    directory.set(vec![WindowEntry { id: "main".into(), label: "Work".into() }]);
+    directory.set(vec![WindowEntry { id: "main".into(), label: "Work".into(), path: None }]);
     h.app.attach_window_directory(directory);
 
     let outcome = h.app.command(&mut h.root, Command::NextWindow).expect("command handled");

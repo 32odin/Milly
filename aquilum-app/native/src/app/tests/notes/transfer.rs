@@ -61,7 +61,7 @@ fn a_copy_switches_to_the_vault_and_opens_the_copy() {
         mode: TransferMode::Copy,
         result: Ok(report.clone()),
     };
-    let title = h.app.on_picked(&mut h.root, picked);
+    let title = h.app.on_picked(&mut h.root, picked).title;
     h.parked();
     h.settle();
 
@@ -124,7 +124,7 @@ fn a_failed_transfer_shows_a_dialog_and_keeps_the_workspace() {
         mode: TransferMode::Copy,
         result: Err("нет прав".into()),
     };
-    let titled = h.app.on_picked(&mut h.root, picked);
+    let titled = h.app.on_picked(&mut h.root, picked).title;
 
     assert!(!titled);
     assert!(

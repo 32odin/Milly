@@ -69,8 +69,8 @@ fn windows_menu_moves_with_arrows_and_enter_focuses_the_chosen_window() {
     let mut h = Harness::new();
     let directory = Arc::new(WindowDirectory::default());
     directory.set(vec![
-        WindowEntry { id: "main".into(), label: "Work".into() },
-        WindowEntry { id: "window-2".into(), label: "Personal".into() },
+        WindowEntry { id: "main".into(), label: "Work".into(), path: None },
+        WindowEntry { id: "window-2".into(), label: "Personal".into(), path: None },
     ]);
     h.app.attach_window_directory(directory);
     let button = h.app.chrome.as_ref().unwrap().windows;

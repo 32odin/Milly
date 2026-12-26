@@ -6,6 +6,18 @@
 
 ## Where we are
 
+- **Vault switch destination dialog (26.12.2026):** BACKLOG §11 item 1 is done.
+  A non-empty desktop window asks whether to open a newly selected vault
+  (workspace list row, Open folder, cloud vault, drag-and-dropped folder) in
+  this window or a new one through the shared `ChoiceDialog` (Cancel/Esc safe
+  default, focus trap, en/ru strings, `CHOICE_DIALOG_WIDTH`). Empty windows open
+  directly, compact/Android stay in place, and a vault already visible in
+  another window is focused with an info notice instead of duplicated; cloud
+  vaults prepare the folder and sync only after a choice. Window directory
+  entries carry the vault path, and app/core-event outcomes propagate focus and
+  new-window requests to the host. Validation: `ui::lint` 5/5, `milly-cli i18n
+  check` (2 languages), full `aquilum-health` green, visual regression 86/86,
+  targeted workspace/cloud/window/dialog tests green.
 - **Plugin-owned settings placement (26.12.2026):** Settings navigation lists
   application sections only; plugin-registered settings and native built-in
   plugin pages (Dictation, Reader) live on the owning plugin's page in the

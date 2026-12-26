@@ -26,6 +26,7 @@ impl Popup {
             Popup::WhatsNew(ids) => dialog(ids.layer),
             Popup::Extensions(ids) => dialog(ids.layer),
             Popup::Workspaces(state) => state.cancel(),
+            Popup::OpenVault(state) => (state.layer, Box::new(DialogAnswer::Cancel)),
             Popup::Search(state) => dialog(state.layer),
             Popup::Files(state) => dialog(state.layer),
             Popup::Replace(state) => dialog(state.layer),

@@ -67,6 +67,9 @@ impl App {
         if matches!(self.popup, Some(Popup::Templates(_))) {
             return self.on_templates_action(root, id, &action);
         }
+        if matches!(self.popup, Some(Popup::OpenVault(_))) {
+            return self.on_open_vault_action(root, id, &action);
+        }
         if matches!(self.popup, Some(Popup::Workspaces(_))) {
             return self.on_workspaces_action(root, id, &action);
         }
