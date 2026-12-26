@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Milly 0.6.4 Beta prepared (26.12.2026):** versions are `0.6.4` across
+- **Milly 0.6.4 Beta published (26.12.2026):** versions are `0.6.4` across
   `aquilum-app/{core,native,android,cli}`, `package.json` and `Cargo.lock`;
   `CHANGELOG.md` `[0.6.4] - 2026-12-26` and `docs/RELEASE-NOTES-0.6.4.md` cover
   the post-0.6.3 security audit/API v16–v17, plugin-owned settings placement,
@@ -15,8 +15,16 @@
   Release-candidate gates passed (full workspace 3046 passed / 0 failed / 61
   ignored; native 1288/49, core 978/12, speech 25; clippy new crates, visual
   86/86, full health, `cargo deny check`, i18n check, `git diff --check`).
-  Tag, workflow and publication remain pending; macOS packages are planned to
-  return in this build.
+  Tag `v0.6.4` is annotated at `3f068f33`. First Release dispatch
+  `51898302623` failed only on `macos-15-intel` runner acquisition; after
+  switching the matrix to `macos-26-intel` (`841d53d2`), run `51899897991` is
+  green across all jobs including macOS x64/arm64 and manifest (14 packages,
+  12 signatures, 13 platform entries). **Milly 0.6.4 Beta** is published as
+  latest at https://github.com/32odin/Milly/releases/tag/v0.6.4 with 30 assets;
+  live `latest.json`/`SHA256SUMS.txt` match byte-for-byte, all 30 asset digests
+  match, and the ignored live updater signature test passed. Next major scope:
+  0.7.0 UX and correctness improvements; Windows debug/self-update smokes for
+  0.6.4 remain optional.
 - **vault_test demo vault (26.12.2026):** a self-contained sample vault with
   project metadata, Bases tables/formulas/summaries/groupBy, optional
   Kanban/Cards/Calendar view samples, Mermaid Kanban and diagrams, Dataview,

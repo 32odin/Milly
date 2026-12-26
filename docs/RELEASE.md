@@ -549,10 +549,33 @@ formats without changing the app binary:
   `milly-cli i18n check` reported 2 languages with no missing or extra keys;
   `git diff --check` passed. `vault_test/` bases/canvas/frontmatter and wiki
   links were also validated (`validate-vault-test.py`, `check-links.py`).
-- [ ] Push tag `v0.6.4` (annotated) and run the **Release** workflow; verify
-      all packages, signatures and `latest.json` (including macOS packages).
-- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.4.md` and verify
-      the live updater feed and published artifacts.
+- [x] Push tag `v0.6.4` (annotated, points at `3f068f33`).
+- [x] Run the **Release** workflow and verify all packages, signatures and
+      `latest.json` (including macOS packages). First dispatch `51898302623`
+      on `main` with `ref=v0.6.4` built and verified Windows x64/arm64, Linux
+      and Android, but both `macos-15-intel` jobs were cancelled by GitHub
+      before runner acquisition (upstream `actions/runner-images#15291`).
+      Switched the macOS matrix to `macos-26-intel` (`841d53d2`) and dispatched
+      fresh run `51899897991` on `main` with `ref=v0.6.4`: attempt 1 is green
+      across preflight, Windows x64/arm64 NSIS + portable ZIP, macOS x64 and
+      arm64 (cross-built on `macos-26-intel`; x64 DMG launch/quit passed and
+      arm64 cross-build smoke skipped), Linux AppImage/deb/rpm/Flatpak/AUR,
+      Android APK and `manifest`. The manifest verified all 14 packages, 12
+      updater signatures, `latest.json` and `SHA256SUMS.txt`, and wrote 13
+      platform entries for `0.6.4` (including four `darwin-*` entries).
+- [x] Publish the GitHub Release with `docs/RELEASE-NOTES-0.6.4.md` and verify
+      the live updater feed and published artifacts. **Milly 0.6.4 Beta** is
+      published at https://github.com/32odin/Milly/releases/tag/v0.6.4 (latest,
+      not prerelease) with 30 assets (14 packages, 12 `.sig` files,
+      `latest.json`, `SHA256SUMS.txt`, `PKGBUILD`, `SRCINFO`); tag `v0.6.4`
+      remains annotated at `3f068f33`, and the workflow ran from `main`
+      `841d53d2`. Local `SHA256SUMS.txt` verified 30/30 files; published asset
+      digests matched the local artifact 30/30; live `/releases/latest`
+      redirects to `v0.6.4`; live `/releases/latest/download/latest.json`
+      reports `0.6.4` with 13 platform entries (including macOS) and matches
+      the artifact byte-for-byte; live `SHA256SUMS.txt` matches the artifact;
+      the ignored `updater::tests::verifies_real_release_signature` test passed
+      against the live feed and downloaded x64 installer.
 - [ ] Windows debug manual smoke on the release commit (interface, editor,
       sync, export and existing vault compatibility).
 

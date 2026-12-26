@@ -17,15 +17,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   JSON Canvas, daily notes, templates, Markdown/callout/image examples and
   `.milly/vault.toml`; `README.md` and `00 Начало.md` document the tour and
   catalog plugins. Committed as `b2ed4548`.
-- [ ] **Milly 0.6.4 Beta release prep (26.12.2026):** versions bumped to
-  `0.6.4`, `CHANGELOG.md` `[0.6.4] - 2026-12-26` and
-  `docs/RELEASE-NOTES-0.6.4.md` prepared; includes post-0.6.3 security audit,
-  plugin settings placement, vault-switch choice dialog, named profiles and
-  `vault_test`. Release-candidate gates passed: full workspace tests (3046
-  passed, 0 failed, 61 ignored; native 1288/49, core 978/12, speech 25),
-  clippy new crates, visual regression 86/86, full `aquilum-health`, `cargo
-  deny check`, `milly-cli i18n check` and `git diff --check`. Tag/workflow/
-  publication pending (macOS packages should return in this build).
+- [x] **Milly 0.6.4 Beta published (26.12.2026):** versions `0.6.4`,
+  `CHANGELOG.md` `[0.6.4] - 2026-12-26` and `docs/RELEASE-NOTES-0.6.4.md` cover
+  the post-0.6.3 security audit, plugin settings placement, vault-switch choice
+  dialog, named profiles and `vault_test`. Release-candidate gates passed:
+  full workspace tests (3046 passed, 0 failed, 61 ignored; native 1288/49,
+  core 978/12, speech 25), clippy new crates, visual regression 86/86, full
+  `aquilum-health`, `cargo deny check`, `milly-cli i18n check` and
+  `git diff --check`. Tag `v0.6.4` is annotated at `3f068f33`. Run
+  `51898302623` (macos-15-intel) failed only on macOS runner acquisition;
+  switched to `macos-26-intel` (`841d53d2`) and fresh run `51899897991` is green
+  across all jobs including macOS x64/arm64 and manifest (14 packages, 12
+  signatures, 13 platform entries including darwin). Published latest release
+  with 30 assets: https://github.com/32odin/Milly/releases/tag/v0.6.4. Live
+  `latest.json`/`SHA256SUMS.txt` match byte-for-byte, all 30 asset digests match,
+  and the ignored live updater signature test passed. Next major scope: 0.7.0
+  UX/correctness improvements.
 - [x] **Named CLI profiles (26.12.2026):** ADR-0072 adds `--profile <name>` to
   the desktop app and `milly-cli`; data lives in `<app-data>/profiles/<name>`
   (portable `data/profiles/<name>`) with separate instance lock/port,
@@ -196,19 +203,33 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
 
-State at handoff: **Milly 0.6.3 Beta is published** as the latest release at
-tag `v0.6.3` (annotated at `44cad111`) from green Release run `51615860508`
-(`main` `cfe64152`, `skip_macos=true`); macOS `0.6.2` remains the current Mac
-build and the Release workflow supports `skip_macos` (default `false`). Since
-0.6.3 `main` includes the 25.12 security audit/hardening series (API v16/v17,
-ADR-0069/0070/0071), the 26.12 plugin-owned settings placement, the Daily notes
-`vault_read` repair, health-gate cleanup, the 26.12 vault-switch destination
-dialog and named CLI profiles (ADR-0072, BACKLOG §11 complete). All S/E roadmap
-slices and §18 items are complete; remaining planned work is optional (§9.2
-Chinese localization) or the next release with macOS packages.
+State at handoff: **Milly 0.6.4 Beta is published** as the latest release at
+tag `v0.6.4` (annotated at `3f068f33`) from green Release run `51899897991`
+(`main` `841d53d2`, workflow now on `macos-26-intel`): 14 packages, 12
+signatures, `latest.json` with 13 platform entries including macOS, 30 assets.
+`main` includes the 25.12 security audit/hardening (API v16/v17,
+ADR-0069/0070/0071), 26.12 plugin-owned settings placement, Daily notes
+`vault_read` repair, health cleanup, vault-switch destination dialog, named CLI
+profiles (ADR-0072, BACKLOG §11 complete) and `vault_test` demo vault. All S/E
+roadmap slices and §18 items are complete; Chinese localization §9.2 is
+deferred until a translator/native reviewer is available. Next planned scope is
+0.7.0 UX and correctness improvements; optional Windows debug/live-update
+smokes for 0.6.4 remain.
 
 ## Now
 
+- Milly 0.6.4 Beta published (26.12.2026):
+  https://github.com/32odin/Milly/releases/tag/v0.6.4 (tag at `3f068f33`, 30
+  assets, latest). Full workspace tests 3046/0/61, visual 86/86, health, deny,
+  i18n; Release run `51899897991` green with macOS x64/arm64 via
+  `macos-26-intel`; manifest verified 14 packages, 12 signatures, 13 platforms;
+  live feed/checksums/digests match and live updater signature test passed.
+  Optional follow-up: Windows debug manual smoke and self-update smoke.
+- `vault_test/` demo vault (26.12.2026): 28-file sample vault with project
+  metadata, Bases tables/formulas/summaries/groupBy, optional
+  Kanban/Cards/Calendar views, Mermaid Kanban, Dataview, Canvas, daily notes,
+  templates and Markdown examples; README/`00 Начало.md` tour; YAML/JSON/links
+  and CLI search smoke passed.
 - Named CLI profiles (26.12.2026):
   `--profile <name>` resolves to `<app-data>/profiles/<name>` (portable
   `data/profiles/<name>`) in the desktop app, `milly-cli` and `--mcp-stdio`;
