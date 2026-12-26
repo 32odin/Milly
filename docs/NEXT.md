@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Card header bands (26.12.2026):** code blocks and typed callouts paint
+  a subtle `bg_surface_subtle` header band clipped to the shared card radius,
+  with the existing divider/icon/copy button on top. Validation: native
+  ui::editor 316, ui::lint 5, native check and aquilum-health green.
 - [x] **Rounded quote blocks (26.12.2026):** plain, nested and in-list Markdown
   blockquotes now draw on a subtle rounded surface token with the accent bar,
   matching callout card rhythm; callout cards keep their tone panels. Tests:

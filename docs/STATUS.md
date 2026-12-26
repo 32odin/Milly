@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Card header bands (26.12.2026):** code blocks and typed callouts use a
+  clipped `bg_surface_subtle` header band above the existing divider, icon and
+  copy button. Validation: native ui::editor 316, ui::lint 5, native check and
+  aquilum-health green.
 - **Rounded quote blocks (26.12.2026):** plain Markdown blockquotes
   (including nested and in-list quotes) render on a subtle rounded surface
   token with the accent bar, matching callout card rhythm. Validation: native

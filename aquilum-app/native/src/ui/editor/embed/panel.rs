@@ -166,6 +166,8 @@ pub fn paint(painter: &mut Painter<'_>, rect: Rect, tone: Tone, header: Option<H
     let ink = tone.colors().1;
     let bottom = rect.y0 + header.height;
     if bottom < rect.y1 {
+        let band = Rect::new(rect.x0, rect.y0, rect.x1, bottom);
+        painter.with_fill_clip(rect.to_rounded_rect(RADIUS), |painter| painter.fill(band, tm.bg_surface_subtle).draw());
         painter.fill(Rect::new(inner.x0, bottom - size::BORDER_1, inner.x1, bottom), tm.border_subtle).draw();
     }
     let top = rect.y0 + (header.height - ICON) / 2.0;

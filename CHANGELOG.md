@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Card header bands:** panels with a header (fenced code blocks and typed
+  callouts) now paint a subtle `bg_surface_subtle` header band clipped to the
+  shared card radius, keeping the hairline divider, icon and copy button on top.
 - **Rounded quote blocks:** plain Markdown blockquotes, including nested and
   in-list quotes, now sit on a subtle rounded theme surface with the accent
   bar, matching the rhythm of typed callout cards.
