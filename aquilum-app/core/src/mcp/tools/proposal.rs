@@ -394,14 +394,7 @@ impl Proposal {
                 }
                 McpFileChangeKind::Deleted => {
                     if let Some(base_hash) = file.base_hash.as_deref() {
-                        let current = crate::files::document::hash_file(&file.path)
-                            .map_err(|error| error.to_string())?;
-                        if current != base_hash {
-                            return Err(format!(
-                                "Конфликт: файл «{}» изменился после показа изменений — повторите вызов",
-                                file.display
-                            ));
-                        }
+                        ensure_preview_hash(file, base_hash)?;
                     }
                     gate::trash(core, &file.root, &file.path).map_err(|error| error.to_string())?;
                     rollback.push(McpRollbackFile {
@@ -417,14 +410,7 @@ impl Proposal {
                         .base_hash
                         .as_deref()
                         .ok_or_else(|| format!("Нет базового хеша файла «{}»", file.display))?;
-                    let current = crate::files::document::hash_file(&file.path)
-                        .map_err(|error| error.to_string())?;
-                    if current != base_hash {
-                        return Err(format!(
-                            "Конфликт: файл «{}» изменился после показа изменений — повторите вызов",
-                            file.display
-                        ));
-                    }
+                    ensure_preview_hash(file, base_hash)?;
                     let updated = apply_fragments(&file.before, file, &selected)?;
                     if updated == file.before {
                         continue;
@@ -466,6 +452,18 @@ impl Proposal {
             "files": touched,
         })
     }
+}
+
+fn ensure_preview_hash(file: &FileProposal, base_hash: &str) -> Result<(), String> {
+    let current = crate::files::document::hash_file(&file.path)
+        .map_err(|error| error.to_string())?;
+    if current != base_hash {
+        return Err(format!(
+            "Конфликт: файл «{}» изменился после показа изменений — повторите вызов",
+            file.display
+        ));
+    }
+    Ok(())
 }
 
 fn apply_fragments(

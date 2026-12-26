@@ -504,13 +504,7 @@ impl App {
             self.reload_plugin_view(root);
             return true;
         }
-        let base_hash = aquilum_core::files::document::hash_bytes(old.as_bytes());
-        if let Err(error) = aquilum_core::files::document::write_content_atomic(
-            file,
-            &updated,
-            Some(&base_hash),
-        ) {
-            self.notify_error(root, format!("{}: {error}", file.display()));
+        if !self.write_previewed(root, file, &updated, old) {
             return false;
         }
         if push_undo {
@@ -522,6 +516,28 @@ impl App {
         }
         self.reload_plugin_view(root);
         true
+    }
+
+    /// Write a file only when it still matches the text the update was built from.
+    fn write_previewed(
+        &mut self,
+        root: &mut RenderRoot,
+        file: &Path,
+        updated: &str,
+        old: &str,
+    ) -> bool {
+        let base_hash = aquilum_core::files::document::hash_bytes(old.as_bytes());
+        match aquilum_core::files::document::write_content_atomic(
+            file,
+            &updated,
+            Some(&base_hash),
+        ) {
+            Ok(_) => true,
+            Err(error) => {
+                self.notify_error(root, format!("{}: {error}", file.display()));
+                false
+            }
+        }
     }
 
     pub(in crate::app) fn canvas_drag(
@@ -560,6 +576,30 @@ impl App {
         }
     }
 
+    fn canvas_history_step(&mut self, root: &mut RenderRoot, file: &Path, undo: bool) {
+        let target = if undo {
+            self.canvas_undo.last().cloned()
+        } else {
+            self.canvas_redo.last().cloned()
+        };
+        let Some(target) = target else {
+            return;
+        };
+        let Ok(current) = std::fs::read_to_string(file) else {
+            return;
+        };
+        if !self.write_canvas_update(root, file, &current, target, false) {
+            return;
+        }
+        if undo {
+            self.canvas_undo.pop();
+            self.canvas_redo.push(current);
+        } else {
+            self.canvas_redo.pop();
+            self.canvas_undo.push(current);
+        }
+    }
+
     pub(in crate::app) fn canvas_action(
         &mut self,
         root: &mut RenderRoot,
@@ -585,30 +625,8 @@ impl App {
         else {
             return Outcome::default();
         };
-        if action == "undo" {
-            let Some(previous) = self.canvas_undo.last().cloned() else {
-                return Outcome::default();
-            };
-            let Ok(current) = std::fs::read_to_string(&file) else {
-                return Outcome::default();
-            };
-            if self.write_canvas_update(root, &file, &current, previous, false) {
-                self.canvas_undo.pop();
-                self.canvas_redo.push(current);
-            }
-            return Outcome::default();
-        }
-        if action == "redo" {
-            let Some(next) = self.canvas_redo.last().cloned() else {
-                return Outcome::default();
-            };
-            let Ok(current) = std::fs::read_to_string(&file) else {
-                return Outcome::default();
-            };
-            if self.write_canvas_update(root, &file, &current, next, false) {
-                self.canvas_redo.pop();
-                self.canvas_undo.push(current);
-            }
+        if action == "undo" || action == "redo" {
+            self.canvas_history_step(root, &file, action == "undo");
             return Outcome::default();
         }
         let Ok(old) = std::fs::read_to_string(&file) else {
@@ -875,16 +893,7 @@ impl App {
             };
             match milly_plugin_bases::write_base(&text, &patch) {
                 Ok(updated) => {
-                    let base_hash =
-                        aquilum_core::files::document::hash_bytes(text.as_bytes());
-                    if updated != text
-                        && let Err(error) = aquilum_core::files::document::write_content_atomic(
-                            file,
-                            &updated,
-                            Some(&base_hash),
-                        )
-                    {
-                        self.notify_error(root, format!("{}: {error}", file.display()));
+                    if updated != text && !self.write_previewed(root, file, &updated, &text) {
                         return Outcome::default();
                     }
                     let _ = self.open_base(root, file);

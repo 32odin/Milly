@@ -27,8 +27,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Download the release DMG
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          tag="${{ inputs.tag }}"
+          tag="$RELEASE_TAG"
           if [ -z "$tag" ]; then tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)"; fi
           echo "Testing $tag"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*_aarch64.dmg' --output Milly.dmg
@@ -48,8 +50,10 @@ jobs:
           echo '{"updates":{"auto":false}}' > "$data/settings.json"
 
       - name: Set system appearance
+        env:
+          APPEARANCE: ${{ inputs.appearance }}
         run: |
-          if [ "${{ inputs.appearance }}" = dark ]; then value=true; else value=false; fi
+          if [ "$APPEARANCE" = dark ]; then value=true; else value=false; fi
           osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $value" || \
             defaults write -g AppleInterfaceStyle -string Dark
 

@@ -187,32 +187,11 @@ impl Host {
         };
         let mut saved = true;
         for host in self.windows.values_mut() {
-            let ok = host.scoped(|host| {
-                if let Some(root) = &mut host.root {
-                    host.app.finish_dictation(root);
-                    host.app.save_reader(root);
-                    if host.app.persist() {
-                        true
-                    } else {
-                        host.app.report_unsaved(root);
-                        host.request_redraw();
-                        false
-                    }
-                } else {
-                    host.app.persist()
-                }
-            });
-            saved &= ok;
+            saved &= save_host(host);
         }
         if !saved {
             let error = "Не удалось сохранить все заметки перед обновлением".to_owned();
-            if let Some(host) = self.windows.get_mut(&origin) {
-                host.scoped(|host| {
-                    if let Some(root) = &mut host.root {
-                        host.app.fail_update(root, error);
-                    }
-                });
-            }
+            self.fail_update_window(origin, error);
             return true;
         }
         let log = self.data_dir.join("update-handoff.log");
@@ -222,17 +201,19 @@ impl Host {
                     host.app.update_handed_off();
                 }
             }
-            Err(error) => {
-                if let Some(host) = self.windows.get_mut(&origin) {
-                    host.scoped(|host| {
-                        if let Some(root) = &mut host.root {
-                            host.app.fail_update(root, error);
-                        }
-                    });
-                }
-            }
+            Err(error) => self.fail_update_window(origin, error),
         }
         true
+    }
+
+    fn fail_update_window(&mut self, origin: WindowId, error: String) {
+        if let Some(host) = self.windows.get_mut(&origin) {
+            host.scoped(|host| {
+                if let Some(root) = &mut host.root {
+                    host.app.fail_update(root, error);
+                }
+            });
+        }
     }
 
     /// Process shutdown: the last window is gone or Exit was chosen.
@@ -245,22 +226,7 @@ impl Host {
             if host.closing {
                 continue;
             }
-            let saved = host.scoped(|host| {
-                if let Some(root) = &mut host.root {
-                    host.app.finish_dictation(root);
-                    host.app.save_reader(root);
-                    if host.app.persist() {
-                        true
-                    } else {
-                        host.app.report_unsaved(root);
-                        host.request_redraw();
-                        false
-                    }
-                } else {
-                    host.app.persist()
-                }
-            });
-            blocked |= !saved;
+            blocked |= !save_host(host);
         }
         if blocked {
             for host in self.windows.values_mut() {
@@ -285,4 +251,22 @@ impl Host {
         self.hub.unsubscribe_all();
         event_loop.exit();
     }
+}
+
+fn save_host(host: &mut WindowHost) -> bool {
+    host.scoped(|host| {
+        if let Some(root) = &mut host.root {
+            host.app.finish_dictation(root);
+            host.app.save_reader(root);
+            if host.app.persist() {
+                true
+            } else {
+                host.app.report_unsaved(root);
+                host.request_redraw();
+                false
+            }
+        } else {
+            host.app.persist()
+        }
+    })
 }

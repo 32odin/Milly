@@ -615,13 +615,17 @@ fn figures_list(index: &milly_content::FigureIndex, labels: &Labels<'_>) -> Stri
     out
 }
 
-fn escape_user_html(body: &str) -> String {
+fn markdown_options() -> Options {
     let mut options = Options::empty();
     options.insert(Options::ENABLE_TABLES);
     options.insert(Options::ENABLE_STRIKETHROUGH);
     options.insert(Options::ENABLE_TASKLISTS);
     options.insert(Options::ENABLE_FOOTNOTES);
-    let ranges: Vec<_> = Parser::new_ext(body, options)
+    options
+}
+
+fn escape_user_html(body: &str) -> String {
+    let ranges: Vec<_> = Parser::new_ext(body, markdown_options())
         .into_offset_iter()
         .filter_map(|(event, range)| matches!(event, Event::Html(_) | Event::InlineHtml(_)).then_some(range))
         .collect();
@@ -737,14 +741,9 @@ fn data_uri(path: &Path) -> Option<String> {
 }
 
 fn render_html(title: &str, body: &str, colors: &Colors) -> Result<Vec<u8>, String> {
-    let mut options = Options::empty();
-    options.insert(Options::ENABLE_TABLES);
-    options.insert(Options::ENABLE_STRIKETHROUGH);
-    options.insert(Options::ENABLE_TASKLISTS);
-    options.insert(Options::ENABLE_FOOTNOTES);
     let body = highlight_markdown(body);
     let mut content = String::new();
-    html::push_html(&mut content, Parser::new_ext(&body, options));
+    html::push_html(&mut content, Parser::new_ext(&body, markdown_options()));
     let title = escape(title);
     let (bg, fg, link, border) = (&colors.bg, &colors.fg, &colors.link, &colors.border);
     let highlight = highlight_css(colors);

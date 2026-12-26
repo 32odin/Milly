@@ -78,7 +78,7 @@ pub(super) fn update_note(
     let note = vault.note_argument(arguments)?;
     let edit = edit_from(arguments)?;
     let version_name = optional_text(arguments, "versionName");
-    let expected = expected.and_then(|(path, hash)| (path == note.as_path()).then_some(hash));
+    let expected = super::expected_hash(expected, &note);
     let changed = apply_edit(core, &note, &edit, version_name.as_deref(), expected)?;
     if !changed {
         return Ok(json!({ "path": vault.relative(&note), "changed": false }));

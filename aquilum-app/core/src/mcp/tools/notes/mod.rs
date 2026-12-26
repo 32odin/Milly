@@ -144,6 +144,10 @@ pub fn definitions() -> Vec<Value> {
     ]
 }
 
+pub(super) fn expected_hash<'a>(expected: Option<(&Path, &'a str)>, note: &Path) -> Option<&'a str> {
+    expected.and_then(|(path, hash)| (path == note).then_some(hash))
+}
+
 pub(super) fn preview(core: &Core, name: &str, arguments: &Value) -> Result<Proposal, String> {
     match name {
         "create_note" => create::preview(core, arguments),

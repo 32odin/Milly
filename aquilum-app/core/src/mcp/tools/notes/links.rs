@@ -1,5 +1,6 @@
 use super::super::proposal::Proposal;
 use super::edit::{apply_edit, preview_note_edit, Edit};
+use super::expected_hash;
 use crate::app_core::Core;
 use crate::mcp::tools::workspace::requested_vault;
 use crate::mcp::tools::{open_after_write, optional_text, require_write, text};
@@ -39,7 +40,7 @@ pub(super) fn add_link(
     let edit = edit_from(arguments)?;
     let link = edit.content.clone();
     let version_name = optional_text(arguments, "versionName");
-    let expected = expected.and_then(|(path, hash)| (path == note.as_path()).then_some(hash));
+    let expected = expected_hash(expected, &note);
     let changed = apply_edit(core, &note, &edit, version_name.as_deref(), expected)?;
     if changed {
         open_after_write(core, &vault, &note, arguments);
