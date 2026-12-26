@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Canvas plugin polish (26.12.2026):** neutral Canvas frames/groups,
+  edges and error borders now use host theme tokens, and toolbar actions draw
+  as rounded surface pills; also fixed the Bases active-view pill geometry to
+  a compact pill. Tests: milly-plugin-canvas 9, milly-plugin-bases 41,
+  app::tests::plugins 58, native check and aquilum-health green.
 - [x] **Card header bands (26.12.2026):** code blocks and typed callouts paint
   a subtle `bg_surface_subtle` header band clipped to the shared card radius,
   with the existing divider/icon/copy button on top. Validation: native

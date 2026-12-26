@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Canvas plugin polish (26.12.2026):** neutral Canvas node frames, group
+  outlines, edges and error borders use host theme tokens; edit toolbar
+  actions render as rounded surface pills; the Bases active-view pill geometry
+  is fixed to a compact pill. Validation: milly-plugin-canvas 9,
+  milly-plugin-bases 41, app::tests::plugins 58, native check and
+  aquilum-health green.
 - **Card header bands (26.12.2026):** code blocks and typed callouts use a
   clipped `bg_surface_subtle` header band above the existing divider, icon and
   copy button. Validation: native ui::editor 316, ui::lint 5, native check and

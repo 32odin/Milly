@@ -273,7 +273,7 @@ pub(crate) fn view_switch(scene: &mut Scene, base: &Base, request: &RenderReques
             + 16.0;
         if kind == active {
             scene.push(SceneItem::Rect {
-                rect: Rect::new(x, y, x + width, y + height),
+                rect: Rect::new(x, y, width, height),
                 radius: 6.0,
                 fill: Some(Brush::Token("surface".into())),
                 stroke: Some(Stroke::new(1.0, Brush::Token("border-subtle".into()))),
@@ -481,6 +481,11 @@ mod tests {
         assert!(tokens("surface"), "header fill uses the theme surface token");
         assert!(tokens("surface-subtle"), "alternating rows use the subtle surface token");
         assert!(tokens("border-subtle"), "grid lines use the subtle border token");
+        assert!(scene.items.iter().any(|item| matches!(
+            item,
+            SceneItem::Rect { rect, fill: Some(Brush::Token(fill)), stroke: Some(stroke), .. }
+                if fill == "surface" && rect.height <= 24.0 && matches!(&stroke.brush, Brush::Token(token) if token == "border-subtle")
+        )), "active view switch renders as a compact pill");
     }
 
     #[test]

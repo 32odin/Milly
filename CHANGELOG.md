@@ -33,6 +33,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Canvas plugin polish:** neutral Canvas node frames, group outlines, edges
+  and error dialog borders now use host theme tokens instead of fixed gray/red
+  literals, and the edit toolbar renders as soft rounded pills matching the
+  Bases view switch. Added token assertions to the Canvas scene tests and fixed
+  the Bases active-view pill geometry so it renders as a compact pill.
 - **Card header bands:** panels with a header (fenced code blocks and typed
   callouts) now paint a subtle `bg_surface_subtle` header band clipped to the
   shared card radius, keeping the hairline divider, icon and copy button on top.

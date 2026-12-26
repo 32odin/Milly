@@ -62,12 +62,12 @@ fn render_group(node: &Node, scene: &mut Scene, font_size: f32, measure: &dyn Te
     let fill = color.map_or(Brush::Token("surface".into()), |color| {
         Brush::Color(Color::rgba(color.r, color.g, color.b, 28))
     });
-    let stroke_color = color.unwrap_or(Color::rgba(140, 140, 140, 160));
+    let stroke = color.map_or(Brush::Token("border-subtle".into()), Brush::Color);
     scene.push(SceneItem::Rect {
         rect: node_rect(node),
         radius: 12.0,
         fill: Some(fill),
-        stroke: Some(Stroke::new(1.0, Brush::Color(stroke_color))),
+        stroke: Some(Stroke::new(1.0, stroke)),
     });
     if let NodeKind::Group {
         label, background, ..
@@ -115,9 +115,7 @@ fn render_node(
     let fill = palette.map_or(Brush::Token("surface".into()), |color| {
         Brush::Color(Color::rgba(color.r, color.g, color.b, 44))
     });
-    let stroke = palette.map_or(Brush::Color(Color::rgba(140, 140, 140, 170)), |color| {
-        Brush::Color(color)
-    });
+    let stroke = palette.map_or(Brush::Token("border".into()), Brush::Color);
     let rect = node_rect(node);
     scene.push(SceneItem::Rect {
         rect,
@@ -343,9 +341,19 @@ fn append_toolbar(scene: &mut Scene, canvas: &Canvas, font_size: f32, measure: &
         ("Undo", "undo"),
         ("Redo", "redo"),
     ];
+    let height = f64::from(size) * 1.6;
+    let fill = Brush::Token("surface".into());
+    let frame = Stroke::new(1.0, Brush::Token("border-subtle".into()));
     let mut x = 0.0;
     for (label, action) in actions {
         let width = measure.measure_text(label, size, None).width + 16.0;
+        let rect = Rect::new(x, y, width, height);
+        scene.push(SceneItem::Rect {
+            rect,
+            radius: 6.0,
+            fill: Some(fill.clone()),
+            stroke: Some(frame.clone()),
+        });
         scene.push(SceneItem::Text {
             spans: vec![TextSpan::new(label.to_owned())],
             at: Point::new(x + 8.0, y + f64::from(size)),
@@ -354,7 +362,7 @@ fn append_toolbar(scene: &mut Scene, canvas: &Canvas, font_size: f32, measure: &
         });
         scene.hits.push(HitRegion {
             id: format!("canvas:action:{action}"),
-            rect: Rect::new(x, y, width, f64::from(size) * 1.6),
+            rect: Rect::new(x, y, width, height),
         });
         x += width + 6.0;
     }
@@ -368,7 +376,7 @@ fn render_edge(edge: &Edge, from: &Node, to: &Node, scene: &mut Scene, font_size
         .color
         .as_deref()
         .and_then(parse_color)
-        .unwrap_or(Color::rgba(140, 140, 140, 210));
+        .map_or(Brush::Token("border".into()), Brush::Color);
     let mut segments = vec![
         PathSegment::MoveTo(Point::new(start.x, start.y)),
         PathSegment::CubicTo(
@@ -386,7 +394,7 @@ fn render_edge(edge: &Edge, from: &Node, to: &Node, scene: &mut Scene, font_size
     scene.push(SceneItem::Path {
         segments,
         fill: None,
-        stroke: Some(Stroke::new(1.6, Brush::Color(color))),
+        stroke: Some(Stroke::new(1.6, color)),
     });
     scene.hits.push(HitRegion {
         id: format!("canvas:edge:{}|select", edge.id),
@@ -549,10 +557,7 @@ pub fn error_scene(message: &str, width: f64, font_size: f32, measure: &dyn Text
         rect: Rect::new(0.0, 0.0, width, height),
         radius: 10.0,
         fill: Some(Brush::Token("surface".into())),
-        stroke: Some(Stroke::new(
-            1.2,
-            Brush::Color(Color::rgba(222, 80, 80, 210)),
-        )),
+        stroke: Some(Stroke::new(1.2, Brush::Token("danger".into()))),
     });
     let mut y = PADDING + size_f * 0.9;
     for line in lines {
@@ -769,6 +774,39 @@ mod tests {
         );
         assert_eq!(parse_color("#11223380").map(|color| color.a), Some(0x80));
         assert_eq!(parse_color("not-a-color"), None);
+    }
+
+    #[test]
+    fn neutral_canvas_chrome_uses_host_tokens() {
+        let canvas = parse(CANVAS).unwrap();
+        let scene = render_scene(&canvas, 900.0, 14.0, &Approximate);
+        let rect_token = |wanted: &str| {
+            scene.items.iter().any(|item| matches!(
+                item,
+                SceneItem::Rect { fill: Some(Brush::Token(token)), .. } if token == wanted
+            ))
+        };
+        let stroke_token = |wanted: &str| {
+            scene.items.iter().any(|item| matches!(
+                item,
+                SceneItem::Rect { stroke: Some(stroke), .. } | SceneItem::Path { stroke: Some(stroke), .. }
+                    if matches!(&stroke.brush, Brush::Token(token) if token == wanted)
+            ))
+        };
+        assert!(rect_token("surface"), "toolbar buttons use the theme surface token");
+        assert!(stroke_token("border-subtle"), "toolbar borders use the subtle border token");
+        assert!(stroke_token("border"), "neutral canvas frames and edges use the border token");
+        assert!(
+            scene.hits.iter().any(|hit| {
+                hit.id == "canvas:action:add-text"
+                    && scene.items.iter().any(|item| matches!(
+                        item,
+                        SceneItem::Rect { rect, .. }
+                            if rect.width == hit.rect.width && rect.height == hit.rect.height
+                    ))
+            }),
+            "toolbar hit regions match the drawn pills"
+        );
     }
 
     #[test]
