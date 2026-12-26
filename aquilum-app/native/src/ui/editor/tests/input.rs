@@ -108,11 +108,17 @@ fn edit_relayouts_only_its_paragraph() {
     let body: String = (0..2000).map(|i| format!("Абзац {i}: текст заметки, который переносится на несколько строк в колонке редактора.\n")).collect();
     let mut root = root(&body);
     press(&mut root, Key::Named(NamedKey::End), command());
-    let started = std::time::Instant::now();
-    typing(&mut root, "abcdefghij");
-    let per_key = started.elapsed() / 10;
+    let mut samples: Vec<std::time::Duration> = (0..5)
+        .map(|_| {
+            let started = std::time::Instant::now();
+            typing(&mut root, "abcdefghij");
+            started.elapsed() / 10
+        })
+        .collect();
+    samples.sort();
+    let per_key = samples[samples.len() / 2];
     assert!(text(&root).ends_with("abcdefghij"));
-    assert!(per_key < std::time::Duration::from_millis(5), "нажатие в большом документе: {per_key:?}");
+    assert!(per_key < std::time::Duration::from_millis(5), "нажатие в большом документе: {per_key:?}, серия {samples:?}");
 }
 
 #[test]
