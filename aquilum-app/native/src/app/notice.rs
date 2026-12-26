@@ -88,6 +88,10 @@ impl Notices {
         self.queue.pop_front()
     }
 
+    pub(super) fn dismiss_info(&mut self, text: &str) {
+        self.queue.retain(|key| !matches!(key, NoticeKey::Info(shown) if shown == text));
+    }
+
     pub(super) fn invalidate(&mut self) {
         self.rendered = None;
         self.ids = NoticeIds::default();

@@ -81,6 +81,17 @@ pub extern "system" fn Java_com_dmitriy_aquilum_MainActivity_onShare<'local>(mut
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_com_dmitriy_aquilum_MainActivity_onOpenDocument<'local>(mut env: EnvUnowned<'local>, _: JClass<'local>, path: JString<'local>) {
+    env.with_env(|env| -> jni::errors::Result<()> {
+        if !path.is_null() {
+            aquilum_native::android_open_document(path.try_to_string(env)?);
+        }
+        Ok(())
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_dmitriy_aquilum_MainActivity_onLink<'local>(mut env: EnvUnowned<'local>, _: JClass<'local>, link: JString<'local>) {
     env.with_env(|env| -> jni::errors::Result<()> {
         aquilum_native::android_link(link.try_to_string(env)?);

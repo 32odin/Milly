@@ -104,7 +104,7 @@ impl App {
             let transfer = matches!(command, NoteCommand::TransferMove | NoteCommand::TransferCopy);
             let focus_only = matches!(command, NoteCommand::FocusOutline | NoteCommand::FocusMap);
             !((compact && command == NoteCommand::Wide)
-                || (!crate::system::DESKTOP && command == NoteCommand::Reveal)
+                || (!crate::system::DESKTOP && matches!(command, NoteCommand::Reveal | NoteCommand::TransferMove))
                 || (transfer && !transferable)
                 || (command == NoteCommand::InsertDayPhotos && !daily)
                 || (focus_only && !focus))
@@ -282,7 +282,7 @@ impl App {
             (NoteCommand::Duplicate, Some(path)) => crate::file_ops::duplicate_all(&self.workspace.core, &self.files_undo, vec![path]),
             (NoteCommand::TransferMove | NoteCommand::TransferCopy, Some(path)) => {
                 let mode = if command == NoteCommand::TransferMove { TransferMode::Move } else { TransferMode::Copy };
-                self.transfer_to_vault(path, mode);
+                self.transfer_to_vault(root, path, mode);
             }
             (NoteCommand::Delete, Some(path)) => self.confirm_delete(root, vec![path]),
             (NoteCommand::Close, _) => return self.close_active_tab(root),

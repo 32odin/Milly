@@ -6,6 +6,22 @@
 
 ## Where we are
 
+- **Android "Open with" Markdown/text and add-to-vault (26.12.2026):**
+  `RelayActivity` accepts `ACTION_VIEW` for `text/markdown`,
+  `text/x-markdown` and `text/plain` with `content://`/`file://`. The forwarded
+  document is copied to a private cache file and opened as a loose note in
+  read-only Reading view with a notice; the compact capsule switches to
+  Live/Source for editing. Loose notes expose **Add to vault**, which opens a
+  searchable folder menu (current vault root and visible subfolders), copies
+  the note into the chosen folder, opens the saved copy, keeps the cached
+  source and dismisses the external notice. Desktop copy/move uses the same
+  in-app menu when a vault is open; mobile hides **Move to vault**. Core/content
+  discovery and wiki-link extension stripping now accept `.markdown` too.
+  Validation: core paths 14, content 46, native transfer 5 / capsule 6 /
+  open_file 6, transfer helper 1, `ui::lint` 5, `aquilum-health`, i18n check,
+  plus emulator smoke on the debug APK (Markdown/text `content://`/`file://`
+  opens, Reading mode, Live edit switch, folder-menu copy to Vault root,
+  source retained, notice cleared).
 - **Milly 0.6.4 Beta published (26.12.2026):** versions are `0.6.4` across
   `aquilum-app/{core,native,android,cli}`, `package.json` and `Cargo.lock`;
   `CHANGELOG.md` `[0.6.4] - 2026-12-26` and `docs/RELEASE-NOTES-0.6.4.md` cover

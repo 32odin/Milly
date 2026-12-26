@@ -40,6 +40,7 @@ pub struct NoteView<'a> {
     pub wide: bool,
     pub source: bool,
     pub reading: bool,
+    pub transferable: bool,
     pub progress: bool,
     pub words: Option<usize>,
     pub chars: usize,
@@ -100,6 +101,9 @@ pub struct NoteCapsule {
     pub italic: WidgetId,
     pub link: WidgetId,
     pub image: WidgetId,
+    pub transfer: WidgetId,
+    pub transfer_shown: Handle<Slot>,
+    pub transferable: Cell<bool>,
     desktop: Cell<bool>,
 }
 
@@ -128,6 +132,8 @@ impl NoteCapsule {
         self.desktop.set(desktop);
         self.shown.edit(root, |mut slot| Slot::set_shown(&mut slot, !desktop));
         self.toolbar.edit(root, |mut slot| Slot::set_shown(&mut slot, desktop));
+        self.transfer_shown
+            .edit(root, |mut slot| Slot::set_shown(&mut slot, !desktop && self.transferable.get()));
         self.set_mode(root, mode);
     }
 
@@ -177,9 +183,18 @@ fn capsule_divider() -> NewWidget<SizedBox> {
     }))
 }
 
-fn note_capsule(mode: Mode, desktop: bool, focus: bool) -> (NewWidget<Slot>, NewWidget<Slot>, NoteCapsule) {
+fn note_capsule(
+    mode: Mode,
+    desktop: bool,
+    focus: bool,
+    transferable: bool,
+) -> (NewWidget<Slot>, NewWidget<Slot>, NoteCapsule) {
     let (modes, live_id, source_id, reading_id) = mode_buttons(mode, false);
     let (desktop_modes, desktop_live_id, desktop_source_id, desktop_reading_id) = mode_buttons(mode, true);
+    let transfer = NewWidget::new(IconButton::new(icons::FOLDER_INPUT, t("editor.addToVault")));
+    let transfer_id = transfer.id();
+    let transfer_slot = Slot::shown(transfer, !desktop && transferable);
+    let transfer_shown = Handle::of(&transfer_slot);
 
     let bold = NewWidget::new(IconButton::new(icons::BOLD, t("settings.shortcuts.bold")));
     let italic = NewWidget::new(IconButton::new(icons::ITALIC, t("settings.shortcuts.italic")));
@@ -196,7 +211,7 @@ fn note_capsule(mode: Mode, desktop: bool, focus: bool) -> (NewWidget<Slot>, New
     let actions = Slot::shown(NewWidget::new(actions), !desktop && mode != Mode::Reading);
     let actions_handle = Handle::of(&actions);
 
-    let capsule = NewWidget::new(Capsule::new().with(modes).with(actions));
+    let capsule = NewWidget::new(Capsule::new().with(modes).with(transfer_slot).with(actions));
     #[cfg(test)]
     let bar = Handle::of(&capsule);
     let dock = FloatingDock::bottom_center(capsule);
@@ -242,6 +257,9 @@ fn note_capsule(mode: Mode, desktop: bool, focus: bool) -> (NewWidget<Slot>, New
         italic: italic_id,
         link: link_id,
         image: image_id,
+        transfer: transfer_id,
+        transfer_shown,
+        transferable: Cell::new(transferable),
         desktop: Cell::new(desktop),
     };
     (bottom, desktop_slot, ids)
@@ -365,7 +383,8 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let parts = hero_parts(view.hero);
     let editor_width = Arc::new(AtomicU64::new(0));
     let desktop = !view.compact && !crate::ui::platform::Platform::CURRENT.is_mobile();
-    let (capsule, desktop_modes, capsule_ids) = note_capsule(mode, desktop, view.focus_mode);
+    let (capsule, desktop_modes, capsule_ids) =
+        note_capsule(mode, desktop, view.focus_mode, view.transferable);
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("editor.back")).keys(Command::Back)).disabled(!view.can_back);
     let forward = NewWidget::new(IconButton::new(icons::ARROW_RIGHT, t("editor.forward")).keys(Command::Forward)).disabled(!view.can_forward);
     let (back_id, forward_id) = (back.id(), forward.id());

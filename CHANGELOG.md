@@ -18,6 +18,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   open window or a new single-file window. macOS open-file/open-URL Apple
   events use the same request queue; Linux desktop entries advertise
   `text/markdown`/`text/plain` and `%U`.
+- **Android "Open with" and add-to-vault:** Milly accepts `ACTION_VIEW` for
+  Markdown and text documents from Android file managers (`content://` and
+  `file://`, `text/markdown`, `text/x-markdown`, `text/plain`). The document is
+  copied into a private cache file and opens read-only in Reading view with a
+  notice; the compact capsule switches to Live or Source for editing. Loose
+  external notes expose an **Add to vault** capsule action that lists the
+  current vault root and visible subfolders in a searchable menu, copies the
+  note into the chosen folder, opens the saved copy, keeps the cached source and
+  dismisses the external-document notice. Desktop loose-note copy/move uses the
+  same in-app folder menu when a vault is open, and mobile hides **Move to
+  vault**. `.markdown` files are now recognized as Markdown notes by core/content
+  discovery and wiki-link extension stripping.
 
 ### Fixed
 

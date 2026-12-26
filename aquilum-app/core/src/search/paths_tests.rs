@@ -78,6 +78,7 @@ fn folders_skip_the_drive_and_the_root() {
 #[test]
 fn accepts_markdown_case_insensitively() {
     assert!(is_markdown(Path::new("Note.MD")));
+    assert!(is_markdown(Path::new("Note.MARKDOWN")));
     assert!(!is_markdown(Path::new("Note.txt")));
 }
 
@@ -111,6 +112,7 @@ fn relative_paths_use_forward_slashes_and_lose_only_the_markdown_extension() {
         "Проекты/Идея.md"
     );
     assert_eq!(strip_markdown_extension("Проекты/Идея.MD"), "Проекты/Идея");
+    assert_eq!(strip_markdown_extension("Идея.MARKDOWN"), "Идея");
     assert_eq!(strip_markdown_extension("рисунок.png"), "рисунок.png");
 }
 

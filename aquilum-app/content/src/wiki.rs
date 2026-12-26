@@ -88,14 +88,16 @@ pub fn is_attachment(note: &str) -> bool {
 }
 
 pub fn strip_markdown_extension(value: &str) -> &str {
+    for suffix in [".markdown", ".md"] {
+        if value.len() >= suffix.len()
+            && value
+                .get(value.len() - suffix.len()..)
+                .is_some_and(|end| end.eq_ignore_ascii_case(suffix))
+        {
+            return value.get(..value.len() - suffix.len()).unwrap_or(value);
+        }
+    }
     value
-        .get(..value.len().saturating_sub(3))
-        .filter(|_| {
-            value
-                .get(value.len().saturating_sub(3)..)
-                .is_some_and(|end| end.eq_ignore_ascii_case(".md"))
-        })
-        .unwrap_or(value)
 }
 
 #[cfg(test)]
@@ -195,6 +197,10 @@ mod tests {
     #[test]
     fn markdown_extension_is_stripped_case_insensitively() {
         assert_eq!(strip_markdown_extension("Folder/Note.MD"), "Folder/Note");
+        assert_eq!(
+            strip_markdown_extension("Folder/Note.MARKDOWN"),
+            "Folder/Note"
+        );
         assert_eq!(strip_markdown_extension("image.png"), "image.png");
         assert_eq!(strip_markdown_extension("md"), "md");
     }

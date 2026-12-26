@@ -1,5 +1,6 @@
 use super::*;
 use crate::app::book::Picked;
+use crate::ui::editor::Mode;
 use crate::ui::keymap::Command;
 use crate::workspace::Root;
 
@@ -103,4 +104,37 @@ fn a_file_the_editor_cannot_open_is_not_reported_as_opened() {
 
     assert!(!titled);
     assert_ne!(h.app.tabs.active().path(), Some(path.as_path()));
+}
+
+#[test]
+fn an_external_document_opens_in_reading_view_and_can_be_edited_after_switching() {
+    let mut h = Harness::new();
+    let folder = crate::test_dir::tempdir();
+    let path = folder.path().join("Из другого приложения.md");
+    std::fs::write(&path, "# Документ\n\nисходный текст\n").unwrap();
+
+    let outcome = h.app.open_external_document(&mut h.root, path.clone());
+    h.parked();
+    h.settle();
+
+    assert!(outcome.title);
+    assert_eq!(h.app.tabs.active().path(), Some(path.as_path()));
+    assert_eq!(h.app.editor_mode(), Mode::Reading);
+    assert!(
+        matches!(h.app.notices.head(), Some(crate::app::notice::NoticeKey::Info(text)) if text == &crate::i18n::t("editor.externalDocumentNotice")),
+        "missing reading-view notice: {:?}",
+        h.app.notices.head()
+    );
+    let before = h.body_text();
+    h.type_text("x");
+    assert_eq!(h.body_text(), before, "reading view stays read-only");
+
+    h.app.set_editor_mode(&mut h.root, Mode::Live);
+    h.replace_body("# Документ\n\nизменённый текст\n");
+    h.save_now();
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        "# Документ\n\nизменённый текст\n",
+        "the document is editable after switching to live mode"
+    );
 }

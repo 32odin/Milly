@@ -582,6 +582,14 @@ impl App {
             Some(&MenuCommand::Slash { editor, slash, index }) => self.slash_command(root, editor, slash, index),
             Some(&MenuCommand::Format { editor, command }) => self.format_command(root, editor, command),
             Some(&MenuCommand::PropertyKey(key)) => self.choose_property_key(root, key),
+            Some(&MenuCommand::TransferFolder(index)) => {
+                let folder = self.transfer_folders.get(index).cloned();
+                let target = self.transfer_target.take();
+                self.transfer_folders.clear();
+                if let (Some(folder), Some((note, vault, mode))) = (folder, target) {
+                    self.start_transfer(note, vault, folder, mode);
+                }
+            }
             None => {}
         }
         Outcome::default()

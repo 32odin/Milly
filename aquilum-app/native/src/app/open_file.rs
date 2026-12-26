@@ -41,4 +41,25 @@ impl App {
             self.open(root, path)
         }
     }
+
+    /// Open a document handed over by another Android app: it starts as a
+    /// read-only reading view; the user can switch to editing or add it to a
+    /// vault folder from the note actions.
+    #[cfg(any(target_os = "android", test))]
+    pub fn open_external_document(
+        &mut self,
+        root: &mut RenderRoot,
+        path: PathBuf,
+    ) -> super::Outcome {
+        let opened = self.open_picked_file(root, path);
+        if !opened {
+            return super::Outcome::default();
+        }
+        self.set_editor_mode(root, crate::ui::editor::Mode::Reading);
+        self.notify_info(root, crate::i18n::t("editor.externalDocumentNotice"));
+        super::Outcome {
+            title: true,
+            ..super::Outcome::default()
+        }
+    }
 }

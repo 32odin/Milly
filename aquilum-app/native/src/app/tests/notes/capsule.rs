@@ -112,6 +112,37 @@ fn desktop_focus_mode_is_a_highlighted_icon_inside_the_capsule() {
 }
 
 #[test]
+fn reading_view_shows_add_to_vault_for_an_external_document() {
+    let mut h = super::super::adaptive::at_width(360.0);
+    let folder = crate::test_dir::tempdir();
+    let path = folder.path().join("Внешний.md");
+    std::fs::write(&path, "# Снаружи\n").unwrap();
+    h.app.open_external_document(&mut h.root, path);
+    h.parked();
+    h.settle();
+    assert_eq!(h.app.editor_mode(), Mode::Reading);
+    let transfer = h.app.note_ids.as_ref().unwrap().capsule.transfer;
+    assert!(
+        !h.root.get_widget(transfer).unwrap().ctx().is_stashed(),
+        "add to vault is visible in reading view for an external document"
+    );
+    h.act(transfer, Pressed);
+    assert!(
+        matches!(h.app.popup, Some(Popup::Menu { .. })),
+        "add to vault opens the folder menu"
+    );
+
+    let vault_note = h.write_note("В базе.md", "текст");
+    h.open(vault_note);
+    h.settle();
+    let transfer = h.app.note_ids.as_ref().unwrap().capsule.transfer;
+    assert!(
+        h.root.get_widget(transfer).unwrap().ctx().is_stashed(),
+        "a note already inside the vault has no add-to-vault action"
+    );
+}
+
+#[test]
 fn capsule_switches_modes_updates_selection_and_hides_formatting_in_reading() {
     let mut h = super::super::adaptive::at_width(360.0);
     let note = h.write_note("заметка.md", "---\ntags: [a]\n---\n# Заголовок\n");

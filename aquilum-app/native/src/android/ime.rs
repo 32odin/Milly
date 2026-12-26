@@ -19,6 +19,7 @@ struct Bridge {
     commands: Vec<Command>,
     images: Vec<std::path::PathBuf>,
     shares: Vec<Shared>,
+    opened: Vec<std::path::PathBuf>,
     sharing: bool,
     quick: Vec<bool>,
     wake: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -90,6 +91,15 @@ pub fn share(title: Option<String>, text: String, files: String) {
 
 pub fn shares() -> Vec<Shared> {
     with(|bridge| std::mem::take(&mut bridge.shares))
+}
+
+/// A document opened from another Android app (content URI copied to cache).
+pub fn open_document(path: String) {
+    notify(|bridge| bridge.opened.push(path.into()));
+}
+
+pub fn opened_documents() -> Vec<std::path::PathBuf> {
+    with(|bridge| std::mem::take(&mut bridge.opened))
 }
 
 pub fn quick_note(dictate: bool) {

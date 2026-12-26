@@ -60,6 +60,8 @@ public class MainActivity extends DocumentActivity {
 
     private static native void onShare(String title, String text, String files);
 
+    private static native void onOpenDocument(String path);
+
     private static native void onSharing();
 
     private static native void onMicrophone(boolean granted);
@@ -132,7 +134,14 @@ public class MainActivity extends DocumentActivity {
         Uri link = intent.getData();
         String action = intent.getAction();
         if (Intent.ACTION_VIEW.equals(action) && link != null) {
-            onLink(link.toString());
+            String scheme = link.getScheme();
+            if ("content".equalsIgnoreCase(scheme) || "file".equalsIgnoreCase(scheme)) {
+                if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+                    openDocument(link);
+                }
+            } else {
+                onLink(link.toString());
+            }
         } else if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
             return;
         } else if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)) {
@@ -143,6 +152,29 @@ public class MainActivity extends DocumentActivity {
         } else if (DICTATE.equals(action)) {
             onQuickNote(true);
         }
+    }
+
+    /** Open a document from another app: copy the content URI into a private cache file for reading/editing. */
+    private void openDocument(Uri uri) {
+        new Thread(() -> {
+            String name = documentName(uri.toString());
+            if ((name == null || name.trim().isEmpty()) && uri.getPath() != null) {
+                name = new File(uri.getPath()).getName();
+            }
+            String type = getContentResolver().getType(uri);
+            boolean markdown = type != null && type.toLowerCase(Locale.ROOT).contains("markdown");
+            if (name == null || name.trim().isEmpty() || ".".equals(name) || "..".equals(name)) {
+                name = markdown ? "Document.md" : "Document.txt";
+            }
+            name = new File(name).getName();
+            if (name.lastIndexOf('.') < 0) {
+                name = name + (markdown ? ".md" : ".txt");
+            }
+            String path = cache(uri, "opened/" + System.nanoTime(), name);
+            if (path != null) {
+                onOpenDocument(path);
+            }
+        }).start();
     }
 
     /** «Поделиться» из другого приложения: файлы копируются в кэш в фоне (видео бывает большим), заметку делает Rust. */

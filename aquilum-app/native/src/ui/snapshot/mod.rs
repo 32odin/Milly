@@ -41,6 +41,7 @@ fn parts(text: &str) -> RootParts<'_> {
             wide: false,
             source: false,
             reading: false,
+            transferable: false,
             progress: true,
             words: None,
             chars: 0,

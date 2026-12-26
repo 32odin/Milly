@@ -10,6 +10,21 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Android "Open with" Markdown/text and add-to-vault (26.12.2026):**
+  `RelayActivity` accepts `ACTION_VIEW` for `text/markdown`,
+  `text/x-markdown` and `text/plain` with `content://`/`file://`;
+  `MainActivity` copies the document into a private cache file and hands the
+  path to Rust, which opens it as a loose note in read-only Reading view with
+  a notice. The compact capsule offers Add to vault for loose notes; choosing
+  a folder from the searchable current-vault menu copies the note, opens the
+  saved copy, keeps the cached source and dismisses the external notice.
+  Desktop copy/move uses the same in-app menu when a vault is open; mobile
+  hides Move to vault. `.markdown` is recognized by core/content discovery and
+  wiki-link stripping. Validation: core paths 14, content 46, native transfer
+  5 / capsule 6 / open_file 6, transfer helper 1, `ui::lint` 5, `aquilum-health`
+  and i18n check, plus emulator smoke on the debug APK: `content://` and
+  `file://` Markdown and `text/plain` opens, Reading mode read-only, Live edit
+  switch, folder-menu copy to Vault root, source kept, notice cleared.
 - [x] **Desktop `.md` file associations (26.12.2026):** installed Windows NSIS
   and macOS bundles plus Linux desktop entries register `.md`/`.markdown` as
   Markdown documents (`text/markdown`). Desktop CLI accepts positional paths
@@ -244,6 +259,17 @@ smokes for 0.6.4 remain.
 
 ## Now
 
+- Android "Open with" + add-to-vault (26.12.2026): `ACTION_VIEW` for
+  Markdown/text documents from file managers copies the `content://`/`file://`
+  document to a private cache file and opens it read-only in Reading view with
+  an external-document notice; the compact capsule switches to Live/Source or
+  offers **Add to vault** for loose notes, opening a searchable folder menu of
+  the current vault and copying into the chosen folder (source kept, saved copy
+  opened, notice cleared). Desktop loose-note copy/move uses the same in-app
+  menu when a vault is open; mobile hides **Move to vault**. `.markdown` is
+  accepted by core/content note discovery and wiki links. Verified by targeted
+  tests and an x86_64 debug APK emulator smoke (`content://` and `file://`
+  `.md`/`.txt`, reading view, edit switch, folder menu transfer).
 - Milly 0.6.4 Beta published (26.12.2026):
   https://github.com/32odin/Milly/releases/tag/v0.6.4 (tag at `3f068f33`, 30
   assets, latest). Full workspace tests 3046/0/61, visual 86/86, health, deny,

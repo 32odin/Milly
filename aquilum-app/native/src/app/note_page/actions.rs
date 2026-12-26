@@ -164,6 +164,12 @@ impl App {
                 self.set_editor_mode(root, Mode::Reading);
                 return Some(Outcome::default());
             }
+            if id == capsule.transfer {
+                if let Some(path) = self.transferable_note() {
+                    self.transfer_to_vault(root, path, crate::transfer::TransferMode::Copy);
+                }
+                return Some(Outcome::default());
+            }
             let body = ids.body.id();
             if id == capsule.bold {
                 self.format_command(root, body, FormatCommand::Bold);

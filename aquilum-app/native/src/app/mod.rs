@@ -182,6 +182,7 @@ pub(in crate::app) enum MenuCommand {
     Slash { editor: WidgetId, slash: usize, index: usize },
     Format { editor: WidgetId, command: editor_requests::FormatCommand },
     PropertyKey(&'static str),
+    TransferFolder(usize),
 }
 
 #[derive(Default)]
@@ -335,6 +336,10 @@ pub struct App {
     picked_tx: Sender<book::Picked>,
     failed_renames: (Sender<(PathBuf, PathBuf)>, Receiver<(PathBuf, PathBuf)>),
     files_undo: file_ops::Journal,
+    /// Folders offered by the "add/copy to vault" folder menu, and the note
+    /// target waiting for a folder choice.
+    transfer_folders: Vec<PathBuf>,
+    transfer_target: Option<(PathBuf, PathBuf, crate::transfer::TransferMode)>,
     picked_rx: Receiver<book::Picked>,
     home: Option<PathBuf>,
     home_tx: Sender<(u64, Option<PathBuf>)>,

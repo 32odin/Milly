@@ -135,6 +135,8 @@ impl App {
             picked_tx,
             failed_renames: channel(),
             files_undo: file_ops::Journal::default(),
+            transfer_folders: Vec::new(),
+            transfer_target: None,
             picked_rx,
             home: None,
             home_tx,

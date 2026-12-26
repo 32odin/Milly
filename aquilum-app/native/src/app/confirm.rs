@@ -155,7 +155,7 @@ impl App {
             Confirmed::ExportPdf => self.export_pdf(root),
             Confirmed::ExportHtml => self.export_html(root),
             Confirmed::ExportDocx => self.export_docx(root),
-            Confirmed::TransferFailed(note, mode) => self.transfer_to_vault(note, mode),
+            Confirmed::TransferFailed(note, mode) => self.transfer_to_vault(root, note, mode),
             Confirmed::McpConfirmation(review) => {
                 self.answer_mcp_review(review, DialogAnswer::Confirm);
             }

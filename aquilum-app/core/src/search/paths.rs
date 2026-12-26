@@ -228,7 +228,9 @@ pub fn markdown_files(root: &Path) -> impl Iterator<Item = PathBuf> {
 pub fn is_markdown(path: &Path) -> bool {
     path.extension()
         .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("md"))
+        .is_some_and(|extension| {
+            extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("markdown")
+        })
 }
 
 pub fn is_note(path: &Path) -> bool {

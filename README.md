@@ -67,6 +67,10 @@ The interface is a full workspace, not a single editor theme: light, dark, night
 - Open `.md` and `.markdown` files straight from Explorer, Finder or a Linux
   file manager as single notes outside a vault; installed packages register
   the handler (the portable ZIP stays registry-free).
+- On Android, open `.md`, `.markdown` and `.txt` documents from the file
+  manager's **Open with** menu: notes open read-only in Reading view, switch to
+  Live or Source for editing, and can be added to a vault folder through the
+  searchable folder picker.
 
 Screenshots show the light theme on a small demo vault.
 

@@ -148,6 +148,7 @@ pub fn parse_from<I: IntoIterator<Item = String>>(arguments: I) -> Result<Args, 
 
 /// Turn a desktop file-open argument into a path. File managers may pass a
 /// plain path or a `file://` URL (Linux `%U`, macOS open events).
+#[cfg(not(target_os = "android"))]
 fn note_argument(raw: &str) -> Result<Option<PathBuf>, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
@@ -165,6 +166,7 @@ fn note_argument(raw: &str) -> Result<Option<PathBuf>, String> {
     Ok(Some(PathBuf::from(trimmed)))
 }
 
+#[cfg(not(target_os = "android"))]
 fn file_uri_path(raw: &str, windows: bool) -> Option<PathBuf> {
     if !raw.get(..7).is_some_and(|prefix| prefix.eq_ignore_ascii_case("file://")) {
         return None;

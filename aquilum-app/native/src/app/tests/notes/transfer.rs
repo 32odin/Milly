@@ -5,6 +5,7 @@ use crate::app::MenuCommand;
 use crate::app::book::Picked;
 use crate::app::note_page::menu::NoteCommand;
 use crate::transfer::{self, TransferMode};
+use crate::ui::menu::MenuChoice;
 use crate::workspace::Root;
 
 fn menu_commands(h: &mut Harness) -> Vec<MenuCommand> {
@@ -106,6 +107,47 @@ fn a_move_removes_the_source_note() {
             .as_ref()
             .is_some_and(|open| aquilum_core::search::paths::same_path(&open.path, &report.note)),
         "открыта перенесённая заметка"
+    );
+}
+
+#[test]
+fn adding_a_loose_note_uses_the_vault_folder_menu_and_opens_the_copy() {
+    let mut h = Harness::new();
+    let archive = h.vault.path().join("Архив");
+    std::fs::create_dir(&archive).unwrap();
+    let (_folder, note) = loose_note("Внешний.md", "из другого приложения\n");
+    h.open(note.clone());
+    h.app
+        .notify_info(&mut h.root, crate::i18n::t("editor.externalDocumentNotice"));
+
+    h.app
+        .transfer_to_vault(&mut h.root, note.clone(), TransferMode::Copy);
+    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
+        panic!("folder menu did not open")
+    };
+    let (layer, commands, folders) = (*layer, commands.clone(), h.app.transfer_folders.clone());
+    let index = commands
+        .iter()
+        .position(|command| {
+            matches!(command, MenuCommand::TransferFolder(index) if folders.get(*index).is_some_and(|folder| aquilum_core::search::paths::same_path(folder, &archive)))
+        })
+        .expect("Архив is offered in the folder menu");
+    h.act(layer, MenuChoice::Item(index));
+
+    let saved = archive.join("Внешний.md");
+    assert!(h.wait_for(|_| saved.is_file()), "the note is copied into the chosen folder");
+    assert!(
+        h.wait_for(|h| h.app.tabs.active().path().is_some_and(|path| aquilum_core::search::paths::same_path(path, &saved))),
+        "the saved copy becomes the active tab"
+    );
+    h.parked();
+    h.settle();
+    assert_eq!(std::fs::read_to_string(&saved).unwrap(), "из другого приложения\n");
+    assert!(note.is_file(), "copying keeps the external source");
+    assert!(h.app.transferable_note().is_none(), "the copied note lives inside the vault");
+    assert!(
+        h.app.notices.head().is_none(),
+        "the external-document hint goes away once the note is in the vault"
     );
 }
 

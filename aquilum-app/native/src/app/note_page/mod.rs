@@ -64,6 +64,7 @@ impl App {
             .editor
             .show_reading_time
             .then(|| aquilum_core::text::words::reading_minutes(words));
+        let transferable = self.transferable_note().is_some();
         let view = NoteView {
             resolver,
             file_name: &file_name,
@@ -84,6 +85,7 @@ impl App {
             wide: self.interface.wide(),
             source: self.editor_mode() == crate::ui::editor::Mode::Source,
             reading: self.editor_mode() == crate::ui::editor::Mode::Reading,
+            transferable,
             progress: config.reading.show_progress,
             words: Some(words),
             chars,

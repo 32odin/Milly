@@ -168,8 +168,12 @@ impl WindowHost {
         if crate::android::ime::sharing() {
             self.app.sharing(root, true);
         }
+        let mut outcome = Outcome::default();
         for (title, text, files) in crate::android::ime::shares() {
             self.app.receive_shared(root, title, text, files);
+        }
+        for path in crate::android::ime::opened_documents() {
+            outcome.merge(self.app.open_external_document(root, path));
         }
         for dictate in crate::android::ime::quick_notes() {
             self.app.quick_note(root, dictate);
@@ -177,5 +181,6 @@ impl WindowHost {
         if self.app.take_keyboard() {
             self.show_keyboard();
         }
+        self.apply_app_outcome(outcome);
     }
 }
