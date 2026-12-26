@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Complete Mermaid gallery:** `vault_test/Notes/Галерея Mermaid.md` now covers
+  the remaining diagram kinds too: timeline, gitGraph, xychart, treemap,
+  block-beta, requirementDiagram, C4 and ZenUML.
 - **Canvas plugin polish:** neutral Canvas node frames, group outlines, edges
   and error dialog borders now use host theme tokens instead of fixed gray/red
   literals, and the edit toolbar renders as soft rounded pills matching the

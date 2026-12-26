@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Complete Mermaid gallery (26.12.2026):** `vault_test/Notes/Галерея
+  Mermaid.md` covers all diagram kinds including timeline, gitGraph, xychart,
+  treemap, block-beta, requirementDiagram, C4 and ZenUML; those sources are
+  covered by the Mermaid corpus tests.
 - **Canvas plugin polish (26.12.2026):** neutral Canvas node frames, group
   outlines, edges and error borders use host theme tokens; edit toolbar
   actions render as rounded surface pills; the Bases active-view pill geometry

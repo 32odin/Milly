@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Complete Mermaid gallery (26.12.2026):** expanded
+  `vault_test/Notes/Галерея Mermaid.md` with timeline, gitGraph, xychart,
+  treemap, block-beta, requirementDiagram, C4 and ZenUML; README updated.
+  These sources already pass the Mermaid corpus tests.
 - [x] **Canvas plugin polish (26.12.2026):** neutral Canvas frames/groups,
   edges and error borders now use host theme tokens, and toolbar actions draw
   as rounded surface pills; also fixed the Bases active-view pill geometry to

@@ -257,6 +257,112 @@ kanban
     g[Макеты в Figma]@{ ticket: дизайн }
 ```
 
+## Timeline
+
+```mermaid
+timeline
+    title История
+    2026-10 : Нативная версия
+    2026-11 : Синхронизация : Mermaid
+```
+
+## Git graph
+
+```mermaid
+gitGraph
+    commit
+    branch native-ui
+    commit
+    checkout main
+    merge native-ui
+```
+
+## Xychart
+
+```mermaid
+xychart-beta
+    title "Заметки за полгода"
+    x-axis [янв, фев, мар, апр, май, июн]
+    y-axis "Заметок" 0 --> 120
+    bar [30, 45, 60, 80, 95, 110]
+    line [20, 40, 50, 75, 85, 100]
+```
+
+## Treemap
+
+```mermaid
+treemap-beta
+"Заметки"
+    "Работа": 120
+    "Книги": 64
+"Вложения"
+    "Картинки": 80
+    "PDF": 45
+    "Аудио": 12
+```
+
+## Block diagram
+
+```mermaid
+block-beta
+    columns 3
+    a["Ввод"] b["Разбор"] c["Раскладка"]
+    d["Холст"]:2 e(("Экран"))
+    a --> b
+    b --> c
+    c --> d
+    d --> e
+```
+
+## Requirement diagram
+
+```mermaid
+requirementDiagram
+    requirement sync {
+    id: 1
+    text: Заметки синхронизируются с облаком
+    risk: high
+    verifymethod: test
+    }
+    element dropbox {
+    type: сервис
+    }
+    dropbox - satisfies -> sync
+```
+
+## C4 context
+
+```mermaid
+C4Context
+    title Milly
+    Person(user, "Пользователь", "Пишет заметки")
+    System_Boundary(app, "Приложение") {
+        System(editor, "Редактор", "Живой предпросмотр")
+        SystemDb(index, "Индекс", "Поиск по базе")
+    }
+    System_Ext(cloud, "Dropbox", "Облако")
+    Rel(user, editor, "Пишет")
+    Rel(editor, index, "Обновляет")
+    Rel(editor, cloud, "Синхронизирует", "HTTPS")
+```
+
+## ZenUML
+
+```mermaid
+zenuml
+    title Сохранение заметки
+    @Actor Пользователь
+    @Starter(Пользователь)
+    Редактор.save(note) {
+        result = Диск.write(note)
+        if(result.ok) {
+            Индекс.update(note)
+        } else {
+            return ошибка
+        }
+    }
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры
