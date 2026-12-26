@@ -1,7 +1,7 @@
 use masonry::core::BrushIndex;
 use masonry::imaging::Painter;
-use masonry::kurbo::{Point, Rect, RoundedRect, Stroke};
-use masonry::peniko::Color;
+use masonry::kurbo::{Affine, Point, Rect, RoundedRect, Stroke};
+use masonry::peniko::{Brush, Color, Gradient};
 
 use super::super::markdown::{ACCENT, DANGER, IDEA, INFO, SECONDARY, SUCCESS, WARNING};
 use crate::ui::icons::{self, Icon};
@@ -9,12 +9,13 @@ use crate::ui::theme;
 use crate::ui::tokens::size;
 
 pub const PAD: f64 = size::GAP_XL;
-pub const RADIUS: f64 = size::RADIUS_2XL;
+pub const RADIUS: f64 = super::card::RADIUS;
 pub const HEADER_PAD: f64 = size::GAP_MD;
 pub const ICON: f64 = size::BUTTON_ICON_SIZE;
 pub const ICON_GAP: f64 = size::GAP_MD;
 pub const BUTTON: f64 = size::SIZE_32;
 const STROKE: f64 = crate::ui::tokens::number::ICON_BUTTON_ICON_STROKE;
+const GLOW: f64 = 0.6;
 const METRICS: milly_editor_ui::panel::Metrics = milly_editor_ui::panel::Metrics { pad: PAD, header_pad: HEADER_PAD, button: BUTTON };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,6 +123,22 @@ pub struct Header {
     pub button: Option<(Icon, bool, bool)>,
 }
 
+/// Paints the shared card surface, border and optional diagram glow.
+pub fn frame(painter: &mut Painter<'_>, rect: Rect, glow: bool) -> RoundedRect {
+    let shape = rect.to_rounded_rect(RADIUS);
+    if glow && theme::is_dark() {
+        let tm = theme::current();
+        let [inner, edge] = [tm.diagram_glow, tm.diagram_bg].map(|c| tm.editor_bg.lerp_rect(c.with_alpha(1.0), c.components[3]));
+        let oval = Affine::translate(rect.center().to_vec2()) * Affine::scale_non_uniform(rect.width() / 2.0 * GLOW, rect.height() / 2.0 * GLOW);
+        let stops = [0.0, 0.25, 0.5, 0.75, 1.0].map(|t: f32| (t, inner.lerp_rect(edge, t * t * (3.0 - 2.0 * t))));
+        let gradient = Brush::from(Gradient::new_radial((0.0, 0.0), 1.0).with_stops(stops));
+        painter.fill(shape, &gradient).brush_transform(Some(oval)).draw();
+        outline(painter, shape, Tone::Surface)
+    } else {
+        backdrop(painter, shape, Tone::Surface)
+    }
+}
+
 /// Подложка блока: заливка тона и обводка (`outline`). Возвращает область внутри обводки.
 pub fn backdrop(painter: &mut Painter<'_>, shape: RoundedRect, tone: Tone) -> RoundedRect {
     painter.fill(shape, tone.fill()).draw();
@@ -139,7 +156,11 @@ pub fn outline(painter: &mut Painter<'_>, shape: RoundedRect, tone: Tone) -> Rou
 }
 
 pub fn paint(painter: &mut Painter<'_>, rect: Rect, tone: Tone, header: Option<Header>) {
-    let inner = backdrop(painter, rect.to_rounded_rect(RADIUS), tone).rect();
+    let inner = if tone == Tone::Surface {
+        super::card::paint(painter, rect, super::card::Style::Surface).rect()
+    } else {
+        backdrop(painter, rect.to_rounded_rect(RADIUS), tone).rect()
+    };
     let Some(header) = header else { return };
     let tm = theme::current();
     let ink = tone.colors().1;

@@ -21,7 +21,7 @@ struct Marks {
 }
 
 fn marks(source: &str, available: f64) -> Marks {
-    let drawing = math(source, 16.0, available).expect("формула нарисована");
+    let drawing = math(source, 16.0, available, false).expect("формула нарисована");
     assert!(drawing.height > 16.0, "{}", drawing.height);
     let mut marks = Marks::default();
     for item in &drawing.items {
@@ -45,15 +45,32 @@ fn a_fraction_draws_both_parts_around_a_centered_bar() {
 
 #[test]
 fn broken_or_empty_source_draws_nothing() {
-    assert!(math(r"\frac{a", 16.0, 600.0).is_none());
-    assert!(math("", 16.0, 600.0).is_none());
+    assert!(math(r"\frac{a", 16.0, 600.0, false).is_none());
+    assert!(math("", 16.0, 600.0, false).is_none());
 }
 
 #[test]
-fn a_wide_formula_shrinks_to_the_column() {
-    let m = marks("a+b+c+d+e+f+g+h+i+j+k+l+m+n", 60.0);
+fn display_math_uses_the_shared_card_frame() {
+    let drawing = math(r"\frac{a}{b}", 16.0, 600.0, false).expect("формула нарисована");
+    assert_eq!(drawing.view, 600.0);
+    assert_eq!(drawing.width, 600.0);
+    assert_eq!(drawing.max_scroll(), 0.0);
+    assert!(drawing.height >= super::style::PAD_Y * 2.0 + 16.0, "{}", drawing.height);
+}
+
+#[test]
+fn a_wide_formula_shrinks_then_scrolls_on_screen_and_fits_when_printed() {
+    let source = "a+b+c+d+e+f+g+h+i+j+k+l+m+n";
+    let screen = math(source, 16.0, 300.0, false).expect("формула нарисована");
+    assert!(screen.max_scroll() > 0.0, "широкая формула должна прокручиваться вбок");
+    let fits = math(source, 16.0, 900.0, false).expect("формула нарисована");
+    assert_eq!(fits.max_scroll(), 0.0);
+    let paper = math(source, 16.0, 300.0, true).expect("формула нарисована");
+    assert_eq!(paper.max_scroll(), 0.0);
+    let m = marks(source, 300.0);
     assert_eq!(m.glyphs.len(), 27);
-    assert!(m.glyphs.iter().all(|(p, ..)| p.x >= -0.5 && p.x < 60.0), "{:?}", m.glyphs.iter().map(|(p, ..)| p.x).collect::<Vec<_>>());
+    let max_x = m.glyphs.iter().map(|(p, ..)| p.x).fold(0.0, f64::max);
+    assert!(max_x > 300.0, "на экране формула шире колонки: {max_x}");
 }
 
 #[test]

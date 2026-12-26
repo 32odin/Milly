@@ -5,10 +5,10 @@ use masonry::imaging::record::Glyph;
 use masonry::imaging::{BlurredRoundedRect, ClipRef, Composite, GroupRef, PaintSink, Painter};
 use masonry::kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Stroke};
 use masonry::parley::Layout;
-use masonry::peniko::{BlendMode, Brush, BrushRef, Color, Fill, FontData, Gradient, ImageBrush, Style};
+use masonry::peniko::{BlendMode, Brush, BrushRef, Color, Fill, FontData, ImageBrush, Style};
 
 use super::super::markdown;
-use super::panel;
+use super::card;
 use super::tone::{Paint, Tone};
 use crate::ui::scroll::bar::Span;
 use crate::ui::theme;
@@ -16,7 +16,6 @@ use crate::ui::tokens::size;
 
 const UNDERLINE: f64 = 1.0;
 const UNDERLINE_GAP: f64 = 2.0;
-const GLOW: f64 = 0.6;
 
 pub(super) enum Item {
     Text(Point, Layout<BrushIndex>, String),
@@ -111,19 +110,14 @@ impl Drawing {
             return self.draw(painter, x, y, palette, hover, search);
         }
         let rect = Rect::new(x, y, x + self.view, y + self.height);
-        let frame = rect.to_rounded_rect(if self.glow { size::RADIUS_3XL } else { panel::RADIUS });
-        let inner = if self.glow && theme::is_dark() {
-            let tm = theme::current();
-            let [glow, edge] = [tm.diagram_glow, tm.diagram_bg].map(|c| tm.editor_bg.lerp_rect(c.with_alpha(1.0), c.components[3]));
-            let oval = Affine::translate(rect.center().to_vec2()) * Affine::scale_non_uniform(rect.width() / 2.0 * GLOW, rect.height() / 2.0 * GLOW);
-            let stops = [0.0, 0.25, 0.5, 0.75, 1.0].map(|t: f32| (t, glow.lerp_rect(edge, t * t * (3.0 - 2.0 * t))));
-            let glow = Brush::from(Gradient::new_radial((0.0, 0.0), 1.0).with_stops(stops));
-            painter.fill(frame, &glow).brush_transform(Some(oval)).draw();
-            panel::outline(painter, frame, panel::Tone::Surface)
-        } else {
-            panel::backdrop(painter, frame, panel::Tone::Surface)
-        };
+        let style = if self.glow { card::Style::Glow } else { card::Style::Surface };
+        let inner = card::paint(painter, rect, style);
         painter.with_fill_clip(inner, |painter| self.draw(painter, x - self.scrolled(scroll), y, palette, hover, search));
+    }
+
+    /// Paints just the content for previews embedded inside another card.
+    pub fn paint_unframed(&self, painter: &mut Painter<'_>, x: f64, y: f64, palette: &[Brush]) {
+        self.draw(painter, x, y, palette, None, None);
     }
 
     fn draw<S: PaintSink + ?Sized>(&self, painter: &mut Painter<'_, S>, x: f64, y: f64, palette: &[Brush], hover: Option<usize>, search: Option<&crate::ui::editor::Search>) {

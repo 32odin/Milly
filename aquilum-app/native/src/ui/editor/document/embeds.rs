@@ -120,7 +120,7 @@ impl Document {
                     Some(Lang::Math) => "math".to_owned(),
                     _ => fence::language(lines[0]),
                 };
-                let plugin = !matches!(lang, Some(Lang::Dataview | Lang::Mermaid))
+                let plugin = !matches!(lang, Some(Lang::Dataview | Lang::Mermaid | Lang::Math))
                     && resolver.is_some_and(|resolver| resolver.can_render(&language));
                 if plugin {
                     let stamp = resolver.map_or(0, |resolver| resolver.block_stamp(&language));
@@ -233,7 +233,7 @@ impl Document {
             Fetched::Preview(lang, body) => {
                 let drawing = match lang {
                     Lang::Mermaid => embed::mermaid(&body, available, self.print, &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec)),
-                    _ => embed::math(&body, f64::from(fonts.size), available),
+                    _ => embed::math(&body, f64::from(fonts.size), available, self.print),
                 };
                 let Some(drawing) = drawing else {
                     self.embeds.remove(first);

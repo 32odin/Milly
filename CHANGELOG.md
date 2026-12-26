@@ -31,6 +31,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   vault**. `.markdown` files are now recognized as Markdown notes by core/content
   discovery and wiki-link extension stripping.
 
+### Changed
+
+- **Theme-adaptive math cards and shared embed chrome:** display math blocks
+  now use the native math renderer while `milly.math` still gates whether they
+  draw, and share `embed/card.rs` with Mermaid and code panels: one radius,
+  surface/border and optional dark glow, plus `embed/math/style.rs` for math
+  proportions and padding. Block formulas are centered in a padded card that
+  follows the active theme and editor font size, shrink to a safe minimum and
+  then scroll horizontally; print fits them to the page. Inline formulas keep
+  inheriting the editor text palette. Added math card-fill and outline tests
+  and a wide formula example in `vault_test`.
+
 ### Fixed
 
 - **Mermaid chain labels and demo gallery:** added a flowchart source

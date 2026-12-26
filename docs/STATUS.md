@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Math cards and shared embed chrome (26.12.2026):** display math now renders
+  through `embed::math` (gated by `milly.math` as before) with
+  `embed/math/style.rs` metrics and the shared `embed/card.rs` chrome used by
+  math, Mermaid and code cards. Formula cards are centered and padded, follow
+  the theme and editor font size, shrink to a minimum then scroll horizontally,
+  fit to the page in print, and source previews draw unframed inside code cards.
+  Validation: native ui::editor 315, app::tests::plugins 58, ui::lint 5, native
+  check and aquilum-health green.
 - **Mermaid chain labels and gallery (26.12.2026):** `mermaid/flowchart.rs`
   normalizes flowchart chains into standalone statements before the bundled
   parser, preserving pipe/text labels, dotted/thick/bidirectional links, `&`

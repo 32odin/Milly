@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Math cards and shared embed chrome (26.12.2026):** display math blocks
+  now use the native renderer (the `milly.math` plugin still gates them) with
+  `embed/math/style.rs` proportions and shared `embed/card.rs` chrome for
+  math, Mermaid and code: one radius, surface/border, optional dark diagram
+  glow, centered padded formula cards, theme/editor-size scaling, shrink-then-
+  horizontal-scroll, print fit and unframed previews inside source code cards.
+  Added card fill/outline parity tests for math and a wide formula sample in
+  `vault_test`. Validation: native ui::editor 315, app::tests::plugins 58,
+  ui::lint 5, native check and aquilum-health green.
 - [x] **Mermaid chain labels and gallery (26.12.2026):** added
   `embed/mermaid/flowchart.rs` preprocessing so the bundled parser keeps all
   nodes/edges/labels for chained links (`-->|label|`, `-- label -->`,

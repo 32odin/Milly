@@ -68,7 +68,7 @@ impl Sheet<'_> {
         panel::paint(painter, code.panel, panel::Tone::Surface, header);
         self.chrome.block_bar(painter, start);
         if let (Fold::Below, Some(View::Drawing(preview))) = (self.doc.paragraph(code.last).fold, self.doc.paragraph(code.first).embed.map(|e| &e.view)) {
-            preview.paint(painter, self.embed_x(code.first), code.panel.y1 - preview.height, 0.0, palette, None, None);
+            preview.paint_unframed(painter, self.embed_x(code.first), code.panel.y1 - preview.height, palette);
         }
         let baseline = |layout: &Layout<BrushIndex>| layout.lines().next().map_or(0.0, |line| f64::from(line.metrics().baseline));
         for j in self.shown_lines(&code.body).filter(|_| code.digits > 0) {

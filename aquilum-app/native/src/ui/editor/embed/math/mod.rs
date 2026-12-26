@@ -1,4 +1,5 @@
 mod glyph;
+mod style;
 #[cfg(test)]
 mod tests;
 
@@ -8,14 +9,10 @@ use masonry::kurbo::{Affine, BezPath, Line, Point, Rect, Shape, Stroke, Vec2};
 use masonry::peniko::{Brush, Color};
 use ratex_layout::{LayoutOptions, layout, to_display_list};
 use ratex_types::{Color as Ink, DisplayItem, DisplayList, MathStyle, PathCommand};
+use style::{MIN_PAD_X, MIN_SCALE, PAD_FIT, PAD_X, PAD_Y, SCALE, STROKE, TOLERANCE};
 
 use super::drawing::{Drawing, Item, paint_item};
 use super::tone::Paint;
-
-const SCALE: f64 = 1.21;
-const GAP: f64 = 0.5;
-const STROKE: f64 = 0.0375;
-const TOLERANCE: f64 = 0.1;
 
 pub struct Formula {
     pub width: f32,
@@ -32,12 +29,21 @@ impl Formula {
     }
 }
 
-pub fn math(source: &str, size: f64, available: f64) -> Option<Drawing> {
+pub fn math(source: &str, size: f64, available: f64, print: bool) -> Option<Drawing> {
     let list = display_list(source, MathStyle::Display)?;
-    let em = (size * SCALE).min(available / list.width);
-    let gap = size * GAP;
-    let items = draw(&list, em, Vec2::new((available - list.width * em) / 2.0, gap));
-    Some(Drawing::new((list.height + list.depth) * em + gap * 2.0, items))
+    let available = available.max(1.0);
+    let natural = size * SCALE;
+    let pad_x = PAD_X.min((available * PAD_FIT).max(MIN_PAD_X));
+    let inner = (available - pad_x * 2.0).max(1.0);
+    let fit = (inner / (list.width * natural)).min(1.0);
+    let em = if print { natural * fit } else { natural * fit.max(MIN_SCALE) };
+    let width = list.width * em;
+    let height = (list.height + list.depth) * em;
+    let x = if width <= inner { (available - width) / 2.0 } else { pad_x };
+    let items = draw(&list, em, Vec2::new(x, PAD_Y));
+    let mut drawing = Drawing::card(available, height + PAD_Y * 2.0, items);
+    drawing.width = (width + pad_x * 2.0).max(available);
+    Some(drawing)
 }
 
 pub fn formula(source: &str, size: f64, display: bool) -> Option<Formula> {
