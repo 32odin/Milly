@@ -229,7 +229,9 @@ smokes for 0.6.4 remain.
   metadata, Bases tables/formulas/summaries/groupBy, optional
   Kanban/Cards/Calendar views, Mermaid Kanban, Dataview, Canvas, daily notes,
   templates and Markdown examples; README/`00 Начало.md` tour; YAML/JSON/links
-  and CLI search smoke passed.
+  and CLI search smoke passed. It is a living demo vault: extend/update its
+  examples when formatting features, behavior or display rules change (see
+  `docs/COOKBOOK.md`).
 - Named CLI profiles (26.12.2026):
   `--profile <name>` resolves to `<app-data>/profiles/<name>` (portable
   `data/profiles/<name>`) in the desktop app, `milly-cli` and `--mcp-stdio`;

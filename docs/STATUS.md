@@ -29,7 +29,9 @@
   project metadata, Bases tables/formulas/summaries/groupBy, optional
   Kanban/Cards/Calendar view samples, Mermaid Kanban and diagrams, Dataview,
   JSON Canvas, daily notes, templates, Markdown/callouts/images and a README
-  tour.
+  tour. Maintained as a living demo vault: extend/update examples and the tour
+  when formatting features, behavior or display rules change (see
+  `docs/COOKBOOK.md`).
 - **Named CLI profiles (26.12.2026):** ADR-0072 adds `--profile <name>` to the
   desktop app, companion CLI and `--mcp-stdio`; each profile uses
   `<app-data>/profiles/<name>` (portable `data/profiles/<name>`) with its own
