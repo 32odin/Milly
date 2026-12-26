@@ -1,0 +1,16 @@
+# Requires the official "Bases: Kanban" plugin (bases.kanban) from Extensions.
+# Columns are grouped by the note property status; drag-and-drop is not
+# implemented in this plugin view yet (see milly-extras/plugins/bases.kanban).
+requires:
+  - id: bases.kanban
+    version: ">=0.1"
+properties:
+  status: {}
+  priority: {}
+  owner: {}
+  due: {}
+views:
+  - type: kanban
+    groupBy: status
+    order: [priority, due]
+    limit: 20

@@ -1,0 +1,14 @@
+# Requires the official "Bases: Cards" plugin (bases.cards) from Extensions.
+requires:
+  - id: bases.cards
+    version: ">=0.1"
+properties:
+  status: {}
+  priority: {}
+  owner: {}
+  due: {}
+views:
+  - type: cards
+    order: [file.name, status, priority, owner, due]
+    cardWidth: 230
+    limit: 30

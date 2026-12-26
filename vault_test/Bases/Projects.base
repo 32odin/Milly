@@ -1,0 +1,33 @@
+# Standalone Bases file: grouped project table with formulas and summaries.
+filters: 'file.hasTag("project")'
+formulas:
+  progress_pct: 'if(hours_planned > 0, (hours_spent / hours_planned) * 100, 0)'
+  remaining: 'hours_planned - hours_spent'
+  days_left: 'date(due) - today()'
+  status_label: 'if(status == "done", "Готово", if(status == "review", "На проверке", if(status == "doing", "В работе", "Запланировано")))'
+  budget_left: 'if(hours_planned > 0, budget * formula.remaining / hours_planned, 0)'
+properties:
+  file.name: {}
+  status: {}
+  formula.status_label: {}
+  priority: {}
+  owner: {}
+  due: {}
+  formula.progress_pct: {}
+  formula.remaining: {}
+  formula.days_left: {}
+  formula.budget_left: {}
+views:
+  - type: table
+    order: [file.name, formula.status_label, priority, owner, due, formula.progress_pct, formula.remaining, formula.days_left, formula.budget_left]
+    sort:
+      - property: formula.days_left
+        direction: asc
+    groupBy:
+      property: status
+      direction: asc
+    summaries:
+      file.name: Count
+      formula.progress_pct: Average
+      formula.remaining: Sum
+      formula.budget_left: Sum

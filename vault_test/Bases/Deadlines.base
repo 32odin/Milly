@@ -1,0 +1,21 @@
+# Only active projects, nearest deadline first, capped at five rows.
+filters:
+  and:
+    - 'file.hasTag("project")'
+    - 'status != "done"'
+formulas:
+  remaining: 'hours_planned - hours_spent'
+  days_left: 'date(due) - today()'
+properties:
+  owner: {}
+  priority: {}
+  due: {}
+  formula.remaining: {}
+  formula.days_left: {}
+views:
+  - type: table
+    order: [file.name, status, priority, owner, due, formula.remaining, formula.days_left]
+    sort:
+      - property: due
+        direction: asc
+    limit: 5

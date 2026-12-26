@@ -1,0 +1,13 @@
+# Requires the official "Bases: Calendar" plugin (bases.calendar) from Extensions.
+# Notes are placed on month grids by the ISO date property `due`.
+requires:
+  - id: bases.calendar
+    version: ">=0.1"
+properties:
+  due: {}
+  status: {}
+views:
+  - type: calendar
+    date: due
+    order: [file.name, status]
+    limit: 30

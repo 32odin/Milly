@@ -1,0 +1,75 @@
+# Milly test vault (`vault_test`)
+
+Это демонстрационная и тестовая база для Milly: её можно открыть в приложении
+как обычный vault и потрогать основные возможности без подготовки данных.
+
+## Как открыть
+
+- Запустить Milly с этой папкой:
+  ```powershell
+  milly --vault .\vault_test
+  ```
+  или
+  ```powershell
+  milly-cli --vault .\vault_test open "00 Начало.md"
+  ```
+- Либо в приложении: **Открыть папку** → выбрать `vault_test`.
+
+В папке есть `.milly/vault.toml`, поэтому Milly распознаёт её как vault.
+
+## Что внутри
+
+Начните с заметки [[00 Начало]] — там описан маршрут по примерам.
+
+| Где | Что показывает |
+| --- | --- |
+| `Bases/Projects.base`, `Bases/Deadlines.base` | встроенные таблицы Bases: фильтры, формулы, сортировка, `groupBy`, `summaries`, лимит строк |
+| `Bases/Projects Kanban.base`, `Projects Cards.base`, `Projects Calendar.base` | плагинные view-типы Bases (`kanban`, `cards`, `calendar`) из `milly-extras` |
+| `Notes/Bases в заметке.md` | `base`-блоки прямо внутри Markdown-заметки |
+| `Notes/Диаграммы и математика.md` | Mermaid (включая Kanban-диаграмму), математика, графики |
+| `Notes/Dataview и задачи.md` | живые запросы Dataview (`TABLE`/`LIST`/`TASK`) и чекбоксы задач |
+| `Canvas/Project Map.canvas` | JSON Canvas: группы, карточки заметок, связи, ссылки |
+| `Notes/Markdown Playground.md` | Markdown, wiki-ссылки, встраивание заметки, изображение с подписью, таблица, код |
+| `Notes/Оформление и сноски.md` | callout-блоки, сноски, цитаты, вложенные списки |
+| `Daily notes/` | ежедневные заметки и лента Daily notes |
+| `Templates/` | шаблоны с `{{date}}` / `{{time}}` |
+| `Projects/` | 6 заметок-проектов с frontmatter для Bases/Kanban/графика связей |
+
+## Плагины
+
+Встроенные плагины (`milly.bases`, `milly.dataview`, `milly.canvas`,
+`milly.mermaid`, `milly.math`, `milly.daily-notes`, `milly.books`) уже доступны.
+
+Для трёх плагинных видов Bases установите официальные паки из каталога
+**Extensions** (Настройки → Плагины → Расширения):
+
+- `bases.kanban` — вид `kanban` (доска по свойству `status`);
+- `bases.cards` — вид `cards` (сетка карточек);
+- `bases.calendar` — вид `calendar` (месяцы по свойству `due`).
+
+Без них соответствующий `.base` покажет понятное сообщение
+`Base requires bases.kanban` (или `Base view ... is not available`) — это тоже
+полезный пример обработки ошибок. Mermaid-диаграмма `kanban` в
+`Notes/Диаграммы и математика.md` работает без внешних плагинов.
+
+## Полезные команды и проверки
+
+- **Bases:** откройте `Bases/Projects.base`; клик по строке/ячейке открывает
+  заметку и панель **Свойства**. Переключатель **Table / List** внизу
+  переписывает файл, сохраняя комментарии и неизвестные ключи.
+- **Kanban:** установите `bases.kanban`, откройте
+  `Bases/Projects Kanban.base` — колонки строятся по `status` (`todo`,
+  `doing`, `review`, `done`). Другой пример — Mermaid `kanban` в
+  `Notes/Диаграммы и математика.md`.
+- **Dataview:** откройте `Notes/Dataview и задачи.md`; чекбоксы задач можно
+  переключать прямо в таблице/списке.
+- **Canvas:** откройте `Canvas/Project Map.canvas`; карточки заметок и ссылки
+  кликабельны, узлы можно двигать и редактировать через панель Canvas.
+- **Daily notes:** нажмите иконку календаря на боковой панели или выполните
+  команду `Daily notes: open today`; в папке уже лежат примеры за 24–26.12.2026.
+- **Поиск и ссылки:** поищите `project`, `Milly`, `дизайн`; откройте граф
+  связей и панель Backlinks у заметки `Website Redesign`.
+- **Экспорт:** откройте любую заметку и попробуйте экспорт в HTML/DOCX/PDF.
+
+> Это тестовая база: правьте, ломайте и удаляйте заметки свободно — она
+> предназначена для проверки поведения Milly.
