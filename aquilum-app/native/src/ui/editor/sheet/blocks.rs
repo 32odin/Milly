@@ -53,8 +53,14 @@ impl Sheet<'_> {
             let book = |j: usize| matches!(block(j), Block::Callout { kind: Callout::Book, .. });
             for (from, to) in self.runs(first, last, bare, book).into_iter().filter(|&(from, _)| !(book(from) && view(from).quote == level)) {
                 let dx = view(from).bar(self.doc.line(from), level, fonts);
-                let (x, _) = self.edges(from);
-                painter.fill(RoundedRect::new(x + dx, self.shift.y + self.doc.top(from) + QUOTE_INSET, x + dx + QUOTE_BAR, self.shift.y + self.doc.bottom(to) - QUOTE_INSET, QUOTE_BAR / 2.0), tm.bg_accent).draw();
+                let (x, right) = self.edges(from);
+                let left = x + dx;
+                let (top, bottom) = (self.shift.y + self.doc.top(from) + QUOTE_INSET, self.shift.y + self.doc.bottom(to) - QUOTE_INSET);
+                if level == 1 {
+                    let right = right - view(from).right();
+                    painter.fill(RoundedRect::new(left, top, right, bottom, size::RADIUS_LG), tm.bg_surface_subtle).draw();
+                }
+                painter.fill(RoundedRect::new(left, top, left + QUOTE_BAR, bottom, QUOTE_BAR / 2.0), tm.bg_accent).draw();
             }
         }
         if self.guides {

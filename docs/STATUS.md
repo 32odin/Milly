@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Rounded quote blocks (26.12.2026):** plain Markdown blockquotes
+  (including nested and in-list quotes) render on a subtle rounded surface
+  token with the accent bar, matching callout card rhythm. Validation: native
+  ui::editor 316, ui::lint 5, native check and aquilum-health green.
 - **Bases plugin polish (26.12.2026):** Bases plugin table views use host
   surface/border tokens for header, striped rows, group/summary rows and soft
   grid; list cards use a subtle border; the Table/List switch draws an active

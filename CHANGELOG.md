@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Rounded quote blocks:** plain Markdown blockquotes, including nested and
+  in-list quotes, now sit on a subtle rounded theme surface with the accent
+  bar, matching the rhythm of typed callout cards.
 - **Bases plugin polish:** Bases tables now use host surface and border tokens
   for the header, alternating note rows, group/summary rows and subtle grid
   instead of fixed gray alpha fills; list cards use a subtle border, and the

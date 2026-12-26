@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Rounded quote blocks (26.12.2026):** plain, nested and in-list Markdown
+  blockquotes now draw on a subtle rounded surface token with the accent bar,
+  matching callout card rhythm; callout cards keep their tone panels. Tests:
+  native ui::editor 316, ui::lint 5, native check and aquilum-health green.
 - [x] **Bases plugin polish (26.12.2026):** Bases plugin tables use host
   surface/border tokens for header, striped note rows, group/summary rows and
   subtle grid; list cards use a subtle border; the Table/List switch has an
