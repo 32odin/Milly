@@ -15,7 +15,7 @@ milly-cli [--data-dir <dir> | --profile <name>] [--vault <dir>] [--app <path>] [
 | --- | --- |
 | `search <query...> [--folder <dir>] [--limit <n>]` | Builds/reuses the vault search index and runs `search_notes`; prints paths, headings and snippets, or JSON with `--json`. |
 | `append <note> [text...] --yes` | Appends text to a note through the MCP `update_note` path. Without `--yes` it refuses; text can come from arguments or stdin. The write is journaled with a rollback snapshot. |
-| `export <note> [--format html\|docx] [--out <path>] [--force]` | Renders a note with `milly-export` (frontmatter excluded, figure labels follow `ui.language`). Format defaults to HTML, or DOCX when `--out` ends with `.docx`; without `--out` the file is written next to the note. Existing output requires `--force`; the source note is never overwritten. |
+| `export <note> [--format html\|docx] [--out <path>] [--force] [--allow-external-images]` | Renders a note with `milly-export` (frontmatter excluded, figure labels follow `ui.language`). Format defaults to HTML, or DOCX when `--out` ends with `.docx`; without `--out` the file is written next to the note. Existing output requires `--force`; the source note is never overwritten. By default images are embedded only from the note folder/vault (symlinks escaping it are skipped) and HTML is exported as an offline profile with raw HTML escaped, safe links only and a restrictive CSP; `--allow-external-images` explicitly opts into embedding local image files outside the vault. |
 | `open <note> [--app <path>]` | Resolves the note and starts the Milly app binary with `--vault <dir> --open <note>` (plus `--profile` or `--data-dir` when given). The binary defaults to `MILLY_APP` or a sibling `milly` next to `milly-cli`. |
 | `plugin list` | Lists built-in plugins and `.milly/plugins/*` packs with their effective on/off state from `.milly/vault.toml` (disabled list, allowlist, safe mode). |
 | `i18n check [--json]` | Audits every embedded locale against canonical English and reports missing or unexpected extra keys; exits non-zero on issues. |
@@ -69,6 +69,7 @@ milly-cli --vault ./vault search "weekly review"
 milly-cli --vault ./vault search "needle" --folder Notes --limit 5 --json
 printf 'follow-up\n' | milly-cli --vault ./vault append Inbox --yes
 milly-cli --vault ./vault export Inbox/Note --format html --out note.html
+milly-cli --vault ./vault export Inbox/Note --format html --out note.html --force --allow-external-images
 milly-cli --vault ./vault open Inbox/Note
 milly-cli --vault ./vault plugin list
 milly-cli --profile beta --vault ./vault search "weekly review"

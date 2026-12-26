@@ -33,6 +33,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Safe offline HTML/DOCX export (M11):** HTML export now renders through
+  pulldown-cmark events instead of string post-processing: user raw HTML is
+  escaped, links are filtered to safe schemes while unsafe `javascript:`/
+  `data:`/protocol-relative links keep only their text, images are resolved only
+  inside the note folder/vault by canonical path (symlinks escaping it are
+  skipped unless explicitly allowed) and embedded as data URIs; a restrictive
+  CSP and no-referrer meta keep the standalone document offline. DOCX uses the
+  same safe image resolution and link filtering. `ExportOptions` adds an
+  explicit `allow_external_images` opt-in exposed as
+  `milly-cli export --allow-external-images`; remote URLs are never fetched.
 - **Move-to-vault attachment preview (H2):** moving a loose note into a vault
   now builds the transfer plan first and shows a confirmation dialog listing
   the source note, every attachment that will be moved, and shared attachments

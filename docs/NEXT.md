@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Review fix M11 - complete safe export (26.12.2026):** HTML export now
+  renders Markdown events directly (escaped raw HTML, filtered links, safe
+  event-level images, highlight tokens, CSP/no-referrer) instead of scanning
+  generated HTML; DOCX uses the same canonical-path image scope and link
+  filter. Local images outside the note folder/vault (including escaping
+  symlinks) require `ExportOptions.allow_external_images` /
+  `milly-cli export --allow-external-images`; remote images are never fetched.
+  Tests: milly-export 15, milly-cli export 3, native notes::page 14; clippy
+  clean for milly-export. Remaining optional full-fidelity follow-up: M13.
 - [x] **Review fix H2 - complete move preview (26.12.2026):** desktop
   "Move to vault" now runs `transfer::preview` in the background, shows a
   danger confirmation listing the note, moved attachments and shared

@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Review fix M11 - safe export (26.12.2026):** HTML export renders events
+  directly with escaped raw HTML, filtered links, safe event-level images,
+  highlight tokens and CSP/no-referrer meta; DOCX shares canonical image scope
+  and link filtering. External local images require explicit
+  `ExportOptions.allow_external_images` / CLI `--allow-external-images`;
+  escaping symlinks and remote URLs are skipped. Validation: milly-export 15,
+  milly-cli export 3, native notes::page 14, milly-export clippy clean.
+  Remaining optional full-fidelity follow-up: M13.
 - **Review fix H2 - complete move preview (26.12.2026):** Move-to-vault builds
   a `TransferPlan` before touching disk and shows a confirmation listing the
   note, attachments to move and shared attachments kept in the source; only

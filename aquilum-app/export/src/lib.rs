@@ -1,10 +1,30 @@
 use std::io::{Cursor, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use base64::Engine;
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, html};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
+
+const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
+const HL_OPEN_DEFAULT: char = '\u{E000}';
+const HL_OPEN_RED: char = '\u{E001}';
+const HL_OPEN_ORANGE: char = '\u{E002}';
+const HL_OPEN_YELLOW: char = '\u{E003}';
+const HL_OPEN_BLUE: char = '\u{E004}';
+const HL_OPEN_GREEN: char = '\u{E005}';
+const HL_OPEN_PURPLE: char = '\u{E006}';
+const HL_OPEN_CUSTOM: char = '\u{E007}';
+const HL_CUSTOM_END: char = '\u{E008}';
+const HL_CLOSE: char = '\u{E00F}';
+
+/// Export behavior shared by HTML and DOCX. The default is the safe offline
+/// profile: only images inside the note folder or vault are embedded.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ExportOptions {
+    /// Explicitly embed local images that live outside the note folder/vault.
+    pub allow_external_images: bool,
+}
 
 pub struct Colors {
     pub bg: String,
@@ -44,6 +64,7 @@ struct Docx<'a> {
     next: usize,
     figure: usize,
     caption: &'a dyn Fn(usize, &str) -> String,
+    allow_external_images: bool,
 }
 
 pub fn html(
@@ -54,14 +75,39 @@ pub fn html(
     root: Option<&Path>,
     labels: &Labels<'_>,
 ) -> Result<Vec<u8>, String> {
+    html_with(
+        title,
+        body,
+        colors,
+        note,
+        root,
+        labels,
+        ExportOptions::default(),
+    )
+}
+
+pub fn html_with(
+    title: &str,
+    body: &str,
+    colors: &Colors,
+    note: &Path,
+    root: Option<&Path>,
+    labels: &Labels<'_>,
+    options: ExportOptions,
+) -> Result<Vec<u8>, String> {
     let figures = milly_content::FigureIndex::scan(body);
     let body = figures.replace_references(body, labels.reference);
-    let body = escape_user_html(&body);
-    let body = html_figures(&body, labels.caption);
-    let body = format!("{body}{}", figures_list(&figures, labels));
-    let rendered = render_html(title, &body, colors)?;
-    let rendered = String::from_utf8_lossy(&rendered);
-    Ok(embed_images(&rendered, note, root).into_bytes())
+    let body = highlight_markdown(&strip_highlight_tokens(&body));
+    let figures = milly_content::FigureIndex::scan(&body);
+    let target = HtmlTarget {
+        body: &body,
+        note,
+        root,
+        labels,
+        figures: &figures,
+        options,
+    };
+    render_html(title, colors, &target)
 }
 
 pub fn docx(
@@ -71,9 +117,20 @@ pub fn docx(
     root: Option<&Path>,
     labels: &Labels<'_>,
 ) -> Result<Vec<u8>, String> {
+    docx_with(title, body, note, root, labels, ExportOptions::default())
+}
+
+pub fn docx_with(
+    title: &str,
+    body: &str,
+    note: &Path,
+    root: Option<&Path>,
+    labels: &Labels<'_>,
+    options: ExportOptions,
+) -> Result<Vec<u8>, String> {
     let figures = milly_content::FigureIndex::scan(body);
     let body = figures.replace_references(body, labels.reference);
-    render_docx(title, &body, note, root, labels, &figures)
+    render_docx(title, &body, note, root, labels, &figures, options)
 }
 fn render_docx(
     title: &str,
@@ -82,6 +139,7 @@ fn render_docx(
     root: Option<&Path>,
     labels: &Labels<'_>,
     figures: &milly_content::FigureIndex,
+    options: ExportOptions,
 ) -> Result<Vec<u8>, String> {
     let content_types = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Default Extension="webp" ContentType="image/webp"/><Default Extension="bmp" ContentType="image/bmp"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>"#;
@@ -95,6 +153,7 @@ fn render_docx(
         next: 2,
         figure: 0,
         caption: labels.caption,
+        allow_external_images: options.allow_external_images,
     };
     let document = document_xml(title, body, &mut state, labels, figures);
     let document_rels = document_rels(&state.media, &state.links);
@@ -288,7 +347,13 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
         if image == Some(open) {
             if let Some((alt, source, end)) = image_at(text, open) {
                 out.push_str(&mark_runs(&text[plain..open]));
-                if let Some((data, name, cx, cy)) = image_media(state.note, state.root, source, state.next) {
+                if let Some((data, name, cx, cy)) = image_media(
+                    state.note,
+                    state.root,
+                    source,
+                    state.next,
+                    state.allow_external_images,
+                ) {
                     let id = state.next;
                     state.next += 1;
                     state.media.push(Media {
@@ -317,16 +382,17 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
             }
         } else if let Some((label, url, end)) = link_at(text, open) {
             out.push_str(&mark_runs(&text[plain..open]));
-            let id = state.next;
-            state.next += 1;
-            state.links.push(Link {
-                id,
-                url: url.to_owned(),
-            });
-            out.push_str(&format!(
-                "<w:hyperlink r:id=\"rId{id}\"><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:hyperlink>",
-                xml_escape(label)
-            ));
+            if let Some(url) = safe_href(url) {
+                let id = state.next;
+                state.next += 1;
+                state.links.push(Link { id, url });
+                out.push_str(&format!(
+                    "<w:hyperlink r:id=\"rId{id}\"><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:hyperlink>",
+                    xml_escape(label)
+                ));
+            } else {
+                out.push_str(&text_run(label));
+            }
             cursor = end;
             plain = end;
             continue;
@@ -489,13 +555,17 @@ fn image_media(
     root: Option<&Path>,
     source: &str,
     id: usize,
+    allow_external: bool,
 ) -> Option<(Vec<u8>, String, i64, i64)> {
-    let path = resolve_image(note, root, source)?;
+    let path = resolve_image(note, root, source, allow_external)?;
     let ext = path
         .extension()
         .and_then(|ext| ext.to_str())
         .map(str::to_ascii_lowercase)?;
     if !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp") {
+        return None;
+    }
+    if std::fs::metadata(&path).ok()?.len() > MAX_IMAGE_BYTES {
         return None;
     }
     let bytes = std::fs::read(&path).ok()?;
@@ -551,61 +621,14 @@ fn xml_escape(text: &str) -> String {
         .replace('\'', "&apos;")
 }
 
-fn html_figures(body: &str, caption: &dyn Fn(usize, &str) -> String) -> String {
-    let mut out = String::new();
-    let mut figure = 0;
-    let mut fence = None;
-    for line in body.lines() {
-        let trimmed = line.trim();
-        if let Some(marker) = fence {
-            if milly_content::closes_fence(trimmed, marker) {
-                fence = None;
-            }
-            out.push_str(line);
-            out.push('\n');
-            continue;
-        }
-        if let Some(marker) = milly_content::fence_marker(trimmed) {
-            fence = Some(marker);
-            out.push_str(line);
-            out.push('\n');
-            continue;
-        }
-        if let Some((prefix, parsed)) = milly_content::figure_line(line) {
-            let figure_caption = parsed.caption.as_deref().unwrap_or_default();
-            figure += 1;
-            let label = caption(figure, figure_caption);
-            let width = parsed
-                .width
-                .map(|width| format!(" width=\"{width:.0}\""))
-                .unwrap_or_default();
-            let id = parsed
-                .label
-                .as_deref()
-                .map(|label| format!(" id=\"{}\"", escape(&milly_content::figure_anchor(label))))
-                .unwrap_or_default();
-            out.push_str(prefix);
-            out.push_str(&format!(
-                "<figure{id}><img src=\"{}\" alt=\"{}\"{width}><figcaption>{}</figcaption></figure>\n",
-                xml_escape(&parsed.src),
-                xml_escape(figure_caption),
-                xml_escape(&label)
-            ));
-            continue;
-        }
-        out.push_str(line);
-        out.push('\n');
-    }
-    out
-}
-
 fn figures_list(index: &milly_content::FigureIndex, labels: &Labels<'_>) -> String {
     if index.entries().is_empty() {
         return String::new();
     }
     let mut out = format!("<section class=\"figures\"><h2>{}</h2><ol>\n", escape(labels.figures));
     for entry in index.entries() {
-        let text = escape(&(labels.caption)(entry.number, &entry.caption));
+        let caption = strip_highlight_tokens(&entry.caption);
+        let text = escape(&(labels.caption)(entry.number, &caption));
         match entry.anchor() {
             Some(anchor) => out.push_str(&format!("<li><a href=\"#{}\">{text}</a></li>\n", escape(&anchor))),
             None => out.push_str(&format!("<li>{text}</li>\n")),
@@ -624,77 +647,46 @@ fn markdown_options() -> Options {
     options
 }
 
-fn escape_user_html(body: &str) -> String {
-    let ranges: Vec<_> = Parser::new_ext(body, markdown_options())
-        .into_offset_iter()
-        .filter_map(|(event, range)| matches!(event, Event::Html(_) | Event::InlineHtml(_)).then_some(range))
-        .collect();
-    let mut out = body.to_owned();
-    for range in ranges.into_iter().rev() {
-        if let Some(fragment) = body.get(range.clone()) {
-            out.replace_range(range, &escape(fragment));
-        }
-    }
-    out
-}
-
-fn safe_href(source: &str) -> bool {
+fn safe_href(source: &str) -> Option<String> {
     let trimmed = source.trim();
-    if trimmed.starts_with('#') || trimmed.starts_with('/') {
-        return true;
+    if trimmed.is_empty() || trimmed.chars().any(char::is_control) {
+        return None;
     }
-    match trimmed.find(':') {
-        Some(colon) => {
-            let scheme = trimmed[..colon].to_ascii_lowercase();
-            matches!(scheme.as_str(), "http" | "https" | "mailto")
+    if trimmed.starts_with('#') {
+        return Some(trimmed.to_owned());
+    }
+    if trimmed.starts_with('/') {
+        return (!trimmed.starts_with("//")).then(|| trimmed.to_owned());
+    }
+    if let Some(colon) = trimmed.find(':') {
+        let scheme = &trimmed[..colon];
+        if scheme.is_empty()
+            || !scheme
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '+' | '-' | '.'))
+        {
+            return None;
         }
-        None => true,
+        let scheme = scheme.to_ascii_lowercase();
+        return matches!(scheme.as_str(), "http" | "https" | "mailto").then(|| trimmed.to_owned());
     }
+    Some(trimmed.to_owned())
 }
 
-fn embed_images(html: &str, note: &Path, root: Option<&Path>) -> String {
-    let mut out = String::with_capacity(html.len());
-    let mut rest = html;
-    loop {
-        let next_src = rest.find("src=\"");
-        let next_href = rest.find("href=\"");
-        let (start, attr) = match (next_src, next_href) {
-            (Some(src), Some(href)) if src < href => (src, "src=\""),
-            (Some(_), Some(href)) => (href, "href=\""),
-            (Some(src), None) => (src, "src=\""),
-            (None, Some(href)) => (href, "href=\""),
-            (None, None) => break,
-        };
-        let after = start + attr.len();
-        let Some(end) = rest[after..].find('"').map(|end| after + end) else {
-            break;
-        };
-        let source = &rest[after..end];
-        out.push_str(&rest[..after]);
-        if attr == "src=\"" {
-            if let Some(uri) = resolve_image(note, root, source).and_then(|path| data_uri(&path)) {
-                out.push_str(&uri);
-            }
-        } else if safe_href(source) {
-            out.push_str(source);
-        } else {
-            out.push('#');
-        }
-        out.push('"');
-        rest = &rest[end + 1..];
-    }
-    out.push_str(rest);
-    out
-}
-
-fn resolve_image(note: &Path, root: Option<&Path>, source: &str) -> Option<std::path::PathBuf> {
+fn resolve_image(
+    note: &Path,
+    root: Option<&Path>,
+    source: &str,
+    allow_external: bool,
+) -> Option<PathBuf> {
     let source = source.trim();
-    if source.is_empty()
-        || source.starts_with("http://")
-        || source.starts_with("https://")
-        || source.starts_with("data:")
-        || source.starts_with("//")
-        || source.contains(':')
+    if source.is_empty() || source.contains(['\0', '\r', '\n']) || source.starts_with("//") {
+        return None;
+    }
+    let lower = source.to_ascii_lowercase();
+    if ["http://", "https://", "data:", "file:", "javascript:"]
+        .iter()
+        .any(|scheme| lower.starts_with(scheme))
     {
         return None;
     }
@@ -716,21 +708,31 @@ fn resolve_image(note: &Path, root: Option<&Path>, source: &str) -> Option<std::
     }
     candidates.into_iter().find_map(|candidate| {
         let canonical = std::fs::canonicalize(&candidate).ok()?;
-        (canonical.is_file() && canonical.starts_with(&canonical_base)).then_some(canonical)
+        if !canonical.is_file() {
+            return None;
+        }
+        if !allow_external && !canonical.starts_with(&canonical_base) {
+            return None;
+        }
+        Some(canonical)
     })
 }
 
 fn data_uri(path: &Path) -> Option<String> {
-    if std::fs::metadata(path).ok()?.len() > 10 * 1024 * 1024 {
+    if std::fs::metadata(path).ok()?.len() > MAX_IMAGE_BYTES {
         return None;
     }
     let bytes = std::fs::read(path).ok()?;
-    let mime = match path.extension().and_then(|ext| ext.to_str()).map(str::to_ascii_lowercase).as_deref() {
+    let mime = match path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
         Some("png") => "image/png",
         Some("jpg" | "jpeg") => "image/jpeg",
         Some("gif") => "image/gif",
         Some("webp") => "image/webp",
-        Some("svg") => "image/svg+xml",
         Some("bmp") => "image/bmp",
         _ => return None,
     };
@@ -740,15 +742,204 @@ fn data_uri(path: &Path) -> Option<String> {
     ))
 }
 
-fn render_html(title: &str, body: &str, colors: &Colors) -> Result<Vec<u8>, String> {
-    let body = highlight_markdown(body);
+fn strip_highlight_tokens(body: &str) -> String {
+    body.chars()
+        .map(|ch| {
+            if ('\u{E000}'..='\u{E0FF}').contains(&ch) {
+                '\u{FFFD}'
+            } else {
+                ch
+            }
+        })
+        .collect()
+}
+
+fn restore_highlight_tokens(html: &str) -> String {
+    let mut out = String::with_capacity(html.len() + 64);
+    let mut chars = html.chars();
+    while let Some(ch) = chars.next() {
+        match ch {
+            HL_OPEN_DEFAULT => out.push_str("<mark class=\"hl hl-default\">"),
+            HL_OPEN_RED => out.push_str("<mark class=\"hl hl-red\">"),
+            HL_OPEN_ORANGE => out.push_str("<mark class=\"hl hl-orange\">"),
+            HL_OPEN_YELLOW => out.push_str("<mark class=\"hl hl-yellow\">"),
+            HL_OPEN_BLUE => out.push_str("<mark class=\"hl hl-blue\">"),
+            HL_OPEN_GREEN => out.push_str("<mark class=\"hl hl-green\">"),
+            HL_OPEN_PURPLE => out.push_str("<mark class=\"hl hl-purple\">"),
+            HL_OPEN_CUSTOM => {
+                let mut raw = String::new();
+                for inner in chars.by_ref() {
+                    if inner == HL_CUSTOM_END {
+                        break;
+                    }
+                    raw.push(inner);
+                }
+                let values: Vec<u8> = raw
+                    .split(',')
+                    .filter_map(|part| part.trim().parse::<u8>().ok())
+                    .collect();
+                if let [r, g, b] = values.as_slice() {
+                    out.push_str(&format!(
+                        "<mark class=\"hl\" style=\"background:rgba({r}, {g}, {b}, 0.22)\">"
+                    ));
+                } else {
+                    out.push_str("<mark class=\"hl\">");
+                }
+            }
+            HL_CLOSE => out.push_str("</mark>"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+struct HtmlTarget<'a, 'l> {
+    body: &'a str,
+    note: &'a Path,
+    root: Option<&'a Path>,
+    labels: &'a Labels<'l>,
+    figures: &'a milly_content::FigureIndex,
+    options: ExportOptions,
+}
+
+fn render_events(
+    events: &[(Event<'static>, std::ops::Range<usize>)],
+    target: &HtmlTarget<'_, '_>,
+) -> String {
+    let HtmlTarget {
+        body,
+        note,
+        root,
+        labels,
+        figures,
+        options,
+    } = target;
+    let mut transformed: Vec<Event<'static>> = Vec::with_capacity(events.len());
+    let mut links: Vec<bool> = Vec::new();
+    let mut index = 0;
+    while index < events.len() {
+        let (event, range) = &events[index];
+        match event {
+            Event::Html(text) | Event::InlineHtml(text) => {
+                transformed.push(Event::Text(text.clone()));
+                index += 1;
+            }
+            Event::Start(Tag::Image { dest_url, .. }) => {
+                let source = dest_url.to_string();
+                let start = range.start;
+                index += 1;
+                let mut alt = String::new();
+                while index < events.len() {
+                    match &events[index].0 {
+                        Event::End(TagEnd::Image) => {
+                            index += 1;
+                            break;
+                        }
+                        Event::Text(text)
+                        | Event::Code(text)
+                        | Event::Html(text)
+                        | Event::InlineHtml(text) => alt.push_str(text),
+                        Event::SoftBreak | Event::HardBreak => alt.push(' '),
+                        _ => {}
+                    }
+                    index += 1;
+                }
+                let figure = figures.entries().iter().find(|entry| {
+                    let line_end = body[entry.offset..]
+                        .find('\n')
+                        .map_or(body.len(), |offset| entry.offset + offset);
+                    start >= entry.offset && start <= line_end
+                });
+                let uri = resolve_image(note, *root, &source, options.allow_external_images)
+                    .and_then(|path| data_uri(&path));
+                if let Some(entry) = figure {
+                    let caption = strip_highlight_tokens(&entry.caption);
+                    let label = (labels.caption)(entry.number, &caption);
+                    let clean_alt = strip_highlight_tokens(&alt);
+                    let spec = milly_content::parse_image(&format!("![{clean_alt}]({source})"));
+                    let width = spec
+                        .width
+                        .map(|width| format!(" width=\"{width:.0}\""))
+                        .unwrap_or_default();
+                    let id = entry
+                        .anchor()
+                        .map(|anchor| format!(" id=\"{}\"", escape(&anchor)))
+                        .unwrap_or_default();
+                    let mut html = format!("<figure{id}>");
+                    if let Some(uri) = uri {
+                        html.push_str(&format!(
+                            "<img src=\"{uri}\" alt=\"{}\"{width}>",
+                            escape(&caption)
+                        ));
+                    }
+                    html.push_str(&format!(
+                        "<figcaption>{}</figcaption></figure>",
+                        escape(&label)
+                    ));
+                    transformed.push(Event::InlineHtml(html.into()));
+                } else if let Some(uri) = uri {
+                    let alt = strip_highlight_tokens(&alt);
+                    transformed.push(Event::InlineHtml(
+                        format!("<img src=\"{uri}\" alt=\"{}\">", escape(&alt)).into(),
+                    ));
+                } else {
+                    transformed.push(Event::Text(alt.into()));
+                }
+            }
+            Event::Start(Tag::Link {
+                link_type,
+                dest_url,
+                title,
+                id,
+            }) => {
+                if let Some(url) = safe_href(dest_url) {
+                    links.push(true);
+                    transformed.push(Event::Start(Tag::Link {
+                        link_type: *link_type,
+                        dest_url: url.into(),
+                        title: title.clone(),
+                        id: id.clone(),
+                    }));
+                } else {
+                    links.push(false);
+                }
+                index += 1;
+            }
+            Event::End(TagEnd::Link) => {
+                if links.pop() == Some(true) {
+                    transformed.push(Event::End(TagEnd::Link));
+                }
+                index += 1;
+            }
+            other => {
+                transformed.push(other.clone());
+                index += 1;
+            }
+        }
+    }
     let mut content = String::new();
-    html::push_html(&mut content, Parser::new_ext(&body, markdown_options()));
+    html::push_html(&mut content, transformed.into_iter());
+    content
+}
+
+fn render_html(
+    title: &str,
+    colors: &Colors,
+    target: &HtmlTarget<'_, '_>,
+) -> Result<Vec<u8>, String> {
+    let events: Vec<(Event<'static>, std::ops::Range<usize>)> =
+        Parser::new_ext(target.body, markdown_options())
+            .into_offset_iter()
+            .map(|(event, range)| (event.into_static(), range))
+            .collect();
+    let mut content = render_events(&events, target);
+    content.push_str(&figures_list(target.figures, target.labels));
+    let content = restore_highlight_tokens(&content);
     let title = escape(title);
     let (bg, fg, link, border) = (&colors.bg, &colors.fg, &colors.link, &colors.border);
     let highlight = highlight_css(colors);
     let page = format!(
-        "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{title}</title><style>\n\
+        "<!doctype html>\n<html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><meta name=\"referrer\" content=\"no-referrer\"><title>{title}</title><style>\n\
 body{{background:{bg};color:{fg};font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.65;max-width:820px;margin:48px auto;padding:0 24px}}\n\
 a{{color:{link}}}pre,code{{background:{border};border-radius:6px}}pre{{padding:14px;overflow:auto}}code{{padding:2px 4px}}table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid {border};padding:6px 10px;text-align:left}}blockquote{{border-left:3px solid {border};margin:0;padding-left:16px;color:{fg};opacity:.85}}figure{{margin:24px 0;text-align:center}}figcaption{{margin-top:8px;font-size:.9em;opacity:.7}}section.figures{{margin-top:48px;border-top:1px solid {border};padding-top:12px}}section.figures h2{{font-size:1.15em}}\n\
 {highlight}</style></head><body><article>{content}</article></body></html>\n"
@@ -816,19 +1007,21 @@ fn highlight_markdown(body: &str) -> String {
         let mut cursor = 0;
         for span in spans(content) {
             out.push_str(&content[cursor..span.whole.start]);
-            let attr = match span.color {
-                HighlightColor::Default => " class=\"hl hl-default\"".to_owned(),
-                HighlightColor::Red => " class=\"hl hl-red\"".to_owned(),
-                HighlightColor::Orange => " class=\"hl hl-orange\"".to_owned(),
-                HighlightColor::Yellow => " class=\"hl hl-yellow\"".to_owned(),
-                HighlightColor::Blue => " class=\"hl hl-blue\"".to_owned(),
-                HighlightColor::Green => " class=\"hl hl-green\"".to_owned(),
-                HighlightColor::Purple => " class=\"hl hl-purple\"".to_owned(),
-                HighlightColor::Custom([r, g, b]) => format!(
-                    " class=\"hl\" style=\"background:rgba({r}, {g}, {b}, 0.22)\""
-                ),
+            let marker = match span.color {
+                HighlightColor::Default => HL_OPEN_DEFAULT.to_string(),
+                HighlightColor::Red => HL_OPEN_RED.to_string(),
+                HighlightColor::Orange => HL_OPEN_ORANGE.to_string(),
+                HighlightColor::Yellow => HL_OPEN_YELLOW.to_string(),
+                HighlightColor::Blue => HL_OPEN_BLUE.to_string(),
+                HighlightColor::Green => HL_OPEN_GREEN.to_string(),
+                HighlightColor::Purple => HL_OPEN_PURPLE.to_string(),
+                HighlightColor::Custom([r, g, b]) => {
+                    format!("{HL_OPEN_CUSTOM}{r},{g},{b}{HL_CUSTOM_END}")
+                }
             };
-            out.push_str(&format!("<mark{attr}>{}</mark>", &content[span.text]));
+            out.push_str(&marker);
+            out.push_str(&content[span.text]);
+            out.push(HL_CLOSE);
             cursor = span.whole.end;
         }
         out.push_str(&content[cursor..]);
@@ -1118,5 +1311,173 @@ mod tests {
         assert!(document.contains("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"CBE0FB\"/>"), "{document}");
         assert!(document.contains(">plain</w:t>") && document.contains(">red</w:t>") && document.contains(">blue</w:t>"));
         assert!(!document.contains("=={") && !document.contains("==🔴"), "markers never reach the document");
+    }
+
+    #[test]
+    fn html_offline_profile_filters_active_markup_links_and_external_images() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("vault");
+        std::fs::create_dir(&root).unwrap();
+        std::fs::write(directory.path().join("outside.png"), b"OUTSIDE").unwrap();
+        std::fs::write(root.join("pic.png"), b"INSIDE").unwrap();
+        let note = root.join("note.md");
+        let body = "<img src=\"https://evil.example/a.png\" onerror=\"alert(1)\">\n\n<script>alert(2)</script>\n\n[js](javascript:alert(1)) [data](data:text/html,x) [proto](//evil.example/x) [local](docs/a.html) [web](https://example.com)\n\n![inside](pic.png)\n\n![outside](../outside.png)\n\n![remote](https://example.com/x.png)\n";
+        let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
+        let text = String::from_utf8(
+            html("Title", body, &colors(), &note, Some(&root), &labels).unwrap(),
+        )
+        .unwrap();
+        assert!(text.contains("Content-Security-Policy"), "{text}");
+        assert!(!text.contains("<script"), "{text}");
+        assert!(!text.contains("<img src=\"https://"), "{text}");
+        assert!(!text.contains("href=\"javascript:"), "{text}");
+        assert!(!text.contains("href=\"data:"), "{text}");
+        assert!(!text.contains("href=\"//evil"), "{text}");
+        assert!(text.contains("href=\"docs/a.html\""), "{text}");
+        assert!(text.contains("href=\"https://example.com\""), "{text}");
+        assert!(text.contains(&base64::engine::general_purpose::STANDARD.encode(b"INSIDE")));
+        assert!(!text.contains(&base64::engine::general_purpose::STANDARD.encode(b"OUTSIDE")));
+        assert!(text.contains("remote"), "missing remote image falls back to alt text");
+
+        let opted = String::from_utf8(
+            html_with(
+                "Title",
+                body,
+                &colors(),
+                &note,
+                Some(&root),
+                &labels,
+                ExportOptions { allow_external_images: true },
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(opted.contains(&base64::engine::general_purpose::STANDARD.encode(b"OUTSIDE")));
+        assert!(!opted.contains("<img src=\"https://"), "opt-in never fetches remote images");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn html_and_docx_skip_symlinks_escaping_the_vault_unless_explicitly_allowed() {
+        use std::os::unix::fs::symlink;
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("vault");
+        std::fs::create_dir(&root).unwrap();
+        let secret = directory.path().join("secret.png");
+        std::fs::write(&secret, b"SECRET").unwrap();
+        symlink(&secret, root.join("link.png")).unwrap();
+        let note = root.join("note.md");
+        let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
+
+        let text = String::from_utf8(
+            html("Title", "![link](link.png)", &colors(), &note, Some(&root), &labels).unwrap(),
+        )
+        .unwrap();
+        assert!(!text.contains(&base64::engine::general_purpose::STANDARD.encode(b"SECRET")));
+
+        let opted = String::from_utf8(
+            html_with(
+                "Title",
+                "![link](link.png)",
+                &colors(),
+                &note,
+                Some(&root),
+                &labels,
+                ExportOptions { allow_external_images: true },
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(opted.contains(&base64::engine::general_purpose::STANDARD.encode(b"SECRET")));
+
+        let bytes = docx_with(
+            "Title",
+            "![link](link.png)",
+            &note,
+            Some(&root),
+            &labels,
+            ExportOptions::default(),
+        )
+        .unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert!(!document.contains("<w:drawing>"), "symlink outside the vault is skipped: {document}");
+
+        let bytes = docx_with(
+            "Title",
+            "![link](link.png)",
+            &note,
+            Some(&root),
+            &labels,
+            ExportOptions { allow_external_images: true },
+        )
+        .unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert!(document.contains("<w:drawing>"), "explicit opt-in embeds the local file: {document}");
+    }
+
+    #[test]
+    fn docx_filters_unsafe_links_and_external_images_unless_allowed() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("vault");
+        std::fs::create_dir(&root).unwrap();
+        std::fs::write(directory.path().join("outside.png"), b"OUTSIDE").unwrap();
+        std::fs::write(root.join("inside.png"), b"INSIDE").unwrap();
+        let note = root.join("note.md");
+        let body = "<script>alert(1)</script>\n\n[bad](javascript:alert(1)) [ok](https://example.com)\n\n![inside](inside.png)\n\n![outside](../outside.png)\n\n![remote](https://example.com/remote.png)\n";
+        let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
+        let bytes = docx("Title", body, &note, Some(&root), &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        let mut rels = String::new();
+        archive.by_name("word/_rels/document.xml.rels").unwrap().read_to_string(&mut rels).unwrap();
+        assert_eq!(document.matches("<w:drawing>").count(), 1, "{document}");
+        assert!(!document.contains("<script"), "raw HTML stays escaped text: {document}");
+        assert!(!rels.contains("javascript:"), "{rels}");
+        assert!(rels.contains("https://example.com"), "{rels}");
+        assert!(!rels.contains("remote.png"), "{rels}");
+        let mut media = 0;
+        for index in 0..archive.len() {
+            if archive
+                .by_index(index)
+                .unwrap()
+                .name()
+                .is_ok_and(|name| name.starts_with("word/media/"))
+            {
+                media += 1;
+            }
+        }
+        assert_eq!(media, 1);
+
+        let bytes = docx_with(
+            "Title",
+            body,
+            &note,
+            Some(&root),
+            &labels,
+            ExportOptions { allow_external_images: true },
+        )
+        .unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert_eq!(document.matches("<w:drawing>").count(), 2, "remote is still skipped: {document}");
+        let mut found_outside = false;
+        for index in 0..archive.len() {
+            let mut entry = archive.by_index(index).unwrap();
+            if entry
+                .name()
+                .is_ok_and(|name| name.starts_with("word/media/"))
+            {
+                let mut bytes = Vec::new();
+                entry.read_to_end(&mut bytes).unwrap();
+                found_outside |= bytes == b"OUTSIDE";
+            }
+        }
+        assert!(found_outside, "explicit opt-in includes the external local image");
     }
 }

@@ -168,7 +168,7 @@ fn usage() -> String {
         "Commands:",
         "  search <query...> [--folder <dir>] [--limit <n>]",
         "  append <note> [text...] --yes        (text also reads from stdin)",
-        "  export <note> [--format html|docx] [--out <path>] [--force]",
+        "  export <note> [--format html|docx] [--out <path>] [--force] [--allow-external-images]",
         "  open <note> [--app <milly-binary>]",
         "  plugin list",
         "  i18n check                           (reports missing/extra locale keys)",
@@ -473,6 +473,7 @@ fn export(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
     let mut format: Option<ExportFormat> = None;
     let mut out: Option<PathBuf> = None;
     let mut force = false;
+    let mut allow_external_images = false;
     let mut i = 0;
     while i < rest.len() {
         match rest[i].as_str() {
@@ -491,6 +492,7 @@ fn export(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
                 out = Some(PathBuf::from(value));
             }
             "--force" => force = true,
+            "--allow-external-images" => allow_external_images = true,
             "--" => {
                 if let Some(value) = rest.get(i + 1) {
                     note = Some(value.clone());
@@ -527,7 +529,10 @@ fn export(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
     let config = session.core.settings.get_config();
     milly_i18n::set_language(&config.ui.language);
     let path = resolve_note(&session.root, &note)?;
-    let written = export_note(&session.root, &path, &format, out, force)?;
+    let options = milly_export::ExportOptions {
+        allow_external_images,
+    };
+    let written = export_note(&session.root, &path, &format, out, force, options)?;
     if global.json {
         write_json(
             output,
@@ -548,6 +553,7 @@ fn export_note(
     format: &ExportFormat,
     out: Option<PathBuf>,
     force: bool,
+    options: milly_export::ExportOptions,
 ) -> Result<PathBuf, String> {
     let raw = fs::read_to_string(note).map_err(|error| format!("{}: {error}", note.display()))?;
     let body = frontmatter::body(&raw);
@@ -585,10 +591,18 @@ fn export_note(
         figures: &figures,
     };
     let bytes = match format {
-        ExportFormat::Html => {
-            milly_export::html(&title, body, &export_colors(), note, Some(root), &labels)?
+        ExportFormat::Html => milly_export::html_with(
+            &title,
+            body,
+            &export_colors(),
+            note,
+            Some(root),
+            &labels,
+            options,
+        )?,
+        ExportFormat::Docx => {
+            milly_export::docx_with(&title, body, note, Some(root), &labels, options)?
         }
-        ExportFormat::Docx => milly_export::docx(&title, body, note, Some(root), &labels)?,
     };
     if let Some(parent) = out.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
@@ -2143,6 +2157,45 @@ mod tests {
         )
         .unwrap();
         assert!(fs::read_to_string(&html).unwrap().contains("<h1"));
+    }
+
+    #[test]
+    fn export_only_embeds_external_images_with_the_explicit_flag() {
+        let (dir, vault, data) = fixture();
+        fs::write(dir.path().join("outside.png"), b"OUTSIDE").unwrap();
+        let note = vault.join("Story.md");
+        fs::write(&note, "![out](../outside.png)\n").unwrap();
+        let root = vault.to_string_lossy().into_owned();
+        let store = data.to_string_lossy().into_owned();
+        let html = vault.join("Story.html");
+        let out = html.to_string_lossy().into_owned();
+
+        run(
+            &[
+                "--vault", &root, "--data-dir", &store, "export", "Story", "--out", &out,
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(!fs::read_to_string(&html).unwrap().contains("data:image/png;base64,"));
+
+        run(
+            &[
+                "--vault",
+                &root,
+                "--data-dir",
+                &store,
+                "export",
+                "Story",
+                "--out",
+                &out,
+                "--force",
+                "--allow-external-images",
+            ],
+            "",
+        )
+        .unwrap();
+        assert!(fs::read_to_string(&html).unwrap().contains("data:image/png;base64,"));
     }
 
     #[test]
