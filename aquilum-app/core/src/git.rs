@@ -218,15 +218,30 @@ fn read_limited(mut reader: impl Read, limit: usize) -> (Vec<u8>, bool) {
     (kept, exceeded)
 }
 
-fn stop_with_readers(
-    mut child: Child,
-    stdout: Option<std::thread::JoinHandle<(Vec<u8>, bool)>>,
-    stderr: Option<std::thread::JoinHandle<(Vec<u8>, bool)>>,
-) {
+type Capture = std::sync::mpsc::Receiver<(Vec<u8>, bool)>;
+
+fn spawn_reader(pipe: impl Read + Send + 'static, limit: usize, name: &'static str) -> Result<Capture, String> {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    crate::threads::spawn(name, move || {
+        let result = read_limited(pipe, limit);
+        let _ = sender.send(result);
+    })
+    .map_err(|error| format!("{name}: {error}"))?;
+    Ok(receiver)
+}
+
+fn stop(child: &mut Child) {
     let _ = child.kill();
     let _ = child.wait();
-    let _ = stdout.map(|handle| handle.join());
-    let _ = stderr.map(|handle| handle.join());
+}
+
+fn received(capture: Option<Capture>, timeout: Duration) -> Result<(Vec<u8>, bool), String> {
+    match capture {
+        Some(receiver) => receiver
+            .recv_timeout(timeout)
+            .map_err(|_| format!("git output readers did not finish within {}ms", timeout.as_millis())),
+        None => Ok((Vec::new(), false)),
+    }
 }
 
 fn wait_with_timeout(
@@ -234,18 +249,26 @@ fn wait_with_timeout(
     timeout: Duration,
     limit: usize,
 ) -> Result<(ExitStatus, Vec<u8>, Vec<u8>, bool), String> {
-    let stdout = child
-        .stdout
-        .take()
-        .map(|pipe| crate::threads::spawn("git-stdout", move || read_limited(pipe, limit)))
-        .transpose()
-        .map_err(|error| format!("git stdout reader: {error}"))?;
-    let stderr = child
-        .stderr
-        .take()
-        .map(|pipe| crate::threads::spawn("git-stderr", move || read_limited(pipe, limit)))
-        .transpose()
-        .map_err(|error| format!("git stderr reader: {error}"))?;
+    let stdout = match child.stdout.take() {
+        Some(pipe) => match spawn_reader(pipe, limit, "git-stdout") {
+            Ok(capture) => Some(capture),
+            Err(error) => {
+                stop(&mut child);
+                return Err(error);
+            }
+        },
+        None => None,
+    };
+    let stderr = match child.stderr.take() {
+        Some(pipe) => match spawn_reader(pipe, limit, "git-stderr") {
+            Ok(capture) => Some(capture),
+            Err(error) => {
+                stop(&mut child);
+                return Err(error);
+            }
+        },
+        None => None,
+    };
     let deadline = Instant::now() + timeout;
     let status = loop {
         match child.try_wait() {
@@ -254,21 +277,19 @@ fn wait_with_timeout(
                 std::thread::sleep(Duration::from_millis(5));
             }
             Ok(None) => {
-                stop_with_readers(child, stdout, stderr);
+                stop(&mut child);
                 return Err(format!("git timed out after {}s", timeout.as_secs()));
             }
             Err(error) => {
-                stop_with_readers(child, stdout, stderr);
+                stop(&mut child);
                 return Err(format!("git wait failed: {error}"));
             }
         }
     };
-    let (stdout, stdout_exceeded) = stdout
-        .and_then(|handle| handle.join().ok())
-        .unwrap_or_default();
-    let (stderr, stderr_exceeded) = stderr
-        .and_then(|handle| handle.join().ok())
-        .unwrap_or_default();
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    let (stdout, stdout_exceeded) = received(stdout, remaining)?;
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    let (stderr, stderr_exceeded) = received(stderr, remaining)?;
     Ok((status, stdout, stderr, stdout_exceeded || stderr_exceeded))
 }
 

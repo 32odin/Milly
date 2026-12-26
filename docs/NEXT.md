@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Review fixes batch 4 — remaining code safety (26.12.2026):** addressed
+  M9 (Yandex truncated listing/version check), M11 (export image confinement,
+  raw HTML escaping, unsafe link filtering), M14 (search keeps entries on
+  incomplete walks/transient metadata errors), M15 (instance delivery waits
+  for port, requires ack, reports failures), M16 (Git readers bounded by
+  deadline). Tests: core search sync 3, git 6, milly-export 13, native instance
+  3, updater 4 (1 ignored); native check green. Remaining static-only items:
+  H10 signing isolation, M6 journal multi-process ownership, M8 OS credential
+  storage, L4/L5 workflow hardening.
 - [x] **Review fixes batch 3 — medium hardening (26.12.2026):** addressed M7
   (damaged settings/secrets preserved read-only), M10 (sync path containment),
   M12 (CLI export `--force`/no source overwrite/temp atomic write), M13

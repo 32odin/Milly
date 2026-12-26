@@ -32,11 +32,15 @@ pub struct Request {
 pub enum Instance {
     First(Option<File>),
     Running,
+    Failed(String),
 }
 
 pub fn acquire(data_dir: &Path, wake: impl Fn() + Send + 'static, request: Request) -> Instance {
     let file = std::fs::create_dir_all(data_dir).and_then(|()| File::options().create(true).write(true).truncate(false).open(data_dir.join("instance.lock")));
-    let Ok(file) = file else { return Instance::First(None) };
+    let file = match file {
+        Ok(file) => file,
+        Err(error) => return Instance::Failed(format!("instance lock: {error}")),
+    };
     match file.try_lock() {
         Ok(()) => {
             if crate::system::DESKTOP {
@@ -45,10 +49,19 @@ pub fn acquire(data_dir: &Path, wake: impl Fn() + Send + 'static, request: Reque
             Instance::First(Some(file))
         }
         Err(TryLockError::WouldBlock) => {
-            deliver(&data_dir.join(PORT_FILE), &request);
-            Instance::Running
+            let port_file = data_dir.join(PORT_FILE);
+            let deadline = std::time::Instant::now() + Duration::from_secs(3);
+            loop {
+                match deliver(&port_file, &request) {
+                    Ok(()) => return Instance::Running,
+                    Err(_) if std::time::Instant::now() < deadline => {
+                        std::thread::sleep(Duration::from_millis(25));
+                    }
+                    Err(error) => return Instance::Failed(error),
+                }
+            }
         }
-        Err(TryLockError::Error(_)) => Instance::First(None),
+        Err(TryLockError::Error(error)) => Instance::Failed(format!("instance lock: {error}")),
     }
 }
 
@@ -87,20 +100,44 @@ fn listen(port_file: &Path, wake: impl Fn() + Send + 'static) {
             let request = if rest.trim().is_empty() { Request::default() } else { serde_json::from_str(rest.trim()).unwrap_or_default() };
             push_request(request);
             wake();
+            let _ = stream.write_all(b"ok");
+            let _ = stream.flush();
         }
     });
 }
 
-fn deliver(port_file: &Path, request: &Request) {
-    let Some(port) = std::fs::read_to_string(port_file).ok().and_then(|text| text.parse::<u16>().ok()) else { return };
+fn deliver(port_file: &Path, request: &Request) -> Result<(), String> {
+    let port = std::fs::read_to_string(port_file)
+        .ok()
+        .and_then(|text| text.trim().parse::<u16>().ok())
+        .ok_or_else(|| "running instance has not published its port yet".to_owned())?;
     #[cfg(target_os = "windows")]
     let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(windows::Win32::UI::WindowsAndMessaging::ASFW_ANY) };
-    if let Ok(mut stream) = TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
-        let _ = stream.write_all(GREETING);
-        if let Ok(json) = serde_json::to_vec(request) {
-            let _ = stream.write_all(&json);
+    let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
+        .map_err(|error| format!("cannot reach running instance: {error}"))?;
+    let json = serde_json::to_vec(request).map_err(|error| error.to_string())?;
+    stream
+        .write_all(GREETING)
+        .and_then(|()| stream.write_all(&json))
+        .and_then(|()| stream.shutdown(std::net::Shutdown::Write))
+        .map_err(|error| format!("cannot send request to running instance: {error}"))?;
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+    let mut ack = [0u8; 2];
+    let mut got = 0;
+    while got < ack.len() {
+        match stream.read(&mut ack[got..]) {
+            Ok(0) => break,
+            Ok(read) => got += read,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => {
+                return Err(format!("running instance did not acknowledge the request: {error}"))
+            }
         }
-        let _ = stream.shutdown(std::net::Shutdown::Write);
+    }
+    if &ack[..got] == b"ok" {
+        Ok(())
+    } else {
+        Err("running instance did not acknowledge the request".to_owned())
     }
 }
 
@@ -178,7 +215,7 @@ mod tests {
                 text: None,
             }),
         };
-        deliver(&dir.path().join(PORT_FILE), &request);
+        let _ = deliver(&dir.path().join(PORT_FILE), &request);
         wakes.recv_timeout(Duration::from_secs(5)).expect("запрос не доставлен");
         let requests = take_requests();
         assert_eq!(requests.len(), 1);

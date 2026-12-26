@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Review fixes batch 4 — remaining code safety (26.12.2026):** addressed M9,
+  M11, M14, M15 and M16: Yandex truncated-listing/download revision checks,
+  export image confinement and active-content filtering, incomplete search
+  scan retention, acknowledged instance delivery, bounded Git output readers.
+  Validation: core search sync 3, git 6, export 13, native instance 3, updater
+  4/1 ignored; native check green. Remaining static-only: H10 signing
+  isolation, M6 journal multi-process ownership, M8 OS credential storage,
+  L4/L5 workflow hardening.
 - **Review fixes batch 3 — medium hardening (26.12.2026):** addressed M7, M10,
   M12, M13, M17, M19–M22, L1–L3, L6–L7 plus partial M18/H10 (single SHA,
   `--locked`). Damaged settings/secrets preserved read-only; sync containment;

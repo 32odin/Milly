@@ -3,14 +3,16 @@ use super::index::SearchIndex;
 use super::index_document::{apply, probe, probe_one, remove_note};
 use super::metadata::{self, FileState, PathKey};
 use super::pages;
-use super::paths::{is_hidden, is_markdown, markdown_files};
+use super::paths::{is_hidden, is_markdown, is_visible_entry, markdown_files};
 use super::progress::IndexProgress;
 use rusqlite::{Connection, Transaction};
 use std::collections::{HashMap, HashSet};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tantivy::IndexWriter;
+use walkdir::WalkDir;
 
 pub const INDEX_MEMORY_BUDGET: usize = 40_000_000;
 const COMMIT_BATCH_SIZE: usize = 10_000;
@@ -46,7 +48,19 @@ impl IndexSynchronizer {
         let force = pages::count(&self.connection)? != output.index.document_count();
         let mut transaction = self.connection.transaction()?;
         let mut processed = 0;
-        for path in markdown_files(&output.root) {
+        let mut complete = true;
+        for entry in WalkDir::new(&output.root).into_iter().filter_entry(is_visible_entry) {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(_) => {
+                    complete = false;
+                    continue;
+                }
+            };
+            if !entry.file_type().is_file() || !is_markdown(entry.path()) {
+                continue;
+            }
+            let path = entry.into_path();
             if cancelled.load(Ordering::Relaxed) {
                 return Ok(());
             }
@@ -64,7 +78,9 @@ impl IndexSynchronizer {
             }
         }
         output.commit()?;
-        output.remove_stale(&transaction, &known)?;
+        if complete {
+            output.remove_stale(&transaction, &known)?;
+        }
         transaction.commit()?;
         crate::sqlite::maintain(&self.connection)?;
         output.progress.completed(output.index.document_count());
@@ -98,7 +114,10 @@ impl IndexSynchronizer {
                 }
                 Ok(found) if is_markdown(&path) => output.update(&transaction, &path, &found)?,
                 Ok(_) => {}
-                Err(_) => output.forget(&transaction, &path)?,
+                Err(error) if error.kind() == ErrorKind::NotFound => {
+                    output.forget(&transaction, &path)?
+                }
+                Err(_) => {}
             }
         }
         let changed = output.pending;

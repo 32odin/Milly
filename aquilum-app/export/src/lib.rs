@@ -56,6 +56,7 @@ pub fn html(
 ) -> Result<Vec<u8>, String> {
     let figures = milly_content::FigureIndex::scan(body);
     let body = figures.replace_references(body, labels.reference);
+    let body = escape_user_html(&body);
     let body = html_figures(&body, labels.caption);
     let body = format!("{body}{}", figures_list(&figures, labels));
     let rendered = render_html(title, &body, colors)?;
@@ -614,20 +615,66 @@ fn figures_list(index: &milly_content::FigureIndex, labels: &Labels<'_>) -> Stri
     out
 }
 
+fn escape_user_html(body: &str) -> String {
+    let mut options = Options::empty();
+    options.insert(Options::ENABLE_TABLES);
+    options.insert(Options::ENABLE_STRIKETHROUGH);
+    options.insert(Options::ENABLE_TASKLISTS);
+    options.insert(Options::ENABLE_FOOTNOTES);
+    let ranges: Vec<_> = Parser::new_ext(body, options)
+        .into_offset_iter()
+        .filter_map(|(event, range)| matches!(event, Event::Html(_) | Event::InlineHtml(_)).then_some(range))
+        .collect();
+    let mut out = body.to_owned();
+    for range in ranges.into_iter().rev() {
+        if let Some(fragment) = body.get(range.clone()) {
+            out.replace_range(range, &escape(fragment));
+        }
+    }
+    out
+}
+
+fn safe_href(source: &str) -> bool {
+    let trimmed = source.trim();
+    if trimmed.starts_with('#') || trimmed.starts_with('/') {
+        return true;
+    }
+    match trimmed.find(':') {
+        Some(colon) => {
+            let scheme = trimmed[..colon].to_ascii_lowercase();
+            matches!(scheme.as_str(), "http" | "https" | "mailto")
+        }
+        None => true,
+    }
+}
+
 fn embed_images(html: &str, note: &Path, root: Option<&Path>) -> String {
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
-    while let Some(start) = rest.find("src=\"") {
-        let after = start + 5;
+    loop {
+        let next_src = rest.find("src=\"");
+        let next_href = rest.find("href=\"");
+        let (start, attr) = match (next_src, next_href) {
+            (Some(src), Some(href)) if src < href => (src, "src=\""),
+            (Some(_), Some(href)) => (href, "href=\""),
+            (Some(src), None) => (src, "src=\""),
+            (None, Some(href)) => (href, "href=\""),
+            (None, None) => break,
+        };
+        let after = start + attr.len();
         let Some(end) = rest[after..].find('"').map(|end| after + end) else {
             break;
         };
         let source = &rest[after..end];
         out.push_str(&rest[..after]);
-        if let Some(uri) = resolve_image(note, root, source).and_then(|path| data_uri(&path)) {
-            out.push_str(&uri);
-        } else {
+        if attr == "src=\"" {
+            if let Some(uri) = resolve_image(note, root, source).and_then(|path| data_uri(&path)) {
+                out.push_str(&uri);
+            }
+        } else if safe_href(source) {
             out.push_str(source);
+        } else {
+            out.push('#');
         }
         out.push('"');
         rest = &rest[end + 1..];
@@ -643,23 +690,30 @@ fn resolve_image(note: &Path, root: Option<&Path>, source: &str) -> Option<std::
         || source.starts_with("https://")
         || source.starts_with("data:")
         || source.starts_with("//")
+        || source.contains(':')
     {
         return None;
     }
+    let base = root.or_else(|| note.parent())?;
+    let canonical_base = std::fs::canonicalize(base).ok()?;
     let path = Path::new(source);
-    if path.is_absolute() {
-        return path.is_file().then(|| path.to_path_buf());
-    }
     let mut candidates = Vec::new();
-    if let Some(parent) = note.parent() {
-        candidates.push(parent.join(path));
-        candidates.push(parent.join("attachments").join(path));
+    if path.is_absolute() {
+        candidates.push(path.to_path_buf());
+    } else {
+        if let Some(parent) = note.parent() {
+            candidates.push(parent.join(path));
+            candidates.push(parent.join("attachments").join(path));
+        }
+        if let Some(root) = root {
+            candidates.push(root.join(path));
+            candidates.push(root.join("attachments").join(path));
+        }
     }
-    if let Some(root) = root {
-        candidates.push(root.join(path));
-        candidates.push(root.join("attachments").join(path));
-    }
-    candidates.into_iter().find(|path| path.is_file())
+    candidates.into_iter().find_map(|candidate| {
+        let canonical = std::fs::canonicalize(&candidate).ok()?;
+        (canonical.is_file() && canonical.starts_with(&canonical_base)).then_some(canonical)
+    })
 }
 
 fn data_uri(path: &Path) -> Option<String> {
@@ -845,6 +899,24 @@ mod tests {
         assert!(text.contains("<figure id=\"fig-first\">"), "the figure gets an anchor");
         assert!(text.contains("section class=\"figures\""), "the list is appended");
         assert!(text.contains("<a href=\"#fig-first\">Figure 1. First</a>"), "the list links to the figure");
+    }
+
+    #[test]
+    fn html_escapes_user_markup_and_embeds_only_images_inside_the_vault() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("vault");
+        std::fs::create_dir(&root).unwrap();
+        std::fs::write(directory.path().join("secret.png"), b"SECRET").unwrap();
+        let note = root.join("note.md");
+        let body = "<script>alert(1)</script>\n\n[x](javascript:alert(1)) [ok](https://example.com)\n\n![remote](https://example.com/a.png)\n\n![out](../secret.png)\n";
+        let figures = "Figures";
+        let labels = Labels { caption: &caption, reference: &reference, figures };
+        let text = String::from_utf8(html("Title", body, &colors(), &note, Some(&root), &labels).unwrap()).unwrap();
+        assert!(!text.contains("<script"), "{text}");
+        assert!(!text.contains("javascript:"), "{text}");
+        assert!(text.contains("href=\"https://example.com\""), "{text}");
+        assert!(!text.contains("src=\"https://example.com"), "{text}");
+        assert!(!text.contains("U0VDUkVU"), "an image outside the vault is not embedded: {text}");
     }
 
     #[test]

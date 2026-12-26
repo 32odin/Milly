@@ -33,6 +33,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Cross-review hardening, batch 4 (M9, M11, M14–M16):** Yandex listing
+  treats premature empty pages as errors and download re-checks file revision;
+  HTML/DOCX export confines embedded images to the vault/note folder, escapes
+  raw user HTML, strips unsafe `href` schemes and avoids embedding remote
+  images; search full scans keep existing entries when a walk is incomplete
+  and incremental sync only forgets confirmed missing files; second launches
+  wait for the running instance port, require an acknowledgement and report
+  delivery failure; Git output readers are bounded by the command deadline.
 - **Cross-review hardening, batch 3 (M7, M10, M12, M13, M17–M22, M20, L1–L2,
   L6–L7):** damaged settings/secrets are backed up/kept read-only instead of
   being silently replaced; sync rejects escaping remote paths and symlinked

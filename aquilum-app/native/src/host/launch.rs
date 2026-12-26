@@ -24,7 +24,11 @@ pub fn run(mut args: Args, mut event_loop: EventLoop) -> Result<(), String> {
         open: args.open.clone(),
         capture: args.capture.clone(),
     };
-    let crate::instance::Instance::First(_lock) = crate::instance::acquire(&data_dir, move || shown(), request) else { return Ok(()) };
+    let _lock = match crate::instance::acquire(&data_dir, move || shown(), request) {
+        crate::instance::Instance::First(lock) => lock,
+        crate::instance::Instance::Running => return Ok(()),
+        crate::instance::Instance::Failed(error) => return Err(error),
+    };
     crate::autostart::repoint();
     crate::uri_scheme::register();
     #[cfg(target_os = "android")]
