@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Bases notice chrome:** Bases error/empty notices no longer paint a nested
+  accent-outlined card inside the shared embed card; they rely on one clean
+  outer card and keep their readable message/hint layout.
 - **Graph focus halo:** hovered and highlighted graph nodes now draw a soft
   accent halo behind the node, scaled by the highlight falloff, so the focused
   node reads clearly without changing drag or hit behavior.

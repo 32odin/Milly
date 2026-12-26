@@ -264,6 +264,7 @@ mod tests {
         let scene = render(&request("filters: 'type =='\n", &NoBaseViews)).expect("error scene");
         let text = texts(&scene).join(" ");
         assert!(text.contains("Invalid filter"), "{text}");
+        assert!(!scene.items.iter().any(|item| matches!(item, milly_api::SceneItem::Rect { stroke: Some(_), .. })), "notice relies on the shared embed card, not a nested frame");
         let scene = render(&request("views: [", &NoBaseViews)).expect("error scene");
         let text = texts(&scene).join(" ");
         assert!(text.contains("Invalid YAML"), "{text}");

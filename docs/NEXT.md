@@ -10,6 +10,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Bases notice chrome (27.12.2026):** Bases error/empty notices draw one
+  outer embed card without a nested accent outline; message/hint layout stays.
+  Validation: milly-plugin-bases 41 green.
 - [x] **Graph focus halo (27.12.2026):** hovered/highlighted graph nodes draw a
   soft accent halo scaled by highlight falloff. Tests: native ui::graph 3 +
   render graph frame test green.

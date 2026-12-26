@@ -6,6 +6,9 @@
 
 ## Where we are
 
+- **Bases notice chrome (27.12.2026):** Bases error/empty notices paint one
+  clean outer embed card without a nested accent outline while keeping message
+  and hint layout. Validation: milly-plugin-bases 41 green.
 - **Graph focus halo (27.12.2026):** hovered and highlighted graph nodes draw
   a soft accent halo behind the disc, scaled by highlight falloff. Validation:
   native ui::graph 3 + render graph frame test green.
