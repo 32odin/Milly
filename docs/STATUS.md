@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Polished DOCX export (26.12.2026):** Word exports use Calibri defaults,
+  spaced headings, shaded code paragraphs and inline code, Quote and Caption
+  styles, styled table headers/zebra rows/cell margins and page margins.
+  Validation: milly-export 17 green, clippy clean.
 - **Polished HTML export (26.12.2026):** exported HTML uses theme-color CSS
   variables and `color-mix` surfaces for readable typography, rounded
   code/table/image/blockquote cards, zebra table rows, captions and

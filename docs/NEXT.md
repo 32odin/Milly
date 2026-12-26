@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Polished DOCX export (26.12.2026):** milly-export Word styles now use
+  Calibri defaults, heading spacing/colors, shaded code paragraphs/inline code,
+  a left-border Quote style, centered italic Caption style, table header
+  repeat/bolding/shading, zebra rows, cell margins and page margins. Tests:
+  milly-export 17 green, clippy clean.
 - [x] **Polished HTML export (26.12.2026):** milly-export HTML CSS now uses
   theme-color variables with `color-mix` surfaces, refined typography, rounded
   code/table/image/blockquote cards, striped table rows, figure captions and

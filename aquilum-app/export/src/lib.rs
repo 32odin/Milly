@@ -158,7 +158,19 @@ fn render_docx(
     let document = document_xml(title, body, &mut state, labels, figures);
     let document_rels = document_rels(&state.media, &state.links);
     let styles = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:ind w:left="360"/></w:pPr></w:style></w:styles>"#;
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri"/><w:sz w:val="22"/><w:color w:val="1F2937"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="111827"/><w:sz w:val="40"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="111827"/><w:sz w:val="30"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:color w:val="1F2937"/><w:sz w:val="26"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F3F4F6"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="120" w:right="120"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:color w:val="1F2937"/><w:sz w:val="18"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:pPr><w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="1471EB"/></w:pBdr><w:spacing w:before="120" w:after="160"/><w:ind w:left="240"/></w:pPr><w:rPr><w:i/><w:color w:val="4B5563"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="160"/></w:pPr><w:rPr><w:i/><w:color w:val="6B7280"/><w:sz w:val="18"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:spacing w:after="80"/><w:ind w:left="360"/></w:pPr></w:style>
+  <w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:rPr><w:sz w:val="20"/><w:color w:val="1F2937"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="TableHeader"><w:name w:val="Table Header"/><w:rPr><w:b/><w:sz w:val="20"/><w:color w:val="111827"/></w:rPr></w:style>
+</w:styles>"#;
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for (name, data) in [
         ("[Content_Types].xml", content_types),
@@ -238,6 +250,8 @@ fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'
             ("Heading1", text.to_owned())
         } else if let Some(text) = trimmed.strip_prefix("- ").or_else(|| trimmed.strip_prefix("* ")) {
             ("ListParagraph", format!("• {text}"))
+        } else if let Some(text) = trimmed.trim_start().strip_prefix('>') {
+            ("Quote", text.strip_prefix(' ').unwrap_or(text).to_owned())
         } else {
             ("Normal", trimmed.to_owned())
         };
@@ -249,10 +263,10 @@ fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'
         xml.push_str(&paragraph_runs("Heading2", &text_run(labels.figures)));
         for entry in figures.entries() {
             let label = (labels.caption)(entry.number, &entry.caption);
-            xml.push_str(&paragraph_runs("Normal", &text_run(&label)));
+            xml.push_str(&paragraph_runs("Caption", &text_run(&label)));
         }
     }
-    xml.push_str(r#"<w:sectPr/></w:body></w:document>"#);
+    xml.push_str(r#"<w:sectPr><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>"#);
     xml
 }
 
@@ -266,18 +280,30 @@ fn table_cells(line: &str) -> Vec<String> {
 
 fn table_xml(rows: &[Vec<String>]) -> String {
     let mut xml = String::from(
-        "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblBorders>\
-         <w:top w:val=\"single\" w:sz=\"4\"/><w:left w:val=\"single\" w:sz=\"4\"/>\
-         <w:bottom w:val=\"single\" w:sz=\"4\"/><w:right w:val=\"single\" w:sz=\"4\"/>\
-         <w:insideH w:val=\"single\" w:sz=\"4\"/><w:insideV w:val=\"single\" w:sz=\"4\"/>\
-         </w:tblBorders></w:tblPr>",
+        "<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"pct\"/><w:tblBorders>\
+         <w:top w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"D1D5DB\"/>\
+         <w:left w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"D1D5DB\"/>\
+         <w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"D1D5DB\"/>\
+         <w:right w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"D1D5DB\"/>\
+         <w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"E5E7EB\"/>\
+         <w:insideV w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"E5E7EB\"/>\
+         </w:tblBorders><w:tblCellMar>\
+         <w:top w:w=\"80\" w:type=\"dxa\"/><w:left w:w=\"120\" w:type=\"dxa\"/>\
+         <w:bottom w:w=\"80\" w:type=\"dxa\"/><w:right w:w=\"120\" w:type=\"dxa\"/>\
+         </w:tblCellMar></w:tblPr>",
     );
-    for row in rows {
-        xml.push_str("<w:tr>");
+    for (row_index, row) in rows.iter().enumerate() {
+        let header = row_index == 0;
+        let striped = row_index > 1 && (row_index - 1) % 2 == 1;
+        xml.push_str(if header { "<w:tr><w:trPr><w:tblHeader/></w:trPr>" } else { "<w:tr>" });
         for cell in row {
-            xml.push_str("<w:tc><w:p>");
-            xml.push_str(&mark_runs(cell));
-            xml.push_str("</w:p></w:tc>");
+            xml.push_str("<w:tc>");
+            if let Some(fill) = if header { Some("F3F4F6") } else if striped { Some("FAFAFA") } else { None } {
+                xml.push_str(&format!("<w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{fill}\"/></w:tcPr>"));
+            }
+            let style = if header { "TableHeader" } else { "TableText" };
+            xml.push_str(&paragraph_runs(style, &mark_runs(cell)));
+            xml.push_str("</w:tc>");
         }
         xml.push_str("</w:tr>");
     }
@@ -306,7 +332,7 @@ struct Link {
 
 fn code_run(text: &str) -> String {
     format!(
-        "<w:r><w:rPr><w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\"/></w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>",
+        "<w:r><w:rPr><w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"EEF2F7\"/></w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>",
         xml_escape(text)
     )
 }
@@ -419,6 +445,8 @@ fn styled_run(text: &str, bold: bool, italic: bool, strike: bool, code: bool, co
     }
     if let Some(color) = color {
         properties.push_str(&format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\"/>", docx_fill(color)));
+    } else if code {
+        properties.push_str("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"EEF2F7\"/>");
     }
     if bold {
         properties.push_str("<w:b/>");
@@ -1218,6 +1246,26 @@ mod tests {
         assert!(!text.contains("==🔴red"), "the color marker is not shown");
         assert!(text.contains("==🔴code=="), "inline code keeps its source");
         assert!(text.contains("==🔴fence=="), "fenced code keeps its source");
+    }
+
+    #[test]
+    fn docx_uses_polished_styles_for_quotes_code_and_tables() {
+        let directory = tempfile::tempdir().unwrap();
+        let note = directory.path().join("note.md");
+        let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
+        let body = "## Section\n\n> Quote\n\n```rust\nlet x = 1;\n```\n\n| A | B |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n";
+        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut styles = String::new();
+        archive.by_name("word/styles.xml").unwrap().read_to_string(&mut styles).unwrap();
+        assert!(styles.contains("w:styleId=\"Quote\"") && styles.contains("w:styleId=\"Caption\""), "{styles}");
+        assert!(styles.contains("w:fill=\"F3F4F6\"") && styles.contains("w:styleId=\"TableHeader\""), "{styles}");
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert!(document.contains("<w:pStyle w:val=\"Quote\"/>"), "{document}");
+        assert!(document.contains("<w:pStyle w:val=\"TableHeader\"/>"), "{document}");
+        assert!(document.contains("w:fill=\"FAFAFA\""), "{document}");
+        assert!(document.contains("w:tblHeader"), "{document}");
     }
 
     #[test]

@@ -33,6 +33,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Polished DOCX export:** Word exports now use refined Calibri defaults,
+  spaced heading hierarchy with accent colors, shaded code paragraphs and
+  inline code runs, a left-border Quote style, centered italic Caption style,
+  table header repeat/bolding/shading, zebra table rows, cell margins and page
+  margins. Added a DOCX style regression test.
 - **Polished HTML export:** exported HTML now uses theme-driven CSS variables
   with `color-mix` surfaces, readable typography, rounded code/table/image/
   blockquote cards, zebra table rows, figure captions and responsive/print
