@@ -1,6 +1,6 @@
 [package]
 name = "aquilum-native"
-version = "0.6.4"
+version = "0.7.0"
 description = "Milly native UI (Masonry on winit + vello_cpu), no WebView"
 authors = ["Dmitriy Chaplinskiy"]
 license = "AGPL-3.0-only"

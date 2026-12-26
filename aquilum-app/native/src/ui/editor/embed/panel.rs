@@ -151,7 +151,7 @@ pub fn outline(painter: &mut Painter<'_>, shape: RoundedRect, tone: Tone) -> Rou
     let Some(color) = tone.edge() else { return shape };
     let (edge, radius) = (size::BORDER_1, shape.radii().top_left);
     let line = shape.rect().inset(-edge / 2.0).to_rounded_rect(radius - edge / 2.0);
-    painter.stroke(&line, &Stroke::new(edge), color).draw();
+    painter.stroke(&line, &Stroke::new(edge).with_miter_limit(1.0), color).draw();
     shape.rect().inset(-edge).to_rounded_rect(radius - edge)
 }
 

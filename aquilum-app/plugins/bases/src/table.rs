@@ -81,7 +81,7 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
         let filled = match item {
             LayoutRow::Note { .. } => {
                 note_row += 1;
-                note_row % 2 == 0
+                note_row.is_multiple_of(2)
             }
             LayoutRow::Group { .. } | LayoutRow::Summary { .. } => true,
         };

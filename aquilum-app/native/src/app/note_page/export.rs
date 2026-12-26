@@ -60,13 +60,62 @@ impl ExportLabels {
     }
 }
 
+struct ExportReady {
+    note: PathBuf,
+    body: String,
+    title: String,
+    vault_root: Option<PathBuf>,
+    colors: milly_export::Colors,
+    metrics: milly_export::Metrics,
+}
+
+#[derive(Clone, Copy)]
+enum StyledExport {
+    Html,
+    Docx,
+}
+
+impl StyledExport {
+    fn splash_key(self) -> &'static str {
+        match self {
+            Self::Html => "editor.exportHtml",
+            Self::Docx => "editor.exportDocx",
+        }
+    }
+
+    fn job(self) -> &'static str {
+        match self {
+            Self::Html => "Экспорт HTML",
+            Self::Docx => "Экспорт DOCX",
+        }
+    }
+
+    fn render(self, ready: &ExportReady, labels: &ExportLabels) -> Result<Vec<u8>, String> {
+        let labels = labels.labels();
+        let render: fn(&str, &str, &milly_export::Colors, &milly_export::Metrics, &Path, Option<&Path>, &milly_export::Labels<'_>) -> Result<Vec<u8>, String> =
+            match self {
+                Self::Html => milly_export::html_styled,
+                Self::Docx => milly_export::docx_styled,
+            };
+        render(&ready.title, &ready.body, &ready.colors, &ready.metrics, &ready.note, ready.vault_root.as_deref(), &labels)
+    }
+
+    fn picked(self, result: Result<(), String>) -> Picked {
+        match self {
+            Self::Html => Picked::HtmlExported(result),
+            Self::Docx => Picked::DocxExported(result),
+        }
+    }
+}
+
 impl App {
-    fn export_source(&self) -> Option<(PathBuf, String, String, Option<PathBuf>)> {
+    fn export_ready(&self) -> Option<ExportReady> {
         let note = self.note.as_ref().map(|n| n.path.clone())?;
         let body = self.body().to_string();
         let title = stem(&note);
         let vault_root = self.tree.root().map(Path::to_path_buf);
-        Some((note, body, title, vault_root))
+        let theme = theme::current();
+        Some(ExportReady { note, body, title, vault_root, colors: export_colors(&theme), metrics: export_metrics() })
     }
     pub(in crate::app) fn export_pdf(&mut self, _root: &mut RenderRoot) {
         let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };
@@ -93,26 +142,18 @@ impl App {
         self.pick(move || crate::native_dialog::save_file("HTML", &["html"], &name).map(|dest| Picked::Html(note, dest)));
     }
 
-    pub(in crate::app) fn write_html(&mut self, root: &mut RenderRoot, dest: Destination) {
-        let Some((note_path, body, title, vault_root)) = self.export_source() else { return };
-        let theme = theme::current();
-        let colors = export_colors(&theme);
-        let metrics = export_metrics();
-        super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportHtml"), dest.to_string(), None)));
-        self.own(jobs::deliver("Экспорт HTML", self.picked_tx.clone(), &self.workspace.wake, move || {
+    fn deliver_styled(&mut self, root: &mut RenderRoot, dest: Destination, format: StyledExport) {
+        let Some(ready) = self.export_ready() else { return };
+        super::super::update::splash(root, &mut self.update.exporting, Some((t(format.splash_key()), dest.to_string(), None)));
+        self.own(jobs::deliver(format.job(), self.picked_tx.clone(), &self.workspace.wake, move || {
             let labels = ExportLabels::new();
-            let written = milly_export::html_styled(
-                &title,
-                &body,
-                &colors,
-                &metrics,
-                &note_path,
-                vault_root.as_deref(),
-                &labels.labels(),
-            )
-            .and_then(|html| dest.write(&html));
-            Some(Picked::HtmlExported(written.map_err(|error| format!("{dest}: {error}"))))
+            let written = format.render(&ready, &labels).and_then(|bytes| dest.write(&bytes));
+            Some(format.picked(written.map_err(|error| format!("{dest}: {error}"))))
         }));
+    }
+
+    pub(in crate::app) fn write_html(&mut self, root: &mut RenderRoot, dest: Destination) {
+        self.deliver_styled(root, dest, StyledExport::Html);
     }
 
     pub(in crate::app) fn html_written(&mut self, root: &mut RenderRoot, written: Result<(), String>) {
@@ -131,25 +172,7 @@ impl App {
     }
 
     pub(in crate::app) fn write_docx(&mut self, root: &mut RenderRoot, dest: Destination) {
-        let Some((note_path, body, title, vault_root)) = self.export_source() else { return };
-        let theme = theme::current();
-        let colors = export_colors(&theme);
-        let metrics = export_metrics();
-        super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportDocx"), dest.to_string(), None)));
-        self.own(jobs::deliver("Экспорт DOCX", self.picked_tx.clone(), &self.workspace.wake, move || {
-            let labels = ExportLabels::new();
-            let written = milly_export::docx_styled(
-                &title,
-                &body,
-                &colors,
-                &metrics,
-                &note_path,
-                vault_root.as_deref(),
-                &labels.labels(),
-            )
-            .and_then(|docx| dest.write(&docx));
-            Some(Picked::DocxExported(written.map_err(|error| format!("{dest}: {error}"))))
-        }));
+        self.deliver_styled(root, dest, StyledExport::Docx);
     }
 
     pub(in crate::app) fn docx_written(&mut self, root: &mut RenderRoot, written: Result<(), String>) {

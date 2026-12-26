@@ -71,6 +71,6 @@ jobs:
           -p milly-api -p milly-content -p milly-export -p milly-plugin-system -p milly-editor
           -p milly-cli
           -p milly-plugin-hello -p milly-plugin-books -p milly-plugin-dataview
-          -p milly-plugin-speech -p milly-plugin-mermaid -p milly-plugin-math
+          -p milly-plugin-speech -p milly-plugin-math
           -p milly-plugin-bases
           -- -D warnings

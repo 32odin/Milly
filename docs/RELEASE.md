@@ -629,6 +629,32 @@ formats without changing the app binary:
 - [ ] Windows debug manual smoke on the release commit (interface, editor,
       sync, export and existing vault compatibility).
 
+## Next release: 0.7.0 Beta (prepared)
+
+- [x] Bump versions to `0.7.0` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+      `aquilum-app/package.json`, `aquilum-app/package-lock.json` and
+      `aquilum-app/Cargo.lock` with `scripts/set-version.ps1`.
+- [x] Add `CHANGELOG.md` `[0.7.0] - 2026-12-27` and curated GitHub notes in
+      `docs/RELEASE-NOTES-0.7.0.md`.
+- [x] Update visual references for the intentional Markdown card changes
+      (`screen-dark-markdown-end.png`, `screen-light-markdown-end.png`), remove
+      the stale `milly-plugin-mermaid` clippy package from CI and `justfile`,
+      and drop the unused `ratex-font` dependency from `milly-export`.
+- [x] Run release-candidate gates on the prepared code (27.12.2026):
+  `cargo test --workspace --locked` passed (3116 passed, 0 failed, 61 ignored;
+  `aquilum-native` 1319 passed / 49 ignored, `aquilum-core` 1001 passed / 12
+  ignored, `milly-speech` 25 passed); clippy `--locked --no-deps -D warnings`
+  for the new crates passed; visual regression passed 86/86; full
+  `aquilum-health` passed; `milly-plugin-bases` passed 41; `milly-cli i18n
+  check` reported 2 languages with no missing/extra keys; `git diff --check`
+  passed. Local `cargo deny` is not installed; the Deny workflow runs on push
+  (the same new export dependencies passed it on `2c04f544`).
+- [ ] Push tag `v0.7.0` (annotated) and run the **Release** workflow.
+- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.0.md` and verify
+      the live updater feed, signatures and `SHA256SUMS.txt`.
+- [ ] Windows debug manual smoke on the release commit (interface, editor,
+      sync, export and existing vault compatibility).
+
 ## Testing updates with a custom build version
 
 To exercise the signed auto-update path on installed builds, produce test

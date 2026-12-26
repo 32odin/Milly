@@ -20,7 +20,6 @@ ttf-parser = "0.25"
 ratex-parser.workspace = true
 ratex-layout.workspace = true
 ratex-types.workspace = true
-ratex-font.workspace = true
 ratex-katex-fonts.workspace = true
 
 [dev-dependencies]

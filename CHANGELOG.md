@@ -5,7 +5,16 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-27
+
+Milly 0.7.0 Beta is the UX and visual-polish release for the 0.7 line. It
+adds rich HTML/DOCX export for formulas and Mermaid, OS "Open with" support on
+desktop and Android, native-only theme-aware Mermaid diagrams and math cards,
+token-driven export typography, a paper-card reader with reading progress, and
+a broad pass over tables, callouts, code blocks, graphs, media and plugin
+surfaces. It also lands the post-0.6.4 review hardening for safe offline
+export, bounded book/update unpacking, platform-protected tokens, durable MCP
+journal writes and attachment transfer confirmation.
 
 ### Added
 
@@ -121,6 +130,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Table hover and card damage:** row/column hover highlights stay off while
+  a table cell editor is open, so cell content renders identically to its
+  closed state without a hover band under the caret; shared embed card
+  outlines use tight stroke bounds so resizing a table row repaints from the
+  table top down instead of bleeding above it.
 - **Mermaid chain labels and demo gallery:** added a flowchart source
   normalizer in `embed/mermaid/flowchart.rs` before the bundled parser so
   chained links with pipe or inline-text labels (`A -->|one| B --> C`,

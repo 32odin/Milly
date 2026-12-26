@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Milly 0.7.0 Beta release prep (27.12.2026):** versions `0.7.0`,
+  `CHANGELOG.md` `[0.7.0] - 2026-12-27` and `docs/RELEASE-NOTES-0.7.0.md`
+  prepared. Release-candidate gates passed: full workspace tests (3116 passed,
+  0 failed, 61 ignored; native 1319/49, core 1001/12, speech 25), clippy new
+  crates, visual regression 86/86, full `aquilum-health`, `milly-plugin-bases`
+  41, `milly-cli i18n check` and `git diff --check`. Tag/workflow/publication
+  pending.
 - **Reader paper card and progress (27.12.2026):** flow reader pages sit on a
   rounded `bg_surface` sheet with `border_subtle` and `elevation_md` shadow
   fitted to visible columns; a `READER_PROGRESS_HEIGHT` top bar fills with

@@ -10,6 +10,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [ ] **Milly 0.7.0 Beta release prep (27.12.2026):** versions bumped to
+  `0.7.0`, `CHANGELOG.md` `[0.7.0] - 2026-12-27` and
+  `docs/RELEASE-NOTES-0.7.0.md` prepared; includes rich HTML/DOCX formulas and
+  Mermaid, native-only theme-adaptive Mermaid, math/table/card polish, reader
+  paper card and progress, OS "Open with" on desktop/Android, and post-0.6.4
+  review hardening. Release-candidate gates passed: full workspace tests
+  (3116 passed, 0 failed, 61 ignored; native 1319/49, core 1001/12, speech 25),
+  clippy new crates, visual regression 86/86 (two markdown-end references
+  refreshed), full `aquilum-health`, `milly-plugin-bases` 41, `milly-cli i18n
+  check` and `git diff --check`; stale `milly-plugin-mermaid` clippy entries and
+  unused `ratex-font` export dependency were removed. Tag/workflow/publication
+  pending.
 - [x] **Reader paper card and progress (27.12.2026):** flow reader pages draw
   a rounded `bg_surface` paper sheet with `border_subtle` and `elevation_md`
   shadow around the visible text columns; PDF keeps its page fill. A thin top

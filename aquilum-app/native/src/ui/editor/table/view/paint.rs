@@ -23,8 +23,9 @@ impl TableView {
         let tx = self.table_x(s);
         let bottom = self.top + self.ys[n];
         let stroke = Stroke::new(size::BORDER_1);
-        let active_col = |c: usize| matches!(overlay.hover, Some(Hit::Column(cc) | Hit::Cell(_, cc, _)) if cc == c);
-        let active_row = |r: usize| matches!(overlay.hover, Some(Hit::Row(rr) | Hit::Cell(rr, _, _)) if rr == r);
+        let hover = if overlay.editing.is_some() { None } else { overlay.hover };
+        let active_col = |c: usize| matches!(hover, Some(Hit::Column(cc) | Hit::Cell(_, cc, _)) if cc == c);
+        let active_row = |r: usize| matches!(hover, Some(Hit::Row(rr) | Hit::Cell(rr, _, _)) if rr == r);
         let band = |r: usize| Rect::new(tx + self.xs[0], self.top + self.ys[r], tx + self.xs[m], self.top + self.ys[r + 1]);
         let paint_rect = |painter: &mut Painter<'_>, rect: Rect, color: masonry::peniko::Color| {
             painter.fill(rect + Vec2::new(x, y), color).draw();
@@ -38,7 +39,7 @@ impl TableView {
                 paint_rect(painter, band(r), tm.bg_surface_subtle);
             }
         }
-        match overlay.hover {
+        match hover {
             Some(Hit::Cell(r, _, _) | Hit::Row(r)) if r < n => paint_rect(painter, band(r), tm.bg_surface_hover),
             Some(Hit::Column(c)) if c < m => paint_rect(painter, Rect::new(tx + self.xs[c], self.top, tx + self.xs[c + 1], self.top + self.ys[n]), tm.bg_surface_hover),
             _ => {}
