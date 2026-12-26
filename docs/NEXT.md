@@ -10,6 +10,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Graph edge clarity (27.12.2026):** raised minimum edge half-width and
+  coverage at fit zoom so graph links stay readable in both themes. Tests:
+  native ui::graph 3 + render graph frame test green.
 - [x] **Media frame polish (27.12.2026):** image/video frames draw a subtle
   `border_subtle` hairline, pending video placeholders use `bg_surface_subtle`
   and play badges use `bg_scrim`/`text_on_accent`. Tests: native editor image

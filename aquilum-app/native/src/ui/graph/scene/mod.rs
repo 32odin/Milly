@@ -4,9 +4,9 @@ use super::labels::readable;
 use super::*;
 use frame::{Frame, channels, rgb, tone};
 
-const EDGE_WORLD_HALF_WIDTH: f64 = 0.004;
-const EDGE_MIN_HALF: f64 = 0.35;
-const EDGE_MAX_HALF: f64 = 0.9;
+const EDGE_WORLD_HALF_WIDTH: f64 = 0.005;
+const EDGE_MIN_HALF: f64 = 0.5;
+const EDGE_MAX_HALF: f64 = 1.0;
 const EDGE_REFERENCE: f64 = 20_000.0;
 
 impl GraphView {
@@ -53,7 +53,7 @@ impl GraphView {
             dimming: self.dimming,
             edge_alpha: f64::from(tm.graph_edge.components[3]) * density * thickness,
             edge_active_alpha: density * thickness,
-            coverage: (ideal / EDGE_MIN_HALF).clamp(0.15, 1.0),
+            coverage: (ideal / EDGE_MIN_HALF).clamp(0.32, 1.0),
             back: channels(tm.graph_backdrop),
             edge: channels(tm.graph_edge),
             edge_active: channels(tm.graph_edge_active),

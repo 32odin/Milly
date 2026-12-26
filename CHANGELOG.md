@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Graph edge clarity:** graph links now keep a slightly thicker minimum
+  stroke and higher minimum coverage at fit zoom, so connections stay readable
+  in both themes without overpowering nodes.
 - **Media frame polish:** images and video posters now get a hairline
   `border_subtle` outline inside their rounded frame, pending video
   placeholders use the theme surface token instead of black, and the play

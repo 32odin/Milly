@@ -6,6 +6,9 @@
 
 ## Where we are
 
+- **Graph edge clarity (27.12.2026):** graph links keep a thicker minimum
+  stroke and higher minimum coverage at fit zoom, remaining readable in both
+  themes. Validation: native ui::graph 3 + render graph frame test green.
 - **Media frame polish (27.12.2026):** image/video frames draw a subtle
   `border_subtle` hairline, pending video placeholders use `bg_surface_subtle`
   and play badges use `bg_scrim`/`text_on_accent`. Validation: native editor
