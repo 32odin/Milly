@@ -174,7 +174,7 @@ impl App {
     }
 
     pub(in crate::app) fn on_open_vault_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Outcome {
-        let Some(Popup::OpenVault(mut state)) = self.popup.take_if(|popup| matches!(popup, Popup::OpenVault(_))) else {
+        let Some(Popup::OpenVault(state)) = self.popup.take_if(|popup| matches!(popup, Popup::OpenVault(_))) else {
             return Outcome::default();
         };
         let Some(answer) = state.ids.answer(id, action) else {
