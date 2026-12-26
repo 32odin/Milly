@@ -19,13 +19,26 @@ impl Host {
             self.focus_window(&target);
             return;
         }
+        self.add_window(event_loop, Root::Vault(folder), Vec::new());
+    }
+
+    /// Opens loose Markdown files in a fresh single-file window.
+    fn open_file_window(&mut self, event_loop: &dyn ActiveEventLoop, files: &[std::path::PathBuf]) {
+        let Some(first) = files.first() else { return };
+        self.add_window(event_loop, Root::SingleFile(first.clone()), files.to_vec());
+    }
+
+    fn add_window(&mut self, event_loop: &dyn ActiveEventLoop, root: Root, open: Vec<std::path::PathBuf>) {
+        if self.finished {
+            return;
+        }
         let window_id = format!("window-{}", self.next_window);
         self.next_window += 1;
         let workspace = Workspace::attach(
             Arc::clone(&self.core),
             Arc::clone(&self.hub),
             &self.data_dir,
-            Root::Vault(folder),
+            root,
             Arc::clone(&self.wake),
             false,
         );
@@ -35,7 +48,8 @@ impl Host {
         let window_state = WindowState::load_keyed(&self.data_dir, self.args.size.is_none(), &window_id);
         let metrics = Metrics::new(self.args.threads, None);
         let mut args = self.args.clone();
-        args.open = None;
+        args.vault = None;
+        args.open = open;
         args.text = String::new();
         args.focus = false;
         let mut host = WindowHost::new(app, args, Arc::clone(&self.wake), self.started, metrics, window_state, self.args.threads);
@@ -71,8 +85,10 @@ impl Host {
         }
     }
 
-    /// Requests from later launches (`milly --vault X`, `--open note`): a vault
-    /// already on screen is focused, any other vault gets its own window.
+    /// Requests from later launches (`milly --vault X`, `--open note`, or a
+    /// loose `.md` opened from the OS): a vault already on screen is focused,
+    /// any other vault gets its own window, and loose files open in a matching
+    /// window or a fresh single-file window.
     pub(super) fn handle_requests(&mut self, event_loop: &dyn ActiveEventLoop) {
         for request in crate::instance::take_requests() {
             if self.finished {
@@ -80,6 +96,7 @@ impl Host {
             }
             let crate::instance::Request { vault, open, capture } = request;
             let had_vault = vault.is_some();
+            let had_open = !open.is_empty();
             let target_vault = vault.as_ref().map(|path| canonical_path(path));
             if let Some(vault) = vault {
                 self.open_window(event_loop, &vault);
@@ -100,15 +117,22 @@ impl Host {
                     });
                 }
             }
-            if let Some(note) = open {
+            let mut unmatched = Vec::new();
+            for note in open {
                 let note = canonical_path(&note);
                 if let Some(host) = self.windows.values_mut().find(|host| host.app.contains_path(&note)) {
                     if let Some(window) = &host.window {
                         focus(&**window);
                     }
                     host.scoped(|host| host.open_note(note));
+                } else {
+                    unmatched.push(note);
                 }
+            }
+            if !unmatched.is_empty() {
+                self.open_file_window(event_loop, &unmatched);
             } else if !had_vault
+                && !had_open
                 && let Some(host) = self.windows.values().next()
                 && let Some(window) = &host.window
             {

@@ -54,7 +54,7 @@ impl WindowHost {
         self.attach_output(event_loop, window.clone());
         self.touchpad = crate::touchpad::Touchpad::attach(&*window);
         self.window = Some(window);
-        if let Some(note) = self.args.open.clone() {
+        for note in self.args.open.clone() {
             self.app.open(&mut root, note);
         }
         self.root = Some(root);

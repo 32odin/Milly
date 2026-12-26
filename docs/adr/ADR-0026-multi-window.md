@@ -47,8 +47,10 @@ two editors, shared focus/command palette). Multi-window matches the existing
 4. One shared `Core` + `EventHub` fan-out and a multi-root file watcher (done).
 5. "Open in a new window" in the base menu, focusing an already open vault
    (done; desktop only).
-6. Instance IPC carries `--vault`/`--open`: a second launch asks the first process
-   to focus that vault or open it in a new window, then open the note (done).
+6. Instance IPC carries `--vault`/`--open` and positional loose files (desktop
+   file associations): a second launch focuses a window that already owns the
+   note, opens a vault window, or creates a single-file window for loose files
+   (done). macOS open-file events use the same request queue.
 7. Per-window appearance: theme reads are scoped to the window whose events are
    being dispatched (done). Fonts/language remain process-global and are
    re-applied on focus.

@@ -244,4 +244,45 @@ mod tests {
         assert!(workspace.core.ui_state.list_workspaces().unwrap().is_empty());
         workspace.core.shutdown();
     }
+
+    #[test]
+    fn startup_opens_an_explicit_loose_file_in_single_file_scope() {
+        let data = crate::test_dir::tempdir();
+        let remembered = crate::test_dir::tempdir();
+        let folder = crate::test_dir::tempdir();
+        let note = folder.path().join("Свободная заметка.md");
+        std::fs::write(&note, "# Снаружи\n").unwrap();
+        let remembered = aquilum_core::search::paths::canonical_path(remembered.path());
+        let note = aquilum_core::search::paths::canonical_path(&note);
+        {
+            let core = Core::open(data.path(), Arc::new(|_| {}));
+            core.ui_state.resolve_workspace(&remembered.to_string_lossy(), 2).unwrap();
+            core.shutdown();
+        }
+
+        let workspace = Workspace::open(data.path(), None, Some(&note), Arc::new(|| {})).unwrap();
+        assert_eq!(workspace.root, Root::SingleFile(note));
+        let known = workspace.core.ui_state.list_workspaces().unwrap();
+        assert_eq!(known.iter().map(|entry| entry.path.as_str()).collect::<Vec<_>>(), [remembered.to_string_lossy().as_ref()]);
+        workspace.core.shutdown();
+    }
+
+    #[test]
+    fn opening_a_loose_file_still_cleans_a_missing_remembered_vault() {
+        let data = crate::test_dir::tempdir();
+        let folder = crate::test_dir::tempdir();
+        let missing = crate::test_dir::tempdir().path().join("удалённая база");
+        let note = folder.path().join("Снаружи.md");
+        std::fs::write(&note, "текст\n").unwrap();
+        {
+            let core = Core::open(data.path(), Arc::new(|_| {}));
+            core.ui_state.resolve_workspace(&missing.to_string_lossy(), 2).unwrap();
+            core.shutdown();
+        }
+
+        let workspace = Workspace::open(data.path(), None, Some(&note), Arc::new(|| {})).unwrap();
+        assert!(matches!(workspace.root, Root::SingleFile(_)));
+        assert!(workspace.core.ui_state.list_workspaces().unwrap().is_empty());
+        workspace.core.shutdown();
+    }
 }

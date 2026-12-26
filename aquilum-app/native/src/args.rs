@@ -24,7 +24,7 @@ pub struct Args {
     pub focus: bool,
     #[cfg(not(feature = "installed"))]
     pub replay: Option<(replay::Kind, PathBuf)>,
-    pub open: Option<PathBuf>,
+    pub open: Vec<PathBuf>,
     pub capture: Option<aquilum_core::capture::Capture>,
     #[cfg(not(feature = "installed"))]
     pub trace_frames: Option<PathBuf>,
@@ -53,7 +53,7 @@ pub fn defaults() -> Args {
         keep_position: false,
         #[cfg(not(feature = "installed"))]
         replay: None,
-        open: None,
+        open: Vec::new(),
         capture: None,
         #[cfg(not(feature = "installed"))]
         trace_frames: None,
@@ -116,7 +116,7 @@ pub fn parse_from<I: IntoIterator<Item = String>>(arguments: I) -> Result<Args, 
             "--memory-probe" => args.memory_probe = Some(value()?.into()),
             #[cfg(feature = "memory-probe")]
             "--probe-note" => args.probe_notes.push(value()?.into()),
-            "--open" => args.open = Some(value()?.into()),
+            "--open" => args.open.push(value()?.into()),
             #[cfg(not(feature = "installed"))]
             "--replay-scroll" => args.replay = Some((replay::Kind::Scroll, value()?.into())),
             #[cfg(not(feature = "installed"))]
@@ -127,12 +127,15 @@ pub fn parse_from<I: IntoIterator<Item = String>>(arguments: I) -> Result<Args, 
             "--replay-focus" => args.replay = Some((replay::Kind::Focus, value()?.into())),
             other => match aquilum_core::capture::parse_uri(&other) {
                 Ok(Some(capture)) => args.capture = Some(capture),
-                Ok(None) => {
-                    return Err(crate::i18n::t_with(
-                        "error.unknownArgument",
-                        &[("argument", other)],
-                    ));
-                }
+                Ok(None) => match note_argument(&other)? {
+                    Some(path) => args.open.push(path),
+                    None => {
+                        return Err(crate::i18n::t_with(
+                            "error.unknownArgument",
+                            &[("argument", other)],
+                        ));
+                    }
+                },
                 Err(error) => return Err(error),
             },
         }
@@ -141,6 +144,51 @@ pub fn parse_from<I: IntoIterator<Item = String>>(arguments: I) -> Result<Args, 
         return Err(crate::i18n::t("error.profileWithDataDir"));
     }
     Ok(args)
+}
+
+/// Turn a desktop file-open argument into a path. File managers may pass a
+/// plain path or a `file://` URL (Linux `%U`, macOS open events).
+fn note_argument(raw: &str) -> Result<Option<PathBuf>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if let Some(path) = file_uri_path(trimmed, cfg!(windows)) {
+        return Ok(Some(path));
+    }
+    if trimmed.get(..7).is_some_and(|prefix| prefix.eq_ignore_ascii_case("file://")) {
+        return Err(format!("invalid file URI: {raw}"));
+    }
+    if trimmed.starts_with('-') || trimmed.contains("://") {
+        return Ok(None);
+    }
+    Ok(Some(PathBuf::from(trimmed)))
+}
+
+fn file_uri_path(raw: &str, windows: bool) -> Option<PathBuf> {
+    if !raw.get(..7).is_some_and(|prefix| prefix.eq_ignore_ascii_case("file://")) {
+        return None;
+    }
+    let mut rest = &raw[7..];
+    if let Some(after) = rest.strip_prefix("localhost") {
+        rest = after;
+    }
+    let decoded = crate::paths::percent_decode(rest);
+    if decoded.is_empty() {
+        return None;
+    }
+    if windows {
+        if let Some(path) = decoded.strip_prefix('/') {
+            let bytes = path.as_bytes();
+            if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+                return Some(PathBuf::from(path));
+            }
+        }
+        if !decoded.starts_with('/') {
+            return Some(PathBuf::from(format!("\\\\{}", decoded.replace('/', "\\"))));
+        }
+    }
+    Some(PathBuf::from(decoded))
 }
 
 #[cfg(all(test, not(target_os = "android")))]
@@ -167,6 +215,37 @@ mod tests {
             panic!("unknown argument must fail");
         };
         assert!(!error.is_empty());
+    }
+
+    #[test]
+    fn file_arguments_and_file_uris_open_notes_from_the_desktop() {
+        let args = parse_from([
+            "C:\\notes\\Первая.md".to_owned(),
+            "--open".to_owned(),
+            "second.md".to_owned(),
+        ])
+        .unwrap();
+        assert_eq!(
+            args.open,
+            [PathBuf::from("C:\\notes\\Первая.md"), PathBuf::from("second.md")]
+        );
+
+        let args = parse_from(["file:///home/user/%D0%97%D0%B0%D0%BC%D0%B5%D1%82%D0%BA%D0%B0.md".to_owned()]).unwrap();
+        assert_eq!(args.open, [PathBuf::from("/home/user/Заметка.md")]);
+        assert_eq!(
+            file_uri_path("file:///C:/Users/Test/My%20Note.md", true),
+            Some(PathBuf::from("C:/Users/Test/My Note.md"))
+        );
+        assert_eq!(
+            file_uri_path("file://server/share/My%20Note.md", true),
+            Some(PathBuf::from(r"\\server\share\My Note.md"))
+        );
+        assert_eq!(
+            file_uri_path("file:///home/user/My%20Note.md", false),
+            Some(PathBuf::from("/home/user/My Note.md"))
+        );
+        assert!(parse_from(["https://example.test/note.md".to_owned()]).is_err());
+        assert!(parse_from(["file://".to_owned()]).is_err());
     }
 
     #[test]

@@ -224,6 +224,11 @@ jobs:
           if ($entries.Count -ne 1) { throw "uninstall entries for Milly: $($entries.Count)" }
           $built = (Get-FileHash ".artifacts\cargo-native\release\milly.exe").Hash
           if ((Get-FileHash "$dir\milly.exe").Hash -ne $built) { throw "installed exe is not the one just built" }
+          $mdClass = (Get-ItemProperty -Path 'HKCU:\Software\Classes\.md' -ErrorAction SilentlyContinue).'(default)'
+          if ($mdClass -ne 'Milly Markdown Document') { throw "Markdown file association missing: '$mdClass'" }
+          $mdCommand = (Get-ItemProperty -Path 'HKCU:\Software\Classes\Milly Markdown Document\shell\open\command' -ErrorAction SilentlyContinue).'(default)'
+          if ($mdCommand -notlike "*$dir\milly.exe*%1*") { throw "Markdown open command missing: '$mdCommand'" }
+          "Markdown association registered: $mdCommand"
 
           $p = $null
           for ($i = 0; $i -lt 30 -and -not $p; $i++) { Start-Sleep -Seconds 1; $p = Get-Process milly -ErrorAction SilentlyContinue | Select-Object -First 1 }
@@ -244,6 +249,7 @@ jobs:
           if (Test-Path "$dir\milly.exe") { throw "uninstall left the app" }
           if (-not (Test-Path $data)) { throw "uninstall removed the app data" }
           if (Test-Path "$uninstall\Milly") { throw "uninstall left the registry entry" }
+          if (Test-Path 'HKCU:\Software\Classes\Milly Markdown Document') { throw "uninstall left the Markdown association" }
           "uninstalled, data kept"
           exit 0
 
@@ -342,6 +348,7 @@ jobs:
           esac
           test "$(lipo -archs "$app/Contents/MacOS/milly")" = "$expected_arch"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:CFBundleTypeExtensions:0' "$app/Contents/Info.plist")" = "md"
           if [ "${{ matrix.arch }}" = aarch64 ] && [ "$(uname -m)" = x86_64 ]; then
             echo "::warning::arm64 build was cross-compiled on the Intel runner; launch/quit smoke is skipped"
             exit 0
@@ -560,6 +567,8 @@ jobs:
           elif command -v rpm > /dev/null 2>&1; then
             rpm -q xdg-desktop-portal || { echo "xdg-desktop-portal not installed as dependency"; exit 1; }
           fi
+          grep -q '^Exec=milly %U$' /usr/share/applications/milly.desktop || { echo "desktop Exec does not accept files"; exit 1; }
+          grep -q 'MimeType=.*text/markdown' /usr/share/applications/milly.desktop || { echo "desktop MimeType misses text/markdown"; exit 1; }
           mkdir -p /tmp/vault /tmp/data
           printf '# Test\n' > /tmp/vault/Test.md
           Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &

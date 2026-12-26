@@ -16,6 +16,8 @@ pub fn run(mut args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     let data_dir = crate::paths::app_data_dir(args.profile.as_deref(), args.data_dir.as_deref())?;
     let proxy = event_loop.create_proxy();
     let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(move || proxy.wake_up());
+    #[cfg(target_os = "macos")]
+    crate::macos_open::install(Arc::clone(&wake));
     let shown = Arc::clone(&wake);
     let request = crate::instance::Request {
         vault: args.vault.clone(),
@@ -27,7 +29,7 @@ pub fn run(mut args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     crate::uri_scheme::register();
     #[cfg(target_os = "android")]
     crate::android::ime::set_wake(Arc::clone(&wake));
-    let workspace = Workspace::open(&data_dir, args.vault.as_deref(), args.open.as_deref(), Arc::clone(&wake))?;
+    let workspace = Workspace::open(&data_dir, args.vault.as_deref(), args.open.first().map(|path| path.as_path()), Arc::clone(&wake))?;
     if let Some(capture) = args.capture.take() {
         match workspace.root.folder() {
             Some(root) => match aquilum_core::capture::create(
@@ -38,7 +40,7 @@ pub fn run(mut args: Args, mut event_loop: EventLoop) -> Result<(), String> {
             ) {
                 Ok(path) => {
                     args.vault = Some(root.to_path_buf());
-                    args.open = Some(path);
+                    args.open = vec![path];
                 }
                 Err(error) => report!("Захват не сохранён: {error}"),
             },

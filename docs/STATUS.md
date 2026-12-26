@@ -25,6 +25,16 @@
   match, and the ignored live updater signature test passed. Next major scope:
   0.7.0 UX and correctness improvements; Windows debug/self-update smokes for
   0.6.4 remain optional.
+- **Desktop `.md` file associations (26.12.2026):** installed Windows NSIS and
+  macOS bundles plus Linux/Flatpak desktop entries register `.md`/`.markdown`
+  Markdown documents; Milly appears in the system open-with list and opens
+  loose files directly. Desktop arguments accept positional paths and
+  `file://` URIs (and repeated `--open`), opening one or more loose notes in
+  tabs or a single-file window scoped to their folder. Second launches forward
+  files to a matching open window or create a single-file window; macOS
+  open-file/open-URL Apple events use the same request queue. Docs: README/
+  README.ru, ADR-0026, CHANGELOG. Tests: args 3, instance 3, workspace 6
+  (targeted; plus release-workflow association checks).
 - **Stale remembered vaults fixed (26.12.2026):** desktop startup picks only
   an existing readable vault folder (`system::usable_vault`) and forgets
   missing/unreadable workspace records; with none left it opens the empty

@@ -64,6 +64,9 @@ The interface is a full workspace, not a single editor theme: light, dark, night
 - Optional local MCP server for AI tools, with merge-safe edits.
 - Plugin API, built-in examples and installable `.millypack` packages.
 - Multi-window sessions, reorderable tabs and quick open with `Ctrl+P`.
+- Open `.md` and `.markdown` files straight from Explorer, Finder or a Linux
+  file manager as single notes outside a vault; installed packages register
+  the handler (the portable ZIP stays registry-free).
 
 Screenshots show the light theme on a small demo vault.
 

@@ -20,9 +20,10 @@ pub struct Request {
     /// Vault to show; `None` only raises the first window.
     #[serde(default)]
     pub vault: Option<PathBuf>,
-    /// Note to open inside that vault once its window exists.
+    /// Notes to open once the requested window exists; loose files get a
+    /// single-file window unless a matching open window already owns them.
     #[serde(default)]
-    pub open: Option<PathBuf>,
+    pub open: Vec<PathBuf>,
     /// Quick capture payload from a `milly://capture?...` link.
     #[serde(default)]
     pub capture: Option<aquilum_core::capture::Capture>,
@@ -55,6 +56,12 @@ pub fn called() -> bool {
     CALLED.swap(false, Ordering::Relaxed)
 }
 
+/// Queue a request for the running host (instance IPC or a macOS open event).
+pub fn push_request(request: Request) {
+    REQUESTS.get_or_init(|| Mutex::new(Vec::new())).lock().unwrap_or_else(|error| error.into_inner()).push(request);
+    CALLED.store(true, Ordering::Relaxed);
+}
+
 /// Requests from later launches, drained by the host on wake-up.
 pub fn take_requests() -> Vec<Request> {
     REQUESTS.get_or_init(|| Mutex::new(Vec::new())).lock().unwrap_or_else(|error| error.into_inner()).drain(..).collect()
@@ -78,8 +85,7 @@ fn listen(port_file: &Path, wake: impl Fn() + Send + 'static) {
             let mut rest = String::new();
             let _ = stream.read_to_string(&mut rest);
             let request = if rest.trim().is_empty() { Request::default() } else { serde_json::from_str(rest.trim()).unwrap_or_default() };
-            REQUESTS.get_or_init(|| Mutex::new(Vec::new())).lock().unwrap_or_else(|error| error.into_inner()).push(request);
-            CALLED.store(true, Ordering::Relaxed);
+            push_request(request);
             wake();
         }
     });
@@ -162,7 +168,10 @@ mod tests {
         let _ = take_requests();
         let request = Request {
             vault: Some("D:/работа/база".into()),
-            open: Some("D:/работа/база/заметка.md".into()),
+            open: vec![
+                "D:/работа/база/заметка.md".into(),
+                "D:/вне/хранилища.md".into(),
+            ],
             capture: Some(aquilum_core::capture::Capture {
                 url: Some("https://example.test".into()),
                 title: None,

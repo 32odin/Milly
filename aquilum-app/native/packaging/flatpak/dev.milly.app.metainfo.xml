@@ -13,5 +13,9 @@
   <categories>
     <category>Office</category>
   </categories>
+  <provides>
+    <mediatype>text/markdown</mediatype>
+    <mediatype>text/plain</mediatype>
+  </provides>
   <content_rating type="oars-1.1"/>
 </component>

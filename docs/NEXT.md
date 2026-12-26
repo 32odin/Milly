@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Desktop `.md` file associations (26.12.2026):** installed Windows NSIS
+  and macOS bundles plus Linux desktop entries register `.md`/`.markdown` as
+  Markdown documents (`text/markdown`). Desktop CLI accepts positional paths
+  and `file://` URIs as well as repeated `--open`; loose files open in tabs or
+  a single-file window, and second launches forward them to a matching open
+  window or a new single-file window. macOS open-file/open-URL Apple events
+  are bridged into the instance request queue. Tests: args 3 (positional/file
+  URIs/unknown flags), instance 3 (multi-open request), workspace 6; packaging
+  metadata/Info.plist/desktop/Flatpak files updated. Release workflow checks
+  associations after install.
 - [x] **Stale remembered vaults fixed (26.12.2026):** desktop startup now
   chooses only an existing readable vault folder via `system::usable_vault`
   and removes missing/unreadable workspace records from the list; if none

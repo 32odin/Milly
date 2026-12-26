@@ -28,6 +28,8 @@ mod instance;
 mod interface;
 mod links;
 mod history;
+#[cfg(target_os = "macos")]
+mod macos_open;
 #[cfg(any(target_os = "android", test))]
 mod ime_sync;
 mod host;

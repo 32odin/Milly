@@ -1,8 +1,8 @@
 [Desktop Entry]
 Categories=Office;
 Comment=Fast local-first Markdown knowledge base
-Exec=milly %u
-MimeType=x-scheme-handler/milly;
+Exec=milly %U
+MimeType=text/markdown;text/plain;x-scheme-handler/milly;
 StartupWMClass=milly
 Icon=milly
 Name=Milly

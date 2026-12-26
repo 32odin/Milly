@@ -17,6 +17,9 @@ copyright = "Copyright (C) 2026 Dmitriy Chaplinskiy and Milly contributors. AGPL
 license_file = "../../LICENSE"
 binaries = [{ path = "milly", main = true }]
 icons = ["icons/32x32.png", "icons/48x48.png", "icons/64x64.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/512x512.png", "icons/icon.icns", "icons/icon.ico"]
+fileAssociations = [
+  { extensions = ["md", "markdown"], name = "Milly Markdown Document", description = "Markdown Document", mimeType = "text/markdown", role = "editor" },
+]
 
 [package.metadata.packager.nsis]
 installerIcon = "icons/icon.ico"
@@ -117,6 +120,7 @@ ndk-sys = "0.6"
 [target.'cfg(target_os = "macos")'.dependencies]
 accesskit_macos = "=0.26.3"
 objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder"] }
 objc2-foundation = "0.3"
 objc2-av-foundation = { version = "0.3", features = ["objc2-core-media", "objc2-core-video", "objc2-core-graphics"] }
 objc2-core-media = "0.3"

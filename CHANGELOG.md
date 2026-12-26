@@ -7,6 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **Desktop `.md` file associations:** installed Windows and macOS packages
+  and Linux desktop entries now register `.md` and `.markdown` as Markdown
+  documents, so Milly is offered in the system "Open with" list. Desktop
+  launches accept positional file paths and `file://` URLs (repeated `--open`
+  still works), open one or more loose notes in tabs or a single-file window
+  scoped to their folder, and forward files from a second launch to a matching
+  open window or a new single-file window. macOS open-file/open-URL Apple
+  events use the same request queue; Linux desktop entries advertise
+  `text/markdown`/`text/plain` and `%U`.
+
 ### Fixed
 
 - **Stale remembered vaults:** launching on a machine whose remembered vault
