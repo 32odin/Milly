@@ -667,7 +667,7 @@ jobs:
       - name: NDK, cargo-ndk and cargo-packager
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses > /dev/null
+          (yes || true) | "$sdkmanager" --licenses > /dev/null
           "$sdkmanager" "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;$BUILD_TOOLS" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
@@ -807,7 +807,7 @@ jobs:
             test -n "${!name}" || { echo "::error::secret $name is missing"; exit 1; }
           done
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses >/dev/null
+          (yes || true) | "$sdkmanager" --licenses >/dev/null
           "$sdkmanager" "build-tools;$BUILD_TOOLS" >/dev/null
           shopt -s nullglob
           files=(dist/*-unsigned.apk)
