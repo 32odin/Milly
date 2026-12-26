@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Graph focus halo:** hovered and highlighted graph nodes now draw a soft
+  accent halo behind the node, scaled by the highlight falloff, so the focused
+  node reads clearly without changing drag or hit behavior.
 - **Task checkbox outline:** unchecked task checkboxes now draw a hairline
   `border_default` ring inside the box, so they stay legible on light and dark
   surfaces; checked boxes keep the accent fill.

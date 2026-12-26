@@ -10,6 +10,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Graph focus halo (27.12.2026):** hovered/highlighted graph nodes draw a
+  soft accent halo scaled by highlight falloff. Tests: native ui::graph 3 +
+  render graph frame test green.
 - [x] **Task checkbox outline (27.12.2026):** unchecked task checkboxes draw a
   hairline `border_default` ring inside the box; checked boxes keep the accent
   fill. Validation: native ui::editor 317, ui::lint 5, native check green.

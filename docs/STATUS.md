@@ -6,6 +6,9 @@
 
 ## Where we are
 
+- **Graph focus halo (27.12.2026):** hovered and highlighted graph nodes draw
+  a soft accent halo behind the disc, scaled by highlight falloff. Validation:
+  native ui::graph 3 + render graph frame test green.
 - **Task checkbox outline (27.12.2026):** unchecked task checkboxes draw a
   hairline `border_default` ring inside the box; checked boxes keep the accent
   fill. Validation: native ui::editor 317, ui::lint 5, native check green.

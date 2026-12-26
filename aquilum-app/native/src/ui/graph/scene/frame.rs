@@ -119,6 +119,24 @@ impl Frame<'_> {
         Some(Disc { center: [x, y], radius: r, body: tone(self.back, fill, amount), rim: tone(self.back, self.rim, amount), inner: r * (1.0 - rim as f32), alpha: shown })
     }
 
+    fn node(&self, band: &mut Band<'_>, node: usize, rows: &std::ops::Range<usize>) {
+        let Some(disc) = self.disc(node, rows) else { return };
+        let state = self.intensity[node];
+        if state > 0.01 {
+            let halo = tone(self.back, self.edge_active, 1.0);
+            let radius = disc.radius + 2.0 + 5.0 * state;
+            band.disc(&Disc {
+                center: disc.center,
+                radius,
+                body: halo,
+                rim: halo,
+                inner: radius,
+                alpha: disc.alpha * state * state * 0.16,
+            });
+        }
+        band.disc(&disc);
+    }
+
     pub(super) fn draw(&self, band: &mut Band<'_>, stamps: &[Stamp<'_>]) {
         let rows = &self.graph.rows;
         let range = band.rows.clone();
@@ -132,9 +150,7 @@ impl Frame<'_> {
                 }
             }
             for node in 0..self.graph.len() {
-                if let Some(disc) = self.disc(node, &range) {
-                    band.disc(&disc);
-                }
+                self.node(band, node, &range);
             }
         } else {
             for &index in rows.edges(low, high).iter().chain(&rows.long) {
@@ -143,9 +159,7 @@ impl Frame<'_> {
                 }
             }
             for &node in rows.nodes(low - margin, high + margin) {
-                if let Some(disc) = self.disc(node as usize, &range) {
-                    band.disc(&disc);
-                }
+                self.node(band, node as usize, &range);
             }
         }
         for stamp in stamps {
