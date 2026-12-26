@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Rich export content (27.12.2026):** HTML and DOCX exports render math
+  fences, `$$` blocks, inline `$...$` formulas and Mermaid diagrams as
+  SVG/PNG with theme-mapped Mermaid colors and editor-sized math; syntax or
+  render failures keep the raw source. Validation: milly-export 20,
+  milly-cli 14, export clippy clean, native check/ui::lint green.
 - **Export metrics follow editor typography (27.12.2026):**
   `milly_export::Metrics` drives HTML typography/max-width/radius CSS and DOCX
   body/heading/code/caption/table sizes and line spacing; native maps editor

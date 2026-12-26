@@ -1,0 +1,342 @@
+//! Rich fenced-block rendering for exports: math and Mermaid to SVG/PNG.
+
+use std::fmt::Write as _;
+use std::sync::{Arc, OnceLock};
+
+use ratex_layout::{LayoutOptions, layout, to_display_list};
+use ratex_types::{Color as Ink, DisplayItem, MathStyle, PathCommand};
+use ttf_parser::OutlineBuilder;
+
+use crate::Colors;
+
+const MATH_SCALE: f64 = 1.21;
+const MATH_STROKE: f64 = 0.0375;
+
+/// Converts standalone `$$` fences into fenced `math` blocks so the Markdown
+/// exporter can render them with the same pipeline as fenced math blocks.
+pub fn normalize_math_fences(body: &str) -> String {
+    let mut out = String::with_capacity(body.len() + 16);
+    let mut math = false;
+    let mut code = false;
+    for line in body.split_inclusive('\n') {
+        let (text, end) = line
+            .strip_suffix('\n')
+            .map_or((line, ""), |text| (text, "\n"));
+        let (text, end) = text.strip_suffix('\r').map_or((text, end), |text| {
+            (text, if end.is_empty() { "\n" } else { end })
+        });
+        let trimmed = text.trim();
+        if !code && trimmed == "$$" {
+            out.push_str(if math { "```" } else { "```math" });
+            out.push_str(end);
+            math = !math;
+            continue;
+        }
+        if !math && (trimmed.starts_with("```") || trimmed.starts_with("~~~")) {
+            code = !code;
+        }
+        out.push_str(text);
+        out.push_str(end);
+    }
+    out
+}
+
+pub fn math_svg(source: &str, font_size: f64, color: &str, display: bool) -> Option<String> {
+    let style = if display {
+        MathStyle::Display
+    } else {
+        MathStyle::Text
+    };
+    let nodes = ratex_parser::parser::parse(source).ok()?;
+    let list = to_display_list(&layout(
+        &nodes,
+        &LayoutOptions {
+            style,
+            ..LayoutOptions::default()
+        },
+    ));
+    if list.items.is_empty()
+        || list.width <= 0.0
+        || !list.width.is_finite()
+        || !list.height.is_finite()
+    {
+        return None;
+    }
+    let em = (font_size * MATH_SCALE).max(4.0);
+    let pad = if display {
+        (font_size * 0.5).max(4.0)
+    } else {
+        0.0
+    };
+    let width = list.width * em + pad * 2.0;
+    let height = (list.height + list.depth) * em + pad * 2.0;
+    let baseline = pad + list.height * em;
+    let depth = list.depth * em + pad;
+    let mut body = String::new();
+    let at = |x: f64, y: f64| (pad + x * em, baseline + y * em);
+    for item in &list.items {
+        match item {
+            DisplayItem::GlyphPath {
+                x,
+                y,
+                scale,
+                font,
+                char_code,
+                color: ink,
+            } => {
+                let ch = char::from_u32(*char_code)?;
+                let bytes = ratex_katex_fonts::ttf_bytes(&format!("KaTeX_{font}.ttf"))?;
+                let face = ttf_parser::Face::parse(&bytes, 0).ok()?;
+                let glyph = face.glyph_index(ch)?;
+                let k = em * scale / f64::from(face.units_per_em());
+                let (ox, oy) = at(*x, *y);
+                let mut path = Outline {
+                    d: String::new(),
+                    ox,
+                    oy,
+                    k,
+                };
+                face.outline_glyph(glyph, &mut path)?;
+                if !path.d.is_empty() {
+                    let (paint, opacity) = paint(ink, color);
+                    write!(body, r#"<path d="{}" fill="{paint}"{} />"#, path.d, opacity).ok()?;
+                }
+            }
+            DisplayItem::Line {
+                x,
+                y,
+                width,
+                thickness,
+                color: ink,
+                dashed,
+            } => {
+                let (x0, y0) = at(*x, *y);
+                let (x1, _) = at(x + width, *y);
+                let (paint, opacity) = paint(ink, color);
+                let dash = if *dashed {
+                    let d = 3.0 * thickness * em;
+                    format!(r#" stroke-dasharray="{d:.2} {d:.2}""#)
+                } else {
+                    String::new()
+                };
+                write!(body, r#"<line x1="{x0:.2}" y1="{y0:.2}" x2="{x1:.2}" y2="{y0:.2}" stroke="{paint}"{opacity} stroke-width="{:.2}"{dash} />"#, thickness * em).ok()?;
+            }
+            DisplayItem::Rect {
+                x,
+                y,
+                width,
+                height,
+                color: ink,
+            } => {
+                let (x0, y0) = at(*x, *y);
+                let (paint, opacity) = paint(ink, color);
+                write!(body, r#"<rect x="{x0:.2}" y="{y0:.2}" width="{:.2}" height="{:.2}" fill="{paint}"{opacity} />"#, width * em, height * em).ok()?;
+            }
+            DisplayItem::Path {
+                x,
+                y,
+                commands,
+                fill,
+                color: ink,
+            } => {
+                let mut d = String::new();
+                for command in commands {
+                    match *command {
+                        PathCommand::MoveTo { x: px, y: py } => {
+                            let (px, py) = at(x + px, y + py);
+                            write!(d, "M{px:.2} {py:.2} ").ok();
+                        }
+                        PathCommand::LineTo { x: px, y: py } => {
+                            let (px, py) = at(x + px, y + py);
+                            write!(d, "L{px:.2} {py:.2} ").ok();
+                        }
+                        PathCommand::QuadTo {
+                            x1,
+                            y1,
+                            x: px,
+                            y: py,
+                        } => {
+                            let (x1, y1) = at(x + x1, y + y1);
+                            let (px, py) = at(x + px, y + py);
+                            write!(d, "Q{x1:.2} {y1:.2} {px:.2} {py:.2} ").ok();
+                        }
+                        PathCommand::CubicTo {
+                            x1,
+                            y1,
+                            x2,
+                            y2,
+                            x: px,
+                            y: py,
+                        } => {
+                            let (x1, y1) = at(x + x1, y + y1);
+                            let (x2, y2) = at(x + x2, y + y2);
+                            let (px, py) = at(x + px, y + py);
+                            write!(d, "C{x1:.2} {y1:.2} {x2:.2} {y2:.2} {px:.2} {py:.2} ").ok();
+                        }
+                        PathCommand::Close => {
+                            d.push_str("Z ");
+                        }
+                    }
+                }
+                if d.is_empty() {
+                    continue;
+                }
+                let (paint, opacity) = paint(ink, color);
+                if *fill {
+                    write!(body, r#"<path d="{d}" fill="{paint}"{opacity} />"#).ok()?;
+                } else {
+                    write!(body, r#"<path d="{d}" fill="none" stroke="{paint}"{opacity} stroke-width="{:.2}" />"#, MATH_STROKE * em).ok()?;
+                }
+            }
+        }
+    }
+    if body.is_empty() {
+        return None;
+    }
+    let align = if display {
+        String::new()
+    } else {
+        format!(r#" style="vertical-align:-{depth:.2}px""#)
+    };
+    Some(format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.2} {height:.2}" width="{width:.2}" height="{height:.2}" role="img" aria-label="Formula"{align}>{body}</svg>"#
+    ))
+}
+
+fn paint(ink: &Ink, default: &str) -> (String, String) {
+    if *ink == Ink::BLACK {
+        return (default.to_owned(), String::new());
+    }
+    let to = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let color = format!("#{:02x}{:02x}{:02x}", to(ink.r), to(ink.g), to(ink.b));
+    let opacity = if ink.a < 0.999 {
+        format!(
+            r#" fill-opacity="{:.2}" stroke-opacity="{:.2}""#,
+            ink.a, ink.a
+        )
+    } else {
+        String::new()
+    };
+    (color, opacity)
+}
+
+struct Outline {
+    d: String,
+    ox: f64,
+    oy: f64,
+    k: f64,
+}
+
+impl Outline {
+    fn point(&self, x: f32, y: f32) -> (f64, f64) {
+        (
+            self.ox + f64::from(x) * self.k,
+            self.oy - f64::from(y) * self.k,
+        )
+    }
+}
+
+impl OutlineBuilder for Outline {
+    fn move_to(&mut self, x: f32, y: f32) {
+        let (x, y) = self.point(x, y);
+        write!(self.d, "M{x:.2} {y:.2} ").ok();
+    }
+    fn line_to(&mut self, x: f32, y: f32) {
+        let (x, y) = self.point(x, y);
+        write!(self.d, "L{x:.2} {y:.2} ").ok();
+    }
+    fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32) {
+        let (x1, y1) = self.point(x1, y1);
+        let (x, y) = self.point(x, y);
+        write!(self.d, "Q{x1:.2} {y1:.2} {x:.2} {y:.2} ").ok();
+    }
+    fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
+        let (x1, y1) = self.point(x1, y1);
+        let (x2, y2) = self.point(x2, y2);
+        let (x, y) = self.point(x, y);
+        write!(self.d, "C{x1:.2} {y1:.2} {x2:.2} {y2:.2} {x:.2} {y:.2} ").ok();
+    }
+    fn close(&mut self) {
+        self.d.push_str("Z ");
+    }
+}
+
+fn hex(value: &str) -> String {
+    let trimmed = value.trim();
+    if trimmed.starts_with('#') {
+        trimmed.to_owned()
+    } else {
+        format!("#{trimmed}")
+    }
+}
+
+pub fn mermaid_svg(source: &str, colors: &Colors, font_size: f64) -> Option<String> {
+    let mut options = mermaid_rs_renderer::RenderOptions::modern();
+    let theme = &mut options.theme;
+    theme.font_family =
+        "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, \"DejaVu Sans\", sans-serif"
+            .to_owned();
+    theme.font_size = (font_size * 0.875).clamp(12.0, 22.0) as f32;
+    theme.background = hex(&colors.surface);
+    theme.primary_color = hex(&colors.bg);
+    theme.primary_text_color = hex(&colors.fg);
+    theme.primary_border_color = hex(&colors.border);
+    theme.line_color = hex(&colors.muted);
+    theme.secondary_color = hex(&colors.surface_strong);
+    theme.tertiary_color = hex(&colors.surface);
+    theme.edge_label_background = hex(&colors.bg);
+    theme.cluster_background = hex(&colors.surface);
+    theme.cluster_border = hex(&colors.border);
+    theme.sequence_actor_fill = hex(&colors.bg);
+    theme.sequence_actor_border = hex(&colors.border);
+    theme.sequence_actor_line = hex(&colors.muted);
+    theme.sequence_note_fill = hex(&colors.surface_strong);
+    theme.sequence_note_border = hex(&colors.border);
+    theme.sequence_activation_fill = hex(&colors.surface_strong);
+    theme.sequence_activation_border = hex(&colors.border);
+    theme.text_color = hex(&colors.fg);
+    theme.pie_title_text_color = hex(&colors.fg);
+    theme.pie_section_text_color = hex(&colors.fg);
+    theme.pie_legend_text_color = hex(&colors.fg);
+    theme.pie_stroke_color = hex(&colors.border);
+    theme.pie_outer_stroke_color = hex(&colors.border);
+    let svg = mermaid_rs_renderer::render_with_options(source, options).ok()?;
+    let trimmed = svg.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_owned())
+}
+
+static FONTS: OnceLock<Arc<resvg::usvg::fontdb::Database>> = OnceLock::new();
+
+fn fonts() -> Arc<resvg::usvg::fontdb::Database> {
+    FONTS
+        .get_or_init(|| {
+            let mut database = resvg::usvg::fontdb::Database::new();
+            database.load_system_fonts();
+            Arc::new(database)
+        })
+        .clone()
+}
+
+pub fn rasterize(svg: &str, max_width: f64) -> Option<(Vec<u8>, f64, f64)> {
+    let options = resvg::usvg::Options {
+        fontdb: fonts(),
+        ..resvg::usvg::Options::default()
+    };
+    let tree = resvg::usvg::Tree::from_str(svg, &options).ok()?;
+    let size = tree.size();
+    let (width, height) = (f64::from(size.width()), f64::from(size.height()));
+    if width <= 0.0 || height <= 0.0 || !width.is_finite() || !height.is_finite() {
+        return None;
+    }
+    let scale = (max_width / width).clamp(0.05, 1.0);
+    let pw = (width * scale).ceil().clamp(1.0, 4000.0) as u32;
+    let ph = (height * scale).ceil().clamp(1.0, 4000.0) as u32;
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(pw, ph)?;
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::from_scale(scale as f32, scale as f32),
+        &mut pixmap.as_mut(),
+    );
+    let png = pixmap.encode_png().ok()?;
+    Some((png, width, height))
+}

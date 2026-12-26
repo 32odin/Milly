@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Rich export content (27.12.2026):** HTML/DOCX exports render fenced
+  `math`, `$$` blocks, inline `$...$` formulas and `mermaid` diagrams as
+  SVG/PNG instead of raw code; Mermaid maps the export colors to its theme,
+  math inherits editor font size/foreground, and failures fall back to source.
+  Tests: milly-export 20, milly-cli 14, export clippy clean, native check/ui::lint
+  green.
 - [x] **Export metrics follow editor typography (27.12.2026):** added
   `milly_export::Metrics` and `html_styled`/`docx_styled`; native derives font
   size, line height, max width and card radius from `editor_font_settings()`

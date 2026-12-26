@@ -2,9 +2,11 @@ use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 
 use base64::Engine;
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, html};
+use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd, html};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
+
+mod rich;
 
 const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
 const HL_OPEN_DEFAULT: char = '\u{E000}';
@@ -82,6 +84,7 @@ struct Docx<'a> {
     note: &'a Path,
     root: Option<&'a Path>,
     colors: &'a Colors,
+    metrics: &'a Metrics,
     media: Vec<Media>,
     links: Vec<Link>,
     next: usize,
@@ -145,14 +148,17 @@ pub fn html_with_style(
     labels: &Labels<'_>,
     options: ExportOptions,
 ) -> Result<Vec<u8>, String> {
-    let figures = milly_content::FigureIndex::scan(body);
-    let body = figures.replace_references(body, labels.reference);
+    let body = rich::normalize_math_fences(body);
+    let figures = milly_content::FigureIndex::scan(&body);
+    let body = figures.replace_references(&body, labels.reference);
     let body = highlight_markdown(&strip_highlight_tokens(&body));
     let figures = milly_content::FigureIndex::scan(&body);
     let target = HtmlTarget {
         body: &body,
         note,
         root,
+        colors,
+        metrics,
         labels,
         figures: &figures,
         options,
@@ -206,8 +212,9 @@ pub fn docx_with_style(
     labels: &Labels<'_>,
     options: ExportOptions,
 ) -> Result<Vec<u8>, String> {
-    let figures = milly_content::FigureIndex::scan(body);
-    let body = figures.replace_references(body, labels.reference);
+    let body = rich::normalize_math_fences(body);
+    let figures = milly_content::FigureIndex::scan(&body);
+    let body = figures.replace_references(&body, labels.reference);
     render_docx(title, &body, colors, metrics, note, root, labels, &figures, options)
 }
 #[allow(clippy::too_many_arguments)]
@@ -230,6 +237,7 @@ fn render_docx(
         note,
         root,
         colors,
+        metrics,
         media: Vec::new(),
         links: Vec::new(),
         next: 2,
@@ -286,22 +294,30 @@ fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>"#);
     xml.push_str(&paragraph_runs("Heading1", &text_run(title)));
     let lines: Vec<&str> = body.lines().collect();
-    let mut code: Option<(u8, usize)> = None;
+    let mut fence: Option<Fence> = None;
     let mut index = 0;
     while index < lines.len() {
         let trimmed = lines[index].trim_end();
         let edge = trimmed.trim();
-        if let Some(marker) = code {
-            if milly_content::closes_fence(edge, marker) {
-                code = None;
+        if let Some(open) = fence.as_mut() {
+            if milly_content::closes_fence(edge, open.marker) {
+                if let Some(open) = fence.take() {
+                    xml.push_str(&fence_xml(open, state));
+                }
             } else {
-                xml.push_str(&paragraph_runs("Code", &text_run(trimmed)));
+                open.lines.push(trimmed.to_owned());
             }
             index += 1;
             continue;
         }
         if let Some(marker) = milly_content::fence_marker(edge) {
-            code = Some(marker);
+            let lang = edge
+                .trim_start_matches(['`', '~'])
+                .split_whitespace()
+                .next()
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            fence = Some(Fence { marker, lang, lines: Vec::new() });
             index += 1;
             continue;
         }
@@ -346,6 +362,9 @@ fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'
         let runs = inline_xml(&text, state, figure);
         xml.push_str(&paragraph_runs(style, &runs));
     }
+    if let Some(open) = fence.take() {
+        xml.push_str(&fence_xml(open, state));
+    }
     if !figures.entries().is_empty() {
         xml.push_str(&paragraph_runs("Heading2", &text_run(labels.figures)));
         for entry in figures.entries() {
@@ -355,6 +374,41 @@ fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'
     }
     xml.push_str(r#"<w:sectPr><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>"#);
     xml
+}
+
+struct Fence {
+    marker: (u8, usize),
+    lang: String,
+    lines: Vec<String>,
+}
+
+fn fence_xml(fence: Fence, state: &mut Docx<'_>) -> String {
+    let source = fence.lines.join("\n");
+    let rendered = match fence.lang.as_str() {
+        "math" => rich::math_svg(source.trim(), state.metrics.font_size, &state.colors.fg, true)
+            .and_then(|svg| rich::rasterize(&svg, 600.0)),
+        "mermaid" => rich::mermaid_svg(source.trim(), state.colors, state.metrics.font_size)
+            .and_then(|svg| rich::rasterize(&svg, 600.0)),
+        _ => None,
+    };
+    if let Some((bytes, width, height)) = rendered {
+        let id = state.next;
+        state.next += 1;
+        let name = format!("rich{id}.png");
+        let scale = (600.0 / width).min(600.0 / height).clamp(0.05, 1.0);
+        let cx = (width * scale * 9525.0).round() as i64;
+        let cy = (height * scale * 9525.0).round() as i64;
+        state.media.push(Media { id, name: name.clone(), bytes });
+        return format!(
+            "<w:p><w:pPr><w:spacing w:before=\"120\" w:after=\"160\"/><w:jc w:val=\"center\"/></w:pPr>{}</w:p>",
+            image_xml(id, &name, cx, cy)
+        );
+    }
+    fence
+        .lines
+        .iter()
+        .map(|line| paragraph_runs("Code", &text_run(line)))
+        .collect()
 }
 
 fn table_cells(line: &str) -> Vec<String> {
@@ -430,25 +484,31 @@ fn code_run(text: &str, colors: &Colors) -> String {
     )
 }
 
+fn math_ranges(text: &str) -> Vec<std::ops::Range<usize>> {
+    let mut options = Options::empty();
+    options.insert(Options::ENABLE_MATH);
+    Parser::new_ext(text, options)
+        .into_offset_iter()
+        .filter_map(|(event, range)| {
+            matches!(event, Event::InlineMath(_) | Event::DisplayMath(_)).then_some(range)
+        })
+        .collect()
+}
+
 fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
     let colors = state.colors;
     let mut out = String::new();
     let mut cursor = 0;
     let mut plain = 0;
     let code = milly_content::code_ranges(text);
+    let math = math_ranges(text);
     loop {
         let image = text[cursor..].find("![").map(|offset| cursor + offset);
         let link = link_open(text, cursor);
         let ticks = text[cursor..].find('`').map(|offset| cursor + offset);
-        let open = match (image, link, ticks) {
-            (Some(image), Some(link), Some(ticks)) => image.min(link).min(ticks),
-            (Some(image), Some(link), None) => image.min(link),
-            (Some(image), None, Some(ticks)) => image.min(ticks),
-            (Some(image), None, None) => image,
-            (None, Some(link), Some(ticks)) => link.min(ticks),
-            (None, Some(link), None) => link,
-            (None, None, Some(ticks)) => ticks,
-            (None, None, None) => break,
+        let dollar = math.iter().find(|range| range.start >= cursor).map(|range| range.start);
+        let Some(open) = [image, link, ticks, dollar].into_iter().flatten().min() else {
+            break;
         };
         if ticks == Some(open)
             && let Some(span) = code.iter().find(|span| span.start == open)
@@ -460,6 +520,31 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
                 inner = &inner[1..inner.len() - 1];
             }
             out.push_str(&code_run(inner, colors));
+            cursor = span.end;
+            plain = span.end;
+            continue;
+        }
+        if dollar == Some(open)
+            && let Some(span) = math.iter().find(|span| span.start == open)
+        {
+            out.push_str(&mark_runs(&text[plain..open], colors));
+            let raw = &text[open..span.end];
+            let delimiter = if raw.starts_with("$$") { 2 } else { 1 };
+            let inner = &raw[delimiter..raw.len().saturating_sub(delimiter)];
+            let display = delimiter == 2;
+            let png = rich::math_svg(inner.trim(), state.metrics.font_size, &state.colors.fg, display)
+                .and_then(|svg| rich::rasterize(&svg, 1200.0));
+            if let Some((bytes, width, height)) = png {
+                let id = state.next;
+                state.next += 1;
+                let name = format!("math{id}.png");
+                let cx = (width * 9525.0).round() as i64;
+                let cy = (height * 9525.0).round() as i64;
+                state.media.push(Media { id, name: name.clone(), bytes });
+                out.push_str(&image_xml(id, &name, cx, cy));
+            } else {
+                out.push_str(&text_run(raw));
+            }
             cursor = span.end;
             plain = span.end;
             continue;
@@ -776,6 +861,7 @@ fn markdown_options() -> Options {
     options.insert(Options::ENABLE_STRIKETHROUGH);
     options.insert(Options::ENABLE_TASKLISTS);
     options.insert(Options::ENABLE_FOOTNOTES);
+    options.insert(Options::ENABLE_MATH);
     options
 }
 
@@ -929,6 +1015,8 @@ struct HtmlTarget<'a, 'l> {
     body: &'a str,
     note: &'a Path,
     root: Option<&'a Path>,
+    colors: &'a Colors,
+    metrics: &'a Metrics,
     labels: &'a Labels<'l>,
     figures: &'a milly_content::FigureIndex,
     options: ExportOptions,
@@ -942,6 +1030,8 @@ fn render_events(
         body,
         note,
         root,
+        colors,
+        metrics,
         labels,
         figures,
         options,
@@ -954,6 +1044,56 @@ fn render_events(
         match event {
             Event::Html(text) | Event::InlineHtml(text) => {
                 transformed.push(Event::Text(text.clone()));
+                index += 1;
+            }
+            Event::Start(Tag::CodeBlock(kind)) => {
+                let info = match kind {
+                    CodeBlockKind::Fenced(info) => info.to_string(),
+                    CodeBlockKind::Indented => String::new(),
+                };
+                let lang = info.split_whitespace().next().unwrap_or_default().to_ascii_lowercase();
+                index += 1;
+                let mut text = String::new();
+                while index < events.len() {
+                    match &events[index].0 {
+                        Event::End(TagEnd::CodeBlock) => {
+                            index += 1;
+                            break;
+                        }
+                        Event::Text(part) => text.push_str(part),
+                        Event::SoftBreak | Event::HardBreak => text.push('\n'),
+                        _ => {}
+                    }
+                    index += 1;
+                }
+                let svg = match lang.as_str() {
+                    "math" => rich::math_svg(text.trim(), metrics.font_size, &colors.fg, true),
+                    "mermaid" => rich::mermaid_svg(text.trim(), colors, metrics.font_size),
+                    _ => None,
+                };
+                if let Some(svg) = svg {
+                    transformed.push(Event::InlineHtml(format!("<figure class=\"rich {lang}\">{svg}</figure>").into()));
+                } else {
+                    let class = if lang.is_empty() { String::new() } else { format!(" class=\"language-{}\"", escape(&lang)) };
+                    transformed.push(Event::InlineHtml(format!("<pre><code{class}>{}</code></pre>", escape(&text)).into()));
+                }
+            }
+            Event::InlineMath(text) => {
+                match rich::math_svg(text, metrics.font_size, &colors.fg, false) {
+                    Some(svg) => transformed.push(Event::InlineHtml(
+                        format!("<span class=\"math inline\">{svg}</span>").into(),
+                    )),
+                    None => transformed.push(Event::Text(format!("${text}$").into())),
+                }
+                index += 1;
+            }
+            Event::DisplayMath(text) => {
+                match rich::math_svg(text, metrics.font_size, &colors.fg, true) {
+                    Some(svg) => transformed.push(Event::InlineHtml(
+                        format!("<span class=\"math display\">{svg}</span>").into(),
+                    )),
+                    None => transformed.push(Event::Text(format!("$${text}$$").into())),
+                }
                 index += 1;
             }
             Event::Start(Tag::Image { dest_url, .. }) => {
@@ -1127,6 +1267,13 @@ hr { border: 0; border-top: 1px solid var(--subtle); margin: 2em 0; }
 img { max-width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--subtle); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06); vertical-align: middle; background: var(--surface); }
 figure { margin: 28px 0; text-align: center; }
 figure img { display: block; margin: 0 auto; }
+figure.rich { margin: 24px 0; padding: 16px; border: 1px solid var(--subtle); border-radius: var(--radius); background: var(--surface); overflow-x: auto; }
+figure.rich svg { max-width: 100%; height: auto; }
+figure.rich.math { padding: 12px 16px; }
+.math { white-space: nowrap; }
+.math svg { max-width: 100%; }
+.math.display { display: block; margin: 18px 0; text-align: center; }
+.math.display svg { height: auto; }
 figcaption { margin-top: 10px; font-size: 0.9em; font-style: italic; color: var(--muted); }
 blockquote { margin: 1.25em 0; padding: 12px 16px; border-left: 3px solid var(--quote-border); border-radius: 0 8px 8px 0; background: var(--surface); color: var(--fg); }
 blockquote > :last-child { margin-bottom: 0; }
@@ -1323,6 +1470,47 @@ mod tests {
         assert!(styles.contains("w:sz w:val=\"30\""), "body 20px -> 30 half-points: {styles}");
         assert!(styles.contains("w:line=\"456\""), "line height 1.9 -> 456: {styles}");
         assert!(styles.contains("w:sz w:val=\"54\""), "heading scales to 54 half-points: {styles}");
+    }
+
+    #[test]
+    fn html_renders_math_and_mermaid_as_svg() {
+        let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
+        let body = "Inline $E = mc^2$ text.\n\n$$\na^2 + b^2 = c^2\n$$\n\n```math\n\\frac{1}{2}\n```\n\n```mermaid\ngraph TD\n  A[One] --> B[Two]\n```\n";
+        let text = String::from_utf8(
+            html("Title", body, &colors(), Path::new("note.md"), None, &labels).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(text.matches("<figure class=\"rich").count(), 3, "{text}");
+        assert!(text.contains("figure class=\"rich math\""), "{text}");
+        assert!(text.contains("figure class=\"rich mermaid\""), "{text}");
+        assert!(text.contains("<span class=\"math inline\">"), "{text}");
+        assert!(text.contains("<svg"), "{text}");
+        assert!(!text.contains("language-math"), "math falls back to code: {text}");
+        assert!(!text.contains("language-mermaid"), "mermaid falls back to code: {text}");
+        assert!(!text.contains("$E = mc^2$"), "inline math keeps raw source: {text}");
+    }
+
+    #[test]
+    fn docx_embeds_math_and_mermaid_as_png() {
+        let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
+        let body = "Inline $E = mc^2$ text.\n\n$$\na^2 + b^2 = c^2\n$$\n\n```mermaid\ngraph TD\n  A[One] --> B[Two]\n```\n";
+        let bytes = docx("Title", body, &colors(), Path::new("note.md"), None, &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let names: Vec<String> = (0..archive.len())
+            .filter_map(|index| {
+                let file = archive.by_index(index).ok()?;
+                Some(file.name().ok()?.into_owned())
+            })
+            .collect();
+        let media: Vec<&String> = names.iter().filter(|name| name.starts_with("word/media/")).collect();
+        assert_eq!(media.len(), 3, "{names:?}");
+        assert!(media.iter().any(|name| name.contains("rich")), "{names:?}");
+        assert!(media.iter().any(|name| name.contains("math")), "{names:?}");
+        let mut document = String::new();
+        archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
+        assert_eq!(document.matches("<w:drawing>").count(), 3, "{document}");
+        assert!(!document.contains("$E = mc^2$"), "inline math keeps raw source: {document}");
+        assert!(!document.contains("w:val=\"Code\""), "rich blocks should not fall back to code: {document}");
     }
 
     #[test]

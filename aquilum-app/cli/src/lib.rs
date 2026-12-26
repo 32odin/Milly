@@ -2123,6 +2123,42 @@ mod tests {
     }
 
     #[test]
+    fn export_renders_math_and_mermaid_rich_content() {
+        let (_dir, vault, data) = fixture();
+        let note = vault.join("Rich.md");
+        fs::write(
+            &note,
+            "Inline $E = mc^2$.\n\n$$\na^2 + b^2 = c^2\n$$\n\n```mermaid\ngraph TD\n  A --> B\n```\n",
+        )
+        .unwrap();
+        let root = vault.to_string_lossy().into_owned();
+        let store = data.to_string_lossy().into_owned();
+        let html = vault.join("Rich.html");
+        let out = html.to_string_lossy().into_owned();
+        run(
+            &["--vault", &root, "--data-dir", &store, "export", "Rich", "--out", &out],
+            "",
+        )
+        .unwrap();
+        let text = fs::read_to_string(&html).unwrap();
+        assert!(text.contains("<span class=\"math inline\">"), "{text}");
+        assert!(text.contains("figure class=\"rich math\""), "{text}");
+        assert!(text.contains("figure class=\"rich mermaid\""), "{text}");
+        assert!(!text.contains("$E = mc^2$"), "{text}");
+        let docx = vault.join("Rich.docx");
+        let docx_out = docx.to_string_lossy().into_owned();
+        run(
+            &["--vault", &root, "--data-dir", &store, "export", "Rich", "--out", &docx_out],
+            "",
+        )
+        .unwrap();
+        let bytes = fs::read(&docx).unwrap();
+        let raw = String::from_utf8_lossy(&bytes);
+        assert!(raw.contains("word/media/rich"), "docx embeds rendered rich blocks");
+        assert!(raw.contains("word/media/math"), "docx embeds inline math");
+    }
+
+    #[test]
     fn export_never_overwrites_the_source_or_existing_output_without_force() {
         let (_dir, vault, data) = fixture();
         let note = vault.join("Story.md");

@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Rich HTML/DOCX export for formulas and Mermaid:** fenced `math` blocks,
+  `$$` display blocks, inline `$...$` math and `mermaid` diagrams are now
+  rendered in exports instead of staying raw code/text. HTML embeds crisp
+  vector SVG; DOCX rasterizes the same SVG to embedded PNG with proportional
+  sizing. Mermaid uses the export theme palette (surface, text, borders, lines
+  and sequence/pie accents), and formulas inherit the editor font size and text
+  color. Broken formulas/diagrams fall back to their source code. Covered by
+  coverage for HTML, DOCX and CLI export.
 - **Desktop `.md` file associations:** installed Windows and macOS packages
   and Linux desktop entries now register `.md` and `.markdown` as Markdown
   documents, so Milly is offered in the system "Open with" list. Desktop

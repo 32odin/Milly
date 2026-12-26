@@ -14,6 +14,14 @@ base64.workspace = true
 pulldown-cmark.workspace = true
 zip.workspace = true
 image.workspace = true
+mermaid-rs-renderer = { version = "=0.3.1", default-features = false }
+resvg = { version = "0.47", default-features = false, features = ["text", "system-fonts"] }
+ttf-parser = "0.25"
+ratex-parser.workspace = true
+ratex-layout.workspace = true
+ratex-types.workspace = true
+ratex-font.workspace = true
+ratex-katex-fonts.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
