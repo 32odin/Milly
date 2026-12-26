@@ -96,19 +96,7 @@ impl App {
     pub(in crate::app) fn write_html(&mut self, root: &mut RenderRoot, dest: Destination) {
         let Some((note_path, body, title, vault_root)) = self.export_source() else { return };
         let theme = theme::current();
-        let colors = milly_export::Colors {
-            bg: css(theme.bg_canvas),
-            fg: css(theme.text_primary),
-            link: css(theme.text_link),
-            border: css(theme.border_default),
-            highlight_default: css(theme.list_callout_highlight),
-            highlight_red: css(theme.highlight_red),
-            highlight_orange: css(theme.highlight_orange),
-            highlight_yellow: css(theme.highlight_yellow),
-            highlight_blue: css(theme.highlight_blue),
-            highlight_green: css(theme.highlight_green),
-            highlight_purple: css(theme.highlight_purple),
-        };
+        let colors = export_colors(&theme);
         super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportHtml"), dest.to_string(), None)));
         self.own(jobs::deliver("Экспорт HTML", self.picked_tx.clone(), &self.workspace.wake, move || {
             let labels = ExportLabels::new();
@@ -142,12 +130,15 @@ impl App {
 
     pub(in crate::app) fn write_docx(&mut self, root: &mut RenderRoot, dest: Destination) {
         let Some((note_path, body, title, vault_root)) = self.export_source() else { return };
+        let theme = theme::current();
+        let colors = export_colors(&theme);
         super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportDocx"), dest.to_string(), None)));
         self.own(jobs::deliver("Экспорт DOCX", self.picked_tx.clone(), &self.workspace.wake, move || {
             let labels = ExportLabels::new();
             let written = milly_export::docx(
                 &title,
                 &body,
+                &colors,
                 &note_path,
                 vault_root.as_deref(),
                 &labels.labels(),
@@ -181,6 +172,39 @@ pub(in crate::app) fn render(title: &str, body: crop::Rope, smart: Smart, embeds
 fn css(color: masonry::peniko::Color) -> String {
     let [r, g, b, _] = color.to_rgba8().to_u8_array();
     format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+fn css_over(color: masonry::peniko::Color, base: masonry::peniko::Color) -> String {
+    let alpha = f64::from(color.components[3]).clamp(0.0, 1.0);
+    let bottom = base.to_rgba8().to_u8_array();
+    let top = color.to_rgba8().to_u8_array();
+    let mix = |at: usize| (f64::from(bottom[at]) * (1.0 - alpha) + f64::from(top[at]) * alpha).round() as u8;
+    format!("#{:02x}{:02x}{:02x}", mix(0), mix(1), mix(2))
+}
+
+fn export_colors(theme: &crate::ui::tokens::Theme) -> milly_export::Colors {
+    let base = theme.bg_canvas;
+    milly_export::Colors {
+        bg: css(base),
+        fg: css(theme.text_primary),
+        heading: css(theme.text_primary),
+        muted: css(theme.text_secondary),
+        link: css(theme.text_link),
+        border: css_over(theme.border_default, base),
+        subtle: css_over(theme.border_subtle, base),
+        surface: css_over(theme.panel_bg, base),
+        surface_strong: css_over(theme.editor_table_header_bg, base),
+        surface_stripe: css_over(theme.bg_surface_subtle, base),
+        code_bg: css_over(theme.editor_code_bg, base),
+        quote_border: css(theme.bg_accent),
+        highlight_default: css(theme.list_callout_highlight),
+        highlight_red: css(theme.highlight_red),
+        highlight_orange: css(theme.highlight_orange),
+        highlight_yellow: css(theme.highlight_yellow),
+        highlight_blue: css(theme.highlight_blue),
+        highlight_green: css(theme.highlight_green),
+        highlight_purple: css(theme.highlight_purple),
+    }
 }
 
 fn paper(title: &str, body: crop::Rope, smart: Smart, embeds: Option<Loading>) -> Result<Vec<u8>, String> {

@@ -29,8 +29,16 @@ pub struct ExportOptions {
 pub struct Colors {
     pub bg: String,
     pub fg: String,
+    pub heading: String,
+    pub muted: String,
     pub link: String,
     pub border: String,
+    pub subtle: String,
+    pub surface: String,
+    pub surface_strong: String,
+    pub surface_stripe: String,
+    pub code_bg: String,
+    pub quote_border: String,
     pub highlight_default: String,
     pub highlight_red: String,
     pub highlight_orange: String,
@@ -59,6 +67,7 @@ struct Media {
 struct Docx<'a> {
     note: &'a Path,
     root: Option<&'a Path>,
+    colors: &'a Colors,
     media: Vec<Media>,
     links: Vec<Link>,
     next: usize,
@@ -113,16 +122,18 @@ pub fn html_with(
 pub fn docx(
     title: &str,
     body: &str,
+    colors: &Colors,
     note: &Path,
     root: Option<&Path>,
     labels: &Labels<'_>,
 ) -> Result<Vec<u8>, String> {
-    docx_with(title, body, note, root, labels, ExportOptions::default())
+    docx_with(title, body, colors, note, root, labels, ExportOptions::default())
 }
 
 pub fn docx_with(
     title: &str,
     body: &str,
+    colors: &Colors,
     note: &Path,
     root: Option<&Path>,
     labels: &Labels<'_>,
@@ -130,11 +141,13 @@ pub fn docx_with(
 ) -> Result<Vec<u8>, String> {
     let figures = milly_content::FigureIndex::scan(body);
     let body = figures.replace_references(body, labels.reference);
-    render_docx(title, &body, note, root, labels, &figures, options)
+    render_docx(title, &body, colors, note, root, labels, &figures, options)
 }
+#[allow(clippy::too_many_arguments)]
 fn render_docx(
     title: &str,
     body: &str,
+    colors: &Colors,
     note: &Path,
     root: Option<&Path>,
     labels: &Labels<'_>,
@@ -148,6 +161,7 @@ fn render_docx(
     let mut state = Docx {
         note,
         root,
+        colors,
         media: Vec::new(),
         links: Vec::new(),
         next: 2,
@@ -157,26 +171,21 @@ fn render_docx(
     };
     let document = document_xml(title, body, &mut state, labels, figures);
     let document_rels = document_rels(&state.media, &state.links);
-    let styles = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri"/><w:sz w:val="22"/><w:color w:val="1F2937"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
-  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="111827"/><w:sz w:val="40"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="111827"/><w:sz w:val="30"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:color w:val="1F2937"/><w:sz w:val="26"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F3F4F6"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="120" w:right="120"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:color w:val="1F2937"/><w:sz w:val="18"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:pPr><w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="1471EB"/></w:pBdr><w:spacing w:before="120" w:after="160"/><w:ind w:left="240"/></w:pPr><w:rPr><w:i/><w:color w:val="4B5563"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="160"/></w:pPr><w:rPr><w:i/><w:color w:val="6B7280"/><w:sz w:val="18"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:spacing w:after="80"/><w:ind w:left="360"/></w:pPr></w:style>
-  <w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:rPr><w:sz w:val="20"/><w:color w:val="1F2937"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="TableHeader"><w:name w:val="Table Header"/><w:rPr><w:b/><w:sz w:val="20"/><w:color w:val="111827"/></w:rPr></w:style>
-</w:styles>"#;
+    let styles = DOCX_STYLES
+        .replace("$surface-strong", &docx_hex(&colors.surface_strong))
+        .replace("$surface-stripe", &docx_hex(&colors.surface_stripe))
+        .replace("$surface", &docx_hex(&colors.surface))
+        .replace("$subtle", &docx_hex(&colors.subtle))
+        .replace("$heading", &docx_hex(&colors.heading))
+        .replace("$fg", &docx_hex(&colors.fg))
+        .replace("$muted", &docx_hex(&colors.muted))
+        .replace("$quote", &docx_hex(&colors.quote_border));
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for (name, data) in [
         ("[Content_Types].xml", content_types),
         ("_rels/.rels", root_rels),
         ("word/document.xml", document.as_str()),
-        ("word/styles.xml", styles),
+        ("word/styles.xml", styles.as_str()),
         ("word/_rels/document.xml.rels", document_rels.as_str()),
     ] {
         let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
@@ -234,7 +243,7 @@ fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'
                 index += 1;
             }
             if !rows.is_empty() {
-                xml.push_str(&table_xml(&rows));
+                xml.push_str(&table_xml(&rows, state.colors));
             }
             continue;
         }
@@ -278,19 +287,23 @@ fn table_cells(line: &str) -> Vec<String> {
         .collect()
 }
 
-fn table_xml(rows: &[Vec<String>]) -> String {
-    let mut xml = String::from(
+fn table_xml(rows: &[Vec<String>], colors: &Colors) -> String {
+    let border = docx_hex(&colors.border);
+    let subtle = docx_hex(&colors.subtle);
+    let header_fill = docx_hex(&colors.surface_strong);
+    let stripe_fill = docx_hex(&colors.surface_stripe);
+    let mut xml = format!(
         "<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"pct\"/><w:tblBorders>\
-         <w:top w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"D1D5DB\"/>\
-         <w:left w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"D1D5DB\"/>\
-         <w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"D1D5DB\"/>\
-         <w:right w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"D1D5DB\"/>\
-         <w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"E5E7EB\"/>\
-         <w:insideV w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"E5E7EB\"/>\
+         <w:top w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"{border}\"/>\
+         <w:left w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"{border}\"/>\
+         <w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"{border}\"/>\
+         <w:right w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"{border}\"/>\
+         <w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"{subtle}\"/>\
+         <w:insideV w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"{subtle}\"/>\
          </w:tblBorders><w:tblCellMar>\
          <w:top w:w=\"80\" w:type=\"dxa\"/><w:left w:w=\"120\" w:type=\"dxa\"/>\
          <w:bottom w:w=\"80\" w:type=\"dxa\"/><w:right w:w=\"120\" w:type=\"dxa\"/>\
-         </w:tblCellMar></w:tblPr>",
+         </w:tblCellMar></w:tblPr>"
     );
     for (row_index, row) in rows.iter().enumerate() {
         let header = row_index == 0;
@@ -298,11 +311,12 @@ fn table_xml(rows: &[Vec<String>]) -> String {
         xml.push_str(if header { "<w:tr><w:trPr><w:tblHeader/></w:trPr>" } else { "<w:tr>" });
         for cell in row {
             xml.push_str("<w:tc>");
-            if let Some(fill) = if header { Some("F3F4F6") } else if striped { Some("FAFAFA") } else { None } {
+            let fill = if header { Some(&header_fill) } else if striped { Some(&stripe_fill) } else { None };
+            if let Some(fill) = fill {
                 xml.push_str(&format!("<w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{fill}\"/></w:tcPr>"));
             }
             let style = if header { "TableHeader" } else { "TableText" };
-            xml.push_str(&paragraph_runs(style, &mark_runs(cell)));
+            xml.push_str(&paragraph_runs(style, &mark_runs(cell, colors)));
             xml.push_str("</w:tc>");
         }
         xml.push_str("</w:tr>");
@@ -330,14 +344,16 @@ struct Link {
     url: String,
 }
 
-fn code_run(text: &str) -> String {
+fn code_run(text: &str, colors: &Colors) -> String {
     format!(
-        "<w:r><w:rPr><w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"EEF2F7\"/></w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>",
+        "<w:r><w:rPr><w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\"/></w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>",
+        docx_hex(&colors.code_bg),
         xml_escape(text)
     )
 }
 
 fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
+    let colors = state.colors;
     let mut out = String::new();
     let mut cursor = 0;
     let mut plain = 0;
@@ -359,20 +375,20 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
         if ticks == Some(open)
             && let Some(span) = code.iter().find(|span| span.start == open)
         {
-            out.push_str(&mark_runs(&text[plain..open]));
+            out.push_str(&mark_runs(&text[plain..open], colors));
             let run = text[open..].bytes().take_while(|byte| *byte == b'`').count();
             let mut inner = &text[open + run..span.end - run];
             if inner.len() >= 2 && inner.starts_with(' ') && inner.ends_with(' ') && !inner.trim().is_empty() {
                 inner = &inner[1..inner.len() - 1];
             }
-            out.push_str(&code_run(inner));
+            out.push_str(&code_run(inner, colors));
             cursor = span.end;
             plain = span.end;
             continue;
         }
         if image == Some(open) {
             if let Some((alt, source, end)) = image_at(text, open) {
-                out.push_str(&mark_runs(&text[plain..open]));
+                out.push_str(&mark_runs(&text[plain..open], colors));
                 if let Some((data, name, cx, cy)) = image_media(
                     state.note,
                     state.root,
@@ -407,7 +423,7 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
                 continue;
             }
         } else if let Some((label, url, end)) = link_at(text, open) {
-            out.push_str(&mark_runs(&text[plain..open]));
+            out.push_str(&mark_runs(&text[plain..open], colors));
             if let Some(url) = safe_href(url) {
                 let id = state.next;
                 state.next += 1;
@@ -425,17 +441,17 @@ fn inline_xml(text: &str, state: &mut Docx<'_>, figure: bool) -> String {
         }
         cursor = open + 1;
     }
-    out.push_str(&mark_runs(&text[plain..]));
+    out.push_str(&mark_runs(&text[plain..], colors));
     out
 }
 
-fn styled_run(text: &str, bold: bool, italic: bool, strike: bool, code: bool, color: Option<milly_content::highlight::HighlightColor>) -> String {
+fn styled_run(text: &str, bold: bool, italic: bool, strike: bool, code: bool, color: Option<milly_content::highlight::HighlightColor>, colors: &Colors) -> String {
     if text.is_empty() {
         return String::new();
     }
     if !bold && !italic && !strike && !code {
         return match color {
-            Some(color) => mark_run(text, color),
+            Some(color) => mark_run(text, color, colors),
             None => text_run(text),
         };
     }
@@ -444,9 +460,9 @@ fn styled_run(text: &str, bold: bool, italic: bool, strike: bool, code: bool, co
         properties.push_str("<w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\"/>");
     }
     if let Some(color) = color {
-        properties.push_str(&format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\"/>", docx_fill(color)));
+        properties.push_str(&format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\"/>", docx_fill(color, colors)));
     } else if code {
-        properties.push_str("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"EEF2F7\"/>");
+        properties.push_str(&format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\"/>", docx_hex(&colors.code_bg)));
     }
     if bold {
         properties.push_str("<w:b/>");
@@ -463,7 +479,7 @@ fn styled_run(text: &str, bold: bool, italic: bool, strike: bool, code: bool, co
     )
 }
 
-fn emphasis_runs(text: &str, color: Option<milly_content::highlight::HighlightColor>) -> String {
+fn emphasis_runs(text: &str, color: Option<milly_content::highlight::HighlightColor>, colors: &Colors) -> String {
     let mut runs: Vec<(String, bool, bool, bool, bool)> = Vec::new();
     let (mut bold, mut italic, mut strike) = (0usize, 0usize, 0usize);
     let mut push = |text: &str, bold: bool, italic: bool, strike: bool, code: bool| {
@@ -498,49 +514,59 @@ fn emphasis_runs(text: &str, color: Option<milly_content::highlight::HighlightCo
         }
     }
     runs.into_iter()
-        .map(|(text, bold, italic, strike, code)| styled_run(&text, bold, italic, strike, code, color))
+        .map(|(text, bold, italic, strike, code)| styled_run(&text, bold, italic, strike, code, color, colors))
         .collect()
 }
 
-fn mark_runs(text: &str) -> String {
+fn mark_runs(text: &str, colors: &Colors) -> String {
     let spans = milly_content::highlight::spans(text);
     if spans.is_empty() {
-        return emphasis_runs(text, None);
+        return emphasis_runs(text, None, colors);
     }
     let mut out = String::new();
     let mut cursor = 0;
     for span in spans {
-        out.push_str(&emphasis_runs(&text[cursor..span.whole.start], None));
-        out.push_str(&emphasis_runs(&text[span.text], Some(span.color)));
+        out.push_str(&emphasis_runs(&text[cursor..span.whole.start], None, colors));
+        out.push_str(&emphasis_runs(&text[span.text], Some(span.color), colors));
         cursor = span.whole.end;
     }
-    out.push_str(&emphasis_runs(&text[cursor..], None));
+    out.push_str(&emphasis_runs(&text[cursor..], None, colors));
     out
 }
 
-fn mark_run(text: &str, color: milly_content::highlight::HighlightColor) -> String {
+fn mark_run(text: &str, color: milly_content::highlight::HighlightColor, colors: &Colors) -> String {
     if text.is_empty() {
         return String::new();
     }
     format!(
         "<w:r><w:rPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\"/></w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>",
-        docx_fill(color),
+        docx_fill(color, colors),
         xml_escape(text)
     )
 }
 
-fn docx_fill(color: milly_content::highlight::HighlightColor) -> String {
+fn hex_rgb(value: &str) -> Option<[u8; 3]> {
+    let digits = value.trim().trim_start_matches('#');
+    if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    let channel = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
+    Some([channel(0)?, channel(2)?, channel(4)?])
+}
+
+fn docx_fill(color: milly_content::highlight::HighlightColor, colors: &Colors) -> String {
     use milly_content::highlight::HighlightColor;
     let rgb = match color {
-        HighlightColor::Default => [0xff, 0xea, 0x00],
-        HighlightColor::Red => [0xff, 0x3c, 0x29],
-        HighlightColor::Orange => [0xff, 0x84, 0x00],
-        HighlightColor::Yellow => [0xff, 0xea, 0x00],
-        HighlightColor::Blue => [0x14, 0x71, 0xeb],
-        HighlightColor::Green => [0x03, 0xc5, 0x00],
-        HighlightColor::Purple => [0x93, 0x33, 0xea],
-        HighlightColor::Custom(rgb) => rgb,
-    };
+        HighlightColor::Default => hex_rgb(&colors.highlight_default),
+        HighlightColor::Red => hex_rgb(&colors.highlight_red),
+        HighlightColor::Orange => hex_rgb(&colors.highlight_orange),
+        HighlightColor::Yellow => hex_rgb(&colors.highlight_yellow),
+        HighlightColor::Blue => hex_rgb(&colors.highlight_blue),
+        HighlightColor::Green => hex_rgb(&colors.highlight_green),
+        HighlightColor::Purple => hex_rgb(&colors.highlight_purple),
+        HighlightColor::Custom(rgb) => Some(rgb),
+    }
+    .unwrap_or([0xee, 0xee, 0xee]);
     let channel = |value: u8| (255.0 - (255.0 - f64::from(value)) * 0.22).round() as u8;
     format!("{:02X}{:02X}{:02X}", channel(rgb[0]), channel(rgb[1]), channel(rgb[2]))
 }
@@ -967,8 +993,16 @@ fn render_html(
     let style = HTML_STYLE
         .replace("$bg", &colors.bg)
         .replace("$fg", &colors.fg)
+        .replace("$heading", &colors.heading)
+        .replace("$muted", &colors.muted)
         .replace("$link", &colors.link)
-        .replace("$border", &colors.border);
+        .replace("$border", &colors.border)
+        .replace("$subtle", &colors.subtle)
+        .replace("$surface-strong", &colors.surface_strong)
+        .replace("$surface-stripe", &colors.surface_stripe)
+        .replace("$surface", &colors.surface)
+        .replace("$code-bg", &colors.code_bg)
+        .replace("$quote-border", &colors.quote_border);
     let highlight = highlight_css(colors);
     let page = format!(
         "<!doctype html>\n<html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><meta name=\"referrer\" content=\"no-referrer\"><title>{title}</title><style>\n{style}\n{highlight}</style></head><body><article>{content}</article></body></html>\n"
@@ -979,17 +1013,21 @@ fn render_html(
 const HTML_STYLE: &str = r#":root {
   --bg: $bg;
   --fg: $fg;
+  --heading: $heading;
+  --muted: $muted;
   --link: $link;
   --border: $border;
-  --subtle: color-mix(in srgb, var(--border) 55%, var(--bg));
-  --surface: color-mix(in srgb, var(--border) 28%, var(--bg));
-  --surface-strong: color-mix(in srgb, var(--border) 42%, var(--bg));
-  --muted: color-mix(in srgb, var(--fg) 68%, var(--bg));
+  --subtle: $subtle;
+  --surface: $surface;
+  --surface-strong: $surface-strong;
+  --surface-stripe: $surface-stripe;
+  --code-bg: $code-bg;
+  --quote-border: $quote-border;
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif; font-size: 16px; line-height: 1.7; max-width: 780px; margin: 48px auto; padding: 0 24px; }
 article > :first-child { margin-top: 0; }
-h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; margin: 1.6em 0 0.6em; font-weight: 650; }
+h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; margin: 1.6em 0 0.6em; font-weight: 650; color: var(--heading); }
 h1 { font-size: 2em; }
 h2 { font-size: 1.45em; padding-bottom: 0.3em; border-bottom: 1px solid var(--subtle); }
 h3 { font-size: 1.2em; }
@@ -1002,27 +1040,46 @@ img { max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(
 figure { margin: 28px 0; text-align: center; }
 figure img { display: block; margin: 0 auto; }
 figcaption { margin-top: 10px; font-size: 0.9em; font-style: italic; color: var(--muted); }
-blockquote { margin: 1.25em 0; padding: 12px 16px; border-left: 3px solid var(--link); border-radius: 0 8px 8px 0; background: var(--surface); color: var(--fg); }
+blockquote { margin: 1.25em 0; padding: 12px 16px; border-left: 3px solid var(--quote-border); border-radius: 0 8px 8px 0; background: var(--surface); color: var(--fg); }
 blockquote > :last-child { margin-bottom: 0; }
 ul, ol { padding-left: 1.5em; margin: 0 0 1em; }
 li + li { margin-top: 0.2em; }
 li > p { margin-bottom: 0.4em; }
 input[type="checkbox"] { accent-color: var(--link); margin-right: 0.35em; }
-code { font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 0.9em; background: var(--surface); border: 1px solid var(--subtle); border-radius: 5px; padding: 0.12em 0.35em; }
+code { font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 0.9em; background: var(--code-bg); border: 1px solid var(--subtle); border-radius: 5px; padding: 0.12em 0.35em; }
 pre { margin: 1.25em 0; background: var(--surface); border: 1px solid var(--subtle); border-radius: 10px; padding: 16px; overflow: auto; line-height: 1.55; }
 pre code { background: transparent; border: 0; border-radius: 0; padding: 0; font-size: 0.9em; }
 table { width: 100%; margin: 1.5em 0; border-collapse: separate; border-spacing: 0; border: 1px solid var(--subtle); border-radius: 10px; overflow: hidden; font-size: 0.95em; }
 th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--subtle); }
-th { background: var(--surface-strong); font-weight: 650; color: var(--fg); }
-tr:nth-child(even) td { background: var(--surface); }
+th { background: var(--surface-strong); font-weight: 650; color: var(--heading); }
+tr:nth-child(even) td { background: var(--surface-stripe); }
 tr:last-child td { border-bottom: 0; }
 th:not(:last-child), td:not(:last-child) { border-right: 1px solid var(--subtle); }
 section.figures { margin-top: 56px; border-top: 1px solid var(--subtle); padding-top: 16px; }
 section.figures h2 { font-size: 1.15em; border: 0; padding: 0; }
 section.figures ol { margin: 0; }
-::selection { background: color-mix(in srgb, var(--link) 25%, transparent); }
+::selection { background: var(--surface-strong); }
 @media (max-width: 640px) { body { margin: 24px auto; padding: 0 16px; } h1 { font-size: 1.7em; } }
 @media print { body { max-width: none; margin: 0; padding: 0; } img, pre, table { box-shadow: none; } }"#;
+
+const DOCX_STYLES: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri"/><w:sz w:val="22"/><w:color w:val="$fg"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="$heading"/><w:sz w:val="40"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="$heading"/><w:sz w:val="30"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:color w:val="$heading"/><w:sz w:val="26"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="$surface"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="120" w:right="120"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:color w:val="$fg"/><w:sz w:val="18"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:pPr><w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="$quote"/></w:pBdr><w:spacing w:before="120" w:after="160"/><w:ind w:left="240"/></w:pPr><w:rPr><w:i/><w:color w:val="$muted"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="160"/></w:pPr><w:rPr><w:i/><w:color w:val="$muted"/><w:sz w:val="18"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:spacing w:after="80"/><w:ind w:left="360"/></w:pPr></w:style>
+  <w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:rPr><w:sz w:val="20"/><w:color w:val="$fg"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="TableHeader"><w:name w:val="Table Header"/><w:rPr><w:b/><w:sz w:val="20"/><w:color w:val="$heading"/></w:rPr></w:style>
+</w:styles>"#;
+
+fn docx_hex(value: &str) -> String {
+    value.trim().trim_start_matches('#').to_ascii_uppercase()
+}
 
 fn highlight_css(colors: &Colors) -> String {
     let tint = |hex: &str| rgba_tint(hex, 0.22);
@@ -1121,8 +1178,16 @@ mod tests {
         Colors {
             bg: "#ffffff".into(),
             fg: "#111111".into(),
+            heading: "#111111".into(),
+            muted: "#6b7280".into(),
             link: "#0055aa".into(),
-            border: "#dddddd".into(),
+            border: "#d1d5db".into(),
+            subtle: "#e5e7eb".into(),
+            surface: "#f3f4f6".into(),
+            surface_strong: "#e5e7eb".into(),
+            surface_stripe: "#fafafa".into(),
+            code_bg: "#eef2f7".into(),
+            quote_border: "#1471eb".into(),
             highlight_default: "#ffea00".into(),
             highlight_red: "#ff3c29".into(),
             highlight_orange: "#ff8400".into(),
@@ -1148,7 +1213,9 @@ mod tests {
         let text = String::from_utf8(html("Title", body, &colors(), Path::new("note.md"), None, &labels).unwrap()).unwrap();
         assert!(text.contains("--bg: #ffffff"), "{text}");
         assert!(text.contains("--link: #0055aa"), "{text}");
-        assert!(text.contains("color-mix(in srgb"), "{text}");
+        assert!(text.contains("--surface: #f3f4f6"), "{text}");
+        assert!(text.contains("--quote-border: #1471eb"), "{text}");
+        assert!(!text.contains("color-mix("), "export uses theme tokens, not derived mixes: {text}");
         assert!(text.contains("blockquote {") && text.contains("pre {"), "{text}");
     }
 
@@ -1254,17 +1321,23 @@ mod tests {
         let note = directory.path().join("note.md");
         let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
         let body = "## Section\n\n> Quote\n\n```rust\nlet x = 1;\n```\n\n| A | B |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n";
-        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let mut palette = colors();
+        palette.heading = "#123456".into();
+        palette.quote_border = "#654321".into();
+        palette.surface = "#abcdef".into();
+        palette.surface_stripe = "#fedcba".into();
+        let bytes = docx("Title", body, &palette, &note, None, &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut styles = String::new();
         archive.by_name("word/styles.xml").unwrap().read_to_string(&mut styles).unwrap();
         assert!(styles.contains("w:styleId=\"Quote\"") && styles.contains("w:styleId=\"Caption\""), "{styles}");
-        assert!(styles.contains("w:fill=\"F3F4F6\"") && styles.contains("w:styleId=\"TableHeader\""), "{styles}");
+        assert!(styles.contains("w:fill=\"ABCDEF\"") && styles.contains("w:styleId=\"TableHeader\""), "{styles}");
+        assert!(styles.contains("w:color w:val=\"123456\"") && styles.contains("w:color=\"654321\""), "{styles}");
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
         assert!(document.contains("<w:pStyle w:val=\"Quote\"/>"), "{document}");
         assert!(document.contains("<w:pStyle w:val=\"TableHeader\"/>"), "{document}");
-        assert!(document.contains("w:fill=\"FAFAFA\""), "{document}");
+        assert!(document.contains("w:fill=\"FEDCBA\""), "{document}");
         assert!(document.contains("w:tblHeader"), "{document}");
     }
 
@@ -1276,7 +1349,7 @@ mod tests {
         let body = "# Heading\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n[site](https://example.com)\n\n![Pic {#fig:pic}](pic.png)\n\nSee [[#fig:pic]].\n";
         let figures = "Figures";
         let labels = Labels { caption: &caption, reference: &reference, figures };
-        let bytes = docx("Title", body, &note, Some(directory.path()), &labels).unwrap();
+        let bytes = docx("Title", body, &colors(), &note, Some(directory.path()), &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         assert!(archive.by_name("word/media/image3.png").is_ok());
         let mut document = String::new();
@@ -1311,7 +1384,7 @@ mod tests {
         let body = "Text ![Inline](pic.png) tail.\n\n![Real {#fig:real}](pic.png)\n\nSee [[#fig:real]].\n";
         let figures = "Figures";
         let labels = Labels { caption: &caption, reference: &reference, figures };
-        let bytes = docx("Title", body, &note, Some(directory.path()), &labels).unwrap();
+        let bytes = docx("Title", body, &colors(), &note, Some(directory.path()), &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
@@ -1330,7 +1403,7 @@ mod tests {
         let body = "See [[Note]] and ![[Note|Alias]] brackets.\n\n![Real](pic.png)\n";
         let figures = "Figures";
         let labels = Labels { caption: &caption, reference: &reference, figures };
-        let bytes = docx("Title", body, &note, Some(directory.path()), &labels).unwrap();
+        let bytes = docx("Title", body, &colors(), &note, Some(directory.path()), &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
@@ -1345,7 +1418,7 @@ mod tests {
         let body = "~~~rust\nlet x = **not bold**;\n~~~\n\nAfter\n";
         let figures = "Figures";
         let labels = Labels { caption: &caption, reference: &reference, figures };
-        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let bytes = docx("Title", body, &colors(), &note, None, &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
@@ -1361,7 +1434,7 @@ mod tests {
         let body = "| A | B |\n| --- | --- |\n| **bold** | `code` |\n";
         let figures = "Figures";
         let labels = Labels { caption: &caption, reference: &reference, figures };
-        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let bytes = docx("Title", body, &colors(), &note, None, &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
@@ -1377,7 +1450,7 @@ mod tests {
         let body = "Use `let x = **y**;` now.\n";
         let figures = "Figures";
         let labels = Labels { caption: &caption, reference: &reference, figures };
-        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let bytes = docx("Title", body, &colors(), &note, None, &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
@@ -1393,7 +1466,7 @@ mod tests {
         let body = "**bold** *italic* ~~gone~~\n";
         let figures = "Figures";
         let labels = Labels { caption: &caption, reference: &reference, figures };
-        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let bytes = docx("Title", body, &colors(), &note, None, &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
@@ -1410,7 +1483,7 @@ mod tests {
         let body = "==plain== ==🔴red== =={blue}blue==\n";
         let figures = "Figures";
         let labels = Labels { caption: &caption, reference: &reference, figures };
-        let bytes = docx("Title", body, &note, None, &labels).unwrap();
+        let bytes = docx("Title", body, &colors(), &note, None, &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
@@ -1501,6 +1574,7 @@ mod tests {
         let bytes = docx_with(
             "Title",
             "![link](link.png)",
+            &colors(),
             &note,
             Some(&root),
             &labels,
@@ -1515,6 +1589,7 @@ mod tests {
         let bytes = docx_with(
             "Title",
             "![link](link.png)",
+            &colors(),
             &note,
             Some(&root),
             &labels,
@@ -1537,7 +1612,7 @@ mod tests {
         let note = root.join("note.md");
         let body = "<script>alert(1)</script>\n\n[bad](javascript:alert(1)) [ok](https://example.com)\n\n![inside](inside.png)\n\n![outside](../outside.png)\n\n![remote](https://example.com/remote.png)\n";
         let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
-        let bytes = docx("Title", body, &note, Some(&root), &labels).unwrap();
+        let bytes = docx("Title", body, &colors(), &note, Some(&root), &labels).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
@@ -1564,6 +1639,7 @@ mod tests {
         let bytes = docx_with(
             "Title",
             body,
+            &colors(),
             &note,
             Some(&root),
             &labels,

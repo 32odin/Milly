@@ -10,16 +10,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [x] **Polished DOCX export (26.12.2026):** milly-export Word styles now use
-  Calibri defaults, heading spacing/colors, shaded code paragraphs/inline code,
-  a left-border Quote style, centered italic Caption style, table header
-  repeat/bolding/shading, zebra rows, cell margins and page margins. Tests:
-  milly-export 17 green, clippy clean.
-- [x] **Polished HTML export (26.12.2026):** milly-export HTML CSS now uses
-  theme-color variables with `color-mix` surfaces, refined typography, rounded
-  code/table/image/blockquote cards, striped table rows, figure captions and
-  responsive/print rules while keeping the offline CSP. Tests: milly-export 16
-  green, milly-export clippy clean.
+- [x] **Token-driven export styles (27.12.2026):** expanded
+  `milly_export::Colors` with theme semantic tokens (`heading`, `muted`,
+  `subtle`, `surface`, `surface_strong`, `surface_stripe`, `code_bg`,
+  `quote_border`) mapped from `theme::current()` in native and light defaults
+  in CLI. HTML CSS consumes tokens directly; DOCX styles/table/code/quote/
+  caption colors consume the same palette. Tests: milly-export 17 green,
+  milly-cli 13 green, export clippy clean, native check and ui::lint green.
+- [x] **Polished DOCX export (26.12.2026):** Word styles with Calibri defaults,
+  heading spacing/colors, shaded code/inline code, Quote/Caption styles,
+  styled table headers/zebra rows/cell margins and page margins.
+- [x] **Polished HTML export (26.12.2026):** readable typography, rounded
+  code/table/image/blockquote cards, striped rows, figure captions and
+  responsive/print rules while keeping the offline CSP.
 - [x] **Dataview list polish (26.12.2026):** Dataview `LIST` and `TASK` cards
   separate rows with soft `Tone::Grid` dividers; added a shape-loop test.
   Validation: native ui::editor 317, ui::lint 5, native check and

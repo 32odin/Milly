@@ -6,15 +6,19 @@
 
 ## Where we are
 
-- **Polished DOCX export (26.12.2026):** Word exports use Calibri defaults,
+- **Token-driven export styles (27.12.2026):** `milly_export::Colors` now
+  carries active `Theme` tokens (`heading`, `muted`, `subtle`, `surface`,
+  `surface_strong`, `surface_stripe`, `code_bg`, `quote_border`) mapped in
+  native and defaulted in CLI; HTML CSS consumes tokens directly and DOCX
+  styles/table/code/quote/caption colors consume the same palette. Validation:
+  milly-export 17 green, milly-cli 13 green, export clippy clean, native check
+  and ui::lint green.
+- **Polished DOCX export (27.12.2026):** Word exports use Calibri defaults,
   spaced headings, shaded code paragraphs and inline code, Quote and Caption
   styles, styled table headers/zebra rows/cell margins and page margins.
-  Validation: milly-export 17 green, clippy clean.
-- **Polished HTML export (26.12.2026):** exported HTML uses theme-color CSS
-  variables and `color-mix` surfaces for readable typography, rounded
-  code/table/image/blockquote cards, zebra table rows, captions and
-  responsive/print rules; offline CSP is unchanged. Validation: milly-export
-  16 green, milly-export clippy clean.
+- **Polished HTML export (27.12.2026):** exported HTML uses token variables
+  for readable typography, rounded code/table/image/blockquote cards, zebra
+  rows, captions and responsive/print rules; offline CSP unchanged.
 - **Dataview list polish (26.12.2026):** Dataview `LIST` and `TASK` cards draw
   soft `Tone::Grid` dividers between rows, matching table row separators.
   Validation: native ui::editor 317, ui::lint 5, native check and

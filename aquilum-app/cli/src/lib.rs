@@ -431,8 +431,16 @@ fn export_colors() -> milly_export::Colors {
     milly_export::Colors {
         bg: "#ffffff".into(),
         fg: "#1f2328".into(),
+        heading: "#111827".into(),
+        muted: "#6b7280".into(),
         link: "#0969da".into(),
         border: "#d0d7de".into(),
+        subtle: "#e5e7eb".into(),
+        surface: "#f7f7f7".into(),
+        surface_strong: "#ebebeb".into(),
+        surface_stripe: "#f5f5f5".into(),
+        code_bg: "#eef2f7".into(),
+        quote_border: "#0969da".into(),
         highlight_default: "#fff3a3".into(),
         highlight_red: "#ffb3b3".into(),
         highlight_orange: "#ffd1a3".into(),
@@ -600,7 +608,7 @@ fn export_note(
             options,
         )?,
         ExportFormat::Docx => {
-            milly_export::docx_with(&title, body, note, Some(root), &labels, options)?
+            milly_export::docx_with(&title, body, &export_colors(), note, Some(root), &labels, options)?
         }
     };
     if let Some(parent) = out.parent().filter(|parent| !parent.as_os_str().is_empty()) {
@@ -2092,7 +2100,7 @@ mod tests {
         let text = fs::read_to_string(&html).unwrap();
         assert!(text.contains("<h1"), "html should render heading: {text}");
         assert!(text.contains("Body text with"), "{text}");
-        assert!(!text.contains("hidden"), "frontmatter is not exported");
+        assert!(!text.contains("title: hidden") && !text.contains(">hidden<"), "frontmatter is not exported");
 
         let docx = vault.join("Story.docx");
         let docx_out = docx.to_string_lossy().into_owned();

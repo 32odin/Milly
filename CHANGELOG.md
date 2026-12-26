@@ -33,15 +33,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
-- **Polished DOCX export:** Word exports now use refined Calibri defaults,
-  spaced heading hierarchy with accent colors, shaded code paragraphs and
-  inline code runs, a left-border Quote style, centered italic Caption style,
-  table header repeat/bolding/shading, zebra table rows, cell margins and page
-  margins. Added a DOCX style regression test.
-- **Polished HTML export:** exported HTML now uses theme-driven CSS variables
-  with `color-mix` surfaces, readable typography, rounded code/table/image/
-  blockquote cards, zebra table rows, figure captions and responsive/print
-  tweaks while keeping the offline CSP unchanged. Added an export style test.
+- **Token-driven export styles (HTML + DOCX):** the shared `milly_export::Colors`
+  palette now carries the active `Theme` semantic tokens (`heading`, `muted`,
+  `subtle`, `surface`, `surface_strong`, `surface_stripe`, `code_bg`,
+  `quote_border`) in addition to base/highlight colors, composited over the
+  canvas for opaque Word hex values. HTML CSS consumes those tokens directly
+  (no derived `color-mix`) while keeping readable typography, rounded
+  code/table/image/blockquote cards, zebra rows, captions and offline CSP.
+  Word exports use the same palette for headings, shaded code, inline code,
+  Quote/Caption styles and table header/stripe/border colors, plus Calibri
+  defaults and page/cell margins. Added theme-token assertions for both
+  exporters.
 - **Dataview list polish:** Dataview `LIST` and `TASK` cards now separate rows
   with soft `Tone::Grid` dividers matching the table grid, with a regression
   test for both shapes.
