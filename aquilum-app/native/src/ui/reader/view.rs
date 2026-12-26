@@ -189,6 +189,52 @@ impl ReaderView {
         self.quote_rects.iter().map(|(cfi, rects)| (cfi.clone(), rects.iter().map(|r| *r + offset).collect())).collect()
     }
 
+    pub(super) fn paper_rect(&self) -> Option<Rect> {
+        if self.is_pdf() || self.body.width() <= 1.0 {
+            return None;
+        }
+        let offset = self.body.origin().to_vec2();
+        let mut bounds: Option<Rect> = None;
+        for (rect, ..) in self.session.visible() {
+            let rect = rect + offset;
+            bounds = Some(match bounds {
+                Some(current) => current.union(rect),
+                None => rect,
+            });
+        }
+        let bounds = bounds?;
+        let card = bounds.inflate(size::SPACE_24, size::SPACE_20);
+        let limit = Rect::new(
+            self.room.x0 + size::SPACE_8,
+            self.room.y0,
+            self.room.x1 - size::SPACE_8,
+            (self.body.y1 - size::SPACE_4).max(self.room.y0),
+        );
+        let card = card.intersect(limit);
+        (card.width() > 1.0 && card.height() > 1.0).then_some(card)
+    }
+
+    pub(super) fn progress_rects(&self) -> Option<(Rect, Rect)> {
+        if self.room.width() <= 0.0 || (self.total <= 1 && self.fraction <= 0.0) {
+            return None;
+        }
+        let height = size::READER_PROGRESS_HEIGHT;
+        let track = Rect::new(self.room.x0, self.room.y0, self.room.x1, self.room.y0 + height);
+        let fraction = self.fraction.clamp(0.0, 1.0);
+        let fill = Rect::new(track.x0, track.y0, track.x0 + track.width() * fraction, track.y1);
+        Some((track, fill))
+    }
+
+    #[cfg(test)]
+    pub fn paper_box(&self) -> Option<Rect> {
+        self.paper_rect()
+    }
+
+    #[cfg(test)]
+    pub fn progress_boxes(&self) -> Option<(Rect, Rect)> {
+        self.progress_rects()
+    }
+
     pub(super) fn current(&self) -> u32 {
         if let Some(pdf) = self.session.pdf() { return pdf.current().min(pdf.total()); }
         ((self.fraction.clamp(0.0, 1.0) * f64::from(self.total)).round() as u32).min(self.total)

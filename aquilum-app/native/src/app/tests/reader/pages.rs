@@ -123,6 +123,24 @@ fn a_new_touch_turns_the_next_page_without_moving_the_cursor() {
 }
 
 #[test]
+fn reader_frames_pages_with_a_paper_card_and_reading_progress() {
+    let mut h = Harness::new();
+    let (file, page) = book_note(&h, "");
+    open_book(&mut h, &file, Some(&page));
+    let paper = reading(&h, |view| view.paper_box()).expect("flow reader draws a paper card");
+    let (track, start) = reading(&h, |view| view.progress_boxes()).expect("reader draws progress");
+    assert!(paper.width() > 0.0 && paper.height() > 0.0);
+    assert!(track.width() > 0.0);
+    assert!(paper.x0 >= track.x0 && paper.x1 <= track.x1, "paper card stays inside the viewport");
+    assert!(track.y0 < paper.y0, "progress stays above the paper card");
+    assert!(start.width() >= 0.0 && start.width() <= track.width());
+    turn_pages(&mut h, 6);
+    let (_, moved) = reading(&h, |view| view.progress_boxes()).expect("reader keeps progress");
+    assert!(moved.width() > start.width(), "progress grows as the reader advances");
+    assert!(reading(&h, |view| view.paper_box()).is_some(), "paper card stays after turning pages");
+}
+
+#[test]
 fn arrows_and_shift_space_turn_pages_and_the_zoom_keys_change_the_book_font() {
     let mut h = Harness::new();
     let (file, page) = book_note(&h, "");

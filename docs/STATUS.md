@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Reader paper card and progress (27.12.2026):** flow reader pages sit on a
+  rounded `bg_surface` sheet with `border_subtle` and `elevation_md` shadow
+  fitted to visible columns; a `READER_PROGRESS_HEIGHT` top bar fills with
+  `bg_accent` from the reader fraction. PDF pages keep their own white paper.
+  Validation: native reader 51 + ui::lint 5 green.
 - **Rich export content (27.12.2026):** HTML and DOCX exports render math
   fences, `$$` blocks, inline `$...$` formulas and Mermaid diagrams as
   SVG/PNG with theme-mapped Mermaid colors and editor-sized math; syntax or

@@ -5,12 +5,28 @@ impl ReaderView {
         let tm = theme::current();
         let line = Self::line_height();
         let pages = format!("{} / {}", self.current(), self.total);
+        if let Some((track, fill)) = self.progress_rects() {
+            painter.fill(track, tm.bg_surface_subtle).draw();
+            if fill.width() > 0.0 {
+                painter.fill(fill, tm.bg_accent).draw();
+            }
+        }
         let layout = self.pages_line.layout(ctx, &pages, self.room.width(), Style::ui(line));
         let at = (self.room.center().x - f64::from(layout.width()) / 2.0, self.room.y1 - Self::footer() + size::SPACE_8);
         render_text(painter, Affine::translate(at), layout, &[tm.text_tertiary.into()], true);
         if self.is_pdf() {
             self.draw_pdf(ctx, painter);
         } else {
+        if let Some(card) = self.paper_rect() {
+            let shape = RoundedRect::from_rect(card, size::RADIUS_2XL);
+            box_shadow(painter, shape, tm.elevation_md);
+            painter.fill(shape, tm.bg_surface).draw();
+            painter.stroke(
+                &crate::ui::style::inside_border(card, size::RADIUS_2XL),
+                &Stroke::new(size::BORDER_1),
+                tm.border_subtle,
+            ).draw();
+        }
         let body = self.body;
         let offset = body.origin().to_vec2();
         let marks = self.quote_shapes();

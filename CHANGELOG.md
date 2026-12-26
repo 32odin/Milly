@@ -41,6 +41,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Reader paper card and progress:** flow books now sit on a rounded paper
+  surface (`bg_surface`, `border_subtle` hairline and `elevation_md` shadow)
+  sized from the visible text columns, while PDF pages keep their own paper.
+  A thin top progress bar (`READER_PROGRESS_HEIGHT`, `bg_surface_subtle` track
+  and `bg_accent` fill) follows the shared reader fraction across pages and
+  scrolled mode.
 - **Bases notice chrome:** Bases error/empty notices no longer paint a nested
   accent-outlined card inside the shared embed card; they rely on one clean
   outer card and keep their readable message/hint layout.

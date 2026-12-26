@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Reader paper card and progress (27.12.2026):** flow reader pages draw
+  a rounded `bg_surface` paper sheet with `border_subtle` and `elevation_md`
+  shadow around the visible text columns; PDF keeps its page fill. A thin top
+  progress bar uses `READER_PROGRESS_HEIGHT` with `bg_accent` fill following
+  the reader fraction. Tests: native reader 51 + ui::lint 5 green.
 - [x] **Rich export content (27.12.2026):** HTML/DOCX exports render fenced
   `math`, `$$` blocks, inline `$...$` formulas and `mermaid` diagrams as
   SVG/PNG instead of raw code; Mermaid maps the export colors to its theme,
