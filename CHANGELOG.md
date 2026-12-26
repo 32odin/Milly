@@ -73,8 +73,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   before deleting originals, keeps shared attachments for other notes, treats
   only explicit frontmatter file fields as attachments (`Путь к файлу`,
   `Book_cover`, `Page_cover`), rejects existing attachments outside the
-  canonical note folder, and rewrites only parsed reference ranges (including
-  numbered bare references). MCP full approvals are bound to the previewed
+  canonical note folder, rewrites only parsed reference ranges (including
+  numbered bare references) and surfaces cleanup warnings as a notice. MCP
+  full approvals are bound to the previewed
   target, version and base hash (append/prepend stay merge-safe); partial
   hashes come from the diffed bytes; CRLF previews use normalized offsets with
   the original bytes hash; multi-page splices carry ranges across page

@@ -142,6 +142,7 @@ impl App {
                     report.note.display(),
                     report.attachments.len()
                 );
+                let warnings = report.warnings.clone();
                 let switched = self.switch_workspace(root, vault).title;
                 let opened = self.open(root, report.note);
                 if !opened {
@@ -150,6 +151,12 @@ impl App {
                 self.notices
                     .dismiss_info(&t("editor.externalDocumentNotice"));
                 self.sync_notices(root);
+                if !warnings.is_empty() {
+                    for warning in &warnings {
+                        report!("{warning}");
+                    }
+                    self.notify_info(root, warnings.join("\n"));
+                }
                 switched || opened
             }
             Err(reason) => {
