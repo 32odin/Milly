@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Review fixes batch 2 — saves, canvas and update handoff (26.12.2026):**
+  fixed H3, H4, H6, H7, H9, H11 and M5: hash-checked editor saves/reloads,
+  background held buffers with retry/close blocking, full-content MCP
+  attachment comparison, symlink-safe canonical Canvas updates with base-hash
+  writes and ordered undo/redo stacks, Base view hash checks, retained
+  unavailable vault records, and all-window save before update handoff.
+  Validation: native workspace 6, note 4, saving 6, updater 2, canvas 7, core
+  MCP transfer 9; native check green.
 - **Review fixes batch 1 — data safety (26.12.2026):** fixed findings H1, H2,
   H5, H8 and M1–M4 from the static/dynamic review pair. Safe attachment
   transfer (reserved names, non-overwriting copies, verification/cleanup,

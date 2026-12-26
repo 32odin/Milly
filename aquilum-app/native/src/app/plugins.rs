@@ -1,5 +1,6 @@
 //! Running plugin commands from the UI.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -503,9 +504,12 @@ impl App {
             self.reload_plugin_view(root);
             return true;
         }
-        if let Err(error) =
-            aquilum_core::files::document::write_content_atomic(file, &updated, None)
-        {
+        let base_hash = aquilum_core::files::document::hash_bytes(old.as_bytes());
+        if let Err(error) = aquilum_core::files::document::write_content_atomic(
+            file,
+            &updated,
+            Some(&base_hash),
+        ) {
             self.notify_error(root, format!("{}: {error}", file.display()));
             return false;
         }
@@ -582,22 +586,28 @@ impl App {
             return Outcome::default();
         };
         if action == "undo" {
-            let Some(previous) = self.canvas_undo.pop() else {
+            let Some(previous) = self.canvas_undo.last().cloned() else {
                 return Outcome::default();
             };
-            if let Ok(current) = std::fs::read_to_string(&file) {
-                self.canvas_redo.push(current.clone());
-                let _ = self.write_canvas_update(root, &file, &current, previous, false);
+            let Ok(current) = std::fs::read_to_string(&file) else {
+                return Outcome::default();
+            };
+            if self.write_canvas_update(root, &file, &current, previous, false) {
+                self.canvas_undo.pop();
+                self.canvas_redo.push(current);
             }
             return Outcome::default();
         }
         if action == "redo" {
-            let Some(next) = self.canvas_redo.pop() else {
+            let Some(next) = self.canvas_redo.last().cloned() else {
                 return Outcome::default();
             };
-            if let Ok(current) = std::fs::read_to_string(&file) {
-                self.canvas_undo.push(current.clone());
-                let _ = self.write_canvas_update(root, &file, &current, next, false);
+            let Ok(current) = std::fs::read_to_string(&file) else {
+                return Outcome::default();
+            };
+            if self.write_canvas_update(root, &file, &current, next, false) {
+                self.canvas_redo.pop();
+                self.canvas_undo.push(current);
             }
             return Outcome::default();
         }
@@ -699,10 +709,15 @@ impl App {
         Outcome::default()
     }
 
-    pub(in crate::app) fn update_canvases_for_moves(&mut self, moves: &[(String, String)]) {
+    pub(in crate::app) fn update_canvases_for_moves(
+        &mut self,
+        root: &mut RenderRoot,
+        moves: &[(String, String)],
+    ) {
         let Some(vault) = self.tree.root().map(Path::to_path_buf) else {
             return;
         };
+        let canonical_root = aquilum_core::search::paths::canonical_path(&vault);
         let mut relative = Vec::new();
         for (from, to) in moves {
             if let (Some(from), Some(to)) = (
@@ -721,9 +736,17 @@ impl App {
         let mut canvases = Vec::new();
         collect_canvas_files(&vault, &mut canvases);
         for file in canvases {
-            let Ok(mut text) = std::fs::read_to_string(&file) else {
+            let resolved = match aquilum_core::search::paths::resolve_inside(&canonical_root, &file) {
+                Ok(resolved) => resolved,
+                Err(error) => {
+                    self.notify_error(root, format!("canvas {}: {error}", file.display()));
+                    continue;
+                }
+            };
+            let Ok(mut text) = std::fs::read_to_string(&resolved) else {
                 continue;
             };
+            let original_hash = aquilum_core::files::document::hash_bytes(text.as_bytes());
             let mut changed = false;
             for (old, new) in &relative {
                 match milly_plugin_canvas::rename_file_links(&text, old, new) {
@@ -732,16 +755,20 @@ impl App {
                         changed = true;
                     }
                     Ok(None) => {}
-                    Err(error) => report!("canvas {}: {error}", file.display()),
+                    Err(error) => {
+                        self.notify_error(root, format!("canvas {}: {error}", resolved.display()))
+                    }
                 }
             }
             if !changed {
                 continue;
             }
-            if let Err(error) =
-                aquilum_core::files::document::write_content_atomic(&file, &text, None)
-            {
-                report!("canvas {}: {error}", file.display());
+            if let Err(error) = aquilum_core::files::document::write_content_atomic(
+                &resolved,
+                &text,
+                Some(&original_hash),
+            ) {
+                self.notify_error(root, format!("canvas {}: {error}", resolved.display()));
             }
         }
     }
@@ -848,9 +875,14 @@ impl App {
             };
             match milly_plugin_bases::write_base(&text, &patch) {
                 Ok(updated) => {
+                    let base_hash =
+                        aquilum_core::files::document::hash_bytes(text.as_bytes());
                     if updated != text
-                        && let Err(error) =
-                            aquilum_core::files::document::write_content_atomic(file, &updated, None)
+                        && let Err(error) = aquilum_core::files::document::write_content_atomic(
+                            file,
+                            &updated,
+                            Some(&base_hash),
+                        )
                     {
                         self.notify_error(root, format!("{}: {error}", file.display()));
                         return Outcome::default();
@@ -1048,23 +1080,53 @@ impl App {
     }
 }
 
-fn collect_canvas_files(dir: &Path, out: &mut Vec<PathBuf>) {
+fn collect_canvas_files(root: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(canonical_root) = std::fs::canonicalize(root) else {
+        return;
+    };
+    let mut visited = HashSet::new();
+    collect_canvas_dir(root, &canonical_root, &mut visited, out);
+}
+
+fn collect_canvas_dir(
+    dir: &Path,
+    root: &Path,
+    visited: &mut HashSet<PathBuf>,
+    out: &mut Vec<PathBuf>,
+) {
+    let Ok(canonical_dir) = std::fs::canonicalize(dir) else {
+        return;
+    };
+    if !canonical_dir.starts_with(root) || !visited.insert(canonical_dir) {
+        return;
+    }
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_symlink() {
+            continue;
+        }
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
         if name.starts_with('.') {
             continue;
         }
-        if path.is_dir() {
-            collect_canvas_files(&path, out);
-        } else if path
-            .extension()
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
+        if kind.is_dir() {
+            collect_canvas_dir(&path, root, visited, out);
+        } else if kind.is_file()
+            && path
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
         {
-            out.push(path);
+            if let Ok(canonical) = std::fs::canonicalize(&path)
+                && canonical.starts_with(root)
+            {
+                out.push(canonical);
+            }
         }
     }
 }

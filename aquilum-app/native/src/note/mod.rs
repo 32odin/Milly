@@ -166,18 +166,19 @@ impl Note {
         if self.pending.is_some() || self.queued > 0 {
             return None;
         }
-        let stamp = read::stamp(&self.path);
-        if stamp.is_some() && stamp == lock(&self.disk).stamp {
-            return None;
-        }
         let hash = aquilum_core::files::document::hash_file(&self.path).ok()?;
         if hash == self.hash() {
-            lock(&self.disk).stamp = stamp;
+            lock(&self.disk).stamp = read::stamp(&self.path);
             return None;
         }
         let text = lock(&self.disk).adopt(read(&self.path).ok()?);
         self.settle();
         Some(text)
+    }
+
+    /// Whether an edit is pending or its background write has not finished yet.
+    pub fn pending_save(&self) -> bool {
+        self.pending.is_some() || self.queued > 0
     }
 
     pub fn is(&self, path: &Path) -> bool {

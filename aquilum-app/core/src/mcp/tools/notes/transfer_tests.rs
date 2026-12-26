@@ -166,6 +166,27 @@ fn a_different_file_under_the_same_path_in_the_target_stops_the_move_and_the_sam
 }
 
 #[test]
+fn a_same_size_attachment_with_a_different_middle_stops_the_cross_vault_move() {
+    let vaults = vaults();
+    let mut from_bytes = vec![b'a'; 9000];
+    from_bytes[4500] = b'X';
+    let mut to_bytes = from_bytes.clone();
+    to_bytes[4500] = b'Y';
+    fs::create_dir_all(vaults.from.join("Files")).unwrap();
+    fs::create_dir_all(vaults.to.join("Files")).unwrap();
+    fs::write(vaults.from.join("Files/большая.epub"), &from_bytes).unwrap();
+    fs::write(vaults.to.join("Files/большая.epub"), &to_bytes).unwrap();
+    write(&vaults.from, "Книга.md", "---\nПуть к файлу: Files/большая.epub\n---\n");
+
+    let error = move_notes(&vaults, &["Книга"]).unwrap_err();
+
+    assert!(error.contains("другой файл"), "{error}");
+    assert!(vaults.from.join("Книга.md").is_file());
+    assert!(vaults.from.join("Files/большая.epub").is_file());
+    assert!(!vaults.to.join("Книга.md").exists());
+}
+
+#[test]
 fn a_name_taken_in_the_target_stops_the_whole_batch_before_anything_moves() {
     let vaults = vaults();
     write(&vaults.to, "Ретро.md", "уже есть");

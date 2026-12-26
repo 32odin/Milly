@@ -105,17 +105,27 @@ impl WindowHost {
         }
     }
 
-    pub(super) fn close(&mut self, _event_loop: &dyn ActiveEventLoop) {
+    /// Returns false when an unsaved buffer could not be confirmed on disk, so
+    /// the window stays open and reports the error instead of closing.
+    pub(super) fn close(&mut self, _event_loop: &dyn ActiveEventLoop) -> bool {
         if self.closing || self.quit {
-            return;
+            return true;
         }
         if let Some(root) = &mut self.root {
             self.app.finish_dictation(root);
             self.app.save_reader(root);
+            if !self.app.persist() {
+                self.app.report_unsaved(root);
+                self.request_redraw();
+                return false;
+            }
+        } else if !self.app.persist() {
+            return false;
         }
         self.app.release_index();
         self.app.shutdown();
         self.closing = true;
+        true
     }
 
     /// Menu/`RenderRootSignal::Exit`: quit the whole process, not just this window.

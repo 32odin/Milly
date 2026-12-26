@@ -150,6 +150,9 @@ impl Host {
             self.finish(event_loop);
             return;
         }
+        if self.install_pending_update(event_loop) {
+            return;
+        }
         let spawns: Vec<std::path::PathBuf> = self.windows.values_mut().filter_map(|host| host.spawn.take()).collect();
         for folder in spawns {
             self.open_window(event_loop, &folder);
@@ -172,15 +175,103 @@ impl Host {
         }
     }
 
+    /// Save every open window before handing a ready update to the installer.
+    /// Returns true when processing should stop for this batch.
+    fn install_pending_update(&mut self, _event_loop: &dyn ActiveEventLoop) -> bool {
+        let Some((origin, update)) = self.windows.iter_mut().find_map(|(id, host)| {
+            host.app
+                .take_pending_update()
+                .map(|update| (*id, update))
+        }) else {
+            return false;
+        };
+        let mut saved = true;
+        for host in self.windows.values_mut() {
+            let ok = host.scoped(|host| {
+                if let Some(root) = &mut host.root {
+                    host.app.finish_dictation(root);
+                    host.app.save_reader(root);
+                    if host.app.persist() {
+                        true
+                    } else {
+                        host.app.report_unsaved(root);
+                        host.request_redraw();
+                        false
+                    }
+                } else {
+                    host.app.persist()
+                }
+            });
+            saved &= ok;
+        }
+        if !saved {
+            let error = "Не удалось сохранить все заметки перед обновлением".to_owned();
+            if let Some(host) = self.windows.get_mut(&origin) {
+                host.scoped(|host| {
+                    if let Some(root) = &mut host.root {
+                        host.app.fail_update(root, error);
+                    }
+                });
+            }
+            return true;
+        }
+        let log = self.data_dir.join("update-handoff.log");
+        match crate::updater::apply(&update.payload, || {}, Some(&log)) {
+            Ok(()) => {
+                if let Some(host) = self.windows.get_mut(&origin) {
+                    host.app.update_handed_off();
+                }
+            }
+            Err(error) => {
+                if let Some(host) = self.windows.get_mut(&origin) {
+                    host.scoped(|host| {
+                        if let Some(root) = &mut host.root {
+                            host.app.fail_update(root, error);
+                        }
+                    });
+                }
+            }
+        }
+        true
+    }
+
     /// Process shutdown: the last window is gone or Exit was chosen.
     fn finish(&mut self, event_loop: &dyn ActiveEventLoop) {
         if self.finished || event_loop.exiting() {
             return;
         }
+        let mut blocked = false;
+        for host in self.windows.values_mut() {
+            if host.closing {
+                continue;
+            }
+            let saved = host.scoped(|host| {
+                if let Some(root) = &mut host.root {
+                    host.app.finish_dictation(root);
+                    host.app.save_reader(root);
+                    if host.app.persist() {
+                        true
+                    } else {
+                        host.app.report_unsaved(root);
+                        host.request_redraw();
+                        false
+                    }
+                } else {
+                    host.app.persist()
+                }
+            });
+            blocked |= !saved;
+        }
+        if blocked {
+            for host in self.windows.values_mut() {
+                host.quit = false;
+            }
+            return;
+        }
         self.finished = true;
         for host in self.windows.values_mut() {
             if !host.closing {
-                host.close(event_loop);
+                let _ = host.close(event_loop);
             }
         }
         #[cfg(not(feature = "installed"))]

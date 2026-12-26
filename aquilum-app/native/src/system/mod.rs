@@ -54,7 +54,7 @@ pub fn readable(_: &Path) -> bool {
 
 /// Whether `path` is an existing, readable vault folder.
 pub fn usable_vault(path: &Path) -> bool {
-    readable(path) && path.is_dir()
+    readable(path) && path.is_dir() && std::fs::read_dir(path).is_ok()
 }
 
 #[cfg(not(target_os = "android"))]

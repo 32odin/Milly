@@ -41,6 +41,10 @@ impl App {
             self.opening = None;
             return Some(Ok(back));
         }
+        if let Some(back) = self.reclaim_held(path) {
+            self.opening = None;
+            return Some(Ok(back));
+        }
         if let Some(opened) = self.opening.as_mut().and_then(|opening| opening.done.take()) {
             self.opening = None;
             return Some(opened);

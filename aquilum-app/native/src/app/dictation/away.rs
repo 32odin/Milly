@@ -58,7 +58,16 @@ impl App {
         if let Some(place) = place {
             (self.spoken.attached, self.spoken.drafts) = (None, Default::default());
             self.spoken.away = Some(Away { note, text: self.text.clone(), place });
+        } else if note.pending_save() {
+            self.hold_note(note, self.text.clone());
         }
+    }
+
+    pub(in crate::app) fn away_error(&self) -> Option<String> {
+        self.spoken
+            .away
+            .as_ref()
+            .and_then(|away| away.note.save_error.clone())
     }
 
     /// Заметку с диктовкой, её папку или всю базу переименовали или перенесли: запись идёт по новому пути.
@@ -129,10 +138,12 @@ impl App {
         }
     }
 
-    pub(in crate::app) fn flush_away(&mut self) {
+    pub(in crate::app) fn flush_away(&mut self) -> bool {
         if let Some(away) = &mut self.spoken.away {
             away.note.flush(&self.workspace.core, &away.text);
+            return !away.note.pending_save();
         }
+        true
     }
 
     /// Как после «Диктовать» в открытой заметке, без моделей: фразы подаются через `Dictation::hear`.

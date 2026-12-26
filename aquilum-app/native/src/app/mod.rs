@@ -21,6 +21,7 @@ mod fsrs;
 mod git_panel;
 mod extensions;
 mod graph_page;
+mod held;
 mod history;
 mod home;
 mod inbox;
@@ -260,6 +261,8 @@ pub struct App {
     editor_menu_spell: Option<(WidgetId, (usize, usize), Vec<String>)>,
     find: Option<crate::ui::find::FindBar>,
     note: Option<Note>,
+    /// Notes left behind with edits awaiting a confirmed save.
+    held: Vec<held::Held>,
     /// The next `NoteSaved` was caused by an event handler's own edit; suppress
     /// it so a plugin that edits on save cannot loop.
     quiet_save_event: bool,
@@ -363,6 +366,7 @@ pub struct App {
     git_rx: Receiver<GitEvent>,
     hold: Option<Instant>,
     updater: crate::updater::Updater,
+    pending_update: Option<update::PendingUpdate>,
     update: update::UpdateView,
     notices: notice::Notices,
     dictation: crate::dictation::Dictation,

@@ -31,7 +31,7 @@ impl App {
     }
 
     pub fn deadline(&self) -> Option<Instant> {
-        [self.note.as_ref().and_then(Note::deadline), self.view_due, self.live_due, self.plugin_reload_due, self.hold, self.reader_due(), self.away_deadline(), self.embeds.as_ref().and_then(embeds::Embeds::due)].into_iter().flatten().min()
+        [self.note.as_ref().and_then(Note::deadline), self.view_due, self.live_due, self.plugin_reload_due, self.hold, self.reader_due(), self.away_deadline(), self.held_deadline(), self.embeds.as_ref().and_then(embeds::Embeds::due)].into_iter().flatten().min()
     }
 
     pub fn tick(&mut self, root: &mut RenderRoot, now: Instant) {
@@ -49,6 +49,7 @@ impl App {
         }
         self.settle_reader(root, now);
         self.tick_away(now);
+        self.tick_held(root, now);
         if let Some(embeds) = &self.embeds {
             embeds.tick(now);
         }
@@ -86,23 +87,31 @@ impl App {
         self.commit_note();
     }
 
-    pub fn persist(&mut self) {
+    pub fn persist(&mut self) -> bool {
         self.tree.keep_offset();
         self.flush_view();
-        self.flush_away();
-        match &mut self.note {
-            Some(note) => note.flush(&self.workspace.core, &self.text),
-            None => crate::disk::wait(),
-        }
+        let away = self.flush_away();
+        let held = self.flush_held();
+        let note = match &mut self.note {
+            Some(note) => {
+                note.flush(&self.workspace.core, &self.text);
+                !note.pending_save()
+            }
+            None => {
+                crate::disk::wait();
+                true
+            }
+        };
+        away && held && note
     }
 
     pub fn leave(&mut self) {
-        self.persist();
+        let _ = self.persist();
         self.workspace.core.sync.request(std::time::Duration::ZERO);
     }
 
     pub fn shutdown(&mut self) {
-        self.persist();
+        let _ = self.persist();
         for chore in self.chores.drain(..) {
             let _ = chore.join();
         }

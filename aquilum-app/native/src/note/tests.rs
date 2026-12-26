@@ -20,6 +20,17 @@ fn reload_ignores_own_write_and_sees_external_one() {
 }
 
 #[test]
+fn reload_sees_a_same_size_same_stamp_external_edit() {
+    let (_dir, mut note) = opened("abcd");
+    std::fs::write(&note.path, "wxyz").unwrap();
+    lock(&note.disk).stamp = read::stamp(&note.path);
+    assert_eq!(
+        note.reload().map(|text| text.to_string()).as_deref(),
+        Some("wxyz")
+    );
+}
+
+#[test]
 fn typing_is_written_after_a_short_pause() {
     let (_dir, mut note) = opened("раз");
     let before = Instant::now();

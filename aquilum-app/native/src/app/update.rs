@@ -8,6 +8,11 @@ use crate::i18n::{t, t_with};
 use crate::ui::update::{Splash, UpdateBar};
 use crate::updater::Status;
 
+/// Downloaded update waiting for the host to save every window before handoff.
+pub(crate) struct PendingUpdate {
+    pub(crate) payload: Vec<u8>,
+}
+
 #[derive(Default)]
 pub(super) struct UpdateView {
     shown: Option<(Status, bool)>,
@@ -41,25 +46,29 @@ impl App {
             self.show_update_bar(root);
             self.refresh_section(root, crate::ui::settings::schema::Section::System);
         }
-        if !waiting && let Some((version, url, payload)) = self.updater.take_ready() {
+        if !waiting
+            && self.pending_update.is_none()
+            && let Some((version, url, payload)) = self.updater.take_ready()
+        {
             self.updater.record_attempt(&version, &url);
-            let log = self.workspace.data_dir.join("update-handoff.log");
-            match crate::updater::apply(
-                &payload,
-                || {
-                    self.finish_dictation(root);
-                    self.persist();
-                },
-                Some(&log),
-            ) {
-                Ok(()) => self.updater.handed_off(),
-                Err(error) => {
-                    crate::updater::append_log(&log, &format!("apply failed: {error}"));
-                    report!("обновление не установлено: {error}");
-                    self.updater.fail(error);
-                }
-            }
+            self.pending_update = Some(PendingUpdate { payload });
         }
+    }
+
+    pub(crate) fn take_pending_update(&mut self) -> Option<PendingUpdate> {
+        self.pending_update.take()
+    }
+
+    pub(crate) fn update_handed_off(&mut self) {
+        self.updater.handed_off();
+    }
+
+    pub(crate) fn fail_update(&mut self, root: &mut RenderRoot, error: String) {
+        let log = self.workspace.data_dir.join("update-handoff.log");
+        crate::updater::append_log(&log, &format!("apply failed: {error}"));
+        report!("обновление не установлено: {error}");
+        self.updater.fail(error);
+        self.on_update(root);
     }
 
     pub(super) fn show_update_bar(&mut self, root: &mut RenderRoot) {

@@ -148,6 +148,7 @@ impl App {
                 self.set_text(root, text);
             }
             self.reload_away(&touched, rescan);
+            self.reload_held(&touched, rescan);
         }
         if rescan {
             self.tree.reload(root);
@@ -188,7 +189,7 @@ impl App {
             self.refresh_history(root);
         }
         if !renamed_notes.is_empty() {
-            self.update_canvases_for_moves(&renamed_notes);
+            self.update_canvases_for_moves(root, &renamed_notes);
         }
         let open_plugin_file = self.plugin_view_file.clone();
         let open_canvas = open_plugin_file.as_ref().is_some_and(|path| {

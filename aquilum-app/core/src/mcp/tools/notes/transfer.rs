@@ -4,7 +4,6 @@ use crate::bases::links::{after, qualified};
 use crate::files::rename::unchanged;
 use crate::files::transfer;
 use crate::search::wiki::LinkRewrite;
-use crate::progress;
 use crate::search::paths::{relative_slash_path, slash_path, strip_root};
 use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
@@ -16,12 +15,18 @@ pub(super) fn across(core: &Core, vault: &Vault, destination: &Vault, notes: &[P
     }
     let moving: HashSet<String> = notes.iter().map(|note| vault.relative(note)).collect();
     let files = embedded(vault, notes)?;
-    let taken = |file: &&String| {
+    for file in &files {
         let (from, to) = (vault.root.join(file), destination.root.join(file));
-        to.exists() && progress::key(&from).ok() != progress::key(&to).ok()
-    };
-    if let Some(file) = files.iter().find(taken) {
-        return Err(format!("В базе назначения уже есть другой файл: {file}"));
+        if !to.exists() {
+            continue;
+        }
+        let from_hash = crate::files::document::hash_file(&from)
+            .map_err(|error| format!("{}: {error}", vault.relative(&from)))?;
+        let to_hash = crate::files::document::hash_file(&to)
+            .map_err(|error| format!("{}: {error}", destination.relative(&to)))?;
+        if from_hash != to_hash {
+            return Err(format!("В базе назначения уже есть другой файл: {file}"));
+        }
     }
     let shared = shared(vault, &moving, &files)?;
     let moves = notes.iter().cloned().zip(targets.iter().cloned()).collect::<Vec<_>>();

@@ -17,6 +17,33 @@ fn conflicting_edit_is_kept_as_a_copy() {
 }
 
 #[test]
+fn failed_background_save_keeps_the_buffer_and_retries_after_recovery() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join("sub");
+    std::fs::create_dir(&folder).unwrap();
+    let path = folder.join("a.md");
+    std::fs::write(&path, "начало").unwrap();
+    h.open(path.clone());
+    h.app.commit_text(&mut h.root, crop::Rope::from("важно"));
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    let other = h.write_note("b.md", "другая");
+    h.app.open_in(&mut h.root, other, true);
+    h.parked();
+    crate::disk::wait();
+    h.app.tick(&mut h.root, std::time::Instant::now());
+    assert_eq!(h.app.held.len(), 1, "the failed buffer stays with the app");
+    assert!(!h.app.persist(), "unsaved text must be reported");
+    assert_eq!(h.app.held.len(), 1);
+
+    std::fs::remove_dir(&path).unwrap();
+    std::fs::write(&path, "начало").unwrap();
+    assert!(h.app.persist(), "retry succeeds after the path is restored");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "важно");
+    assert!(h.app.held.is_empty());
+}
+
+#[test]
 fn inserted_text_reaches_the_disk() {
     let mut h = Harness::new();
     let path = h.vault.path().join("a.md");

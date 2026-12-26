@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Review fixes batch 2 — saves, canvas and update handoff (26.12.2026):**
+  addressed H3 (always hash-check saves, content-based reload), H4 (held
+  background buffers after leaving a tab, retry/notice, close blocked while
+  unsaved), H6 (full-content cross-vault attachment compare), H7/M5 (safe
+  Canvas traversal, canonical root check, base-hash writes, ordered undo/redo
+  stacks, Base view hash check), H9 (missing remembered vaults are skipped but
+  kept, usable_vault also checks read_dir) and H11 (host saves all windows
+  before update handoff). Tests: native workspace 6, note 4, saving 6,
+  updater 2, canvas 7, core MCP transfer 9; native check green.
 - [x] **Review fixes batch 1 — data safety (26.12.2026):** addressed static and
   dynamic review findings H1, H2, H5, H8, M1, M2, M3 and M4. Attachment
   transfer reserves destination names across the plan, copies with

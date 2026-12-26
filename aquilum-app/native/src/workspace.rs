@@ -149,20 +149,17 @@ impl Workspace {
     }
 }
 
-/// The most recent remembered vault that still exists on disk. Missing or
-/// unreadable vault records are forgotten so stale machine paths do not linger.
+/// The most recent remembered vault that is currently reachable. Missing or
+/// unreadable records stay in the list: a disconnected drive or temporary
+/// permission failure must not erase their UI state; the user can remove them
+/// explicitly later.
 fn remembered_vault(core: &Core) -> Option<PathBuf> {
-    let known = core.ui_state.list_workspaces().ok()?;
-    let mut remembered = None;
-    for workspace in known {
-        let path = PathBuf::from(&workspace.path);
-        if crate::system::usable_vault(&path) {
-            remembered.get_or_insert(path);
-        } else if let Err(error) = core.ui_state.forget_workspace(workspace.id) {
-            report!("база {} не убрана из списка: {error:?}", path.display());
-        }
-    }
-    remembered
+    core.ui_state
+        .list_workspaces()
+        .ok()?
+        .into_iter()
+        .map(|workspace| PathBuf::from(&workspace.path))
+        .find(|path| crate::system::usable_vault(path))
 }
 
 #[cfg(test)]
@@ -210,7 +207,7 @@ mod tests {
     }
 
     #[test]
-    fn startup_skips_and_forgets_a_missing_remembered_vault() {
+    fn startup_skips_a_missing_remembered_vault_and_keeps_its_record() {
         let data = crate::test_dir::tempdir();
         let live = crate::test_dir::tempdir();
         let missing = crate::test_dir::tempdir().path().join("удалённая база");
@@ -225,12 +222,14 @@ mod tests {
         let workspace = Workspace::open(data.path(), None, None, Arc::new(|| {})).unwrap();
         assert_eq!(workspace.root, Root::Vault(live_path.clone()));
         let known = workspace.core.ui_state.list_workspaces().unwrap();
-        assert_eq!(known.iter().map(|entry| entry.path.as_str()).collect::<Vec<_>>(), [live_path.to_string_lossy().as_ref()]);
+        assert_eq!(known.len(), 2, "a temporarily unavailable vault stays remembered");
+        assert!(known.iter().any(|entry| entry.path == missing.to_string_lossy()));
+        assert!(known.iter().any(|entry| entry.path == live_path.to_string_lossy()));
         workspace.core.shutdown();
     }
 
     #[test]
-    fn startup_with_only_missing_vaults_opens_empty_and_cleans_the_list() {
+    fn startup_with_only_missing_vaults_opens_empty_and_keeps_the_list() {
         let data = crate::test_dir::tempdir();
         let missing = crate::test_dir::tempdir().path().join("удалённая база");
         {
@@ -241,7 +240,9 @@ mod tests {
 
         let workspace = Workspace::open(data.path(), None, None, Arc::new(|| {})).unwrap();
         assert_eq!(workspace.root, Root::Empty);
-        assert!(workspace.core.ui_state.list_workspaces().unwrap().is_empty());
+        let known = workspace.core.ui_state.list_workspaces().unwrap();
+        assert_eq!(known.len(), 1);
+        assert_eq!(known[0].path, missing.to_string_lossy());
         workspace.core.shutdown();
     }
 
@@ -268,7 +269,7 @@ mod tests {
     }
 
     #[test]
-    fn opening_a_loose_file_still_cleans_a_missing_remembered_vault() {
+    fn opening_a_loose_file_keeps_a_missing_remembered_vault() {
         let data = crate::test_dir::tempdir();
         let folder = crate::test_dir::tempdir();
         let missing = crate::test_dir::tempdir().path().join("удалённая база");
@@ -282,7 +283,9 @@ mod tests {
 
         let workspace = Workspace::open(data.path(), None, Some(&note), Arc::new(|| {})).unwrap();
         assert!(matches!(workspace.root, Root::SingleFile(_)));
-        assert!(workspace.core.ui_state.list_workspaces().unwrap().is_empty());
+        let known = workspace.core.ui_state.list_workspaces().unwrap();
+        assert_eq!(known.len(), 1);
+        assert_eq!(known[0].path, missing.to_string_lossy());
         workspace.core.shutdown();
     }
 }

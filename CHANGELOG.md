@@ -33,6 +33,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Cross-review data-safety fixes, batch 2 (H3, H4, H6, H7, H9, H11, M5):**
+  editor saves always pass the expected content hash under the write lock
+  (timestamps no longer bypass conflict detection) and reload compares content
+  instead of trusting equal stamps. Modified notes stay alive after leaving a
+  tab until a save is confirmed, retry on failure, show an error, and block
+  window/process closing while unsaved. Cross-vault MCP attachment comparisons
+  hash full contents and fail on read errors. Canvas rename updates skip
+  symlinks, bound canonical traversal, verify the target root and write with a
+  base hash; Canvas undo/redo changes stacks only after successful writes, and
+  Base view writes also check the read hash. Missing/unreadable remembered
+  vaults are skipped without deleting their records/UI state (explicit removal
+  remains available). Ready desktop updates save every open window before
+  handoff and abort the install if any window remains unsaved.
 - **Cross-review data-safety fixes (H1, H2, H5, H8, M1–M4):** note transfer
   now reserves distinct destination names for same-named attachments, creates
   copies without overwriting, verifies copied sizes, cleans up partial copies
