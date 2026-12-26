@@ -142,7 +142,7 @@ impl App {
     fn forget_vault(&mut self, root: &mut RenderRoot, state: &mut WorkspacesState, vault: Uuid, failed: &str) -> Option<PathBuf> {
         let path = state.known(vault).map(|known| PathBuf::from(&known.path))?;
         if self.open_under(&path).is_some() {
-            let next = state.vaults.iter().map(|known| PathBuf::from(&known.path)).find(|other| strip_root(&path, other).is_none() && other.is_dir() && crate::system::readable(other));
+            let next = state.vaults.iter().map(|known| PathBuf::from(&known.path)).find(|other| strip_root(&path, other).is_none() && crate::system::usable_vault(other));
             self.load_vault(root, next);
         }
         match self.workspace.core.ui_state.forget_workspace(vault) {

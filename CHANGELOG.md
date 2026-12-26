@@ -5,6 +5,18 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Stale remembered vaults:** launching on a machine whose remembered vault
+  path no longer exists (or is unreadable) no longer opens that missing folder
+  with watcher/index errors. Startup now picks only an existing readable vault
+  through `system::usable_vault`, removes missing/unreadable workspace records
+  from the list, and falls back to the next valid vault or the empty welcome
+  workspace. The same predicate is used by the external API, vault-switch and
+  forget-fallback selection.
+
 ## [0.6.4] - 2026-12-26
 
 Milly 0.6.4 Beta is the next numbered build of the 0.6 line. It collects the

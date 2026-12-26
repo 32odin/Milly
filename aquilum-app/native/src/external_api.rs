@@ -45,7 +45,7 @@ fn open_headless(data_dir: &Path) -> Result<Arc<Core>, String> {
     std::fs::create_dir_all(data_dir).map_err(|error| format!("{}: {error}", data_dir.display()))?;
     let sink: Arc<dyn EventSink> = Arc::new(|_: aquilum_core::CoreEvent| {});
     let core = Core::open(data_dir, sink);
-    if let Some(workspace) = core.ui_state.list_workspaces().ok().into_iter().flatten().map(|item| PathBuf::from(item.path)).find(|path| path.is_dir()) {
+    if let Some(workspace) = core.ui_state.list_workspaces().ok().into_iter().flatten().map(|item| PathBuf::from(item.path)).find(|path| crate::system::usable_vault(path)) {
         let _ = core.search.prepare(&workspace.to_string_lossy());
     }
     let _ = aquilum_core::threads::background("закрытие ядра для приложений", || {

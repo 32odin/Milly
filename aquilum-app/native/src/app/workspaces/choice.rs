@@ -156,11 +156,8 @@ impl App {
                 ..Outcome::default()
             };
         }
-        if !cloud {
-            let readable = crate::system::readable(&path);
-            if !readable || !path.is_dir() {
-                return self.switch_workspace(root, path);
-            }
+        if !cloud && !crate::system::usable_vault(&path) {
+            return self.switch_workspace(root, path);
         }
         if vault_choice_needed(self.tree.root().is_some(), crate::system::DESKTOP, self.compact()) {
             self.ask_open_vault(root, path, cloud);

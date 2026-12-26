@@ -119,15 +119,13 @@ impl Workspace {
         #[cfg(target_os = "android")]
         crate::external_api::register(&core);
 
+        let remembered = remembered_vault(&core);
         let root = if let Some(vault) = vault {
             Root::Vault(aquilum_core::search::paths::canonical_path(vault))
         } else if let Some(file) = open_file {
             Root::SingleFile(aquilum_core::search::paths::canonical_path(file))
         } else {
-            match core.ui_state.list_workspaces().ok().and_then(|known| known.into_iter().map(|w| PathBuf::from(w.path)).find(|path| crate::system::readable(path))) {
-                Some(path) => Root::Vault(path),
-                None => Root::Empty,
-            }
+            remembered.map(Root::Vault).unwrap_or_default()
         };
         Ok(Workspace::attach(core, hub, data_dir, root, wake, true))
     }
@@ -149,6 +147,22 @@ impl Workspace {
     pub fn drain_events(&self) -> Vec<CoreEvent> {
         self.events.try_iter().collect()
     }
+}
+
+/// The most recent remembered vault that still exists on disk. Missing or
+/// unreadable vault records are forgotten so stale machine paths do not linger.
+fn remembered_vault(core: &Core) -> Option<PathBuf> {
+    let known = core.ui_state.list_workspaces().ok()?;
+    let mut remembered = None;
+    for workspace in known {
+        let path = PathBuf::from(&workspace.path);
+        if crate::system::usable_vault(&path) {
+            remembered.get_or_insert(path);
+        } else if let Err(error) = core.ui_state.forget_workspace(workspace.id) {
+            report!("база {} не убрана из списка: {error:?}", path.display());
+        }
+    }
+    remembered
 }
 
 #[cfg(test)]
@@ -193,5 +207,41 @@ mod tests {
         hub.emit(CoreEvent::LinksChanged);
 
         assert_eq!(wakes.load(Ordering::Relaxed), 0, "no window to show the event to");
+    }
+
+    #[test]
+    fn startup_skips_and_forgets_a_missing_remembered_vault() {
+        let data = crate::test_dir::tempdir();
+        let live = crate::test_dir::tempdir();
+        let missing = crate::test_dir::tempdir().path().join("удалённая база");
+        let live_path = aquilum_core::search::paths::canonical_path(live.path());
+        {
+            let core = Core::open(data.path(), Arc::new(|_| {}));
+            core.ui_state.resolve_workspace(&missing.to_string_lossy(), 2).unwrap();
+            core.ui_state.resolve_workspace(&live_path.to_string_lossy(), 1).unwrap();
+            core.shutdown();
+        }
+
+        let workspace = Workspace::open(data.path(), None, None, Arc::new(|| {})).unwrap();
+        assert_eq!(workspace.root, Root::Vault(live_path.clone()));
+        let known = workspace.core.ui_state.list_workspaces().unwrap();
+        assert_eq!(known.iter().map(|entry| entry.path.as_str()).collect::<Vec<_>>(), [live_path.to_string_lossy().as_ref()]);
+        workspace.core.shutdown();
+    }
+
+    #[test]
+    fn startup_with_only_missing_vaults_opens_empty_and_cleans_the_list() {
+        let data = crate::test_dir::tempdir();
+        let missing = crate::test_dir::tempdir().path().join("удалённая база");
+        {
+            let core = Core::open(data.path(), Arc::new(|_| {}));
+            core.ui_state.resolve_workspace(&missing.to_string_lossy(), 2).unwrap();
+            core.shutdown();
+        }
+
+        let workspace = Workspace::open(data.path(), None, None, Arc::new(|| {})).unwrap();
+        assert_eq!(workspace.root, Root::Empty);
+        assert!(workspace.core.ui_state.list_workspaces().unwrap().is_empty());
+        workspace.core.shutdown();
     }
 }

@@ -52,6 +52,11 @@ pub fn readable(_: &Path) -> bool {
     true
 }
 
+/// Whether `path` is an existing, readable vault folder.
+pub fn usable_vault(path: &Path) -> bool {
+    readable(path) && path.is_dir()
+}
+
 #[cfg(not(target_os = "android"))]
 pub fn login_links() -> Option<std::sync::mpsc::Receiver<String>> {
     None

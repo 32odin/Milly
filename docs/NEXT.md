@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Stale remembered vaults fixed (26.12.2026):** desktop startup now
+  chooses only an existing readable vault folder via `system::usable_vault`
+  and removes missing/unreadable workspace records from the list; if none
+  remain, Milly opens the empty welcome workspace instead of watching/indexing
+  a vanished folder. The shared predicate is used by startup, external API
+  headless selection, vault-switch and forget-fallback. Tests: `workspace::tests`
+  4 passed (including skip/forget with valid fallback and empty-list cleanup),
+  `app::tests::panels::workspaces` 9 passed, full `aquilum-health` green,
+  `git diff --check`; no UI or i18n changes.
 - [x] **vault_test demo vault (26.12.2026):** added `vault_test/` with six
   project notes, standalone/fenced Bases examples (formulas, summaries,
   grouping, filters/sort/limit), optional `bases.kanban` / `bases.cards` /

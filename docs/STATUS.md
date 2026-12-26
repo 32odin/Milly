@@ -25,6 +25,14 @@
   match, and the ignored live updater signature test passed. Next major scope:
   0.7.0 UX and correctness improvements; Windows debug/self-update smokes for
   0.6.4 remain optional.
+- **Stale remembered vaults fixed (26.12.2026):** desktop startup picks only
+  an existing readable vault folder (`system::usable_vault`) and forgets
+  missing/unreadable workspace records; with none left it opens the empty
+  welcome workspace instead of watching/indexing a vanished folder. The shared
+  predicate is used by startup, external API headless selection, vault-switch
+  and forget-fallback selection. Validation: `workspace::tests` 4 passed (new
+  stale-vault skip/cleanup tests), `app::tests::panels::workspaces` 9 passed,
+  full `aquilum-health` green, `git diff --check`.
 - **vault_test demo vault (26.12.2026):** a self-contained sample vault with
   project metadata, Bases tables/formulas/summaries/groupBy, optional
   Kanban/Cards/Calendar view samples, Mermaid Kanban and diagrams, Dataview,
