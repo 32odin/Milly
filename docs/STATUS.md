@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Mermaid chain labels and gallery (26.12.2026):** `mermaid/flowchart.rs`
+  normalizes flowchart chains into standalone statements before the bundled
+  parser, preserving pipe/text labels, dotted/thick/bidirectional links, `&`
+  groups, classes, quoted labels and subgraphs; content-level tests scan the
+  Mermaid corpus for swallowed link syntax. `vault_test` now includes
+  `Notes/Галерея Mermaid.md` with all main diagram kinds and navigation links.
+  Validation: native embed::mermaid 31, ui::lint 5, native check and
+  aquilum-health green.
 - **Theme-adaptive global Mermaid style (26.12.2026):** `mermaid/style.rs` is
   now the single source for diagram typography, spacing, radii, node padding,
   connector widths, arrow sizes, dash pattern and editor-font scaling

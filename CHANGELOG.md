@@ -33,6 +33,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Mermaid chain labels and demo gallery:** added a flowchart source
+  normalizer in `embed/mermaid/flowchart.rs` before the bundled parser so
+  chained links with pipe or inline-text labels (`A -->|one| B --> C`,
+  `A -- one --> B -. two .-> C`), dotted/thick/bidirectional chains, `&`
+  groups, classes, quoted labels and subgraphs keep every node, edge and
+  label. Regression tests scan `mermaid-cases.md`, `markdown-test.md` and
+  `mermaid-figma.md` for swallowed link syntax. Added
+  `vault_test/Notes/Галерея Mermaid.md` with all main diagram kinds and linked
+  it from the vault map, README and formatting guide.
 - **Theme-adaptive global Mermaid style:** added `mermaid/style.rs` as the single
   source for diagram typography, spacing, corner radii, node padding, connector
   thickness, arrowhead sizes and dash pattern. Diagram scale follows the

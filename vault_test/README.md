@@ -28,6 +28,7 @@
 | `Notes/Bases в заметке.md` | `base`-блоки прямо внутри Markdown-заметки |
 | `Notes/Правила форматирования.md` | шпаргалка по разметке Milly: ссылки, вложения, теги, callout'ы, подсветка, подписи/рисунки, формулы и настройки редактора |
 | `Notes/Диаграммы и математика.md` | Mermaid (включая Kanban-диаграмму), математика, графики |
+| `Notes/Галерея Mermaid.md` | большая галерея Mermaid-диаграмм всех основных типов: flowchart, sequence, class, state, ER, mindmap, pie, gantt, quadrant, journey, radar, sankey, packet, architecture, kanban |
 | `Notes/Dataview и задачи.md` | живые запросы Dataview (`TABLE`/`LIST`/`TASK`) и чекбоксы задач |
 | `Canvas/Project Map.canvas` | JSON Canvas: группы, карточки заметок, связи, ссылки |
 | `Notes/Markdown Playground.md` | Markdown, wiki-ссылки, встраивание заметки, изображение с подписью, таблица, код |

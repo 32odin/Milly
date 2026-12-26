@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Mermaid chain labels and gallery (26.12.2026):** added
+  `embed/mermaid/flowchart.rs` preprocessing so the bundled parser keeps all
+  nodes/edges/labels for chained links (`-->|label|`, `-- label -->`,
+  `-.->`, `==>`, `<-->`, `&` groups, `:::classes`, quoted labels, subgraphs)
+  and normalizes chains into standalone statements. Added content-level
+  regression tests across Mermaid corpus files and expanded `vault_test` with
+  `Notes/Галерея Mermaid.md`, linked from `00 Начало.md`, `README.md`,
+  `Диаграммы и математика.md` and `Правила форматирования.md`. Tests: native
+  embed::mermaid 31, ui::lint 5, native check and aquilum-health green.
 - [x] **Theme-adaptive global Mermaid style (26.12.2026):** added
   `embed/mermaid/style.rs` with shared typography, padding, radii, gaps, line
   widths, arrow sizes, dash pattern and editor-font scale (0.9–1.25). Mermaid

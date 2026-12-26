@@ -6,6 +6,7 @@ mod canvas;
 mod class;
 #[cfg(test)]
 mod check;
+mod flowchart;
 mod gantt;
 mod git;
 mod graph;
@@ -186,7 +187,8 @@ fn laid(source: &str) -> Option<Rc<Laid>> {
 fn compute(source: &str) -> Option<Laid> {
     static FONTS: Once = Once::new();
     FONTS.call_once(|| mermaid_rs_renderer::use_fonts(&crate::ui::theme::inter_upright()));
-    let mut graph = parse_mermaid(source).ok()?.graph;
+    let normalized = flowchart::normalize(source);
+    let mut graph = parse_mermaid(&normalized).ok()?.graph;
     if matches!(graph.kind, DiagramKind::Sequence | DiagramKind::Pie | DiagramKind::Gantt) {
         return Some(Laid { graph, scene: None, loops: Vec::new() });
     }

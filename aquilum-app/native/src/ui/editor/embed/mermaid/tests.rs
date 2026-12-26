@@ -133,6 +133,149 @@ fn slash_command_templates_parse_into_their_diagrams_and_draw() {
     }
 }
 
+fn parsed_edges(source: &str) -> Vec<(String, String, Option<String>)> {
+    let laid = laid(source).unwrap_or_else(|| panic!("not parsed: {source}"));
+    laid.graph.edges.iter().map(|e| (e.from.clone(), e.to.clone(), e.label.clone())).collect()
+}
+
+fn parsed_nodes(source: &str) -> Vec<(String, String)> {
+    let laid = laid(source).unwrap_or_else(|| panic!("not parsed: {source}"));
+    laid.graph.nodes.iter().map(|(id, n)| (id.clone(), n.label.clone())).collect()
+}
+
+#[test]
+fn chained_labelled_edges_keep_every_node_and_label() {
+    let source = "flowchart LR\n    A[Сбор] -->|сырые данные| B[Очистка] -->|таблица| C[Анализ] -->|выводы| D[Отчёт]\n    B -->|ошибки| E[Журнал]";
+    assert_eq!(
+        parsed_nodes(source),
+        vec![
+            ("A".into(), "Сбор".into()),
+            ("B".into(), "Очистка".into()),
+            ("C".into(), "Анализ".into()),
+            ("D".into(), "Отчёт".into()),
+            ("E".into(), "Журнал".into()),
+        ]
+    );
+    assert_eq!(
+        parsed_edges(source),
+        vec![
+            ("A".into(), "B".into(), Some("сырые данные".into())),
+            ("B".into(), "C".into(), Some("таблица".into())),
+            ("C".into(), "D".into(), Some("выводы".into())),
+            ("B".into(), "E".into(), Some("ошибки".into())),
+        ]
+    );
+}
+
+#[test]
+fn chains_support_all_flowchart_link_kinds_and_text_labels() {
+    use mermaid_rs_renderer::EdgeStyle;
+    let cases: [(&str, Vec<(&str, &str, Option<&str>)>); 7] = [
+        (
+            "flowchart TD\n    A -- one --> B -- two --> C",
+            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
+        ),
+        (
+            "flowchart TD\n    A -.->|one| B -.->|two| C",
+            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
+        ),
+        (
+            "flowchart TD\n    A -. one .-> B -. two .-> C",
+            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
+        ),
+        (
+            "flowchart TD\n    A ==>|one| B ==>|two| C",
+            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
+        ),
+        (
+            "flowchart TD\n    A == one ==> B == two ==> C",
+            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
+        ),
+        (
+            "flowchart TD\n    A <-->|one| B <-->|two| C",
+            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
+        ),
+        (
+            "flowchart TD\n    A -->|one| B -.-> C ==> D",
+            vec![("A", "B", Some("one")), ("B", "C", None), ("C", "D", None)],
+        ),
+    ];
+    for (source, expected) in cases {
+        let edges: Vec<(String, String, Option<String>)> = parsed_edges(source);
+        let expected: Vec<(String, String, Option<String>)> = expected.into_iter().map(|(a, b, l)| (a.into(), b.into(), l.map(str::to_owned))).collect();
+        assert_eq!(edges, expected, "{source}");
+    }
+    let dotted = laid("flowchart TD\n    A -.->|one| B -.-> C").unwrap();
+    assert!(dotted.graph.edges.iter().all(|e| e.style == EdgeStyle::Dotted));
+    let thick = laid("flowchart TD\n    A ==>|one| B ==> C").unwrap();
+    assert!(thick.graph.edges.iter().all(|e| e.style == EdgeStyle::Thick));
+}
+
+#[test]
+fn chained_nodes_keep_quoted_labels_groups_classes_and_subgraphs() {
+    let quoted = "flowchart TD\n    A[\"x --> y\"] -->|\"one | two\"| B[\"a | b\"] --> C";
+    assert_eq!(
+        parsed_nodes(quoted),
+        vec![
+            ("A".into(), "x --> y".into()),
+            ("B".into(), "a | b".into()),
+            ("C".into(), "C".into()),
+        ]
+    );
+    assert_eq!(
+        parsed_edges(quoted),
+        vec![
+            ("A".into(), "B".into(), Some("\"one | two\"".into())),
+            ("B".into(), "C".into(), None),
+        ]
+    );
+    let grouped = parsed_edges("flowchart TD\n    A & B -->|one| C & D --> E");
+    assert_eq!(
+        grouped,
+        vec![
+            ("A".into(), "C".into(), Some("one".into())),
+            ("A".into(), "D".into(), Some("one".into())),
+            ("B".into(), "C".into(), Some("one".into())),
+            ("B".into(), "D".into(), Some("one".into())),
+            ("C".into(), "E".into(), None),
+            ("D".into(), "E".into(), None),
+        ]
+    );
+    let subgraph = parsed_edges("flowchart TD\n    subgraph G [Группа]\n    A -->|one| B:::hot --> C\n    end");
+    assert_eq!(
+        subgraph,
+        vec![
+            ("A".into(), "B".into(), Some("one".into())),
+            ("B".into(), "C".into(), None),
+        ]
+    );
+    let s = laid("flowchart TD\n    subgraph G [Группа]\n    A -->|one| B:::hot --> C\n    end").unwrap();
+    assert_eq!(s.graph.subgraphs.len(), 1);
+    assert_eq!(s.graph.subgraphs[0].label, "Группа");
+}
+
+#[test]
+fn corpus_labels_never_contain_raw_link_syntax() {
+    let cases = include_str!("../../../../../testdata/mermaid-cases.md");
+    let figma = include_str!("../../../../../testdata/mermaid-figma.md");
+    let mut checked = 0;
+    for body in blocks().iter().map(String::as_str).chain(cases.split("```mermaid").skip(1).filter_map(|b| b.find("```").map(|e| b[..e].trim()))).chain(figma.split("```mermaid").skip(1).filter_map(|b| b.find("```").map(|e| b[..e].trim()))) {
+        let Some(laid) = super::laid(body) else { continue };
+        checked += 1;
+        for (id, node) in &laid.graph.nodes {
+            for token in ["-->", "-.->", "==>", ":::", "] -->"] {
+                assert!(!node.label.contains(token), "{id} swallowed {token:?}: {}", node.label);
+            }
+        }
+        for edge in &laid.graph.edges {
+            for token in ["-->", "-.->", "==>", ":::"] {
+                assert!(!edge.label.as_deref().unwrap_or_default().contains(token), "{} -> {} swallowed {token:?}: {:?}", edge.from, edge.to, edge.label);
+            }
+        }
+    }
+    assert!(checked > 40, "{checked}");
+}
+
 #[test]
 fn a_wide_diagram_scrolls_on_screen_but_fits_the_page_when_printed() {
     let source = chain();
