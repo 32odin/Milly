@@ -936,16 +936,65 @@ fn render_html(
     content.push_str(&figures_list(target.figures, target.labels));
     let content = restore_highlight_tokens(&content);
     let title = escape(title);
-    let (bg, fg, link, border) = (&colors.bg, &colors.fg, &colors.link, &colors.border);
+    let style = HTML_STYLE
+        .replace("$bg", &colors.bg)
+        .replace("$fg", &colors.fg)
+        .replace("$link", &colors.link)
+        .replace("$border", &colors.border);
     let highlight = highlight_css(colors);
     let page = format!(
-        "<!doctype html>\n<html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><meta name=\"referrer\" content=\"no-referrer\"><title>{title}</title><style>\n\
-body{{background:{bg};color:{fg};font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.65;max-width:820px;margin:48px auto;padding:0 24px}}\n\
-a{{color:{link}}}pre,code{{background:{border};border-radius:6px}}pre{{padding:14px;overflow:auto}}code{{padding:2px 4px}}table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid {border};padding:6px 10px;text-align:left}}blockquote{{border-left:3px solid {border};margin:0;padding-left:16px;color:{fg};opacity:.85}}figure{{margin:24px 0;text-align:center}}figcaption{{margin-top:8px;font-size:.9em;opacity:.7}}section.figures{{margin-top:48px;border-top:1px solid {border};padding-top:12px}}section.figures h2{{font-size:1.15em}}\n\
-{highlight}</style></head><body><article>{content}</article></body></html>\n"
+        "<!doctype html>\n<html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><meta name=\"referrer\" content=\"no-referrer\"><title>{title}</title><style>\n{style}\n{highlight}</style></head><body><article>{content}</article></body></html>\n"
     );
     Ok(page.into_bytes())
 }
+
+const HTML_STYLE: &str = r#":root {
+  --bg: $bg;
+  --fg: $fg;
+  --link: $link;
+  --border: $border;
+  --subtle: color-mix(in srgb, var(--border) 55%, var(--bg));
+  --surface: color-mix(in srgb, var(--border) 28%, var(--bg));
+  --surface-strong: color-mix(in srgb, var(--border) 42%, var(--bg));
+  --muted: color-mix(in srgb, var(--fg) 68%, var(--bg));
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif; font-size: 16px; line-height: 1.7; max-width: 780px; margin: 48px auto; padding: 0 24px; }
+article > :first-child { margin-top: 0; }
+h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; margin: 1.6em 0 0.6em; font-weight: 650; }
+h1 { font-size: 2em; }
+h2 { font-size: 1.45em; padding-bottom: 0.3em; border-bottom: 1px solid var(--subtle); }
+h3 { font-size: 1.2em; }
+p { margin: 0 0 1em; }
+a { color: var(--link); text-decoration-thickness: 0.08em; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 0.14em; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--subtle); margin: 2em 0; }
+img { max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--subtle); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06); vertical-align: middle; background: var(--surface); }
+figure { margin: 28px 0; text-align: center; }
+figure img { display: block; margin: 0 auto; }
+figcaption { margin-top: 10px; font-size: 0.9em; font-style: italic; color: var(--muted); }
+blockquote { margin: 1.25em 0; padding: 12px 16px; border-left: 3px solid var(--link); border-radius: 0 8px 8px 0; background: var(--surface); color: var(--fg); }
+blockquote > :last-child { margin-bottom: 0; }
+ul, ol { padding-left: 1.5em; margin: 0 0 1em; }
+li + li { margin-top: 0.2em; }
+li > p { margin-bottom: 0.4em; }
+input[type="checkbox"] { accent-color: var(--link); margin-right: 0.35em; }
+code { font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 0.9em; background: var(--surface); border: 1px solid var(--subtle); border-radius: 5px; padding: 0.12em 0.35em; }
+pre { margin: 1.25em 0; background: var(--surface); border: 1px solid var(--subtle); border-radius: 10px; padding: 16px; overflow: auto; line-height: 1.55; }
+pre code { background: transparent; border: 0; border-radius: 0; padding: 0; font-size: 0.9em; }
+table { width: 100%; margin: 1.5em 0; border-collapse: separate; border-spacing: 0; border: 1px solid var(--subtle); border-radius: 10px; overflow: hidden; font-size: 0.95em; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--subtle); }
+th { background: var(--surface-strong); font-weight: 650; color: var(--fg); }
+tr:nth-child(even) td { background: var(--surface); }
+tr:last-child td { border-bottom: 0; }
+th:not(:last-child), td:not(:last-child) { border-right: 1px solid var(--subtle); }
+section.figures { margin-top: 56px; border-top: 1px solid var(--subtle); padding-top: 16px; }
+section.figures h2 { font-size: 1.15em; border: 0; padding: 0; }
+section.figures ol { margin: 0; }
+::selection { background: color-mix(in srgb, var(--link) 25%, transparent); }
+@media (max-width: 640px) { body { margin: 24px auto; padding: 0 16px; } h1 { font-size: 1.7em; } }
+@media print { body { max-width: none; margin: 0; padding: 0; } img, pre, table { box-shadow: none; } }"#;
 
 fn highlight_css(colors: &Colors) -> String {
     let tint = |hex: &str| rgba_tint(hex, 0.22);
@@ -1062,6 +1111,17 @@ mod tests {
 
     fn reference(number: usize) -> String {
         format!("Figure {number}")
+    }
+
+    #[test]
+    fn html_export_carries_theme_colors_and_polished_styles() {
+        let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
+        let body = "# Heading\n\n> Quote\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```rust\nfn main() {}\n```\n";
+        let text = String::from_utf8(html("Title", body, &colors(), Path::new("note.md"), None, &labels).unwrap()).unwrap();
+        assert!(text.contains("--bg: #ffffff"), "{text}");
+        assert!(text.contains("--link: #0055aa"), "{text}");
+        assert!(text.contains("color-mix(in srgb"), "{text}");
+        assert!(text.contains("blockquote {") && text.contains("pre {"), "{text}");
     }
 
     #[test]

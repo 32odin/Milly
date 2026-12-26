@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Polished HTML export (26.12.2026):** exported HTML uses theme-color CSS
+  variables and `color-mix` surfaces for readable typography, rounded
+  code/table/image/blockquote cards, zebra table rows, captions and
+  responsive/print rules; offline CSP is unchanged. Validation: milly-export
+  16 green, milly-export clippy clean.
 - **Dataview list polish (26.12.2026):** Dataview `LIST` and `TASK` cards draw
   soft `Tone::Grid` dividers between rows, matching table row separators.
   Validation: native ui::editor 317, ui::lint 5, native check and

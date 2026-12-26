@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Polished HTML export (26.12.2026):** milly-export HTML CSS now uses
+  theme-color variables with `color-mix` surfaces, refined typography, rounded
+  code/table/image/blockquote cards, striped table rows, figure captions and
+  responsive/print rules while keeping the offline CSP. Tests: milly-export 16
+  green, milly-export clippy clean.
 - [x] **Dataview list polish (26.12.2026):** Dataview `LIST` and `TASK` cards
   separate rows with soft `Tone::Grid` dividers; added a shape-loop test.
   Validation: native ui::editor 317, ui::lint 5, native check and

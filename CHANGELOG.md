@@ -33,6 +33,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Polished HTML export:** exported HTML now uses theme-driven CSS variables
+  with `color-mix` surfaces, readable typography, rounded code/table/image/
+  blockquote cards, zebra table rows, figure captions and responsive/print
+  tweaks while keeping the offline CSP unchanged. Added an export style test.
 - **Dataview list polish:** Dataview `LIST` and `TASK` cards now separate rows
   with soft `Tone::Grid` dividers matching the table grid, with a regression
   test for both shapes.
