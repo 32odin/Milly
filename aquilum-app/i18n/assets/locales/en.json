@@ -674,8 +674,6 @@
         "dailyNotesDesc": "Opens today's daily note or creates a new one.",
         "dailyNotesFolder": "Daily notes folder",
         "dailyNotesFolderHint": "Vault folder for daily notes; nested paths are allowed. Default: Daily notes.",
-        "mermaid": "Mermaid",
-        "mermaidDesc": "Renders Mermaid fenced blocks as diagrams.",
         "math": "Math",
         "mathDesc": "Renders LaTeX math blocks inside notes.",
         "bases": "Bases",

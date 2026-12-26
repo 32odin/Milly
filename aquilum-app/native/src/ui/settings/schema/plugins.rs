@@ -12,7 +12,6 @@ use crate::ui::widgets::PluginTone;
 fn plugin_tile(id: &str, source: PluginSource) -> RowIcon {
     match id {
         "milly.daily-notes" => RowIcon::new(icons::CALENDAR, PluginTone::Blue),
-        "milly.mermaid" => RowIcon::new(icons::WORKFLOW, PluginTone::Green),
         "milly.math" => RowIcon::new(icons::SIGMA, PluginTone::Teal),
         "milly.bases" => RowIcon::new(icons::DATABASE, PluginTone::Blue),
         "milly.dataview" => RowIcon::new(icons::LIST_TREE, PluginTone::Purple),
@@ -664,10 +663,6 @@ fn builtin_text(id: &str, name: &str, description: &str) -> (String, String) {
         "milly.daily-notes" => (
             "settings.plugins.builtinPage.dailyNotes",
             "settings.plugins.builtinPage.dailyNotesDesc",
-        ),
-        "milly.mermaid" => (
-            "settings.plugins.builtinPage.mermaid",
-            "settings.plugins.builtinPage.mermaidDesc",
         ),
         "milly.math" => (
             "settings.plugins.builtinPage.math",

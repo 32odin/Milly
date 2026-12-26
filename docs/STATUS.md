@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Native-only Mermaid diagrams (26.12.2026):** Mermaid blocks always render
+  through the native `embed::mermaid` path; the `milly.mermaid` Rust/SVG plugin
+  was removed from built-ins, settings, locales, CLI plugin list, workspace and
+  native dependencies. Legacy vault profiles mentioning `milly.mermaid` remain
+  compatible and render natively. ADR-0074, docs and `vault_test` updated.
+  Validation: milly-i18n 6, milly-plugin-system 58, CLI plugin 1, core
+  mcp::profile 5, native embed::mermaid 21, settings schema 43, app plugins 58,
+  ui::lint 5, native check and aquilum-health green.
 - **Review fix M13 - bounded unpacking and streamed updates (26.12.2026):**
   reader ZIP caps entries at 64 MiB and cumulative unpacking at 256 MiB,
   validates headers/sizes/CRC and uses bounded fallible reads; updater streams

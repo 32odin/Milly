@@ -1,6 +1,6 @@
 # ADR-0007: Text spans, host text measurement and the Mermaid plugin
 
-**Статус:** Принято
+**Статус:** Принято (изменено [ADR-0074](ADR-0074-native-mermaid-without-plugin.md): Mermaid рисуется нативным рендерером, встроенный Rust-плагин удалён)
 **Дата:** 13 декабря 2026
 **Автор:** Пользователь + агент
 

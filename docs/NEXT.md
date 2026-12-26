@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Native-only Mermaid diagrams (26.12.2026):** `Lang::Mermaid` always
+  routes to `embed::mermaid`; the built-in `milly.mermaid` SVG plugin, its
+  settings/i18n entries, workspace member, native dependency and CLI builtin
+  entry were removed. Legacy profiles listing `milly.mermaid` still load and
+  draw natively. ADR-0074 added; docs and `vault_test` updated. Validation:
+  milly-i18n 6, milly-plugin-system 58, CLI plugin 1, core mcp::profile 5,
+  native embed::mermaid 21, settings schema 43, app plugins 58, ui::lint 5,
+  native check and aquilum-health green.
 - [x] **Review fix M13 - complete bounded unpacking and streamed updates
   (26.12.2026):** reader ZIP now caps entries at 64 MiB and cumulative
   unpacking at 256 MiB, validates local/central headers, declared vs actual

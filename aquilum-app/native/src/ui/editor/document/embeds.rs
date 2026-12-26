@@ -120,13 +120,14 @@ impl Document {
                     Some(Lang::Math) => "math".to_owned(),
                     _ => fence::language(lines[0]),
                 };
-                let plugin = !matches!(lang, Some(Lang::Dataview))
+                let plugin = !matches!(lang, Some(Lang::Dataview | Lang::Mermaid))
                     && resolver.is_some_and(|resolver| resolver.can_render(&language));
                 if plugin {
                     let stamp = resolver.map_or(0, |resolver| resolver.block_stamp(&language));
                     (Fetched::Plugin { language, body }, stamp)
                 } else {
                     match (lang, resolver) {
+                        (Some(Lang::Mermaid), _) => (Fetched::Preview(Lang::Mermaid, body), 0),
                         (Some(lang), active) if lang.previewed() => {
                             if active.is_some_and(|resolver| !resolver.plugin_active(&language)) {
                                 return None;

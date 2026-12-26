@@ -676,8 +676,6 @@
         "dailyNotesDesc": "Открывает сегодняшнюю ежедневную заметку или создаёт новую.",
         "dailyNotesFolder": "Папка ежедневных заметок",
         "dailyNotesFolderHint": "Папка в хранилище для ежедневных заметок; можно указать вложенный путь. По умолчанию: Daily notes.",
-        "mermaid": "Mermaid",
-        "mermaidDesc": "Рисует блоки Mermaid как диаграммы.",
         "math": "Math",
         "mathDesc": "Рендерит блоки формул LaTeX в заметках.",
         "bases": "Базы",

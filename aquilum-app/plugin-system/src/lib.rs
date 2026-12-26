@@ -29,7 +29,6 @@ pub fn is_builtin_id(id: &str) -> bool {
         "milly.core"
             | "milly.daily-notes"
             | "milly.hello"
-            | "milly.mermaid"
             | "milly.math"
             | "milly.bases"
             | "milly.dataview"

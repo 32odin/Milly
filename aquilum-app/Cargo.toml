@@ -1,5 +1,5 @@
 [workspace]
-members = ["api", "kernel", "content", "export", "core", "sync", "speech", "plugin-system", "editor", "editor-ui", "graph", "fling", "ime", "time", "keymap", "secrets", "reader", "cover", "theme", "motion", "replay", "i18n", "formats", "native", "cli", "android", "health", "plugins/hello", "plugins/mermaid", "plugins/math", "plugins/bases", "plugins/dataview", "plugins/speech", "plugins/books", "plugins/canvas", "plugins/git"]
+members = ["api", "kernel", "content", "export", "core", "sync", "speech", "plugin-system", "editor", "editor-ui", "graph", "fling", "ime", "time", "keymap", "secrets", "reader", "cover", "theme", "motion", "replay", "i18n", "formats", "native", "cli", "android", "health", "plugins/hello", "plugins/math", "plugins/bases", "plugins/dataview", "plugins/speech", "plugins/books", "plugins/canvas", "plugins/git"]
 default-members = ["api", "kernel", "content", "export", "core", "sync", "speech", "plugin-system", "editor", "editor-ui", "graph", "fling", "ime", "time", "keymap", "secrets", "reader", "cover", "theme", "motion", "replay", "i18n", "formats", "native", "health"]
 resolver = "2"
 
@@ -18,7 +18,6 @@ ratex-types = "0.1.14"
 ratex-font = "0.1.14"
 ratex-katex-fonts = "0.1.14"
 skrifa = "0.44"
-mermaid-rs-renderer = { version = "=0.3.1", default-features = false }
 base64 = "0.22"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 zip = { version = "9", default-features = false }

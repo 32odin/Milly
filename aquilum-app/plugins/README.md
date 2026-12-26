@@ -41,8 +41,10 @@ Rules:
 
 - License is **AGPL-3.0-only**; add a `Signed-off-by` line to commits (DCO).
 - Do not depend on `native`, `core`, Masonry/vello or other UI crates from a
-  plugin crate. A UI plugin may depend on its own rendering engine (Mermaid uses
-  `mermaid-rs-renderer`); the default template stays `milly-api` only.
+  plugin crate. A UI plugin may depend on its own rendering engine (Math uses
+  `ratex-*`); the default template stays `milly-api` only. Built-in plugins are
+  compiled into the app; external/catalog plugins are Lua packs in
+  `milly-extras`.
 - `Scene` text is span-based; `host.measure_text` gives text metrics without
   exposing fonts. Math-like content may return `SceneItem::Glyphs` with font
   bytes, ids and positions.

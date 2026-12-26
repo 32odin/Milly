@@ -7,7 +7,7 @@ use crate::app::MenuCommand;
 #[test]
 fn the_builtin_plugins_activate_through_the_kernel() {
     let h = Harness::new();
-    assert_eq!(h.app.plugin_registry.len(), 8);
+    assert_eq!(h.app.plugin_registry.len(), 7);
     assert_eq!(
         h.app.plugin_host.view_registry().for_slot(milly_api::Slot::Statusbar).count(),
         0,
@@ -31,8 +31,8 @@ fn the_builtin_plugins_activate_through_the_kernel() {
         "ежедневник не зарегистрировал команду"
     );
     assert!(
-        h.app.plugin_host.block_renderers().can_render("mermaid"),
-        "mermaid-плагин не зарегистрировал рендерер"
+        !h.app.plugin_host.block_renderers().can_render("mermaid"),
+        "Mermaid is rendered natively, not as a plugin block renderer"
     );
     assert!(
         h.app.plugin_host.block_renderers().can_render("math"),
@@ -93,7 +93,7 @@ fn a_vault_profile_selects_its_own_plugins_and_theme() {
     let scope = h.app.workspace.root.clone();
     h.app.load_scope(&mut h.root, scope);
 
-    assert_eq!(h.app.plugin_registry.len(), 7);
+    assert_eq!(h.app.plugin_registry.len(), 6);
     assert!(
         !h.app.plugin_host.block_renderers().can_render("math"),
         "the disabled plugin registered its renderer"
@@ -119,7 +119,7 @@ fn a_lua_pack_from_the_vault_registers_its_commands() {
 
     h.app.install_plugins();
 
-    assert_eq!(h.app.plugin_registry.len(), 9);
+    assert_eq!(h.app.plugin_registry.len(), 8);
     let result = h
         .app
         .plugin_host
@@ -859,7 +859,7 @@ fn a_vault_profile_reloads_live() {
 
     h.app.reload_vault_profile(&mut h.root);
 
-    assert_eq!(h.app.plugin_registry.len(), 7);
+    assert_eq!(h.app.plugin_registry.len(), 6);
     assert!(!crate::ui::theme::is_dark(), "the vault theme is not applied");
 }
 
@@ -1074,22 +1074,48 @@ fn the_app_emits_workspace_note_opened_and_saved_events() {
 }
 
 #[test]
-fn a_mermaid_fence_is_rendered_by_the_plugin() {
+fn a_mermaid_fence_is_rendered_natively_without_a_plugin() {
     let mut h = Harness::new();
     h.open(h.write_note(
         "d.md",
         "# Diagram\n\n```mermaid\nflowchart LR\n    A[Start] --> B[Done]\n```\n",
     ));
     h.settle();
-
-    let body = h.app.note_ids.as_ref().expect("заметка открыта").body;
+    assert!(!h.app.plugin_host.block_renderers().can_render("mermaid"));
+    assert!(!h.app.installed_plugins.iter().any(|plugin| plugin.id == "milly.mermaid"));
     let drawings = h
         .root
-        .get_widget(body.id())
+        .get_widget(h.app.note_ids.as_ref().expect("заметка открыта").body.id())
         .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
         .map(|editor| editor.inner().scene_drawings())
         .unwrap_or_default();
-    assert_eq!(drawings, 1, "mermaid-плагин не нарисовал блок");
+    assert_eq!(drawings, 1, "native Mermaid must draw the fence without a plugin");
+}
+
+#[test]
+fn a_legacy_mermaid_plugin_profile_keeps_native_diagrams() {
+    for profile in [
+        "[plugins]\nenabled = [\"milly.mermaid\"]\n",
+        "[plugins]\ndisabled = [\"milly.mermaid\"]\n",
+    ] {
+        let mut h = Harness::new();
+        let folder = h.vault.path().join(".milly");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("vault.toml"), profile).unwrap();
+        h.app.reload_vault_profile(&mut h.root);
+        h.open(h.write_note(
+            "d.md",
+            "```mermaid\nflowchart LR\n    A --> B\n```\n",
+        ));
+        h.settle();
+        let drawings = h
+            .root
+            .get_widget(h.app.note_ids.as_ref().expect("заметка открыта").body.id())
+            .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+            .map(|editor| editor.inner().scene_drawings())
+            .unwrap_or_default();
+        assert_eq!(drawings, 1, "legacy profile must not break native Mermaid: {profile}");
+    }
 }
 
 #[test]

@@ -22,7 +22,7 @@ impl Document {
 
     fn drawn(&self, i: usize, lang: Option<Lang>) -> Option<Part> {
         match lang {
-            Some(Lang::Mermaid) if self.plugin_active("mermaid") => Some(Part::Mermaid),
+            Some(Lang::Mermaid) => Some(Part::Mermaid),
             Some(Lang::Math) if self.plugin_active("math") => Some(Part::Math),
             Some(Lang::Dataview) if self.resolver.is_some() && self.plugin_active("dataview") => {
                 Some(Part::Dataview)

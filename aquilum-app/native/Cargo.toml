@@ -57,7 +57,6 @@ milly-i18n = { path = "../i18n" }
 milly-plugin-system = { path = "../plugin-system" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }
-milly-plugin-mermaid = { path = "../plugins/mermaid" }
 milly-plugin-math = { path = "../plugins/math" }
 milly-plugin-bases = { path = "../plugins/bases" }
 milly-plugin-dataview = { path = "../plugins/dataview" }

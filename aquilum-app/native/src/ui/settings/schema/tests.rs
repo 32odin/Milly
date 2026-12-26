@@ -944,7 +944,7 @@ fn builtin_plugins_list_toggles_and_shows_settings_pages() {
         vec![Action::PluginOpen("milly.books".into())]
     );
 
-    ctx.plugin_query = "mermaid".into();
+    ctx.plugin_query = "nonexistent".into();
     let missing = blocks(Section::BuiltinPlugins, &config, &ctx);
     assert!(missing[0].rows.iter().any(|row| row.label == t("settings.plugins.noMatchingPlugins")));
     ctx.plugin_query = "math".into();

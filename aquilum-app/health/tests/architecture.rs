@@ -116,7 +116,6 @@ fn allowed(name: &str) -> Option<&'static [&'static str]> {
             "milly-export",
             "aquilum-core",
             "milly-plugin-hello",
-            "milly-plugin-mermaid",
             "milly-plugin-math",
             "milly-plugin-bases",
             "milly-plugin-dataview",

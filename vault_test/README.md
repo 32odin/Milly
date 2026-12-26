@@ -39,7 +39,8 @@
 ## Плагины
 
 Встроенные плагины (`milly.bases`, `milly.dataview`, `milly.canvas`,
-`milly.mermaid`, `milly.math`, `milly.daily-notes`, `milly.books`) уже доступны.
+`milly.math`, `milly.daily-notes`, `milly.books`) уже доступны. Mermaid-диаграммы
+рисует встроенный нативный рендерер Milly, без отдельного плагина.
 
 Для трёх плагинных видов Bases установите официальные паки из каталога
 **Extensions** (Настройки → Плагины → Расширения):

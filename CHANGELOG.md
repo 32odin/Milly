@@ -33,6 +33,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Native-only Mermaid diagrams:** Mermaid fenced blocks are now always drawn
+  by the built-in native renderer with Milly theme palette, shapes, arrowheads,
+  scroll and print layout. The default `milly.mermaid` Rust/SVG plugin was
+  removed from built-ins, settings, icons, locales, CLI plugin list, workspace
+  and dependencies, so the plugin hub no longer offers a confusing toggle and
+  diagrams cannot switch to the limited SVG adapter. Legacy vault profiles
+  mentioning `milly.mermaid` keep opening and rendering natively. ADR-0074
+  records the decision.
 - **Bounded book unpacking and streamed updates (M13):** EPUB ZIP entries now
   enforce a 64 MiB entry limit and 256 MiB cumulative unpacking budget, validate
   local/central headers, reject oversized or mismatched declared sizes, check

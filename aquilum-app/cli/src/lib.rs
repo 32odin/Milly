@@ -16,11 +16,10 @@ use serde_json::{Value, json};
 
 const APP_ID: &str = "dev.milly.app";
 
-const BUILTINS: [(&str, &str); 12] = [
+const BUILTINS: [(&str, &str); 11] = [
     ("milly.core", "Core"),
     ("milly.daily-notes", "Daily notes"),
     ("milly.hello", "Hello"),
-    ("milly.mermaid", "Mermaid"),
     ("milly.math", "Math"),
     ("milly.bases", "Bases"),
     ("milly.dataview", "Dataview"),
