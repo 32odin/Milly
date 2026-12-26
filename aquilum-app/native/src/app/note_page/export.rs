@@ -97,13 +97,15 @@ impl App {
         let Some((note_path, body, title, vault_root)) = self.export_source() else { return };
         let theme = theme::current();
         let colors = export_colors(&theme);
+        let metrics = export_metrics();
         super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportHtml"), dest.to_string(), None)));
         self.own(jobs::deliver("Экспорт HTML", self.picked_tx.clone(), &self.workspace.wake, move || {
             let labels = ExportLabels::new();
-            let written = milly_export::html(
+            let written = milly_export::html_styled(
                 &title,
                 &body,
                 &colors,
+                &metrics,
                 &note_path,
                 vault_root.as_deref(),
                 &labels.labels(),
@@ -132,13 +134,15 @@ impl App {
         let Some((note_path, body, title, vault_root)) = self.export_source() else { return };
         let theme = theme::current();
         let colors = export_colors(&theme);
+        let metrics = export_metrics();
         super::super::update::splash(root, &mut self.update.exporting, Some((t("editor.exportDocx"), dest.to_string(), None)));
         self.own(jobs::deliver("Экспорт DOCX", self.picked_tx.clone(), &self.workspace.wake, move || {
             let labels = ExportLabels::new();
-            let written = milly_export::docx(
+            let written = milly_export::docx_styled(
                 &title,
                 &body,
                 &colors,
+                &metrics,
                 &note_path,
                 vault_root.as_deref(),
                 &labels.labels(),
@@ -180,6 +184,18 @@ fn css_over(color: masonry::peniko::Color, base: masonry::peniko::Color) -> Stri
     let top = color.to_rgba8().to_u8_array();
     let mix = |at: usize| (f64::from(bottom[at]) * (1.0 - alpha) + f64::from(top[at]) * alpha).round() as u8;
     format!("#{:02x}{:02x}{:02x}", mix(0), mix(1), mix(2))
+}
+
+fn export_metrics() -> milly_export::Metrics {
+    let font = theme::editor_font_settings();
+    let size = f64::from(font.size);
+    let max_width = (f64::from(font.max_width_ch) * size * 0.62).clamp(560.0, 900.0);
+    milly_export::Metrics {
+        font_size: size,
+        line_height: f64::from(font.line_height),
+        max_width,
+        radius: crate::ui::tokens::size::RADIUS_2XL,
+    }
 }
 
 fn export_colors(theme: &crate::ui::tokens::Theme) -> milly_export::Colors {

@@ -49,6 +49,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `border_subtle` outline inside their rounded frame, pending video
   placeholders use the theme surface token instead of black, and the play
   badge uses `bg_scrim`/`text_on_accent` tokens.
+- **Export metrics follow editor typography:** added `milly_export::Metrics`
+  (`font_size`, `line_height`, `max_width`, `radius`) used by `html_styled` /
+  `docx_styled`: HTML CSS variables and DOCX body/heading/code/caption/table
+  sizes plus line spacing derive from it. Native fills metrics from
+  `editor_font_settings()` and the shared card radius; CLI/default values keep
+  the previous light profile. Added a metric propagation test.
 - **Token-driven export styles (HTML + DOCX):** the shared `milly_export::Colors`
   palette now carries the active `Theme` semantic tokens (`heading`, `muted`,
   `subtle`, `surface`, `surface_strong`, `surface_stripe`, `code_bg`,

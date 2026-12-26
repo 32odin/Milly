@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Export metrics follow editor typography (27.12.2026):** added
+  `milly_export::Metrics` and `html_styled`/`docx_styled`; native derives font
+  size, line height, max width and card radius from `editor_font_settings()`
+  and `RADIUS_2XL`, CLI/defaults keep the previous profile. Tests:
+  milly-export 18, milly-cli 13, export clippy clean, native check/ui::lint
+  green.
 - [x] **Bases notice chrome (27.12.2026):** Bases error/empty notices draw one
   outer embed card without a nested accent outline; message/hint layout stays.
   Validation: milly-plugin-bases 41 green.

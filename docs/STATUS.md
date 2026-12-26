@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Export metrics follow editor typography (27.12.2026):**
+  `milly_export::Metrics` drives HTML typography/max-width/radius CSS and DOCX
+  body/heading/code/caption/table sizes and line spacing; native maps editor
+  font settings and the shared card radius. Validation: milly-export 18,
+  milly-cli 13, export clippy clean, native check/ui::lint green.
 - **Bases notice chrome (27.12.2026):** Bases error/empty notices paint one
   clean outer embed card without a nested accent outline while keeping message
   and hint layout. Validation: milly-plugin-bases 41 green.

@@ -26,6 +26,20 @@ pub struct ExportOptions {
     pub allow_external_images: bool,
 }
 
+#[derive(Clone, Debug)]
+pub struct Metrics {
+    pub font_size: f64,
+    pub line_height: f64,
+    pub max_width: f64,
+    pub radius: f64,
+}
+
+impl Default for Metrics {
+    fn default() -> Self {
+        Metrics { font_size: 16.0, line_height: 1.7, max_width: 780.0, radius: 10.0 }
+    }
+}
+
 pub struct Colors {
     pub bg: String,
     pub fg: String,
@@ -84,10 +98,23 @@ pub fn html(
     root: Option<&Path>,
     labels: &Labels<'_>,
 ) -> Result<Vec<u8>, String> {
-    html_with(
+    html_styled(title, body, colors, &Metrics::default(), note, root, labels)
+}
+
+pub fn html_styled(
+    title: &str,
+    body: &str,
+    colors: &Colors,
+    metrics: &Metrics,
+    note: &Path,
+    root: Option<&Path>,
+    labels: &Labels<'_>,
+) -> Result<Vec<u8>, String> {
+    html_with_style(
         title,
         body,
         colors,
+        metrics,
         note,
         root,
         labels,
@@ -99,6 +126,20 @@ pub fn html_with(
     title: &str,
     body: &str,
     colors: &Colors,
+    note: &Path,
+    root: Option<&Path>,
+    labels: &Labels<'_>,
+    options: ExportOptions,
+) -> Result<Vec<u8>, String> {
+    html_with_style(title, body, colors, &Metrics::default(), note, root, labels, options)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn html_with_style(
+    title: &str,
+    body: &str,
+    colors: &Colors,
+    metrics: &Metrics,
     note: &Path,
     root: Option<&Path>,
     labels: &Labels<'_>,
@@ -116,7 +157,7 @@ pub fn html_with(
         figures: &figures,
         options,
     };
-    render_html(title, colors, &target)
+    render_html(title, colors, metrics, &target)
 }
 
 pub fn docx(
@@ -127,7 +168,19 @@ pub fn docx(
     root: Option<&Path>,
     labels: &Labels<'_>,
 ) -> Result<Vec<u8>, String> {
-    docx_with(title, body, colors, note, root, labels, ExportOptions::default())
+    docx_styled(title, body, colors, &Metrics::default(), note, root, labels)
+}
+
+pub fn docx_styled(
+    title: &str,
+    body: &str,
+    colors: &Colors,
+    metrics: &Metrics,
+    note: &Path,
+    root: Option<&Path>,
+    labels: &Labels<'_>,
+) -> Result<Vec<u8>, String> {
+    docx_with_style(title, body, colors, metrics, note, root, labels, ExportOptions::default())
 }
 
 pub fn docx_with(
@@ -139,15 +192,30 @@ pub fn docx_with(
     labels: &Labels<'_>,
     options: ExportOptions,
 ) -> Result<Vec<u8>, String> {
+    docx_with_style(title, body, colors, &Metrics::default(), note, root, labels, options)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn docx_with_style(
+    title: &str,
+    body: &str,
+    colors: &Colors,
+    metrics: &Metrics,
+    note: &Path,
+    root: Option<&Path>,
+    labels: &Labels<'_>,
+    options: ExportOptions,
+) -> Result<Vec<u8>, String> {
     let figures = milly_content::FigureIndex::scan(body);
     let body = figures.replace_references(body, labels.reference);
-    render_docx(title, &body, colors, note, root, labels, &figures, options)
+    render_docx(title, &body, colors, metrics, note, root, labels, &figures, options)
 }
 #[allow(clippy::too_many_arguments)]
 fn render_docx(
     title: &str,
     body: &str,
     colors: &Colors,
+    metrics: &Metrics,
     note: &Path,
     root: Option<&Path>,
     labels: &Labels<'_>,
@@ -171,6 +239,8 @@ fn render_docx(
     };
     let document = document_xml(title, body, &mut state, labels, figures);
     let document_rels = document_rels(&state.media, &state.links);
+    let points = |scale: f64| (metrics.font_size * 1.5 * scale).round().max(16.0) as u32;
+    let line = (metrics.line_height * 240.0).round().max(240.0) as u32;
     let styles = DOCX_STYLES
         .replace("$surface-strong", &docx_hex(&colors.surface_strong))
         .replace("$surface-stripe", &docx_hex(&colors.surface_stripe))
@@ -179,7 +249,15 @@ fn render_docx(
         .replace("$heading", &docx_hex(&colors.heading))
         .replace("$fg", &docx_hex(&colors.fg))
         .replace("$muted", &docx_hex(&colors.muted))
-        .replace("$quote", &docx_hex(&colors.quote_border));
+        .replace("$quote", &docx_hex(&colors.quote_border))
+        .replace("$line", &line.to_string())
+        .replace("$sz-h1", &points(1.8).to_string())
+        .replace("$sz-h2", &points(1.4).to_string())
+        .replace("$sz-h3", &points(1.2).to_string())
+        .replace("$sz-caption", &points(0.85).to_string())
+        .replace("$sz-table", &points(0.9).to_string())
+        .replace("$sz-code", &points(0.85).to_string())
+        .replace("$sz-body", &points(1.0).to_string());
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for (name, data) in [
         ("[Content_Types].xml", content_types),
@@ -976,9 +1054,14 @@ fn render_events(
     content
 }
 
+fn css_number(value: f64) -> String {
+    format!("{value:.2}").trim_end_matches('0').trim_end_matches('.').to_owned()
+}
+
 fn render_html(
     title: &str,
     colors: &Colors,
+    metrics: &Metrics,
     target: &HtmlTarget<'_, '_>,
 ) -> Result<Vec<u8>, String> {
     let events: Vec<(Event<'static>, std::ops::Range<usize>)> =
@@ -1002,7 +1085,11 @@ fn render_html(
         .replace("$surface-stripe", &colors.surface_stripe)
         .replace("$surface", &colors.surface)
         .replace("$code-bg", &colors.code_bg)
-        .replace("$quote-border", &colors.quote_border);
+        .replace("$quote-border", &colors.quote_border)
+        .replace("$font-size", &format!("{}px", css_number(metrics.font_size)))
+        .replace("$line-height", &css_number(metrics.line_height))
+        .replace("$max-width", &format!("{}px", css_number(metrics.max_width)))
+        .replace("$radius", &format!("{}px", css_number(metrics.radius)));
     let highlight = highlight_css(colors);
     let page = format!(
         "<!doctype html>\n<html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><meta name=\"referrer\" content=\"no-referrer\"><title>{title}</title><style>\n{style}\n{highlight}</style></head><body><article>{content}</article></body></html>\n"
@@ -1023,9 +1110,10 @@ const HTML_STYLE: &str = r#":root {
   --surface-stripe: $surface-stripe;
   --code-bg: $code-bg;
   --quote-border: $quote-border;
+  --radius: $radius;
 }
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif; font-size: 16px; line-height: 1.7; max-width: 780px; margin: 48px auto; padding: 0 24px; }
+body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif; font-size: $font-size; line-height: $line-height; max-width: $max-width; margin: 48px auto; padding: 0 24px; }
 article > :first-child { margin-top: 0; }
 h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; margin: 1.6em 0 0.6em; font-weight: 650; color: var(--heading); }
 h1 { font-size: 2em; }
@@ -1036,7 +1124,7 @@ a { color: var(--link); text-decoration-thickness: 0.08em; text-underline-offset
 a:hover { text-decoration-thickness: 0.14em; }
 strong { font-weight: 650; }
 hr { border: 0; border-top: 1px solid var(--subtle); margin: 2em 0; }
-img { max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--subtle); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06); vertical-align: middle; background: var(--surface); }
+img { max-width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--subtle); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06); vertical-align: middle; background: var(--surface); }
 figure { margin: 28px 0; text-align: center; }
 figure img { display: block; margin: 0 auto; }
 figcaption { margin-top: 10px; font-size: 0.9em; font-style: italic; color: var(--muted); }
@@ -1047,9 +1135,9 @@ li + li { margin-top: 0.2em; }
 li > p { margin-bottom: 0.4em; }
 input[type="checkbox"] { accent-color: var(--link); margin-right: 0.35em; }
 code { font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 0.9em; background: var(--code-bg); border: 1px solid var(--subtle); border-radius: 5px; padding: 0.12em 0.35em; }
-pre { margin: 1.25em 0; background: var(--surface); border: 1px solid var(--subtle); border-radius: 10px; padding: 16px; overflow: auto; line-height: 1.55; }
+pre { margin: 1.25em 0; background: var(--surface); border: 1px solid var(--subtle); border-radius: var(--radius); padding: 16px; overflow: auto; line-height: 1.55; }
 pre code { background: transparent; border: 0; border-radius: 0; padding: 0; font-size: 0.9em; }
-table { width: 100%; margin: 1.5em 0; border-collapse: separate; border-spacing: 0; border: 1px solid var(--subtle); border-radius: 10px; overflow: hidden; font-size: 0.95em; }
+table { width: 100%; margin: 1.5em 0; border-collapse: separate; border-spacing: 0; border: 1px solid var(--subtle); border-radius: var(--radius); overflow: hidden; font-size: 0.95em; }
 th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--subtle); }
 th { background: var(--surface-strong); font-weight: 650; color: var(--heading); }
 tr:nth-child(even) td { background: var(--surface-stripe); }
@@ -1064,17 +1152,17 @@ section.figures ol { margin: 0; }
 
 const DOCX_STYLES: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri"/><w:sz w:val="22"/><w:color w:val="$fg"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+  <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri"/><w:sz w:val="$sz-body"/><w:color w:val="$fg"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="$line" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="$heading"/><w:sz w:val="40"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="$heading"/><w:sz w:val="30"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:color w:val="$heading"/><w:sz w:val="26"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="$surface"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="120" w:right="120"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:color w:val="$fg"/><w:sz w:val="18"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="$heading"/><w:sz w:val="$sz-h1"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="$heading"/><w:sz w:val="$sz-h2"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:color w:val="$heading"/><w:sz w:val="$sz-h3"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="$surface"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="120" w:right="120"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:color w:val="$fg"/><w:sz w:val="$sz-code"/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:pPr><w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="$quote"/></w:pBdr><w:spacing w:before="120" w:after="160"/><w:ind w:left="240"/></w:pPr><w:rPr><w:i/><w:color w:val="$muted"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="160"/></w:pPr><w:rPr><w:i/><w:color w:val="$muted"/><w:sz w:val="18"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="160"/></w:pPr><w:rPr><w:i/><w:color w:val="$muted"/><w:sz w:val="$sz-caption"/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:spacing w:after="80"/><w:ind w:left="360"/></w:pPr></w:style>
-  <w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:rPr><w:sz w:val="20"/><w:color w:val="$fg"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="TableHeader"><w:name w:val="Table Header"/><w:rPr><w:b/><w:sz w:val="20"/><w:color w:val="$heading"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:rPr><w:sz w:val="$sz-table"/><w:color w:val="$fg"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="TableHeader"><w:name w:val="Table Header"/><w:rPr><w:b/><w:sz w:val="$sz-table"/><w:color w:val="$heading"/></w:rPr></w:style>
 </w:styles>"#;
 
 fn docx_hex(value: &str) -> String {
@@ -1217,6 +1305,24 @@ mod tests {
         assert!(text.contains("--quote-border: #1471eb"), "{text}");
         assert!(!text.contains("color-mix("), "export uses theme tokens, not derived mixes: {text}");
         assert!(text.contains("blockquote {") && text.contains("pre {"), "{text}");
+    }
+
+    #[test]
+    fn export_metrics_drive_html_and_docx_dimensions() {
+        let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
+        let metrics = Metrics { font_size: 20.0, line_height: 1.9, max_width: 900.0, radius: 14.0 };
+        let body = "# Heading\n\nBody text.\n";
+        let html = html_styled("Title", body, &colors(), &metrics, Path::new("note.md"), None, &labels).unwrap();
+        let html = String::from_utf8(html).unwrap();
+        assert!(html.contains("font-size: 20px") && html.contains("line-height: 1.9"), "{html}");
+        assert!(html.contains("max-width: 900px") && html.contains("--radius: 14px"), "{html}");
+        let bytes = docx_styled("Title", body, &colors(), &metrics, Path::new("note.md"), None, &labels).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut styles = String::new();
+        archive.by_name("word/styles.xml").unwrap().read_to_string(&mut styles).unwrap();
+        assert!(styles.contains("w:sz w:val=\"30\""), "body 20px -> 30 half-points: {styles}");
+        assert!(styles.contains("w:line=\"456\""), "line height 1.9 -> 456: {styles}");
+        assert!(styles.contains("w:sz w:val=\"54\""), "heading scales to 54 half-points: {styles}");
     }
 
     #[test]
