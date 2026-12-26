@@ -63,6 +63,8 @@ fn a_dataview_card_has_the_same_fill_as_a_code_block_in_both_themes() {
         assert_eq!(format!("{card:08x}"), format!("{code:08x}"), "фон dataview отличается от блока кода (тёмная тема: {dark})");
         let math = block_fill("$$\nx^2 + y^2 = z^2\n$$\n", "card-math.png");
         assert_eq!(format!("{math:08x}"), format!("{code:08x}"), "фон формулы отличается от блока кода (тёмная тема: {dark})");
+        let table = block_fill("| a | b |\n| - | - |\n| 1 | 2 |\n", "card-table.png");
+        assert_eq!(format!("{table:08x}"), format!("{code:08x}"), "фон таблицы отличается от блока кода (тёмная тема: {dark})");
     }
     crate::ui::theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
 }
@@ -75,7 +77,7 @@ fn dark_blocks_are_outlined_and_light_ones_are_not() {
 x
 ```", "outline-code.png"), ("```dataview
 TABLE file.name
-```", "outline-dataview.png"), ("$$\nx^2\n$$\n", "outline-math.png"), ("> [!book] [[Книга]]", "outline-book.png"), ("```mermaid
+```", "outline-dataview.png"), ("$$\nx^2\n$$\n", "outline-math.png"), ("| a | b |\n| - | - |\n| 1 | 2 |\n", "outline-table.png"), ("> [!book] [[Книга]]", "outline-book.png"), ("```mermaid
 graph TD
 A-->B
 ```", "outline-mermaid.png")];

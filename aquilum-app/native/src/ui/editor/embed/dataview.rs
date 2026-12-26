@@ -69,9 +69,10 @@ pub fn dataview(grid: &Fetch<Grid>, available: f64, print: bool, make: &mut dyn 
                 xs.push(xs.last().copied().unwrap_or(side) + w);
             }
             let header = (!grid.columns.is_empty()).then(|| grid.columns.iter().map(|c| vec![Part::Text(c.clone())]).collect::<Vec<_>>());
-            let count = grid.rows.len() + usize::from(header.is_some());
+            let has_header = !grid.columns.is_empty();
+            let count = grid.rows.len() + usize::from(has_header);
             for (r, row) in header.iter().chain(grid.rows.iter()).enumerate() {
-                let header = r == 0 && !grid.columns.is_empty();
+                let header = r == 0 && has_header;
                 let mut height: f64 = 0.0;
                 let mut cells = Vec::new();
                 for (c, parts) in row.iter().enumerate().take(m) {
@@ -88,6 +89,11 @@ pub fn dataview(grid: &Fetch<Grid>, available: f64, print: bool, make: &mut dyn 
                     let layout = make(&Spec { bold: header, links: &ranges, wrap: Some(wrap.max(1.0)), ..Spec::plain(&text, Font::Editor, if header { SECONDARY } else { TEXT }) });
                     height = height.max(f64::from(layout.height()).max(if check.is_some() { CHECK } else { 0.0 }) + CELL_Y * 2.0);
                     cells.push((c, Some((layout, links, text)), None, check));
+                }
+                let stripe = !header && (r - usize::from(has_header)) % 2 == 1;
+                if header || stripe {
+                    let tone = if header { Tone::SurfaceHover } else { Tone::SurfaceSubtle };
+                    body.push(Item::Fill(Rect::new(side, y, side + span, y + height).to_rounded_rect(0.0), tone));
                 }
                 for (c, layout, progress, check) in cells {
                     let x = xs[c] + CELL_X;
@@ -113,7 +119,7 @@ pub fn dataview(grid: &Fetch<Grid>, available: f64, print: bool, make: &mut dyn 
                 }
                 y += height;
                 if r + 1 < count {
-                    body.push(Item::Fill(Rect::new(side, y - 1.0, side + span, y).to_rounded_rect(0.0), Tone::Divider));
+                    body.push(Item::Fill(Rect::new(side, y - 1.0, side + span, y).to_rounded_rect(0.0), Tone::Grid));
                 }
             }
         }
@@ -178,6 +184,27 @@ mod tests {
         let empty = dataview(&Fetch::Ready(Grid { shape: Shape::List, title: None, columns: Vec::new(), rows: Vec::new().into() }), 800.0, false, &mut |_| Layout::default());
         assert!(empty.items.iter().any(|item| matches!(item, Item::Text(_, _, text) if *text == t("search.noResults"))), "пустой результат подписан");
         assert_eq!(drawing.max_scroll(), 0.0, "узкая таблица не прокручивается");
+    }
+
+    #[test]
+    fn a_dataview_table_has_a_header_and_striped_rows() {
+        let cell = |text: &str| vec![Part::Text(text.into())];
+        let grid = Grid {
+            shape: Shape::Table,
+            title: None,
+            columns: vec!["a".into(), "b".into()],
+            rows: vec![
+                vec![cell("1"), cell("2")],
+                vec![cell("3"), cell("4")],
+                vec![cell("5"), cell("6")],
+            ]
+            .into(),
+        };
+        let drawing = dataview(&Fetch::Ready(grid), 800.0, false, &mut |_| Layout::default());
+        let fills: Vec<Tone> = drawing.items.iter().filter_map(|item| if let Item::Fill(_, tone) = item { Some(*tone) } else { None }).collect();
+        assert_eq!(fills.iter().filter(|tone| **tone == Tone::SurfaceHover).count(), 1);
+        assert_eq!(fills.iter().filter(|tone| **tone == Tone::SurfaceSubtle).count(), 1);
+        assert!(fills.iter().any(|tone| *tone == Tone::Grid));
     }
 
     #[test]

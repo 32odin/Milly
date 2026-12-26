@@ -5,6 +5,7 @@ use masonry::parley::Layout;
 use masonry::peniko::Brush;
 
 use super::{ADD, Hit, Line, Overlay, PAD_Y, PLUS, STRIP, TableView};
+use crate::ui::editor::embed::panel;
 use crate::ui::editor::sheet::Sheet;
 use crate::ui::scroll::bar::{Scrollbar, Span};
 use crate::ui::theme;
@@ -12,30 +13,47 @@ use crate::ui::tokens::size;
 
 impl TableView {
     pub fn paint(&self, painter: &mut Painter<'_>, x: f64, y: f64, palette: &[Brush], overlay: &Overlay) {
-        let x = if overlay.print { x - self.corner } else { x };
         let tm = theme::current();
+        let width = if overlay.print { self.layout_w - self.corner } else { self.scroll_w + ADD };
+        panel::frame(painter, Rect::new(x, y, x + width, y + self.height), false);
+        let x = if overlay.print { x - self.corner } else { x };
         let s = overlay.scroll_x;
         let n = self.ys.len() - 1;
+        let m = self.xs.len() - 1;
         let tx = self.table_x(s);
         let bottom = self.top + self.ys[n];
         let stroke = Stroke::new(size::BORDER_1);
-        let hover = |hit: Hit| (overlay.hover == Some(hit)).then_some(tm.bg_surface_hover);
+        let active_col = |c: usize| matches!(overlay.hover, Some(Hit::Column(cc) | Hit::Cell(_, cc, _)) if cc == c);
+        let active_row = |r: usize| matches!(overlay.hover, Some(Hit::Row(rr) | Hit::Cell(rr, _, _)) if rr == r);
+        let band = |r: usize| Rect::new(tx + self.xs[0], self.top + self.ys[r], tx + self.xs[m], self.top + self.ys[r + 1]);
+        let paint_rect = |painter: &mut Painter<'_>, rect: Rect, color: masonry::peniko::Color| {
+            painter.fill(rect + Vec2::new(x, y), color).draw();
+        };
         painter.push_fill_clip(self.viewport() + Vec2::new(x, y));
         if let Some(&first) = self.ys.get(1) {
-            let header = Rect::new(tx + self.xs[0], self.top, tx + self.xs[self.xs.len() - 1], self.top + first) + Vec2::new(x, y);
-            painter.fill(header, tm.editor_table_header_bg).draw();
+            paint_rect(painter, Rect::new(tx + self.xs[0], self.top, tx + self.xs[m], self.top + first), tm.editor_table_header_bg);
+        }
+        for r in 1..n {
+            if r % 2 == 0 {
+                paint_rect(painter, band(r), tm.bg_surface_subtle);
+            }
+        }
+        match overlay.hover {
+            Some(Hit::Cell(r, _, _) | Hit::Row(r)) if r < n => paint_rect(painter, band(r), tm.bg_surface_hover),
+            Some(Hit::Column(c)) if c < m => paint_rect(painter, Rect::new(tx + self.xs[c], self.top, tx + self.xs[c + 1], self.top + self.ys[n]), tm.bg_surface_hover),
+            _ => {}
         }
         if !overlay.print && self.labels {
             for (c, label) in self.columns.iter().enumerate() {
                 let rect = Rect::new(tx + self.xs[c], PAD_Y, tx + self.xs[c + 1], PAD_Y + STRIP) + Vec2::new(x, y);
-                header(painter, rect, label, hover(Hit::Column(c)), palette);
+                header(painter, rect, label, active_col(c).then_some(tm.bg_surface_hover), palette);
             }
         }
         let mut seen = 0;
         for cell in &self.cells {
             let r = Rect::new(tx + cell.rect.x0, self.top + cell.rect.y0, tx + cell.rect.x1, self.top + cell.rect.y1);
             let px = Rect::new(x + r.x0.round() + 0.5, y + r.y0.round() + 0.5, x + r.x1.round() + 0.5, y + r.y1.round() + 0.5);
-            painter.stroke(px, &stroke, tm.editor_table_border).draw();
+            painter.stroke(px, &stroke, tm.border_subtle).draw();
             let found: Vec<_> = overlay.search.iter().flat_map(|search| search.ranges(self.model.value(cell.row, cell.col), &mut seen)).collect();
             if overlay.editing != Some((cell.row, cell.col)) {
                 let sheet = Sheet { doc: &cell.doc, shift: Vec2::new(x, y) + self.cell_origin(cell, s).to_vec2(), width: cell.rect.width() - 2.0 * size::EDITOR_TABLE_CELL_PADDING, shown: (f64::NEG_INFINITY, f64::INFINITY), chrome: &(), guides: overlay.guides, focus: None };
@@ -52,7 +70,7 @@ impl TableView {
             painter.with_fill_clip(Rect::new(x, y + self.top, x + self.corner, y + bottom), |painter| {
                 for (r, label) in self.numbers.iter().enumerate() {
                     let rect = Rect::new(0.0, self.top + self.ys[r], self.corner, self.top + self.ys[r + 1]) + Vec2::new(x, y);
-                    header(painter, rect, label, hover(Hit::Row(r)), palette);
+                    header(painter, rect, label, active_row(r).then_some(tm.bg_surface_hover), palette);
                 }
             });
         }
@@ -82,7 +100,7 @@ impl TableView {
 
 fn header(painter: &mut Painter<'_, impl PaintSink + ?Sized>, rect: Rect, label: &Layout<BrushIndex>, hover: Option<masonry::peniko::Color>, palette: &[Brush]) {
     if let Some(color) = hover {
-        painter.fill(RoundedRect::from_rect(rect, 2.0), color).draw();
+        painter.fill(RoundedRect::from_rect(rect, size::RADIUS_SM), color).draw();
     }
     let at = Affine::translate((rect.center().x - f64::from(label.width()) / 2.0, rect.center().y - f64::from(label.height()) / 2.0));
     render_text(painter, at, label, palette, true);

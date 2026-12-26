@@ -8,30 +8,33 @@ use masonry::peniko::Color;
 use milly_api::Scene;
 
 use super::super::markdown;
+use super::panel;
 use super::tone::Paint;
 use super::{Action, Drawing, Font, Item, Spec};
 use crate::ui::scene_paint::{self, Draw, Outline};
 
-/// Convert a plugin scene into a drawing that fits `available` width. The whole
-/// scene is scaled down when it is wider than the room.
+/// Convert a plugin scene into a drawing that fits `available` width inside the
+/// shared embed card. The whole scene is scaled down when it is wider than the
+/// card's inner width.
 pub fn scene(
     scene: &Scene,
     available: f64,
     make: &mut dyn FnMut(&Spec) -> Layout<BrushIndex>,
 ) -> Drawing {
     let draws = scene_paint::flatten(&scene.items);
+    let inner = (available - panel::PAD * 2.0).max(1.0);
     let bounds = scene_paint::bounds(&draws).unwrap_or_else(|| {
-        Rect::from_origin_size(Point::ORIGIN, Size::new(available.max(1.0), 1.0))
+        Rect::from_origin_size(Point::ORIGIN, Size::new(inner, 1.0))
     });
-    let scale = if bounds.width() > available && available > 0.0 {
-        available / bounds.width()
+    let scale = if bounds.width() > inner && inner > 0.0 {
+        inner / bounds.width()
     } else {
         1.0
     };
-    let at = Affine::translate((-bounds.x0 * scale, -bounds.y0 * scale)) * Affine::scale(scale);
+    let at = Affine::translate((panel::PAD - bounds.x0 * scale, panel::PAD - bounds.y0 * scale)) * Affine::scale(scale);
     let mut items = Vec::new();
     convert(&draws, at, scale, make, &mut items);
-    let mut drawing = Drawing::new(bounds.height() * scale, items);
+    let mut drawing = Drawing::card(available, bounds.height() * scale + panel::PAD * 2.0, items);
     drawing.hits = scene
         .hits
         .iter()
@@ -237,6 +240,9 @@ mod tests {
             rect: SceneRect::new(44.0, 4.0, 16.0, 16.0),
         });
         let drawing = scene(&source, 200.0, &mut |_: &Spec| Layout::default());
+        assert_eq!(drawing.view, 200.0);
+        assert_eq!(drawing.max_scroll(), 0.0);
+        assert_eq!(drawing.height, 24.0 + panel::PAD * 2.0);
         assert_eq!(drawing.hits.len(), 2);
         let (rect, action, _) = &drawing.hits[0];
         assert_eq!(
@@ -246,7 +252,7 @@ mod tests {
                 line: 3,
             }
         );
-        assert_eq!(*rect, Rect::new(4.0, 4.0, 20.0, 20.0));
+        assert_eq!(*rect, Rect::new(4.0 + panel::PAD, 4.0 + panel::PAD, 20.0 + panel::PAD, 20.0 + panel::PAD));
         assert_eq!(
             drawing.hits[1].1,
             Action::Link {

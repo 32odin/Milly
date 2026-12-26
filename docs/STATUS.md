@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Table cards and plugin-scene chrome (26.12.2026):** Markdown tables use the
+  shared embed card with subtle grid, header fill, row stripes and hover
+  row/column/cell plus coordinate-header highlights; Dataview tables reuse the
+  header/stripe tones and softer dividers; plugin scene blocks render inside the
+  same padded card frame as math/Mermaid/code. Validation: native ui::editor
+  316, app::tests::plugins 58, ui::lint 5, native check and aquilum-health
+  green.
 - **Math cards and shared embed chrome (26.12.2026):** display math now renders
   through `embed::math` (gated by `milly.math` as before) with
   `embed/math/style.rs` metrics and the shared `embed/card.rs` chrome used by

@@ -33,6 +33,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Table cards and plugin-scene chrome:** Markdown tables now sit in the
+  shared embed card (one radius, surface and border), with a softer grid,
+  header fill, alternating row stripes, hovered row/column/cell highlights and
+  matching column/row header highlights. Dataview tables share the same header
+  and stripe tones with subtler dividers. Plugin-rendered blocks (`base`, Lua,
+  music and other scene renderers) now use the same padded card frame as math,
+  Mermaid and code. Table fill/outline parity tests extended `ui::editor`.
 - **Theme-adaptive math cards and shared embed chrome:** display math blocks
   now use the native math renderer while `milly.math` still gates whether they
   draw, and share `embed/card.rs` with Mermaid and code panels: one radius,

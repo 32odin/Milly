@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Table cards and plugin-scene chrome (26.12.2026):** Markdown tables now
+  render inside the shared embed card with a subtle grid, header fill, row
+  stripes, hover row/column/cell highlights and matching coordinate header
+  highlights; Dataview tables use the same header/stripe tones and softer
+  dividers; plugin scene blocks (`base`, Lua, music, etc.) get the same padded
+  card frame as math/Mermaid/code. Added scene card metrics assertions and
+  table card fill/outline parity tests. Validation: native ui::editor 316,
+  app::tests::plugins 58, ui::lint 5, native check and aquilum-health green.
 - [x] **Math cards and shared embed chrome (26.12.2026):** display math blocks
   now use the native renderer (the `milly.math` plugin still gates them) with
   `embed/math/style.rs` proportions and shared `embed/card.rs` chrome for
