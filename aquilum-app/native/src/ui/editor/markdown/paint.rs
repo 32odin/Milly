@@ -48,6 +48,7 @@ pub fn paint_check(painter: &mut Painter<'_, impl PaintSink + ?Sized>, bounds: R
         painter.stroke(&check, &Stroke::new(2.0).with_caps(Cap::Round).with_join(Join::Round), tm.icon_on_accent).draw();
     } else {
         painter.fill(shape, tm.bg_surface_overlay).draw();
+        painter.stroke(&crate::ui::style::inside_border(bounds, CHECKBOX_RADIUS), &Stroke::new(size::BORDER_1), tm.border_default).draw();
     }
 }
 

@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Task checkbox outline:** unchecked task checkboxes now draw a hairline
+  `border_default` ring inside the box, so they stay legible on light and dark
+  surfaces; checked boxes keep the accent fill.
 - **Graph edge clarity:** graph links now keep a slightly thicker minimum
   stroke and higher minimum coverage at fit zoom, so connections stay readable
   in both themes without overpowering nodes.

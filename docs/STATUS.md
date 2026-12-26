@@ -6,6 +6,9 @@
 
 ## Where we are
 
+- **Task checkbox outline (27.12.2026):** unchecked task checkboxes draw a
+  hairline `border_default` ring inside the box; checked boxes keep the accent
+  fill. Validation: native ui::editor 317, ui::lint 5, native check green.
 - **Graph edge clarity (27.12.2026):** graph links keep a thicker minimum
   stroke and higher minimum coverage at fit zoom, remaining readable in both
   themes. Validation: native ui::graph 3 + render graph frame test green.
