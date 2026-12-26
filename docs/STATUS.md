@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **Media frame polish (27.12.2026):** image/video frames draw a subtle
+  `border_subtle` hairline, pending video placeholders use `bg_surface_subtle`
+  and play badges use `bg_scrim`/`text_on_accent`. Validation: native editor
+  image 12 + video 1 green.
 - **Token-driven export styles (27.12.2026):** `milly_export::Colors` now
   carries active `Theme` tokens (`heading`, `muted`, `subtle`, `surface`,
   `surface_strong`, `surface_stripe`, `code_bg`, `quote_border`) mapped in

@@ -2,7 +2,7 @@ use masonry::core::render_text;
 use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, BezPath, Circle, Rect, RoundedRect, Stroke, Vec2};
 use masonry::parley::Alignment;
-use masonry::peniko::{Brush, Color};
+use masonry::peniko::Brush;
 
 use super::{CAPTION_GAP, HANDLE, MediaHit, MediaOverlay, MediaView, PLAY};
 use crate::ui::icons::{self, Icon};
@@ -25,6 +25,7 @@ fn place(image: &masonry::peniko::ImageBrush, frame: Rect, crop: [f64; 4]) -> (R
 pub fn draw_image(painter: &mut Painter<'_, impl masonry::imaging::PaintSink + ?Sized>, image: &masonry::peniko::ImageBrush, frame: Rect, crop: [f64; 4]) {
     let (placed, k) = place(image, frame, crop);
     painter.with_fill_clip(RoundedRect::from_rect(frame, RADIUS), |painter| painter.draw_image(image, Affine::translate(placed.origin().to_vec2()) * Affine::scale(k)));
+    painter.stroke(&crate::ui::style::inside_border(frame, RADIUS), &Stroke::new(crate::ui::tokens::size::BORDER_1), theme::current().border_subtle).draw();
 }
 
 fn icon_for(view: &MediaView, hit: MediaHit) -> Icon {
@@ -65,7 +66,12 @@ impl MediaView {
         let playing = overlay.video.as_ref().and_then(|v| v.frame.as_ref());
         match playing.or(self.image.as_ref()) {
             Some(image) => draw_image(painter, image, frame, self.crop()),
-            None => painter.fill(RoundedRect::from_rect(frame, RADIUS), Color::BLACK).draw(),
+            None => {
+                let tm = theme::current();
+                let shape = RoundedRect::from_rect(frame, RADIUS);
+                painter.fill(shape, tm.bg_surface_subtle).draw();
+                painter.stroke(&crate::ui::style::inside_border(frame, RADIUS), &Stroke::new(crate::ui::tokens::size::BORDER_1), tm.border_subtle).draw();
+            }
         }
     }
 
@@ -81,13 +87,13 @@ impl MediaView {
         let frame = self.frame + at;
         if self.video && overlay.crop.is_none() && overlay.video.is_none() {
             let c = frame.center();
-            painter.fill(Circle::new(c, PLAY / 2.0), Color::BLACK.with_alpha(0.5)).draw();
+            painter.fill(Circle::new(c, PLAY / 2.0), tm.bg_scrim).draw();
             let mut triangle = BezPath::new();
             triangle.move_to((c.x - PLAY * 0.14, c.y - PLAY * 0.2));
             triangle.line_to((c.x + PLAY * 0.22, c.y));
             triangle.line_to((c.x - PLAY * 0.14, c.y + PLAY * 0.2));
             triangle.close_path();
-            painter.fill(&triangle, Color::WHITE).draw();
+            painter.fill(&triangle, tm.text_on_accent).draw();
         }
         if overlay.selected {
             painter.stroke(RoundedRect::from_rect(frame.inflate(RING / 2.0, RING / 2.0), RADIUS + RING / 2.0), &Stroke::new(RING), tm.border_focus_ring).draw();

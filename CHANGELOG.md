@@ -33,6 +33,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Media frame polish:** images and video posters now get a hairline
+  `border_subtle` outline inside their rounded frame, pending video
+  placeholders use the theme surface token instead of black, and the play
+  badge uses `bg_scrim`/`text_on_accent` tokens.
 - **Token-driven export styles (HTML + DOCX):** the shared `milly_export::Colors`
   palette now carries the active `Theme` semantic tokens (`heading`, `muted`,
   `subtle`, `surface`, `surface_strong`, `surface_stripe`, `code_bg`,
