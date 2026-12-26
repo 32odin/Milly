@@ -26,6 +26,7 @@ impl App {
             Some(note) => format!("{} — Milly", note.path.file_stem().unwrap_or_default().to_string_lossy()),
             None => "Milly".to_owned(),
         };
+        let title = super::windows::with_profile_suffix(title, self.profile.as_deref());
         if self.spoken.active() { crate::i18n::t_with("dictation.title", &[("title", &title)]) } else { title }
     }
 

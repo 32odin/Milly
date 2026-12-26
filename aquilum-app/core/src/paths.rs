@@ -2,6 +2,48 @@ use std::path::{Path, PathBuf};
 
 /// Marker file next to `milly.exe` that switches a Windows build into portable mode.
 pub const PORTABLE_MARKER: &str = "milly.portable";
+/// Folder under the app-data directory that contains named profiles.
+pub const PROFILES_FOLDER: &str = "profiles";
+const PROFILE_MAX_CHARS: usize = 64;
+
+/// Validate a CLI profile name before it is used as a single folder component
+/// under `<app-data>/profiles/`. Unicode names are allowed; path separators,
+/// control characters, Windows-forbidden characters and reserved device names
+/// are rejected.
+pub fn validate_profile(profile: &str) -> Result<(), String> {
+    if profile.is_empty() {
+        return Err("profile name is empty".into());
+    }
+    if profile.chars().count() > PROFILE_MAX_CHARS {
+        return Err(format!("profile name is longer than {PROFILE_MAX_CHARS} characters"));
+    }
+    if profile.trim() != profile {
+        return Err("profile name has leading or trailing whitespace".into());
+    }
+    if profile == "." || profile == ".." {
+        return Err("profile name cannot be . or ..".into());
+    }
+    if profile.ends_with('.') || profile.ends_with(' ') {
+        return Err("profile name cannot end with a dot or space".into());
+    }
+    if profile.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')) {
+        return Err("profile name contains a path separator or reserved character".into());
+    }
+    let stem = profile.split('.').next().unwrap_or(profile).to_ascii_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || matches!(stem.strip_prefix("COM"), Some(rest) if rest.len() == 1 && matches!(rest.as_bytes()[0], b'1'..=b'9'))
+        || matches!(stem.strip_prefix("LPT"), Some(rest) if rest.len() == 1 && matches!(rest.as_bytes()[0], b'1'..=b'9'));
+    if reserved {
+        return Err("profile name is a reserved Windows device name".into());
+    }
+    Ok(())
+}
+
+/// Resolve a validated profile folder under `base/profiles/<profile>`.
+pub fn profile_dir(base: &Path, profile: &str) -> Result<PathBuf, String> {
+    validate_profile(profile)?;
+    Ok(base.join(PROFILES_FOLDER).join(profile))
+}
 
 pub fn data_dir(app_id: &str) -> Option<PathBuf> {
     let home = || std::env::var_os("HOME").map(PathBuf::from);
@@ -145,6 +187,20 @@ mod tests {
             Some(directory.path().join("data")),
             "without the marker the installed data directory is used"
         );
+    }
+
+    #[test]
+    fn profile_names_are_single_safe_folder_components() {
+        let base = Path::new("app");
+        assert_eq!(profile_dir(base, "beta").unwrap(), base.join("profiles").join("beta"));
+        assert_eq!(profile_dir(base, "Работа 2").unwrap(), base.join("profiles").join("Работа 2"));
+        assert_eq!(profile_dir(base, "beta.1").unwrap(), base.join("profiles").join("beta.1"));
+        for bad in ["", " ", ".", "..", "a/b", "a\\b", "../x", " beta", "beta ", "beta.", "a:b", "a*b", "a?b", "a\nb", "CON", "nul.txt", "COM1", "LPT9"] {
+            assert!(validate_profile(bad).is_err(), "profile {bad:?} must be rejected");
+            assert!(profile_dir(base, bad).is_err(), "profile {bad:?} must not resolve");
+        }
+        assert!(validate_profile("console").is_ok(), "only exact reserved device names are rejected");
+        assert!(validate_profile(&"a".repeat(PROFILE_MAX_CHARS + 1)).is_err());
     }
 
     #[test]

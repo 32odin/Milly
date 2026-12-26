@@ -78,5 +78,6 @@ two editors, shared focus/command palette). Multi-window matches the existing
 - True side-by-side vaults without split-view complexity.
 - Vault isolation is clear: one plugin host, theme and tree per window.
 - More shared services need explicit ownership (events, settings, updater, MCP).
-- Separate processes with different `--data-dir` remain a fallback for fully
-  independent profiles, but are no longer needed for two vaults.
+- Separate processes remain a fallback for fully independent profiles: use
+  named `--profile <name>` folders (ADR-0072) or an explicit `--data-dir`, but
+  they are not needed for two vaults inside one profile.

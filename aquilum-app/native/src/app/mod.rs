@@ -230,6 +230,9 @@ pub struct App {
     /// Stable per-window session key: `main` for the first window, `window-N`
     /// for windows opened later. Stored with tabs/views so windows never collide.
     window_id: String,
+    /// Named CLI profile (`--profile`) this process uses, shown in the title,
+    /// window menu and MCP snippets; `None` is the default profile.
+    profile: Option<String>,
     /// Shared list of open windows, used by the window switcher. Set by the host
     /// after construction; tests without a host leave it empty.
     window_directory: Option<Arc<crate::window_directory::WindowDirectory>>,

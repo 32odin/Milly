@@ -140,6 +140,7 @@ impl App {
                 .shortcut_pending
                 .as_ref()
                 .and_then(|modifiers| crate::ui::keymap::modifiers_label(*modifiers)),
+            profile: self.profile.clone(),
             mcp: Some(self.workspace.core.mcp.status()),
             mcp_journal: self.workspace.core.mcp.journal(),
             vault_safe_mode: self.vault_profile.plugins.safe_mode,

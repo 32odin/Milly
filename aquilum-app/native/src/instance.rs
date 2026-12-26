@@ -134,6 +134,23 @@ mod tests {
     }
 
     #[test]
+    fn named_profile_directories_keep_independent_locks_and_ports() {
+        let _lock = test_lock();
+        let base = crate::test_dir::tempdir();
+        let stable = aquilum_core::paths::profile_dir(base.path(), "stable").unwrap();
+        let beta = aquilum_core::paths::profile_dir(base.path(), "beta").unwrap();
+        let first = acquire(&stable, || {}, Request::default());
+        let second = acquire(&beta, || {}, Request::default());
+        assert!(matches!(first, Instance::First(Some(_))));
+        assert!(matches!(second, Instance::First(Some(_))));
+        assert!(stable.join("instance.lock").is_file() && beta.join("instance.lock").is_file());
+        assert!(stable.join(PORT_FILE).is_file() && beta.join(PORT_FILE).is_file());
+        let lock = File::open(stable.join("instance.lock")).unwrap();
+        assert!(matches!(lock.try_lock(), Err(TryLockError::WouldBlock)), "the first profile holds its own lock");
+        drop((first, second));
+    }
+
+    #[test]
     fn a_second_launch_carries_its_vault_and_note_to_the_first_process() {
         let _lock = test_lock();
         let dir = crate::test_dir::tempdir();

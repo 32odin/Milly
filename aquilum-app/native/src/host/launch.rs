@@ -13,12 +13,7 @@ pub fn run(mut args: Args, mut event_loop: EventLoop) -> Result<(), String> {
         .and_then(aquilum_core::paths::portable_data_dir)
         .is_some();
     crate::paths::set_portable(portable);
-    let data_dir = aquilum_core::paths::resolve_data_dir(
-        crate::workspace::APP_ID,
-        args.data_dir.as_deref(),
-        executable.as_deref(),
-    )
-    .ok_or_else(|| crate::i18n::t("error.dataDirMissing"))?;
+    let data_dir = crate::paths::app_data_dir(args.profile.as_deref(), args.data_dir.as_deref())?;
     let proxy = event_loop.create_proxy();
     let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(move || proxy.wake_up());
     let shown = Arc::clone(&wake);
@@ -63,6 +58,7 @@ pub fn run(mut args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     let directory = crate::window_directory::shared();
     let mut app = App::new(window_workspace, args.text.clone(), crate::session::DEFAULT_WINDOW_ID);
     app.attach_window_directory(Arc::clone(&directory));
+    app.set_profile(args.profile.clone());
     let mut first = WindowHost::new(app, args.clone(), Arc::clone(&wake), started, metrics, window_state, threads);
     #[cfg(not(feature = "installed"))]
     {

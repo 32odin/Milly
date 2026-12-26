@@ -88,6 +88,17 @@ fn a_single_window_has_nothing_to_cycle() {
 }
 
 #[test]
+fn named_profile_is_shown_in_the_title_and_window_label() {
+    let mut h = Harness::new();
+    h.app.set_profile(Some("Бета".into()));
+    assert_eq!(h.app.title(), "Milly (Бета)");
+    assert!(h.app.workspace_label().ends_with(" (Бета)"), "{}", h.app.workspace_label());
+    h.app.set_profile(None);
+    assert_eq!(h.app.title(), "Milly");
+    assert!(!h.app.workspace_label().contains('('));
+}
+
+#[test]
 fn the_titlebar_menu_lists_each_window_and_focuses_the_chosen_one() {
     let mut h = Harness::new();
     attach(&mut h);

@@ -16,7 +16,7 @@ pub use journal::{
     McpConfirmationRequest, McpJournalEntry, McpJournalStatus, McpRollbackFile,
     CONFIRMATION_TIMEOUT, JOURNAL_LIMIT,
 };
-pub use stdio::run_stdio_bridge;
+pub use stdio::{run_stdio_bridge, run_stdio_bridge_at};
 pub use tools::{call as invoke, call_confirmed as invoke_confirmed, definitions as tool_definitions};
 
 use crate::app_core::{Core, CoreEvent};

@@ -6,7 +6,7 @@ build) and reuses `aquilum-core` directly, so basic commands do not need a
 running Milly window.
 
 ```text
-milly-cli [--data-dir <dir>] [--vault <dir>] [--app <path>] [--json] <command> [options]
+milly-cli [--data-dir <dir> | --profile <name>] [--vault <dir>] [--app <path>] [--json] <command> [options]
 ```
 
 ## Commands
@@ -16,7 +16,7 @@ milly-cli [--data-dir <dir>] [--vault <dir>] [--app <path>] [--json] <command> [
 | `search <query...> [--folder <dir>] [--limit <n>]` | Builds/reuses the vault search index and runs `search_notes`; prints paths, headings and snippets, or JSON with `--json`. |
 | `append <note> [text...] --yes` | Appends text to a note through the MCP `update_note` path. Without `--yes` it refuses; text can come from arguments or stdin. The write is journaled with a rollback snapshot. |
 | `export <note> [--format html\|docx] [--out <path>]` | Renders a note with `milly-export` (frontmatter excluded, figure labels follow `ui.language`). Format defaults to HTML, or DOCX when `--out` ends with `.docx`; without `--out` the file is written next to the note. |
-| `open <note> [--app <path>]` | Resolves the note and starts the Milly app binary with `--vault <dir> --open <note>` (plus `--data-dir` when given). The binary defaults to `MILLY_APP` or a sibling `milly` next to `milly-cli`. |
+| `open <note> [--app <path>]` | Resolves the note and starts the Milly app binary with `--vault <dir> --open <note>` (plus `--profile` or `--data-dir` when given). The binary defaults to `MILLY_APP` or a sibling `milly` next to `milly-cli`. |
 | `plugin list` | Lists built-in plugins and `.milly/plugins/*` packs with their effective on/off state from `.milly/vault.toml` (disabled list, allowlist, safe mode). |
 | `i18n check [--json]` | Audits every embedded locale against canonical English and reports missing or unexpected extra keys; exits non-zero on issues. |
 | `semantic status [--json]` | Shows whether a local semantic model pack and index are installed, with chunk/note counts and file/memory byte measurements. |
@@ -35,7 +35,13 @@ first, then a unique title match. Paths outside the vault are rejected.
 ## Global options
 
 - `--data-dir <dir>` — Milly data directory (defaults to the same platform
-  app-data directory as the app, including portable mode).
+  app-data directory as the app, including portable mode). Mutually exclusive
+  with `--profile`.
+- `--profile <name>` — named profile at `<app-data>/profiles/<name>` (portable:
+  `data/profiles/<name>`); shares the same isolated settings, vault list,
+  instance lock/port, secrets, MCP port/journal and state as `milly --profile`.
+  Unicode names are allowed; path separators, reserved Windows names and
+  trailing dots/spaces are rejected.
 - `--vault <dir>` — vault root; defaults to `MILLY_VAULT` or the most recent
   known workspace in the app data directory.
 - `--app <path>` — GUI binary used by `open`; defaults to `MILLY_APP` or a
@@ -65,6 +71,7 @@ printf 'follow-up\n' | milly-cli --vault ./vault append Inbox --yes
 milly-cli --vault ./vault export Inbox/Note --format html --out note.html
 milly-cli --vault ./vault open Inbox/Note
 milly-cli --vault ./vault plugin list
+milly-cli --profile beta --vault ./vault search "weekly review"
 ```
 
 An agent skill describing this workflow lives in

@@ -6,6 +6,17 @@
 
 ## Where we are
 
+- **Named CLI profiles (26.12.2026):** ADR-0072 adds `--profile <name>` to the
+  desktop app, companion CLI and `--mcp-stdio`; each profile uses
+  `<app-data>/profiles/<name>` (portable `data/profiles/<name>`) with its own
+  instance lock/port, settings, vault list, secrets, caches, sync, MCP
+  port/journal and window state. Names are validated as a single safe folder
+  component and conflict with `--data-dir`; title and Windows-menu labels show
+  the profile suffix, and Codex MCP snippets carry `--profile`. BACKLOG §11 is
+  complete. Validation: core paths 19 + stdio endpoint 1, native args 2 /
+  windows 5 / instance 3 / MCP snippet 1, CLI 11; `ui::lint` 5/5, i18n check,
+  full `aquilum-health`, visual regression 86/86 and an isolated-APPDATA CLI
+  profile smoke pass.
 - **Vault switch destination dialog (26.12.2026):** BACKLOG §11 item 1 is done.
   A non-empty desktop window asks whether to open a newly selected vault
   (workspace list row, Open folder, cloud vault, drag-and-dropped folder) in

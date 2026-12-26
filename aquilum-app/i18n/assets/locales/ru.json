@@ -1312,6 +1312,8 @@
     "eventLoopFailed": "цикл событий завершился с ошибкой: {{message}}",
     "missingValue": "{{flag}}: нет значения",
     "invalidSize": "--size: нужно ШxВ, например 2881x1717",
+    "invalidProfile": "--profile: неподходящее имя профиля ({{reason}})",
+    "profileWithDataDir": "--profile и --data-dir нельзя использовать вместе",
     "unknownArgument": "неизвестный аргумент {{argument}}",
     "fileConflict": "файл изменился на диске",
     "alreadyExists": "уже существует: {{path}}",

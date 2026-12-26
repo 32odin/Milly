@@ -63,17 +63,23 @@ fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
-fn open_session(data_dir: Option<&Path>, vault: Option<&Path>) -> Result<Session, String> {
-    let data = aquilum_core::paths::resolve_data_dir(
-        APP_ID,
-        data_dir,
-        std::env::current_exe().ok().as_deref(),
-    )
-    .ok_or_else(|| "cannot resolve the Milly data directory; pass --data-dir".to_owned())?;
+fn resolved_data_dir(global: &Global) -> Result<PathBuf, String> {
+    let executable = std::env::current_exe().ok();
+    if let Some(profile) = &global.profile {
+        let base = aquilum_core::paths::resolve_data_dir(APP_ID, None, executable.as_deref())
+            .ok_or_else(|| "cannot resolve the Milly data directory; pass --data-dir".to_owned())?;
+        return aquilum_core::paths::profile_dir(&base, profile);
+    }
+    aquilum_core::paths::resolve_data_dir(APP_ID, global.data_dir.as_deref(), executable.as_deref())
+        .ok_or_else(|| "cannot resolve the Milly data directory; pass --data-dir".to_owned())
+}
+
+fn open_session(global: &Global) -> Result<Session, String> {
+    let data = resolved_data_dir(global)?;
     fs::create_dir_all(&data).map_err(|error| format!("{}: {error}", data.display()))?;
     let events: Arc<dyn EventSink> = Arc::new(Events);
     let core = Core::open(&data, events);
-    let root = match vault {
+    let root = match global.vault.as_deref() {
         Some(path) => {
             let text = path.to_string_lossy();
             canonical_workspace(&text).map_err(|error| error.to_string())?
@@ -111,6 +117,7 @@ fn open_session(data_dir: Option<&Path>, vault: Option<&Path>) -> Result<Session
 #[derive(Default)]
 struct Global {
     data_dir: Option<PathBuf>,
+    profile: Option<String>,
     vault: Option<PathBuf>,
     app: Option<PathBuf>,
     json: bool,
@@ -128,6 +135,12 @@ fn peel_globals(args: &mut Vec<String>) -> Result<Global, String> {
         };
         match token.as_str() {
             "--data-dir" => global.data_dir = Some(value("--data-dir")?.into()),
+            "--profile" => {
+                let profile = value("--profile")?;
+                aquilum_core::paths::validate_profile(&profile)
+                    .map_err(|reason| format!("invalid --profile: {reason}"))?;
+                global.profile = Some(profile);
+            }
             "--vault" => global.vault = Some(value("--vault")?.into()),
             "--app" => global.app = Some(value("--app")?.into()),
             "--json" => global.json = true,
@@ -139,6 +152,9 @@ fn peel_globals(args: &mut Vec<String>) -> Result<Global, String> {
             _ => rest.push(token),
         }
     }
+    if global.data_dir.is_some() && global.profile.is_some() {
+        return Err("--profile and --data-dir cannot be used together".into());
+    }
     *args = rest;
     Ok(global)
 }
@@ -147,7 +163,7 @@ fn usage() -> String {
     [
         "milly-cli — companion CLI for Milly",
         "",
-        "Usage: milly-cli [--data-dir <dir>] [--vault <dir>] [--json] <command> [options]",
+        "Usage: milly-cli [--data-dir <dir> | --profile <name>] [--vault <dir>] [--json] <command> [options]",
         "",
         "Commands:",
         "  search <query...> [--folder <dir>] [--limit <n>]",
@@ -168,6 +184,7 @@ fn usage() -> String {
         "",
         "Global options:",
         "  --data-dir <dir>   Milly data directory (default: platform app data)",
+        "  --profile <name>   named profile under <app-data>/profiles/<name> (default profile when omitted)",
         "  --vault <dir>      vault root (default: MILLY_VAULT or last opened vault)",
         "  --app <path>       Milly app binary for `open` (default: MILLY_APP or sibling milly)",
         "  --json             print machine-readable JSON where supported",
@@ -259,7 +276,7 @@ fn search(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
     if query.trim().is_empty() {
         return Err("search needs a query".to_owned());
     }
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     session
         .core
         .search
@@ -378,7 +395,7 @@ fn append(
     if content.is_empty() {
         return Err("append needs text as arguments or on stdin".to_owned());
     }
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     let value = aquilum_core::mcp::invoke_confirmed(
         &session.core,
         "update_note",
@@ -504,7 +521,7 @@ fn export(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
             _ => ExportFormat::Html,
         },
     };
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     let config = session.core.settings.get_config();
     milly_i18n::set_language(&config.ui.language);
     let path = resolve_note(&session.root, &note)?;
@@ -627,7 +644,7 @@ fn locate_app(explicit: Option<&Path>, current_exe: Option<&Path>) -> Result<Pat
     Err("Milly app binary not found; pass --app <path> or set MILLY_APP".to_owned())
 }
 
-fn open_command(app: &Path, vault: &Path, note: &Path, data_dir: Option<&Path>) -> Command {
+fn open_command(app: &Path, vault: &Path, note: &Path, data_dir: Option<&Path>, profile: Option<&str>) -> Command {
     let mut command = Command::new(app);
     command
         .arg("--vault")
@@ -637,7 +654,9 @@ fn open_command(app: &Path, vault: &Path, note: &Path, data_dir: Option<&Path>) 
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    if let Some(data_dir) = data_dir {
+    if let Some(profile) = profile {
+        command.arg("--profile").arg(profile);
+    } else if let Some(data_dir) = data_dir {
         command.arg("--data-dir").arg(data_dir);
     }
     #[cfg(windows)]
@@ -674,13 +693,19 @@ fn open(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), 
         i += 1;
     }
     let note = note.ok_or_else(|| "open needs a note name or path".to_owned())?;
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     let path = resolve_note(&session.root, &note)?;
     let app = locate_app(
         global.app.as_deref(),
         std::env::current_exe().ok().as_deref(),
     )?;
-    let mut command = open_command(&app, &session.root, &path, global.data_dir.as_deref());
+    let mut command = open_command(
+        &app,
+        &session.root,
+        &path,
+        global.data_dir.as_deref(),
+        global.profile.as_deref(),
+    );
     command
         .spawn()
         .map_err(|error| format!("could not start {}: {error}", app.display()))?;
@@ -839,7 +864,7 @@ fn plugin(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
     if rest.len() > 1 {
         return Err("plugin list takes no positional arguments".to_owned());
     }
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     let plugins = collect_plugins(&session.root)?;
     if global.json {
         let items: Vec<Value> = plugins
@@ -937,7 +962,7 @@ fn semantic(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<
             if !tail.is_empty() {
                 return Err("semantic remove takes no arguments".into());
             }
-            let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+            let session = open_session(global)?;
             let removed = aquilum_core::semantic::remove_index(session.core.data_dir())?;
             if global.json {
                 write_json(output, &json!({ "removed": removed }))
@@ -965,7 +990,7 @@ fn semantic_status(global: &Global, rest: &[String], output: &mut dyn Write) -> 
     if !rest.is_empty() {
         return Err("semantic status takes no arguments".into());
     }
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     let status = aquilum_core::semantic::status(session.core.data_dir());
     if global.json {
         let value = serde_json::to_value(&status).map_err(|error| error.to_string())?;
@@ -1028,7 +1053,7 @@ fn model_command<'a>(
 
 fn semantic_model(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
     let (action, source) = model_command(rest, "semantic model")?;
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     match action {
         "install" => {
             let source = source.expect("install has a source");
@@ -1076,7 +1101,7 @@ fn semantic_index(global: &Global, rest: &[String], output: &mut dyn Write) -> R
         }
     }
     let _ = rebuild;
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     let data_dir = session.core.data_dir();
     let Some(model) = aquilum_core::semantic::load_model(data_dir)? else {
         return Err(format!(
@@ -1131,7 +1156,7 @@ fn semantic_search(global: &Global, rest: &[String], output: &mut dyn Write) -> 
     if query.trim().is_empty() {
         return Err("semantic search needs a query".into());
     }
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     let hits = aquilum_core::semantic::search(session.core.data_dir(), &query, limit)?;
     if hybrid {
         session
@@ -1259,7 +1284,7 @@ fn ingest_status(global: &Global, rest: &[String], output: &mut dyn Write) -> Re
     if !rest.is_empty() {
         return Err("ingest status takes no arguments".into());
     }
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     let data_dir = session.core.data_dir();
     let ocr_model = aquilum_core::ingest::load_ocr_model(data_dir)
         .ok()
@@ -1309,7 +1334,7 @@ fn ingest_ocr_model(
     output: &mut dyn Write,
 ) -> Result<(), String> {
     let (action, source) = model_command(rest, "ingest ocr-model")?;
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     match action {
         "install" => {
             let source = source.expect("install has a source");
@@ -1471,7 +1496,7 @@ fn ingest_ocr(global: &Global, rest: &[String], output: &mut dyn Write) -> Resul
     let args = parse_ingest_args(rest)?;
     let bytes = fs::read(&args.input).map_err(|error| format!("{}: {error}", args.input))?;
     let bitmap = ingest_bitmap(&bytes)?;
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     let result = aquilum_core::ingest::ocr_bitmap(session.core.data_dir(), &bitmap)?;
     let source = args
         .source
@@ -1497,7 +1522,7 @@ fn ingest_ocr(global: &Global, rest: &[String], output: &mut dyn Write) -> Resul
 
 fn ingest_audio(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<(), String> {
     let args = parse_ingest_args(rest)?;
-    let session = open_session(global.data_dir.as_deref(), global.vault.as_deref())?;
+    let session = open_session(global)?;
     let data_dir = session.core.data_dir();
     let (text, wav) = aquilum_core::speech::transcribe_wav(
         &aquilum_core::speech::root(data_dir),
@@ -2140,7 +2165,7 @@ mod tests {
         assert_eq!(locate_app(None, Some(&exe)).unwrap(), sibling);
 
         let note = vault.join("A.md");
-        let command = open_command(&fake, &vault, &note, Some(&data));
+        let command = open_command(&fake, &vault, &note, Some(&data), None);
         let args: Vec<String> = command
             .get_args()
             .map(|arg| arg.to_string_lossy().into_owned())
@@ -2156,5 +2181,46 @@ mod tests {
                 &data.to_string_lossy(),
             ]
         );
+        let command = open_command(&fake, &vault, &note, None, Some("beta"));
+        let args: Vec<String> = command
+            .get_args()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            args,
+            [
+                "--vault",
+                &vault.to_string_lossy(),
+                "--open",
+                &note.to_string_lossy(),
+                "--profile",
+                "beta",
+            ]
+        );
+    }
+
+    #[test]
+    fn profile_global_is_validated_and_conflicts_with_data_dir() {
+        let mut args = vec![
+            "--profile".to_owned(),
+            "Работа 2".to_owned(),
+            "search".to_owned(),
+            "needle".to_owned(),
+        ];
+        let global = peel_globals(&mut args).unwrap();
+        assert_eq!(global.profile.as_deref(), Some("Работа 2"));
+        assert_eq!(args, ["search", "needle"]);
+
+        for bad in ["../x", "a/b", "CON", "beta."] {
+            let mut args = vec!["--profile".to_owned(), bad.to_owned()];
+            assert!(peel_globals(&mut args).is_err(), "profile {bad:?} must fail");
+        }
+        let mut args = vec![
+            "--data-dir".to_owned(),
+            "data".to_owned(),
+            "--profile".to_owned(),
+            "beta".to_owned(),
+        ];
+        assert!(peel_globals(&mut args).is_err(), "--profile and --data-dir must conflict");
     }
 }

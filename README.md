@@ -83,6 +83,27 @@ On Windows, the installer installs per user. Windows and macOS beta builds are n
 
 Release assets include `SHA256SUMS.txt`; verify a download with `sha256sum -c SHA256SUMS.txt` on Linux/macOS or compare `Get-FileHash <file> -Algorithm SHA256` on Windows. Auto-updates are still authenticated with the Milly minisign key.
 
+### Named profiles
+
+Run independent settings and vault lists side by side with `--profile <name>`:
+
+```powershell
+milly --profile stable
+milly --profile beta
+```
+
+A profile stores its data in `<app-data>/profiles/<name>` (for example
+`%APPDATA%\dev.milly.app\profiles\beta` on Windows, `data/profiles/<name>` in
+portable mode) with its own instance lock/port, settings, vault list, secrets,
+search/history caches, synchronization records, MCP port/journal and window
+state. A second launch with the same profile talks to the running instance;
+different profiles run as separate processes. The profile name appears in the
+window title and Windows menu (`Milly (beta)`). `--profile` and `--data-dir`
+are mutually exclusive; `--data-dir` remains the exact custom-directory option.
+`milly-cli --profile <name>` uses the same profile, and `--mcp-stdio` accepts
+`--profile` so MCP clients connect to that profile's port (give simultaneous
+profiles distinct MCP ports in Settings → MCP).
+
 ## Development
 
 Milly is a Rust workspace: a thin API and kernel, pure editor, editor-UI, sync and plugin-system crates, and a native Masonry/winit/vello_cpu shell. Build and test commands are in [DEVELOPMENT.md](DEVELOPMENT.md) and [aquilum-app/README.md](aquilum-app/README.md); architecture and release notes live in [docs](docs/).

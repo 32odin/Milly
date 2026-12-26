@@ -31,6 +31,7 @@ impl Host {
         );
         let mut app = App::new_secondary(workspace, String::new(), window_id.clone());
         app.attach_window_directory(Arc::clone(&self.directory));
+        app.set_profile(self.args.profile.clone());
         let window_state = WindowState::load_keyed(&self.data_dir, self.args.size.is_none(), &window_id);
         let metrics = Metrics::new(self.args.threads, None);
         let mut args = self.args.clone();

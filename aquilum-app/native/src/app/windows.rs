@@ -7,10 +7,21 @@ use super::{App, Outcome, WindowCommand};
 use crate::window_directory::{WindowDirectory, WindowEntry};
 use crate::workspace::Root;
 
+pub(in crate::app) fn with_profile_suffix(label: String, profile: Option<&str>) -> String {
+    match profile.filter(|name| !name.is_empty()) {
+        Some(profile) => format!("{label} ({profile})"),
+        None => label,
+    }
+}
+
 impl App {
     /// Called by the host after construction so this window can see the others.
     pub fn attach_window_directory(&mut self, directory: Arc<WindowDirectory>) {
         self.window_directory = Some(directory);
+    }
+
+    pub fn set_profile(&mut self, profile: Option<String>) {
+        self.profile = profile.filter(|name| !name.is_empty());
     }
 
     pub fn window_id(&self) -> &str {
@@ -34,7 +45,8 @@ impl App {
             Root::SingleFile(file) => file.file_stem().map(|stem| stem.to_string_lossy().into_owned()),
             Root::Empty => None,
         };
-        name.filter(|name| !name.is_empty()).unwrap_or_else(|| "Milly".to_owned())
+        let label = name.filter(|name| !name.is_empty()).unwrap_or_else(|| "Milly".to_owned());
+        with_profile_suffix(label, self.profile.as_deref())
     }
 
     pub(in crate::app) fn window_entries(&self) -> Vec<WindowEntry> {

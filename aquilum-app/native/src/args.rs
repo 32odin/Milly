@@ -9,6 +9,8 @@ use crate::replay;
 pub struct Args {
     pub vault: Option<PathBuf>,
     pub data_dir: Option<PathBuf>,
+    pub profile: Option<String>,
+    pub mcp_stdio: bool,
     pub size: Option<PhysicalSize<u32>>,
     pub text: String,
     pub threads: u16,
@@ -36,6 +38,8 @@ pub fn defaults() -> Args {
     Args {
         vault: None,
         data_dir: None,
+        profile: None,
+        mcp_stdio: false,
         size: None,
         text: String::new(),
         threads: aquilum_core::threads::count(aquilum_core::threads::Work::Frame) as u16,
@@ -77,6 +81,14 @@ pub fn parse_from<I: IntoIterator<Item = String>>(arguments: I) -> Result<Args, 
         match flag.as_str() {
             "--vault" => args.vault = Some(value()?.into()),
             "--data-dir" => args.data_dir = Some(value()?.into()),
+            "--profile" => {
+                let profile = value()?;
+                aquilum_core::paths::validate_profile(&profile).map_err(|reason| {
+                    crate::i18n::t_with("error.invalidProfile", &[("reason", &reason)])
+                })?;
+                args.profile = Some(profile);
+            }
+            "--mcp-stdio" => args.mcp_stdio = true,
             "--size" => {
                 let v = value()?;
                 let (w, h) = v
@@ -125,6 +137,9 @@ pub fn parse_from<I: IntoIterator<Item = String>>(arguments: I) -> Result<Args, 
             },
         }
     }
+    if args.data_dir.is_some() && args.profile.is_some() {
+        return Err(crate::i18n::t("error.profileWithDataDir"));
+    }
     Ok(args)
 }
 
@@ -150,6 +165,33 @@ mod tests {
         assert!(error.contains("unsupported Milly URI"), "{error}");
         let Err(error) = parse_from(["--unknown".to_owned()]) else {
             panic!("unknown argument must fail");
+        };
+        assert!(!error.is_empty());
+    }
+
+    #[test]
+    fn profile_argument_validates_names_and_conflicts_with_data_dir() {
+        let args = parse_from(["--profile".to_owned(), "Работа 2".to_owned()]).unwrap();
+        assert_eq!(args.profile.as_deref(), Some("Работа 2"));
+        assert!(!args.mcp_stdio);
+
+        let args = parse_from(["--profile".to_owned(), "beta".to_owned(), "--mcp-stdio".to_owned()]).unwrap();
+        assert_eq!(args.profile.as_deref(), Some("beta"));
+        assert!(args.mcp_stdio);
+
+        for bad in ["../beta", "a/b", "CON", "beta.", " beta"] {
+            let Err(error) = parse_from(["--profile".to_owned(), bad.to_owned()]) else {
+                panic!("profile {bad:?} must fail");
+            };
+            assert!(error.contains("--profile"), "{error}");
+        }
+        let Err(error) = parse_from([
+            "--data-dir".to_owned(),
+            "data".to_owned(),
+            "--profile".to_owned(),
+            "beta".to_owned(),
+        ]) else {
+            panic!("--data-dir and --profile must conflict");
         };
         assert!(!error.is_empty());
     }

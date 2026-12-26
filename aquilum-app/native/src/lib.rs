@@ -130,11 +130,13 @@ pub fn desktop_main() {
         }
         let _ = timeBeginPeriod(1);
     }
-    if std::env::args().any(|argument| argument == "--mcp-stdio") {
-        std::process::exit(aquilum_core::mcp::run_stdio_bridge(workspace::APP_ID));
-    }
-    start_workers();
+    let mcp_stdio = std::env::args().any(|argument| argument == "--mcp-stdio");
     let result = args::parse().and_then(|args| {
+        if args.mcp_stdio {
+            let data_dir = crate::paths::app_data_dir(args.profile.as_deref(), args.data_dir.as_deref())?;
+            std::process::exit(aquilum_core::mcp::run_stdio_bridge_at(&data_dir));
+        }
+        start_workers();
         let event_loop = winit::event_loop::EventLoop::new().map_err(|e| {
             crate::i18n::t_with("error.eventLoopFailed", &[("message", &e.to_string())])
         })?;
@@ -142,7 +144,11 @@ pub fn desktop_main() {
     });
     if let Err(err) = &result {
         report!("{err}");
-        native_dialog::alert(err);
+        if mcp_stdio {
+            eprintln!("{err}");
+        } else {
+            native_dialog::alert(err);
+        }
     }
     spellcheck::release_backend();
     std::process::exit(i32::from(result.is_err()));

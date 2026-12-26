@@ -8,13 +8,19 @@ pub fn new_token() -> String {
     uuid::Uuid::new_v4().simple().to_string()
 }
 
-pub(super) fn snippets(config: &AppConfig, executable: &str) -> Vec<(&'static str, String, String)> {
+pub(super) fn snippets(config: &AppConfig, executable: &str, profile: Option<&str>) -> Vec<(&'static str, String, String)> {
     let mcp = &config.mcp;
     let url = format!("http://127.0.0.1:{}/mcp", mcp.port);
     let bearer = format!("Bearer {}", mcp.token);
     let gemini = serde_json::json!({
         "mcpServers": { "aquilum": { "httpUrl": url, "headers": { "Authorization": bearer } } }
     });
+    let mut args = Vec::new();
+    if let Some(profile) = profile.filter(|name| !name.is_empty()) {
+        args.extend(["--profile", profile]);
+    }
+    args.push("--mcp-stdio");
+    let args = serde_json::json!(args).to_string();
     vec![
         (
             "Claude Code",
@@ -25,7 +31,7 @@ pub(super) fn snippets(config: &AppConfig, executable: &str) -> Vec<(&'static st
             "Codex CLI",
             t("settings.mcp.codexHint"),
             format!(
-                "[mcp_servers.aquilum]\ncommand = \"{}\"\nargs = [\"--mcp-stdio\"]",
+                "[mcp_servers.aquilum]\ncommand = \"{}\"\nargs = {args}",
                 executable.replace('\\', "\\\\")
             ),
         ),
@@ -158,7 +164,7 @@ pub(super) fn mcp(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     }];
     if m.enabled && !m.token.is_empty() {
         let executable = ctx.mcp.as_ref().map_or(String::new(), |s| s.executable.clone());
-        let rows = snippets(config, &executable)
+        let rows = snippets(config, &executable, ctx.profile.as_deref())
             .into_iter()
             .enumerate()
             .map(|(i, (title, hint, code))| {
@@ -173,4 +179,19 @@ pub(super) fn mcp(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     }
     blocks.push(journal(ctx));
     blocks
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn codex_stdio_snippet_passes_the_named_profile() {
+        let _lock = crate::i18n::locked("en");
+        let config = AppConfig::default();
+        let named = snippets(&config, "milly.exe", Some("beta"));
+        assert!(named[1].2.contains(r#"args = ["--profile","beta","--mcp-stdio"]"#), "{}", named[1].2);
+        let default = snippets(&config, "milly.exe", None);
+        assert!(default[1].2.contains(r#"args = ["--mcp-stdio"]"#), "{}", default[1].2);
+    }
 }

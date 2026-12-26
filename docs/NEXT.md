@@ -10,6 +10,25 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Named CLI profiles (26.12.2026):** ADR-0072 adds `--profile <name>` to
+  the desktop app and `milly-cli`; data lives in `<app-data>/profiles/<name>`
+  (portable `data/profiles/<name>`) with separate instance lock/port,
+  `settings.json` (MCP port/token/journal), UI state/search/history, secrets,
+  sync and window state. Profile names are validated as one safe folder
+  component (Unicode allowed; path separators, reserved Windows device names,
+  trailing dot/space and leading/trailing whitespace rejected) and conflict with
+  `--data-dir`. `--mcp-stdio` accepts `--profile`/`--data-dir` and reads that
+  profile's settings; Codex snippet includes `--profile`. Profile name is
+  appended to OS title and Windows menu labels (`Milly (beta)`); no profile
+  switcher UI. Docs: README/README.ru, `docs/CLI.md`, `docs/ARCHITECTURE.md`,
+  ADR-0072; BACKLOG §11 is now fully done. Tests: `aquilum-core` paths 19
+  (profile validation/dir) and MCP stdio endpoint 1; `aquilum-native` args 2,
+  windows 5, instance 3 (independent profile locks/ports), MCP snippet 1;
+  `milly-cli` 11 (profile parsing/conflict and open arguments). Validation:
+  `cargo check -p aquilum-native --tests`, `ui::lint` 5/5, `milly-cli i18n
+  check` (2 languages), full `aquilum-health` green, visual regression 86/86
+  (no reference changes), `git diff --check`; isolated-APPDATA CLI smoke created
+  only `dev.milly.app/profiles/beta` and rejected `--profile ../bad`.
 - [x] **Vault switch destination dialog (26.12.2026):** selecting another vault
   in a non-empty desktop window (workspace row, Open folder, cloud vault,
   drag-and-dropped vault folder) now asks **Open in this window** / **Open in a
@@ -154,10 +173,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   cooperative/mandatory OS locks protect the critical section. `files::` 87
   tests pass; residual Unix uncooperative-writer caveat is documented.
 - [ ] **Next product milestone:** choose the next larger feature/version scope
-  (for example BACKLOG §11 item 2 named profiles if needed, Chinese
-  localization §9.2 when a translator is available, or prepare the next release
-  with macOS packages once test hardware or a healthy hosted runner pool is
-  available).
+  (for example Chinese localization §9.2 when a translator is available, or
+  prepare the next release with macOS packages once test hardware or a healthy
+  hosted runner pool is available).
 - **Local build note:** use a separate `CARGO_TARGET_DIR` for every temporary
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
@@ -168,13 +186,19 @@ tag `v0.6.3` (annotated at `44cad111`) from green Release run `51615860508`
 build and the Release workflow supports `skip_macos` (default `false`). Since
 0.6.3 `main` includes the 25.12 security audit/hardening series (API v16/v17,
 ADR-0069/0070/0071), the 26.12 plugin-owned settings placement, the Daily notes
-`vault_read` repair, health-gate cleanup and the 26.12 vault-switch destination
-dialog (BACKLOG §11 item 1). All S/E roadmap slices and §18 items are complete;
-remaining planned work is optional (§11 item 2 profiles, §9.2 Chinese
-localization) or the next release with macOS packages.
+`vault_read` repair, health-gate cleanup, the 26.12 vault-switch destination
+dialog and named CLI profiles (ADR-0072, BACKLOG §11 complete). All S/E roadmap
+slices and §18 items are complete; remaining planned work is optional (§9.2
+Chinese localization) or the next release with macOS packages.
 
 ## Now
 
+- Named CLI profiles (26.12.2026):
+  `--profile <name>` resolves to `<app-data>/profiles/<name>` (portable
+  `data/profiles/<name>`) in the desktop app, `milly-cli` and `--mcp-stdio`;
+  validation lives in `aquilum_core::paths::validate_profile`/`profile_dir`, the
+  app shows the profile suffix in title/window labels and passes it into MCP
+  snippets. All validation gates pass.
 - Vault switch destination dialog (26.12.2026):
   `ChoiceDialog` in `ui/dialog/confirm.rs` (cancel + secondary + primary,
   `CHOICE_DIALOG_WIDTH`, safe Cancel focus, layer Enter disabled) asks on a

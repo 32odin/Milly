@@ -81,6 +81,9 @@ shared helper when a block repeats instead of adding an allowlist.
   travel with Syncthing, git or a USB stick.
 - App data (`settings.json`, `ui-state.sqlite3`, search index/metadata, caches,
   secrets, sync records) is **device-local** and never copied into the vault.
+  Named `--profile <name>` runs keep a full independent app-data set under
+  `<app-data>/profiles/<name>` (ADR-0072); the default profile keeps the base
+  folder.
 - The vault is the source of truth. The search index and metadata are
   rebuildable caches: SQLite stores `PRAGMA user_version` and every schema change
   ships with a migration and a migration test; Tantivy indexes live beside the
