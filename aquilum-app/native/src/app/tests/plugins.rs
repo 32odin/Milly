@@ -1867,7 +1867,7 @@ fn the_plugin_available_list_toggles_opens_detail_and_switches_tabs() {
     .unwrap();
     std::fs::write(
         folder.join("main.lua"),
-        "milly.command(\"demo.ping\", \"Demo: ping\", function() return { message = \"pong\" } end)\n",
+        "milly.setting(\"demo.greeting\", \"Greeting\", \"hello\")\nmilly.command(\"demo.ping\", \"Demo: ping\", function() return { message = \"pong\" } end)\n",
     )
     .unwrap();
     h.app.install_plugins();
@@ -1958,7 +1958,7 @@ fn the_plugins_section_switches_between_builtin_and_third_party() {
 }
 
 #[test]
-fn the_builtin_plugins_group_lists_enabled_plugin_pages_and_opens_them() {
+fn builtin_plugin_settings_live_inside_their_plugin_page_not_in_app_navigation() {
     use crate::ui::settings::Binding;
     use crate::ui::settings::schema::{Action, PluginScope, Setter};
 
@@ -1980,35 +1980,28 @@ fn the_builtin_plugins_group_lists_enabled_plugin_pages_and_opens_them() {
     };
     let sections = nav(&h);
     assert!(!sections.contains(&Section::BuiltinPlugins), "old built-in list is not a second navigation group");
-    assert!(!sections.contains(&Section::Dictation), "Speech is off by default and hides its settings page");
-    assert!(sections.contains(&Section::Reader), "enabled Books exposes its settings page");
-    assert!(sections.contains(&Section::Plugins), "unified Plugins section stays in general settings");
+    assert!(!sections.contains(&Section::Dictation) && !sections.contains(&Section::Reader), "plugin-owned settings pages never enter the app sidebar");
+    assert_eq!(sections, Section::APP_SECTIONS, "the app menu lists only application settings");
 
     let toggle = h.binding("the Speech built-in plugin switch", |binding| {
         matches!(binding, Binding::Switch(Setter::PluginEnabled(index)) if *index == speech)
     });
     h.act(toggle, crate::ui::settings::controls::Changed::Bool(true));
     assert!(h.app.plugin_enabled("milly.speech"));
-    assert!(nav(&h).contains(&Section::Dictation), "enabled Speech exposes its settings page");
-    let toggle = h.binding("the Speech built-in plugin switch", |binding| {
-        matches!(binding, Binding::Switch(Setter::PluginEnabled(index)) if *index == speech)
-    });
-    h.act(toggle, crate::ui::settings::controls::Changed::Bool(false));
-    assert!(!nav(&h).contains(&Section::Dictation), "disabled Speech hides its settings page");
-    let toggle = h.binding("the Speech built-in plugin switch", |binding| {
-        matches!(binding, Binding::Switch(Setter::PluginEnabled(index)) if *index == speech)
-    });
-    h.act(toggle, crate::ui::settings::controls::Changed::Bool(true));
-    assert!(nav(&h).contains(&Section::Dictation));
+    assert_eq!(nav(&h), Section::APP_SECTIONS, "enabling a built-in plugin does not add a row to the app sidebar");
 
-    let gear = h.binding("the Speech settings gear", |binding| {
-        matches!(binding, Binding::Button(Action::ShowSection(Section::Dictation)))
+    let gear = h.binding("the Speech settings button", |binding| {
+        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "milly.speech")
     });
     h.send(gear, crate::ui::widgets::Pressed);
+    let _ = h.root.redraw();
     assert!(matches!(
         &h.app.popup,
-        Some(Popup::Settings { dialog, .. }) if dialog.section == Section::Dictation
+        Some(Popup::Settings { dialog, .. }) if dialog.section == Section::Plugins
     ));
+    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.speech"), "Speech settings open on the Speech plugin page");
+    assert_eq!(h.app.plugin_scope, PluginScope::Builtin, "back returns to the built-in plugins list");
+    assert!(h.root.get_widget(h.nav(Section::Plugins)).is_some(), "the Plugins section stays the active app menu item");
 }
 
 #[test]

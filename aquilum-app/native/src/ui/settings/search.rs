@@ -26,7 +26,7 @@ pub fn find(config: &AppConfig, ctx: &Context, query: &str) -> Vec<Hit> {
     }
     let mut hits = Vec::new();
     for &section in Section::ALL {
-        if !schema::section_available(section, ctx) {
+        if !schema::section_available(section, ctx) || section.builtin_plugin_id().is_some() {
             continue;
         }
         let section_name = section.label().to_lowercase();

@@ -349,11 +349,6 @@ impl App {
                 dialog.show_list(root, false);
                 Effect::Content
             }
-            Action::ShowSection(section) => {
-                self.select_section(root, dialog, section);
-                dialog.show_list(root, false);
-                Effect::None
-            }
             Action::PluginSecretSave(index) => {
                 let draft = secret_draft(root, dialog, |setter| matches!(setter, Setter::Plugin(at) if *at == index));
                 let Some(draft) = draft.filter(|draft| !draft.is_empty()) else {

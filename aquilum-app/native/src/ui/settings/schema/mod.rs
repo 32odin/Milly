@@ -69,11 +69,13 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
     }
 }
 
-/// Rows indexable by the global settings search: the unified Plugins section
-/// searches built-in plugins and both third-party tabs when it is not showing
-/// a detail page. The legacy BuiltinPlugins section is hidden from search.
+/// Rows indexable by the global settings search. Application settings are
+/// searched globally; settings owned by a plugin (registered settings and
+/// native built-in plugin pages) live inside that plugin's page and are
+/// searched there, never in the application-wide list. The legacy
+/// BuiltinPlugins section is hidden from search too.
 pub fn search_blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block> {
-    if section == Section::BuiltinPlugins {
+    if section == Section::BuiltinPlugins || section.builtin_plugin_id().is_some() {
         return Vec::new();
     }
     if section == Section::Plugins && ctx.plugin_page.is_none() {
@@ -91,21 +93,4 @@ pub fn section_available(section: Section, ctx: &Context) -> bool {
     section
         .builtin_plugin_id()
         .is_none_or(|id| ctx.installed_plugins.iter().any(|plugin| plugin.id == id && plugin.enabled && plugin.error.is_none()))
-}
-
-/// Native settings pages that belong to enabled built-in plugins; these are
-/// listed under the "Built-in plugins" group in the settings sidebar.
-pub fn builtin_pages(ctx: &Context) -> Vec<Section> {
-    let mut pages = Vec::new();
-    for plugin in &ctx.installed_plugins {
-        if !plugin.enabled || plugin.source != crate::plugins::PluginSource::BuiltIn {
-            continue;
-        }
-        if let Some(section) = Section::for_builtin_plugin(&plugin.id)
-            && !pages.contains(&section)
-        {
-            pages.push(section);
-        }
-    }
-    pages
 }

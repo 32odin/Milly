@@ -94,7 +94,15 @@ impl App {
     }
 
     pub(in crate::app) fn refresh_section(&mut self, root: &mut RenderRoot, section: Section) {
-        if matches!(&self.popup, Some(Popup::Settings { dialog, .. }) if dialog.section == section) {
+        let plugin_page = self.plugin_page.clone();
+        let refresh = match &self.popup {
+            Some(Popup::Settings { dialog, .. }) => match section.builtin_plugin_id() {
+                Some(id) => dialog.section == Section::Plugins && plugin_page.as_deref() == Some(id),
+                None => dialog.section == section,
+            },
+            _ => false,
+        };
+        if refresh {
             self.refresh_settings(root);
         }
     }

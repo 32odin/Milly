@@ -49,18 +49,18 @@ impl App {
         let compact = self.interface.screen().compact;
         let section = dialog.section;
         if query.trim().is_empty() {
-            let (column, ids) = settings::sidebar_column(section, compact, "", &[], &dialog.plugin_pages);
+            let (column, ids) = settings::sidebar_column(section, compact, "", &[]);
             show_sidebar(root, dialog, column);
             dialog.nav = ids;
             dialog.results.clear();
             self.render_settings_section(root, dialog, section);
         } else if compact && dialog.listing {
-            let (column, ids) = settings::sidebar_column(section, compact, &query, &dialog.hits, &dialog.plugin_pages);
+            let (column, ids) = settings::sidebar_column(section, compact, &query, &dialog.hits);
             show_sidebar(root, dialog, column);
             dialog.nav.clear();
             dialog.results = ids;
         } else {
-            let (column, nav_ids) = settings::sidebar_column(section, compact, "", &[], &dialog.plugin_pages);
+            let (column, nav_ids) = settings::sidebar_column(section, compact, "", &[]);
             show_sidebar(root, dialog, column);
             dialog.nav = nav_ids;
             let (results, ids) = settings::results_content(&dialog.hits, &query);

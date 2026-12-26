@@ -5,7 +5,6 @@ use aquilum_core::mcp::{McpJournalEntry, McpStatus};
 use milly_plugin_system::plugin_journal::PluginJournalEntry;
 use aquilum_core::settings::models::{AppConfig, SyncSettings};
 use aquilum_core::sync::{Cloud, Large, Size, SyncStatus};
-use super::Section;
 use crate::ui::icons::Icon;
 use crate::ui::icons::logos::Logo;
 use crate::ui::widgets::PluginTone;
@@ -258,7 +257,6 @@ pub enum Action {
     PluginGrant(usize),
     PluginJournalClear,
     PluginBack,
-    ShowSection(Section),
     PluginSecretSave(usize),
     PluginSecretClear(usize),
     DictationDownload,

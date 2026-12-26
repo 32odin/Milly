@@ -30,7 +30,7 @@ use crate::ui::settings::controls::{Changed, ColorPicker, Committed, DropdownBut
 use crate::ui::keymap::{self, Command, Scope};
 use crate::ui::settings::schema::{self, Action, Context, PluginScope, Section, Setter, Value, Wipe};
 use crate::ui::settings::{self, Binding, SettingsDialog};
-use crate::ui::widgets::Pressed;
+use crate::ui::widgets::{Label, Pressed};
 
 pub(super) struct OpenMenu {
     pub(super) layer: WidgetId,
@@ -58,7 +58,6 @@ impl App {
             .settings_section()
             .and_then(Section::from_key)
             .unwrap_or(Section::Ui);
-        let section = self.available_section(section);
         self.present_settings(root, section, true);
     }
 
@@ -93,12 +92,15 @@ impl App {
             root.focus_on(Some(search));
             return;
         }
-        let section = self
+        let saved = self
             .interface
             .settings_section()
             .and_then(Section::from_key)
             .unwrap_or(Section::Ui);
-        let section = self.available_section(section);
+        // Settings search covers application settings; opening it from a
+        // saved plugin-owned section lands on the Plugins list where plugin
+        // pages are reached.
+        let section = if saved.builtin_plugin_id().is_some() { Section::BuiltinPlugins } else { saved };
         self.present_settings(root, section, true);
         if let Some(Popup::Settings { dialog, .. }) = &mut self.popup {
             let search = dialog.search.id();
@@ -112,7 +114,10 @@ impl App {
     }
 
     pub(in crate::app) fn settings_context(&self, section: Section, copied: Option<usize>, trash_page: usize) -> Context {
-        self.dictation.watch(section == Section::Dictation);
+        let page_section = self.plugin_page.as_deref().and_then(Section::for_builtin_plugin);
+        let active_section = if section.builtin_plugin_id().is_some() { section } else { page_section.unwrap_or(section) };
+        let dictation_active = active_section == Section::Dictation;
+        self.dictation.watch(dictation_active);
         let workspace = self.tree.root().map(Path::to_path_buf);
         let known = workspace.as_deref().and_then(|root| self.workspace.core.ui_state.workspace(root));
         let home_page = known.as_ref().map(|known| known.home_page.clone()).unwrap_or_default();
@@ -148,7 +153,7 @@ impl App {
             vault_sync: known.map(|known| known.sync),
             sync_large,
             sync_size,
-            dictation: (section == Section::Dictation && aquilum_core::speech::supported()).then(|| self.dictation_state()),
+            dictation: (dictation_active && aquilum_core::speech::supported()).then(|| self.dictation_state()),
             catalog: self.catalog.clone(),
             github: self.github.clone(),
             github_repo: self.github_repo.clone(),
@@ -168,11 +173,22 @@ impl App {
     }
 
     fn present_settings(&mut self, root: &mut RenderRoot, section: Section, listing: bool) {
+        let requested = section;
         let section = self.available_section(section);
+        // A settings page owned by a built-in plugin (Dictation, Reader) is
+        // not an application section: it opens inside that plugin's page.
+        if let Some(id) = section.builtin_plugin_id()
+            && Section::for_builtin_plugin(id).is_some()
+            && self.plugin_enabled(id)
+        {
+            self.present_plugin_page(root, id, listing);
+            return;
+        }
+        let legacy_builtin = matches!(section, Section::BuiltinPlugins) || requested.builtin_plugin_id().is_some();
+        let section = if section == Section::BuiltinPlugins { Section::Plugins } else { section };
         self.shortcut_capture = None;
         self.shortcut_pending = None;
-        self.plugin_scope = if section == Section::BuiltinPlugins { PluginScope::Builtin } else if section == Section::Plugins { PluginScope::default() } else { self.plugin_scope };
-        let section = if section == Section::BuiltinPlugins { Section::Plugins } else { section };
+        self.plugin_scope = if legacy_builtin { PluginScope::Builtin } else if section == Section::Plugins { PluginScope::default() } else { self.plugin_scope };
         self.plugin_page = None;
         self.plugin_tab = Default::default();
         self.plugin_search.clear();
@@ -181,6 +197,27 @@ impl App {
         let (layer, mut dialog) = settings::dialog(&config, &ctx, section);
         dialog.listing = listing;
         self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Settings { dialog, menu: None });
+        self.fit_settings(root);
+    }
+
+    /// Open the Plugins section directly on one plugin's settings page.
+    pub(in crate::app) fn present_plugin_page(&mut self, root: &mut RenderRoot, plugin_id: &str, listing: bool) {
+        self.shortcut_capture = None;
+        self.shortcut_pending = None;
+        let plugin = self.installed_plugins.iter().find(|plugin| plugin.id == plugin_id);
+        let source_builtin = plugin.is_some_and(|plugin| plugin.source == crate::plugins::PluginSource::BuiltIn);
+        let name = plugin.map_or_else(|| plugin_id.to_owned(), schema::plugin_title);
+        self.plugin_scope = if source_builtin { PluginScope::Builtin } else { PluginScope::ThirdParty };
+        self.plugin_page = Some(plugin_id.to_owned());
+        self.plugin_tab = Default::default();
+        self.plugin_search.clear();
+        let config = self.workspace.core.settings.get_config();
+        let ctx = self.settings_context(Section::Plugins, None, 0);
+        let (layer, mut dialog) = settings::dialog(&config, &ctx, Section::Plugins);
+        dialog.listing = listing;
+        let title = dialog.title;
+        self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Settings { dialog, menu: None });
+        title.edit(root, |mut label| Label::set_text(&mut label, &name));
         self.fit_settings(root);
     }
 

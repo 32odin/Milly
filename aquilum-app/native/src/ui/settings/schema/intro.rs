@@ -10,8 +10,14 @@ pub struct SectionIntro {
 }
 
 pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<SectionIntro> {
-    if section == Section::Plugins && ctx.plugin_page.is_some() {
-        return None;
+    if section == Section::Plugins
+        && let Some(id) = &ctx.plugin_page
+    {
+        // A built-in plugin with a native settings page keeps its own intro
+        // (description and contextual actions) inside its plugin page while
+        // the plugin is enabled.
+        let enabled = ctx.installed_plugins.iter().any(|plugin| plugin.id == *id && plugin.enabled);
+        return enabled.then(|| Section::for_builtin_plugin(id)).flatten().and_then(|native| intro(native, config, ctx));
     }
     let description_key = if section == Section::Mcp && !crate::system::DESKTOP {
         "settings.intro.apps"

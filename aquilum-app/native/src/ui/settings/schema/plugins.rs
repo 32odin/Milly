@@ -752,21 +752,16 @@ pub(super) fn builtin_blocks(ctx: &Context) -> Vec<Block> {
             plugin,
             index,
         );
-        if plugin.enabled {
-            if let Some(section) = Section::for_builtin_plugin(&plugin.id) {
-                row.extra.push(
-                    Button::new(t("settings.plugins.openSettings"), Action::ShowSection(section))
-                        .icon(ButtonIcon::Settings),
-                );
-            } else if !visible_settings(ctx, &plugin.id).is_empty() {
-                row.extra.push(
-                    Button::new(
-                        t("settings.plugins.openSettings"),
-                        Action::PluginOpen(plugin.id.clone()),
-                    )
-                    .icon(ButtonIcon::Settings),
-                );
-            }
+        if plugin.enabled
+            && (Section::for_builtin_plugin(&plugin.id).is_some() || !visible_settings(ctx, &plugin.id).is_empty())
+        {
+            row.extra.push(
+                Button::new(
+                    t("settings.plugins.openSettings"),
+                    Action::PluginOpen(plugin.id.clone()),
+                )
+                .icon(ButtonIcon::Settings),
+            );
         }
         entries.push(row);
     }
@@ -834,10 +829,15 @@ fn available_blocks(ctx: &Context) -> Vec<Block> {
             plugin,
             index,
         );
-        row.extra.push(
-            Button::new(t("settings.plugins.openSettings"), Action::PluginOpen(plugin.id.clone()))
-                .icon(ButtonIcon::Settings),
-        );
+        // The Settings button leads to this plugin's own settings page and is
+        // shown only when the plugin actually contributes settings. Plugins
+        // without settings stay manageable from their row alone.
+        if !visible_settings(ctx, &plugin.id).is_empty() {
+            row.extra.push(
+                Button::new(t("settings.plugins.openSettings"), Action::PluginOpen(plugin.id.clone()))
+                    .icon(ButtonIcon::Settings),
+            );
+        }
         let rank = if plugin.error.is_some() {
             0
         } else if update.is_some() {
@@ -934,7 +934,7 @@ fn plugin_list(ctx: &Context, has_any: bool, entries: Vec<Row>, query: &str, raw
     rows
 }
 
-fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec<Block> {
+fn detail_blocks(config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec<Block> {
     let mut buttons = Vec::new();
     if plugin.source == PluginSource::GitHub {
         if plugin.github.as_ref().is_some_and(|github| !github.repo.is_empty()) {
@@ -1063,6 +1063,14 @@ fn detail_blocks(_config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec
         ));
     }
     let mut blocks = vec![Block { title: String::new(), rows }];
+    // Native settings pages owned by a built-in plugin (Dictation/Reader) are
+    // rendered inside that plugin's page, never as separate application
+    // settings sections.
+    if plugin.enabled
+        && let Some(section) = Section::for_builtin_plugin(&plugin.id)
+    {
+        blocks.extend(super::blocks(section, config, ctx));
+    }
     let mut groups: Vec<(Option<String>, Vec<Row>, bool)> = Vec::new();
     for (index, setting) in settings {
         let group = setting

@@ -158,7 +158,7 @@ fn a_phone_opens_settings_as_a_list_and_a_named_section_directly() {
     assert!(h.app.popup.is_none());
     h.enable_speech();
     h.app.show_settings(&mut h.root, Section::Dictation);
-    assert!(matches!(pane(&h), Some((Pane::Detail, Section::Dictation))), "переход к разделу — сразу раздел");
+    assert!(matches!(pane(&h), Some((Pane::Detail, Section::Plugins))), "переход к настройкам плагина — сразу страница плагина в разделе «Плагины»");
 }
 
 #[test]

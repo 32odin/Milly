@@ -759,22 +759,22 @@ fn language_is_automatic_by_default_and_writes_language_codes() {
 }
 
 #[test]
-fn navigation_groups_cover_every_section_once() {
+fn navigation_contains_application_sections_only() {
     let _lock = crate::i18n::locked("en");
     assert!(!t("settings.groups.settings").is_empty(), "group heading is translated");
-    let mut seen: Vec<Section> = Section::APP_SECTIONS.to_vec();
+    let seen: Vec<Section> = Section::APP_SECTIONS.to_vec();
     assert!(seen.contains(&Section::Plugins), "the unified Plugins section lives in general settings");
     assert!(!seen.contains(&Section::BuiltinPlugins), "the old built-in list is no longer a separate navigation group");
     assert_eq!(Section::for_builtin_plugin("milly.speech"), Some(Section::Dictation));
     assert_eq!(Section::for_builtin_plugin("milly.books"), Some(Section::Reader));
     assert_eq!(Section::for_builtin_plugin("milly.math"), None);
-    seen.extend([Section::Dictation, Section::Reader]);
-    assert_eq!(seen.len(), Section::ALL.len() - 1);
+    assert!(!seen.contains(&Section::Dictation) && !seen.contains(&Section::Reader), "plugin-owned settings pages never enter the application menu");
+    assert_eq!(seen.len(), Section::ALL.len() - 3, "only legacy Built-in plugins and the two plugin-owned pages stay out of navigation");
     assert!(Section::ALL.contains(&Section::BuiltinPlugins), "older saved sections still parse");
     assert_eq!(Section::from_key("builtin-plugins"), Some(Section::BuiltinPlugins));
     assert_eq!(Section::from_key("plugins"), Some(Section::Plugins));
     for section in Section::ALL {
-        let expected = usize::from(*section != Section::BuiltinPlugins);
+        let expected = usize::from(Section::APP_SECTIONS.contains(section));
         assert_eq!(seen.iter().filter(|item| *item == section).count(), expected, "{} appears once in navigation", section.key());
     }
 }
@@ -913,7 +913,8 @@ fn builtin_plugins_list_toggles_and_shows_settings_pages() {
     assert!(matches!(speech_row.setter, Some(Setter::PluginEnabled(0))));
     assert_eq!(
         speech_row.extra.iter().map(|button| button.action.clone()).collect::<Vec<_>>(),
-        vec![Action::ShowSection(Section::Dictation)]
+        vec![Action::PluginOpen("milly.speech".into())],
+        "a built-in plugin with a settings page opens that plugin's own page"
     );
     let books_row = page.rows.iter().find(|row| row.label == t("settings.plugins.builtinPage.books")).expect("books row");
     assert!(matches!(books_row.control, Control::Switch(false)));
@@ -940,7 +941,7 @@ fn builtin_plugins_list_toggles_and_shows_settings_pages() {
         .expect("books row");
     assert_eq!(
         books_row.extra.iter().map(|button| button.action.clone()).collect::<Vec<_>>(),
-        vec![Action::ShowSection(Section::Reader)]
+        vec![Action::PluginOpen("milly.books".into())]
     );
 
     ctx.plugin_query = "mermaid".into();
@@ -1001,7 +1002,49 @@ fn builtin_plugin_with_settings_opens_its_detail_page() {
 }
 
 #[test]
+fn builtin_native_plugin_settings_render_inside_that_plugin_page_only() {
+    use crate::plugins::{PluginInfo, PluginSource};
+
+    let _lock = crate::i18n::locked("en");
+    let config = AppConfig::default();
+    let mut ctx = Context::new(1.0);
+    ctx.installed_plugins = vec![PluginInfo::new("milly.books", "Books", "0.1.0", PluginSource::BuiltIn, true)];
+    ctx.plugin_page = Some("milly.books".into());
+
+    let detail = blocks(Section::Plugins, &config, &ctx);
+    let titles: Vec<&str> = detail.iter().map(|block| block.title.as_str()).collect();
+    assert!(titles.contains(&t("settings.font.section").as_str()), "Reader fonts render inside the Books plugin page: {titles:?}");
+    assert!(titles.contains(&t("settings.reader.page").as_str()), "Reader page settings render inside the Books plugin page");
+    assert!(titles.contains(&t("settings.plugins.detail.details").as_str()), "Details stay with the plugin page");
+    assert!(
+        detail.iter().all(|block| block.title != t("settings.reader.typesetting") || !block.rows.is_empty()),
+        "native Reader blocks are embedded rather than dropped"
+    );
+
+    let crumbs = breadcrumbs(Section::Plugins, &ctx);
+    assert_eq!(crumbs[0].label, t("settings.plugins.scope.builtin"));
+    assert_eq!(crumbs[0].action, Some(Action::PluginBack));
+    assert_eq!(crumbs[1].label, t("settings.plugins.builtinPage.books"));
+    assert_eq!(
+        intro(Section::Plugins, &config, &ctx).map(|intro| intro.description),
+        intro(Section::Reader, &config, &ctx).map(|intro| intro.description),
+        "the native Reader intro travels with its plugin page"
+    );
+
+    assert!(search_blocks(Section::Reader, &config, &ctx).is_empty(), "Reader rows never enter the application search");
+    assert!(search_blocks(Section::Dictation, &config, &ctx).is_empty(), "Dictation rows never enter the application search");
+    let hits = crate::ui::settings::find(&config, &ctx, "font");
+    assert!(
+        hits.iter().all(|hit| hit.section != Section::Reader && hit.section != Section::Dictation),
+        "global search must not surface plugin-owned settings pages: {hits:?}"
+    );
+}
+
+#[test]
 fn available_plugins_list_states_and_open_a_detail_page() {
+    use milly_api::SettingValue;
+    use milly_kernel::PluginSetting;
+
     use crate::plugins::{PluginInfo, PluginSource};
 
     let _lock = crate::i18n::locked("en");
@@ -1013,6 +1056,7 @@ fn available_plugins_list_states_and_open_a_detail_page() {
         PluginInfo::new("milly.math", "Math", "0.1.0", PluginSource::BuiltIn, true),
         PluginInfo::new("milly.core", "Milly core", "0.1.0", PluginSource::BuiltIn, true),
     ];
+    ctx.plugin_settings = vec![PluginSetting::new("demo.lua", "demo.greeting", "Greeting", SettingValue::Text("hi".into()))];
     ctx.catalog.entries = vec![CatalogRow {
         id: "ext.formula".into(),
         name: "Formula".into(),
@@ -1045,6 +1089,10 @@ fn available_plugins_list_states_and_open_a_detail_page() {
         .extra
         .iter()
         .any(|button| button.action == Action::PluginOpen("demo.lua".into())));
+    assert!(
+        available.rows[2].extra.is_empty(),
+        "a plugin without its own settings has no Settings button"
+    );
     assert_eq!(
         available.rows[1].tag.as_ref().map(|(tag, tone)| (tag.clone(), *tone)),
         Some((t("settings.plugins.enabled"), Tone::Success))

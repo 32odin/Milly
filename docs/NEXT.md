@@ -10,6 +10,29 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Plugin-owned settings placement (26.12.2026):** Settings navigation now
+  lists only application sections (`Section::APP_SECTIONS`) with System last;
+  plugin-owned settings never appear as application rows. Settings registered
+  by plugins and native built-in plugin pages (`milly.speech` → Dictation,
+  `milly.books` → Reader) live on that plugin's page inside the unified
+  `Plugins` section (Built-in / Third-party scopes), with the native intro
+  card and embedded native blocks for enabled built-ins. Built-in and
+  third-party rows show the **Settings** button only when that plugin
+  contributes settings; disabled built-ins and plugins without settings show
+  no button. Global app settings search skips plugin-owned sections and legacy
+  `BuiltinPlugins`; plugin pages keep their own search. Legacy saved
+  `dictation`/`reader` selections reopen the owning plugin page when enabled,
+  otherwise fall back to Plugins → Built-in list. Removed
+  `Action::ShowSection(Section)` and `SettingsDialog.plugin_pages`;
+  `Action::PluginOpen(id)` is the single path to plugin pages. Updated
+  FigCraft generator/previews (25 previews, new `plugin-dictation-light.png`
+  and `plugin-kanban-light.png`/`plugin-kanban-dark.png`, removed
+  `plugin-bases-*`), `docs/DESIGN.md` and composer intro strings.
+- [x] **Daily notes legacy lookup fix (26.12.2026):** `milly.daily-notes` now
+  declares `vault_read` alongside `vault_write`. After M-07 made
+  `KernelVault::exists` require `vault_read`, `daily.open` had stopped reusing
+  an existing root `YYYY-MM-DD.md` note and created a duplicate in
+  `Daily notes/`. Existing regression test passes.
 - [x] **Milly 0.6.3 Beta published (24.12.2026).** Tag `v0.6.3` is annotated at
   `44cad111`; green Release run `51615860508` (`main` `cfe64152`,
   `ref=v0.6.3`, `skip_macos=true`) built Windows x64/arm64 NSIS + portable ZIP,

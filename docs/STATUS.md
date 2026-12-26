@@ -6,6 +6,20 @@
 
 ## Where we are
 
+- **Plugin-owned settings placement (26.12.2026):** Settings navigation lists
+  application sections only; plugin-registered settings and native built-in
+  plugin pages (Dictation, Reader) live on the owning plugin's page in the
+  unified Plugins section, opened via `Action::PluginOpen`. Settings buttons
+  appear only on plugins that contribute settings. Global settings search
+  excludes plugin-owned sections and legacy `BuiltinPlugins`; legacy saved
+  `dictation`/`reader` sections reopen the plugin page or fall back to the
+  Built-in plugin list. FigCraft generator/previews (25 previews; new
+  `plugin-dictation-light.png` plus `plugin-kanban-light.png`/`-dark.png`,
+  removed `plugin-bases-*`) and `docs/DESIGN.md` document the rule.
+- **Daily notes legacy lookup fix (26.12.2026):** `milly.daily-notes` declares
+  `vault_read` alongside `vault_write`, restoring reuse of an existing root
+  `YYYY-MM-DD.md` after M-07 made `KernelVault::exists` require `vault_read`.
+  The existing daily-open regression test passes.
 - **Milly 0.6.3 Beta published (24.12.2026):**
   App, Android and companion CLI versions are `0.6.3` (Cargo.toml/Cargo.lock/
   package.json); `CHANGELOG.md` `[0.6.3] - 2026-12-24` and

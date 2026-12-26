@@ -419,7 +419,7 @@
       "reader": "Set up book reading: font, page flow, margins and typesetting.",
       "data": "Choose where templates, new notes and attachments live inside the knowledge base.",
       "analysis": "Tune search ranking and graph features such as BM25F and link analysis.",
-      "builtinPlugins": "Enable or disable built-in Milly capabilities. Plugins with settings appear in the sidebar while they are enabled.",
+      "builtinPlugins": "Enable or disable built-in Milly capabilities. A plugin's settings live on that plugin's own page, opened from the Settings button in its row.",
       "plugins": "Enable available plugins, install new ones from the catalog or GitHub and manage sources.",
       "mcp": "Connect AI assistants to the knowledge base over a local MCP server and manage access.",
       "apps": "Allow other apps on this device to search and read notes, and choose what they can change.",

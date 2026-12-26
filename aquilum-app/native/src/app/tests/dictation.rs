@@ -41,7 +41,8 @@ fn the_dictation_capsule_floats_in_the_bottom_right_corner_and_setup_opens_model
     assert_eq!(h.config().dictation.source, "both");
     let start = control(&h, Control::Toggle);
     h.click(start.center().x, start.center().y);
-    assert!(matches!(&h.app.popup, Some(Popup::Settings { dialog, .. }) if dialog.section == Section::Dictation));
+    assert!(matches!(&h.app.popup, Some(Popup::Settings { dialog, .. }) if dialog.section == Section::Plugins));
+    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.speech"), "dictation setup opens the Speech plugin page");
 }
 
 #[test]
@@ -264,7 +265,8 @@ fn quick_dictation_without_a_model_offers_the_download_instead_of_an_empty_note(
     assert!(h.app.note.as_ref().is_some_and(|note| note.is(&a)));
     assert!(!h.vault.path().join("Без названия.md").exists(), "пустая заметка создана без модели");
     if aquilum_core::speech::supported() {
-        assert!(matches!(&h.app.popup, Some(Popup::Settings { dialog, .. }) if dialog.section == Section::Dictation));
+        assert!(matches!(&h.app.popup, Some(Popup::Settings { dialog, .. }) if dialog.section == Section::Plugins));
+        assert_eq!(h.app.plugin_page.as_deref(), Some("milly.speech"));
     }
 }
 

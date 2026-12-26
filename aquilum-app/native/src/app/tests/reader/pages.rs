@@ -50,7 +50,8 @@ fn reading_settings(h: &mut Harness) {
     let (layer, reading) = (*layer, commands.iter().position(|&c| c == MenuCommand::Note(NoteCommand::Reading)).expect("пункт настроек чтения"));
     assert!(wide.is_some(), "в меню книги нет пункта на всю ширину");
     h.act(layer, crate::ui::menu::MenuChoice::Item(reading));
-    assert_eq!(h.section(), Some(Section::Reader), "меню книги открыло не настройки чтения");
+    assert_eq!(h.section(), Some(Section::Plugins), "меню книги открыло настройки чтения внутри плагина");
+    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.books"), "настройки чтения принадлежат плагину «Читалка»");
 }
 
 #[test]

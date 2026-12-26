@@ -673,12 +673,6 @@ SETTINGS_NAV = [
     ("Плагины", "◈"),
 ]
 
-PLUGIN_PAGES = [
-    ("Диктовка", "◉"),
-    ("Читалка", "▭"),
-]
-
-
 def nav_row(label, icon, active=False, *, height=32):
     return row(
         f"Nav · {label}",
@@ -713,8 +707,6 @@ def settings_sidebar(active, *, query="", compact=False):
         ),
     ]
     for label, icon in SETTINGS_NAV:
-        items.append(nav_row(label, icon, active == label, height=48 if compact else 32))
-    for label, icon in PLUGIN_PAGES:
         items.append(nav_row(label, icon, active == label, height=48 if compact else 32))
     return col(
         "Sidebar",
@@ -858,7 +850,7 @@ def plugins_builtin_detail():
         )
     return [
         frame("Tabs wrapper", [row("Plugin scope tabs", [tab_segmented(["Встроенные", "Сторонние"], 0)])], pad=[12, 8, 8, 8], sizing_h="fill"),
-        frame("Intro wrapper", [intro_card("Включайте и выключайте встроенные возможности Milly. Плагины с настройками появляются в списке слева, пока они включены.", [button("Перезагрузить плагины", "secondary")])], pad=[12, 0, 0, 12], sizing_h="fill"),
+        frame("Intro wrapper", [intro_card("Включайте и выключайте встроенные возможности Milly. Настройки плагина открываются на его странице по кнопке «Настройки» в строке плагина.", [button("Перезагрузить плагины", "secondary")])], pad=[12, 0, 0, 12], sizing_h="fill"),
         frame("Builtin list wrapper", [block("Встроенные плагины", rows)], pad=[0, 0, 0, 12], sizing_h="fill"),
     ]
 
@@ -932,12 +924,12 @@ def plugins_advanced_detail():
     ]
 
 
-def plugin_bases_detail():
+def plugin_kanban_detail():
     overview = [
         plugin_overview_row(
-            "Базы",
-            "Показывает файлы .base и блоки баз как таблицы с фильтрами.",
-            "▦",
+            "Kanban",
+            "Канбан-доски поверх заметок и свойств. · Каталог",
+            "▥",
             "tile/blue",
             "tile/blue/ink",
         ),
@@ -950,20 +942,20 @@ def plugin_bases_detail():
     settings = block(
         "Настройки",
         [
-            settings_row("Папка баз", "Где Milly ищет файлы .base", field(".milly/bases", w=220)),
-            settings_row("Открывать по клику", "Открывать базу в текущей вкладке", switch(True)),
-            settings_row("Показывать сводку", "Строка с количеством заметок над таблицей", switch(True)),
-            settings_row("Сортировка по умолчанию", "Порядок строк без явной сортировки в файле", dropdown("По имени", w=170)),
-            settings_row("Лимит строк", "Максимум строк в таблице за один раз", field("200", w=96, align="center")),
-            settings_row("Формат даты", "Как показывать даты в свойствах", field("DD.MM.YYYY", w=150)),
+            settings_row("Папка досок", "Где Kanban ищет файлы .kanban", field(".milly/kanban", w=220)),
+            settings_row("Показывать выполненные", "Оставлять закрытые карточки на доске", switch(True)),
+            settings_row("Группировать по статусу", "Раскладывать карточки по колонкам из свойства status", switch(True)),
+            settings_row("Сортировка по умолчанию", "Порядок карточек без явной сортировки", dropdown("По приоритету", w=170)),
+            settings_row("Ширина колонки, px", "Минимальная ширина одной колонки", field("240", w=96, align="center")),
+            settings_row("Лимит карточек", "Максимум карточек на одной доске", field("200", w=96, align="center")),
         ],
     )
     details = block(
         "Сведения",
         [
-            settings_row("Идентификатор", "milly.bases · Встроенный", text("Value", "0.5.0", size=12, color="text/muted")),
+            settings_row("Идентификатор", "community.kanban · Каталог", text("Value", "1.4.0", size=12, color="text/muted")),
             settings_row("Состояние", "Плагин загружен и включён в этой базе", tag("Активен", "success")),
-            settings_row("Разрешения", "Чтение заметок", text("Value", "Чтение", size=12, color="text/muted")),
+            settings_row("Разрешения", "Чтение и запись заметок", text("Value", "Заметки", size=12, color="text/muted")),
         ],
     )
     return [
@@ -975,7 +967,7 @@ def plugin_bases_detail():
                     [
                         row("Crumb button", [text("Label", "Доступные", size=12, color="text/secondary")], h=24, pad=[0, 8, 0, 8], fill="bg/overlay", radius=6),
                         text("Crumb separator", "›", size=12, color="text/muted"),
-                        text("Crumb current", "Базы", size=12, weight=600, color="text/tertiary"),
+                        text("Crumb current", "Kanban", size=12, weight=600, color="text/tertiary"),
                     ],
                     gap=6,
                 )
@@ -988,7 +980,85 @@ def plugin_bases_detail():
         frame("Plugin details wrapper", [details], pad=[0, 0, 0, 12], sizing_h="fill"),
         frame(
             "Note wrapper",
-            [text("Note", "Настройки применяются сразу. Ключ и источник настройки не повторяются в каждой строке — они живут в блоке «Сведения».", size=12, color="text/tertiary", fill=True)],
+            [text("Note", "Настройки добавлены самим плагином и показываются только в меню настроек этого плагина. В общем списке настроек приложения их нет; плагин без своих настроек кнопку «Настройки» не показывает.", size=12, color="text/tertiary", fill=True)],
+            pad=[6, 12, 0, 12],
+            sizing_h="fill",
+        ),
+    ]
+
+
+def plugin_dictation_detail():
+    overview = [
+        plugin_overview_row(
+            "Диктовка",
+            "Голосовой ввод и распознавание речи для заметок. · Встроенный",
+            "◉",
+            "tile/pink",
+            "tile/pink/ink",
+        ),
+        settings_row(
+            "Файлы моделей",
+            "Установлено, занимают 148 МБ. Начать диктовку — Ctrl + Shift + D.",
+            button("Удалить модели", "secondary", w=150, h=32, size=13),
+        ),
+    ]
+    settings = block(
+        "Диктовка",
+        [
+            settings_row(
+                "Модель",
+                "Лёгкая быстрее и подходит для слабых компьютеров. Точная расставляет знаки препинания и лучше понимает речь.",
+                segmented(["Лёгкая", "Точная"], 1),
+            ),
+            settings_row(
+                "Источник звука",
+                "Звук компьютера — чтобы записывать созвоны и видео. Работает на Windows, macOS 14.6 и новее и Linux с PulseAudio или PipeWire.",
+                dropdown("Микрофон", w=170),
+            ),
+            settings_row(
+                "Микрофон",
+                "Список обновляется сам, когда подключаете или отключаете устройство.",
+                dropdown("Как в системе", w=170),
+            ),
+            settings_row(
+                "Показывать кнопку диктовки в заметках",
+                "Показывает кнопку диктовки в углу заметок; во время диктовки её сменяют кнопки записи",
+                switch(True),
+            ),
+        ],
+    )
+    details = block(
+        "Сведения",
+        [
+            settings_row("Идентификатор", "milly.speech · Встроенный", text("Value", "0.6.3", size=12, color="text/muted")),
+            settings_row("Состояние", "Плагин загружен и включён в этой базе", tag("Активен", "success")),
+            settings_row("Разрешения", "Микрофон", text("Value", "Микрофон", size=12, color="text/muted")),
+        ],
+    )
+    return [
+        frame(
+            "Breadcrumbs wrapper",
+            [
+                row(
+                    "Breadcrumbs",
+                    [
+                        row("Crumb button", [text("Label", "Встроенные", size=12, color="text/secondary")], h=24, pad=[0, 8, 0, 8], fill="bg/overlay", radius=6),
+                        text("Crumb separator", "›", size=12, color="text/muted"),
+                        text("Crumb current", "Диктовка", size=12, weight=600, color="text/tertiary"),
+                    ],
+                    gap=6,
+                )
+            ],
+            pad=[12, 8, 0, 12],
+            sizing_h="fill",
+        ),
+        frame("Intro wrapper", [intro_card("Выберите модель распознавания, источник звука и микрофон для голосового ввода.")], pad=[12, 0, 0, 12], sizing_h="fill"),
+        frame("Overview wrapper", [block("", overview)], pad=[0, 0, 0, 12], sizing_h="fill"),
+        frame("Plugin settings wrapper", [settings], pad=[0, 0, 0, 12], sizing_h="fill"),
+        frame("Plugin details wrapper", [details], pad=[0, 0, 0, 12], sizing_h="fill"),
+        frame(
+            "Note wrapper",
+            [text("Note", "Настройки принадлежат встроенному плагину «Диктовка» и открываются из его строки в разделе «Плагины → Встроенные». В основном меню настроек приложения отдельной страницы «Диктовка» нет.", size=12, color="text/tertiary", fill=True)],
             pad=[6, 12, 0, 12],
             sizing_h="fill",
         ),
@@ -1526,7 +1596,7 @@ def android_settings_frame(x=0, y=0):
         frame("Search wrapper", [row("Search field · mobile", [glyph("⌕", size=18, color="icon/faint"), text("Placeholder", "Поиск по настройкам", size=14, color="text/muted", fill=True)], h=40, pad=[0, 10, 0, 10], gap=8, fill="bg/surface", stroke="border/default", radius=8, sizing_h="fill")], pad=[8, 8, 8, 4], sizing_h="fill"),
         frame("Group caption row", [text("Group caption", "Настройки", size=11, weight=600, color="text/tertiary", fill=True)], pad=[4, 8, 2, 8], sizing_h="fill"),
     ]
-    for label, icon in SETTINGS_NAV + PLUGIN_PAGES:
+    for label, icon in SETTINGS_NAV:
         items.append(nav_row(label, icon, False, height=48))
     content = col("Compact settings list", items, gap=2, pad=[8, 0, 8, 8], fill="bg/raised", sizing_h="fill", sizing_v="fill")
     shell, _ = phone_shell("Платформа — Android: настройки (light)", [col("Settings page", [header, hdivider(), content], gap=0, sizing_h="fill", sizing_v="fill")], x=x, y=y)
@@ -1981,9 +2051,10 @@ def build_commands():
     add_frame(settings_shell("Настройки — Плагины: сторонние (light)", "Плагины", plugins_thirdparty_detail(), x=0, y=1000))
     add_frame(settings_shell("Настройки — Плагины: дополнительно (light)", "Плагины", plugins_advanced_detail(), x=1160, y=1000))
     add_frame(settings_shell("Настройки — Поиск (light)", "Интерфейс", search_detail(), query="шрифт", x=0, y=2000))
-    add_frame(settings_shell("Плагин — Базы (light)", "Плагины", plugin_bases_detail(), x=1160, y=2000))
-    add_frame(settings_shell("Плагин — Базы (dark)", "Плагины", plugin_bases_detail(), dark=True, x=0, y=3000), dark=True)
+    add_frame(settings_shell("Плагин — Kanban (light)", "Плагины", plugin_kanban_detail(), x=1160, y=2000))
+    add_frame(settings_shell("Плагин — Kanban (dark)", "Плагины", plugin_kanban_detail(), dark=True, x=0, y=3000), dark=True)
     add_frame(settings_shell("Настройки — Плагины: встроенные (dark)", "Плагины", plugins_builtin_detail(), dark=True, x=1160, y=3000), dark=True)
+    add_frame(settings_shell("Плагин — Диктовка (light)", "Плагины", plugin_dictation_detail(), x=0, y=4000))
 
     # 03 · Platforms
     add("page.add", {"name": "03 · Платформы"})
@@ -2076,8 +2147,9 @@ def build(no_preview=False):
         ("Настройки — Плагины: сторонние (light)", "settings-plugins-thirdparty-light.png"),
         ("Настройки — Плагины: дополнительно (light)", "settings-plugins-advanced-light.png"),
         ("Настройки — Поиск (light)", "settings-search-light.png"),
-        ("Плагин — Базы (light)", "plugin-bases-light.png"),
-        ("Плагин — Базы (dark)", "plugin-bases-dark.png"),
+        ("Плагин — Kanban (light)", "plugin-kanban-light.png"),
+        ("Плагин — Kanban (dark)", "plugin-kanban-dark.png"),
+        ("Плагин — Диктовка (light)", "plugin-dictation-light.png"),
         ("Платформа — Windows (light)", "platform-windows-light.png"),
         ("Платформа — Linux (light)", "platform-linux-light.png"),
         ("Платформа — macOS (light)", "platform-macos-light.png"),

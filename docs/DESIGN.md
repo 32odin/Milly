@@ -142,18 +142,24 @@ widgets.
   (replace-in-folder) use `DocumentItem::plain`: no hover fill, pointer cursor,
   focus target or click/Enter/context actions. Only rows that actually navigate
   use interactive `DocumentItem::new`.
-- **Settings groups and built-in plugins:** Settings navigation has three groups:
-  `Settings` (application sections), `Built-in plugins` and `Third-party plugins`.
-  `Built-in plugins` opens a list of user-facing built-in plugins with a toggle
-  per row, search and a gear button only on enabled plugins that own a native
-  settings page (`milly.speech` → Dictation, `milly.books` → Reader); those
-  pages also appear in the sidebar group while enabled and disappear when the
-  plugin is disabled; **System** always stays the last navigation row below
-  those pages. Built-in plugins without settings (Mermaid, Math, Bases,
-  Dataview, Daily notes) only have a toggle in the list, no gear and no sidebar
-  row. The internal core plugin stays hidden and the demo Hello plugin is no
-  longer registered. The existing Available/Advanced plugin catalog remains
-  under the third-party group for now.
+- **Settings navigation and plugin-owned settings:** the application Settings
+  menu has one group, `Settings`, listing only application sections, with
+  **System** last. Plugin-owned settings never become application navigation
+  rows: they live inside that plugin's own page in the unified **Plugins**
+  section. This covers both settings registered by plugins and native built-in
+  plugin settings pages (`milly.speech` → Dictation, `milly.books` → Reader):
+  enabled built-in plugins with settings get a **Settings** button that opens
+  their plugin page (`Action::PluginOpen`), where the overview, native intro
+  and settings blocks (or registered settings) render under breadcrumbs
+  `Built-in › <plugin>`; disabled built-in plugins and plugins without settings
+  show no **Settings** button. Third-party rows in `Available` likewise show
+  **Settings** only when the plugin registers settings, and the page shows only
+  that plugin's settings. Global settings search skips plugin-owned sections
+  and legacy `BuiltinPlugins`; plugin pages keep their own settings search.
+  Legacy saved `dictation`/`reader` selections reopen the owning plugin page
+  when enabled, otherwise they fall back to the Plugins → Built-in list; legacy
+  `builtin-plugins` still opens that scope. The internal core plugin stays
+  hidden and the demo Hello plugin is no longer registered.
 - **Settings and motion:** Settings uses a fixed search field over grouped
   navigation. Wide windows show
   matching rows in the detail pane; compact windows replace the section list with
@@ -170,12 +176,15 @@ widgets.
   pane on compact screens). Each section page opens with the shared intro card
   (`schema::intro` + `layout::intro_widget`): a short localized description and
   up to two contextual quick actions bound like ordinary settings buttons.
-  Plugins use two tabs (`Available` / `Advanced`): `Available` is one unified
-  list of installed and catalog plugins with state tags (enabled, disabled,
-  error, not installed), an inline enable switch and a Settings button on each
-  installed row; catalog-only rows offer Install/Update/Rollback.
-  `Advanced` holds GitHub install plus catalog URL, trust key, signature policy,
-  developer folder, cache and reload controls. The Plugins intro opens the
+  Plugins use a `Built-in` / `Third-party` scope switch; third-party has
+  `Available` / `Advanced` tabs. `Built-in` lists user-facing built-in plugins
+  with state tags, an inline enable switch and a Settings button on enabled
+  plugins that contribute settings. `Available` is one unified list of
+  installed third-party and catalog plugins with state tags (enabled, disabled,
+  error, not installed), an inline enable switch and a Settings button only on
+  installed plugins that contribute settings; catalog-only rows offer
+  Install/Update/Rollback. `Advanced` holds GitHub install plus catalog URL,
+  trust key, signature policy, developer folder, cache and reload controls. The Plugins intro opens the
   separate **Extensions** window (`Open extension catalog`) with Plugins,
   Themes and Presets sections from the catalog: plugin rows offer Install/Update,
   theme rows show a 128x72 rounded preview image when the catalog preview has
@@ -185,11 +194,11 @@ widgets.
   vault profile, applying its theme and plugin selection live).
   Normal users never need to edit the catalog URL, trust key or refresh
   manually; the window refreshes on open and shows loading/error feedback.
-  Plugin detail pages are reached
-  from `Available`, show `schema::breadcrumbs` (`Available / name`) with compact
-  back navigation, group their settings without repeated owner/key metadata
-  (secrets are explained once per group) and keep id, source, permissions and
-  health in a separate Details block.
+  Plugin pages are reached from `Built-in` or `Available`, show
+  `schema::breadcrumbs` (`Built-in / name` or `Available / name`) with compact
+  back navigation, group that plugin's settings without repeated owner/key
+  metadata (secrets are explained once per group) and keep id, source,
+  permissions and health in a separate Details block.
 - **Compact and touch:** explicit control sizes promote through
   `ControlSize::fit()/touch()/touch_target()`: small icon buttons promote to the
   40px touch control size, steppers keep 28px on desktop and get a 40px touch

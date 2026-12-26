@@ -29,14 +29,15 @@ fn speech_is_disabled_by_default_and_can_be_opted_in() {
 
     h.app.interface.set_settings_section("dictation");
     h.app.open_settings(&mut h.root);
-    assert_eq!(h.section(), Some(Section::Plugins), "a hidden plugin page falls back to the unified Plugins section");
+    assert_eq!(h.section(), Some(Section::Plugins), "a disabled plugin page falls back to the unified Plugins section");
     assert_eq!(h.app.plugin_scope, PluginScope::Builtin, "the fallback opens the built-in plugins list");
+    assert_eq!(h.app.plugin_page, None, "a disabled plugin has no open settings page");
 
     let query = Section::Dictation.label();
     let hits = h.app.settings_search_hits(&query);
     assert!(
         !hits.iter().any(|hit| hit.section == Section::Dictation),
-        "settings search must not surface the disabled Dictation page"
+        "application settings search must not surface a plugin-owned settings page"
     );
 
     set_plugin(&mut h, "milly.speech", true);
@@ -53,7 +54,8 @@ fn speech_is_disabled_by_default_and_can_be_opted_in() {
     assert!(profile.plugins.enabled.iter().any(|id| id == "milly.speech"), "the opt-in is persisted");
     h.app.interface.set_settings_section("dictation");
     h.app.open_settings(&mut h.root);
-    assert_eq!(h.section(), Some(Section::Dictation), "enabled Speech exposes its settings page");
+    assert_eq!(h.section(), Some(Section::Plugins), "the saved Speech page reopens inside Plugins");
+    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.speech"), "enabled Speech opens its own plugin settings page");
 
     set_plugin(&mut h, "milly.speech", false);
     assert!(!h.app.plugin_enabled("milly.speech"));
@@ -175,11 +177,12 @@ fn disabling_books_closes_the_reader_and_hides_book_actions() {
     h.app.open_settings(&mut h.root);
     assert_eq!(h.section(), Some(Section::Plugins));
     assert_eq!(h.app.plugin_scope, PluginScope::Builtin);
+    assert_eq!(h.app.plugin_page, None, "a disabled Book plugin has no open settings page");
     let query = Section::Reader.label();
     let hits = h.app.settings_search_hits(&query);
     assert!(
         !hits.iter().any(|hit| hit.section == Section::Reader),
-        "settings search must not surface the disabled Reader page"
+        "application settings search must not surface a plugin-owned settings page"
     );
 
     let page = h.write_note(
