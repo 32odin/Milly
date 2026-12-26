@@ -50,7 +50,7 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
                 rect,
                 radius: 10.0,
                 fill: Some(Brush::Token("surface".into())),
-                stroke: Some(Stroke::new(1.0, Brush::Token("text-muted".into()))),
+                stroke: Some(Stroke::new(1.0, Brush::Token("border-subtle".into()))),
             });
             let title_y = y + pad + f64::from(title_size);
             scene.push(SceneItem::Text {

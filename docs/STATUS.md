@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Bases plugin polish (26.12.2026):** Bases plugin table views use host
+  surface/border tokens for header, striped rows, group/summary rows and soft
+  grid; list cards use a subtle border; the Table/List switch draws an active
+  pill. Validation: milly-plugin-bases 41, app::tests::plugins 58, native check
+  and aquilum-health green.
 - **Table cards and plugin-scene chrome (26.12.2026):** Markdown tables use the
   shared embed card with subtle grid, header fill, row stripes and hover
   row/column/cell plus coordinate-header highlights; Dataview tables reuse the

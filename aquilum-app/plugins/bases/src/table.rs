@@ -1,8 +1,8 @@
 //! Base table -> Scene (columns, groups, summaries and hits).
 
 use milly_api::{
-    Brush, Color, HitRegion, NoteEntry, PathSegment, Point, Rect, RenderRequest, Scene, SceneItem,
-    Stroke, TextSpan,
+    Brush, HitRegion, NoteEntry, PathSegment, Point, Rect, RenderRequest, Scene, SceneItem, Stroke,
+    TextSpan,
 };
 
 use super::base::{Base, Missing, Requirement, ViewKind};
@@ -68,25 +68,33 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
     let width: f64 = widths.iter().sum();
     let total_height = row_height * (layout.len() + 1) as f64;
     let mut scene = Scene::new();
-    let subtle = Brush::Color(Color::rgba(127, 127, 127, 20));
-    let header_fill = Brush::Color(Color::rgba(127, 127, 127, 28));
+    let stripe = Brush::Token("surface-subtle".into());
+    let header_fill = Brush::Token("surface".into());
     scene.push(SceneItem::Rect {
         rect: Rect::new(0.0, 0.0, width, row_height),
         radius: 0.0,
         fill: Some(header_fill),
         stroke: None,
     });
+    let mut note_row = 0usize;
     for (index, item) in layout.iter().enumerate() {
-        if matches!(item, LayoutRow::Group { .. } | LayoutRow::Summary { .. }) {
+        let filled = match item {
+            LayoutRow::Note { .. } => {
+                note_row += 1;
+                note_row % 2 == 0
+            }
+            LayoutRow::Group { .. } | LayoutRow::Summary { .. } => true,
+        };
+        if filled {
             scene.push(SceneItem::Rect {
                 rect: Rect::new(0.0, row_height * (index + 1) as f64, width, row_height),
                 radius: 0.0,
-                fill: Some(subtle.clone()),
+                fill: Some(stripe.clone()),
                 stroke: None,
             });
         }
     }
-    let grid = Brush::Color(Color::rgba(127, 127, 127, 55));
+    let grid = Brush::Token("border-subtle".into());
     let mut x = 0.0;
     for column_width in &widths {
         x += column_width;
@@ -217,13 +225,17 @@ fn push_grid_line(scene: &mut Scene, start: (f64, f64), end: (f64, f64), brush: 
     });
 }
 
-fn push_table_text(scene: &mut Scene, text: &str, x: f64, y: f64, size: f32, token: &str) {
+fn push_label(scene: &mut Scene, text: &str, x: f64, y: f64, size: f32, brush: Brush) {
     scene.push(SceneItem::Text {
         spans: vec![TextSpan::new(text.to_owned())],
         at: Point::new(x, y),
         size,
-        brush: Brush::Token(token.into()),
+        brush,
     });
+}
+
+fn push_table_text(scene: &mut Scene, text: &str, x: f64, y: f64, size: f32, token: &str) {
+    push_label(scene, text, x, y, size, Brush::Token(token.into()));
 }
 
 pub(crate) fn empty_notice(request: &RenderRequest<'_>) -> Scene {
@@ -244,6 +256,7 @@ pub(crate) fn view_switch(scene: &mut Scene, base: &Base, request: &RenderReques
         ViewKind::List => "list",
         ViewKind::Plugin(_) => "",
     };
+    let height = f64::from(size) * 1.5;
     let mut x = 0.0;
     for kind in ["table", "list"] {
         let brush = if kind == active {
@@ -257,18 +270,21 @@ pub(crate) fn view_switch(scene: &mut Scene, base: &Base, request: &RenderReques
             .measure_text(label, size, None)
             .width
             .max(28.0)
-            + 8.0;
-        scene.push(SceneItem::Text {
-            spans: vec![TextSpan::new(label.to_owned())],
-            at: Point::new(x + 4.0, y + f64::from(size)),
-            size,
-            brush,
-        });
+            + 16.0;
+        if kind == active {
+            scene.push(SceneItem::Rect {
+                rect: Rect::new(x, y, x + width, y + height),
+                radius: 6.0,
+                fill: Some(Brush::Token("surface".into())),
+                stroke: Some(Stroke::new(1.0, Brush::Token("border-subtle".into()))),
+            });
+        }
+        push_label(scene, label, x + 8.0, y + f64::from(size), size, brush);
         scene.hits.push(HitRegion {
             id: format!("base:view:{kind}"),
-            rect: Rect::new(x, y, width, f64::from(size) * 1.5),
+            rect: Rect::new(x, y, width, height),
         });
-        x += width + 8.0;
+        x += width + 4.0;
     }
 }
 
@@ -443,6 +459,28 @@ mod tests {
         assert!(texts.iter().any(|text| text == "rating"));
         assert!(texts.iter().any(|text| text == "a"));
         assert!(texts.iter().any(|text| text == "5"));
+    }
+
+    #[test]
+    fn table_rows_use_theme_tokens_and_stripes() {
+        let notes = [
+            note("a", vec![("rating", FieldValue::Number(5.0))]),
+            note("b", vec![("rating", FieldValue::Number(4.0))]),
+        ];
+        let body = "views:\n  - type: table\n    order: [file.name, rating]\n";
+        let base = Base::parse(body).unwrap();
+        let request = request(body, &notes);
+        let scene = table(&base, &request);
+        let tokens = |wanted: &str| {
+            scene.items.iter().any(|item| match item {
+                SceneItem::Rect { fill: Some(Brush::Token(token)), .. } => token == wanted,
+                SceneItem::Path { stroke: Some(stroke), .. } => matches!(&stroke.brush, Brush::Token(token) if token == wanted),
+                _ => false,
+            })
+        };
+        assert!(tokens("surface"), "header fill uses the theme surface token");
+        assert!(tokens("surface-subtle"), "alternating rows use the subtle surface token");
+        assert!(tokens("border-subtle"), "grid lines use the subtle border token");
     }
 
     #[test]

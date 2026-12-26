@@ -10,6 +10,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Bases plugin polish (26.12.2026):** Bases plugin tables use host
+  surface/border tokens for header, striped note rows, group/summary rows and
+  subtle grid; list cards use a subtle border; the Table/List switch has an
+  active pill. Tests: milly-plugin-bases 41, app::tests::plugins 58, native
+  check and aquilum-health green.
 - [x] **Table cards and plugin-scene chrome (26.12.2026):** Markdown tables now
   render inside the shared embed card with a subtle grid, header fill, row
   stripes, hover row/column/cell highlights and matching coordinate header

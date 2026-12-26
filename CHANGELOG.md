@@ -33,6 +33,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Bases plugin polish:** Bases tables now use host surface and border tokens
+  for the header, alternating note rows, group/summary rows and subtle grid
+  instead of fixed gray alpha fills; list cards use a subtle border, and the
+  Table/List switch draws an active pill. Added token assertions to the Bases
+  plugin tests.
 - **Table cards and plugin-scene chrome:** Markdown tables now sit in the
   shared embed card (one radius, surface and border), with a softer grid,
   header fill, alternating row stripes, hovered row/column/cell highlights and
