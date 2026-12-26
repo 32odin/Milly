@@ -53,6 +53,7 @@ api_version = 1
 description = "Open or create today's note"
 
 [permissions]
+vault_read = true
 vault_write = true
 
 [[commands]]
