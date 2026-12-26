@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Review fix M6 — MCP journal ownership (26.12.2026):** moved the MCP
+  journal to SQLite (`mcp-journal.sqlite3`) with transactionally allocated IDs,
+  per-instance owner locks for live pending confirmations, one-time legacy JSON
+  migration and durable pending journaling before dangerous writes (journal
+  errors now abort the write). Tests: MCP journal 5, MCP tools 25, MCP transfer
+  9; native check green. Remaining static-only: H10 full signing isolation, M8
+  OS credential storage, L5 action pinning.
 - [x] **Review fixes batch 4 — remaining code safety (26.12.2026):** addressed
   M9 (Yandex truncated listing/version check), M11 (export image confinement,
   raw HTML escaping, unsafe link filtering), M14 (search keeps entries on

@@ -14,7 +14,7 @@ mod vault;
 pub use diff::{McpDiffFragment, McpFileChangeKind, McpFileDiff};
 pub use journal::{
     McpConfirmationRequest, McpJournalEntry, McpJournalStatus, McpRollbackFile,
-    CONFIRMATION_TIMEOUT, JOURNAL_LIMIT,
+    CONFIRMATION_TIMEOUT, JOURNAL_FILE, JOURNAL_LIMIT,
 };
 pub use stdio::{run_stdio_bridge, run_stdio_bridge_at};
 pub use tools::{call as invoke, call_confirmed as invoke_confirmed, definitions as tool_definitions};
@@ -153,9 +153,9 @@ impl McpServer {
         files: Vec<String>,
         status: McpJournalStatus,
         error: Option<String>,
-    ) -> (u64, i64) {
-        let entry = self.journal.record(tool, context, files, status, error);
-        (entry.id, entry.at_ms)
+    ) -> Result<(u64, i64), String> {
+        let entry = self.journal.record(tool, context, files, status, error)?;
+        Ok((entry.id, entry.at_ms))
     }
 
     pub(crate) fn finish_journal(
@@ -164,12 +164,16 @@ impl McpServer {
         status: McpJournalStatus,
         files: Vec<String>,
         error: Option<String>,
-    ) {
-        self.journal.finish(id, status, files, error);
+    ) -> Result<(), String> {
+        self.journal.finish(id, status, files, error)
     }
 
-    pub(crate) fn set_journal_rollback(&self, id: u64, rollback: Vec<McpRollbackFile>) {
-        self.journal.set_rollback(id, rollback);
+    pub(crate) fn set_journal_rollback(
+        &self,
+        id: u64,
+        rollback: Vec<McpRollbackFile>,
+    ) -> Result<(), String> {
+        self.journal.set_rollback(id, rollback)
     }
 
     /// Roll back an applied journal action when every touched file still has
@@ -179,7 +183,7 @@ impl McpServer {
     pub fn rollback(&self, core: &Core, id: u64) -> Result<Vec<String>, String> {
         let files = self
             .journal
-            .rollback_files(id)
+            .rollback_files(id)?
             .ok_or_else(|| "У этого действия нет доступного отката".to_owned())?;
         let mut pending = Vec::new();
         for file in &files {
@@ -189,13 +193,13 @@ impl McpServer {
             }
         }
         if pending.is_empty() {
-            self.journal.clear_rollback(id);
+            self.journal.clear_rollback(id)?;
             core.emit(CoreEvent::McpJournalChanged);
             return Ok(Vec::new());
         }
         // Drop files that were already restored (for example after a crash
         // before the journal save) and persist the remaining work up front.
-        self.journal.set_rollback(id, pending.clone());
+        self.journal.set_rollback(id, pending.clone())?;
         let mut touched = Vec::new();
         while let Some(file) = pending.first().cloned() {
             let path = Path::new(&file.path);
@@ -206,9 +210,9 @@ impl McpServer {
             pending.remove(0);
             touched.push(path.to_string_lossy().into_owned());
             if pending.is_empty() {
-                self.journal.clear_rollback(id);
+                self.journal.clear_rollback(id)?;
             } else {
-                self.journal.set_rollback(id, pending.clone());
+                self.journal.set_rollback(id, pending.clone())?;
             }
         }
         core.emit(CoreEvent::McpJournalChanged);
@@ -230,6 +234,7 @@ impl McpServer {
 
     pub fn shutdown(&self) {
         self.confirmations.cancel_all();
+        self.journal.close();
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(running) = state.running.take() {
             running.stop();

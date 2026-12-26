@@ -372,6 +372,39 @@ fn an_edit_with_crlf_and_cyrillic_does_not_panic_and_matches_the_preview() {
 }
 
 #[test]
+fn a_broken_journal_stops_a_dangerous_write_before_it_changes_the_note() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = crate::search::paths::canonical_path(directory.path());
+    let vault = root.join("База");
+    let data = root.join("data");
+    fs::create_dir_all(&vault).unwrap();
+    fs::create_dir_all(&data).unwrap();
+    fs::write(data.join(super::JOURNAL_FILE), "not a database").unwrap();
+    let host = Host::new(false);
+    let core = open_data(&data, Arc::clone(&host));
+    configure(&core, &vault, true);
+    let fixture = Fixture { _directory: directory, vault, core, host };
+    let note = fixture.vault.join("Защита.md");
+    fs::write(&note, "исходник\n").unwrap();
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let error = invoke_confirmed(
+        &fixture.core,
+        "update_note",
+        &json!({
+            "workspace": workspace,
+            "note": "Защита",
+            "mode": "replace",
+            "content": "замена агента\n",
+            "open": false,
+        }),
+    )
+    .unwrap_err();
+    assert!(error.contains("MCP journal"), "{error}");
+    assert_eq!(fs::read_to_string(&note).unwrap(), "исходник\n");
+    assert!(fixture.core.mcp.journal().is_empty());
+}
+
+#[test]
 fn the_journal_survives_a_restart_and_can_be_cleared() {
     let directory = tempfile::tempdir().unwrap();
     let root = crate::search::paths::canonical_path(directory.path());
@@ -1061,16 +1094,17 @@ fn rollback_resumes_after_partial_progress_and_skips_restored_files() {
     fs::write(&first, "before").unwrap();
     fs::write(&second, "second-after").unwrap();
     let root = fixture.vault.to_string_lossy().into_owned();
-    let (id, _) = fixture.core.mcp.record_journal(
-        "demo",
-        "test",
-        Vec::new(),
-        McpJournalStatus::Ok,
-        None,
-    );
-    fixture.core.mcp.set_journal_rollback(
-        id,
-        vec![
+    let (id, _) = fixture
+        .core
+        .mcp
+        .record_journal("demo", "test", Vec::new(), McpJournalStatus::Ok, None)
+        .unwrap();
+    fixture
+        .core
+        .mcp
+        .set_journal_rollback(
+            id,
+            vec![
             McpRollbackFile {
                 root: root.clone(),
                 path: first.to_string_lossy().into_owned(),
@@ -1090,7 +1124,8 @@ fn rollback_resumes_after_partial_progress_and_skips_restored_files() {
                 after_hash: Some(crate::files::document::hash_bytes(b"created")),
             },
         ],
-    );
+        )
+        .unwrap();
 
     let touched = fixture
         .core

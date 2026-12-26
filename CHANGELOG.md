@@ -33,6 +33,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **MCP journal ownership and durable writes (M6):** the MCP journal now lives
+  in `mcp-journal.sqlite3` with SQLite transactions and `AUTOINCREMENT` IDs, so
+  concurrent GUI/CLI instances share entries without id collisions or lost
+  updates. Each instance holds an owner lock; pending confirmations from a live
+  process stay pending, while entries from crashed runs are marked failed on
+  open. Legacy `mcp-journal.json` entries migrate once automatically. Dangerous
+  writes require a durable pending journal entry before modifying files, and
+  journal write failures are returned instead of only printed.
 - **Cross-review hardening, batch 4 (M9, M11, M14–M16):** Yandex listing
   treats premature empty pages as errors and download re-checks file revision;
   HTML/DOCX export confines embedded images to the vault/note folder, escapes

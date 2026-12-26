@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **Review fix M6 — MCP journal ownership (26.12.2026):** MCP journal moved to
+  SQLite with stable auto-increment IDs, transactional concurrent access,
+  owner-lock liveness for pending entries, legacy JSON migration and mandatory
+  durable pending records before dangerous writes. Validation: MCP journal 5,
+  MCP tools 25, MCP transfer 9; native check green. Remaining static-only: H10
+  full signing isolation, M8 OS credential storage, L5 action pinning.
 - **Review fixes batch 4 — remaining code safety (26.12.2026):** addressed M9,
   M11, M14, M15 and M16: Yandex truncated-listing/download revision checks,
   export image confinement and active-content filtering, incomplete search
