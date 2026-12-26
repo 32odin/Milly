@@ -28,14 +28,19 @@ fn edit_from(arguments: &Value) -> Result<Edit, String> {
     })
 }
 
-pub(super) fn add_link(core: &Core, arguments: &Value) -> Result<Value, String> {
+pub(super) fn add_link(
+    core: &Core,
+    arguments: &Value,
+    expected: Option<(&std::path::Path, &str)>,
+) -> Result<Value, String> {
     require_write(core)?;
     let vault = requested_vault(core, arguments)?;
     let note = vault.note_argument(arguments)?;
     let edit = edit_from(arguments)?;
     let link = edit.content.clone();
     let version_name = optional_text(arguments, "versionName");
-    let changed = apply_edit(core, &note, &edit, version_name.as_deref())?;
+    let expected = expected.and_then(|(path, hash)| (path == note.as_path()).then_some(hash));
+    let changed = apply_edit(core, &note, &edit, version_name.as_deref(), expected)?;
     if changed {
         open_after_write(core, &vault, &note, arguments);
     }

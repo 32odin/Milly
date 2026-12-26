@@ -53,7 +53,8 @@ fn empty_fragment(old_start: usize, new_start: usize) -> McpDiffFragment {
     }
 }
 
-/// Build a single-file modification proposal and record the current hash.
+/// Build a single-file modification proposal and record the hash of the exact
+/// bytes the diff was built from.
 pub(crate) fn modified_file(
     root: &Path,
     path: PathBuf,
@@ -61,10 +62,25 @@ pub(crate) fn modified_file(
     before: String,
     after: String,
 ) -> Result<Proposal, String> {
-    let base_hash = crate::files::document::hash_file(&path).map_err(|error| error.to_string())?;
+    let base_hash = crate::files::document::hash_bytes(before.as_bytes());
+    Ok(modified_file_with_hash(
+        root, path, display, before, after, base_hash,
+    ))
+}
+
+/// Build a modification proposal whose diff is expressed in normalized text
+/// while `base_hash` still identifies the original bytes on disk.
+pub(crate) fn modified_file_with_hash(
+    root: &Path,
+    path: PathBuf,
+    display: String,
+    before: String,
+    after: String,
+    base_hash: String,
+) -> Proposal {
     let mut builder = ProposalBuilder::new();
     builder.modified(root, path, display, before, after, Some(base_hash));
-    Ok(builder.finish())
+    builder.finish()
 }
 
 #[derive(Default)]
@@ -202,13 +218,14 @@ impl ProposalBuilder {
             removed,
             added: Vec::new(),
         };
+        let base_hash = crate::files::document::hash_bytes(before.as_bytes());
         self.files.push(FileProposal {
             path,
             display,
             kind: McpFileChangeKind::Deleted,
             before,
             after: String::new(),
-            base_hash: None,
+            base_hash: Some(base_hash),
             fragments: vec![fragment],
             root: root.to_path_buf(),
         });
@@ -242,6 +259,33 @@ impl Proposal {
             .iter()
             .flat_map(|file| &file.fragments)
             .all(|fragment| accepted.contains(&fragment.id))
+    }
+
+    /// A full approval is bound to the previewed targets and versions. Only
+    /// append/prepend-style edits may be re-applied on top of newer text.
+    pub fn verify_approved(&self, current: &Proposal, merge_safe: bool) -> Result<(), String> {
+        if self.files.len() != current.files.len() {
+            return Err("Цель изменения изменилась после подтверждения — повторите вызов".into());
+        }
+        for (approved, now) in self.files.iter().zip(&current.files) {
+            if approved.path != now.path
+                || approved.root != now.root
+                || approved.kind != now.kind
+            {
+                return Err(
+                    "Цель изменения изменилась после подтверждения — повторите вызов".into(),
+                );
+            }
+            if !merge_safe
+                && (approved.before != now.before || approved.base_hash != now.base_hash)
+            {
+                return Err(format!(
+                    "Конфликт: файл «{}» изменился после показа изменений — повторите вызов",
+                    approved.display
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// Capture pre-action snapshots for the files in this proposal.
@@ -349,6 +393,16 @@ impl Proposal {
                     touched.push(file.display.clone());
                 }
                 McpFileChangeKind::Deleted => {
+                    if let Some(base_hash) = file.base_hash.as_deref() {
+                        let current = crate::files::document::hash_file(&file.path)
+                            .map_err(|error| error.to_string())?;
+                        if current != base_hash {
+                            return Err(format!(
+                                "Конфликт: файл «{}» изменился после показа изменений — повторите вызов",
+                                file.display
+                            ));
+                        }
+                    }
                     gate::trash(core, &file.root, &file.path).map_err(|error| error.to_string())?;
                     rollback.push(McpRollbackFile {
                         root,

@@ -308,6 +308,70 @@ fn an_external_edit_during_confirmation_is_kept_when_the_call_is_approved() {
 }
 
 #[test]
+fn a_full_replacement_does_not_overwrite_an_external_edit_made_during_confirmation() {
+    let fixture = fixture(true);
+    let note = fixture.vault.join("Замена.md");
+    fs::write(&note, "исходный текст\n").unwrap();
+    let core = Arc::clone(&fixture.core);
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let arguments = json!({
+        "workspace": workspace,
+        "note": "Замена",
+        "mode": "replace",
+        "content": "замена агента\n",
+        "open": false,
+    });
+    let call = std::thread::spawn(move || invoke(&core, "update_note", &arguments));
+
+    let request = fixture
+        .host
+        .next_request(Duration::from_secs(5))
+        .expect("confirmation request");
+    let external = "внешняя правка\n";
+    fs::write(&note, external).unwrap();
+    assert!(fixture.core.mcp.answer_confirmation(request.id, true));
+    let error = call.join().unwrap().unwrap_err();
+    assert!(error.contains("изменился после показа"), "{error}");
+    assert_eq!(
+        fs::read_to_string(&note).unwrap(),
+        external,
+        "the external edit must survive a stale full replacement"
+    );
+    let entry = fixture.core.mcp.journal().remove(0);
+    assert_eq!(entry.status, McpJournalStatus::Failed);
+    assert!(entry
+        .error
+        .as_deref()
+        .is_some_and(|message| message.contains("изменился после показа")));
+}
+
+#[test]
+fn an_edit_with_crlf_and_cyrillic_does_not_panic_and_matches_the_preview() {
+    let fixture = fixture(true);
+    let note = fixture.vault.join("CRLF.md");
+    fs::write(&note, "A\r\nБ").unwrap();
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    let result = invoke_confirmed(
+        &fixture.core,
+        "update_note",
+        &json!({
+            "workspace": workspace,
+            "note": "CRLF",
+            "mode": "append",
+            "content": "хвост",
+            "open": false,
+        }),
+    )
+    .unwrap();
+    assert_eq!(result["changed"], true);
+    assert_eq!(
+        fs::read_to_string(&note).unwrap(),
+        "A\nБ\n\nхвост",
+        "offsets and output use the same normalized text"
+    );
+}
+
+#[test]
 fn the_journal_survives_a_restart_and_can_be_cleared() {
     let directory = tempfile::tempdir().unwrap();
     let root = crate::search::paths::canonical_path(directory.path());

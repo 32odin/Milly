@@ -152,13 +152,28 @@ impl VaultProfile {
         crate::vault_toml::save(&Self::path(scope), self)
     }
 
-    /// Load a vault profile. A missing file means defaults; a malformed file
-    /// returns the error so the caller can report it and keep the defaults.
+    /// Profile used when `vault.toml` cannot be read or parsed: third-party
+    /// plugins stay inactive, while built-ins keep their normal defaults.
+    pub fn safe_fallback() -> Self {
+        Self {
+            plugins: Plugins {
+                safe_mode: true,
+                ..Plugins::default()
+            },
+            ..Self::default()
+        }
+    }
+
+    /// Load a vault profile. A missing file means defaults; a malformed or
+    /// unreadable file reports the error and falls back to [`Self::safe_fallback`].
     pub fn load(scope: Option<&Path>) -> (Self, Option<String>) {
         let Some(scope) = scope else {
             return (Self::default(), None);
         };
-        crate::vault_toml::load(&Self::path(scope))
+        match crate::vault_toml::load::<Self>(&Self::path(scope)) {
+            (profile, None) => (profile, None),
+            (_, Some(error)) => (Self::safe_fallback(), Some(error)),
+        }
     }
 }
 
@@ -287,13 +302,19 @@ mod tests {
     }
 
     #[test]
-    fn a_broken_file_reports_an_error_and_keeps_defaults() {
+    fn a_broken_file_reports_an_error_and_keeps_safe_mode() {
         let directory = tempfile::tempdir().unwrap();
         let path = VaultProfile::path(directory.path());
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, "[appearance\n").unwrap();
         let (profile, error) = VaultProfile::load(Some(directory.path()));
-        assert_eq!(profile, VaultProfile::default());
+        assert_eq!(profile, VaultProfile::safe_fallback());
+        assert!(profile.plugins.safe_mode);
+        assert!(profile.plugins.allows("milly.bases"));
+        assert!(
+            !profile.plugins.allows("demo.lua"),
+            "a broken profile must not activate third-party packs"
+        );
         assert!(error.unwrap().contains("vault.toml"));
     }
 }

@@ -17,15 +17,40 @@ pub(super) fn preview_update(core: &Core, arguments: &Value) -> Result<Proposal,
 }
 
 pub(super) fn preview_note_edit(vault: &Vault, note: &Path, edit: &Edit) -> Result<Proposal, String> {
-    let before = std::fs::read_to_string(note).map_err(|error| error.to_string())?;
+    let raw = std::fs::read_to_string(note).map_err(|error| error.to_string())?;
+    let base_hash = crate::files::document::hash_bytes(raw.as_bytes());
+    let before = crate::files::document::normalize_line_endings(raw);
     let changes = changes(&before.as_str(), edit)?;
     let after = apply_changes(&before, &changes);
     let display = vault.relative(note);
-    crate::mcp::tools::proposal::modified_file(&vault.root, note.to_path_buf(), display, before, after)
+    Ok(crate::mcp::tools::proposal::modified_file_with_hash(
+        &vault.root,
+        note.to_path_buf(),
+        display,
+        before,
+        after,
+        base_hash,
+    ))
 }
 
-pub(super) fn apply_edit(core: &Core, note: &Path, edit: &Edit, version_name: Option<&str>) -> Result<bool, String> {
+pub(super) fn apply_edit(
+    core: &Core,
+    note: &Path,
+    edit: &Edit,
+    version_name: Option<&str>,
+    expected: Option<&str>,
+) -> Result<bool, String> {
     gate::retrying(note, |hash| {
+        if let Some(expected) = expected {
+            if hash != expected {
+                return Err(FileCommandError::Task {
+                    message: format!(
+                        "Конфликт: файл «{}» изменился после показа изменений — повторите вызов",
+                        note.display()
+                    ),
+                });
+            }
+        }
         let changes = changes(&FileContent::open(note)?, edit).map_err(|message| FileCommandError::Task { message })?;
         match changes.is_empty() {
             true => Ok(false),
@@ -43,13 +68,18 @@ pub(super) fn apply_changes(before: &str, changes: &Changes) -> String {
     after
 }
 
-pub(super) fn update_note(core: &Core, arguments: &Value) -> Result<Value, String> {
+pub(super) fn update_note(
+    core: &Core,
+    arguments: &Value,
+    expected: Option<(&Path, &str)>,
+) -> Result<Value, String> {
     require_write(core)?;
     let vault = requested_vault(core, arguments)?;
     let note = vault.note_argument(arguments)?;
     let edit = edit_from(arguments)?;
     let version_name = optional_text(arguments, "versionName");
-    let changed = apply_edit(core, &note, &edit, version_name.as_deref())?;
+    let expected = expected.and_then(|(path, hash)| (path == note.as_path()).then_some(hash));
+    let changed = apply_edit(core, &note, &edit, version_name.as_deref(), expected)?;
     if !changed {
         return Ok(json!({ "path": vault.relative(&note), "changed": false }));
     }

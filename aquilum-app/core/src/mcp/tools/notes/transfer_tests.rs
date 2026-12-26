@@ -177,6 +177,29 @@ fn a_name_taken_in_the_target_stops_the_whole_batch_before_anything_moves() {
 }
 
 #[test]
+fn moving_two_notes_with_the_same_name_into_one_folder_moves_nothing() {
+    let vaults = vaults();
+    write(&vaults.from, "a/Note.md", "one");
+    write(&vaults.from, "b/Note.md", "two");
+
+    let error = call(
+        &vaults.core,
+        "move_note",
+        &json!({
+            "workspace": vaults.from.to_string_lossy(),
+            "notes": ["a/Note.md", "b/Note.md"],
+            "folder": "out",
+        }),
+    )
+    .unwrap_err();
+
+    assert!(error.contains("один путь"), "{error}");
+    assert_eq!(fs::read_to_string(vaults.from.join("a/Note.md")).unwrap(), "one");
+    assert_eq!(fs::read_to_string(vaults.from.join("b/Note.md")).unwrap(), "two");
+    assert!(!vaults.from.join("out").exists());
+}
+
+#[test]
 fn backlinks_name_a_note_of_the_other_base_by_that_base() {
     let vaults = vaults();
     write(&vaults.to, "Папка/План.md", "[[Личная:Созвон]]");

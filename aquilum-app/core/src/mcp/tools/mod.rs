@@ -159,6 +159,35 @@ fn call_with(core: &Core, name: &str, arguments: &Value, confirmed: bool) -> Res
             }
         }
     }
+    let merge_safe = approved_proposal
+        .as_ref()
+        .is_some_and(|_| proposal_merge_safe(name, arguments));
+    if let Some(proposal) = &approved_proposal {
+        let checked = build_proposal(core, name, arguments)
+            .and_then(|current| proposal.verify_approved(&current, merge_safe));
+        if let Err(error) = checked {
+            if let Some(id) = pending {
+                let _ = pending_failed(core, id, planned_files, error.clone());
+            }
+            return Err(error);
+        }
+    }
+    let expected_hash = if merge_safe {
+        None
+    } else {
+        approved_proposal.as_ref().and_then(|proposal| {
+            let [file] = proposal.files.as_slice() else {
+                return None;
+            };
+            (file.kind == crate::mcp::diff::McpFileChangeKind::Modified)
+                .then(|| {
+                    file.base_hash
+                        .as_deref()
+                        .map(|hash| (file.path.clone(), hash.to_owned()))
+                })
+                .flatten()
+        })
+    };
     let rollback_captures = match &approved_proposal {
         Some(proposal) => match proposal.capture_before() {
             Ok(captures) => Some(captures),
@@ -171,7 +200,14 @@ fn call_with(core: &Core, name: &str, arguments: &Value, confirmed: bool) -> Res
         },
         None => None,
     };
-    let result = dispatch(core, name, arguments);
+    let result = dispatch(
+        core,
+        name,
+        arguments,
+        expected_hash
+            .as_ref()
+            .map(|(path, hash)| (path.as_path(), hash.as_str())),
+    );
     let files = affected_files(dangerous, planned_files, &result);
     let context = result_context(&result, &planned_context);
     let (status, error) = match &result {
@@ -237,9 +273,25 @@ fn precheck(core: &Core, name: &str, arguments: &Value) -> Result<(), String> {
     Err(format!("Плагин {plugin} выключен в профиле базы знаний"))
 }
 
-fn dispatch(core: &Core, name: &str, arguments: &Value) -> Result<Value, String> {
+fn proposal_merge_safe(name: &str, arguments: &Value) -> bool {
+    match name {
+        "update_note" => matches!(
+            optional_text(arguments, "mode").as_deref(),
+            None | Some("append") | Some("prepend")
+        ),
+        "add_link" => optional_text(arguments, "heading").is_none(),
+        _ => false,
+    }
+}
+
+fn dispatch(
+    core: &Core,
+    name: &str,
+    arguments: &Value,
+    expected: Option<(&Path, &str)>,
+) -> Result<Value, String> {
     search::call(core, name, arguments)
-        .or_else(|| notes::call(core, name, arguments))
+        .or_else(|| notes::call(core, name, arguments, expected))
         .or_else(|| frontmatter::call(core, name, arguments))
         .or_else(|| bases::call(core, name, arguments))
         .or_else(|| canvas::call(core, name, arguments))

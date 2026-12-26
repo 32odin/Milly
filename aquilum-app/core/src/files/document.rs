@@ -101,19 +101,60 @@ pub fn write_content_atomic(path: &Path, content: &dyn Content, expected_hash: O
 pub fn write_spliced_atomic(path: &Path, changes: &[(Range<usize>, String)], expected_hash: Option<&str>) -> Result<FileWriteResult, FileCommandError> {
     let mut pages = Pages::open(path)?;
     atomic(path, expected_hash, |out| {
+        let invalid = || std::io::Error::new(std::io::ErrorKind::InvalidData, "некорректный диапазон правки");
         let mut changes = changes.iter().peekable();
+        let mut active_end: Option<usize> = None;
+        let mut total = 0usize;
         while let Some(page) = pages.next()? {
-            let end = page.start + page.text.len();
-            let mut cursor = 0;
-            while let Some((range, replacement)) = changes.next_if(|(range, _)| range.start < end) {
-                out.put_range(&page.text, cursor..range.start - page.start)?;
+            let page_start = page.start;
+            let page_end = page.start + page.text.len();
+            let mut cursor = 0usize;
+            if let Some(active) = active_end {
+                if active <= page_start {
+                    active_end = None;
+                } else if active >= page_end {
+                    if active == page_end {
+                        active_end = None;
+                    }
+                    total = page_end;
+                    continue;
+                } else {
+                    cursor = active - page_start;
+                    active_end = None;
+                }
+            }
+            while let Some((range, replacement)) = changes.peek() {
+                if range.start >= page_end {
+                    break;
+                }
+                if range.start < page_start || range.end < range.start || range.start < page_start + cursor {
+                    return Err(invalid());
+                }
+                out.put_range(&page.text, cursor..range.start - page_start)?;
                 out.put(replacement)?;
-                cursor = range.end - page.start;
+                let end = range.end;
+                changes.next();
+                if end <= page_end {
+                    cursor = end - page_start;
+                } else {
+                    active_end = Some(end);
+                    cursor = page.text.len();
+                    break;
+                }
             }
             out.put_range(&page.text, cursor..page.text.len())?;
+            total = page_end;
         }
-        for (_, appended) in changes {
-            out.put(appended)?;
+        if let Some(active) = active_end {
+            if active != total {
+                return Err(invalid());
+            }
+        }
+        for (range, replacement) in changes {
+            if range.start != total || range.end != total {
+                return Err(invalid());
+            }
+            out.put(replacement)?;
         }
         Ok(())
     })

@@ -10,6 +10,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Review fixes batch 1 — data safety (26.12.2026):** addressed static and
+  dynamic review findings H1, H2, H5, H8, M1, M2, M3 and M4. Attachment
+  transfer reserves destination names across the plan, copies with
+  `create_new`, verifies copies, cleans partial output, keeps shared sources,
+  trusts only explicit file fields, rejects paths escaping the canonical note
+  folder and rewrites only parsed reference ranges. MCP full confirmations
+  verify previewed targets and hashes (append/prepend remain merge-safe),
+  preview hashes come from the diffed bytes, CRLF preview offsets use the
+  normalized text while keeping the raw hash, multi-page splices track ranges
+  across pages, and batch moves preflight duplicate targets/unreadable scans.
+  Broken `vault.toml` falls back to safe mode. Tests: core transfer 17, files
+  13, parser 9, MCP 24, MCP transfer 8, plugin profile 9. Remaining review
+  findings are tracked in the static/dynamic reports for follow-up batches.
 - [x] **Android "Open with" Markdown/text and add-to-vault (26.12.2026):**
   `RelayActivity` accepts `ACTION_VIEW` for `text/markdown`,
   `text/x-markdown` and `text/plain` with `content://`/`file://`;

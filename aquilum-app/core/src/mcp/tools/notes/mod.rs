@@ -158,12 +158,13 @@ pub fn call(
     core: &Core,
     name: &str,
     arguments: &Value,
+    expected: Option<(&Path, &str)>,
 ) -> Option<Result<Value, String>> {
     Some(match name {
         "read_note" => read_note(core, arguments),
         "create_note" => create_note(core, arguments),
-        "update_note" => update_note(core, arguments),
-        "add_link" => add_link(core, arguments),
+        "update_note" => update_note(core, arguments, expected),
+        "add_link" => add_link(core, arguments, expected),
         "rename_note" => rename_note(core, arguments),
         "move_note" => move_note(core, arguments),
         "delete_note" => delete_note(core, arguments),

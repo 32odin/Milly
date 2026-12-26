@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **Review fixes batch 1 — data safety (26.12.2026):** fixed findings H1, H2,
+  H5, H8 and M1–M4 from the static/dynamic review pair. Safe attachment
+  transfer (reserved names, non-overwriting copies, verification/cleanup,
+  shared-source retention, explicit file fields, canonical-folder confinement,
+  targeted reference rewrites), version-bound MCP full approvals, normalized
+  CRLF preview with raw-byte hash, cross-page splices, preflighted batch moves
+  and safe-mode fallback for broken `vault.toml`. Validation: core transfer
+  17, files 13, parser 9, MCP 24, MCP transfer 8, plugin profile 9. Remaining
+  review findings stay queued for the next batches.
 - **Android "Open with" Markdown/text and add-to-vault (26.12.2026):**
   `RelayActivity` accepts `ACTION_VIEW` for `text/markdown`,
   `text/x-markdown` and `text/plain` with `content://`/`file://`. The forwarded

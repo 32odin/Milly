@@ -1,5 +1,5 @@
 use super::*;
-use super::moves::free;
+use super::moves::{ensure_unique_targets, free};
 use crate::bases::links::{after, qualified};
 use crate::files::rename::unchanged;
 use crate::files::transfer;
@@ -10,11 +10,12 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 
 pub(super) fn across(core: &Core, vault: &Vault, destination: &Vault, notes: &[PathBuf], targets: &[PathBuf]) -> Result<Value, String> {
+    ensure_unique_targets(destination, targets)?;
     for target in targets {
         free(destination, target)?;
     }
     let moving: HashSet<String> = notes.iter().map(|note| vault.relative(note)).collect();
-    let files = embedded(vault, notes);
+    let files = embedded(vault, notes)?;
     let taken = |file: &&String| {
         let (from, to) = (vault.root.join(file), destination.root.join(file));
         to.exists() && progress::key(&from).ok() != progress::key(&to).ok()
@@ -22,7 +23,7 @@ pub(super) fn across(core: &Core, vault: &Vault, destination: &Vault, notes: &[P
     if let Some(file) = files.iter().find(taken) {
         return Err(format!("В базе назначения уже есть другой файл: {file}"));
     }
-    let shared = shared(vault, &moving, &files);
+    let shared = shared(vault, &moving, &files)?;
     let moves = notes.iter().cloned().zip(targets.iter().cloned()).collect::<Vec<_>>();
     let rewrites = core.plan_moves(Some(&vault.root), &moves);
     unchanged(&rewrites).map_err(|error| error.to_string())?;
@@ -58,30 +59,32 @@ pub(super) fn across(core: &Core, vault: &Vault, destination: &Vault, notes: &[P
     }))
 }
 
-fn embedded(vault: &Vault, notes: &[PathBuf]) -> BTreeSet<String> {
-    notes
-        .iter()
-        .flat_map(|note| {
-            let text = std::fs::read_to_string(note).unwrap_or_default();
-            let scope = note.parent().unwrap_or(&vault.root);
-            transfer::referenced_attachments(&vault.root, scope, &text)
-                .into_iter()
-                .chain(transfer::frontmatter_files(&vault.root, &text))
-                .filter_map(|found| strip_root(&vault.root, &found.path).map(slash_path))
-                .collect::<Vec<_>>()
-        })
-        .collect()
+fn embedded(vault: &Vault, notes: &[PathBuf]) -> Result<BTreeSet<String>, String> {
+    let mut files = BTreeSet::new();
+    for note in notes {
+        let text = std::fs::read_to_string(note).map_err(|error| format!("{}: {error}", vault.relative(note)))?;
+        let scope = note.parent().unwrap_or(&vault.root);
+        for found in transfer::referenced_attachments(&vault.root, scope, &text)
+            .into_iter()
+            .chain(transfer::frontmatter_files(&vault.root, &text))
+        {
+            if let Some(relative) = strip_root(&vault.root, &found.path) {
+                files.insert(slash_path(relative));
+            }
+        }
+    }
+    Ok(files)
 }
 
-fn shared(vault: &Vault, moving: &HashSet<String>, files: &BTreeSet<String>) -> HashSet<String> {
+fn shared(vault: &Vault, moving: &HashSet<String>, files: &BTreeSet<String>) -> Result<HashSet<String>, String> {
     let names: Vec<(&String, &str)> = files.iter().map(|file| (file, file.rsplit('/').next().unwrap_or(file))).collect();
     let mut shared = HashSet::new();
     for note in vault.markdown_files().filter(|note| !moving.contains(&vault.relative(note))) {
-        let Ok(text) = std::fs::read_to_string(&note) else { continue };
+        let text = std::fs::read_to_string(&note).map_err(|error| format!("{}: {error}", vault.relative(&note)))?;
         shared.extend(names.iter().filter(|(_, name)| text.contains(name)).map(|(file, _)| (*file).clone()));
         if shared.len() == names.len() {
             break;
         }
     }
-    shared
+    Ok(shared)
 }

@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::HashSet;
 
 pub(super) fn rename_note(core: &Core, arguments: &Value) -> Result<Value, String> {
     require_write(core)?;
@@ -32,8 +33,39 @@ pub(super) fn move_note(core: &Core, arguments: &Value) -> Result<Value, String>
         }
         return Ok(moved);
     }
-    let mut moved = notes.iter().zip(targets).map(|(note, target)| relocate(core, &vault, note, target, "moved")).collect::<Result<Vec<_>, _>>()?;
+    ensure_unique_targets(&vault, &targets)?;
+    let plans: Vec<(PathBuf, PathBuf)> = notes.into_iter().zip(targets).collect();
+    for (note, target) in &plans {
+        if !crate::search::paths::same_path(note, target) && target.exists() {
+            return Err(format!("Заметка уже существует: {}", vault.relative(target)));
+        }
+    }
+    for (note, target) in &plans {
+        if !crate::search::paths::same_path(note, target) {
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+            }
+        }
+    }
+    let mut moved = plans
+        .into_iter()
+        .map(|(note, target)| relocate(core, &vault, &note, target, "moved"))
+        .collect::<Result<Vec<_>, _>>()?;
     Ok(if moved.len() == 1 { moved.remove(0) } else { json!({ "moved": moved }) })
+}
+
+pub(super) fn ensure_unique_targets(vault: &Vault, targets: &[PathBuf]) -> Result<(), String> {
+    let mut seen = HashSet::new();
+    for target in targets {
+        let key = target.to_string_lossy().to_lowercase();
+        if !seen.insert(key) {
+            return Err(format!(
+                "Несколько заметок получают один путь: {}",
+                vault.relative(target)
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn relocate(core: &Core, vault: &Vault, note: &Path, target: PathBuf, done: &str) -> Result<Value, String> {

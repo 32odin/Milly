@@ -172,6 +172,32 @@ fn spliced_write_streams_the_normalized_text_with_replacements() {
 }
 
 #[test]
+fn a_splice_spanning_pages_replaces_the_whole_range_and_rejects_out_of_bounds() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("Long.md");
+    let line = "0123456789abcdef\n";
+    let text = line.repeat(1_000_000);
+    fs::write(&path, &text).unwrap();
+    let start = 16_700_000;
+    let end = 17_000_000;
+    let replacement = "ЗАМЕНА".to_owned();
+    let mut expected = text.clone();
+    expected.replace_range(start..end, &replacement);
+
+    super::document::write_spliced_atomic(&path, &[(start..end, replacement.clone())], None)
+        .unwrap();
+
+    assert_eq!(fs::read_to_string(&path).unwrap(), expected);
+
+    let before = fs::read_to_string(&path).unwrap();
+    let error =
+        super::document::write_spliced_atomic(&path, &[(expected.len() + 1..expected.len() + 2, replacement)], None)
+            .expect_err("out-of-bounds splice");
+    assert!(matches!(error, FileCommandError::Io { .. }), "{error:?}");
+    assert_eq!(fs::read_to_string(&path).unwrap(), before);
+}
+
+#[test]
 fn yo_is_listed_among_ye_not_after_ya() {
     let directory = tempfile::tempdir().expect("temporary workspace");
     for name in ["Яблоко.md", "Ёж.md", "еда.md", "Жук.md", "Ель.md"] {

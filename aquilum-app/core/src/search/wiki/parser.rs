@@ -37,22 +37,91 @@ pub(crate) fn link_ranges(source: &str) -> Vec<Range<usize>> {
     ranges
 }
 
-pub fn attachments(source: &str) -> Vec<String> {
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AttachmentRef {
+    pub reference: String,
+    pub range: Range<usize>,
+}
+
+/// Reference text and exact byte range for every embedded attachment.
+pub fn attachment_refs(source: &str) -> Vec<AttachmentRef> {
     let mut found = Vec::new();
     scan(source, |cursor, end, embed| {
         let inner = &source[cursor + 2..end];
-        let note = &inner[parts(inner).note];
-        if embed && is_attachment(note) {
-            found.push(note.to_owned());
+        let note = parts(inner).note;
+        if embed && is_attachment(&inner[note.clone()]) {
+            let range = cursor + 2 + note.start..cursor + 2 + note.end;
+            found.push(AttachmentRef {
+                reference: source[range.clone()].to_owned(),
+                range,
+            });
         }
     });
-    for event in Parser::new_ext(source, Options::all().difference(Options::ENABLE_WIKILINKS)) {
-        match event {
-            Event::Start(Tag::Image { dest_url, .. }) if !dest_url.contains(':') => found.push(dest_url.into_string()),
-            _ => {}
+    for (event, range) in
+        Parser::new_ext(source, Options::all().difference(Options::ENABLE_WIKILINKS))
+            .into_offset_iter()
+    {
+        let Event::Start(Tag::Image { dest_url, .. }) = event else {
+            continue;
+        };
+        if dest_url.contains(':') {
+            continue;
+        }
+        let Some(destination) = image_destination_range(source, range, &dest_url) else {
+            continue;
+        };
+        found.push(AttachmentRef {
+            reference: dest_url.into_string(),
+            range: destination,
+        });
+    }
+    found.sort_by_key(|found| found.range.start);
+    found
+}
+
+pub fn attachments(source: &str) -> Vec<String> {
+    attachment_refs(source)
+        .into_iter()
+        .map(|found| found.reference)
+        .collect()
+}
+
+fn image_destination_range(
+    source: &str,
+    image: Range<usize>,
+    dest_url: &str,
+) -> Option<Range<usize>> {
+    let slice = source.get(image.clone())?;
+    let open = slice.find("](")? + image.start + 2;
+    let bytes = source.as_bytes();
+    let angle = bytes.get(open) == Some(&b'<');
+    let start = open + usize::from(angle);
+    let mut end = start;
+    if angle {
+        while end < image.end && bytes[end] != b'>' {
+            end += 1;
+        }
+    } else {
+        let mut depth = 0usize;
+        while end < image.end {
+            match bytes[end] {
+                b'\\' => end += 2,
+                b'(' => {
+                    depth += 1;
+                    end += 1;
+                }
+                b')' if depth > 0 => {
+                    depth -= 1;
+                    end += 1;
+                }
+                b')' | b' ' | b'\t' | b'\n' | b'\r' => break,
+                _ => end += 1,
+            }
         }
     }
-    found
+    let end = end.min(image.end);
+    let range = start.min(end)..end;
+    (source.get(range.clone()) == Some(dest_url)).then_some(range)
 }
 
 fn scan(source: &str, mut visit: impl FnMut(usize, usize, bool)) {
@@ -179,5 +248,15 @@ mod tests {
     fn attachments_are_embedded_files_and_local_images() {
         let text = "![[кадр.png|300]] [[Заметка]] ![[Вставленная заметка]] ![a](<Files/схема 1.png>) ![b](https://x/y.png) `![[код.png]]`";
         assert_eq!(super::attachments(text), ["кадр.png", "Files/схема 1.png"]);
+    }
+
+    #[test]
+    fn attachment_ranges_cover_only_the_reference_text() {
+        let text = "Files/pic.png в тексте; ![[кадр.png|300]] ![a](Files/pic.png \"title\") ![b](<Files/схема 1.png>)";
+        let refs = super::attachment_refs(text);
+        let ranges: Vec<&str> = refs.iter().map(|found| &text[found.range.clone()]).collect();
+        assert_eq!(ranges, ["кадр.png", "Files/pic.png", "Files/схема 1.png"]);
+        assert_eq!(refs[0].reference, "кадр.png");
+        assert_eq!(refs[1].reference, "Files/pic.png");
     }
 }
