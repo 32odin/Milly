@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use masonry::app::RenderRoot;
 use masonry::core::WidgetId;
 use masonry::kurbo::Point;
@@ -10,7 +12,7 @@ use crate::updater::Status;
 
 /// Downloaded update waiting for the host to save every window before handoff.
 pub(crate) struct PendingUpdate {
-    pub(crate) payload: Vec<u8>,
+    pub(crate) payload: PathBuf,
 }
 
 #[derive(Default)]

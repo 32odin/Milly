@@ -6,18 +6,26 @@ mod tar;
 #[cfg(test)]
 mod tests;
 
-use std::io::Read;
-use std::path::PathBuf;
+use std::fs::{self, OpenOptions};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 pub use attempts::Attempt;
-use release::{PUBLIC_KEY, Release, find, verify};
+use release::{PUBLIC_KEY, Release, find, verify_file};
 
 pub use apply::{apply, cleanup_attempt};
 pub(crate) use apply::append_log;
 
 const CHUNK: usize = 64 * 1024;
 const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
+const PAYLOAD_FILE: &str = "update-payload.bin";
+const PARTIAL_FILE: &str = "update-payload.part";
+
+fn cleanup_payload(data_dir: &Path) {
+    let _ = fs::remove_file(data_dir.join(PARTIAL_FILE));
+    let _ = fs::remove_file(data_dir.join(PAYLOAD_FILE));
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Status {
@@ -36,7 +44,7 @@ pub enum Status {
 pub struct Updater {
     data_dir: PathBuf,
     status: Arc<Mutex<Status>>,
-    payload: Arc<Mutex<Option<(String, String, Vec<u8>)>>>,
+    payload: Arc<Mutex<Option<(String, String, PathBuf)>>>,
     wake: Arc<dyn Fn() + Send + Sync>,
 }
 
@@ -73,6 +81,7 @@ impl Updater {
             return;
         }
         Attempt::clear(&self.data_dir);
+        cleanup_payload(&self.data_dir);
         self.run(|_| match find() {
             Ok(Some(release)) => Status::Available(release),
             Ok(None) => Status::Latest,
@@ -110,6 +119,7 @@ impl Updater {
     }
 
     fn download(&self, release: &Release) -> Result<(), String> {
+        cleanup_payload(&self.data_dir);
         self.set(Status::Downloading { version: release.version.clone(), done: 0, total: None });
         let agent = aquilum_core::web_agent::agent_for("updates", aquilum_core::web_agent::TRANSFER_TIMEOUT, &release.url);
         let response = agent.get(&release.url).call().map_err(|e| e.to_string())?;
@@ -117,29 +127,58 @@ impl Updater {
         if let Some(total) = total
             && total > MAX_DOWNLOAD
         {
-            return Err(format!("обновление слишком большое: {total} байт"));
+            return Err(format!("Размер обновления слишком велик: {total} байт"));
         }
+        fs::create_dir_all(&self.data_dir).map_err(|e| e.to_string())?;
+        let part = self.data_dir.join(PARTIAL_FILE);
+        let final_path = self.data_dir.join(PAYLOAD_FILE);
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&part)
+            .map_err(|e| format!("{}: {e}", part.display()))?;
         let mut reader = response.into_reader();
-        let mut data = Vec::with_capacity(total.unwrap_or(0).min(8 * 1024 * 1024) as usize);
         let mut buffer = vec![0u8; CHUNK];
-        loop {
-            let read = reader.read(&mut buffer).map_err(|e| e.to_string())?;
-            if read == 0 {
-                break;
+        let mut written = 0u64;
+        let result = (|| -> Result<(), String> {
+            loop {
+                let read = reader.read(&mut buffer).map_err(|e| e.to_string())?;
+                if read == 0 {
+                    break;
+                }
+                let next = written
+                    .checked_add(read as u64)
+                    .ok_or_else(|| "Размер обновления переполнил счётчик".to_owned())?;
+                if next > MAX_DOWNLOAD {
+                    return Err("Скачанное обновление превысило допустимый размер".to_owned());
+                }
+                file.write_all(&buffer[..read]).map_err(|e| e.to_string())?;
+                written = next;
+                self.set(Status::Downloading { version: release.version.clone(), done: written, total });
             }
-            if data.len() as u64 + read as u64 > MAX_DOWNLOAD {
-                return Err("обновление превысило допустимый размер".to_owned());
+            if let Some(total) = total
+                && written != total
+            {
+                return Err("Размер скачанного обновления не совпал с заголовком".to_owned());
             }
-            data.extend_from_slice(&buffer[..read]);
-            self.set(Status::Downloading { version: release.version.clone(), done: data.len() as u64, total });
+            file.flush().map_err(|e| e.to_string())?;
+            file.sync_all().map_err(|e| e.to_string())
+        })();
+        drop(file);
+        if let Err(error) = result {
+            let _ = fs::remove_file(&part);
+            return Err(error);
         }
-        if let Some(total) = total
-            && data.len() as u64 != total
-        {
-            return Err("обновление скачано не полностью".to_owned());
+        if let Err(error) = verify_file(&part, &release.signature, PUBLIC_KEY) {
+            let _ = fs::remove_file(&part);
+            return Err(error);
         }
-        verify(&data, &release.signature, PUBLIC_KEY)?;
-        *self.payload.lock().unwrap_or_else(|e| e.into_inner()) = Some((release.version.clone(), release.url.clone(), data));
+        if let Err(error) = fs::rename(&part, &final_path) {
+            let _ = fs::remove_file(&part);
+            return Err(error.to_string());
+        }
+        *self.payload.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some((release.version.clone(), release.url.clone(), final_path));
         Ok(())
     }
 
@@ -148,6 +187,7 @@ impl Updater {
     }
 
     pub fn fail(&self, error: String) {
+        cleanup_payload(&self.data_dir);
         self.set(Status::Failed(error));
     }
 
@@ -163,10 +203,11 @@ impl Updater {
 
     pub fn handed_off(&self) {
         Attempt::clear(&self.data_dir);
+        cleanup_payload(&self.data_dir);
         self.set(Status::Idle);
     }
 
-    pub fn take_ready(&self) -> Option<(String, String, Vec<u8>)> {
+    pub fn take_ready(&self) -> Option<(String, String, PathBuf)> {
         if !matches!(self.status(), Status::Ready(_)) {
             return None;
         }

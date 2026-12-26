@@ -10,6 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Review fix M13 - complete bounded unpacking and streamed updates
+  (26.12.2026):** reader ZIP now caps entries at 64 MiB and cumulative
+  unpacking at 256 MiB, validates local/central headers, declared vs actual
+  sizes and CRC, and uses bounded reads with fallible allocation. Updater
+  downloads stream to `update-payload.part` (512 MiB capped for header and
+  actual bytes), verifies minisign from disk (streaming pre-hashed mode,
+  legacy fallback), renames to the verified payload only on success, cleans
+  temp files on failure/handoff, and apply paths consume the verified file
+  instead of bytes in memory. Tests: milly-reader 7, updater 14 (1 ignored);
+  milly-reader clippy clean, native check green. All H2/M11/M13 full-fidelity
+  follow-ups are now closed.
 - [x] **Review fix M11 - complete safe export (26.12.2026):** HTML export now
   renders Markdown events directly (escaped raw HTML, filtered links, safe
   event-level images, highlight tokens, CSP/no-referrer) instead of scanning

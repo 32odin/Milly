@@ -54,7 +54,7 @@ pub(super) fn update_script(pid: u32, log: Option<&Path>) -> String {
 
 #[cfg(target_os = "windows")]
 pub fn apply(
-    payload: &[u8],
+    payload: &Path,
     before_exit: impl FnOnce(),
     log: Option<&Path>,
     data_dir: &Path,
@@ -79,10 +79,11 @@ pub fn apply(
         return Err(error.to_string());
     }
     let installer = dir.join("Milly-setup.exe");
-    if let Err(error) = std::fs::write(&installer, payload) {
-        log_line(&format!("installer write failed: {error}"));
+    if let Err(error) = std::fs::copy(payload, &installer) {
+        log_line(&format!("installer copy failed: {error}"));
         return Err(error.to_string());
     }
+    let _ = std::fs::remove_file(payload);
     let bat = dir.join("update.bat");
     if let Err(error) = std::fs::write(&bat, update_script(std::process::id(), log)) {
         log_line(&format!("helper script write failed: {error}"));
@@ -148,7 +149,7 @@ fn needs_elevation() -> bool {
 
 #[cfg(target_os = "macos")]
 pub fn apply(
-    payload: &[u8],
+    payload: &Path,
     before_exit: impl FnOnce(),
     _log: Option<&Path>,
     _data_dir: &Path,
@@ -160,8 +161,10 @@ pub fn apply(
     let staging = parent.join(format!(".{UPDATE_DIR}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&staging);
     std::fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
-    let gz = flate2::read::GzDecoder::new(payload);
+    let file = std::fs::File::open(payload).map_err(|e| e.to_string())?;
+    let gz = flate2::read::GzDecoder::new(file);
     super::tar::unpack(gz, &staging)?;
+    let _ = std::fs::remove_file(payload);
     let fresh = std::fs::read_dir(&staging)
         .map_err(|e| e.to_string())?
         .flatten()
@@ -187,7 +190,7 @@ pub fn supported() -> bool {
 
 #[cfg(target_os = "android")]
 pub fn apply(
-    payload: &[u8],
+    payload: &Path,
     _before_exit: impl FnOnce(),
     _log: Option<&Path>,
     _data_dir: &Path,
@@ -197,7 +200,7 @@ pub fn apply(
 
 #[cfg(target_os = "linux")]
 pub fn apply(
-    payload: &[u8],
+    payload: &Path,
     before_exit: impl FnOnce(),
     _log: Option<&Path>,
     _data_dir: &Path,
@@ -205,10 +208,11 @@ pub fn apply(
     use std::os::unix::fs::PermissionsExt;
     let image = crate::system::appimage().ok_or_else(|| crate::i18n::t("update.errors.appImageOnly"))?;
     let fresh = image.with_extension(format!("update-{}", std::process::id()));
-    if let Err(error) = std::fs::write(&fresh, payload) {
+    if let Err(error) = std::fs::copy(payload, &fresh) {
         let _ = std::fs::remove_file(&fresh);
         return Err(error.to_string());
     }
+    let _ = std::fs::remove_file(payload);
     if let Err(error) = std::fs::set_permissions(&fresh, std::fs::Permissions::from_mode(0o755)) {
         let _ = std::fs::remove_file(&fresh);
         return Err(error.to_string());

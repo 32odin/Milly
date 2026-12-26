@@ -1,3 +1,6 @@
+use std::io::Read;
+use std::path::Path;
+
 use base64::Engine;
 
 /// Milly's own update feed; never point this at the Aquilum upstream.
@@ -135,8 +138,32 @@ fn decoded(text: &str) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|e| e.to_string())
 }
 
+#[cfg(test)]
 pub(super) fn verify(data: &[u8], signature: &str, key: &str) -> Result<(), String> {
     let key = minisign_verify::PublicKey::decode(&decoded(key)?).map_err(|e| e.to_string())?;
     let signature = minisign_verify::Signature::decode(&decoded(signature)?).map_err(|e| e.to_string())?;
     key.verify(data, &signature, true).map_err(|e| e.to_string())
+}
+
+/// Verify a downloaded payload from disk without loading large pre-hashed
+/// updates into memory; legacy non-prehashed signatures fall back to a
+/// bounded in-memory check.
+pub(super) fn verify_file(path: &Path, signature: &str, key: &str) -> Result<(), String> {
+    let key = minisign_verify::PublicKey::decode(&decoded(key)?).map_err(|e| e.to_string())?;
+    let signature = minisign_verify::Signature::decode(&decoded(signature)?).map_err(|e| e.to_string())?;
+    let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    if let Ok(mut stream) = key.verify_stream(&signature) {
+        let mut buffer = [0u8; 64 * 1024];
+        loop {
+            let read = file.read(&mut buffer).map_err(|e| e.to_string())?;
+            if read == 0 {
+                break;
+            }
+            stream.update(&buffer[..read]);
+        }
+        return stream.finalize().map_err(|e| e.to_string());
+    }
+    drop(file);
+    let data = std::fs::read(path).map_err(|e| e.to_string())?;
+    key.verify(&data, &signature, true).map_err(|e| e.to_string())
 }

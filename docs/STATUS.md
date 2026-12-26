@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Review fix M13 - bounded unpacking and streamed updates (26.12.2026):**
+  reader ZIP caps entries at 64 MiB and cumulative unpacking at 256 MiB,
+  validates headers/sizes/CRC and uses bounded fallible reads; updater streams
+  downloads to a temp file under the 512 MiB limit, verifies minisign from
+  disk (streaming pre-hashed mode) before rename, cleans temp payloads, and
+  apply paths read/copy the verified file instead of in-memory bytes.
+  Validation: milly-reader 7, updater 14 (1 ignored), milly-reader clippy
+  clean, native check green. All H2/M11/M13 full-fidelity follow-ups closed.
 - **Review fix M11 - safe export (26.12.2026):** HTML export renders events
   directly with escaped raw HTML, filtered links, safe event-level images,
   highlight tokens and CSP/no-referrer meta; DOCX shares canonical image scope

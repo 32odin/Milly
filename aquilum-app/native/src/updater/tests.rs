@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use super::release::{ENDPOINT, PUBLIC_KEY, newer, verify};
+use super::release::{ENDPOINT, PUBLIC_KEY, newer, verify, verify_file};
 use super::{Status, Updater};
 
 
@@ -121,4 +121,72 @@ fn verifies_real_release_signature() {
     verify(&data, platform["signature"].as_str().unwrap(), PUBLIC_KEY).unwrap();
     data[100] ^= 1;
     assert!(verify(&data, platform["signature"].as_str().unwrap(), PUBLIC_KEY).is_err());
+}
+
+#[test]
+fn verify_file_streams_prehashed_signatures_and_rejects_changes() {
+    use base64::Engine;
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("payload.bin");
+    std::fs::write(&path, b"test").unwrap();
+    let key_text = "untrusted comment: minisign public key E7620F1842B4E81F\nRWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3";
+    let signature_text = "untrusted comment: signature from minisign secret key\nRUQf6LRCGA9i559r3g7V1qNyJDApGip8MfqcadIgT9CuhV3EMhHoN1mGTkUidF/z7SrlQgXdy8ofjb7bNJJylDOocrCo8KLzZwo=\ntrusted comment: timestamp:1556193335\tfile:test\ny/rUw2y8/hOUYjZU71eHp/Wo1KZ40fGy2VJEDl34XMJM+TX48Ss/17u3IvIfbVR1FkZZSNCisQbuQY+bHwhEBg==";
+    let key = base64::engine::general_purpose::STANDARD.encode(key_text.as_bytes());
+    let signature = base64::engine::general_purpose::STANDARD.encode(signature_text.as_bytes());
+    verify_file(&path, &signature, &key).unwrap();
+    std::fs::write(&path, b"tEst").unwrap();
+    assert!(verify_file(&path, &signature, &key).is_err());
+}
+
+fn serve_once(body: &'static [u8], header: Option<String>) -> (String, std::thread::JoinHandle<()>) {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/update", listener.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = [0u8; 1024];
+        let _ = stream.read(&mut request);
+        let head = header.unwrap_or_else(|| format!("Content-Length: {}", body.len()));
+        let response = format!("HTTP/1.1 200 OK\r\n{head}\r\n\r\n");
+        stream.write_all(response.as_bytes()).unwrap();
+        stream.write_all(body).unwrap();
+        stream.flush().unwrap();
+    });
+    (url, server)
+}
+
+#[test]
+fn download_streams_to_a_temp_file_and_removes_it_on_invalid_signature() {
+    use base64::Engine;
+    let directory = tempfile::tempdir().unwrap();
+    let updater = Updater::new(directory.path().to_path_buf(), Arc::new(|| {}));
+    let (url, server) = serve_once(b"payload", None);
+    let release = super::release::Release {
+        version: "9.9.9".into(),
+        url,
+        signature: base64::engine::general_purpose::STANDARD.encode("not a signature"),
+    };
+    assert!(updater.download(&release).is_err());
+    server.join().unwrap();
+    assert!(!directory.path().join("update-payload.part").exists());
+    assert!(!directory.path().join("update-payload.bin").exists());
+}
+
+#[test]
+fn download_rejects_a_declared_size_over_the_limit_before_writing() {
+    let directory = tempfile::tempdir().unwrap();
+    let updater = Updater::new(directory.path().to_path_buf(), Arc::new(|| {}));
+    let (url, server) = serve_once(
+        b"",
+        Some(format!("Content-Length: {}", super::MAX_DOWNLOAD + 1)),
+    );
+    let release = super::release::Release {
+        version: "9.9.9".into(),
+        url,
+        signature: String::new(),
+    };
+    assert!(updater.download(&release).is_err());
+    server.join().unwrap();
+    assert!(!directory.path().join("update-payload.part").exists());
+    assert!(!directory.path().join("update-payload.bin").exists());
 }

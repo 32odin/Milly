@@ -81,10 +81,13 @@ pub fn leave() {
     java::run(jni::jni_str!("leave"));
 }
 
-pub fn install_update(payload: &[u8]) -> Result<(), String> {
+pub fn install_update(payload: &std::path::Path) -> Result<(), String> {
     let path = java::read_text(jni::jni_str!("updateFile"))
         .ok_or_else(|| crate::i18n::t("error.android.noUpdateFile"))?;
-    std::fs::write(&path, payload).map_err(|e| format!("{path}: {e}"))?;
+    std::fs::copy(payload, &path)
+        .map(|_| ())
+        .map_err(|e| format!("{path}: {e}"))?;
+    let _ = std::fs::remove_file(payload);
     java::send_text(jni::jni_str!("installApk"), &path)
         .then_some(())
         .ok_or_else(|| crate::i18n::t("error.android.installer"))

@@ -33,6 +33,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Bounded book unpacking and streamed updates (M13):** EPUB ZIP entries now
+  enforce a 64 MiB entry limit and 256 MiB cumulative unpacking budget, validate
+  local/central headers, reject oversized or mismatched declared sizes, check
+  CRC and use fallible allocation with bounded reads instead of trusting the
+  declared length. Update downloads stream into a `update-payload.part` temp
+  file with the 512 MiB limit (declared and actual bytes checked), verify the
+  minisign signature from disk (streaming pre-hashed verification) before
+  atomically renaming it to the ready payload, and clean the payload on
+  failures, cancellation and handoff; apply copies/unpacks from the verified
+  file instead of holding it in memory.
 - **Safe offline HTML/DOCX export (M11):** HTML export now renders through
   pulldown-cmark events instead of string post-processing: user raw HTML is
   escaped, links are filtered to safe schemes while unsafe `javascript:`/
