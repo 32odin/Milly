@@ -13,32 +13,32 @@ use std::sync::Arc;
 
 pub use milly_sync::cloud::Cloud;
 
-pub(super) fn account(cloud: Cloud, folder: &Path) -> Result<Account, SyncError> {
-    Ok(Account::open(cloud.client(), web_agent("sync"), folder.join(cloud.account_file()))?.ok_or(RemoteError::Auth)?)
+pub(super) fn account(cloud: Cloud, folder: &Path, key_dir: &Path) -> Result<Account, SyncError> {
+    Ok(Account::open_in(cloud.client(), web_agent("sync"), folder.join(cloud.account_file()), key_dir)?.ok_or(RemoteError::Auth)?)
 }
 
-pub(super) fn save(cloud: Cloud, folder: &Path, tokens: Tokens) -> io::Result<()> {
-    Account::new(cloud.client(), web_agent("sync"), folder.join(cloud.account_file()), tokens).map(drop)
+pub(super) fn save(cloud: Cloud, folder: &Path, key_dir: &Path, tokens: Tokens) -> io::Result<()> {
+    Account::new_in(cloud.client(), web_agent("sync"), folder.join(cloud.account_file()), key_dir, tokens).map(drop)
 }
 
-pub(super) fn open(cloud: Cloud, folder: &Path, name: &str) -> Result<Arc<dyn Remote>, SyncError> {
-    let (account, agent) = (account(cloud, folder)?, agent("sync", TRANSFER_TIMEOUT));
+pub(super) fn open(cloud: Cloud, folder: &Path, key_dir: &Path, name: &str) -> Result<Arc<dyn Remote>, SyncError> {
+    let (account, agent) = (account(cloud, folder, key_dir)?, agent("sync", TRANSFER_TIMEOUT));
     Ok(match cloud {
         Cloud::Dropbox => Arc::new(Dropbox::new(account, agent, name)),
         Cloud::Yandex => Arc::new(Yandex::new(account, agent, name)),
     })
 }
 
-pub(super) fn owner(cloud: Cloud, folder: &Path) -> Result<String, SyncError> {
-    let account = account(cloud, folder)?;
+pub(super) fn owner(cloud: Cloud, folder: &Path, key_dir: &Path) -> Result<String, SyncError> {
+    let account = account(cloud, folder, key_dir)?;
     Ok(match cloud {
         Cloud::Dropbox => dropbox::owner(account, web_agent("sync"))?,
         Cloud::Yandex => yandex::owner(account, web_agent("sync"))?,
     })
 }
 
-pub(super) fn vaults(cloud: Cloud, folder: &Path) -> Result<Vec<String>, SyncError> {
-    let account = account(cloud, folder)?;
+pub(super) fn vaults(cloud: Cloud, folder: &Path, key_dir: &Path) -> Result<Vec<String>, SyncError> {
+    let account = account(cloud, folder, key_dir)?;
     let names = match cloud {
         Cloud::Dropbox => dropbox::vaults(account, web_agent("sync"))?,
         Cloud::Yandex => yandex::vaults(account, web_agent("sync"))?,

@@ -116,6 +116,96 @@ fn an_expired_token_is_renewed_and_saved() {
     assert_eq!(reopened.token().unwrap(), "новый");
 }
 
+#[test]
+fn account_tokens_are_encrypted_at_rest_and_legacy_plaintext_is_migrated() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("dropbox.json");
+    let tokens = Tokens {
+        access: "secret-access".into(),
+        refresh: "secret-refresh".into(),
+        expires: u64::MAX,
+    };
+    Account::new(client("http://127.0.0.1:9/token"), web_agent("test"), path.clone(), tokens)
+        .unwrap();
+    let stored = std::fs::read_to_string(&path).unwrap();
+    assert!(!stored.contains("secret-access"));
+    assert!(!stored.contains("secret-refresh"));
+    assert!(directory.path().join("secrets.key").is_file());
+    assert_eq!(
+        Account::open(client("http://127.0.0.1:9/token"), web_agent("test"), path.clone())
+            .unwrap()
+            .unwrap()
+            .token()
+            .unwrap(),
+        "secret-access"
+    );
+
+    std::fs::write(
+        &path,
+        r#"{"access":"old-access","refresh":"old-refresh","expires":18446744073709551615}"#,
+    )
+    .unwrap();
+    let migrated =
+        Account::open(client("http://127.0.0.1:9/token"), web_agent("test"), path.clone())
+            .unwrap()
+            .unwrap();
+    assert_eq!(migrated.token().unwrap(), "old-access");
+    let stored = std::fs::read_to_string(&path).unwrap();
+    assert!(!stored.contains("old-access"));
+    assert!(!stored.contains("old-refresh"));
+    assert_eq!(
+        Account::open(client("http://127.0.0.1:9/token"), web_agent("test"), path)
+            .unwrap()
+            .unwrap()
+            .token()
+            .unwrap(),
+        "old-access"
+    );
+}
+
+#[test]
+fn an_account_key_outside_the_cloud_folder_survives_reconnecting() {
+    let directory = tempfile::tempdir().unwrap();
+    let folder = directory.path().join("sync");
+    let key_dir = directory.path().join("profile");
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("dropbox.json");
+    let tokens = Tokens {
+        access: "kept-access".into(),
+        refresh: "kept-refresh".into(),
+        expires: u64::MAX,
+    };
+    Account::new_in(
+        client("http://127.0.0.1:9/token"),
+        web_agent("test"),
+        path.clone(),
+        &key_dir,
+        tokens,
+    )
+    .unwrap();
+    assert!(key_dir.join("secrets.key").is_file());
+    assert!(!folder.join("secrets.key").exists());
+    let stored = std::fs::read_to_string(&path).unwrap();
+
+    // Reconnecting clears cloud data except the account file, not the app key.
+    std::fs::remove_dir_all(&folder).unwrap();
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(&path, stored).unwrap();
+    assert_eq!(
+        Account::open_in(
+            client("http://127.0.0.1:9/token"),
+            web_agent("test"),
+            path,
+            &key_dir,
+        )
+        .unwrap()
+        .unwrap()
+        .token()
+        .unwrap(),
+        "kept-access"
+    );
+}
+
 fn link_login(token: &'static str, link: impl FnOnce(&str) -> String) -> super::Login {
     login_through(client(token), link)
 }

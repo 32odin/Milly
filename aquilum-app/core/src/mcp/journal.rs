@@ -21,6 +21,9 @@ pub const JOURNAL_FILE: &str = "mcp-journal.sqlite3";
 const LEGACY_FILE: &str = "mcp-journal.json";
 const OWNER_PREFIX: &str = "mcp-journal-owner-";
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
+const ROLLBACK_TTL_MS: i64 = 7 * 24 * 60 * 60 * 1000;
+const ROLLBACK_MAX_BYTES: usize = 8 * 1024 * 1024;
+const ROLLBACK_TOTAL_BYTES: i64 = 16 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -263,6 +266,8 @@ impl McpJournal {
                 journal.db.lock().unwrap_or_else(|error| error.into_inner()).error = Some(error);
             } else if let Err(error) = journal.migrate_legacy() {
                 journal.db.lock().unwrap_or_else(|error| error.into_inner()).error = Some(error);
+            } else if let Err(error) = journal.expire_rollbacks() {
+                journal.db.lock().unwrap_or_else(|error| error.into_inner()).error = Some(error);
             }
         }
         journal
@@ -353,6 +358,19 @@ impl McpJournal {
         drop(guard);
         let _ = std::fs::remove_file(legacy);
         Ok(())
+    }
+
+    fn expire_rollbacks(&self) -> Result<(), String> {
+        let cutoff = milly_time::now_ms().saturating_sub(ROLLBACK_TTL_MS);
+        self.with_connection(|connection| {
+            connection
+                .execute(
+                    "UPDATE journal SET rollback = '[]' WHERE rollback != '[]' AND at_ms < ?1",
+                    params![cutoff],
+                )
+                .map_err(|error| db_error(&self.path, error))?;
+            Ok(())
+        })
     }
 
     pub fn close(&self) {
@@ -507,15 +525,51 @@ impl McpJournal {
     }
 
     pub fn set_rollback(&self, id: u64, rollback: Vec<McpRollbackFile>) -> Result<(), String> {
-        let rollback = serde_json::to_string(&rollback).map_err(|error| error.to_string())?;
+        let mut serialized = serde_json::to_string(&rollback).map_err(|error| error.to_string())?;
+        if serialized.len() > ROLLBACK_MAX_BYTES {
+            eprintln!(
+                "[aquilum:mcp] rollback for journal entry {id} exceeds {} bytes and was omitted",
+                ROLLBACK_MAX_BYTES
+            );
+            serialized = "[]".to_owned();
+        }
         let mut guard = self.db.lock().unwrap_or_else(|error| error.into_inner());
         let connection = guard.connection(&self.path)?;
         connection
             .execute(
                 "UPDATE journal SET rollback = ?1 WHERE id = ?2",
-                params![rollback, id as i64],
+                params![serialized, id as i64],
             )
             .map_err(|error| db_error(&self.path, error))?;
+        let stale = {
+            let mut statement = connection
+                .prepare(
+                    "SELECT id, length(rollback) FROM journal WHERE rollback != '[]' ORDER BY id DESC",
+                )
+                .map_err(|error| db_error(&self.path, error))?;
+            let mut rows = statement
+                .query([])
+                .map_err(|error| db_error(&self.path, error))?;
+            let mut total = 0i64;
+            let mut stale = Vec::new();
+            while let Some(row) = rows.next().map_err(|error| db_error(&self.path, error))? {
+                let entry_id: i64 = row.get(0).map_err(|error| db_error(&self.path, error))?;
+                let length: i64 = row.get(1).map_err(|error| db_error(&self.path, error))?;
+                total = total.saturating_add(length);
+                if total > ROLLBACK_TOTAL_BYTES {
+                    stale.push(entry_id);
+                }
+            }
+            stale
+        };
+        for entry_id in stale {
+            connection
+                .execute(
+                    "UPDATE journal SET rollback = '[]' WHERE id = ?1",
+                    params![entry_id],
+                )
+                .map_err(|error| db_error(&self.path, error))?;
+        }
         Ok(())
     }
 
@@ -794,6 +848,87 @@ mod tests {
             Some((JOURNAL_LIMIT + 5) as u64)
         );
         assert_eq!(entries.last().map(|entry| entry.id), Some(6));
+    }
+
+    #[test]
+    fn oversized_rollback_snapshots_are_not_persisted() {
+        let directory = tempfile::tempdir().unwrap();
+        let journal = McpJournal::open(directory.path());
+        let entry = journal
+            .record("update_note", "vault", vec![], McpJournalStatus::Ok, None)
+            .unwrap();
+        journal
+            .set_rollback(
+                entry.id,
+                vec![McpRollbackFile {
+                    root: "vault".to_owned(),
+                    path: "note.md".to_owned(),
+                    before: Some("x".repeat(ROLLBACK_MAX_BYTES + 1)),
+                    after_hash: None,
+                }],
+            )
+            .unwrap();
+        assert!(journal.rollback_files(entry.id).unwrap().is_none());
+    }
+
+    #[test]
+    fn rollback_snapshots_are_bounded_in_total_size() {
+        let directory = tempfile::tempdir().unwrap();
+        let journal = McpJournal::open(directory.path());
+        let snapshot = |size: usize| {
+            vec![McpRollbackFile {
+                root: "vault".to_owned(),
+                path: "note.md".to_owned(),
+                before: Some("x".repeat(size)),
+                after_hash: None,
+            }]
+        };
+        let mut ids = Vec::new();
+        for _ in 0..3 {
+            let entry = journal
+                .record("update_note", "vault", vec![], McpJournalStatus::Ok, None)
+                .unwrap();
+            journal
+                .set_rollback(entry.id, snapshot(6 * 1024 * 1024))
+                .unwrap();
+            ids.push(entry.id);
+        }
+        assert!(journal.rollback_files(ids[0]).unwrap().is_none());
+        assert!(journal.rollback_files(ids[1]).unwrap().is_some());
+        assert!(journal.rollback_files(ids[2]).unwrap().is_some());
+    }
+
+    #[test]
+    fn rollback_snapshots_expire_after_the_retention_period() {
+        let directory = tempfile::tempdir().unwrap();
+        let journal = McpJournal::open(directory.path());
+        let entry = journal
+            .record("update_note", "vault", vec![], McpJournalStatus::Ok, None)
+            .unwrap();
+        journal
+            .set_rollback(
+                entry.id,
+                vec![McpRollbackFile {
+                    root: "vault".to_owned(),
+                    path: "note.md".to_owned(),
+                    before: Some("before".to_owned()),
+                    after_hash: None,
+                }],
+            )
+            .unwrap();
+        journal
+            .with_connection(|connection| {
+                connection
+                    .execute(
+                        "UPDATE journal SET at_ms = ?1 WHERE id = ?2",
+                        params![milly_time::now_ms() - ROLLBACK_TTL_MS - 1, entry.id as i64],
+                    )
+                    .map_err(|error| db_error(&journal.path, error))?;
+                Ok(())
+            })
+            .unwrap();
+        journal.expire_rollbacks().unwrap();
+        assert!(journal.rollback_files(entry.id).unwrap().is_none());
     }
 
     #[test]

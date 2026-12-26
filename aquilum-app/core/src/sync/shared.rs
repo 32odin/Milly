@@ -17,6 +17,7 @@ const PATIENCE: Duration = Duration::from_secs(30);
 pub(super) struct Shared {
     pub(super) cloud: Cloud,
     pub(super) folder: PathBuf,
+    pub(super) key_dir: PathBuf,
     pub(super) log: PathBuf,
     pub(super) open: Open,
     state: Mutex<State>,
@@ -24,8 +25,8 @@ pub(super) struct Shared {
 }
 
 impl Shared {
-    pub(super) fn new(cloud: Cloud, folder: PathBuf, log: PathBuf, open: Open) -> Self {
-        Shared { cloud, folder, log, open, state: Mutex::new(State::default()), signal: Condvar::new() }
+    pub(super) fn new(cloud: Cloud, folder: PathBuf, key_dir: PathBuf, log: PathBuf, open: Open) -> Self {
+        Shared { cloud, folder, key_dir, log, open, state: Mutex::new(State::default()), signal: Condvar::new() }
     }
 
     pub(super) fn report(&self, message: &str) {

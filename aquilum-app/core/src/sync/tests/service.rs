@@ -335,7 +335,8 @@ fn tokens() -> Tokens {
 }
 
 fn signed_in(folder: &Path, account: Option<&str>) -> bool {
-    start_over(Cloud::Dropbox, folder, tokens(), false, |_| account.map(str::to_owned)).unwrap()
+    let key_dir = folder.with_extension("keys");
+    start_over(Cloud::Dropbox, folder, &key_dir, tokens(), false, |_| account.map(str::to_owned)).unwrap()
 }
 
 #[test]

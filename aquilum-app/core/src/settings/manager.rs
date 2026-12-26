@@ -7,8 +7,11 @@ use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+const TOKEN_FILE: &str = "mcp-token.json";
+
 pub struct SettingsManager {
     config_path: PathBuf,
+    token_path: PathBuf,
     current_config: RwLock<AppConfig>,
     write_blocked: AtomicBool,
 }
@@ -16,34 +19,68 @@ pub struct SettingsManager {
 impl SettingsManager {
     pub fn new(app_data_dir: &Path) -> Self {
         let config_path = app_data_dir.join("settings.json");
-        let (current_config, write_blocked) = Self::load_or_default(&config_path);
+        let token_path = app_data_dir.join(TOKEN_FILE);
+        let (current_config, write_blocked) = Self::load_or_default(&config_path, &token_path);
         Self {
             config_path,
+            token_path,
             current_config: RwLock::new(current_config),
             write_blocked: AtomicBool::new(write_blocked),
         }
     }
 
-    fn load_or_default(path: &Path) -> (AppConfig, bool) {
-        match fs::read_to_string(path) {
+    fn load_or_default(path: &Path, token_path: &Path) -> (AppConfig, bool) {
+        let data_dir = path.parent().unwrap_or_else(|| Path::new("."));
+        let mut config = match fs::read_to_string(path) {
             Ok(content) => match parse(&content) {
-                Ok(config) => return (config, false),
+                Ok(config) => config,
                 Err(error) => {
                     set_aside_unreadable(path, &error);
                     return (AppConfig::default(), true);
                 }
             },
-            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                let default_config = AppConfig::default();
+                if let Err(error) = write_settings(path, &default_config) {
+                    eprintln!(
+                        "[aquilum:settings] не удалось записать настройки по умолчанию: {error}"
+                    );
+                }
+                default_config
+            }
             Err(error) => {
-                eprintln!("[aquilum:settings] не удалось прочитать {}: {error}", path.display());
+                eprintln!(
+                    "[aquilum:settings] не удалось прочитать {}: {error}",
+                    path.display()
+                );
                 return (AppConfig::default(), true);
             }
+        };
+        let mut blocked = false;
+        if !config.mcp.token.is_empty() {
+            let token = std::mem::take(&mut config.mcp.token);
+            match save_token(data_dir, token_path, &token) {
+                Ok(()) => {
+                    if let Err(error) = write_settings(path, &config) {
+                        eprintln!("[aquilum:settings] не удалось убрать токен MCP из settings.json: {error}");
+                        blocked = true;
+                    }
+                    config.mcp.token = token;
+                }
+                Err(error) => {
+                    eprintln!("[aquilum:settings] не удалось защитить токен MCP: {error}");
+                    config.mcp.token = token;
+                    blocked = true;
+                }
+            }
+        } else if token_path.is_file() {
+            match load_token(data_dir, token_path) {
+                Ok(Some(token)) => config.mcp.token = token,
+                Ok(None) => {}
+                Err(error) => eprintln!("[aquilum:settings] токен MCP не прочитан: {error}"),
+            }
         }
-        let default_config = AppConfig::default();
-        if let Err(error) = write_config(path, &default_config) {
-            eprintln!("[aquilum:settings] не удалось записать настройки по умолчанию: {error}");
-        }
-        (default_config, false)
+        (config, blocked)
     }
 
     pub fn get_config(&self) -> AppConfig {
@@ -57,9 +94,36 @@ impl SettingsManager {
                 self.config_path.display()
             ));
         }
-        write_config(&self.config_path, &new_config)?;
+        let data_dir = self.config_path.parent().unwrap_or_else(|| Path::new("."));
+        if new_config.mcp.token.is_empty() {
+            match fs::remove_file(&self.token_path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == ErrorKind::NotFound => {}
+                Err(error) => return Err(format!("{}: {error}", self.token_path.display())),
+            }
+        } else {
+            save_token(data_dir, &self.token_path, &new_config.mcp.token)?;
+        }
+        write_settings(&self.config_path, &new_config)?;
         *self.current_config.write().unwrap() = new_config;
         Ok(())
+    }
+}
+
+fn save_token(data_dir: &Path, path: &Path, token: &str) -> Result<(), String> {
+    let sealed = milly_secrets::seal_with_platform_key(data_dir, token.as_bytes())?;
+    milly_secrets::write_private(path, &sealed)
+}
+
+fn load_token(data_dir: &Path, path: &Path) -> Result<Option<String>, String> {
+    match fs::read_to_string(path) {
+        Ok(text) => {
+            let bytes = milly_secrets::open_with_platform_key(data_dir, &text)?;
+            let token = String::from_utf8(bytes).map_err(|error| error.to_string())?;
+            Ok((!token.is_empty()).then_some(token))
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.to_string()),
     }
 }
 
@@ -97,8 +161,10 @@ fn parse(content: &str) -> Result<AppConfig, serde_json::Error> {
     Ok(config)
 }
 
-fn write_config(path: &Path, config: &AppConfig) -> Result<(), String> {
-    let json = serde_json::to_string_pretty(config).map_err(|error| error.to_string())?;
+fn write_settings(path: &Path, config: &AppConfig) -> Result<(), String> {
+    let mut redacted = config.clone();
+    redacted.mcp.token.clear();
+    let json = serde_json::to_string_pretty(&redacted).map_err(|error| error.to_string())?;
     write_content_atomic(path, &json, None)
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -153,11 +219,51 @@ mod tests {
         let config = SettingsManager::new(dir.path()).get_config();
 
         assert_eq!(config.mcp.token, "secret");
+        assert!(
+            !std::fs::read_to_string(dir.path().join("settings.json"))
+                .unwrap()
+                .contains("secret"),
+            "the MCP token must not remain in plain-text settings.json"
+        );
+        assert!(dir.path().join("mcp-token.json").is_file());
+        assert_eq!(
+            SettingsManager::new(dir.path()).get_config().mcp.token,
+            "secret"
+        );
         assert_eq!(config.mcp.port, 8787);
         assert!(config.mcp.confirm_writes, "confirmations are on by default for old profiles too");
         assert_eq!(config.editor.font.font_family, "iA Writer Quattro");
         assert!(config.analysis.enable_bm25f);
         assert!(config.ui.animations);
+    }
+
+    #[test]
+    fn mcp_token_is_encrypted_and_removed_when_cleared() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = SettingsManager::new(dir.path());
+        let mut config = manager.get_config();
+        config.mcp.token = "rotated-secret".into();
+        manager.update_config(config.clone()).unwrap();
+
+        let settings = std::fs::read_to_string(dir.path().join("settings.json")).unwrap();
+        assert!(!settings.contains("rotated-secret"));
+        let token_text = std::fs::read_to_string(dir.path().join("mcp-token.json")).unwrap();
+        assert!(!token_text.contains("rotated-secret"));
+        assert_eq!(
+            SettingsManager::new(dir.path()).get_config().mcp.token,
+            "rotated-secret"
+        );
+
+        config.mcp.token.clear();
+        manager.update_config(config).unwrap();
+        assert!(!dir.path().join("mcp-token.json").exists());
+        assert!(
+            SettingsManager::new(dir.path())
+                .get_config()
+                .mcp
+                .token
+                .is_empty()
+        );
     }
 
     #[test]

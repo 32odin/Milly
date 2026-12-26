@@ -8,7 +8,7 @@ struct Endpoint {
 }
 
 /// Relays MCP messages between stdin/stdout and the running app. `app_identifier` names the app
-/// data folder whose `settings.json` holds the MCP port and token.
+/// data folder whose `settings.json` holds the MCP port and encrypted `mcp-token.json` the token.
 pub fn run_stdio_bridge(app_identifier: &str) -> i32 {
     let executable = std::env::current_exe().ok();
     let data_dir = crate::paths::resolve_data_dir(app_identifier, None, executable.as_deref());
@@ -94,10 +94,20 @@ fn endpoint(data_dir: Option<&Path>) -> Option<Endpoint> {
 fn endpoint_from_dir(data_dir: &Path) -> Option<Endpoint> {
     let settings = std::fs::read_to_string(data_dir.join("settings.json")).ok()?;
     let mcp = serde_json::from_str::<Value>(&settings).ok()?.get("mcp")?.clone();
-    Some(Endpoint {
-        port: u16::try_from(mcp.get("port").and_then(Value::as_u64)?).ok()?,
-        token: mcp.get("token").and_then(Value::as_str)?.to_owned(),
-    })
+    let port = u16::try_from(mcp.get("port").and_then(Value::as_u64)?).ok()?;
+    let legacy = mcp
+        .get("token")
+        .and_then(Value::as_str)
+        .filter(|token| !token.is_empty())
+        .map(str::to_owned);
+    let token = legacy.or_else(|| read_sealed_token(data_dir))?;
+    Some(Endpoint { port, token })
+}
+
+fn read_sealed_token(data_dir: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(data_dir.join("mcp-token.json")).ok()?;
+    let bytes = milly_secrets::open_with_platform_key(data_dir, &text).ok()?;
+    String::from_utf8(bytes).ok().filter(|token| !token.is_empty())
 }
 
 #[cfg(test)]
@@ -116,5 +126,18 @@ mod tests {
         assert_eq!(endpoint.port, 9876);
         assert_eq!(endpoint.token, "secret-token");
         assert!(endpoint_from_dir(&dir.path().join("missing")).is_none());
+
+        let redacted = tempfile::tempdir().unwrap();
+        std::fs::write(
+            redacted.path().join("settings.json"),
+            r#"{"mcp":{"port":9876,"token":""}}"#,
+        )
+        .unwrap();
+        let sealed = milly_secrets::seal_with_platform_key(redacted.path(), b"sealed-token")
+            .unwrap();
+        std::fs::write(redacted.path().join("mcp-token.json"), sealed).unwrap();
+        let endpoint = endpoint_from_dir(redacted.path()).expect("endpoint from sealed token");
+        assert_eq!(endpoint.port, 9876);
+        assert_eq!(endpoint.token, "sealed-token");
     }
 }

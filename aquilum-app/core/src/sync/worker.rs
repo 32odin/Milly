@@ -239,7 +239,7 @@ fn pass(shared: &Shared, core: &Core, job: &Job, watch: &dyn Watch, cached: bool
     let records = shared.records(&job.root).ok_or(RemoteError::Auth)?;
     let name = job.root.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
     let top = (shared.open)(&shared.folder, "")?;
-    let backup = match role::settle::<SyncError>(&*top, cached, shared.fresh(), || Ok(!super::cloud::vaults(shared.cloud, &shared.folder)?.is_empty())) {
+    let backup = match role::settle::<SyncError>(&*top, cached, shared.fresh(), || Ok(!super::cloud::vaults(shared.cloud, &shared.folder, &shared.key_dir)?.is_empty())) {
         Err(SyncError::Remote(RemoteError::Offline(_))) => cached,
         role => role?,
     };

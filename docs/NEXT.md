@@ -10,7 +10,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [x] **Review fix H10 — release signing isolation (26.12.2026):** manual ref
+- [x] **Review fix M8 - platform-protected tokens (26.12.2026):** moved
+  platform key backends into `milly-secrets` (Windows DPAPI, macOS Keychain,
+  Linux Secret Service with `0600` local fallback) and sealed cloud OAuth
+  tokens and the MCP token with the app-level key. Legacy plaintext account
+  and MCP token files migrate on open; `settings.json` stays redacted; MCP
+  stdio reads the sealed token; cloud reconnects keep the key outside cloud
+  folders; rollback snapshots expire after 7 days and are capped at 8 MiB per
+  entry / 16 MiB total. ADR-0073 added. Tests: milly-secrets 5, sync oauth 11,
+  core settings 12, sync service 23, journal 8, MCP 25, native secret 1;
+  full core 1000 passed / 12 ignored, aquilum-health green, native check green,
+  milly-secrets fmt/clippy green; macOS/Android cross-checks of milly-secrets
+  compile. Remaining review item: L5 action pinning/tool versions.
+- [x] **Review fix H10 - release signing isolation (26.12.2026):** manual ref
   restricted to `main`/`vX.Y.Z` and pinned to one preflight SHA with
   `--locked`; build jobs have no signing secrets and upload unsigned packages;
   new `sign-desktop`/`sign-android` jobs in the `release-signing` environment

@@ -248,6 +248,7 @@ dependencies = [
  "memchr",
  "milly-content",
  "milly-formats",
+ "milly-secrets",
  "milly-speech",
  "milly-sync",
  "milly-time",
@@ -3241,6 +3242,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "uuid",
+ "windows",
 ]
 
 [[package]]
@@ -3261,11 +3263,11 @@ dependencies = [
 name = "milly-sync"
 version = "0.1.0"
 dependencies = [
- "atomic-write-file",
  "base64",
  "getrandom 0.4.4",
  "httparse",
  "milly-content",
+ "milly-secrets",
  "rusqlite",
  "rustls",
  "rustls-native-certs",

@@ -1,8 +1,6 @@
 use crate::oauth::{Client, Tokens};
 use crate::remote::RemoteError;
 use crate::http::Auth;
-use atomic_write_file::AtomicWriteFile;
-use std::io::Write;
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
@@ -16,17 +14,54 @@ pub struct Account {
     client: Client,
     agent: Agent,
     path: PathBuf,
+    key_dir: PathBuf,
     tokens: Mutex<Tokens>,
 }
 
 impl Account {
     pub fn new(client: Client, agent: Agent, path: PathBuf, tokens: Tokens) -> io::Result<Self> {
-        save(&path, &tokens)?;
-        Ok(Self { client, agent, path, tokens: Mutex::new(tokens) })
+        let key_dir = path.parent().unwrap_or_else(|| Path::new(".")).to_path_buf();
+        Self::new_in(client, agent, path, &key_dir, tokens)
+    }
+
+    /// Create an account whose encryption key lives in `key_dir`.
+    pub fn new_in(
+        client: Client,
+        agent: Agent,
+        path: PathBuf,
+        key_dir: &Path,
+        tokens: Tokens,
+    ) -> io::Result<Self> {
+        save(&path, key_dir, &tokens)?;
+        Ok(Self {
+            client,
+            agent,
+            path,
+            key_dir: key_dir.to_path_buf(),
+            tokens: Mutex::new(tokens),
+        })
     }
 
     pub fn open(client: Client, agent: Agent, path: PathBuf) -> io::Result<Option<Self>> {
-        Ok(load(&path)?.map(|tokens| Self { client, agent, path, tokens: Mutex::new(tokens) }))
+        let key_dir = path.parent().unwrap_or_else(|| Path::new(".")).to_path_buf();
+        Self::open_in(client, agent, path, &key_dir)
+    }
+
+    /// Open an account whose encryption key lives in `key_dir`.
+    pub fn open_in(
+        client: Client,
+        agent: Agent,
+        path: PathBuf,
+        key_dir: &Path,
+    ) -> io::Result<Option<Self>> {
+        let key_dir = key_dir.to_path_buf();
+        Ok(load(&path, &key_dir)?.map(|tokens| Self {
+            client,
+            agent,
+            path,
+            key_dir,
+            tokens: Mutex::new(tokens),
+        }))
     }
 
     pub fn token(&self) -> Result<String, RemoteError> {
@@ -42,10 +77,10 @@ impl Account {
     }
 
     fn refresh(&self, tokens: &mut Tokens) -> Result<String, RemoteError> {
-        let saved = load(&self.path)?.ok_or(RemoteError::Auth)?;
+        let saved = load(&self.path, &self.key_dir)?.ok_or(RemoteError::Auth)?;
         *tokens = if saved.refresh == tokens.refresh {
             let fresh = self.client.refresh(&self.agent, &tokens.refresh)?;
-            save(&self.path, &fresh)?;
+            save(&self.path, &self.key_dir, &fresh)?;
             fresh
         } else {
             saved
@@ -64,19 +99,29 @@ impl Auth for Account {
     }
 }
 
-fn load(path: &Path) -> io::Result<Option<Tokens>> {
-    match fs::read(path) {
-        Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes)?)),
+fn load(path: &Path, key_dir: &Path) -> io::Result<Option<Tokens>> {
+    match fs::read_to_string(path) {
+        Ok(text) => {
+            if let Ok(tokens) = serde_json::from_str::<Tokens>(&text) {
+                save(path, key_dir, &tokens)?;
+                return Ok(Some(tokens));
+            }
+            let plain = milly_secrets::open_with_platform_key(key_dir, &text)
+                .map_err(|error| io::Error::new(ErrorKind::InvalidData, error))?;
+            let tokens: Tokens = serde_json::from_slice(&plain)?;
+            save(path, key_dir, &tokens)?;
+            Ok(Some(tokens))
+        }
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error),
     }
 }
 
-fn save(path: &Path, tokens: &Tokens) -> io::Result<()> {
-    let json = serde_json::to_string(tokens)?;
-    let mut file = AtomicWriteFile::open(path)?;
-    file.write_all(json.as_bytes())?;
-    file.commit()
+fn save(path: &Path, key_dir: &Path, tokens: &Tokens) -> io::Result<()> {
+    let json = serde_json::to_vec(tokens)?;
+    let sealed = milly_secrets::seal_with_platform_key(key_dir, &json)
+        .map_err(|error| io::Error::other(error))?;
+    milly_secrets::write_private(path, &sealed).map_err(io::Error::other)
 }
 
 fn millis(at: SystemTime) -> u64 {

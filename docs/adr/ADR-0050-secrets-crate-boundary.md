@@ -1,6 +1,6 @@
 # ADR-0050: Pure secrets crate boundary
 
-**Status:** Implemented
+**Status:** Implemented (amended by [ADR-0073](ADR-0073-platform-token-storage.md): platform key backends moved into the crate and reused for MCP/cloud tokens)
 **Date:** 2026-12-18
 
 ## Context

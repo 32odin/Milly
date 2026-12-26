@@ -85,10 +85,10 @@ fn allowed(name: &str) -> Option<&'static [&'static str]> {
     match name {
         "milly-api" | "aquilum-health" | "milly-content" | "milly-speech" | "milly-formats" | "milly-graph" | "milly-fling" | "milly-ime" | "milly-time" | "milly-keymap" | "milly-secrets" | "milly-reader" | "milly-cover" | "milly-theme" | "milly-motion" | "milly-replay" => Some(&[]),
         "milly-i18n" => Some(&["milly-time"]),
-        "aquilum-core" => Some(&["milly-content", "milly-sync", "milly-speech", "milly-time", "milly-formats"]),
+        "aquilum-core" => Some(&["milly-content", "milly-sync", "milly-secrets", "milly-speech", "milly-time", "milly-formats"]),
         "milly-cli" => Some(&["aquilum-core", "milly-export", "milly-i18n"]),
         "milly-export" => Some(&["milly-content"]),
-        "milly-sync" => Some(&["milly-content"]),
+        "milly-sync" => Some(&["milly-content", "milly-secrets"]),
         "milly-kernel" => Some(&["milly-api", "aquilum-core"]),
         "milly-editor" => Some(&["milly-content"]),
         "milly-editor-ui" => Some(&["milly-editor", "milly-content"]),

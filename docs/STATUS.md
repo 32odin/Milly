@@ -6,7 +6,19 @@
 
 ## Where we are
 
-- **Review fix H10 — release signing isolation (26.12.2026):** release builds
+- **Review fix M8 - platform-protected tokens (26.12.2026):** `milly-secrets`
+  now owns platform key backends (Windows DPAPI, macOS Keychain, Linux Secret
+  Service with `0600` local fallback) and seals cloud OAuth and MCP token files
+  with the app-level key; legacy plaintext account/MCP tokens migrate on open,
+  `settings.json` stays redacted, MCP stdio reads the sealed token, and cloud
+  reconnects keep the key outside cloud folders. Rollback snapshots expire
+  after 7 days and are capped at 8 MiB per entry / 16 MiB total. ADR-0073 and
+  docs updated. Validation: milly-secrets 5, sync oauth 11, core settings 12,
+  sync service 23, journal 8, MCP 25, native secret 1; full core 1000 passed /
+  12 ignored, aquilum-health green, native check green, milly-secrets
+  fmt/clippy green, macOS/Android cross-checks of milly-secrets compile.
+  Remaining review item: L5 action pinning/tool versions.
+- **Review fix H10 - release signing isolation (26.12.2026):** release builds
   are separated from signing: ref validated to `main`/`vX.Y.Z` and pinned to one
   SHA, build jobs use no signing secrets and upload unsigned packages, and new
   `sign-desktop`/`sign-android` jobs in the `release-signing` environment sign

@@ -33,6 +33,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Platform-protected cloud and MCP tokens (M8):** OAuth access/refresh tokens
+  and the MCP token are no longer written as plain JSON. `milly-secrets` now
+  owns the platform key backends (Windows DPAPI, macOS Keychain, Linux Secret
+  Service with a restricted `0600` fallback) and seals `settings`/MCP/cloud
+  token files with the same app-level key. Legacy plaintext `dropbox.json`/
+  `yandex.json` and `settings.json` MCP tokens migrate on open and are removed
+  from plaintext files; the MCP stdio bridge reads the sealed token; cloud
+  reconnects keep the app-level key outside cloud folders. MCP rollback
+  snapshots expire after 7 days and are capped at 8 MiB per entry and 16 MiB
+  total. ADR-0073 documents the design; docs note diagnostic archives must
+  exclude private token/key files.
 - **Release signing isolation (H10):** Release workflow builds run without
   signing secrets and upload unsigned packages; signing moved to dedicated
   `sign-desktop`/`sign-android` jobs in the `release-signing` environment,

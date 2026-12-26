@@ -35,7 +35,7 @@ health (architecture and source checks only; no workspace dependencies)
 | `ime` (`milly-ime`) | Pure Android IME synchronization state: UTF-16/UTF-8 state mapping, editor mirror, session message handling and editor-neutral edits (ADR-0047) | none |
 | `time` (`milly-time`) | Pure date/time formatting, localized calendar names, data-driven `Locale` descriptors and `{{date}}`/`{{time}}` template placeholders (ADR-0048, ADR-0066); shared by core date formatting and native UI adapters | chrono |
 | `keymap` (`milly-keymap`) | Masonry-facing input mapping without widgets/theme/host (ADR-0049): command table, chord matching and labels, layout-independent shortcut keys, pointer helpers and gesture constants; `installed` feature gates developer commands | masonry (input types) |
-| `secrets` (`milly-secrets`) | Pure encrypted app-level secret store (ADR-0050): authenticated versioned envelope (BLAKE3 stream key/MAC), named values with rollback on write failure, atomic persistence and an explicit unavailable-store state; OS key protection stays in native | serde, serde_json, base64, blake3, uuid, atomic-write-file |
+| `secrets` (`milly-secrets`) | Pure encrypted app-level secret store (ADR-0050, ADR-0073): authenticated versioned envelope (BLAKE3 stream key/MAC), named values with rollback on write failure, atomic/private persistence, platform key backends (Windows DPAPI, macOS Keychain, Linux Secret Service with restricted local fallback) and sealing helpers shared by plugin secrets, MCP and cloud tokens | serde, serde_json, base64, blake3, uuid, atomic-write-file, windows (DPAPI, Windows only) |
 | `reader` (`milly-reader`) | Pure book parsing and reading-flow primitives (ADR-0051): FB2/EPUB/MOBI/AZW book opening and lazy chapter DOMs, XML/HTML DOM, minimal ZIP/PalmDOC/CP1251 decoders, EPUB CFI parse/format/resolve, neutral flow blocks, hyphenation assets and title extraction; native keeps pages/layout/sessions/quotes/PDF/UI | base64, flate2, roxmltree |
 | `cover` (`milly-cover`) | Pure cover pattern model, rasterizer and animated motion (ADR-0052, ADR-0053, ADR-0057): pattern catalogue and embedded stylesheet, `calc()`/color/gradient/background/rule parsing, pattern id/default/random/centered/base-color selection and `render_pattern`, premultiplied tiling, cell rendering and scoped-worker scanline rasterization, city/dreams/tunnel animation and shared `over`/canvas-order pixel helpers; native keeps async jobs, brush cache, ranked suggestions and UI | image |
 | `theme` (`milly-theme`) | Pure per-vault custom theme model, validation and settings profiles (ADR-0054): TOML load/save, path/name rules, Obsidian CSS import, palette resolution, color parse and WCAG contrast helpers, validation diagnostics, `Contrast`/`Density` profile keys and layout factors; native keeps token palettes, starter/apply, token parity checks and theme UI | serde, toml, atomic-write-file |
@@ -205,8 +205,10 @@ The target is a thin core with small focused crates; the existing `native` and
    chord matching/labels, shortcut-key layout handling, pointer helpers and
    gesture constants, with `native/src/ui/keymap.rs` as a re-export adapter
    and `installed` feature forwarding; and the encrypted app-level secret
-   store in `milly-secrets` (ADR-0050), with `native/src/secrets.rs` keeping
-   only the Windows DPAPI / unavailable-backend adapter; and book parsing /
+   store in `milly-secrets` (ADR-0050, ADR-0073), with platform key backends
+   and token sealing inside the crate, `native/src/secrets.rs` as a thin
+   re-export adapter, and core/sync sealing MCP and cloud tokens with the same
+   app-level key; and book parsing /
    reading-flow primitives in `milly-reader` (ADR-0051) — DOM, FB2/EPUB/MOBI,
    CFI, flow, hyphenation assets and title extraction, with
    `native/src/reader/mod.rs` re-exporting the crate and keeping pages, PDF,
