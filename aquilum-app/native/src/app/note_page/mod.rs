@@ -5,6 +5,7 @@ pub mod focus;
 pub mod menu;
 pub mod source;
 pub mod text;
+pub mod syncthing;
 pub mod transfer;
 pub mod view;
 pub mod wide;
@@ -138,6 +139,7 @@ impl App {
         }
         let returning = self.spoken.returning.take();
         self.place_dictation(root, returning);
+        self.refresh_conflict_banner(root);
         self.refresh_save_error(root);
         if self.live_due.is_none() {
             self.live_due = Some(std::time::Instant::now());

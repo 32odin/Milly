@@ -35,6 +35,8 @@ pub struct Row {
     pub active: bool,
     pub selected: bool,
     pub open: bool,
+    /// Syncthing conflict copy that needs the user's attention.
+    pub conflict: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

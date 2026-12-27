@@ -112,6 +112,9 @@ impl Widget for TreeRow {
 
     fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
         node.set_label(self.row.name.clone());
+        if self.row.conflict {
+            node.set_description(crate::i18n::t("fileTree.syncthingConflict"));
+        }
         if self.row.folder {
             node.set_expanded(self.row.expanded);
         }

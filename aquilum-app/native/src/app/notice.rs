@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use masonry::app::RenderRoot;
 use masonry::core::{ErasedAction, NewWidget, WidgetId};
 
-use super::App;
+use super::{App, Outcome};
 use crate::i18n::{t, t_with};
 use crate::ui::handle::Handle;
 use crate::ui::update::update_bar;
@@ -16,6 +16,7 @@ pub(super) enum NoticeKey {
     Flash(String),
     Info(String),
     Undo { text: String, after: u64 },
+    Conflict { path: std::path::PathBuf, original: String },
 }
 
 #[derive(Clone, Copy, Default)]
@@ -23,6 +24,7 @@ pub(super) struct NoticeIds {
     pub(super) close: Option<WidgetId>,
     pub(super) install: Option<WidgetId>,
     pub(super) undo: Option<WidgetId>,
+    pub(super) open: Option<WidgetId>,
 }
 
 #[derive(Default)]
@@ -77,6 +79,13 @@ impl Notices {
         self.queue.push_front(key);
     }
 
+    pub(super) fn push_conflict(&mut self, path: std::path::PathBuf, original: String) {
+        if self.queue.iter().any(|key| matches!(key, NoticeKey::Conflict { path: shown, .. } if shown == &path)) {
+            return;
+        }
+        self.queue.push_front(NoticeKey::Conflict { path, original });
+    }
+
     pub(super) fn push_undo(&mut self, text: String, after: u64) {
         self.queue.retain(|key| !matches!(key, NoticeKey::Undo { .. }));
         self.queue.push_front(NoticeKey::Undo { text, after });
@@ -116,7 +125,8 @@ impl Notices {
 }
 
 impl App {
-    fn show_notice(&mut self, root: &mut RenderRoot, slot: Handle<Slot>, ids: &mut NoticeIds, text: &str, error: bool, undo: Option<&str>) {
+    #[allow(clippy::too_many_arguments)]
+    fn show_notice(&mut self, root: &mut RenderRoot, slot: Handle<Slot>, ids: &mut NoticeIds, text: &str, error: bool, undo: Option<&str>, open: Option<&str>) {
         let close = NewWidget::new(TextButton::new(t("common.close"), Variant::Secondary).size(ControlSize::S));
         ids.close = Some(close.id());
         let undo = undo.map(|label| {
@@ -124,12 +134,24 @@ impl App {
             ids.undo = Some(button.id());
             button
         });
+        let open = open.map(|label| {
+            let button = NewWidget::new(TextButton::new(label, Variant::Primary).size(ControlSize::S));
+            ids.open = Some(button.id());
+            button
+        });
         let card = if error {
             crate::ui::notice::error(text, |row| row.with_fixed(close))
         } else {
-            crate::ui::notice::notice(text, |row| match undo {
-                Some(undo) => row.with_fixed(undo).with_fixed(close),
-                None => row.with_fixed(close),
+            crate::ui::notice::notice(text, |row| {
+                let row = match open {
+                    Some(open) => row.with_fixed(open),
+                    None => row,
+                };
+                let row = match undo {
+                    Some(undo) => row.with_fixed(undo),
+                    None => row,
+                };
+                row.with_fixed(close)
             })
         };
         slot.edit(root, |mut slot| Slot::set_child(&mut slot, card.erased()));
@@ -150,19 +172,24 @@ impl App {
             }
             Some(NoticeKey::Update(version)) => {
                 let (bar, bar_ids) = update_bar(version);
-                ids = NoticeIds { close: Some(bar_ids.close), install: Some(bar_ids.install), undo: None };
+                ids = NoticeIds { close: Some(bar_ids.close), install: Some(bar_ids.install), undo: None, open: None };
                 slot.edit(root, |mut slot| Slot::set_child(&mut slot, bar.erased()));
                 self.update.bar = Some((version.clone(), bar_ids));
             }
             Some(NoticeKey::Dictation(text)) | Some(NoticeKey::Flash(text)) => {
-                self.show_notice(root, slot, &mut ids, text, true, None);
+                self.show_notice(root, slot, &mut ids, text, true, None, None);
             }
             Some(NoticeKey::Info(text)) => {
-                self.show_notice(root, slot, &mut ids, text, false, None);
+                self.show_notice(root, slot, &mut ids, text, false, None, None);
             }
             Some(NoticeKey::Undo { text, .. }) => {
                 let label = t("common.undo");
-                self.show_notice(root, slot, &mut ids, text, false, Some(&label));
+                self.show_notice(root, slot, &mut ids, text, false, Some(&label), None);
+            }
+            Some(NoticeKey::Conflict { original, .. }) => {
+                let text = t_with("editor.syncthingConflictNotice", &[("name", original)]);
+                let label = t("common.open");
+                self.show_notice(root, slot, &mut ids, &text, false, None, Some(&label));
             }
         }
         self.notices.rendered = head;
@@ -201,14 +228,25 @@ impl App {
         self.sync_notices(root);
     }
 
-    pub(super) fn on_notice_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> bool {
+    pub(super) fn on_notice_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Option<Outcome> {
         if action.downcast_ref::<Pressed>().is_none() {
-            return false;
+            return None;
         }
         let ids = self.notices.ids();
         if ids.install == Some(id) {
             self.updater.install();
-            return true;
+            return Some(Outcome::default());
+        }
+        if ids.open == Some(id) {
+            let key = self.notices.dismiss();
+            self.sync_notices(root);
+            if let Some(NoticeKey::Conflict { path, .. }) = key
+                && path.is_file()
+            {
+                let title = self.open_at(root, path, true, None);
+                return Some(Outcome { title, ..Outcome::default() });
+            }
+            return Some(Outcome::default());
         }
         if ids.undo == Some(id) {
             let after = match self.notices.head() {
@@ -218,26 +256,26 @@ impl App {
             if let Some(after) = after
                 && self.undo_files_after(root, after)
             {
-                return true;
+                return Some(Outcome::default());
             }
             if self.notices.dismiss_undo() {
                 self.sync_notices(root);
             }
-            return true;
+            return Some(Outcome::default());
         }
         if ids.close != Some(id) {
-            return false;
+            return None;
         }
-        let Some(key) = self.notices.dismiss() else { return false };
+        let Some(key) = self.notices.dismiss() else { return None };
         match key {
             NoticeKey::Update(version) => self.interface.dismiss_update(&version),
             NoticeKey::Dictation(text) => {
                 self.spoken.error.take_if(|shown| *shown == text);
             }
-            NoticeKey::Flash(_) | NoticeKey::Info(_) | NoticeKey::Undo { .. } => {}
+            NoticeKey::Flash(_) | NoticeKey::Info(_) | NoticeKey::Undo { .. } | NoticeKey::Conflict { .. } => {}
         }
         self.sync_notices(root);
-        true
+        Some(Outcome::default())
     }
 }
 

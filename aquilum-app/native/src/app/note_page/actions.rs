@@ -39,6 +39,19 @@ impl App {
                 return Some(Outcome::default());
             }
         }
+        if let Some(banner) = self.conflict_banner_ids
+            && action.downcast_ref::<Pressed>().is_some()
+        {
+            if id == banner.open_original {
+                return Some(self.open_syncthing_original(root));
+            }
+            if id == banner.keep_main {
+                return Some(self.keep_syncthing_conflict(root));
+            }
+            if id == banner.delete_copy {
+                return Some(self.delete_syncthing_copy(root));
+            }
+        }
 
         if let Some(nav) = action.downcast_ref::<crate::ui::note::FocusNavAction>()
             && let Some((outline, minimap, scroll, body)) = self

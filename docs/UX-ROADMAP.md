@@ -70,6 +70,10 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
 - [x] **Save status:** the note bar shows a muted **Saving…** caption while an
   edit is pending or queued for disk, hides it in focus/compact layouts and
   while the save-error banner is shown, and clears it when the write finishes.
+- [x] **Syncthing conflict copies:** detect Syncthing conflict names, mark
+  them in the tree, announce new/existing copies via a queued notice with
+  Open, and show an in-note warning banner with Open original, Make main and
+  Delete copy; resolution is undoable and failed writes restore the copy.
 
 ## Invariants
 

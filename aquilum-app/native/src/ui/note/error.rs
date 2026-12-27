@@ -22,6 +22,60 @@ pub struct OpenErrorIds {
     pub close: WidgetId,
 }
 
+#[derive(Clone, Copy)]
+pub struct SyncthingConflictIds {
+    pub open_original: WidgetId,
+    pub keep_main: WidgetId,
+    pub delete_copy: WidgetId,
+}
+
+/// Banner shown above a Syncthing conflict copy with ways to resolve it.
+pub fn syncthing_conflict_banner(text: &str, compact: bool) -> (NewWidget<Flex>, SyncthingConflictIds) {
+    let icon = IconView::new(icons::TRIANGLE_ALERT, size::ICON_S_SIZE, size::ICON_S_SIZE, number::ICON_S_STROKE, |t| t.icon_warning);
+    let label = NewWidget::new(Label::role(text, TextRole::Label));
+    let copy = NewWidget::new(
+        Flex::row()
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .with_fixed(icon)
+            .with(label, 1.0),
+    )
+    .with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_8))));
+
+    let open = NewWidget::new(
+        TextButton::new(t("editor.syncthingOpenOriginal"), Variant::Secondary)
+            .size(ControlSize::S)
+            .icon_before(icons::FOLDER_OPEN),
+    );
+    let keep = NewWidget::new(TextButton::new(t("editor.syncthingKeepMain"), Variant::Primary).size(ControlSize::S));
+    let delete = NewWidget::new(TextButton::new(t("editor.syncthingDeleteCopy"), Variant::Danger).size(ControlSize::S));
+    let ids = SyncthingConflictIds { open_original: open.id(), keep_main: keep.id(), delete_copy: delete.id() };
+    let actions = if compact {
+        Flex::column()
+            .cross_axis_alignment(CrossAxisAlignment::Stretch)
+            .with_fixed(open)
+            .with_fixed(keep)
+            .with_fixed(delete)
+    } else {
+        Flex::row()
+            .cross_axis_alignment(CrossAxisAlignment::Center)
+            .with_fixed(open)
+            .with_fixed(keep)
+            .with_fixed(delete)
+    };
+    let actions = NewWidget::new(actions).with_props(PropertySet::new().with(Gap::new(Length::px(if compact { size::SPACE_4 } else { size::SPACE_8 }))));
+    let column = Flex::column()
+        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+        .with_fixed(copy)
+        .with_fixed(actions);
+    (banner_frame(column, crate::ui::style::WARNING), ids)
+}
+
+fn banner_frame(row: Flex, class: &'static str) -> NewWidget<Flex> {
+    NewWidget::new(row)
+        .with_props(PropertySet::new().with(Padding::all(Length::px(size::SPACE_8))).with(Gap::new(Length::px(size::SPACE_8))))
+        .with_class(class)
+}
+
 /// Баннер об ошибке сохранения, размещаемый над заголовком открытой заметки.
 pub fn save_error_banner(text: &str) -> (NewWidget<Flex>, SaveErrorIds) {
     let retry = NewWidget::new(TextButton::new(t("editor.saveRetry"), Variant::Primary).size(ControlSize::S));
@@ -33,11 +87,7 @@ pub fn save_error_banner(text: &str) -> (NewWidget<Flex>, SaveErrorIds) {
         .main_axis_alignment(MainAxisAlignment::SpaceBetween);
     row = row.with(label, 1.0).with_fixed(retry);
 
-    let banner = NewWidget::new(row)
-        .with_props(PropertySet::new().with(Padding::all(Length::px(size::SPACE_8))).with(Gap::new(Length::px(size::SPACE_8))))
-        .with_class(crate::ui::style::DANGER);
-
-    (banner, SaveErrorIds { retry: retry_id })
+    (banner_frame(row, crate::ui::style::DANGER), SaveErrorIds { retry: retry_id })
 }
 
 /// Полноразмерный экран ошибки, если заметку не удалось прочитать с диска.

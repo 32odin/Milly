@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Syncthing conflict copies UX (work in tree):** Syncthing conflict copies
+  are parsed, marked in the tree, announced once through the queued notice
+  channel with Open, and show a warning banner with Open original, Make main
+  (undoable hash-checked resolve) and Delete copy (undoable trash). See
+  `docs/SYNCTHING.md`. Validation: core `files::names` 5, native
+  `app::tests::syncthing` 4, `app::tests::notices` 5, `ui::file_tree::row` 1,
+  `ui::lint` 5, `aquilum-health` duplicates green, `i18n check` clean.
 - **0.7.3 UX - saving status indicator (work in tree):** the note bar shows a
   muted "Saving…" caption while an edit is pending or queued for disk, hidden
   in focus/compact layouts and while the save-error banner is visible.

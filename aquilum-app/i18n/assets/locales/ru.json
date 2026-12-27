@@ -7,6 +7,12 @@
     "saving": "Сохранение…",
     "conflictCopy": "Файл изменили снаружи. Ваша правка сохранена рядом, в заметке «{{name}}».",
     "conflictUnsaved": "Файл изменили снаружи, и копию с вашей правкой записать не удалось. Текст не потерян, он хранится в приложении.",
+    "syncthingConflictBanner": "Это копия заметки «{{name}}», созданная Syncthing при конфликте. Откройте оригинал, чтобы сравнить версии, сделайте эту версию основной или удалите копию.",
+    "syncthingConflictNotice": "Конфликт Syncthing: {{name}}",
+    "syncthingOpenOriginal": "Открыть оригинал",
+    "syncthingKeepMain": "Сделать основной",
+    "syncthingDeleteCopy": "Удалить копию",
+    "syncthingOriginalMissing": "Основная заметка не найдена",
     "saveRetry": "Сохранить ещё раз",
     "resetUiState": "Сбросить и перезапустить",
     "openFailedTitle": "Не удалось открыть заметку",
@@ -222,7 +228,9 @@
     "duplicatedMany": "Создано копий: {{count}}",
     "dissolved": "Папка расформирована: {{name}}",
     "dissolvedMany": "Папок расформировано: {{count}}",
-    "replaced": "Заменено в файлах: {{count}}"
+    "replaced": "Заменено в файлах: {{count}}",
+    "conflictCopyTrashed": "Копия конфликта перемещена в корзину: {{name}}",
+    "conflictResolved": "Основная версия обновлена: {{name}}"
   },
   "replaceInFolder": {
     "title": "Заменить в папке",
@@ -410,6 +418,7 @@
     "increase": "Увеличить",
     "cancel": "Отмена",
     "close": "Закрыть",
+    "open": "Открыть",
     "retry": "Повторить",
     "delete": "Удалить",
     "settings": "Настройки",
@@ -1318,6 +1327,7 @@
     "wrap": "Положить в новую папку",
     "dissolve": "Расформировать папку",
     "undo": "Отменить действие",
+    "syncthingConflict": "Копия конфликта Syncthing",
     "empty": "Пока ни одной заметки",
     "noFolder": "Нет открытой базы знаний",
     "dragCount": {

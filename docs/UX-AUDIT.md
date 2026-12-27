@@ -96,6 +96,11 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   an edit is pending or its background write is still queued; it hides in
   focus/compact layouts, while the save-error banner is visible, and as soon as
   the write completes. Conflict/error banners keep their retry action.
+- [x] **Syncthing conflict copies (syncthing-fork):** conflict copies are
+  parsed from the standard Syncthing name, marked in the tree, announced once
+  through the notice channel with **Open**, and show a warning banner with
+  **Open original**, **Make main** and **Delete copy**; resolution actions are
+  undoable through the file journal. See `docs/SYNCTHING.md`.
 - Continue the conflict/error copy audit on held and away notes.
 - Keyboard-only pass, visible focus, screen-reader labels/roles/states.
 - Touch target and safe-area verification on real compact sizes; no

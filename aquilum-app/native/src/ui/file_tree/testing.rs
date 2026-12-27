@@ -46,6 +46,10 @@ impl FileTree {
         self.model.rows().iter().find(|r| r.name == name)?.items
     }
 
+    pub fn conflict(&self, name: &str) -> bool {
+        self.model.rows().iter().find(|r| r.name == name).is_some_and(|r| r.conflict)
+    }
+
     pub fn counted(&self) -> bool {
         self.counting.is_none()
     }

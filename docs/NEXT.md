@@ -10,6 +10,21 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Syncthing conflict copies UX (work in tree):** added
+  `aquilum_core::files::names::{syncthing_conflict, syncthing_original}` for
+  `<name>.sync-conflict-YYYYMMDD-HHMMSS-<device>.<ext>`; file tree rows carry
+  `Row::conflict` with a warning triangle and accessibility description;
+  existing/new conflict copies are queued as `NoticeKey::Conflict` (Open
+  action opens the copy in a tab; rescans/startup and watcher paths are
+  scanned once per path); opening a conflict note shows a warning banner
+  (`ui/note/error.rs`, `style::WARNING`) with Open original (new tab), Make
+  main (hash-checked write to original + trash copy, restore on failure, undo
+  restores both) and Delete copy (trash + undo); both resolution actions use
+  the undo notice channel and switch the tab to the original. Docs:
+  `docs/SYNCTHING.md`, INDEX/AUDIT/ROADMAP/CHANGELOG updated. Validation:
+  core `files::names` 5, native `app::tests::syncthing` 4,
+  `app::tests::notices` 5, `ui::file_tree::row` 1, `ui::lint` 5,
+  `aquilum-health` duplicates green, `i18n check` clean.
 - [x] **0.7.3 UX - saving status indicator (work in tree):** the note bar has
   a hidden muted `editor.saving` caption (`Bar::set_save`) shown while the
   active note is pending/queued for disk, updated on edits, commits, ticks,

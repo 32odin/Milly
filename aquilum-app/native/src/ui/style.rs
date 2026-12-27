@@ -88,6 +88,7 @@ pub const TABS: &str = "tabs";
 pub const CANVAS: &str = "canvas";
 pub const ACTIVE_ITEM: &str = "active-item";
 pub const DANGER: &str = "danger";
+pub const WARNING: &str = "warning";
 pub const CARD: &str = "card";
 pub const BLOCK: &str = "block";
 pub const GRAPH_PANEL: &str = "graph-panel";
@@ -98,7 +99,7 @@ pub const TAB_FIELD: &str = "tab-field";
 pub const WORKSPACE_FIELD: &str = "workspace-field";
 pub const EDITOR_TEXT: &str = "editor-text";
 
-fn surfaces(t: &Theme) -> [(&'static str, Color, Option<Color>); 9] {
+fn surfaces(t: &Theme) -> [(&'static str, Color, Option<Color>); 10] {
     [
         (EDITOR, t.editor_bg, None),
         (SIDEBAR, t.sidebar_bg, None),
@@ -106,6 +107,7 @@ fn surfaces(t: &Theme) -> [(&'static str, Color, Option<Color>); 9] {
         (CANVAS, t.bg_canvas, None),
         (ACTIVE_ITEM, t.sidebar_item_active_bg, None),
         (DANGER, t.bg_danger_subtle, None),
+        (WARNING, t.bg_warning_subtle, None),
         (CARD, t.bg_surface_subtle, None),
         (BLOCK, t.block_bg, Some(t.block_border)),
         (GRAPH_PANEL, t.graph_settings_bg, Some(t.sidebar_border)),

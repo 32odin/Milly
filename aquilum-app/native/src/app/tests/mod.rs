@@ -36,6 +36,7 @@ mod reader;
 mod replace_folder;
 mod snapshots;
 mod sync_snapshot;
+mod syncthing;
 mod support;
 mod tab_list;
 mod templates;

@@ -24,6 +24,58 @@ pub fn attachments_dir(folder: &str, workspace: &Path, beside: Option<&Path>) ->
     absolute(base, &normalize_folder(folder, if local { "" } else { "Files" }))
 }
 
+/// Parts of a Syncthing conflict copy name, e.g.
+/// `Note.sync-conflict-20261227-123456-ABCDEFG.md`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SyncthingConflict {
+    pub original: String,
+    pub date: String,
+    pub time: String,
+    pub device: String,
+}
+
+/// Parse a Syncthing conflict copy file name. Returns `None` for ordinary
+/// names and malformed markers.
+pub fn syncthing_conflict(name: &str) -> Option<SyncthingConflict> {
+    const MARKER: &str = ".sync-conflict-";
+    let at = name.rfind(MARKER)?;
+    let base = &name[..at];
+    if base.is_empty() {
+        return None;
+    }
+    let rest = &name[at + MARKER.len()..];
+    let (suffix, extension) = match rest.rfind('.') {
+        Some(dot) if dot > 0 && rest[dot + 1..].chars().all(|c| c.is_ascii_alphanumeric()) => (&rest[..dot], &rest[dot..]),
+        _ => (rest, ""),
+    };
+    let mut parts = suffix.split('-');
+    let (date, time, device) = (parts.next()?, parts.next()?, parts.next()?);
+    if parts.next().is_some()
+        || date.len() != 8
+        || time.len() != 6
+        || !date.chars().all(|c| c.is_ascii_digit())
+        || !time.chars().all(|c| c.is_ascii_digit())
+        || device.is_empty()
+        || device.len() > 16
+        || !device.chars().all(|c| c.is_ascii_alphanumeric())
+    {
+        return None;
+    }
+    Some(SyncthingConflict {
+        original: format!("{base}{extension}"),
+        date: date.to_owned(),
+        time: time.to_owned(),
+        device: device.to_owned(),
+    })
+}
+
+/// Original path for a Syncthing conflict copy, in the same folder.
+pub fn syncthing_original(path: &Path) -> Option<PathBuf> {
+    let name = path.file_name()?.to_str()?;
+    let conflict = syncthing_conflict(name)?;
+    Some(path.with_file_name(conflict.original))
+}
+
 /// Split a file name into stem and lowercased extension, keeping a fallback
 /// extension for names without one.
 pub fn split_name(name: &str, fallback_ext: &str) -> (String, String) {
@@ -123,6 +175,22 @@ mod tests {
         assert_eq!(resolve(Some(root), "Files/a b.png").unwrap(), root.join("Files").join("a b.png"));
         assert_eq!(resolve(Some(root), "pattern:x").unwrap(), root.join("pattern:x"));
         assert!(resolve(Some(root), "https://x").is_none());
+    }
+
+    #[test]
+    fn syncthing_conflict_names_parse_and_reject_ordinary_names() {
+        let conflict = syncthing_conflict("Идея.sync-conflict-20261227-123456-ABCDEFG.md").unwrap();
+        assert_eq!(conflict.original, "Идея.md");
+        assert_eq!((conflict.date.as_str(), conflict.time.as_str(), conflict.device.as_str()), ("20261227", "123456", "ABCDEFG"));
+        let path = Path::new("/vault/Notes/Идея.sync-conflict-20261227-123456-ABCDEFG.md");
+        assert_eq!(syncthing_original(path), Some(PathBuf::from("/vault/Notes/Идея.md")));
+        let dotted = syncthing_conflict("plan.v2.sync-conflict-20260101-010203-1234abc.txt").unwrap();
+        assert_eq!(dotted.original, "plan.v2.txt");
+        assert!(syncthing_conflict("Идея.md").is_none());
+        assert!(syncthing_conflict("Идея.sync-conflict-2026-123456-ABCDEFG.md").is_none());
+        assert!(syncthing_conflict("Идея.sync-conflict-20261227-123456-.md").is_none());
+        assert!(syncthing_conflict(".sync-conflict-20261227-123456-ABCDEFG.md").is_none());
+        assert_eq!(syncthing_original(Path::new("/vault/Идея.md")), None);
     }
 
     #[test]

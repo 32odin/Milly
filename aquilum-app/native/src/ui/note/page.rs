@@ -63,6 +63,7 @@ pub struct NoteIds {
     pub bar: Bar,
     pub focus_hidden: Vec<Handle<Slot>>,
     pub search: WidgetId,
+    pub conflict_slot: Handle<Slot>,
     pub error_slot: Handle<Slot>,
     pub title_box: Handle<TitleField>,
     #[cfg(test)]
@@ -466,6 +467,8 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let top_slot = Slot::shown(toolbar.erased(), true);
     let top_handle = Handle::of(&top_slot);
 
+    let conflict_slot = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
+    let conflict_slot_handle = Handle::of(&conflict_slot);
     let error_slot = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let error_slot_handle = Handle::of(&error_slot);
 
@@ -504,6 +507,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
 
     let content = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
+        .with_fixed(conflict_slot)
         .with_fixed(error_slot)
         .with_fixed(title_slot)
         .with_fixed(metadata)
@@ -577,6 +581,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
         bar,
         focus_hidden,
         search: search_id,
+        conflict_slot: conflict_slot_handle,
         error_slot: error_slot_handle,
         title_box,
         #[cfg(test)]

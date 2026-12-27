@@ -105,6 +105,7 @@ impl TreeModel {
             let expanded = folder && if self.filter.is_some() { lists.contains_key(&key) } else { self.expanded.contains_key(&key) };
             let count = if folder && self.filter.is_none() { self.counts.total(&path) } else { None };
             let [color, icon] = self.decor.get(&key).map_or([None; 2], |(_, names)| *names);
+            let conflict = !folder && aquilum_core::files::names::syncthing_original(&path).is_some();
 
             rows.push(Row {
                 path,
@@ -120,6 +121,7 @@ impl TreeModel {
                 active: active.as_deref() == Some(key.as_str()),
                 selected: self.selected.contains(&key),
                 open: !folder && self.open.contains(&key),
+                conflict,
             });
             if expanded && let Some(children) = lists.get(&key).filter(|c| !c.is_empty()) {
                 let is_last = index == items.len() - 1;

@@ -30,6 +30,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   Settings -> Shortcuts and built from the live keymap overrides; filter by
   action, group or key combination, navigate rows with the arrow keys, and
   close with Esc.
+- **Syncthing conflict copies:** `*.sync-conflict-YYYYMMDD-HHMMSS-XXXXXXX.*`
+  files are detected as conflict copies of their original note. The file tree
+  marks them with a warning icon, existing/new copies raise a queued notice
+  with **Open**, and opening a conflicted note shows a warning banner with
+  **Open original** (new tab for comparison), **Make main** (writes the copy
+  content into the original, moves the copy to trash, one undo step) and
+  **Delete copy** (moves the copy to trash). Both resolution actions raise an
+  undo notice bound to the file journal; failed writes restore the copy.
 - **Attachment previews in the app:** clicking an image or video attachment in
   the file tree or following a wiki attachment link opens the in-app viewer;
   Escape/Back closes it, while non-media files still fall back to the OS.

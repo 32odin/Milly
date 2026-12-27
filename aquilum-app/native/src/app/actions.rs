@@ -82,7 +82,10 @@ impl App {
         if let Some(outcome) = self.on_plugin_tab_action(root, id, &action) {
             return outcome;
         }
-        if self.on_notice_action(root, id, &action) || self.on_dictation_button(root, id, &action) {
+        if let Some(outcome) = self.on_notice_action(root, id, &action) {
+            return outcome;
+        }
+        if self.on_dictation_button(root, id, &action) {
             return Outcome::default();
         }
         if self.is_graph_widget(id) {

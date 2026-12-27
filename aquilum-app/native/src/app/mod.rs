@@ -381,6 +381,8 @@ pub struct App {
     pub open_error: Option<(PathBuf, String)>,
     pub open_error_ids: Option<crate::ui::note::OpenErrorIds>,
     pub save_error_ids: Option<crate::ui::note::SaveErrorIds>,
+    pub(in crate::app) conflict_banner_ids: Option<crate::ui::note::SyncthingConflictIds>,
+    seen_syncthing_conflicts: std::collections::HashSet<PathBuf>,
     pending_reveal: Option<(PathBuf, tabs::open::Reveal)>,
     pub(in crate::app) pending_mention: Option<crate::links::MentionEdit>,
     /// Dangerous MCP calls waiting for the user's answer.

@@ -174,6 +174,8 @@ impl App {
             open_error: None,
             open_error_ids: None,
             save_error_ids: None,
+            conflict_banner_ids: None,
+            seen_syncthing_conflicts: Default::default(),
             pending_reveal: None,
             pending_mention: None,
             mcp_confirmations: Default::default(),
@@ -220,6 +222,7 @@ impl App {
         }
         app.refresh_home();
         app.cleanup_retention();
+        app.scan_syncthing_conflicts();
         app
     }
 }

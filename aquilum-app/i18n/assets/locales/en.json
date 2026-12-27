@@ -7,6 +7,12 @@
     "saving": "Saving…",
     "conflictCopy": "The file was changed outside the app. Your edit was saved next to it as “{{name}}”.",
     "conflictUnsaved": "The file was changed outside the app and the copy with your edit could not be written. The text is not lost, the app still holds it.",
+    "syncthingConflictBanner": "This is a Syncthing conflict copy of “{{name}}”. Open the original to compare, make this version the main note, or delete the copy.",
+    "syncthingConflictNotice": "Syncthing conflict: {{name}}",
+    "syncthingOpenOriginal": "Open original",
+    "syncthingKeepMain": "Make main",
+    "syncthingDeleteCopy": "Delete copy",
+    "syncthingOriginalMissing": "The original note was not found",
     "saveRetry": "Save again",
     "resetUiState": "Reset and restart",
     "openFailedTitle": "Could not open the note",
@@ -220,7 +226,9 @@
     "duplicatedMany": "Created copies: {{count}}",
     "dissolved": "Folder dissolved: {{name}}",
     "dissolvedMany": "Folders dissolved: {{count}}",
-    "replaced": "Replaced in files: {{count}}"
+    "replaced": "Replaced in files: {{count}}",
+    "conflictCopyTrashed": "Conflict copy moved to trash: {{name}}",
+    "conflictResolved": "Main version updated: {{name}}"
   },
   "replaceInFolder": {
     "title": "Replace in folder",
@@ -408,6 +416,7 @@
     "increase": "Increase",
     "cancel": "Cancel",
     "close": "Close",
+    "open": "Open",
     "retry": "Retry",
     "delete": "Delete",
     "settings": "Settings",
@@ -1312,6 +1321,7 @@
     "wrap": "Move into new folder",
     "dissolve": "Dissolve folder",
     "undo": "Undo",
+    "syncthingConflict": "Syncthing conflict copy",
     "empty": "No notes yet",
     "noFolder": "No knowledge base open",
     "dragCount": {

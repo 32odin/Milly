@@ -94,6 +94,12 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
 
     let mut available = (bounds.width() - text_x(row) - size::SIDEBAR_ITEM_PADDING).max(0.0);
     let mut right = bounds.x1 - size::SIDEBAR_ITEM_PADDING;
+    if row.conflict {
+        let glyph = size::ICON_XS_SIZE;
+        icons::TRIANGLE_ALERT.draw(painter, Point::new(right - glyph, bounds.center().y - glyph / 2.0), glyph, number::ICON_XS_STROKE, t.icon_warning);
+        right -= glyph + size::SPACE_4;
+        available = (available - glyph - size::SPACE_4).max(0.0);
+    }
     if row.open {
         let dot = size::SPACE_2;
         painter
@@ -135,6 +141,7 @@ mod tests {
             active: false,
             selected: false,
             open: false,
+            conflict: false,
         }
     }
 

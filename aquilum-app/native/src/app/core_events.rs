@@ -47,6 +47,7 @@ impl App {
         let mut renamed_notes: Vec<(String, String)> = Vec::new();
         let mut changed = Vec::new();
         let mut edited: Vec<PathBuf> = Vec::new();
+        let mut conflict_candidates: Vec<PathBuf> = Vec::new();
         let mut rescan = false;
         let mut navigations = Vec::new();
         let mut mcp_confirmations = Vec::new();
@@ -92,8 +93,17 @@ impl App {
                             if scoped && aquilum_core::search::paths::is_markdown(&path) {
                                 if path.exists() {
                                     created_notes.push(path.display().to_string());
+                                    if path
+                                        .file_name()
+                                        .and_then(|name| name.to_str())
+                                        .and_then(aquilum_core::files::names::syncthing_conflict)
+                                        .is_some()
+                                    {
+                                        conflict_candidates.push(path.clone());
+                                    }
                                 } else {
                                     deleted_notes.push(path.display().to_string());
+                                    self.seen_syncthing_conflicts.remove(&path);
                                 }
                             }
                             changed.push(path);
@@ -228,6 +238,11 @@ impl App {
         }
         self.flush_plugin_event_actions(root, None);
         self.refresh_event_views(root);
+        if rescan {
+            self.scan_syncthing_conflicts();
+        } else if !conflict_candidates.is_empty() {
+            self.notice_syncthing_conflict_paths(&conflict_candidates);
+        }
         self.sync_notices(root);
         outcome.title |= title;
         outcome
