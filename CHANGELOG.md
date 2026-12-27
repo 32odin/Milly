@@ -88,6 +88,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Word counter legibility:** the bottom-right word and character counter now
+  paints a subtle opaque surface plate with a hairline border, so note text
+  underneath no longer shows through the caption. The plate stays clear of the
+  vertical scrollbar and moves with the lift reserved for the dictation
+  capsule.
 - **Browser page paste keeps the report structure:** pasting a copied browser
   page (an agent report with headings, lists, tables, code fences and inline
   markup) now becomes Markdown instead of flat plain text. The Windows
