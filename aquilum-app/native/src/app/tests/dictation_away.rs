@@ -228,6 +228,29 @@ fn an_empty_quick_note_left_during_dictation_stays_when_dictation_stops() {
 }
 
 #[test]
+fn failed_save_of_an_away_dictation_note_raises_a_named_notice() {
+    let mut h = Harness::new();
+    let (a, b) = (h.vault.path().join("a.md"), h.write_note("b.md", "другая"));
+    start(&mut h, a.clone());
+    say(&mut h, "первое.");
+    h.open(b);
+    std::fs::remove_file(&a).unwrap();
+    std::fs::create_dir(&a).unwrap();
+    say(&mut h, "второе.");
+    for _ in 0..50 {
+        crate::disk::wait();
+        h.app.tick(&mut h.root, std::time::Instant::now() + std::time::Duration::from_secs(60));
+        h.settle();
+        if let Some(crate::app::notice::NoticeKey::Flash(text)) = h.app.notices.head() {
+            assert!(text.starts_with("a: "), "the notice names the dictation note: {text}");
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("the failed away dictation save did not raise a notice");
+}
+
+#[test]
 fn quick_dictation_during_dictation_returns_to_its_note_instead_of_a_new_one() {
     let mut h = Harness::new();
     let (a, b) = (h.vault.path().join("a.md"), h.write_note("b.md", "другая"));

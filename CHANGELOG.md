@@ -69,6 +69,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Named background save errors:** failed saves of held tabs and notes
+  receiving dictation while another note is open now raise a queued error
+  notice prefixed with the note name; the unsaved report uses the same prefix.
 - **Mode switcher clarity:** the compact note top bar now shows the current
   mode (Live preview / Source mode / Reading view) and updates on every mode
   switch; mode-button tooltips include their desktop shortcuts.

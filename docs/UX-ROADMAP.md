@@ -10,7 +10,7 @@ from [`DESIGN.md`](DESIGN.md) and [`UI-ROADMAP.md`](UI-ROADMAP.md).
 | Release | Focus | Status |
 | --- | --- | --- |
 | 0.7.1 | Commands and findability: UX audit, command palette, shortcut cheat sheet, settings search, first discoverability fixes | in progress |
-| 0.7.2 | Editing: find/replace, Live/Source/Reading clarity, tables, selection/context actions, insert/paste | in progress |
+| 0.7.2 | Editing: find/replace, Live/Source/Reading clarity, tables, selection/context actions, insert/paste | done |
 | 0.7.3 | Shell, settings and feedback: sidebar/tabs/panels, settings resets, undo notices, save state, explicit confirmations | in progress |
 | 0.7.4 | Android/touch and accessibility: targets, insets/IME/back, bottom sheets, keyboard-only, focus, screen reader, scaling, contrast, reduced motion | planned |
 | 0.7.5 | Note Reading view polish and book-reader polish under the Books plugin gate | planned |
@@ -56,6 +56,9 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
 - [x] **Mode state clarity on mobile:** the compact note top bar names the
   current mode and updates on capsule/toolbar/hotkey switches; mode button
   tooltips show their desktop shortcuts.
+- [x] **Selection/context actions audit:** verified touch/compact selection
+  edit menu + Formatting flyout parity with desktop, hidden desktop hints and
+  capsule quick formatting; locked by existing notes menu/capsule tests.
 
 ## 0.7.3 slices
 
@@ -77,6 +80,9 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
   them in the tree, announce new/existing copies via a queued notice with
   Open, and show an in-note warning banner with Open original, Make main and
   Delete copy; resolution is undoable and failed writes restore the copy.
+- [x] **Held and away save error notices:** failed background saves for held
+  notes and away dictation notes now notify with the note name prefix; the
+  unsaved report uses the same prefix.
 
 ## Invariants
 

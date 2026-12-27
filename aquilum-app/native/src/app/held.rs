@@ -44,7 +44,7 @@ impl App {
                 && let Some(error) = &held.note.save_error
                 && before.as_ref() != Some(error)
             {
-                errors.push(error.clone());
+                errors.push(super::notice::note_save_error(&held.note.path, error));
             }
         }
         self.held.retain(|held| held.note.pending_save());
@@ -80,9 +80,12 @@ impl App {
             .and_then(|note| note.save_error.clone())
             .or_else(|| self.away_error())
             .or_else(|| {
-                self.held
-                    .iter()
-                    .find_map(|held| held.note.save_error.clone())
+                self.held.iter().find_map(|held| {
+                    held.note
+                        .save_error
+                        .as_deref()
+                        .map(|error| super::notice::note_save_error(&held.note.path, error))
+                })
             })
             .unwrap_or_else(|| crate::i18n::t("editor.conflictUnsaved"));
         self.notify_error(root, error);

@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **0.7.3 UX - named held/away save error notices (work in tree):** failed
+  background saves of held tabs and away dictation notes now notify with the
+  note name prefix (`editor.saveFailedNote`), and the unsaved report matches;
+  0.7.2 selection/context actions audit closed. Validation: native
+  saving/held and `app::tests::dictation_away` 13, `aquilum-health` duplicates
+  green, `i18n check` clean.
 - **0.7.2 UX - compact mode state caption (work in tree):** compact note top
   bar names the active mode (Live preview/Source mode/Reading view), updating
   on switches; mode buttons show desktop shortcut tooltips. Validation: native

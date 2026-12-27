@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.3 UX - named held/away save error notices (work in tree):**
+  `note_save_error` prefixes background save errors with the note name
+  (`editor.saveFailedNote`); held tabs and away dictation notes notify when a
+  save failure first appears; unsaved report uses the same prefix. 0.7.2 is
+  now closed (selection/context actions audited against existing touch/compact
+  tests). Validation: native `app::tests::notes::saving::failed_save_of_a_held_note_notifies_with_its_name`,
+  `app::tests::dictation_away` 13, `aquilum-health` duplicates green,
+  `i18n check` clean. Next 0.7.3: keyboard-only/focus/screen-reader pass.
 - [x] **0.7.2 UX - compact mode state caption (work in tree):** the note top
   bar gained a compact-only mode caption (`Bar::set_mode`, `mode_label`)
   updated by `apply_mode`; mode buttons show desktop shortcut tooltips

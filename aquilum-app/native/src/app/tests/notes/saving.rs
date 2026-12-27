@@ -59,6 +59,33 @@ fn note_bar_shows_saving_while_an_edit_is_pending_and_hides_it_after_save() {
 }
 
 #[test]
+fn failed_save_of_a_held_note_notifies_with_its_name() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join("sub");
+    std::fs::create_dir(&folder).unwrap();
+    let path = folder.join("a.md");
+    std::fs::write(&path, "old").unwrap();
+    h.open(path.clone());
+    h.app.commit_text(&mut h.root, crop::Rope::from("changed"));
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    let other = h.write_note("b.md", "other");
+    h.app.open_in(&mut h.root, other, true);
+    h.parked();
+    for _ in 0..50 {
+        crate::disk::wait();
+        h.app.tick(&mut h.root, std::time::Instant::now() + std::time::Duration::from_secs(60));
+        h.settle();
+        if let Some(crate::app::notice::NoticeKey::Flash(text)) = h.app.notices.head() {
+            assert!(text.starts_with("a: "), "the notice names the held note: {text}");
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("the failed held-note save did not raise a notice");
+}
+
+#[test]
 fn inserted_text_reaches_the_disk() {
     let mut h = Harness::new();
     let path = h.vault.path().join("a.md");

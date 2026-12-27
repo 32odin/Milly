@@ -30,13 +30,13 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
 | Find a note or text | `Ctrl/Cmd+O` search with lexical/regex/semantic/hybrid, `Ctrl/Cmd+P` files, `Ctrl/Cmd+R` recent; open notes carry a dot | ok | - |
 | Run a command | `Ctrl/Cmd+Shift+P` command palette (app + active plugin commands, formatting marks for an editable note, direct settings-section jumps, shortcut hints, search); note actions menu entry; plugins are gated by availability | ok | Remaining note-specific actions wait for the menu remarks file |
 | Learn shortcuts | `Ctrl/Cmd+/` shortcut cheat sheet (search by action, group or key, live overrides); Settings -> Shortcuts for rebinding/conflicts/reset; palette rows show hints | ok | - |
-| Edit Markdown | Slash commands, formatting shortcuts, editor context menu, highlight color picker, table toolbar, find/replace with regex; `Ctrl/Cmd+F` seeds from a single-line selection and Esc closes the find bar from every field/button | ok | Continue contextual action audit in 0.7.2 |
+| Edit Markdown | Slash commands, formatting shortcuts, editor context menu with formatting flyout, highlight color picker, table toolbar, find/replace with regex; `Ctrl/Cmd+F` seeds from a single-line selection and Esc closes the find bar from every field/button | ok | - |
 | Switch modes | Live / Source / Reading capsule or `Ctrl/Cmd+E`, `Ctrl/Cmd+Shift+R`, focus `Ctrl/Cmd+F`/wide `Ctrl/Cmd+L`; Reading hides mobile keyboard; compact top bar names the current mode and mode tooltips include shortcuts | ok | - |
 | Open settings | `Ctrl/Cmd+,`, `Ctrl/Cmd+Shift+,` jumps to settings search; grouped sidebar; floating draggable desktop window and full-screen compact | ok | Full menu rework and plugin manuals await the user's remarks file |
 | Work with files | Tree/search/tab context menus, middle-click new tabs, double-click empty tab strip, confirmations for delete/wipe, file undo journal; undo notices with an action button cover trash, move, rename, duplicate, dissolve and inbox moves | ok | Continue feedback pass for replace-in-folder and conflict/save states |
 | Read a book / PDF | Book reader is gated by the Books plugin; reader actions menu, paper card, progress bar, sources panel | ok | Keep all reader UI inside the plugin gate |
 | Use a phone | Compact drawer/capsule, scroll auto-hide chrome, touch targets promoted through `ControlSize`, callouts scale, narrow Mermaid vertical layout | ok | Continue touch accessibility audit in 0.7.4 |
-| Read/act on errors | Queued notice channel, inline error pages with retry, Info/Confirm dialogs | partial | Undo-toast actions and save/conflict status pass |
+| Read/act on errors | Queued notice channel, inline error pages with retry, Info/Confirm dialogs, save/saving status, named held/away save notices, Syncthing conflict actions | ok | - |
 
 ## Findings by priority
 
@@ -82,7 +82,12 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   every capsule/toolbar/hotkey switch; mode buttons carry shortcut tooltips on
   desktop (`Ctrl/Cmd+E` for Live/Source, `Ctrl/Cmd+Shift+R` for Reading), and
   desktop keeps the pressed mode capsule in the top bar.
-- Surface selection/context actions consistently on desktop and Android.
+- [x] **Selection and context actions audit:** touch double-tap/drag selection
+  opens the edit menu (Cut/Copy/Paste/Select all) with the same Formatting
+  flyout as desktop (Bold/Italic/Strikethrough/Inline code/Highlight colors);
+  compact menus hide desktop shortcut hints, and the capsule keeps quick
+  Bold/Italic/Link/Image actions in Live/Source modes. Covered by existing
+  `app::tests::notes::{menu,capsule}` tests.
 
 ### P2 - shell, feedback, Android, accessibility (0.7.3-0.7.4)
 
@@ -105,7 +110,10 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   through the notice channel with **Open**, and show a warning banner with
   **Open original**, **Make main** and **Delete copy**; resolution actions are
   undoable through the file journal. See `docs/SYNCTHING.md`.
-- Continue the conflict/error copy audit on held and away notes.
+- [x] **Held and away save errors:** background saves for held tabs and notes
+  receiving dictation while another note is open now surface named error
+  notices (`{{name}}: {{error}}`) when a failure first appears; report-unsaved
+  uses the same note prefix, so the user can tell which note is at risk.
 - Keyboard-only pass, visible focus, screen-reader labels/roles/states.
 - Touch target and safe-area verification on real compact sizes; no
   hover-only affordances or desktop shortcut hints on touch.

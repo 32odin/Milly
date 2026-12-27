@@ -64,10 +64,9 @@ impl App {
     }
 
     pub(in crate::app) fn away_error(&self) -> Option<String> {
-        self.spoken
-            .away
-            .as_ref()
-            .and_then(|away| away.note.save_error.clone())
+        let away = self.spoken.away.as_ref()?;
+        let error = away.note.save_error.as_deref()?;
+        Some(crate::app::notice::note_save_error(&away.note.path, error))
     }
 
     /// Заметку с диктовкой, её папку или всю базу переименовали или перенесли: запись идёт по новому пути.
@@ -126,15 +125,24 @@ impl App {
         self.spoken.away.as_ref().and_then(|away| away.note.deadline())
     }
 
-    pub(in crate::app) fn tick_away(&mut self, now: Instant) {
-        let Some(away) = &mut self.spoken.away else { return };
-        if away.note.tick(&self.workspace.core, &away.text, now)
-            && let Some(error) = &away.note.save_error
-        {
-            report!("диктовка: заметка {} не сохранена: {error}", away.note.path.display());
+    pub(in crate::app) fn tick_away(&mut self, root: &mut RenderRoot, now: Instant) {
+        let mut notice = None;
+        if let Some(away) = &mut self.spoken.away {
+            let before = away.note.save_error.clone();
+            if away.note.tick(&self.workspace.core, &away.text, now)
+                && let Some(error) = &away.note.save_error
+            {
+                report!("диктовка: заметка {} не сохранена: {error}", away.note.path.display());
+                if before.as_ref() != Some(error) {
+                    notice = Some(crate::app::notice::note_save_error(&away.note.path, error));
+                }
+            }
+            if let Some(text) = away.note.take_replaced() {
+                away.replace(text);
+            }
         }
-        if let Some(text) = away.note.take_replaced() {
-            away.replace(text);
+        if let Some(text) = notice {
+            self.notify_error(root, text);
         }
     }
 

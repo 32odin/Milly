@@ -62,7 +62,7 @@ impl App {
             self.refresh_outline();
         }
         self.settle_reader(root, now);
-        self.tick_away(now);
+        self.tick_away(root, now);
         self.tick_held(root, now);
         if let Some(embeds) = &self.embeds {
             embeds.tick(now);

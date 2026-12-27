@@ -279,6 +279,13 @@ impl App {
     }
 }
 
+pub(super) fn note_save_error(path: &std::path::Path, error: &str) -> String {
+    t_with(
+        "editor.saveFailedNote",
+        &[("name", &file_label(path)), ("error", error)],
+    )
+}
+
 pub(super) fn file_label(path: &std::path::Path) -> String {
     let name = if aquilum_core::search::paths::is_markdown(path) {
         path.file_stem().or_else(|| path.file_name())
