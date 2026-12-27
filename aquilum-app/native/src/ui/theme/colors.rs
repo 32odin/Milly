@@ -134,6 +134,63 @@ pub(crate) fn contrast(text: Color, background: Color) -> f64 {
     milly_theme::contrast(text.components, background.components)
 }
 
+fn opaque(color: Color, over: Color) -> Color {
+    let a = color.components[3];
+    let channel = |i: usize| color.components[i] * a + over.components[i] * (1.0 - a);
+    Color::new([channel(0), channel(1), channel(2), 1.0])
+}
+
+fn readable(color: Color, backgrounds: &[Color], minimum: f64, dark: bool) -> Color {
+    let worst = |candidate: Color| backgrounds.iter().map(|&bg| contrast(candidate, bg)).fold(f64::MAX, f64::min);
+    if worst(color) >= minimum {
+        return color;
+    }
+    let target = if dark { [1.0, 1.0, 1.0, 1.0] } else { [0.0, 0.0, 0.0, 1.0] };
+    for step in 1..=20 {
+        let t = step as f32 / 20.0;
+        let c = color.components;
+        let candidate = Color::new([
+            c[0] + (target[0] - c[0]) * t,
+            c[1] + (target[1] - c[1]) * t,
+            c[2] + (target[2] - c[2]) * t,
+            1.0,
+        ]);
+        if worst(candidate) >= minimum {
+            return candidate;
+        }
+    }
+    Color::new(target)
+}
+
+fn subtle_backgrounds(base: &[Color; 3], subtle: Color, canvas: Color) -> [Color; 4] {
+    [base[0], base[1], base[2], opaque(subtle, canvas)]
+}
+
+/// Keep semantic text and icon roles readable on their surfaces without
+/// touching decorative quiet tokens such as editor lists and graph heat.
+fn ensure_readable(theme: &mut Theme, dark: bool) {
+    let base = [theme.bg_canvas, theme.bg_surface, theme.dialog_bg];
+    let accent = subtle_backgrounds(&base, theme.bg_accent_subtle, theme.bg_canvas);
+    let danger = subtle_backgrounds(&base, theme.bg_danger_subtle, theme.bg_canvas);
+    let success = subtle_backgrounds(&base, theme.bg_success_subtle, theme.bg_canvas);
+    let warning = subtle_backgrounds(&base, theme.bg_warning_subtle, theme.bg_canvas);
+    theme.text_primary = readable(theme.text_primary, &base, 4.5, dark);
+    theme.text_secondary = readable(theme.text_secondary, &base, 4.5, dark);
+    theme.text_tertiary = readable(theme.text_tertiary, &base, 4.5, dark);
+    theme.text_accent = readable(theme.text_accent, &accent, 4.5, dark);
+    theme.text_link = readable(theme.text_link, &accent, 4.5, dark);
+    theme.text_danger = readable(theme.text_danger, &danger, 4.5, dark);
+    theme.text_success = readable(theme.text_success, &success, 4.5, dark);
+    theme.text_warning = readable(theme.text_warning, &warning, 4.5, dark);
+    theme.icon_primary = readable(theme.icon_primary, &base, 3.0, dark);
+    theme.icon_secondary = readable(theme.icon_secondary, &base, 3.0, dark);
+    theme.icon_muted = readable(theme.icon_muted, &base, 3.0, dark);
+    theme.icon_accent = readable(theme.icon_accent, &accent, 3.0, dark);
+    theme.icon_danger = readable(theme.icon_danger, &danger, 3.0, dark);
+    theme.icon_success = readable(theme.icon_success, &success, 3.0, dark);
+    theme.icon_warning = readable(theme.icon_warning, &warning, 3.0, dark);
+}
+
 pub(super) fn themed(dark: bool, rgb: [u8; 3]) -> Arc<Theme> {
     if rgb != DEFAULT_PRIMARY { recolored(dark, rgb) } else { base(dark) }
 }
@@ -178,17 +235,14 @@ pub fn apply_setting_with_contrast_and(
 }
 
 fn resolved(dark: bool, rgb: [u8; 3], contrast: Contrast, calm: Option<Calm>) -> Arc<Theme> {
-    let base = themed(dark, rgb);
-    if contrast == Contrast::Standard && calm.is_none() {
-        return base;
-    }
-    let mut custom = *base;
+    let mut custom = *themed(dark, rgb);
     if let Some(calm) = calm {
         apply_calm(&mut custom, calm);
     }
     if contrast == Contrast::High {
         apply_high_contrast(&mut custom, dark);
     }
+    ensure_readable(&mut custom, dark);
     Arc::new(custom)
 }
 
@@ -292,6 +346,7 @@ pub fn apply_custom_with_contrast(dark: bool, primary: &str, contrast: &str, cus
     if Contrast::from_setting(contrast) == Contrast::High {
         apply_high_contrast(&mut theme, dark);
     }
+    ensure_readable(&mut theme, dark);
     publish(Arc::new(theme), dark);
 }
 

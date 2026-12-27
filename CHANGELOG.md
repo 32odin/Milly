@@ -41,6 +41,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   to at least 40px through the shared control fit while desktop keeps 28/32px;
   compact and touch command palette rows plus search/files/replace/templates
   lookup footers hide desktop key chords and keycaps.
+- **Readable muted text and contrast guard:** descriptions, list counts,
+  workspace details, shortcut hints, placeholders, feed/search help and muted
+  chips now use `text_tertiary` instead of the low-contrast `text_muted` token.
+  Resolved themes nudge semantic accent/link/danger/success/warning text
+  (>=4.5:1) and icons (>=3:1) toward black/white when needed on canvas,
+  surfaces, dialogs and their subtle tints; typography scale growth across
+  12–32 UI font sizes is locked by tests.
 - **Syncthing conflict copies:** `*.sync-conflict-YYYYMMDD-HHMMSS-XXXXXXX.*`
   files are detected as conflict copies of their original note. The file tree
   marks them with a warning icon, existing/new copies raise a queued notice

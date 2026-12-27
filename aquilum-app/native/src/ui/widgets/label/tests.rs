@@ -122,7 +122,7 @@ fn text_roles_define_the_typography_levels_and_follow_the_ui_font_size() {
         (TextRole::Title, 16.0, 600.0, 19.0, t.text_primary),
         (TextRole::Section, 12.0, 600.0, 17.0, t.text_secondary),
         (TextRole::Label, 14.0, 400.0, 19.0, t.text_primary),
-        (TextRole::Description, 14.0, 400.0, 21.0, t.text_muted),
+        (TextRole::Description, 14.0, 400.0, 21.0, t.text_tertiary),
         (TextRole::Error, 14.0, 400.0, 21.0, t.text_danger),
         (TextRole::Caption, 12.0, 400.0, 17.0, t.text_tertiary),
     ];
@@ -155,4 +155,35 @@ fn text_roles_define_the_typography_levels_and_follow_the_ui_font_size() {
         size: previous.size,
         weight: previous.weight,
     });
+}
+
+#[test]
+fn typography_scale_grows_controls_without_clipping_across_12_to_32() {
+    use crate::ui::text::{self, TextRole};
+    use crate::ui::theme::{UiFont, set_ui_font, test_lock, ui_font_settings};
+    use crate::ui::widgets::{ControlSize, Label};
+
+    let _theme = test_lock();
+    let previous = ui_font_settings();
+    struct Restore(UiFont);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            set_ui_font(UiFont { family: self.0.family.clone(), size: self.0.size, weight: self.0.weight });
+        }
+    }
+    let _restore = Restore(UiFont { family: previous.family.clone(), size: previous.size, weight: previous.weight });
+    for size in [12.0, 16.0, 24.0, 32.0] {
+        set_ui_font(UiFont { family: previous.family.clone(), size, weight: 400.0 });
+        let control = text::Style::ui(crate::ui::tokens::size::SIZE_20);
+        assert_eq!(control.size, size);
+        assert!(control.line_height >= f64::from(size), "line height at {size}: {}", control.line_height);
+        let compact = ControlSize::S.height();
+        assert!(compact >= ControlSize::S.text().line_height, "S height at {size}: {compact}");
+        let small = ControlSize::Xs.height();
+        assert!(small >= control.line_height, "Xs height at {size}: {small}");
+        for role in [TextRole::Title, TextRole::Section, TextRole::Label, TextRole::Description, TextRole::Caption, TextRole::Error] {
+            let (_, style) = Label::role("Text", role).style();
+            assert!(style.line_height >= f64::from(style.size), "{role:?} at {size}: {style:?}");
+        }
+    }
 }

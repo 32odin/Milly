@@ -423,7 +423,7 @@ impl Widget for SecretField {
 
         let layout = &self.layout.as_ref().expect("layout built above").1;
         let placeholder = self.text.is_empty() && self.saved;
-        let color = if placeholder || ctx.is_disabled() { t.text_muted } else { t.text_primary };
+        let color = if placeholder || ctx.is_disabled() { t.text_tertiary } else { t.text_primary };
         let origin = masonry::kurbo::Vec2::new(bounds.x0 - self.scroll_x, bounds.y0);
         if focused {
             let range = self.selection();

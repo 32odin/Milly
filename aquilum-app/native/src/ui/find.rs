@@ -41,7 +41,7 @@ fn field_input(hint: String, trailing: Option<NewWidget<dyn Widget>>) -> (NewWid
 }
 
 pub fn find_bar() -> (NewWidget<dyn Widget>, FindBar) {
-    let counter = NewWidget::new(Label::new("0/0", |t| t.text_muted).nowrap());
+    let counter = NewWidget::new(Label::new("0/0", |t| t.text_tertiary).nowrap());
     let counter_handle = Handle::of(&counter);
     let regex = NewWidget::new(TextButton::new(t("search.regex"), Variant::Secondary).pressed(false));
     let regex_toggle = regex.id();

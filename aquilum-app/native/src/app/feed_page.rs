@@ -192,7 +192,7 @@ impl App {
                     Flex::column()
                         .cross_axis_alignment(CrossAxisAlignment::Stretch)
                         .with_fixed(NewWidget::new(crate::ui::text::heading(&t("feed.title")).selectable()))
-                        .with_fixed(NewWidget::new(Label::new(&t("feed.description"), |theme| theme.text_muted).scale(Scale::Small))),
+                        .with_fixed(NewWidget::new(Label::new(&t("feed.description"), |theme| theme.text_tertiary).scale(Scale::Small))),
                 ),
                 1.0,
             )

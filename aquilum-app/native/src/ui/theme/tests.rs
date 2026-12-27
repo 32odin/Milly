@@ -124,6 +124,70 @@ fn text_on_a_light_custom_accent_stays_readable_and_the_default_keeps_white() {
 }
 
 #[test]
+fn text_and_icon_roles_stay_readable_across_themes_and_contrast_profiles() {
+    use super::colors::contrast;
+    use super::{apply_setting_with_contrast, current, test_lock};
+    use crate::ui::text::TextRole;
+
+    let _lock = test_lock();
+    let before = super::is_dark();
+    let over = |top: Color, bottom: Color| {
+        let c = top.components;
+        let a = c[3];
+        let mix = |i: usize| c[i] * a + bottom.components[i] * (1.0 - a);
+        Color::new([mix(0), mix(1), mix(2), 1.0])
+    };
+    for setting in ["light", "dark", "paper", "dusk"] {
+        for profile in ["standard", "high"] {
+            apply_setting_with_contrast(setting, false, "#1471eb", profile);
+            let t = current();
+            let surfaces = [
+                ("canvas", t.bg_canvas),
+                ("surface", t.bg_surface),
+                ("dialog", t.dialog_bg),
+            ];
+            for role in [
+                TextRole::Title,
+                TextRole::Section,
+                TextRole::Label,
+                TextRole::Description,
+                TextRole::Caption,
+                TextRole::Error,
+            ] {
+                let color = (role.paint())(&t);
+                for (surface, bg) in surfaces {
+                    let ratio = contrast(color, bg);
+                    assert!(ratio >= 4.5, "{setting}/{profile} {role:?} on {surface}: {ratio:.2}");
+                }
+            }
+            let canvas = t.bg_canvas;
+            for (name, color, subtle) in [
+                ("accent", t.text_accent, t.bg_accent_subtle),
+                ("link", t.text_link, t.bg_accent_subtle),
+                ("danger", t.text_danger, t.bg_danger_subtle),
+                ("success", t.text_success, t.bg_success_subtle),
+                ("warning", t.text_warning, t.bg_warning_subtle),
+            ] {
+                let ratio = contrast(color, over(subtle, canvas));
+                assert!(ratio >= 4.5, "{setting}/{profile} {name} text on its subtle surface: {ratio:.2}");
+            }
+            for (name, color, subtle) in [
+                ("accent", t.icon_accent, t.bg_accent_subtle),
+                ("danger", t.icon_danger, t.bg_danger_subtle),
+                ("success", t.icon_success, t.bg_success_subtle),
+                ("warning", t.icon_warning, t.bg_warning_subtle),
+            ] {
+                let ratio = contrast(color, over(subtle, canvas));
+                assert!(ratio >= 3.0, "{setting}/{profile} {name} icon on its subtle surface: {ratio:.2}");
+            }
+            let muted = contrast(t.icon_muted, t.bg_canvas);
+            assert!(muted >= 3.0, "{setting}/{profile} muted icons on canvas: {muted:.2}");
+        }
+    }
+    apply_setting_with_contrast(if before { "dark" } else { "light" }, before, "#1471eb", "standard");
+}
+
+#[test]
 fn reading_typography_follows_the_editor() {
     use super::{EditorFont, editor_font_settings, set_editor_font, test_lock};
     let _lock = test_lock();

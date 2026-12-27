@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **0.7.4 UX - typography scale and semantic contrast guard (work in tree):**
+  descriptions, counts, workspace details, shortcut hints, placeholders and
+  muted chips use `text_tertiary`; `ensure_readable` guarantees 4.5:1 semantic
+  text and 3:1 icons on canvas/surfaces/dialogs/subtle tints across
+  light/dark/paper/dusk standard/high contrast; 12-32 UI font scale growth is
+  locked by tests. Validation: native `ui::theme::tests` 15,
+  `ui::widgets::label::tests` 6, `app::tests::dialogs::appearance` 18,
+  `ui::lint` 5, `aquilum-health` duplicates green.
 - **0.7.4 UX - touch targets, safe area and compact hints (work in tree):**
   menu rows, file-tree rows, document/list rows and item rows promote to 40px
   on touch via `ControlSize::Xs.fit()` (desktop keeps 28/32px). Compact/touch

@@ -133,7 +133,7 @@ fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<
         text = text.with_fixed(status(error, super::schema::Tone::Danger));
     }
     if let Some((at, format)) = row.countdown {
-        text = text.with_fixed(Countdown::new(at, format, |t| t.text_muted, LEADING));
+        text = text.with_fixed(Countdown::new(at, format, |t| t.text_tertiary, LEADING));
     }
     if let Control::Status { text: line, tone } = &row.control {
         text = text.with_fixed(status(line, *tone));

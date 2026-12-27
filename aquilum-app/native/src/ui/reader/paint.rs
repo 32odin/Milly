@@ -153,7 +153,7 @@ impl ReaderView {
                 painter,
                 Affine::translate((rect.x0 + pad, y)),
                 layout,
-                &[tm.text_muted.into()],
+                &[tm.text_tertiary.into()],
                 true,
             );
             return;

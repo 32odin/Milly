@@ -116,7 +116,7 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
         let layout = texts.count.layout(ctx, &items.to_string(), available, style);
         let width = f64::from(layout.width());
         let origin = Affine::translate((right - width, top));
-        render_text(painter, origin, layout, &[t.text_muted.into()], true);
+        render_text(painter, origin, layout, &[t.text_tertiary.into()], true);
         available = (available - width - size::SPACE_6).max(0.0);
     }
     let text_color = tint.unwrap_or(if row.selected { t.text_primary } else { t.sidebar_text });

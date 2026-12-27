@@ -98,6 +98,11 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
   palette rows and all lookup footers hide desktop key chords and keycaps,
   while menus, tabs and editor menus already hid them. Safe-area behavior is
   locked by shell/settings/menu/reader tests.
+- [x] **Typography scale and contrast guard:** 12-32 UI font sizes grow
+  line heights and control size floors without clipping; descriptions, counts,
+  workspace details, shortcut hints, placeholders and muted chips use readable
+  `text_tertiary` copy, and resolved themes keep semantic text/icons at
+  4.5:1/3:1 on canvas, surfaces, dialogs and subtle tints.
 
 ## Invariants
 

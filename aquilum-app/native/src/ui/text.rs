@@ -29,7 +29,7 @@ impl TextRole {
         match self {
             TextRole::Title | TextRole::Label => |t| t.text_primary,
             TextRole::Section => |t| t.text_secondary,
-            TextRole::Description => |t| t.text_muted,
+            TextRole::Description => |t| t.text_tertiary,
             TextRole::Caption => |t| t.text_tertiary,
             TextRole::Error => |t| t.text_danger,
         }

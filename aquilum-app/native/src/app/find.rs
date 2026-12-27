@@ -57,7 +57,7 @@ impl App {
                 (t("editor.regexError"), crate::ui::text::TextRole::Error.paint())
             } else {
                 let plus = if status.more { "+" } else { "" };
-                (format!("{}/{}{}", status.current, status.total, plus), (|t| t.text_muted) as crate::ui::widgets::Paint)
+                (format!("{}/{}{}", status.current, status.total, plus), (|t| t.text_tertiary) as crate::ui::widgets::Paint)
             };
             find.counter.edit(root, |mut c| {
                 crate::ui::widgets::Label::set_text(&mut c, &text);

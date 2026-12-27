@@ -252,7 +252,7 @@ impl Widget for Chip {
             match tone {
                 ChipTone::Success => (t.bg_success_subtle, t.text_success, t.icon_success),
                 ChipTone::Danger => (t.bg_danger_subtle, t.text_danger, t.icon_danger),
-                ChipTone::Muted => (t.bg_surface_subtle, t.text_muted, t.text_muted),
+                ChipTone::Muted => (t.bg_surface_subtle, t.text_tertiary, t.text_tertiary),
                 ChipTone::Neutral => (t.bg_surface_subtle, t.text_secondary, t.text_secondary),
             }
         } else if self.warning {

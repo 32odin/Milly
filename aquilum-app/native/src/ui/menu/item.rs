@@ -263,7 +263,7 @@ impl Widget for MenuItem {
             } else if hovered {
                 t.text_on_accent
             } else {
-                t.text_muted
+                t.text_tertiary
             };
             render_text(
                 painter,

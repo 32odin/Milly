@@ -34,7 +34,7 @@ impl WorkspaceRow {
             render_text(painter, Affine::translate((text_x, top)), name, &[t.text_primary.into()], true);
         }
         let detail = self.detail_line.layout(ctx, &self.detail, width, style);
-        render_text(painter, Affine::translate((text_x, top + Self::line_height())), detail, &[t.text_muted.into()], true);
+        render_text(painter, Affine::translate((text_x, top + Self::line_height())), detail, &[t.text_tertiary.into()], true);
         let alpha = if self.always { 1.0 } else { self.more.value() as f32 };
         if alpha > 0.0 && self.has_menu() {
             paint_icon(painter, Self::more_rect(bounds), icons::MORE_HORIZONTAL, self.more_hovered, alpha, None);

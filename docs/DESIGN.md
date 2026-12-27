@@ -521,8 +521,12 @@ widgets.
   danger text, never muted or caption styles. All roles scale with the
   configured UI font size (`Scale::Large`/`Base`/`Small`); free-standing line
   heights derive from it, and fixed-height controls use token minimums and
-  grow instead of clipping (12–32). Editor markdown headings use
-  `EDITOR_HEADING_*_SIZE` component tokens.
+  grow instead of clipping (12–32). Descriptions and informational muted copy
+  use `text_tertiary` (4.5:1+); `text_muted` stays for quiet decoration such as
+  editor markers/graph heat. Resolved built-in and vault themes pass semantic
+  accent/link/danger/success/warning text and icons through a contrast guard
+  (4.5:1 text, 3:1 icons on canvas, surfaces, dialogs and subtle tints).
+  Editor markdown headings use `EDITOR_HEADING_*_SIZE` component tokens.
 - **Air in dialogs and settings:** dialog header/footer padding is 16px with a
   12px gap (`--q-dialog-padding`/`--q-dialog-gap`) and window bodies keep 24px
   side/bottom margins; Settings pages use 24px outer padding, cards and the

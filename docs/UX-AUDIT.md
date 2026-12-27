@@ -135,7 +135,15 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   were audited: compact cover actions keep a **More** menu fallback
   (`cover_narrow`), workspace row menus stay visible in compact, and reader or
   graph hover effects have tap/keyboard equivalents.
-- Scale and contrast checks across 12-32 UI font sizes.
+- [x] **Typography scale and contrast guard:** UI font sizes 12-32 grow
+  `Style::ui`, all `TextRole` line heights, `ControlSize::S/L` and menu/row
+  floors without clipping (covered by
+  `ui::widgets::label::tests::typography_scale_grows_controls_without_clipping_across_12_to_32`).
+  Descriptions, list counts, workspace details, shortcut hints, placeholders
+  and muted chips moved from the low-contrast `text_muted` token to
+  `text_tertiary`; resolved themes keep accent/link/danger/success/warning text
+  >=4.5:1 and icons >=3:1 on canvas, surfaces, dialogs and their subtle tints
+  via a contrast guard (`ui::theme::tests::text_and_icon_roles_stay_readable_across_themes_and_contrast_profiles`).
 
 ### P3 - reading and books (0.7.5)
 

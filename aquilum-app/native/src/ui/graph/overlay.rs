@@ -30,7 +30,7 @@ impl GraphView {
         let line = (f64::from(theme::ui_font_settings().size) * number::FONT_LINE_HEIGHT_NORMAL).round();
         let center = Point::new(self.size.width / 2.0, self.size.height / 2.0);
         let icon = size::GRAPH_NOTICE_ICON_SIZE;
-        crate::ui::icons::NETWORK.draw(painter, center - Vec2::new(icon / 2.0, line + icon), icon, number::GRAPH_NOTICE_ICON_STROKE, tm.text_muted);
+        crate::ui::icons::NETWORK.draw(painter, center - Vec2::new(icon / 2.0, line + icon), icon, number::GRAPH_NOTICE_ICON_STROKE, tm.text_tertiary);
         let width = (self.size.width - size::SPACE_24 * 2.0).max(1.0);
         let medium = Style { weight: number::FONT_WEIGHT_UI_MEDIUM as f32, ..Style::ui(line) };
         let layout = self.notice[0].layout(ctx, title, width, medium);

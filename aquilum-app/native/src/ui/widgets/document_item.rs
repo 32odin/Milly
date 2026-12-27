@@ -168,7 +168,7 @@ impl Widget for DocumentItem {
         if let Some(counter) = &self.counter {
             let layout = self.counter_line.layout(ctx, counter, bounds.width(), style);
             right -= f64::from(layout.width());
-            render_text(painter, Affine::translate((right, y)), layout, &[t.text_muted.into()], true);
+            render_text(painter, Affine::translate((right, y)), layout, &[t.text_tertiary.into()], true);
             right -= size::SPACE_8;
         }
         let indent = size::SIDEBAR_TREE_INDENT;

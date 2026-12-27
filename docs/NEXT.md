@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.4 UX - typography scale and semantic contrast guard (work in tree):**
+  12-32 UI font scale locks line-height/control growth; Description and
+  informational muted text/counts/details/shortcut hints/placeholders/muted
+  chips moved to `text_tertiary`; `theme::colors::ensure_readable` keeps
+  semantic text >=4.5:1 and icons >=3:1 on canvas/surface/dialog/subtle tints
+  for light/dark/paper/dusk and standard/high contrast. Validation: native
+  `ui::theme::tests` 15, `ui::widgets::label::tests` 6,
+  `app::tests::dialogs::appearance` 18, `ui::lint` 5, `aquilum-health`
+  duplicates green. Next 0.7.4: reduced-motion audit; then 0.7.5 reading/books.
 - [x] **0.7.4 UX - touch targets, safe area and compact hints (work in tree):**
   menu/file-tree/document/item rows use `ControlSize::Xs.fit()` height floor
   (40px on touch, desktop 28/32px unchanged); compact/touch command palette

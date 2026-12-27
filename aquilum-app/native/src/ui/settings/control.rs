@@ -24,7 +24,7 @@ pub(super) fn status(text: &str, tone: Tone) -> NewWidget<Label> {
         return NewWidget::new(Label::role(text, TextRole::Error).selectable());
     }
     let paint: Paint = match tone {
-        Tone::Muted => |t| t.text_muted,
+        Tone::Muted => |t| t.text_tertiary,
         Tone::Secondary => |t| t.text_secondary,
         Tone::Danger => unreachable!(),
         Tone::Success => |t| t.icon_success,
