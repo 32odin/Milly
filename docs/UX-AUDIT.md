@@ -73,9 +73,12 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   retyping; multi-line selections stay untouched; Esc closes the bar from the
   replace field and find-bar buttons as well as the query field, and
   Shift+Enter in the replace field steps to the previous match.
+- [x] **Editor actions in the palette:** while an editable note is active
+  (not Reading/readers), the command palette lists Undo/Redo when history has
+  a step, plus Upload image, Insert table and Insert frontmatter (hidden when
+  the note already has frontmatter).
 - Audit Live/Source/Reading state clarity and toggle shortcuts on mobile.
 - Surface selection/context actions consistently on desktop and Android.
-- Review undo/redo and formatting discoverability beyond shortcuts.
 
 ### P2 - shell, feedback, Android, accessibility (0.7.3-0.7.4)
 

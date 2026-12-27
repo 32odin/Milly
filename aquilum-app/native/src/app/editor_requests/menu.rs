@@ -61,7 +61,7 @@ pub enum FormatCommand {
 }
 
 impl EditorCommand {
-    fn entry(self) -> (String, icons::Icon) {
+    pub(in crate::app) fn entry(self) -> (String, icons::Icon) {
         match self {
             EditorCommand::Cut => (t("common.cut"), icons::SCISSORS),
             EditorCommand::Copy => (t("common.copy"), icons::COPY),
@@ -75,7 +75,7 @@ impl EditorCommand {
         }
     }
 
-    fn shortcut(self) -> Option<String> {
+    pub(in crate::app) fn shortcut(self) -> Option<String> {
         use crate::ui::keymap::{self, Command, Scope};
         let command = match self {
             EditorCommand::Cut => Command::Cut,
@@ -428,7 +428,7 @@ impl App {
         self.editor_command(root, editor, command);
     }
 
-    fn editor_command(&mut self, root: &mut RenderRoot, editor: WidgetId, command: EditorCommand) {
+    pub(in crate::app) fn editor_command(&mut self, root: &mut RenderRoot, editor: WidgetId, command: EditorCommand) {
         let edit = |root: &mut RenderRoot, change: &dyn Fn(&mut masonry::core::WidgetMut<'_, TextEditor>)| root.edit_widget(editor, |mut w| change(&mut w.downcast()));
         match command {
             EditorCommand::Cut | EditorCommand::Copy => edit(root, &|e| TextEditor::to_clipboard(e, command == EditorCommand::Cut)),

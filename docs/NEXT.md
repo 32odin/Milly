@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.2 UX - editor actions in command palette (work in tree):** for an
+  editable note tab (not Reading/readers) the palette adds Upload image,
+  Insert table, Insert frontmatter (hidden when frontmatter exists) and
+  Undo/Redo only when history has a step, with their action names/icons and
+  shortcuts; `EditorCommand::{entry,shortcut}` and `App::editor_command` are
+  visible in `app`. Validation: native `app::tests::palette` 10,
+  `aquilum-health` duplicates green. Next 0.7.2/0.7.3 candidates: mode state
+  clarity on mobile, save/conflict status.
 - [x] **Fix Mermaid fill labels on dark themes (work in tree):** packet,
   treemap, gantt bar percentages and class headers used `ON_ACCENT`
   (`text_on_accent`), which flips to dark ink when a light custom accent has

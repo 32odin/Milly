@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **0.7.2 UX - editor actions in command palette (work in tree):** Upload
+  image, Insert table, Insert frontmatter and context-valid Undo/Redo are
+  listed in the palette for editable note tabs (hidden in Reading/readers),
+  with action labels/icons/shortcuts. Validation: native
+  `app::tests::palette` 10, `aquilum-health` duplicates green.
 - **Mermaid fill labels on dark themes fixed (work in tree):** packet,
   treemap, gantt percentage labels and class headers use the new `ON_FILL`
   diagram brush (fixed light ink) instead of accent-dependent

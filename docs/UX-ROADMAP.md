@@ -50,6 +50,9 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
   immediately; multi-line selections are ignored. Esc now closes the find bar
   from the replace field and find-bar buttons, and Shift+Enter in the replace
   field moves to the previous match.
+- [x] **Editor actions in the palette:** formatting marks plus Upload image,
+  Insert table, Insert frontmatter and context-valid Undo/Redo are available
+  from the palette for an editable note tab and hidden in Reading/readers.
 
 ## 0.7.3 slices
 

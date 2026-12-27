@@ -270,6 +270,51 @@ fn palette_formatting_command_wraps_the_active_note_selection() {
 }
 
 #[test]
+fn palette_lists_editor_actions_and_runs_undo_and_insert_table() {
+    let mut h = Harness::new();
+    h.open(h.write_note("a.md", "word"));
+    h.focus_editor();
+    h.type_text("!");
+    assert_eq!(h.body_text(), "!word");
+    open(&mut h);
+    let insert_table = t("editor.insertTable");
+    let undo = t("settings.shortcuts.undo");
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("command palette is not open");
+    };
+    assert!(state.labels().contains(&insert_table.as_str()));
+    assert!(state.labels().contains(&undo.as_str()), "undo appears once history has a step");
+    assert!(!state.labels().contains(&t("settings.shortcuts.redo").as_str()));
+
+    filter(&mut h, &undo);
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("command palette is not open");
+    };
+    assert_eq!(state.selected_label(), undo);
+    h.app
+        .palette_key(&mut h.root, &Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.deliver();
+    h.settle();
+    assert_eq!(h.body_text(), "word");
+
+    open(&mut h);
+    filter(&mut h, &insert_table);
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("command palette is not open");
+    };
+    assert_eq!(state.selected_label(), insert_table);
+    h.app
+        .palette_key(&mut h.root, &Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.deliver();
+    h.settle();
+    assert!(
+        h.body_text().contains('|'),
+        "Insert table ran from the palette: {:?}",
+        h.body_text()
+    );
+}
+
+#[test]
 fn palette_settings_section_opens_that_settings_page() {
     let mut h = Harness::new();
     h.open(h.write_note("a.md", "body"));

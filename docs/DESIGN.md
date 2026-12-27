@@ -488,8 +488,10 @@ widgets.
   the confirm layout. Spotlight-style lookup dialogs (Search, Goto, Replace,
   Templates, Command palette) stay headerless (search box + footer hints) but
   keep an accessible modal title and a footer close button. The command palette
-  lists app global commands, active plugin commands, formatting marks for an
-  editable note (not in Reading view/readers) and settings-section jumps as
+  lists app global commands, active plugin commands, formatting marks and
+  editor actions (Upload image, Insert table, Insert frontmatter, Undo/Redo
+  when history allows) for an editable note (not in Reading view/readers), and
+  settings-section jumps as
   `ResultCard::command` rows with a leading icon, category caption and current
   shortcut on the right; typing filters by name, category or shortcut,
   disabled/context-free commands and plugin-gated settings pages are hidden,

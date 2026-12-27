@@ -10,7 +10,7 @@ use super::search::{
     CardPick, LookupKind, card_pick, finish_lookup_body, lookup_field_action, lookup_shell,
     select_card,
 };
-use super::editor_requests::FormatCommand;
+use super::editor_requests::{EditorCommand, FormatCommand};
 use super::{App, Outcome, Popup};
 use crate::i18n::t;
 use crate::ui::editor::{Mode, TextEditor};
@@ -59,6 +59,12 @@ const APP_COMMANDS: &[(Command, Icon)] = &[
     (Command::ZoomReset, icons::ROTATE_CCW),
 ];
 
+const INSERT_COMMANDS: &[EditorCommand] = &[
+    EditorCommand::UploadImage,
+    EditorCommand::InsertTable,
+    EditorCommand::InsertFrontmatter,
+];
+
 const FORMAT_COMMANDS: &[(Command, FormatCommand, Icon)] = &[
     (Command::Bold, FormatCommand::Bold, icons::BOLD),
     (Command::Italic, FormatCommand::Italic, icons::ITALIC),
@@ -76,6 +82,8 @@ enum PaletteAction {
     App(Command),
     Plugin(String),
     Format(FormatCommand),
+    Editor(EditorCommand),
+    Undo(bool),
     Settings(Section),
     Inert,
 }
@@ -224,7 +232,7 @@ fn filter_entries(entries: &[PaletteEntry], query: &str) -> Vec<usize> {
 }
 
 impl App {
-    fn palette_entries(&mut self) -> Vec<PaletteEntry> {
+    fn palette_entries(&mut self, root: &RenderRoot) -> Vec<PaletteEntry> {
         let mut entries = Vec::new();
         let app_group = t("settings.shortcuts.global");
         for &(command, icon) in APP_COMMANDS {
@@ -275,6 +283,39 @@ impl App {
                     command_shortcut(command),
                     icon,
                     PaletteAction::Format(format),
+                ));
+            }
+            let editor_group = t("editor.actions");
+            for &command in INSERT_COMMANDS {
+                if command == EditorCommand::InsertFrontmatter && self.has_frontmatter() {
+                    continue;
+                }
+                let (label, icon) = command.entry();
+                entries.push(palette_entry(
+                    label,
+                    editor_group.clone(),
+                    command.shortcut().unwrap_or_default(),
+                    icon,
+                    PaletteAction::Editor(command),
+                ));
+            }
+            let body = self.note_ids.as_ref().and_then(|ids| ids.body.get(root));
+            if body.as_ref().is_some_and(|body| body.inner().can_undo(false)) {
+                entries.push(palette_entry(
+                    command_label(Command::Undo),
+                    editor_group.clone(),
+                    command_shortcut(Command::Undo),
+                    icons::UNDO,
+                    PaletteAction::Undo(false),
+                ));
+            }
+            if body.as_ref().is_some_and(|body| body.inner().can_undo(true)) {
+                entries.push(palette_entry(
+                    command_label(Command::Redo),
+                    editor_group,
+                    command_shortcut(Command::Redo),
+                    icons::REDO,
+                    PaletteAction::Undo(true),
                 ));
             }
         }
@@ -347,7 +388,7 @@ impl App {
             &t(title_key),
         );
         let entries = match mode {
-            PaletteMode::Commands => self.palette_entries(),
+            PaletteMode::Commands => self.palette_entries(root),
             PaletteMode::Shortcuts => Self::shortcut_sheet_entries(),
         };
         let results = filter_entries(&entries, "");
@@ -438,6 +479,18 @@ impl App {
             PaletteAction::Format(command) => {
                 if let Some(editor) = self.editor_id() {
                     self.format_command(root, editor, command);
+                }
+                Outcome::default()
+            }
+            PaletteAction::Editor(command) => {
+                if let Some(editor) = self.editor_id() {
+                    self.editor_command(root, editor, command);
+                }
+                Outcome::default()
+            }
+            PaletteAction::Undo(redo) => {
+                if let Some(ids) = &self.note_ids {
+                    ids.body.edit(root, |mut body| TextEditor::undo(&mut body, redo));
                 }
                 Outcome::default()
             }
