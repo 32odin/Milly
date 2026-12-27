@@ -135,6 +135,20 @@ fn wheel_glide_lands_exactly_and_stays_in_bounds() {
 }
 
 #[test]
+fn wheel_scroll_is_instant_without_motion() {
+    let mut root = root();
+    crate::ui::motion::set(false);
+    scroll(&mut root, ScrollDelta::LineDelta(0.0, -3.0));
+    let landed = offset(&root);
+    crate::ui::motion::set(true);
+    let step = 3.0 * crate::ui::keymap::gesture::WHEEL_LINE;
+    assert!((landed - step).abs() < 0.5, "wheel must jump without motion: {landed} vs {step}");
+    let mut trace = Vec::new();
+    frames(&mut root, 2, &mut trace);
+    assert_eq!(offset(&root), landed, "no glide frame should move the view after the jump");
+}
+
+#[test]
 fn glide_to_is_smooth_faster_when_far_and_instant_without_motion() {
     let mut root = root();
     let arrive = |root: &mut RenderRoot, target: f64| {

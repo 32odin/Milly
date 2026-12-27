@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.4 UX - reduced-motion audit (work in tree):** audited intros,
+  tweens, collapse/drawer/dialog, switches, hover effects and graph motion;
+  fixed line-delta wheel scroll (`ScrollArea::glide_by`) to jump directly to
+  its clamped target when `motion::on()` is false. Validation: native
+  `ui::scroll::tests` 9, `aquilum-health` duplicates green. 0.7.4 now closed;
+  next 0.7.5 Note Reading view / Books plugin polish.
 - [x] **0.7.4 UX - typography scale and semantic contrast guard (work in tree):**
   12-32 UI font scale locks line-height/control growth; Description and
   informational muted text/counts/details/shortcut hints/placeholders/muted

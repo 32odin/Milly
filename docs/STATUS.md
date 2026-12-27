@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **0.7.4 UX - reduced-motion audit (work in tree):** intros, tweens,
+  collapse/drawer/dialog, switches, hover effects and graph motion already
+  finish immediately with `motion::on()` off; line-delta wheel scrolling now
+  jumps to its clamped target instead of gliding. Validation: native
+  `ui::scroll::tests` 9, `aquilum-health` duplicates green. 0.7.4 closed.
 - **0.7.4 UX - typography scale and semantic contrast guard (work in tree):**
   descriptions, counts, workspace details, shortcut hints, placeholders and
   muted chips use `text_tertiary`; `ensure_readable` guarantees 4.5:1 semantic

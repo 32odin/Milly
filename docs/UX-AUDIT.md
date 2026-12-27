@@ -144,6 +144,12 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   `text_tertiary`; resolved themes keep accent/link/danger/success/warning text
   >=4.5:1 and icons >=3:1 on canvas, surfaces, dialogs and their subtle tints
   via a contrast guard (`ui::theme::tests::text_and_icon_roles_stay_readable_across_themes_and_contrast_profiles`).
+- [x] **Reduced-motion audit:** the `ui.animations` master switch and
+  `ui.motion` profiles already finish intros/tweens/collapse/drawer/dialog/
+  hover transitions immediately; line-delta wheel scrolling now jumps straight
+  to the target instead of gliding when motion is off
+  (`ui::scroll::tests::wheel_scroll_is_instant_without_motion`). User-chosen
+  animated covers stay content-level and are unchanged by the UI switch.
 
 ### P3 - reading and books (0.7.5)
 

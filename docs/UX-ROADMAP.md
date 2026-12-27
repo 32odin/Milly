@@ -12,7 +12,7 @@ from [`DESIGN.md`](DESIGN.md) and [`UI-ROADMAP.md`](UI-ROADMAP.md).
 | 0.7.1 | Commands and findability: UX audit, command palette, shortcut cheat sheet, settings search, first discoverability fixes | in progress |
 | 0.7.2 | Editing: find/replace, Live/Source/Reading clarity, tables, selection/context actions, insert/paste | done |
 | 0.7.3 | Shell, settings and feedback: sidebar/tabs/panels, settings resets, undo notices, save state, explicit confirmations | done |
-| 0.7.4 | Android/touch and accessibility: targets, insets/IME/back, bottom sheets, keyboard-only, focus, screen reader, scaling, contrast, reduced motion | in progress |
+| 0.7.4 | Android/touch and accessibility: targets, insets/IME/back, bottom sheets, keyboard-only, focus, screen reader, scaling, contrast, reduced motion | done |
 | 0.7.5 | Note Reading view polish and book-reader polish under the Books plugin gate | planned |
 | 0.8.0 | Consolidation: close the UX checklist, fix regressions from 0.7.x feedback, final snapshots and manual smoke | planned |
 
@@ -103,6 +103,9 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
   workspace details, shortcut hints, placeholders and muted chips use readable
   `text_tertiary` copy, and resolved themes keep semantic text/icons at
   4.5:1/3:1 on canvas, surfaces, dialogs and subtle tints.
+- [x] **Reduced-motion audit:** transitions, dialogs, panels, switches and
+  hover tweens already finish immediately through `motion::on()`; line-delta
+  wheel scroll now jumps directly to the target when motion is off.
 
 ## Invariants
 

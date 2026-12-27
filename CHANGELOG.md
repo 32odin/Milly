@@ -41,6 +41,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   to at least 40px through the shared control fit while desktop keeps 28/32px;
   compact and touch command palette rows plus search/files/replace/templates
   lookup footers hide desktop key chords and keycaps.
+- **Reduced-motion wheel scrolling:** line-delta wheel scrolling now jumps
+  straight to its clamped target when `ui.animations` is off instead of
+  gliding through intermediate frames.
 - **Readable muted text and contrast guard:** descriptions, list counts,
   workspace details, shortcut hints, placeholders, feed/search help and muted
   chips now use `text_tertiary` instead of the low-contrast `text_muted` token.

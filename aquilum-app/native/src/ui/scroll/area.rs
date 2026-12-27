@@ -197,6 +197,10 @@ impl<W: Widget> ScrollArea<W> {
     }
 
     pub(super) fn glide_by(&mut self, delta: f64) -> bool {
+        if !crate::ui::motion::on() {
+            self.jump(self.offset + delta);
+            return false;
+        }
         self.glide = self.wheel.retarget(self.glide, self.offset, delta, self.max_offset());
         self.glide.is_some()
     }

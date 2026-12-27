@@ -186,7 +186,8 @@ widgets.
   and the motion tokens, never raw milliseconds. `ui::lint` rejects raw duration
   literals and numeric animation timings/distances outside the explicit timer,
   gesture and feedback whitelist; menu/row/tab hover responses use the FAST
-  motion token and respect the master switch. The motion segmented thumb keeps
+  motion token and respect the master switch, and line-delta wheel scrolling
+  jumps directly to its target when motion is off. The motion segmented thumb keeps
   advancing on a zero-length first frame and under the gentle profile so
   selecting "Мягкий"/"Soft" never sticks. Search results do not replay
   transitions on each keystroke. `Ctrl/Cmd+,` opens Settings with search focused;
