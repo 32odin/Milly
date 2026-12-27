@@ -130,6 +130,11 @@ journal writes and attachment transfer confirmation.
 
 ### Fixed
 
+- **Windows uninstaller file-association cleanup:** bundled the
+  cargo-packager 0.11.8 NSIS template with the uninstall loop fixed to iterate
+  `association.extensions` (instead of the nonexistent `ext`), so uninstalling
+  Milly removes the `Milly Markdown Document` class and `.md`/`.markdown`
+  registrations instead of leaving them behind.
 - **Table hover and card damage:** row/column hover highlights stay off while
   a table cell editor is open, so cell content renders identically to its
   closed state without a hover band under the caret; shared embed card

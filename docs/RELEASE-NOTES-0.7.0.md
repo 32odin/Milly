@@ -63,6 +63,9 @@ no WebView. The desktop interface is native Rust on Masonry, winit and
 - **Table editing polish:** row/column hover bands stay off while a table cell
   editor is open, and card outlines use tight stroke bounds so resizing a row
   repaints from the table top down instead of bleeding above it.
+- **Windows uninstaller cleanup:** the bundled NSIS template fixes the
+  uninstall association loop so removing Milly also deletes the
+  `Milly Markdown Document` class and `.md`/`.markdown` registrations.
 
 ## Under the hood
 

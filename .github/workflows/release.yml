@@ -331,7 +331,7 @@ jobs:
           cp "$release/aquilum-native" "$release/milly"
           cargo packager -p aquilum-native --release --target ${{ matrix.target }} --formats app,dmg --out-dir "$GITHUB_WORKSPACE/dist"
           cd "$GITHUB_WORKSPACE/dist"
-          mv Milly.app.tar.gz Milly_${{ matrix.arch }}.app.tar.gz
+          tar -czf Milly_${{ matrix.arch }}.app.tar.gz Milly.app
           tar -tzf Milly_${{ matrix.arch }}.app.tar.gz | head -3
           tar -tzf Milly_${{ matrix.arch }}.app.tar.gz | head -1 | grep -q '^Milly.app/'
           ls -la

@@ -649,7 +649,12 @@ formats without changing the app binary:
   check` reported 2 languages with no missing/extra keys; `git diff --check`
   passed. Local `cargo deny` is not installed; the Deny workflow runs on push
   (the same new export dependencies passed it on `2c04f544`).
-- [ ] Push tag `v0.7.0` (annotated) and run the **Release** workflow.
+- [x] Run the **Release** workflow from `main` with `ref=v0.7.0` (packaging
+  fixes in `main`/tag): tolerate `yes | sdkmanager` SIGPIPE, create the macOS
+  `.app.tar.gz` updater archive explicitly now that build jobs are unsigned,
+  and bundle the cargo-packager NSIS template with `association.extensions`
+  in the uninstall loop so file associations are removed.
+- [x] Push tag `v0.7.0` (annotated) and run the **Release** workflow.
 - [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.0.md` and verify
       the live updater feed, signatures and `SHA256SUMS.txt`.
 - [ ] Windows debug manual smoke on the release commit (interface, editor,

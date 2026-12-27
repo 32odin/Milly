@@ -23,6 +23,7 @@ fileAssociations = [
 
 [package.metadata.packager.nsis]
 installerIcon = "icons/icon.ico"
+template = "packaging/nsis/installer.nsi"
 
 [package.metadata.packager.macos]
 minimumSystemVersion = "12.0"
