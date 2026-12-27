@@ -6,12 +6,16 @@
 
 ## Where we are
 
-- **0.7.1 Beta prepared (28.12.2026):** versions `0.7.1`, changelog release
-  section and `docs/RELEASE-NOTES-0.7.1.md` added; gates passed (`cargo test
-  --workspace --locked` 3202 passed / 0 failed / 61 ignored, clippy new crates,
-  full `aquilum-health`, `milly-cli i18n check`, `ui::lint` 5, visual
-  regression 86/86). Tag, Release workflow and GitHub Release publication are
-  the remaining steps.
+- **Milly 0.7.1 Beta published (28.12.2026):** versions `0.7.1`, changelog
+  `[0.7.1] - 2026-12-28`, `docs/RELEASE-NOTES-0.7.1.md`; gates passed (`cargo
+  test --workspace --locked` 3202 passed / 0 failed / 61 ignored, clippy new
+  crates, full `aquilum-health`, `milly-cli i18n check`, `ui::lint` 5, visual
+  regression 86/86). Tag `v0.7.1` annotated at `162977f8`; Release workflow
+  run `52146021659` green across all platforms and manifest; **Milly 0.7.1
+  Beta** published as latest at
+  https://github.com/32odin/Milly/releases/tag/v0.7.1 with 30 assets;
+  `latest.json` matches local artifact (0.7.1, 13 platforms), 29/29 SHA-256
+  checks verified and live `verifies_real_release_signature` passed.
 - **Test vault plugin guides, emoji check and visual references
   (28.12.2026):** `vault_test` documents opt-in Git and Vim plugins with
   example `.milly/vimrc` and links from the start note/README; editor color

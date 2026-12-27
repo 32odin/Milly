@@ -10,15 +10,20 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [ ] **0.7.1 Beta release prepared (28.12.2026):** versions bumped to `0.7.1`,
-  `CHANGELOG.md` `[0.7.1] - 2026-12-28`, `docs/RELEASE-NOTES-0.7.1.md`,
-  `docs/RELEASE.md` checklist and refreshed visual references. Release gates:
-  `cargo test --workspace --locked` 3202 passed / 0 failed / 61 ignored
-  (`aquilum-native` 1395 passed / 49 ignored, `aquilum-core` 1007 / 12),
-  clippy new crates clean, full `aquilum-health` green, `milly-cli i18n check`
-  clean, `ui::lint` 5, visual regression 86/86. Remaining: push annotated tag
-  `v0.7.1`, run Release workflow, publish GitHub Release and smoke-check the
-  published artifacts.
+- [x] **Milly 0.7.1 Beta published (28.12.2026):** versions `0.7.1`,
+  `CHANGELOG.md` `[0.7.1] - 2026-12-28` and `docs/RELEASE-NOTES-0.7.1.md`.
+  Release gates: `cargo test --workspace --locked` 3202 passed / 0 failed /
+  61 ignored (`aquilum-native` 1395 passed / 49 ignored, `aquilum-core` 1007 /
+  12), clippy new crates clean, full `aquilum-health` green, `milly-cli i18n
+  check` clean, `ui::lint` 5, visual regression 86/86. Tag `v0.7.1` is
+  annotated at `162977f8`; Release workflow run `52146021659` is green across
+  all platforms and the manifest verified 14 packages, 12 signatures,
+  `latest.json` and `SHA256SUMS.txt`; GitHub Release
+  https://github.com/32odin/Milly/releases/tag/v0.7.1 is published as latest
+  with 30 assets, live `latest.json` matches the local artifact (0.7.1, 13
+  platforms), local `SHA256SUMS.txt` verified 29/29 and the live
+  `verifies_real_release_signature` test passed. Optional Windows manual smoke
+  remains for the user; menu/plugin remarks continuation still expected later.
 - [x] **Test vault plugin guides, emoji check and visual references:** added
   `Notes/Плагин Git.md`, `Notes/Vim режим.md`, `.milly/vimrc` and links from
   `00 Начало.md`/README so the opt-in Git and Vim plugins are understandable
