@@ -33,7 +33,7 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
 | Edit Markdown | Slash commands, formatting shortcuts, editor context menu, highlight color picker, table toolbar, find/replace with regex; `Ctrl/Cmd+F` seeds from a single-line selection and Esc closes the find bar from every field/button | ok | Continue contextual action audit in 0.7.2 |
 | Switch modes | Live / Source / Reading capsule or `Ctrl/Cmd+E`, `Ctrl/Cmd+R`, focus `Ctrl/Cmd+F`/wide `Ctrl/Cmd+L`; Reading hides mobile keyboard | ok | Verify mode state clarity in 0.7.2 |
 | Open settings | `Ctrl/Cmd+,`, `Ctrl/Cmd+Shift+,` jumps to settings search; grouped sidebar; floating draggable desktop window and full-screen compact | ok | Full menu rework and plugin manuals await the user's remarks file |
-| Work with files | Tree/search/tab context menus, middle-click new tabs, double-click empty tab strip, confirmations for delete/wipe, file undo journal | partial | Surface undo/restore feedback for file moves/renames/deletions |
+| Work with files | Tree/search/tab context menus, middle-click new tabs, double-click empty tab strip, confirmations for delete/wipe, file undo journal; undo notices with an action button cover trash, move, rename, duplicate, dissolve and inbox moves | ok | Continue feedback pass for replace-in-folder and conflict/save states |
 | Read a book / PDF | Book reader is gated by the Books plugin; reader actions menu, paper card, progress bar, sources panel | ok | Keep all reader UI inside the plugin gate |
 | Use a phone | Compact drawer/capsule, scroll auto-hide chrome, touch targets promoted through `ControlSize`, callouts scale, narrow Mermaid vertical layout | ok | Continue touch accessibility audit in 0.7.4 |
 | Read/act on errors | Queued notice channel, inline error pages with retry, Info/Confirm dialogs | partial | Undo-toast actions and save/conflict status pass |
@@ -79,7 +79,13 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
 
 ### P2 - shell, feedback, Android, accessibility (0.7.3-0.7.4)
 
-- Undo notices for file operations, clearer save/conflict status.
+- [x] **Undo notices for file operations:** trash, drag/menu move, wrap
+  into a new folder, rename, duplicate, folder dissolve and inbox move show a
+  queued notice with an **Undo** button; the button waits for queued disk work
+  and only undoes when the journal advanced past the action that raised the
+  notice, so a failed or stale action cannot revert an earlier change.
+  Ctrl/Cmd+Z and the file menu Undo dismiss the notice too.
+- Clearer save/conflict status and replace-in-folder feedback.
 - Keyboard-only pass, visible focus, screen-reader labels/roles/states.
 - Touch target and safe-area verification on real compact sizes; no
   hover-only affordances or desktop shortcut hints on touch.

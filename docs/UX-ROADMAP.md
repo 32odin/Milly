@@ -11,7 +11,7 @@ from [`DESIGN.md`](DESIGN.md) and [`UI-ROADMAP.md`](UI-ROADMAP.md).
 | --- | --- | --- |
 | 0.7.1 | Commands and findability: UX audit, command palette, shortcut cheat sheet, settings search, first discoverability fixes | in progress |
 | 0.7.2 | Editing: find/replace, Live/Source/Reading clarity, tables, selection/context actions, insert/paste | in progress |
-| 0.7.3 | Shell, settings and feedback: sidebar/tabs/panels, settings resets, undo notices, save state, explicit confirmations | planned |
+| 0.7.3 | Shell, settings and feedback: sidebar/tabs/panels, settings resets, undo notices, save state, explicit confirmations | in progress |
 | 0.7.4 | Android/touch and accessibility: targets, insets/IME/back, bottom sheets, keyboard-only, focus, screen reader, scaling, contrast, reduced motion | planned |
 | 0.7.5 | Note Reading view polish and book-reader polish under the Books plugin gate | planned |
 | 0.8.0 | Consolidation: close the UX checklist, fix regressions from 0.7.x feedback, final snapshots and manual smoke | planned |
@@ -50,6 +50,16 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
   immediately; multi-line selections are ignored. Esc now closes the find bar
   from the replace field and find-bar buttons, and Shift+Enter in the replace
   field moves to the previous match.
+
+## 0.7.3 slices
+
+- [x] **Undo notices for file actions:** deleting to trash, moving in the
+  tree, wrapping into a new folder, renaming, duplicating, dissolving a folder
+  and moving from the inbox show a queued notice with an Undo button. The
+  notice stores the journal version observed before scheduling the operation;
+  clicking Undo waits for the disk queue and only runs when the journal
+  advanced, then dismisses the notice. Ctrl/Cmd+Z and file-menu Undo also
+  clear any stale undo notice.
 
 ## Invariants
 

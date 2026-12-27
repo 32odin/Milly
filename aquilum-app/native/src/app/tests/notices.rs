@@ -73,3 +73,47 @@ fn error_notices_keep_the_order_they_were_raised() {
     h.settle();
     assert_eq!(notice_text(&h), None);
 }
+
+#[test]
+fn deleting_a_note_shows_an_undo_notice_that_restores_it() {
+    use crate::ui::dialog::DialogAnswer;
+
+    let mut h = Harness::new();
+    let note = h.write_note("Заметка.md", "текст");
+    h.app.confirm_delete(&mut h.root, vec![note.clone()]);
+    let Some(Popup::Confirm(dialog, _)) = &h.app.popup else {
+        panic!("delete confirmation did not open");
+    };
+    let layer = dialog.layer;
+    h.act(layer, DialogAnswer::Confirm);
+    crate::disk::wait();
+    h.settle();
+    let expected = crate::i18n::t_with("fileNotice.trashed", &[("name", "Заметка")]);
+    assert_eq!(notice_text(&h).as_deref(), Some(expected.as_str()));
+    assert!(matches!(h.app.notices.head(), Some(crate::app::notice::NoticeKey::Undo { .. })));
+    assert!(!note.exists(), "the note is in the trash before undo");
+    let undo = h.app.notices.test_ids().undo.expect("undo notice has an action button");
+    h.act(undo, Pressed);
+    crate::disk::wait();
+    h.settle();
+    assert_eq!(std::fs::read_to_string(&note).unwrap(), "текст");
+    assert_eq!(notice_text(&h), None, "undo dismisses the notice");
+}
+
+#[test]
+fn stale_undo_notice_does_not_undo_a_previous_file_action() {
+    let mut h = Harness::new();
+    let note = h.write_note("Старая.md", "текст");
+    h.app.files_undo.record(vec![crate::file_ops::Step::Made(note.clone())]);
+    crate::disk::wait();
+    let version = h.app.files_undo.version();
+    assert!(version > 0);
+    h.app.notify_undo(&mut h.root, "Не выполнено", version);
+    h.settle();
+    let undo = h.app.notices.test_ids().undo.expect("undo notice has an action button");
+    h.act(undo, Pressed);
+    crate::disk::wait();
+    h.settle();
+    assert!(note.exists(), "a stale notice must not undo the previous action");
+    assert_eq!(notice_text(&h), None, "stale notice is dismissed after the click");
+}

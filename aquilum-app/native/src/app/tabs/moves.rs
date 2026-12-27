@@ -22,11 +22,17 @@ impl App {
     pub(in crate::app) fn rename_file(&mut self, root: &mut RenderRoot, from: PathBuf, to: PathBuf) {
         self.commit_note();
         self.follow_move(root, &from, &to);
+        let text = crate::i18n::t_with(
+            "fileNotice.renamed",
+            &[("name", &super::super::notice::file_label(&to))],
+        );
+        let after = self.files_undo.version();
         let (failed, wake) = (self.failed_renames.0.clone(), std::sync::Arc::clone(&self.workspace.wake));
         file_ops::rename(&self.workspace.core, &self.files_undo, from.clone(), to.clone(), move || {
             let _ = failed.send((from, to));
             wake();
         });
+        self.notify_undo(root, text, after);
     }
 
     pub(in crate::app) fn undo_failed_renames(&mut self, root: &mut RenderRoot) {

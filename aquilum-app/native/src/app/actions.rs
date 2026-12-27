@@ -218,7 +218,10 @@ impl App {
             }
             Ok(path) => {
                 self.commit_note();
+                let text = super::notice::moved_text(&inside);
+                let after = self.files_undo.version();
                 file_ops::move_all(&self.workspace.core, &self.files_undo, inside, path.clone(), Some(path.clone()));
+                self.notify_undo(root, text, after);
                 self.show_new_folder(root, path);
             }
             Err(error) => {
@@ -234,10 +237,31 @@ impl App {
         self.tree.start_rename(root, path);
     }
 
-    pub(super) fn undo_files(&mut self) -> bool {
-        let Some(workspace) = self.tree.root().map(Path::to_path_buf).filter(|_| self.files_undo.any()) else { return false };
+    pub(super) fn undo_files(&mut self, root: &mut RenderRoot) -> bool {
+        self.undo_files_inner(root, None)
+    }
+
+    pub(super) fn undo_files_after(&mut self, root: &mut RenderRoot, after: u64) -> bool {
+        self.undo_files_inner(root, Some(after))
+    }
+
+    fn undo_files_inner(&mut self, root: &mut RenderRoot, after: Option<u64>) -> bool {
+        let workspace = self.tree.root().map(Path::to_path_buf);
+        if workspace.is_none() {
+            return false;
+        }
+        crate::disk::wait();
+        if let Some(after) = after
+            && self.files_undo.version() <= after
+        {
+            return false;
+        }
+        let Some(workspace) = workspace.filter(|_| self.files_undo.any()) else { return false };
         self.commit_note();
         self.files_undo.undo(&self.workspace.core, workspace);
+        if self.notices.dismiss_undo() {
+            self.sync_notices(root);
+        }
         true
     }
 
@@ -261,7 +285,10 @@ impl App {
             }
             Some(TreeAction::Move { sources, target }) => {
                 self.commit_note();
+                let text = super::notice::moved_text(&sources);
+                let after = self.files_undo.version();
                 file_ops::move_all(&self.workspace.core, &self.files_undo, sources, target, None);
+                self.notify_undo(root, text, after);
                 return false;
             }
             Some(TreeAction::ContextMenu { targets, clicked, folder, at }) => {

@@ -55,8 +55,14 @@ impl App {
         );
         match moved {
             Ok(to) => {
+                let text = crate::i18n::t_with(
+                    "fileNotice.moved",
+                    &[("name", &super::notice::file_label(&source))],
+                );
+                let after = self.files_undo.version();
                 self.files_undo
                     .record(vec![file_ops::Step::Moved(source, to)]);
+                self.notify_undo(root, text, after);
                 if let Some(embeds) = &self.embeds {
                     embeds.forget_queries();
                 }
@@ -97,7 +103,7 @@ impl App {
     }
 
     pub(in crate::app) fn inbox_undo(&mut self, root: &mut RenderRoot) {
-        if !self.undo_files() {
+        if !self.undo_files(root) {
             self.notify_info(root, "Nothing to undo.");
         } else if let Some(embeds) = &self.embeds {
             embeds.forget_queries();

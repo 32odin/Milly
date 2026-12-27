@@ -15,12 +15,14 @@ pub(super) enum NoticeKey {
     Dictation(String),
     Flash(String),
     Info(String),
+    Undo { text: String, after: u64 },
 }
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct NoticeIds {
     pub(super) close: Option<WidgetId>,
     pub(super) install: Option<WidgetId>,
+    pub(super) undo: Option<WidgetId>,
 }
 
 #[derive(Default)]
@@ -75,6 +77,17 @@ impl Notices {
         self.queue.push_front(key);
     }
 
+    pub(super) fn push_undo(&mut self, text: String, after: u64) {
+        self.queue.retain(|key| !matches!(key, NoticeKey::Undo { .. }));
+        self.queue.push_front(NoticeKey::Undo { text, after });
+    }
+
+    pub(super) fn dismiss_undo(&mut self) -> bool {
+        let before = self.queue.len();
+        self.queue.retain(|key| !matches!(key, NoticeKey::Undo { .. }));
+        self.queue.len() != before
+    }
+
     pub(super) fn head(&self) -> Option<&NoticeKey> {
         self.queue.front()
     }
@@ -103,13 +116,21 @@ impl Notices {
 }
 
 impl App {
-    fn show_notice(&mut self, root: &mut RenderRoot, slot: Handle<Slot>, ids: &mut NoticeIds, text: &str, error: bool) {
+    fn show_notice(&mut self, root: &mut RenderRoot, slot: Handle<Slot>, ids: &mut NoticeIds, text: &str, error: bool, undo: Option<&str>) {
         let close = NewWidget::new(TextButton::new(t("common.close"), Variant::Secondary).size(ControlSize::S));
         ids.close = Some(close.id());
+        let undo = undo.map(|label| {
+            let button = NewWidget::new(TextButton::new(label, Variant::Secondary).size(ControlSize::S));
+            ids.undo = Some(button.id());
+            button
+        });
         let card = if error {
             crate::ui::notice::error(text, |row| row.with_fixed(close))
         } else {
-            crate::ui::notice::notice(text, |row| row.with_fixed(close))
+            crate::ui::notice::notice(text, |row| match undo {
+                Some(undo) => row.with_fixed(undo).with_fixed(close),
+                None => row.with_fixed(close),
+            })
         };
         slot.edit(root, |mut slot| Slot::set_child(&mut slot, card.erased()));
         self.update.bar = None;
@@ -129,15 +150,19 @@ impl App {
             }
             Some(NoticeKey::Update(version)) => {
                 let (bar, bar_ids) = update_bar(version);
-                ids = NoticeIds { close: Some(bar_ids.close), install: Some(bar_ids.install) };
+                ids = NoticeIds { close: Some(bar_ids.close), install: Some(bar_ids.install), undo: None };
                 slot.edit(root, |mut slot| Slot::set_child(&mut slot, bar.erased()));
                 self.update.bar = Some((version.clone(), bar_ids));
             }
             Some(NoticeKey::Dictation(text)) | Some(NoticeKey::Flash(text)) => {
-                self.show_notice(root, slot, &mut ids, text, true);
+                self.show_notice(root, slot, &mut ids, text, true, None);
             }
             Some(NoticeKey::Info(text)) => {
-                self.show_notice(root, slot, &mut ids, text, false);
+                self.show_notice(root, slot, &mut ids, text, false, None);
+            }
+            Some(NoticeKey::Undo { text, .. }) => {
+                let label = t("common.undo");
+                self.show_notice(root, slot, &mut ids, text, false, Some(&label));
             }
         }
         self.notices.rendered = head;
@@ -155,6 +180,11 @@ impl App {
 
     pub(super) fn notify_info(&mut self, root: &mut RenderRoot, text: impl Into<String>) {
         self.notices.push_info(text.into());
+        self.sync_notices(root);
+    }
+
+    pub(super) fn notify_undo(&mut self, root: &mut RenderRoot, text: impl Into<String>, after: u64) {
+        self.notices.push_undo(text.into(), after);
         self.sync_notices(root);
     }
 
@@ -180,6 +210,21 @@ impl App {
             self.updater.install();
             return true;
         }
+        if ids.undo == Some(id) {
+            let after = match self.notices.head() {
+                Some(NoticeKey::Undo { after, .. }) => Some(*after),
+                _ => None,
+            };
+            if let Some(after) = after
+                && self.undo_files_after(root, after)
+            {
+                return true;
+            }
+            if self.notices.dismiss_undo() {
+                self.sync_notices(root);
+            }
+            return true;
+        }
         if ids.close != Some(id) {
             return false;
         }
@@ -189,11 +234,47 @@ impl App {
             NoticeKey::Dictation(text) => {
                 self.spoken.error.take_if(|shown| *shown == text);
             }
-            NoticeKey::Flash(_) => {}
-            NoticeKey::Info(_) => {}
+            NoticeKey::Flash(_) | NoticeKey::Info(_) | NoticeKey::Undo { .. } => {}
         }
         self.sync_notices(root);
         true
+    }
+}
+
+pub(super) fn file_label(path: &std::path::Path) -> String {
+    let name = if aquilum_core::search::paths::is_markdown(path) {
+        path.file_stem().or_else(|| path.file_name())
+    } else {
+        path.file_name()
+    };
+    name.unwrap_or_default().to_string_lossy().into_owned()
+}
+
+pub(super) fn moved_text(paths: &[std::path::PathBuf]) -> String {
+    match paths {
+        [one] => t_with("fileNotice.moved", &[("name", &file_label(one))]),
+        many => t_with("fileNotice.movedMany", &[("count", &many.len().to_string())]),
+    }
+}
+
+pub(super) fn trashed_text(paths: &[std::path::PathBuf]) -> String {
+    match paths {
+        [one] => t_with("fileNotice.trashed", &[("name", &file_label(one))]),
+        many => t_with("fileNotice.trashedMany", &[("count", &many.len().to_string())]),
+    }
+}
+
+pub(super) fn duplicated_text(paths: &[std::path::PathBuf]) -> String {
+    match paths {
+        [one] => t_with("fileNotice.duplicated", &[("name", &file_label(one))]),
+        many => t_with("fileNotice.duplicatedMany", &[("count", &many.len().to_string())]),
+    }
+}
+
+pub(super) fn dissolved_text(paths: &[std::path::PathBuf]) -> String {
+    match paths {
+        [one] => t_with("fileNotice.dissolved", &[("name", &file_label(one))]),
+        many => t_with("fileNotice.dissolvedMany", &[("count", &many.len().to_string())]),
     }
 }
 

@@ -153,7 +153,10 @@ impl App {
             Confirmed::Delete(targets) => {
                 let Some(workspace) = self.tree.root().map(Path::to_path_buf) else { return };
                 self.commit_note();
+                let text = super::notice::trashed_text(&targets);
+                let after = self.files_undo.version();
                 file_ops::trash_all(&self.workspace.core, Some(&self.files_undo), workspace, targets);
+                self.notify_undo(root, text, after);
                 self.tree.clear_selection(root);
             }
             Confirmed::ResetGraph => self.reset_graph_settings(root),

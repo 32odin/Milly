@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **0.7.3 UX - undo notices for file actions (work in tree):** file moves,
+  deletions to trash, wraps, renames, duplicates, folder dissolve and inbox
+  moves show a queued notice with Undo; stale/failed operations cannot undo an
+  earlier change and Ctrl/Cmd+Z also clears the notice. Validation: native
+  `app::tests::notices` 5, `app::tests::tree_menu` 6, `aquilum-health`
+  duplicates green.
 - **0.7.2 UX - in-note find ergonomics (work in tree):** single-line selection
   seeds the find query and selects it for retyping (multi-line ignored); Esc
   closes find from the replace field and find buttons; Shift+Enter in replace

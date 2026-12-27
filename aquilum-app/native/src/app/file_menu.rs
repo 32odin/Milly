@@ -257,11 +257,22 @@ impl App {
             }
             FileCommand::Dissolve => {
                 self.commit_note();
-                file_ops::dissolve(&self.workspace.core, &self.files_undo, targets.into_iter().filter(|path| path.is_dir()).collect());
+                let folders: Vec<PathBuf> = targets.into_iter().filter(|path| path.is_dir()).collect();
+                if !folders.is_empty() {
+                    let text = super::notice::dissolved_text(&folders);
+                    let after = self.files_undo.version();
+                    file_ops::dissolve(&self.workspace.core, &self.files_undo, folders);
+                    self.notify_undo(root, text, after);
+                }
             }
             FileCommand::Rename if tab.is_some() => self.start_tab_rename(root, &clicked),
             FileCommand::Rename => self.tree.start_rename(root, clicked),
-            FileCommand::Duplicate => file_ops::duplicate_all(&self.workspace.core, &self.files_undo, targets),
+            FileCommand::Duplicate => {
+                let text = super::notice::duplicated_text(&targets);
+                let after = self.files_undo.version();
+                file_ops::duplicate_all(&self.workspace.core, &self.files_undo, targets);
+                self.notify_undo(root, text, after);
+            }
             FileCommand::Delete => self.confirm_delete(root, targets),
             FileCommand::Close => {
                 if let Some(tab) = tab {
@@ -282,7 +293,7 @@ impl App {
             }
             FileCommand::ReopenTab => return self.reopen_last_closed_tab(root),
             FileCommand::Undo => {
-                self.undo_files();
+                self.undo_files(root);
             }
             FileCommand::Color | FileCommand::Symbol => {}
         }

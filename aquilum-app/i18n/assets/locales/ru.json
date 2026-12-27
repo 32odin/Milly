@@ -211,6 +211,17 @@
     "noResultsHint": "Попробуйте название команды, раздела или клавиши",
     "close": "закрыть"
   },
+  "fileNotice": {
+    "moved": "Перемещено: {{name}}",
+    "movedMany": "Перемещено файлов: {{count}}",
+    "trashed": "Перемещено в корзину: {{name}}",
+    "trashedMany": "Перемещено в корзину файлов: {{count}}",
+    "renamed": "Переименовано в {{name}}",
+    "duplicated": "Создана копия: {{name}}",
+    "duplicatedMany": "Создано копий: {{count}}",
+    "dissolved": "Папка расформирована: {{name}}",
+    "dissolvedMany": "Папок расформировано: {{count}}"
+  },
   "replaceInFolder": {
     "title": "Заменить в папке",
     "findPlaceholder": "Найти в папке…",
@@ -408,7 +419,8 @@
     "paste": "Вставить",
     "selectAll": "Выделить всё",
     "save": "Сохранить",
-    "reset": "Сбросить"
+    "reset": "Сбросить",
+    "undo": "Отменить"
   },
   "settings": {
     "title": "Настройки",

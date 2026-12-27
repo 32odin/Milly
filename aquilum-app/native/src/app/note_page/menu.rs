@@ -289,7 +289,12 @@ impl App {
                 self.interface.toggle_bookmark(&path);
                 self.request_panel(root);
             }
-            (NoteCommand::Duplicate, Some(path)) => crate::file_ops::duplicate_all(&self.workspace.core, &self.files_undo, vec![path]),
+            (NoteCommand::Duplicate, Some(path)) => {
+                let text = super::super::notice::duplicated_text(&[path.clone()]);
+                let after = self.files_undo.version();
+                crate::file_ops::duplicate_all(&self.workspace.core, &self.files_undo, vec![path]);
+                self.notify_undo(root, text, after);
+            }
             (NoteCommand::TransferMove | NoteCommand::TransferCopy, Some(path)) => {
                 let mode = if command == NoteCommand::TransferMove { TransferMode::Move } else { TransferMode::Copy };
                 self.transfer_to_vault(root, path, mode);

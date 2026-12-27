@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.3 UX - undo notices for file actions (work in tree, unpublished):**
+  `file_ops::Journal` tracks a monotonic version; trash, tree move, wrap into
+  folder, rename, duplicate, dissolve and inbox move push a queued
+  `NoticeKey::Undo { text, after }` with an **Undo** button rendered through the
+  shared notice channel. Clicking Undo waits for the disk queue, only runs when
+  the journal advanced past `after`, and dismisses the notice; stale/failed
+  actions leave earlier changes intact. Ctrl/Cmd+Z and file-menu Undo also
+  dismiss the undo notice. Validation: native `app::tests::notices` 5,
+  `app::tests::tree_menu` 6, `aquilum-health` duplicates green. Next 0.7.3
+  candidates: replace-in-folder feedback, save/conflict status.
 - [x] **0.7.2 UX - in-note find ergonomics (work in tree, unpublished):**
   `Ctrl/Cmd+F` seeds the find query from a non-empty single-line editor
   selection, searches immediately, selects the field text for retyping and

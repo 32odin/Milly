@@ -88,7 +88,7 @@ impl App {
                 self.confirm_delete(root, targets);
                 done
             }
-            Command::UndoFiles if self.undo_files() => done,
+            Command::UndoFiles if self.undo_files(root) => done,
             Command::WideMode => {
                 self.toggle_wide_mode(root);
                 done

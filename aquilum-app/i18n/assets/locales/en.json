@@ -209,6 +209,17 @@
     "noResultsHint": "Try a command name, a group or a key combination",
     "close": "close"
   },
+  "fileNotice": {
+    "moved": "Moved: {{name}}",
+    "movedMany": "Moved files: {{count}}",
+    "trashed": "Moved to trash: {{name}}",
+    "trashedMany": "Moved to trash: {{count}} files",
+    "renamed": "Renamed to {{name}}",
+    "duplicated": "Created a copy: {{name}}",
+    "duplicatedMany": "Created copies: {{count}}",
+    "dissolved": "Folder dissolved: {{name}}",
+    "dissolvedMany": "Folders dissolved: {{count}}"
+  },
   "replaceInFolder": {
     "title": "Replace in folder",
     "findPlaceholder": "Find in folder…",
@@ -406,7 +417,8 @@
     "paste": "Paste",
     "selectAll": "Select all",
     "save": "Save",
-    "reset": "Reset"
+    "reset": "Reset",
+    "undo": "Undo"
   },
   "settings": {
     "title": "Settings",

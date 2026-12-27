@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Undo notices for file actions:** moving notes/folders to trash, moving in
+  the tree or into a wrapped folder, renaming, duplicating, dissolving folders
+  and moving from the inbox now show a queued notice with an Undo button.
+  Undo waits for queued disk work and is ignored for stale/failed actions so it
+  never reverts an earlier change; Ctrl/Cmd+Z and file-menu Undo also clear the
+  notice.
 - **Command palette:** `Ctrl/Cmd+Shift+P` (or **Command palette** in the note
   actions menu) opens a searchable lookup dialog listing app global commands
   and active plugin commands with their current shortcut hints; typing filters

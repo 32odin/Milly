@@ -549,7 +549,12 @@ widgets.
   global errors, update offers and mutation failures (errors use
   `TextRole::Error` and never clear a queued update bar); blocking failures use
   the one-action `InfoDialog`; save/open error retries use the same
-  `ControlSize::S`; graph notice actions are real focusable buttons. Plugin
+  `ControlSize::S`; graph notice actions are real focusable buttons. File
+  mutations (trash, move, wrap, rename, duplicate, dissolve, inbox move) push
+  an undo notice with a `ControlSize::S` **Undo** action bound to the journal
+  version observed before scheduling; Undo waits for queued disk work and
+  ignores stale or failed operations so it cannot revert an earlier change.
+  Plugin
   and catalog failures keep their reason visible and expose a **Retry** button
   (`PluginReload` / `CatalogRefresh`); Extensions marks failed plugin/theme
   rows with the failed indicator and inline reason while keeping the row

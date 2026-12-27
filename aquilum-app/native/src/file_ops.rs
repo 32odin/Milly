@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use aquilum_core::Core;
@@ -49,7 +50,7 @@ pub enum Step {
 }
 
 #[derive(Clone, Default)]
-pub struct Journal(Arc<Mutex<Vec<Vec<Step>>>>);
+pub struct Journal(Arc<Mutex<Vec<Vec<Step>>>>, Arc<AtomicU64>);
 
 const KEPT: usize = 50;
 
@@ -66,11 +67,17 @@ impl Journal {
                 groups.remove(0);
             }
             groups.push(steps);
+            self.1.fetch_add(1, Ordering::SeqCst);
         }
     }
 
     pub fn any(&self) -> bool {
         !self.0.lock().expect("журнал отмены").is_empty()
+    }
+
+    /// Monotonic counter for completed file operation groups.
+    pub fn version(&self) -> u64 {
+        self.1.load(Ordering::SeqCst)
     }
 
     pub fn undo(&self, core: &Arc<Core>, workspace: PathBuf) {
