@@ -29,7 +29,7 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
 | Create a note | `Ctrl/Cmd+N`, empty-tab primary action, tree toolbar `+`, palette "New note" | ok | - |
 | Find a note or text | `Ctrl/Cmd+O` search with lexical/regex/semantic/hybrid, `Ctrl/Cmd+P` files, `Ctrl/Cmd+R` recent; open notes carry a dot | ok | - |
 | Run a command | `Ctrl/Cmd+Shift+P` command palette (app + active plugin commands, shortcut hints, search by name or shortcut); note actions menu entry; plugins are gated by availability | partial | Add editor/formatting commands and settings destinations; mobile entry from empty tabs and the reader |
-| Learn shortcuts | Settings -> Shortcuts (rebinding, conflicts, reset); palette rows show shortcut hints | partial | In-app shortcut cheat sheet with search and groups |
+| Learn shortcuts | `Ctrl/Cmd+/` shortcut cheat sheet (search by action, group or key, live overrides); Settings -> Shortcuts for rebinding/conflicts/reset; palette rows show hints | ok | - |
 | Edit Markdown | Slash commands, formatting shortcuts, editor context menu, highlight color picker, table toolbar, find/replace with regex | ok | Continue contextual action audit in 0.7.2 |
 | Switch modes | Live / Source / Reading capsule or `Ctrl/Cmd+E`, `Ctrl/Cmd+R`, focus `Ctrl/Cmd+F`/wide `Ctrl/Cmd+L`; Reading hides mobile keyboard | ok | Verify mode state clarity in 0.7.2 |
 | Open settings | `Ctrl/Cmd+,`, `Ctrl/Cmd+Shift+,` jumps to settings search; grouped sidebar; floating draggable desktop window and full-screen compact | ok | Full menu rework and plugin manuals await the user's remarks file |
@@ -46,10 +46,11 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
    are searchable with live shortcut hints; unavailable plugin commands and
    context-free file commands are hidden. Gaps: formatting/editor commands and
    direct settings-section jumps are not yet palette entries.
-2. **Shortcut cheat sheet (planned).** Shortcuts are editable in Settings, but
-   there is no lightweight overlay to scan groups or search a key while
-   working. Reuse the lookup-card pattern and `keymap::groups()` so it reflects
-   user overrides.
+2. **Shortcut cheat sheet (done).** `Ctrl/Cmd+/` (and the palette entry
+   **Keyboard shortcuts**) opens a read-only lookup overlay built from
+   `keymap::groups()`, so renamed groups and user overrides show immediately.
+   Filtering matches the localized action, group or key combination; arrows
+   move the highlight and the footer closes from its button or Esc.
 3. **Action inventory (in progress).** Some note actions (export, transfer,
    bookmark, daily photos, focus scopes) remain reachable only from the note
    actions menu or their shortcuts; decide which deserve palette entries after

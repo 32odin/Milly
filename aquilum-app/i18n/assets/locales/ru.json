@@ -203,6 +203,13 @@
     "close": "закрыть",
     "plugins": "Команды плагинов"
   },
+  "shortcutsSheet": {
+    "title": "Горячие клавиши",
+    "placeholder": "Фильтр по горячим клавишам…",
+    "noResults": "Нет подходящих сочетаний",
+    "noResultsHint": "Попробуйте название команды, раздела или клавиши",
+    "close": "закрыть"
+  },
   "replaceInFolder": {
     "title": "Заменить в папке",
     "findPlaceholder": "Найти в папке…",
@@ -1101,6 +1108,7 @@
       "forward": "Вперёд",
       "contextMenu": "Контекстное меню",
       "commandPalette": "Палитра команд",
+      "shortcutsSheet": "Горячие клавиши",
       "openSettings": "Открыть настройки",
       "findSetting": "Найти настройку",
       "globalSearch": "Поиск по базе",

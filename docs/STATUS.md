@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **0.7.1 UX - shortcut cheat sheet (work in tree):** `Ctrl/Cmd+/` or the
+  palette **Keyboard shortcuts** entry opens a searchable read-only overlay
+  grouped from the live keymap (user overrides included); arrows highlight
+  rows, Enter/click stay inert, Esc/close dismisses. Validation:
+  `milly-keymap` 14, native `app::tests::palette` 7, `aquilum-health`
+  duplicates green, `milly-cli i18n check`.
 - **0.7.1 UX - command palette and UX audit foundation (work in tree):**
   `docs/UX-AUDIT.md` and `docs/UX-ROADMAP.md` capture the scenario audit and
   the 0.7.1-0.8.0 UX packages. `Ctrl/Cmd+Shift+P` opens a searchable command

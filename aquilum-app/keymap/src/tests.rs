@@ -143,6 +143,16 @@ fn ctrl_shift_p_opens_the_command_palette() {
 }
 
 #[test]
+fn ctrl_slash_opens_the_shortcut_sheet() {
+    let action = command_modifier();
+    let slash = Key::Character("/".into());
+    assert_eq!(
+        command(&[Scope::Global], &slash, action),
+        Some(Command::ShowShortcuts)
+    );
+}
+
+#[test]
 fn ctrl_shift_t_reopens_a_closed_tab() {
     let action = command_modifier();
     let t = Key::Character("t".into());

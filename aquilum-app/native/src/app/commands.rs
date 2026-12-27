@@ -36,6 +36,10 @@ impl App {
                 self.open_palette(root);
                 done
             }
+            Command::ShowShortcuts => {
+                self.open_shortcuts(root);
+                done
+            }
             Command::QuickOpen => {
                 self.open_search(root);
                 done

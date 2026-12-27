@@ -170,6 +170,83 @@ fn palette_lists_and_runs_a_plugin_command() {
 }
 
 #[test]
+fn shortcut_sheet_lists_groups_filters_and_uses_live_overrides() {
+    let mut h = Harness::new();
+    h.open(h.write_note("a.md", "body"));
+    h.app
+        .command(&mut h.root, Command::ShowShortcuts)
+        .expect("shortcut sheet handled");
+    h.deliver();
+    h.settle();
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("shortcut sheet is not open");
+    };
+    assert_eq!(state.mode(), crate::app::palette::PaletteMode::Shortcuts);
+    let new_note = t("settings.shortcuts.newNote");
+    assert!(state.labels().contains(&new_note.as_str()));
+    let palette_shortcut = keymap::label(Scope::Global, Command::CommandPalette);
+    let new_note_shortcut = keymap::label(Scope::Global, Command::NewNote);
+    assert_eq!(state.shortcut_of(&new_note), Some(new_note_shortcut.as_str()));
+    assert_eq!(
+        state.shortcut_of(&t("settings.shortcuts.commandPalette")),
+        Some(palette_shortcut.as_str())
+    );
+
+    filter(&mut h, &palette_shortcut);
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("shortcut sheet is not open");
+    };
+    assert!(state.labels().contains(&t("settings.shortcuts.commandPalette").as_str()));
+    h.app
+        .palette_key(&mut h.root, &Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.deliver();
+    h.settle();
+    assert!(
+        matches!(h.app.popup, Some(Popup::Palette(_))),
+        "Enter on a read-only shortcut row keeps the sheet open"
+    );
+    h.escape();
+    h.settle();
+
+    let mut config = h.config();
+    config
+        .ui
+        .shortcuts
+        .insert("global/newNote".into(), "action|alt|char:k".into());
+    h.app.workspace.core.settings.update_config(config).unwrap();
+    h.app.sync_shortcuts();
+    h.app.open_shortcuts(&mut h.root);
+    h.settle();
+    let custom = keymap::label(Scope::Global, Command::NewNote);
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("shortcut sheet is not open");
+    };
+    assert_eq!(state.shortcut_of(&new_note), Some(custom.as_str()));
+    assert!(custom.contains("Alt"));
+}
+
+#[test]
+fn command_palette_opens_the_shortcut_sheet() {
+    let mut h = Harness::new();
+    h.open(h.write_note("a.md", "body"));
+    open(&mut h);
+    let label = t("settings.shortcuts.shortcutsSheet");
+    filter(&mut h, &label);
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("command palette is not open");
+    };
+    assert_eq!(state.selected_label(), label);
+    h.app
+        .palette_key(&mut h.root, &Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.deliver();
+    h.settle();
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("shortcut sheet is not open");
+    };
+    assert_eq!(state.mode(), crate::app::palette::PaletteMode::Shortcuts);
+}
+
+#[test]
 fn note_actions_menu_offers_the_command_palette() {
     let mut h = Harness::new();
     h.open(h.write_note("a.md", "body"));

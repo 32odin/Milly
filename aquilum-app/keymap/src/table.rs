@@ -121,6 +121,12 @@ pub const BINDINGS: &[Binding] = &[
     ),
     bind(
         Scope::Global,
+        ShowShortcuts,
+        "shortcutsSheet",
+        &[letter('/').action()],
+    ),
+    bind(
+        Scope::Global,
         OpenSettings,
         "openSettings",
         &[letter(',').action()],

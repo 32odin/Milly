@@ -238,6 +238,7 @@ pub enum Command {
     Forward,
     ContextMenu,
     CommandPalette,
+    ShowShortcuts,
     QuickOpen,
     OpenFile,
     GotoAnything,

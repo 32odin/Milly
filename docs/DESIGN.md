@@ -491,7 +491,11 @@ widgets.
   lists app global commands and active plugin commands as `ResultCard::command`
   rows with a leading icon, category caption and current shortcut on the right;
   typing filters by name, category or shortcut, disabled/context-free commands
-  are hidden, and running a command closes the palette before dispatching it. `PluginView` closes from its close
+  are hidden, and running a command closes the palette before dispatching it.
+  The shortcut cheat sheet (`Ctrl/Cmd+/`) reuses the same dialog shell in a
+  read-only mode built from `keymap::groups()` so user overrides are always
+  current; rows are inert (Enter/click keep the sheet open) and the footer only
+  advertises navigation and close. `PluginView` closes from its close
   button, the backdrop or Esc, never from clicks inside the card. Modal layers
   trap Tab and Shift+Tab among their own focusable descendants (wrapping at
   both ends) so focus never reaches the window behind them; transient menus

@@ -28,9 +28,11 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
   navigation; also listed in the note actions menu. Plugin commands respect
   availability; file commands that need a selection/journal are hidden when
   not applicable.
-- [ ] **Shortcut cheat sheet:** lightweight searchable overlay grouped like
-  Settings -> Shortcuts, built from the live keymap overrides; reachable from a
-  shortcut and the palette.
+- [x] **Shortcut cheat sheet:** `Ctrl/Cmd+/` or the palette **Keyboard
+  shortcuts** command opens a searchable read-only overlay grouped like
+  Settings -> Shortcuts, built from the live keymap overrides; filtering
+  matches the localized action, group or keys, arrows scroll/highlight rows
+  and Esc/close dismisses it.
 - [ ] **Discoverability follow-up:** add editor/formatting commands and settings
   section jumps to the palette where they are missing a visible entry point.
 - [ ] **Deferred:** full menu rework and plugin manuals/help tabs wait for the

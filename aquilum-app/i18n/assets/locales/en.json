@@ -201,6 +201,13 @@
     "close": "close",
     "plugins": "Plugin commands"
   },
+  "shortcutsSheet": {
+    "title": "Keyboard shortcuts",
+    "placeholder": "Filter shortcuts…",
+    "noResults": "No shortcuts match",
+    "noResultsHint": "Try a command name, a group or a key combination",
+    "close": "close"
+  },
   "replaceInFolder": {
     "title": "Replace in folder",
     "findPlaceholder": "Find in folder…",
@@ -1095,6 +1102,7 @@
       "forward": "Forward",
       "contextMenu": "Context menu",
       "commandPalette": "Command palette",
+      "shortcutsSheet": "Keyboard shortcuts",
       "openSettings": "Open settings",
       "findSetting": "Find a setting",
       "globalSearch": "Search the knowledge base",

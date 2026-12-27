@@ -10,6 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.1 UX - shortcut cheat sheet (work in tree, unpublished):**
+  `Ctrl/Cmd+/` or the palette **Keyboard shortcuts** command opens a read-only
+  lookup overlay (`Popup::Palette` in `PaletteMode::Shortcuts`) listing every
+  localized shortcut group/action/keys from `keymap::groups()` so user
+  overrides appear immediately. Filtering matches action, group or key
+  combination; arrows move the highlight and Enter/click stay inert; Esc, the
+  footer close or the backdrop close it. Command palette gains the **Keyboard
+  shortcuts** entry (`Command::ShowShortcuts`, label `shortcutsSheet`).
+  Validation: `milly-keymap` 14, native `app::tests::palette` 7, `aquilum-health`
+  duplicates green. Next 0.7.1 slice: editor/formatting palette entries and
+  settings-section jumps.
 - [x] **0.7.1 UX - command palette and UX audit foundation (work in tree,
   unpublished):** added `docs/UX-AUDIT.md` (scenario matrix and prioritized
   gaps) and `docs/UX-ROADMAP.md` (0.7.1-0.8.0 packages, Books-plugin gate and

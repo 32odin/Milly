@@ -35,6 +35,7 @@ const APP_COMMANDS: &[(Command, Icon)] = &[
     (Command::ReplaceInFolder, icons::PENCIL),
     (Command::OpenSettings, icons::SETTINGS),
     (Command::FindSetting, icons::SETTINGS_2),
+    (Command::ShowShortcuts, icons::KEYBOARD),
     (Command::ToggleSource, icons::CODE_XML),
     (Command::ToggleReading, icons::BOOK_OPEN),
     (Command::FocusMode, icons::MAXIMIZE),
@@ -60,6 +61,13 @@ const APP_COMMANDS: &[(Command, Icon)] = &[
 enum PaletteAction {
     App(Command),
     Plugin(String),
+    Inert,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::app) enum PaletteMode {
+    Commands,
+    Shortcuts,
 }
 
 struct PaletteEntry {
@@ -84,12 +92,17 @@ pub(in crate::app) struct PaletteState {
     results: Vec<usize>,
     selected: usize,
     cards: Vec<WidgetId>,
+    mode: PaletteMode,
 }
 
 #[cfg(test)]
 impl PaletteState {
     pub fn field_id(&self) -> WidgetId {
         self.field.id()
+    }
+
+    pub fn mode(&self) -> PaletteMode {
+        self.mode
     }
 
     pub fn result_count(&self) -> usize {
@@ -237,21 +250,57 @@ impl App {
         entries
     }
 
+    fn shortcut_sheet_entries() -> Vec<PaletteEntry> {
+        let mut entries = Vec::new();
+        for (group, rows) in keymap::groups() {
+            let group = t(&format!("settings.shortcuts.{group}"));
+            for (label, keys) in rows {
+                let label = t(&format!("settings.shortcuts.{label}"));
+                entries.push(palette_entry(
+                    label,
+                    group.clone(),
+                    keys,
+                    icons::KEYBOARD,
+                    PaletteAction::Inert,
+                ));
+            }
+        }
+        entries
+    }
+
     pub fn open_palette(&mut self, root: &mut RenderRoot) {
+        self.open_palette_mode(root, PaletteMode::Commands);
+    }
+
+    pub fn open_shortcuts(&mut self, root: &mut RenderRoot) {
+        self.open_palette_mode(root, PaletteMode::Shortcuts);
+    }
+
+    fn open_palette_mode(&mut self, root: &mut RenderRoot, mode: PaletteMode) {
         if matches!(self.popup, Some(Popup::Palette(_))) {
             return;
         }
         self.commit_note();
-        let search_box = search::search_box_with("", t("commandPalette.placeholder"));
-        let (footer, close) = search::command_footer();
+        let (title_key, placeholder_key) = match mode {
+            PaletteMode::Commands => ("commandPalette.title", "commandPalette.placeholder"),
+            PaletteMode::Shortcuts => ("shortcutsSheet.title", "shortcutsSheet.placeholder"),
+        };
+        let search_box = search::search_box_with("", t(placeholder_key));
+        let (footer, close) = match mode {
+            PaletteMode::Commands => search::command_footer(),
+            PaletteMode::Shortcuts => search::shortcuts_footer(),
+        };
         let (layer, body) = lookup_shell(
             root,
             search_box.widget,
             search_box.field.id(),
             footer,
-            &t("commandPalette.title"),
+            &t(title_key),
         );
-        let entries = self.palette_entries();
+        let entries = match mode {
+            PaletteMode::Commands => self.palette_entries(),
+            PaletteMode::Shortcuts => Self::shortcut_sheet_entries(),
+        };
         let results = filter_entries(&entries, "");
         self.popup = Some(Popup::Palette(PaletteState {
             layer,
@@ -266,6 +315,7 @@ impl App {
             results,
             selected: 0,
             cards: Vec::new(),
+            mode,
         }));
         self.render_palette(root);
     }
@@ -277,12 +327,11 @@ impl App {
         state.list = None;
         state.cards.clear();
         let widget: NewWidget<dyn Widget> = if state.results.is_empty() {
-            search::empty_state(
-                icons::SEARCH_X,
-                &t("commandPalette.noResults"),
-                &t("commandPalette.noResultsHint"),
-            )
-            .erased()
+            let (title_key, hint_key) = match state.mode {
+                PaletteMode::Commands => ("commandPalette.noResults", "commandPalette.noResultsHint"),
+                PaletteMode::Shortcuts => ("shortcutsSheet.noResults", "shortcutsSheet.noResultsHint"),
+            };
+            search::empty_state(icons::SEARCH_X, &t(title_key), &t(hint_key)).erased()
         } else {
             let widgets: Vec<_> = state
                 .results
@@ -330,10 +379,14 @@ impl App {
         let Some(action) = state.selected_action() else {
             return Outcome::default();
         };
+        if matches!(action, PaletteAction::Inert) {
+            return Outcome::default();
+        }
         self.close_lookup(root);
         match action {
             PaletteAction::App(command) => self.command(root, command).unwrap_or_default(),
             PaletteAction::Plugin(id) => self.run_plugin_command_id(root, &id),
+            PaletteAction::Inert => Outcome::default(),
         }
     }
 
