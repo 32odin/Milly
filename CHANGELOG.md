@@ -41,6 +41,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   to at least 40px through the shared control fit while desktop keeps 28/32px;
   compact and touch command palette rows plus search/files/replace/templates
   lookup footers hide desktop key chords and keycaps.
+- **Reading view task affordances:** reading view no longer shows a pointer
+  cursor over task checkboxes or implies they can be edited; live preview keeps
+  toggling tasks as before.
 - **Reduced-motion wheel scrolling:** line-delta wheel scrolling now jumps
   straight to its clamped target when `ui.animations` is off instead of
   gliding through intermediate frames.

@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.5 UX - Note Reading view affordances (work in tree):** reading
+  view task checkboxes no longer show a pointer cursor or imply editing while
+  Live preview still toggles them; hidden frontmatter, collapsed blank lines,
+  read-only typing/paste and no-caret rules stay covered.
+  Validation: native `ui::editor::tests::options` 9,
+  `app::tests::notes::reading_view` 4. Next 0.7.5: dedicated book-reader TOC
+  panel (typography/position/quotes/sources already gated under Books).
 - [x] **0.7.4 UX - reduced-motion audit (work in tree):** audited intros,
   tweens, collapse/drawer/dialog, switches, hover effects and graph motion;
   fixed line-delta wheel scroll (`ScrollArea::glide_by`) to jump directly to

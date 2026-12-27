@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **0.7.5 UX - Note Reading view affordances (work in tree):** reading view
+  treats task checkboxes as text (no pointer cursor/toggle) while Live preview
+  keeps toggling; Read-only, hidden frontmatter and collapsed blank-line
+  behavior stay locked. Validation: native `ui::editor::tests::options` 9,
+  `app::tests::notes::reading_view` 4. Next 0.7.5: book-reader TOC panel.
 - **0.7.4 UX - reduced-motion audit (work in tree):** intros, tweens,
   collapse/drawer/dialog, switches, hover effects and graph motion already
   finish immediately with `motion::on()` off; line-delta wheel scrolling now

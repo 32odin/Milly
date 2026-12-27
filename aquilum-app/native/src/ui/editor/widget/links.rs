@@ -85,7 +85,10 @@ impl TextEditor {
     }
 
     pub(super) fn hand(&self, point: Point) -> bool {
-        self.link_at(point).is_some() || self.task_at(point).is_some() || self.card_action_at(point).is_some() || self.button_at(point).is_some()
+        self.link_at(point).is_some()
+            || (!self.readonly && self.task_at(point).is_some())
+            || self.card_action_at(point).is_some()
+            || self.button_at(point).is_some()
     }
 
     pub(super) fn paint_link_hover(&self, painter: &mut Painter<'_>, i: usize) {

@@ -5,6 +5,13 @@ impl TextEditor {
         self.selected_text().unwrap_or_default()
     }
 
+    pub fn checkbox_rect(&self, at: usize) -> Option<Rect> {
+        let i = self.doc.at_offset(at);
+        let p = self.doc.paragraph(i);
+        let (range, _) = p.block.item()?.task()?;
+        Some(self.sheet().checkbox(i, range.start))
+    }
+
     pub fn cell_rects(&self) -> Vec<(usize, usize, Rect)> {
         let pad = crate::ui::tokens::size::EDITOR_TABLE_CELL_PADDING;
         let table = |i: usize| Some((i, self.doc.table_at(self.doc.paragraph(i).start)?.1));

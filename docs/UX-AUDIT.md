@@ -153,10 +153,16 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
 
 ### P3 - reading and books (0.7.5)
 
-- Note Reading view polish without leaking book-reader settings into general
-  settings.
-- Book reader typography/TOC/position improvements only under the Books plugin
-  gate.
+- [x] **Note Reading view affordances:** reading view already hides
+  frontmatter, collapses blank lines, ignores typing/paste, hides the text
+  cursor and hides editing palettes; task checkboxes no longer show a pointer
+  cursor or imply editing in reading view while Live preview still toggles
+  them (`ui::editor::tests::options::reading_view_does_not_offer_task_checkbox_editing`).
+  Book-reader settings stay on the Books plugin page (no general Reading
+  section).
+- [ ] Book reader typography/TOC/position improvements only under the Books
+  plugin gate (typography, quotes/sources, links and position resume are
+  already covered; a dedicated TOC panel remains a follow-up).
 
 ## Checklist for accepting a UX slice
 

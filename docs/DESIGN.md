@@ -105,7 +105,8 @@ widgets.
   capsule). The compact/touch note page shows one restrained bottom-centered
   capsule: a Live/Source/Reading mode switcher plus a divider-gated edit group
   with Bold, Italic, note-link brackets and image upload. In Reading view only
-  the mode switcher stays. The desktop note page keeps a small top-right
+  the mode switcher stays, and task checkboxes keep text selection rather than
+  a pointer cursor or toggle affordance. The desktop note page keeps a small top-right
   capsule in the note toolbar with Live/Source/Reading icons plus a divider
   and the Focus mode icon (no text label outside the capsule and no duplicate
   formatting commands); mode switches are not repeated in the note actions

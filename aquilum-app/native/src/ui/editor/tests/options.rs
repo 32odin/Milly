@@ -124,6 +124,33 @@ fn reading_view_does_not_offer_a_text_cursor() {
 }
 
 #[test]
+fn reading_view_does_not_offer_task_checkbox_editing() {
+    use masonry::core::CursorIcon;
+    use crate::test_dir::{MOUSE, moved, pointer_at};
+
+    let _theme = crate::ui::theme::test_lock();
+    let mut reading = focused(TextEditor::new("- [ ] todo").markdown().readonly(), WIDTH, HEIGHT);
+    let rect = reading.get_widget_with_tag(TAG).unwrap().inner().checkbox_rect(0).expect("task checkbox");
+    reading.handle_pointer_event(moved(MOUSE, pointer_at(rect.center().x, rect.center().y, 1.0)));
+    let _ = reading.redraw();
+    assert_ne!(
+        reading.cursor_icon(),
+        CursorIcon::Pointer,
+        "reading view must not look like a clickable task checkbox"
+    );
+    click(&mut reading, rect.center().x, rect.center().y);
+    assert_eq!(text(&reading), "- [ ] todo", "reading view must not toggle the task");
+
+    let mut live = focused(TextEditor::new("- [ ] todo").markdown(), WIDTH, HEIGHT);
+    let rect = live.get_widget_with_tag(TAG).unwrap().inner().checkbox_rect(0).expect("task checkbox");
+    live.handle_pointer_event(moved(MOUSE, pointer_at(rect.center().x, rect.center().y, 1.0)));
+    let _ = live.redraw();
+    assert_eq!(live.cursor_icon(), CursorIcon::Pointer, "live preview keeps the task pointer cursor");
+    click(&mut live, rect.center().x, rect.center().y);
+    assert_eq!(text(&live), "- [x] todo", "live preview toggles the task");
+}
+
+#[test]
 fn indent_guides_can_be_turned_off() {
     let _theme = crate::ui::theme::test_lock();
     let source = "- parent\n  - child 1\n  - child 2";
