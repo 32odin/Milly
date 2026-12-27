@@ -280,6 +280,71 @@ fn corpus_labels_never_contain_raw_link_syntax() {
 }
 
 #[test]
+fn diagram_fill_labels_use_light_fill_ink() {
+    use crate::ui::editor::markdown::ON_FILL;
+
+    let mut labels = Vec::new();
+    let packet = "packet-beta\n    title TCP\n    0-15: \"Source Port\"\n    16-31: \"Destination Port\"";
+    let drawing = mermaid(packet, 700.0, false, &mut |spec| {
+        labels.push((spec.text.to_owned(), spec.brush.clone()));
+        Layout::default()
+    })
+    .expect("packet diagram draws");
+    assert!(drawing.height > 0.0);
+    assert!(
+        labels.iter().any(|(text, brush)| text == "Source Port" && *brush == ON_FILL),
+        "packet field names use fill ink: {labels:?}"
+    );
+    assert!(
+        labels.iter().any(|(text, brush)| text == "0–15" && *brush == ON_FILL),
+        "packet ranges use fill ink: {labels:?}"
+    );
+
+    labels.clear();
+    let treemap = "treemap-beta\n\"Root\"\n    \"Leaf\": 10";
+    let drawing = mermaid(treemap, 700.0, false, &mut |spec| {
+        labels.push((spec.text.to_owned(), spec.brush.clone()));
+        Layout::default()
+    })
+    .expect("treemap draws");
+    assert!(drawing.height > 0.0);
+    assert!(
+        labels.iter().any(|(text, brush)| text == "Leaf" && *brush == ON_FILL),
+        "treemap leaf labels use fill ink: {labels:?}"
+    );
+    assert!(
+        labels.iter().any(|(text, brush)| text == "10" && *brush == ON_FILL),
+        "treemap values use fill ink: {labels:?}"
+    );
+
+    labels.clear();
+    let class = "classDiagram\n    class Animal {\n        +String name\n    }";
+    let drawing = mermaid(class, 700.0, false, &mut |spec| {
+        labels.push((spec.text.to_owned(), spec.brush.clone()));
+        Layout::default()
+    })
+    .expect("class diagram draws");
+    assert!(drawing.height > 0.0);
+    assert!(
+        labels.iter().any(|(text, brush)| text == "Animal" && *brush == ON_FILL),
+        "class headers use fill ink: {labels:?}"
+    );
+
+    labels.clear();
+    let gantt = "gantt\n    dateFormat YYYY-MM-DD\n    Task :done, t1, 2024-01-01, 10d";
+    let drawing = mermaid(gantt, 700.0, false, &mut |spec| {
+        labels.push((spec.text.to_owned(), spec.brush.clone()));
+        Layout::default()
+    })
+    .expect("gantt draws");
+    assert!(drawing.height > 0.0);
+    assert!(
+        labels.iter().any(|(text, brush)| text == "100%" && *brush == ON_FILL),
+        "gantt bar percentages use fill ink: {labels:?}"
+    );
+}
+
+#[test]
 fn a_wide_diagram_scrolls_on_screen_but_fits_the_page_when_printed() {
     let source = chain();
     let screen = draw(&source, 700.0).expect("цепочка нарисована");

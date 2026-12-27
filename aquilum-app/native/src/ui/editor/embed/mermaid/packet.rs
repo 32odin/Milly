@@ -1,6 +1,6 @@
 use masonry::kurbo::{Point, Rect, RoundedRect};
 
-use super::super::super::markdown::{DIAGRAM_MUTED, ON_ACCENT};
+use super::super::super::markdown::{DIAGRAM_MUTED, ON_FILL};
 use super::super::shade::Look;
 use super::super::tone::Tone;
 use super::canvas::{CAPTION, Canvas, HEAD, Label};
@@ -53,9 +53,9 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
             let r = Rect::new((bit % BITS) as f64 * CELL, y0, (last % BITS + 1) as f64 * CELL - GAP, y0 + ROW);
             canvas.shape(RoundedRect::from_rect(r, size::RADIUS_2XL), Some(Tone::Role(hue(k), Look::Solid)), None);
             let left = r.x0 + INSET;
-            canvas.label(Label::new(Point::new(left, y0 + NAME), name, HEAD, ON_ACCENT).bold().start((r.width() - INSET * 2.0).max(0.0)));
+            canvas.label(Label::new(Point::new(left, y0 + NAME), name, HEAD, ON_FILL).bold().start((r.width() - INSET * 2.0).max(0.0)));
             let range = if last == bit { bit.to_string() } else { format!("{bit}–{last}") };
-            canvas.label(Label::new(Point::new(left, y0 + RANGE), range, CAPTION, ON_ACCENT).mono().start(0.0));
+            canvas.label(Label::new(Point::new(left, y0 + RANGE), range, CAPTION, ON_FILL).mono().start(0.0));
             bit = last + 1;
         }
     }

@@ -1,6 +1,6 @@
 use masonry::kurbo::{Line, Point, Rect, RoundedRect, RoundedRectRadii};
 
-use super::super::super::markdown::{ON_ACCENT, TEXT};
+use super::super::super::markdown::{ON_FILL, TEXT};
 use super::super::panel::Tone as Hue;
 use super::super::shade::Look;
 use super::super::tone::{Tone, tint};
@@ -69,8 +69,8 @@ pub(super) fn draw(n: &Placed, h: Hue, canvas: &mut Canvas) {
     let mut y = inner.y0 + PAD;
     for line in &head {
         let (tall, label) = match kind(line) {
-            true => (KIND_LINE, Label::new(Point::ZERO, clean(line).replace('<', "«").replace('>', "»").replace("««", "«").replace("»»", "»"), KIND, ON_ACCENT).medium()),
-            false => (NAME, Label::new(Point::ZERO, clean(line), HEAD, ON_ACCENT).bold()),
+            true => (KIND_LINE, Label::new(Point::ZERO, clean(line).replace('<', "«").replace('>', "»").replace("««", "«").replace("»»", "»"), KIND, ON_FILL).medium()),
+            false => (NAME, Label::new(Point::ZERO, clean(line), HEAD, ON_FILL).bold()),
         };
         canvas.label(Label { at: Point::new(r.center().x, y + tall / 2.0), ..label });
         y += tall;

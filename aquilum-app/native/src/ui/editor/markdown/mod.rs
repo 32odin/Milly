@@ -15,7 +15,7 @@ pub use blocks::{Block, Callout, Frame, FrameLayout, Item, LIST_CALLOUT_SYMBOLS,
 pub use milly_editor::markdown::book_header;
 #[cfg(test)]
 pub use blocks::classify;
-pub use brushes::{ACCENT, DANGER, DIAGRAM_MUTED, IDEA, INFO, LINK, MUTED, ON_ACCENT, SECONDARY, SUCCESS, SYNTAX, TEXT, WARNING, hue_ink, palette, tone};
+pub use brushes::{ACCENT, DANGER, DIAGRAM_MUTED, IDEA, INFO, LINK, MUTED, ON_ACCENT, ON_FILL, SECONDARY, SUCCESS, SYNTAX, TEXT, WARNING, hue_ink, palette, tone};
 pub use decor::{Boxed, Decor, Link};
 pub use inline::inline as inline_spans;
 pub use inline::literal_ranges;

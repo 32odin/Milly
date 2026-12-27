@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Mermaid fill labels on dark themes fixed (work in tree):** packet,
+  treemap, gantt percentage labels and class headers use the new `ON_FILL`
+  diagram brush (fixed light ink) instead of accent-dependent
+  `text_on_accent`, so light custom accents cannot make dark-theme fill labels
+  unreadable; accent pills/tabs keep `ON_ACCENT`; media play triangle uses
+  `video_controls_text`. Validation: `ui::editor::embed::mermaid` 32,
+  `ui::editor::markdown::brushes` 1.
 - **0.7.3 UX - replace-in-folder feedback (work in tree):** replaced count is
   shown via notices; non-active-file batches offer Undo, active-note batches
   show an info notice. Validation: native `app::tests::replace_folder` 5,

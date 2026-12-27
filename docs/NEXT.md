@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Fix Mermaid fill labels on dark themes (work in tree):** packet,
+  treemap, gantt bar percentages and class headers used `ON_ACCENT`
+  (`text_on_accent`), which flips to dark ink when a light custom accent has
+  low contrast with white. Added the dedicated `ON_FILL` brush (fixed light
+  `tokens::LIGHT.text_on_accent`) for hue solid/header fills in
+  `ui/editor/markdown/brushes.rs`; real accent pills/tabs keep `ON_ACCENT`.
+  Media video play triangle on `bg_scrim` uses `video_controls_text` instead
+  of `text_on_accent` too. Validation: `ui::editor::embed::mermaid` 32,
+  `ui::editor::markdown::brushes` 1. Note: `ON_FILL` must stay separate from
+  `ON_ACCENT` in future diagram code.
 - [x] **0.7.3 UX - replace-in-folder feedback (work in tree, unpublished):**
   apply-replace now reports `fileNotice.replaced` with the replaced count; when
   only non-active files changed it raises an undo notice that restores them,

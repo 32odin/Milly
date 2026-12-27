@@ -5,7 +5,7 @@ use chrono::{Datelike, Local, NaiveDate};
 use masonry::kurbo::{Affine, Line, Point, Rect, RoundedRect, Shape};
 use mermaid_rs_renderer::{GanttStatus, Graph};
 
-use super::super::super::markdown::{DIAGRAM_MUTED, ON_ACCENT, TEXT};
+use super::super::super::markdown::{DIAGRAM_MUTED, ON_ACCENT, ON_FILL, TEXT};
 use super::super::panel::Tone as Hue;
 use super::super::shade::Look;
 use super::super::tone::{Tone, tint};
@@ -142,7 +142,7 @@ pub(super) fn draw(graph: &Graph, canvas: &mut Canvas) {
         };
         let share = done.map(|d| t_with("diagram.percent", &[("n", &format!("{:.0}", d * 100.0))]));
         if let Some(share) = share.filter(|s| bar.width() >= width(s, CAPTION) * BOLD + INSET * 2.0) {
-            canvas.label(Label::new(Point::new(bar.x0 + INSET, mid), share, CAPTION, ON_ACCENT).bold().start(0.0));
+            canvas.label(Label::new(Point::new(bar.x0 + INSET, mid), share, CAPTION, ON_FILL).bold().start(0.0));
         }
         let at = if compact { bar.x1 + size::GAP_LG } else { 0.0 };
         canvas.label(Label::new(Point::new(at, mid), t.label.as_str(), SMALL, TEXT).medium().start(0.0).backed());

@@ -1,6 +1,6 @@
 use masonry::kurbo::{Point, Rect, RoundedRect};
 
-use super::super::super::markdown::ON_ACCENT;
+use super::super::super::markdown::ON_FILL;
 use super::super::shade::Look;
 use super::super::tone::{Tone, tint};
 use super::canvas::{BODY, BOLD, Canvas, Label, SMALL, width};
@@ -120,11 +120,11 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
         canvas.shape(RoundedRect::from_rect(r, size::RADIUS_2XL), Some(Tone::Role(h, Look::Solid)), None);
         let value = number(item.value);
         if r.width() >= BIG.0 && r.height() >= BIG.1 {
-            canvas.label(Label::new(Point::new(left, r.y0 + NAME_AT), item.name, NAME, ON_ACCENT).bold().start(inner));
-            canvas.label(Label::new(Point::new(left, r.y1 - FIGURE_AT), value, FIGURE, ON_ACCENT).bold().start(0.0));
+            canvas.label(Label::new(Point::new(left, r.y0 + NAME_AT), item.name, NAME, ON_FILL).bold().start(inner));
+            canvas.label(Label::new(Point::new(left, r.y1 - FIGURE_AT), value, FIGURE, ON_FILL).bold().start(0.0));
         } else if r.height() >= SMALLEST && width(item.name, BODY) * BOLD <= inner {
-            canvas.label(Label::new(Point::new(left, r.y0 + NAME_AT - GAP), item.name, BODY, ON_ACCENT).bold().start(0.0));
-            canvas.label(Label::new(Point::new(left, r.y0 + NAME_AT - GAP + LINE), value, BODY, ON_ACCENT).medium().start(0.0));
+            canvas.label(Label::new(Point::new(left, r.y0 + NAME_AT - GAP), item.name, BODY, ON_FILL).bold().start(0.0));
+            canvas.label(Label::new(Point::new(left, r.y0 + NAME_AT - GAP + LINE), value, BODY, ON_FILL).medium().start(0.0));
         }
     }
 }

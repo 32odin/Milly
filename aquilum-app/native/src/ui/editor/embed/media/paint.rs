@@ -93,7 +93,7 @@ impl MediaView {
             triangle.line_to((c.x + PLAY * 0.22, c.y));
             triangle.line_to((c.x - PLAY * 0.14, c.y + PLAY * 0.2));
             triangle.close_path();
-            painter.fill(&triangle, tm.text_on_accent).draw();
+            painter.fill(&triangle, tm.video_controls_text).draw();
         }
         if overlay.selected {
             painter.stroke(RoundedRect::from_rect(frame.inflate(RING / 2.0, RING / 2.0), RADIUS + RING / 2.0), &Stroke::new(RING), tm.border_focus_ring).draw();

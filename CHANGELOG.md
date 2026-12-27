@@ -49,6 +49,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **HTML-to-Markdown tables and images:** pasted HTML tables become Markdown
   tables (inline cell markup preserved) and `<img>` becomes Markdown images.
 
+### Fixed
+
+- **Mermaid fill labels in dark theme:** packet, treemap, gantt bar
+  percentages and class headers now use a dedicated light-on-fill brush
+  (`ON_FILL`) instead of `text_on_accent`. A light custom accent no longer
+  flips their labels to dark/black on the dark solid fills; labels on real
+  accent pills/tabs keep `text_on_accent`. The video play badge on its dark
+  scrim now uses the fixed white video-controls text token for the same reason.
+
 ### Changed
 
 - **In-note find:** opening find with a selected single-line snippet prefills
