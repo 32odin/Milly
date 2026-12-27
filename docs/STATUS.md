@@ -6,6 +6,12 @@
 
 ## Where we are
 
+- **0.7.1 Beta prepared (28.12.2026):** versions `0.7.1`, changelog release
+  section and `docs/RELEASE-NOTES-0.7.1.md` added; gates passed (`cargo test
+  --workspace --locked` 3202 passed / 0 failed / 61 ignored, clippy new crates,
+  full `aquilum-health`, `milly-cli i18n check`, `ui::lint` 5, visual
+  regression 86/86). Tag, Release workflow and GitHub Release publication are
+  the remaining steps.
 - **Test vault plugin guides, emoji check and visual references
   (28.12.2026):** `vault_test` documents opt-in Git and Vim plugins with
   example `.milly/vimrc` and links from the start note/README; editor color

@@ -5,7 +5,14 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.7.1] - 2026-12-28
+
+Milly 0.7.1 Beta is an intermediate testing release for the 0.7 UX line. It
+brings the editor/reading feedback pass, command palette and shortcut cheat
+sheet, reversible file-action notices, Syncthing conflict handling, the
+floating settings rework, mobile chrome polish, reader contents and rename
+fixes, browser-page paste structure, and a refreshed visual review baseline.
+The unfinished menu/plugin-manual work remains scheduled after this build.
 
 ### Added
 

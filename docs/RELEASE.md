@@ -680,6 +680,32 @@ formats without changing the app binary:
 - [ ] Windows debug manual smoke on the release commit (interface, editor,
       sync, export and existing vault compatibility).
 
+## Next release: 0.7.1 Beta (prepared)
+
+- [x] Bump versions to `0.7.1` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+      `aquilum-app/package.json`, `aquilum-app/package-lock.json` and
+      `aquilum-app/Cargo.lock` with `scripts/set-version.ps1`.
+- [x] Add `CHANGELOG.md` `[0.7.1] - 2026-12-28` and curated GitHub notes in
+      `docs/RELEASE-NOTES-0.7.1.md`.
+- [x] Refresh all visual references after the 0.7.x UX changes and the gallery
+      modal-capture fix; visual regression compare passes 86/86.
+- [x] Run release-candidate gates on the prepared code (2026-12-28): full
+      `cargo test --workspace --locked -- --test-threads=8` passed (3202 passed,
+      0 failed, 61 ignored; `aquilum-native` 1395 passed / 49 ignored,
+      `aquilum-core` 1007 passed / 12 ignored); clippy
+      `--locked --no-deps -- -D warnings` for new crates passed; full
+      `aquilum-health` passed; `milly-cli i18n check` reported 2 languages with
+      no missing/extra keys; `ui::lint` 5 passed inside the native suite;
+      visual regression passed 86/86; `git diff --check` passed. Local
+      `cargo deny` is not installed; the Deny workflow runs on push (no
+      dependency changes since 0.7.0).
+- [ ] Push tag `v0.7.1` (annotated), run the **Release** workflow and verify all
+      packages, signatures, `latest.json` and `SHA256SUMS.txt`.
+- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.1.md` and verify
+      the live updater feed.
+- [ ] Windows debug/manual smoke on the release commit (interface, editor,
+      paste, reader, transfer and existing vault compatibility).
+
 ## Testing updates with a custom build version
 
 To exercise the signed auto-update path on installed builds, produce test
