@@ -16,7 +16,8 @@ impl App {
         let tree = FileTree::new(workspace.root.clone(), &workspace.data_dir, Arc::clone(&workspace.wake));
         let interface = Interface::load_keyed(&workspace.data_dir, &window_id);
         let navigation = crate::navigation::Navigation::load(&workspace.data_dir, workspace.root.folder());
-        let (session, tabs) = match workspace.root.folder().and_then(|root| Session::open(&workspace.core, root, &window_id)) {
+        let session_root = matches!(&workspace.root, crate::workspace::Root::Vault(_)).then(|| workspace.root.folder()).flatten();
+        let (session, tabs) = match session_root.and_then(|root| Session::open(&workspace.core, root, &window_id)) {
             Some((session, tabs)) => (Some(session), tabs),
             None => (None, Tabs::default()),
         };
@@ -140,6 +141,8 @@ impl App {
             files_undo: file_ops::Journal::default(),
             transfer_folders: Vec::new(),
             transfer_target: None,
+            transfer_vaults: Vec::new(),
+            transfer_pending: None,
             picked_rx,
             home: None,
             home_tx,

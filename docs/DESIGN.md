@@ -219,6 +219,13 @@ widgets.
   back navigation, group that plugin's settings without repeated owner/key
   metadata (secrets are explained once per group) and keep id, source,
   permissions and health in a separate Details block.
+- **Loose-note transfer:** saving a separately opened `.md` into a vault uses
+  the in-app searchable menu of the real vault's folder structure (or a vault
+  chooser first when the window is single-file and several vaults are known);
+  the note's own folder is never presented as a vault, OS folder pickers are
+  not used for this action, and with no known vault the app asks to open or
+  create one first. Single-file scopes keep their folder for attachments but
+  do not register it as a known workspace.
 - **Compact and touch:** explicit control sizes promote through
   `ControlSize::fit()/touch()/touch_target()`: small icon buttons promote to the
   40px touch control size, steppers keep 28px on desktop and get a 40px touch

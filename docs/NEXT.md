@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Loose-note transfer uses the in-app vault structure:** saving a
+  separately opened `.md` no longer treats its own folder as a vault or opens
+  OS folder pickers: the current vault's folder menu is used; a single-file
+  window offers known vaults (vault chooser when several, then that vault's
+  folder structure); with no known vaults the app asks to open or create one.
+  Single-file scopes no longer register their folder as a known workspace.
+  Validation: native `app::tests::notes::transfer` 9 (including single-file
+  known-vault folders, multiple-vault chooser and no-vault guidance),
+  `app::tests::open_file` 6, `app::tests::panels::workspaces` 9, `i18n check`
+  clean, `aquilum-health` duplicates green.
 - [x] **0.7.5 UX - book reader contents panel (work in tree):** flow books
   add **Contents** to the book actions menu; the right panel lists chapter
   headings (fallback `Chapter N`) and jumps to the selected CFI, switching

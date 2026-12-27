@@ -88,6 +88,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Loose-note transfer destination:** saving a separately opened `.md` into
+  a vault now shows the vault's own folder structure inside the app — the
+  current vault's folder menu, or for a single-file window the known vaults
+  (vault chooser when several, then its folder structure). The loose note's
+  folder is no longer treated as a vault or registered as a workspace, OS
+  folder pickers are not opened, and with no known vault the app asks to open
+  or create one first.
 - **Mermaid fill labels in dark theme:** packet, treemap, gantt bar
   percentages and class headers now use a dedicated light-on-fill brush
   (`ON_FILL`) instead of `text_on_accent`. A light custom accent no longer

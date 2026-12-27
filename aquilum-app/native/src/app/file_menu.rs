@@ -593,6 +593,14 @@ impl App {
             Some(&MenuCommand::Slash { editor, slash, index }) => self.slash_command(root, editor, slash, index),
             Some(&MenuCommand::Format { editor, command }) => self.format_command(root, editor, command),
             Some(&MenuCommand::PropertyKey(key)) => self.choose_property_key(root, key),
+            Some(&MenuCommand::TransferVault(index)) => {
+                let vault = self.transfer_vaults.get(index).cloned();
+                let pending = self.transfer_pending.take();
+                self.transfer_vaults.clear();
+                if let (Some(vault), Some((note, mode))) = (vault, pending) {
+                    self.open_transfer_menu(root, note, vault, mode);
+                }
+            }
             Some(&MenuCommand::TransferFolder(index)) => {
                 let folder = self.transfer_folders.get(index).cloned();
                 let target = self.transfer_target.take();

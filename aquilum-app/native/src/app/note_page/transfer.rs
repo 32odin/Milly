@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use aquilum_core::search::paths::{same_path, slash_path};
+use aquilum_core::search::paths::{canonical_path, same_path, slash_path};
 use masonry::app::RenderRoot;
 use masonry::kurbo::{Point, Rect};
 
@@ -17,6 +17,7 @@ use crate::i18n::{t, t_with};
 use crate::transfer::{self, TransferMode, TransferReport};
 use crate::ui::icons;
 use crate::ui::menu::{Entry, Menu};
+use crate::workspace::Root;
 
 fn transfer_move_description(
     note: &Path,
@@ -62,9 +63,25 @@ impl App {
         self.workspace.core.root_of(&path).is_none().then_some(path)
     }
 
-    /// Ask for a folder and transfer in the background. With a vault open, an
-    /// in-app searchable folder menu lists its folders; otherwise the system
-    /// folder pickers choose the target vault and folder.
+    /// Known usable vaults for saving a loose note, newest first.
+    fn known_transfer_vaults(&self) -> Vec<PathBuf> {
+        let mut out: Vec<PathBuf> = Vec::new();
+        let Ok(workspaces) = self.workspace.core.ui_state.list_workspaces() else {
+            return out;
+        };
+        for workspace in workspaces {
+            let path = canonical_path(Path::new(&workspace.path));
+            if crate::system::usable_vault(&path) && !out.iter().any(|known| same_path(known, &path)) {
+                out.push(path);
+            }
+        }
+        out
+    }
+
+    /// Ask for a vault folder and transfer in the background. An in-app
+    /// searchable folder menu lists real vault folders; a single-file window
+    /// uses the known vaults instead of treating the note's own folder as a
+    /// vault, and only falls back to an error when no vault is known yet.
     pub(in crate::app) fn transfer_to_vault(
         &mut self,
         root: &mut RenderRoot,
@@ -74,36 +91,64 @@ impl App {
         if let Some(own) = self.note.as_mut().filter(|own| same_path(&own.path, &note)) {
             own.flush(&self.workspace.core, &self.text);
         }
-        if let Some(vault) = self.tree.root().map(Path::to_path_buf) {
+        let current = match &self.workspace.root {
+            Root::Vault(path) => Some(path.clone()),
+            Root::SingleFile(_) | Root::Empty => None,
+        };
+        if let Some(vault) = current {
             self.open_transfer_menu(root, note, vault, mode);
             return;
         }
-        let start = note.parent().map(Path::to_path_buf);
-        self.pick(move || {
-            let vault = crate::native_dialog::pick_folder(start.as_deref())?;
-            let folder = crate::native_dialog::pick_folder(Some(&vault))?;
-            if mode == TransferMode::Move {
-                let result = transfer::preview(&note, &vault, &folder);
-                Some(Picked::TransferPreview {
-                    note,
-                    vault,
-                    folder,
-                    mode,
-                    result,
-                })
-            } else {
-                let result = transfer::transfer_note(&note, &vault, &folder, mode);
-                Some(Picked::Transferred {
-                    note,
-                    vault,
-                    mode,
-                    result,
-                })
+        let vaults = self.known_transfer_vaults();
+        match vaults.len() {
+            0 => self.notify_error(root, t("editor.transferNoVault")),
+            1 => {
+                let vault = vaults.into_iter().next().expect("one known vault");
+                self.open_transfer_menu(root, note, vault, mode);
             }
-        });
+            _ => self.open_transfer_vault_menu(root, note, mode, vaults),
+        }
     }
 
-    fn open_transfer_menu(
+    fn open_transfer_vault_menu(
+        &mut self,
+        root: &mut RenderRoot,
+        note: PathBuf,
+        mode: TransferMode,
+        vaults: Vec<PathBuf>,
+    ) {
+        let labels: Vec<String> = vaults
+            .iter()
+            .map(|vault| {
+                let name = vault
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or_else(|| vault.display().to_string());
+                format!("{name} — {}", vault.display())
+            })
+            .collect();
+        let entries: Vec<Entry<'_>> = labels
+            .iter()
+            .map(|label| Entry::new(label).icon(icons::LIBRARY))
+            .collect();
+        let commands: Vec<MenuCommand> = (0..vaults.len())
+            .map(MenuCommand::TransferVault)
+            .collect();
+        let trigger = self.transfer_trigger(root);
+        let menu = Menu::searchable(
+            &t("editor.transferVaultTitle"),
+            &entries,
+            &t("editor.transferVaultSearch"),
+        );
+        self.transfer_folders.clear();
+        self.transfer_target = None;
+        self.transfer_vaults = vaults;
+        self.transfer_pending = Some((note, mode));
+        self.show_menu(root, menu, trigger, |layer| Popup::Menu { layer, commands });
+    }
+
+    pub(in crate::app) fn open_transfer_menu(
         &mut self,
         root: &mut RenderRoot,
         note: PathBuf,
@@ -137,6 +182,8 @@ impl App {
         );
         self.transfer_folders = folders;
         self.transfer_target = Some((note, vault, mode));
+        self.transfer_vaults.clear();
+        self.transfer_pending = None;
         self.show_menu(root, menu, trigger, |layer| Popup::Menu { layer, commands });
     }
 

@@ -152,6 +152,135 @@ fn adding_a_loose_note_uses_the_vault_folder_menu_and_opens_the_copy() {
 }
 
 #[test]
+fn a_single_file_window_offers_known_vault_folders_instead_of_its_own_folder() {
+    let mut h = Harness::new();
+    let vault_root = h.vault_root();
+    let archive = vault_root.join("Архив");
+    std::fs::create_dir(&archive).unwrap();
+    let (_folder, note) = loose_note("Заметка.md", "текст\n");
+    let source_child = note.parent().unwrap().join("Источник");
+    std::fs::create_dir(&source_child).unwrap();
+
+    h.app.load_scope(&mut h.root, Root::SingleFile(note.clone()));
+    assert!(h.open(note.clone()));
+    h.settle();
+    assert_eq!(h.app.tree.root(), note.parent(), "single-file window still scopes its own folder");
+    let commands = menu_commands(&mut h);
+    assert!(
+        commands.contains(&MenuCommand::Note(NoteCommand::TransferCopy))
+            && commands.contains(&MenuCommand::Note(NoteCommand::TransferMove)),
+        "a loose note in a single-file window still offers saving into a vault"
+    );
+    h.app.transfer_to_vault(&mut h.root, note.clone(), TransferMode::Copy);
+    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
+        panic!("folder menu did not open")
+    };
+    let (layer, commands, folders) = (*layer, commands.clone(), h.app.transfer_folders.clone());
+    assert!(
+        commands.iter().all(|command| matches!(command, MenuCommand::TransferFolder(_))),
+        "a single known vault skips the vault chooser"
+    );
+    assert!(
+        folders.iter().any(|folder| aquilum_core::search::paths::same_path(folder, &vault_root)),
+        "the known vault root is offered: {folders:?}"
+    );
+    assert!(
+        folders.iter().any(|folder| aquilum_core::search::paths::same_path(folder, &archive)),
+        "the known vault structure is offered: {folders:?}"
+    );
+    assert!(
+        !folders.iter().any(|folder| aquilum_core::search::paths::same_path(folder, &source_child)),
+        "the loose note's folder is not presented as a vault: {folders:?}"
+    );
+    let index = commands
+        .iter()
+        .position(|command| {
+            matches!(command, MenuCommand::TransferFolder(index) if folders.get(*index).is_some_and(|folder| aquilum_core::search::paths::same_path(folder, &archive)))
+        })
+        .expect("archive is in the folder menu");
+    h.act(layer, MenuChoice::Item(index));
+    let saved = archive.join("Заметка.md");
+    assert!(h.wait_for(|_| saved.is_file()), "the note is copied into the known vault folder");
+    assert!(
+        h.wait_for(|h| h.app.tabs.active().path().is_some_and(|path| aquilum_core::search::paths::same_path(path, &saved))),
+        "the saved copy opens after switching to the vault"
+    );
+    h.parked();
+    h.settle();
+    assert_eq!(std::fs::read_to_string(&saved).unwrap(), "текст\n");
+}
+
+#[test]
+fn several_known_vaults_are_chosen_before_the_folder_structure() {
+    let mut h = Harness::new();
+    let second = crate::test_dir::tempdir();
+    let nested = second.path().join("Вложенная");
+    std::fs::create_dir(&nested).unwrap();
+    h.app
+        .workspace
+        .core
+        .ui_state
+        .resolve_workspace(&second.path().to_string_lossy(), crate::dates::now_ms() + 10_000)
+        .unwrap();
+    let (_folder, note) = loose_note("Заметка.md", "текст\n");
+    h.app.load_scope(&mut h.root, Root::SingleFile(note.clone()));
+    assert!(h.open(note.clone()));
+    h.settle();
+
+    h.app.transfer_to_vault(&mut h.root, note.clone(), TransferMode::Copy);
+    let Some(Popup::Menu { layer, commands }) = &h.app.popup else {
+        panic!("vault chooser did not open")
+    };
+    let (layer, commands) = (*layer, commands.clone());
+    let vaults = h.app.transfer_vaults.clone();
+    assert!(vaults.len() >= 2, "both known vaults are offered: {vaults:?}");
+    assert!(
+        commands.iter().all(|command| matches!(command, MenuCommand::TransferVault(_))),
+        "the first menu chooses a vault"
+    );
+    let index = vaults
+        .iter()
+        .position(|vault| aquilum_core::search::paths::same_path(vault, second.path()))
+        .expect("second vault is offered");
+    h.act(layer, MenuChoice::Item(index));
+    h.deliver();
+    let Some(Popup::Menu { commands, .. }) = &h.app.popup else {
+        panic!("folder menu did not open after choosing a vault")
+    };
+    assert!(commands.iter().all(|command| matches!(command, MenuCommand::TransferFolder(_))));
+    let folders = h.app.transfer_folders.clone();
+    assert!(
+        folders.first().is_some_and(|root| aquilum_core::search::paths::same_path(root, second.path())),
+        "folders come from the chosen vault: {folders:?}"
+    );
+    assert!(
+        folders.iter().any(|folder| aquilum_core::search::paths::same_path(folder, &nested)),
+        "the chosen vault structure is listed: {folders:?}"
+    );
+}
+
+#[test]
+fn a_loose_note_without_any_known_vault_asks_to_open_one_first() {
+    let mut h = Harness::new();
+    let known = h.app.workspace.core.ui_state.list_workspaces().unwrap();
+    for workspace in known {
+        h.app.workspace.core.ui_state.forget_workspace(workspace.id).unwrap();
+    }
+    let (_folder, note) = loose_note("Заметка.md", "текст\n");
+    h.app.load_scope(&mut h.root, Root::SingleFile(note.clone()));
+    assert!(h.open(note.clone()));
+    h.settle();
+    h.app.transfer_to_vault(&mut h.root, note.clone(), TransferMode::Copy);
+    h.deliver();
+    assert!(h.app.popup.is_none(), "no system folder picker opens for a loose note");
+    assert!(
+        matches!(h.app.notices.head(), Some(crate::app::notice::NoticeKey::Flash(text)) if text == &crate::i18n::t("editor.transferNoVault")),
+        "missing no-vault notice: {:?}",
+        h.app.notices.head()
+    );
+}
+
+#[test]
 fn moving_a_loose_note_lists_attachments_and_moves_only_after_confirmation() {
     let mut h = Harness::new();
     let folder = crate::test_dir::tempdir();

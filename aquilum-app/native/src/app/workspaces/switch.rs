@@ -79,7 +79,8 @@ impl App {
         self.tree = FileTree::new(self.workspace.root.clone(), &self.workspace.data_dir, std::sync::Arc::clone(&self.workspace.wake));
         self.scan_syncthing_conflicts();
         self.navigation = crate::navigation::Navigation::load(&self.workspace.data_dir, self.workspace.root.folder());
-        (self.session, self.tabs) = match self.workspace.root.folder().and_then(|path| Session::open(&self.workspace.core, path, &self.window_id)) {
+        let session_root = matches!(&self.workspace.root, crate::workspace::Root::Vault(_)).then(|| self.workspace.root.folder()).flatten();
+        (self.session, self.tabs) = match session_root.and_then(|path| Session::open(&self.workspace.core, path, &self.window_id)) {
             Some((session, tabs)) => (Some(session), tabs),
             None => (None, Tabs::default()),
         };

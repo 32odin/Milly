@@ -185,6 +185,7 @@ pub(in crate::app) enum MenuCommand {
     Slash { editor: WidgetId, slash: usize, index: usize },
     Format { editor: WidgetId, command: editor_requests::FormatCommand },
     PropertyKey(&'static str),
+    TransferVault(usize),
     TransferFolder(usize),
 }
 
@@ -347,6 +348,9 @@ pub struct App {
     /// target waiting for a folder choice.
     transfer_folders: Vec<PathBuf>,
     transfer_target: Option<(PathBuf, PathBuf, crate::transfer::TransferMode)>,
+    /// Known vaults offered before choosing a target folder when no vault is active.
+    transfer_vaults: Vec<PathBuf>,
+    transfer_pending: Option<(PathBuf, crate::transfer::TransferMode)>,
     picked_rx: Receiver<book::Picked>,
     home: Option<PathBuf>,
     home_tx: Sender<(u64, Option<PathBuf>)>,

@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Loose-note transfer uses the in-app vault structure:** a separately opened
+  `.md` saves through the current vault's folder menu or known vaults (vault
+  chooser then folder structure in a single-file window), with a no-vault
+  guidance notice instead of OS folder pickers; single-file scopes no longer
+  register their folder as a workspace. Validation: native
+  `app::tests::notes::transfer` 9, `app::tests::open_file` 6,
+  `app::tests::panels::workspaces` 9, `i18n check` clean, `aquilum-health`
+  duplicates green.
 - **0.7.5 UX - book reader contents panel (work in tree):** flow books add
   **Contents** to the book actions menu; the reader panel lists chapter
   headings (fallback `Chapter N`) and jumps to them, switching title/empty
