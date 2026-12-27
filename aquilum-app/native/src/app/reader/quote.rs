@@ -11,7 +11,7 @@ use crate::reader::{quotes, sources};
 use crate::ui::reader::{PanelItem, ReaderView};
 
 impl App {
-    pub(super) fn refresh_reader_quotes(&mut self, root: &mut RenderRoot, state: &ReaderState) {
+    pub(in crate::app) fn refresh_reader_quotes(&mut self, root: &mut RenderRoot, state: &ReaderState) {
         let found = match state.book.target.as_deref() {
             Some(path) if self.shows(path) => quotes::find(&crate::rope::Text(&self.text)),
             Some(path) => FileContent::open(path).map(|file| quotes::find(&file)).unwrap_or_default(),
@@ -79,7 +79,7 @@ impl App {
         let panel: Vec<PanelItem> = entries.into_iter().map(|(_, item)| item).collect();
         state.view.edit(root, |mut v| {
             ReaderView::set_quotes(&mut v, marks);
-            ReaderView::set_panel(&mut v, panel);
+            ReaderView::set_sources(&mut v, panel);
         });
     }
 

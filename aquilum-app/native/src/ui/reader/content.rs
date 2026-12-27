@@ -55,6 +55,12 @@ impl Content {
         let cfi = flow.chapter_cfi()?;
         Some((flow.section() + 1, flow.chapter_title(), cfi))
     }
+    pub fn chapters(&mut self) -> Option<Vec<(Option<String>, String)>> {
+        match self {
+            Self::Flow(s) => Some(s.chapter_list()),
+            Self::Pdf(_) => None,
+        }
+    }
     pub fn needs_layout(&self) -> bool {
         self.flow().is_some_and(Session::needs_layout)
     }

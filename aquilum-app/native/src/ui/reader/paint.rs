@@ -134,7 +134,10 @@ impl ReaderView {
         box_shadow(painter, shape, tm.elevation_md);
         painter.fill(shape, tm.bg_surface).draw();
         painter.stroke(&crate::ui::style::inside_border(rect, size::RADIUS_XL), &Stroke::new(size::BORDER_1), tm.border_subtle).draw();
-        let title = t("reader.sourcesTitle");
+        let title = t(match self.panel_kind {
+            PanelKind::Sources => "reader.sourcesTitle",
+            PanelKind::Contents => "reader.contentsTitle",
+        });
         let style = Style { weight: number::FONT_WEIGHT_UI_STRONG as f32, ..Style::ui(line_height) };
         let title_layout = self.panel_title_line.layout(ctx, &title, width, style);
         render_text(
@@ -147,7 +150,10 @@ impl ReaderView {
         let mut y = rect.y0 + pad + f64::from(title_layout.height()) + size::SPACE_8;
         self.panel_hit.clear();
         if self.panel_items.is_empty() {
-            let empty = t("reader.sourcesEmpty");
+            let empty = t(match self.panel_kind {
+                PanelKind::Sources => "reader.sourcesEmpty",
+                PanelKind::Contents => "reader.contentsEmpty",
+            });
             let layout = self.panel_empty_line.layout(ctx, &empty, width, Style::ui(line_height));
             render_text(
                 painter,

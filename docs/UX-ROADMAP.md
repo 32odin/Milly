@@ -13,7 +13,7 @@ from [`DESIGN.md`](DESIGN.md) and [`UI-ROADMAP.md`](UI-ROADMAP.md).
 | 0.7.2 | Editing: find/replace, Live/Source/Reading clarity, tables, selection/context actions, insert/paste | done |
 | 0.7.3 | Shell, settings and feedback: sidebar/tabs/panels, settings resets, undo notices, save state, explicit confirmations | done |
 | 0.7.4 | Android/touch and accessibility: targets, insets/IME/back, bottom sheets, keyboard-only, focus, screen reader, scaling, contrast, reduced motion | done |
-| 0.7.5 | Note Reading view polish and book-reader polish under the Books plugin gate | in progress |
+| 0.7.5 | Note Reading view polish and book-reader polish under the Books plugin gate | done |
 | 0.8.0 | Consolidation: close the UX checklist, fix regressions from 0.7.x feedback, final snapshots and manual smoke | planned |
 
 Order may shift after audit; every 0.7.x remains a usable release on its own.
@@ -114,8 +114,10 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
   Live preview keeps toggle behavior; reading view keeps its hidden
   frontmatter, collapsed blank lines, read-only typing/paste guards and
   editor typography, and book-reader settings remain on the Books plugin page.
-- [ ] **Book reader TOC:** add a dedicated contents panel for flow books; keep
-  typography/position/quote/source behavior under the Books plugin gate.
+- [x] **Book reader TOC:** flow books show **Contents** in the book actions
+  menu; it fills the reader panel with chapters (heading or `Chapter N`
+  fallback) and jumps to the selected chapter. PDFs omit the action, and all
+  reader features remain under the Books plugin gate.
 
 ## Invariants
 

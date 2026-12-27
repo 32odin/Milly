@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **0.7.5 UX - book reader contents panel (work in tree):** flow books add
+  **Contents** to the book actions menu; the reader panel lists chapter
+  headings (fallback `Chapter N`) and jumps to them, switching title/empty
+  state with Quotes and sources; PDFs omit the action and reader features stay
+  behind the Books plugin gate. Validation: native `app::tests::reader::sources`
+  5, `i18n check` clean, `aquilum-health` duplicates green; full
+  `app::tests::reader` 29 passed with a pre-existing failure in
+  `reader::moves::renaming_the_book...` (same on parent commit). 0.7.5 closed.
 - **0.7.5 UX - Note Reading view affordances (work in tree):** reading view
   treats task checkboxes as text (no pointer cursor/toggle) while Live preview
   keeps toggling; Read-only, hidden frontmatter and collapsed blank-line

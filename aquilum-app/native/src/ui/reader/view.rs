@@ -49,6 +49,7 @@ impl ReaderView {
             preview_line: Line::default(),
             mark_lines: Vec::new(),
             panel_items: Vec::new(),
+            panel_kind: PanelKind::Sources,
             panel_open: false,
             panel_rect: Rect::ZERO,
             panel_hit: Vec::new(),
@@ -73,6 +74,13 @@ impl ReaderView {
         this.ctx.request_paint_only();
     }
 
+    pub fn set_sources(this: &mut WidgetMut<'_, Self>, items: Vec<PanelItem>) {
+        if this.widget.panel_kind != PanelKind::Sources {
+            return;
+        }
+        Self::set_panel(this, items);
+    }
+
     pub fn set_panel(this: &mut WidgetMut<'_, Self>, items: Vec<PanelItem>) {
         this.widget.panel_items = items;
         this.widget.panel_lines.clear();
@@ -80,13 +88,49 @@ impl ReaderView {
         this.ctx.request_paint_only();
     }
 
-    pub fn toggle_panel(this: &mut WidgetMut<'_, Self>) {
-        this.widget.panel_open = !this.widget.panel_open;
-        this.widget.panel_hit.clear();
-        if !this.widget.panel_open {
-            this.widget.panel_rect = Rect::ZERO;
+    pub fn panel_kind(&self) -> PanelKind {
+        self.panel_kind
+    }
+
+    pub fn set_panel_kind(this: &mut WidgetMut<'_, Self>, kind: PanelKind) {
+        if this.widget.panel_kind != kind {
+            this.widget.panel_kind = kind;
+            this.widget.panel_lines.clear();
+            this.widget.panel_hit.clear();
+            this.ctx.request_paint_only();
         }
-        this.ctx.request_layout();
+    }
+
+    pub fn open_panel(this: &mut WidgetMut<'_, Self>) {
+        if !this.widget.panel_open {
+            this.widget.panel_open = true;
+            this.widget.panel_hit.clear();
+            this.ctx.request_layout();
+        }
+    }
+
+    pub fn close_panel(this: &mut WidgetMut<'_, Self>) {
+        if this.widget.panel_open {
+            this.widget.panel_open = false;
+            this.widget.panel_hit.clear();
+            this.widget.panel_rect = Rect::ZERO;
+            this.ctx.request_layout();
+        }
+    }
+
+    pub fn contents(this: &mut WidgetMut<'_, Self>) -> Vec<PanelItem> {
+        let Some(chapters) = this.widget.session.chapters() else { return Vec::new() };
+        chapters
+            .into_iter()
+            .enumerate()
+            .map(|(index, (title, cfi))| PanelItem {
+                title: title
+                    .filter(|title| !title.trim().is_empty())
+                    .unwrap_or_else(|| crate::i18n::t_with("reader.linkChapter", &[("number", &(index + 1).to_string())])),
+                cfi,
+                quote: false,
+            })
+            .collect()
     }
 
     pub fn clear_selection(this: &mut WidgetMut<'_, Self>) {

@@ -160,9 +160,13 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   them (`ui::editor::tests::options::reading_view_does_not_offer_task_checkbox_editing`).
   Book-reader settings stay on the Books plugin page (no general Reading
   section).
-- [ ] Book reader typography/TOC/position improvements only under the Books
-  plugin gate (typography, quotes/sources, links and position resume are
-  already covered; a dedicated TOC panel remains a follow-up).
+- [x] **Book reader contents and gate:** flow books now offer a **Contents**
+  action in the book actions menu that opens the right-hand reader panel with
+  chapter headings (or `Chapter N` fallbacks) and jumps to the chosen chapter;
+  the panel title/empty state switches between Quotes and sources and
+  Contents, PDFs omit the action, and everything stays inside the Books plugin
+  gate. Typography, quotes/sources, links and position resume remain covered
+  under the same gate.
 
 ## Checklist for accepting a UX slice
 

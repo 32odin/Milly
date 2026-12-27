@@ -436,13 +436,16 @@ widgets.
   subtle grey row fill; list view uses `accent` group headings and `text-muted`
   summary lines. Errors use the same `notice` surface style with an accent
   border and an actionable hint.
-- **Reader quotes/sources panel:** an overlay sheet anchored inside the reader
-  on `bg_surface` with `border_subtle` and `elevation_md`; the title uses
-  `text_primary`, quote rows `text_secondary`, source link rows `text_accent`,
-  and the empty state `text_muted`. Rows are single-line ellipsized
-  (`ui::text::Line`) and keep the panel open after jumping; it is toggled from
-  the reader actions menu (`reader.sources`), whose link actions stay disabled
-  until the reader knows a page/chapter/timestamp.
+- **Reader quotes/sources and contents panel:** an overlay sheet anchored inside
+  the reader on `bg_surface` with `border_subtle` and `elevation_md`; the title
+  uses `text_primary`, quote rows `text_secondary`, source and contents rows
+  `text_accent`, and the empty state `text_tertiary`. Rows are single-line
+  ellipsized (`ui::text::Line`) and keep the panel open after jumping. The
+  reader actions menu toggles **Quotes and sources** (`reader.sources`) and,
+  for flow books, **Contents** (`reader.contents`, chapters by heading or
+  `Chapter N` fallback; PDFs omit it); link actions stay disabled until the
+  reader knows a page/chapter/timestamp and everything stays behind the Books
+  plugin gate.
 - **Note graph:** nodes are draggable with mouse or touch: dragging a node
   moves it in graph coordinates without panning the camera, connected
   neighbours follow elastically with a decaying pull (two hops), hit-testing

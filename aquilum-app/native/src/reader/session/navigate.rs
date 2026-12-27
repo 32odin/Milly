@@ -107,13 +107,21 @@ impl Session {
     }
 
     pub fn chapter_cfi(&self) -> Option<String> {
-        let dom = self.book.document(self.section)?;
-        let node = (0..dom.len() as u32)
-            .find(|&id| dom.text_of(id).is_some_and(|text| !text.trim().is_empty()))?;
-        self.book.cfi(self.section, (node, 0), (node, 0))
+        self.chapter_cfi_at(self.section)
     }
 
     pub fn chapter_title(&self) -> Option<String> {
+        self.chapter_title_at(self.section)
+    }
+
+    fn chapter_cfi_at(&self, index: usize) -> Option<String> {
+        let dom = self.book.document(index)?;
+        let node = (0..dom.len() as u32)
+            .find(|&id| dom.text_of(id).is_some_and(|text| !text.trim().is_empty()))?;
+        self.book.cfi(index, (node, 0), (node, 0))
+    }
+
+    fn chapter_title_at(&self, index: usize) -> Option<String> {
         fn collect(dom: &Dom, id: u32, out: &mut String) {
             for &child in &dom.node(id).children {
                 if let Some(text) = dom.text_of(child) {
@@ -124,7 +132,7 @@ impl Session {
                 }
             }
         }
-        let dom = self.book.document(self.section)?;
+        let dom = self.book.document(index)?;
         for id in 0..dom.len() as u32 {
             let Some(name) = dom.name(id) else { continue };
             if matches!(
@@ -140,5 +148,20 @@ impl Session {
             }
         }
         None
+    }
+
+    /// Table of contents entries for every flow section: (optional heading, CFI).
+    /// Cached EPUB chapter DOMs are evicted again after the scan.
+    pub fn chapter_list(&mut self) -> Vec<(Option<String>, String)> {
+        let active = self.section;
+        let mut list = Vec::new();
+        for index in 0..self.sizes.len() {
+            if let Some(cfi) = self.chapter_cfi_at(index) {
+                let title = self.chapter_title_at(index);
+                list.push((title, cfi));
+            }
+        }
+        self.book.keep_section(active);
+        list
     }
 }

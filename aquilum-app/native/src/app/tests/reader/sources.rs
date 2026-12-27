@@ -126,6 +126,33 @@ fn a_link_from_a_book_without_a_note_creates_the_note() {
 }
 
 #[test]
+fn the_reader_contents_panel_lists_chapters_and_jumps_to_them() {
+    let mut h = Harness::new();
+    let (file, page) = book_note(&h, "");
+    open_book(&mut h, &file, Some(&page));
+    pick_reader_command(&mut h, NoteCommand::ReaderContents);
+    assert!(reading(&h, ReaderView::panel_open), "contents panel opens");
+    assert_eq!(reading(&h, |view| view.panel_kind()), crate::ui::reader::PanelKind::Contents);
+    let titles = reading(&h, ReaderView::panel_titles);
+    assert!(titles.iter().any(|title| title == "Глава первая"), "{titles:?}");
+    assert!(titles.iter().any(|title| title == "Глава вторая"), "{titles:?}");
+    let boxes = panel_boxes(&mut h);
+    assert_eq!(boxes.len(), 2, "{boxes:?}");
+    h.click(boxes[1].center().x, boxes[1].center().y);
+    let _ = h.root.redraw();
+    h.deliver();
+    let (_, jumped, _) = reading(&h, |view| view.position()).unwrap();
+    assert!(jumped.starts_with("epubcfi(/6/4!"), "contents jumps to the chapter: {jumped}");
+    assert!(reading(&h, ReaderView::panel_open), "contents stays open after a jump");
+    pick_reader_command(&mut h, NoteCommand::ReaderContents);
+    assert!(!reading(&h, ReaderView::panel_open), "choosing contents again closes the panel");
+    pick_reader_command(&mut h, NoteCommand::ReaderSources);
+    assert!(reading(&h, ReaderView::panel_open), "sources still opens from contents");
+    assert_eq!(reading(&h, |view| view.panel_kind()), crate::ui::reader::PanelKind::Sources);
+    assert!(reading(&h, ReaderView::panel_titles).is_empty());
+}
+
+#[test]
 fn the_reader_panel_lists_quotes_and_sources_and_jumps_to_them() {
     let mut h = Harness::new();
     let (file, page) = book_note(&h, "");

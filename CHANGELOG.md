@@ -41,6 +41,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   to at least 40px through the shared control fit while desktop keeps 28/32px;
   compact and touch command palette rows plus search/files/replace/templates
   lookup footers hide desktop key chords and keycaps.
+- **Book reader contents:** flow books add **Contents** to the book actions
+  menu; the right-hand panel lists chapters by heading (or `Chapter N`) and
+  jumps to the chosen chapter. PDFs keep the action hidden and the whole
+  reader stays behind the Books plugin gate.
 - **Reading view task affordances:** reading view no longer shows a pointer
   cursor over task checkboxes or implies they can be edited; live preview keeps
   toggling tasks as before.

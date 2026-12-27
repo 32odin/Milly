@@ -22,6 +22,7 @@ pub(in crate::app) enum NoteCommand {
     FocusSentence,
     Reading,
     BookNote,
+    ReaderContents,
     ReaderSources,
     ReaderLinkPage,
     ReaderLinkChapter,
@@ -76,6 +77,7 @@ impl NoteCommand {
             NoteCommand::FocusSentence => (t("editor.focusSentence"), icons::TEXT_SELECT),
             NoteCommand::Reading => (t("reader.settings"), icons::SETTINGS_2),
             NoteCommand::BookNote => (t(if noted { "reader.openNote" } else { "reader.createNote" }), icons::FILE_TEXT),
+            NoteCommand::ReaderContents => (t("reader.contents"), icons::TABLE_OF_CONTENTS),
             NoteCommand::ReaderSources => (t("reader.sources"), icons::QUOTE),
             NoteCommand::ReaderLinkPage => (t("reader.insertPageLink"), icons::LINK),
             NoteCommand::ReaderLinkChapter => (t("reader.insertChapterLink"), icons::TABLE_OF_CONTENTS),
@@ -201,20 +203,22 @@ impl App {
 
     pub(in crate::app) fn open_reader_menu(&mut self, root: &mut RenderRoot, trigger: Rect) {
         let (wide, noted) = (self.interface.wide(), self.reader_has_note());
-        let (has_page, has_chapter, has_timestamp) = self
+        let (has_page, has_chapter, has_timestamp, flow) = self
             .reader
             .as_ref()
             .and_then(|state| state.view.get(root))
-            .map_or((false, false, false), |view| {
+            .map_or((false, false, false, false), |view| {
                 let view = view.inner();
                 (
                     view.page_location().is_some(),
                     view.chapter_location().is_some(),
                     view.timestamp_location().is_some(),
+                    !view.is_pdf(),
                 )
             });
         let commands: Vec<NoteCommand> = [
             NoteCommand::BookNote,
+            NoteCommand::ReaderContents,
             NoteCommand::ReaderSources,
             NoteCommand::ReaderLinkPage,
             NoteCommand::ReaderLinkChapter,
@@ -224,6 +228,7 @@ impl App {
         ]
         .into_iter()
         .filter(|&command| !(self.compact() && command == NoteCommand::Wide))
+        .filter(|&command| command != NoteCommand::ReaderContents || flow)
         .collect();
         let labels: Vec<_> = commands.iter().map(|command| command.entry(wide, noted)).collect();
         let entries: Vec<Entry<'_>> = labels
@@ -264,10 +269,34 @@ impl App {
             (NoteCommand::FocusSentence, _) => self.toggle_focus_sentence(root),
             (NoteCommand::Reading, _) => self.show_settings(root, crate::ui::settings::schema::Section::Reader),
             (NoteCommand::BookNote, _) => return self.open_book_note(root),
-            (NoteCommand::ReaderSources, _) => {
-                if let Some(state) = self.reader.as_ref() {
-                    state.view.edit(root, |mut view| crate::ui::reader::ReaderView::toggle_panel(&mut view));
+            (NoteCommand::ReaderContents | NoteCommand::ReaderSources, _) => {
+                use crate::ui::reader::{PanelKind, ReaderView};
+                let kind = if command == NoteCommand::ReaderContents { PanelKind::Contents } else { PanelKind::Sources };
+                let Some(state) = self.reader.take() else { return Outcome::default() };
+                let open = state.view.get(root).is_some_and(|view| {
+                    let view = view.inner();
+                    view.panel_open() && view.panel_kind() == kind
+                });
+                if open {
+                    state.view.edit(root, |mut view| ReaderView::close_panel(&mut view));
+                } else {
+                    match kind {
+                        PanelKind::Contents => {
+                            state.view.edit(root, |mut view| {
+                                let items = ReaderView::contents(&mut view);
+                                ReaderView::set_panel(&mut view, items);
+                                ReaderView::set_panel_kind(&mut view, PanelKind::Contents);
+                                ReaderView::open_panel(&mut view);
+                            });
+                        }
+                        PanelKind::Sources => {
+                            state.view.edit(root, |mut view| ReaderView::set_panel_kind(&mut view, PanelKind::Sources));
+                            self.refresh_reader_quotes(root, &state);
+                            state.view.edit(root, |mut view| ReaderView::open_panel(&mut view));
+                        }
+                    }
                 }
+                self.reader = Some(state);
             }
             (NoteCommand::ReaderLinkPage, _) => {
                 self.insert_reader_link(root, crate::app::reader::ReaderLinkKind::Page)

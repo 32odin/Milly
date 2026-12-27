@@ -55,6 +55,12 @@ pub struct PanelItem {
     pub quote: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PanelKind {
+    Sources,
+    Contents,
+}
+
 pub struct ReaderView {
     session: Content,
     settings: Settings,
@@ -88,6 +94,7 @@ pub struct ReaderView {
     preview_line: Line,
     mark_lines: Vec<Line>,
     panel_items: Vec<PanelItem>,
+    panel_kind: PanelKind,
     panel_open: bool,
     panel_rect: Rect,
     panel_hit: Vec<(Rect, usize)>,

@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.5 UX - book reader contents panel (work in tree):** flow books
+  add **Contents** to the book actions menu; the right panel lists chapter
+  headings (fallback `Chapter N`) and jumps to the selected CFI, switching
+  cleanly with Quotes and sources; PDFs omit it and everything stays under the
+  Books gate. Validation: native `app::tests::reader::sources` 5, `i18n check`
+  clean, `aquilum-health` duplicates green; `app::tests::reader` 29 passed with
+  one pre-existing failure (`reader::moves::renaming_the_book...` also fails
+  on the parent commit). 0.7.5 now closed; next 0.8.0 consolidation.
 - [x] **0.7.5 UX - Note Reading view affordances (work in tree):** reading
   view task checkboxes no longer show a pointer cursor or imply editing while
   Live preview still toggles them; hidden frontmatter, collapsed blank lines,
