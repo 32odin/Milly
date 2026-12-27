@@ -1,0 +1,6 @@
+" Demo .milly/vimrc for vault_test.
+" Enable Settings -> Plugins -> Built-in -> Vim mode to use it.
+set tabstop=2 shiftwidth=2 expandtab
+set ignorecase
+nnoremap jk <Esc>
+inoremap jk <Esc>

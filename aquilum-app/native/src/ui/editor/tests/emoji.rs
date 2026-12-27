@@ -2,8 +2,30 @@ use masonry::core::keyboard::{Key, Modifiers, NamedKey};
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::support::{named, press, root, selected, text};
+use crate::ui::editor::TextEditor;
 
 const SAMPLE: &str = "a👨‍👩‍👧‍👦b🇷🇺c⚠️d❤️e👍f🏳️‍🌈g";
+
+#[test]
+fn report_emoji_render_in_color_in_the_editor() {
+    let source = "🏗️ Архитектурное ревью\n🔴 Критические проблемы\n🟡 Архитектурные проблемы\n🟢 Замечания\n📊 Таблица\n✅ Готово";
+    let mut root = super::support::unfocused(TextEditor::new(source).markdown(), 500, 260);
+    let (layers, _) = root.redraw();
+    let mut renderer = crate::render::Renderer::new(2);
+    renderer
+        .render(&layers, 500, 260, 1.0, crate::ui::theme::background())
+        .unwrap();
+    let colorful = renderer
+        .frame_pixels()
+        .iter()
+        .filter(|&&p| {
+            let [r, g, b] = [(p >> 16) & 0xff, (p >> 8) & 0xff, p & 0xff];
+            let (hi, lo) = (*[r, g, b].iter().max().unwrap(), *[r, g, b].iter().min().unwrap());
+            hi - lo > 40
+        })
+        .count();
+    assert!(colorful > 40, "report emoji must draw colored glyphs in the editor, got {colorful} colorful pixels");
+}
 
 #[test]
 fn shift_arrows_select_whole_emoji_one_at_a_time() {

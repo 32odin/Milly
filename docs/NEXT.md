@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Test vault plugin guides, emoji check and visual references:** added
+  `Notes/Плагин Git.md`, `Notes/Vim режим.md`, `.milly/vimrc` and links from
+  `00 Начало.md`/README so the opt-in Git and Vim plugins are understandable
+  from the test vault; added an emoji example to the formatting guide and a
+  regression test proving report emojis render in color in the editor; made
+  workspace gallery paths deterministic and refreshed all visual references
+  (visual regression compare 86/86). Validation: native
+  `ui::editor::tests::emoji` 5 (including the new report emoji render check),
+  visual regression 86/86.
 - [x] **0.7.x UX audit start - counter readability and dialog gallery:** rechecked
   the first editor/reading remarks from the top: heading clicks in Reading,
   ordered-list renumbering, double line break defaults, line numbers, compact

@@ -133,6 +133,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   modal dialogs (settings, search, workspaces, confirmations) appear in the
   reviewed frame instead of only their background; the delete-confirmation
   reference now uses the danger confirm button matching the real dialog.
+  Workspace dialog references use deterministic example paths, and all visual
+  references were refreshed after the 0.7.x UX changes (86/86 compare pass).
+- **Test vault plugin guides:** `vault_test` now documents the optional Git
+  and Vim plugins (`Notes/Плагин Git.md`, `Notes/Vim режим.md`), includes an
+  example `.milly/vimrc`, links both from `00 Начало.md`/README, and shows a
+  color emoji example in the formatting guide. Editor color emoji rendering
+  is locked by a regression test with the symbols from copied agent reports.
 - **Named background save errors:** failed saves of held tabs and notes
   receiving dictation while another note is open now raise a queued error
   notice prefixed with the note name; the unsaved report uses the same prefix.

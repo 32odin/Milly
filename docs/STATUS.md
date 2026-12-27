@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Test vault plugin guides, emoji check and visual references
+  (28.12.2026):** `vault_test` documents opt-in Git and Vim plugins with
+  example `.milly/vimrc` and links from the start note/README; editor color
+  emoji rendering (including copied report symbols) is covered by a pixel
+  regression test; workspace gallery paths are deterministic and all visual
+  references were refreshed after the 0.7.x UX changes (visual regression
+  compare 86/86).
 - **0.7.x UX audit start (27.12.2026):** re-verified the opening editor/reading
   remarks against existing tests; the first concrete visual issue found was
   the bottom-right word counter overlapping note text, now backed by a subtle
