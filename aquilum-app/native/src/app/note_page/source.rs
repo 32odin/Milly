@@ -53,6 +53,7 @@ impl App {
         self.modes.insert(self.tabs.active_id(), mode);
         if let Some(ids) = &self.note_ids {
             ids.capsule.set_mode(root, mode);
+            ids.bar.set_mode(root, mode);
             let config = self.workspace.core.settings.get_config();
             let mut smart = Smart::from_config(&config);
             if mode == Mode::Reading {

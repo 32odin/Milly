@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **0.7.2 UX - compact mode state caption (work in tree):** compact note top
+  bar names the active mode (Live preview/Source mode/Reading view), updating
+  on switches; mode buttons show desktop shortcut tooltips. Validation: native
+  `app::tests::notes::capsule` 9.
 - **Syncthing conflict copies UX (work in tree):** Syncthing conflict copies
   are parsed, marked in the tree, announced once through the queued notice
   channel with Open, and show a warning banner with Open original, Make main

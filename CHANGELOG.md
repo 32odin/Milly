@@ -69,6 +69,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Mode switcher clarity:** the compact note top bar now shows the current
+  mode (Live preview / Source mode / Reading view) and updates on every mode
+  switch; mode-button tooltips include their desktop shortcuts.
 - **Save status:** the note bar shows a muted **Saving…** caption while an edit
   is pending or its background write is queued, then clears it once the write
   completes; it stays hidden in focus/compact layouts and while the save-error

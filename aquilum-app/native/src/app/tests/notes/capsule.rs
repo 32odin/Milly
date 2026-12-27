@@ -262,3 +262,27 @@ fn capsule_formats_selection_and_inserts_link_brackets() {
     assert_eq!(h.body_text(), "текст [[]]");
     assert_eq!(body.get(&h.root).unwrap().inner().caret_offset(), "текст [[".len());
 }
+
+#[test]
+fn compact_note_bar_names_the_mode_and_updates_on_switch() {
+    let mut h = super::super::adaptive::at_width(360.0);
+    let note = h.write_note("mode.md", "text\n");
+    h.open(note);
+    h.settle();
+    let mode_text = |h: &Harness| h.app.note_ids.as_ref().unwrap().bar.mode_text(&h.root);
+    assert_eq!(mode_text(&h).as_deref(), Some(crate::i18n::t("editor.liveMode").as_str()));
+    let source = h.app.note_ids.as_ref().unwrap().capsule.source;
+    h.act(source, Pressed);
+    h.deliver();
+    assert_eq!(mode_text(&h).as_deref(), Some(crate::i18n::t("editor.sourceMode").as_str()));
+    let reading = h.app.note_ids.as_ref().unwrap().capsule.reading;
+    h.act(reading, Pressed);
+    h.deliver();
+    assert_eq!(mode_text(&h).as_deref(), Some(crate::i18n::t("editor.readingMode").as_str()));
+    let live = h.app.note_ids.as_ref().unwrap().capsule.live;
+    h.act(live, Pressed);
+    h.deliver();
+    assert_eq!(mode_text(&h).as_deref(), Some(crate::i18n::t("editor.liveMode").as_str()));
+    super::super::adaptive::resize(&mut h, 1000.0);
+    assert_eq!(mode_text(&h), None, "desktop keeps the pressed mode buttons in the top capsule");
+}

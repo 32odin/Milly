@@ -161,15 +161,26 @@ impl NoteCapsule {
     }
 }
 
+fn mode_label(mode: Mode) -> String {
+    t(match mode {
+        Mode::Live => "editor.liveMode",
+        Mode::Source => "editor.sourceMode",
+        Mode::Reading => "editor.readingMode",
+    })
+}
+
 fn mode_buttons(mode: Mode, small: bool) -> (NewWidget<Flex>, WidgetId, WidgetId, WidgetId) {
-    let button = |icon, label: String, pressed: bool| {
-        let button = IconButton::mode(icon, label, pressed);
+    let button = |icon, label: String, pressed: bool, keys: Option<Command>| {
+        let mut button = IconButton::mode(icon, label, pressed);
+        if let Some(command) = keys {
+            button = button.keys(command);
+        }
         let button = if small { button.small() } else { button };
         NewWidget::new(button)
     };
-    let live = button(icons::SQUARE_PEN, t("editor.liveMode"), mode == Mode::Live);
-    let source = button(icons::CODE_XML, t("editor.sourceMode"), mode == Mode::Source);
-    let reading = button(icons::BOOK_OPEN, t("editor.readingMode"), mode == Mode::Reading);
+    let live = button(icons::SQUARE_PEN, t("editor.liveMode"), mode == Mode::Live, Some(Command::ToggleSource));
+    let source = button(icons::CODE_XML, t("editor.sourceMode"), mode == Mode::Source, Some(Command::ToggleSource));
+    let reading = button(icons::BOOK_OPEN, t("editor.readingMode"), mode == Mode::Reading, Some(Command::ToggleReading));
     let ids = (live.id(), source.id(), reading.id());
     let row = NewWidget::new(
         Flex::row()
@@ -305,6 +316,8 @@ pub struct Bar {
     save_shown: Option<Handle<Slot>>,
     saving: Cell<bool>,
     save_hidden: Cell<bool>,
+    mode: Option<Handle<Caption>>,
+    mode_shown: Option<Handle<Slot>>,
     pub more: WidgetId,
 }
 
@@ -324,11 +337,21 @@ impl Bar {
         if let Some(save) = &self.save_shown {
             save.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact && self.saving.get()));
         }
+        if let Some(mode) = &self.mode_shown {
+            mode.edit(root, |mut v| Slot::set_shown(&mut v, compact && !focus));
+        }
     }
 
     pub fn set_progress(&self, root: &mut RenderRoot, text: &str) {
         if let Some(progress) = &self.progress {
             progress.edit(root, |mut caption| Caption::set_text(&mut caption, text));
+        }
+    }
+
+    pub fn set_mode(&self, root: &mut RenderRoot, mode: Mode) {
+        if let Some(caption) = &self.mode {
+            let text = mode_label(mode);
+            caption.edit(root, |mut caption| Caption::set_text(&mut caption, &text));
         }
     }
 
@@ -354,6 +377,14 @@ impl Bar {
         }
         Some(self.save.as_ref()?.get(root)?.inner().text().to_owned())
     }
+
+    #[cfg(test)]
+    pub fn mode_text(&self, root: &RenderRoot) -> Option<String> {
+        if !self.mode_shown.as_ref()?.get(root)?.inner().is_shown() {
+            return None;
+        }
+        Some(self.mode.as_ref()?.get(root)?.inner().text().to_owned())
+    }
 }
 
 fn caption_slot(text: Option<&str>, shown: bool) -> (Option<Handle<Caption>>, Option<NewWidget<Slot>>, Option<Handle<Slot>>) {
@@ -366,7 +397,7 @@ fn caption_slot(text: Option<&str>, shown: bool) -> (Option<Handle<Caption>>, Op
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, modes: Option<NewWidget<Slot>>, actions: &str, progress: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
+pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<Slot>>, modes: Option<NewWidget<Slot>>, actions: &str, progress: Option<&str>, mode: Option<&str>, focus_mode: bool, compact: bool) -> (NewWidget<SizedBox>, Bar) {
     let focus = if modes.is_none() {
         let button = NewWidget::new(
             IconButton::mode(icons::MAXIMIZE, t("editor.focusMode"), focus_mode).keys(Command::FocusMode),
@@ -395,6 +426,10 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
         right = right.with_fixed(focus);
     }
     let shown = !focus_mode && !compact;
+    let (mode_handle, mode_slot, mode_shown) = caption_slot(mode, compact && !focus_mode);
+    if let Some(slot) = mode_slot {
+        right = right.with_fixed(slot);
+    }
     let (save_handle, save_slot, save_shown) = caption_slot(Some(&t("editor.saving")), false);
     if let Some(slot) = save_slot {
         right = right.with_fixed(slot);
@@ -433,6 +468,8 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
             save_shown,
             saving: Cell::new(false),
             save_hidden: Cell::new(focus_mode || compact),
+            mode: mode_handle,
+            mode_shown,
             more: more_id,
         },
     )
@@ -463,7 +500,7 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let left = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(back).with_fixed(forward);
     let left = Slot::shown(NewWidget::new(left).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4)))), !view.focus_mode);
     let focus_hidden = vec![Handle::of(&left), Handle::of(&search)];
-    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), Some(desktop_modes), &t("editor.noteActions"), view.progress.then_some("0%"), view.focus_mode, mobile);
+    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), Some(desktop_modes), &t("editor.noteActions"), view.progress.then_some("0%"), Some(&mode_label(mode)), view.focus_mode, mobile);
     let top_slot = Slot::shown(toolbar.erased(), true);
     let top_handle = Handle::of(&top_slot);
 

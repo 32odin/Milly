@@ -31,7 +31,7 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
 | Run a command | `Ctrl/Cmd+Shift+P` command palette (app + active plugin commands, formatting marks for an editable note, direct settings-section jumps, shortcut hints, search); note actions menu entry; plugins are gated by availability | ok | Remaining note-specific actions wait for the menu remarks file |
 | Learn shortcuts | `Ctrl/Cmd+/` shortcut cheat sheet (search by action, group or key, live overrides); Settings -> Shortcuts for rebinding/conflicts/reset; palette rows show hints | ok | - |
 | Edit Markdown | Slash commands, formatting shortcuts, editor context menu, highlight color picker, table toolbar, find/replace with regex; `Ctrl/Cmd+F` seeds from a single-line selection and Esc closes the find bar from every field/button | ok | Continue contextual action audit in 0.7.2 |
-| Switch modes | Live / Source / Reading capsule or `Ctrl/Cmd+E`, `Ctrl/Cmd+R`, focus `Ctrl/Cmd+F`/wide `Ctrl/Cmd+L`; Reading hides mobile keyboard | ok | Verify mode state clarity in 0.7.2 |
+| Switch modes | Live / Source / Reading capsule or `Ctrl/Cmd+E`, `Ctrl/Cmd+Shift+R`, focus `Ctrl/Cmd+F`/wide `Ctrl/Cmd+L`; Reading hides mobile keyboard; compact top bar names the current mode and mode tooltips include shortcuts | ok | - |
 | Open settings | `Ctrl/Cmd+,`, `Ctrl/Cmd+Shift+,` jumps to settings search; grouped sidebar; floating draggable desktop window and full-screen compact | ok | Full menu rework and plugin manuals await the user's remarks file |
 | Work with files | Tree/search/tab context menus, middle-click new tabs, double-click empty tab strip, confirmations for delete/wipe, file undo journal; undo notices with an action button cover trash, move, rename, duplicate, dissolve and inbox moves | ok | Continue feedback pass for replace-in-folder and conflict/save states |
 | Read a book / PDF | Book reader is gated by the Books plugin; reader actions menu, paper card, progress bar, sources panel | ok | Keep all reader UI inside the plugin gate |
@@ -77,7 +77,11 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   (not Reading/readers), the command palette lists Undo/Redo when history has
   a step, plus Upload image, Insert table and Insert frontmatter (hidden when
   the note already has frontmatter).
-- Audit Live/Source/Reading state clarity and toggle shortcuts on mobile.
+- [x] **Mode state clarity on mobile:** the compact note top bar shows the
+  active mode caption (Live preview / Source mode / Reading view), updating on
+  every capsule/toolbar/hotkey switch; mode buttons carry shortcut tooltips on
+  desktop (`Ctrl/Cmd+E` for Live/Source, `Ctrl/Cmd+Shift+R` for Reading), and
+  desktop keeps the pressed mode capsule in the top bar.
 - Surface selection/context actions consistently on desktop and Android.
 
 ### P2 - shell, feedback, Android, accessibility (0.7.3-0.7.4)

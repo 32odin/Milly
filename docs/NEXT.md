@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.2 UX - compact mode state caption (work in tree):** the note top
+  bar gained a compact-only mode caption (`Bar::set_mode`, `mode_label`)
+  updated by `apply_mode`; mode buttons show desktop shortcut tooltips
+  (`ToggleSource`/`ToggleReading`). Validation: native
+  `app::tests::notes::capsule` 9. Next 0.7.2 item: selection/context actions
+  on desktop/Android.
 - [x] **Syncthing conflict copies UX (work in tree):** added
   `aquilum_core::files::names::{syncthing_conflict, syncthing_original}` for
   `<name>.sync-conflict-YYYYMMDD-HHMMSS-<device>.<ext>`; file tree rows carry

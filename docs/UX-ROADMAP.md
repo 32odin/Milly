@@ -53,6 +53,9 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
 - [x] **Editor actions in the palette:** formatting marks plus Upload image,
   Insert table, Insert frontmatter and context-valid Undo/Redo are available
   from the palette for an editable note tab and hidden in Reading/readers.
+- [x] **Mode state clarity on mobile:** the compact note top bar names the
+  current mode and updates on capsule/toolbar/hotkey switches; mode button
+  tooltips show their desktop shortcuts.
 
 ## 0.7.3 slices
 
