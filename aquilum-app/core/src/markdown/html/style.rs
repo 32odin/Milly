@@ -2,8 +2,14 @@ use super::tokens::{attr, prop};
 use super::writer::{BOLD, CODE, ITALIC, STRIKE};
 
 pub fn language(attrs: &str) -> Option<String> {
+    if let Some(language) = attr(attrs, "data-language").filter(|value| !value.trim().is_empty()) {
+        return Some(language.trim().to_owned());
+    }
     let class = attr(attrs, "class")?;
-    class.split_whitespace().find_map(|c| c.strip_prefix("language-").or_else(|| c.strip_prefix("lang-"))).map(str::to_owned)
+    class
+        .split_whitespace()
+        .find_map(|c| c.strip_prefix("language-").or_else(|| c.strip_prefix("lang-")).or_else(|| c.strip_prefix("highlight-source-")))
+        .map(str::to_owned)
 }
 
 pub fn marks_of(parent: u8, name: &str, css: &str, heading: bool) -> u8 {

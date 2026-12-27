@@ -88,6 +88,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Browser page paste keeps the report structure:** pasting a copied browser
+  page (an agent report with headings, lists, tables, code fences and inline
+  markup) now becomes Markdown instead of flat plain text. The Windows
+  clipboard reader handles both UTF-8 and UTF-16 `HTML Format` packets and
+  tolerates missing or stale fragment offsets, the converter no longer rejects
+  a page wrapped in a `white-space: pre` container (only monospace code-copy
+  wrappers stay plain), and headings via `role="heading"`/`aria-level`, block
+  content inside table cells, `data-language` and GitHub highlight wrappers are
+  preserved, so the document outline sees the pasted headings.
+- **Command palette ranking:** an exact word match (`setting`) now ranks ahead
+  of a longer word with the same prefix (`settings`), keeping the command
+  palette lookup consistent with its test contract.
 - **Reader progress after renaming the book or its note:** the open reader now
   updates its saved-progress key when the book file moves, so closing and
   reopening restores the place from the renamed file instead of falling back

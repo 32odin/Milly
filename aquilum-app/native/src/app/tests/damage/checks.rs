@@ -47,6 +47,9 @@ fn sorting_repaints_only_the_tree() {
 fn table_row_resize_repaints_only_the_table_and_below() {
     let mut h = setup(FIXED, &table_body(2));
     let ids = h.app.note_ids.as_ref().unwrap();
+    // Keep the note-bar saving caption visible before the baseline so its
+    // first appearance on edit does not count as table damage above the table.
+    ids.bar.set_save(&mut h.root, true);
     let body = rect_of(&h, ids.body.id(), FIXED.scale);
     let offset = ids.body.get(&h.root).unwrap().inner().text().find("| Имя").unwrap();
     let top = body.y0 + ids.body.get(&h.root).unwrap().inner().top_of(offset).unwrap() * FIXED.scale;

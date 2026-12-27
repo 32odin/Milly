@@ -25,6 +25,7 @@ struct Frame {
     marks: u8,
     heading: bool,
     kind: Kind,
+    language: Option<String>,
 }
 
 #[derive(Default)]
@@ -84,6 +85,31 @@ fn close(writer: &mut Writer, kind: Kind) {
         Kind::Link => writer.unlink(),
         Kind::Plain | Kind::Skip => {}
     }
+}
+
+fn literal_code_copy(css: &str) -> bool {
+    let family = prop(css, "font-family").unwrap_or_default();
+    ["monospace", "consolas", "courier", "menlo", "monaco"].iter().any(|font| family.contains(font))
+}
+
+fn heading_level(name: &str, attrs: &str) -> Option<usize> {
+    if let Some(level) = name
+        .strip_prefix('h')
+        .filter(|_| name.len() == 2)
+        .and_then(|digit| digit.parse::<usize>().ok())
+        .filter(|level| (1..=6).contains(level))
+    {
+        return Some(level);
+    }
+    if attr(attrs, "role").is_some_and(|role| role.trim().eq_ignore_ascii_case("heading")) {
+        return Some(
+            attr(attrs, "aria-level")
+                .and_then(|level| level.trim().parse::<usize>().ok())
+                .filter(|level| (1..=6).contains(level))
+                .unwrap_or(2),
+        );
+    }
+    None
 }
 
 pub fn to_markdown(html: &str) -> Option<String> {
@@ -146,6 +172,9 @@ pub fn to_markdown(html: &str) -> Option<String> {
                                 || prop(&css, "visibility").as_deref() == Some("hidden");
                             if hidden || SKIP.contains(&name.as_str()) {
                                 continue;
+                            }
+                            if matches!(name.as_str(), "p" | "div" | "li") {
+                                cell.writer.text(" ");
                             }
                             let mut link = false;
                             if name == "a" {
@@ -231,7 +260,7 @@ pub fn to_markdown(html: &str) -> Option<String> {
                     continue;
                 }
                 if skipping {
-                    stack.push(Frame { name, marks: 0, heading: false, kind: Kind::Skip });
+                    stack.push(Frame { name, marks: 0, heading: false, kind: Kind::Skip, language: None });
                     continue;
                 }
                 let css = attr(attrs, "style").unwrap_or_default();
@@ -240,10 +269,10 @@ pub fn to_markdown(html: &str) -> Option<String> {
                     table = Some(Table::default());
                     continue;
                 }
-                if name != "pre" && prop(&css, "white-space").as_deref() == Some("pre") {
+                if name != "pre" && prop(&css, "white-space").as_deref() == Some("pre") && literal_code_copy(&css) {
                     return None;
                 }
-                let level = name.strip_prefix('h').filter(|_| name.len() == 2).and_then(|digit| digit.parse::<usize>().ok()).filter(|level| (1..=6).contains(level));
+                let level = heading_level(&name, attrs);
                 let hidden = prop(&css, "display").as_deref() == Some("none") || prop(&css, "visibility").as_deref() == Some("hidden");
                 let block = level.is_some() || BLOCKS.contains(&name.as_str()) || matches!(name.as_str(), "blockquote" | "ul" | "ol" | "pre");
                 if block && !stack.iter().any(|f| matches!(f.kind, Kind::Item)) {
@@ -270,7 +299,9 @@ pub fn to_markdown(html: &str) -> Option<String> {
                         }
                         "pre" => {
                             writer.block();
-                            code = Some(Code { lang: language(attrs).unwrap_or_default(), text: String::new() });
+                            let inherited = stack.iter().rev().find_map(|frame| frame.language.clone());
+                            let lang = language(attrs).or(inherited).unwrap_or_default();
+                            code = Some(Code { lang, text: String::new() });
                             Kind::Plain
                         }
                         "a" => match attr(attrs, "href").and_then(|href| link_url(&href)) {
@@ -290,8 +321,9 @@ pub fn to_markdown(html: &str) -> Option<String> {
                 let (parent, inherited) = stack.last().map_or((0, false), |f| (f.marks, f.heading));
                 let heading = inherited || level.is_some();
                 let marks = marks_of(parent, &name, &css, heading);
+                let language = language(attrs);
                 writer.marks(marks);
-                stack.push(Frame { name, marks, heading, kind });
+                stack.push(Frame { name, marks, heading, kind, language });
             }
             Token::Close(name) => {
                 let Some(at) = stack.iter().rposition(|f| f.name == name) else { continue };

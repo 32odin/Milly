@@ -1,9 +1,12 @@
 use super::*;
 
 fn cell(h: &Harness, row: usize, col: usize, scale: f64) -> (f64, f64) {
-    let (x, border) = table_border(h, scale);
-    let (x0, y0) = (x / scale - 120.0, border / scale - 78.0);
-    ((x0 + 40.0 + col as f64 * 160.0) * scale, (y0 + 18.0 + row as f64 * 40.0) * scale)
+    let ids = h.app.note_ids.as_ref().unwrap();
+    let body = rect_of(h, ids.body.id(), 1.0);
+    let editor = ids.body.get(&h.root).unwrap();
+    let (.., rect) = editor.inner().cell_rects().into_iter().find(|(r, c, _)| *r == row && *c == col).expect("table cell");
+    let center = rect.center();
+    ((body.x0 + center.x) * scale, (body.y0 + center.y) * scale)
 }
 
 fn focused_selection(h: &Harness) -> String {

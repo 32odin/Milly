@@ -10,6 +10,23 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Browser page paste keeps report structure:** copying an agent report
+  from a browser now pastes as Markdown with headings, lists, tables, code
+  fences and inline markup instead of flat text. Windows reads the raw
+  `HTML Format` clipboard packet (UTF-8/UTF-16, valid or stale fragment
+  offsets, marker/fragment fallbacks); the HTML converter no longer rejects a
+  page wrapped in a non-monospace `white-space: pre` container, supports
+  `role="heading"`/`aria-level`, separates block content in table cells, and
+  inherits code language from `data-language` and GitHub highlight wrappers.
+  Windows clipboard parser tests 5, core `markdown::html` 22, app formatted
+  paste test 1. Full-workspace run also exposed three stale/failing tests:
+  palette exact-word ranking, table row-resize damage (note-bar saving caption
+  baseline), and custom-theme snippet link color vs the contrast guard; all
+  fixed and green in focused reruns. Validation: core `markdown::html` 22,
+  native `clipboard::desktop::cf_html` 5, `app::palette::tests` 3,
+  `app::tests::notes::page::formatted_paste` 1,
+  `app::tests::damage::checks::table_row_resize` 1, `app::tests::damage::table`
+  5, `vault_theme::tests::snippets_layer` 1.
 - [x] **Reader rename and progress regression:** renaming the book while it is
   open now updates the reader's saved-progress key to the moved path, so the
   renamed note receives pages/read percent and closing/reopening restores the

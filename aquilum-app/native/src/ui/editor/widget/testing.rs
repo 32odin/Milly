@@ -18,6 +18,17 @@ impl TextEditor {
         (0..self.doc.line_count()).filter_map(table).flat_map(|(i, view)| view.cells.iter().map(move |cell| (cell.row, cell.col, cell.rect.inset(-pad).with_origin(view.cell_origin(cell, 0.0) + self.embed_origin(i))))).collect()
     }
 
+    /// Editor-local point on the border under the first table row's header cell.
+    pub fn table_row_border_point(&self) -> Option<(f64, f64)> {
+        (0..self.doc.line_count()).find_map(|i| {
+            let (_, view) = self.doc.table_at(self.doc.paragraph(i).start)?;
+            let origin = self.embed_origin(i);
+            let x = origin.x + view.corner + crate::ui::tokens::size::SPACE_2 + 1.0;
+            let y = origin.y + view.top + view.ys.get(1).copied()?;
+            Some((x, y))
+        })
+    }
+
     pub fn hovered_table(&self) -> Option<usize> {
         self.table_hover.map(|(start, _)| start)
     }

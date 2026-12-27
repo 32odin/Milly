@@ -216,12 +216,14 @@ fn filter_entries(entries: &[PaletteEntry], query: &str) -> Vec<usize> {
                 0
             } else if label.starts_with(&trimmed) {
                 1
-            } else if label.split_whitespace().any(|word| word.starts_with(&trimmed)) {
+            } else if label.split_whitespace().any(|word| word == trimmed) {
                 2
-            } else if label.contains(&trimmed) {
+            } else if label.split_whitespace().any(|word| word.starts_with(&trimmed)) {
                 3
-            } else {
+            } else if label.contains(&trimmed) {
                 4
+            } else {
+                5
             };
             Some((score, index))
         })

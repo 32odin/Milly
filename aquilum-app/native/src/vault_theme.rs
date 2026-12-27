@@ -415,7 +415,7 @@ mod tests {
         let mut colors = Colors::default();
         colors.bg_canvas = Some("#102030".into());
         colors.editor_bg = Some("#102030".into());
-        colors.text_link = Some("#123456".into());
+        colors.text_link = Some("#b8d4f0".into());
         let night = apply_theme(
             None,
             "light",
@@ -450,7 +450,7 @@ mod tests {
         let resolved = theme::current();
         assert_eq!(resolved.bg_canvas.to_rgba8().to_u8_array()[..3], [0x10, 0x20, 0x30]);
         assert_eq!(resolved.editor_bg.to_rgba8().to_u8_array()[..3], [0x10, 0x20, 0x30]);
-        assert_eq!(resolved.text_link.to_rgba8().to_u8_array()[..3], [0x12, 0x34, 0x56]);
+        assert_eq!(resolved.text_link.to_rgba8().to_u8_array()[..3], [0xb8, 0xd4, 0xf0]);
         theme::apply_setting(if before { "dark" } else { "light" }, before, "#1471eb");
     }
 

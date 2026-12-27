@@ -112,9 +112,8 @@ fn table_border(h: &Harness, scale: f64) -> (f64, f64) {
     let ids = h.app.note_ids.as_ref().unwrap();
     let body = rect_of(h, ids.body.id(), 1.0);
     let editor = ids.body.get(&h.root).unwrap();
-    let offset = editor.inner().text().find("| Имя").unwrap();
-    let top = editor.inner().top_of(offset).unwrap();
-    ((body.x0 + 120.0) * scale, (body.y0 + top + 38.0 + 40.0) * scale)
+    let (x, y) = editor.inner().table_row_border_point().expect("table row border");
+    ((body.x0 + x) * scale, (body.y0 + y) * scale)
 }
 
 fn drag_border(h: &mut Harness, frames: &mut Frames, steps: u32) -> (Vec<Report>, f64) {

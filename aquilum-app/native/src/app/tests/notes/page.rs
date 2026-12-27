@@ -86,6 +86,24 @@ fn home_button_appears_only_for_resolved_home_page() {
 }
 
 #[test]
+fn formatted_paste_of_a_browser_report_keeps_headings_lists_and_table() {
+    let mut h = Harness::new();
+    h.open(h.write_note("report.md", ""));
+    h.focus_editor();
+    let html = r#"<meta charset="utf-8"><div style="white-space: pre;"><h2>🔴 Критические проблемы</h2><h3>1. PERMISSION_KEYS не включает git</h3><p>В <code>common.py</code>:</p><pre><code class="language-python">PERMISSION_KEYS = frozenset(
+    {"vault_read"}
+)</code></pre><table><thead><tr><th>#</th><th>Проблема</th></tr></thead><tbody><tr><td>1</td><td><strong>git permission</strong></td></tr></tbody></table><ol start="1"><li>Первый</li><li>Второй</li></ol></div>"#;
+    assert!(h.app.paste_formatted_html(&mut h.root, html), "browser report HTML is converted and inserted");
+    h.deliver();
+    let text = h.body_text();
+    assert!(text.contains("## 🔴 Критические проблемы"), "heading lost: {text}");
+    assert!(text.contains("### 1. PERMISSION_KEYS не включает git"), "subheading lost: {text}");
+    assert!(text.contains("```python\nPERMISSION_KEYS = frozenset("), "code block lost: {text}");
+    assert!(text.contains("| \\# | Проблема |\n| --- | --- |\n| 1 | **git permission** |"), "table lost: {text}");
+    assert!(text.contains("1. Первый\n2. Второй"), "list lost: {text}");
+}
+
+#[test]
 fn pasted_image_is_saved_and_embedded() {
     let mut h = Harness::new();
     let note = h.write_note("Картинки.md", "до");

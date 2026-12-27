@@ -17,17 +17,25 @@ fn natural_width(source: &Source<'_>) -> Option<f64> {
 }
 
 impl App {
-    fn paste_formatted(&self, root: &mut RenderRoot) -> bool {
+    fn paste_formatted(&self, root: &mut RenderRoot, html: &str) -> bool {
         let Some(ids) = self.note_ids.as_ref().filter(|ids| root.focused_widget() == Some(ids.body.id())) else { return false };
         if !self.workspace.core.settings.get_config().editor.paste_formatting {
             return false;
         }
-        let Some(markdown) = crate::clipboard::html().and_then(|html| aquilum_core::markdown::html::to_markdown(&html)) else { return false };
+        let Some(markdown) = aquilum_core::markdown::html::to_markdown(html) else { return false };
         ids.body.edit(root, |mut editor| TextEditor::paste_markdown(&mut editor, &markdown)).unwrap_or(false)
     }
 
+    #[cfg(test)]
+    pub(in crate::app) fn paste_formatted_html(&self, root: &mut RenderRoot, html: &str) -> bool {
+        self.paste_formatted(root, html)
+    }
+
     pub fn paste(&mut self, root: &mut RenderRoot, plain: bool) -> bool {
-        if !plain && self.paste_formatted(root) {
+        if !plain
+            && let Some(html) = crate::clipboard::html()
+            && self.paste_formatted(root, &html)
+        {
             return true;
         }
         let text = crate::clipboard::text();

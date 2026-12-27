@@ -130,6 +130,30 @@ fn broken_markup_never_panics() {
 }
 
 #[test]
+fn a_browser_report_wrapped_in_a_preformatted_container_keeps_its_structure() {
+    let doc = r#"<meta charset="utf-8"><div style="white-space: pre;"><h2>🔴 Критические проблемы</h2><h3>1. PERMISSION_KEYS не включает git</h3><p>В <code>common.py</code>:</p><pre><code class="language-python">PERMISSION_KEYS = frozenset(
+    {"vault_read"}
+)</code></pre><table><thead><tr><th>#</th><th>Проблема</th><th>Сложность</th></tr></thead><tbody><tr><td>1</td><td><strong>git permission</strong></td><td>1 строка</td></tr></tbody></table><ol start="1"><li>Первый</li><li>Второй</li></ol></div>"#;
+    let expected = "## 🔴 Критические проблемы\n\n### 1. PERMISSION_KEYS не включает git\n\nВ `common.py`:\n\n```python\nPERMISSION_KEYS = frozenset(\n    {\"vault_read\"}\n)\n```\n\n| \\# | Проблема | Сложность |\n| --- | --- | --- |\n| 1 | **git permission** | 1 строка |\n\n1. Первый\n2. Второй";
+    assert_eq!(md(doc), expected);
+}
+
+#[test]
+fn role_headings_and_block_cells_are_preserved() {
+    assert_eq!(md(r#"<div role="heading" aria-level="3">Заголовок</div><p>Текст</p>"#), "### Заголовок\n\nТекст");
+    assert_eq!(md("<table><tr><th>A</th></tr><tr><td><p>один</p><p>два</p></td></tr></table>"), "| A |\n| --- |\n| один два |");
+}
+
+#[test]
+fn github_highlight_wrappers_keep_the_code_language() {
+    assert_eq!(
+        md(r#"<div class="highlight highlight-source-python"><pre><span>print("hi")</span></pre></div>"#),
+        "```python\nprint(\"hi\")\n```"
+    );
+    assert_eq!(md(r#"<pre data-language="lua"><code>return 1</code></pre>"#), "```lua\nreturn 1\n```");
+}
+
+#[test]
 fn task_list_checkboxes_become_markdown_tasks() {
     assert_eq!(md("<ul><li><input type=checkbox checked> готово</li><li><input type=checkbox> нет</li></ul>"), "- [x] готово\n- [ ] нет");
 }

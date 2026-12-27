@@ -6,6 +6,21 @@
 
 ## Where we are
 
+- **Browser page paste preserves structure (27.12.2026):** pasting a copied
+  browser report now produces Markdown headings/lists/tables/code instead of
+  flat text. Windows reads raw `HTML Format` clipboard data directly with
+  UTF-8/UTF-16 detection and fragment offset/marker fallbacks; converter
+  improvements cover non-monospace `white-space: pre` page wrappers, ARIA
+  headings, block content in table cells, `data-language`, and GitHub
+  highlight wrappers. Full workspace run exposed three additional failures
+  outside the new paste path, fixed in the same slice: command-palette exact
+  word ranking, table row-resize damage test stabilization (saving caption
+  baseline), and custom-theme snippet link color updated to stay readable under
+  the contrast guard. Validation: core `markdown::html` 22, native
+  `clipboard::desktop::cf_html` 5, `app::palette::tests` 3,
+  `app::tests::notes::page::formatted_paste` 1,
+  `app::tests::damage::checks::table_row_resize` 1, `app::tests::damage::table`
+  5, `vault_theme::tests::snippets_layer` 1.
 - **Reader rename and progress regression fixed:** `reader_follows_tab` moves
   the reader's progress key to the renamed book path, preserving pages/read
   percent on the renamed note and exact place restoration after reopen; the
