@@ -70,6 +70,13 @@ fn settle_position(h: &mut Harness) {
     h.app.tick(&mut h.root, std::time::Instant::now() + crate::app::note_page::view::VIEW_SAVE_DELAY);
 }
 
+fn settle_resize(h: &mut Harness) {
+    std::thread::sleep(std::time::Duration::from_millis(150));
+    crate::ui::timer::fire(&mut h.root, std::time::Instant::now());
+    h.anim(std::time::Duration::from_millis(16));
+    h.deliver();
+}
+
 fn reader_close_top(h: &Harness) -> f64 {
     let more = h.app.reader.as_ref().expect("читалка не открылась").bar.more;
     h.root.get_widget(more).unwrap().ctx().bounding_box().y0

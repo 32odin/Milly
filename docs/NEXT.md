@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Reader rename and progress regression:** renaming the book while it is
+  open now updates the reader's saved-progress key to the moved path, so the
+  renamed note receives pages/read percent and closing/reopening restores the
+  exact place; the reader test waits for the post-notice resize settle so its
+  saved CFI matches the visible layout. `ReaderView::panel_open` is available
+  in non-test builds (the reader menu referenced it). Validation: native
+  `app::tests::reader::moves` 4/4, full `app::tests::reader` suite, native
+  `cargo check` (lib) clean.
 - [x] **Loose-note transfer uses the in-app vault structure:** saving a
   separately opened `.md` no longer treats its own folder as a vault or opens
   OS folder pickers: the current vault's folder menu is used; a single-file

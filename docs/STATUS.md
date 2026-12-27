@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Reader rename and progress regression fixed:** `reader_follows_tab` moves
+  the reader's progress key to the renamed book path, preserving pages/read
+  percent on the renamed note and exact place restoration after reopen; the
+  moves test settles the resize caused by the undo notice before saving, and
+  `ReaderView::panel_open` is no longer test-only so non-test builds compile
+  the reader actions menu. Validation: native `app::tests::reader::moves` 4/4,
+  full `app::tests::reader`, native `cargo check` (lib) clean.
 - **Loose-note transfer uses the in-app vault structure:** a separately opened
   `.md` saves through the current vault's folder menu or known vaults (vault
   chooser then folder structure in a single-file window), with a no-vault

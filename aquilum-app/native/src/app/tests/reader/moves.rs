@@ -12,6 +12,7 @@ fn rename(h: &mut Harness, from: &Path, to: &Path) {
     h.deliver();
     let _ = h.root.redraw();
     h.deliver();
+    settle_resize(h);
 }
 
 fn still_reading(h: &Harness, file: &Path) {

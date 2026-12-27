@@ -50,10 +50,7 @@ fn a_moving_side_panel_reflows_the_book_once_and_keeps_the_place() {
         let shown = spot(&h, 1.0, 0.0).0 - spot(&h, 0.0, 0.0).0;
         assert_ne!(shown, before, "панель не сдвинулась");
         assert_eq!(reading(&h, ReaderView::laid_width), before, "книга перевёрстывалась на каждом кадре сдвига панели");
-        std::thread::sleep(std::time::Duration::from_millis(150));
-        crate::ui::timer::fire(&mut h.root, std::time::Instant::now());
-        h.anim(std::time::Duration::from_millis(16));
-        h.deliver();
+        settle_resize(&mut h);
         assert_eq!(reading(&h, ReaderView::laid_width), shown, "книга не перевёрсталась под новую ширину");
     }
     assert_eq!(reading(&h, ReaderView::laid_width), wide);

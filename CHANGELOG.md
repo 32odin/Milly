@@ -88,6 +88,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Reader progress after renaming the book or its note:** the open reader now
+  updates its saved-progress key when the book file moves, so closing and
+  reopening restores the place from the renamed file instead of falling back
+  to a stale key or old path, and the renamed note keeps its pages/read
+  percent. The reader widget also recalculates its settled layout after
+  transient notice bars change the available height, keeping the saved CFI
+  aligned with the visible layout. Contents-panel state is now readable in
+  non-test builds after opening the reader menu.
 - **Loose-note transfer destination:** saving a separately opened `.md` into
   a vault now shows the vault's own folder structure inside the app — the
   current vault's folder menu, or for a single-file window the known vaults

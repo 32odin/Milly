@@ -119,7 +119,11 @@ impl App {
     pub(in crate::app) fn reader_follows_tab(&mut self) {
         let Some(state) = &mut self.reader else { return };
         if let Some(book) = self.tabs.tabs().iter().find(|tab| tab.id == state.tab).and_then(Tab::book) {
+            let moved = book.file != state.book.file;
             state.book = book.clone();
+            if moved && let Ok(key) = aquilum_core::progress::key(&state.book.file) {
+                state.key = key;
+            }
         }
     }
 
