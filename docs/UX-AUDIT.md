@@ -114,7 +114,16 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   receiving dictation while another note is open now surface named error
   notices (`{{name}}: {{error}}`) when a failure first appears; report-unsaved
   uses the same note prefix, so the user can tell which note is at risk.
-- Keyboard-only pass, visible focus, screen-reader labels/roles/states.
+- [x] **Keyboard-only pass, visible focus, screen-reader states:** file tree
+  rows are focusable with a shared focus ring; Up/Down move focus and
+  selection, Enter/Space open or toggle a folder without dropping focus, and
+  the Menu key or Shift+F10 open the row context menu. Tree rows, tabs and
+  workspace rows expose `ShowContextMenu` through AccessKit, the editor and its
+  title also open the edit menu from the caret/selection with the Menu key or
+  Shift+F10 (pressing again closes it), and `TreeRow` keeps its TreeItem
+  label/expanded/selected/conflict states. Covered by
+  `app::tests::tree_keys`, `app::tests::notes::menu::context_menu_key*` and
+  `ui::titlebar::tests`.
 - Touch target and safe-area verification on real compact sizes; no
   hover-only affordances or desktop shortcut hints on touch.
 - Scale and contrast checks across 12-32 UI font sizes.

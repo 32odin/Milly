@@ -137,7 +137,12 @@ widgets.
   shortcut resolution) instead of parallel command enums or magic row indices.
   Submenu vertical offsets come from the same `row_top` metrics helper that
   accounts for panel padding, row height, gaps and dividers, and a menu test
-  compares the offset with the actual laid-out row position.
+  compares the offset with the actual laid-out row position. Focusable rows
+  (file tree, tabs, workspace rows) show the shared focus ring, handle
+  Enter/Space activation, and open their context menu from the Menu key or
+  Shift+F10; the editor and its title do the same at the caret/selection and
+  expose `ShowContextMenu` to assistive technology together with tree rows,
+  tabs and workspace rows.
 - **Read-only preview rows:** lists of affected files in lookup dialogs
   (replace-in-folder) use `DocumentItem::plain`: no hover fill, pointer cursor,
   focus target or click/Enter/context actions. Only rows that actually navigate

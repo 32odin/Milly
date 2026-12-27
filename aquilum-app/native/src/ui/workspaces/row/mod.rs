@@ -127,7 +127,15 @@ impl Widget for WorkspaceRow {
     }
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &TextEvent) {
-        if self.field.is_none() && crate::ui::widgets::activates_key(event) {
+        if self.field.is_some() {
+            return;
+        }
+        if crate::ui::widgets::shows_context_menu(event) {
+            if self.has_menu() {
+                ctx.submit_action::<RowAction>(RowAction::Menu(Self::menu_at(ctx)));
+                ctx.set_handled();
+            }
+        } else if crate::ui::widgets::activates_key(event) {
             if self.kind != Kind::Current {
                 ctx.submit_action::<RowAction>(RowAction::Open);
             } else if self.has_menu() {

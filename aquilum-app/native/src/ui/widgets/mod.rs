@@ -58,16 +58,29 @@ pub fn focus_ring<S: masonry::imaging::PaintSink + ?Sized>(painter: &mut masonry
         .draw();
 }
 
+fn key_down(event: &TextEvent) -> Option<&masonry::core::keyboard::KeyboardEvent> {
+    match event {
+        TextEvent::Keyboard(key) if key.state == masonry::core::keyboard::KeyState::Down => Some(key),
+        _ => None,
+    }
+}
+
 /// Whether a keyboard event is Enter or Space, the standard button activation.
 pub fn activates_key(event: &TextEvent) -> bool {
-    use masonry::core::keyboard::{Key, KeyState, NamedKey};
-    matches!(
-        event,
-        TextEvent::Keyboard(key)
-            if key.state == KeyState::Down
-                && (matches!(&key.key, Key::Named(NamedKey::Enter))
-                    || matches!(&key.key, Key::Character(text) if text.as_str() == " "))
-    )
+    use masonry::core::keyboard::{Key, NamedKey};
+    key_down(event).is_some_and(|key| {
+        matches!(&key.key, Key::Named(NamedKey::Enter))
+            || matches!(&key.key, Key::Character(text) if text.as_str() == " ")
+    })
+}
+
+/// Whether a keyboard event asks for a context menu: the Menu key or Shift+F10.
+pub fn shows_context_menu(event: &TextEvent) -> bool {
+    use masonry::core::keyboard::{Key, NamedKey};
+    key_down(event).is_some_and(|key| {
+        matches!(&key.key, Key::Named(NamedKey::ContextMenu))
+            || matches!(&key.key, Key::Named(NamedKey::F10) if key.modifiers.shift())
+    })
 }
 
 /// Нажатие кнопки.

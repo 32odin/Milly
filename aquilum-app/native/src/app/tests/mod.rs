@@ -45,6 +45,7 @@ mod tree_files;
 mod tree_menu;
 mod tree_filter;
 mod tree_focus;
+mod tree_keys;
 mod tree_pins;
 mod tree_toolbar;
 mod updater;

@@ -98,6 +98,21 @@ impl TextEditor {
         self.refresh(ctx);
     }
 
+    pub(super) fn menu_key(&mut self, ctx: &mut EventCtx<'_>, event: &TextEvent) -> bool {
+        if self.readonly || self.compose.is_some() || !crate::ui::widgets::shows_context_menu(event) {
+            return false;
+        }
+        ctx.set_handled();
+        if matches!(self.menu, Menu::Shown(..)) {
+            self.close_menu(|closed| ctx.submit_action::<TextAction>(closed));
+            return true;
+        }
+        let at = self.caret().center();
+        self.open_menu(ctx.window_transform(), at, |shown| ctx.submit_action::<TextAction>(shown));
+        self.refresh(ctx);
+        true
+    }
+
     pub(super) fn menu_text(&mut self, ctx: &mut EventCtx<'_>, event: &TextEvent) -> bool {
         let quiet = match event {
             TextEvent::Keyboard(key) => key.state != KeyState::Down,

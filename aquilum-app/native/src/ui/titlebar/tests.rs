@@ -35,4 +35,16 @@ fn tabs_accept_focus_and_select_from_the_keyboard() {
         matches!(signal, RenderRootSignal::Action(action, _) if action.downcast_ref::<TitlebarAction>() == Some(&TitlebarAction::Select(id)))
     });
     assert!(selected, "Enter must select the focused tab");
+
+    for (key, modifiers) in [
+        (Key::Named(NamedKey::ContextMenu), Modifiers::empty()),
+        (Key::Named(NamedKey::F10), Modifiers::SHIFT),
+    ] {
+        crate::test_dir::key(&mut root, key, modifiers);
+        let _ = root.redraw();
+        let menu = std::mem::take(&mut *signals.borrow_mut()).into_iter().any(|signal| {
+            matches!(signal, RenderRootSignal::Action(action, _) if matches!(action.downcast_ref::<TitlebarAction>(), Some(TitlebarAction::Menu(shown, _)) if *shown == id))
+        });
+        assert!(menu, "the context menu key must open the tab menu");
+    }
 }

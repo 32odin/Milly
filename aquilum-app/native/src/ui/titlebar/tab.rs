@@ -55,6 +55,11 @@ impl TabButton {
         self.active || hovered
     }
 
+    fn menu_at(ctx: &EventCtx<'_>) -> Point {
+        let body = tab_body(ctx.content_box());
+        ctx.to_window(Point::new(body.x0 + size::PADDING_MD, body.y1))
+    }
+
     #[cfg(test)]
     pub fn is_selected(&self) -> bool {
         self.selected
@@ -119,13 +124,18 @@ impl Widget for TabButton {
     }
 
     fn on_access_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &AccessEvent) {
-        if event.action == Action::Click {
-            ctx.submit_action::<TitlebarAction>(TitlebarAction::Select(self.id));
+        match event.action {
+            Action::Click => ctx.submit_action::<TitlebarAction>(TitlebarAction::Select(self.id)),
+            Action::ShowContextMenu => ctx.submit_action::<TitlebarAction>(TitlebarAction::Menu(self.id, Self::menu_at(ctx))),
+            _ => {}
         }
     }
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &masonry::core::TextEvent) {
-        if crate::ui::widgets::activates_key(event) {
+        if crate::ui::widgets::shows_context_menu(event) {
+            ctx.submit_action::<TitlebarAction>(TitlebarAction::Menu(self.id, Self::menu_at(ctx)));
+            ctx.set_handled();
+        } else if crate::ui::widgets::activates_key(event) {
             ctx.submit_action::<TitlebarAction>(TitlebarAction::Select(self.id));
             ctx.set_handled();
         }
@@ -211,6 +221,7 @@ impl Widget for TabButton {
         node.set_label(self.title.clone());
         node.set_selected(self.active || self.selected);
         node.add_action(Action::Click);
+        node.add_action(Action::ShowContextMenu);
     }
 
     fn children_ids(&self) -> ChildrenIds {

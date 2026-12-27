@@ -111,14 +111,45 @@ impl FileTree {
             }
             RowAction::DragMove(_) | RowAction::Drop(_) => return None,
             RowAction::ContextMenu(at) => return self.context_menu(root, index, *at),
+            RowAction::ContextMenuKey => {
+                let bounds = root.get_widget(id)?.ctx().bounding_box();
+                let at = Point::new(bounds.x0 + crate::ui::tokens::size::SPACE_8, bounds.y1);
+                return self.context_menu(root, index, at);
+            }
+            RowAction::Focus(delta) => {
+                self.focus_step(root, index, *delta);
+                return None;
+            }
         };
+        let focused = root.focused_widget() == Some(id);
         match self.model.press(index, modifiers)? {
             Press::Rebuild => {
                 self.save_expanded();
                 self.refresh(root);
+                if focused {
+                    self.focus_row(root, index);
+                }
                 None
             }
             Press::Open { path, new_tab } => Some(TreeAction::Open { path, new_tab }),
+        }
+    }
+
+    fn focus_step(&mut self, root: &mut RenderRoot, index: usize, delta: isize) {
+        let count = self.model.rows().len();
+        let target = index.saturating_add_signed(delta).min(count.saturating_sub(1));
+        if target == index && count > 0 {
+            self.focus_row(root, target);
+            return;
+        }
+        self.model.focus(target);
+        self.show_row(root, Some(target));
+        self.focus_row(root, target);
+    }
+
+    fn focus_row(&self, root: &mut RenderRoot, index: usize) {
+        if let Some(&row) = index.checked_sub(self.first).and_then(|at| self.row_ids.get(at)) {
+            root.focus_on(Some(row));
         }
     }
 

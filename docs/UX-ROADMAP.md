@@ -83,6 +83,12 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
 - [x] **Held and away save error notices:** failed background saves for held
   notes and away dictation notes now notify with the note name prefix; the
   unsaved report uses the same prefix.
+- [x] **Keyboard-only and context-menu access:** file tree rows take focus with
+  a shared focus ring, move focus/selection with Up/Down, activate with
+  Enter/Space (folders keep focus after toggling) and open their menu with the
+  Menu key or Shift+F10; tree rows, tabs and workspace rows expose
+  `ShowContextMenu`, and the editor/title open the edit menu at the
+  caret/selection from the Menu key or Shift+F10.
 
 ## Invariants
 

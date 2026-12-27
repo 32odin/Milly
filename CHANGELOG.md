@@ -30,6 +30,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   Settings -> Shortcuts and built from the live keymap overrides; filter by
   action, group or key combination, navigate rows with the arrow keys, and
   close with Esc.
+- **Keyboard context menus and tree navigation:** file tree rows accept focus
+  (with a visible focus ring), Up/Down move focus and selection through visible
+  rows, Enter/Space open a note or toggle a folder while keeping focus, and the
+  Menu key or Shift+F10 opens the row context menu. Tree rows, tabs and vault
+  rows expose `ShowContextMenu` to screen readers; the editor and note title
+  open the edit menu at the caret/selection from the Menu key or Shift+F10.
 - **Syncthing conflict copies:** `*.sync-conflict-YYYYMMDD-HHMMSS-XXXXXXX.*`
   files are detected as conflict copies of their original note. The file tree
   marks them with a warning icon, existing/new copies raise a queued notice

@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.3 UX - keyboard-only and context-menu access (work in tree):**
+  file tree rows focus with a visible ring, Up/Down move focus/selection,
+  Enter/Space open or toggle without dropping focus; Menu/Shift+F10 opens the
+  row menu. Tree rows, tabs and workspace rows expose `ShowContextMenu`; the
+  editor/title open the edit menu at the caret/selection (toggle on repeat).
+  Validation: native `app::tests::tree_keys` 4, `app::tests::tree_` 43,
+  `app::tests::notes::menu` 18, `ui::titlebar::tests` 2,
+  `app::tests::panels::workspaces` 9, `aquilum-health` duplicates green.
+  Next 0.7.3/0.7.4: touch target/safe-area audit and scale/contrast checks.
 - [x] **0.7.3 UX - named held/away save error notices (work in tree):**
   `note_save_error` prefixes background save errors with the note name
   (`editor.saveFailedNote`); held tabs and away dictation notes notify when a

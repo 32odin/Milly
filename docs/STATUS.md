@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **0.7.3 UX - keyboard-only and context-menu access (work in tree):** file
+  tree rows are focusable with a shared focus ring, move focus/selection with
+  Up/Down, activate with Enter/Space (folders keep focus after toggling) and
+  open their context menu with the Menu key or Shift+F10. Tree rows, tabs and
+  vault rows expose `ShowContextMenu` via AccessKit; editor and note title open
+  the edit menu at the caret/selection from Menu/Shift+F10 and toggle it closed
+  on repeat. Validation: native `app::tests::tree_keys` 4,
+  `app::tests::tree_` 43, `app::tests::notes::menu` 18, `ui::titlebar::tests`
+  2, `app::tests::panels::workspaces` 9, `aquilum-health` duplicates green.
 - **0.7.3 UX - named held/away save error notices (work in tree):** failed
   background saves of held tabs and away dictation notes now notify with the
   note name prefix (`editor.saveFailedNote`), and the unsaved report matches;

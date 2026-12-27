@@ -330,6 +330,44 @@ fn right_click_and_a_double_tap_on_empty_space_offer_paste_and_inserts() {
 }
 
 #[test]
+fn context_menu_key_opens_the_edit_menu_at_the_caret_and_selection() {
+    let (mut h, editor) = opened(NOTE);
+    let end = caret_at(&mut h, NOTE.len());
+    for (key, modifiers) in [
+        (Key::Named(NamedKey::ContextMenu), Modifiers::empty()),
+        (Key::Named(NamedKey::F10), Modifiers::SHIFT),
+    ] {
+        h.root.focus_on(Some(editor));
+        h.key(key.clone(), modifiers);
+        let (frame, commands) = menu(&h).unwrap_or_else(|| panic!("{key:?} did not open the edit menu"));
+        assert_eq!(commands, [Paste, SelectAll, UploadImage, InsertTable, InsertFrontmatter]);
+        assert!(frame.y0 >= end.center().y && frame.y0 <= end.center().y + size::SPACE_8, "{key:?}: menu {frame:?} is not at the caret {end:?}");
+        h.key(key.clone(), modifiers);
+        assert!(menu(&h).is_none(), "{key:?}: pressing the menu key again closes the menu");
+    }
+
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    body.edit(&mut h.root, |mut e| TextEditor::select_byte_range(&mut e, 0, 6));
+    let _ = h.root.redraw();
+    h.root.focus_on(Some(editor));
+    h.key(Key::Named(NamedKey::ContextMenu), Modifiers::empty());
+    let (_, commands) = menu(&h).expect("menu key on a selection");
+    assert_eq!(commands, [Cut, Copy, Paste, SelectAll]);
+    h.escape();
+    assert!(menu(&h).is_none(), "Escape closes the keyboard-opened edit menu");
+}
+
+#[test]
+fn context_menu_key_also_works_in_the_note_title() {
+    let (mut h, _) = opened(NOTE);
+    let title = h.app.note_ids.as_ref().unwrap().title;
+    h.root.focus_on(Some(title.id()));
+    h.key(Key::Named(NamedKey::ContextMenu), Modifiers::empty());
+    let (_, commands) = menu(&h).expect("menu key in the title");
+    assert!(commands.contains(&Paste) && commands.contains(&SelectAll), "{commands:?}");
+}
+
+#[test]
 fn a_click_outside_the_editor_closes_the_context_and_formatting_menus() {
     let (mut h, _) = opened(NOTE);
     let word = caret_at(&mut h, 3);

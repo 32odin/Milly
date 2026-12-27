@@ -168,7 +168,7 @@ impl TextEditor {
             return self.cell_key(ctx, event);
         }
         self.restart_blink(ctx);
-        if self.menu_text(ctx, event) {
+        if self.menu_key(ctx, event) || self.menu_text(ctx, event) {
             return;
         }
         if self.readonly && !matches!(event, TextEvent::Keyboard(_) | TextEvent::WindowFocusChange(_)) {

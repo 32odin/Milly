@@ -142,7 +142,7 @@ impl Widget for Pinned {
             let top = bounds.y0 + held.pin.top;
             painter.fill(Rect::new(bounds.x0, top, bounds.x1, top + step()), t.sidebar_bg).draw();
             let row = Rect::new(left, top, right, top + step() - size::SPACE_2);
-            paint_row(ctx, painter, row, &held.row, Look { hovered: hover == Some(at), drop_over: false }, &mut held.texts);
+            paint_row(ctx, painter, row, &held.row, Look { hovered: hover == Some(at), drop_over: false, focused: false }, &mut held.texts);
         }
     }
 

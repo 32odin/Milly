@@ -6,8 +6,9 @@ pub(super) use paint::{Look, Texts, paint as paint_row};
 use masonry::accesskit::{Node, Role};
 use masonry::core::{
     AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent,
-    PropertiesMut, PropertiesRef, RegisterCtx, Update, UpdateCtx, Widget, WidgetMut,
+    PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Update, UpdateCtx, Widget, WidgetMut,
 };
+use masonry::core::keyboard::{Key, KeyState, NamedKey};
 use masonry::imaging::Painter;
 use masonry::kurbo::{Axis, Point, Size};
 use masonry::layout::{LenReq, Length};
@@ -22,6 +23,8 @@ pub enum RowAction {
     DragMove(Point),
     Drop(Option<Point>),
     ContextMenu(Point),
+    ContextMenuKey,
+    Focus(isize),
 }
 
 pub struct TreeRow {
@@ -65,14 +68,41 @@ impl Widget for TreeRow {
     }
 
     fn on_access_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &AccessEvent) {
-        if event.action == masonry::accesskit::Action::Click {
-            ctx.submit_action::<RowAction>(RowAction::Press(Modifiers::default()));
+        match event.action {
+            masonry::accesskit::Action::Click => ctx.submit_action::<RowAction>(RowAction::Press(Modifiers::default())),
+            masonry::accesskit::Action::ShowContextMenu => ctx.submit_action::<RowAction>(RowAction::ContextMenuKey),
+            _ => {}
         }
+    }
+
+    fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &TextEvent) {
+        let TextEvent::Keyboard(key) = event else { return };
+        if key.state != KeyState::Down {
+            return;
+        }
+        let action = if crate::ui::widgets::shows_context_menu(event) {
+            Some(RowAction::ContextMenuKey)
+        } else {
+            match &key.key {
+                Key::Named(NamedKey::ArrowDown) => Some(RowAction::Focus(1)),
+                Key::Named(NamedKey::ArrowUp) => Some(RowAction::Focus(-1)),
+                _ if crate::ui::widgets::activates_key(event) => Some(RowAction::Press(Modifiers::default())),
+                _ => None,
+            }
+        };
+        if let Some(action) = action {
+            ctx.submit_action::<RowAction>(action);
+            ctx.set_handled();
+        }
+    }
+
+    fn accepts_focus(&self) -> bool {
+        true
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         match event {
-            Update::HoveredChanged(_) => ctx.request_paint_only(),
+            Update::HoveredChanged(_) | Update::FocusChanged(_) => ctx.request_paint_only(),
             Update::FontsChanged => {
                 self.texts.clear();
                 ctx.request_layout();
@@ -97,7 +127,7 @@ impl Widget for TreeRow {
     fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, _size: Size) {}
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
-        let look = Look { hovered: ctx.is_hovered(), drop_over: self.drop_over };
+        let look = Look { hovered: ctx.is_hovered(), drop_over: self.drop_over, focused: ctx.has_focus_target() };
         let bounds = ctx.content_box();
         paint_row(ctx, painter, bounds, &self.row, look, &mut self.texts);
     }
@@ -120,6 +150,7 @@ impl Widget for TreeRow {
         }
         node.set_selected(self.row.selected || self.row.active);
         node.add_action(masonry::accesskit::Action::Click);
+        node.add_action(masonry::accesskit::Action::ShowContextMenu);
     }
 
     fn children_ids(&self) -> ChildrenIds {

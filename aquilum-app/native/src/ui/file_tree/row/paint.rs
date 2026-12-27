@@ -23,6 +23,7 @@ impl Texts {
 pub struct Look {
     pub hovered: bool,
     pub drop_over: bool,
+    pub focused: bool,
 }
 
 pub fn icon_x(depth: usize) -> f64 {
@@ -51,7 +52,7 @@ fn glyph(painter: &mut Painter<'_>, icon: icons::Icon, x: f64, top: f64, color: 
 
 pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, row: &Row, look: Look, texts: &mut Texts) {
     let t = theme::current();
-    let Look { hovered, drop_over } = look;
+    let Look { hovered, drop_over, focused } = look;
 
     let background = if row.selected || row.active {
         Some(crate::ui::widgets::row_fill(false, true))
@@ -66,6 +67,9 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
     if drop_over {
         let ring = crate::ui::style::inside_border(bounds, size::SIDEBAR_ITEM_RADIUS);
         painter.stroke(&ring, &masonry::kurbo::Stroke::new(size::BORDER_1), t.border_accent).draw();
+    }
+    if focused {
+        crate::ui::widgets::focus_ring(painter, bounds, size::SIDEBAR_ITEM_RADIUS);
     }
 
     for &guide in &row.guides {
