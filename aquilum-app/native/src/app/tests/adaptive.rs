@@ -212,6 +212,21 @@ fn hidden_compact_controls_are_stashed_and_refuse_focus() {
 }
 
 #[test]
+fn compact_search_dialog_hides_desktop_key_hints() {
+    let escape = crate::ui::keymap::label(crate::ui::keymap::Scope::Dialog, crate::ui::keymap::Command::Close);
+    let mut h = at_width(360.0);
+    h.app.open_search(&mut h.root);
+    h.settle();
+    let Some(Popup::Search(state)) = &h.app.popup else { panic!("search dialog is not open") };
+    let layer = state.layer;
+    let shown = texts(h.root.get_widget(layer).unwrap());
+    assert!(
+        !shown.contains(&escape) && !shown.contains(&crate::i18n::t("search.navigate")),
+        "compact search footer hides desktop key hints: {shown:?}"
+    );
+}
+
+#[test]
 fn switching_classes_keeps_desktop_preferences() {
     let mut h = Harness::new();
     let (_, sidebar, panel, _) = ids(&h);

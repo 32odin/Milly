@@ -124,8 +124,17 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   label/expanded/selected/conflict states. Covered by
   `app::tests::tree_keys`, `app::tests::notes::menu::context_menu_key*` and
   `ui::titlebar::tests`.
-- Touch target and safe-area verification on real compact sizes; no
-  hover-only affordances or desktop shortcut hints on touch.
+- [x] **Touch targets, safe area and compact hints:** menu rows, file-tree
+  rows, document/list rows and item rows promote to the 40px touch size on
+  touch platforms through `ControlSize::Xs.fit()` while keeping their 28/32px
+  desktop heights; compact/touch command palette rows and every lookup footer
+  (search, files, replace, templates, palette, shortcut sheet) hide desktop
+  key chords and keycaps. Safe-area tests cover the shell, settings sheet,
+  menus and reader bar (`adaptive::safe_area_*`, `settings_panes::phone_settings_*`,
+  `menu::tests::a_menu_stays_inside_the_safe_area`). Hover-only affordances
+  were audited: compact cover actions keep a **More** menu fallback
+  (`cover_narrow`), workspace row menus stay visible in compact, and reader or
+  graph hover effects have tap/keyboard equivalents.
 - Scale and contrast checks across 12-32 UI font sizes.
 
 ### P3 - reading and books (0.7.5)

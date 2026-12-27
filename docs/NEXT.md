@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.4 UX - touch targets, safe area and compact hints (work in tree):**
+  menu/file-tree/document/item rows use `ControlSize::Xs.fit()` height floor
+  (40px on touch, desktop 28/32px unchanged); compact/touch command palette
+  rows and all lookup footers hide desktop key chords/keycaps; safe-area and
+  hover-fallback tests audited. Validation: native
+  `app::tests::palette` 11, `app::tests::adaptive` 13,
+  `app::tests::panels::search` 10, `ui::menu::tests` 14,
+  `ui::widgets::focus_tests` 9, `ui::lint` 5, `aquilum-health` duplicates
+  green. 0.7.3 now closed. Next 0.7.4: scale/contrast checks across 12-32 UI
+  font sizes and reduced-motion audit.
 - [x] **0.7.3 UX - keyboard-only and context-menu access (work in tree):**
   file tree rows focus with a visible ring, Up/Down move focus/selection,
   Enter/Space open or toggle without dropping focus; Menu/Shift+F10 opens the

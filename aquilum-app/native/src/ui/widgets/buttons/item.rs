@@ -10,7 +10,7 @@ use masonry::layout::{LenReq, Length};
 use crate::ui::icons::Icon;
 use crate::ui::motion;
 use crate::ui::tokens::{number, size};
-use crate::ui::widgets::{Press, Pressed, fixed_height};
+use crate::ui::widgets::{ControlSize, Press, Pressed, fixed_height};
 use crate::ui::{text, theme};
 
 pub struct ItemButton {
@@ -85,7 +85,10 @@ impl Widget for ItemButton {
 
     fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
         let line = text::Style::ui(size::SIDEBAR_ICON_SIZE).line_height;
-        fixed_height(axis, len_req, size::SIZE_32.max(line + (size::SIZE_32 - size::SIDEBAR_ICON_SIZE)), || size::SIZE_32)
+        let height = size::SIZE_32
+            .max(line + (size::SIZE_32 - size::SIDEBAR_ICON_SIZE))
+            .max(ControlSize::Xs.fit().height());
+        fixed_height(axis, len_req, height, || size::SIZE_32)
     }
 
     fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, _size: Size) {}

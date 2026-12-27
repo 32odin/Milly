@@ -234,6 +234,8 @@ fn filter_entries(entries: &[PaletteEntry], query: &str) -> Vec<usize> {
 impl App {
     fn palette_entries(&mut self, root: &RenderRoot) -> Vec<PaletteEntry> {
         let mut entries = Vec::new();
+        let hints = self.shortcut_hints_visible();
+        let hint = |command| if hints { command_shortcut(command) } else { String::new() };
         let app_group = t("settings.shortcuts.global");
         for &(command, icon) in APP_COMMANDS {
             let relevant = match command {
@@ -248,7 +250,7 @@ impl App {
             if label.is_empty() {
                 continue;
             }
-            let shortcut = command_shortcut(command);
+            let shortcut = hint(command);
             entries.push(palette_entry(
                 label,
                 app_group.clone(),
@@ -280,7 +282,7 @@ impl App {
                 entries.push(palette_entry(
                     command_label(command),
                     format_group.clone(),
-                    command_shortcut(command),
+                    hint(command),
                     icon,
                     PaletteAction::Format(format),
                 ));
@@ -291,10 +293,11 @@ impl App {
                     continue;
                 }
                 let (label, icon) = command.entry();
+                let keys = if hints { command.shortcut().unwrap_or_default() } else { String::new() };
                 entries.push(palette_entry(
                     label,
                     editor_group.clone(),
-                    command.shortcut().unwrap_or_default(),
+                    keys,
                     icon,
                     PaletteAction::Editor(command),
                 ));
@@ -304,7 +307,7 @@ impl App {
                 entries.push(palette_entry(
                     command_label(Command::Undo),
                     editor_group.clone(),
-                    command_shortcut(Command::Undo),
+                    hint(Command::Undo),
                     icons::UNDO,
                     PaletteAction::Undo(false),
                 ));
@@ -313,7 +316,7 @@ impl App {
                 entries.push(palette_entry(
                     command_label(Command::Redo),
                     editor_group,
-                    command_shortcut(Command::Redo),
+                    hint(Command::Redo),
                     icons::REDO,
                     PaletteAction::Undo(true),
                 ));
@@ -376,9 +379,10 @@ impl App {
             PaletteMode::Shortcuts => ("shortcutsSheet.title", "shortcutsSheet.placeholder"),
         };
         let search_box = search::search_box_with("", t(placeholder_key));
+        let show_keys = self.shortcut_hints_visible();
         let (footer, close) = match mode {
-            PaletteMode::Commands => search::command_footer(),
-            PaletteMode::Shortcuts => search::shortcuts_footer(),
+            PaletteMode::Commands => search::command_footer(show_keys),
+            PaletteMode::Shortcuts => search::shortcuts_footer(show_keys),
         };
         let (layer, body) = lookup_shell(
             root,

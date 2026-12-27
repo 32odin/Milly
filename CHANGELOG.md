@@ -36,6 +36,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   Menu key or Shift+F10 opens the row context menu. Tree rows, tabs and vault
   rows expose `ShowContextMenu` to screen readers; the editor and note title
   open the edit menu at the caret/selection from the Menu key or Shift+F10.
+- **Touch-sized rows and compact lookup hints:** on touch platforms menu
+  rows, file-tree rows, document/outline/backlink rows and item rows promote
+  to at least 40px through the shared control fit while desktop keeps 28/32px;
+  compact and touch command palette rows plus search/files/replace/templates
+  lookup footers hide desktop key chords and keycaps.
 - **Syncthing conflict copies:** `*.sync-conflict-YYYYMMDD-HHMMSS-XXXXXXX.*`
   files are detected as conflict copies of their original note. The file tree
   marks them with a warning icon, existing/new copies raise a queued notice

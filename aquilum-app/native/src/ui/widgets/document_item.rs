@@ -11,7 +11,7 @@ use masonry::layout::{LenReq, Length};
 use crate::ui::tokens::size;
 use crate::ui::{text, theme};
 
-use super::Press;
+use super::{ControlSize, Press};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ItemAction {
@@ -149,7 +149,10 @@ impl Widget for DocumentItem {
 
     fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, len_req: LenReq, _cross: Option<Length>) -> Length {
         let line = text::Style::ui(size::SIZE_20).line_height;
-        super::fixed_height(axis, len_req, size::SIZE_32.max(line + (size::SIZE_32 - size::SIZE_20)), || 0.0)
+        let height = size::SIZE_32
+            .max(line + (size::SIZE_32 - size::SIZE_20))
+            .max(ControlSize::Xs.fit().height());
+        super::fixed_height(axis, len_req, height, || 0.0)
     }
 
     fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, _size: Size) {}

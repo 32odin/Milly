@@ -98,7 +98,7 @@ impl App {
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_fixed(find_box.widget)
             .with_fixed(replace_box.widget);
-        let (footer, close) = search::replace_footer();
+        let (footer, close) = search::replace_footer(self.shortcut_hints_visible());
         let (layer, body) = lookup_shell(
             root,
             NewWidget::new(fields),

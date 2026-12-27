@@ -223,7 +223,7 @@ impl App {
             .map(|name| t_with("search.inScope", &[("name", &name.to_string_lossy())]))
             .unwrap_or_else(|| t("search.title"));
         let search_box = search::search_box_modes("", false, false, false);
-        let (footer, close) = search::footer();
+        let (footer, close) = search::footer(self.shortcut_hints_visible());
         let (layer, body) = lookup_shell(root, search_box.widget, search_box.field.id(), footer, &title);
         let status = scope.as_ref().map(|w| self.workspace.core.search.status(Some(&w.to_string_lossy())));
         self.popup = Some(Popup::Search(SearchState {

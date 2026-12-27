@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **0.7.4 UX - touch targets, safe area and compact hints (work in tree):**
+  menu rows, file-tree rows, document/list rows and item rows promote to 40px
+  on touch via `ControlSize::Xs.fit()` (desktop keeps 28/32px). Compact/touch
+  command palette rows and all lookup footers hide desktop key chords/keycaps;
+  safe-area and no-hover-only fallbacks audited via existing adaptive, menu,
+  cover and reader tests. Validation: native `app::tests::palette` 11,
+  `app::tests::adaptive` 13, `app::tests::panels::search` 10,
+  `ui::menu::tests` 14, `ui::widgets::focus_tests` 9, `ui::lint` 5,
+  `aquilum-health` duplicates green. 0.7.3 closed.
 - **0.7.3 UX - keyboard-only and context-menu access (work in tree):** file
   tree rows are focusable with a shared focus ring, move focus/selection with
   Up/Down, activate with Enter/Space (folders keep focus after toggling) and

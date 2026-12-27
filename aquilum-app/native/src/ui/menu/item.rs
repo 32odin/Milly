@@ -12,7 +12,7 @@ use std::ops::Range;
 
 use super::MenuChoice;
 use crate::ui::tokens::{number, size};
-use crate::ui::widgets::{EASE_OUT, FAST, Press, Tween, fixed_height};
+use crate::ui::widgets::{ControlSize, EASE_OUT, FAST, Press, Tween, fixed_height};
 use crate::ui::{icons, text, theme};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -140,7 +140,9 @@ impl MenuItem {
 
     pub(super) fn height() -> f64 {
         let line = Self::style().line_height;
-        size::MENU_ROW_HEIGHT.max(line + (size::MENU_ROW_HEIGHT - size::SIZE_20))
+        size::MENU_ROW_HEIGHT
+            .max(line + (size::MENU_ROW_HEIGHT - size::SIZE_20))
+            .max(ControlSize::Xs.fit().height())
     }
 }
 

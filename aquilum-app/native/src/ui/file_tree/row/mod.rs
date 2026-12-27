@@ -55,7 +55,7 @@ impl TreeRow {
     }
 
     fn height() -> f64 {
-        size::SIDEBAR_ITEM_PADDING * 2.0 + size::SIDEBAR_ICON_SIZE
+        super::row_height()
     }
 
 }

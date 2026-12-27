@@ -72,6 +72,40 @@ fn palette_lists_commands_with_shortcuts_filters_and_runs_the_selected_one() {
 }
 
 #[test]
+fn compact_palette_hides_desktop_shortcut_hints_in_rows_and_footer() {
+    let escape = keymap::label(Scope::Dialog, Command::Close);
+    let desktop_shortcut = keymap::label(Scope::Global, Command::NewNote);
+
+    let mut h = Harness::new();
+    let new_note = t("settings.shortcuts.newNote");
+    let bold = t("settings.shortcuts.bold");
+    let run_hint = t("commandPalette.run");
+    h.open(h.vault_root().join("a.md"));
+    open(&mut h);
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("command palette is not open");
+    };
+    assert_eq!(state.shortcut_of(&new_note), Some(desktop_shortcut.as_str()));
+    assert!(state.shortcut_of(&bold).is_some_and(|keys| !keys.is_empty()), "desktop keeps formatting hints");
+    let layer = state.layer;
+    let shown = texts(h.root.get_widget(layer).unwrap());
+    assert!(shown.contains(&escape) && shown.contains(&run_hint), "desktop footer shows keys: {shown:?}");
+    drop(h);
+
+    let mut h = super::adaptive::at_width(360.0);
+    h.open(h.vault_root().join("a.md"));
+    open(&mut h);
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("compact command palette is not open");
+    };
+    assert_eq!(state.shortcut_of(&new_note), Some(""), "compact rows hide desktop key chords");
+    assert_eq!(state.shortcut_of(&bold), Some(""), "compact formatting rows hide key chords");
+    let layer = state.layer;
+    let shown = texts(h.root.get_widget(layer).unwrap());
+    assert!(!shown.contains(&escape) && !shown.contains(&run_hint), "compact footer hides key hints: {shown:?}");
+}
+
+#[test]
 fn palette_navigation_wraps_and_escape_closes_it() {
     let mut h = Harness::new();
     h.open(h.write_note("a.md", "body"));

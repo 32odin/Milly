@@ -222,8 +222,12 @@ widgets.
   40px touch control size, steppers keep 28px on desktop and get a 40px touch
   box, switches keep their 36x20 track inside a 40x40 touch box, segmented
   controls and fields follow the promoted control height, and swatches follow
-  field content. Controls hidden by compact/focus layouts are stashed and must
-  not accept focus; never hide a control by zeroing its size.
+  field content. Menu rows, file-tree rows, document/list rows and item rows
+  use `ControlSize::Xs.fit()` as a height floor so desktop keeps 28/32px and
+  touch reaches 40px. Controls hidden by compact/focus layouts are stashed and
+  must not accept focus; never hide a control by zeroing its size. Compact and
+  touch layouts hide desktop key hints in menus, command palette rows and
+  lookup footers (the shortcut cheat sheet stays an explicit key reference).
 - **Density profiles:** `ui::theme::Density::Comfortable` (1.0) and
   `Density::Compact` (0.9) are named scale factors backed by
   `DENSITY_COMFORTABLE`/`DENSITY_COMPACT` tokens and selected per user in

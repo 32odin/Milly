@@ -109,44 +109,62 @@ fn arrows() -> String {
     format!("{} {}", key(Command::ListPrevious), key(Command::ListNext))
 }
 
-pub fn footer() -> (NewWidget<Flex>, WidgetId) {
-    hints(&[
-        (arrows(), t("search.navigate")),
-        (key(Command::ListOpen), t("search.open")),
-        (key(Command::ListOpenInNewTab), t("search.newPane")),
-        (key(Command::ListCreate), t("search.create")),
-    ])
+fn keyed_footer(show_keys: bool, build: impl FnOnce() -> Vec<(String, String)>) -> (NewWidget<Flex>, WidgetId) {
+    let list = if show_keys { build() } else { Vec::new() };
+    hints(&list)
 }
 
-pub fn files_footer() -> (NewWidget<Flex>, WidgetId) {
-    hints(&[
-        (arrows(), t("search.navigate")),
-        (key(Command::ListOpen), t("search.open")),
-        (key(Command::ListOpenInNewTab), t("search.newPane")),
-    ])
+fn nav_hint() -> (String, String) {
+    (arrows(), t("search.navigate"))
 }
 
-pub fn replace_footer() -> (NewWidget<Flex>, WidgetId) {
-    hints(&[(key(Command::ListOpen), t("replaceInFolder.apply")), (keymap::label(Scope::Dialog, Command::Close), t("templateDialog.close"))])
+fn open_hint(label: &str) -> (String, String) {
+    (key(Command::ListOpen), t(label))
 }
 
-pub fn template_footer() -> (NewWidget<Flex>, WidgetId) {
-    hints(&[(arrows(), t("search.navigate")), (key(Command::ListOpen), t("search.open")), (keymap::label(Scope::Dialog, Command::Close), t("templateDialog.close"))])
+fn close_hint(label: &str) -> (String, String) {
+    (keymap::label(Scope::Dialog, Command::Close), t(label))
 }
 
-pub fn command_footer() -> (NewWidget<Flex>, WidgetId) {
-    hints(&[
-        (arrows(), t("search.navigate")),
-        (key(Command::ListOpen), t("commandPalette.run")),
-        (keymap::label(Scope::Dialog, Command::Close), t("commandPalette.close")),
-    ])
+pub fn footer(show_keys: bool) -> (NewWidget<Flex>, WidgetId) {
+    keyed_footer(show_keys, || {
+        vec![
+            nav_hint(),
+            open_hint("search.open"),
+            (key(Command::ListOpenInNewTab), t("search.newPane")),
+            (key(Command::ListCreate), t("search.create")),
+        ]
+    })
 }
 
-pub fn shortcuts_footer() -> (NewWidget<Flex>, WidgetId) {
-    hints(&[
-        (arrows(), t("search.navigate")),
-        (keymap::label(Scope::Dialog, Command::Close), t("shortcutsSheet.close")),
-    ])
+pub fn files_footer(show_keys: bool) -> (NewWidget<Flex>, WidgetId) {
+    keyed_footer(show_keys, || {
+        vec![
+            nav_hint(),
+            open_hint("search.open"),
+            (key(Command::ListOpenInNewTab), t("search.newPane")),
+        ]
+    })
+}
+
+pub fn replace_footer(show_keys: bool) -> (NewWidget<Flex>, WidgetId) {
+    keyed_footer(show_keys, || vec![open_hint("replaceInFolder.apply"), close_hint("templateDialog.close")])
+}
+
+pub fn template_footer(show_keys: bool) -> (NewWidget<Flex>, WidgetId) {
+    keyed_footer(show_keys, || {
+        vec![nav_hint(), open_hint("search.open"), close_hint("templateDialog.close")]
+    })
+}
+
+pub fn command_footer(show_keys: bool) -> (NewWidget<Flex>, WidgetId) {
+    keyed_footer(show_keys, || {
+        vec![nav_hint(), open_hint("commandPalette.run"), close_hint("commandPalette.close")]
+    })
+}
+
+pub fn shortcuts_footer(show_keys: bool) -> (NewWidget<Flex>, WidgetId) {
+    keyed_footer(show_keys, || vec![nav_hint(), close_hint("shortcutsSheet.close")])
 }
 
 pub fn card_size(room: Size) -> Size {

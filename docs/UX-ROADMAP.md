@@ -11,8 +11,8 @@ from [`DESIGN.md`](DESIGN.md) and [`UI-ROADMAP.md`](UI-ROADMAP.md).
 | --- | --- | --- |
 | 0.7.1 | Commands and findability: UX audit, command palette, shortcut cheat sheet, settings search, first discoverability fixes | in progress |
 | 0.7.2 | Editing: find/replace, Live/Source/Reading clarity, tables, selection/context actions, insert/paste | done |
-| 0.7.3 | Shell, settings and feedback: sidebar/tabs/panels, settings resets, undo notices, save state, explicit confirmations | in progress |
-| 0.7.4 | Android/touch and accessibility: targets, insets/IME/back, bottom sheets, keyboard-only, focus, screen reader, scaling, contrast, reduced motion | planned |
+| 0.7.3 | Shell, settings and feedback: sidebar/tabs/panels, settings resets, undo notices, save state, explicit confirmations | done |
+| 0.7.4 | Android/touch and accessibility: targets, insets/IME/back, bottom sheets, keyboard-only, focus, screen reader, scaling, contrast, reduced motion | in progress |
 | 0.7.5 | Note Reading view polish and book-reader polish under the Books plugin gate | planned |
 | 0.8.0 | Consolidation: close the UX checklist, fix regressions from 0.7.x feedback, final snapshots and manual smoke | planned |
 
@@ -83,12 +83,21 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
 - [x] **Held and away save error notices:** failed background saves for held
   notes and away dictation notes now notify with the note name prefix; the
   unsaved report uses the same prefix.
+
+## 0.7.4 slices
+
 - [x] **Keyboard-only and context-menu access:** file tree rows take focus with
   a shared focus ring, move focus/selection with Up/Down, activate with
   Enter/Space (folders keep focus after toggling) and open their menu with the
   Menu key or Shift+F10; tree rows, tabs and workspace rows expose
   `ShowContextMenu`, and the editor/title open the edit menu at the
   caret/selection from the Menu key or Shift+F10.
+- [x] **Touch targets, safe area and compact hints:** menu rows, file-tree
+  rows, document/list rows and item rows promote to 40px on touch through
+  `ControlSize::Xs.fit()` (desktop keeps 28/32px); compact/touch command
+  palette rows and all lookup footers hide desktop key chords and keycaps,
+  while menus, tabs and editor menus already hid them. Safe-area behavior is
+  locked by shell/settings/menu/reader tests.
 
 ## Invariants
 

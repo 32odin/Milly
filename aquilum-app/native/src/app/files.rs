@@ -123,7 +123,7 @@ impl App {
         empty: &'static str,
     ) {
         let search_box = search::search_box_with("", hint);
-        let (footer, close) = search::files_footer();
+        let (footer, close) = search::files_footer(self.shortcut_hints_visible());
         let (layer, body) = lookup_shell(
             root,
             search_box.widget,

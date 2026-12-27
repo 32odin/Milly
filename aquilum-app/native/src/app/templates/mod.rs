@@ -46,7 +46,7 @@ impl App {
         let search_box = search::find_box(t("templateDialog.find"));
         let body = Slot::fit(NewWidget::new(Flex::column()).erased());
         let body_handle = Handle::of(&body);
-        let (footer, close) = search::template_footer();
+        let (footer, close) = search::template_footer(self.shortcut_hints_visible());
         let card = card(search_box.widget, body, footer);
         let layer = super::search::show_layer(root, card, &t("templateDialog.title"), CardSize::Anchored(search::card_size), search_box.field.id());
 
