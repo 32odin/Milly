@@ -33,7 +33,7 @@ pub(super) fn snapshots(scene: &Scene) {
     scene.save(&mut root, "filter");
 
     let (mut root, _) = scene.shell();
-    let (dialog, _) = ConfirmDialog::new(
+    let (dialog, _) = ConfirmDialog::danger(
         "Удалить заметку?",
         "«Уход от Tauri» переедет в корзину базы знаний.",
         "Отмена",

@@ -121,6 +121,8 @@ fn shell_with(vault: &Path, data: &Path, size_scale: f64, scale_factor: f64) -> 
 }
 
 fn capture(root: &mut RenderRoot) -> Vec<u8> {
+    // Finish modal/menu intros so layer captures show the settled dialog.
+    root.handle_window_event(masonry::core::WindowEvent::AnimFrame(std::time::Duration::from_secs(1)));
     let (layers, _) = root.redraw();
     let mut renderer = Renderer::new(0);
     let size = root.size();

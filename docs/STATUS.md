@@ -10,9 +10,11 @@
   remarks against existing tests; the first concrete visual issue found was
   the bottom-right word counter overlapping note text, now backed by a subtle
   opaque surface plate with hairline border, scrollbar clearance and dictation
-  lift. Validation: native `ui::note::counter` 2,
-  `app::tests::notes::words` 5, `ui::lint` 5. Plugin manuals remain blocked on
-  the user's unfinished menu/plugin remarks file.
+  lift. Visual-regression gallery now advances one animation frame before
+  capture so modal dialogs actually appear in snapshots, and the delete dialog
+  uses the danger confirm style. Validation: native `ui::note::counter` 2,
+  `app::tests::notes::words` 5, `ui::lint` 5, native test check. Plugin manuals
+  remain blocked on the user's unfinished menu/plugin remarks file.
 - **Browser page paste preserves structure (27.12.2026):** pasting a copied
   browser report now produces Markdown headings/lists/tables/code instead of
   flat text. Windows reads raw `HTML Format` clipboard data directly with

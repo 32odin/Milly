@@ -10,7 +10,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [x] **0.7.x UX audit start - counter readability (work in tree):** rechecked
+- [x] **0.7.x UX audit start - counter readability and dialog gallery:** rechecked
   the first editor/reading remarks from the top: heading clicks in Reading,
   ordered-list renumbering, double line break defaults, line numbers, compact
   table columns, open-note dots, inline code weight/backdrop, whole-note word
@@ -19,8 +19,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   directly over note text; it now paints a subtle opaque surface plate with a
   hairline border, stays clear of the vertical scrollbar and lifts with the
   dictation capsule. Validation: native `ui::note::counter` 2,
-  `app::tests::notes::words` 5, `ui::lint` 5. Next remarks item (plugin
-  manuals) still waits for the user's unfinished plugin/menu remarks file.
+  `app::tests::notes::words` 5, `ui::lint` 5. Visual-regression gallery also
+  advanced one animation frame before capture so modal settings/search/
+  workspace/dialog snapshots show the settled layer, and the delete dialog
+  reference uses the danger confirm style. Next remarks item (plugin manuals)
+  still waits for the user's unfinished plugin/menu remarks file; they will
+  work through the settings menu first.
 - [x] **Browser page paste keeps report structure:** copying an agent report
   from a browser now pastes as Markdown with headings, lists, tables, code
   fences and inline markup instead of flat text. Windows reads the raw

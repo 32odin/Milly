@@ -129,6 +129,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Visual review gallery:** snapshot captures advance one animation frame so
+  modal dialogs (settings, search, workspaces, confirmations) appear in the
+  reviewed frame instead of only their background; the delete-confirmation
+  reference now uses the danger confirm button matching the real dialog.
 - **Named background save errors:** failed saves of held tabs and notes
   receiving dictation while another note is open now raise a queued error
   notice prefixed with the note name; the unsaved report uses the same prefix.
