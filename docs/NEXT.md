@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.1 UX - palette formatting and settings jumps (work in tree,
+  unpublished):** command palette lists Bold/Italic/Strikethrough/Inline
+  code/Highlight while an editable note is active (hidden in Reading view and
+  readers), with Editor-scope shortcut hints, and direct Settings section
+  jumps (all `Section::APP_SECTIONS` plus enabled Books/Speech plugin pages,
+  disabled plugin pages filtered). Validation: native `app::tests::palette` 9,
+  `aquilum-health` duplicates, `milly-cli i18n check`. Remaining 0.7.1 work:
+  decide note-specific palette entries after the user's menu remarks file;
+  otherwise 0.7.2 editing package can start.
 - [x] **0.7.1 UX - shortcut cheat sheet (work in tree, unpublished):**
   `Ctrl/Cmd+/` or the palette **Keyboard shortcuts** command opens a read-only
   lookup overlay (`Popup::Palette` in `PaletteMode::Shortcuts`) listing every

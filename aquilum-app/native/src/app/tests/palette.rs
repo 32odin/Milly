@@ -247,6 +247,48 @@ fn command_palette_opens_the_shortcut_sheet() {
 }
 
 #[test]
+fn palette_formatting_command_wraps_the_active_note_selection() {
+    let mut h = Harness::new();
+    h.open(h.write_note("a.md", "word"));
+    h.settle();
+    let body = h.app.editor_id().expect("active note editor");
+    h.root.edit_widget(body, |mut widget| {
+        crate::ui::editor::TextEditor::select_byte_range(&mut widget.downcast(), 0, 4);
+    });
+    open(&mut h);
+    let bold = t("settings.shortcuts.bold");
+    filter(&mut h, &bold);
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("command palette is not open");
+    };
+    assert_eq!(state.selected_label(), bold);
+    h.app
+        .palette_key(&mut h.root, &Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.deliver();
+    h.settle();
+    assert_eq!(h.body_text(), "**word**");
+}
+
+#[test]
+fn palette_settings_section_opens_that_settings_page() {
+    let mut h = Harness::new();
+    h.open(h.write_note("a.md", "body"));
+    open(&mut h);
+    let label = crate::ui::settings::schema::Section::Editor.label();
+    filter(&mut h, &label);
+    let Some(Popup::Palette(state)) = &h.app.popup else {
+        panic!("command palette is not open");
+    };
+    assert_eq!(state.selected_label(), label);
+    h.app
+        .palette_key(&mut h.root, &Key::Named(NamedKey::Enter), Modifiers::empty());
+    h.deliver();
+    h.settle();
+    assert!(matches!(h.app.popup, Some(Popup::Settings { .. })));
+    assert_eq!(h.section(), Some(crate::ui::settings::schema::Section::Editor));
+}
+
+#[test]
 fn note_actions_menu_offers_the_command_palette() {
     let mut h = Harness::new();
     h.open(h.write_note("a.md", "body"));

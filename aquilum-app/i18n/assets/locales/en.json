@@ -199,7 +199,8 @@
     "noResultsHint": "Try another name or shortcut",
     "run": "run",
     "close": "close",
-    "plugins": "Plugin commands"
+    "plugins": "Plugin commands",
+    "settings": "Settings sections"
   },
   "shortcutsSheet": {
     "title": "Keyboard shortcuts",

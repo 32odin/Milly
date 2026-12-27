@@ -33,10 +33,15 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
   Settings -> Shortcuts, built from the live keymap overrides; filtering
   matches the localized action, group or keys, arrows scroll/highlight rows
   and Esc/close dismisses it.
-- [ ] **Discoverability follow-up:** add editor/formatting commands and settings
-  section jumps to the palette where they are missing a visible entry point.
+- [x] **Discoverability follow-up:** the palette also lists formatting marks
+  (Bold, Italic, Strikethrough, Inline code, Highlight) while an editable note
+  tab is active (hidden in Reading view and the book reader) with their
+  shortcut hints, and jumps directly to every application settings section
+  plus enabled built-in plugin pages (Books/Speech pages vanish when their
+  plugin is disabled).
 - [ ] **Deferred:** full menu rework and plugin manuals/help tabs wait for the
-  user's plugin/menu remarks file.
+  user's plugin/menu remarks file; remaining note-specific actions (export,
+  transfer, bookmark, daily photos, focus scopes) are reviewed with that file.
 
 ## Invariants
 

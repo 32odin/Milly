@@ -13,7 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   actions menu) opens a searchable lookup dialog listing app global commands
   and active plugin commands with their current shortcut hints; typing filters
   by command name, category or shortcut, Enter/click runs the command, and
-  plugin availability is respected.
+  plugin availability is respected. While editing a note the palette also
+  lists formatting marks (Bold, Italic, Strikethrough, Inline code, Highlight)
+  with their shortcuts, and it jumps directly to settings sections and enabled
+  built-in plugin pages.
 - **Keyboard shortcut cheat sheet:** `Ctrl/Cmd+/` (or **Keyboard shortcuts** in
   the command palette) opens a searchable read-only overlay grouped like
   Settings -> Shortcuts and built from the live keymap overrides; filter by

@@ -28,7 +28,7 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
 | --- | --- | --- | --- |
 | Create a note | `Ctrl/Cmd+N`, empty-tab primary action, tree toolbar `+`, palette "New note" | ok | - |
 | Find a note or text | `Ctrl/Cmd+O` search with lexical/regex/semantic/hybrid, `Ctrl/Cmd+P` files, `Ctrl/Cmd+R` recent; open notes carry a dot | ok | - |
-| Run a command | `Ctrl/Cmd+Shift+P` command palette (app + active plugin commands, shortcut hints, search by name or shortcut); note actions menu entry; plugins are gated by availability | partial | Add editor/formatting commands and settings destinations; mobile entry from empty tabs and the reader |
+| Run a command | `Ctrl/Cmd+Shift+P` command palette (app + active plugin commands, formatting marks for an editable note, direct settings-section jumps, shortcut hints, search); note actions menu entry; plugins are gated by availability | ok | Remaining note-specific actions wait for the menu remarks file |
 | Learn shortcuts | `Ctrl/Cmd+/` shortcut cheat sheet (search by action, group or key, live overrides); Settings -> Shortcuts for rebinding/conflicts/reset; palette rows show hints | ok | - |
 | Edit Markdown | Slash commands, formatting shortcuts, editor context menu, highlight color picker, table toolbar, find/replace with regex | ok | Continue contextual action audit in 0.7.2 |
 | Switch modes | Live / Source / Reading capsule or `Ctrl/Cmd+E`, `Ctrl/Cmd+R`, focus `Ctrl/Cmd+F`/wide `Ctrl/Cmd+L`; Reading hides mobile keyboard | ok | Verify mode state clarity in 0.7.2 |
@@ -42,18 +42,22 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
 
 ### P0 - 0.7.1 commands and findability
 
-1. **Command palette (done).** App global commands and active plugin commands
-   are searchable with live shortcut hints; unavailable plugin commands and
-   context-free file commands are hidden. Gaps: formatting/editor commands and
-   direct settings-section jumps are not yet palette entries.
+1. **Command palette (done).** App global commands, active plugin commands,
+   formatting marks for the active editable note (hidden in Reading/books) and
+   direct settings-section jumps are searchable with live shortcut hints;
+   unavailable plugin commands, context-free file commands and disabled
+   built-in plugin pages are hidden. Remaining note-specific actions (export,
+   transfer, bookmark, daily photos, focus scopes) stay in the note actions
+   menu until the menu remarks review.
 2. **Shortcut cheat sheet (done).** `Ctrl/Cmd+/` (and the palette entry
    **Keyboard shortcuts**) opens a read-only lookup overlay built from
    `keymap::groups()`, so renamed groups and user overrides show immediately.
    Filtering matches the localized action, group or key combination; arrows
    move the highlight and the footer closes from its button or Esc.
-3. **Action inventory (in progress).** Some note actions (export, transfer,
-   bookmark, daily photos, focus scopes) remain reachable only from the note
-   actions menu or their shortcuts; decide which deserve palette entries after
+3. **Action inventory (in progress).** Formatting commands and settings
+   sections now have palette entries; note actions (export, transfer, bookmark,
+   daily photos, focus scopes) remain reachable from the note actions menu or
+   their shortcuts, and which of them deserve palette entries is decided after
    the menu remarks file arrives.
 4. **Menu consistency (deferred).** Full menu naming/grouping rework and plugin
    help/manual tabs wait for the user's menu/plugin remarks; avoid piecemeal

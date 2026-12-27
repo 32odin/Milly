@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **0.7.1 UX - palette formatting and settings jumps (work in tree):**
+  command palette adds formatting marks for an editable note tab (hidden in
+  Reading/readers) with shortcut hints and direct jumps to app settings
+  sections plus enabled built-in plugin pages. Validation: native
+  `app::tests::palette` 9, `aquilum-health` duplicates, `milly-cli i18n check`.
 - **0.7.1 UX - shortcut cheat sheet (work in tree):** `Ctrl/Cmd+/` or the
   palette **Keyboard shortcuts** entry opens a searchable read-only overlay
   grouped from the live keymap (user overrides included); arrows highlight

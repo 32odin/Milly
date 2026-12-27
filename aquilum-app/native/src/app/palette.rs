@@ -10,14 +10,16 @@ use super::search::{
     CardPick, LookupKind, card_pick, finish_lookup_body, lookup_field_action, lookup_shell,
     select_card,
 };
+use super::editor_requests::FormatCommand;
 use super::{App, Outcome, Popup};
 use crate::i18n::t;
-use crate::ui::editor::TextEditor;
+use crate::ui::editor::{Mode, TextEditor};
 use crate::ui::handle::Handle;
 use crate::ui::icons::{self, Icon};
 use crate::ui::keymap::{self, Command};
 use crate::ui::scroll::ScrollArea;
 use crate::ui::search::{self, CardData, CardKind, Placeholder, ResultCard};
+use crate::ui::settings::schema::Section;
 use crate::ui::widgets::Slot;
 
 const LIMIT: usize = 200;
@@ -57,10 +59,24 @@ const APP_COMMANDS: &[(Command, Icon)] = &[
     (Command::ZoomReset, icons::ROTATE_CCW),
 ];
 
+const FORMAT_COMMANDS: &[(Command, FormatCommand, Icon)] = &[
+    (Command::Bold, FormatCommand::Bold, icons::BOLD),
+    (Command::Italic, FormatCommand::Italic, icons::ITALIC),
+    (Command::Strike, FormatCommand::Strike, icons::TYPE),
+    (Command::Code, FormatCommand::Code, icons::BRACKETS),
+    (
+        Command::Highlight,
+        FormatCommand::Highlight(milly_content::highlight::HighlightColor::Default),
+        icons::PALETTE,
+    ),
+];
+
 #[derive(Clone)]
 enum PaletteAction {
     App(Command),
     Plugin(String),
+    Format(FormatCommand),
+    Settings(Section),
     Inert,
 }
 
@@ -247,6 +263,39 @@ impl App {
                 PaletteAction::Plugin(id.to_owned()),
             ));
         }
+        if self.note_ids.is_some()
+            && self.reader.is_none()
+            && self.editor_mode() != Mode::Reading
+        {
+            let format_group = t("editor.formatting");
+            for &(command, format, icon) in FORMAT_COMMANDS {
+                entries.push(palette_entry(
+                    command_label(command),
+                    format_group.clone(),
+                    command_shortcut(command),
+                    icon,
+                    PaletteAction::Format(format),
+                ));
+            }
+        }
+        let settings_group = t("commandPalette.settings");
+        let mut sections: Vec<Section> = Section::APP_SECTIONS.to_vec();
+        for plugin in ["milly.speech", "milly.books"] {
+            if self.plugin_enabled(plugin)
+                && let Some(section) = Section::for_builtin_plugin(plugin)
+            {
+                sections.push(section);
+            }
+        }
+        for section in sections {
+            entries.push(palette_entry(
+                section.label(),
+                settings_group.clone(),
+                String::new(),
+                section.icon(),
+                PaletteAction::Settings(section),
+            ));
+        }
         entries
     }
 
@@ -386,6 +435,16 @@ impl App {
         match action {
             PaletteAction::App(command) => self.command(root, command).unwrap_or_default(),
             PaletteAction::Plugin(id) => self.run_plugin_command_id(root, &id),
+            PaletteAction::Format(command) => {
+                if let Some(editor) = self.editor_id() {
+                    self.format_command(root, editor, command);
+                }
+                Outcome::default()
+            }
+            PaletteAction::Settings(section) => {
+                self.show_settings(root, section);
+                Outcome::default()
+            }
             PaletteAction::Inert => Outcome::default(),
         }
     }
