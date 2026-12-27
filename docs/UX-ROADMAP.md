@@ -60,6 +60,10 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
   clicking Undo waits for the disk queue and only runs when the journal
   advanced, then dismisses the notice. Ctrl/Cmd+Z and file-menu Undo also
   clear any stale undo notice.
+- [x] **Replace-in-folder feedback:** replaced-file count is shown through the
+  notice channel; other-file-only batches get an Undo action, while batches
+  that changed the active note show an info notice so the Undo button never
+  undoes only part of the change.
 
 ## Invariants
 

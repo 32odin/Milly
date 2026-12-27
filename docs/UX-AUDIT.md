@@ -85,7 +85,11 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   and only undoes when the journal advanced past the action that raised the
   notice, so a failed or stale action cannot revert an earlier change.
   Ctrl/Cmd+Z and the file menu Undo dismiss the notice too.
-- Clearer save/conflict status and replace-in-folder feedback.
+- [x] **Replace-in-folder feedback:** after replacing, a notice reports the
+  replaced file count; when only non-active files changed it carries the Undo
+  action (active-note replacement stays an editor undo and shows an info
+  notice so the Undo button never reverts only half the batch).
+- Clearer save/conflict status.
 - Keyboard-only pass, visible focus, screen-reader labels/roles/states.
 - Touch target and safe-area verification on real compact sizes; no
   hover-only affordances or desktop shortcut hints on touch.

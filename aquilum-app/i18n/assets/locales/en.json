@@ -218,7 +218,8 @@
     "duplicated": "Created a copy: {{name}}",
     "duplicatedMany": "Created copies: {{count}}",
     "dissolved": "Folder dissolved: {{name}}",
-    "dissolvedMany": "Folders dissolved: {{count}}"
+    "dissolvedMany": "Folders dissolved: {{count}}",
+    "replaced": "Replaced in files: {{count}}"
   },
   "replaceInFolder": {
     "title": "Replace in folder",

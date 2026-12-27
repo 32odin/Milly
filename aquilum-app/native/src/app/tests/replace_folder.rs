@@ -167,6 +167,46 @@ fn regex_replace_previews_and_rewrites_with_groups_undoably() {
 }
 
 #[test]
+fn replace_in_folder_offers_an_undo_notice_for_other_files() {
+    use crate::app::notice::NoticeKey;
+    use crate::ui::widgets::Pressed;
+
+    let mut h = Harness::new();
+    let a = h.write_note("a.md", "keep");
+    let b = h.write_note("b.md", "old");
+    let c = h.write_note("c.md", "old");
+    h.open(a);
+    h.app.open_replace(&mut h.root);
+    let (field, replace) = match &h.app.popup {
+        Some(Popup::Replace(state)) => (state.field.id(), state.replace.id()),
+        _ => panic!("Replace in folder did not open"),
+    };
+    set_field(&mut h, field, "old");
+    set_field(&mut h, replace, "new");
+    h.app.replace_key(
+        &mut h.root,
+        &Key::Named(NamedKey::Enter),
+        Modifiers::empty(),
+    );
+    h.deliver();
+    h.settle();
+    crate::disk::wait();
+    assert_eq!(std::fs::read_to_string(&b).unwrap(), "new");
+    let expected = crate::i18n::t_with("fileNotice.replaced", &[("count", "2")]);
+    let Some(NoticeKey::Undo { text, .. }) = h.app.notices.head() else {
+        panic!("replace in folder did not raise an undo notice");
+    };
+    assert_eq!(text, &expected);
+    let undo = h.app.notices.test_ids().undo.expect("undo action");
+    h.act(undo, Pressed);
+    crate::disk::wait();
+    h.settle();
+    wait_until(100, 20, || std::fs::read_to_string(&b).unwrap() == "old");
+    assert_eq!(std::fs::read_to_string(&c).unwrap(), "old");
+    assert!(h.app.notices.head().is_none(), "undo dismisses the notice");
+}
+
+#[test]
 fn invalid_regex_in_replace_is_reported() {
     let mut h = Harness::new();
     let a = h.write_note("a.md", "текст");

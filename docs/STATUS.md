@@ -6,6 +6,10 @@
 
 ## Where we are
 
+- **0.7.3 UX - replace-in-folder feedback (work in tree):** replaced count is
+  shown via notices; non-active-file batches offer Undo, active-note batches
+  show an info notice. Validation: native `app::tests::replace_folder` 5,
+  `aquilum-health` duplicates green.
 - **0.7.3 UX - undo notices for file actions (work in tree):** file moves,
   deletions to trash, wraps, renames, duplicates, folder dissolve and inbox
   moves show a queued notice with Undo; stale/failed operations cannot undo an

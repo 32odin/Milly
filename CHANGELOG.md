@@ -14,7 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   and moving from the inbox now show a queued notice with an Undo button.
   Undo waits for queued disk work and is ignored for stale/failed actions so it
   never reverts an earlier change; Ctrl/Cmd+Z and file-menu Undo also clear the
-  notice.
+  notice. Replace-in-folder reports the replaced file count through the same
+  channel and offers Undo when only non-active files changed.
 - **Command palette:** `Ctrl/Cmd+Shift+P` (or **Command palette** in the note
   actions menu) opens a searchable lookup dialog listing app global commands
   and active plugin commands with their current shortcut hints; typing filters

@@ -220,7 +220,8 @@
     "duplicated": "Создана копия: {{name}}",
     "duplicatedMany": "Создано копий: {{count}}",
     "dissolved": "Папка расформирована: {{name}}",
-    "dissolvedMany": "Папок расформировано: {{count}}"
+    "dissolvedMany": "Папок расформировано: {{count}}",
+    "replaced": "Заменено в файлах: {{count}}"
   },
   "replaceInFolder": {
     "title": "Заменить в папке",

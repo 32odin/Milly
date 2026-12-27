@@ -19,7 +19,7 @@ use crate::patterns::{changed_edits, compile as compile_regex};
 use super::search::lookup_shell;
 use super::{App, Outcome, Popup};
 use crate::file_ops::Step;
-use crate::i18n::t;
+use crate::i18n::{t, t_with};
 use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::keymap::{self, Command, Scope};
@@ -368,14 +368,17 @@ impl App {
         if !failed.is_empty() {
             self.fail(root, failed.join("; "));
         }
-        if !steps.is_empty() {
-            self.files_undo.record(steps);
-        }
-        if preview.iter().any(|(path, ..)| {
+        let active_changed = preview.iter().any(|(path, ..)| {
             active
                 .as_ref()
                 .is_some_and(|active| same_path(path, active))
-        }) {
+        });
+        let after = self.files_undo.version();
+        let file_steps = steps.len();
+        if !steps.is_empty() {
+            self.files_undo.record(steps);
+        }
+        if active_changed {
             if let Some(regex) = regex {
                 if let Some(ids) = &self.note_ids {
                     let text = ids
@@ -397,6 +400,14 @@ impl App {
                     TextEditor::find_replace_all(&mut body, &replacement);
                 });
                 replaced += 1;
+            }
+        }
+        if replaced > 0 {
+            let text = t_with("fileNotice.replaced", &[("count", &replaced.to_string())]);
+            if !active_changed && file_steps > 0 {
+                self.notify_undo(root, text, after);
+            } else {
+                self.notify_info(root, text);
             }
         }
         report!("заменено файлов: {replaced}");

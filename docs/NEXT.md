@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.3 UX - replace-in-folder feedback (work in tree, unpublished):**
+  apply-replace now reports `fileNotice.replaced` with the replaced count; when
+  only non-active files changed it raises an undo notice that restores them,
+  while batches touching the active note show an info notice (active note undo
+  remains editor undo). Validation: native `app::tests::replace_folder` 5,
+  `aquilum-health` duplicates green. Next 0.7.3: save/conflict status.
 - [x] **0.7.3 UX - undo notices for file actions (work in tree, unpublished):**
   `file_ops::Journal` tracks a monotonic version; trash, tree move, wrap into
   folder, rename, duplicate, dissolve and inbox move push a queued
