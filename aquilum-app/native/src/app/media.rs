@@ -125,7 +125,13 @@ impl App {
                 let relative = vault_files::import(&self.workspace.core, workspace, beside, *source, name, ext).ok()?;
                 let width = match media {
                     Some(MediaKind::Video) => column,
-                    Some(_) => column.and_then(|column| natural_width(source).map(|w| w.min(column))),
+                    Some(_) => match (natural_width(source), column) {
+                        // Only images wider than the column need an explicit
+                        // size; otherwise insertion stays the plain Obsidian
+                        // embed `![[img.png]]`.
+                        (Some(natural), Some(column)) if natural > column => Some(column),
+                        _ => None,
+                    },
                     None => return Some(format!("[[{relative}]]")),
                 };
                 Some(media_line(&relative, width))

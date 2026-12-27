@@ -5,7 +5,6 @@ use crate::ui::icons::{self, Icon};
 pub enum Section {
     Ui,
     Editor,
-    Reading,
     Reader,
     Data,
     Analysis,
@@ -23,9 +22,9 @@ pub enum Section {
 impl Section {
     /// Application settings shown under the "Settings" sidebar group.
     pub const APP_SECTIONS: &'static [Section] = &[
+        Section::System,
         Section::Ui,
         Section::Editor,
-        Section::Reading,
         Section::Data,
         Section::Analysis,
         Section::History,
@@ -34,13 +33,11 @@ impl Section {
         Section::Mcp,
         Section::Shortcuts,
         Section::Plugins,
-        Section::System,
     ];
 
     pub const ALL: &[Section] = &[
         Section::Ui,
         Section::Editor,
-        Section::Reading,
         Section::Reader,
         Section::Data,
         Section::Analysis,
@@ -78,7 +75,6 @@ impl Section {
         match self {
             Section::Ui => "ui",
             Section::Editor => "editor",
-            Section::Reading => "reading",
             Section::Reader => "reader",
             Section::Data => "data",
             Section::Analysis => "analysis",
@@ -98,6 +94,7 @@ impl Section {
         let key = match key {
             "templates" | "files" => "data",
             "search" => "analysis",
+            "reading" => "editor",
             key => key,
         };
         Section::ALL.iter().copied().find(|s| s.key() == key)
@@ -111,7 +108,6 @@ impl Section {
         match self {
             Section::Ui => icons::MONITOR,
             Section::Editor => icons::TYPE,
-            Section::Reading => icons::ALIGN_LEFT,
             Section::Reader => icons::BOOK_OPEN,
             Section::Data => icons::FOLDER,
             Section::Analysis => icons::GRAPH_ANALYSIS,

@@ -240,7 +240,7 @@ fn derive_colors(theme: &mut Theme) {
     let muted = mix(text_secondary, canvas, 0.4);
     theme.text_tertiary = muted;
     theme.text_muted = mix(text_secondary, canvas, 0.55);
-    theme.editor_line_number_color = muted;
+    theme.editor_line_number_color = theme.text_muted;
     theme.editor_placeholder_color = muted;
     theme.editor_list_marker_color = mix(text_secondary, canvas, 0.3);
     theme.editor_list_guide_color = mix(border_default, surface, 0.5);

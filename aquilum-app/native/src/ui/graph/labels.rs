@@ -87,6 +87,16 @@ impl GraphView {
                     order.push(node);
                 }
             });
+            // Moved nodes are no longer in the original spatial index.
+            for &node in &self.dragged {
+                if Some(node) != self.hovered
+                    && self.reveal[node] > 0.0
+                    && view.contains(self.screen(node))
+                    && !order.contains(&node)
+                {
+                    order.push(node);
+                }
+            }
             order.sort_unstable_by(|&a, &b| graph.degrees[b].cmp(&graph.degrees[a]).then(a.cmp(&b)));
             order.truncate(LABEL_CANDIDATES);
         }

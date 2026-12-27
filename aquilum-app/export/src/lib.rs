@@ -149,8 +149,7 @@ pub fn html_with_style(
     options: ExportOptions,
 ) -> Result<Vec<u8>, String> {
     let body = rich::normalize_math_fences(body);
-    let figures = milly_content::FigureIndex::scan(&body);
-    let body = figures.replace_references(&body, labels.reference);
+    let body = replace_figure_references(&body, labels);
     let body = highlight_markdown(&strip_highlight_tokens(&body));
     let figures = milly_content::FigureIndex::scan(&body);
     let target = HtmlTarget {
@@ -213,9 +212,13 @@ pub fn docx_with_style(
     options: ExportOptions,
 ) -> Result<Vec<u8>, String> {
     let body = rich::normalize_math_fences(body);
-    let figures = milly_content::FigureIndex::scan(&body);
-    let body = figures.replace_references(&body, labels.reference);
-    render_docx(title, &body, colors, metrics, note, root, labels, &figures, options)
+    let body = replace_figure_references(&body, labels);
+    render_docx(title, &body, colors, metrics, note, root, labels, options)
+}
+
+fn replace_figure_references(body: &str, labels: &Labels<'_>) -> String {
+    let figures = milly_content::FigureIndex::scan(body);
+    figures.replace_references_with(body, &|entry| (labels.caption)(entry.number, &entry.caption))
 }
 #[allow(clippy::too_many_arguments)]
 fn render_docx(
@@ -226,7 +229,6 @@ fn render_docx(
     note: &Path,
     root: Option<&Path>,
     labels: &Labels<'_>,
-    figures: &milly_content::FigureIndex,
     options: ExportOptions,
 ) -> Result<Vec<u8>, String> {
     let content_types = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -245,7 +247,7 @@ fn render_docx(
         caption: labels.caption,
         allow_external_images: options.allow_external_images,
     };
-    let document = document_xml(title, body, &mut state, labels, figures);
+    let document = document_xml(title, body, &mut state);
     let document_rels = document_rels(&state.media, &state.links);
     let points = |scale: f64| (metrics.font_size * 1.5 * scale).round().max(16.0) as u32;
     let line = (metrics.line_height * 240.0).round().max(240.0) as u32;
@@ -289,7 +291,7 @@ fn render_docx(
     Ok(cursor.into_inner())
 }
 
-fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'_>, figures: &milly_content::FigureIndex) -> String {
+fn document_xml(title: &str, body: &str, state: &mut Docx<'_>) -> String {
     let mut xml = String::from(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>"#);
     xml.push_str(&paragraph_runs("Heading1", &text_run(title)));
@@ -364,13 +366,6 @@ fn document_xml(title: &str, body: &str, state: &mut Docx<'_>, labels: &Labels<'
     }
     if let Some(open) = fence.take() {
         xml.push_str(&fence_xml(open, state));
-    }
-    if !figures.entries().is_empty() {
-        xml.push_str(&paragraph_runs("Heading2", &text_run(labels.figures)));
-        for entry in figures.entries() {
-            let label = (labels.caption)(entry.number, &entry.caption);
-            xml.push_str(&paragraph_runs("Caption", &text_run(&label)));
-        }
     }
     xml.push_str(r#"<w:sectPr><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>"#);
     xml
@@ -838,23 +833,6 @@ fn xml_escape(text: &str) -> String {
         .replace('\'', "&apos;")
 }
 
-fn figures_list(index: &milly_content::FigureIndex, labels: &Labels<'_>) -> String {
-    if index.entries().is_empty() {
-        return String::new();
-    }
-    let mut out = format!("<section class=\"figures\"><h2>{}</h2><ol>\n", escape(labels.figures));
-    for entry in index.entries() {
-        let caption = strip_highlight_tokens(&entry.caption);
-        let text = escape(&(labels.caption)(entry.number, &caption));
-        match entry.anchor() {
-            Some(anchor) => out.push_str(&format!("<li><a href=\"#{}\">{text}</a></li>\n", escape(&anchor))),
-            None => out.push_str(&format!("<li>{text}</li>\n")),
-        }
-    }
-    out.push_str("</ol></section>\n");
-    out
-}
-
 fn markdown_options() -> Options {
     let mut options = Options::empty();
     options.insert(Options::ENABLE_TABLES);
@@ -1209,8 +1187,7 @@ fn render_html(
             .into_offset_iter()
             .map(|(event, range)| (event.into_static(), range))
             .collect();
-    let mut content = render_events(&events, target);
-    content.push_str(&figures_list(target.figures, target.labels));
+    let content = render_events(&events, target);
     let content = restore_highlight_tokens(&content);
     let title = escape(title);
     let style = HTML_STYLE
@@ -1290,9 +1267,6 @@ th { background: var(--surface-strong); font-weight: 650; color: var(--heading);
 tr:nth-child(even) td { background: var(--surface-stripe); }
 tr:last-child td { border-bottom: 0; }
 th:not(:last-child), td:not(:last-child) { border-right: 1px solid var(--subtle); }
-section.figures { margin-top: 56px; border-top: 1px solid var(--subtle); padding-top: 16px; }
-section.figures h2 { font-size: 1.15em; border: 0; padding: 0; }
-section.figures ol { margin: 0; }
 ::selection { background: var(--surface-strong); }
 @media (max-width: 640px) { body { margin: 24px auto; padding: 0 16px; } h1 { font-size: 1.7em; } }
 @media print { body { max-width: none; margin: 0; padding: 0; } img, pre, table { box-shadow: none; } }"#;
@@ -1433,12 +1407,12 @@ mod tests {
         }
     }
 
-    fn caption(number: usize, text: &str) -> String {
-        format!("Figure {number}. {text}")
+    fn caption(_number: usize, text: &str) -> String {
+        text.to_owned()
     }
 
-    fn reference(number: usize) -> String {
-        format!("Figure {number}")
+    fn reference(_number: usize) -> String {
+        String::new()
     }
 
     #[test]
@@ -1532,14 +1506,14 @@ mod tests {
         .unwrap();
         let text = String::from_utf8(html).unwrap();
         assert_eq!(text.matches("<figure").count(), 2);
-        assert!(text.contains("Figure 1. First"));
-        assert!(text.contains("Figure 2. Second"));
-        assert!(text.contains("See Figure 1."), "the label became a reference");
+        assert!(text.contains("<figcaption>First</figcaption>"), "captions are not auto-numbered: {text}");
+        assert!(text.contains("<figcaption>Second</figcaption>"), "{text}");
+        assert!(!text.contains("Figure 1"), "no automatic figure numbers: {text}");
+        assert!(text.contains("See First."), "the label becomes the caption text: {text}");
         assert!(!text.contains("{#fig:first}"), "the label never reaches the page");
         assert!(text.contains("data:image/png;base64,MTIz"));
         assert!(text.contains("<figure id=\"fig-first\">"), "the figure gets an anchor");
-        assert!(text.contains("section class=\"figures\""), "the list is appended");
-        assert!(text.contains("<a href=\"#fig-first\">Figure 1. First</a>"), "the list links to the figure");
+        assert!(!text.contains("section class=\"figures\""), "no numbered figure list is appended");
     }
 
     #[test]
@@ -1571,8 +1545,9 @@ mod tests {
         let text = String::from_utf8(html("Title", body, &colors(), &note, Some(directory.path()), &labels).unwrap()).unwrap();
         assert!(!text.contains("<img src=\"Заметка\""), "a page embed must not become an image: {text}");
         assert_eq!(text.matches("<figure").count(), 1, "only the real captioned image is a figure: {text}");
-        assert!(text.contains("Figure 1. Pic"));
-        assert!(text.contains("<a href=\"#fig-pic\">Figure 1. Pic</a>"));
+        assert!(text.contains("<figcaption>Pic</figcaption>"), "{text}");
+        assert!(text.contains("See Pic."), "{text}");
+        assert!(!text.contains("Figure 1"), "{text}");
     }
 
     #[test]
@@ -1586,9 +1561,10 @@ mod tests {
         let text = String::from_utf8(html("Title", body, &colors(), &note, Some(directory.path()), &labels).unwrap()).unwrap();
         assert_eq!(text.matches("<figure").count(), 2, "{text}");
         assert!(text.contains("<blockquote>") && text.contains("id=\"fig-q\""), "{text}");
-        assert!(text.contains("Figure 1. Quoted"), "{text}");
-        assert!(text.contains("Figure 2. After"), "{text}");
-        assert!(text.contains("See Figure 1."), "{text}");
+        assert!(text.contains("<figcaption>Quoted</figcaption>"), "{text}");
+        assert!(text.contains("<figcaption>After</figcaption>"), "{text}");
+        assert!(text.contains("See Quoted."), "{text}");
+        assert!(!text.contains("Figure 1") && !text.contains("Figure 2"), "{text}");
     }
 
     #[test]
@@ -1655,10 +1631,10 @@ mod tests {
         assert!(document.contains("<w:tbl>"));
         assert!(document.contains("<w:hyperlink"));
         assert!(document.contains("<w:drawing>"));
-        assert!(document.contains("Figure 1. Pic"));
-        assert!(document.matches("Figure 1. Pic").count() >= 2, "caption and figure-list entry");
-        assert!(document.contains("Figures"), "the figure list heading");
-        assert!(document.contains("See Figure 1."), "the label became a reference");
+        assert!(document.contains(">Pic</w:t>"), "plain caption under the image: {document}");
+        assert!(document.contains("See Pic."), "the label becomes the caption text: {document}");
+        assert!(!document.contains("Figure 1"), "captions are not auto-numbered: {document}");
+        assert!(!document.contains("Figures"), "no figure list is appended");
         assert!(!document.contains("{#fig:pic}"));
         let mut rels = String::new();
         archive
@@ -1682,11 +1658,9 @@ mod tests {
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
-        assert!(!document.contains("Figure 1. Inline"), "an inline image is not a numbered figure: {document}");
-        assert!(!document.contains("Figure 2."), "figure numbers are not shifted: {document}");
-        assert!(document.contains("Figure 1. Real"), "{document}");
-        assert!(document.matches("Figure 1. Real").count() >= 2, "caption and figure list agree: {document}");
-        assert!(document.contains("See Figure 1."), "{document}");
+        assert!(document.contains(">Real</w:t>"), "caption is exported without a number: {document}");
+        assert!(document.contains("See Real."), "{document}");
+        assert!(!document.contains("Figure 1") && !document.contains("Figure 2"), "{document}");
     }
 
     #[test]
@@ -1702,7 +1676,7 @@ mod tests {
         let mut document = String::new();
         archive.by_name("word/document.xml").unwrap().read_to_string(&mut document).unwrap();
         assert!(document.contains("See [[Note]] and ![[Note|Alias]] brackets."), "{document}");
-        assert!(document.contains("Figure 1. Real"), "a real figure still exports: {document}");
+        assert!(document.contains(">Real</w:t>"), "a real caption still exports: {document}");
     }
 
     #[test]

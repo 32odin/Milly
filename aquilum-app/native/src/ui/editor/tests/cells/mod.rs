@@ -117,7 +117,7 @@ fn body_table(value: &str) -> String {
 fn entered_body(value: &str, cell: bool) -> (RenderRoot, Arc<Probe>) {
     let (mut root, probe) = bench(&if cell { body_table(value) } else { value.to_owned() });
     if cell {
-        click(&mut root, 420.0, 93.0);
+        click(&mut root, 420.0, 80.0);
     } else {
         let id = editor_id(&root);
         root.edit_widget(id, |mut w| TextEditor::select_byte_range(&mut w.downcast(), value.len(), value.len()));

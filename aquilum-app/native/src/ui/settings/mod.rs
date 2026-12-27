@@ -22,7 +22,7 @@ use masonry::widgets::{Flex, SizedBox};
 
 use crate::i18n::t;
 use crate::interface::{Screen, WidthClass};
-use crate::ui::dialog::{CardSize, DialogIds, Modal, header, header_with, ruled};
+use crate::ui::dialog::{CardSize, DialogIds, Modal, WindowGrip, header_with, ruled};
 use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::icons;
@@ -69,7 +69,10 @@ pub struct SettingsDialog {
     pub search_placeholder: Handle<ui_search::Placeholder>,
     pub search_clear: Handle<IconButton>,
     pub search_slot: Handle<Slot>,
+    pub grip: Handle<Slot>,
     pub nav: Vec<(WidgetId, Section)>,
+    /// Direct settings pages of enabled plugins, keyed by widget id -> plugin id.
+    pub plugin_nav: Vec<(WidgetId, String)>,
     pub results: Vec<(WidgetId, Section)>,
     pub query: String,
     pub hits: Vec<Hit>,
@@ -91,18 +94,21 @@ impl SettingsDialog {
         !self.query.trim().is_empty()
     }
 
-    pub fn fit(&mut self, root: &mut RenderRoot, screen: Screen) {
+    pub fn fit(&mut self, root: &mut RenderRoot, screen: Screen, ctx: &Context) {
         if screen.compact != self.screen.compact {
-            let (column, ids) = sidebar_column(self.section, screen.compact, &self.query, &self.hits);
+            let (column, ids, plugins) = sidebar_column(self.section, screen.compact, &self.query, &self.hits, ctx);
             self.list.edit(root, |mut area| ScrollArea::set_child(&mut area, column));
             if screen.compact && self.searching() {
                 self.nav.clear();
+                self.plugin_nav.clear();
                 self.results = ids;
             } else {
                 self.nav = ids;
+                self.plugin_nav = plugins;
             }
         }
         self.screen = screen;
+        self.grip.edit(root, |mut slot| Slot::set_shown(&mut slot, !screen.compact));
         self.show_list(root, self.listing);
     }
 
@@ -133,6 +139,7 @@ fn card_size(room: Size) -> Size {
 pub fn dialog(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<Modal>, SettingsDialog) {
     let (card, finish) = card(config, ctx, section);
     let layer = Modal::new(card, &t("settings.title"), CardSize::Window(card_size), Role::Dialog, false);
+    let layer = Modal::floating(layer);
     let dialog = finish(layer.id());
     (layer, dialog)
 }
@@ -155,31 +162,98 @@ pub(super) fn nav_row_height(compact: bool) -> Length {
     Length::px(if compact { size::SIZE_48.max(row) } else { row })
 }
 
-/// One navigation list: application settings only. Plugin-owned settings
-/// pages live inside that plugin's page in the Plugins section and never
-/// appear as application navigation rows. Compact 48px rows on touch screens,
+struct NavPlugin {
+    id: String,
+    title: String,
+    icon: icons::Icon,
+}
+
+/// Enabled built-in and third-party plugins that own a settings page.
+fn nav_plugins(ctx: &Context) -> (Vec<NavPlugin>, Vec<NavPlugin>) {
+    let mut builtin = Vec::new();
+    let mut third_party = Vec::new();
+    for plugin in &ctx.installed_plugins {
+        if !plugin.enabled || plugin.error.is_some() || plugin.id == "milly.core" {
+            continue;
+        }
+        let native = Section::for_builtin_plugin(&plugin.id).is_some();
+        let has_settings = ctx
+            .plugin_settings
+            .iter()
+            .any(|setting| setting.plugin == plugin.id);
+        if !native && !has_settings {
+            continue;
+        }
+        let entry = NavPlugin {
+            id: plugin.id.clone(),
+            title: schema::plugin_title(plugin),
+            icon: Section::for_builtin_plugin(&plugin.id).map_or(icons::PLUG, Section::icon),
+        };
+        if plugin.source == crate::plugins::PluginSource::BuiltIn {
+            builtin.push(entry);
+        } else {
+            third_party.push(entry);
+        }
+    }
+    builtin.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+    third_party.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+    (builtin, third_party)
+}
+
+/// One grouped navigation list: application settings, built-in plugin pages
+/// and enabled third-party plugin pages. Compact 48px rows on touch screens,
 /// regular 32px list rows elsewhere.
-fn nav_column(section: Section, compact: bool) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
+fn nav_column(
+    section: Section,
+    compact: bool,
+    ctx: &Context,
+) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>, Vec<(WidgetId, String)>) {
     let height = nav_row_height(compact);
+    let plugin_page = ctx.plugin_page.as_deref();
     let mut column = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
         .with_fixed(caption_heading(&t("settings.groups.settings"), size::GAP_SM));
     let mut ids = Vec::new();
+    let mut plugins = Vec::new();
     for &item in Section::APP_SECTIONS {
-        let button = NewWidget::new(ItemButton::new(item.icon(), item.label()).active(item == section));
+        let active = item == section || (item == Section::Plugins && plugin_page.is_some());
+        let button = NewWidget::new(ItemButton::new(item.icon(), item.label()).active(active));
         ids.push((button.id(), item));
         column = column.with_fixed(NewWidget::new(SizedBox::new(button).height(height)));
     }
-    (spaced(column, size::SPACE_2, size::SPACE_8), ids)
+    let (builtin, third_party) = nav_plugins(ctx);
+    for (group, entries) in [
+        (t("settings.groups.builtin"), builtin),
+        (t("settings.groups.thirdParty"), third_party),
+    ] {
+        if entries.is_empty() {
+            continue;
+        }
+        column = column.with_fixed(caption_heading(&group, size::GAP_LG));
+        for entry in entries {
+            let active = plugin_page == Some(entry.id.as_str());
+            let button = NewWidget::new(ItemButton::new(entry.icon, entry.title).active(active));
+            plugins.push((button.id(), entry.id));
+            column = column.with_fixed(NewWidget::new(SizedBox::new(button).height(height)));
+        }
+    }
+    (spaced(column, size::SPACE_2, size::SPACE_8), ids, plugins)
 }
 
 /// Sidebar content: grouped navigation normally, matching rows while searching
 /// the compact section list.
-pub fn sidebar_column(section: Section, compact: bool, query: &str, hits: &[Hit]) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>) {
+pub fn sidebar_column(
+    section: Section,
+    compact: bool,
+    query: &str,
+    hits: &[Hit],
+    ctx: &Context,
+) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>, Vec<(WidgetId, String)>) {
     if compact && !query.trim().is_empty() {
-        search::results_column(hits, compact, size::SPACE_8, query)
+        let (column, ids) = search::results_column(hits, compact, size::SPACE_8, query);
+        (column, ids, Vec::new())
     } else {
-        nav_column(section, compact)
+        nav_column(section, compact, ctx)
     }
 }
 
@@ -210,6 +284,20 @@ pub fn card_with(
     let title = NewWidget::new(text::heading(&section.label()));
     let (close_id, close_sub_id, back_id, title_handle) = (close.id(), close_sub.id(), back.id(), Handle::of(&title));
     let sub = header_with(title, Some(back), Some(close_sub));
+    let grip = Slot::shown(WindowGrip::new(&t("settings.moveWindow")), true);
+    let grip_handle = Handle::of(&grip);
+    let top_actions = NewWidget::new(
+        Flex::row()
+            .cross_axis_alignment(CrossAxisAlignment::Center)
+            .with_fixed(grip)
+            .with_fixed(close),
+    )
+    .with_props(PropertySet::new().with(masonry::properties::Gap::new(Length::px(size::GAP_MD))));
+    let top = header_with(
+        NewWidget::new(text::heading(&t("settings.title"))),
+        None::<NewWidget<Flex>>,
+        Some(top_actions),
+    );
 
     let ui_search::FilterBox { widget: filter, field: search_field, placeholder: search_placeholder, clear: search_clear, clear_slot: search_slot } =
         ui_search::filter_box(query, t("settings.search.placeholder"));
@@ -217,7 +305,7 @@ pub fn card_with(
         Length::px(size::GAP_SM),
         Length::px(size::SPACE_8),
     )));
-    let (column, nav_ids) = sidebar_column(section, false, "", &[]);
+    let (column, nav_ids, plugin_nav) = sidebar_column(section, false, "", &[], ctx);
     let tail_section = matches!(section, Section::Plugins | Section::BuiltinPlugins | Section::Mcp | Section::Shortcuts | Section::System);
     let list = NewWidget::new(ScrollArea::new(column).at(if tail_section { size::SETTINGS_MAX_HEIGHT } else { 0.0 }));
     let list_handle = Handle::of(&list);
@@ -239,7 +327,7 @@ pub fn card_with(
     let content_handle = Handle::of(&scroll);
     let detail = Reveal::new(scroll, motion::NORMAL, size::SPACE_8);
     let reveal_handle = Handle::of(&detail);
-    let panes = Panes::new(NewWidget::new(ruled(header(&t("settings.title"), Some(close)))), NewWidget::new(ruled(sub)), sidebar, detail);
+    let panes = Panes::new(NewWidget::new(ruled(top)), NewWidget::new(ruled(sub)), sidebar, detail);
     let panes_handle = Handle::of(&panes);
 
     let card = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with(panes, 1.0);
@@ -260,7 +348,9 @@ pub fn card_with(
         search_placeholder,
         search_clear,
         search_slot,
+        grip: grip_handle,
         nav: nav_ids,
+        plugin_nav,
         results,
         query,
         hits,
@@ -350,11 +440,30 @@ mod tests {
     }
 
     #[test]
-    fn the_application_menu_lists_only_application_sections_with_system_last() {
-        let (_column, ids) = sidebar_column(Section::Ui, false, "", &[]);
+    fn the_application_menu_lists_only_application_sections_with_system_first() {
+        let ctx = Context::new(1.0);
+        let (_column, ids, plugins) = sidebar_column(Section::Ui, false, "", &[], &ctx);
         let order: Vec<Section> = ids.into_iter().map(|(_, section)| section).collect();
         assert_eq!(order, Section::APP_SECTIONS);
-        assert_eq!(order.last(), Some(&Section::System));
-        assert!(order.iter().all(|section| section.builtin_plugin_id().is_none()), "plugin-owned settings pages never enter the application menu");
+        assert_eq!(order.first(), Some(&Section::System));
+        assert!(plugins.is_empty());
+        assert!(order.iter().all(|section| section.builtin_plugin_id().is_none()), "plugin-owned settings pages stay in their plugin group");
+    }
+
+    #[test]
+    fn enabled_plugins_with_settings_appear_in_their_own_nav_groups() {
+        let mut ctx = Context::new(1.0);
+        ctx.installed_plugins = vec![
+            crate::plugins::PluginInfo::new("milly.core", "Milly core", "0.1.0", crate::plugins::PluginSource::BuiltIn, true),
+            crate::plugins::PluginInfo::new("milly.speech", "Speech", "0.1.0", crate::plugins::PluginSource::BuiltIn, true),
+            crate::plugins::PluginInfo::new("milly.math", "Math", "0.1.0", crate::plugins::PluginSource::BuiltIn, true),
+            crate::plugins::PluginInfo::new("demo.lua", "Demo", "1.0.0", crate::plugins::PluginSource::VaultPack, true),
+            crate::plugins::PluginInfo::new("off.lua", "Off", "1.0.0", crate::plugins::PluginSource::VaultPack, false),
+        ];
+        ctx.plugin_settings = vec![milly_kernel::PluginSetting::new("demo.lua", "demo.flag", "Flag", milly_api::SettingValue::Bool(true))];
+        let (_column, ids, plugins) = sidebar_column(Section::Ui, false, "", &[], &ctx);
+        assert_eq!(ids.into_iter().map(|(_, section)| section).collect::<Vec<_>>(), Section::APP_SECTIONS);
+        let ids: Vec<String> = plugins.into_iter().map(|(_, id)| id).collect();
+        assert_eq!(ids, ["milly.speech", "demo.lua"], "only enabled plugins with settings get nav pages");
     }
 }

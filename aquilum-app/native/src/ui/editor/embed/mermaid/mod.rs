@@ -149,6 +149,10 @@ fn own(head: &str) -> Option<fn(&[&str], &mut Canvas)> {
     })
 }
 
+/// Narrow screens stack horizontal graph layouts vertically instead of
+/// shrinking a wide chain until its labels become unreadable.
+const VERTICAL_WIDTH: f64 = 480.0;
+
 pub fn mermaid(source: &str, available: f64, print: bool, make: &mut dyn FnMut(&Spec) -> Layout<BrushIndex>) -> Option<Drawing> {
     let lines = lines(source);
     let head = lines.first()?.trim().to_lowercase();
@@ -156,7 +160,8 @@ pub fn mermaid(source: &str, available: f64, print: bool, make: &mut dyn FnMut(&
     if let Some(draw) = own(&head) {
         draw(&lines[1..], &mut canvas);
     } else {
-        let laid = laid(source)?;
+        let vertical = !print && available < VERTICAL_WIDTH;
+        let laid = laid_with(source, vertical)?;
         match laid.graph.kind {
             DiagramKind::Sequence => sequence::draw(&laid.graph, &mut canvas),
             DiagramKind::Pie => pie::draw(&laid.graph, available - super::panel::PAD * 2.0, &mut canvas),
@@ -167,7 +172,14 @@ pub fn mermaid(source: &str, available: f64, print: bool, make: &mut dyn FnMut(&
     canvas.finish(available, print, make)
 }
 
+#[cfg(test)]
 fn laid(source: &str) -> Option<Rc<Laid>> {
+    laid_with(source, false)
+}
+
+fn laid_with(source: &str, vertical: bool) -> Option<Rc<Laid>> {
+    let vertical_source = vertical.then(|| vertical_source(source)).filter(|text| text.as_ref() != source);
+    let source = vertical_source.as_deref().unwrap_or(source);
     let mut hasher = DefaultHasher::new();
     source.hash(&mut hasher);
     let key = hasher.finish();
@@ -182,6 +194,53 @@ fn laid(source: &str) -> Option<Rc<Laid>> {
         cache.push_back(entry);
         cache.back().and_then(|(_, laid)| laid.clone())
     })
+}
+
+/// Rewrites horizontal chart directions to top-down for narrow/mobile layouts.
+fn vertical_source(source: &str) -> std::borrow::Cow<'_, str> {
+    let mut out = String::with_capacity(source.len());
+    let mut changed = false;
+    let mut front = false;
+    for (index, line) in source.lines().enumerate() {
+        if index > 0 {
+            out.push('\n');
+        }
+        let trimmed = line.trim();
+        if trimmed == "---" {
+            front = !front;
+            out.push_str(line);
+            continue;
+        }
+        if front || trimmed.is_empty() || trimmed.starts_with("%%") {
+            out.push_str(line);
+            continue;
+        }
+        let rewritten = vertical_line(line);
+        changed |= rewritten.is_some();
+        out.push_str(rewritten.as_deref().unwrap_or(line));
+    }
+    if changed { std::borrow::Cow::Owned(out) } else { std::borrow::Cow::Borrowed(source) }
+}
+
+fn vertical_line(line: &str) -> Option<String> {
+    let indent = line.len() - line.trim_start().len();
+    let rest = &line[indent..];
+    let first_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+    let first = rest[..first_end].to_ascii_lowercase();
+    let allowed = matches!(first.as_str(), "flowchart" | "flowchart-elk" | "graph" | "direction");
+    if !allowed {
+        return None;
+    }
+    let after_first = &rest[first_end..];
+    let gap = after_first.len() - after_first.trim_start().len();
+    let after_dir = &after_first[gap..];
+    let dir_end = after_dir.find(char::is_whitespace).unwrap_or(after_dir.len());
+    let dir = &after_dir[..dir_end];
+    if !matches!(dir, "LR" | "RL" | "lr" | "rl") {
+        return None;
+    }
+    let at = indent + first_end + gap;
+    Some(format!("{}TD{}", &line[..at], &line[at + dir.len()..]))
 }
 
 fn compute(source: &str) -> Option<Laid> {

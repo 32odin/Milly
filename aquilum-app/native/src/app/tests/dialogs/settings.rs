@@ -130,19 +130,45 @@ fn font_size_field_keeps_focus_and_blank_means_default() {
     h.key(Key::Named(NamedKey::End), Modifiers::empty());
     h.key(Key::Named(NamedKey::Backspace), Modifiers::empty());
     let _ = h.root.redraw();
-    assert_eq!(h.config().editor.font.font_size_base, 12, "меньше 12 не бывает, как в Таури");
+    assert_eq!(h.config().editor.font.font_size_base, 16, "typing does not apply before Enter or blur");
     assert_eq!(h.root.focused_widget(), Some(field(&h)), "фокус слетел");
     h.key(Key::Named(NamedKey::Backspace), Modifiers::empty());
     let _ = h.root.redraw();
-    assert_eq!(h.config().editor.font.font_size_base, 16, "пустое поле — размер по умолчанию");
-    assert_eq!(h.root.focused_widget(), Some(field(&h)), "фокус слетел");
+    assert_eq!(h.config().editor.font.font_size_base, 16);
     let text = |h: &Harness| h.root.get_widget(field(h)).and_then(|w| w.downcast::<crate::ui::editor::TextEditor>()).unwrap().inner().text();
     assert_eq!(text(&h), "");
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    let _ = h.root.redraw();
+    assert_eq!(h.config().editor.font.font_size_base, 16, "пустое поле — размер по умолчанию");
+    assert_eq!(h.root.focused_widget(), Some(field(&h)), "фокус слетел");
     h.type_text("20");
     let _ = h.root.redraw();
+    assert_eq!(h.config().editor.font.font_size_base, 16, "typing 20 still waits for commit");
+    h.key(Key::Named(NamedKey::Enter), Modifiers::empty());
+    let _ = h.root.redraw();
     assert_eq!(h.config().editor.font.font_size_base, 20);
-    assert_eq!(text(&h), "20");
     assert_eq!(h.root.focused_widget(), Some(field(&h)), "фокус слетел");
+}
+
+#[test]
+fn number_fields_commit_on_blur() {
+    let mut h = Harness::new();
+    h.app.open_settings(&mut h.root);
+    h.settle();
+    let field = h.binding("scale field", |b| matches!(b, Binding::Number { number, .. } if number.stepper));
+    let rect = h.root.get_widget(field).unwrap().ctx().bounding_box();
+    h.click(rect.center().x, rect.center().y);
+    h.key(Key::Named(NamedKey::End), Modifiers::empty());
+    for _ in 0..4 {
+        h.key(Key::Named(NamedKey::Backspace), Modifiers::empty());
+    }
+    h.type_text("150");
+    let _ = h.root.redraw();
+    assert_eq!(h.app.interface.scale(), 1.0, "scale text waits for focus loss");
+    let other = h.root.get_widget(h.nav(Section::Editor)).unwrap().ctx().bounding_box().center();
+    h.click(other.x, other.y);
+    let _ = h.root.redraw();
+    assert_eq!(h.app.interface.scale(), 1.5, "focus loss commits the number field");
 }
 
 #[test]

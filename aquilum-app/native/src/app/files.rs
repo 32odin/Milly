@@ -56,6 +56,10 @@ impl FilesState {
             .map(|&index| self.files[index].0.clone())
             .collect()
     }
+
+    pub fn card_ids(&self) -> &[WidgetId] {
+        &self.cards
+    }
 }
 
 impl App {
@@ -181,6 +185,7 @@ impl App {
     }
 
     pub(super) fn render_files(&mut self, root: &mut RenderRoot) {
+        let open_paths = self.open_note_paths();
         let Some(Popup::Files(state)) = &mut self.popup else {
             return;
         };
@@ -219,6 +224,7 @@ impl App {
                         title_marks: Vec::new(),
                         extension_marks: Vec::new(),
                         snippet_marks: Vec::new(),
+                        open: open_paths.iter().any(|open| aquilum_core::search::paths::same_path(open, &state.files[index].0)),
                     };
                     ResultCard::new(data, position == state.selected)
                 })

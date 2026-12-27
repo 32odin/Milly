@@ -75,6 +75,30 @@ impl TextEditor {
             .collect()
     }
 
+    pub fn double_line_break(&self) -> bool {
+        self.doc.double_break()
+    }
+
+    pub fn line_number_left(&self) -> f64 {
+        self.line_numbers_left()
+    }
+
+    pub fn has_syntax(&self, line: usize) -> bool {
+        let Some(layout) = self.doc.paragraph(line).laid() else {
+            return false;
+        };
+        layout
+            .lines()
+            .flat_map(|line| line.items().collect::<Vec<_>>())
+            .any(|item| {
+                matches!(
+                    item,
+                    masonry::parley::PositionedLayoutItem::GlyphRun(run)
+                        if run.style().brush == markdown::SYNTAX
+                )
+            })
+    }
+
     pub fn brush_at(&self, offset: usize) -> Option<BrushIndex> {
         let (_, local, layout) = self.local(offset);
         layout?.lines().flat_map(|line| line.items().collect::<Vec<_>>()).find_map(|item| match item {

@@ -1,6 +1,6 @@
 use masonry::core::{PaintCtx, render_text};
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Point, Rect, RoundedRect};
+use masonry::kurbo::{Affine, Circle, Point, Rect, RoundedRect};
 
 use crate::ui::file_tree::model::Row;
 use crate::ui::tokens::{number, size};
@@ -93,10 +93,19 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
     }
 
     let mut available = (bounds.width() - text_x(row) - size::SIDEBAR_ITEM_PADDING).max(0.0);
+    let mut right = bounds.x1 - size::SIDEBAR_ITEM_PADDING;
+    if row.open {
+        let dot = size::SPACE_2;
+        painter
+            .fill(Circle::new(Point::new(right - dot, bounds.center().y), dot), t.text_accent)
+            .draw();
+        right -= size::SPACE_8;
+        available = (available - size::SPACE_8).max(0.0);
+    }
     if let Some(items) = row.items {
         let layout = texts.count.layout(ctx, &items.to_string(), available, style);
         let width = f64::from(layout.width());
-        let origin = Affine::translate((bounds.x1 - size::SIDEBAR_ITEM_PADDING - width, top));
+        let origin = Affine::translate((right - width, top));
         render_text(painter, origin, layout, &[t.text_muted.into()], true);
         available = (available - width - size::SPACE_6).max(0.0);
     }
@@ -125,6 +134,7 @@ mod tests {
             marks: Vec::new(),
             active: false,
             selected: false,
+            open: false,
         }
     }
 

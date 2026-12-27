@@ -67,6 +67,8 @@ impl Widget for TabStrip {
                 let x = ctx.local_position(e.state.position).x + self.pan.offset;
                 if let Some(from) = self.boxes.iter().position(|&(left, width)| x >= left && x < left + width) {
                     self.reorder = Some(Reorder::new(from, x, pointer::drag_slop(e.pointer.pointer_type)));
+                } else if e.state.count >= 2 {
+                    ctx.submit_action::<TitlebarAction>(TitlebarAction::NewTab);
                 }
             }
             PointerEvent::Move(update) if self.reorder.is_some() => {

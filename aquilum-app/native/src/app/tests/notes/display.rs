@@ -80,23 +80,22 @@ fn editor_display_settings_rebuild_the_note_live() {
 }
 
 #[test]
-fn double_line_break_setting_is_applied_to_the_note_editor() {
+fn double_line_break_defaults_on_and_can_be_disabled() {
     let mut h = Harness::new();
     let note = h.write_note("lines.md", "one\n\n\ntwo");
     h.open(note);
-    h.app.workspace.core.settings.update_config({
-        let mut config = h.app.workspace.core.settings.get_config();
-        config.editor.double_line_break = true;
-        config
-    }).unwrap();
-    h.app.render_note(&mut h.root);
-    let _ = h.root.redraw();
+    let config = h.app.workspace.core.settings.get_config();
+    assert!(config.editor.double_line_break, "double line break is on by default in the editor");
     let body = h.app.note_ids.as_ref().unwrap().body;
+    assert!(body.get(&h.root).unwrap().inner().double_line_break());
     assert!(body.get(&h.root).unwrap().inner().text() == "one\n\n\ntwo");
+
     let effect = h.app.apply(
         crate::ui::settings::schema::Setter::Config(|c, _| c.editor.double_line_break = false),
         crate::ui::settings::schema::Value::Bool(false),
     );
     h.app.finish(&mut h.root, effect);
     assert!(!h.app.workspace.core.settings.get_config().editor.double_line_break);
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    assert!(!body.get(&h.root).unwrap().inner().double_line_break());
 }

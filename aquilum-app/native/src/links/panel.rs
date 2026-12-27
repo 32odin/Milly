@@ -121,7 +121,7 @@ pub fn run(core: &Core, request: &Request) -> Listing {
                 .iter()
                 .map(|entry| Item {
                     title: entry.caption.clone(),
-                    counter: Some(entry.number.to_string()),
+                    counter: None,
                     target: Target::Spot(entry.offset..entry.offset),
                     reasons: Vec::new(),
                     depth: 0,
@@ -235,9 +235,9 @@ mod tests {
         };
         let listing = run(&core, &request);
         assert_eq!(listing.items.len(), 2);
-        assert_eq!((listing.items[0].title.as_str(), listing.items[0].counter.as_deref()), ("First", Some("1")));
+        assert_eq!((listing.items[0].title.as_str(), listing.items[0].counter.as_deref()), ("First", None));
         assert!(matches!(&listing.items[0].target, Target::Spot(spot) if spot.start == 0));
-        assert_eq!((listing.items[1].title.as_str(), listing.items[1].counter.as_deref()), ("Second", Some("2")));
+        assert_eq!((listing.items[1].title.as_str(), listing.items[1].counter.as_deref()), ("Second", None));
         assert!(matches!(&listing.items[1].target, Target::Spot(spot) if spot.start == text.find("![Second").unwrap()));
         core.shutdown();
     }

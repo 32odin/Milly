@@ -33,6 +33,50 @@ struct Code {
     text: String,
 }
 
+struct CellFrame {
+    name: String,
+    marks: u8,
+    link: bool,
+}
+
+struct Cell {
+    writer: Writer,
+    frames: Vec<CellFrame>,
+    marks: u8,
+}
+
+impl Cell {
+    fn marks(&self) -> u8 {
+        self.marks
+    }
+
+    fn open(&mut self, name: String, marks: u8, link: bool) {
+        self.frames.push(CellFrame { name, marks, link });
+        self.marks = marks;
+    }
+
+    fn close(&mut self, name: &str) {
+        let Some(at) = self.frames.iter().rposition(|frame| frame.name == name) else { return };
+        while self.frames.len() > at {
+            if let Some(frame) = self.frames.pop() {
+                if frame.link {
+                    self.writer.unlink();
+                }
+            }
+        }
+        self.marks = self.frames.last().map_or(0, |frame| frame.marks);
+    }
+}
+
+#[derive(Default)]
+struct Table {
+    rows: Vec<(bool, Vec<String>)>,
+    row: Vec<String>,
+    row_header: bool,
+    in_header: bool,
+    cell: Option<Cell>,
+}
+
 fn close(writer: &mut Writer, kind: Kind) {
     match kind {
         Kind::Block | Kind::Item => writer.block(),
@@ -49,7 +93,100 @@ pub fn to_markdown(html: &str) -> Option<String> {
     let mut writer = Writer::default();
     let mut stack: Vec<Frame> = Vec::new();
     let mut code: Option<Code> = None;
+    let mut table: Option<Table> = None;
     for token in Tokens::new(html) {
+        if let Some(active) = table.as_mut() {
+            match token {
+                Token::Text(text) => {
+                    if let Some(cell) = active.cell.as_mut() {
+                        cell.writer.marks(cell.marks());
+                        cell.writer.text(&decode(text));
+                    }
+                }
+                Token::Open { name, attrs } => {
+                    let void = VOID.contains(&name.as_str()) || attrs.trim_end().ends_with('/');
+                    match name.as_str() {
+                        "tr" => {
+                            active.row.clear();
+                            active.row_header = false;
+                        }
+                        "thead" => active.in_header = true,
+                        "tbody" | "tfoot" => active.in_header = false,
+                        "th" | "td" if !void => {
+                            active.row_header |= name == "th";
+                            active.cell = Some(Cell { writer: Writer::default(), frames: Vec::new(), marks: 0 });
+                        }
+                        "table" | "caption" => {}
+                        _ => {
+                            let Some(cell) = active.cell.as_mut() else { continue };
+                            let css = attr(attrs, "style").unwrap_or_default();
+                            if void {
+                                match name.as_str() {
+                                    "br" => {
+                                        cell.writer.marks(0);
+                                        cell.writer.text(" ");
+                                    }
+                                    "img" => {
+                                        let alt = attr(attrs, "alt").unwrap_or_default();
+                                        let src = attr(attrs, "src").unwrap_or_default();
+                                        cell.writer.image(&alt, &src);
+                                    }
+                                    "input"
+                                        if attr(attrs, "type").as_deref() == Some("checkbox") =>
+                                    {
+                                        let checked = attr(attrs, "checked").is_some();
+                                        cell.writer.marks(0);
+                                        cell.writer.text(if checked { "[x]" } else { "[ ]" });
+                                    }
+                                    _ => {}
+                                }
+                                continue;
+                            }
+                            let hidden = prop(&css, "display").as_deref() == Some("none")
+                                || prop(&css, "visibility").as_deref() == Some("hidden");
+                            if hidden || SKIP.contains(&name.as_str()) {
+                                continue;
+                            }
+                            let mut link = false;
+                            if name == "a" {
+                                if let Some(url) =
+                                    attr(attrs, "href").and_then(|href| link_url(&href))
+                                {
+                                    cell.writer.link(url);
+                                    link = true;
+                                }
+                            }
+                            let marks = marks_of(cell.marks(), &name, &css, false);
+                            cell.open(name, marks, link);
+                        }
+                    }
+                }
+                Token::Close(name) => match name.as_str() {
+                    "th" | "td" => {
+                        if let Some(cell) = active.cell.take() {
+                            active.row.push(cell.writer.finish_cell());
+                        }
+                    }
+                    "tr" => {
+                        if !active.row.is_empty() {
+                            let row = std::mem::take(&mut active.row);
+                            active.rows.push((active.row_header || active.in_header, row));
+                        }
+                    }
+                    "table" => {
+                        let done = table.take().unwrap_or_default();
+                        writer.table(&done.rows);
+                    }
+                    "thead" => active.in_header = false,
+                    _ => {
+                        if let Some(cell) = active.cell.as_mut() {
+                            cell.close(&name);
+                        }
+                    }
+                },
+            }
+            continue;
+        }
         if let Some(open) = code.as_mut() {
             match token {
                 Token::Text(text) => open.text.push_str(&decode(text)),
@@ -80,6 +217,11 @@ pub fn to_markdown(html: &str) -> Option<String> {
                         match name.as_str() {
                             "br" => writer.newline(),
                             "hr" => writer.rule(),
+                            "img" => {
+                                let alt = attr(attrs, "alt").unwrap_or_default();
+                                let src = attr(attrs, "src").unwrap_or_default();
+                                writer.image(&alt, &src);
+                            }
                             "input" if attr(attrs, "type").as_deref() == Some("checkbox") && stack.iter().any(|f| matches!(f.kind, Kind::Item)) => {
                                 writer.checkbox(attr(attrs, "checked").is_some());
                             }
@@ -93,7 +235,12 @@ pub fn to_markdown(html: &str) -> Option<String> {
                     continue;
                 }
                 let css = attr(attrs, "style").unwrap_or_default();
-                if name == "table" || (name != "pre" && prop(&css, "white-space").as_deref() == Some("pre")) {
+                if name == "table" {
+                    writer.end_implicit();
+                    table = Some(Table::default());
+                    continue;
+                }
+                if name != "pre" && prop(&css, "white-space").as_deref() == Some("pre") {
                     return None;
                 }
                 let level = name.strip_prefix('h').filter(|_| name.len() == 2).and_then(|digit| digit.parse::<usize>().ok()).filter(|level| (1..=6).contains(level));

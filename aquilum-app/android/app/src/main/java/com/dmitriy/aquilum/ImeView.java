@@ -72,6 +72,13 @@ final class ImeView extends View {
         }
     }
 
+    void hide() {
+        if (active) {
+            showLater = false;
+            keyboard.hideSoftInputFromWindow(getWindowToken(), 0);
+        }
+    }
+
     void showOnFocus() {
         showOnFocus = true;
     }

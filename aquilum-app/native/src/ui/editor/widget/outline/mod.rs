@@ -7,4 +7,4 @@ mod newline;
 mod numbering;
 mod paste;
 
-pub(super) use numbering::renumbered;
+pub(super) use numbering::{renumbered, restart_after};

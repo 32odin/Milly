@@ -46,6 +46,7 @@ impl App {
             }
         }
         self.refresh_tabs(root);
+        self.sync_tree_open(root);
     }
 
     pub(in crate::app) fn close_missing_tabs(&mut self, root: &mut RenderRoot, removed: &[PathBuf]) -> bool {

@@ -133,6 +133,11 @@ impl WindowHost {
     }
 
     #[cfg(target_os = "android")]
+    pub(super) fn hide_keyboard(&mut self) {
+        crate::android::ime::hide();
+    }
+
+    #[cfg(target_os = "android")]
     pub(super) fn ime_inbox(&mut self) {
         use crate::ime_sync::Edit;
         let Some(root) = &mut self.root else { return };
@@ -177,6 +182,9 @@ impl WindowHost {
         }
         for dictate in crate::android::ime::quick_notes() {
             self.app.quick_note(root, dictate);
+        }
+        if self.app.take_keyboard_hide() {
+            self.hide_keyboard();
         }
         if self.app.take_keyboard() {
             self.show_keyboard();

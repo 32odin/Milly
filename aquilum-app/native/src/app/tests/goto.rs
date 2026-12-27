@@ -63,6 +63,39 @@ fn goto_anything_lists_the_loose_notes_folder() {
 }
 
 #[test]
+fn goto_marks_notes_that_already_have_an_open_tab() {
+    let mut h = Harness::new();
+    let opened = h.write_note("открытая.md", "текст");
+    h.write_note("закрытая.md", "текст");
+    h.open(opened);
+    h.app.tree.paths_changed(&mut h.root, &[h.vault.path().join("открытая.md"), h.vault.path().join("закрытая.md")]);
+    assert_eq!(h.app.tree.open_names(), ["открытая"]);
+
+    open(&mut h);
+    let Some(Popup::Files(state)) = &h.app.popup else {
+        panic!("Goto Anything не открыт")
+    };
+    let paths = state.result_paths();
+    let flags: Vec<bool> = state
+        .card_ids()
+        .iter()
+        .map(|&id| {
+            h.root
+                .get_widget(id)
+                .unwrap()
+                .downcast::<crate::ui::search::ResultCard>()
+                .unwrap()
+                .inner()
+                .is_open()
+        })
+        .collect();
+    let open_index = paths.iter().position(|path| path.ends_with("открытая.md")).unwrap();
+    let closed_index = paths.iter().position(|path| path.ends_with("закрытая.md")).unwrap();
+    assert!(flags[open_index]);
+    assert!(!flags[closed_index]);
+}
+
+#[test]
 fn typing_narrows_the_file_list() {
     let mut h = Harness::new();
     std::fs::create_dir_all(h.vault.path().join("Папка")).unwrap();

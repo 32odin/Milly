@@ -19,7 +19,11 @@ fn numbers_parse_clamp_step_and_format() {
 fn setters_write_config() {
     let mut config = AppConfig::default();
     let ctx = Context::new(1.0);
-    let theme = ui(&config, &ctx).remove(0).rows.remove(1);
+    let theme = ui(&config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .find(|row| matches!(row.setter, Some(Setter::Theme)))
+        .expect("theme row");
     assert!(matches!(theme.setter, Some(Setter::Theme)), "theme uses the vault-aware setter");
     assert_eq!(config.ui.theme, "system");
     assert!(blocks(Section::Analysis, &config, &ctx).len() == 2);
@@ -87,7 +91,7 @@ fn every_section_has_a_localized_intro_and_contextual_quick_actions() {
         let apps = intro(Section::Mcp, &config, &ctx).unwrap();
         let key = if crate::system::DESKTOP { "settings.intro.mcp" } else { "settings.intro.apps" };
         assert_eq!(apps.description, t(key));
-        for section in [Section::Editor, Section::Reading, Section::Reader, Section::Analysis, Section::Mcp, Section::History, Section::Sync, Section::Shortcuts] {
+        for section in [Section::Editor, Section::Reader, Section::Analysis, Section::Mcp, Section::History, Section::Sync, Section::Shortcuts] {
             assert!(intro(section, &config, &ctx).unwrap().actions.is_empty(), "{section:?} has unexpected actions");
         }
     }
@@ -95,13 +99,10 @@ fn every_section_has_a_localized_intro_and_contextual_quick_actions() {
     let _lock = crate::i18n::locked("en");
     let mut ctx = Context::new(1.0);
     let ui = intro(Section::Ui, &config, &ctx).unwrap();
-    assert_eq!(ui.actions[0].action, Action::ExportTheme);
-    assert!(!ui.actions[0].enabled, "theme export needs a workspace");
+    assert!(ui.actions.is_empty(), "theme export lives inside the appearance block, not as a header quick action");
 
     let dir = crate::test_dir::tempdir();
     ctx.workspace = Some(dir.path().to_path_buf());
-    let ui = intro(Section::Ui, &config, &ctx).unwrap();
-    assert!(ui.actions[0].enabled);
     let data = intro(Section::Data, &config, &ctx).unwrap();
     let expected = if crate::system::DESKTOP {
         vec![Action::OpenVaultFolder, Action::CreateTemplates]
@@ -385,64 +386,15 @@ fn catalog_rows_expose_rollback_and_cache_actions() {
 }
 
 #[test]
-fn reading_has_its_own_typography_section() {
+fn reading_section_is_gone_and_book_progress_lives_in_the_books_plugin() {
     let _lock = crate::i18n::locked("en");
     let config = AppConfig::default();
     let ctx = Context::new(1.0);
-    assert_eq!(Section::from_key("reading"), Some(Section::Reading));
-    let rows: Vec<String> = blocks(Section::Reading, &config, &ctx).into_iter().flat_map(|b| b.rows).map(|r| r.label).collect();
-    for key in ["settings.reading.lineHeight", "settings.reading.maxWidth", "settings.reading.progress"] {
-        assert!(rows.contains(&t(key)), "{key} missing");
-    }
-}
-
-#[test]
-fn reading_presets_apply_typography_and_report_custom_values() {
-    let _lock = crate::i18n::locked("en");
-    let config = AppConfig::default();
-    let ctx = Context::new(1.0);
-    let preset = |config: &AppConfig| {
-        blocks(Section::Reading, config, &ctx)
-            .into_iter()
-            .flat_map(|block| block.rows)
-            .find(|row| row.label == t("settings.reading.preset"))
-            .expect("reading preset row")
-    };
-    let row = preset(&config);
-    let Control::Dropdown { options, selected } = &row.control else { panic!("preset is a dropdown") };
-    assert_eq!(
-        options,
-        &[
-            t("settings.reading.presetCompact"),
-            t("settings.reading.presetBalanced"),
-            t("settings.reading.presetCalm"),
-            t("settings.reading.presetCustom"),
-        ]
-    );
-    assert_eq!(*selected, 1, "default reading settings match Balanced");
-    let Some(Setter::Config(set)) = row.setter else { panic!("preset writes config") };
-
-    let mut calm = config.clone();
-    set(&mut calm, &Value::Index(2));
-    assert_eq!(calm.reading.font.font_size_base, 20);
-    assert!((calm.reading.line_height - 2.1).abs() < 0.001);
-    assert_eq!(calm.reading.max_width_ch, 58);
-    let Control::Dropdown { selected, .. } = &preset(&calm).control else { panic!("preset is a dropdown") };
-    assert_eq!(*selected, 2);
-
-    let mut compact = config.clone();
-    set(&mut compact, &Value::Index(0));
-    assert_eq!((compact.reading.font.font_size_base, compact.reading.max_width_ch), (16, 78));
-    assert!((compact.reading.line_height - 1.7).abs() < 0.001);
-
-    let mut custom = config.clone();
-    custom.reading.font.font_size_base = 19;
-    let row = preset(&custom);
-    let Control::Dropdown { selected, .. } = &row.control else { panic!("preset is a dropdown") };
-    assert_eq!(*selected, 3, "edited values show Custom");
-    let Some(Setter::Config(set)) = row.setter else { panic!("preset writes config") };
-    set(&mut custom, &Value::Index(3));
-    assert_eq!(custom.reading.font.font_size_base, 19, "choosing Custom keeps the values");
+    assert_eq!(Section::from_key("reading"), Some(Section::Editor), "legacy reading key lands on editor settings");
+    let rows: Vec<String> = blocks(Section::Reader, &config, &ctx).into_iter().flat_map(|b| b.rows).map(|r| r.label).collect();
+    assert!(rows.contains(&t("settings.reading.progress")), "book progress belongs to the Books plugin page");
+    assert!(rows.contains(&t("settings.font.family")), "book font lives inside the Books plugin page");
+    assert!(rows.contains(&t("settings.font.size")));
 }
 
 #[test]
@@ -609,7 +561,7 @@ fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25
         assert_eq!(Section::from_key(old), Some(Section::Data), "сохранённый раздел «{old}» открывает общий раздел");
     }
     assert_eq!(Section::from_key("search"), Some(Section::Analysis));
-    assert_eq!(Section::ALL.len(), 15);
+    assert_eq!(Section::ALL.len(), 14);
 
     let rows = |config: &AppConfig| blocks(Section::Analysis, config, &ctx).into_iter().flat_map(|b| b.rows).map(|r| r.label).collect::<Vec<_>>();
     let pool = t("settings.search.candidatePool");
@@ -738,10 +690,9 @@ fn language_is_automatic_by_default_and_writes_language_codes() {
     let _lock = i18n::locked("ru");
     let mut config = AppConfig::default();
     let ctx = Context::new(1.0);
-    let language = ui(&config, &ctx)
-        .remove(0)
-        .rows
+    let language = blocks(Section::Ui, &config, &ctx)
         .into_iter()
+        .flat_map(|block| block.rows)
         .find(|row| row.label == t("settings.ui.language"))
         .expect("language dropdown");
     let Control::Dropdown { options, selected } = &language.control else { panic!("язык — выпадающий список") };
@@ -785,10 +736,9 @@ fn motion_row_offers_three_profiles_and_writes_the_setting() {
     let mut config = AppConfig::default();
     let ctx = Context::new(1.0);
     assert_eq!(config.ui.motion, "balanced");
-    let motion = ui(&config, &ctx)
-        .remove(0)
-        .rows
+    let motion = blocks(Section::Ui, &config, &ctx)
         .into_iter()
+        .flat_map(|block| block.rows)
         .find(|row| row.label == t("settings.ui.motion"))
         .expect("motion row");
     let Control::Segmented { options, selected } = &motion.control else { panic!("motion row is segmented") };
@@ -818,10 +768,9 @@ fn density_row_selects_the_compact_profile() {
     let mut config = AppConfig::default();
     let ctx = Context::new(1.0);
     assert_eq!(config.ui.density, "comfortable");
-    let density = ui(&config, &ctx)
-        .remove(0)
-        .rows
+    let density = blocks(Section::Ui, &config, &ctx)
         .into_iter()
+        .flat_map(|block| block.rows)
         .find(|row| row.label == t("settings.ui.density"))
         .expect("density row");
     let Control::Segmented { options, selected } = &density.control else { panic!("density row is segmented") };
@@ -830,7 +779,11 @@ fn density_row_selects_the_compact_profile() {
     let Some(Setter::Config(set)) = density.setter else { panic!("density row has a config setter") };
     set(&mut config, &Value::Index(1));
     assert_eq!(config.ui.density, "compact");
-    let selected = ui(&config, &ctx).remove(0).rows.into_iter().find(|row| row.label == t("settings.ui.density")).unwrap();
+    let selected = blocks(Section::Ui, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .find(|row| row.label == t("settings.ui.density"))
+        .unwrap();
     assert!(matches!(selected.control, Control::Segmented { selected: 1, .. }));
 }
 

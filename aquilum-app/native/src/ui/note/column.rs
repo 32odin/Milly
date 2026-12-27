@@ -38,7 +38,6 @@ pub struct EditorColumn {
     child: WidgetPod<Flex>,
     span: (f64, f64),
     ch: Option<(EditorFont, f64)>,
-    reading: bool,
     inset: f64,
     wide: bool,
     blend: f64,
@@ -46,12 +45,11 @@ pub struct EditorColumn {
 }
 
 impl EditorColumn {
-    pub fn new(child: NewWidget<Flex>, inset: f64, wide: bool, reading: bool) -> NewWidget<Self> {
+    pub fn new(child: NewWidget<Flex>, inset: f64, wide: bool, _reading: bool) -> NewWidget<Self> {
         NewWidget::new(EditorColumn {
             child: child.to_pod(),
             span: (0.0, 0.0),
             ch: None,
-            reading,
             inset,
             wide,
             blend: if wide { 1.0 } else { 0.0 },
@@ -59,12 +57,11 @@ impl EditorColumn {
         })
     }
 
-    pub fn new_shared(child: NewWidget<Flex>, inset: f64, wide: bool, reading: bool, width_slot: Arc<AtomicU64>) -> NewWidget<Self> {
+    pub fn new_shared(child: NewWidget<Flex>, inset: f64, wide: bool, _reading: bool, width_slot: Arc<AtomicU64>) -> NewWidget<Self> {
         NewWidget::new(EditorColumn {
             child: child.to_pod(),
             span: (0.0, 0.0),
             ch: None,
-            reading,
             inset,
             wide,
             blend: if wide { 1.0 } else { 0.0 },
@@ -94,7 +91,7 @@ impl EditorColumn {
     }
 
     fn max(&mut self, ctx: &mut MeasureCtx<'_>) -> f64 {
-        let font = if self.reading { theme::reading_font_settings() } else { theme::editor_font_settings() };
+        let font = theme::editor_font_settings();
         if let Some((cached, width)) = &self.ch
             && *cached == *font
         {

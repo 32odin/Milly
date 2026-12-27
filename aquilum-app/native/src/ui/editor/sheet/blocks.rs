@@ -33,6 +33,10 @@ impl Sheet<'_> {
         let block = |j: usize| self.doc.block(j);
         let view = |j: usize| self.doc.view(j);
         let clips = self.codes(painter, first, last, fonts, palette);
+        let scale = panel::callout_scale(fonts.line);
+        let pad = panel::PAD * scale;
+        let icon_size = panel::callout_icon(scale);
+        let header_height = panel::callout_header(fonts.line, scale);
         for k in 1..=(first..=last).map(|j| view(j).panels).max().unwrap_or(0) {
             let header = |j: usize| view(j).panels == k && matches!(block(j), Block::Callout { kind: Callout::Typed(_), .. });
             for (top, end) in self.runs(first, last, |j| view(j).panels >= k, header) {
@@ -42,10 +46,10 @@ impl Sheet<'_> {
                 };
                 let kind = &panel::KINDS[index];
                 let close = view(end);
-                let lift = f64::from((k - 1 + close.closes).saturating_sub(close.panels)) * panel::PAD;
+                let lift = f64::from((k - 1 + close.closes).saturating_sub(close.panels)) * pad;
                 let (x, right) = self.edges(top);
-                let rect = Rect::new(x + view(top).shell(self.doc.line(top), k, fonts), self.shift.y + self.doc.top(top), right - f64::from(k - 1) * panel::PAD, self.shift.y + self.doc.bottom(end) - lift);
-                panel::paint(painter, rect, kind.tone, Some(Header { height: panel::header(fonts.line), icon: Some(kind.icon), button: None }));
+                let rect = Rect::new(x + view(top).shell(self.doc.line(top), k, fonts), self.shift.y + self.doc.top(top), right - f64::from(k - 1) * pad, self.shift.y + self.doc.bottom(end) - lift);
+                panel::paint(painter, rect, kind.tone, Some(Header { height: header_height, icon: Some(kind.icon), button: None, icon_size, pad }));
             }
         }
         for level in 1..=(first..=last).map(|j| view(j).quote).max().unwrap_or(0) {

@@ -66,6 +66,10 @@ impl FileTree {
         self.model.rows().iter().map(|r| r.name.clone()).collect()
     }
 
+    pub fn open_names(&self) -> Vec<String> {
+        self.model.rows().iter().filter(|r| r.open).map(|r| r.name.clone()).collect()
+    }
+
     pub fn renaming(&self) -> Option<PathBuf> {
         self.model.renaming().map(Path::to_path_buf)
     }

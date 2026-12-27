@@ -41,6 +41,7 @@ pub(super) struct OpenMenu {
 pub(super) enum Effect {
     Dictation,
     None,
+    Repaint,
     Smart(crate::ui::editor::Smart),
     Rescale,
     Density,
@@ -232,8 +233,15 @@ impl App {
             self.reload_settings(root);
             return;
         }
+        let Some((section, copied, trash_page)) = self.popup.as_ref().and_then(|popup| match popup {
+            Popup::Settings { dialog, .. } => Some((dialog.section, dialog.copied, dialog.trash_page)),
+            _ => None,
+        }) else {
+            return;
+        };
+        let ctx = self.settings_context(section, copied, trash_page);
         if let Some(Popup::Settings { dialog, .. }) = &mut self.popup {
-            dialog.fit(root, screen);
+            dialog.fit(root, screen, &ctx);
         }
     }
 
@@ -253,6 +261,12 @@ impl App {
             Effect::None => Outcome::default(),
             Effect::Dictation => {
                 self.refresh_dictation_controls(root);
+                Outcome::default()
+            }
+            Effect::Repaint => {
+                if let Some(ids) = &self.note_ids {
+                    ids.body.edit(root, |mut body| crate::ui::editor::TextEditor::refresh_embeds(&mut body));
+                }
                 Outcome::default()
             }
             Effect::Smart(smart) => {

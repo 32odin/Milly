@@ -10,12 +10,12 @@ use super::{Document, Fold};
 fn a_figure_reference_has_a_caption_preview() {
     let doc = laid(markdown("![Caption {#fig:one}](a.png)\n\nSee [[#fig:one]]."));
     let preview = doc.figure_preview("fig:one").expect("preview");
-    assert!(preview.contains('1') && preview.contains("Caption"), "{preview}");
+    assert_eq!(preview, "Caption", "the preview shows the plain caption, not a number");
     assert_eq!(doc.figure_preview("fig:missing"), None);
 }
 
 #[test]
-fn a_figure_reference_is_replaced_by_its_number_until_revealed() {
+fn a_figure_reference_is_replaced_by_its_caption_until_revealed() {
     let mut doc = markdown("![First {#fig:one}](a.png)\n\nSee [[#fig:one]].");
     doc.keep = (0.0, 10_000.0);
     let (mut fcx, mut lcx, styles) = (FontContext::default(), LayoutContext::new(), StyleSet::new(16.0));
@@ -26,7 +26,7 @@ fn a_figure_reference_is_replaced_by_its_number_until_revealed() {
             .count()
     };
     doc.layout(&mut fcx, &mut lcx, &styles, Some(600.0), None, None);
-    assert_eq!(references(&doc), 1, "the reference paints its figure number");
+    assert_eq!(references(&doc), 1, "the reference paints its figure caption");
     let at = doc.copy(0..doc.len()).find("[[#fig:one]]").expect("reference text");
     doc.layout(&mut fcx, &mut lcx, &styles, Some(600.0), None, Some(at..at + 1));
     assert_eq!(references(&doc), 0, "selecting the reference reveals the source");

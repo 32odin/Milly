@@ -7,7 +7,7 @@ use masonry::parley::{Alignment, Layout};
 use super::{ADD, GAP, Line, PAD_Y, STRIP, STRIP_PAD, TOP, Cell, TableView, letters};
 use crate::ui::editor::document::Document;
 use crate::ui::editor::table::{NARROWEST, fit_columns};
-use crate::ui::editor::table::model::{Align, DEFAULT_COL, Range2, Table};
+use crate::ui::editor::table::model::{Align, DEFAULT_ROW, MIN_COL, MIN_ROW, Range2, Table};
 use crate::ui::scroll::bar::Span;
 use crate::ui::tokens::size;
 
@@ -50,7 +50,15 @@ impl TableLayout for Table {
         let top = if labels { TOP } else { PAD_Y };
         let scroll_w = (available - ADD).max(STRIP * 2.0);
         let pad = size::EDITOR_TABLE_CELL_PADDING;
-        let mut natural = vec![DEFAULT_COL; m];
+        let mut natural: Vec<f64> = vec![0.0; m];
+        let compact: Vec<bool> = (0..m)
+            .map(|c| {
+                (0..n).all(|r| {
+                    let region = self.region(r, c);
+                    (region.top, region.left) != (r, c) || self.cells[r][c].trim().chars().count() <= 3
+                })
+            })
+            .collect();
         let mut laid = Vec::new();
         for r in 0..n {
             for c in 0..m {
@@ -69,13 +77,41 @@ impl TableLayout for Table {
                 laid.push((r, c, region, doc, width));
             }
         }
-        let widths = if self.explicit { self.widths.clone() } else { fit_columns(&natural, scroll_w - corner - GAP - size::BORDER_1, if print { 0.0 } else { NARROWEST }) };
+        for w in &mut natural {
+            *w = w.max(MIN_COL);
+        }
+        let widths = if self.explicit {
+            self.widths.clone()
+        } else {
+            let room = scroll_w - corner - GAP - size::BORDER_1;
+            let (compact_any, flex_any) = (compact.iter().any(|&c| c), compact.iter().any(|&c| !c));
+            if compact_any && flex_any {
+                let mut widths = vec![0.0; m];
+                let mut used = 0.0;
+                for c in 0..m {
+                    if compact[c] {
+                        widths[c] = natural[c];
+                        used += widths[c];
+                    }
+                }
+                let flex: Vec<usize> = (0..m).filter(|&c| !compact[c]).collect();
+                let flex_natural: Vec<f64> = flex.iter().map(|&c| natural[c]).collect();
+                let flex_widths = fit_columns(&flex_natural, (room - used).max(0.0), if print { 0.0 } else { NARROWEST });
+                for (c, width) in flex.into_iter().zip(flex_widths) {
+                    widths[c] = width;
+                }
+                widths
+            } else {
+                fit_columns(&natural, room, if print { 0.0 } else { NARROWEST })
+            }
+        };
         let mut xs = vec![0.0];
         for w in &widths {
             xs.push(xs.last().copied().unwrap_or(0.0) + w);
         }
         let layout_w = xs[m] + corner + GAP + size::BORDER_1;
-        let mut heights = self.heights.clone();
+        let auto_rows: Vec<bool> = self.heights.iter().map(|h| (*h - DEFAULT_ROW).abs() < 0.5).collect();
+        let mut heights: Vec<f64> = self.heights.iter().enumerate().map(|(r, h)| if auto_rows[r] { MIN_ROW } else { *h }).collect();
         for (r, c, region, doc, _) in &mut laid {
             set.fit(doc, Some((xs[region.right + 1] - xs[*c] - pad * 2.0).max(1.0)));
             let edited = editing.filter(|(cell, _)| *cell == (*r, *c)).map(|(_, height)| height);

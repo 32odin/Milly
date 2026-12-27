@@ -10,6 +10,7 @@ use std::ops::Range;
 
 thread_local! {
     static CACHE: RefCell<HashMap<String, Option<Vec<String>>>> = RefCell::new(HashMap::new());
+    static EXCEPTIONS: RefCell<std::collections::HashSet<String>> = RefCell::new(std::collections::HashSet::new());
     #[cfg(test)]
     static TEST_WORDS: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
     #[cfg(test)]
@@ -110,8 +111,35 @@ fn case_like(source: &str, suggestion: String) -> String {
     suggestion
 }
 
+/// Replace the user's spellcheck exception dictionary. Words are matched
+/// case-insensitively; changing the list clears cached suggestions.
+pub fn set_exceptions(words: impl IntoIterator<Item = String>) {
+    let next: std::collections::HashSet<String> = words
+        .into_iter()
+        .map(|word| word.trim().to_lowercase())
+        .filter(|word| !word.is_empty())
+        .collect();
+    let changed = EXCEPTIONS.with(|cell| {
+        let mut current = cell.borrow_mut();
+        let changed = *current != next;
+        *current = next;
+        changed
+    });
+    if changed {
+        CACHE.with(|cache| cache.borrow_mut().clear());
+    }
+}
+
+fn excepted(word: &str) -> bool {
+    let lower = word.to_lowercase();
+    EXCEPTIONS.with(|cell| cell.borrow().contains(&lower))
+}
+
 /// Suggestions for a misspelled word, or `None` when the word is accepted.
 pub fn suggestions(word: &str) -> Option<Vec<String>> {
+    if excepted(word) {
+        return None;
+    }
     #[cfg(test)]
     {
         if let Some(result) = test_suggestions(word) {
@@ -172,6 +200,7 @@ pub fn set_test_words(words: &[&str]) {
 pub fn clear_test_words() {
     TEST_WORDS.with(|cell| *cell.borrow_mut() = None);
     TEST_SYSTEM.with(|cell| cell.set(false));
+    EXCEPTIONS.with(|cell| cell.borrow_mut().clear());
     CACHE.with(|cache| cache.borrow_mut().clear());
 }
 

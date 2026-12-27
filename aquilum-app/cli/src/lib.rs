@@ -583,15 +583,9 @@ fn export_note(
             ));
         }
     }
-    let caption = |number: usize, text: &str| {
-        milly_i18n::t_with(
-            "editor.figureCaption",
-            &[("number", &number.to_string()), ("caption", text)],
-        )
-    };
-    let reference =
-        |number: usize| milly_i18n::t_with("editor.figureRef", &[("number", &number.to_string())]);
-    let figures = milly_i18n::t("editor.figureList");
+    let caption = |_: usize, text: &str| text.to_owned();
+    let reference = |_: usize| String::new();
+    let figures = String::new();
     let labels = milly_export::Labels {
         caption: &caption,
         reference: &reference,

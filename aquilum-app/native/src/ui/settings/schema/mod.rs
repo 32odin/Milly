@@ -53,7 +53,6 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
     match section {
         Section::Ui => ui(config, ctx),
         Section::Editor => editor(config),
-        Section::Reading => reading(config),
         Section::Reader => reader(config),
         Section::Data => [templates(config, ctx), files(config), semantic::block(ctx)].into_iter().flatten().collect(),
         Section::Analysis => analysis(config),

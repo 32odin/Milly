@@ -48,7 +48,7 @@ impl App {
         {
             match *nav {
                 crate::ui::note::FocusNavAction::Outline { start, end } if id == outline => {
-                    self.jump_to(root, start..end, true);
+                    self.jump_to_heading(root, start..end, true);
                     return Some(Outcome::default());
                 }
                 crate::ui::note::FocusNavAction::Minimap(fraction) if id == minimap => {
@@ -61,7 +61,8 @@ impl App {
         }
         let ids = self.note_ids.as_ref()?;
         if id == ids.scroll.id() {
-            if action.downcast_ref::<crate::ui::scroll::Scrolled>().is_some() {
+            if let Some(scrolled) = action.downcast_ref::<crate::ui::scroll::Scrolled>() {
+                self.note_scrolled(root, scrolled.0);
                 self.capture_view(root);
                 self.place_suggest(root);
                 self.refresh_progress(root);
@@ -138,7 +139,7 @@ impl App {
             if id == ids.forward {
                 return Some(self.navigate(root, 1));
             }
-            if id == ids.search {
+            if id == ids.search || id == ids.capsule.search {
                 self.open_find(root);
                 return Some(Outcome::default());
             }
@@ -195,6 +196,30 @@ impl App {
             return Some(Outcome::default());
         }
         None
+    }
+
+    pub(in crate::app) fn set_note_chrome_hidden(&mut self, root: &mut RenderRoot, hidden: bool) {
+        if self.note_chrome_hidden == hidden {
+            return;
+        }
+        self.note_chrome_hidden = hidden;
+        let Some(ids) = &self.note_ids else { return };
+        ids.top.edit(root, |mut slot| crate::ui::widgets::Slot::set_shown(&mut slot, !hidden));
+        ids.capsule.set_hidden(root, hidden);
+    }
+
+    fn note_scrolled(&mut self, root: &mut RenderRoot, offset: f64) {
+        let delta = offset - self.note_scroll;
+        self.note_scroll = offset;
+        if !(self.compact() || crate::ui::platform::Platform::CURRENT.is_mobile()) {
+            self.set_note_chrome_hidden(root, false);
+            return;
+        }
+        if offset <= 0.0 || delta < -1.5 {
+            self.set_note_chrome_hidden(root, false);
+        } else if delta > 1.5 {
+            self.set_note_chrome_hidden(root, true);
+        }
     }
 
     pub fn navigate(&mut self, root: &mut RenderRoot, delta: isize) -> Outcome {

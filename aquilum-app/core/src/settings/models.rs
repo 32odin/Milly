@@ -103,6 +103,9 @@ pub struct EditorSettings {
     pub auto_pairs: bool,
     /// Enable system spellchecking for the editor.
     pub spellcheck: bool,
+    /// User words excluded from spellchecking (case-insensitive).
+    #[serde(default)]
+    pub spellcheck_exceptions: Vec<String>,
     /// Show vertical indent guides for nested lists.
     pub indent_guides: bool,
     /// Show row numbers and column letters around tables.
@@ -131,9 +134,10 @@ impl Default for EditorSettings {
             show_counter: true,
             show_reading_time: false,
             yaml_properties: "visible".to_string(),
-            double_line_break: false,
+            double_line_break: true,
             auto_pairs: true,
             spellcheck: true,
+            spellcheck_exceptions: Vec::new(),
             indent_guides: true,
             table_coordinates: true,
             mode: "live".to_string(),
@@ -237,7 +241,6 @@ fn default_panel_tabs() -> Vec<String> {
         "footnotes",
         "backlinks",
         "outgoing",
-        "figures",
         "analysis",
         "history",
         "bookmarks",
@@ -249,7 +252,7 @@ fn default_panel_tabs() -> Vec<String> {
 }
 
 fn default_panel_tabs_rev() -> u8 {
-    2
+    3
 }
 
 impl Default for UiSettings {

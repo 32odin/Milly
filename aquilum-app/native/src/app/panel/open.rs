@@ -54,7 +54,11 @@ impl App {
             Target::Wiki(raw) => self.open_wiki(root, &raw, new_tab),
             Target::Spot(spot) => {
                 self.set_drawer(root, None);
-                self.jump_to(root, spot, true);
+                if self.panel_mode() == links::Mode::Outline {
+                    self.jump_to_heading(root, spot, true);
+                } else {
+                    self.jump_to(root, spot, true);
+                }
                 false
             }
             Target::Tag(_) => false,
@@ -126,6 +130,9 @@ impl App {
         if let Some((base, inner)) = &place {
             let attachment = crate::vault_files::resolve(Some(base.as_path()), split(inner).note).filter(|file| file.is_file() && !is_markdown(file) && !is_plain_text(file));
             if let Some(file) = attachment {
+                if self.open_attachment_preview(root, &file) {
+                    return true;
+                }
                 system::open(&file.to_string_lossy());
                 return false;
             }

@@ -18,7 +18,7 @@ impl TextEditor {
         let (first, last) = (self.doc.at_y(self.painted.0), self.doc.at_y(self.painted.1));
         if self.laid_out() {
             let (fcx, lcx) = ctx.text_contexts();
-            self.doc.ensure(first..=last, fcx, lcx, &self.styles, self.focused.then(|| self.selection()).as_ref());
+            self.doc.ensure(first..=last, fcx, lcx, &self.styles, self.layout_selection().as_ref());
         }
         let shown = first..=last;
         let color = props.get::<ContentColor>(ctx.property_cache()).color;

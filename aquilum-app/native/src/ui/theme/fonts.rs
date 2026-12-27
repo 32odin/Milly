@@ -13,7 +13,6 @@ pub(super) mod bundled {
 
 static UI_FONT: RwLock<Option<Arc<UiFont>>> = RwLock::new(None);
 static EDITOR_FONT: RwLock<Option<Arc<EditorFont>>> = RwLock::new(None);
-static READING_FONT: RwLock<Option<Arc<EditorFont>>> = RwLock::new(None);
 
 #[derive(Debug)]
 pub struct UiFont {
@@ -92,22 +91,6 @@ pub(super) fn default_editor_font() -> EditorFont {
         line_height: number::EDITOR_LINE_HEIGHT as f32,
         max_width_ch: 65,
     }
-}
-
-pub fn set_reading_font(font: EditorFont) {
-    *READING_FONT.write().expect("шрифт чтения") = Some(Arc::new(font));
-}
-
-pub fn reading_font_settings() -> Arc<EditorFont> {
-    READING_FONT.read().expect("шрифт чтения").clone().unwrap_or_else(|| {
-        Arc::new(EditorFont {
-            family: "iA Writer Quattro".to_owned(),
-            size: 18.0,
-            weight: 400.0,
-            line_height: 1.9,
-            max_width_ch: 65,
-        })
-    })
 }
 
 pub fn installed_families(known: &[&str]) -> Vec<String> {

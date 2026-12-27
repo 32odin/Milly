@@ -67,6 +67,7 @@ impl GraphView {
                 Heat::Created => Some((&graph.created, graph.created_range)),
             },
             node_margin: biggest / (scale * s),
+            dragged: &self.dragged,
             everything: self.morph.is_some(),
         };
         let read = readable(scale * s);

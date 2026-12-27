@@ -119,6 +119,7 @@ impl TreeModel {
                 marks: self.filter.as_ref().map_or_else(Vec::new, |filter| filter.marks(&item.name)),
                 active: active.as_deref() == Some(key.as_str()),
                 selected: self.selected.contains(&key),
+                open: !folder && self.open.contains(&key),
             });
             if expanded && let Some(children) = lists.get(&key).filter(|c| !c.is_empty()) {
                 let is_last = index == items.len() - 1;

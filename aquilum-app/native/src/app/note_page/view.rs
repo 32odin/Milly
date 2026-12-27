@@ -66,6 +66,21 @@ impl App {
         });
     }
 
+    /// Jump to a heading from an outline: align it to the top of the viewport
+    /// and place the caret at the end of the heading line.
+    pub(in crate::app) fn jump_to_heading(&mut self, root: &mut RenderRoot, spot: Range<usize>, glide: bool) {
+        self.scroll_note_to(root, spot.start, |_| 0.0, glide);
+        let Some(ids) = &self.note_ids else { return };
+        root.focus_on(Some(ids.body.id()));
+        let end = spot.end;
+        ids.body.edit(root, |mut body| {
+            TextEditor::select_byte_range(&mut body, end, end);
+            if !spot.is_empty() {
+                TextEditor::flash(&mut body, spot);
+            }
+        });
+    }
+
     fn scroll_note_to(&self, root: &mut RenderRoot, byte: usize, shift: impl FnOnce(f64) -> f64, glide: bool) -> bool {
         let Some((viewport, editor, offset)) = self.scroll_geometry(root) else { return false };
         let Some(ids) = &self.note_ids else { return false };

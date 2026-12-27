@@ -21,6 +21,11 @@ pub fn close(button: Option<PointerButton>) -> bool {
     button == Some(PointerButton::Auxiliary)
 }
 
+/// Middle mouse button: opens note lists entries in a background tab.
+pub fn middle(button: Option<PointerButton>) -> bool {
+    button == Some(PointerButton::Auxiliary)
+}
+
 pub fn paste_selection(button: Option<PointerButton>) -> bool {
     button == Some(PointerButton::Auxiliary)
 }

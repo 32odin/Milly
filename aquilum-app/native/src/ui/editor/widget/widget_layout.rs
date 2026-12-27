@@ -147,6 +147,12 @@ impl TextEditor {
 
     pub(super) fn do_get_cursor(&self, ctx: &QueryCtx<'_>, pos: Point) -> CursorIcon {
         let point = ctx.to_local(pos);
+        if self.readonly {
+            return self
+                .hand(point)
+                .then_some(CursorIcon::Pointer)
+                .unwrap_or(CursorIcon::Default);
+        }
         self.media_cursor(point, crate::ui::keymap::pointer::reach(ctx.pointer_type()))
             .or_else(|| self.table_cursor(point))
             .or_else(|| self.bar_cursor(point))

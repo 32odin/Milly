@@ -1,37 +1,7 @@
-use aquilum_core::settings::models::ReadingSettings;
-
 use super::*;
 use crate::render::night;
 use crate::ui::keymap;
 use crate::ui::theme::CONTRASTS;
-
-#[derive(Clone, Copy)]
-struct ReadingPreset {
-    label: &'static str,
-    size: u32,
-    line_height: f32,
-    max_width_ch: u32,
-}
-
-const READING_PRESETS: [ReadingPreset; 3] = [
-    ReadingPreset { label: "settings.reading.presetCompact", size: 16, line_height: 1.7, max_width_ch: 78 },
-    ReadingPreset { label: "settings.reading.presetBalanced", size: 18, line_height: 1.9, max_width_ch: 65 },
-    ReadingPreset { label: "settings.reading.presetCalm", size: 20, line_height: 2.1, max_width_ch: 58 },
-];
-
-impl ReadingPreset {
-    fn matches(self, settings: &ReadingSettings) -> bool {
-        settings.font.font_size_base == self.size
-            && (settings.line_height - self.line_height).abs() < 0.001
-            && settings.max_width_ch == self.max_width_ch
-    }
-
-    fn apply(self, config: &mut AppConfig) {
-        config.reading.font.font_size_base = self.size;
-        config.reading.line_height = self.line_height;
-        config.reading.max_width_ch = self.max_width_ch;
-    }
-}
 
 pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     let scale = ctx.scale;
@@ -44,7 +14,7 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
             max: MAX_SCALE * 100.0,
             step: (SCALE_STEP * 100.0).round(),
             stepper: true,
-            commit: false,
+            commit: true,
             blank: false,
         }),
         Setter::Scale,
@@ -174,6 +144,7 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         })
         .collect();
     let mut blocks = vec![
+        Block { title: t("settings.font.section"), rows: fonts },
         Block { title: t("settings.ui.display"), rows: display },
     ];
     if ctx.workspace.is_some() && !ctx.vault_snippets.is_empty() {
@@ -193,7 +164,6 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         blocks.push(Block { title: t("settings.ui.snippets"), rows: snippet_rows });
     }
     blocks.push(Block { title: t("settings.ui.panelTabs"), rows: panel_rows });
-    blocks.push(Block { title: t("settings.font.section"), rows: fonts });
     blocks
 }
 
@@ -256,6 +226,24 @@ pub(super) fn editor(config: &AppConfig) -> Vec<Block> {
                 switch("pasteFormatting", e.paste_formatting, |c, v| c.editor.paste_formatting = flag(v)),
                 switch("autoPairs", e.auto_pairs, |c, v| c.editor.auto_pairs = flag(v)),
                 switch("spellcheck", e.spellcheck, |c, v| c.editor.spellcheck = flag(v)),
+                row(
+                    t("settings.editor.spellcheckExceptions"),
+                    Some(t("settings.editor.spellcheckExceptionsHint")),
+                    Control::Text {
+                        value: e.spellcheck_exceptions.join(", "),
+                        commit: true,
+                    },
+                    |c, v| {
+                        let mut words: Vec<String> = text(v)
+                            .split(|ch: char| ch == ',' || ch == ';' || ch.is_whitespace())
+                            .map(str::trim)
+                            .filter(|word| !word.is_empty())
+                            .map(str::to_lowercase)
+                            .collect();
+                        words.dedup();
+                        c.editor.spellcheck_exceptions = words;
+                    },
+                ),
                 switch("doubleLineBreak", e.double_line_break, |c, v| c.editor.double_line_break = flag(v)),
             ],
         },
@@ -268,62 +256,6 @@ pub(super) fn editor(config: &AppConfig) -> Vec<Block> {
                     Some(t("settings.editor.minCharsHint")),
                     Control::Number(Number::new(f64::from(e.link_suggest_min_chars), 1.0, 5.0, 1.0)),
                     |c, v| c.editor.link_suggest_min_chars = number(v) as u32,
-                ),
-            ],
-        },
-    ]
-}
-
-pub(super) fn reading(config: &AppConfig) -> Vec<Block> {
-    let r = &config.reading;
-    let selected = READING_PRESETS.iter().position(|preset| preset.matches(r)).unwrap_or(READING_PRESETS.len());
-    let preset = row(
-        t("settings.reading.preset"),
-        Some(t("settings.reading.presetHint")),
-        Control::Dropdown {
-            options: READING_PRESETS
-                .iter()
-                .map(|preset| t(preset.label))
-                .chain(std::iter::once(t("settings.reading.presetCustom")))
-                .collect(),
-            selected,
-        },
-        |c, v| {
-            if let Some(preset) = READING_PRESETS.get(index(v)) {
-                preset.apply(c);
-            }
-        },
-    );
-    let mut fonts = font_rows(
-        &r.font,
-        &families(&READER_FAMILIES),
-        |c, v| c.reading.font.font_family = family(&READER_FAMILIES, v),
-        |c, v| c.reading.font.font_weight = pick(&WEIGHTS, v),
-        |c, v| c.reading.font.font_size_base = font_size(v, 18),
-    );
-    fonts.push(row(
-        t("settings.reading.lineHeight"),
-        None,
-        Control::Number(Number::new(f64::from(r.line_height), 1.2, 2.4, 0.05)),
-        |c, v| c.reading.line_height = number(v) as f32,
-    ));
-    vec![
-        Block { title: t("settings.reading.presetSection"), rows: vec![preset] },
-        Block { title: t("settings.font.section"), rows: fonts },
-        Block {
-            title: t("settings.reading.layout"),
-            rows: vec![
-                row(
-                    t("settings.reading.maxWidth"),
-                    Some(t("settings.reading.maxWidthHint")),
-                    Control::Number(Number::new(f64::from(r.max_width_ch), 30.0, 120.0, 1.0)),
-                    |c, v| c.reading.max_width_ch = number(v) as u32,
-                ),
-                row(
-                    t("settings.reading.progress"),
-                    Some(t("settings.reading.progressHint")),
-                    Control::Switch(r.show_progress),
-                    |c, v| c.reading.show_progress = flag(v),
                 ),
             ],
         },
@@ -373,6 +305,12 @@ pub(super) fn reader(config: &AppConfig) -> Vec<Block> {
                     Some(t("settings.reader.marginHint")),
                     Control::Number(Number::new(f64::from(r.margin_px), 0.0, 160.0, 4.0)),
                     |c, v| c.reader.margin_px = number(v) as u32,
+                ),
+                row(
+                    t("settings.reading.progress"),
+                    Some(t("settings.reading.progressHint")),
+                    Control::Switch(config.reading.show_progress),
+                    |c, v| c.reading.show_progress = flag(v),
                 ),
             ],
         },

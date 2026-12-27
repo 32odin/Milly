@@ -47,6 +47,6 @@ impl TextEditor {
             self.doc.keep = (f64::NEG_INFINITY, f64::INFINITY);
         }
         self.doc.pins = [self.anchor, self.focus].into_iter().chain(self.extra_cursors.iter().flat_map(|&(a, f)| [a, f])).collect();
-        self.doc.layout(fcx, lcx, &self.styles, wrap, compose, self.focused.then(|| self.selection()));
+        self.doc.layout(fcx, lcx, &self.styles, wrap, compose, self.layout_selection());
     }
 }

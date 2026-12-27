@@ -191,6 +191,10 @@ impl Document {
 
 #[cfg(test)]
 impl Document {
+    pub fn double_break(&self) -> bool {
+        self.double_break
+    }
+
     /// Number of fenced blocks drawn by a plugin renderer.
     pub fn scene_drawings(&self) -> usize {
         self.embeds

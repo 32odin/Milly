@@ -1,6 +1,6 @@
 use crate::spellcheck::{
-    clear_test_words, edit_distance, misspelled_at, misspellings, set_test_words, suggestions,
-    word_ranges,
+    clear_test_words, edit_distance, misspelled_at, misspellings, set_exceptions, set_test_words,
+    suggestions, word_ranges,
 };
 
 #[test]
@@ -39,6 +39,18 @@ fn test_dictionary_finds_misspellings_and_suggestions() {
     assert_eq!(misspelled_at(text, 2), Some(0..4));
     assert_eq!(misspelled_at(text, 6), None);
     assert_eq!(misspelled_at(text, 12), Some(11..15));
+    clear_test_words();
+}
+
+#[test]
+fn user_exceptions_are_accepted_without_changing_the_dictionary() {
+    set_test_words(&["hello", "world"]);
+    set_exceptions(["Helo".to_owned(), "wrold".to_owned()]);
+    assert_eq!(suggestions("helo"), None, "exceptions are case-insensitive");
+    let text = "helo world wrold";
+    assert_eq!(misspellings(text), Vec::<std::ops::Range<usize>>::new());
+    set_exceptions(Vec::new());
+    assert!(suggestions("helo").is_some(), "clearing the list checks the word again");
     clear_test_words();
 }
 

@@ -75,7 +75,7 @@ pub fn format(embed: &EmbedLine) -> String {
 pub fn media_line(src: &str, width: Option<f64>) -> String {
     format(&EmbedLine {
         src: src.to_owned(),
-        wiki: false,
+        wiki: true,
         params: ImageParams {
             width,
             height: None,
@@ -123,6 +123,28 @@ mod tests {
         let e = parse("![[aaa.png| подпись под картинкой]]");
         assert_eq!((e.src.as_str(), e.caption.as_deref()), ("aaa.png", Some("подпись под картинкой")));
         assert_eq!(format(&e), "![[aaa.png|подпись под картинкой]]");
+    }
+
+    #[test]
+    fn obsidian_caption_resize_and_alignment_forms_parse() {
+        for line in [
+            "![[image.jpg|This is a caption]]",
+            "![This is a caption](image.jpg)",
+            "![[image.jpg|This is a caption|150]]",
+            "![This is a caption|150](image.jpg)",
+            "![[image.jpg|This is a caption|center]]",
+            "![[image.jpg|This is a caption|left]]",
+            "![[image.jpg|This is a caption|right|150]]",
+        ] {
+            let e = parse(line);
+            assert_eq!(e.caption.as_deref(), Some("This is a caption"), "{line}");
+        }
+        let right = parse("![[image.jpg|This is a caption|right|150]]");
+        assert_eq!((right.params.width, right.params.align), (Some(150.0), Alignment::End));
+        let plain = media_line("image.png", None);
+        assert_eq!(plain, "![[image.png]]", "insertion uses the Obsidian wiki embed");
+        let sized = media_line("image.png", Some(320.0));
+        assert_eq!(sized, "![[image.png|320]]");
     }
 
     #[test]

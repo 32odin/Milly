@@ -122,7 +122,7 @@ fn an_outside_edit_while_a_cell_is_open_is_kept_and_typing_stays_in_the_same_cel
         assert_eq!(text(&root), expected, "правка {from:?} → {to:?}");
     }
     let (mut root, _) = bench(grid);
-    click(&mut root, 60.0, 85.0);
+    click(&mut root, 60.0, 80.0);
     assert_eq!(focus(&root).0, "1");
     outside(&mut root, "| --- | --- |\n", "| --- | --- |\n| n | m |\n");
     typing(&mut root, "x");

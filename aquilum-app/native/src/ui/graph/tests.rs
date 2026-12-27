@@ -66,7 +66,7 @@ fn dragging_a_node_moves_it_without_panning_and_clicking_the_moved_node_opens_it
     let _theme = crate::ui::theme::test_lock();
     let graph = Arc::new(synthetic(12));
     let paths = graph.paths.clone();
-    let view = GraphView::new(Some(graph), Status::Ready, Display::default(), None, None);
+    let view = GraphView::new(Some(graph.clone()), Status::Ready, Display::default(), None, None);
     let id = view.id();
     let (mut root, signals) = crate::test_dir::watched(view.erased(), 640, 480);
     let _ = root.redraw();
@@ -97,10 +97,19 @@ fn dragging_a_node_moves_it_without_panning_and_clicking_the_moved_node_opens_it
         let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
         (view.screen(0), view.positions[0], (view.camera.center_x, view.camera.center_y, view.camera.scale))
     };
+    let neighbours: Vec<usize> = graph.neighbors(0).iter().map(|&n| n as usize).collect();
+    let neighbour_before = neighbours.first().map(|&n| {
+        let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
+        view.positions[n]
+    });
     drag(&mut root, start, Point::new(start.x + 40.0, start.y + 30.0));
     let (moved_to, moved_camera, moved_screen) = {
         let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
         assert_ne!(view.positions[0], before, "dragging a node moves it");
+        if let (Some(&n), Some(before)) = (neighbours.first(), neighbour_before) {
+            assert_ne!(view.positions[n], before, "connected neighbours follow the dragged node");
+            assert!(view.dragged.contains(&n), "pulled neighbours keep their new position");
+        }
         assert_eq!((view.camera.center_x, view.camera.center_y, view.camera.scale), camera, "dragging a node does not pan the camera");
         assert!(view.moved.contains_key(&paths[0]), "the dragged position is remembered by note path");
         assert!(view.dragged.contains(&0), "the moved node uses its dragged position for hit testing");
@@ -149,6 +158,28 @@ fn dragging_a_node_moves_it_without_panning_and_clicking_the_moved_node_opens_it
     let view = root.get_widget(id).unwrap().downcast::<GraphView>().unwrap().inner();
     assert_ne!((view.camera.center_x, view.camera.center_y), (camera.0, camera.1), "dragging empty space still pans the graph");
     assert_eq!(view.positions[0], moved_to, "panning leaves the dragged node at its chosen place");
+}
+
+#[test]
+fn a_dragged_node_is_still_painted_outside_its_original_rows() {
+    let _theme = crate::ui::theme::test_lock();
+    let graph = Arc::new(synthetic(12));
+    let mut display = Display::default();
+    display.labels = false;
+    let mut view = GraphView::build(Some(graph), Status::Ready, display, None, None);
+    view.size = Size::new(320.0, 240.0);
+    view.scale_factor = 1.0;
+    view.positions[0][1] += 5000.0;
+    view.dragged.insert(0);
+    let moved = view.positions[0];
+    let s = view.display.spread;
+    view.camera.move_to(f64::from(moved[0]) * s, f64::from(moved[1]) * s, 100.0);
+    let (image, _) = view.scene().expect("scene");
+    let backing = crate::ui::theme::current().graph_backdrop.to_rgba8();
+    let data = image.image.data.data();
+    let at = (120 * 320 + 160) * 4;
+    let pixel = [data[at], data[at + 1], data[at + 2]];
+    assert_ne!(pixel, [backing.r, backing.g, backing.b], "the dragged node must be painted at its new position, not culled by original rows");
 }
 
 #[test]

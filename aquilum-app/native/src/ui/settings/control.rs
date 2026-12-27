@@ -60,6 +60,7 @@ fn plain_input(
 
 fn stepper_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schema::Setter>, number: &schema::Number) -> NewWidget<dyn Widget> {
     let field = text_field(&schema::format_number(number.value), true);
+    let handle = Handle::of(&field);
     let field_id = field.id();
     let step = |icon, label: &str, enabled: bool| NewWidget::new(IconButton::new(icon, t(label)).stepper()).disabled(!enabled);
     let minus = step(icons::MINUS, "common.decrease", number.value > number.min);
@@ -73,6 +74,9 @@ fn stepper_input(bindings: &mut HashMap<WidgetId, Binding>, setter: Option<schem
     let control = ControlSize::M.fit();
     let width = 4.0 * size::FONT_SIZE_UI_BASE * 0.6 + 2.0 * control.field_padding().0;
     let input = InputBox::new(field, width.ceil());
+    if setter.is_some() && number.commit {
+        bindings.insert(input.id(), Binding::Commit(handle));
+    }
     let row = Flex::row()
         .cross_axis_alignment(CrossAxisAlignment::Center)
         .with_fixed(minus)

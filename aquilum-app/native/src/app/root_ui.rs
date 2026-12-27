@@ -100,6 +100,7 @@ impl App {
         );
         crate::render::night::apply(night, &config.ui.night);
         crate::ui::motion::apply(config.ui.animations, &config.ui.motion);
+        crate::spellcheck::set_exceptions(config.editor.spellcheck_exceptions.iter().cloned());
         i18n::set_language(&config.ui.language);
         theme::set_ui_font(UiFont {
             family: config.ui.font.font_family.clone(),
@@ -115,13 +116,6 @@ impl App {
                 .unwrap_or(400.0),
             line_height: config.editor.line_height,
             max_width_ch: config.editor.max_width_ch,
-        });
-        theme::set_reading_font(theme::EditorFont {
-            family: config.reading.font.font_family.clone(),
-            size: config.reading.font.font_size_base as f32,
-            weight: config.reading.font.font_weight as f32,
-            line_height: config.reading.line_height,
-            max_width_ch: config.reading.max_width_ch,
         });
         *self.appearance.borrow_mut() = Some((theme::current(), theme::is_dark()));
     }

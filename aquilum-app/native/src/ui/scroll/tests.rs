@@ -60,6 +60,35 @@ fn frames(root: &mut RenderRoot, n: usize, trace: &mut Vec<f64>) {
 }
 
 #[test]
+fn read_past_adds_three_quarters_of_the_viewport_below_overflowing_content() {
+    let options = RenderRootOptions {
+        default_properties: Arc::new(default_property_set()),
+        use_system_fonts: false,
+        size_policy: WindowSizePolicy::User,
+        size: PhysicalSize::new(400, 300),
+        scale_factor: 1.0,
+        test_font: None,
+    };
+    let content = NewWidget::new(SizedBox::empty().height(Length::px(2000.0)));
+    let mut root = RenderRoot::new(
+        NewWidget::new(
+            ScrollArea::new(content)
+                .fill(true)
+                .read_past(crate::ui::tokens::number::EDITOR_SCROLL_PAST_END_RATIO),
+        )
+        .with_tag(TAG)
+        .erased(),
+        |_| {},
+        options,
+    );
+    let _ = root.redraw();
+    scroll(&mut root, ScrollDelta::PixelDelta(PhysicalPosition::new(0.0, -100_000.0)));
+    let area = root.get_widget_with_tag(TAG).unwrap().inner();
+    let expected = 2000.0 + 0.75 * 300.0 - 300.0;
+    assert!((area.offset - expected).abs() < 0.5, "{} vs {expected}", area.offset);
+}
+
+#[test]
 fn touchpad_at_top_never_pushes_page_down() {
     let mut root = root();
     let mut trace = Vec::new();

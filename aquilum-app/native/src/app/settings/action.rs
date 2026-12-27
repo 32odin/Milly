@@ -29,6 +29,13 @@ impl App {
     pub(in crate::app) fn on_settings_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Outcome {
         self.typing = None;
         let Some(Popup::Settings { mut dialog, menu }) = self.popup.take_if(|popup| matches!(popup, Popup::Settings { .. })) else { return Outcome::default() };
+        if let Some(moved) = action.downcast_ref::<crate::ui::dialog::DialogMoved>() {
+            if !dialog.screen.compact {
+                root.edit_widget(dialog.layer, |mut w| crate::ui::dialog::Modal::move_by(&mut w.downcast(), moved.dx, moved.dy));
+            }
+            self.popup = Some(Popup::Settings { dialog, menu });
+            return Outcome::default();
+        }
         let mut effect = Effect::None;
 
         if let Some((_, ConfirmKind::McpConfirmation(review))) = dialog.confirm.as_mut()
@@ -208,8 +215,32 @@ impl App {
                 self.keep(dialog, menu, effect, root);
                 return Outcome::default();
             }
-            let section = dialog.nav.iter().chain(dialog.results.iter()).find(|(nav, _)| *nav == id).map(|&(_, section)| section);
             let searching = dialog.searching();
+            if let Some(plugin_id) = dialog.plugin_nav.iter().find(|(nav, _)| *nav == id).map(|(_, id)| id.clone()) {
+                if searching {
+                    self.clear_settings_search(root, &mut dialog);
+                }
+                let plugin = self.installed_plugins.iter().find(|plugin| plugin.id == plugin_id).cloned();
+                let builtin = plugin.as_ref().is_some_and(|plugin| plugin.source == crate::plugins::PluginSource::BuiltIn);
+                self.plugin_scope = if builtin { crate::ui::settings::schema::PluginScope::Builtin } else { crate::ui::settings::schema::PluginScope::ThirdParty };
+                self.plugin_page = Some(plugin_id.clone());
+                self.plugin_tab = Default::default();
+                self.plugin_search.clear();
+                let name = plugin.map_or_else(|| plugin_id.clone(), |plugin| crate::ui::settings::schema::plugin_title(&plugin));
+                for &(nav, item) in &dialog.nav {
+                    root.edit_widget(nav, |mut w| crate::ui::widgets::ItemButton::set_active(&mut w.downcast(), item == crate::ui::settings::schema::Section::Plugins));
+                }
+                for (nav, candidate) in &dialog.plugin_nav {
+                    root.edit_widget(*nav, |mut w| crate::ui::widgets::ItemButton::set_active(&mut w.downcast(), candidate == &plugin_id));
+                }
+                dialog.section = crate::ui::settings::schema::Section::Plugins;
+                dialog.title.edit(root, |mut title| crate::ui::widgets::Label::set_text(&mut title, &name));
+                dialog.show_list(root, false);
+                self.render_settings_section(root, &mut dialog, crate::ui::settings::schema::Section::Plugins);
+                self.popup = Some(Popup::Settings { dialog, menu: None });
+                return Outcome::default();
+            }
+            let section = dialog.nav.iter().chain(dialog.results.iter()).find(|(nav, _)| *nav == id).map(|&(_, section)| section);
             if let Some(section) = section {
                 if searching {
                     self.clear_settings_search(root, &mut dialog);

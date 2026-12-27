@@ -142,24 +142,35 @@ widgets.
   (replace-in-folder) use `DocumentItem::plain`: no hover fill, pointer cursor,
   focus target or click/Enter/context actions. Only rows that actually navigate
   use interactive `DocumentItem::new`.
-- **Settings navigation and plugin-owned settings:** the application Settings
-  menu has one group, `Settings`, listing only application sections, with
-  **System** last. Plugin-owned settings never become application navigation
-  rows: they live inside that plugin's own page in the unified **Plugins**
-  section. This covers both settings registered by plugins and native built-in
-  plugin settings pages (`milly.speech` → Dictation, `milly.books` → Reader):
-  enabled built-in plugins with settings get a **Settings** button that opens
-  their plugin page (`Action::PluginOpen`), where the overview, native intro
-  and settings blocks (or registered settings) render under breadcrumbs
-  `Built-in › <plugin>`; disabled built-in plugins and plugins without settings
-  show no **Settings** button. Third-party rows in `Available` likewise show
-  **Settings** only when the plugin registers settings, and the page shows only
-  that plugin's settings. Global settings search skips plugin-owned sections
-  and legacy `BuiltinPlugins`; plugin pages keep their own settings search.
-  Legacy saved `dictation`/`reader` selections reopen the owning plugin page
-  when enabled, otherwise they fall back to the Plugins → Built-in list; legacy
-  `builtin-plugins` still opens that scope. The internal core plugin stays
-  hidden and the demo Hello plugin is no longer registered.
+- **Settings navigation and plugin-owned settings:** the Settings sidebar is
+  grouped into **Settings**, **Built-in plugins** and **Third-party plugins**.
+  The first group lists application sections with **System** first; the plugin
+  groups list direct settings pages only for enabled plugins that actually own
+  settings (native built-in pages for Speech/Books and registered settings for
+  built-ins or third-party packs). The unified **Plugins** section remains the
+  place to enable, install, update and inspect plugins; opening a plugin page
+  keeps the overview, native intro and settings blocks (or registered settings)
+  under breadcrumbs `Built-in › <plugin>`/`Available › <plugin>`. Global
+  settings search skips plugin-owned sections and legacy `BuiltinPlugins`;
+  plugin pages keep their own settings search. Legacy saved `reading` opens
+  Editor (Reading view follows editor typography); legacy `dictation`/`reader`
+  reopen their plugin page when enabled; legacy `builtin-plugins` still opens
+  that scope. The internal core plugin stays hidden and the demo Hello plugin
+  is no longer registered.
+- **Settings window and controls:** on desktop Settings is a floating,
+  non-dimming window with a header grip; dragging the grip moves the card
+  within the workspace (clamped to stay visible) so the editor stays visible
+  while adjusting live settings. Compact/mobile layouts render the same content
+  as a full-screen page with the grip hidden. Reading view uses the Editor font,
+  line height and column width; the old Reading section is gone and the app has
+  only the two shared font selectors (UI and Editor) plus the reader plugin's
+  book font. Book progress is a Books plugin setting and the note progress
+  caption appears only while that plugin is enabled. Numeric fields apply on
+  Enter or focus loss (steppers and arrow keys apply immediately); spellcheck
+  has a user exception dictionary in Editor settings
+  (`editor.spellcheckExceptions`, matched case-insensitively and applied live).
+  The starter-theme export lives in the appearance block, not as a header quick
+  action.
 - **Settings and motion:** Settings uses a fixed search field over grouped
   navigation. Wide windows show
   matching rows in the detail pane; compact windows replace the section list with
@@ -170,7 +181,9 @@ widgets.
   and the motion tokens, never raw milliseconds. `ui::lint` rejects raw duration
   literals and numeric animation timings/distances outside the explicit timer,
   gesture and feedback whitelist; menu/row/tab hover responses use the FAST
-  motion token and respect the master switch. Search results do not replay
+  motion token and respect the master switch. The motion segmented thumb keeps
+  advancing on a zero-length first frame and under the gentle profile so
+  selecting "Мягкий"/"Soft" never sticks. Search results do not replay
   transitions on each keystroke. `Ctrl/Cmd+,` opens Settings with search focused;
   `Ctrl/Cmd+Shift+,` refocuses search (keeping the query and revealing the list
   pane on compact screens). Each section page opens with the shared intro card
@@ -219,9 +232,8 @@ widgets.
   applies the `--q-contrast-*` text/editor/icon/border tokens after light/dark
   accent recolouring and custom vault theme overrides, strengthening the
   resolved theme without mutating the standard palette; changing it restyles
-  live. Reading presets in Settings -> Reading (Compact / Balanced / Calm /
-  Custom) set size, line height and column width while preserving the chosen
-  family and weight; edited values report Custom.
+  live. Reading view reuses the Editor font selector and editor metrics; there
+  is no separate Reading settings section.
 - **Plugin rows and overview:** Settings plugin rows lead with a tokenised
   `ui::widgets::PluginTile` (32px; 40px on the detail overview) with a real
   icon and one of the semantic `PluginTone` tints (no raw colour literals;
@@ -253,12 +265,14 @@ widgets.
   marker line; nested/continuation lines stay aligned with the hanging indent.
 - **Editor options:** Settings -> Editor exposes line numbers, indent guides,
   inline title, the word/character counter, optional reading time, YAML
-  properties (Visible / Hidden / Source), auto-pairing, spellcheck and double
-  line break plus the existing input switches. Line numbers draw in a left gutter using
+  properties (Visible / Hidden / Source), auto-pairing, spellcheck with its
+  user exception dictionary, and double line break plus the existing input
+  switches. Line numbers draw in a left gutter using
   `EDITOR_LINE_NUMBER_GAP` and `editor_line_number_color` and shift text, caret
   and hit-testing by the gutter width. The counter is the non-interactive
   `ui::note::Counter` overlay pinned to the bottom-right corner of the note
-  (words · characters, frontmatter excluded, pointer-transparent). Enabling
+  (words / characters count the whole note text including frontmatter and line
+  breaks, pointer-transparent). Enabling
   reading time appends `~N min read` (200 words per minute, rounded up) to the
   same overlay; it defaults off and is hidden with the counter on compact
   screens. YAML
@@ -271,7 +285,8 @@ widgets.
   editor context menu (clicking one replaces the word as an undoable edit).
   Headings and visible paragraphs are checked; frontmatter, code blocks and
   folded/embedded source lines (rendered tables, embeds) are skipped so hidden
-  source text never draws underlines over the rendered block.
+  source text never draws underlines over the rendered block. User exception
+  words are matched case-insensitively and applied live.
   On Windows the backend uses the system Spell Checking API with the installed
   Russian/English dictionaries; it still drives the system IME hint. Vertical
   arrow and page navigation skips embedded tables and media blocks
@@ -286,8 +301,12 @@ widgets.
   (Enter/Save applies one undoable line rewrite, Esc cancels, source stays
   hidden). In live preview and reading view captions render under the image
   frame, centered on the image width, wrapped there, in muted italic editor text
-  at 86% size (minimum 10px), keeping the localized figure number; image
-  alignment moves image and caption together. The note actions menu offers
+  at 86% size (minimum 10px), as plain caption text with no automatic figure
+  number; image alignment moves image and caption together. Insertion writes
+  the Obsidian `![[img.png]]` embed (only adding `|width` when the image is
+  wider than the column), and `[[#fig:name]]` references show the plain caption
+  in the editor and HTML/DOCX exports; figure lists are not appended. The note
+  actions menu offers
   **Insert today's photos** only for dated daily notes in the configured
   Daily notes folder (and the legacy root daily note for the default folder):
   a multi-select image picker imports every chosen file through the existing
@@ -302,8 +321,9 @@ widgets.
   margins for two translucent overlays (`ui::note::focus_nav`): a chapter
   outline on the left (indented headings with `H1`-`H6` level badges, active
   chapter by scroll position, wheel scrolling when many headings, click to
-  jump) and a miniature document map on the right (wrapped tiny monospace text
-  rendered from the body, a
+  jump the heading to the top with the caret at line end) and a miniature
+  rendered document map on the right (heading/paragraph/list/task/quote/callout/
+  code/table/image/rule/formula/diagram blocks instead of raw Markdown text, a
   translucent viewport band when scrollable, click/drag to seek). Both use
   `bg_surface_overlay`/`border_subtle` panels, `text_tertiary`/`text_accent`
   ink and never cover the editor column; they hide in full-width mode or when
@@ -413,14 +433,17 @@ widgets.
   the reader actions menu (`reader.sources`), whose link actions stay disabled
   until the reader knows a page/chapter/timestamp.
 - **Note graph:** nodes are draggable with mouse or touch: dragging a node
-  moves it in graph coordinates without panning the camera, hit-testing follows
-  the moved position, and a plain click still opens the note (empty-space
-  drags keep panning, wheel/pinch zoom is unchanged). Dragged positions are
-  remembered by note path across graph refreshes, view recreation and app
-  restarts (stored in the window interface state and restored before the first
-  frame); double-click still glides back to fit the graph, and **Reset graph
-  settings** clears the saved positions and returns nodes to the default
-  layout with a fit glide.
+  moves it in graph coordinates without panning the camera, connected
+  neighbours follow elastically with a decaying pull (two hops), hit-testing
+  follows the moved position, and a plain click still opens the note
+  (empty-space drags keep panning, wheel/pinch zoom is unchanged). Dragged
+  nodes are rendered from their live positions instead of the baked original
+  rows, so moving them never clips at invisible top/bottom bands. Dragged
+  positions are remembered by note path across graph refreshes, view
+  recreation and app restarts (stored in the window interface state and
+  restored before the first frame); double-click still glides back to fit the
+  graph, and **Reset graph settings** clears the saved positions and returns
+  nodes to the default layout with a fit glide.
 - **JSON Canvas editing:** canvas node cards use `surface`/`text`/`accent`
   tokens plus JSON Canvas colours; note cards show `status:` in `accent` and
   `#tags` in `text-muted`. A bottom toolbar row (`+ Text`, `+ Note`, `+ Link`,
@@ -429,9 +452,16 @@ widgets.
   click and move on drag) and edge midpoints use `canvas:edge:<id>|select` for
   selection. The selected node/edge gets an `accent` outline; everything is
   rendered via the shared `PluginView` card without raw paint constants.
+- **Attachments and new tabs:** clicking an image/video attachment in the file
+  tree or following a wiki attachment link opens the in-app viewer (Escape or
+  Back closes); non-media files still open with the OS handler. Middle-clicking
+  a note in the tree, search card or DocumentItem opens it in a new tab; double
+  clicking an empty spot in the tab strip opens a new tab.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
-  `dialog_border`, float shadow; also used by `Splash`). Window card geometry
+  `dialog_border`, float shadow; also used by `Splash`). `Modal::floating`
+  skips the backdrop dim and outside-click dismissal and exposes
+  `DialogMoved` via a `WindowGrip`; Settings uses it on desktop. Window card geometry
   comes from component tokens (`--q-dialog-window-max-width/-height`,
   `--q-dialog-window-{width,height}-ratio`, `--q-dialog-compact-height-ratio`,
   `--q-dialog-scale-shrink`); Settings and Search cards use

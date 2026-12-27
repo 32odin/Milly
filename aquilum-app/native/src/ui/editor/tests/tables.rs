@@ -47,6 +47,28 @@ fn table_cells_take_spaces_and_pipes_while_typing() {
 }
 
 #[test]
+fn compact_columns_stay_narrow_and_rows_follow_the_line_height() {
+    let root = markdown_root("| ✓ | Описание |\n| --- | --- |\n| ✗ | Длинный текст в ячейке |");
+    let editor = root.get_widget_with_tag(super::support::TAG).unwrap().inner();
+    let rects = editor.cell_rects();
+    let width = |col: usize| {
+        rects
+            .iter()
+            .find(|(_, c, _)| *c == col)
+            .map(|(_, _, rect)| rect.width())
+            .unwrap()
+    };
+    let height = rects
+        .iter()
+        .find(|(r, c, _)| *r == 1 && *c == 1)
+        .map(|(_, _, rect)| rect.height())
+        .unwrap();
+    assert!(width(0) < 80.0, "the checkmark column stays compact: {}", width(0));
+    assert!(width(1) > width(0) * 2.0, "the text column takes the remaining width: {} vs {}", width(1), width(0));
+    assert!(height < 40.0, "table cells stay close to the text line height: {height}");
+}
+
+#[test]
 fn vertical_gesture_over_wide_embed_scrolls_the_page() {
     let cells: String = (0..6).map(|i| format!(" колонка {i} |")).collect();
     let rule: String = (0..6).map(|_| " --- |").collect();

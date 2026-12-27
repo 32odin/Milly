@@ -239,9 +239,15 @@ impl FigureIndex {
         self.labels.get(label.trim()).copied()
     }
 
-    /// Replace `[[#fig:name]]` with formatted text outside fenced code.
-    /// Unknown labels stay literal so a typo is visible, not silently dropped.
-    pub fn replace_references(&self, body: &str, format: &dyn Fn(usize) -> String) -> String {
+    /// First figure with this label (`fig:name`), if any.
+    pub fn entry(&self, label: &str) -> Option<&FigureEntry> {
+        self.number(label).and_then(|number| self.entries.iter().find(|entry| entry.number == number))
+    }
+
+    /// Replace `[[#fig:name]]` using the resolved figure entry (for example
+    /// its caption), outside fenced code. Unknown labels stay literal so a
+    /// typo is visible, not silently dropped.
+    pub fn replace_references_with(&self, body: &str, format: &dyn Fn(&FigureEntry) -> String) -> String {
         let mut out = String::with_capacity(body.len());
         let mut fence: Option<(u8, usize)> = None;
         for line in body.split_inclusive('\n') {
@@ -263,7 +269,7 @@ impl FigureIndex {
         out
     }
 
-    fn replace_line(&self, line: &str, format: &dyn Fn(usize) -> String, out: &mut String) {
+    fn replace_line(&self, line: &str, format: &dyn Fn(&FigureEntry) -> String, out: &mut String) {
         let code = code_ranges(line);
         let mut at = 0;
         while let Some(found) = line[at..].find("[[#fig:") {
@@ -281,8 +287,8 @@ impl FigureIndex {
             out.push_str(&line[at..start]);
             let label = &after[..end];
             let label = label.trim().strip_prefix('#').unwrap_or(label.trim());
-            match self.number(label) {
-                Some(number) => out.push_str(&format(number)),
+            match self.entry(label) {
+                Some(entry) => out.push_str(&format(entry)),
                 None => out.push_str(&line[start..start + 2 + end + 2]),
             }
             at = start + 2 + end + 2;
@@ -664,7 +670,9 @@ mod tests {
     fn references_are_numbered_outside_fenced_code_and_unknown_ones_stay() {
         let body = "![First {#fig:one}](a.png)\n\nSee [[#fig:one]] and [[#fig:missing]].\n\n```\n[[#fig:one]]\n```\n";
         let index = FigureIndex::scan(body);
-        let text = index.replace_references(body, &|number| format!("Figure {number}"));
+        let captions = index.replace_references_with(body, &|entry| entry.caption.clone());
+        assert!(captions.contains("See First and [[#fig:missing]]."));
+        let text = index.replace_references_with(body, &|entry| format!("Figure {}", entry.number));
         assert!(text.contains("See Figure 1 and [[#fig:missing]]."));
         assert!(text.contains("```\n[[#fig:one]]\n```"), "code is untouched");
     }
@@ -673,8 +681,8 @@ mod tests {
     fn references_inside_inline_code_stay_literal() {
         let body = "![First {#fig:one}](a.png)\n\nSee [[#fig:one]], `[[#fig:one]]` and ``[[#fig:one]]``.\n";
         let index = FigureIndex::scan(body);
-        let text = index.replace_references(body, &|number| format!("Figure {number}"));
-        assert!(text.contains("See Figure 1, `[[#fig:one]]` and ``[[#fig:one]]``."), "{text}");
+        let text = index.replace_references_with(body, &|entry| entry.caption.clone());
+        assert!(text.contains("See First, `[[#fig:one]]` and ``[[#fig:one]]``."), "{text}");
     }
 
     #[test]

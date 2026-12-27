@@ -4,7 +4,7 @@ use masonry::core::{
     UpdateCtx, Widget, WidgetMut, render_text,
 };
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Axis, Point, Rect, Size, Stroke};
+use masonry::kurbo::{Affine, Axis, Circle, Point, Rect, Size, Stroke};
 use masonry::layout::{LenReq, Length};
 
 use super::marked::{self, CardLayouts, paint_marked};
@@ -23,6 +23,8 @@ pub struct CardData {
     pub title_marks: Marks,
     pub extension_marks: Marks,
     pub snippet_marks: Marks,
+    /// Whether this note already has an open tab.
+    pub open: bool,
 }
 
 #[derive(Debug)]
@@ -78,12 +80,24 @@ impl ResultCard {
             this.ctx.request_accessibility_update();
         }
     }
+
+    #[cfg(test)]
+    pub fn is_open(&self) -> bool {
+        self.data.open
+    }
 }
 
 impl Widget for ResultCard {
     type Action = CardAction;
 
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
+        if let PointerEvent::Down(e) = event
+            && crate::ui::keymap::pointer::middle(e.button)
+        {
+            ctx.submit_action::<CardAction>(CardAction::Open { new_tab: true });
+            ctx.set_handled();
+            return;
+        }
         if let Some(e) = self.press.click(ctx, event) {
             let m = e.state.modifiers;
             ctx.submit_action::<CardAction>(CardAction::Open { new_tab: crate::ui::keymap::pointer::new_tab(m) });
@@ -161,10 +175,21 @@ impl Widget for ResultCard {
         }
         let Some(layouts) = &self.layouts else { return };
 
-        let count_x = bounds.x1 - pad - f64::from(layouts.count.width());
-        render_text(painter, Affine::translate((count_x, top)), &layouts.count, &[t.text_tertiary.into()], true);
-
         let line = f64::from(marked::line());
+        let dot_space = if self.data.open { size::SPACE_8 } else { 0.0 };
+        let count_right = bounds.x1 - pad - dot_space;
+        let count_x = count_right - f64::from(layouts.count.width());
+        render_text(painter, Affine::translate((count_x, top)), &layouts.count, &[t.text_tertiary.into()], true);
+        if self.data.open {
+            let dot = size::SPACE_2;
+            painter
+                .fill(
+                    Circle::new(Point::new(bounds.x1 - pad - dot, top + line / 2.0), dot),
+                    t.text_accent,
+                )
+                .draw();
+        }
+
         let name_x = bounds.x0 + pad + size::SIZE_20 + size::SPACE_6;
         let name_right = count_x - size::SPACE_12;
         painter.push_fill_clip(Rect::new(name_x, top, name_right.max(name_x), top + line));

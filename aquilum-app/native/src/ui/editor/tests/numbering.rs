@@ -92,6 +92,23 @@ fn typed_and_deleted_items_keep_the_list_consecutive() {
 }
 
 #[test]
+fn deleting_the_first_item_restarts_the_ordered_list_at_one() {
+    let mut root = markdown_root("1. a\n2. b\n3. c");
+    press(&mut root, Key::Named(NamedKey::ArrowDown), Modifiers::SHIFT);
+    named(&mut root, NamedKey::Backspace);
+    assert_eq!(text(&root), "1. b\n2. c");
+    command_key(&mut root, "z");
+    assert_eq!(text(&root), "1. a\n2. b\n3. c");
+
+    let mut root = markdown_root("5. a\n6. b\n7. c");
+    to_line_end(&mut root, 0);
+    named(&mut root, NamedKey::ArrowRight);
+    press(&mut root, Key::Named(NamedKey::ArrowDown), Modifiers::SHIFT);
+    named(&mut root, NamedKey::Backspace);
+    assert_eq!(text(&root), "5. a\n6. c", "removing a middle item keeps the explicit list start");
+}
+
+#[test]
 fn nested_lists_count_from_one_and_continuations_do_not_break_them() {
     let mut root = markdown_root("5. a\n\t3. b\n\t   ещё b\n\t7. c\n9. d");
     to_line_end(&mut root, 0);

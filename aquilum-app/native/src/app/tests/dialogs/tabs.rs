@@ -79,6 +79,24 @@ fn tabs_open_new_select_and_close() {
 }
 
 #[test]
+fn closing_a_tab_clears_its_open_marker_in_the_file_tree() {
+    let mut h = Harness::new();
+    let a = h.vault.path().join("a.md");
+    let b = h.write_note("b.md", "text");
+    h.app.tree.paths_changed(&mut h.root, &[a.clone(), b.clone()]);
+    h.open(a);
+    h.app.open_in(&mut h.root, b, true);
+    h.parked();
+    h.settle();
+    assert_eq!(h.app.tree.open_names().len(), 2);
+
+    let id = h.app.tabs.active_id();
+    let strip = h.app.chrome.as_ref().unwrap().tab_strip.id();
+    h.send(strip, TitlebarAction::Close(id));
+    assert_eq!(h.app.tree.open_names(), ["a"]);
+}
+
+#[test]
 fn ctrl_shift_click_opens_note_in_new_tab_and_tabs_reorder_by_drag() {
     let mut h = Harness::new();
     h.write_note("b.md", "");
@@ -96,6 +114,33 @@ fn ctrl_shift_click_opens_note_in_new_tab_and_tabs_reorder_by_drag() {
     let first = 266.0 + 40.0;
     h.drag((first, 20.0), (first + 200.0, 20.0));
     assert_eq!(h.tab_paths(), [Some("b".to_owned()), Some("a".to_owned())]);
+}
+
+#[test]
+fn middle_click_on_a_tree_note_opens_it_in_a_new_tab() {
+    let mut h = Harness::new();
+    let vault = h.vault.path().to_path_buf();
+    let b = h.write_note("b.md", "text");
+    h.app.tree.paths_changed(&mut h.root, std::slice::from_ref(&b));
+    h.open(vault.join("a.md"));
+    let center = |h: &Harness, name: &str| h.root.get_widget(h.app.tree.row_id(name).unwrap()).unwrap().ctx().bounding_box().center();
+    let b = center(&h, "b");
+    let state = crate::test_dir::pointer_at(b.x, b.y, 1.0);
+    h.press(state, masonry::core::PointerButton::Auxiliary, crate::test_dir::MOUSE);
+    assert_eq!(h.tab_paths(), [Some("a".to_owned()), Some("b".to_owned())]);
+}
+
+#[test]
+fn double_clicking_the_empty_tab_strip_opens_a_new_tab() {
+    let mut h = Harness::new();
+    h.open(h.vault.path().join("a.md"));
+    h.settle();
+    let before = h.app.tabs.tabs().len();
+    let strip = h.root.get_widget(h.app.chrome.as_ref().unwrap().tab_strip.id()).unwrap().ctx().bounding_box();
+    let at = masonry::kurbo::Point::new(strip.x1 - 12.0, strip.center().y);
+    let state = masonry::core::PointerState { count: 2, ..crate::test_dir::pointer_at(at.x, at.y, 1.0) };
+    h.press(state, masonry::core::PointerButton::Primary, crate::test_dir::MOUSE);
+    assert_eq!(h.app.tabs.tabs().len(), before + 1);
 }
 
 #[test]

@@ -6,21 +6,22 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use masonry::accesskit::{Node, Role};
 use masonry::core::{
-    AccessCtx, BrushIndex, ChildrenIds, CursorIcon, EventCtx, LayoutCtx, MeasureCtx, NewWidget,
-    PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, Update, UpdateCtx,
-    Widget, WidgetMut, WidgetPod, render_text,
+    AccessCtx, ChildrenIds, CursorIcon, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx,
+    PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, Update, UpdateCtx, Widget,
+    WidgetMut, WidgetPod, render_text,
 };
 use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size, Stroke};
 use masonry::layout::{LenReq, Length};
-use masonry::parley::style::StyleProperty;
-use masonry::parley::{FontWeight, Layout, LineHeight};
 
 use crate::i18n::t;
 use crate::ui::handle::Handle;
 use crate::ui::text;
 use crate::ui::theme;
 use crate::ui::tokens::size;
+
+mod preview;
+use preview::{Kind, Preview};
 
 /// A heading line in the active note, with byte offsets relative to the body.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -78,9 +79,6 @@ const NAV_INSET: f64 = size::SPACE_12;
 const NAV_TOP: f64 = size::SPACE_24;
 const MAP_WIDTH: f64 = size::SIZE_64;
 const MAP_PAD: f64 = size::SPACE_4;
-const MAP_FONT: f32 = size::SIZE_4 as f32;
-const MAP_LINE: f64 = size::SIZE_4 + size::BORDER_1;
-const MAP_WRAP: f32 = size::SIZE_64 as f32;
 
 fn active_index(items: &[OutlineHeading], anchor: Option<usize>) -> Option<usize> {
     let anchor = anchor?;
@@ -99,6 +97,161 @@ fn paint_panel(painter: &mut Painter<'_>, bounds: Rect) {
     painter
         .stroke(shape, &Stroke::new(size::BORDER_1), tm.border_subtle)
         .draw();
+}
+
+fn paint_card(painter: &mut Painter<'_>, rect: Rect, fill: masonry::peniko::Color, border: masonry::peniko::Color) {
+    let shape = RoundedRect::from_rect(rect, size::RADIUS_SM);
+    painter.fill(shape, fill).draw();
+    painter.stroke(&shape, &Stroke::new(size::BORDER_1), border).draw();
+}
+
+fn paint_block(painter: &mut Painter<'_>, tm: &crate::ui::tokens::Theme, mut rect: Rect, kind: Kind) {
+    rect.x1 = rect.x1.max(rect.x0 + 1.0);
+    rect.y1 = rect.y1.max(rect.y0 + 1.0);
+    let radius = (rect.height() / 2.0).min(size::RADIUS_SM);
+    let bar = |painter: &mut Painter<'_>, x: f64, y: f64, w: f64, h: f64, color: masonry::peniko::Color| {
+        if w > 0.0 && h > 0.0 {
+            painter
+                .fill(RoundedRect::from_rect(Rect::new(x, y, x + w, y + h), (h / 2.0).min(size::RADIUS_SM)), color)
+                .draw();
+        }
+    };
+    match kind {
+        Kind::Heading(level) => {
+            let color = if level <= 2 { tm.text_secondary } else { tm.text_tertiary };
+            painter.fill(RoundedRect::from_rect(rect, radius), color).draw();
+        }
+        Kind::Line => {
+            painter.fill(RoundedRect::from_rect(rect, radius), tm.text_muted).draw();
+        }
+        Kind::Bullet => {
+            let d = (rect.height() * 0.9).max(1.6);
+            painter
+                .fill(RoundedRect::from_rect(Rect::new(rect.x0 + 0.5, rect.center().y - d / 2.0, rect.x0 + 0.5 + d, rect.center().y + d / 2.0), d / 2.0), tm.text_tertiary)
+                .draw();
+            bar(painter, rect.x0 + d + 2.0, rect.center().y - rect.height() * 0.35, rect.width() - d - 2.5, rect.height() * 0.7, tm.text_muted);
+        }
+        Kind::Task(done) => {
+            let d = (rect.height() * 1.0).max(2.0);
+            let box_rect = Rect::new(rect.x0 + 0.5, rect.center().y - d / 2.0, rect.x0 + 0.5 + d, rect.center().y + d / 2.0);
+            if done {
+                painter.fill(RoundedRect::from_rect(box_rect, size::RADIUS_SM), tm.text_accent).draw();
+            } else {
+                painter.fill(RoundedRect::from_rect(box_rect, size::RADIUS_SM), tm.bg_surface_overlay).draw();
+                painter.stroke(&RoundedRect::from_rect(box_rect, size::RADIUS_SM), &Stroke::new(size::BORDER_1), tm.border_default).draw();
+            }
+            bar(painter, rect.x0 + d + 2.0, rect.center().y - rect.height() * 0.35, rect.width() - d - 2.5, rect.height() * 0.7, if done { tm.text_muted } else { tm.text_tertiary });
+        }
+        Kind::Quote | Kind::Callout => {
+            let callout = kind == Kind::Callout;
+            painter
+                .fill(RoundedRect::from_rect(rect, size::RADIUS_SM), if callout { tm.bg_accent_subtle } else { tm.bg_surface_subtle })
+                .draw();
+            let bar_w = (rect.width() * 0.035).clamp(1.0, 2.0);
+            painter
+                .fill(RoundedRect::from_rect(Rect::new(rect.x0, rect.y0, rect.x0 + bar_w, rect.y1), bar_w / 2.0), if callout { tm.bg_accent } else { tm.border_emphasis })
+                .draw();
+            let inner_x = rect.x0 + bar_w + 2.0;
+            let inner_w = (rect.width() - bar_w - 4.0).max(1.0);
+            let title_h = (rect.height() * 0.22).clamp(1.0, 2.2);
+            let first_w = inner_w * if callout { 0.55 } else { 0.82 };
+            bar(painter, inner_x, rect.y0 + 1.5, first_w, title_h, if callout { tm.text_accent } else { tm.text_tertiary });
+            let line_h = (rect.height() * 0.16).clamp(0.8, 1.8);
+            let step = (line_h * 1.8).max(1.8);
+            let mut y = rect.y0 + 1.5 + title_h + 2.0;
+            let mut index = 0;
+            while y + line_h < rect.y1 - 1.0 && index < 5 {
+                let w = inner_w * if index % 2 == 0 { 0.86 } else { 0.64 };
+                bar(painter, inner_x, y, w, line_h, tm.text_muted);
+                y += step;
+                index += 1;
+            }
+        }
+        Kind::Code => {
+            painter
+                .fill(RoundedRect::from_rect(rect, size::RADIUS_SM), tm.editor_code_bg)
+                .draw();
+            painter
+                .stroke(&RoundedRect::from_rect(rect, size::RADIUS_SM), &Stroke::new(size::BORDER_1), tm.border_subtle)
+                .draw();
+            let header = (rect.height() * 0.24).min(2.4);
+            bar(painter, rect.x0 + 2.0, rect.y0 + (header - 1.0).max(1.0) * 0.5, rect.width() * 0.22, 1.0, tm.text_tertiary);
+            let line_h = 1.0;
+            let x = rect.x0 + 2.0;
+            let max_w = (rect.width() - 4.0).max(1.0);
+            let mut y = rect.y0 + header + 1.2;
+            let spans = [0.74, 0.52, 0.82, 0.4];
+            let mut index = 0;
+            while y + line_h <= rect.y1 - 1.0 && index < spans.len() {
+                let indent = if index == 1 { 3.0 } else { 0.0 };
+                bar(painter, x + indent, y, (max_w - indent) * spans[index], line_h, tm.text_muted);
+                y += 2.0;
+                index += 1;
+            }
+        }
+        Kind::Table(cols) => {
+            painter
+                .fill(RoundedRect::from_rect(rect, size::RADIUS_SM), tm.bg_surface_subtle)
+                .draw();
+            let header_h = (rect.height() * 0.3).min(3.0);
+            painter.fill(Rect::new(rect.x0, rect.y0, rect.x1, rect.y0 + header_h), tm.editor_table_header_bg).draw();
+            painter.stroke(&RoundedRect::from_rect(rect, size::RADIUS_SM), &Stroke::new(size::BORDER_1), tm.border_subtle).draw();
+            let cols = usize::from(cols).max(1);
+            for c in 1..cols {
+                let x = rect.x0 + rect.width() * c as f64 / cols as f64;
+                painter.fill(Rect::new(x, rect.y0, x + size::BORDER_1, rect.y1), tm.border_subtle).draw();
+            }
+            let rows = ((rect.height() / 3.8).round() as usize).max(2);
+            for r in 1..rows {
+                let y = rect.y0 + rect.height() * r as f64 / rows as f64;
+                painter.fill(Rect::new(rect.x0, y, rect.x1, y + size::BORDER_1), tm.border_subtle).draw();
+            }
+        }
+        Kind::Image => {
+            paint_card(painter, rect, tm.bg_surface_overlay, tm.border_default);
+            let dot = (rect.height() * 0.18).clamp(1.0, 2.2);
+            painter
+                .fill(RoundedRect::from_rect(Rect::new(rect.x0 + rect.width() * 0.68, rect.y0 + rect.height() * 0.22, rect.x0 + rect.width() * 0.68 + dot, rect.y0 + rect.height() * 0.22 + dot), dot / 2.0), tm.text_tertiary)
+                .draw();
+            let base = rect.y1 - rect.height() * 0.22;
+            let peak = rect.y0 + rect.height() * 0.34;
+            bar(painter, rect.x0 + rect.width() * 0.16, peak, rect.width() * 0.24, (base - peak).max(1.0), tm.text_muted);
+            bar(painter, rect.x0 + rect.width() * 0.34, rect.y0 + rect.height() * 0.55, rect.width() * 0.44, (base - rect.y0 - rect.height() * 0.55).max(1.0), tm.text_muted);
+        }
+        Kind::Rule => {
+            painter.fill(Rect::new(rect.x0, rect.y0, rect.x1, rect.y0 + rect.height().max(1.0)), tm.border_default).draw();
+        }
+        Kind::Math => {
+            paint_card(painter, rect, tm.bg_surface_overlay, tm.border_subtle);
+            let line_h = (rect.height() * 0.2).clamp(1.0, 2.2);
+            bar(painter, rect.x0 + rect.width() * 0.22, rect.center().y - line_h * 0.2, rect.width() * 0.56, line_h, tm.text_tertiary);
+        }
+        Kind::Diagram => {
+            paint_card(painter, rect, tm.bg_surface_overlay, tm.border_subtle);
+            let node_w = rect.width() * 0.22;
+            let node_h = (rect.height() * 0.24).clamp(2.0, 5.0);
+            let nodes = [
+                Rect::new(rect.x0 + rect.width() * 0.12, rect.y0 + rect.height() * 0.18, rect.x0 + rect.width() * 0.12 + node_w, rect.y0 + rect.height() * 0.18 + node_h),
+                Rect::new(rect.x0 + rect.width() * 0.62, rect.y0 + rect.height() * 0.2, rect.x0 + rect.width() * 0.62 + node_w, rect.y0 + rect.height() * 0.2 + node_h),
+                Rect::new(rect.x0 + rect.width() * 0.36, rect.y0 + rect.height() * 0.62, rect.x0 + rect.width() * 0.36 + node_w, rect.y0 + rect.height() * 0.62 + node_h),
+            ];
+            let connector = |painter: &mut Painter<'_>, from: Point, to: Point| {
+                let steps = 12;
+                for step in 0..steps {
+                    let t = step as f64 / steps as f64;
+                    let p = from + (to - from) * t;
+                    painter.fill(Rect::new(p.x, p.y, p.x + 1.0, p.y + 1.0), tm.border_emphasis).draw();
+                }
+            };
+            connector(painter, nodes[0].center(), nodes[1].center());
+            connector(painter, nodes[0].center(), nodes[2].center());
+            connector(painter, nodes[1].center(), nodes[2].center());
+            for node in nodes {
+                painter.fill(RoundedRect::from_rect(node, size::RADIUS_SM), tm.bg_accent_subtle).draw();
+                painter.stroke(&RoundedRect::from_rect(node, size::RADIUS_SM), &Stroke::new(size::BORDER_1), tm.border_accent_subtle).draw();
+            }
+        }
+    }
 }
 
 struct OutlineNav {
@@ -395,33 +548,28 @@ impl Widget for OutlineNav {
     }
 }
 
-struct MapCache {
-    layout: Layout<BrushIndex>,
-    width: f64,
-    height: f64,
-}
-
 struct Minimap {
     text: String,
+    preview: Preview,
     fraction: f64,
     ratio: f64,
     drag: bool,
-    cache: Option<MapCache>,
 }
 
 impl Minimap {
     fn new(text: String, fraction: f64, ratio: f64) -> Self {
+        let preview = Preview::build(&text);
         Minimap {
             text,
+            preview,
             fraction: fraction.clamp(0.0, 1.0),
             ratio: ratio.clamp(0.0, 1.0),
             drag: false,
-            cache: None,
         }
     }
 
     fn inner(bounds: Rect) -> Rect {
-        bounds.inset(-MAP_PAD)
+        bounds.inset(MAP_PAD)
     }
 
     fn fraction_at(&self, bounds: Rect, y: f64) -> f64 {
@@ -441,8 +589,8 @@ impl Minimap {
 
     fn set_text(this: &mut WidgetMut<'_, Self>, text: String) {
         if this.widget.text != text {
+            this.widget.preview = Preview::build(&text);
             this.widget.text = text;
-            this.widget.cache = None;
             this.ctx.request_paint_only();
             this.ctx.request_accessibility_update();
         }
@@ -460,41 +608,12 @@ impl Minimap {
         }
     }
 
-    fn ensure_layout(&mut self, ctx: &mut PaintCtx<'_>) {
-        if self.cache.is_some() {
-            return;
-        }
-        let font = theme::editor_font_settings();
-        let (font_cx, layout_cx) = ctx.text_contexts();
-        let family = theme::editor_font(&font.family);
-        let mut builder = layout_cx.ranged_builder(font_cx, &self.text, 1.0, true);
-        builder.push_default(StyleProperty::FontFamily(family));
-        builder.push_default(StyleProperty::FontSize(MAP_FONT));
-        builder.push_default(StyleProperty::FontWeight(FontWeight::new(font.weight)));
-        builder.push_default(StyleProperty::LineHeight(LineHeight::Absolute(
-            MAP_LINE as f32,
-        )));
-        let mut layout = builder.build(&self.text);
-        layout.break_all_lines(Some(MAP_WRAP));
-        let width = f64::from(layout.width()).max(1.0);
-        let height = f64::from(layout.height()).max(1.0);
-        self.cache = Some(MapCache {
-            layout,
-            width,
-            height,
-        });
-    }
 }
 
 impl Widget for Minimap {
     type Action = FocusNavAction;
 
-    fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        if matches!(event, Update::FontsChanged) {
-            self.cache = None;
-            ctx.request_layout();
-        }
-    }
+    fn update(&mut self, _ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, _event: &Update) {}
 
     fn on_pointer_event(
         &mut self,
@@ -558,21 +677,21 @@ impl Widget for Minimap {
         if inner.width() <= 0.0 || inner.height() <= 0.0 {
             return;
         }
-        self.ensure_layout(ctx);
-        let Some(cache) = &self.cache else { return };
-        let scale_x = (inner.width() / cache.width).min(1.0);
-        let scale_y = (inner.height() / cache.height).min(1.0).min(scale_x);
-        let drawn_w = cache.width * scale_x;
-        let x = inner.x0 + ((inner.width() - drawn_w) / 2.0).max(0.0);
-        let transform =
-            Affine::translate((x, inner.y0)) * Affine::scale_non_uniform(scale_x, scale_y);
-        render_text(
-            painter,
-            transform,
-            &cache.layout,
-            &[tm.text_tertiary.into()],
-            true,
-        );
+        let preview = &self.preview;
+        if preview.blocks.is_empty() {
+            return;
+        }
+        let scale_x = (inner.width() / preview.width).max(0.001);
+        let scale_y = (inner.height() / preview.height).min(1.0).max(0.001);
+        for block in &preview.blocks {
+            let rect = Rect::new(
+                inner.x0 + block.x * scale_x,
+                inner.y0 + block.y * scale_y,
+                inner.x0 + (block.x + block.w) * scale_x,
+                inner.y0 + (block.y + block.h) * scale_y,
+            );
+            paint_block(painter, &tm, rect, block.kind);
+        }
         let ratio = self.ratio.clamp(0.0, 1.0);
         if ratio < 0.995 {
             let height =

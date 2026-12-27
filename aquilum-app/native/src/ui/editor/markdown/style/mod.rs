@@ -10,7 +10,7 @@ use std::ops::Range;
 use masonry::core::{BrushIndex, StyleProperty};
 use masonry::parley::{FontStyle, Layout, RangedBuilder};
 
-use super::super::embed::panel::{KINDS, PAD};
+use super::super::embed::panel::{self, KINDS, PAD};
 use super::super::resolve::{Resolver, Unresolved};
 use super::blocks::{Block, Callout, Frame, FrameLayout};
 use super::brushes::{HIDDEN, MUTED, SYNTAX};
@@ -48,7 +48,8 @@ fn style_frame(builder: &mut RangedBuilder<'_, BrushIndex>, frame: &Frame, text:
     let cut = frame.cut(text);
     hide(builder, 0..cut, 0.0);
     decor.x = frame.origin(text, fonts);
-    decor.pad.1 = f64::from(frame.closes) * PAD;
+    let scale = if frame.panels > 0 { panel::callout_scale(fonts.line) } else { 1.0 };
+    decor.pad.1 = f64::from(frame.closes) * PAD * scale;
     if frame.quote > frame.panel {
         push(builder, StyleProperty::Brush(if decor.shown(Part::Quote, cut..frame.marker) { SYNTAX } else { HIDDEN }), cut..frame.marker);
         decor.hang = Some(frame.lead);

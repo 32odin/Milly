@@ -26,6 +26,34 @@ fn a_picture_in_the_tree_has_a_menu_and_goes_to_the_trash_as_a_file() {
 }
 
 #[test]
+fn clicking_an_image_attachment_in_the_tree_previews_it_in_the_editor() {
+    let mut h = Harness::new();
+    let picture = h.vault.path().join("attachments").join("photo.png");
+    std::fs::create_dir_all(picture.parent().unwrap()).unwrap();
+    image::RgbaImage::from_pixel(16, 16, image::Rgba([200, 30, 30, 255])).save(&picture).unwrap();
+    h.app.tree.paths_changed(&mut h.root, std::slice::from_ref(&picture));
+    h.app.tree.reveal(&mut h.root, &picture);
+    let _ = h.root.redraw();
+    let row = h.app.tree.row_id("photo.png").expect("attachment row is in the tree");
+    let at = h.root.get_widget(row).unwrap().ctx().bounding_box().center();
+    h.click(at.x, at.y);
+    assert!(matches!(h.app.popup, Some(Popup::Viewer { .. })), "clicking an image attachment opens the in-app viewer");
+    h.escape();
+    assert!(!matches!(h.app.popup, Some(Popup::Viewer { .. })), "Escape closes the attachment preview");
+}
+
+#[test]
+fn a_wiki_link_to_an_image_opens_the_in_app_viewer() {
+    let mut h = Harness::new();
+    let picture = h.vault.path().join("attachments").join("photo.png");
+    std::fs::create_dir_all(picture.parent().unwrap()).unwrap();
+    image::RgbaImage::from_pixel(16, 16, image::Rgba([30, 30, 200, 255])).save(&picture).unwrap();
+    h.open(h.write_note("note.md", "text"));
+    assert!(h.app.open_target(&mut h.root, crate::links::Target::Wiki("attachments/photo.png".into()), false));
+    assert!(matches!(h.app.popup, Some(Popup::Viewer { .. })), "attachment wiki links preview inside Milly");
+}
+
+#[test]
 fn the_delete_key_asks_about_the_files_selected_in_the_tree() {
     use crate::ui::keymap::{self, Command, Scope};
     let delete = Key::Named(NamedKey::Delete);

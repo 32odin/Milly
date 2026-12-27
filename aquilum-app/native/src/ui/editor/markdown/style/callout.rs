@@ -3,7 +3,7 @@ use std::ops::Range;
 use masonry::core::{BrushIndex, StyleProperty};
 use masonry::parley::{FontWeight, RangedBuilder};
 
-use super::super::super::embed::panel::{self, ICON, ICON_GAP, PAD, Tone};
+use super::super::super::embed::panel::{self, ICON_GAP, PAD, Tone};
 use super::super::Decor;
 use super::super::blocks::Frame;
 use super::super::metrics::Fonts;
@@ -19,7 +19,10 @@ pub(super) fn style_callout(builder: &mut RangedBuilder<'_, BrushIndex>, frame: 
     } else {
         hide(builder, range.clone(), 0.0);
     }
-    let pad = panel::header_pad(fonts.line);
-    decor.x += ICON + ICON_GAP;
-    decor.pad = (pad, pad + if frame.closes > 0 { f64::from(frame.closes - 1) * PAD } else { PAD });
+    let scale = panel::callout_scale(fonts.line);
+    let pad = panel::callout_header_pad(fonts.line, scale);
+    let gap = PAD * scale;
+    let icon = panel::callout_icon(scale);
+    decor.x += icon + ICON_GAP * scale;
+    decor.pad = (pad, pad + if frame.closes > 0 { f64::from(frame.closes - 1) * gap } else { gap });
 }

@@ -51,6 +51,7 @@ impl Session {
             Drag::Resize { rows, index, at, start } => {
                 let mut model = view.model.clone();
                 if rows {
+                    model.heights = view.heights().iter().map(|h| h.round()).collect();
                     model.heights[index] = (start + p.y - at.y).max(MIN_ROW).round();
                 } else {
                     if !model.explicit {

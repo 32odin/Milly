@@ -120,6 +120,10 @@ public class MainActivity extends DocumentActivity {
         runOnUiThread(ime::show);
     }
 
+    public void imeHide() {
+        runOnUiThread(ime::hide);
+    }
+
     public void imeApply(int applied, int base, String text, int anchor, int cursor, int start, int end) {
         runOnUiThread(() -> ime.apply(applied, base, text, anchor, cursor, start, end));
     }

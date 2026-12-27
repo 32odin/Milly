@@ -15,6 +15,13 @@ fn range(days: &[f32]) -> Range {
 }
 
 impl Graph {
+    /// Adjacent node indices for `node`.
+    pub fn neighbors(&self, node: usize) -> &[u32] {
+        let start = self.offsets[node] as usize;
+        let end = self.offsets[node + 1] as usize;
+        &self.targets[start..end]
+    }
+
     pub fn new(
         positions: Vec<[f32; 2]>,
         created: Vec<f32>,

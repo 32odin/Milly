@@ -151,7 +151,7 @@ fn modal_intro_leaves_frames_like_full_redraw() {
             }
             if step == 12 && !close_early {
                 let dimmed = renderer.frame_pixels()[usize::from(w) * 4 + 4];
-                assert!(channel(dimmed, 8) < channel(corner, 8), "затемнение не наложено на середине появления");
+                assert_eq!(channel(dimmed, 8), channel(corner, 8), "floating settings do not dim the editor backdrop");
             }
         }
         let (layers, _) = h.root.redraw();

@@ -11,6 +11,12 @@ use crate::ui::editor::markdown;
 use crate::ui::theme;
 
 impl TextEditor {
+    /// Left edge of the line-number gutter; numbers are left-aligned here so
+    /// they sit as close to the editor edge as possible.
+    pub(super) fn line_numbers_left(&self) -> f64 {
+        self.shift().x - self.gutter()
+    }
+
     pub(super) fn paint_line_numbers(&self, painter: &mut Painter<'_>, shown: RangeInclusive<usize>, palette: &[Brush]) {
         if !self.line_numbers_visible() {
             return;
@@ -24,7 +30,7 @@ impl TextEditor {
         let baseline = |layout: &Layout<BrushIndex>| layout.lines().next().map_or(0.0, |line| f64::from(line.metrics().baseline));
         let zero = baseline(&fonts.digits[0]);
         let shift = self.shift();
-        let right = shift.x - size::EDITOR_LINE_NUMBER_GAP;
+        let left = self.line_numbers_left();
         let cell = f64::from(fonts.ch);
         let count = self.doc.line_count();
         for i in shown {
@@ -38,7 +44,7 @@ impl TextEditor {
             let base = p.laid().map_or(zero, baseline);
             let y = shift.y + self.doc.origin(i).y + base - zero;
             let number = (i + 1).to_string();
-            let mut x = right - cell * number.len() as f64;
+            let mut x = left;
             for ch in number.chars() {
                 let digit = ch.to_digit(10).unwrap_or(0) as usize;
                 render_text(painter, Affine::translate((x, y)), &fonts.digits[digit], &palette, true);

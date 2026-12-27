@@ -124,6 +124,10 @@ pub fn show() {
     java::run(jni::jni_str!("imeShow"));
 }
 
+pub fn hide() {
+    java::run(jni::jni_str!("imeHide"));
+}
+
 pub fn base() -> Option<usize> {
     with(|bridge| bridge.session.base())
 }

@@ -3,7 +3,7 @@
 use masonry::app::RenderRoot;
 
 use super::super::App;
-use crate::ui::editor::{Mode, TextEditor};
+use crate::ui::editor::{Mode, Smart, TextEditor};
 
 impl App {
     /// The mode of the active note tab; books and empty tabs stay live.
@@ -53,11 +53,23 @@ impl App {
         self.modes.insert(self.tabs.active_id(), mode);
         if let Some(ids) = &self.note_ids {
             ids.capsule.set_mode(root, mode);
-            ids.body
-                .edit(root, |mut body| TextEditor::set_mode(&mut body, mode));
+            let config = self.workspace.core.settings.get_config();
+            let mut smart = Smart::from_config(&config);
+            if mode == Mode::Reading {
+                // Reading view follows Markdown: blank lines collapse regardless of the editor setting.
+                smart.double_line_break = false;
+            }
+            ids.body.edit(root, |mut body| {
+                TextEditor::set_mode(&mut body, mode);
+                TextEditor::set_smart(&mut body, smart);
+            });
             ids.title.edit(root, |mut title| {
                 TextEditor::set_readonly(&mut title, mode == Mode::Reading)
             });
+        }
+        self.set_note_chrome_hidden(root, false);
+        if mode == Mode::Reading {
+            self.hide_keyboard();
         }
         self.sync_body(root);
         self.refresh_progress(root);

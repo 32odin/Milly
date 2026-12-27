@@ -114,18 +114,21 @@ views.register(View {
 
 ## Captions and figures
 
-- Syntax: `![Caption|300|right](pic.png)` / `![[pic.png|300|right|Caption]]`;
-  `![[pic.png| Caption]]` spaces are trimmed.
+- Insertion default: `![[img.png]]` (with `|width` only when wider than the column).
+- Syntax: `![Caption|300|right](pic.png)` / `![[pic.png|300|right|Caption]]`
+  and Obsidian forms `![[pic.png|Caption|150|left]]`; spaces are trimmed.
 - Label: `![Caption {#fig:name}](pic.png)`; reference: `[[#fig:name]]`.
 - Non-parameter tokens are caption; parameters are size/align/crop.
-- Numbers are computed, never written to the note.
+- Automatic figure numbering is removed end to end; captions and references show
+  plain caption text in editor, PDF, HTML and DOCX.
 - Right-click image -> Add/Edit/Remove caption opens `CaptionDialog`; saving is
   one undoable `TextEditor::set_media_caption` edit.
-- Editor/PDF: `MediaView` caption — centered under the image frame, wrapped to
+- Editor/PDF: `MediaView` caption - centered under the image frame, wrapped to
   its width, muted italic at 86% size; DOCX: caption line; HTML: `<figure>`.
-- HTML/DOCX resolve `[[#fig:name]]` to "Рис. N" / "Figure N".
-- HTML/DOCX also append a localized figure list; HTML links entries to anchors.
-- The right panel's **Figures** mode lists the open note's figures; click jumps.
+- HTML/DOCX resolve `[[#fig:name]]` to the plain caption and append no figure
+  list; HTML labeled figures keep `id="fig-name"` anchors.
+- The right panel's **Figures** mode is off by default and lists captions
+  without numbers; click jumps.
 - See `docs/IMAGES.md`.
 
 ## Keep `vault_test` current

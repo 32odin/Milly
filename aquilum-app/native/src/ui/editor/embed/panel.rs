@@ -6,7 +6,7 @@ use masonry::peniko::{Brush, Color, Gradient};
 use super::super::markdown::{ACCENT, DANGER, IDEA, INFO, SECONDARY, SUCCESS, WARNING};
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme;
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 
 pub const PAD: f64 = size::GAP_XL;
 pub const RADIUS: f64 = super::card::RADIUS;
@@ -60,6 +60,18 @@ mod tests {
     fn panel_kinds_line_up_with_editor_callout_kinds() {
         assert_eq!(KINDS.len(), milly_editor::markdown::blocks::CALLOUT_KINDS.len());
     }
+
+    #[test]
+    fn callout_chrome_scales_down_with_font_and_line_height() {
+        let reference = (size::EDITOR_FONT_SIZE * number::EDITOR_LINE_HEIGHT) as f32;
+        let full = callout_scale(reference);
+        let small = callout_scale(14.4);
+        assert!((full - 1.0).abs() < 0.001);
+        assert!(small < 0.7, "{small}");
+        assert!(callout_header_pad(14.4, small) < header_pad(14.4));
+        assert!(callout_header(14.4, small) < header(14.4));
+        assert!(callout_icon(small) < ICON);
+    }
 }
 
 impl Tone {
@@ -105,6 +117,27 @@ pub fn header(line: f32) -> f64 {
     milly_editor_ui::panel::header(line, METRICS)
 }
 
+pub fn callout_scale(line: f32) -> f64 {
+    let reference = size::EDITOR_FONT_SIZE * number::EDITOR_LINE_HEIGHT;
+    if reference <= 0.0 {
+        return 1.0;
+    }
+    (f64::from(line) / reference).clamp(0.55, 1.0)
+}
+
+pub fn callout_header_pad(line: f32, scale: f64) -> f64 {
+    let min_height = BUTTON * scale;
+    ((f64::from(line).max(min_height) - f64::from(line)) / 2.0 + HEADER_PAD * scale).max(0.0)
+}
+
+pub fn callout_header(line: f32, scale: f64) -> f64 {
+    f64::from(line) + callout_header_pad(line, scale) * 2.0
+}
+
+pub fn callout_icon(scale: f64) -> f64 {
+    (ICON * scale).max(size::SPACE_12)
+}
+
 pub fn digits(lines: usize) -> usize {
     milly_editor_ui::panel::digits(lines)
 }
@@ -121,6 +154,8 @@ pub struct Header {
     pub height: f64,
     pub icon: Option<Icon>,
     pub button: Option<(Icon, bool, bool)>,
+    pub icon_size: f64,
+    pub pad: f64,
 }
 
 /// Paints the shared card surface, border and optional diagram glow.
@@ -170,9 +205,9 @@ pub fn paint(painter: &mut Painter<'_>, rect: Rect, tone: Tone, header: Option<H
         painter.with_fill_clip(rect.to_rounded_rect(RADIUS), |painter| painter.fill(band, tm.bg_surface_subtle).draw());
         painter.fill(Rect::new(inner.x0, bottom - size::BORDER_1, inner.x1, bottom), tm.border_subtle).draw();
     }
-    let top = rect.y0 + (header.height - ICON) / 2.0;
+    let top = rect.y0 + (header.height - header.icon_size) / 2.0;
     if let Some(icon) = header.icon {
-        icon.draw(painter, Point::new(rect.x0 + PAD, top), ICON, STROKE, ink);
+        icon.draw(painter, Point::new(rect.x0 + header.pad, top), header.icon_size, STROKE, ink);
     }
     if let Some((icon, hovered, done)) = header.button {
         let (icon, tint) = if done { (icons::CHECK, Some(tm.icon_success)) } else { (icon, None) };

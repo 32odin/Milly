@@ -10,6 +10,46 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.x UX pass from the 27.12.2026 feedback (work in tree,
+  unpublished):** Reading view no longer reveals `#` on heading click; ordered
+  lists renumber on deleting the first item; `double_line_break` defaults on
+  in the editor and off in Reading; line numbers sit left and muted; inline
+  code is medium-weight with a stronger token background; tables size columns
+  dynamically, keep short `✓`/`✗` columns compact and rows near text height;
+  the note scroll area allows reading past the last line by 75% of the
+  viewport; the focus minimap renders a block preview instead of raw Markdown
+  and outline clicks put the caret at line end; open notes get a dot in the
+  tree, search and quick-open; the compact/phone note hides top chrome and the
+  capsule on scroll down and restores them on scroll up; Reading hides the
+  mobile keyboard; capsule search sits next to the mode switch without an
+  ellipsis; callouts scale cleanly with reduced font/line height; narrow
+  non-print Mermaid LR/RL diagrams re-layout to TD; Figures is off by default
+  via `panel_tabs_rev` 3 migration. Desktop: attachment images/videos preview
+  in the in-app viewer from the tree and wiki links; middle-click opens tabs
+  from tree/search/quick-open and double-clicking the empty tab strip adds a
+  tab; graph drags pull connected neighbours elastically and dragged nodes are
+  drawn from live positions (no row-culling clip); image insertion uses
+  `![[img.png]]` with `|width` only when wider than the column and Obsidian
+  caption/resize/align forms parse; automatic figure numbering is removed end
+  to end (plain captions/references, no figure list, no panel counters);
+  HTML-to-Markdown now converts tables (inline cell markup preserved) and
+  images. Settings: sidebar groups Settings / Built-in plugins / Third-party
+  plugins; desktop settings are a floating non-dimming window moved by a
+  header grip while compact is full-screen; Reading section removed (Reading
+  follows editor fonts/width); book progress lives in the Books plugin and is
+  gated by it; font selectors are only UI and Editor (plus Book in its plugin);
+  numeric fields commit on Enter/blur; motion segmented thumb never sticks
+  under gentle motion; starter-theme export is no longer a header quick
+  action; spellcheck has a user exception dictionary (`editor.spellcheckExceptions`).
+  Open follow-ups: plugin manuals/help tabs and full menu rework await the
+  user's plugin/menu remarks file; more HTML examples are still needed for
+  malformed browser copies. Validation: targeted native editor 321, notes 132
+  (2 ignored), settings/dialogs, plugins 53, reader 7, ui::settings 69,
+  ui::graph 4, ui::lint 5, core html 19, core settings 17, milly-export 20,
+  milly-cli 14, spellcheck 9; full `cargo test --workspace --locked` passed
+  (3143 passed, 0 failed, 61 ignored; native 1342/49, core 1003/12) plus all
+  `aquilum-health` suites (architecture, crutches, dead_code, dependencies,
+  duplicates, secrets) and `milly-cli i18n check` (no missing/extra keys).
 - [x] **Milly 0.7.0 Beta published (27.12.2026):** versions `0.7.0`,
   `CHANGELOG.md` `[0.7.0] - 2026-12-27` and `docs/RELEASE-NOTES-0.7.0.md`
   cover rich HTML/DOCX formulas and Mermaid, native-only theme-adaptive

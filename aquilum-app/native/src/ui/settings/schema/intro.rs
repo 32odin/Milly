@@ -25,7 +25,6 @@ pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<Sect
         match section {
             Section::Ui => "settings.intro.ui",
             Section::Editor => "settings.intro.editor",
-            Section::Reading => "settings.intro.reading",
             Section::Reader => "settings.intro.reader",
             Section::Data => "settings.intro.data",
             Section::Analysis => "settings.intro.analysis",
@@ -42,9 +41,6 @@ pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<Sect
         }
     };
     let actions = match section {
-        Section::Ui => vec![
-            Button::new(t("settings.ui.exportThemeButton"), Action::ExportTheme).enabled(ctx.workspace.is_some()),
-        ],
         Section::Data => {
             let mut actions = Vec::new();
             if crate::system::DESKTOP {

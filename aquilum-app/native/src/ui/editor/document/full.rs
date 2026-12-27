@@ -25,14 +25,10 @@ impl Document {
         if line + 1 < self.count() { self.full.byte_of_line(line + 1) - 1 } else { self.full.byte_len() }
     }
 
-    /// A human title for a figure reference (`Figure N. Caption`), when the
-    /// label resolves in this document.
+    /// The caption text for a figure reference, when the label resolves.
     pub fn figure_preview(&self, label: &str) -> Option<String> {
         let entry = self.figures.as_ref()?.entries().iter().find(|entry| entry.label.as_deref() == Some(label))?;
-        Some(crate::i18n::t_with(
-            "editor.figureCaption",
-            &[("number", &entry.number.to_string()), ("caption", &entry.caption)],
-        ))
+        Some(entry.caption.clone())
     }
 
     pub fn floor(&self, at: usize) -> usize {

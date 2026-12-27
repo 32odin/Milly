@@ -1,6 +1,6 @@
 use masonry::accesskit::Role;
 use masonry::core::{NewWidget, WidgetMut};
-use masonry::kurbo::{Point, Rect, Size};
+use masonry::kurbo::{Point, Rect, Size, Vec2};
 
 use super::{CardSize, Modal};
 use crate::ui::widgets::{Intro, NORMAL};
@@ -17,8 +17,27 @@ impl Modal {
             card_rect: Rect::ZERO,
             intro: Intro::new(NORMAL),
             closing: false,
+            floating: false,
+            offset: Vec2::ZERO,
             id: Default::default(),
         })
+    }
+
+    /// Mark this dialog as a desktop floating window: no backdrop dim and the
+    /// header grip can move it around. Compact full-screen fallback is decided
+    /// by the card size in layout.
+    pub fn floating(mut dialog: NewWidget<Self>) -> NewWidget<Self> {
+        dialog.widget.floating = true;
+        dialog
+    }
+
+    pub fn move_by(this: &mut WidgetMut<'_, Self>, dx: f64, dy: f64) {
+        if !this.widget.floating {
+            return;
+        }
+        this.widget.offset += Vec2::new(dx, dy);
+        this.ctx.request_layout();
+        this.ctx.request_paint_only();
     }
 
     /// Attach an accessible description (usually the dialog body text).

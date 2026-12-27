@@ -64,7 +64,7 @@ impl Sheet<'_> {
     fn paint_code(&self, painter: &mut Painter<'_>, code: Code, fonts: &Fonts, palette: &[Brush]) -> (RangeInclusive<usize>, Rect) {
         let start = self.doc.paragraph(code.first).start;
         let button = self.chrome.code_button(start).map(|(hovered, done)| (crate::ui::icons::COPY, hovered, done));
-        let header = code.header.then(|| panel::Header { height: panel::header(fonts.line), icon: None, button });
+        let header = code.header.then(|| panel::Header { height: panel::header(fonts.line), icon: None, button, icon_size: panel::ICON, pad: PAD });
         panel::paint(painter, code.panel, panel::Tone::Surface, header);
         self.chrome.block_bar(painter, start);
         if let (Fold::Below, Some(View::Drawing(preview))) = (self.doc.paragraph(code.last).fold, self.doc.paragraph(code.first).embed.map(|e| &e.view)) {

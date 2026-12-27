@@ -16,7 +16,8 @@ impl TextEditor {
         let mut changes: Vec<Change> = edits.into_iter().map(|(range, text)| self.splice(range, text)).collect();
         let mut selection = selection.unwrap_or_else(|| (change::map(before.0, &changes), change::map(before.1, &changes)));
         if self.doc.markdown.is_some() {
-            for (range, number) in super::outline::renumbered(&self.doc, from..change::map(until, &changes)).into_iter().rev() {
+            let restart = super::outline::restart_after(&changes);
+            for (range, number) in super::outline::renumbered(&self.doc, from..change::map(until, &changes), restart).into_iter().rev() {
                 let change = self.splice(range, number);
                 selection = (change.map(selection.0), change.map(selection.1));
                 changes.push(change);

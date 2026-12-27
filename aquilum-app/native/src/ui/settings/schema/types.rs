@@ -356,7 +356,7 @@ pub struct Number {
 
 impl Number {
     pub(super) fn new(value: f64, min: f64, max: f64, step: f64) -> Self {
-        Number { value, min, max, step, stepper: false, commit: false, blank: false }
+        Number { value, min, max, step, stepper: false, commit: true, blank: false }
     }
 
     pub(super) fn font_size(value: u32) -> Self {

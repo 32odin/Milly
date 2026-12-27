@@ -6,6 +6,30 @@
 
 ## Where we are
 
+- **0.7.x UX pass from the 27.12.2026 feedback (work in tree):** editor and
+  reading fixes (heading click, ordered-list renumbering, double-line-break
+  defaults, left/muted line numbers, inline-code weight/background, dynamic
+  table columns/rows with compact glyph columns, 75% scroll-past-end), rendered
+  focus minimap with heading-to-top/line-end jumps, open-note indicators in
+  tree/search/goto, mobile chrome auto-hide on scroll + search in the compact
+  capsule + Reading keyboard hide + callout scaling + narrow Mermaid vertical
+  layout, Figures tab off by default via `panel_tabs_rev` 3 migration. Desktop:
+  in-app attachment image/video previews, middle-click new tabs and empty
+  tab-strip double-click new tab, elastic neighbour graph drag with live-node
+  rendering, Obsidian `![[img.png]]` insertion with caption/resize/align
+  support, complete removal of automatic figure numbering (plain captions and
+  references, no figure list/panel counters), HTML-to-Markdown tables/images.
+  Settings: three-group navigation (Settings, Built-in, Third-party), floating
+  draggable non-dimming desktop window with full-screen compact fallback,
+  Reading section removed (Reading uses editor typography), book progress in
+  the Books plugin, two shared font selectors, numeric fields commit on
+  Enter/blur, motion thumb fix, spellcheck user exception dictionary, and
+  starter-theme export moved out of the section header. Plugin manuals/help
+  tabs and the menu rework remain pending the user's plugin/menu remarks file;
+  HTML examples for malformed copies are still welcome. Validation: full
+  `cargo test --workspace --locked` passed (3143 passed, 0 failed, 61 ignored;
+  native 1342/49, core 1003/12), all `aquilum-health` suites and
+  `milly-cli i18n check` passed.
 - **Milly 0.7.0 Beta published (27.12.2026):** versions `0.7.0`,
   `CHANGELOG.md` `[0.7.0] - 2026-12-27` and `docs/RELEASE-NOTES-0.7.0.md`
   published as latest release

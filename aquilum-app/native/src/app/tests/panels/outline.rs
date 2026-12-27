@@ -59,10 +59,20 @@ fn outline_jumps_to_headings_follows_edits_and_resets_with_the_note() {
     h.click(rect.center().x, rect.center().y);
     crate::ui::motion::set(true);
     let flashed = h.app.note_ids.as_ref().unwrap().body.get(&h.root).unwrap().inner().flashed();
-    assert_eq!(caret(&h), second);
-    assert_eq!(flashed, Some(second..second + "## Вторая".len()), "заголовок не подсвечен без анимаций");
+    let heading_end = second + "## Вторая".len();
+    assert_eq!(caret(&h), heading_end, "caret lands at the end of the heading line");
+    assert_eq!(flashed, Some(second..heading_end), "заголовок не подсвечен без анимаций");
     assert!(note_offset(&h) > 0.0, "заметка не прокрутилась к заголовку");
-    assert_eq!(h.root.focused_widget(), Some(h.app.note_ids.as_ref().unwrap().body.id()), "редактор получил фокус");
+    let ids = h.app.note_ids.as_ref().unwrap();
+    let body_widget = ids.body.get(&h.root).unwrap();
+    let local = body_widget.inner().top_of(second).unwrap();
+    let heading_y = (body_widget.ctx().window_transform() * masonry::kurbo::Point::new(0.0, local)).y;
+    let scroll_top = (ids.scroll.get(&h.root).unwrap().ctx().window_transform() * masonry::kurbo::Point::ZERO).y;
+    assert!(
+        (heading_y - scroll_top).abs() <= 1.0,
+        "the heading is aligned with the top of the viewport: {heading_y} vs {scroll_top}"
+    );
+    assert_eq!(h.root.focused_widget(), Some(ids.body.id()), "редактор получил фокус");
 
     let intro = "Вступление\n";
     h.replace_body(&format!("{intro}{body}"));
@@ -98,7 +108,7 @@ fn outline_click_closes_the_compact_drawer_focuses_the_editor_and_scrolls() {
     crate::ui::motion::set(true);
     assert_eq!(h.app.interface.screen().drawer, None, "the outline drawer closes after the tap");
     assert_eq!(h.root.focused_widget(), Some(h.app.note_ids.as_ref().unwrap().body.id()), "the editor receives focus");
-    assert_eq!(caret(&h), target, "the caret moves to the chosen heading");
+    assert_eq!(caret(&h), target + "## Глубокая глава".len(), "the caret moves to the end of the chosen heading");
     assert!(note_offset(&h) > 0.0, "the editor scrolls to the heading below the fold");
 }
 
@@ -124,7 +134,7 @@ fn outline_click_jumps_in_source_and_reading_modes() {
         crate::ui::motion::set(false);
         h.click(rect.center().x, rect.center().y);
         crate::ui::motion::set(true);
-        assert_eq!(caret(&h), target, "{mode:?}: caret at the heading");
+        assert_eq!(caret(&h), target + "## Глубокая глава".len(), "{mode:?}: caret at the end of the heading line");
         assert!(note_offset(&h) > 0.0, "{mode:?}: editor scrolled to the heading");
         assert_eq!(h.root.focused_widget(), Some(h.app.note_ids.as_ref().unwrap().body.id()), "{mode:?}: editor focused");
     }

@@ -4,7 +4,7 @@ use masonry::core::{
     UpdateCtx, Widget, WidgetPod,
 };
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Axis, Point, Rect, Size};
+use masonry::kurbo::{Affine, Axis, Point, Rect, Size, Vec2};
 use masonry::widgets::Flex;
 use masonry::layout::{LenReq, Length};
 
@@ -86,8 +86,16 @@ impl Widget for Modal {
             }
         };
         ctx.run_layout(&mut self.card, card);
-        self.card_rect = Rect::from_origin_size(Self::centered(size, anchor).origin(), card);
-        let fullscreen = self.card_rect.width() >= size.width - 1.0 && self.card_rect.height() >= size.height - 1.0;
+        let base = Self::centered(size, anchor);
+        let fullscreen = card.width >= size.width - 1.0 && card.height >= size.height - 1.0;
+        if self.floating && !fullscreen {
+            let x = (base.x0 + self.offset.x).clamp(0.0, (size.width - card.width).max(0.0));
+            let y = (base.y0 + self.offset.y).clamp(0.0, (size.height - card.height).max(0.0));
+            self.offset = Vec2::new(x - base.x0, y - base.y0);
+            self.card_rect = Rect::from_origin_size(Point::new(x, y), card);
+        } else {
+            self.card_rect = Rect::from_origin_size(base.origin(), card);
+        }
         if fullscreen && self.intro.running() {
             self.intro.finish();
         }
@@ -106,13 +114,18 @@ impl Widget for Modal {
                 let lift = motion::travel(size::SPACE_8) * (1.0 - v);
                 let transform = Affine::translate((0.0, lift)) * Affine::translate(center) * Affine::scale(scale) * Affine::translate(-center);
                 let bounds = self.card_rect.inflate(shadow_reach(t.dialog_shadow), shadow_reach(t.dialog_shadow));
-                crate::render::fade::publish_fade(id, Fade { backdrop: t.dialog_overlay_bg.multiply_alpha(v as f32), bounds, transform, alpha: v as f32 });
+                let backdrop = if self.floating {
+                    masonry::peniko::Color::TRANSPARENT
+                } else {
+                    t.dialog_overlay_bg.multiply_alpha(v as f32)
+                };
+                crate::render::fade::publish_fade(id, Fade { backdrop, bounds, transform, alpha: v as f32 });
             }
             None => {
                 if let Some(id) = self.id.get() {
                     crate::render::fade::publish_covers(id, fullscreen);
                 }
-                if !fullscreen {
+                if !fullscreen && !self.floating {
                     painter.fill(window, t.dialog_overlay_bg).draw();
                 }
             }
@@ -147,6 +160,9 @@ impl Widget for Modal {
 
 impl Layer for Modal {
     fn capture_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
+        if self.floating {
+            return;
+        }
         if let PointerEvent::Down(e) = event
             && !self.closing
         {

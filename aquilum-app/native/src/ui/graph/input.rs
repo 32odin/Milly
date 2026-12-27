@@ -122,14 +122,41 @@ impl GraphView {
         if per_unit <= 1e-9 {
             return;
         }
-        let position = &mut self.positions[node];
-        position[0] += (delta.x / per_unit) as f32;
-        position[1] -= (delta.y / per_unit) as f32;
-        let position = *position;
-        self.dragged.insert(node);
-        if let Some(path) = self.graph.as_ref().and_then(|graph| graph.paths.get(node)) {
-            self.moved.insert(path.clone(), position);
+        let Some(graph) = self.graph.clone() else { return };
+        let full = [(delta.x / per_unit) as f32, -(delta.y / per_unit) as f32];
+        // Dragging a node pulls nearby connected nodes with a decaying
+        // influence, so neighbours follow like an elastic graph instead of
+        // staying frozen or moving rigidly as one block.
+        const PULL: f32 = 0.28;
+        const DEPTH: usize = 2;
+        let mut seen = HashSet::from([node]);
+        let mut queue = std::collections::VecDeque::from([(node, 1.0f32, 0usize)]);
+        self.apply_drag(node, full, &graph);
+        while let Some((source, influence, depth)) = queue.pop_front() {
+            if depth >= DEPTH {
+                continue;
+            }
+            for &target in graph.neighbors(source) {
+                let target = target as usize;
+                if target >= self.positions.len() || !seen.insert(target) {
+                    continue;
+                }
+                let next = influence * PULL;
+                self.apply_drag(target, [full[0] * next, full[1] * next], &graph);
+                queue.push_back((target, next, depth + 1));
+            }
         }
         self.animating = true;
+    }
+
+    fn apply_drag(&mut self, node: usize, step: [f32; 2], graph: &Graph) {
+        let position = &mut self.positions[node];
+        position[0] += step[0];
+        position[1] += step[1];
+        let position = *position;
+        self.dragged.insert(node);
+        if let Some(path) = graph.paths.get(node) {
+            self.moved.insert(path.clone(), position);
+        }
     }
 }

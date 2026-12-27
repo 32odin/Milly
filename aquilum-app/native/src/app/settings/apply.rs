@@ -748,6 +748,7 @@ impl App {
                     || before.ui.contrast != after.ui.contrast;
                 let density_changed = before.ui.density != after.ui.density;
                 let progress_changed = before.reading.show_progress != after.reading.show_progress;
+                let exceptions_changed = before.editor.spellcheck_exceptions != after.editor.spellcheck_exceptions;
                 let note_changed = before.editor.inline_title != after.editor.inline_title
                     || before.editor.show_counter != after.editor.show_counter
                     || before.editor.show_reading_time != after.editor.show_reading_time
@@ -774,10 +775,14 @@ impl App {
                     || before.dictation.model != after.dictation.model
                     || mcp_changed
                     || retention;
+                let exceptions = after.editor.spellcheck_exceptions.clone();
                 if let Err(error) = core.settings.update_config(after) {
                     report!("настройки не сохранены: {error}");
                     self.queue_fail(error);
                     return Effect::None;
+                }
+                if exceptions_changed {
+                    crate::spellcheck::set_exceptions(exceptions);
                 }
                 if mcp_changed {
                     core.apply_mcp_settings();
@@ -804,6 +809,8 @@ impl App {
                     Effect::Panel
                 } else if smart_changed {
                     Effect::Smart(smart)
+                } else if exceptions_changed {
+                    Effect::Repaint
                 } else {
                     Effect::None
                 }

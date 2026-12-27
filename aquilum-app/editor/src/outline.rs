@@ -267,11 +267,27 @@ pub fn renumber(
     first: usize,
     last: usize,
 ) -> Vec<(Range<usize>, String)> {
+    renumber_restarted(source, first, last, None)
+}
+
+/// Renumber ordered items around `[first, last]`, restarting the top-level
+/// list at 1 when its former head was removed by an edit at `restart_before`
+/// or later.
+pub fn renumber_restarted(
+    source: &impl OutlineSource,
+    first: usize,
+    last: usize,
+    restart_before: Option<usize>,
+) -> Vec<(Range<usize>, String)> {
     let mut i = first;
     while i > 0 && listed(source, i - 1) {
         i -= 1;
     }
-    let mut numbering = Numbering::default();
+    let restart = restart_before.is_some_and(|at| at <= source.start(i));
+    let mut numbering = Numbering {
+        restart,
+        ..Numbering::default()
+    };
     let mut out = Vec::new();
     while i < source.line_count() && (i <= last || listed(source, i)) {
         match source.block(i) {
@@ -295,6 +311,7 @@ pub fn renumber(
 #[derive(Default)]
 pub struct Numbering {
     counters: Vec<Option<u64>>,
+    restart: bool,
 }
 
 impl Numbering {
@@ -314,8 +331,10 @@ impl Numbering {
             self.counters.push(None);
             return None;
         };
-        let expected =
-            previous.map_or(if level == 0 { number } else { 1 }, |previous| previous + 1);
+        let expected = previous.map_or(
+            if level == 0 && !self.restart { number } else { 1 },
+            |previous| previous + 1,
+        );
         self.counters.push(Some(expected));
         (number != expected).then(|| {
             (
@@ -531,6 +550,26 @@ mod tests {
         assert_eq!(
             edits,
             vec![(fake.starts[1]..fake.starts[1] + 1, "2".to_owned())]
+        );
+    }
+
+    #[test]
+    fn renumber_restarts_when_the_list_head_was_removed() {
+        let fake = Fake::new(&["2. b", "3. c"]);
+        let edits = renumber_restarted(&fake, 0, 0, Some(0));
+        assert_eq!(
+            edits,
+            vec![
+                (fake.starts[0]..fake.starts[0] + 1, "1".to_owned()),
+                (fake.starts[1]..fake.starts[1] + 1, "2".to_owned()),
+            ]
+        );
+        let middle = Fake::new(&["5. a", "7. c"]);
+        let edits = renumber_restarted(&middle, 1, 1, Some(middle.starts[1]));
+        assert_eq!(
+            edits,
+            vec![(middle.starts[1]..middle.starts[1] + 1, "6".to_owned())],
+            "removing an item from the middle keeps the explicit list start"
         );
     }
 

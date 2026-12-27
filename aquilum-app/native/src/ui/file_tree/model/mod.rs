@@ -34,6 +34,7 @@ pub struct Row {
     pub marks: Vec<(usize, usize)>,
     pub active: bool,
     pub selected: bool,
+    pub open: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -78,6 +79,7 @@ pub struct TreeModel {
     expanded: BTreeMap<String, PathBuf>,
     collapsed: BTreeMap<String, PathBuf>,
     selected: HashSet<String>,
+    open: HashSet<String>,
     anchor: Option<PathBuf>,
     active: Option<PathBuf>,
     renaming: Option<PathBuf>,
@@ -192,6 +194,17 @@ impl TreeModel {
         self.selected.clear();
         self.active = path;
         self.rebuild();
+    }
+
+    /// Update the set of notes that currently have an open tab.
+    pub fn set_open(&mut self, paths: &[PathBuf]) -> bool {
+        let next: HashSet<String> = paths.iter().map(|path| identity(path)).collect();
+        if next == self.open {
+            return false;
+        }
+        self.open = next;
+        self.rebuild();
+        true
     }
 
     pub fn renaming(&self) -> Option<&Path> {

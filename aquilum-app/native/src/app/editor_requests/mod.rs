@@ -59,8 +59,28 @@ impl App {
         }
     }
 
-    fn open_viewer(&mut self, root: &mut RenderRoot, viewer: masonry::core::NewWidget<Viewer>) {
+    pub(in crate::app) fn open_viewer(&mut self, root: &mut RenderRoot, viewer: masonry::core::NewWidget<Viewer>) {
         self.show_layer(root, viewer, Point::ORIGIN, |layer| Popup::Viewer { layer });
+    }
+
+    /// Preview an attachment (image or video) in the in-app viewer. Returns
+    /// false for files the viewer cannot show, so callers can fall back to the
+    /// OS handler.
+    pub(in crate::app) fn open_attachment_preview(&mut self, root: &mut RenderRoot, path: &std::path::Path) -> bool {
+        use crate::images::MediaKind;
+        match crate::images::kind(&path.to_string_lossy()) {
+            Some(MediaKind::Image) => {
+                let Some(image) = crate::images::load(path) else { return false };
+                self.open_viewer(root, Viewer::image(image));
+                true
+            }
+            Some(MediaKind::Video) if path.is_file() => {
+                let Some(owner) = self.chrome.as_ref().map(|chrome| chrome.pages.id()) else { return false };
+                self.open_viewer(root, Viewer::video(path.to_path_buf(), owner));
+                true
+            }
+            _ => false,
+        }
     }
 
     pub(in crate::app) fn show_layer(&mut self, root: &mut RenderRoot, widget: masonry::core::NewWidget<impl masonry::core::Widget + ?Sized>, at: Point, popup: impl FnOnce(WidgetId) -> Popup) {

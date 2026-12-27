@@ -71,6 +71,9 @@ impl App {
     fn fit_note_page(&mut self, root: &mut RenderRoot) {
         self.hero_shown = None;
         self.refresh_hero(root);
+        if self.note_chrome_hidden {
+            self.set_note_chrome_hidden(root, false);
+        }
         let Some(ids) = &self.note_ids else { return };
         ids.capsule.set_layout(root, self.compact(), self.editor_mode());
         let (pad_left, pad_right) = if self.compact() {

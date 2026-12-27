@@ -141,6 +141,12 @@ impl FileTree {
         self.show_row(root, index);
     }
 
+    pub fn set_open(&mut self, root: &mut RenderRoot, paths: &[PathBuf]) {
+        if self.model.set_open(paths) {
+            self.refresh(root);
+        }
+    }
+
     pub fn selection(&self) -> Vec<PathBuf> {
         self.model.selection()
     }

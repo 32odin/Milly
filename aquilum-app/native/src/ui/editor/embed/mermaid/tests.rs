@@ -6,7 +6,7 @@ use masonry::parley::Layout;
 use super::super::drawing::Item;
 use super::super::tone::Paint;
 use super::super::panel::PAD;
-use super::{laid, mermaid};
+use super::{laid, laid_with, mermaid};
 use crate::ui::editor::embed::Drawing;
 
 const NOTE: &str = include_str!("../../../../../testdata/markdown-test.md");
@@ -64,15 +64,15 @@ fn colors_come_from_the_theme_at_paint_time() {
 }
 
 #[test]
-fn a_wide_diagram_shrinks_to_the_column_before_it_scrolls() {
-    let narrow = draw(&chain(), 100.0).unwrap();
+fn a_wide_diagram_shrinks_on_desktop_and_stacks_on_a_phone() {
+    let narrow = draw(&chain(), 600.0).unwrap();
     let natural = (narrow.width - PAD * 2.0) / 0.85 + PAD * 2.0;
     assert!(natural > 1000.0, "{natural}");
     assert_eq!(draw(&chain(), natural + 50.0).unwrap().max_scroll(), 0.0, "помещается без ужатия");
     assert_eq!(draw(&chain(), natural * 0.9).unwrap().max_scroll(), 0.0, "ужимается до колонки");
-    assert!(draw(&chain(), 360.0).unwrap().max_scroll() > 0.0, "на телефоне прокручивается вбок");
     let phone = draw(&chain(), 360.0).unwrap();
-    assert!(phone.height < draw(&chain(), natural + 50.0).unwrap().height, "ужатая диаграмма ниже");
+    assert_eq!(phone.max_scroll(), 0.0, "на телефоне диаграмма складывается вертикально без боковой прокрутки");
+    assert!(phone.height > draw(&chain(), natural + 50.0).unwrap().height, "вертикальная структура выше горизонтальной");
 }
 
 #[test]
@@ -98,6 +98,9 @@ fn layouts_are_cached_by_source_text() {
     let first = laid(&body).unwrap();
     assert!(Rc::ptr_eq(&first, &laid(&body).unwrap()), "раскладка не пересчитывается при смене ширины");
     assert!(laid("this is not valid mermaid syntax").is_none());
+    let vertical = laid_with(&body, true).unwrap();
+    assert_eq!(vertical.graph.direction, mermaid_rs_renderer::Direction::TopDown, "узкий экран перестраивает LR в TD");
+    assert!(!Rc::ptr_eq(&first, &vertical));
 }
 
 #[test]
@@ -279,8 +282,8 @@ fn corpus_labels_never_contain_raw_link_syntax() {
 #[test]
 fn a_wide_diagram_scrolls_on_screen_but_fits_the_page_when_printed() {
     let source = chain();
-    let screen = draw(&source, 300.0).expect("цепочка нарисована");
-    assert!(screen.max_scroll() > 0.0, "на экране широкая цепочка не ужимается мельче MIN_SCALE и прокручивается");
+    let screen = draw(&source, 700.0).expect("цепочка нарисована");
+    assert!(screen.max_scroll() > 0.0, "на широком экране диаграмма не ужимается мельче MIN_SCALE и прокручивается");
     let paper = mermaid(&source, 300.0, true, &mut |_| Layout::default()).expect("цепочка нарисована");
     assert_eq!(paper.max_scroll(), 0.0, "в печати диаграмма шире страницы и обрезается справа");
 }

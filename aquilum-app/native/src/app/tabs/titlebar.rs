@@ -64,6 +64,7 @@ impl App {
                 self.show_active(root);
                 Outcome { title: true, ..Outcome::default() }
             }
+            TitlebarAction::NewTab => self.new_tab(root),
             TitlebarAction::Drag => window(WindowCommand::Drag),
             TitlebarAction::ToggleMaximize => window(WindowCommand::ToggleMaximize),
             TitlebarAction::Minimize => window(WindowCommand::Minimize),

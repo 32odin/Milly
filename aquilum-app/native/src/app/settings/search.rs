@@ -48,21 +48,25 @@ impl App {
         dialog.search_slot.edit(root, |mut slot| Slot::set_shown(&mut slot, !empty));
         let compact = self.interface.screen().compact;
         let section = dialog.section;
+        let ctx = self.settings_context(section, dialog.copied, dialog.trash_page);
         if query.trim().is_empty() {
-            let (column, ids) = settings::sidebar_column(section, compact, "", &[]);
+            let (column, ids, plugins) = settings::sidebar_column(section, compact, "", &[], &ctx);
             show_sidebar(root, dialog, column);
             dialog.nav = ids;
+            dialog.plugin_nav = plugins;
             dialog.results.clear();
             self.render_settings_section(root, dialog, section);
         } else if compact && dialog.listing {
-            let (column, ids) = settings::sidebar_column(section, compact, &query, &dialog.hits);
+            let (column, ids, plugins) = settings::sidebar_column(section, compact, &query, &dialog.hits, &ctx);
             show_sidebar(root, dialog, column);
             dialog.nav.clear();
+            dialog.plugin_nav = plugins;
             dialog.results = ids;
         } else {
-            let (column, nav_ids) = settings::sidebar_column(section, compact, "", &[]);
+            let (column, nav_ids, plugins) = settings::sidebar_column(section, compact, "", &[], &ctx);
             show_sidebar(root, dialog, column);
             dialog.nav = nav_ids;
+            dialog.plugin_nav = plugins;
             let (results, ids) = settings::results_content(&dialog.hits, &query);
             dialog.bindings.clear();
             dialog.content.edit(root, |mut area| {

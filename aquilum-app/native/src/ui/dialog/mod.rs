@@ -1,6 +1,7 @@
 mod caption;
 mod confirm;
 mod diff;
+mod grip;
 mod info;
 mod modal;
 mod widget;
@@ -8,7 +9,7 @@ mod widget;
 use masonry::accesskit::Role;
 use masonry::core::{ErasedAction, NewWidget, PropertySet, Widget, WidgetId, WidgetPod};
 use masonry::imaging::Painter;
-use masonry::kurbo::{Rect, RoundedRect, Size, Stroke};
+use masonry::kurbo::{Rect, RoundedRect, Size, Stroke, Vec2};
 use masonry::layout::Length;
 use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
 use masonry::properties::{Gap, Padding};
@@ -23,6 +24,7 @@ pub use confirm::{ChoiceAnswer, ChoiceDialog, ChoiceIds, ConfirmDialog, DialogId
 pub use diff::{
     dialog as mcp_diff_dialog, description as mcp_confirmation_description, McpReview,
 };
+pub use grip::{DialogMoved, WindowGrip};
 pub use info::{InfoDialog, InfoIds};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -70,6 +72,8 @@ pub struct Modal {
     card_rect: Rect,
     intro: Intro,
     closing: bool,
+    floating: bool,
+    offset: Vec2,
     id: crate::render::fade::LayerId,
 }
 

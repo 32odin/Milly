@@ -56,6 +56,7 @@ pub(super) struct Frame<'a> {
     pub hot: Channels,
     pub heat: Option<(&'a [f32], graph::Range)>,
     pub node_margin: f64,
+    pub dragged: &'a std::collections::HashSet<usize>,
     pub everything: bool,
 }
 
@@ -159,7 +160,15 @@ impl Frame<'_> {
                 }
             }
             for &node in rows.nodes(low - margin, high + margin) {
-                self.node(band, node as usize, &range);
+                let node = node as usize;
+                if !self.dragged.contains(&node) {
+                    self.node(band, node, &range);
+                }
+            }
+            // Dragged nodes moved away from their original row bucket, so
+            // culling by the baked rows would clip or hide them while moving.
+            for &node in self.dragged {
+                self.node(band, node, &range);
             }
         }
         for stamp in stamps {

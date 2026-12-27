@@ -82,9 +82,8 @@ fn reference_layouts(text: &str, context: &markdown::Context, fcx: &mut FontCont
     for span in markdown::inline_spans(text) {
         let Some((target, true)) = &span.target else { continue };
         let Some(label) = target.strip_prefix('#') else { continue };
-        let Some(number) = figures.number(label) else { continue };
-        let caption = crate::i18n::t_with("editor.figureRef", &[("number", &number.to_string())]);
-        let layout = spec_layout(fcx, lcx, styles, context.fonts, &Spec::plain(&caption, Font::Editor, markdown::LINK));
+        let Some(entry) = figures.entry(label) else { continue };
+        let layout = spec_layout(fcx, lcx, styles, context.fonts, &Spec::plain(&entry.caption, Font::Editor, markdown::LINK));
         layouts.entry(target.clone()).or_insert(layout);
     }
     layouts

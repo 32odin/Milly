@@ -28,7 +28,7 @@ impl Default for Smart {
             pairs: true,
             line_numbers: false,
             indent_guides: true,
-            double_line_break: false,
+            double_line_break: true,
             spellcheck: true,
             table_coordinates: true,
         }

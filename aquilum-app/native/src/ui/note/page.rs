@@ -23,7 +23,7 @@ use crate::ui::keymap::Command;
 use crate::ui::scroll::ScrollArea;
 use crate::ui::style;
 use crate::ui::theme;
-use crate::ui::tokens::size;
+use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{BAR_HEIGHT, Capsule, Caption, FloatingDock, IconButton, Rule, Slot};
 
 pub struct NoteView<'a> {
@@ -59,6 +59,7 @@ pub struct NoteView<'a> {
 pub struct NoteIds {
     pub back: WidgetId,
     pub forward: WidgetId,
+    pub top: Handle<Slot>,
     pub bar: Bar,
     pub focus_hidden: Vec<Handle<Slot>>,
     pub search: WidgetId,
@@ -97,6 +98,7 @@ pub struct NoteCapsule {
     pub desktop_source: WidgetId,
     pub desktop_reading: WidgetId,
     pub desktop_focus: WidgetId,
+    pub search: WidgetId,
     pub bold: WidgetId,
     pub italic: WidgetId,
     pub link: WidgetId,
@@ -105,6 +107,7 @@ pub struct NoteCapsule {
     pub transfer_shown: Handle<Slot>,
     pub transferable: Cell<bool>,
     desktop: Cell<bool>,
+    hidden: Cell<bool>,
 }
 
 impl NoteCapsule {
@@ -130,11 +133,18 @@ impl NoteCapsule {
     pub fn set_layout(&self, root: &mut RenderRoot, compact: bool, mode: Mode) {
         let desktop = !compact && !crate::ui::platform::Platform::CURRENT.is_mobile();
         self.desktop.set(desktop);
-        self.shown.edit(root, |mut slot| Slot::set_shown(&mut slot, !desktop));
+        let shown = !desktop && !self.hidden.get();
+        self.shown.edit(root, |mut slot| Slot::set_shown(&mut slot, shown));
         self.toolbar.edit(root, |mut slot| Slot::set_shown(&mut slot, desktop));
         self.transfer_shown
             .edit(root, |mut slot| Slot::set_shown(&mut slot, !desktop && self.transferable.get()));
         self.set_mode(root, mode);
+    }
+
+    pub fn set_hidden(&self, root: &mut RenderRoot, hidden: bool) {
+        self.hidden.set(hidden);
+        let shown = !self.desktop.get() && !hidden;
+        self.shown.edit(root, |mut slot| Slot::set_shown(&mut slot, shown));
     }
 
     pub fn set_focus(&self, root: &mut RenderRoot, focus: bool) {
@@ -196,6 +206,8 @@ fn note_capsule(
     let transfer_slot = Slot::shown(transfer, !desktop && transferable);
     let transfer_shown = Handle::of(&transfer_slot);
 
+    let search = NewWidget::new(IconButton::new(icons::SEARCH, t("editor.findInNote")).keys(Command::FindInNote));
+    let search_id = search.id();
     let bold = NewWidget::new(IconButton::new(icons::BOLD, t("settings.shortcuts.bold")));
     let italic = NewWidget::new(IconButton::new(icons::ITALIC, t("settings.shortcuts.italic")));
     let link = NewWidget::new(IconButton::new(icons::BRACKETS, t("editor.insertLink")));
@@ -211,7 +223,13 @@ fn note_capsule(
     let actions = Slot::shown(NewWidget::new(actions), !desktop && mode != Mode::Reading);
     let actions_handle = Handle::of(&actions);
 
-    let capsule = NewWidget::new(Capsule::new().with(modes).with(transfer_slot).with(actions));
+    let capsule = NewWidget::new(
+        Capsule::new()
+            .with(modes)
+            .with(search)
+            .with(transfer_slot)
+            .with(actions),
+    );
     #[cfg(test)]
     let bar = Handle::of(&capsule);
     let dock = FloatingDock::bottom_center(capsule);
@@ -253,6 +271,7 @@ fn note_capsule(
         desktop_source: desktop_source_id,
         desktop_reading: desktop_reading_id,
         desktop_focus,
+        search: search_id,
         bold: bold_id,
         italic: italic_id,
         link: link_id,
@@ -261,6 +280,7 @@ fn note_capsule(
         transfer_shown,
         transferable: Cell::new(transferable),
         desktop: Cell::new(desktop),
+        hidden: Cell::new(false),
     };
     (bottom, desktop_slot, ids)
 }
@@ -336,8 +356,9 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
         Some((id, button, shown, slot)) => (Some(id), Some(button), Some(shown), Some(slot)),
         None => (None, None, None, None),
     };
-    let more = NewWidget::new(IconButton::new(icons::MORE_HORIZONTAL, actions.to_owned()));
-    let more_id = more.id();
+    let more_button = NewWidget::new(IconButton::new(icons::MORE_HORIZONTAL, actions.to_owned()));
+    let more_id = more_button.id();
+    let more = Slot::shown(more_button, !compact);
     let caption = NewWidget::new(Caption::new(name));
     let name = Handle::of(&caption);
     let caption = Slot::shown(caption, !focus_mode && !compact);
@@ -382,7 +403,8 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let map_text = if view.focus_nav.focus { view.body.to_string() } else { String::new() };
     let parts = hero_parts(view.hero);
     let editor_width = Arc::new(AtomicU64::new(0));
-    let desktop = !view.compact && !crate::ui::platform::Platform::CURRENT.is_mobile();
+    let mobile = view.compact || crate::ui::platform::Platform::CURRENT.is_mobile();
+    let desktop = !mobile;
     let (capsule, desktop_modes, capsule_ids) =
         note_capsule(mode, desktop, view.focus_mode, view.transferable);
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("editor.back")).keys(Command::Back)).disabled(!view.can_back);
@@ -390,11 +412,13 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let (back_id, forward_id) = (back.id(), forward.id());
     let search = NewWidget::new(IconButton::new(icons::SEARCH, t("editor.findInNote")).keys(Command::FindInNote));
     let search_id = search.id();
-    let search = Slot::shown(search, !view.focus_mode);
+    let search = Slot::shown(search, !view.focus_mode && desktop);
     let left = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(back).with_fixed(forward);
     let left = Slot::shown(NewWidget::new(left).with_props(PropertySet::new().with(Gap::new(Length::px(size::SPACE_4)))), !view.focus_mode);
     let focus_hidden = vec![Handle::of(&left), Handle::of(&search)];
-    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), Some(desktop_modes), &t("editor.noteActions"), view.progress.then_some("0%"), view.focus_mode, view.compact);
+    let (toolbar, bar) = self::bar(Some(left), view.file_name, Some(search), Some(desktop_modes), &t("editor.noteActions"), view.progress.then_some("0%"), view.focus_mode, mobile);
+    let top_slot = Slot::shown(toolbar.erased(), true);
+    let top_handle = Handle::of(&top_slot);
 
     let error_slot = Slot::fit(NewWidget::new(SizedBox::empty()).erased());
     let error_slot_handle = Handle::of(&error_slot);
@@ -460,7 +484,12 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let wrapper_handle = Handle::of(&wrapper);
     let scroller = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).with_fixed(hero_slot).with(wrapper, 1.0);
     let scroller = NewWidget::new(scroller);
-    let scroll = NewWidget::new(ScrollArea::new(scroller).fill(true).announcing());
+    let scroll = NewWidget::new(
+        ScrollArea::new(scroller)
+            .fill(true)
+            .announcing()
+            .read_past(number::EDITOR_SCROLL_PAST_END_RATIO),
+    );
     let scroll_handle = Handle::of(&scroll);
     let (focus_nav_layer, focus_nav) = focus_nav::FocusNavLayer::new(
         view.headings,
@@ -491,13 +520,14 @@ pub fn page(view: NoteView<'_>) -> (NewWidget<Flex>, NoteIds) {
     let find_handle = Handle::of(&find);
     let page = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
-        .with_fixed(toolbar)
+        .with_fixed(top_slot)
         .with_fixed(find)
         .with(stack, 1.0);
     let page = NewWidget::new(page).with_class(style::EDITOR);
     let ids = NoteIds {
         back: back_id,
         forward: forward_id,
+        top: top_handle,
         bar,
         focus_hidden,
         search: search_id,

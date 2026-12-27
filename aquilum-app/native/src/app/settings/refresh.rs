@@ -26,7 +26,7 @@ impl App {
         let (card, finish) = settings::card_with(&config, &ctx, dialog.section, &query, &hits);
         root.edit_widget(dialog.layer, |mut w| Modal::set_card(&mut w.downcast(), card, &crate::i18n::t("settings.title")));
         let mut fresh = SettingsDialog { listing: dialog.listing, ..finish(dialog.layer) };
-        fresh.fit(root, screen);
+        fresh.fit(root, screen, &ctx);
         let focus = if search_focused { fresh.search.id() } else { fresh.layer };
         root.focus_on(Some(focus));
         if let Some(offset) = offset
@@ -66,6 +66,9 @@ impl App {
         }
         for &(nav, item) in &dialog.nav {
             root.edit_widget(nav, |mut w| ItemButton::set_active(&mut w.downcast(), item == section));
+        }
+        for (nav, _) in &dialog.plugin_nav {
+            root.edit_widget(*nav, |mut w| ItemButton::set_active(&mut w.downcast(), false));
         }
         dialog.title.edit(root, |mut title| Label::set_text(&mut title, &section.label()));
         dialog.section = section;

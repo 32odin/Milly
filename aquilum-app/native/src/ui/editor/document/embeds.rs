@@ -73,22 +73,6 @@ impl Document {
         doc
     }
 
-    pub(super) fn figure_number(&self, first: usize) -> usize {
-        let start = self.start(first);
-        let number = |index: &milly_content::FigureIndex| index.entries().iter().find(|entry| entry.offset == start).map(|entry| entry.number);
-        if let Some(figures) = &self.figures {
-            if let Some(number) = number(figures) {
-                return number;
-            }
-        } else {
-            let figures = milly_content::FigureIndex::scan(&self.full.to_string());
-            if let Some(number) = number(&figures) {
-                return number;
-            }
-        }
-        1
-    }
-
     pub fn table_at(&self, start: usize) -> Option<(Range<usize>, &TableView)> {
         let i = self.at_offset(start);
         let (end, _) = self.run_end(i)?;
@@ -160,11 +144,7 @@ impl Document {
                     }
                 } else {
                     let caption = line.caption.as_ref().map(|text| {
-                        let number = self.figure_number(first);
-                        let label = crate::i18n::t_with(
-                            "editor.figureCaption",
-                            &[("number", &number.to_string()), ("caption", text)],
-                        );
+                        let label = text.clone();
                         let probe = MediaView::new(&fetched, line.clone(), None, available, self.uncropped == Some(start));
                         let width = if probe.frame.width() > 1.0 {
                             probe.frame.width()

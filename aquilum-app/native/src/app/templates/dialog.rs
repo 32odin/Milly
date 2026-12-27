@@ -62,6 +62,7 @@ impl App {
                     count: String::new(),
                     extension_marks: Vec::new(),
                     snippet_marks: Vec::new(),
+                    open: false,
                 };
                 ResultCard::template(data, i == state.selected)
             })

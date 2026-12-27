@@ -94,6 +94,13 @@ impl Widget for DocumentItem {
             return;
         }
         if let PointerEvent::Down(e) = event
+            && crate::ui::keymap::pointer::middle(e.button)
+        {
+            ctx.submit_action::<ItemAction>(ItemAction::Open { new_tab: true });
+            ctx.set_handled();
+            return;
+        }
+        if let PointerEvent::Down(e) = event
             && crate::ui::keymap::pointer::context(e.button)
         {
             let at = ctx.to_window(ctx.local_position(e.state.position));

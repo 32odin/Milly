@@ -46,6 +46,60 @@ fn scroll_rect(h: &Harness) -> masonry::kurbo::Rect {
 }
 
 #[test]
+fn compact_capsule_carries_search_and_scroll_hides_chrome() {
+    let mut h = super::super::adaptive::at_width(360.0);
+    let body = (0..80).map(|index| format!("строка {index} текста заметки\n\n")).collect::<String>();
+    let note = h.write_note("long.md", &body);
+    h.open(note);
+    h.settle();
+    let ids = h.app.note_ids.as_ref().unwrap();
+    assert!(
+        !h.root.get_widget(ids.capsule.search).unwrap().ctx().is_stashed(),
+        "search sits inside the compact capsule"
+    );
+    assert!(h.root.get_widget(ids.search).unwrap().ctx().is_stashed(), "the toolbar search is hidden on compact layouts");
+    assert!(h.root.get_widget(ids.bar.more).unwrap().ctx().is_stashed(), "no extra ellipsis on compact layouts");
+    assert!(ids.top.get(&h.root).unwrap().inner().is_shown());
+    assert!(ids.capsule.shown.get(&h.root).unwrap().inner().is_shown());
+
+    let scroll = ids.scroll.id();
+    h.act(scroll, crate::ui::scroll::Scrolled(160.0));
+    let ids = h.app.note_ids.as_ref().unwrap();
+    assert!(!ids.top.get(&h.root).unwrap().inner().is_shown(), "scrolling down hides the top strip");
+    assert!(!ids.capsule.shown.get(&h.root).unwrap().inner().is_shown(), "scrolling down hides the bottom capsule");
+
+    h.act(scroll, crate::ui::scroll::Scrolled(170.0));
+    let ids = h.app.note_ids.as_ref().unwrap();
+    assert!(!ids.top.get(&h.root).unwrap().inner().is_shown(), "small downward jitter keeps chrome hidden");
+
+    h.act(scroll, crate::ui::scroll::Scrolled(120.0));
+    let ids = h.app.note_ids.as_ref().unwrap();
+    assert!(ids.top.get(&h.root).unwrap().inner().is_shown(), "scrolling up shows the top strip");
+    assert!(ids.capsule.shown.get(&h.root).unwrap().inner().is_shown(), "scrolling up shows the bottom capsule");
+
+    let search = ids.capsule.search;
+    h.act(search, Pressed);
+    h.deliver();
+    assert!(h.app.find.is_some(), "capsule search opens the find bar");
+}
+
+#[test]
+fn switching_to_reading_hides_the_mobile_keyboard_and_restores_chrome() {
+    let mut h = super::super::adaptive::at_width(360.0);
+    let note = h.write_note("note.md", "text\n");
+    h.open(note);
+    h.settle();
+    let ids = h.app.note_ids.as_ref().unwrap();
+    h.act(ids.scroll.id(), crate::ui::scroll::Scrolled(160.0));
+    let reading = h.app.note_ids.as_ref().unwrap().capsule.reading;
+    h.act(reading, Pressed);
+    h.deliver();
+    assert!(h.app.take_keyboard_hide(), "reading view asks the host to hide the soft keyboard");
+    assert!(h.app.note_ids.as_ref().unwrap().capsule.shown.get(&h.root).unwrap().inner().is_shown());
+    assert!(h.app.note_ids.as_ref().unwrap().top.get(&h.root).unwrap().inner().is_shown());
+}
+
+#[test]
 fn desktop_note_shows_mode_capsule_top_right_and_resizing_moves_it_to_bottom() {
     let mut h = Harness::new();
     let note = h.write_note("note.md", "text");

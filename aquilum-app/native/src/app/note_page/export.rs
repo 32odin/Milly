@@ -18,7 +18,7 @@ use crate::ui::editor::resolve::Resolver;
 use crate::ui::editor::{Smart, TextEditor};
 use crate::ui::tokens::size;
 use crate::ui::{style, theme};
-use crate::i18n::{t, t_with};
+use crate::i18n::t;
 use super::super::confirm::Confirmed;
 
 const LOADING: Duration = Duration::from_secs(15);
@@ -46,12 +46,9 @@ struct ExportLabels {
 impl ExportLabels {
     fn new() -> Self {
         ExportLabels {
-            caption: Box::new(|number, caption| {
-                let number = number.to_string();
-                t_with("editor.figureCaption", &[("number", &number), ("caption", caption)])
-            }),
-            reference: Box::new(|number| t_with("editor.figureRef", &[("number", &number.to_string())])),
-            figures: t("editor.figureList"),
+            caption: Box::new(|_, caption| caption.to_owned()),
+            reference: Box::new(|_| String::new()),
+            figures: String::new(),
         }
     }
 

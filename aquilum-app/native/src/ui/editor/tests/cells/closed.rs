@@ -118,7 +118,7 @@ fn an_open_cell_stands_exactly_where_the_closed_one_is_drawn() {
     let (mut ragged_x, mut ragged_y) = (false, false);
     for cell in 0..rects(&root).len() {
         let (r, c, rect) = rects(&root)[cell];
-        click(&mut root, rect.x1 - 2.0, rect.y1 - 2.0);
+        click(&mut root, rect.center().x, rect.center().y);
         assert!(in_cell(&root), "ячейка {r},{c} не открылась");
         let (_, _, closed) = rects(&root)[cell];
         let open = root.get_widget(root.focused_widget().unwrap()).unwrap().ctx().window_transform() * Point::new(crate::ui::tokens::size::CARET_WIDTH, 0.0);

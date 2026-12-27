@@ -7,15 +7,15 @@ fn counter(h: &Harness) -> String {
 }
 
 #[test]
-fn the_word_and_character_counter_skips_frontmatter() {
+fn the_word_and_character_counter_counts_the_whole_note() {
     let mut h = Harness::new();
     let note = h.write_note("words.md", "---\ntags: [a]\n---\n# Title\n\nTwo words.\n");
     h.open(note);
 
     assert_eq!(
         counter(&h),
-        t_with("editor.wordCharCount", &[("words", "3"), ("chars", "17")]),
-        "frontmatter is not counted in words or characters"
+        t_with("editor.wordCharCount", &[("words", "5"), ("chars", "38")]),
+        "every word and character in the note is counted, including frontmatter and line breaks"
     );
 
     h.replace_body("# Title\n\nOne\n");
@@ -23,8 +23,8 @@ fn the_word_and_character_counter_skips_frontmatter() {
     h.app.tick(&mut h.root, std::time::Instant::now() + std::time::Duration::from_millis(200));
     assert_eq!(
         counter(&h),
-        t_with("editor.wordCharCount", &[("words", "2"), ("chars", "10")]),
-        "the counter updates after the live refresh"
+        t_with("editor.wordCharCount", &[("words", "4"), ("chars", "31")]),
+        "the counter updates after the live refresh and keeps counting frontmatter"
     );
 }
 
@@ -60,7 +60,7 @@ fn reading_time_is_shown_next_to_the_counter_only_when_enabled() {
     h.open(note);
     assert_eq!(
         counter(&h),
-        t_with("editor.wordCharCount", &[("words", "3"), ("chars", "13")]),
+        t_with("editor.wordCharCount", &[("words", "3"), ("chars", "14")]),
         "reading time is off by default"
     );
 
@@ -72,7 +72,7 @@ fn reading_time_is_shown_next_to_the_counter_only_when_enabled() {
         counter(&h),
         format!(
             "{} · {}",
-            t_with("editor.wordCharCount", &[("words", "3"), ("chars", "13")]),
+            t_with("editor.wordCharCount", &[("words", "3"), ("chars", "14")]),
             t_with("editor.readingTime", &[("minutes", "1")])
         )
     );
@@ -83,7 +83,7 @@ fn reading_time_is_shown_next_to_the_counter_only_when_enabled() {
         counter(&h),
         format!(
             "{} · {}",
-            t_with("editor.wordCharCount", &[("words", "4"), ("chars", "18")]),
+            t_with("editor.wordCharCount", &[("words", "4"), ("chars", "19")]),
             t_with("editor.readingTime", &[("minutes", "1")])
         ),
         "the live refresh keeps the reading time"

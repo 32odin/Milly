@@ -92,9 +92,10 @@ fn focus_mode_shows_outline_and_minimap_in_the_free_margins_and_navigates() {
         .unwrap()
         .inner()
         .caret_offset();
-    assert!(
-        caret >= second && caret <= second + "## Second chapter".len(),
-        "outline click jumps to the chapter: {caret}"
+    assert_eq!(
+        caret,
+        second + "## Second chapter".len(),
+        "outline click jumps to the end of the chapter heading"
     );
     let after_outline = note_offset(&h);
     assert!(after_outline > 0.0, "outline click scrolled the note");

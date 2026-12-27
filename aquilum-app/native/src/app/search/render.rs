@@ -22,6 +22,7 @@ impl App {
     }
 
     pub(super) fn render_search(&mut self, root: &mut RenderRoot) {
+        let open_paths = self.open_note_paths();
         let has_workspace = self.note_scope().is_some();
         let model_path = aquilum_core::semantic::model_path(self.workspace.core.data_dir()).display().to_string();
         let Some(Popup::Search(state)) = &mut self.popup else { return };
@@ -115,6 +116,9 @@ impl App {
                     extension: result.extension.clone(),
                     snippet,
                     count,
+                    open: open_paths.iter().any(|open| {
+                        aquilum_core::search::paths::same_path(open, std::path::Path::new(&result.path))
+                    }),
                 };
                 ResultCard::new(data, index == state.selected)
             })

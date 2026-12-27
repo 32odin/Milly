@@ -23,6 +23,7 @@ pub(super) fn snapshot(scene: &Scene) {
                 title_marks: find(title),
                 extension_marks: Vec::new(),
                 snippet_marks: find(snippet),
+                open: false,
             },
             selected,
         )

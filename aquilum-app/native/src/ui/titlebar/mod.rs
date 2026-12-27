@@ -43,6 +43,7 @@ pub enum TitlebarAction {
     Close(Uuid),
     Menu(Uuid, Point),
     Reorder(usize, usize),
+    NewTab,
     Drag,
     ToggleMaximize,
     Minimize,

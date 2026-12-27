@@ -48,6 +48,24 @@ fn reading_view_hides_frontmatter_and_ignores_typing_and_paste() {
 }
 
 #[test]
+fn reading_view_collapses_blank_lines_even_when_double_line_break_is_on() {
+    let mut h = Harness::new();
+    let note = h.write_note("lines.md", "one\n\n\ntwo");
+    h.open(note);
+    let config = h.app.workspace.core.settings.get_config();
+    assert!(config.editor.double_line_break, "editor keeps blank lines by default");
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    assert!(body.get(&h.root).unwrap().inner().double_line_break());
+
+    toggle(&mut h, Command::ToggleReading);
+    let body = h.app.note_ids.as_ref().unwrap().body;
+    assert!(
+        !body.get(&h.root).unwrap().inner().double_line_break(),
+        "reading view always follows Markdown and collapses blank lines"
+    );
+}
+
+#[test]
 fn ctrl_e_leaves_reading_and_the_capsule_switches_to_editing_and_source() {
     let mut h = Harness::new();
     h.open(h.write_note("Заметка.md", "# Заголовок\n"));

@@ -16,6 +16,10 @@ impl TextEditor {
         if self.single_line { 0.0 } else { size::CARET_WIDTH }
     }
 
+    pub(super) fn layout_selection(&self) -> Option<Range<usize>> {
+        (self.focused && !self.readonly).then(|| self.selection())
+    }
+
     pub(super) fn line_numbers_visible(&self) -> bool {
         self.smart.line_numbers && !self.single_line && !self.doc.print && !self.readonly
     }

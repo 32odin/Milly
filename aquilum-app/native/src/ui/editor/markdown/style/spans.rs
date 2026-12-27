@@ -114,6 +114,8 @@ pub(super) fn style_spans(builder: &mut RangedBuilder<'_, BrushIndex>, reference
             Kind::Strike => push(builder, StyleProperty::Strikethrough(true), inner),
             Kind::Code => {
                 push(builder, StyleProperty::FontFamily(fonts.mono.clone()), inner.clone());
+                let weight = FontWeight::new(crate::ui::tokens::number::EDITOR_CODE_WEIGHT as f32);
+                push(builder, StyleProperty::FontWeight(weight), inner.clone());
                 decor.codes.push(inner);
             }
             Kind::Sub | Kind::Sup => push(builder, StyleProperty::FontSize(fonts.size * SCRIPT), inner),

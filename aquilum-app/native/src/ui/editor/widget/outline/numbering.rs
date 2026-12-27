@@ -1,4 +1,5 @@
 use super::*;
+use crate::ui::editor::change::Change;
 
 impl milly_editor::outline::OutlineSource for Document {
     fn line_count(&self) -> usize {
@@ -27,7 +28,24 @@ impl milly_editor::outline::OutlineSource for Document {
     }
 }
 
-pub(in super::super) fn renumbered(doc: &Document, edited: Range<usize>) -> Vec<(Range<usize>, String)> {
+pub(in super::super) fn restart_after(changes: &[Change]) -> Option<usize> {
+    changes
+        .iter()
+        .filter(|change| {
+            !change.removed.is_empty()
+                && change.removed.split('\n').any(|line| {
+                    milly_editor::outline::Item::parse(line)
+                        .is_some_and(|item| item.number().is_some())
+                })
+        })
+        .map(|change| change.at)
+        .min()
+}
+
+pub(in super::super) fn renumbered(doc: &Document, edited: Range<usize>, restart: Option<usize>) -> Vec<(Range<usize>, String)> {
     let (first, last) = (doc.at_offset(edited.start), doc.at_offset(edited.end));
-    milly_editor::outline::renumber(doc, first, last)
+    match restart {
+        Some(at) => milly_editor::outline::renumber_restarted(doc, first, last, Some(at)),
+        None => milly_editor::outline::renumber(doc, first, last),
+    }
 }

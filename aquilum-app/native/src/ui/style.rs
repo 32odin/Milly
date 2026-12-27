@@ -68,9 +68,9 @@ pub fn editor_title() -> Vec<StyleProperty> {
     ]
 }
 
-/// A slightly larger, airier variant of the editor text for the reading view.
+/// Reading view uses the editor font and metrics, like the editor itself.
 pub fn reading_text() -> Vec<StyleProperty> {
-    editor_font_properties(&theme::reading_font_settings())
+    editor_text()
 }
 
 pub fn tab_text() -> Vec<StyleProperty> {

@@ -5,6 +5,65 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+
+- **Attachment previews in the app:** clicking an image or video attachment in
+  the file tree or following a wiki attachment link opens the in-app viewer;
+  Escape/Back closes it, while non-media files still fall back to the OS.
+- **Middle-click and tab-strip new tabs:** middle-clicking a note in the tree,
+  search cards or quick-open opens it in a new tab; double-clicking an empty
+  area of the top tab strip opens a new tab.
+- **Open-note indicators:** notes that already have a tab show a subtle dot in
+  the file tree, search results and quick-open dialog.
+- **Obsidian image embeds:** inserting/dropping/pasting images writes
+  `![[img.png]]`, adding `|width` only when the image is wider than the column;
+  Obsidian caption/resize/align forms parse in any token order.
+- **Spellcheck exception dictionary:** Editor settings gains a user word list
+  stored in `editor.spellcheckExceptions`, matched case-insensitively and
+  applied live.
+- **Rendered focus document map:** focus mode's minimap now draws rendered
+  heading/paragraph/list/task/quote/callout/code/table/image/formula/diagram
+  blocks instead of raw Markdown text.
+- **HTML-to-Markdown tables and images:** pasted HTML tables become Markdown
+  tables (inline cell markup preserved) and `<img>` becomes Markdown images.
+
+### Changed
+
+- **Reading view fixes:** clicking a heading no longer reveals `#`; Reading
+  uses editor typography/width and hides the mobile keyboard; the old Reading
+  settings section is removed and legacy saved `reading` opens Editor.
+- **Ordered lists:** deleting the first numbered item restarts the list at 1.
+- **Double line break:** defaults on in the editor and always off in Reading.
+- **Editor polish:** line numbers align left and use muted ink; inline code is
+  medium-weight with a stronger background token; notes scroll 75% of the
+  viewport past the last line.
+- **Tables:** column widths are natural/dynamic, short `✓`/`✗` columns stay
+  compact, rows grow from the line height with tighter cell padding and row
+  resizing preserves current measured heights.
+- **Mobile chrome:** compact/touch note pages hide the top strip and bottom
+  capsule on downward scroll and restore them on upward scroll; search moved
+  into the capsule next to the mode switch without the extra ellipsis; callouts
+  scale cleanly at smaller font sizes/line heights; narrow non-print Mermaid
+  LR/RL diagrams re-layout vertically as TD.
+- **Figures panel and numbering:** the Figures panel tab is off by default
+  (profile migration `panel_tabs_rev` 3); automatic figure numbering is removed
+  end to end — captions and `[[#fig:name]]` references show plain caption text
+  in the editor, PDF, HTML and DOCX, no figure list is appended, and panel rows
+  have no counters.
+- **Graphs:** dragging a node pulls connected neighbours with a decaying
+  elastic influence; dragged nodes render from live positions instead of the
+  baked original rows so they no longer clip at invisible top/bottom bands.
+- **Settings layout:** the left menu is grouped into Settings, Built-in
+  plugins and Third-party plugins (enabled plugins with settings get direct
+  pages). Desktop Settings is a floating non-dimming window moved by a header
+  grip; compact/mobile remains full-screen. UI section leads with the shared
+  font selector; book progress lives in the Books plugin and its note progress
+  indicator is plugin-gated; numeric fields commit on Enter/focus loss; the
+  motion thumb keeps advancing under gentle motion; starter-theme export is
+  moved out of the section header quick action.
+
 ## [0.7.0] - 2026-12-27
 
 Milly 0.7.0 Beta is the UX and visual-polish release for the 0.7 line. It

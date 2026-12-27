@@ -144,7 +144,11 @@ impl Widget for Segmented {
 
     fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, interval: u64) {
         let goal = self.selected as f64;
-        self.shown = motion::approach(self.shown, goal, motion::step(interval as f64 / 1e9, motion::MEDIUM));
+        // A zero-length first frame must not freeze the indicator, and the
+        // gentle motion profile must still reach the "Мягкий"/"Soft" thumb.
+        let seconds = (interval as f64 / 1e9).max(1.0 / 120.0);
+        let step = motion::step(seconds, motion::MEDIUM).max(0.12).min(1.0);
+        self.shown = motion::approach(self.shown, goal, step);
         ctx.request_paint_only();
         if self.shown != goal {
             ctx.request_anim_frame();
@@ -299,6 +303,34 @@ mod tests {
             let expected = if index == 1 { Toggled::True } else { Toggled::False };
             assert!(debug.contains(&format!("toggled: {expected:?}")), "radio selection: {debug}");
         }
+    }
+
+    #[test]
+    fn gentle_motion_still_moves_the_indicator_to_the_last_option() {
+        let _theme = crate::ui::theme::test_lock();
+        crate::ui::motion::apply(true, "gentle");
+        let active = Segmented::new(vec!["Crisp".into(), "Balanced".into(), "Soft".into()], 1);
+        let id = active.id();
+        let (mut root, _signals) = crate::test_dir::watched(active.erased(), 240, 48);
+        let _ = root.redraw();
+        let bounds = root.get_widget(id).unwrap().ctx().bounding_box();
+        let last = Point::new(bounds.x1 - 20.0, bounds.center().y);
+        let mut state = crate::test_dir::pointer_at(last.x, last.y, 1.0);
+        state.buttons.insert(masonry::core::PointerButton::Primary);
+        root.handle_pointer_event(crate::test_dir::moved(crate::test_dir::MOUSE, state.clone()));
+        root.handle_pointer_event(masonry::core::PointerEvent::Down(masonry::core::PointerButtonEvent {
+            pointer: crate::test_dir::MOUSE,
+            ..crate::test_dir::primary(state)
+        }));
+        for _ in 0..120 {
+            root.handle_window_event(masonry::core::WindowEvent::AnimFrame(std::time::Duration::from_millis(16)));
+            if root.get_widget(id).unwrap().downcast::<Segmented>().unwrap().inner().travel() == 2.0 {
+                break;
+            }
+        }
+        let shown = root.get_widget(id).unwrap().downcast::<Segmented>().unwrap().inner().travel();
+        assert_eq!(shown, 2.0, "the thumb must reach the Soft option under gentle motion");
+        crate::ui::motion::apply(true, "balanced");
     }
 
     #[test]

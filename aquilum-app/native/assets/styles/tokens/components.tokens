@@ -136,6 +136,7 @@
   --q-editor-padding-x: var(--q-space-24);
   --q-editor-padding-y: var(--q-space-32);
   --q-editor-scroll-past-end: 8rem;
+  --q-editor-scroll-past-end-ratio: 0.75;
   --q-editor-tab-size: 4;
   --q-editor-list-indent-width: var(--q-space-24);
   --q-editor-list-padding-inline-start: var(--q-space-16);
@@ -145,7 +146,7 @@
   --q-editor-list-guide-width: var(--q-border-1);
   --q-editor-list-guide-color: color-mix(in srgb, var(--q-editor-list-marker-color) 35%, transparent);
   --q-editor-line-number-gap: var(--q-space-16);
-  --q-editor-line-number-color: var(--q-text-tertiary);
+  --q-editor-line-number-color: var(--q-text-muted);
   --q-plugin-tile-blue: var(--q-blue-100);
   --q-plugin-tile-blue-ink: var(--q-blue-700);
   --q-plugin-tile-purple: var(--q-purple-100);
@@ -161,7 +162,7 @@
   --q-plugin-tile-neutral: var(--q-bg-surface-subtle);
   --q-plugin-tile-neutral-ink: var(--q-text-secondary);
   --q-editor-table-border: var(--q-border-solid);
-  --q-editor-table-cell-padding: var(--q-space-8);
+  --q-editor-table-cell-padding: var(--q-space-4);
   --q-editor-table-add-bg: var(--q-bg-surface);
   --q-editor-table-add-border: var(--q-border-default);
   --q-editor-table-handle: var(--q-icon-faint);
@@ -182,7 +183,8 @@
   --q-editor-heading-3-space-top: var(--q-space-8);
   --q-editor-heading-3-space-bottom: var(--q-space-4);
   --q-editor-code-font: var(--q-font-family-mono);
-  --q-editor-code-bg: var(--q-gray-100);
+  --q-editor-code-bg: var(--q-black-alpha-08);
+  --q-editor-code-weight: var(--q-font-weight-medium);
   --q-editor-code-radius: var(--q-rounded-sm);
   --q-editor-code-keyword: var(--q-purple-600);
   --q-editor-code-string: var(--q-green-700);
@@ -464,7 +466,7 @@
   --q-diagram-plot: var(--q-white-alpha-03);
   --q-panel-bg: var(--q-bg-canvas);
   --q-panel-border: var(--q-block-divider);
-  --q-editor-code-bg: var(--q-bg-sunken);
+  --q-editor-code-bg: var(--q-white-alpha-10);
   --q-block-bg: var(--q-white-alpha-03);
   --q-block-border: var(--q-border-subtle);
   --q-block-divider: var(--q-white-alpha-08);

@@ -65,6 +65,12 @@ impl App {
             .show_reading_time
             .then(|| aquilum_core::text::words::reading_minutes(words));
         let transferable = self.transferable_note().is_some();
+        let reading = self.editor_mode() == crate::ui::editor::Mode::Reading;
+        let mut smart = crate::ui::editor::Smart::from_config(&config);
+        if reading {
+            // Reading view follows Markdown: blank lines collapse regardless of the editor setting.
+            smart.double_line_break = false;
+        }
         let view = NoteView {
             resolver,
             file_name: &file_name,
@@ -84,9 +90,9 @@ impl App {
             compact: self.compact(),
             wide: self.interface.wide(),
             source: self.editor_mode() == crate::ui::editor::Mode::Source,
-            reading: self.editor_mode() == crate::ui::editor::Mode::Reading,
+            reading,
             transferable,
-            progress: config.reading.show_progress,
+            progress: config.reading.show_progress && self.plugin_enabled("milly.books"),
             words: Some(words),
             chars,
             reading_minutes,
@@ -94,7 +100,7 @@ impl App {
             counter_lift: self.dictation_lift(true),
             inline_title: config.editor.inline_title,
             hero: self.hero_view(),
-            smart: crate::ui::editor::Smart::from_config(&config),
+            smart,
             focus_scope: self.interface.focus_scope(),
             vim: self.vim_config(),
             wake: std::sync::Arc::clone(&self.workspace.wake),
@@ -124,6 +130,8 @@ impl App {
 
     pub(in crate::app) fn render_note(&mut self, root: &mut RenderRoot) {
         self.find = None;
+        self.note_scroll = 0.0;
+        self.note_chrome_hidden = false;
         let page = self.note_widget();
         if let Some(chrome) = &self.chrome {
             chrome.note_page.edit(root, |mut slot| Slot::set_child(&mut slot, page));

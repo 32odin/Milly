@@ -8,6 +8,15 @@ use crate::ui::keymap::pointer;
 impl TreeRow {
     pub(super) fn pointer(&mut self, ctx: &mut EventCtx<'_>, event: &PointerEvent) {
         match event {
+            PointerEvent::Down(e) if pointer::middle(e.button) => {
+                if !self.row.folder {
+                    ctx.submit_action::<RowAction>(RowAction::Press(Modifiers {
+                        action: true,
+                        shift: true,
+                    }));
+                    ctx.set_handled();
+                }
+            }
             PointerEvent::Down(e) if pointer::press(e.button) => {
                 self.pressed = true;
                 self.dragging = false;

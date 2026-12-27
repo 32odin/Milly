@@ -87,14 +87,29 @@ fn only_web_links_survive_and_empty_ones_vanish() {
 }
 
 #[test]
+fn images_become_markdown_images() {
+    assert_eq!(
+        md("<p>before</p><img src=\"Files/a b.png\" alt=\"Схема\"><p>after</p>"),
+        "before\n\n![Схема](<Files/a b.png>)\n\nafter"
+    );
+}
+
+#[test]
 fn hidden_and_script_content_is_dropped() {
     let doc = "<style>p { color: red }</style><p>видно <span style=\"display:none\">скрыто</span><script>if (a<b) { x() }</script><b>жирно</b></p><!--[if gte mso 9]><xml>x</xml><![endif]-->";
     assert_eq!(md(doc), "видно **жирно**");
 }
 
 #[test]
-fn a_table_is_left_to_the_plain_text() {
-    assert_eq!(md("<table><tr><th>A</th><th>B</th></tr></table>"), "<plain>");
+fn tables_become_markdown_tables_with_inline_cell_markup() {
+    assert_eq!(
+        md("<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td><b>1</b></td><td><code>x|y</code></td></tr></tbody></table>"),
+        "| A | B |\n| --- | --- |\n| **1** | `x\\|y` |"
+    );
+    assert_eq!(
+        md("<table><tr><td>one</td></tr><tr><td>two</td><td>extra</td></tr></table>"),
+        "| one | |\n| --- | --- |\n| two | extra |"
+    );
 }
 
 #[test]

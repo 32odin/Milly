@@ -16,6 +16,7 @@ pub struct ScrollArea<W: Widget> {
     pub(super) viewport: Size,
     pub(super) overflow: bool,
     pub(super) fill: bool,
+    pub(super) read_past: f64,
     pub(super) announce: bool,
     pub(super) bar: Scrollbar,
     pub(super) published: Option<u64>,
@@ -52,6 +53,7 @@ impl<W: Widget> ScrollArea<W> {
             viewport: Size::ZERO,
             overflow: false,
             fill: false,
+            read_past: 0.0,
             announce: false,
             bar: Scrollbar::new(axis),
             published: None,
@@ -83,6 +85,13 @@ impl<W: Widget> ScrollArea<W> {
 
     pub fn fill(mut self, fill: bool) -> Self {
         self.fill = fill;
+        self
+    }
+
+    /// Extra scrollable space below overflowing content, as a fraction of the
+    /// viewport height.
+    pub fn read_past(mut self, ratio: f64) -> Self {
+        self.read_past = ratio.max(0.0);
         self
     }
 
@@ -199,8 +208,12 @@ impl<W: Widget> ScrollArea<W> {
                 let auto = SizeDef::new(LenDef::Fixed(Length::px(width)), LenDef::MaxContent);
                 let mut child = ctx.compute_size(&mut self.child, auto, Size::new(width, size.height).into());
                 child.width = width;
+                let natural = child.height;
                 if self.fill {
-                    child.height = child.height.max(size.height);
+                    child.height = natural.max(size.height);
+                }
+                if self.read_past > 0.0 && natural > size.height {
+                    child.height += self.read_past * size.height;
                 }
                 child
             }

@@ -138,6 +138,85 @@ impl Writer {
         }
     }
 
+    pub fn image(&mut self, alt: &str, src: &str) {
+        let src = src.trim();
+        if src.is_empty() {
+            return;
+        }
+        self.close_all();
+        self.begin();
+        let alt = alt.trim().replace(['[', ']'], "");
+        let src = if src.chars().any(char::is_whitespace) {
+            format!("<{}>", src.replace('>', "%3E"))
+        } else {
+            src.replace('(', "%28").replace(')', "%29")
+        };
+        self.out.push_str(&format!("![{alt}]({src})"));
+        self.rich = true;
+    }
+
+    pub fn finish_cell(mut self) -> String {
+        self.unlink();
+        self.close_all();
+        self.end_line();
+        self.out.trim().to_owned()
+    }
+
+    pub fn table(&mut self, rows: &[(bool, Vec<String>)]) {
+        if rows.is_empty() {
+            return;
+        }
+        self.block();
+        let width = rows.iter().map(|(_, row)| row.len()).max().unwrap_or(1).max(1);
+        let clean = |cell: &str| {
+            cell.lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .collect::<Vec<_>>()
+                .join(" ")
+                .replace('|', "\\|")
+        };
+        let line = |row: &[String]| {
+            let mut text = String::from("|");
+            for index in 0..width {
+                let cell = row.get(index).map(|cell| clean(cell)).unwrap_or_default();
+                if cell.is_empty() {
+                    text.push_str(" |");
+                } else {
+                    text.push_str(&format!(" {cell} |"));
+                }
+            }
+            text
+        };
+        let separator = {
+            let mut text = String::from("|");
+            for _ in 0..width {
+                text.push_str(" --- |");
+            }
+            text
+        };
+        let header = rows.iter().position(|(header, _)| *header).unwrap_or(0);
+        let mut ordered: Vec<&Vec<String>> = Vec::with_capacity(rows.len());
+        ordered.push(&rows[header].1);
+        for (index, (_, row)) in rows.iter().enumerate() {
+            if index != header {
+                ordered.push(row);
+            }
+        }
+        for (index, row) in ordered.into_iter().enumerate() {
+            self.begin();
+            self.out.push_str(&line(row));
+            self.end_line();
+            if index == 0 {
+                self.begin();
+                self.out.push_str(&separator);
+                self.end_line();
+            }
+        }
+        self.block();
+        self.rich = true;
+    }
+
     pub fn checkbox(&mut self, checked: bool) {
         self.begin();
         self.out.push_str(if checked { "[x]" } else { "[ ]" });

@@ -155,6 +155,10 @@ fn parse(content: &str) -> Result<AppConfig, serde_json::Error> {
     let mut merged = serde_json::to_value(AppConfig::default())?;
     overlay(&mut merged, raw);
     let mut config: AppConfig = serde_json::from_value(merged)?;
+    if config.ui.panel_tabs_rev < 3 {
+        config.ui.panel_tabs.retain(|tab| tab != "figures");
+        config.ui.panel_tabs_rev = 3;
+    }
     if config.ui.theme == "red" {
         config.ui.theme = "night".into();
     }
@@ -277,11 +281,30 @@ mod tests {
         let manager = SettingsManager::new(dir.path());
         let mut config = manager.get_config();
         assert!(config.ui.panel_tabs.iter().any(|tab| tab == "footnotes"));
+        assert!(!config.ui.panel_tabs.iter().any(|tab| tab == "figures"), "figures is hidden by default");
         config.ui.panel_tabs.retain(|tab| tab != "footnotes");
         manager.update_config(config).unwrap();
 
         let reloaded = SettingsManager::new(dir.path()).get_config();
         assert!(!reloaded.ui.panel_tabs.iter().any(|tab| tab == "footnotes"), "an explicit later choice is respected");
+    }
+
+    #[test]
+    fn old_profiles_hide_figures_once_and_keep_a_later_explicit_choice() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r#"{"ui":{"panelTabs":["properties","outline","footnotes","backlinks","outgoing","figures","analysis","history","bookmarks","tags"],"panelTabsRev":2}}"#,
+        )
+        .unwrap();
+        let manager = SettingsManager::new(dir.path());
+        let mut config = manager.get_config();
+        assert!(!config.ui.panel_tabs.iter().any(|tab| tab == "figures"));
+        assert_eq!(config.ui.panel_tabs_rev, 3);
+        config.ui.panel_tabs.push("figures".into());
+        manager.update_config(config).unwrap();
+        let reloaded = SettingsManager::new(dir.path()).get_config();
+        assert!(reloaded.ui.panel_tabs.iter().any(|tab| tab == "figures"));
     }
 
     #[test]

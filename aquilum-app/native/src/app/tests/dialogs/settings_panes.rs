@@ -108,6 +108,30 @@ fn wide_settings_keep_both_columns() {
 }
 
 #[test]
+fn desktop_settings_window_is_floating_and_can_be_moved_by_its_grip() {
+    let mut h = opened(1000.0);
+    let d = dialog(&h);
+    assert!(d.grip.get(&h.root).unwrap().inner().is_shown(), "desktop settings show the move grip");
+    let grip = d.grip.get(&h.root).unwrap().children().first().unwrap().id();
+    let before = bounds(&h, d.panes.id());
+    let at = bounds(&h, grip).center();
+    h.drag((at.x, at.y), (at.x + 40.0, at.y + 30.0));
+    h.settle();
+    let after = bounds(&h, dialog(&h).panes.id());
+    assert!((after.x0 - before.x0 - 40.0).abs() <= 1.0, "grip drag moves the window horizontally: {before:?} -> {after:?}");
+    assert!((after.y0 - before.y0 - 30.0).abs() <= 1.0, "grip drag moves the window vertically: {before:?} -> {after:?}");
+    assert!(after.x0 >= 0.0 && after.y0 >= 0.0 && after.x1 <= 1000.0 && after.y1 <= f64::from(H), "the window stays inside the workspace");
+}
+
+#[test]
+fn phone_settings_are_fullscreen_without_a_move_grip() {
+    let h = opened(360.0);
+    let d = dialog(&h);
+    assert!(!d.grip.get(&h.root).unwrap().inner().is_shown(), "phone settings are a fullscreen page, not a draggable window");
+    assert_eq!(bounds(&h, d.panes.id()), masonry::kurbo::Rect::new(0.0, 0.0, 360.0, f64::from(H)));
+}
+
+#[test]
 fn width_change_keeps_the_section_and_typed_text() {
     let mut h = opened(360.0);
     h.open_section(Section::Mcp);

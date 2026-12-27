@@ -36,6 +36,7 @@ impl App {
         };
         if !self.show_tab(root) {
             self.refresh_tabs(root);
+            self.sync_tree_open(root);
             return;
         }
         if !stays {
@@ -43,6 +44,7 @@ impl App {
         }
         self.show_version(root);
         self.refresh_tabs(root);
+        self.sync_tree_open(root);
         self.sync_feed_button(root);
         self.sync_note_watch();
         self.request_panel(root);
@@ -203,7 +205,7 @@ impl App {
             return false;
         }
         if !book && !is_markdown(&path) && !is_plain_text(&path) {
-            return false;
+            return self.open_attachment_preview(root, &path);
         }
         if !self.holds(&path)
             && let Some(base) = self.workspace.core.root_of(&path)

@@ -15,6 +15,20 @@ impl App {
             .is_some_and(|root| path.starts_with(root))
     }
 
+    /// Paths of notes that currently have an open tab in this window.
+    pub(in crate::app) fn open_note_paths(&self) -> Vec<PathBuf> {
+        self.tabs
+            .tabs()
+            .iter()
+            .filter_map(|tab| tab.path().map(Path::to_path_buf))
+            .collect()
+    }
+
+    pub(in crate::app) fn sync_tree_open(&mut self, root: &mut RenderRoot) {
+        let paths = self.open_note_paths();
+        self.tree.set_open(root, &paths);
+    }
+
     /// Whether `folder` is already a vault known to this data directory.
     pub fn is_known_vault(&self, folder: &Path) -> bool {
         self.workspace.core.ui_state.workspace(folder).is_some()
@@ -153,6 +167,16 @@ impl App {
     #[cfg(any(target_os = "android", test))]
     pub fn take_keyboard(&mut self) -> bool {
         std::mem::take(&mut self.keyboard)
+    }
+
+    pub fn hide_keyboard(&mut self) {
+        self.keyboard = false;
+        self.keyboard_hide = true;
+    }
+
+    #[cfg(any(target_os = "android", test))]
+    pub fn take_keyboard_hide(&mut self) -> bool {
+        std::mem::take(&mut self.keyboard_hide)
     }
 
     pub fn restore(&mut self, root: &mut RenderRoot) {

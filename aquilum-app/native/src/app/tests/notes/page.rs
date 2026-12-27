@@ -103,7 +103,9 @@ fn pasted_image_is_saved_and_embedded() {
     let text = h.body_text();
     let (path, width) = embedded_image(&text).unwrap_or_else(|| panic!("нет встраивания: {text:?}"));
     assert!(h.vault.path().join(path).is_file(), "файл не сохранён: {path}");
+    let width = width.unwrap_or_else(|| panic!("wide image needs a width cap: {text}"));
     assert!(width < 2000.0, "ширина не ограничена колонкой: {text}");
+    assert!(text.starts_with("![[Files/image.png|"), "insertion uses the Obsidian wiki embed: {text}");
 }
 
 #[test]
@@ -117,19 +119,30 @@ fn an_image_picked_from_the_device_is_embedded() {
     h.app.on_picked(&mut h.root, crate::app::book::Picked::NoteImage(note.clone(), file));
     h.deliver();
     let text = h.body_text();
-    let (path, _) = embedded_image(&text).unwrap_or_else(|| panic!("нет встраивания: {text:?}"));
+    let (path, width) = embedded_image(&text).unwrap_or_else(|| panic!("нет встраивания: {text:?}"));
     assert!(h.vault.path().join(path).is_file(), "файл не сохранён: {path}");
+    assert_eq!(width, None, "an image narrower than the column keeps the plain ![[path]] form: {text}");
+    assert_eq!(text.trim(), "![[Files/shot.png]]\n\nдо");
     h.app.on_picked(&mut h.root, crate::app::book::Picked::NoteImage(h.vault.path().join("другая.md"), h.vault.path().join("shot.png")));
     assert_eq!(h.body_text(), text, "картинка вставилась в другую заметку");
 }
 
-fn embedded_image(text: &str) -> Option<(&str, f64)> {
+fn embedded_image(text: &str) -> Option<(&str, Option<f64>)> {
     let start = text.find("![")?;
-    let rest = &text[start + 2..];
+    let image = &text[start..];
+    if let Some(wiki) = image.strip_prefix("![[") {
+        let inner = wiki.split("]]").next()?;
+        let (path, width) = match inner.split_once('|') {
+            Some((path, width)) => (path, width.parse::<f64>().ok()),
+            None => (inner, None),
+        };
+        return Some((path, width));
+    }
+    let rest = &image[2..];
     let params = rest.split(['|', ']']).next()?;
     let width = params.parse().ok()?;
     let path = rest.split("](<").nth(1).and_then(|p| p.split('>').next()).or_else(|| rest.split("](").nth(1).and_then(|p| p.split(')').next()))?;
-    Some((path, width))
+    Some((path, Some(width)))
 }
 
 fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {

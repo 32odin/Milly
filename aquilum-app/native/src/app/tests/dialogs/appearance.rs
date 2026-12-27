@@ -78,28 +78,18 @@ fn compact_density_scales_layout_and_requests_rescale() {
 }
 
 #[test]
-fn reading_preset_updates_reading_typography() {
+fn reading_view_follows_the_editor_font_without_a_reading_section() {
     let mut h = Harness::new();
     h.app.open_settings(&mut h.root);
     h.settle();
-    h.open_section(Section::Reading);
-    assert_eq!(h.section(), Some(Section::Reading));
-    let calm = crate::i18n::t("settings.reading.presetCalm");
-    let preset = h.binding("reading preset", |b| matches!(b, Binding::Dropdown { options, .. } if options.contains(&calm)));
-    let center = h.root.get_widget(preset).unwrap().ctx().bounding_box().center();
-    h.click(center.x, center.y);
-    assert!(h.menu_open());
-    h.choose(2);
-    assert!(!h.menu_open());
-    let config = h.config();
-    assert_eq!(config.reading.font.font_size_base, 20);
-    assert!((config.reading.line_height - 2.1).abs() < 0.001);
-    assert_eq!(config.reading.max_width_ch, 58);
-    assert_eq!(theme::reading_font_settings().size, 20.0);
-    assert_eq!(theme::reading_font_settings().max_width_ch, 58);
-    let quiet = crate::i18n::t("settings.reading.presetCompact");
-    let row = h.binding("reading preset", |b| matches!(b, Binding::Dropdown { options, .. } if options.contains(&quiet)));
-    assert!(h.root.has_widget(row), "refreshed preset control should stay in the dialog");
+    assert_eq!(Section::from_key("reading"), Some(Section::Editor), "legacy Reading opens Editor settings");
+    let mut config = h.config();
+    config.editor.font.font_size_base = 21;
+    config.editor.max_width_ch = 58;
+    h.app.workspace.core.settings.update_config(config).unwrap();
+    h.app.restyle(&mut h.root, true, None);
+    assert_eq!(theme::editor_font_settings().size, 21.0);
+    assert_eq!(theme::editor_font_settings().max_width_ch, 58);
 }
 
 #[test]
