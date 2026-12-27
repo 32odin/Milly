@@ -119,6 +119,7 @@ impl App {
                     open: open_paths.iter().any(|open| {
                         aquilum_core::search::paths::same_path(open, std::path::Path::new(&result.path))
                     }),
+                    icon: None,
                 };
                 ResultCard::new(data, index == state.selected)
             })

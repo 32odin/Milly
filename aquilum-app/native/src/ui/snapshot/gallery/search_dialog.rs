@@ -24,6 +24,7 @@ pub(super) fn snapshot(scene: &Scene) {
                 extension_marks: Vec::new(),
                 snippet_marks: find(snippet),
                 open: false,
+                icon: None,
             },
             selected,
         )

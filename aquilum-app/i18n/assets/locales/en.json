@@ -192,6 +192,15 @@
     "placeholder": "Jump to a file…",
     "noResults": "No files match"
   },
+  "commandPalette": {
+    "title": "Command palette",
+    "placeholder": "Type a command…",
+    "noResults": "No matching commands",
+    "noResultsHint": "Try another name or shortcut",
+    "run": "run",
+    "close": "close",
+    "plugins": "Plugin commands"
+  },
   "replaceInFolder": {
     "title": "Replace in folder",
     "findPlaceholder": "Find in folder…",
@@ -1085,6 +1094,7 @@
       "back": "Back",
       "forward": "Forward",
       "contextMenu": "Context menu",
+      "commandPalette": "Command palette",
       "openSettings": "Open settings",
       "findSetting": "Find a setting",
       "globalSearch": "Search the knowledge base",

@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **0.7.1 UX - command palette and UX audit foundation (work in tree):**
+  `docs/UX-AUDIT.md` and `docs/UX-ROADMAP.md` capture the scenario audit and
+  the 0.7.1-0.8.0 UX packages. `Ctrl/Cmd+Shift+P` opens a searchable command
+  palette over app global commands and active plugin commands with live
+  shortcut hints and icons; it is also in the note actions menu and respects
+  plugin availability. Validation: `milly-keymap` 13, native
+  `app::tests::palette` 5, `ui::keymap` 1, `ui::lint` 5, `milly-cli i18n
+  check`.
 - **0.7.x UX pass from the 27.12.2026 feedback (work in tree):** editor and
   reading fixes (heading click, ordered-list renumbering, double-line-break
   defaults, left/muted line numbers, inline-code weight/background, dynamic

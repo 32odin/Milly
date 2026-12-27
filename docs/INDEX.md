@@ -92,6 +92,7 @@ task explicitly needs it.
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 | Design system for agents | `docs/DESIGN.md` | `docs/UI-AUDIT.md`, `docs/UI-ROADMAP.md` | `cargo test -p aquilum-native --lib ui::lint` |
+| UX scenarios and 0.7.x -> 0.8.0 UX line | `docs/UX-AUDIT.md`, `docs/UX-ROADMAP.md` | `docs/DESIGN.md`, command palette (`native/src/app/palette.rs`, `keymap/src/table.rs`) | `cargo test -p milly-keymap`, `cargo test -p aquilum-native --lib app::tests::palette` |
 
 ## Commands
 

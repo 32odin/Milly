@@ -1,0 +1,94 @@
+# UX audit - scenarios and discoverability
+
+Living usability audit for the 0.7.x -> 0.8.0 UX line. It complements
+[`UI-AUDIT.md`](UI-AUDIT.md) (visual consistency, tokens, controls) with
+scenario-level findings: how many steps a task takes, what is hidden, what
+needs a pointer only, where feedback is missing. Work packages and status live
+in [`UX-ROADMAP.md`](UX-ROADMAP.md).
+
+## Ground rules
+
+- Keep the calm token/Platform visual system; improve information
+  architecture, behaviour, keyboard access and feedback first.
+- Every important action must be reachable from a menu or the command palette,
+  not only from a hidden shortcut.
+- Desktop and Android get equal attention; touch pages never rely on hover or
+  desktop shortcut hints.
+- The book/PDF reader and its settings exist only while the built-in Books
+  plugin is enabled; note Live/Source/Reading modes stay part of the editor.
+- Destructive actions are reversible or ask for explicit confirmation; errors
+  and empty states offer a next step.
+- References: Apple HIG, Microsoft Fluent 2, Material Design 3, GNOME/KDE HIG,
+  WCAG 2.2 AA / WAI-ARIA APG, Nielsen heuristics, and the working practices of
+  Obsidian, Bear, iA Writer, Typora and VS Code.
+
+## Scenario matrix
+
+| Scenario | Current path | State | Follow-up |
+| --- | --- | --- | --- |
+| Create a note | `Ctrl/Cmd+N`, empty-tab primary action, tree toolbar `+`, palette "New note" | ok | - |
+| Find a note or text | `Ctrl/Cmd+O` search with lexical/regex/semantic/hybrid, `Ctrl/Cmd+P` files, `Ctrl/Cmd+R` recent; open notes carry a dot | ok | - |
+| Run a command | `Ctrl/Cmd+Shift+P` command palette (app + active plugin commands, shortcut hints, search by name or shortcut); note actions menu entry; plugins are gated by availability | partial | Add editor/formatting commands and settings destinations; mobile entry from empty tabs and the reader |
+| Learn shortcuts | Settings -> Shortcuts (rebinding, conflicts, reset); palette rows show shortcut hints | partial | In-app shortcut cheat sheet with search and groups |
+| Edit Markdown | Slash commands, formatting shortcuts, editor context menu, highlight color picker, table toolbar, find/replace with regex | ok | Continue contextual action audit in 0.7.2 |
+| Switch modes | Live / Source / Reading capsule or `Ctrl/Cmd+E`, `Ctrl/Cmd+R`, focus `Ctrl/Cmd+F`/wide `Ctrl/Cmd+L`; Reading hides mobile keyboard | ok | Verify mode state clarity in 0.7.2 |
+| Open settings | `Ctrl/Cmd+,`, `Ctrl/Cmd+Shift+,` jumps to settings search; grouped sidebar; floating draggable desktop window and full-screen compact | ok | Full menu rework and plugin manuals await the user's remarks file |
+| Work with files | Tree/search/tab context menus, middle-click new tabs, double-click empty tab strip, confirmations for delete/wipe, file undo journal | partial | Surface undo/restore feedback for file moves/renames/deletions |
+| Read a book / PDF | Book reader is gated by the Books plugin; reader actions menu, paper card, progress bar, sources panel | ok | Keep all reader UI inside the plugin gate |
+| Use a phone | Compact drawer/capsule, scroll auto-hide chrome, touch targets promoted through `ControlSize`, callouts scale, narrow Mermaid vertical layout | ok | Continue touch accessibility audit in 0.7.4 |
+| Read/act on errors | Queued notice channel, inline error pages with retry, Info/Confirm dialogs | partial | Undo-toast actions and save/conflict status pass |
+
+## Findings by priority
+
+### P0 - 0.7.1 commands and findability
+
+1. **Command palette (done).** App global commands and active plugin commands
+   are searchable with live shortcut hints; unavailable plugin commands and
+   context-free file commands are hidden. Gaps: formatting/editor commands and
+   direct settings-section jumps are not yet palette entries.
+2. **Shortcut cheat sheet (planned).** Shortcuts are editable in Settings, but
+   there is no lightweight overlay to scan groups or search a key while
+   working. Reuse the lookup-card pattern and `keymap::groups()` so it reflects
+   user overrides.
+3. **Action inventory (in progress).** Some note actions (export, transfer,
+   bookmark, daily photos, focus scopes) remain reachable only from the note
+   actions menu or their shortcuts; decide which deserve palette entries after
+   the menu remarks file arrives.
+4. **Menu consistency (deferred).** Full menu naming/grouping rework and plugin
+   help/manual tabs wait for the user's menu/plugin remarks; avoid piecemeal
+   menu changes beyond adding discoverable entries.
+5. **Settings search plugins (done).** Global settings search already finds
+   plugin settings and names matching rows; keep this invariant covered by
+   tests.
+
+### P1 - editing (0.7.2)
+
+- Audit Live/Source/Reading state clarity and toggle shortcuts on mobile.
+- Surface selection/context actions consistently on desktop and Android.
+- Review undo/redo and formatting discoverability beyond shortcuts.
+
+### P2 - shell, feedback, Android, accessibility (0.7.3-0.7.4)
+
+- Undo notices for file operations, clearer save/conflict status.
+- Keyboard-only pass, visible focus, screen-reader labels/roles/states.
+- Touch target and safe-area verification on real compact sizes; no
+  hover-only affordances or desktop shortcut hints on touch.
+- Scale and contrast checks across 12-32 UI font sizes.
+
+### P3 - reading and books (0.7.5)
+
+- Note Reading view polish without leaking book-reader settings into general
+  settings.
+- Book reader typography/TOC/position improvements only under the Books plugin
+  gate.
+
+## Checklist for accepting a UX slice
+
+- The action has a non-shortcut entry point (menu or palette) and a shortcut
+  where desktop conventions expect one.
+- Keyboard navigation, focus return and Esc/Back dismissal work; focus never
+  escapes a modal layer.
+- Touch/compact does not show desktop shortcut hints and keeps target sizes.
+- Empty, loading and error states say what happened and what to do next.
+- Tests cover the scenario (not just the widget), `ui::lint` stays green and
+  docs/changelog are updated.

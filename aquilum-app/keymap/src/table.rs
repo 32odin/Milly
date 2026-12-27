@@ -115,6 +115,12 @@ pub const BINDINGS: &[Binding] = &[
     bind(Scope::Global, ContextMenu, "contextMenu", &[]).on(&[Gesture::LongPress]),
     bind(
         Scope::Global,
+        CommandPalette,
+        "commandPalette",
+        &[letter('p').action().shift()],
+    ),
+    bind(
+        Scope::Global,
         OpenSettings,
         "openSettings",
         &[letter(',').action()],
@@ -207,7 +213,7 @@ pub const BINDINGS: &[Binding] = &[
     #[cfg(not(feature = "installed"))]
     bind(Scope::Global, PaintFlashing, "paintFlashing", &[]).hidden(&[named(K::F12)]),
     #[cfg(not(feature = "installed"))]
-    bind(Scope::Global, LiveMetrics, "liveMetrics", &[]).hidden(&[letter('p').action().shift()]),
+    bind(Scope::Global, LiveMetrics, "liveMetrics", &[]).hidden(&[letter('m').action().shift()]),
     bind(
         Scope::Global,
         ZoomOut,

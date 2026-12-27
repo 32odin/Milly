@@ -237,6 +237,7 @@ pub enum Command {
     Back,
     Forward,
     ContextMenu,
+    CommandPalette,
     QuickOpen,
     OpenFile,
     GotoAnything,

@@ -11,6 +11,7 @@ use crate::ui::menu::{Entry, Menu};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(in crate::app) enum NoteCommand {
+    CommandPalette,
     Undo,
     Redo,
     Wide,
@@ -38,7 +39,8 @@ pub(in crate::app) enum NoteCommand {
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 19] = [
+const NOTE_COMMANDS: [NoteCommand; 20] = [
+    NoteCommand::CommandPalette,
     NoteCommand::Undo,
     NoteCommand::Redo,
     NoteCommand::Wide,
@@ -63,6 +65,7 @@ const NOTE_COMMANDS: [NoteCommand; 19] = [
 impl NoteCommand {
     fn entry(self, wide: bool, noted: bool) -> (String, icons::Icon) {
         match self {
+            NoteCommand::CommandPalette => (t("commandPalette.title"), icons::COMMAND),
             NoteCommand::Undo => (t("settings.shortcuts.undo"), icons::UNDO),
             NoteCommand::Redo => (t("settings.shortcuts.redo"), icons::REDO),
             NoteCommand::Wide => (t(if wide { "editor.normalWidth" } else { "editor.wideMode" }), icons::MOVE_HORIZONTAL),
@@ -132,18 +135,10 @@ impl App {
             };
             (MenuCommand::Note(command), entry, disabled)
         });
-        let note = self
-            .note
-            .as_ref()
-            .map(|note| note.path.display().to_string());
-        self.plugin_host.editor_queue().set_note(note);
         let specs: Vec<milly_api::CommandSpec> = self
-            .plugin_host
-            .commands()
-            .list()
+            .plugin_command_specs()
             .into_iter()
             .filter(|spec| spec.shown_in(milly_api::CommandMenu::Note))
-            .cloned()
             .collect();
         self.plugin_menu = specs.iter().map(|spec| spec.id.as_str().to_owned()).collect();
         let plugin_commands: Vec<(String, bool)> = specs
@@ -164,14 +159,28 @@ impl App {
             index > 0
                 && matches!(
                     (items[index - 1].0, items[index].0),
-                    (MenuCommand::Note(NoteCommand::Redo), _) | (MenuCommand::Cover(_), MenuCommand::Note(_)) | (MenuCommand::Note(NoteCommand::Close), MenuCommand::Plugin(_))
+                    (MenuCommand::Note(NoteCommand::CommandPalette), _)
+                        | (MenuCommand::Note(NoteCommand::Redo), _)
+                        | (MenuCommand::Cover(_), MenuCommand::Note(_))
+                        | (MenuCommand::Note(NoteCommand::Close), MenuCommand::Plugin(_))
                 )
         };
+        let palette_shortcut = self.shortcut_hints_visible().then(|| {
+            crate::ui::keymap::label(
+                crate::ui::keymap::Scope::Global,
+                crate::ui::keymap::Command::CommandPalette,
+            )
+        });
         let entries: Vec<Entry<'_>> = items
             .iter()
             .enumerate()
             .map(|(index, (command, (label, icon), disabled))| {
-                let entry = Entry::new(label).icon(*icon).disabled(*disabled).divided(divided(index));
+                let mut entry = Entry::new(label).icon(*icon).disabled(*disabled).divided(divided(index));
+                if matches!(command, MenuCommand::Note(NoteCommand::CommandPalette))
+                    && let Some(keys) = palette_shortcut.as_deref().filter(|keys| !keys.is_empty())
+                {
+                    entry = entry.shortcut(keys);
+                }
                 match command {
                     MenuCommand::Note(NoteCommand::FocusOutline) => entry.checked(self.interface.focus_outline()),
                     MenuCommand::Note(NoteCommand::FocusMap) => entry.checked(self.interface.focus_map()),
@@ -241,6 +250,7 @@ impl App {
     pub(in crate::app) fn note_command(&mut self, root: &mut RenderRoot, command: NoteCommand) -> Outcome {
         let path = self.note.as_ref().map(|note| note.path.clone());
         match (command, path) {
+            (NoteCommand::CommandPalette, _) => self.open_palette(root),
             (NoteCommand::Undo | NoteCommand::Redo, _) => {
                 if let Some(ids) = &self.note_ids {
                     ids.body.edit(root, |mut body| TextEditor::undo(&mut body, command == NoteCommand::Redo));

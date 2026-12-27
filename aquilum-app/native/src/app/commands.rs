@@ -32,6 +32,10 @@ impl App {
             Command::PreviousTab => self.cycle_tab(root, false),
             Command::Back => self.back(root),
             Command::Forward => self.navigate(root, 1),
+            Command::CommandPalette => {
+                self.open_palette(root);
+                done
+            }
             Command::QuickOpen => {
                 self.open_search(root);
                 done

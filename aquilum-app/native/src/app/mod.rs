@@ -32,6 +32,7 @@ mod media;
 mod note_page;
 mod notice;
 mod open_file;
+mod palette;
 mod panel;
 mod plugin_tabs;
 mod plugins;
@@ -103,6 +104,7 @@ pub(in crate::app) enum Popup {
     Caption(caption::CaptionState),
     Search(search::SearchState),
     Files(files::FilesState),
+    Palette(palette::PaletteState),
     Replace(replace::ReplaceState),
     Templates(templates::TemplatesState),
     Workspaces(workspaces::WorkspacesState),

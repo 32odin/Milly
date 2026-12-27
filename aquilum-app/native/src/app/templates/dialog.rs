@@ -63,6 +63,7 @@ impl App {
                     extension_marks: Vec::new(),
                     snippet_marks: Vec::new(),
                     open: false,
+                    icon: None,
                 };
                 ResultCard::template(data, i == state.selected)
             })

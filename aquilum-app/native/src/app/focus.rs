@@ -30,6 +30,7 @@ fn modal_layer(popup: &Popup) -> Option<WidgetId> {
         Popup::Caption(state) => Some(state.layer()),
         Popup::Search(state) => Some(state.layer),
         Popup::Files(state) => Some(state.layer),
+        Popup::Palette(state) => Some(state.layer),
         Popup::Replace(state) => Some(state.layer),
         Popup::Templates(state) => Some(state.layer),
         Popup::Viewer { layer } | Popup::PluginView { layer } => Some(*layer),

@@ -129,6 +129,20 @@ fn ctrl_e_switches_between_live_and_source_and_ctrl_shift_e_keeps_inline_code() 
 }
 
 #[test]
+fn ctrl_shift_p_opens_the_command_palette() {
+    let action = command_modifier();
+    let p = Key::Character("p".into());
+    assert_eq!(
+        command(&[Scope::Global], &p, action | Modifiers::SHIFT),
+        Some(Command::CommandPalette)
+    );
+    assert_eq!(
+        command(&[Scope::Global], &p, action),
+        Some(Command::GotoAnything)
+    );
+}
+
+#[test]
 fn ctrl_shift_t_reopens_a_closed_tab() {
     let action = command_modifier();
     let t = Key::Character("t".into());

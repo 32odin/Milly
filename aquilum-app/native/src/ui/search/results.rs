@@ -134,6 +134,14 @@ pub fn template_footer() -> (NewWidget<Flex>, WidgetId) {
     hints(&[(arrows(), t("search.navigate")), (key(Command::ListOpen), t("search.open")), (keymap::label(Scope::Dialog, Command::Close), t("templateDialog.close"))])
 }
 
+pub fn command_footer() -> (NewWidget<Flex>, WidgetId) {
+    hints(&[
+        (arrows(), t("search.navigate")),
+        (key(Command::ListOpen), t("commandPalette.run")),
+        (keymap::label(Scope::Dialog, Command::Close), t("commandPalette.close")),
+    ])
+}
+
 pub fn card_size(room: Size) -> Size {
     let window_height = room.height + size::SPACE_32;
     Size::new(room.width.min(size::SEARCH_WIDTH), (window_height * number::SEARCH_HEIGHT_RATIO).min(room.height))

@@ -26,6 +26,7 @@ mod navigation;
 mod notices;
 mod notes;
 mod open_file;
+mod palette;
 mod panels;
 mod plugin_tabs;
 mod plugins;

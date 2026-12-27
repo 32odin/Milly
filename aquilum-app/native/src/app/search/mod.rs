@@ -12,11 +12,11 @@ use crate::ui::editor::TextEditor;
 use aquilum_core::search::models::{SearchIndexStatus, SearchResult};
 use masonry::accesskit::Role;
 use masonry::app::RenderRoot;
-use masonry::core::{NewWidget, WidgetId};
+use masonry::core::{NewWidget, Widget, WidgetId};
 use masonry::kurbo::Point;
 use masonry::widgets::Flex;
 
-use super::{App, Popup};
+use super::{App, Outcome, Popup};
 use crate::i18n::{t, t_with};
 use crate::ui::dialog::{self, CardSize, Modal};
 use crate::ui::handle::Handle;
@@ -172,6 +172,44 @@ pub(super) fn lookup_shell(root: &mut RenderRoot, widget: NewWidget<Flex>, focus
     (layer, body_handle)
 }
 
+pub(super) fn finish_lookup_body(
+    root: &mut RenderRoot,
+    placeholder: Handle<Placeholder>,
+    body: Handle<Slot>,
+    empty: bool,
+    widget: NewWidget<dyn Widget>,
+) {
+    placeholder.edit(root, |mut p| Placeholder::set_empty(&mut p, empty));
+    body.edit(root, |mut slot| Slot::set_child(&mut slot, widget));
+}
+
+pub(super) enum PickerStep {
+    Move(usize),
+    Open(bool),
+    Swallowed,
+    Ignored,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum LookupKind {
+    Files,
+    Palette,
+}
+
+pub(super) fn picker_step(
+    count: usize,
+    selected: usize,
+    key: &masonry::core::keyboard::Key,
+    modifiers: masonry::core::keyboard::Modifiers,
+) -> PickerStep {
+    match picker_command(count, selected, key, modifiers) {
+        Some(PickerCommand::Move(index)) => PickerStep::Move(index),
+        Some(PickerCommand::Open(new_tab)) => PickerStep::Open(new_tab),
+        Some(PickerCommand::Swallowed) => PickerStep::Swallowed,
+        None => PickerStep::Ignored,
+    }
+}
+
 impl App {
     pub fn open_search(&mut self, root: &mut RenderRoot) {
         if matches!(self.popup, Some(Popup::Search(_))) {
@@ -214,10 +252,40 @@ impl App {
         self.render_search(root);
     }
 
+    pub(super) fn handle_lookup_key(
+        &mut self,
+        root: &mut RenderRoot,
+        key: &masonry::core::keyboard::Key,
+        modifiers: masonry::core::keyboard::Modifiers,
+        kind: LookupKind,
+    ) -> Option<Outcome> {
+        let (count, selected) = match (&self.popup, kind) {
+            (Some(Popup::Files(state)), LookupKind::Files) => state.picker_counts(),
+            (Some(Popup::Palette(state)), LookupKind::Palette) => state.picker_counts(),
+            _ => return None,
+        };
+        match picker_step(count, selected, key, modifiers) {
+            PickerStep::Move(index) => {
+                match kind {
+                    LookupKind::Files => self.select_file(root, index),
+                    LookupKind::Palette => self.select_command(root, index),
+                }
+                Some(Outcome::default())
+            }
+            PickerStep::Open(new_tab) => Some(match kind {
+                LookupKind::Files => self.open_selected_file(root, new_tab),
+                LookupKind::Palette => self.run_selected_command(root),
+            }),
+            PickerStep::Swallowed => Some(Outcome::default()),
+            PickerStep::Ignored => None,
+        }
+    }
+
     pub(super) fn lookup_layer(&self) -> Option<WidgetId> {
         match &self.popup {
             Some(Popup::Search(state)) => Some(state.layer),
             Some(Popup::Files(state)) => Some(state.layer),
+            Some(Popup::Palette(state)) => Some(state.layer),
             Some(Popup::Replace(state)) => Some(state.layer),
             Some(Popup::Templates(state)) => Some(state.layer),
             _ => None,
@@ -228,6 +296,7 @@ impl App {
         match &self.popup {
             Some(Popup::Search(state)) => Some(state.close),
             Some(Popup::Files(state)) => Some(state.close),
+            Some(Popup::Palette(state)) => Some(state.close),
             Some(Popup::Replace(state)) => Some(state.close),
             Some(Popup::Templates(state)) => Some(state.close),
             _ => None,

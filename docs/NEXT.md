@@ -10,6 +10,22 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.1 UX - command palette and UX audit foundation (work in tree,
+  unpublished):** added `docs/UX-AUDIT.md` (scenario matrix and prioritized
+  gaps) and `docs/UX-ROADMAP.md` (0.7.1-0.8.0 packages, Books-plugin gate and
+  invariants). `Ctrl/Cmd+Shift+P` opens a searchable command palette listing
+  app global commands and active plugin commands with live shortcut hints
+  (user overrides applied), per-command icons, category captions, filtered
+  empty state and keyboard navigation; unavailable plugin commands and
+  context-free file commands are hidden, running a command closes the palette
+  first, and the note actions menu includes a **Command palette** entry with
+  the desktop shortcut hint. Search cards gained an optional leading icon and
+  `ResultCard::command`; the dev-only live metrics debug chord moved from
+  `Ctrl+Shift+P` to `Ctrl+Shift+M`. Validation: `milly-keymap` 13, native
+  `app::tests::palette` 5, `ui::keymap` 1, `ui::lint` 5, `milly-cli i18n
+  check` (no missing or extra keys). Next 0.7.1 slice: shortcut cheat sheet
+  overlay; editor/formatting palette entries follow. Menu rework and plugin
+  manuals still await the user's menu/plugin remarks file.
 - [x] **0.7.x UX pass from the 27.12.2026 feedback (work in tree,
   unpublished):** Reading view no longer reveals `#` on heading click; ordered
   lists renumber on deleting the first item; `double_line_break` defaults on

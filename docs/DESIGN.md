@@ -486,8 +486,12 @@ widgets.
   Info/error messages use `InfoDialog` (header close + one primary
   close/retry/download action; `Role::AlertDialog` for errors) and never reuse
   the confirm layout. Spotlight-style lookup dialogs (Search, Goto, Replace,
-  Templates) stay headerless (search box + footer hints) but keep an accessible
-  modal title and a footer close button. `PluginView` closes from its close
+  Templates, Command palette) stay headerless (search box + footer hints) but
+  keep an accessible modal title and a footer close button. The command palette
+  lists app global commands and active plugin commands as `ResultCard::command`
+  rows with a leading icon, category caption and current shortcut on the right;
+  typing filters by name, category or shortcut, disabled/context-free commands
+  are hidden, and running a command closes the palette before dispatching it. `PluginView` closes from its close
   button, the backdrop or Esc, never from clicks inside the card. Modal layers
   trap Tab and Shift+Tab among their own focusable descendants (wrapping at
   both ends) so focus never reaches the window behind them; transient menus

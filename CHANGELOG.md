@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Command palette:** `Ctrl/Cmd+Shift+P` (or **Command palette** in the note
+  actions menu) opens a searchable lookup dialog listing app global commands
+  and active plugin commands with their current shortcut hints; typing filters
+  by command name, category or shortcut, Enter/click runs the command, and
+  plugin availability is respected.
 - **Attachment previews in the app:** clicking an image or video attachment in
   the file tree or following a wiki attachment link opens the in-app viewer;
   Escape/Back closes it, while non-media files still fall back to the OS.

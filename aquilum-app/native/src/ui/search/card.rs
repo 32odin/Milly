@@ -25,6 +25,8 @@ pub struct CardData {
     pub snippet_marks: Marks,
     /// Whether this note already has an open tab.
     pub open: bool,
+    /// Optional leading glyph; `None` keeps the file/template default.
+    pub icon: Option<crate::ui::icons::Icon>,
 }
 
 #[derive(Debug)]
@@ -37,6 +39,7 @@ pub enum CardAction {
 pub enum CardKind {
     Result,
     Template,
+    Command,
 }
 
 impl CardKind {
@@ -44,7 +47,7 @@ impl CardKind {
         let title = f64::from(marked::line());
         let snippet = f64::from(marked::snippet_line());
         match self {
-            CardKind::Result => size::SEARCH_RESULT_HEIGHT.max(size::SPACE_12 * 2.0 + title + size::SPACE_6 + snippet * 3.0),
+            CardKind::Result | CardKind::Command => size::SEARCH_RESULT_HEIGHT.max(size::SPACE_12 * 2.0 + title + size::SPACE_6 + snippet * 3.0),
             CardKind::Template => size::SIZE_44.max(size::SPACE_12 * 2.0 + title),
         }
     }
@@ -67,6 +70,10 @@ impl ResultCard {
 
     pub fn template(data: CardData, selected: bool) -> NewWidget<Self> {
         Self::of(data, CardKind::Template, selected)
+    }
+
+    pub fn command(data: CardData, selected: bool) -> NewWidget<Self> {
+        Self::of(data, CardKind::Command, selected)
     }
 
     fn of(data: CardData, kind: CardKind, selected: bool) -> NewWidget<Self> {
@@ -165,7 +172,11 @@ impl Widget for ResultCard {
 
         let pad = size::SPACE_12;
         let top = bounds.y0 + pad;
-        let (icon, tint, extension_color) = if template { (icons::FILE_TEXT, t.icon_muted, t.text_disabled) } else { (icons::FILE, t.icon_secondary, t.text_tertiary) };
+        let (icon, tint, extension_color) = match self.data.icon {
+            Some(icon) => (icon, t.icon_secondary, t.text_tertiary),
+            None if template => (icons::FILE_TEXT, t.icon_muted, t.text_disabled),
+            None => (icons::FILE, t.icon_secondary, t.text_tertiary),
+        };
         icon.draw(painter, Point::new(bounds.x0 + pad, top), size::ICON_M_SIZE, number::ICON_M_STROKE, tint);
 
         let snippet_x = bounds.x0 + pad + size::SIZE_28;

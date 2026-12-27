@@ -194,6 +194,15 @@
     "placeholder": "Имя файла…",
     "noResults": "Нет подходящих файлов"
   },
+  "commandPalette": {
+    "title": "Палитра команд",
+    "placeholder": "Введите команду…",
+    "noResults": "Нет подходящих команд",
+    "noResultsHint": "Попробуйте другое название или сочетание клавиш",
+    "run": "выполнить",
+    "close": "закрыть",
+    "plugins": "Команды плагинов"
+  },
   "replaceInFolder": {
     "title": "Заменить в папке",
     "findPlaceholder": "Найти в папке…",
@@ -1091,6 +1100,7 @@
       "back": "Назад",
       "forward": "Вперёд",
       "contextMenu": "Контекстное меню",
+      "commandPalette": "Палитра команд",
       "openSettings": "Открыть настройки",
       "findSetting": "Найти настройку",
       "globalSearch": "Поиск по базе",

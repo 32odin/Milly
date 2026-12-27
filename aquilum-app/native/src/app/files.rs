@@ -10,7 +10,7 @@ use masonry::widgets::Flex;
 use aquilum_core::search::paths::{markdown_files, slash_path};
 
 use super::search::{
-    CardPick, PickerCommand, card_pick, lookup_field_action, lookup_shell, picker_command,
+    CardPick, LookupKind, card_pick, finish_lookup_body, lookup_field_action, lookup_shell,
     select_card,
 };
 use super::{App, Outcome, Popup};
@@ -59,6 +59,17 @@ impl FilesState {
 
     pub fn card_ids(&self) -> &[WidgetId] {
         &self.cards
+    }
+}
+
+impl FilesState {
+    pub(super) fn picker_counts(&self) -> (usize, usize) {
+        (self.cards.len(), self.selected)
+    }
+
+    fn current_path(&self) -> Option<PathBuf> {
+        let &index = self.results.get(self.selected)?;
+        Some(self.files[index].0.clone())
     }
 }
 
@@ -225,21 +236,20 @@ impl App {
                         extension_marks: Vec::new(),
                         snippet_marks: Vec::new(),
                         open: open_paths.iter().any(|open| aquilum_core::search::paths::same_path(open, &state.files[index].0)),
+                        icon: None,
                     };
                     ResultCard::new(data, position == state.selected)
                 })
                 .collect();
             search::finish_list(widgets, &mut state.cards, &mut state.list)
         };
-        state.placeholder.edit(root, |mut p| {
-            Placeholder::set_empty(&mut p, state.query.is_empty())
-        });
-        state
-            .body
-            .edit(root, |mut slot| Slot::set_child(&mut slot, widget));
+        let empty = state.query.is_empty();
+        let placeholder = state.placeholder;
+        let body = state.body;
+        finish_lookup_body(root, placeholder, body, empty, widget);
     }
 
-    fn select_file(&mut self, root: &mut RenderRoot, index: usize) {
+    pub(super) fn select_file(&mut self, root: &mut RenderRoot, index: usize) {
         let Some(Popup::Files(state)) = &mut self.popup else {
             return;
         };
@@ -253,14 +263,13 @@ impl App {
         );
     }
 
-    fn open_selected_file(&mut self, root: &mut RenderRoot, new_tab: bool) -> Outcome {
+    pub(super) fn open_selected_file(&mut self, root: &mut RenderRoot, new_tab: bool) -> Outcome {
         let Some(Popup::Files(state)) = &self.popup else {
             return Outcome::default();
         };
-        let Some(&index) = state.results.get(state.selected) else {
+        let Some(path) = state.current_path() else {
             return Outcome::default();
         };
-        let path = state.files[index].0.clone();
         self.close_lookup(root);
         let title = self.open_at(root, path, new_tab, None);
         Outcome {
@@ -275,19 +284,7 @@ impl App {
         key: &Key,
         modifiers: Modifiers,
     ) -> Option<Outcome> {
-        let Some(Popup::Files(state)) = &self.popup else {
-            return None;
-        };
-        let (count, selected) = (state.cards.len(), state.selected);
-        match picker_command(count, selected, key, modifiers) {
-            Some(PickerCommand::Move(index)) => {
-                self.select_file(root, index);
-                Some(Outcome::default())
-            }
-            Some(PickerCommand::Open(new_tab)) => Some(self.open_selected_file(root, new_tab)),
-            Some(PickerCommand::Swallowed) => Some(Outcome::default()),
-            None => None,
-        }
+        self.handle_lookup_key(root, key, modifiers, LookupKind::Files)
     }
 
     pub(in crate::app) fn on_files_action(

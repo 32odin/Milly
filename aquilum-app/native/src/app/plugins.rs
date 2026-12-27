@@ -340,6 +340,14 @@ impl App {
         self.replace_root(root);
     }
 
+    /// Active plugin command specs with the current note context installed
+    /// for availability checks.
+    pub(in crate::app) fn plugin_command_specs(&mut self) -> Vec<milly_api::CommandSpec> {
+        let note = self.note.as_ref().map(|note| note.path.display().to_string());
+        self.plugin_host.editor_queue().set_note(note);
+        self.plugin_host.commands().list().into_iter().cloned().collect()
+    }
+
     /// Run a command from the note actions menu by its index in
     /// [`App::plugin_menu`] and honour the note the plugin asks to open.
     pub(in crate::app) fn run_plugin_command(

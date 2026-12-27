@@ -1,0 +1,55 @@
+# UX roadmap - 0.7.x -> 0.8.0
+
+Living plan for the 0.7.x UX line that converges on 0.8.0. Findings are kept in
+[`UX-AUDIT.md`](UX-AUDIT.md); each slice is one focused commit with targeted
+tests and a `CHANGELOG.md` entry. The look stays on the token/Platform system
+from [`DESIGN.md`](DESIGN.md) and [`UI-ROADMAP.md`](UI-ROADMAP.md).
+
+## Packages
+
+| Release | Focus | Status |
+| --- | --- | --- |
+| 0.7.1 | Commands and findability: UX audit, command palette, shortcut cheat sheet, settings search, first discoverability fixes | in progress |
+| 0.7.2 | Editing: find/replace, Live/Source/Reading clarity, tables, selection/context actions, insert/paste | planned |
+| 0.7.3 | Shell, settings and feedback: sidebar/tabs/panels, settings resets, undo notices, save state, explicit confirmations | planned |
+| 0.7.4 | Android/touch and accessibility: targets, insets/IME/back, bottom sheets, keyboard-only, focus, screen reader, scaling, contrast, reduced motion | planned |
+| 0.7.5 | Note Reading view polish and book-reader polish under the Books plugin gate | planned |
+| 0.8.0 | Consolidation: close the UX checklist, fix regressions from 0.7.x feedback, final snapshots and manual smoke | planned |
+
+Order may shift after audit; every 0.7.x remains a usable release on its own.
+
+## 0.7.1 slices
+
+- [x] **UX audit foundation:** scenario matrix, priority findings and the
+  checklist in `docs/UX-AUDIT.md` / `docs/UX-ROADMAP.md`.
+- [x] **Command palette:** `Ctrl/Cmd+Shift+P` opens a searchable lookup dialog
+  with all app global commands and active plugin commands, shortcut hints
+  reflecting user overrides, icon per command, empty state and keyboard
+  navigation; also listed in the note actions menu. Plugin commands respect
+  availability; file commands that need a selection/journal are hidden when
+  not applicable.
+- [ ] **Shortcut cheat sheet:** lightweight searchable overlay grouped like
+  Settings -> Shortcuts, built from the live keymap overrides; reachable from a
+  shortcut and the palette.
+- [ ] **Discoverability follow-up:** add editor/formatting commands and settings
+  section jumps to the palette where they are missing a visible entry point.
+- [ ] **Deferred:** full menu rework and plugin manuals/help tabs wait for the
+  user's plugin/menu remarks file.
+
+## Invariants
+
+- **Book reader stays plugin-gated:** with `milly.books` disabled there are no
+  reader settings in general settings/search, no reader commands in menus,
+  palette or shortcuts, and no active reader shortcuts from saved config; with
+  the plugin enabled, reader settings live on its plugin page and commands
+  appear only then. Note Reading mode is not a book-reader feature.
+- **No hidden-only actions:** a command in the palette or a menu has a visible
+  label and, on desktop, its current shortcut when one exists; touch layouts
+  hide desktop shortcut hints.
+- **Feedback is one channel:** success/info/error notices go through
+  `app::notice::Notices`; destructive actions are reversible or explicitly
+  confirmed with cancel focused by default.
+- **Calm system:** new UI uses semantic tokens, shared widgets and `ui::lint`;
+  OS differences stay in `ui::platform` / token layers.
+- **Old profiles stay readable:** new preferences have safe defaults and
+  migrations where a changed default must reach existing installs.

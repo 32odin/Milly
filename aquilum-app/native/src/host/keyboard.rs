@@ -90,6 +90,7 @@ impl WindowHost {
             .app
             .search_key(root, key, modifiers)
             .or_else(|| self.app.files_key(root, key, modifiers))
+            .or_else(|| self.app.palette_key(root, key, modifiers))
             .or_else(|| self.app.replace_key(root, key, modifiers))
             .or_else(|| self.app.templates_key(root, key, modifiers))
             .or_else(|| self.app.settings_key(root, key, modifiers))
