@@ -10,18 +10,32 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [ ] **Milly 0.7.0 Beta release prep (27.12.2026):** versions bumped to
-  `0.7.0`, `CHANGELOG.md` `[0.7.0] - 2026-12-27` and
-  `docs/RELEASE-NOTES-0.7.0.md` prepared; includes rich HTML/DOCX formulas and
-  Mermaid, native-only theme-adaptive Mermaid, math/table/card polish, reader
-  paper card and progress, OS "Open with" on desktop/Android, and post-0.6.4
-  review hardening. Release-candidate gates passed: full workspace tests
-  (3116 passed, 0 failed, 61 ignored; native 1319/49, core 1001/12, speech 25),
-  clippy new crates, visual regression 86/86 (two markdown-end references
-  refreshed), full `aquilum-health`, `milly-plugin-bases` 41, `milly-cli i18n
-  check` and `git diff --check`; stale `milly-plugin-mermaid` clippy entries and
-  unused `ratex-font` export dependency were removed. Tag/workflow/publication
-  pending.
+- [x] **Milly 0.7.0 Beta published (27.12.2026):** versions `0.7.0`,
+  `CHANGELOG.md` `[0.7.0] - 2026-12-27` and `docs/RELEASE-NOTES-0.7.0.md`
+  cover rich HTML/DOCX formulas and Mermaid, native-only theme-adaptive
+  Mermaid, math/table/card polish, reader paper card and progress, OS "Open
+  with" on desktop/Android, and post-0.6.4 review hardening. Release-candidate
+  gates passed: full workspace tests (3116 passed, 0 failed, 61 ignored;
+  native 1319/49, core 1001/12, speech 25), clippy new crates, visual
+  regression 86/86 (two markdown-end references refreshed), full
+  `aquilum-health`, `milly-plugin-bases` 41, `milly-cli i18n check` and
+  `git diff --check`; stale `milly-plugin-mermaid` clippy entries and unused
+  `ratex-font` export dependency were removed. Tag `v0.7.0` is annotated at
+  `530951c2` (advanced before publication from `b46e43ac` to bundle the NSIS
+  association-cleanup template and macOS `.app.tar.gz` build step). Release
+  run `52052065633` on `main` with `ref=v0.7.0` is green across preflight,
+  Windows x64/arm64 (including clean install/update/uninstall with association
+  cleanup), macOS x64/arm64, Linux, Android, signing and manifest: 14
+  packages, 12 signatures, 13 platform entries including macOS, 30 assets.
+  Published latest release with 30 assets:
+  https://github.com/32odin/Milly/releases/tag/v0.7.0. Local `SHA256SUMS.txt`
+  verified 29/29 files, published asset digests matched 29/29, live
+  `latest.json` and `SHA256SUMS.txt` match the artifact byte-for-byte,
+  `/releases/latest` redirects to `v0.7.0`, and the ignored live updater
+  signature test passed.
+- [ ] **Known CI gap (pre-existing):** main Application checks on Linux still
+  fails three clipboard/X11 tests and the caret blank-line font-metric test;
+  local Windows full workspace tests and the Release workflow are green.
 - [x] **Reader paper card and progress (27.12.2026):** flow reader pages draw
   a rounded `bg_surface` paper sheet with `border_subtle` and `elevation_md`
   shadow around the visible text columns; PDF keeps its page fill. A thin top
@@ -480,21 +494,28 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
 
-State at handoff: **Milly 0.6.4 Beta is published** as the latest release at
-tag `v0.6.4` (annotated at `3f068f33`) from green Release run `51899897991`
-(`main` `841d53d2`, workflow now on `macos-26-intel`): 14 packages, 12
-signatures, `latest.json` with 13 platform entries including macOS, 30 assets.
-`main` includes the 25.12 security audit/hardening (API v16/v17,
-ADR-0069/0070/0071), 26.12 plugin-owned settings placement, Daily notes
-`vault_read` repair, health cleanup, vault-switch destination dialog, named CLI
-profiles (ADR-0072, BACKLOG §11 complete) and `vault_test` demo vault. All S/E
-roadmap slices and §18 items are complete; Chinese localization §9.2 is
-deferred until a translator/native reviewer is available. Next planned scope is
-0.7.0 UX and correctness improvements; optional Windows debug/live-update
-smokes for 0.6.4 remain.
+State at handoff: **Milly 0.7.0 Beta is published** as the latest release at
+tag `v0.7.0` (annotated at `530951c2`) from green Release run `52052065633`
+(`main` `530951c2`): 14 packages, 12 signatures, 13 platform entries including
+macOS, 30 assets, live feed/checksums/digests verified and live updater
+signature test passed. `main` includes the rich HTML/DOCX math and Mermaid
+export, native-only theme-adaptive Mermaid, math/table/card/reader polish, OS
+"Open with" on desktop and Android, post-0.6.4 review hardening, and release
+packaging fixes (NSIS file-association cleanup, explicit macOS `.app.tar.gz`,
+Android license pipe tolerance). Optional Windows debug manual smoke for 0.7.0
+and the pre-existing Linux Application-checks clipboard/caret failures remain.
 
 ## Now
 
+- Milly 0.7.0 Beta published (27.12.2026):
+  https://github.com/32odin/Milly/releases/tag/v0.7.0 (tag `v0.7.0`
+  annotated at `530951c2`, 30 assets, latest). Full workspace tests
+  3116/0/61, clippy, visual 86/86, health, i18n; Release run `52052065633`
+  green across Windows x64/arm64, macOS x64/arm64, Linux, Android, signing and
+  manifest; 14 packages, 12 signatures, 13 platform entries including macOS;
+  local and live checksums/digests match and live updater signature test
+  passed. Pre-existing Linux Application-checks clipboard/caret failures remain
+  in main CI.
 - Android "Open with" + add-to-vault (26.12.2026): `ACTION_VIEW` for
   Markdown/text documents from file managers copies the `content://`/`file://`
   document to a private cache file and opens it read-only in Reading view with

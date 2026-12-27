@@ -6,13 +6,25 @@
 
 ## Where we are
 
-- **Milly 0.7.0 Beta release prep (27.12.2026):** versions `0.7.0`,
+- **Milly 0.7.0 Beta published (27.12.2026):** versions `0.7.0`,
   `CHANGELOG.md` `[0.7.0] - 2026-12-27` and `docs/RELEASE-NOTES-0.7.0.md`
-  prepared. Release-candidate gates passed: full workspace tests (3116 passed,
-  0 failed, 61 ignored; native 1319/49, core 1001/12, speech 25), clippy new
-  crates, visual regression 86/86, full `aquilum-health`, `milly-plugin-bases`
-  41, `milly-cli i18n check` and `git diff --check`. Tag/workflow/publication
-  pending.
+  published as latest release
+  https://github.com/32odin/Milly/releases/tag/v0.7.0 (tag annotated at
+  `530951c2`, 30 assets). Release-candidate gates passed: full workspace tests
+  (3116 passed, 0 failed, 61 ignored; native 1319/49, core 1001/12, speech 25),
+  clippy new crates, visual regression 86/86, full `aquilum-health`,
+  `milly-plugin-bases` 41, `milly-cli i18n check` and `git diff --check`.
+  Release run `52052065633` green across Windows x64/arm64 (clean
+  install/update/uninstall with file-association cleanup), macOS x64/arm64,
+  Linux, Android, signing and manifest: 14 packages, 12 signatures, 13 platform
+  entries including macOS. Local `SHA256SUMS.txt` verified 29/29 files,
+  published digests matched 29/29, live `latest.json`/`SHA256SUMS.txt` match the
+  artifact, `/releases/latest` redirects to `v0.7.0`, and the live updater
+  signature test passed. Packaging fixes shipped in `9d45f1b1`/`530951c2`
+  (NSIS uninstall iterates `association.extensions`, macOS `.app.tar.gz`
+  created explicitly, Android license `yes` tolerates SIGPIPE). Pre-existing
+  Linux Application-checks clipboard/X11 and caret font-metric failures remain
+  in main CI.
 - **Reader paper card and progress (27.12.2026):** flow reader pages sit on a
   rounded `bg_surface` sheet with `border_subtle` and `elevation_md` shadow
   fitted to visible columns; a `READER_PROGRESS_HEIGHT` top bar fills with

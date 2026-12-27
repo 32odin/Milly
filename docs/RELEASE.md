@@ -650,13 +650,33 @@ formats without changing the app binary:
   passed. Local `cargo deny` is not installed; the Deny workflow runs on push
   (the same new export dependencies passed it on `2c04f544`).
 - [x] Run the **Release** workflow from `main` with `ref=v0.7.0` (packaging
-  fixes in `main`/tag): tolerate `yes | sdkmanager` SIGPIPE, create the macOS
-  `.app.tar.gz` updater archive explicitly now that build jobs are unsigned,
-  and bundle the cargo-packager NSIS template with `association.extensions`
-  in the uninstall loop so file associations are removed.
+  fixes in `main`/tag): tolerate `yes | sdkmanager` SIGPIPE (`9d45f1b1`),
+  create the macOS `.app.tar.gz` updater archive explicitly now that build jobs
+  are unsigned, and bundle the cargo-packager NSIS template with
+  `association.extensions` in the uninstall loop so file associations are
+  removed (`530951c2`). Tag `v0.7.0` was advanced from `b46e43ac` to
+  `530951c2` before publication. Run `52052065633` on `main` with
+  `ref=v0.7.0` is green across preflight, Windows x64/arm64 (NSIS install,
+  portable ZIP smoke, clean install/update/uninstall with association
+  cleanup), macOS x64/arm64 (DMG launch/quit smoke; arm64 cross-build smoke
+  skipped), Linux (AppImage/deb/rpm/Flatpak/AUR), Android APK and `manifest`;
+  the manifest verified all 14 packages, 12 updater signatures, `latest.json`
+  and `SHA256SUMS.txt`, with 13 platform entries including four `darwin-*`
+  entries.
 - [x] Push tag `v0.7.0` (annotated) and run the **Release** workflow.
-- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.0.md` and verify
-      the live updater feed, signatures and `SHA256SUMS.txt`.
+- [x] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.0.md` and verify
+      the live updater feed, signatures and `SHA256SUMS.txt`. **Milly 0.7.0
+      Beta** is published at https://github.com/32odin/Milly/releases/tag/v0.7.0
+      (latest, not prerelease) with 30 assets (14 packages, 12 `.sig` files,
+      `latest.json`, `SHA256SUMS.txt`, `PKGBUILD`, `SRCINFO`). Local
+      `SHA256SUMS.txt` verified 29/29 files; all 30 published GitHub asset
+      digests were present and the 29 checksummed files matched 29/29; live
+      `/releases/latest` redirects to `v0.7.0`; live
+      `/releases/latest/download/latest.json` reports `0.7.0` with 13 platform
+      entries and matches the artifact byte-for-byte; live `SHA256SUMS.txt`
+      matches the artifact; the ignored
+      `updater::tests::verifies_real_release_signature` test passed against the
+      live feed and downloaded x64 installer.
 - [ ] Windows debug manual smoke on the release commit (interface, editor,
       sync, export and existing vault compatibility).
 
