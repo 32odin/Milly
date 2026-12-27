@@ -67,10 +67,22 @@ impl App {
         if let Some(embeds) = &self.embeds {
             embeds.tick(now);
         }
-        if let Some(note) = self.note.as_mut()
-            && note.tick(&self.workspace.core, &self.text, now)
-        {
+        let was_saving = self
+            .note
+            .as_ref()
+            .is_some_and(|note| note.pending_save() && note.save_error.is_none());
+        let mut save_changed = false;
+        if let Some(note) = self.note.as_mut() {
+            save_changed = note.tick(&self.workspace.core, &self.text, now);
+        }
+        let saving = self
+            .note
+            .as_ref()
+            .is_some_and(|note| note.pending_save() && note.save_error.is_none());
+        if save_changed {
             self.refresh_save_error(root);
+        } else if saving != was_saving {
+            self.refresh_save_status(root);
         }
         if self.note.as_mut().is_some_and(Note::take_saved) {
             // A plugin that edits the note while handling `note_saved` causes

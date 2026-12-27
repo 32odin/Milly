@@ -44,6 +44,21 @@ fn failed_background_save_keeps_the_buffer_and_retries_after_recovery() {
 }
 
 #[test]
+fn note_bar_shows_saving_while_an_edit_is_pending_and_hides_it_after_save() {
+    let mut h = Harness::new();
+    let path = h.write_note("a.md", "text");
+    h.open(path);
+    h.settle();
+    let save_text = |h: &Harness| h.app.note_ids.as_ref().unwrap().bar.save_text(&h.root);
+    assert_eq!(save_text(&h), None, "idle notes do not show a saving caption");
+    h.app.commit_text(&mut h.root, crop::Rope::from("changed"));
+    assert_eq!(save_text(&h).as_deref(), Some(crate::i18n::t("editor.saving").as_str()));
+    h.save_now();
+    h.settle();
+    assert_eq!(save_text(&h), None, "the caption hides once the write completes");
+}
+
+#[test]
 fn inserted_text_reaches_the_disk() {
     let mut h = Harness::new();
     let path = h.vault.path().join("a.md");

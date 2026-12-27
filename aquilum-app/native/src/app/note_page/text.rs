@@ -151,5 +151,6 @@ impl App {
         }
         self.text.replace(range, insert);
         self.sync_body(root);
+        self.refresh_save_status(root);
     }
 }

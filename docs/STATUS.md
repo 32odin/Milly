@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **0.7.3 UX - saving status indicator (work in tree):** the note bar shows a
+  muted "Saving…" caption while an edit is pending or queued for disk, hidden
+  in focus/compact layouts and while the save-error banner is visible.
+  Validation: native `app::tests::notes::saving` 7, `app::tests::focus_mode` 5
+  (+1 ignored), `aquilum-health` duplicates green.
 - **0.7.2 UX - editor actions in command palette (work in tree):** Upload
   image, Insert table, Insert frontmatter and context-valid Undo/Redo are
   listed in the palette for editable note tabs (hidden in Reading/readers),

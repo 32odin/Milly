@@ -61,6 +61,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Save status:** the note bar shows a muted **Saving…** caption while an edit
+  is pending or its background write is queued, then clears it once the write
+  completes; it stays hidden in focus/compact layouts and while the save-error
+  banner is visible.
 - **In-note find:** opening find with a selected single-line snippet prefills
   the query, searches immediately and selects the field text so typing
   replaces it; multi-line selections stay untouched. Esc closes the find bar

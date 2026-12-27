@@ -67,6 +67,9 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
   notice channel; other-file-only batches get an Undo action, while batches
   that changed the active note show an info notice so the Undo button never
   undoes only part of the change.
+- [x] **Save status:** the note bar shows a muted **Saving…** caption while an
+  edit is pending or queued for disk, hides it in focus/compact layouts and
+  while the save-error banner is shown, and clears it when the write finishes.
 
 ## Invariants
 

@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.3 UX - saving status indicator (work in tree):** the note bar has
+  a hidden muted `editor.saving` caption (`Bar::set_save`) shown while the
+  active note is pending/queued for disk, updated on edits, commits, ticks,
+  retries and save-error changes; hidden in focus/compact layouts and while
+  the error banner is visible. Validation: native `app::tests::notes::saving`
+  7, `app::tests::focus_mode` 5 (+1 ignored), `aquilum-health` duplicates
+  green. Next 0.7.3 candidates: conflict/held copy audit, shell tabs/panels.
 - [x] **0.7.2 UX - editor actions in command palette (work in tree):** for an
   editable note tab (not Reading/readers) the palette adds Upload image,
   Insert table, Insert frontmatter (hidden when frontmatter exists) and

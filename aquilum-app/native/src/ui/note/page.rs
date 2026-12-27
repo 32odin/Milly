@@ -300,6 +300,10 @@ pub struct Bar {
     pub name_shown: Handle<Slot>,
     progress: Option<Handle<Caption>>,
     progress_shown: Option<Handle<Slot>>,
+    save: Option<Handle<Caption>>,
+    save_shown: Option<Handle<Slot>>,
+    saving: Cell<bool>,
+    save_hidden: Cell<bool>,
     pub more: WidgetId,
 }
 
@@ -315,6 +319,10 @@ impl Bar {
         if let Some(progress) = &self.progress_shown {
             progress.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact));
         }
+        self.save_hidden.set(focus || compact);
+        if let Some(save) = &self.save_shown {
+            save.edit(root, |mut v| Slot::set_shown(&mut v, !focus && !compact && self.saving.get()));
+        }
     }
 
     pub fn set_progress(&self, root: &mut RenderRoot, text: &str) {
@@ -323,9 +331,27 @@ impl Bar {
         }
     }
 
+    pub fn set_save(&self, root: &mut RenderRoot, saving: bool) {
+        if self.saving.replace(saving) == saving {
+            return;
+        }
+        if let Some(save) = &self.save_shown {
+            let shown = saving && !self.save_hidden.get();
+            save.edit(root, |mut v| Slot::set_shown(&mut v, shown));
+        }
+    }
+
     #[cfg(test)]
     pub fn progress_text(&self, root: &RenderRoot) -> Option<String> {
         Some(self.progress.as_ref()?.get(root)?.inner().text().to_owned())
+    }
+
+    #[cfg(test)]
+    pub fn save_text(&self, root: &RenderRoot) -> Option<String> {
+        if !self.save_shown.as_ref()?.get(root)?.inner().is_shown() {
+            return None;
+        }
+        Some(self.save.as_ref()?.get(root)?.inner().text().to_owned())
     }
 }
 
@@ -368,6 +394,10 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
         right = right.with_fixed(focus);
     }
     let shown = !focus_mode && !compact;
+    let (save_handle, save_slot, save_shown) = caption_slot(Some(&t("editor.saving")), false);
+    if let Some(slot) = save_slot {
+        right = right.with_fixed(slot);
+    }
     let (progress_handle, progress_slot, progress_shown) = caption_slot(progress, shown);
     if let Some(slot) = progress_slot {
         right = right.with_fixed(slot);
@@ -388,7 +418,23 @@ pub fn bar(left: Option<NewWidget<Slot>>, name: &str, search: Option<NewWidget<S
     let toolbar = NewWidget::new(SizedBox::new(NewWidget::new(toolbar)).height(Length::px(BAR_HEIGHT)))
         .with_props(PropertySet::new().with(Padding::all(Length::px(size::SPACE_4))).with(Gap::new(Length::px(size::SPACE_8))))
         .with_class(style::EDITOR);
-    (toolbar, Bar { focus: focus_id, focus_button, focus_shown, name, name_shown, progress: progress_handle, progress_shown, more: more_id })
+    (
+        toolbar,
+        Bar {
+            focus: focus_id,
+            focus_button,
+            focus_shown,
+            name,
+            name_shown,
+            progress: progress_handle,
+            progress_shown,
+            save: save_handle,
+            save_shown,
+            saving: Cell::new(false),
+            save_hidden: Cell::new(focus_mode || compact),
+            more: more_id,
+        },
+    )
 }
 
 pub fn hero_parts(view: crate::ui::book::HeroView) -> HeroParts {

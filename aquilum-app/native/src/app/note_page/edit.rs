@@ -17,6 +17,7 @@ impl App {
         }
         self.adopt_body(root);
         self.queue_save();
+        self.refresh_save_status(root);
         self.live_due = Some(std::time::Instant::now() + LIVE_DELAY);
         if could_affect_frontmatter {
             self.refresh_hero(root);
@@ -43,6 +44,7 @@ impl App {
         }
         self.text = text;
         self.queue_save();
+        self.refresh_save_status(root);
         self.metadata_changed(root, had);
         self.sync_body(root);
         self.refresh_hero(root);

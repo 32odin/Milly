@@ -156,6 +156,17 @@ impl App {
             self.save_error_ids = None;
             ids.error_slot.edit(root, |mut slot| Slot::clear(&mut slot));
         }
+        self.refresh_save_status(root);
+    }
+
+    pub(in crate::app) fn refresh_save_status(&mut self, root: &mut RenderRoot) {
+        let saving = self
+            .note
+            .as_ref()
+            .is_some_and(|note| note.pending_save() && note.save_error.is_none());
+        if let Some(ids) = &self.note_ids {
+            ids.bar.set_save(root, saving);
+        }
     }
 
     pub(in crate::app) fn retry_save(&mut self, root: &mut RenderRoot) {

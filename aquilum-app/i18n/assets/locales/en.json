@@ -4,6 +4,7 @@
     "restart": "Restart",
     "stateUnavailable": "Open tabs and positions in notes are not being saved right now: {{reason}}",
     "saveFailed": "Changes are not saved to disk: {{reason}}. The text is not lost, the app still holds it.",
+    "saving": "Saving…",
     "conflictCopy": "The file was changed outside the app. Your edit was saved next to it as “{{name}}”.",
     "conflictUnsaved": "The file was changed outside the app and the copy with your edit could not be written. The text is not lost, the app still holds it.",
     "saveRetry": "Save again",

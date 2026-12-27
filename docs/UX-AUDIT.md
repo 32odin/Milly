@@ -92,7 +92,11 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
   replaced file count; when only non-active files changed it carries the Undo
   action (active-note replacement stays an editor undo and shows an info
   notice so the Undo button never reverts only half the batch).
-- Clearer save/conflict status.
+- [x] **Save status:** the note bar shows a muted **Saving…** caption while
+  an edit is pending or its background write is still queued; it hides in
+  focus/compact layouts, while the save-error banner is visible, and as soon as
+  the write completes. Conflict/error banners keep their retry action.
+- Continue the conflict/error copy audit on held and away notes.
 - Keyboard-only pass, visible focus, screen-reader labels/roles/states.
 - Touch target and safe-area verification on real compact sizes; no
   hover-only affordances or desktop shortcut hints on touch.
