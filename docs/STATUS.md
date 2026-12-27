@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **0.7.2 UX - in-note find ergonomics (work in tree):** single-line selection
+  seeds the find query and selects it for retyping (multi-line ignored); Esc
+  closes find from the replace field and find buttons; Shift+Enter in replace
+  steps to the previous match. Validation: native `app::tests::notes::find` 8,
+  `aquilum-health` duplicates green.
 - **0.7.1 UX - palette formatting and settings jumps (work in tree):**
   command palette adds formatting marks for an editable note tab (hidden in
   Reading/readers) with shortcut hints and direct jumps to app settings

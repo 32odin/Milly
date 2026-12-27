@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **0.7.2 UX - in-note find ergonomics (work in tree, unpublished):**
+  `Ctrl/Cmd+F` seeds the find query from a non-empty single-line editor
+  selection, searches immediately, selects the field text for retyping and
+  refreshes the counter; multi-line selections are ignored. Esc closes the
+  find bar from the replace field, regex toggle and action buttons as well as
+  the query field; Shift+Enter in the replace field steps to the previous
+  match. Validation: native `app::tests::notes::find` 8, `aquilum-health`
+  duplicates green. Next 0.7.2 candidates: mode clarity on mobile and
+  selection/context action audit.
 - [x] **0.7.1 UX - palette formatting and settings jumps (work in tree,
   unpublished):** command palette lists Bold/Italic/Strikethrough/Inline
   code/Highlight while an editable note is active (hidden in Reading view and

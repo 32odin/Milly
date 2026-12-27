@@ -19,7 +19,26 @@ impl App {
         if self.find.is_none() {
             let (bar, find) = crate::ui::find::find_bar();
             ids.find.edit(root, |mut slot| Slot::set_child(&mut slot, bar));
+            let selected = ids
+                .body
+                .get(root)
+                .and_then(|body| body.inner().selected_text())
+                .filter(|text| !text.is_empty() && !text.contains(['\n', '\r']));
+            if let Some(query) = &selected {
+                find.field.edit(root, |mut field| {
+                    TextEditor::reset_text(&mut field, query);
+                    TextEditor::select_everything(&mut field);
+                });
+                find.placeholder
+                    .edit(root, |mut p| Placeholder::set_empty(&mut p, false));
+                ids.body.edit(root, |mut body| {
+                    TextEditor::find_with_mode(&mut body, query, find.regex);
+                });
+            }
             self.find = Some(find);
+            if selected.is_some() {
+                self.refresh_find_status(root);
+            }
         }
         let field = self.find.as_ref().map(|f| f.field.id());
         root.focus_on(field);
@@ -145,20 +164,45 @@ impl App {
     pub fn find_key(&mut self, root: &mut RenderRoot, key: &Key, modifiers: Modifiers) -> bool {
         let Some(find) = &self.find else { return false };
         let focus = root.focused_widget();
+        let bar_focus = focus.is_some_and(|id| {
+            [
+                find.field.id(),
+                find.replace.id(),
+                find.regex_toggle,
+                find.prev,
+                find.next,
+                find.all,
+                find.close,
+                find.replace_button,
+                find.replace_all,
+            ]
+            .contains(&id)
+        });
+        let command = keymap::command(&[Scope::Find], key, modifiers);
+        if bar_focus && command == Some(Command::Close) {
+            self.close_find(root);
+            return true;
+        }
         if focus == Some(find.field.id()) {
-            match keymap::command(&[Scope::Find], key, modifiers) {
+            match command {
                 Some(Command::FindNext) => self.find_step(root, 1),
                 Some(Command::FindPrevious) => self.find_step(root, -1),
-                Some(Command::Close) => self.close_find(root),
                 _ => return false,
             }
             return true;
         }
-        if focus == Some(find.replace.id())
-            && matches!(keymap::command(&[Scope::Find], key, modifiers), Some(Command::FindNext))
-        {
-            self.replace_active(root);
-            return true;
+        if focus == Some(find.replace.id()) {
+            match command {
+                Some(Command::FindNext) => {
+                    self.replace_active(root);
+                    return true;
+                }
+                Some(Command::FindPrevious) => {
+                    self.find_step(root, -1);
+                    return true;
+                }
+                _ => {}
+            }
         }
         false
     }

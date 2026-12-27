@@ -10,7 +10,7 @@ from [`DESIGN.md`](DESIGN.md) and [`UI-ROADMAP.md`](UI-ROADMAP.md).
 | Release | Focus | Status |
 | --- | --- | --- |
 | 0.7.1 | Commands and findability: UX audit, command palette, shortcut cheat sheet, settings search, first discoverability fixes | in progress |
-| 0.7.2 | Editing: find/replace, Live/Source/Reading clarity, tables, selection/context actions, insert/paste | planned |
+| 0.7.2 | Editing: find/replace, Live/Source/Reading clarity, tables, selection/context actions, insert/paste | in progress |
 | 0.7.3 | Shell, settings and feedback: sidebar/tabs/panels, settings resets, undo notices, save state, explicit confirmations | planned |
 | 0.7.4 | Android/touch and accessibility: targets, insets/IME/back, bottom sheets, keyboard-only, focus, screen reader, scaling, contrast, reduced motion | planned |
 | 0.7.5 | Note Reading view polish and book-reader polish under the Books plugin gate | planned |
@@ -42,6 +42,14 @@ Order may shift after audit; every 0.7.x remains a usable release on its own.
 - [ ] **Deferred:** full menu rework and plugin manuals/help tabs wait for the
   user's plugin/menu remarks file; remaining note-specific actions (export,
   transfer, bookmark, daily photos, focus scopes) are reviewed with that file.
+
+## 0.7.2 slices
+
+- [x] **In-note find ergonomics:** `Ctrl/Cmd+F` with a single-line selection
+  prefills the query and selects it for quick retyping while searching
+  immediately; multi-line selections are ignored. Esc now closes the find bar
+  from the replace field and find-bar buttons, and Shift+Enter in the replace
+  field moves to the previous match.
 
 ## Invariants
 

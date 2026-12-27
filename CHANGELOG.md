@@ -44,6 +44,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **In-note find:** opening find with a selected single-line snippet prefills
+  the query, searches immediately and selects the field text so typing
+  replaces it; multi-line selections stay untouched. Esc closes the find bar
+  from the replace field and its buttons too, and Shift+Enter in the replace
+  field jumps to the previous match.
 - **Reading view fixes:** clicking a heading no longer reveals `#`; Reading
   uses editor typography/width and hides the mobile keyboard; the old Reading
   settings section is removed and legacy saved `reading` opens Editor.

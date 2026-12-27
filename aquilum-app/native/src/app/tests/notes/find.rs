@@ -147,3 +147,91 @@ fn invalid_regex_in_find_shows_an_error_in_the_counter() {
     let counter = h.app.find.as_ref().unwrap().counter.get(&h.root).unwrap().inner().text().to_owned();
     assert_eq!(counter, crate::i18n::t("editor.regexError"));
 }
+
+#[test]
+fn find_prefills_single_line_selection_and_selects_it_for_retyping() {
+    use crate::ui::editor::TextEditor;
+
+    let mut h = Harness::new();
+    let note = h.write_note("Поиск.md", "alpha beta alpha");
+    h.open(note);
+    h.settle();
+    let body = h.app.editor_id().unwrap();
+    h.root.edit_widget(body, |mut widget| {
+        TextEditor::select_byte_range(&mut widget.downcast(), 6, 10);
+    });
+    h.app.open_find(&mut h.root);
+    h.settle();
+    let find = h.app.find.as_ref().unwrap();
+    let field = find.field;
+    assert_eq!(
+        field.get(&h.root).unwrap().inner().text(),
+        "beta",
+        "Ctrl/Cmd+F uses the selected single-line text"
+    );
+    assert_eq!(
+        field.get(&h.root).unwrap().inner().selected_text().as_deref(),
+        Some("beta"),
+        "the prefilled query is selected so typing replaces it"
+    );
+    assert_eq!(
+        find.counter.get(&h.root).unwrap().inner().text(),
+        "1/1",
+        "the seeded query finds matches immediately"
+    );
+    h.type_text("alpha");
+    h.settle();
+    assert_eq!(field.get(&h.root).unwrap().inner().text(), "alpha");
+    assert_eq!(
+        h.app.find.as_ref().unwrap().counter.get(&h.root).unwrap().inner().text(),
+        "1/2"
+    );
+}
+
+#[test]
+fn find_ignores_multiline_selection_when_prefilling() {
+    use crate::ui::editor::TextEditor;
+
+    let mut h = Harness::new();
+    let note = h.write_note("Многострочно.md", "one\ntwo");
+    h.open(note);
+    h.settle();
+    let body = h.app.editor_id().unwrap();
+    h.root.edit_widget(body, |mut widget| TextEditor::select_everything(&mut widget.downcast()));
+    h.app.open_find(&mut h.root);
+    h.settle();
+    let find = h.app.find.as_ref().unwrap();
+    assert_eq!(find.field.get(&h.root).unwrap().inner().text(), "");
+    assert_eq!(find.counter.get(&h.root).unwrap().inner().text(), "0/0");
+}
+
+#[test]
+fn escape_closes_find_from_replace_field_and_find_buttons() {
+    let mut h = Harness::new();
+    let note = h.write_note("Эскейп.md", "one two");
+    h.open(note);
+    h.settle();
+    h.app.open_find(&mut h.root);
+    h.settle();
+    let (replace, next) = {
+        let find = h.app.find.as_ref().unwrap();
+        (find.replace.id(), find.next)
+    };
+    h.root.focus_on(Some(replace));
+    assert!(
+        h.app.find_key(&mut h.root, &Key::Named(NamedKey::Escape), Modifiers::empty()),
+        "Escape closes the find bar from the replace field"
+    );
+    h.settle();
+    assert!(h.app.find.is_none());
+
+    h.app.open_find(&mut h.root);
+    h.settle();
+    h.root.focus_on(Some(next));
+    assert!(
+        h.app.find_key(&mut h.root, &Key::Named(NamedKey::Escape), Modifiers::empty()),
+        "Escape closes the find bar from its buttons"
+    );
+    h.settle();
+    assert!(h.app.find.is_none());
+}

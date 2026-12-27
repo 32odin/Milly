@@ -30,7 +30,7 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
 | Find a note or text | `Ctrl/Cmd+O` search with lexical/regex/semantic/hybrid, `Ctrl/Cmd+P` files, `Ctrl/Cmd+R` recent; open notes carry a dot | ok | - |
 | Run a command | `Ctrl/Cmd+Shift+P` command palette (app + active plugin commands, formatting marks for an editable note, direct settings-section jumps, shortcut hints, search); note actions menu entry; plugins are gated by availability | ok | Remaining note-specific actions wait for the menu remarks file |
 | Learn shortcuts | `Ctrl/Cmd+/` shortcut cheat sheet (search by action, group or key, live overrides); Settings -> Shortcuts for rebinding/conflicts/reset; palette rows show hints | ok | - |
-| Edit Markdown | Slash commands, formatting shortcuts, editor context menu, highlight color picker, table toolbar, find/replace with regex | ok | Continue contextual action audit in 0.7.2 |
+| Edit Markdown | Slash commands, formatting shortcuts, editor context menu, highlight color picker, table toolbar, find/replace with regex; `Ctrl/Cmd+F` seeds from a single-line selection and Esc closes the find bar from every field/button | ok | Continue contextual action audit in 0.7.2 |
 | Switch modes | Live / Source / Reading capsule or `Ctrl/Cmd+E`, `Ctrl/Cmd+R`, focus `Ctrl/Cmd+F`/wide `Ctrl/Cmd+L`; Reading hides mobile keyboard | ok | Verify mode state clarity in 0.7.2 |
 | Open settings | `Ctrl/Cmd+,`, `Ctrl/Cmd+Shift+,` jumps to settings search; grouped sidebar; floating draggable desktop window and full-screen compact | ok | Full menu rework and plugin manuals await the user's remarks file |
 | Work with files | Tree/search/tab context menus, middle-click new tabs, double-click empty tab strip, confirmations for delete/wipe, file undo journal | partial | Surface undo/restore feedback for file moves/renames/deletions |
@@ -68,6 +68,11 @@ in [`UX-ROADMAP.md`](UX-ROADMAP.md).
 
 ### P1 - editing (0.7.2)
 
+- [x] **In-note find ergonomics:** opening find with a selected single-line
+  snippet fills the query, searches immediately and selects the field text for
+  retyping; multi-line selections stay untouched; Esc closes the bar from the
+  replace field and find-bar buttons as well as the query field, and
+  Shift+Enter in the replace field steps to the previous match.
 - Audit Live/Source/Reading state clarity and toggle shortcuts on mobile.
 - Surface selection/context actions consistently on desktop and Android.
 - Review undo/redo and formatting discoverability beyond shortcuts.
