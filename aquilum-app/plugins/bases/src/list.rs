@@ -3,7 +3,7 @@
 use milly_api::{Brush, HitRegion, Point, Rect, RenderRequest, Scene, SceneItem, Stroke, TextSpan};
 
 use super::base::Base;
-use super::table::{cell, ellipsize, header};
+use super::table::{cell, ellipsize, header, push_clipped};
 
 pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
     let rows = base.rows(request.notes());
@@ -79,15 +79,7 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
                 } else {
                     format!("{label}: {text}")
                 };
-                let line = ellipsize(request.measure(), &line, size, content_width);
-                if !line.is_empty() {
-                    scene.push(SceneItem::Text {
-                        spans: vec![TextSpan::new(line)],
-                        at: Point::new(pad, value_y),
-                        size,
-                        brush: Brush::Token("text-secondary".into()),
-                    });
-                }
+                push_clipped(&mut scene, request.measure(), &line, Point::new(pad, value_y), size, "text-secondary", content_width);
                 scene.hits.push(HitRegion {
                     id: format!("property:{}:{}", note.path, column),
                     rect: Rect::new(0.0, value_y - f64::from(size), width, line_height),
@@ -104,15 +96,7 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
                     continue;
                 };
                 let line = format!("{}: {}", header(column), summary);
-                let line = ellipsize(request.measure(), &line, size, content_width);
-                if !line.is_empty() {
-                    scene.push(SceneItem::Text {
-                        spans: vec![TextSpan::new(line)],
-                        at: Point::new(pad, y + f64::from(size)),
-                        size,
-                        brush: Brush::Token("text-muted".into()),
-                    });
-                }
+                push_clipped(&mut scene, request.measure(), &line, Point::new(pad, y + f64::from(size)), size, "text-muted", content_width);
                 y += line_height;
             }
             y += 4.0;

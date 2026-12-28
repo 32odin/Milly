@@ -85,10 +85,8 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
     let baseline = (row_height - f64::from(size)) / 2.0;
     let mut x = 0.0;
     for (index, column) in headers.iter().enumerate() {
-        let text = ellipsize(request.measure(), column, size, (widths[index] - PAD * 2.0).max(0.0));
-        if !text.is_empty() {
-            push_table_text(&mut scene, &text, x + PAD, baseline, size, "text");
-        }
+        let room = (widths[index] - PAD * 2.0).max(0.0);
+        push_clipped(&mut scene, request.measure(), column, Point::new(x + PAD, baseline), size, "text", room);
         x += widths[index];
     }
     for (layout_index, item) in layout.iter().enumerate() {
@@ -96,10 +94,8 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
         let y = top + baseline;
         match item {
             LayoutRow::Group { label } => {
-                let label = ellipsize(request.measure(), label, size, (width - PAD * 2.0).max(0.0));
-                if !label.is_empty() {
-                    push_table_text(&mut scene, &label, PAD, y, size, "accent");
-                }
+                let room = (width - PAD * 2.0).max(0.0);
+                push_clipped(&mut scene, request.measure(), label, Point::new(PAD, y), size, "accent", room);
             }
             LayoutRow::Note { index } => {
                 let note = rows[*index];
@@ -109,10 +105,7 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
                         .get(column_index)
                         .map_or("", String::as_str);
                     let room = (widths[column_index] - PAD * 2.0).max(0.0);
-                    let text = ellipsize(request.measure(), raw, size, room);
-                    if !text.is_empty() {
-                        push_table_text(&mut scene, &text, x + PAD, y, size, "text-secondary");
-                    }
+                    push_clipped(&mut scene, request.measure(), raw, Point::new(x + PAD, y), size, "text-secondary", room);
                     let hit_id = if column.eq_ignore_ascii_case("file.name")
                         || column.eq_ignore_ascii_case("file.path")
                         || column.eq_ignore_ascii_case("file.folder")
@@ -132,10 +125,7 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
                 let mut x = 0.0;
                 for (column_index, raw) in cells.iter().enumerate() {
                     let room = (widths[column_index] - PAD * 2.0).max(0.0);
-                    let text = ellipsize(request.measure(), raw, size, room);
-                    if !text.is_empty() {
-                        push_table_text(&mut scene, &text, x + PAD, y, size, "text");
-                    }
+                    push_clipped(&mut scene, request.measure(), raw, Point::new(x + PAD, y), size, "text", room);
                     x += widths[column_index];
                 }
             }
@@ -143,10 +133,8 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
     }
     if rows.is_empty() {
         let available = request.width().max(1.0);
-        let notice = ellipsize(request.measure(), "No notes matched", size, (available - PAD * 2.0).max(0.0));
-        if !notice.is_empty() {
-            push_table_text(&mut scene, &notice, PAD, row_height + PAD, size, "text-muted");
-        }
+        let room = (available - PAD * 2.0).max(0.0);
+        push_clipped(&mut scene, request.measure(), "No notes matched", Point::new(PAD, row_height + PAD), size, "text-muted", room);
     }
     view_switch(&mut scene, base, request, total_height + PAD);
     scene
@@ -295,6 +283,21 @@ fn push_label(scene: &mut Scene, text: &str, x: f64, y: f64, size: f32, brush: B
 
 fn push_table_text(scene: &mut Scene, text: &str, x: f64, y: f64, size: f32, token: &str) {
     push_label(scene, text, x, y, size, Brush::Token(token.into()));
+}
+
+pub(crate) fn push_clipped(
+    scene: &mut Scene,
+    measure: &dyn TextMeasure,
+    text: &str,
+    at: Point,
+    size: f32,
+    token: &str,
+    room: f64,
+) {
+    let text = ellipsize(measure, text, size, room);
+    if !text.is_empty() {
+        push_table_text(scene, &text, at.x, at.y, size, token);
+    }
 }
 
 pub(crate) fn empty_notice(request: &RenderRequest<'_>) -> Scene {
