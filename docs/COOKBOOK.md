@@ -140,6 +140,12 @@ views.register(View {
 - Keep frontmatter, Bases, JSON Canvas and wiki links valid when adding notes;
   run `milly-cli --vault vault_test search <term>` (or the link checker) and
   open the changed examples before committing.
+- Do not hard-wrap prose at 80 columns in `vault_test` (or user-facing notes):
+  the Milly editor is line-based and treats every source newline as a visible
+  line break. Keep one paragraph or one list item per source line; only blank
+  lines, headings, list items, tables, code fences and explicit hard breaks
+  start a new line. `CHANGELOG.md` may stay wrapped because What's new rejoins
+  soft-wrapped paragraphs and list continuations before rendering.
 
 ## Test recipes
 

@@ -5,9 +5,7 @@ tags: [example, bases]
 
 # Bases прямо в заметке
 
-В Milly `base`-блок — это обычный fenced-блок Markdown, который рендерится как
-интерактивная таблица или список. Ниже два примера; откройте заметку в режиме
-Live Preview.
+В Milly `base`-блок — это обычный fenced-блок Markdown, который рендерится как интерактивная таблица или список. Ниже два примера; откройте заметку в режиме Live Preview.
 
 ## Таблица с формулой и сортировкой
 
@@ -45,12 +43,9 @@ views:
 
 ## Что ещё умеет Bases
 
-- Фильтры: `file.hasTag`, `file.inFolder`, сравнения, `contains`, `startsWith`,
-  `endsWith`, `and` / `or` / `not`.
-- Формулы: арифметика, строки, `if`, даты (`today()`, `date(...)`, `format`),
-  ссылки на другие формулы (`formula.remaining`).
-- `sort`, `limit`, `groupBy`, `summaries` (`Sum`, `Average`, `Min`, `Max`,
-  `Count`).
+- Фильтры: `file.hasTag`, `file.inFolder`, сравнения, `contains`, `startsWith`, `endsWith`, `and` / `or` / `not`.
+- Формулы: арифметика, строки, `if`, даты (`today()`, `date(...)`, `format`), ссылки на другие формулы (`formula.remaining`).
+- `sort`, `limit`, `groupBy`, `summaries` (`Sum`, `Average`, `Min`, `Max`, `Count`).
 - Клик по строке открывает заметку и панель **Свойства**.
 
 Подробности: [docs/BASES.md](../../docs/BASES.md) в репозитории Milly.

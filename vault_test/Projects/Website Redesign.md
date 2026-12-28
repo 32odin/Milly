@@ -27,9 +27,7 @@ created: 2026-12-01
 
 ## Контекст
 
-Исследование и заметки по интервью лежат в
-[[Projects/Research/Interview Notes]]. Связанная техническая задача —
-[[Projects/Knowledge Base]]. Общий обзор — [[00 Начало]].
+Исследование и заметки по интервью лежат в [[Projects/Research/Interview Notes]]. Связанная техническая задача — [[Projects/Knowledge Base]]. Общий обзор — [[00 Начало]].
 
 ## Заметки
 

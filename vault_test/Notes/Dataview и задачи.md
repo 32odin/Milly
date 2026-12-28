@@ -5,8 +5,7 @@ tags: [example, dataview]
 
 # Dataview и задачи
 
-Плагин `milly.dataview` выполняет запросы в блоках `dataview`. Таблицы и списки
-обновляются при изменении заметок.
+Плагин `milly.dataview` выполняет запросы в блоках `dataview`. Таблицы и списки обновляются при изменении заметок.
 
 ## Активные проекты
 
@@ -36,8 +35,7 @@ WHERE !completed
 
 ## Задачи в Markdown
 
-Чекбоксы в Dataview можно переключать прямо в таблице/списке — это обычная
-правка Markdown-строки с undo:
+Чекбоксы в Dataview можно переключать прямо в таблице/списке — это обычная правка Markdown-строки с undo:
 
 - [ ] Проверить, что `TASK` показывает незавершённые задачи
 - [x] Открыть [[Projects/Website Redesign]]
@@ -48,5 +46,4 @@ WHERE !completed
 - `FROM "Projects"` ограничивает запрос папкой `Projects`.
 - `WITHOUT ID` скрывает служебный столбец идентификатора.
 - `SORT`, `WHERE`, `LIMIT`, `GROUP BY`, `FLATTEN` поддерживаются движком Milly.
-- Для живой частоты обновления можно добавить `EVERY 30s` (см. тесты и
-  `docs/CLI.md` / исходники `aquilum-core/src/search/dataview`).
+- Для живой частоты обновления можно добавить `EVERY 30s` (см. тесты и `docs/CLI.md` / исходники `aquilum-core/src/search/dataview`).

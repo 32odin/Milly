@@ -37,7 +37,7 @@ pub fn latest_notes(changelog: &str) -> String {
     }
     let raw = section.unwrap_or_default();
     let raw = raw.split("\n### Deferred").next().unwrap_or(raw);
-    let mut out = String::new();
+    let mut localized = String::new();
     for line in raw.lines() {
         let local = match line.trim_end() {
             "### Fixed" => Some(t("whatsNew.fixed")),
@@ -49,15 +49,107 @@ pub fn latest_notes(changelog: &str) -> String {
             _ => None,
         };
         if let Some(local) = local {
-            out.push_str("### ");
-            out.push_str(&local);
-            out.push('\n');
+            localized.push_str("### ");
+            localized.push_str(&local);
+            localized.push('\n');
         } else {
-            out.push_str(line.trim_end());
-            out.push('\n');
+            localized.push_str(line);
+            localized.push('\n');
         }
     }
-    out.trim().to_owned()
+    unwrap_soft_breaks(&localized)
+}
+
+fn is_fence(line: &str) -> bool {
+    line.starts_with("```") || line.starts_with("~~~")
+}
+
+fn is_list_start(line: &str) -> bool {
+    let trimmed = line.trim_start();
+    if trimmed.starts_with("- ") || trimmed.starts_with("* ") || trimmed.starts_with("+ ") {
+        return true;
+    }
+    let mut chars = trimmed.chars().peekable();
+    let mut digits = 0usize;
+    while chars.next_if(|ch| ch.is_ascii_digit()).is_some() {
+        digits += 1;
+    }
+    digits > 0 && chars.next() == Some('.') && chars.next() == Some(' ')
+}
+
+/// Changelog sources are often manually wrapped around 80 columns, while the
+/// Milly editor treats every source newline as a paragraph break. Join wrapped
+/// paragraph/list continuation lines while preserving blank lines, headings,
+/// lists, tables, quotes, rules and fenced code blocks.
+fn unwrap_soft_breaks(raw: &str) -> String {
+    let mut out: Vec<String> = Vec::new();
+    let mut current: Option<String> = None;
+    let mut fence: Option<&'static str> = None;
+    let flush = |out: &mut Vec<String>, current: &mut Option<String>| {
+        if let Some(line) = current.take() {
+            out.push(line);
+        }
+    };
+    for raw_line in raw.lines() {
+        let line = raw_line.trim_end_matches('\r');
+        let trimmed_end = line.trim_end();
+        let trimmed = trimmed_end.trim_start();
+        let hard_break = line.ends_with("  ") || trimmed_end.ends_with('\\');
+        if let Some(marker) = fence {
+            flush(&mut out, &mut current);
+            out.push(trimmed_end.to_owned());
+            if trimmed.starts_with(marker) {
+                fence = None;
+            }
+            continue;
+        }
+        if is_fence(trimmed) {
+            flush(&mut out, &mut current);
+            fence = Some(if trimmed.starts_with("```") { "```" } else { "~~~" });
+            out.push(trimmed_end.to_owned());
+            continue;
+        }
+        if trimmed_end.is_empty() {
+            flush(&mut out, &mut current);
+            if out.last().is_some_and(|line| !line.is_empty()) {
+                out.push(String::new());
+            }
+            continue;
+        }
+        if is_list_start(trimmed) {
+            flush(&mut out, &mut current);
+            current = Some(trimmed_end.to_owned());
+            if hard_break {
+                flush(&mut out, &mut current);
+            }
+            continue;
+        }
+        if trimmed.starts_with('#')
+            || trimmed.starts_with('|')
+            || trimmed.starts_with('>')
+            || trimmed == "---"
+            || trimmed.starts_with("--- ")
+        {
+            flush(&mut out, &mut current);
+            out.push(trimmed_end.to_owned());
+            continue;
+        }
+        match current.as_mut() {
+            Some(line) => {
+                line.push(' ');
+                line.push_str(trimmed);
+            }
+            None => current = Some(trimmed.to_owned()),
+        }
+        if hard_break {
+            flush(&mut out, &mut current);
+        }
+    }
+    flush(&mut out, &mut current);
+    while out.last().is_some_and(|line| line.is_empty()) {
+        out.pop();
+    }
+    out.join("\n")
 }
 
 pub fn dialog(title: &str, markdown: &str, done_label: &str) -> (NewWidget<Modal>, WhatsNewIds) {
@@ -146,5 +238,51 @@ mod tests {
         let _lock = crate::i18n::locked("en");
         let text = "## [Unreleased]\n\n## [0.4.1]\n\n### Added\n\n- Something new\n";
         assert_eq!(latest_notes(text), "### Added\n\n- Something new");
+    }
+
+    #[test]
+    fn soft_wrapped_changelog_paragraphs_and_bullets_are_rejoined() {
+        let _lock = crate::i18n::locked("en");
+        let text = "## [1.0] - 2026-01-01\n\nFirst paragraph\nwrapped over three\nlines.\n\n### Fixed\n\n- First item\n  continues on a new line\n  and one more.\n- Second item\n  continues too.\n\n### Changed\n\n- Third item\n";
+        assert_eq!(
+            latest_notes(text),
+            "First paragraph wrapped over three lines.\n\n### Fixed\n\n- First item continues on a new line and one more.\n- Second item continues too.\n\n### Changed\n\n- Third item"
+        );
+    }
+
+    #[test]
+    fn fenced_code_and_explicit_hard_breaks_keep_their_lines() {
+        let _lock = crate::i18n::locked("en");
+        let text = "## [1.0]\n\nLine one  \nline two\n\n```rust\nfn main() {\n    let x = 1;\n}\n```\n\n### Deferred\n\n- Later\n";
+        let notes = latest_notes(text);
+        assert!(notes.contains("Line one\nline two"), "hard break stays: {notes:?}");
+        assert!(notes.contains("```rust\nfn main() {\n    let x = 1;\n}\n```"), "code block stays verbatim: {notes:?}");
+        assert!(!notes.contains("Later"), "deferred notes stay hidden");
+    }
+
+    #[test]
+    fn current_changelog_has_no_wrapped_continuation_lines_in_notes() {
+        let _lock = crate::i18n::locked("en");
+        let notes = latest_notes(CHANGELOG);
+        let mut in_code = false;
+        let mut previous_block = false;
+        for line in notes.lines() {
+            let trimmed = line.trim_start();
+            if is_fence(trimmed) {
+                in_code = !in_code;
+                previous_block = false;
+                continue;
+            }
+            if in_code || line.is_empty() || trimmed.starts_with('#') {
+                previous_block = false;
+                continue;
+            }
+            let starts_block = is_list_start(trimmed) || trimmed.starts_with('|') || trimmed.starts_with('>');
+            assert!(
+                !previous_block || starts_block,
+                "wrapped continuation line leaked into notes: {line:?}"
+            );
+            previous_block = !starts_block;
+        }
     }
 }

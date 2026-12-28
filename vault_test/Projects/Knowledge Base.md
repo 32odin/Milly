@@ -23,5 +23,4 @@ created: 2026-12-05
 - [ ] Написать инструкцию по плагинам
 - [ ] Добавить примеры Bases и Canvas
 
-Связанные материалы: [[Projects/Website Redesign]],
-[[Projects/Content Calendar]].
+Связанные материалы: [[Projects/Website Redesign]], [[Projects/Content Calendar]].

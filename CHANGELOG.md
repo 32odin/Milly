@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Wrapped lines in What's new and the test vault:** the changelog reader now
+  rejoins soft-wrapped paragraphs and list continuations (while preserving
+  blank lines, headings, lists, quotes, tables, fenced code and explicit hard
+  breaks), so the What's new dialog no longer breaks sentences at changelog
+  line wraps. The `vault_test` guides were reflowed to one paragraph/item per
+  source line, removing accidental mid-sentence line breaks in notes.
 - **What's new text on dark theme:** the read-only Markdown editor in the
   What's new dialog now uses the shared `FIELD` content class, so its body text,
   headings, lists and links follow the active theme's readable text color
