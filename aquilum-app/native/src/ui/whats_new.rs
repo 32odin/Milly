@@ -64,7 +64,10 @@ pub fn dialog(title: &str, markdown: &str, done_label: &str) -> (NewWidget<Modal
     let close = NewWidget::new(IconButton::new(icons::X, t("common.close")));
     let close_id = close.id();
     let head = header(title, Some(close));
-    let editor = NewWidget::new(TextEditor::new(markdown).markdown().readonly().styled(style::reading_text));
+    let editor = NewWidget::new(TextEditor::new(markdown).markdown().readonly().styled(style::reading_text))
+        .with_class(style::FIELD);
+    #[cfg(test)]
+    let editor_id = editor.id();
     let content = NewWidget::new(
         Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
@@ -77,7 +80,13 @@ pub fn dialog(title: &str, markdown: &str, done_label: &str) -> (NewWidget<Modal
     let footer = NewWidget::new(Flex::row().main_axis_alignment(MainAxisAlignment::End).with_fixed(done))
         .with_props(PropertySet::new().with(window_footer_padding()));
     let layer = Modal::new(card(head, body, footer), title, CardSize::Window(window_card_size), Role::Dialog, true);
-    let ids = WhatsNewIds { layer: layer.id(), close: close_id, done: done_id };
+    let ids = WhatsNewIds {
+        layer: layer.id(),
+        close: close_id,
+        done: done_id,
+        #[cfg(test)]
+        editor: editor_id,
+    };
     (layer, ids)
 }
 
@@ -94,12 +103,19 @@ pub struct WhatsNewIds {
     pub layer: WidgetId,
     close: WidgetId,
     done: WidgetId,
+    #[cfg(test)]
+    editor: WidgetId,
 }
 
 impl WhatsNewIds {
     #[cfg(test)]
     pub fn done_button(&self) -> WidgetId {
         self.done
+    }
+
+    #[cfg(test)]
+    pub fn editor(&self) -> WidgetId {
+        self.editor
     }
 
     pub fn answer(&self, id: WidgetId, action: &ErasedAction) -> Option<DialogAnswer> {

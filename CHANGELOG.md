@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **What's new text on dark theme:** the read-only Markdown editor in the
+  What's new dialog now uses the shared `FIELD` content class, so its body text,
+  headings, lists and links follow the active theme's readable text color
+  instead of Masonry's default dark ink on the dark dialog surface. Added a
+  pixel contrast test for dark/light themes and dark/light visual references.
 - **Compact property tags and dense property rows:** the Properties panel no
   longer stretches the tag area: property chips are 20px (`PROPERTY_CHIP_*`),
   add/edit fields are dense 24px (`PROPERTY_FIELD_*`) and list rows use

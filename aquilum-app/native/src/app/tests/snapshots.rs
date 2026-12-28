@@ -76,6 +76,15 @@ fn render_search_footer(mode: &str, sink: Sink<'_>) {
     emit(&mut h, w, hh, scale, "search-footer.png", sink);
 }
 
+fn render_whats_new(mode: &str, sink: Sink<'_>) {
+    let scale = 1.75;
+    let mut h = Harness::with_snapshot_theme(mode, scale);
+    h.app.open_whats_new(&mut h.root);
+    h.settle();
+    let (w, hh) = ((f64::from(W) * scale) as u16, (f64::from(H) * scale) as u16);
+    emit(&mut h, w, hh, scale, "whats-new.png", sink);
+}
+
 fn render_phone_capsule(mode: &str, sink: Sink<'_>) {
     let scale = 1.75;
     let mut h = Harness::with_snapshot_theme(mode, scale);
@@ -179,6 +188,7 @@ fn visual_regression() {
             render_settings_shortcuts(mode, &named);
             render_search_footer(mode, &named);
             render_markdown(mode, &named);
+            render_whats_new(mode, &named);
             render_phone_capsule(mode, &named);
         }
     }
