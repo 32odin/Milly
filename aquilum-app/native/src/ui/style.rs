@@ -38,7 +38,14 @@ pub fn card_props(gap: f64) -> PropertySet {
 
 /// A framed card with a surface fill and optional 1px border.
 pub fn framed_card_props(gap: f64, fill: Color, border: Option<Color>) -> PropertySet {
-    let mut props = card_props(gap).with(Background::Color(fill));
+    framed_card_props_padded(gap, size::SPACE_8, fill, border)
+}
+
+/// A framed card with custom inner padding, for compact rows.
+pub fn framed_card_props_padded(gap: f64, padding: f64, fill: Color, border: Option<Color>) -> PropertySet {
+    let mut props = card_props(gap)
+        .with(Padding::all(Length::px(padding)))
+        .with(Background::Color(fill));
     if let Some(color) = border {
         props = props.with(BorderColor { color }).with(BorderWidth::all(Length::px(size::BORDER_1)));
     }

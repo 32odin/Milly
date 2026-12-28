@@ -5,7 +5,7 @@
 use masonry::imaging::{PaintSink, Painter};
 use masonry::kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Shape, Stroke};
 use masonry::peniko::{Blob, Color, FontData, ImageBrush};
-use milly_api::{Brush, GlyphRun, PathSegment, SceneItem, Transform};
+use milly_api::{Brush, GlyphRun, PathSegment, SceneItem, TextMeasure, Transform};
 
 use super::theme;
 
@@ -201,15 +201,18 @@ pub(crate) fn bounds(draws: &[Draw]) -> Option<Rect> {
                 Outline::Path(path) => path.bounding_box(),
             }),
             Draw::Text { at, spans, size } => {
-                let width: f64 = spans
-                    .iter()
-                    .map(|(text, _)| text.chars().count() as f64 * f64::from(*size) * 0.62)
-                    .sum();
+                let mut width = 0.0;
+                let mut height = f64::from(*size) * 1.3;
+                for (text, _) in spans {
+                    let metrics = crate::text_measure::Native.measure_text(text, *size, None);
+                    width += metrics.width;
+                    height = height.max(metrics.height);
+                }
                 Some(Rect::new(
                     at.x,
                     at.y,
                     at.x + width,
-                    at.y + f64::from(*size) * 1.3,
+                    at.y + height,
                 ))
             }
             Draw::Glyphs(run) => {

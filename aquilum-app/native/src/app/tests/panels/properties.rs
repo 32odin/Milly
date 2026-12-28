@@ -42,6 +42,17 @@ fn list_input(h: &Harness, key: &str) -> WidgetId {
         .unwrap_or_else(|| panic!("no list property input for {key}"))
 }
 
+fn list_input_box(h: &Harness, key: &str) -> WidgetId {
+    h.app
+        .properties
+        .bindings()
+        .list_commits
+        .iter()
+        .find(|(_, _, name)| name == key)
+        .map(|(id, _, _)| *id)
+        .unwrap_or_else(|| panic!("no list property input box for {key}"))
+}
+
 fn remove_chip(h: &Harness, key: &str, index: usize) -> WidgetId {
     h.app
         .properties
@@ -149,6 +160,21 @@ fn properties_panel_renders_known_labels_types_and_aliases() {
         assert!(labels.iter().any(|label| label == key), "missing property key {key}: {labels:?}");
     }
     assert!(labels.iter().any(|label| label == &t("properties.title")));
+    let chip = h.root.get_widget(remove_chip(&h, "tags", 0)).unwrap().ctx().bounding_box();
+    assert!(
+        (chip.height() - crate::ui::tokens::size::PROPERTY_CHIP_HEIGHT).abs() < 0.01,
+        "tag chips use the compact property height: {chip:?}"
+    );
+    let add_tag = h.root.get_widget(list_input_box(&h, "tags")).unwrap().ctx().bounding_box();
+    assert!(
+        (add_tag.height()
+            - (crate::ui::tokens::size::PROPERTY_CHIP_HEIGHT
+                + crate::ui::tokens::size::PROPERTY_FIELD_PADDING_Y * 2.0))
+            .abs()
+            < 0.01,
+        "the add-tag field matches the compact row: {add_tag:?}"
+    );
+    assert!(add_tag.width() >= 100.0, "the add-tag field is wide enough for its Russian hint: {add_tag:?}");
     h.snapshot("properties.png");
 }
 

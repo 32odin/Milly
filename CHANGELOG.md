@@ -7,6 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Compact property tags and dense property rows:** the Properties panel no
+  longer stretches the tag area: property chips are 20px (`PROPERTY_CHIP_*`),
+  add/edit fields are dense 24px (`PROPERTY_FIELD_*`) and list rows use
+  `PROPERTY_ROW_PADDING`. The add-tag/add-item field sizes itself to its
+  localized hint instead of clipping inside a fixed 6rem box, long chips and
+  values ellipsize, and compact/mobile no longer promotes the field to 40px.
+- **Bases on narrow/compact screens:** built-in table columns now share
+  `RenderRequest::width` and ellipsize headers, cells, group rows and summaries
+  by measured pixel width instead of a fixed character count; list cards and
+  headings fit the available width instead of a 240px minimum. The **Table /
+  List** switch pill centers its label vertically and matches its hit region.
+  Scene bounds use real measured text metrics, avoiding unnecessary whole-scene
+  downscaling.
+
 ### Changed
 
 - **Compact/mobile scroll chrome:** scrolling a note down on compact or touch

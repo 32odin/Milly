@@ -2,15 +2,17 @@
 
 use milly_api::{
     Brush, HitRegion, NoteEntry, PathSegment, Point, Rect, RenderRequest, Scene, SceneItem, Stroke,
-    TextSpan,
+    TextMeasure, TextSpan,
 };
 
 use super::base::{Base, Missing, Requirement, ViewKind};
 
 const PAD: f64 = 8.0;
-const MIN_WIDTH: f64 = 60.0;
-const MAX_WIDTH: f64 = 260.0;
-const MAX_CHARS: usize = 42;
+const MIN_COLUMN: f64 = 48.0;
+const SWITCH_GAP: f64 = 4.0;
+const SWITCH_PAD_X: f64 = 8.0;
+const SWITCH_PAD_Y: f64 = 3.0;
+const ELLIPSIS: &str = "…";
 
 enum LayoutRow {
     Group { label: String },
@@ -35,36 +37,12 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
         .map(|note| {
             columns
                 .iter()
-                .map(|column| truncate(&base.cell(note, column)))
+                .map(|column| base.cell(note, column))
                 .collect::<Vec<_>>()
         })
         .collect::<Vec<_>>();
     let layout = layout_rows(base, &rows, &columns);
-    let widths: Vec<f64> = columns
-        .iter()
-        .enumerate()
-        .map(|(index, _)| {
-            let mut widest = request
-                .measure()
-                .measure_text(&headers[index], size, None)
-                .width;
-            for row in &cells {
-                widest = widest.max(
-                    request
-                        .measure()
-                        .measure_text(row.get(index).map_or("", String::as_str), size, None)
-                        .width,
-                );
-            }
-            for item in &layout {
-                if let LayoutRow::Summary { cells } = item {
-                    let text = cells.get(index).map_or("", String::as_str);
-                    widest = widest.max(request.measure().measure_text(text, size, None).width);
-                }
-            }
-            (widest + PAD * 2.0).clamp(MIN_WIDTH, MAX_WIDTH)
-        })
-        .collect();
+    let widths = column_widths(request, &headers, &cells, &layout, size);
     let width: f64 = widths.iter().sum();
     let total_height = row_height * (layout.len() + 1) as f64;
     let mut scene = Scene::new();
@@ -107,7 +85,10 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
     let baseline = (row_height - f64::from(size)) / 2.0;
     let mut x = 0.0;
     for (index, column) in headers.iter().enumerate() {
-        push_table_text(&mut scene, column, x + PAD, baseline, size, "text");
+        let text = ellipsize(request.measure(), column, size, (widths[index] - PAD * 2.0).max(0.0));
+        if !text.is_empty() {
+            push_table_text(&mut scene, &text, x + PAD, baseline, size, "text");
+        }
         x += widths[index];
     }
     for (layout_index, item) in layout.iter().enumerate() {
@@ -115,17 +96,23 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
         let y = top + baseline;
         match item {
             LayoutRow::Group { label } => {
-                push_table_text(&mut scene, label, PAD, y, size, "accent");
+                let label = ellipsize(request.measure(), label, size, (width - PAD * 2.0).max(0.0));
+                if !label.is_empty() {
+                    push_table_text(&mut scene, &label, PAD, y, size, "accent");
+                }
             }
             LayoutRow::Note { index } => {
                 let note = rows[*index];
                 let mut x = 0.0;
                 for (column_index, column) in columns.iter().enumerate() {
-                    let text = cells[*index]
+                    let raw = cells[*index]
                         .get(column_index)
-                        .map_or("", String::as_str)
-                        .to_owned();
-                    push_table_text(&mut scene, &text, x + PAD, y, size, "text-secondary");
+                        .map_or("", String::as_str);
+                    let room = (widths[column_index] - PAD * 2.0).max(0.0);
+                    let text = ellipsize(request.measure(), raw, size, room);
+                    if !text.is_empty() {
+                        push_table_text(&mut scene, &text, x + PAD, y, size, "text-secondary");
+                    }
                     let hit_id = if column.eq_ignore_ascii_case("file.name")
                         || column.eq_ignore_ascii_case("file.path")
                         || column.eq_ignore_ascii_case("file.folder")
@@ -143,9 +130,11 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
             }
             LayoutRow::Summary { cells } => {
                 let mut x = 0.0;
-                for (column_index, text) in cells.iter().enumerate() {
+                for (column_index, raw) in cells.iter().enumerate() {
+                    let room = (widths[column_index] - PAD * 2.0).max(0.0);
+                    let text = ellipsize(request.measure(), raw, size, room);
                     if !text.is_empty() {
-                        push_table_text(&mut scene, text, x + PAD, y, size, "text");
+                        push_table_text(&mut scene, &text, x + PAD, y, size, "text");
                     }
                     x += widths[column_index];
                 }
@@ -153,17 +142,101 @@ pub(crate) fn table(base: &Base, request: &RenderRequest<'_>) -> Scene {
         }
     }
     if rows.is_empty() {
-        push_table_text(
-            &mut scene,
-            "No notes matched",
-            PAD,
-            row_height + PAD,
-            size,
-            "text-muted",
-        );
+        let available = request.width().max(1.0);
+        let notice = ellipsize(request.measure(), "No notes matched", size, (available - PAD * 2.0).max(0.0));
+        if !notice.is_empty() {
+            push_table_text(&mut scene, &notice, PAD, row_height + PAD, size, "text-muted");
+        }
     }
-    view_switch(&mut scene, base, request, total_height + 8.0);
+    view_switch(&mut scene, base, request, total_height + PAD);
     scene
+}
+
+fn column_widths(
+    request: &RenderRequest<'_>,
+    headers: &[String],
+    cells: &[Vec<String>],
+    layout: &[LayoutRow],
+    size: f32,
+) -> Vec<f64> {
+    let measure = request.measure();
+    let natural: Vec<f64> = headers
+        .iter()
+        .enumerate()
+        .map(|(index, header)| {
+            let mut widest = measure.measure_text(header, size, None).width;
+            for row in cells {
+                if let Some(text) = row.get(index) {
+                    widest = widest.max(measure.measure_text(text, size, None).width);
+                }
+            }
+            for item in layout {
+                if let LayoutRow::Summary { cells } = item
+                    && let Some(text) = cells.get(index)
+                {
+                    widest = widest.max(measure.measure_text(text, size, None).width);
+                }
+            }
+            widest + PAD * 2.0
+        })
+        .collect();
+    let available = request.width().max(1.0);
+    let total: f64 = natural.iter().sum();
+    if total <= available {
+        return natural;
+    }
+    let count = natural.len() as f64;
+    let min = (available / count).min(MIN_COLUMN);
+    if min * count >= available {
+        return vec![available / count; natural.len()];
+    }
+    let extra_total: f64 = natural.iter().map(|width| (width - min).max(0.0)).sum();
+    let mut widths: Vec<f64> = if extra_total > 0.0 {
+        let spare = available - min * count;
+        natural
+            .iter()
+            .map(|width| min + spare * ((width - min).max(0.0) / extra_total))
+            .collect()
+    } else {
+        vec![min; natural.len()]
+    };
+    let total: f64 = widths.iter().sum();
+    if total > available {
+        for width in &mut widths {
+            *width *= available / total;
+        }
+    }
+    widths
+}
+
+pub(crate) fn ellipsize(
+    measure: &dyn TextMeasure,
+    text: &str,
+    size: f32,
+    max_width: f64,
+) -> String {
+    if max_width <= 0.0 {
+        return String::new();
+    }
+    if measure.measure_text(text, size, None).width <= max_width {
+        return text.to_owned();
+    }
+    if measure.measure_text(ELLIPSIS, size, None).width > max_width {
+        return String::new();
+    }
+    let mut kept = String::new();
+    for ch in text.chars() {
+        let mut candidate = kept.clone();
+        candidate.push(ch);
+        let mut probe = candidate.clone();
+        probe.push_str(ELLIPSIS);
+        if measure.measure_text(&probe, size, None).width > max_width {
+            break;
+        }
+        kept = candidate;
+    }
+    kept.push_str(ELLIPSIS);
+    kept
 }
 
 fn layout_rows(base: &Base, rows: &[&NoteEntry], columns: &[String]) -> Vec<LayoutRow> {
@@ -190,26 +263,12 @@ fn layout_rows(base: &Base, rows: &[&NoteEntry], columns: &[String]) -> Vec<Layo
             let group_rows: Vec<&NoteEntry> = indices.iter().map(|index| rows[*index]).collect();
             let cells = columns
                 .iter()
-                .map(|column| {
-                    base.summary_cell(&group_rows, column)
-                        .map(|cell| truncate(&cell))
-                        .unwrap_or_default()
-                })
+                .map(|column| base.summary_cell(&group_rows, column).unwrap_or_default())
                 .collect();
             layout.push(LayoutRow::Summary { cells });
         }
     }
     layout
-}
-
-fn truncate(text: &str) -> String {
-    if text.chars().nth(MAX_CHARS).is_none() {
-        return text.to_owned();
-    }
-    let mut shortened = String::with_capacity(MAX_CHARS * 4);
-    shortened.extend(text.chars().take(MAX_CHARS - 1));
-    shortened.push('…');
-    shortened
 }
 
 fn push_grid_line(scene: &mut Scene, start: (f64, f64), end: (f64, f64), brush: &Brush) {
@@ -256,22 +315,27 @@ pub(crate) fn view_switch(scene: &mut Scene, base: &Base, request: &RenderReques
         ViewKind::List => "list",
         ViewKind::Plugin(_) => "",
     };
-    let height = f64::from(size) * 1.5;
+    let measure = request.measure();
+    let kinds = [("table", "Table"), ("list", "List")];
+    let widths: Vec<f64> = kinds
+        .iter()
+        .map(|(_, label)| (measure.measure_text(label, size, None).width + SWITCH_PAD_X * 2.0).max(32.0))
+        .collect();
+    let text_heights: Vec<f64> = kinds
+        .iter()
+        .map(|(_, label)| measure.measure_text(label, size, None).height)
+        .collect();
+    let line_height = text_heights.iter().copied().fold(0.0, f64::max);
+    let height = (line_height + SWITCH_PAD_Y * 2.0).clamp(20.0, 24.0);
     let mut x = 0.0;
-    for kind in ["table", "list"] {
-        let brush = if kind == active {
+    for (index, (kind, label)) in kinds.iter().enumerate() {
+        let brush = if *kind == active {
             Brush::Token("accent".into())
         } else {
             Brush::Token("text-muted".into())
         };
-        let label = if kind == "table" { "Table" } else { "List" };
-        let width = request
-            .measure()
-            .measure_text(label, size, None)
-            .width
-            .max(28.0)
-            + 16.0;
-        if kind == active {
+        let width = widths[index];
+        if *kind == active {
             scene.push(SceneItem::Rect {
                 rect: Rect::new(x, y, width, height),
                 radius: 6.0,
@@ -279,12 +343,13 @@ pub(crate) fn view_switch(scene: &mut Scene, base: &Base, request: &RenderReques
                 stroke: Some(Stroke::new(1.0, Brush::Token("border-subtle".into()))),
             });
         }
-        push_label(scene, label, x + 8.0, y + f64::from(size), size, brush);
+        let text_y = y + ((height - text_heights[index]) / 2.0).max(0.0);
+        push_label(scene, label, x + SWITCH_PAD_X, text_y, size, brush);
         scene.hits.push(HitRegion {
             id: format!("base:view:{kind}"),
             rect: Rect::new(x, y, width, height),
         });
-        x += width + 4.0;
+        x += width + SWITCH_GAP;
     }
 }
 
@@ -425,11 +490,15 @@ mod tests {
     }
 
     fn request<'a>(body: &'a str, notes: &'a [NoteEntry]) -> RenderRequest<'a> {
+        request_width(body, notes, 500.0)
+    }
+
+    fn request_width<'a>(body: &'a str, notes: &'a [NoteEntry], width: f64) -> RenderRequest<'a> {
         RenderRequest {
             language: "base",
             body,
             context: milly_api::RenderContext {
-                width: 500.0,
+                width,
                 font_size: 14.0,
                 measure: &Approximate,
                 notes,
@@ -599,12 +668,107 @@ mod tests {
         assert!(active < done, "ascending group order");
     }
 
+    fn text_bounds(item: &SceneItem) -> Option<(Point, f64, f64)> {
+        let SceneItem::Text { at, size, spans, .. } = item else {
+            return None;
+        };
+        let text = spans
+            .iter()
+            .map(|span| span.text.as_str())
+            .collect::<String>();
+        let metrics = Approximate.measure_text(&text, *size, None);
+        Some((*at, metrics.width, metrics.height))
+    }
+
     #[test]
-    fn long_cells_are_truncated_for_table_display() {
-        assert_eq!(truncate("short"), "short");
-        let long = "x".repeat(50);
-        let cut = truncate(&long);
-        assert_eq!(cut.chars().count(), MAX_CHARS);
-        assert!(cut.ends_with('…'));
+    fn long_cells_are_truncated_by_measured_width() {
+        assert_eq!(ellipsize(&Approximate, "short", 14.0, 120.0), "short");
+        let long = "Очень длинный заголовок книги, который не помещается в колонку".repeat(2);
+        let cut = ellipsize(&Approximate, &long, 14.0, 120.0);
+        assert!(cut.ends_with('…'), "{cut}");
+        assert!(Approximate.measure_text(&cut, 14.0, None).width <= 120.001);
+        assert_eq!(ellipsize(&Approximate, &long, 14.0, 2.0), "");
+    }
+
+    #[test]
+    fn narrow_table_fits_width_and_text_stays_inside_columns() {
+        let long_ru = "Очень длинное значение свойства для узкого экрана телефона";
+        let long_en = "A very long english property value that would overflow a narrow column";
+        let notes = vec![note(
+            "Длинное название заметки",
+            vec![
+                ("first", FieldValue::Text(long_ru.into())),
+                ("second", FieldValue::Text(long_en.into())),
+                ("third", FieldValue::Text("третье значение".into())),
+                ("fourth", FieldValue::Number(123456.0)),
+            ],
+        )];
+        let body = "views:\n  - type: table\n    order: [file.name, first, second, third, fourth]\n";
+        let base = Base::parse(body).unwrap();
+        let width = 320.0;
+        let request = request_width(body, &notes, width);
+        let scene = table(&base, &request);
+        for item in &scene.items {
+            match item {
+                SceneItem::Rect { rect, .. } => {
+                    assert!(rect.x >= 0.0 && rect.x + rect.width <= width + 0.01, "{rect:?}");
+                }
+                SceneItem::Text { .. } => {
+                    let (at, text_width, text_height) = text_bounds(item).unwrap();
+                    assert!(at.x >= 0.0 && at.x + text_width <= width + 0.01, "{at:?} width={text_width}");
+                    assert!(at.y + text_height <= 200.0, "text is vertically inside the rows");
+                }
+                _ => {}
+            }
+        }
+        let texts = texts(&scene);
+        assert!(
+            texts.iter().any(|text| text.ends_with('…')),
+            "long cells are ellipsized: {texts:?}"
+        );
+        let active_pill = scene
+            .items
+            .iter()
+            .find_map(|item| match item {
+                SceneItem::Rect {
+                    rect,
+                    radius,
+                    fill: Some(Brush::Token(fill)),
+                    stroke: Some(stroke),
+                } if *radius == 6.0
+                    && fill == "surface"
+                    && matches!(&stroke.brush, Brush::Token(token) if token == "border-subtle") =>
+                {
+                    Some(*rect)
+                }
+                _ => None,
+            })
+            .expect("active view switch pill");
+        let (label_at, _, label_height) = scene
+            .items
+            .iter()
+            .find_map(|item| match item {
+                SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "Table") => {
+                    text_bounds(item)
+                }
+                _ => None,
+            })
+            .expect("Table label");
+        assert!(label_at.x >= active_pill.x && label_at.y >= active_pill.y);
+        assert!(label_at.y + label_height <= active_pill.y + active_pill.height + 0.01);
+        let (pill_center, text_center) = (
+            active_pill.y + active_pill.height / 2.0,
+            label_at.y + label_height / 2.0,
+        );
+        assert!((pill_center - text_center).abs() <= 0.75, "label is vertically centered: {pill_center} vs {text_center}");
+        let hit = scene
+            .hits
+            .iter()
+            .find(|hit| hit.id == "base:view:table")
+            .expect("table hit");
+        assert_eq!(
+            (hit.rect.x, hit.rect.y, hit.rect.width, hit.rect.height),
+            (active_pill.x, active_pill.y, active_pill.width, active_pill.height)
+        );
     }
 }

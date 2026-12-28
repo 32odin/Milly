@@ -148,38 +148,39 @@ pub struct Chip {
     badge: Option<ChipTone>,
     tint: Option<(Color, Color)>,
     link: bool,
+    compact: bool,
     line: text::Line,
     press: Option<Press>,
 }
 
 impl Chip {
     pub fn new(label: &str, selected: bool) -> NewWidget<Self> {
-        NewWidget::new(Chip { label: label.to_owned(), selected, icon: None, tail: None, warning: false, badge: None, tint: None, link: false, line: text::Line::default(), press: Some(Press::default()) })
+        NewWidget::new(Chip { label: label.to_owned(), selected, icon: None, tail: None, warning: false, badge: None, tint: None, link: false, compact: false, line: text::Line::default(), press: Some(Press::default()) })
     }
 
     /// Non-interactive warning pill used inside the dictation capsule.
     pub fn warning(icon: Icon, label: String) -> NewWidget<Self> {
-        NewWidget::new(Chip { label, selected: false, icon: Some(icon), tail: None, warning: true, badge: None, tint: None, link: false, line: text::Line::default(), press: None })
+        NewWidget::new(Chip { label, selected: false, icon: Some(icon), tail: None, warning: true, badge: None, tint: None, link: false, compact: false, line: text::Line::default(), press: None })
     }
 
     /// Interactive accent pill with a trailing arrow, used to open a background note.
     pub fn link(label: String) -> NewWidget<Self> {
-        NewWidget::new(Chip { label, selected: true, icon: None, tail: Some(icons::ARROW_RIGHT), warning: false, badge: None, tint: None, link: true, line: text::Line::default(), press: Some(Press::default()) })
+        NewWidget::new(Chip { label, selected: true, icon: None, tail: Some(icons::ARROW_RIGHT), warning: false, badge: None, tint: None, link: true, compact: false, line: text::Line::default(), press: Some(Press::default()) })
     }
 
     /// Non-interactive status pill for settings and plugin rows.
     pub fn badge(label: &str, tone: ChipTone) -> NewWidget<Self> {
-        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: None, warning: false, badge: Some(tone), tint: None, link: false, line: text::Line::default(), press: None })
+        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: None, warning: false, badge: Some(tone), tint: None, link: false, compact: false, line: text::Line::default(), press: None })
     }
 
-    /// Interactive neutral pill with a trailing remove cross, used for list property values.
-    pub fn removable(label: &str) -> NewWidget<Self> {
-        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: Some(icons::X), warning: false, badge: None, tint: None, link: false, line: text::Line::default(), press: Some(Press::default()) })
+    /// Compact neutral property pill that keeps text room without growing the row.
+    pub fn compact_removable(label: &str) -> NewWidget<Self> {
+        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: Some(icons::X), warning: false, badge: None, tint: None, link: false, compact: true, line: text::Line::default(), press: Some(Press::default()) })
     }
 
-    /// Interactive colored pill with a trailing remove cross, used for tag values.
-    pub fn tinted(label: &str, fill: Color, ink: Color) -> NewWidget<Self> {
-        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: Some(icons::X), warning: false, badge: None, tint: Some((fill, ink)), link: false, line: text::Line::default(), press: Some(Press::default()) })
+    /// Compact colored property pill for tags.
+    pub fn compact_tinted(label: &str, fill: Color, ink: Color) -> NewWidget<Self> {
+        NewWidget::new(Chip { label: label.to_owned(), selected: false, icon: None, tail: Some(icons::X), warning: false, badge: None, tint: Some((fill, ink)), link: false, compact: true, line: text::Line::default(), press: Some(Press::default()) })
     }
 
     #[cfg(test)]
@@ -191,11 +192,31 @@ impl Chip {
         self.press.is_some()
     }
 
+    fn icon_size(&self) -> f64 {
+        if self.compact { size::PROPERTY_CHIP_ICON_SIZE } else { size::CHIP_ICON_SIZE }
+    }
+
+    fn icon_stroke(&self) -> f64 {
+        if self.compact { number::PROPERTY_CHIP_ICON_STROKE } else { number::CHIP_ICON_STROKE }
+    }
+
+    fn padding_x(&self) -> f64 {
+        if self.compact { size::PROPERTY_CHIP_PADDING_X } else { size::CHIP_PADDING_X }
+    }
+
+    fn lead_gap(&self) -> f64 {
+        if self.compact { size::PROPERTY_CHIP_GAP } else { size::SPACE_6 }
+    }
+
+    fn tail_gap(&self) -> f64 {
+        if self.compact { size::PROPERTY_CHIP_GAP } else { size::SPACE_4 }
+    }
+
     fn chrome(&self) -> f64 {
-        let icon = size::CHIP_ICON_SIZE;
-        let lead = if self.icon.is_some() { icon + size::SPACE_6 } else { 0.0 };
-        let tail = if self.tail.is_some() { size::SPACE_4 + icon } else { 0.0 };
-        size::CHIP_PADDING_X * 2.0 + lead + tail
+        let icon = self.icon_size();
+        let lead = if self.icon.is_some() { icon + self.lead_gap() } else { 0.0 };
+        let tail = if self.tail.is_some() { self.tail_gap() + icon } else { 0.0 };
+        self.padding_x() * 2.0 + lead + tail
     }
 }
 
@@ -236,6 +257,7 @@ impl Widget for Chip {
         let style = text::Style::ui(size::SIZE_20);
         Length::px(match axis {
             Axis::Horizontal => self.line.width(fcx, lcx, &self.label, style).ceil() + self.chrome(),
+            Axis::Vertical if self.compact => size::PROPERTY_CHIP_HEIGHT.max(style.line_height),
             Axis::Vertical => size::CHIP_HEIGHT.max(style.line_height + size::SPACE_2 * 2.0),
         })
     }
@@ -265,22 +287,23 @@ impl Widget for Chip {
             (t.bg_surface_subtle, t.text_secondary, t.text_secondary)
         };
         painter.fill(RoundedRect::from_rect(bounds, bounds.height() / 2.0), fill).draw();
-        let icon_side = size::CHIP_ICON_SIZE;
-        let stroke = number::CHIP_ICON_STROKE;
+        let icon_side = self.icon_size();
+        let stroke = self.icon_stroke();
+        let padding_x = self.padding_x();
         let middle = bounds.center().y;
         let style = text::Style::ui(size::SIZE_20);
-        let mut x = bounds.x0 + size::CHIP_PADDING_X;
+        let mut x = bounds.x0 + padding_x;
         if let Some(icon) = self.icon {
             icon.draw(painter, Point::new(x, middle - icon_side / 2.0), icon_side, stroke, icon_ink);
-            x += icon_side + size::SPACE_6;
+            x += icon_side + self.lead_gap();
         }
-        let tail = if self.tail.is_some() { size::SPACE_4 + icon_side } else { 0.0 };
-        let width = (bounds.x1 - size::CHIP_PADDING_X - tail - x).max(0.0);
+        let tail = if self.tail.is_some() { self.tail_gap() + icon_side } else { 0.0 };
+        let width = (bounds.x1 - padding_x - tail - x).max(0.0);
         let layout = self.line.layout(ctx, &self.label, width, style);
         let text_width = f64::from(layout.width());
         render_text(painter, Affine::translate((x, middle - style.line_height / 2.0)), layout, &[ink.into()], true);
         if let Some(arrow) = self.tail {
-            arrow.draw(painter, Point::new(x + text_width + size::SPACE_4, middle - icon_side / 2.0), icon_side, stroke, icon_ink);
+            arrow.draw(painter, Point::new(x + text_width + self.tail_gap(), middle - icon_side / 2.0), icon_side, stroke, icon_ink);
         }
         if self.interactive() && ctx.has_focus_target() {
             super::focus_ring(painter, bounds, bounds.height() / 2.0);

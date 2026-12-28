@@ -162,6 +162,21 @@ fn all_chips_share_one_pill_height_and_primitive() {
 }
 
 #[test]
+fn property_chips_use_the_compact_height_and_keep_their_text() {
+    let _theme = crate::ui::theme::test_lock();
+    let chip = Chip::compact_removable("Тег");
+    let id = chip.id();
+    let row = NewWidget::new(masonry::widgets::Flex::row().with_fixed(chip));
+    let (mut root, _) = crate::test_dir::watched(row.erased(), 320, 80);
+    let _ = root.redraw();
+    let height = root.get_widget(id).unwrap().ctx().bounding_box().height();
+    assert!((height - size::PROPERTY_CHIP_HEIGHT).abs() < 0.01, "property chip height: {height}");
+    let tm = crate::ui::theme::current();
+    let tinted = Chip::compact_tinted("Длинный тег", tm.bg_accent, tm.text_on_accent);
+    assert_eq!(tinted.widget.label(), "Длинный тег");
+}
+
+#[test]
 fn chips_accept_focus_and_activate_with_enter_or_space() {
     let _theme = crate::ui::theme::test_lock();
     let chip = Chip::new("Tag", true);

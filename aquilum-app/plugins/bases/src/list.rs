@@ -3,7 +3,7 @@
 use milly_api::{Brush, HitRegion, Point, Rect, RenderRequest, Scene, SceneItem, Stroke, TextSpan};
 
 use super::base::Base;
-use super::table::{cell, header};
+use super::table::{cell, ellipsize, header};
 
 pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
     let rows = base.rows(request.notes());
@@ -15,7 +15,8 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
     let size = request.font_size().max(12.0);
     let title_size = size + 2.0;
     let pad = 12.0;
-    let width = request.width().clamp(240.0, 720.0);
+    let width = request.width().max(1.0).min(720.0);
+    let content_width = (width - pad * 2.0).max(0.0);
     let row_gap = 8.0;
     let line_height = f64::from(size) * 1.55;
     let title_height = f64::from(title_size) * 1.5;
@@ -33,12 +34,15 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
                 label,
                 indices.len()
             );
-            scene.push(SceneItem::Text {
-                spans: vec![TextSpan::new(heading)],
-                at: Point::new(0.0, y + f64::from(title_size)),
-                size: title_size,
-                brush: Brush::Token("accent".into()),
-            });
+            let heading = ellipsize(request.measure(), &heading, title_size, width);
+            if !heading.is_empty() {
+                scene.push(SceneItem::Text {
+                    spans: vec![TextSpan::new(heading)],
+                    at: Point::new(0.0, y + f64::from(title_size)),
+                    size: title_size,
+                    brush: Brush::Token("accent".into()),
+                });
+            }
             y += title_height + 4.0;
         }
         for index in indices {
@@ -53,12 +57,15 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
                 stroke: Some(Stroke::new(1.0, Brush::Token("border-subtle".into()))),
             });
             let title_y = y + pad + f64::from(title_size);
-            scene.push(SceneItem::Text {
-                spans: vec![TextSpan::new(note.title.clone())],
-                at: Point::new(pad, title_y),
-                size: title_size,
-                brush: Brush::Token("text".into()),
-            });
+            let title = ellipsize(request.measure(), &note.title, title_size, content_width);
+            if !title.is_empty() {
+                scene.push(SceneItem::Text {
+                    spans: vec![TextSpan::new(title)],
+                    at: Point::new(pad, title_y),
+                    size: title_size,
+                    brush: Brush::Token("text".into()),
+                });
+            }
             scene.hits.push(HitRegion {
                 id: format!("open:{}", note.path),
                 rect: Rect::new(0.0, y, width, pad + title_height),
@@ -72,12 +79,15 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
                 } else {
                     format!("{label}: {text}")
                 };
-                scene.push(SceneItem::Text {
-                    spans: vec![TextSpan::new(line)],
-                    at: Point::new(pad, value_y),
-                    size,
-                    brush: Brush::Token("text-secondary".into()),
-                });
+                let line = ellipsize(request.measure(), &line, size, content_width);
+                if !line.is_empty() {
+                    scene.push(SceneItem::Text {
+                        spans: vec![TextSpan::new(line)],
+                        at: Point::new(pad, value_y),
+                        size,
+                        brush: Brush::Token("text-secondary".into()),
+                    });
+                }
                 scene.hits.push(HitRegion {
                     id: format!("property:{}:{}", note.path, column),
                     rect: Rect::new(0.0, value_y - f64::from(size), width, line_height),
@@ -94,12 +104,15 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
                     continue;
                 };
                 let line = format!("{}: {}", header(column), summary);
-                scene.push(SceneItem::Text {
-                    spans: vec![TextSpan::new(line)],
-                    at: Point::new(pad, y + f64::from(size)),
-                    size,
-                    brush: Brush::Token("text-muted".into()),
-                });
+                let line = ellipsize(request.measure(), &line, size, content_width);
+                if !line.is_empty() {
+                    scene.push(SceneItem::Text {
+                        spans: vec![TextSpan::new(line)],
+                        at: Point::new(pad, y + f64::from(size)),
+                        size,
+                        brush: Brush::Token("text-muted".into()),
+                    });
+                }
                 y += line_height;
             }
             y += 4.0;
@@ -113,7 +126,7 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
 mod tests {
     use super::*;
     use crate::base::Base as BaseModel;
-    use milly_api::{Approximate, FieldValue, NoteEntry, NoteField, RenderRequest, SceneItem};
+    use milly_api::{Approximate, FieldValue, NoteEntry, NoteField, RenderRequest, SceneItem, TextMeasure};
 
     fn texts(scene: &Scene) -> Vec<String> {
         scene
@@ -249,5 +262,68 @@ mod tests {
             texts.iter().any(|text| text == "total: Sum: 14"),
             "{texts:?}"
         );
+    }
+
+    #[test]
+    fn narrow_list_fits_width_and_ellipsizes_long_lines() {
+        let note = NoteEntry {
+            path: "Books/a.md".into(),
+            title: "Очень длинное название заметки, которое не должно вылезти за карточку".into(),
+            fields: vec![NoteField {
+                key: "summary".into(),
+                value: FieldValue::Text(
+                    "Очень длинное значение свойства, которое тоже не должно вылезти за границу карточки на узком экране".into(),
+                ),
+            }],
+            modified_ms: 0,
+        };
+        let body = "views:\n  - type: list\n    order: [file.name, summary]\n";
+        let base = BaseModel::parse(body).unwrap();
+        for width in [320.0, 280.0] {
+            let request = RenderRequest {
+                language: "base",
+                body,
+                context: milly_api::RenderContext {
+                    width,
+                    font_size: 14.0,
+                    measure: &Approximate,
+                    notes: std::slice::from_ref(&note),
+                    plugins: &[],
+                    dataview: None,
+                    tasks: &[],
+                    document_path: None,
+                    links: &[],
+                    today: "",
+                    hour: 0,
+                },
+                base_views: &milly_api::NoBaseViews,
+            };
+            let scene = list(&base, &request);
+            let card = scene
+                .items
+                .iter()
+                .find_map(|item| match item {
+                    SceneItem::Rect { rect, radius, stroke: Some(_), .. } if *radius == 10.0 => Some(*rect),
+                    _ => None,
+                })
+                .expect("list card");
+            assert!(card.x >= 0.0 && card.x + card.width <= width + 0.01, "{card:?} at {width}");
+            for item in &scene.items {
+                if let SceneItem::Text { at, size, spans, .. } = item {
+                    let text = spans.iter().map(|span| span.text.as_str()).collect::<String>();
+                    let metrics = Approximate.measure_text(&text, *size, None);
+                    assert!(at.x >= 0.0 && at.x + metrics.width <= width + 0.01, "{at:?} {text:?} at {width}");
+                    if *size <= 16.0 && at.x >= 12.0 {
+                        assert!(
+                            at.x + metrics.width <= card.x + card.width - 12.0 + 0.01,
+                            "text stays inside the card padding: {text:?}"
+                        );
+                    }
+                }
+            }
+            let texts = texts(&scene);
+            assert!(texts.iter().any(|text| text.ends_with('…')), "long lines are ellipsized: {texts:?}");
+            assert!(!texts.iter().any(|text| text.ends_with(':')));
+        }
     }
 }

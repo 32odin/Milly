@@ -90,7 +90,10 @@ widgets.
 - **Control scale:** fields/buttons/segmented are 32px high (`ControlSize::M/S`
   field metrics); chips/tags are 24px; icon buttons are 32px (small 24px,
   inline steppers 28px). Settings rows keep controls beside the label when
-  they fit in half the row.
+  they fit in half the row. Dense property-panel rows use 20px compact chips
+  (`PROPERTY_CHIP_*` tokens), 24px dense fields (`PROPERTY_FIELD_*`) and
+  `PROPERTY_ROW_PADDING` card padding; their add-value field sizes to its hint
+  instead of a fixed box, and long values ellipsize.
 - **Chips and pills:** use the shared `ui::widgets::Chip` (`Chip::new` for
   filter/toggle chips, `Chip::warning` for a non-interactive warning pill,
   `Chip::link` for a focusable accent link with a trailing arrow). Pills are

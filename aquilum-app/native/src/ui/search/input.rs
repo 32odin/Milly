@@ -27,6 +27,12 @@ pub struct Placeholder {
 }
 
 impl Placeholder {
+    /// Let a wrapping row size the field to its hint instead of a fixed width.
+    pub fn hug(mut child: NewWidget<Self>) -> NewWidget<Self> {
+        child.widget.hug = Some(text::Line::default());
+        child
+    }
+
     pub fn set_empty(this: &mut WidgetMut<'_, Self>, empty: bool) {
         if this.widget.empty != empty {
             this.widget.empty = empty;

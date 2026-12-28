@@ -123,7 +123,12 @@ Formulas and filters share one expression language:
   Masonry/vello.
 - Text is measured through `RenderRequest::measure`, and colours come from the
   active theme tokens, so a base follows light/dark/night and the accent
-  colour.
+  colour. Built-in table/list layouts fit `RenderRequest::width`: column widths
+  share the available width, headers/cells/summaries ellipsize by measured
+  text width with `…`, and list cards/headings wrap within the same width so
+  narrow compact screens do not force the host to shrink the whole scene.
+  The `Table` / `List` switcher pill height follows the measured label line
+  and centers its text vertically.
 - Table group headings use the `accent` token and span all columns; summary
   rows are rendered at the bottom of each group (or at the bottom of an
   ungrouped table) with labels such as `Sum: 15`, `Avg: 4`, `Min: 3`,

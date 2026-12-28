@@ -150,6 +150,16 @@ fn row_props() -> PropertySet {
     style::framed_card_props(size::SPACE_8, tm.bg_surface, Some(tm.border_subtle))
 }
 
+fn list_row_props() -> PropertySet {
+    let tm = theme::current();
+    style::framed_card_props_padded(
+        size::SPACE_4,
+        size::PROPERTY_ROW_PADDING,
+        tm.bg_surface,
+        Some(tm.border_subtle),
+    )
+}
+
 fn placeholder_field(value: &str, hint: &str) -> (NewWidget<search::Placeholder>, WidgetId, WidgetId) {
     let line = text::control_line_height(size::SIZE_20);
     let (placeholder, field, placeholder_handle) = search::field(value, hint.to_owned(), line);
@@ -162,7 +172,7 @@ fn scalar_input(value: &str, hint: String, key: Option<&str>, bindings: &mut Pro
     if let Some(key) = key {
         bindings.inputs.push((field_id, key.to_owned()));
     }
-    let input = InputBox::unfilled(InputBox::compact(placeholder));
+    let input = InputBox::unfilled(InputBox::dense(placeholder));
     if let Some(key) = key {
         bindings.commits.push((input.id(), field_id, key.to_owned()));
     }
@@ -171,9 +181,10 @@ fn scalar_input(value: &str, hint: String, key: Option<&str>, bindings: &mut Pro
 
 fn list_input(key: &str, hint: String, bindings: &mut PropertyBindings) -> NewWidget<dyn Widget> {
     let (placeholder, field_id, placeholder_id) = placeholder_field("", &hint);
+    let placeholder = search::Placeholder::hug(placeholder);
     bindings.placeholders.push((field_id, placeholder_id));
     bindings.list_inputs.push((field_id, key.to_owned()));
-    let input = InputBox::unfilled(InputBox::compact_width(placeholder, size::PROPERTY_ADD_WIDTH));
+    let input = InputBox::unfilled(InputBox::dense(placeholder));
     bindings.list_commits.push((input.id(), field_id, key.to_owned()));
     input.erased()
 }
@@ -200,9 +211,9 @@ fn list_value(item: &PropertyItem, editable: bool, bindings: &mut PropertyBindin
     for (index, value) in items.iter().enumerate() {
         let chip = if tags {
             let (fill, ink) = tag_colors(value, &tm);
-            Chip::tinted(value, fill, ink)
+            Chip::compact_tinted(value, fill, ink)
         } else {
-            Chip::removable(value)
+            Chip::compact_removable(value)
         };
         if editable {
             bindings.removes.push((chip.id(), item.key.clone(), index));
@@ -219,7 +230,7 @@ fn list_value(item: &PropertyItem, editable: bool, bindings: &mut PropertyBindin
         };
         children.push(list_input(&item.key, hint, bindings));
     }
-    let wrap = Wrap::new(children, size::SPACE_4);
+    let wrap = Wrap::new(children, size::PROPERTY_CHIP_GAP);
     NewWidget::new(Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with(wrap, 1.0)).erased()
 }
 
@@ -252,7 +263,7 @@ pub fn body(model: PropertiesModel<'_>) -> (NewWidget<dyn Widget>, PropertyBindi
         let (key_placeholder, key_id, key_placeholder_id) = placeholder_field(model.new_key, &t("properties.keyPlaceholder"));
         bindings.placeholders.push((key_id, key_placeholder_id));
         bindings.new_key = Some(key_id);
-        let key_input = InputBox::unfilled(InputBox::compact(key_placeholder));
+        let key_input = InputBox::unfilled(InputBox::dense(key_placeholder));
         let picker = NewWidget::new(IconButton::new(icons::CHEVRON_DOWN, t("properties.chooseKey")).small());
         bindings.key_menu = Some(picker.id());
         let key_row = Flex::row()
@@ -267,7 +278,7 @@ pub fn body(model: PropertiesModel<'_>) -> (NewWidget<dyn Widget>, PropertyBindi
         let value_input = NewWidget::new(
             Flex::row()
                 .cross_axis_alignment(CrossAxisAlignment::Center)
-                .with(InputBox::unfilled(InputBox::compact(value_placeholder)), 1.0),
+                .with(InputBox::unfilled(InputBox::dense(value_placeholder)), 1.0),
         );
         let submit = NewWidget::new(IconButton::new(icons::CHECK, t("properties.addSubmit")).small());
         bindings.submit = Some(submit.id());
@@ -339,7 +350,7 @@ pub fn body(model: PropertiesModel<'_>) -> (NewWidget<dyn Widget>, PropertyBindi
             bindings.deletes.push((remove.id(), item.key.clone()));
             row = row.with_fixed(remove);
         }
-        let card = NewWidget::new(row).with_props(row_props());
+        let card = NewWidget::new(row).with_props(if is_list { list_row_props() } else { row_props() });
         list = list.with_fixed(card);
     }
     let list = NewWidget::new(list).with_props(

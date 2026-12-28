@@ -455,8 +455,15 @@
   --q-list-callout-success: var(--q-green-700);
   --q-list-callout-muted: var(--q-gray-500);
   --q-property-key-width: 7rem;
-  --q-property-add-width: 6rem;
   --q-property-tag-alpha: 0.16;
+  --q-property-row-padding: var(--q-space-4);
+  --q-property-chip-height: var(--q-size-20);
+  --q-property-chip-padding-x: var(--q-space-6);
+  --q-property-chip-icon-size: var(--q-icon-xs-size);
+  --q-property-chip-icon-stroke: var(--q-icon-xs-stroke);
+  --q-property-chip-gap: var(--q-space-2);
+  --q-property-field-padding-x: var(--q-space-6);
+  --q-property-field-padding-y: var(--q-space-2);
 }
 
 [data-theme="dark"] {
