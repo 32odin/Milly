@@ -61,20 +61,25 @@ fn compact_capsule_carries_search_and_scroll_hides_chrome() {
     assert!(h.root.get_widget(ids.bar.more).unwrap().ctx().is_stashed(), "no extra ellipsis on compact layouts");
     assert!(ids.top.get(&h.root).unwrap().inner().is_shown());
     assert!(ids.capsule.shown.get(&h.root).unwrap().inner().is_shown());
+    let titlebar = h.app.chrome.as_ref().unwrap().titlebar_shown;
+    assert!(titlebar.get(&h.root).unwrap().inner().is_shown());
 
     let scroll = ids.scroll.id();
     h.act(scroll, crate::ui::scroll::Scrolled(160.0));
     let ids = h.app.note_ids.as_ref().unwrap();
     assert!(!ids.top.get(&h.root).unwrap().inner().is_shown(), "scrolling down hides the top strip");
+    assert!(!titlebar.get(&h.root).unwrap().inner().is_shown(), "scrolling down hides the titlebar in compact mode");
     assert!(!ids.capsule.shown.get(&h.root).unwrap().inner().is_shown(), "scrolling down hides the bottom capsule");
 
     h.act(scroll, crate::ui::scroll::Scrolled(170.0));
     let ids = h.app.note_ids.as_ref().unwrap();
     assert!(!ids.top.get(&h.root).unwrap().inner().is_shown(), "small downward jitter keeps chrome hidden");
+    assert!(!titlebar.get(&h.root).unwrap().inner().is_shown());
 
     h.act(scroll, crate::ui::scroll::Scrolled(120.0));
     let ids = h.app.note_ids.as_ref().unwrap();
     assert!(ids.top.get(&h.root).unwrap().inner().is_shown(), "scrolling up shows the top strip");
+    assert!(titlebar.get(&h.root).unwrap().inner().is_shown(), "scrolling up shows the titlebar");
     assert!(ids.capsule.shown.get(&h.root).unwrap().inner().is_shown(), "scrolling up shows the bottom capsule");
 
     let search = ids.capsule.search;
@@ -97,6 +102,54 @@ fn switching_to_reading_hides_the_mobile_keyboard_and_restores_chrome() {
     assert!(h.app.take_keyboard_hide(), "reading view asks the host to hide the soft keyboard");
     assert!(h.app.note_ids.as_ref().unwrap().capsule.shown.get(&h.root).unwrap().inner().is_shown());
     assert!(h.app.note_ids.as_ref().unwrap().top.get(&h.root).unwrap().inner().is_shown());
+    assert!(h.app.chrome.as_ref().unwrap().titlebar_shown.get(&h.root).unwrap().inner().is_shown());
+}
+
+#[test]
+fn compact_real_wheel_scroll_hides_and_restores_the_navigation_bars() {
+    let mut h = super::super::adaptive::at_width(360.0);
+    let body = (0..80).map(|index| format!("Строка {index} текста заметки\n\n")).collect::<String>();
+    let note = h.write_note("long.md", &body);
+    h.open(note);
+    h.settle();
+    let ids = h.app.note_ids.as_ref().unwrap();
+    let scroll = ids.scroll.id();
+    let titlebar = h.app.chrome.as_ref().unwrap().titlebar_shown;
+    let area = scroll_rect(&h);
+    h.scroll((area.center().x, area.center().y), 1.0, (0.0, -180.0));
+    h.deliver();
+    h.settle();
+    assert!(super::super::support::note_offset(&h) > 0.0, "the wheel scrolled the note");
+    assert!(!h.app.note_ids.as_ref().unwrap().top.get(&h.root).unwrap().inner().is_shown());
+    assert!(!titlebar.get(&h.root).unwrap().inner().is_shown());
+    assert!(!h.app.note_ids.as_ref().unwrap().capsule.shown.get(&h.root).unwrap().inner().is_shown());
+    assert!(!h.root.get_widget(scroll).unwrap().ctx().is_stashed(), "hidden chrome keeps the note scrollable");
+    h.scroll((area.center().x, area.center().y), 1.0, (0.0, 180.0));
+    h.deliver();
+    h.settle();
+    assert!(h.app.note_ids.as_ref().unwrap().top.get(&h.root).unwrap().inner().is_shown());
+    assert!(titlebar.get(&h.root).unwrap().inner().is_shown());
+    assert!(h.app.note_ids.as_ref().unwrap().capsule.shown.get(&h.root).unwrap().inner().is_shown());
+}
+
+#[test]
+fn desktop_scroll_keeps_navigation_chrome_visible() {
+    let mut h = Harness::new();
+    let body = (0..80).map(|index| format!("Строка {index} текста заметки\n\n")).collect::<String>();
+    let note = h.write_note("long.md", &body);
+    h.open(note);
+    h.settle();
+    let scroll = h.app.note_ids.as_ref().unwrap().scroll.id();
+    let titlebar = h.app.chrome.as_ref().unwrap().titlebar_shown;
+    h.act(scroll, crate::ui::scroll::Scrolled(160.0));
+    let ids = h.app.note_ids.as_ref().unwrap();
+    assert!(ids.top.get(&h.root).unwrap().inner().is_shown(), "desktop never hides the note toolbar");
+    assert!(titlebar.get(&h.root).unwrap().inner().is_shown(), "desktop never hides the titlebar");
+    assert!(ids.capsule.toolbar.get(&h.root).unwrap().inner().is_shown(), "desktop keeps the mode capsule");
+    h.act(scroll, crate::ui::scroll::Scrolled(800.0));
+    let ids = h.app.note_ids.as_ref().unwrap();
+    assert!(ids.top.get(&h.root).unwrap().inner().is_shown());
+    assert!(titlebar.get(&h.root).unwrap().inner().is_shown());
 }
 
 #[test]

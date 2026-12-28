@@ -72,6 +72,7 @@ pub struct Chrome {
     pub focus_shown: Handle<Slot>,
     pub drawer: WidgetId,
     pub scrim: WidgetId,
+    pub titlebar_shown: Handle<Slot>,
     drawer_shown: Handle<Slot>,
     tab_list_shown: Handle<Slot>,
     windows_shown: Handle<Slot>,
@@ -129,6 +130,8 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
     let note_page = Slot::new(note);
     let note_handle = Handle::of(&note_page);
     let titlebar = titlebar(tabs, active_tab, tab_title, panel_open, panel_from, focus_mode, screen.compact, ribbon);
+    let titlebar_slot = Slot::shown(titlebar.widget, true);
+    let titlebar_shown = Handle::of(&titlebar_slot);
     let focus_hidden = vec![titlebar.toggle_shown];
     let (panel, panel_handle, panel_parts) = backlinks::panel(panel_mode, has_analysis, panel_width, panel_open, panel_from, &panel_modes);
     let (empty, new_tab) = new_tab_view();
@@ -166,7 +169,7 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
     let statusbar_id = statusbar.id();
     let main = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
-        .with_fixed(titlebar.widget)
+        .with_fixed(titlebar_slot)
         .with(content, 1.0)
         .with_fixed(notice)
         .with_fixed(statusbar);
@@ -215,6 +218,7 @@ pub fn root(tree: NewWidget<impl Widget>, parts: RootParts<'_>) -> (NewWidget<im
         focus_shown: titlebar.settings_shown,
         drawer: titlebar.drawer,
         scrim,
+        titlebar_shown,
         drawer_shown: titlebar.drawer_shown,
         tab_list_shown: titlebar.tab_list_shown,
         windows_shown: titlebar.windows_shown,

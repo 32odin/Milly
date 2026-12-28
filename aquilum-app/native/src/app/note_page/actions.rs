@@ -4,7 +4,7 @@ use crate::ui::editor::TextAction;
 
 use super::super::editor_requests::FormatCommand;
 use super::super::book::Picked;
-use super::super::{App, Outcome};
+use super::super::{App, Outcome, Popup};
 use crate::ui::editor::{Mode, TextEditor};
 use crate::ui::scroll::ScrollArea;
 use crate::ui::note::{MetadataToggled, TitleAction, TitleField};
@@ -212,10 +212,19 @@ impl App {
     }
 
     pub(in crate::app) fn set_note_chrome_hidden(&mut self, root: &mut RenderRoot, hidden: bool) {
+        let hidden = hidden && (self.compact() || crate::ui::platform::Platform::CURRENT.is_mobile());
         if self.note_chrome_hidden == hidden {
             return;
         }
         self.note_chrome_hidden = hidden;
+        if hidden
+            && let Some(Popup::TabsMenu { layer, .. }) = self.popup.take_if(|popup| matches!(popup, Popup::TabsMenu { .. }))
+        {
+            root.remove_layer(layer);
+        }
+        if let Some(chrome) = &self.chrome {
+            chrome.titlebar_shown.edit(root, |mut slot| crate::ui::widgets::Slot::set_shown(&mut slot, !hidden));
+        }
         let Some(ids) = &self.note_ids else { return };
         ids.top.edit(root, |mut slot| crate::ui::widgets::Slot::set_shown(&mut slot, !hidden));
         ids.capsule.set_hidden(root, hidden);

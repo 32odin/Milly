@@ -115,7 +115,10 @@ widgets.
   mode buttons stay muted. The reader toolbar uses the same Focus icon button.
   Do not grow either capsule into a crowded toolbar or duplicate desktop
   shortcuts on phones (shortcut hints stay hidden on touch and in compact
-  editor, file and tab menus).
+  editor, file and tab menus). On compact/touch layouts scrolling the note down
+  hides the app titlebar, the note toolbar and the bottom capsule together;
+  scrolling up, returning to the top or switching mode/tab restores them.
+  Desktop never auto-hides the top navigation chrome.
 - **Icon metrics:** one base table in `components.tokens` defines icon
   size/stroke pairs: `ICON_XS` 12/1.2, `ICON_S` 16/1.6, `ICON_M` 20/1.2
   (`ICON_M_STRONG` 20/1.6 for checks/metadata), `ICON_L` 24/2, `ICON_XL`

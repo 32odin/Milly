@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Compact/mobile scroll chrome:** scrolling a note down on compact or touch
+  layouts now hides the app titlebar together with the note toolbar and the
+  bottom capsule, restoring them on upward scroll, at the top, or on mode/tab
+  changes. Desktop keeps its top navigation bars visible while scrolling.
 - **Per-vault themes:** choosing any theme in a vault window, including the
   built-in `system`/`light`/`dark`/`night`/`paper`/`dusk` presets, now saves it
   in that vault's `.milly/vault.toml` (`appearance.theme`) and never rewrites
