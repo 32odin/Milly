@@ -170,9 +170,10 @@ widgets.
   that scope. The internal core plugin stays hidden and the demo Hello plugin
   is no longer registered.
 - **Settings window and controls:** on desktop Settings is a floating,
-  non-dimming window with a header grip; dragging the grip moves the card
-  within the workspace (clamped to stay visible) so the editor stays visible
-  while adjusting live settings. Compact/mobile layouts render the same content
+  non-dimming window; dragging anywhere on its header (empty header space or
+  the move grip) moves the card smoothly in window coordinates. The card may
+  extend past the workspace edges while the header strip stays visible so it
+  can always be dragged back. Compact/mobile layouts render the same content
   as a full-screen page with the grip hidden. Reading view uses the Editor font,
   line height and column width; the old Reading section is gone and the app has
   only the two shared font selectors (UI and Editor) plus the reader plugin's

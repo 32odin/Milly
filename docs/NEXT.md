@@ -26,11 +26,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     rejoins soft-wrapped changelog paragraphs/bullets while preserving
     structure, and has dark/light visual references. `vault_test` guides were
     reflowed to one paragraph/item per source line.
+  - Floating desktop Settings drags from the whole header with
+    window-relative pointer deltas (no feedback jerks), and can extend past
+    workspace edges while its header stays reachable.
   - `README.ru.md` shortened and refreshed with current screenshots
     (`properties.png`, `history.png`, `search-ru.png`, `settings-ru.png`).
   - Validation: native check, `ui::lint` 5, `i18n check` clean, bases 43,
     appearance 19, windows 6, capsule 11, properties 13, focus/widgets 10,
-    whats_new UI 5 + app 2, schema 42, health suites (including duplicates,
+    whats_new UI 5 + app 2, schema 42, settings_panes 9, health suites (including duplicates,
     crutches, dead code) green; visual references refreshed (88 images, 2 new
     What's new screens). Full workspace run had 1 stale theme assertion in
     `settings_dialog_applies_changes`, updated for per-vault themes and

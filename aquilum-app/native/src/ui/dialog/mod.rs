@@ -24,7 +24,7 @@ pub use confirm::{ChoiceAnswer, ChoiceDialog, ChoiceIds, ConfirmDialog, DialogId
 pub use diff::{
     dialog as mcp_diff_dialog, description as mcp_confirmation_description, McpReview,
 };
-pub use grip::{DialogMoved, WindowGrip};
+pub use grip::{DialogMoved, WindowDragArea, WindowGrip};
 pub use info::{InfoDialog, InfoIds};
 
 #[derive(Clone, Copy, Debug, PartialEq)]

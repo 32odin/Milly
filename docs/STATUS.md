@@ -13,10 +13,12 @@
   tags compact (20px chips, 24px dense fields, hint-sized add field) and
   adaptive Bases (columns fit width, measured ellipsis, centered switch pill,
   accurate scene bounds); What's new dark/light text color + wrapped changelog
-  line rejoin; `vault_test` reflowed one paragraph/item per line; `README.ru.md`
+  line rejoin; `vault_test` reflowed one paragraph/item per line; floating
+  Settings drags from the whole header in window coordinates and can extend
+  past workspace edges while its header stays reachable; `README.ru.md`
   shortened with current screenshots. Validation: `ui::lint` 5, `i18n check`
   clean, bases 43, appearance 19, windows 6, capsule 11, properties 13,
-  widgets 10, whats_new 7, schema 42, `aquilum-health` suites green, visual
+  widgets 10, whats_new 7, schema 42, settings_panes 9, `aquilum-health` suites green, visual
   references updated (88 images, 2 new What's new); full workspace had one
   stale theme assertion in `settings_dialog_applies_changes`, updated and
   targeted rerun green (`aquilum-core` 1007 passed / 12 ignored).

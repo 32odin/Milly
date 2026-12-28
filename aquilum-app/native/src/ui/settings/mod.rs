@@ -22,7 +22,7 @@ use masonry::widgets::{Flex, SizedBox};
 
 use crate::i18n::t;
 use crate::interface::{Screen, WidthClass};
-use crate::ui::dialog::{CardSize, DialogIds, Modal, WindowGrip, header_with, ruled};
+use crate::ui::dialog::{CardSize, DialogIds, Modal, WindowDragArea, WindowGrip, header_with, ruled};
 use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::icons;
@@ -298,6 +298,7 @@ pub fn card_with(
         None::<NewWidget<Flex>>,
         Some(top_actions),
     );
+    let top = WindowDragArea::new(top);
 
     let ui_search::FilterBox { widget: filter, field: search_field, placeholder: search_placeholder, clear: search_clear, clear_slot: search_slot } =
         ui_search::filter_box(query, t("settings.search.placeholder"));

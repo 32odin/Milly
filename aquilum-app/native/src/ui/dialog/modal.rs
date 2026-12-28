@@ -37,7 +37,6 @@ impl Modal {
         }
         this.widget.offset += Vec2::new(dx, dy);
         this.ctx.request_layout();
-        this.ctx.request_paint_only();
     }
 
     /// Attach an accessible description (usually the dialog body text).

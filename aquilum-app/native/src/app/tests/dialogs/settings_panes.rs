@@ -124,6 +124,71 @@ fn desktop_settings_window_is_floating_and_can_be_moved_by_its_grip() {
 }
 
 #[test]
+fn desktop_settings_header_drags_smoothly_without_pointer_feedback() {
+    let mut h = opened(1000.0);
+    let before = bounds(&h, dialog(&h).panes.id());
+    let start = (before.x0 + 90.0, before.y0 + 24.0);
+    let target = (start.0 + 40.0, start.1 + 30.0);
+    let state = |x: f64, y: f64, pressed: bool| {
+        let mut state = pointer_at(x, y, 1.0);
+        if pressed {
+            state.buttons.insert(masonry::core::PointerButton::Primary);
+        }
+        state
+    };
+    h.root.handle_pointer_event(moved(MOUSE, state(start.0, start.1, false)));
+    h.root.handle_pointer_event(PointerEvent::Down(masonry::core::PointerButtonEvent {
+        pointer: MOUSE,
+        ..primary(state(start.0, start.1, true))
+    }));
+    let mut xs = Vec::new();
+    for step in 1..=10 {
+        let k = step as f64 / 10.0;
+        let at = (start.0 + (target.0 - start.0) * k, start.1 + (target.1 - start.1) * k);
+        h.root.handle_pointer_event(moved(MOUSE, state(at.0, at.1, true)));
+        h.deliver();
+        let _ = h.root.redraw();
+        xs.push(bounds(&h, dialog(&h).panes.id()).x0 - before.x0);
+    }
+    h.root.handle_pointer_event(PointerEvent::Up(masonry::core::PointerButtonEvent {
+        pointer: MOUSE,
+        ..primary(state(target.0, target.1, false))
+    }));
+    h.deliver();
+    h.settle();
+    let after = bounds(&h, dialog(&h).panes.id());
+    assert!((after.x0 - before.x0 - 40.0).abs() <= 1.0, "header drag moves horizontally: {before:?} -> {after:?}");
+    assert!((after.y0 - before.y0 - 30.0).abs() <= 1.0, "header drag moves vertically: {before:?} -> {after:?}");
+    assert!(xs.windows(2).all(|pair| pair[1] + 0.01 >= pair[0]), "no backward jumps while the window follows the pointer: {xs:?}");
+}
+
+#[test]
+fn desktop_settings_can_be_pulled_partially_outside_the_window() {
+    let mut h = opened(1000.0);
+    let before = bounds(&h, dialog(&h).panes.id());
+    let start = (before.x0 + 90.0, before.y0 + 24.0);
+    h.drag(start, (start.0 + 2000.0, start.1));
+    h.settle();
+    let right = bounds(&h, dialog(&h).panes.id());
+    assert!(right.x1 > 1000.0, "the window can be pulled past the right edge: {right:?}");
+    assert!(
+        right.x0 >= 1000.0 - size::DIALOG_DRAG_KEEP_VISIBLE - 1.0,
+        "enough header remains reachable to drag it back: {right:?}"
+    );
+    drop(h);
+
+    let mut h = opened(1000.0);
+    let before = bounds(&h, dialog(&h).panes.id());
+    let start = (before.x0 + 90.0, before.y0 + 24.0);
+    h.drag(start, (start.0 - 2000.0, start.1 + 2000.0));
+    h.settle();
+    let left_bottom = bounds(&h, dialog(&h).panes.id());
+    assert!(left_bottom.x0 < 0.0 && left_bottom.y1 > f64::from(H), "the window can extend past left/bottom edges: {left_bottom:?}");
+    assert!(left_bottom.x1 >= size::DIALOG_DRAG_KEEP_VISIBLE - 1.0, "right edge strip stays reachable: {left_bottom:?}");
+    assert!(left_bottom.y0 >= 0.0 && left_bottom.y0 <= f64::from(H) - size::DIALOG_DRAG_HEADER_KEEP + 1.0, "header stays visible: {left_bottom:?}");
+}
+
+#[test]
 fn phone_settings_are_fullscreen_without_a_move_grip() {
     let h = opened(360.0);
     let d = dialog(&h);

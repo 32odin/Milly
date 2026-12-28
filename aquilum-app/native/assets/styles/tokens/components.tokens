@@ -464,6 +464,8 @@
   --q-property-chip-gap: var(--q-space-2);
   --q-property-field-padding-x: var(--q-space-6);
   --q-property-field-padding-y: var(--q-space-2);
+  --q-dialog-drag-keep-visible: var(--q-size-96);
+  --q-dialog-drag-header-keep: var(--q-size-64);
 }
 
 [data-theme="dark"] {

@@ -89,8 +89,14 @@ impl Widget for Modal {
         let base = Self::centered(size, anchor);
         let fullscreen = card.width >= size.width - 1.0 && card.height >= size.height - 1.0;
         if self.floating && !fullscreen {
-            let x = (base.x0 + self.offset.x).clamp(0.0, (size.width - card.width).max(0.0));
-            let y = (base.y0 + self.offset.y).clamp(0.0, (size.height - card.height).max(0.0));
+            // Floating dialogs may extend past the workspace edge, but keep
+            // enough of the header visible so they can always be dragged back.
+            let keep_x = size::DIALOG_DRAG_KEEP_VISIBLE.min(card.width);
+            let keep_header = size::DIALOG_DRAG_HEADER_KEEP.min(card.height);
+            let (min_x, max_x) = (keep_x - card.width, (size.width - keep_x).max(0.0));
+            let max_y = (size.height - keep_header).max(0.0);
+            let x = (base.x0 + self.offset.x).clamp(min_x.min(max_x), max_x);
+            let y = (base.y0 + self.offset.y).clamp(0.0, max_y);
             self.offset = Vec2::new(x - base.x0, y - base.y0);
             self.card_rect = Rect::from_origin_size(Point::new(x, y), card);
         } else {

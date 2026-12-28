@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Floating Settings drag:** dragging the desktop Settings window now uses
+  window-relative pointer coordinates (no feedback loop/lag from the grip
+  moving under the pointer), the whole header is draggable instead of only the
+  move handle, and the card can be pulled partially past the workspace edges
+  while keeping its header reachable.
 - **Wrapped lines in What's new and the test vault:** the changelog reader now
   rejoins soft-wrapped paragraphs and list continuations (while preserving
   blank lines, headings, lists, quotes, tables, fenced code and explicit hard
