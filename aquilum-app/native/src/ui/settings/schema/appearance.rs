@@ -82,7 +82,8 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
         |c, v| c.ui.font.font_size_base = font_size(v, 14),
     );
     let mut display = vec![scale_row, theme, contrast];
-    if config.ui.theme == "night" {
+    let active_theme = ctx.vault_theme.as_deref().unwrap_or(config.ui.theme.as_str());
+    if active_theme == "night" {
         display.push(row(
             t("settings.ui.night"),
             None,
@@ -95,12 +96,6 @@ pub(super) fn ui(config: &AppConfig, ctx: &Context) -> Vec<Block> {
     if ctx.workspace.is_some() {
         let page = Control::Text { value: ctx.home_page.clone(), commit: false };
         display.push(bound(t("settings.ui.homePage"), Some(t("settings.ui.homePageHint")), page, Setter::HomePage));
-        let starter = ".milly/themes/starter/theme.toml";
-        display.push(info(
-            t("settings.ui.exportTheme"),
-            Some(t_with("settings.ui.exportThemeHint", &[("path", starter)])),
-            Control::Buttons(vec![Button::new(t("settings.ui.exportThemeButton"), Action::ExportTheme)]),
-        ));
     }
     let accent_hint = match &ctx.vault_accent {
         Some(accent) => t_with("settings.ui.primaryColorVaultHint", &[("accent", accent.as_str())]),

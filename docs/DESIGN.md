@@ -175,8 +175,6 @@ widgets.
   Enter or focus loss (steppers and arrow keys apply immediately); spellcheck
   has a user exception dictionary in Editor settings
   (`editor.spellcheckExceptions`, matched case-insensitively and applied live).
-  The starter-theme export lives in the appearance block, not as a header quick
-  action.
 - **Settings and motion:** Settings uses a fixed search field over grouped
   navigation. Wide windows show
   matching rows in the detail pane; compact windows replace the section list with

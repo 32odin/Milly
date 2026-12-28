@@ -39,8 +39,11 @@ safe_mode = true
 
 ## Built-in themes
 
-`light`, `dark`, `night` and `system` use the bundled token sets. `accent` is a
-`#rrggbb` colour.
+`light`, `dark`, `night`, `paper`, `dusk` and `system` use the bundled token
+sets. `accent` is a `#rrggbb` colour. Choosing any theme in a vault window saves
+the name in `appearance.theme` of that vault, including built-in choices; the
+global `ui.theme` setting is only the fallback for windows without a vault, so
+two vault windows open at once keep their own themes.
 
 ## Custom themes
 
@@ -79,9 +82,6 @@ highlight_purple = "#9333ea"
 - `mode` picks the bundled light/dark base; `[colors]` patches individual tokens,
   including the seven Markdown highlight tones used by editor paint, exports,
   the typing menu and Formatting -> Highlight swatches.
-- **Settings -> Appearance -> Export starter theme** writes
-  `.milly/themes/starter/theme.toml` from the current light/dark palette with
-  every supported colour filled in.
 - Curated MIT-licensed adaptations of popular Obsidian themes (Minimal, Things,
   Catppuccin, Gruvbox) live in
   [`32odin/milly-extras/themes`](https://github.com/32odin/milly-extras/tree/main/themes);

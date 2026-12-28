@@ -226,7 +226,8 @@ fn the_night_theme_offers_its_own_list_and_remembers_the_choice() {
     assert!(nights(&h).is_none(), "список ночных тем виден до выбора ночной темы");
 
     choose_theme(&mut h, 3);
-    assert_eq!(h.config().ui.theme, "night");
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("night"));
+    assert_eq!(h.config().ui.theme, "dark", "a vault theme does not rewrite the global fallback");
     let list = nights(&h).expect("список ночных тем под темой");
     h.act(list, Changed::OpenMenu(masonry::kurbo::Rect::new(700.0, 300.0, 900.0, 330.0)));
     h.choose(1);
@@ -246,7 +247,8 @@ fn calm_themes_apply_from_the_appearance_dropdown() {
     h.app.open_settings(&mut h.root);
     h.settle();
     choose_theme(&mut h, 4);
-    assert_eq!(h.config().ui.theme, "paper");
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("paper"));
+    assert_eq!(h.config().ui.theme, "dark", "a vault theme does not rewrite the global fallback");
     assert!(!theme::is_dark());
     h.escape();
     h.settle();
@@ -254,7 +256,8 @@ fn calm_themes_apply_from_the_appearance_dropdown() {
     h.app.open_settings(&mut h.root);
     h.settle();
     choose_theme(&mut h, 5);
-    assert_eq!(h.config().ui.theme, "dusk");
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("dusk"));
+    assert_eq!(h.config().ui.theme, "dark");
     assert!(theme::is_dark());
     h.escape();
     h.settle();
@@ -295,11 +298,11 @@ fn custom_themes_appear_in_the_theme_dropdown_and_builtin_clears_the_override() 
 
     choose_theme(&mut h, 1);
     h.settle();
-    assert_eq!(h.config().ui.theme, "light");
-    assert_eq!(h.app.vault_profile.appearance.theme, None, "picking a built-in theme clears the custom override");
+    assert_eq!(h.config().ui.theme, "dark", "a vault theme does not rewrite the global fallback");
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("light"), "built-in themes are stored per vault");
     let (saved, error) = crate::vault_profile::VaultProfile::load(Some(&root));
     assert_eq!(error, None);
-    assert_eq!(saved.appearance.theme, None);
+    assert_eq!(saved.appearance.theme.as_deref(), Some("light"));
     assert!(!theme::is_dark(), "built-in light theme applies after the custom one");
     assert_eq!(theme::current().bg_canvas, crate::ui::tokens::LIGHT.bg_canvas);
 
@@ -310,6 +313,66 @@ fn custom_themes_appear_in_the_theme_dropdown_and_builtin_clears_the_override() 
         theme::current().bg_canvas.to_rgba8().to_u8_array(),
         [0x10, 0x20, 0x30, 0xff],
         "selecting the custom theme from the dropdown applies it"
+    );
+}
+
+#[test]
+fn switching_vaults_restores_each_vaults_builtin_and_custom_theme() {
+    use crate::ui::settings::schema::{Setter, Value};
+    let mut h = Harness::new();
+    let vault_a = h.vault_root();
+    let other = crate::test_dir::tempdir();
+    std::fs::write(other.path().join("b.md"), "b").unwrap();
+
+    let effect = h.app.apply(Setter::Theme, Value::Index(1));
+    h.app.finish(&mut h.root, effect);
+    h.settle();
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("light"));
+    let light_canvas = theme::current().bg_canvas;
+    assert_eq!(h.config().ui.theme, "dark", "vault choice stays out of the shared fallback");
+
+    h.app.switch_workspace(&mut h.root, other.path().to_path_buf());
+    h.settle();
+    assert_eq!(h.app.vault_profile.appearance.theme, None);
+    assert!(theme::is_dark(), "vault B falls back to the shared app theme");
+
+    let effect = h.app.apply(Setter::Theme, Value::Index(4));
+    h.app.finish(&mut h.root, effect);
+    h.settle();
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("paper"));
+    let paper_canvas = theme::current().bg_canvas;
+    assert_ne!(paper_canvas, light_canvas);
+
+    h.app.switch_workspace(&mut h.root, vault_a.clone());
+    h.settle();
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("light"));
+    assert_eq!(theme::current().bg_canvas, light_canvas, "vault A restores its own built-in theme");
+    assert_eq!(h.config().ui.theme, "dark");
+
+    let mut custom = crate::vault_theme::starter(true, &crate::ui::tokens::DARK);
+    custom.colors.bg_canvas = Some("#102030".into());
+    crate::vault_theme::save(&custom, &vault_a, "gruvbox-dark").unwrap();
+    let effect = h.app.apply(
+        Setter::Theme,
+        Value::Index(crate::ui::settings::schema::BUILTIN_THEMES.len()),
+    );
+    h.app.finish(&mut h.root, effect);
+    h.settle();
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("gruvbox-dark"));
+    assert_eq!(theme::current().bg_canvas.to_rgba8().to_u8_array()[..3], [0x10, 0x20, 0x30]);
+
+    h.app.switch_workspace(&mut h.root, other.path().to_path_buf());
+    h.settle();
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("paper"));
+    assert_eq!(theme::current().bg_canvas, paper_canvas);
+
+    h.app.switch_workspace(&mut h.root, vault_a);
+    h.settle();
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("gruvbox-dark"));
+    assert_eq!(
+        theme::current().bg_canvas.to_rgba8().to_u8_array()[..3],
+        [0x10, 0x20, 0x30],
+        "vault A restores its installed custom theme"
     );
 }
 

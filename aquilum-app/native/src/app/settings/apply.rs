@@ -145,23 +145,6 @@ impl App {
             Action::SemanticChooseModel => self.semantic_choose_model(),
             Action::SemanticRebuild => self.semantic_rebuild_index(),
             Action::SemanticRemoveIndex => self.semantic_remove_index(),
-            Action::ExportTheme => {
-                let Some(workspace) = workspace else { return Effect::None };
-                let dark = crate::ui::theme::is_dark();
-                let palette = crate::ui::theme::current();
-                let theme = crate::vault_theme::starter(dark, &palette);
-                match crate::vault_theme::save(&theme, &workspace, "starter") {
-                    Ok(path) => {
-                        let relative = path.strip_prefix(&workspace).unwrap_or(&path).display().to_string();
-                        self.notify_info(root, crate::i18n::t_with("settings.ui.exportThemeDone", &[("path", &relative)]));
-                    }
-                    Err(error) => {
-                        report!("theme export failed: {error}");
-                        self.fail(root, error);
-                    }
-                }
-                Effect::None
-            }
             Action::CheckUpdates => {
                 self.updater.check();
                 Effect::Content
@@ -453,30 +436,33 @@ impl App {
                 let builtins = crate::ui::settings::schema::BUILTIN_THEMES;
                 if index < builtins.len() {
                     let setting = builtins[index];
-                    let had_override = self.vault_profile.appearance.theme.is_some();
-                    if !had_override && self.workspace.core.settings.get_config().ui.theme == setting {
-                        return Effect::None;
-                    }
-                    if had_override {
-                        let Some(scope) = workspace else { return Effect::None };
-                        let mut profile = self.vault_profile.clone();
-                        profile.appearance.theme = None;
-                        if let Err(error) = profile.save(&scope) {
-                            report!("theme profile save failed: {error}");
+                    let Some(scope) = workspace else {
+                        let mut config = self.workspace.core.settings.get_config();
+                        if config.ui.theme == setting {
+                            return Effect::None;
+                        }
+                        config.ui.theme = setting.to_owned();
+                        if let Err(error) = self.workspace.core.settings.update_config(config) {
+                            report!("settings save failed: {error}");
                             self.queue_fail(error);
                             return Effect::None;
                         }
-                        self.vault_profile = profile;
-                        self.vault_theme = None;
+                        return Effect::Restyle(false, true);
+                    };
+                    if self.vault_theme.is_none() && self.vault_profile.appearance.theme.as_deref() == Some(setting) {
+                        return Effect::None;
                     }
-                    let mut config = self.workspace.core.settings.get_config();
-                    config.ui.theme = setting.to_owned();
-                    if let Err(error) = self.workspace.core.settings.update_config(config) {
-                        report!("settings save failed: {error}");
+                    let had_custom = self.vault_theme.is_some();
+                    let mut profile = self.vault_profile.clone();
+                    profile.appearance.theme = Some(setting.to_owned());
+                    if let Err(error) = profile.save(&scope) {
+                        report!("theme profile save failed: {error}");
                         self.queue_fail(error);
                         return Effect::None;
                     }
-                    if had_override { Effect::Everything } else { Effect::Restyle(false, true) }
+                    self.vault_profile = profile;
+                    self.vault_theme = None;
+                    if had_custom { Effect::Everything } else { Effect::Restyle(false, true) }
                 } else {
                     let Some(id) = custom.get(index - builtins.len()).cloned() else { return Effect::None };
                     let Some(scope) = workspace else {

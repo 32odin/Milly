@@ -229,7 +229,6 @@ pub enum Action {
     SemanticChooseModel,
     SemanticRebuild,
     SemanticRemoveIndex,
-    ExportTheme,
     NewToken,
     McpJournalClear,
     McpRollback(u64),

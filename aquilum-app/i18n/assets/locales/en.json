@@ -528,11 +528,7 @@
       "contrastHigh": "High contrast",
       "snippets": "CSS snippets",
       "snippetsHint": "Maps only supported Obsidian color variables from the vault snippet file; selectors, @import and url() are ignored",
-      "panelTabs": "Right sidebar tabs",
-    "exportTheme": "Starter theme",
-      "exportThemeHint": "Writes {{path}} from the current light/dark palette with all supported colors filled in",
-      "exportThemeButton": "Export starter theme",
-      "exportThemeDone": "Starter theme saved: {{path}}"
+      "panelTabs": "Right sidebar tabs"
     },
     "editor": {
       "lineHeight": "Line height",

@@ -223,30 +223,31 @@ fn mcp_code_scrolls_sideways() {
 }
 
 #[test]
-fn appearance_exports_a_validated_starter_theme_from_the_current_palette() {
+fn appearance_has_no_starter_theme_export_and_saves_builtin_theme_in_the_vault() {
+    use crate::ui::settings::schema::{Setter, Value};
     let mut h = Harness::new();
-    let vault = h.vault.path().to_path_buf();
+    let vault = h.vault_root();
+    let shared = h.config().ui.theme;
     h.app.show_settings(&mut h.root, Section::Ui);
     h.settle();
-    let expected = crate::vault_theme::starter(crate::ui::theme::is_dark(), &crate::ui::theme::current());
-    let export = h.binding("export starter theme", |b| matches!(b, Binding::Button(Action::ExportTheme)));
-    h.act(export, crate::ui::widgets::Pressed);
-    h.settle();
+    let ctx = h.app.settings_context(Section::Ui, None, 0);
+    let rows: Vec<_> = crate::ui::settings::schema::blocks(Section::Ui, &h.config(), &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect();
+    assert!(
+        rows.iter().all(|row| !row.label.contains("Стартовая тема") && !row.label.contains("Starter theme")),
+        "the starter-theme export row is gone"
+    );
 
-    let path = vault.join(".milly/themes/starter/theme.toml");
-    assert!(path.is_file(), "starter theme was not written: {}", path.display());
-    let (loaded, error) = crate::vault_theme::load(Some(&vault), Some("starter"));
+    let effect = h.app.apply(Setter::Theme, Value::Index(1));
+    h.app.finish(&mut h.root, effect);
+    h.settle();
+    assert_eq!(h.config().ui.theme, shared, "a vault theme stays out of the shared fallback");
+    let (saved, error) = crate::vault_profile::VaultProfile::load(Some(&vault));
     assert_eq!(error, None);
-    let theme = loaded.expect("starter theme loads");
-    let validation = crate::vault_theme::validate(&theme);
-    assert!(validation.passed() && validation.warnings.is_empty(), "{validation:?}");
-    assert_eq!(theme, expected);
-    match h.app.notices.head() {
-        Some(crate::app::notice::NoticeKey::Info(text)) => {
-            assert!(text.contains("starter") && text.contains("theme.toml"), "unexpected notice: {text}");
-        }
-        other => panic!("expected an informational notice, got {other:?}"),
-    }
+    assert_eq!(saved.appearance.theme.as_deref(), Some("light"));
+    assert!(!vault.join(".milly/themes/starter").exists(), "no starter theme is exported");
 }
 
 #[test]

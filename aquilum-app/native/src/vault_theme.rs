@@ -11,7 +11,9 @@ use masonry::peniko::Color;
 use crate::ui::theme;
 use crate::ui::tokens::{self, Theme, number};
 
-pub use milly_theme::{Colors, ThemeBases, ThemeMode, VaultTheme, FILE};
+#[cfg(test)]
+pub use milly_theme::ThemeMode;
+pub use milly_theme::{Colors, ThemeBases, VaultTheme, FILE};
 
 fn hex(color: Color) -> String {
     let [r, g, b, _] = color.to_rgba8().to_u8_array();
@@ -54,6 +56,7 @@ fn bases() -> ThemeBases {
 /// dark tokens, including accent recolouring). Every supported colour is
 /// filled in so the file can be edited and validated without hidden
 /// inheritance.
+#[cfg(test)]
 pub fn starter(dark: bool, palette: &Theme) -> VaultTheme {
     VaultTheme {
         mode: if dark {

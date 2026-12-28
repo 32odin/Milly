@@ -5,6 +5,24 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Changed
+
+- **Per-vault themes:** choosing any theme in a vault window, including the
+  built-in `system`/`light`/`dark`/`night`/`paper`/`dusk` presets, now saves it
+  in that vault's `.milly/vault.toml` (`appearance.theme`) and never rewrites
+  the shared `ui.theme` fallback. Vaults restore their own last theme when
+  switching or reopening, and two vault windows open at once keep their own
+  themes instead of recolouring each other on focus.
+
+### Removed
+
+- **Starter-theme export:** removed the `Starter theme` / `Export starter theme`
+  row and its `ExportTheme` action from Appearance settings; custom themes are
+  still authored in `.milly/themes/<name>/theme.toml` or installed from the
+  Extensions catalog.
+
 ## [0.7.1] - 2026-12-28
 
 Milly 0.7.1 Beta is an intermediate testing release for the 0.7 UX line. It
