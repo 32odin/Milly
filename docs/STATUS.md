@@ -6,6 +6,20 @@
 
 ## Where we are
 
+- **Post-0.7.1 UX fixes (28.12.2026):** per-vault themes for built-in/custom
+  choices (shared `ui.theme` only as vaultless fallback; starter-theme export
+  removed; two vault windows independent); compact/mobile scroll hides
+  titlebar + note toolbar + capsule while desktop keeps chrome; Properties
+  tags compact (20px chips, 24px dense fields, hint-sized add field) and
+  adaptive Bases (columns fit width, measured ellipsis, centered switch pill,
+  accurate scene bounds); What's new dark/light text color + wrapped changelog
+  line rejoin; `vault_test` reflowed one paragraph/item per line; `README.ru.md`
+  shortened with current screenshots. Validation: `ui::lint` 5, `i18n check`
+  clean, bases 43, appearance 19, windows 6, capsule 11, properties 13,
+  widgets 10, whats_new 7, schema 42, `aquilum-health` suites green, visual
+  references updated (88 images, 2 new What's new); full workspace had one
+  stale theme assertion in `settings_dialog_applies_changes`, updated and
+  targeted rerun green (`aquilum-core` 1007 passed / 12 ignored).
 - **Milly 0.7.1 Beta published (28.12.2026):** versions `0.7.1`, changelog
   `[0.7.1] - 2026-12-28`, `docs/RELEASE-NOTES-0.7.1.md`; gates passed (`cargo
   test --workspace --locked` 3202 passed / 0 failed / 61 ignored, clippy new

@@ -9,12 +9,14 @@ fn settings_dialog_applies_changes() {
     h.click(242.0, 578.0);
     assert_eq!(h.section(), Some(Section::Ui));
 
+    let shared_theme = h.config().ui.theme;
     let themes = h.binding("theme dropdown", |binding| {
         matches!(binding, Binding::Dropdown { options, .. } if options.iter().any(|option| option == &crate::i18n::t("theme.light")))
     });
     h.act(themes, crate::ui::settings::controls::Changed::OpenMenu(masonry::kurbo::Rect::new(700.0, 300.0, 900.0, 330.0)));
     h.choose(1);
-    assert_eq!(h.config().ui.theme, "light");
+    assert_eq!(h.app.vault_profile.appearance.theme.as_deref(), Some("light"));
+    assert_eq!(h.config().ui.theme, shared_theme, "a vault theme stays out of the shared fallback");
     assert_eq!(h.section(), Some(Section::Ui));
 
     let scale_plus = h.binding("scale plus", |b| matches!(b, Binding::Step { direction, .. } if *direction > 0.0));

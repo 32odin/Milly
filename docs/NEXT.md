@@ -10,6 +10,31 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Post-0.7.1 UX fixes (28.12.2026):**
+  - Themes are saved per vault (`vault_profile.appearance.theme`) for built-in
+    and custom choices; `config.ui.theme` stays a fallback only for vaultless
+    windows. Starter-theme export row/action/i18n removed; two vault windows
+    keep independent themes.
+  - Compact/mobile scroll hides the app titlebar together with the note toolbar
+    and bottom capsule; desktop keeps all top navigation visible.
+  - Properties tags use 20px compact pills, 24px dense fields and lighter list
+    row padding; the add-tag field sizes to its localized hint instead of a
+    fixed 6rem box. Bases table/list fit `RenderRequest::width`, ellipsize by
+    measured pixel width, center the Table/List switch pill and use accurate
+    scene text bounds.
+  - What's new uses the `FIELD` content class (readable text on dark theme),
+    rejoins soft-wrapped changelog paragraphs/bullets while preserving
+    structure, and has dark/light visual references. `vault_test` guides were
+    reflowed to one paragraph/item per source line.
+  - `README.ru.md` shortened and refreshed with current screenshots
+    (`properties.png`, `history.png`, `search-ru.png`, `settings-ru.png`).
+  - Validation: native check, `ui::lint` 5, `i18n check` clean, bases 43,
+    appearance 19, windows 6, capsule 11, properties 13, focus/widgets 10,
+    whats_new UI 5 + app 2, schema 42, health suites (including duplicates,
+    crutches, dead code) green; visual references refreshed (88 images, 2 new
+    What's new screens). Full workspace run had 1 stale theme assertion in
+    `settings_dialog_applies_changes`, updated for per-vault themes and
+    targeted rerun green (`aquilum-core` 1007 passed / 12 ignored).
 - [x] **Milly 0.7.1 Beta published (28.12.2026):** versions `0.7.1`,
   `CHANGELOG.md` `[0.7.1] - 2026-12-28` and `docs/RELEASE-NOTES-0.7.1.md`.
   Release gates: `cargo test --workspace --locked` 3202 passed / 0 failed /
