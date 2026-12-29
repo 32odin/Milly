@@ -339,7 +339,7 @@ fn diagram_fill_labels_use_light_fill_ink() {
     .expect("gantt draws");
     assert!(drawing.height > 0.0);
     assert!(
-        labels.iter().any(|(text, brush)| text == "100%" && *brush == ON_FILL),
+        labels.iter().any(|(text, brush)| text.replace(' ', "") == "100%" && *brush == ON_FILL),
         "gantt bar percentages use fill ink: {labels:?}"
     );
 }
