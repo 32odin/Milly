@@ -200,3 +200,23 @@ fn disabling_books_closes_the_reader_and_hides_book_actions() {
         "source links cannot open the reader while Books is disabled"
     );
 }
+
+#[test]
+fn disabling_math_plugin_turns_off_both_inline_and_block_formulas() {
+    let mut h = Harness::new();
+    h.open(h.write_note("math.md", "Intro $x^2 + 1$ here.\n\n$$\ny^2 = z\n$$\n"));
+    h.settle();
+    let counts = |h: &Harness| {
+        let body = h.app.note_ids.as_ref().expect("note open").body;
+        h.root
+            .get_widget(body.id())
+            .and_then(|widget| widget.downcast::<crate::ui::editor::TextEditor>())
+            .map(|editor| (editor.inner().inline_boxes(0), editor.inner().scene_drawings()))
+            .unwrap_or_default()
+    };
+    assert_eq!(counts(&h), (1, 1), "math renders inline and block formulas while enabled");
+    set_plugin(&mut h, "milly.math", false);
+    assert_eq!(counts(&h), (0, 0), "disabling Math must remove inline and block formulas together");
+    set_plugin(&mut h, "milly.math", true);
+    assert_eq!(counts(&h), (1, 1), "enabling Math restores both formula kinds");
+}

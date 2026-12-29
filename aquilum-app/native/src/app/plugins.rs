@@ -103,6 +103,10 @@ impl App {
         self.plugin_registry = runtime.registry;
         self.plugin_host = runtime.host;
         self.installed_plugins = runtime.plugins;
+        // The embed resolver snapshots the block-renderer registry when built.
+        // Rebuild it on plugin changes so enabled/disabled renderers (Math,
+        // Bases, Canvas, third-party blocks) take effect in the open note.
+        self.embeds = None;
         if self.plugin_page.as_deref().is_some_and(|id| !self.installed_plugins.iter().any(|plugin| plugin.id == id)) {
             self.plugin_page = None;
             self.plugin_tab = Default::default();

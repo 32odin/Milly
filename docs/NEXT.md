@@ -23,6 +23,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   - [x] Line numbers are outset into the page margin so they sit around the
     middle between the pane edge and the text column instead of touching the
     document body.
+  - [x] Math plugin gating is unified: disabling Math turns off inline formulas
+    as well as fenced blocks, showing raw delimiters; the embed resolver is
+    rebuilt on plugin changes so already-open notes pick up the new renderer
+    set.
 - [x] **Post-0.7.1 UX fixes (28.12.2026):**
   - Themes are saved per vault (`vault_profile.appearance.theme`) for built-in
     and custom choices; `config.ui.theme` stays a fallback only for vaultless

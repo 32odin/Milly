@@ -81,6 +81,12 @@ pub(super) fn style_spans(builder: &mut RangedBuilder<'_, BrushIndex>, reference
             continue;
         }
         if span.kind == Kind::Math {
+            let math_enabled = context.resolver.is_none_or(|resolver| resolver.plugin_active("math"));
+            if !math_enabled {
+                push(builder, StyleProperty::Brush(SYNTAX), whole.start..inner.start);
+                push(builder, StyleProperty::Brush(SYNTAX), inner.end..whole.end);
+                continue;
+            }
             match (!shown).then(|| formula(&text[inner.clone()], f64::from(fonts.size), inner.start - whole.start > 1)).flatten() {
                 Some(formula) => {
                     hide(builder, whole.clone(), 0.0);
