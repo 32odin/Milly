@@ -100,7 +100,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be

@@ -955,7 +955,7 @@ const AGENTFLOW_NODE_RADIUS: f64 = 12.0;
 const AGENTFLOW_CONTAINER_RADIUS: f64 = 16.0;
 const AGENTFLOW_DOC_FOLD: f64 = 8.0;
 const AGENTFLOW_EDGE: f64 = 1.5;
-const AGENTFLOW_FAILURE: f64 = 2.5;
+const AGENTFLOW_FAILURE: f64 = 1.5;
 
 fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String, agentflow: bool) {
     let radius = if agentflow {
@@ -1191,13 +1191,14 @@ fn agentflow_edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
         .join(" ");
     let failure = edge.end == End::Cross;
     let reference = edge.style == crate::EdgeStyle::Dotted;
-    let color = if failure {
+    let chip_color = if failure {
         &theme.danger
     } else if reference {
         &theme.edge
     } else {
         &theme.accent
     };
+    let color = &theme.edge;
     let width = if failure {
         AGENTFLOW_FAILURE
     } else {
@@ -1209,7 +1210,7 @@ fn agentflow_edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
         ""
     };
     let marker = if edge.end == End::Arrow {
-        " marker-end=\"url(#arrow-accent)\""
+        " marker-end=\"url(#arrow)\""
     } else {
         ""
     };
@@ -1264,7 +1265,7 @@ fn agentflow_edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
             at.x - chip_w / 2.0,
             at.y - chip_h / 2.0,
             escape(&theme.surface),
-            escape(color)
+            escape(chip_color)
         );
         let _ = writeln!(
             out,

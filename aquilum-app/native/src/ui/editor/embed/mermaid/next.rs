@@ -54,7 +54,7 @@ fn shape_hue(shape: ModelShape) -> Hue {
     }
 }
 
-fn arrowhead(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, hue: Hue, hollow: bool) {
+fn arrow_path(tip: ModelPoint, from: ModelPoint, hollow: bool) -> masonry::kurbo::BezPath {
     let dx = tip.x - from.x;
     let dy = tip.y - from.y;
     let length = dx.hypot(dy).max(0.001);
@@ -64,19 +64,32 @@ fn arrowhead(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, hue: Hue, h
     let base = ModelPoint::new(tip.x - ux * back, tip.y - uy * back);
     let a = ModelPoint::new(base.x - uy * side, base.y + ux * side);
     let b = ModelPoint::new(base.x + uy * side, base.y - ux * side);
-    let path = polygon(
+    polygon(
         &[
             masonry::kurbo::Point::new(tip.x, tip.y),
             masonry::kurbo::Point::new(a.x, a.y),
             masonry::kurbo::Point::new(b.x, b.y),
         ],
         true,
-    );
+    )
+}
+
+fn arrowhead(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, hue: Hue, hollow: bool) {
+    let path = arrow_path(tip, from, hollow);
     if hollow {
-        canvas.shape(path, Some(Tone::Editor), Some(Pen::new(Tone::Ink(hue), style::LINK)));
+        canvas.shape(
+            path,
+            Some(Tone::Editor),
+            Some(Pen::new(Tone::Ink(hue), style::LINK)),
+        );
     } else {
         canvas.shape(path, Some(Tone::Role(hue, Look::Tip)), None);
     }
+}
+
+fn edge_arrowhead(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, tone: Tone) {
+    let path = arrow_path(tip, from, false);
+    canvas.shape(path, Some(tone), None);
 }
 
 fn canvas_points(points: &[ModelPoint]) -> Vec<masonry::kurbo::Point> {
@@ -555,14 +568,14 @@ fn agentflow_edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge)
         return;
     }
     let points = canvas_points(&edge.points);
-    let (hue, width, dashed) = if edge.end == End::Cross {
+    let (chip_hue, width, dashed) = if edge.end == End::Cross {
         (Hue::Danger, style::AGENTFLOW_FAILURE, false)
     } else if edge.style == EdgeStyle::Dotted {
         (Hue::Surface, style::AGENTFLOW_REFERENCE, true)
     } else {
         (Hue::Accent, style::AGENTFLOW_EDGE, false)
     };
-    let mut pen = Pen::new(Tone::Ink(hue), width).softened();
+    let mut pen = Pen::new(Tone::Edge, width).softened();
     if dashed {
         pen = pen.dashed();
     }
@@ -570,24 +583,22 @@ fn agentflow_edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge)
     let last = edge.points.len() - 1;
     let end = points[last];
     match edge.end {
-        End::Arrow => arrowhead(
+        End::Arrow => edge_arrowhead(
             canvas,
             edge.points[last],
             edge.points[last - 1],
-            Hue::Accent,
-            false,
+            Tone::Edge,
         ),
-        End::Triangle => arrowhead(
+        End::Triangle => edge_arrowhead(
             canvas,
             edge.points[last],
             edge.points[last - 1],
-            Hue::Accent,
-            true,
+            Tone::Edge,
         ),
         End::Circle => canvas.shape(
             masonry::kurbo::Circle::new(end, style::MARKER_RADIUS),
             Some(Tone::Editor),
-            Some(Pen::new(Tone::Ink(hue), style::AGENTFLOW_EDGE)),
+            Some(Pen::new(Tone::Edge, style::AGENTFLOW_EDGE)),
         ),
         End::Cross => {
             let mark = style::MARKER_RADIUS;
@@ -622,7 +633,7 @@ fn agentflow_edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge)
     }
     if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
         let text = single(label);
-        canvas.chip(masonry::kurbo::Point::new(at.x, at.y), &text, hue);
+        canvas.chip(masonry::kurbo::Point::new(at.x, at.y), &text, chip_hue);
     }
 }
 

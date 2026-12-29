@@ -25,8 +25,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     decision/refdoc/action + canonical shapes), sequence/reference/failure
     edges with labels, title/accessibility/direction/config spacing and
     single/multi-line `@{…}` metadata (prototype keys stripped). Layout adds
-    group-endpoint edge routing and separates overlapping bidirectional edges
-    at distinct node boundary ports (no overpainted arrowheads/crosses);
+    group-endpoint edge routing, cycle-aware ranking, sibling-container
+    separation and free-node placement outside containers; bidirectional edges
+    attach at distinct node boundary ports (no overpainted arrowheads/crosses)
+    and strokes use the neutral theme Edge token with Danger reserved for the
+    failure cross; official failure and Coffee Team comparison cases;
     native Next paints tokenized semantic hues, document/connector/collapsed
     shapes, shadows, line styles and chips, and SVG/export shares domain shape
     and edge colors from the theme palette. Gallery, official fixture,

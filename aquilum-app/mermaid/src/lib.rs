@@ -2699,6 +2699,38 @@ mod tests {
     }
 
     #[test]
+    fn agentflow_layout_separates_sibling_containers_and_breaks_edge_cycles() {
+        let nested = scene(
+            "agentflow TB\nflow team[\"Team\"]\n  flow left[\"Left\"]\n    a[\"A\"]@{ shape: task }\n  end\n  flow right[\"Right\"]\n    b[\"B\"]@{ shape: task }\n  end\n  left --> right\nend\n",
+        );
+        let laid = layout::layout(
+            &nested,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let group = |id: &str| laid.groups.iter().find(|group| group.id == id).unwrap();
+        let (team, left, right) = (group("team"), group("left"), group("right"));
+        assert!(
+            left.x + left.w <= right.x + 0.5,
+            "sibling containers must not overlap: {left:?} {right:?}"
+        );
+        assert!(team.x <= left.x && team.x + team.w >= right.x + right.w - 0.5);
+
+        let cyclic = scene(
+            "agentflow TB\ncheck[\"Tests pass?\"]@{ shape: decision }\nship[\"Ship it\"]@{ shape: action }\nfix[\"Fix the build\"]@{ shape: task }\nlogs[\"Build logs\"]@{ shape: refdoc }\ncheck -- yes --> ship\ncheck -- no --> fix\nfix --x check\nfix -.- logs\n",
+        );
+        let laid = layout::layout(
+            &cyclic,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let node = |id: &str| laid.nodes.iter().find(|node| node.id == id).unwrap();
+        assert!((node("ship").y - node("fix").y).abs() < 1.0);
+        assert!(node("check").y < node("fix").y);
+        assert!(node("ship").y < node("logs").y);
+    }
+
+    #[test]
     fn agentflow_svg_takes_shape_and_edge_colors_from_theme() {
         let scene = scene(
             "agentflow TB\nflow team[\"Team\"]\n  req[\"Request\"]@{ shape: input }\n  work[\"Work\"]@{ shape: task }\n  tool[\"tool\"]@{ shape: tool }\n  ok[\"Done?\"]@{ shape: decision }\n  edit[\"Edit\"]@{ shape: action }\n  docs[\"Guide\"]@{ shape: refdoc }\n  work --> ok\n  ok --x edit\n  edit -.- docs\nend\n",
@@ -2733,7 +2765,7 @@ mod tests {
             "#555555",
             "#666666",
             "#777777",
-            "arrow-accent",
+            "marker-end=\"url(#arrow)\"",
             "stroke-dasharray=\"5 4\"",
         ] {
             assert!(

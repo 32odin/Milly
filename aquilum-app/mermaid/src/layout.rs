@@ -644,15 +644,49 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             }
         })
         .collect();
-    let width = if vertical { max_cross } else { primary_total } + options.margin * 2.0;
-    let height = if vertical { primary_total } else { max_cross } + options.margin * 2.0;
+    let mut width = if vertical { max_cross } else { primary_total } + options.margin * 2.0;
+    let mut height = if vertical { primary_total } else { max_cross } + options.margin * 2.0;
+    let mut groups = {
+        let by_id: HashMap<&str, usize> = placed
+            .iter()
+            .enumerate()
+            .map(|(i, node)| (node.id.as_str(), i))
+            .collect();
+        layout_groups(scene, &placed, &by_id, options, &HashMap::new()).0
+    };
+    if scene.family == "agentflow" {
+        for _ in 0..8 {
+            if !shift_agentflow_sibling_groups(scene, &mut placed, &groups, options) {
+                break;
+            }
+            groups = {
+                let by_id: HashMap<&str, usize> = placed
+                    .iter()
+                    .enumerate()
+                    .map(|(i, node)| (node.id.as_str(), i))
+                    .collect();
+                layout_groups(scene, &placed, &by_id, options, &HashMap::new()).0
+            };
+        }
+        separate_agentflow_clusters(scene, &mut placed, &groups, options);
+        let max_x = placed
+            .iter()
+            .map(|node| node.right())
+            .chain(groups.iter().map(|group| group.x + group.w))
+            .fold(0.0, f64::max);
+        let max_y = placed
+            .iter()
+            .map(|node| node.bottom())
+            .chain(groups.iter().map(|group| group.y + group.h))
+            .fold(0.0, f64::max);
+        width = width.max(max_x + options.margin);
+        height = height.max(max_y + options.margin);
+    }
     let by_id: HashMap<&str, usize> = placed
         .iter()
         .enumerate()
         .map(|(i, node)| (node.id.as_str(), i))
         .collect();
-
-    let (mut groups, _) = layout_groups(scene, &placed, &by_id, options, &HashMap::new());
     let mut edges = route_edges(scene, &placed, &by_id, &rank, vertical);
     if scene.family == "agentflow" {
         edges.extend(route_group_edges(
@@ -2290,12 +2324,56 @@ fn compute_ranks(scene: &Scene, index: &HashMap<&str, usize>, count: usize) -> V
             }
         }
     }
-    let base = rank.iter().copied().max().unwrap_or(0) + 1;
     let remaining: Vec<usize> = (0..count).filter(|&i| !processed[i]).collect();
-    for (offset, &node) in remaining.iter().enumerate() {
-        rank[node] = base + offset;
+    if !remaining.is_empty() {
+        for &to in &remaining {
+            for (from, next) in adjacency.iter().enumerate() {
+                if processed[from] && next.contains(&to) {
+                    rank[to] = rank[to].max(rank[from] + 1);
+                }
+            }
+        }
+        let mut color = vec![0u8; count];
+        let mut finish = Vec::new();
+        for &node in &remaining {
+            if color[node] == 0 {
+                rank_dfs(node, &adjacency, &processed, &mut color, &mut finish);
+            }
+        }
+        finish.reverse();
+        let mut order = vec![usize::MAX; count];
+        for (position, &node) in finish.iter().enumerate() {
+            order[node] = position;
+        }
+        for &node in &finish {
+            for &to in &adjacency[node] {
+                if !processed[to] && order[to] > order[node] {
+                    rank[to] = rank[to].max(rank[node] + 1);
+                }
+            }
+        }
     }
     rank
+}
+
+fn rank_dfs(
+    node: usize,
+    adjacency: &[Vec<usize>],
+    processed: &[bool],
+    color: &mut [u8],
+    finish: &mut Vec<usize>,
+) {
+    color[node] = 1;
+    for &next in &adjacency[node] {
+        if processed[next] {
+            continue;
+        }
+        if color[next] == 0 {
+            rank_dfs(next, adjacency, processed, color, finish);
+        }
+    }
+    color[node] = 2;
+    finish.push(node);
 }
 
 fn node_sizes(scene: &Scene, measure: Measure<'_>, options: Options) -> Vec<(f64, f64)> {
@@ -2415,6 +2493,118 @@ fn route_edges(
         });
     }
     edges
+}
+
+fn shift_agentflow_sibling_groups(
+    scene: &Scene,
+    placed: &mut [PlacedNode],
+    groups: &[LaidGroup],
+    options: Options,
+) -> bool {
+    let gap = options.group_pad + options.font_size * 0.75;
+    let mut parents: Vec<Option<&str>> =
+        groups.iter().map(|group| group.parent.as_deref()).collect();
+    parents.sort();
+    parents.dedup();
+    for parent in parents {
+        let mut siblings: Vec<&LaidGroup> = groups
+            .iter()
+            .filter(|group| group.parent.as_deref() == parent)
+            .collect();
+        siblings.sort_by(|a, b| a.x.total_cmp(&b.x));
+        for pair in siblings.windows(2) {
+            let overlap = pair[0].x + pair[0].w + gap - pair[1].x;
+            if overlap <= 0.5 {
+                continue;
+            }
+            let root = pair[1].id.as_str();
+            let mut group_ids = vec![root.to_owned()];
+            loop {
+                let mut added = false;
+                for group in &scene.groups {
+                    if let Some(parent) = &group.parent
+                        && group_ids.contains(parent)
+                        && !group_ids.contains(&group.id)
+                    {
+                        group_ids.push(group.id.clone());
+                        added = true;
+                    }
+                }
+                if !added {
+                    break;
+                }
+            }
+            let members: std::collections::BTreeSet<&str> = scene
+                .groups
+                .iter()
+                .filter(|group| group_ids.contains(&group.id))
+                .flat_map(|group| group.members.iter().map(String::as_str))
+                .collect();
+            for node in placed.iter_mut() {
+                if members.contains(node.id.as_str()) {
+                    node.x += overlap;
+                }
+            }
+            return true;
+        }
+    }
+    false
+}
+
+fn separate_agentflow_clusters(
+    scene: &Scene,
+    placed: &mut [PlacedNode],
+    groups: &[LaidGroup],
+    options: Options,
+) {
+    let top_groups: Vec<&LaidGroup> = groups
+        .iter()
+        .filter(|group| group.parent.is_none())
+        .collect();
+    if top_groups.is_empty() {
+        return;
+    }
+    let grouped: std::collections::BTreeSet<&str> = scene
+        .groups
+        .iter()
+        .flat_map(|group| group.members.iter().map(String::as_str))
+        .collect();
+    let free: Vec<usize> = placed
+        .iter()
+        .enumerate()
+        .filter(|(_, node)| !grouped.contains(node.id.as_str()))
+        .map(|(index, _)| index)
+        .collect();
+    if free.is_empty() {
+        return;
+    }
+    let gap = options.group_pad + options.font_size * 0.75;
+    let overlaps = free.iter().any(|&index| {
+        let node = &placed[index];
+        top_groups.iter().any(|group| {
+            node.x - gap < group.x + group.w
+                && node.right() + gap > group.x
+                && node.y - gap < group.y + group.h
+                && node.bottom() + gap > group.y
+        })
+    });
+    if !overlaps {
+        return;
+    }
+    let bottom = top_groups
+        .iter()
+        .map(|group| group.y + group.h)
+        .fold(f64::MIN, f64::max);
+    let top = free
+        .iter()
+        .map(|&index| placed[index].y)
+        .fold(f64::INFINITY, f64::min);
+    let delta = bottom + gap - top;
+    if delta > 0.0 {
+        for index in free {
+            placed[index].y += delta;
+        }
+    }
 }
 
 fn separate_agentflow_edges(
@@ -2544,18 +2734,18 @@ fn route_group_edges(
         if a.id == b.id {
             continue;
         }
-        let order = match (by_id.get(edge.from.as_str()), by_id.get(edge.to.as_str())) {
-            (Some(&from), Some(&to)) => rank[from].cmp(&rank[to]),
+        let (points, label_at) = match (by_id.get(edge.from.as_str()), by_id.get(edge.to.as_str()))
+        {
+            (Some(&from), Some(&to)) => route(&a, &b, vertical, rank[from].cmp(&rank[to])),
             _ => {
                 let (ac, bc) = (a.center(), b.center());
-                if vertical {
-                    ac.y.total_cmp(&bc.y)
+                if (ac.x - bc.x).abs() > (ac.y - bc.y).abs() {
+                    route(&a, &b, false, ac.x.total_cmp(&bc.x))
                 } else {
-                    ac.x.total_cmp(&bc.x)
+                    route(&a, &b, true, ac.y.total_cmp(&bc.y))
                 }
             }
         };
-        let (points, label_at) = route(&a, &b, vertical, order);
         edges.push(RoutedEdge {
             from: edge.from.clone(),
             to: edge.to.clone(),
