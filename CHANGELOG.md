@@ -9,6 +9,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid appearance settings:** Settings → Mermaid now has a shared
+  Appearance group with six global keys: connector lines (`Плавные` default /
+  straight), shadows, connector line width (thin/normal/bold), density
+  (compact/normal/spacious), gradients, and corner roundness
+  (minimal/normal/soft). Settings persist with backward-compatible defaults,
+  rebuild the note immediately and propagate to HTML/DOCX/CLI export.
+- **Shared connector layer:** `milly-mermaid` owns `Appearance` and
+  `connector_path` (straight polyline or quadratic-rounded corners); native
+  Next/Agentflow, Classic native arrows and SVG/export consume the same model.
+  Routed edges now render smooth with tokenized hue gradients by default, line
+  width scales connectors/arrowheads only (node borders stay `BORDER`), shadows
+  are centrally toggleable (Kanban, Agentflow, other Canvas shadows), density
+  scales layout gaps/padding, and corner scale applies to node/container/chip
+  radii. Future families must use the shared connector API.
 - **Mermaid compliance inventory:** `docs/MERMAID-COMPLIANCE.md` tracks every
   diagram family from the official mermaid.ai syntax list against Milly's
   renderers, with a recurring update routine; `vault_test/Notes/Mermaid -

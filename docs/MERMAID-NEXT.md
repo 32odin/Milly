@@ -28,6 +28,11 @@ Ishikawa, Venn, Wardley, Cynefin, Railroad и Agentflow проходят вес�
 
 - `native/vendor/**` не патчить. Все адаптеры — в
   `aquilum-app/native/src/ui/editor/embed/mermaid/**`.
+- Соединители всех семейств (Classic native, Next, SVG/экспорт и будущие
+  диаграммы) идут через общий слой `milly-mermaid::connector_path` + токены
+  `style.rs`/`SvgTheme.appearance`: плавные линии по умолчанию, градиенты,
+  толщина только соединителей, плотность, скругления и тени из настроек
+  «Оформление диаграмм».
 - Не делать два отдельных плагина Mermaid. Должен быть один встроенный
   Mermaid-модуль и два движка за одним входом: **Classic** (текущий) и
   **Next** (новый).

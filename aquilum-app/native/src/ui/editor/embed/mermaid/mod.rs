@@ -58,6 +58,18 @@ pub(super) fn hue(i: usize) -> Hue {
     PALETTE[i % PALETTE.len()]
 }
 
+pub(crate) fn appearance_from_settings(settings: &aquilum_core::settings::models::EditorSettings) -> milly_mermaid::Appearance {
+    style::appearance_from_settings(settings)
+}
+
+pub(crate) fn set_appearance_from_settings(settings: &aquilum_core::settings::models::EditorSettings) {
+    style::set_appearance(appearance_from_settings(settings));
+}
+
+pub(crate) fn appearance() -> milly_mermaid::Appearance {
+    style::appearance()
+}
+
 pub(super) fn titled<'a>(lines: &[&'a str]) -> (Option<&'a str>, Vec<&'a str>) {
     let (heads, body): (Vec<&str>, Vec<&str>) = lines.iter().map(|l| l.trim()).partition(|l| l.starts_with("title "));
     (heads.last().map(|l| unquote(&l["title ".len()..])), body)

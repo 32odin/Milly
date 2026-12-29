@@ -114,6 +114,18 @@ pub struct EditorSettings {
     pub mode: String,
     /// Mermaid renderer engine: `classic` (default) or `next` preview.
     pub mermaid_engine: String,
+    /// Mermaid connector style: `smooth` (default) or `straight`.
+    pub mermaid_connectors: String,
+    /// Draw theme shadows on Mermaid cards, containers and nodes that support them.
+    pub mermaid_shadows: bool,
+    /// Mermaid connector width preset: `thin`, `normal` (default) or `bold`.
+    pub mermaid_line_width: String,
+    /// Mermaid element spacing preset: `compact`, `normal` (default) or `spacious`.
+    pub mermaid_density: String,
+    /// Use theme colour gradients for Mermaid connectors and fills.
+    pub mermaid_gradients: bool,
+    /// Mermaid corner roundness: `square`, `normal` (default) or `soft`.
+    pub mermaid_corners: String,
     #[serde(flatten)]
     pub font: FontSettings,
 }
@@ -144,6 +156,12 @@ impl Default for EditorSettings {
             table_coordinates: true,
             mode: "live".to_string(),
             mermaid_engine: "classic".to_string(),
+            mermaid_connectors: "smooth".to_string(),
+            mermaid_shadows: true,
+            mermaid_line_width: "normal".to_string(),
+            mermaid_density: "normal".to_string(),
+            mermaid_gradients: true,
+            mermaid_corners: "normal".to_string(),
             font: FontSettings {
                 font_family: "iA Writer Mono".to_string(),
                 font_weight: 400,
@@ -474,6 +492,12 @@ mod tests {
         assert_eq!(EditorSettings::default().mermaid_engine, "classic");
         let legacy: EditorSettings = serde_json::from_str("{}").expect("legacy editor settings");
         assert_eq!(legacy.mermaid_engine, "classic");
+        assert_eq!(legacy.mermaid_connectors, "smooth");
+        assert!(legacy.mermaid_shadows);
+        assert_eq!(legacy.mermaid_line_width, "normal");
+        assert_eq!(legacy.mermaid_density, "normal");
+        assert!(legacy.mermaid_gradients);
+        assert_eq!(legacy.mermaid_corners, "normal");
     }
 
     #[test]

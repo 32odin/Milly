@@ -18,6 +18,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Mermaid appearance + shared connector layer: added six global
+    Settings → Mermaid appearance keys (connectors smooth default/straight,
+    shadows, connector line width, density, gradients, corners) with
+    backward-compatible config defaults and live note/export propagation.
+    `milly_mermaid::Appearance` + `connector_path` drive smooth quadratic
+    corners, tokenized hue-gradient SVG/native edges, connector-only stroke
+    scaling, Canvas-wide shadow toggle and Next/SVG density/corner scaling;
+    Classic native arrows share straight/smooth modes and line scaling, and
+    future families must use the shared connector API. Export tests cover
+    curve/flat/scale/density options; dark/light comparison screenshots
+    regenerated.
   - [x] Agentflow Next end-to-end slice: `milly-mermaid` parses `agentflow`
     / `agentflow-beta` into the neutral flowchart-compatible model with nested
     `flow … end` containers, `global` scope, collapsed containers (rewriting

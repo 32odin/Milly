@@ -1834,3 +1834,58 @@ fn mermaid_engine_setting_offers_classic_and_next_preview() {
     set(&mut changed, &Value::Index(0));
     assert_eq!(changed.editor.mermaid_engine, "classic");
 }
+
+#[test]
+fn mermaid_appearance_settings_offer_all_six_global_presets() {
+    let config = AppConfig::default();
+    let ctx = Context::new(1.0);
+    let rows: Vec<_> = blocks(Section::Mermaid, &config, &ctx)
+        .into_iter()
+        .flat_map(|block| block.rows)
+        .collect();
+    let find = |key: &str| rows.iter().find(|row| row.label == t(key)).unwrap_or_else(|| panic!("missing {key}"));
+    let connectors = find("settings.mermaid.connectors");
+    let Control::Segmented { options, selected } = &connectors.control else { panic!("connectors segmented") };
+    assert_eq!(options.len(), 2);
+    assert_eq!(*selected, 0, "Smooth is the default");
+    let Some(Setter::Config(set)) = connectors.setter else { panic!("connectors setter") };
+    let mut changed = config.clone();
+    set(&mut changed, &Value::Index(1));
+    assert_eq!(changed.editor.mermaid_connectors, "straight");
+
+    let shadows = find("settings.mermaid.shadows");
+    assert_eq!(shadows.control, Control::Switch(true));
+    let Some(Setter::Config(set)) = shadows.setter else { panic!("shadows setter") };
+    set(&mut changed, &Value::Bool(false));
+    assert!(!changed.editor.mermaid_shadows);
+
+    let line = find("settings.mermaid.lineWidth");
+    let Control::Segmented { options, selected } = &line.control else { panic!("line width segmented") };
+    assert_eq!(options.len(), 3);
+    assert_eq!(*selected, 1);
+    let Some(Setter::Config(set)) = line.setter else { panic!("line width setter") };
+    set(&mut changed, &Value::Index(2));
+    assert_eq!(changed.editor.mermaid_line_width, "bold");
+
+    let density = find("settings.mermaid.density");
+    let Control::Segmented { options, selected } = &density.control else { panic!("density segmented") };
+    assert_eq!(options.len(), 3);
+    assert_eq!(*selected, 1);
+    let Some(Setter::Config(set)) = density.setter else { panic!("density setter") };
+    set(&mut changed, &Value::Index(0));
+    assert_eq!(changed.editor.mermaid_density, "compact");
+
+    let gradients = find("settings.mermaid.gradients");
+    assert_eq!(gradients.control, Control::Switch(true));
+    let Some(Setter::Config(set)) = gradients.setter else { panic!("gradients setter") };
+    set(&mut changed, &Value::Bool(false));
+    assert!(!changed.editor.mermaid_gradients);
+
+    let corners = find("settings.mermaid.corners");
+    let Control::Segmented { options, selected } = &corners.control else { panic!("corners segmented") };
+    assert_eq!(options.len(), 3);
+    assert_eq!(*selected, 1);
+    let Some(Setter::Config(set)) = corners.setter else { panic!("corners setter") };
+    set(&mut changed, &Value::Index(2));
+    assert_eq!(changed.editor.mermaid_corners, "soft");
+}

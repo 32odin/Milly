@@ -735,11 +735,18 @@ impl App {
                 let density_changed = before.ui.density != after.ui.density;
                 let progress_changed = before.reading.show_progress != after.reading.show_progress;
                 let exceptions_changed = before.editor.spellcheck_exceptions != after.editor.spellcheck_exceptions;
+                let mermaid_style_changed = before.editor.mermaid_connectors != after.editor.mermaid_connectors
+                    || before.editor.mermaid_shadows != after.editor.mermaid_shadows
+                    || before.editor.mermaid_line_width != after.editor.mermaid_line_width
+                    || before.editor.mermaid_density != after.editor.mermaid_density
+                    || before.editor.mermaid_gradients != after.editor.mermaid_gradients
+                    || before.editor.mermaid_corners != after.editor.mermaid_corners;
                 let note_changed = before.editor.inline_title != after.editor.inline_title
                     || before.editor.show_counter != after.editor.show_counter
                     || before.editor.show_reading_time != after.editor.show_reading_time
                     || before.editor.yaml_properties != after.editor.yaml_properties
-                    || before.editor.mermaid_engine != after.editor.mermaid_engine;
+                    || before.editor.mermaid_engine != after.editor.mermaid_engine
+                    || mermaid_style_changed;
                 let fonts_changed = before.ui.font != after.ui.font
                     || before.editor.font != after.editor.font
                     || before.editor.line_height != after.editor.line_height
@@ -767,6 +774,10 @@ impl App {
                     report!("настройки не сохранены: {error}");
                     self.queue_fail(error);
                     return Effect::None;
+                }
+                if mermaid_style_changed {
+                    let updated = core.settings.get_config();
+                    crate::ui::editor::set_appearance_from_settings(&updated.editor);
                 }
                 if exceptions_changed {
                     crate::spellcheck::set_exceptions(exceptions);

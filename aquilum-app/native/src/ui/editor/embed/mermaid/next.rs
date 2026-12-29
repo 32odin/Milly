@@ -93,12 +93,36 @@ fn canvas_points(points: &[ModelPoint]) -> Vec<masonry::kurbo::Point> {
 
 fn warning_box(canvas: &mut Canvas, rect: masonry::kurbo::Rect, label: &str, bold: bool) {
     canvas.shape(
-        masonry::kurbo::RoundedRect::from_rect(rect, style::NOTE_RADIUS),
+        masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
         Some(Tone::Panel(Hue::Warning)),
         None,
     );
     let label = Label::new(rect.center(), label_text(label), BODY, ink(Hue::Warning));
     canvas.label(if bold { label.bold() } else { label.medium() });
+}
+
+fn connector_bezier(points: &[ModelPoint]) -> masonry::kurbo::BezPath {
+    let appearance = style::appearance();
+    let ops = milly_mermaid::connector_path(
+        points,
+        appearance.smooth_connectors,
+        style::connector_radius(),
+    );
+    let mut path = masonry::kurbo::BezPath::new();
+    for op in ops {
+        match op {
+            milly_mermaid::PathOp::Move(point) => {
+                path.move_to((point.x, point.y));
+            }
+            milly_mermaid::PathOp::Line(point) => {
+                path.line_to((point.x, point.y));
+            }
+            milly_mermaid::PathOp::Quad { ctrl, to } => {
+                path.quad_to((ctrl.x, ctrl.y), (to.x, to.y));
+            }
+        }
+    }
+    path
 }
 
 fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue: Hue, to_hue: Option<Hue>) {
@@ -112,8 +136,9 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
         EdgeStyle::Thick => Pen::new(tone, style::LINK_THICK),
         EdgeStyle::Solid => Pen::new(tone, LINK),
     }
+    .edge()
     .towards(to_hue);
-    canvas.shape(polygon(&points, false), None, Some(pen.softened()));
+    canvas.shape(connector_bezier(&edge.points), None, Some(pen.softened()));
     let end = *points.last().unwrap();
     match edge.end {
         End::Arrow => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], from_hue, false),
@@ -147,11 +172,11 @@ fn paint_tree_icon(canvas: &mut Canvas, x: f64, y: f64, size: f64, icon: &str) {
         let tab = masonry::kurbo::Rect::new(x, y + size * 0.12, x + size * 0.45, y + size * 0.34);
         let body = masonry::kurbo::Rect::new(x, y + size * 0.24, x + size, y + size);
         let fill = Some(Tone::Role(Hue::Warning, Look::Tip));
-        canvas.shape(masonry::kurbo::RoundedRect::from_rect(body, size::RADIUS_SM), fill, None);
-        canvas.shape(masonry::kurbo::RoundedRect::from_rect(tab, size::RADIUS_SM), fill, None);
+        canvas.shape(masonry::kurbo::RoundedRect::from_rect(body, style::radius(size::RADIUS_SM)), fill, None);
+        canvas.shape(masonry::kurbo::RoundedRect::from_rect(tab, style::radius(size::RADIUS_SM)), fill, None);
     } else if icon == "file" {
         canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, size::RADIUS_SM),
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
             Some(Tone::Faint(Hue::Info)),
             Some(Pen::border(Tone::Ink(Hue::Info))),
         );
@@ -163,7 +188,7 @@ fn paint_tree_icon(canvas: &mut Canvas, x: f64, y: f64, size: f64, icon: &str) {
         );
     } else {
         canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, size::RADIUS_SM),
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
             Some(Tone::Role(Hue::Idea, Look::Chip)),
             Some(Pen::border(Tone::Ink(Hue::Idea))),
         );
@@ -203,7 +228,7 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
                 canvas.shape(
                     masonry::kurbo::RoundedRect::from_rect(
                         masonry::kurbo::Rect::new(cx - icon / 2.0, placed.y + (glyph_h - icon) / 2.0, cx + icon / 2.0, placed.y + (glyph_h + icon) / 2.0),
-                        size::RADIUS_SM,
+                        style::radius(size::RADIUS_SM),
                     ),
                     Some(Tone::Role(hue, Look::Chip)),
                     Some(Pen::border(Tone::Ink(hue))),
@@ -268,7 +293,7 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
         "note" => warning_box(canvas, rect, &placed.label, false),
         "json" => {
             canvas.shape(
-                masonry::kurbo::RoundedRect::from_rect(rect, style::NOTE_RADIUS),
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
                 Some(Tone::SurfaceSubtle),
                 Some(Pen::border(Tone::Border)),
             );
@@ -360,7 +385,7 @@ fn paint_cynefin(canvas: &mut Canvas, cynefin: &CynefinLayout) {
     for domain in cynefin.domains.iter().filter(|domain| !domain.ellipse) {
         let (hue, rect) = cynefin_domain_rect(domain);
         canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, style::GROUP_RADIUS),
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::GROUP_RADIUS)),
             Some(Tone::Role(hue, Look::Chip)),
             Some(Pen::border(Tone::Ink(hue))),
         );
@@ -457,7 +482,7 @@ fn paint_cynefin(canvas: &mut Canvas, cynefin: &CynefinLayout) {
         let hue = cynefin_hue(item.domain);
         let rect = masonry::kurbo::Rect::new(item.x, item.y, item.x + item.w, item.y + item.h);
         canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, style::CHIP_RADIUS),
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::CHIP_RADIUS)),
             Some(Tone::Role(hue, Look::Plate)),
             Some(Pen::border(Tone::Ink(hue))),
         );
@@ -514,7 +539,7 @@ fn paint_agentflow_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
         placed.x + placed.w,
         placed.y + placed.h,
     );
-    let radius = style::AGENTFLOW_NODE_RADIUS;
+    let radius = style::radius(style::AGENTFLOW_NODE_RADIUS);
     canvas.shadow(
         masonry::kurbo::RoundedRect::from_rect(rect, radius),
         masonry::kurbo::Vec2::new(0.0, style::AGENTFLOW_SHADOW_Y),
@@ -576,12 +601,13 @@ fn agentflow_edge(
         (style::AGENTFLOW_EDGE, false)
     };
     let mut pen = Pen::new(Tone::Ink(from_hue), width)
+        .edge()
         .towards(to_hue)
         .softened();
     if dashed {
         pen = pen.dashed();
     }
-    canvas.shape(polygon(&points, false), None, Some(pen));
+    canvas.shape(connector_bezier(&edge.points), None, Some(pen));
     let last = edge.points.len() - 1;
     let end = points[last];
     match edge.end {
@@ -615,7 +641,9 @@ fn agentflow_edge(
                 end.y - dy / length * gap,
             );
             let p = |x: f64, y: f64| masonry::kurbo::Point::new(x, y);
-            let cross_pen = Pen::new(Tone::Ink(Hue::Danger), style::AGENTFLOW_EDGE).softened();
+            let cross_pen = Pen::new(Tone::Ink(Hue::Danger), style::AGENTFLOW_EDGE)
+                .edge()
+                .softened();
             canvas.shape(
                 masonry::kurbo::Line::new(
                     p(center.x - mark, center.y - mark),
@@ -682,9 +710,9 @@ fn paint_railroad(canvas: &mut Canvas, railroad: &RailroadLayout) {
         for entry in &rule.boxes {
             let hue = railroad_hue(entry.kind);
             let radius = match entry.kind {
-                RailroadBoxKind::Terminal => style::RAILROAD_TERMINAL_RADIUS,
-                RailroadBoxKind::Nonterminal => style::RAILROAD_NONTERMINAL_RADIUS,
-                RailroadBoxKind::Special => style::RAILROAD_TERMINAL_RADIUS,
+                RailroadBoxKind::Terminal => style::radius(style::RAILROAD_TERMINAL_RADIUS),
+                RailroadBoxKind::Nonterminal => style::radius(style::RAILROAD_NONTERMINAL_RADIUS),
+                RailroadBoxKind::Special => style::radius(style::RAILROAD_TERMINAL_RADIUS),
             };
             let rect = masonry::kurbo::Rect::new(
                 entry.x,
@@ -728,7 +756,7 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
         wardley.map_y + wardley.map_h,
     );
     canvas.shape(
-        masonry::kurbo::RoundedRect::from_rect(map_rect, size::RADIUS_XL),
+        masonry::kurbo::RoundedRect::from_rect(map_rect, style::radius(size::RADIUS_XL)),
         Some(Tone::SurfaceSubtle),
         Some(Pen::border(Tone::Border)),
     );
@@ -832,7 +860,7 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
     for note in &wardley.notes {
         let rect = masonry::kurbo::Rect::new(note.x, note.y, note.x + note.w, note.y + note.h);
         canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, style::NOTE_RADIUS),
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
             Some(Tone::Faint(Hue::Warning)),
             Some(Pen::border(Tone::Ink(Hue::Warning))),
         );
@@ -861,7 +889,7 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
             annotation_box.y + annotation_box.h,
         );
         canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, size::RADIUS_SM),
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
             Some(Tone::SurfaceSubtle),
             Some(Pen::border(Tone::Border)),
         );
@@ -918,7 +946,7 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
             Some("outsource") => canvas.shape(
                 masonry::kurbo::RoundedRect::from_rect(
                     masonry::kurbo::Rect::new(node.x - size, node.y - size, node.x + size, node.y + size),
-                    size::RADIUS_SM,
+                    style::radius(size::RADIUS_SM),
                 ),
                 fill,
                 None,
@@ -1039,7 +1067,7 @@ fn paint_tree(canvas: &mut Canvas, tree: &TreeLayout) {
                 item.y + item.h - style::BORDER,
             );
             canvas.shape(
-                masonry::kurbo::RoundedRect::from_rect(rect, style::CHIP_RADIUS),
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::CHIP_RADIUS)),
                 Some(Tone::Role(Hue::Warning, Look::Chip)),
                 Some(Pen::border(Tone::Ink(Hue::Warning))),
             );
@@ -1062,22 +1090,23 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         let layout = make(&Spec::plain(text, Font::Ui(font_size), TEXT));
         (f64::from(layout.width()).max(1.0), f64::from(layout.height()).max(BODY * 1.4))
     };
+    let density = style::density();
     let laid = layout::layout(
         &scene,
         &mut measure,
         Options {
             font_size: BODY,
-            node_pad_x: style::NODE_PAD_X,
-            node_pad_y: style::NODE_PAD_Y,
+            node_pad_x: style::NODE_PAD_X * density,
+            node_pad_y: style::NODE_PAD_Y * density,
             min_node_width: style::MIN_NODE_WIDTH,
-            node_gap: style::NODE_GAP,
-            rank_gap: style::RANK_GAP,
-            group_pad: style::GROUP_PAD,
-            margin: style::DIAGRAM_MARGIN,
-            tree_indent: style::TREE_INDENT,
-            tree_row_pad_y: style::TREE_ROW_PAD_Y,
+            node_gap: style::NODE_GAP * density,
+            rank_gap: style::RANK_GAP * density,
+            group_pad: style::GROUP_PAD * density,
+            margin: style::DIAGRAM_MARGIN * density,
+            tree_indent: style::TREE_INDENT * density,
+            tree_row_pad_y: style::TREE_ROW_PAD_Y * density,
             tree_icon_size: style::TREE_ICON_SIZE,
-            tree_icon_gap: style::TREE_ICON_GAP,
+            tree_icon_gap: style::TREE_ICON_GAP * density,
         },
     );
     drop(measure);
@@ -1117,9 +1146,9 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     for (index, group) in laid.groups.iter().enumerate() {
         let rect = masonry::kurbo::Rect::new(group.x, group.y, group.x + group.w, group.y + group.h);
         let group_radius = if agentflow {
-            style::AGENTFLOW_CONTAINER_RADIUS
+            style::radius(style::AGENTFLOW_CONTAINER_RADIUS)
         } else {
-            style::GROUP_RADIUS
+            style::radius(style::GROUP_RADIUS)
         };
         if agentflow {
             canvas.shadow(
@@ -1166,7 +1195,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
                 canvas.shape(
                     masonry::kurbo::RoundedRect::from_rect(
                         masonry::kurbo::Rect::new(group.x, group.y, group.x + tab_w, group.y + head_h),
-                        size::RADIUS_SM,
+                        style::radius(size::RADIUS_SM),
                     ),
                     Some(Tone::Role(group_hue, Look::Group)),
                     Some(Pen::border(Tone::Ink(group_hue))),

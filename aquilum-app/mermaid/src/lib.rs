@@ -6,7 +6,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+pub use connector::{Appearance, PathOp, connector_path};
+
 mod agentflow;
+mod connector;
 mod cynefin;
 mod ishikawa;
 pub mod layout;
@@ -1863,7 +1866,7 @@ mod tests {
             assert!(svg.contains(expected), "missing {expected}: {svg}");
         }
         assert!(svg.contains("<ellipse"), "{svg}");
-        assert!(svg.contains("marker-end=\"url(#triangle)\""), "{svg}");
+        assert!(svg.contains("<polygon"), "{svg}");
         assert!(
             svg.contains("<line"),
             "actor glyph uses vector lines: {svg}"
@@ -2656,7 +2659,7 @@ mod tests {
             "Writer",
             "Gather sources",
             "Compose draft",
-            "polyline",
+            "<path d=",
         ] {
             assert!(
                 svg.contains(expected),
@@ -2795,7 +2798,7 @@ mod tests {
         assert!(svg.starts_with("<svg"), "{svg}");
         assert!(svg.contains("Release &amp; map"), "{svg}");
         assert!(svg.contains("One &amp; only"), "{svg}");
-        assert!(svg.contains("marker-end=\"url(#arrow)\""), "{svg}");
+        assert!(svg.contains("linearGradient"), "{svg}");
         assert!(svg.contains("stroke-dasharray=\"5 4\""), "{svg}");
         assert!(svg.contains("<polygon"), "{svg}");
     }

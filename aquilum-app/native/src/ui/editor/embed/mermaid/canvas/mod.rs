@@ -77,7 +77,9 @@ impl Canvas {
     }
 
     pub fn shadow(&mut self, shape: RoundedRect, shift: Vec2, color: Color, blur: f64) {
-        self.shapes.push(Mark::Blur(shape, shift, color, blur));
+        if style::appearance().shadows {
+            self.shapes.push(Mark::Blur(shape, shift, color, blur));
+        }
     }
 
     pub fn label(&mut self, label: Label) {

@@ -3444,7 +3444,8 @@ mod tests {
         for expected in ["Customer", "Support", "Request", "Answer", "Handoff"] {
             assert!(svg.contains(expected), "missing {expected}: {svg}");
         }
-        assert!(svg.contains("marker-end=\"url(#arrow)\""), "{svg}");
+        assert!(svg.contains("linearGradient"), "{svg}");
+        assert!(svg.contains("<polygon"), "{svg}");
     }
 
     #[test]

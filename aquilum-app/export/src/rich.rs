@@ -270,11 +270,28 @@ fn hex(value: &str) -> String {
     }
 }
 
-fn next_mermaid_svg(source: &str, colors: &Colors, font_size: f64) -> Option<String> {
+fn next_mermaid_svg(
+    source: &str,
+    colors: &Colors,
+    font_size: f64,
+    appearance: milly_mermaid::Appearance,
+) -> Option<String> {
     let scene = milly_mermaid::parse(source)?;
     let font = (font_size * 0.875).clamp(12.0, 22.0);
-    let mut options = milly_mermaid::layout::Options { font_size: font, group_pad: 14.0, ..milly_mermaid::layout::Options::default() };
-    options.margin = 8.0;
+    let density = appearance.density;
+    let mut options = milly_mermaid::layout::Options {
+        font_size: font,
+        group_pad: 14.0 * density,
+        ..milly_mermaid::layout::Options::default()
+    };
+    options.node_pad_x *= density;
+    options.node_pad_y *= density;
+    options.node_gap *= density;
+    options.rank_gap *= density;
+    options.tree_indent *= density;
+    options.tree_row_pad_y *= density;
+    options.tree_icon_gap *= density;
+    options.margin = 8.0 * density;
     let laid = milly_mermaid::layout::layout(&scene, &mut milly_mermaid::layout::approx_measure, options);
     let theme = milly_mermaid::svg::SvgTheme {
         background: hex(&colors.surface),
@@ -292,12 +309,30 @@ fn next_mermaid_svg(source: &str, colors: &Colors, font_size: f64) -> Option<Str
         danger: hex(&colors.highlight_red),
         font_family: "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, \"DejaVu Sans\", sans-serif".into(),
         font_size: font,
+        appearance,
     };
     Some(milly_mermaid::svg::to_svg(&scene, &laid, &theme))
 }
 
+#[allow(dead_code)]
 pub fn mermaid_svg_with(source: &str, colors: &Colors, font_size: f64, next: bool) -> Option<String> {
-    if next && let Some(svg) = next_mermaid_svg(source, colors, font_size) {
+    mermaid_svg_with_appearance(
+        source,
+        colors,
+        font_size,
+        next,
+        milly_mermaid::Appearance::default(),
+    )
+}
+
+pub fn mermaid_svg_with_appearance(
+    source: &str,
+    colors: &Colors,
+    font_size: f64,
+    next: bool,
+    appearance: milly_mermaid::Appearance,
+) -> Option<String> {
+    if next && let Some(svg) = next_mermaid_svg(source, colors, font_size, appearance) {
         return Some(svg);
     }
     let mut options = mermaid_rs_renderer::RenderOptions::modern();
@@ -404,7 +439,7 @@ mod tests {
         let classic = mermaid_svg_with(source, &colors(), 16.0, false).expect("classic svg");
         let next = mermaid_svg_with(source, &colors(), 16.0, true).expect("next svg");
         assert!(!classic.contains("role=\"img\""), "default keeps the Classic exporter");
-        assert!(next.contains("role=\"img\"") && next.contains("One") && next.contains("marker-end=\"url(#arrow)\""), "{next}");
+        assert!(next.contains("role=\"img\"") && next.contains("One") && next.contains("linearGradient"), "{next}");
 
         let swimlane = mermaid_svg_with(
             "swimlane LR\n  subgraph Customer\n    request[Request]\n  end\n  subgraph Support\n    answer[Answer]\n  end\n  request -->|Handoff| answer",
@@ -413,7 +448,7 @@ mod tests {
             true,
         )
         .expect("next swimlane svg");
-        for expected in ["Customer", "Support", "Request", "Answer", "Handoff", "marker-end=\"url(#arrow)\""] {
+        for expected in ["Customer", "Support", "Request", "Answer", "Handoff", "linearGradient"] {
             assert!(swimlane.contains(expected), "Next swimlane SVG missing {expected:?}: {swimlane}");
         }
         let tree = mermaid_svg_with(
@@ -496,5 +531,20 @@ mod tests {
         for expected in ["Review Agent", "Gather changes", "Analyse diff", "run_linter", "Clean?", "Tests pass?", "Fix the build", "Build logs", "no", "linearGradient", "stroke-dasharray=\"5 4\""] {
             assert!(agentflow.contains(expected), "Next Agentflow SVG missing {expected:?}: {agentflow}");
         }
+        let source = "flowchart TD\n    A[Start] --> B{Choice}\n    B -->|Yes| C[Left]\n    B -->|No| D[Right]";
+        let smooth = mermaid_svg_with_appearance(source, &colors(), 16.0, true, milly_mermaid::Appearance::default()).unwrap();
+        assert!(smooth.contains(" Q "), "default SVG connectors should be smooth: {smooth}");
+        let mut straight = milly_mermaid::Appearance::default();
+        straight.smooth_connectors = false;
+        straight.gradients = false;
+        straight.line_scale = 2.0;
+        let flat = mermaid_svg_with_appearance(source, &colors(), 16.0, true, straight).unwrap();
+        assert!(!flat.contains(" Q "), "straight connectors should have no rounded corners: {flat}");
+        assert!(!flat.contains("linearGradient"), "gradients off should use a flat stroke: {flat}");
+        assert!(flat.contains("stroke-width=\"3.00\""), "line scale should widen connector strokes: {flat}");
+        let mut compact = milly_mermaid::Appearance::default();
+        compact.density = 0.7;
+        let compact_svg = mermaid_svg_with_appearance(source, &colors(), 16.0, true, compact).unwrap();
+        assert_ne!(smooth, compact_svg, "density must affect the exported layout");
     }
 }

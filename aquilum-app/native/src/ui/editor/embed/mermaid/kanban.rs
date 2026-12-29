@@ -5,6 +5,7 @@ use super::super::panel::Tone as Hue;
 use super::super::shade::Look;
 use super::super::tone::{Tone, ink, vivid};
 use super::canvas::{BODY, BOLD, CAPTION, Canvas, FONT, Label, Text, width, wrap};
+use super::style;
 use super::unquote;
 use crate::ui::theme;
 use crate::ui::tokens::size;
@@ -114,7 +115,7 @@ fn header(canvas: &mut Canvas, column: &Column, x0: f64, h: Hue) {
 }
 
 fn card(canvas: &mut Canvas, card: &Card, r: Rect, h: Hue, tags: &[String]) {
-    let shape = RoundedRect::from_rect(r, size::RADIUS_2XL);
+    let shape = RoundedRect::from_rect(r, style::radius(size::RADIUS_2XL));
     canvas.shadow(shape, Vec2::new(0.0, size::GAP_SM), theme::current().shadow_md, DROP);
     canvas.shape(shape, Some(Tone::Role(h, Look::Sheet)), None);
     let left = r.x0 + INSET.x;
@@ -133,7 +134,7 @@ fn card(canvas: &mut Canvas, card: &Card, r: Rect, h: Hue, tags: &[String]) {
     let (lit, hue) = card.priority.unwrap_or((0, Hue::Warning));
     for (i, high) in BARS.into_iter().enumerate() {
         let bar = Rect::new(x, y - high / 2.0, x + BAR, y + high / 2.0);
-        canvas.shape(RoundedRect::from_rect(bar, size::RADIUS_SM), Some(if i < lit { Tone::Solid(hue) } else { Tone::Border }), None);
+        canvas.shape(RoundedRect::from_rect(bar, style::radius(size::RADIUS_SM)), Some(if i < lit { Tone::Solid(hue) } else { Tone::Border }), None);
         x = bar.x1 + size::GAP_MD;
     }
 }
@@ -150,7 +151,7 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
         let (x0, h) = (k as f64 * (COLUMN + GAP), COLUMNS[k % COLUMNS.len()]);
         let bottom = PAD + HEAD + column.cards.iter().map(|c| PAD + tall(c)).sum::<f64>() + PAD;
         let panel = Rect::new(x0, 0.0, x0 + COLUMN, bottom);
-        canvas.shape(RoundedRect::from_rect(panel, size::RADIUS_3XL), Some(Tone::Role(h, Look::Group)), None);
+        canvas.shape(RoundedRect::from_rect(panel, style::radius(size::RADIUS_3XL)), Some(Tone::Role(h, Look::Group)), None);
         header(canvas, column, x0, h);
         let mut y = PAD + HEAD + PAD;
         for item in &column.cards {

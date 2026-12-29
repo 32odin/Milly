@@ -119,3 +119,22 @@ fn mermaid_engine_setting_rebuilds_the_note_and_selects_the_resolver() {
     h.deliver();
     assert!(!Resolver::mermaid_next(h.app.embeds.as_ref().unwrap()), "switching back restores Classic");
 }
+
+#[test]
+fn mermaid_appearance_setting_rebuilds_the_note_without_changing_the_engine() {
+    use crate::ui::settings::schema::{Setter, Value};
+    let mut h = Harness::new();
+    h.open(h.write_note("diagram.md", "```mermaid\nflowchart LR\n    A --> B\n```"));
+    let before = crate::ui::editor::appearance_from_settings(&h.app.workspace.core.settings.get_config().editor);
+    assert!(before.smooth_connectors);
+
+    let effect = h.app.apply(Setter::Config(|c, _| c.editor.mermaid_connectors = "straight".into()), Value::Index(1));
+    h.app.finish(&mut h.root, effect);
+    h.deliver();
+    let config = h.app.workspace.core.settings.get_config();
+    assert_eq!(config.editor.mermaid_engine, "classic");
+    assert_eq!(config.editor.mermaid_connectors, "straight");
+    let after = crate::ui::editor::appearance_from_settings(&config.editor);
+    assert!(!after.smooth_connectors);
+    crate::ui::editor::set_appearance_from_settings(&aquilum_core::settings::models::EditorSettings::default());
+}

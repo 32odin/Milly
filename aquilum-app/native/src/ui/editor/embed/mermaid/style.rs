@@ -4,6 +4,10 @@
 //! proportions from this module so light/dark themes, custom vault themes and
 //! the user's editor font size produce one coherent look across diagram kinds.
 
+use std::sync::{OnceLock, RwLock};
+
+use milly_mermaid::Appearance;
+
 use crate::ui::tokens::size;
 use crate::ui::theme;
 
@@ -76,6 +80,35 @@ pub(super) const AGENTFLOW_SHADOW_Y: f64 = size::SPACE_2;
 pub(super) const AGENTFLOW_SHADOW_BLUR: f64 = size::SPACE_8;
 pub(super) const AGENTFLOW_DOC_FOLD: f64 = size::SPACE_8;
 
+
+fn global_appearance() -> &'static RwLock<Appearance> {
+    static APPEARANCE: OnceLock<RwLock<Appearance>> = OnceLock::new();
+    APPEARANCE.get_or_init(|| RwLock::new(Appearance::default()))
+}
+
+pub(crate) fn appearance() -> Appearance {
+    *global_appearance()
+        .read()
+        .unwrap_or_else(|error| error.into_inner())
+}
+
+pub(crate) fn set_appearance(value: Appearance) {
+    *global_appearance()
+        .write()
+        .unwrap_or_else(|error| error.into_inner()) = value;
+}
+
+pub(crate) fn appearance_from_settings(settings: &aquilum_core::settings::models::EditorSettings) -> Appearance {
+    Appearance::from_presets(
+        &settings.mermaid_connectors,
+        settings.mermaid_shadows,
+        &settings.mermaid_line_width,
+        &settings.mermaid_density,
+        settings.mermaid_gradients,
+        &settings.mermaid_corners,
+    )
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct DiagramStyle {
     /// Scale of the diagram relative to the default editor font size.
@@ -98,9 +131,26 @@ pub(super) fn current() -> DiagramStyle {
     DiagramStyle::current()
 }
 
+pub(super) fn radius(base: f64) -> f64 {
+    base * appearance().corner_scale
+}
+
+pub(super) fn edge_width(base: f64) -> f64 {
+    base * appearance().line_scale
+}
+
+pub(super) fn connector_radius() -> f64 {
+    ARROW_CORNER * appearance().corner_scale
+}
+
+pub(super) fn density() -> f64 {
+    appearance().density
+}
+
 #[cfg(test)]
 mod tests {
-    use super::DiagramStyle;
+    use super::{Appearance, DiagramStyle, appearance_from_settings};
+    use aquilum_core::settings::models::EditorSettings;
 
     #[test]
     fn diagram_scale_follows_the_editor_font_size_with_safe_bounds() {
@@ -110,5 +160,25 @@ mod tests {
         assert_eq!(DiagramStyle::from_font_size(base - 8.0).scale, 0.9);
         assert_eq!(DiagramStyle::from_font_size(base * 2.0).scale, 1.25);
         assert_eq!(DiagramStyle::from_font_size(base * 0.5).scale, 0.9);
+    }
+
+    #[test]
+    fn appearance_defaults_follow_smooth_theme_style_and_map_presets() {
+        let defaults = appearance_from_settings(&EditorSettings::default());
+        assert_eq!(defaults, Appearance::default());
+        let mut settings = EditorSettings::default();
+        settings.mermaid_connectors = "straight".into();
+        settings.mermaid_shadows = false;
+        settings.mermaid_line_width = "bold".into();
+        settings.mermaid_density = "compact".into();
+        settings.mermaid_gradients = false;
+        settings.mermaid_corners = "soft".into();
+        let mapped = appearance_from_settings(&settings);
+        assert!(!mapped.smooth_connectors);
+        assert!(!mapped.shadows);
+        assert!(!mapped.gradients);
+        assert!(mapped.line_scale > 1.0);
+        assert!(mapped.density < 1.0);
+        assert!(mapped.corner_scale > 1.0);
     }
 }

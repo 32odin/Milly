@@ -6,6 +6,11 @@ platform dependencies: native UI and export consume the same normalized scene.
 ## Invariants
 
 - Parsers only build the neutral model; layout and painting stay outside.
+- Connector geometry and appearance live in `connector.rs`: `Appearance`
+  (smooth/straight, shadows, line scale, density, gradients, corner scale) and
+  `connector_path` (shared straight/smooth path ops). Every existing and future
+  family must draw connectors through this shared path/token layer rather than
+  raw family-local polylines.
 - Frontmatter, `title`, `%%` comments, `%%{...}%%` directives and basic
   `@{...}` node metadata are accepted before diagram statements.
 - Unknown syntax is reported as a parse miss or stored as an explicit statement,
@@ -48,4 +53,6 @@ platform dependencies: native UI and export consume the same normalized scene.
   collapsed containers, connectors, shape aliases, sequence/reference/failure
   edges and YAML-ish `@{…}` metadata into the shared scene model with
   group-endpoint routing and SVG output.
-- New families are added here one slice at a time.
+- New families are added here one slice at a time and inherit the shared
+  appearance presets (`smooth` connectors default, gradients on, shadows,
+  thickness, density and corner scales).

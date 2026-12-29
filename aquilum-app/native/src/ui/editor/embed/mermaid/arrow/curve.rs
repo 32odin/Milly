@@ -3,7 +3,7 @@ use masonry::kurbo::{BezPath, CubicBez, ParamCurve, Point, Vec2};
 use super::super::canvas::{Canvas, Pen};
 use super::head::End;
 use super::super::shape::Port;
-use super::super::style::{ARROW_BEND as BEND, ARROW_CORNER as CORNER};
+use super::super::style::{self, ARROW_BEND as BEND};
 
 const SAMPLES: usize = 32;
 const STEPS: usize = 40;
@@ -30,6 +30,11 @@ pub(in super::super) fn find(f: impl Fn(f64) -> f64) -> f64 {
 
 impl Arrow {
     pub(super) fn curve([a, b]: [Port; 2], insets: [f64; 2]) -> Arrow {
+        if !style::appearance().smooth_connectors {
+            if let Some(straight) = Arrow::along(vec![a.point, b.point], insets) {
+                return straight;
+            }
+        }
         let normals = [a.side.normal(), b.side.normal()];
         Arrow::cubic(bow(a.point, normals[0], b.point, normals[1]), normals, insets)
     }
@@ -57,12 +62,21 @@ impl Arrow {
             let i = if k == 0 { 0 } else { n - 1 };
             points[i] = *tip - *dir * insets[k].min(tip.distance(near) - 1.0).max(0.0);
         }
+        let corner = if style::appearance().smooth_connectors {
+            style::connector_radius()
+        } else {
+            0.0
+        };
         let mut path = BezPath::new();
         path.move_to(points[0]);
         for w in points.windows(3) {
-            let r = CORNER.min(w[0].distance(w[1]) / 2.0).min(w[1].distance(w[2]) / 2.0);
-            path.line_to(w[1] + (w[0] - w[1]).normalize() * r);
-            path.quad_to(w[1], w[1] + (w[2] - w[1]).normalize() * r);
+            let r = corner.min(w[0].distance(w[1]) / 2.0).min(w[1].distance(w[2]) / 2.0);
+            if r > 0.01 {
+                path.line_to(w[1] + (w[0] - w[1]).normalize() * r);
+                path.quad_to(w[1], w[1] + (w[2] - w[1]).normalize() * r);
+            } else {
+                path.line_to(w[1]);
+            }
         }
         path.line_to(points[n - 1]);
         Some(Arrow { path, tips, spine: points })

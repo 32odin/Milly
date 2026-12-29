@@ -27,6 +27,7 @@ pub use math::{Formula, formula, math};
 pub use media::{MediaHit, MediaOverlay, MediaView};
 pub use page::page;
 pub use mermaid::mermaid_with_engine;
+pub(crate) use mermaid::{appearance_from_settings, set_appearance_from_settings};
 pub use scene::scene;
 pub use spec::{Font, Spec};
 

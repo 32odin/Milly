@@ -20,6 +20,7 @@ pub use markdown::Mark;
 pub use rename::rename_editor;
 pub use table::{CommandUi, Command as TableCommand};
 pub use embed::media::media_line;
+pub(crate) use embed::{appearance_from_settings, set_appearance_from_settings};
 pub use change::Change;
 pub use widget::{Search, Smart, Status, TextEditor};
 

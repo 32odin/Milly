@@ -13,11 +13,17 @@ pub struct Pen {
     pub dashed: bool,
     pub to: Option<Hue>,
     pub rounded: bool,
+    pub edge: bool,
 }
 
 impl Pen {
     pub fn new(tone: Tone, width: f64) -> Self {
-        Pen { tone, width, dashed: false, to: None, rounded: false }
+        Pen { tone, width, dashed: false, to: None, rounded: false, edge: false }
+    }
+
+    /// Marks this stroke as a connector so the user's line-width preset scales it.
+    pub fn edge(self) -> Self {
+        Pen { edge: true, ..self }
     }
 
     pub fn border(tone: Tone) -> Self {
@@ -42,7 +48,12 @@ impl Pen {
     }
 
     pub(super) fn stroke(self) -> Stroke {
-        let mut stroke = Stroke::new(self.width);
+        let width = if self.edge {
+            super::super::style::edge_width(self.width)
+        } else {
+            self.width
+        };
+        let mut stroke = Stroke::new(width);
         if self.dashed {
             stroke = stroke.with_dashes(0.0, DASH);
         } else if self.rounded {
@@ -55,7 +66,11 @@ impl Pen {
         let rimmed = |look: Look| look.rimmed();
         match (self.tone, fill) {
             (Tone::Ink(_) | Tone::Role(..) | Tone::Panel(_), Some(Paint::Shade(s))) if rimmed(s.look) => Paint::Shade(Shade { rim: true, ..s }),
-            (Tone::Ink(hue), _) => Paint::Shade(Shade { hue, look: Look::Line(self.to), rim: false }),
+            (Tone::Ink(hue), _) => Paint::Shade(Shade {
+                hue,
+                look: Look::Line(self.to.filter(|_| super::super::style::appearance().gradients)),
+                rim: false,
+            }),
             (Tone::Solid(hue), _) => Paint::Shade(Shade { hue, look: Look::Flat, rim: false }),
             (Tone::Role(hue, look), _) => Paint::Shade(Shade { hue, look, rim: false }),
             (tone, _) => Paint::Tone(tone),

@@ -100,6 +100,7 @@ impl App {
         );
         crate::render::night::apply(night, &config.ui.night);
         crate::ui::motion::apply(config.ui.animations, &config.ui.motion);
+        crate::ui::editor::set_appearance_from_settings(&config.editor);
         crate::spellcheck::set_exceptions(config.editor.spellcheck_exceptions.iter().cloned());
         i18n::set_language(&config.ui.language);
         theme::set_ui_font(UiFont {

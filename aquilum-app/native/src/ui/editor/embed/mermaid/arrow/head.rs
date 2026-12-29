@@ -10,7 +10,7 @@ use super::super::style::{ARROW_HEAD as HEAD, ARROW_MARK as MARK};
 const DIAMOND: f64 = HEAD * std::f64::consts::SQRT_2;
 
 pub(super) fn pen(style: EdgeStyle, tone: Tone) -> Pen {
-    let pen = Pen::new(tone, if style == EdgeStyle::Thick { LINK + 1.0 } else { LINK });
+    let pen = Pen::new(tone, if style == EdgeStyle::Thick { LINK + 1.0 } else { LINK }).edge();
     if style == EdgeStyle::Dotted { pen.dashed() } else { pen }
 }
 

@@ -95,11 +95,11 @@ impl Node {
         let rounded = |radius: f64| RoundedRect::from_rect(self.rect, radius).to_path(TOLERANCE);
         Some(match self.shape {
             NodeShape::Text => return None,
-            NodeShape::Rectangle | NodeShape::ActorBox | NodeShape::Subroutine => rounded(style::NODE_RADIUS.min(h / 2.0)),
-            NodeShape::RoundRect => rounded(style::NODE_RADIUS.min(h / 2.0)),
+            NodeShape::Rectangle | NodeShape::ActorBox | NodeShape::Subroutine => rounded(style::radius(style::NODE_RADIUS).min(h / 2.0)),
+            NodeShape::RoundRect => rounded(style::radius(style::NODE_RADIUS).min(h / 2.0)),
             NodeShape::MindmapDefault => rounded(h / 2.0),
             NodeShape::Stadium => rounded(h / 2.0),
-            NodeShape::ForkJoin => rounded(size::RADIUS_SM),
+            NodeShape::ForkJoin => rounded(style::radius(size::RADIUS_SM)),
             NodeShape::Circle | NodeShape::DoubleCircle => Circle::new(c, self.rect.width().min(h) / 2.0).to_path(TOLERANCE),
             NodeShape::Diamond => polygon(&[p(c.x, y0), p(x1, c.y), p(c.x, y1), p(x0, c.y)], true),
             NodeShape::Hexagon => {

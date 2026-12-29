@@ -2,6 +2,7 @@ use masonry::imaging::{PaintSink, Painter};
 use masonry::kurbo::{Affine, BezPath, PathEl, Point, Rect, Shape, Stroke};
 use masonry::peniko::{Brush, Color, Gradient};
 
+use super::mermaid;
 use super::panel::Tone as Hue;
 use super::tone::{level, tune};
 use crate::ui::theme;
@@ -147,6 +148,9 @@ fn ends(path: &BezPath) -> Option<(Point, Point)> {
 fn brush((way, a, b): (Way, C, C), hue: Hue, path: &BezPath) -> Brush {
     let r: Rect = path.bounding_box();
     let (a, b) = (color(a, hue), color(b, hue));
+    if !mermaid::appearance().gradients {
+        return Brush::from(a);
+    }
     let line = |p: (f64, f64), q: (f64, f64)| Brush::from(Gradient::new_linear(p, q).with_stops([a, b]));
     match way {
         Way::Flat => Brush::from(a),

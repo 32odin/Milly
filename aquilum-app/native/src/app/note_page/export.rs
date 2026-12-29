@@ -65,6 +65,7 @@ struct ExportReady {
     colors: milly_export::Colors,
     metrics: milly_export::Metrics,
     mermaid_next: bool,
+    mermaid_appearance: milly_export::MermaidAppearance,
 }
 
 #[derive(Clone, Copy)]
@@ -90,7 +91,11 @@ impl StyledExport {
 
     fn render(self, ready: &ExportReady, labels: &ExportLabels) -> Result<Vec<u8>, String> {
         let labels = labels.labels();
-        let options = milly_export::ExportOptions { mermaid_next: ready.mermaid_next, ..milly_export::ExportOptions::default() };
+        let options = milly_export::ExportOptions {
+            mermaid_next: ready.mermaid_next,
+            mermaid_appearance: ready.mermaid_appearance,
+            ..milly_export::ExportOptions::default()
+        };
         match self {
             Self::Html => milly_export::html_with_style(&ready.title, &ready.body, &ready.colors, &ready.metrics, &ready.note, ready.vault_root.as_deref(), &labels, options),
             Self::Docx => milly_export::docx_with_style(&ready.title, &ready.body, &ready.colors, &ready.metrics, &ready.note, ready.vault_root.as_deref(), &labels, options),
@@ -112,8 +117,10 @@ impl App {
         let title = stem(&note);
         let vault_root = self.tree.root().map(Path::to_path_buf);
         let theme = theme::current();
-        let mermaid_next = self.workspace.core.settings.get_config().editor.mermaid_engine == "next";
-        Some(ExportReady { note, body, title, vault_root, colors: export_colors(&theme), metrics: export_metrics(), mermaid_next })
+        let config = self.workspace.core.settings.get_config();
+        let mermaid_next = config.editor.mermaid_engine == "next";
+        let mermaid_appearance = crate::ui::editor::appearance_from_settings(&config.editor);
+        Some(ExportReady { note, body, title, vault_root, colors: export_colors(&theme), metrics: export_metrics(), mermaid_next, mermaid_appearance })
     }
     pub(in crate::app) fn export_pdf(&mut self, _root: &mut RenderRoot) {
         let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };

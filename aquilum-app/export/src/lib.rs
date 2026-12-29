@@ -8,6 +8,8 @@ use zip::{CompressionMethod, ZipWriter};
 
 mod rich;
 
+pub use milly_mermaid::Appearance as MermaidAppearance;
+
 const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
 const HL_OPEN_DEFAULT: char = '\u{E000}';
 const HL_OPEN_RED: char = '\u{E001}';
@@ -22,12 +24,14 @@ const HL_CLOSE: char = '\u{E00F}';
 
 /// Export behavior shared by HTML and DOCX. The default is the safe offline
 /// profile: only images inside the note folder or vault are embedded.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ExportOptions {
     /// Explicitly embed local images that live outside the note folder/vault.
     pub allow_external_images: bool,
     /// Use the Next Mermaid SVG backend when the note's engine is Next.
     pub mermaid_next: bool,
+    /// Shared Mermaid appearance (connectors, gradients, stroke scale, density, corners).
+    pub mermaid_appearance: milly_mermaid::Appearance,
 }
 
 #[derive(Clone, Debug)]
@@ -94,6 +98,7 @@ struct Docx<'a> {
     caption: &'a dyn Fn(usize, &str) -> String,
     allow_external_images: bool,
     mermaid_next: bool,
+    mermaid_appearance: milly_mermaid::Appearance,
 }
 
 pub fn html(
@@ -250,6 +255,7 @@ fn render_docx(
         caption: labels.caption,
         allow_external_images: options.allow_external_images,
         mermaid_next: options.mermaid_next,
+        mermaid_appearance: options.mermaid_appearance,
     };
     let document = document_xml(title, body, &mut state);
     let document_rels = document_rels(&state.media, &state.links);
@@ -386,8 +392,14 @@ fn fence_xml(fence: Fence, state: &mut Docx<'_>) -> String {
     let rendered = match fence.lang.as_str() {
         "math" => rich::math_svg(source.trim(), state.metrics.font_size, &state.colors.fg, true)
             .and_then(|svg| rich::rasterize(&svg, 600.0)),
-        "mermaid" => rich::mermaid_svg_with(source.trim(), state.colors, state.metrics.font_size, state.mermaid_next)
-            .and_then(|svg| rich::rasterize(&svg, 600.0)),
+        "mermaid" => rich::mermaid_svg_with_appearance(
+            source.trim(),
+            state.colors,
+            state.metrics.font_size,
+            state.mermaid_next,
+            state.mermaid_appearance,
+        )
+        .and_then(|svg| rich::rasterize(&svg, 600.0)),
         _ => None,
     };
     if let Some((bytes, width, height)) = rendered {
@@ -1050,7 +1062,13 @@ fn render_events(
                 }
                 let svg = match lang.as_str() {
                     "math" => rich::math_svg(text.trim(), metrics.font_size, &colors.fg, true),
-                    "mermaid" => rich::mermaid_svg_with(text.trim(), colors, metrics.font_size, options.mermaid_next),
+                    "mermaid" => rich::mermaid_svg_with_appearance(
+                        text.trim(),
+                        colors,
+                        metrics.font_size,
+                        options.mermaid_next,
+                        options.mermaid_appearance,
+                    ),
                     _ => None,
                 };
                 if let Some(svg) = svg {
@@ -1482,7 +1500,7 @@ mod tests {
         let classic = render(ExportOptions::default());
         let next = render(ExportOptions { mermaid_next: true, ..ExportOptions::default() });
         assert!(!classic.contains("marker-end=\"url(#arrow)\""), "default keeps Classic: {classic}");
-        assert!(next.contains("One") && next.contains("marker-end=\"url(#arrow)\""), "Next Flowchart SVG: {next}");
+        assert!(next.contains("One") && next.contains("linearGradient"), "Next Flowchart SVG: {next}");
     }
 
     #[test]
