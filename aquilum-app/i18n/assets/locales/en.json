@@ -18,6 +18,7 @@
     "resetUiState": "Reset and restart",
     "openFailedTitle": "Could not open the note",
     "revealFile": "Show the file in its folder",
+    "showInVault": "Show in vault",
     "copyPath": "Copy path",
     "bookmark": "Bookmark note",
     "unbookmark": "Remove bookmark",

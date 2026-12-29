@@ -30,6 +30,7 @@ pub(in crate::app) enum NoteCommand {
     ExportPdf,
     ExportHtml,
     ExportDocx,
+    ShowInVault,
     Reveal,
     CopyPath,
     Bookmark,
@@ -40,7 +41,7 @@ pub(in crate::app) enum NoteCommand {
     Close,
 }
 
-const NOTE_COMMANDS: [NoteCommand; 20] = [
+const NOTE_COMMANDS: [NoteCommand; 21] = [
     NoteCommand::CommandPalette,
     NoteCommand::Undo,
     NoteCommand::Redo,
@@ -53,6 +54,7 @@ const NOTE_COMMANDS: [NoteCommand; 20] = [
     NoteCommand::ExportPdf,
     NoteCommand::ExportHtml,
     NoteCommand::ExportDocx,
+    NoteCommand::ShowInVault,
     NoteCommand::Reveal,
     NoteCommand::CopyPath,
     NoteCommand::Bookmark,
@@ -85,6 +87,7 @@ impl NoteCommand {
             NoteCommand::ExportPdf => (t("editor.exportPdf"), icons::FILE_TEXT),
             NoteCommand::ExportHtml => (t("editor.exportHtml"), icons::CODE_XML),
             NoteCommand::ExportDocx => (t("editor.exportDocx"), icons::FILE_TEXT),
+            NoteCommand::ShowInVault => (t("editor.showInVault"), icons::PANEL_LEFT),
             NoteCommand::Reveal => (t("editor.revealFile"), icons::FOLDER),
             NoteCommand::CopyPath => (t("editor.copyPath"), icons::CLIPBOARD),
             NoteCommand::Bookmark => (t("editor.bookmark"), icons::STAR),
@@ -252,6 +255,19 @@ impl App {
         self.show_menu(root, menu, trigger, |layer| Popup::Menu { layer, commands });
     }
 
+    fn show_in_vault(&mut self, root: &mut RenderRoot, path: &std::path::Path) {
+        if self.interface.focus_mode() {
+            self.interface.set_focus_mode(false);
+            self.apply_focus(root);
+        }
+        self.interface.set_sidebar_open(true);
+        if self.compact() {
+            self.set_drawer(root, Some(crate::interface::Side::Sidebar));
+        }
+        self.apply_panels(root, true);
+        self.tree.show_in_vault(root, path);
+    }
+
     pub(in crate::app) fn note_command(&mut self, root: &mut RenderRoot, command: NoteCommand) -> Outcome {
         let path = self.note.as_ref().map(|note| note.path.clone());
         match (command, path) {
@@ -310,6 +326,7 @@ impl App {
             (NoteCommand::ExportPdf, _) => self.export_pdf(root),
             (NoteCommand::ExportHtml, _) => self.export_html(root),
             (NoteCommand::ExportDocx, _) => self.export_docx(root),
+            (NoteCommand::ShowInVault, Some(path)) => self.show_in_vault(root, &path),
             (NoteCommand::Reveal, Some(path)) => crate::system::reveal(&path),
             (NoteCommand::CopyPath, Some(path)) => {
                 crate::clipboard::copy(path.to_string_lossy());

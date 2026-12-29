@@ -147,7 +147,7 @@ impl FileTree {
         self.focus_row(root, target);
     }
 
-    fn focus_row(&self, root: &mut RenderRoot, index: usize) {
+    pub(super) fn focus_row(&self, root: &mut RenderRoot, index: usize) {
         if let Some(&row) = index.checked_sub(self.first).and_then(|at| self.row_ids.get(at)) {
             root.focus_on(Some(row));
         }

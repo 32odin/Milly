@@ -16,6 +16,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   - [x] Settings rows with switches place extra action buttons before the
     switch, so a plugin's gear stays left of the toggle and toggling does not
     shift the switch.
+  - [x] The note actions menu has a separate "Show in vault" command: it opens
+    the sidebar (also on compact drawer and in focus mode), clears a hiding
+    filter, expands parents, selects the current note's row and focuses it.
+    "Show the file in its folder" remains the OS folder action.
 - [x] **Post-0.7.1 UX fixes (28.12.2026):**
   - Themes are saved per vault (`vault_profile.appearance.theme`) for built-in
     and custom choices; `config.ui.theme` stays a fallback only for vaultless

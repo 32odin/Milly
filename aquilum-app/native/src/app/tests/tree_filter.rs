@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 use crate::ui::editor::TextAction;
 use crate::ui::tokens::size;
 use masonry::core::WidgetId;
@@ -175,4 +175,26 @@ fn the_note_search_bar_shares_the_field_metrics_between_find_and_replace() {
     assert_eq!(replace.height(), size::INPUT_CONTENT_HEIGHT);
     assert_eq!(replace.x0, placeholder.x0, "поля поиска и замены начинаются на одной вертикали");
     assert!(counter.x0 >= placeholder.x1 + size::INPUT_GAP, "счётчик вплотную к полю");
+}
+
+#[test]
+fn show_in_vault_opens_the_sidebar_selects_and_focuses_the_open_note() {
+    let (vault, mut h) = start();
+    let deep = vault.path().join("Проекты/Заметка.md");
+    assert!(h.open(deep.clone()));
+    h.deliver();
+    h.app.tree.filter(&mut h.root, "Чай");
+    assert!(h.wait_for(|h| names(h) == ["Чай"]));
+    h.app.interface.set_sidebar_open(false);
+    h.app.apply_panels(&mut h.root, false);
+    h.deliver();
+
+    h.app
+        .note_command(&mut h.root, crate::app::note_page::menu::NoteCommand::ShowInVault);
+    h.deliver();
+    assert!(h.app.interface.sidebar_open(), "show in vault opens the sidebar");
+    assert_eq!(h.app.tree.filter_text(&h.root), "", "a hiding filter is cleared");
+    assert_eq!(h.app.tree.selection(), vec![deep.clone()], "the note row becomes the cursor");
+    let row = h.app.tree.row_id("Заметка").expect("the nested note row is visible");
+    assert_eq!(h.root.focused_widget(), Some(row), "keyboard focus moves to the note row");
 }
