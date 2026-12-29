@@ -77,6 +77,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Mermaid Next JSON/YAML card headers:** native Next now paints data card
+  header labels (`$`, child keys) with the shared `ON_FILL` ink so text stays
+  readable on the saturated `Look::Head` gradient in light and dark themes,
+  matching other Mermaid fill headers; a regression test pins the brush.
 - **Unsupported Mermaid families:** known official families without a native
   renderer (`agentflow`, `cynefin`, `eventmodeling`, `ishikawa`, `json`/`yaml`,
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show

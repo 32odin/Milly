@@ -527,6 +527,27 @@ fn the_gallery_covers_every_supported_mermaid_family() {
 }
 
 #[test]
+fn next_data_card_headers_use_fill_ink() {
+    use crate::ui::editor::markdown::ON_FILL;
+
+    let _theme = crate::ui::theme::test_lock();
+    let mut labels = Vec::new();
+    let drawing = super::next::render("json\n{\n  \"service\": \"checkout\",\n  \"database\": {\"engine\": \"postgres\"}\n}", 700.0, false, &mut |spec| {
+        labels.push((spec.text.to_owned(), spec.brush.clone()));
+        Layout::default()
+    })
+    .expect("Next JSON draws");
+    assert!(drawing.height > 0.0);
+    for title in ["$", "database"] {
+        assert!(
+            labels.iter().any(|(text, brush)| text == title && *brush == ON_FILL),
+            "data card header {title:?} must use fill ink on its saturated header: {labels:?}"
+        );
+    }
+    assert!(labels.iter().any(|(text, brush)| text == "service" && *brush != ON_FILL));
+}
+
+#[test]
 fn classic_keeps_fallback_cards_for_next_preview_families() {
     let _theme = crate::ui::theme::test_lock();
     let cases = [

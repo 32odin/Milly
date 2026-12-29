@@ -820,7 +820,7 @@ fn paint_data(canvas: &mut Canvas, data: &DataLayout) {
                 masonry::kurbo::Point::new(card.x + style::NODE_PAD_X * 0.75, card.y + card.header_h / 2.0),
                 label_text(&card.title),
                 BODY,
-                ink(hue),
+                ON_FILL,
             )
             .bold()
             .start(0.0),
