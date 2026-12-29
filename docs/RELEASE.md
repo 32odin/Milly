@@ -693,7 +693,8 @@ formats without changing the app binary:
       `aquilum-core` 1008 passed / 12 ignored); clippy `--locked --no-deps --
       -D warnings` for new crates passed after fixing one Bases `manual_clamp`;
       full `aquilum-health` passed; `milly-cli i18n check` clean; `ui::lint` 5;
-      `git diff --check` passed. Local `cargo deny` is not installed; the Deny
+      visual regression 88/88 after refreshing the What's new dark/light
+      references; `git diff --check` passed. Local `cargo deny` is not installed; the Deny
       workflow runs on push (no dependency changes).
 - [ ] Push tag `v0.7.2` (annotated) and run the **Release** workflow across all
       platforms and manifest.

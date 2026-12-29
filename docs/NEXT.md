@@ -17,7 +17,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   --workspace --locked -- --test-threads=8` (3241 passed, 0 failed,
   61 ignored; native 1431/49, core 1008/12), clippy for new crates clean
   (fixed one `manual_clamp` warning in Bases), full `aquilum-health` green,
-  `milly-cli i18n check` clean, `ui::lint` 5. Next: push tag `v0.7.2`,
+  `milly-cli i18n check` clean, `ui::lint` 5, visual regression 88/88 (two
+  What's new refs refreshed). Next: push tag `v0.7.2`,
   run Release workflow and publish after live/manual verification.
 - [x] **0.7.1 remarks follow-up (29.12.2026):**
   - [x] Open-note dot in the file tree and search results now has a larger
