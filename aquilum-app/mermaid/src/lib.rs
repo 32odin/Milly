@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod cynefin;
 mod ishikawa;
 pub mod layout;
+mod railroad;
 pub mod svg;
 mod usecase;
 mod venn;
@@ -309,6 +310,62 @@ pub struct Cynefin {
     pub boundary_amplitude: f64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RailroadNotation {
+    Ebnf,
+    Abnf,
+    Peg,
+    Ir,
+}
+
+impl RailroadNotation {
+    pub fn keyword(self) -> &'static str {
+        match self {
+            Self::Ebnf => "railroad-ebnf",
+            Self::Abnf => "railroad-abnf",
+            Self::Peg => "railroad-peg",
+            Self::Ir => "railroad",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum RailroadExpr {
+    Terminal(String),
+    Nonterminal(String),
+    Special(String),
+    Sequence(Vec<RailroadExpr>),
+    Choice(Vec<RailroadExpr>),
+    Optional(Box<RailroadExpr>),
+    ZeroOrMore(Box<RailroadExpr>),
+    OneOrMore(Box<RailroadExpr>),
+    Repeat {
+        expr: Box<RailroadExpr>,
+        min: Option<usize>,
+        max: Option<usize>,
+    },
+    Difference {
+        left: Box<RailroadExpr>,
+        right: Box<RailroadExpr>,
+    },
+    Predicate {
+        positive: bool,
+        expr: Box<RailroadExpr>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RailroadRule {
+    pub name: String,
+    pub expr: RailroadExpr,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Railroad {
+    pub notation: RailroadNotation,
+    pub rules: Vec<RailroadRule>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Scene {
     pub family: String,
@@ -326,6 +383,7 @@ pub struct Scene {
     pub venn: Option<Venn>,
     pub wardley: Option<Wardley>,
     pub cynefin: Option<Cynefin>,
+    pub railroad: Option<Railroad>,
 }
 
 /// Parses a Mermaid source into the neutral Next scene.
@@ -347,6 +405,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = cynefin::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = railroad::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -372,6 +433,7 @@ pub fn parse(source: &str) -> Option<Scene> {
         venn: None,
         wardley: None,
         cynefin: None,
+        railroad: None,
     };
     let mut open_groups: Vec<String> = Vec::new();
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
@@ -642,6 +704,7 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
         venn: None,
         wardley: None,
         cynefin: None,
+        railroad: None,
     })
 }
 
@@ -2237,6 +2300,158 @@ mod tests {
                 "cynefin svg lost theme color {expected}: {svg}"
             );
         }
+    }
+
+    #[test]
+    fn parses_railroad_ebnf_abnf_peg_and_ir_notations() {
+        let ebnf = scene(
+            "---\ntitle: Frontmatter\n---\nrailroad-ebnf\ntitle \"JSON Grammar\"\naccTitle: JSON grammar\n/* block */\njson = element ;\nelement = object | array | string | number | \"true\" | \"false\" | \"null\" ;\nobject = \"{\" [ member ( \",\" member )* ] \"}\" ;\nspecial = ? any ? ;\n",
+        );
+        assert_eq!(ebnf.family, "railroad");
+        assert_eq!(ebnf.title.as_deref(), Some("JSON Grammar"));
+        assert_eq!(
+            ebnf.metadata.get("accTitle").map(String::as_str),
+            Some("JSON grammar")
+        );
+        let railroad = ebnf.railroad.as_ref().expect("railroad model");
+        assert_eq!(railroad.notation, RailroadNotation::Ebnf);
+        assert_eq!(railroad.rules.len(), 4);
+        assert_eq!(railroad.rules[0].name, "json");
+        assert!(matches!(railroad.rules[1].expr, RailroadExpr::Choice(_)));
+        assert!(matches!(railroad.rules[2].expr, RailroadExpr::Sequence(_)));
+        assert!(matches!(&railroad.rules[3].expr, RailroadExpr::Special(text) if text == "any"));
+
+        let abnf = scene(
+            "railroad-abnf\ntitle \"Email Address\"\n; comment line\naddress = local-part \"@\" domain ;\nlocal-part = 1*( ALPHA / DIGIT / \".\" / \"-\" ) ;\ndomain = label *( \".\" label ) ;\nlabel = 1*( ALPHA / DIGIT / \"-\" ) ;\n",
+        );
+        let railroad = abnf.railroad.as_ref().expect("abnf model");
+        assert_eq!(railroad.notation, RailroadNotation::Abnf);
+        assert_eq!(railroad.rules.len(), 4);
+        assert!(matches!(railroad.rules[0].expr, RailroadExpr::Sequence(_)));
+        assert!(matches!(
+            &railroad.rules[1].expr,
+            RailroadExpr::Repeat {
+                min: Some(1),
+                max: None,
+                ..
+            }
+        ));
+        assert!(matches!(&railroad.rules[2].expr, RailroadExpr::Sequence(_)));
+        let bounded = scene("railroad-abnf\nphone = [ \"+\" country-code ] 2*4DIGIT ;\n");
+        assert!(matches!(
+            &bounded.railroad.unwrap().rules[0].expr,
+            RailroadExpr::Sequence(_)
+        ));
+
+        let peg = scene(
+            "railroad-peg\n# comment\ntitle \"Identifiers (keywords excluded)\"\nIdentifier <- !Keyword Letter Letter* ;\nKeyword <- \"if\" / \"else\" / \"while\" ;\nLetter <- \"a\" / \"b\" / \"_\" ;\n",
+        );
+        let railroad = peg.railroad.as_ref().expect("peg model");
+        assert_eq!(railroad.notation, RailroadNotation::Peg);
+        assert_eq!(railroad.rules.len(), 3);
+        assert!(matches!(
+            &railroad.rules[0].expr,
+            RailroadExpr::Sequence(items)
+                if matches!(items[0], RailroadExpr::Predicate { positive: false, .. })
+                    && matches!(items[2], RailroadExpr::ZeroOrMore(_))
+        ));
+        assert!(matches!(railroad.rules[1].expr, RailroadExpr::Choice(_)));
+
+        let ir = scene(
+            "railroad\ntitle Expression Grammar\ndigit = choice(terminal(\"0\"), terminal(\"1\")) ;\nnumber = oneOrMore(nonterminal(\"digit\")) ;\nexpr = sequence(optional(terminal(\"-\")), number) ;\n",
+        );
+        let railroad = ir.railroad.as_ref().expect("ir model");
+        assert_eq!(railroad.notation, RailroadNotation::Ir);
+        assert_eq!(railroad.rules.len(), 3);
+        assert!(matches!(&railroad.rules[0].expr, RailroadExpr::Choice(items) if items.len() == 2));
+        assert!(matches!(
+            &railroad.rules[1].expr,
+            RailroadExpr::OneOrMore(inner)
+                if matches!(inner.as_ref(), RailroadExpr::Nonterminal(name) if name == "digit")
+        ));
+        assert!(matches!(
+            &railroad.rules[2].expr,
+            RailroadExpr::Sequence(items)
+                if matches!(items[0], RailroadExpr::Optional(_))
+                    && matches!(items[1], RailroadExpr::Nonterminal(_))
+        ));
+        assert!(parse("railroad-ebnf\nnot a rule").is_none());
+    }
+
+    #[test]
+    fn railroad_layout_and_svg_render_rules_boxes_loops_markers_and_theme_colors() {
+        use crate::layout::RailroadBoxKind;
+        let parsed = scene(
+            "railroad-ebnf\ntitle \"Optional Sign\"\nsign = \"+\" | \"-\" ;\nnumber = sign? digit+ ;\nspecial = ? any ? ;\n",
+        );
+        let laid = layout::layout(
+            &parsed,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let railroad = laid.railroad.as_ref().expect("railroad layout");
+        assert_eq!(railroad.rules.len(), 3);
+        assert_eq!(railroad.rules[0].name, "sign");
+        assert_eq!(railroad.rules[1].name, "number");
+        assert_eq!(railroad.rules[0].dots.len(), 2);
+        assert!(
+            railroad.rules[0]
+                .boxes
+                .iter()
+                .any(|entry| entry.label == "+" && entry.kind == RailroadBoxKind::Terminal)
+        );
+        assert!(
+            railroad.rules[1].paths.iter().any(|path| path.arrow),
+            "repetition needs a return arrow"
+        );
+        assert!(
+            railroad.rules[2]
+                .boxes
+                .iter()
+                .any(|entry| entry.kind == RailroadBoxKind::Special)
+        );
+        let theme = svg::SvgTheme {
+            accent: "#111111".into(),
+            idea: "#222222".into(),
+            warning: "#333333".into(),
+            edge: "#444444".into(),
+            ..svg::SvgTheme::default()
+        };
+        let svg = svg::to_svg(&parsed, &laid, &theme);
+        for expected in [
+            "Optional Sign",
+            "sign",
+            "number",
+            "special",
+            "digit",
+            "any",
+            "#111111",
+            "#222222",
+            "#333333",
+            "#444444",
+            "<polyline",
+            "<circle",
+            "stroke-dasharray",
+            "marker-end=\"url(#arrow)\"",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "railroad svg missing {expected:?}: {svg}"
+            );
+        }
+        let bounded_scene = scene("railroad-abnf\ndigits = 2*4DIGIT ;\n");
+        let laid = layout::layout(
+            &bounded_scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let railroad = laid.railroad.unwrap();
+        assert!(
+            railroad.rules[0]
+                .badges
+                .iter()
+                .any(|badge| badge.text == "2–4×")
+        );
     }
 
     #[test]

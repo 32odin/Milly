@@ -329,6 +329,12 @@ fn mermaid_engine_compare() {
             "---\ntitle: Разбор инцидента\n---\ncynefin\ncomplex\n  \"Найти причину\"\n  \"Эксперимент\"\ncomplicated\n  \"Анализ данных\"\nclear\n  \"Перезапуск\"\nchaotic\n  \"Вызвать дежурного\"\nconfusion\n  \"Неизвестный сбой\"\ncomplex --> complicated : \"Паттерн\"\nclear --> chaotic : \"Самоуспокоенность\"",
             "https://mermaid.ai/open-source/syntax/cynefin.html",
         ),
+        (
+            "railroad-ebnf",
+            "Railroad EBNF — необязательный знак",
+            "railroad-ebnf\ntitle \"Optional Sign\"\nsign = \"+\" | \"-\" ;\nnumber = sign? digit+ ;\ndigit = \"0\" | \"1\" ;",
+            "https://mermaid.ai/open-source/syntax/railroad.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

@@ -122,6 +122,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         venn: None,
         wardley: None,
         cynefin: None,
+        railroad: None,
     })
 }
 

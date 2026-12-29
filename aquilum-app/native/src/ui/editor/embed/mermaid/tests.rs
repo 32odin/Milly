@@ -481,7 +481,7 @@ fn new_family_blocks() -> Vec<&'static str> {
 #[test]
 fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
     let blocks = new_family_blocks();
-    assert!(blocks.len() >= 5, "new-family note should cover all unsupported families: {}", blocks.len());
+    assert!(blocks.len() >= 4, "new-family note should cover all unsupported families: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
         let drawing = draw(body, 700.0).unwrap_or_else(|| panic!("new-family example was silently dropped: {head}"));
@@ -492,7 +492,7 @@ fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
 #[test]
 fn every_mermaid_block_in_the_gallery_draws_a_clean_diagram() {
     let blocks = gallery_blocks();
-    assert!(blocks.len() >= 37, "gallery should keep growing with regressions: {}", blocks.len());
+    assert!(blocks.len() >= 38, "gallery should keep growing with regressions: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
         let drawing = next_draw(body, 700.0).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
@@ -517,11 +517,11 @@ fn the_gallery_covers_every_supported_mermaid_family() {
         "pie ", "gantt", "quadrantchart", "journey", "radar-beta", "sankey-beta", "packet-beta",
         "architecture-beta", "kanban", "timeline", "gitgraph", "xychart-beta", "treemap-beta",
         "block-beta", "requirementdiagram", "c4context", "zenuml", "swimlane", "treeview", "usecase",
-        "ishikawa", "venn", "wardley", "cynefin",
+        "ishikawa", "venn", "wardley", "cynefin", "railroad",
     ] {
         assert!(lower.contains(family), "gallery lost an example for {family}");
     }
-    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs", "treeview", "use case", "ishikawa", "venn", "wardley", "cynefin"] {
+    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs", "treeview", "use case", "ishikawa", "venn", "wardley", "cynefin", "railroad"] {
         assert!(lower.contains(edge), "gallery lost the regression section {edge}");
     }
 }
@@ -535,7 +535,6 @@ fn unsupported_official_families_show_an_explicit_card() {
         ("eventmodeling\n  tf 01 ui Cart", "Event Modeling"),
         ("json\n  {\"a\": 1}", "JSON / YAML"),
         ("yaml\n  a: 1", "JSON / YAML"),
-        ("railroad-ebnf\n  digit = \"0\" | \"1\"", "Railroad"),
     ];
     for (source, family) in cases {
         let drawing = draw(source, 700.0).unwrap_or_else(|| panic!("{family}: fallback card did not draw"));
@@ -763,7 +762,7 @@ fn count_paths(items: &[Item]) -> usize {
 #[test]
 fn official_mermaid_fixtures_render_expected_composition() {
     let blocks = official_blocks();
-    assert!(blocks.len() >= 34, "official fixture inventory shrank: {}", blocks.len());
+    assert!(blocks.len() >= 36, "official fixture inventory shrank: {}", blocks.len());
     let mut make = crate::ui::editor::document::real_layout();
     let mut families = std::collections::BTreeSet::new();
     for (block, expects) in blocks {
@@ -774,7 +773,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
             .unwrap_or("unknown");
         families.insert(family.to_owned());
         assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
-        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin") {
+        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad") {
             super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make)
         } else {
             mermaid(block, 700.0, false, &mut make)
@@ -788,7 +787,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
         }
         assert!(count_paths(&drawing.items) >= 2, "{family}: rendered no shapes/paths");
     }
-    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes", "TreeView", "Use Case", "Ishikawa", "Venn", "Wardley", "Cynefin"] {
+    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes", "TreeView", "Use Case", "Ishikawa", "Venn", "Wardley", "Cynefin", "Railroad"] {
         assert!(families.contains(family), "official fixtures lost family {family}");
     }
 }
@@ -805,7 +804,8 @@ fn next_engine_renders_official_next_families_with_real_labels() {
             || family.starts_with("Ishikawa")
             || family.starts_with("Venn")
             || family.starts_with("Wardley")
-            || family.starts_with("Cynefin"))
+            || family.starts_with("Cynefin")
+            || family.starts_with("Railroad"))
         {
             continue;
         }
@@ -951,6 +951,57 @@ fn next_cynefin_uses_theme_tokens_for_boundaries_arrows_and_fills() {
     assert!(wave, "ordered/unordered boundary should use the theme Edge token");
     assert!(cliff, "cliff should use the theme Danger token");
     assert!(transition, "transitions should use the uniform theme Accent token");
+}
+
+#[test]
+fn next_engine_renders_railroad_grammars_with_real_fonts() {
+    let cases = [
+        (
+            "railroad-ebnf\ntitle \"Arithmetic\"\nexpression = term ( ( \"+\" | \"-\" ) term )* ;\nterm = \"number\" ;\n",
+            &["Arithmetic", "expression", "term", "number", "+", "-"][..],
+        ),
+        (
+            "railroad-abnf\ntitle \"Phone Number\"\nphone = [ \"+\" country-code ] subscriber ;\ncountry-code = 1*DIGIT ;\nsubscriber = 1*( DIGIT / \"-\" / \" \" ) ;\n",
+            &["Phone Number", "phone", "country-code", "subscriber", "DIGIT", "+", "-"][..],
+        ),
+        (
+            "railroad-peg\ntitle \"Identifiers\"\nIdentifier <- !Keyword Letter Letter* ;\nKeyword <- \"if\" / \"else\" ;\nLetter <- \"a\" / \"b\" / \"_\" ;\n",
+            &["Identifiers", "Identifier", "Keyword", "Letter", "if", "else", "_"][..],
+        ),
+        (
+            "railroad\ntitle \"Expression Grammar\"\nexpression = sequence(nonterminal(\"term\"), zeroOrMore(terminal(\"+\"))) ;\nterm = \"number\" ;\n",
+            &["Expression Grammar", "expression", "term", "number", "+"][..],
+        ),
+    ];
+    let mut make = crate::ui::editor::document::real_layout();
+    for (source, expected) in cases {
+        let drawing = super::engine::render(super::engine::Engine::Next, source, 800.0, false, &mut make)
+            .unwrap_or_else(|| panic!("Next railroad failed: {source}"));
+        let mut texts = Vec::new();
+        collect_text_items(&drawing.items, &mut texts);
+        let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
+        for label in expected {
+            assert!(labels.contains(label), "railroad missing {label:?}: {labels:?}");
+        }
+        assert!(
+            drawing.items.iter().all(|item| !matches!(item, Item::Path(_, Paint::Fixed(_), _))),
+            "railroad must paint with theme tokens"
+        );
+        for (i, (a, ta)) in texts.iter().enumerate() {
+            assert!(
+                a.x0 >= -1.0 && a.x1 <= 801.0 && a.y0 >= -1.0 && a.y1 <= drawing.height + 1.0,
+                "railroad label {ta:?} leaves card: {a:?}"
+            );
+            for (b, tb) in texts.iter().skip(i + 1) {
+                let overlap = a.intersect(*b).area();
+                assert!(
+                    overlap <= 2.0,
+                    "railroad labels {ta:?} {a:?} and {tb:?} {b:?} overlap by {overlap}"
+                );
+            }
+        }
+        assert!(count_paths(&drawing.items) >= 4, "railroad draws boxes, paths and rule dots");
+    }
 }
 
 #[test]

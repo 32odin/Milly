@@ -668,3 +668,21 @@ chaotic
 complex --> complicated : "Pattern identified"
 clear --> chaotic : "Complacency"
 ```
+
+## Railroad
+
+```mermaid
+%% family: Railroad
+%% source: https://mermaid.ai/open-source/syntax/railroad.html
+%% expect: Optional Sign
+%% expect: sign
+%% expect: number
+%% expect: digit
+%% expect: +
+%% expect: -
+railroad-ebnf
+title "Optional Sign"
+sign = "+" | "-" ;
+number = sign? digit+ ;
+digit = "0" | "1" ;
+```

@@ -63,6 +63,10 @@ pub(super) const CYNEFIN_BOUNDARY: f64 = LINK_THICK;
 pub(super) const CYNEFIN_CLIFF: f64 = LINK_THICK;
 pub(super) const CYNEFIN_TRANSITION: f64 = LINK;
 
+pub(super) const RAILROAD_TERMINAL_RADIUS: f64 = size::RADIUS_LG;
+pub(super) const RAILROAD_NONTERMINAL_RADIUS: f64 = size::RADIUS_MD;
+pub(super) const RAILROAD_LINE: f64 = LINK;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct DiagramStyle {
     /// Scale of the diagram relative to the default editor font size.

@@ -339,6 +339,64 @@ pub struct CynefinLayout {
     pub header: f64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RailroadBoxKind {
+    Terminal,
+    Nonterminal,
+    Special,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidRailroadBox {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub label: String,
+    pub kind: RailroadBoxKind,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidRailroadPath {
+    pub points: Vec<Point>,
+    pub arrow: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidRailroadDot {
+    pub x: f64,
+    pub y: f64,
+    pub r: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidRailroadBadge {
+    pub x: f64,
+    pub y: f64,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidRailroadRule {
+    pub name: String,
+    pub name_at: Point,
+    pub boxes: Vec<LaidRailroadBox>,
+    pub paths: Vec<LaidRailroadPath>,
+    pub dots: Vec<LaidRailroadDot>,
+    pub badges: Vec<LaidRailroadBadge>,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RailroadLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub rules: Vec<LaidRailroadRule>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
     pub width: f64,
@@ -351,6 +409,7 @@ pub struct Layout {
     pub venn: Option<VennLayout>,
     pub wardley: Option<WardleyLayout>,
     pub cynefin: Option<CynefinLayout>,
+    pub railroad: Option<RailroadLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -399,6 +458,9 @@ pub fn approx_measure(text: &str, size: f64) -> (f64, f64) {
 }
 
 pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
+    if let Some(railroad) = &scene.railroad {
+        return layout_railroad(railroad, measure, options);
+    }
     if let Some(cynefin) = &scene.cynefin {
         return layout_cynefin(cynefin, measure, options);
     }
@@ -426,6 +488,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             venn: None,
             wardley: None,
             cynefin: None,
+            railroad: None,
         };
     }
     let index: HashMap<&str, usize> = scene
@@ -601,6 +664,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             venn: None,
             wardley: None,
             cynefin: None,
+            railroad: None,
         };
     }
     Layout {
@@ -614,6 +678,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
         venn: None,
         wardley: None,
         cynefin: None,
+        railroad: None,
     }
 }
 
@@ -889,6 +954,7 @@ fn layout_wardley(map: &crate::Wardley, measure: Measure<'_>, options: Options) 
             forces,
         }),
         cynefin: None,
+        railroad: None,
     }
 }
 
@@ -1143,6 +1209,424 @@ fn layout_cynefin(cynefin: &crate::Cynefin, measure: Measure<'_>, options: Optio
             inner_pad: inner,
             header,
         }),
+        railroad: None,
+    }
+}
+
+struct RailroadFrag {
+    w: f64,
+    h: f64,
+    boxes: Vec<LaidRailroadBox>,
+    paths: Vec<LaidRailroadPath>,
+    dots: Vec<LaidRailroadDot>,
+    badges: Vec<LaidRailroadBadge>,
+}
+
+impl RailroadFrag {
+    fn new(w: f64, h: f64) -> Self {
+        Self {
+            w,
+            h,
+            boxes: Vec::new(),
+            paths: Vec::new(),
+            dots: Vec::new(),
+            badges: Vec::new(),
+        }
+    }
+
+    fn shift(&mut self, dx: f64, dy: f64) {
+        for entry in &mut self.boxes {
+            entry.x += dx;
+            entry.y += dy;
+        }
+        for path in &mut self.paths {
+            for point in &mut path.points {
+                point.x += dx;
+                point.y += dy;
+            }
+        }
+        for dot in &mut self.dots {
+            dot.x += dx;
+            dot.y += dy;
+        }
+        for badge in &mut self.badges {
+            badge.x += dx;
+            badge.y += dy;
+        }
+    }
+
+    fn push(&mut self, mut other: Self) {
+        self.boxes.append(&mut other.boxes);
+        self.paths.append(&mut other.paths);
+        self.dots.append(&mut other.dots);
+        self.badges.append(&mut other.badges);
+    }
+}
+
+fn railroad_box_frag(
+    label: &str,
+    kind: RailroadBoxKind,
+    measure: &mut dyn FnMut(&str, f64) -> (f64, f64),
+    options: Options,
+) -> RailroadFrag {
+    let (text_w, _) = measure(label, options.font_size);
+    let pad_x = options.font_size * 0.85;
+    let w = (text_w + pad_x * 2.0).max(options.font_size * 2.4);
+    let h = options.font_size + options.node_pad_y * 2.0;
+    let mut frag = RailroadFrag::new(w, h);
+    frag.boxes.push(LaidRailroadBox {
+        x: 0.0,
+        y: 0.0,
+        w,
+        h,
+        label: label.to_owned(),
+        kind,
+    });
+    frag
+}
+
+fn railroad_sequence(frags: Vec<RailroadFrag>, options: Options) -> RailroadFrag {
+    if frags.is_empty() {
+        let h = options.font_size + options.node_pad_y * 2.0;
+        let w = options.font_size * 1.2;
+        let mut frag = RailroadFrag::new(w, h);
+        frag.paths.push(LaidRailroadPath {
+            points: vec![Point::new(0.0, h / 2.0), Point::new(w, h / 2.0)],
+            arrow: false,
+        });
+        return frag;
+    }
+    let max_h = frags.iter().map(|frag| frag.h).fold(0.0, f64::max);
+    let gap = options.font_size * 0.85;
+    let baseline = max_h / 2.0;
+    let mut out = RailroadFrag::new(0.0, max_h);
+    let mut x = 0.0;
+    for (index, mut frag) in frags.into_iter().enumerate() {
+        if index > 0 {
+            out.paths.push(LaidRailroadPath {
+                points: vec![Point::new(x, baseline), Point::new(x + gap, baseline)],
+                arrow: false,
+            });
+            x += gap;
+        }
+        let y_off = (max_h - frag.h) / 2.0;
+        frag.shift(x, y_off);
+        x += frag.w;
+        out.push(frag);
+    }
+    out.w = x;
+    out
+}
+
+fn railroad_choice(frags: Vec<RailroadFrag>, options: Options) -> RailroadFrag {
+    if frags.is_empty() {
+        return railroad_sequence(Vec::new(), options);
+    }
+    if frags.len() == 1 {
+        return frags.into_iter().next().unwrap();
+    }
+    let max_w = frags.iter().map(|frag| frag.w).fold(0.0, f64::max);
+    let v_gap = options.font_size * 1.1;
+    let branch_pad = options.font_size * 1.15;
+    // Branch trunks stay outside the child boxes; otherwise the boxes cover
+    // the fork and alternatives look like stacked cards without connectors.
+    let trunk_x = branch_pad * 0.5;
+    let total_h = frags.iter().map(|frag| frag.h).sum::<f64>() + v_gap * (frags.len() - 1) as f64;
+    let baseline = total_h / 2.0;
+    let total_w = max_w + branch_pad * 2.0;
+    let mut out = RailroadFrag::new(total_w, total_h);
+    let mut y = 0.0;
+    for mut frag in frags {
+        let child_h = frag.h;
+        let child_x = branch_pad + (max_w - frag.w) / 2.0;
+        let child_cy = y + child_h / 2.0;
+        out.paths.push(LaidRailroadPath {
+            points: vec![
+                Point::new(0.0, baseline),
+                Point::new(trunk_x, baseline),
+                Point::new(trunk_x, child_cy),
+                Point::new(child_x, child_cy),
+            ],
+            arrow: false,
+        });
+        out.paths.push(LaidRailroadPath {
+            points: vec![
+                Point::new(child_x + frag.w, child_cy),
+                Point::new(total_w - trunk_x, child_cy),
+                Point::new(total_w - trunk_x, baseline),
+                Point::new(total_w, baseline),
+            ],
+            arrow: false,
+        });
+        frag.shift(child_x, y);
+        out.push(frag);
+        y += child_h + v_gap;
+    }
+    out
+}
+
+fn railroad_wrap(
+    mut child: RailroadFrag,
+    skip: bool,
+    loop_back: bool,
+    badge: Option<String>,
+    options: Options,
+) -> RailroadFrag {
+    let pad = options.font_size * 0.65;
+    let lane = options.font_size * 1.1;
+    let total_w = child.w + pad * 2.0;
+    let total_h = child.h + lane * 2.0;
+    let baseline = total_h / 2.0;
+    let child_right = pad + child.w;
+    child.shift(pad, lane);
+    let mut out = RailroadFrag::new(total_w, total_h);
+    out.push(child);
+    out.paths.push(LaidRailroadPath {
+        points: vec![Point::new(0.0, baseline), Point::new(pad, baseline)],
+        arrow: false,
+    });
+    out.paths.push(LaidRailroadPath {
+        points: vec![
+            Point::new(child_right, baseline),
+            Point::new(total_w, baseline),
+        ],
+        arrow: false,
+    });
+    let trunk_left = pad * 0.5;
+    let trunk_right = total_w - pad * 0.5;
+    if skip {
+        out.paths.push(LaidRailroadPath {
+            points: vec![
+                Point::new(trunk_left, baseline),
+                Point::new(trunk_left, 0.0),
+                Point::new(trunk_right, 0.0),
+                Point::new(trunk_right, baseline),
+            ],
+            arrow: false,
+        });
+    }
+    if loop_back {
+        out.paths.push(LaidRailroadPath {
+            points: vec![
+                Point::new(trunk_right, baseline),
+                Point::new(trunk_right, total_h),
+                Point::new(trunk_left, total_h),
+                Point::new(trunk_left, baseline),
+            ],
+            arrow: true,
+        });
+    }
+    if let Some(text) = badge {
+        out.badges.push(LaidRailroadBadge {
+            x: total_w / 2.0,
+            y: total_h - lane * 0.5,
+            text,
+        });
+    }
+    out
+}
+
+fn railroad_repeat_badge(min: usize, max: Option<usize>) -> String {
+    match max {
+        Some(max) if min == max => format!("×{min}"),
+        Some(max) => format!("{min}–{max}×"),
+        None if min == 0 => "0+×".to_owned(),
+        None => format!("{min}+×"),
+    }
+}
+
+fn railroad_frag(
+    expr: &crate::RailroadExpr,
+    measure: &mut dyn FnMut(&str, f64) -> (f64, f64),
+    options: Options,
+) -> RailroadFrag {
+    use crate::RailroadExpr;
+    match expr {
+        RailroadExpr::Terminal(text) => railroad_box_frag(
+            if text.is_empty() { "\"\"" } else { text },
+            RailroadBoxKind::Terminal,
+            measure,
+            options,
+        ),
+        RailroadExpr::Nonterminal(name) => {
+            railroad_box_frag(name, RailroadBoxKind::Nonterminal, measure, options)
+        }
+        RailroadExpr::Special(text) => railroad_box_frag(
+            if text.is_empty() { "?" } else { text },
+            RailroadBoxKind::Special,
+            measure,
+            options,
+        ),
+        RailroadExpr::Sequence(items) => {
+            let mut frags = Vec::new();
+            for item in items {
+                frags.push(railroad_frag(item, measure, options));
+            }
+            railroad_sequence(frags, options)
+        }
+        RailroadExpr::Choice(items) => {
+            let mut frags = Vec::new();
+            for item in items {
+                frags.push(railroad_frag(item, measure, options));
+            }
+            railroad_choice(frags, options)
+        }
+        RailroadExpr::Optional(inner) => {
+            let child = railroad_frag(inner, measure, options);
+            railroad_wrap(child, true, false, None, options)
+        }
+        RailroadExpr::ZeroOrMore(inner) => {
+            let child = railroad_frag(inner, measure, options);
+            railroad_wrap(child, true, true, None, options)
+        }
+        RailroadExpr::OneOrMore(inner) => {
+            let child = railroad_frag(inner, measure, options);
+            railroad_wrap(child, false, true, None, options)
+        }
+        RailroadExpr::Repeat { expr, min, max } => {
+            let child = railroad_frag(expr, measure, options);
+            let min_value = min.unwrap_or(0);
+            if min_value == 1 && max.is_none() {
+                return railroad_wrap(child, false, true, None, options);
+            }
+            if min_value == 0 && max.is_none() {
+                return railroad_wrap(child, true, true, None, options);
+            }
+            if min_value == 1 && *max == Some(1) {
+                return child;
+            }
+            let skip = min_value == 0;
+            let badge = railroad_repeat_badge(min_value, *max);
+            railroad_wrap(child, skip, true, Some(badge), options)
+        }
+        RailroadExpr::Difference { left, right } => {
+            let left = railroad_frag(left, measure, options);
+            let right = railroad_frag(right, measure, options);
+            let minus = railroad_box_frag("−", RailroadBoxKind::Special, measure, options);
+            railroad_sequence(vec![left, minus, right], options)
+        }
+        RailroadExpr::Predicate { positive, expr } => {
+            let marker = railroad_box_frag(
+                if *positive { "&" } else { "!" },
+                RailroadBoxKind::Special,
+                measure,
+                options,
+            );
+            let child = railroad_frag(expr, measure, options);
+            railroad_sequence(vec![marker, child], options)
+        }
+    }
+}
+
+fn layout_railroad(railroad: &crate::Railroad, measure: Measure<'_>, options: Options) -> Layout {
+    let margin = options.margin;
+    let label_space = options.font_size * 1.65;
+    let rule_gap = options.font_size * 1.65;
+    let dot_r = options.font_size * 0.28;
+    let dot_gap = options.font_size * 0.85;
+    let mut rules = Vec::new();
+    let mut y = margin;
+    let mut max_w = 0.0_f64;
+    for rule in &railroad.rules {
+        let mut frag = railroad_frag(&rule.expr, measure, options);
+        let total_h = frag.h.max(dot_r * 2.0);
+        let frag_y = (total_h - frag.h) / 2.0;
+        let expr_x = dot_r * 2.0 + dot_gap;
+        let total_w = expr_x + frag.w + dot_gap + dot_r * 2.0;
+        let baseline = total_h / 2.0;
+        frag.shift(expr_x, frag_y);
+        let mut boxes = frag.boxes;
+        let mut paths = frag.paths;
+        let mut badges = frag.badges;
+        paths.push(LaidRailroadPath {
+            points: vec![
+                Point::new(dot_r * 2.0, baseline),
+                Point::new(expr_x, baseline),
+            ],
+            arrow: false,
+        });
+        paths.push(LaidRailroadPath {
+            points: vec![
+                Point::new(expr_x + frag.w, baseline),
+                Point::new(total_w - dot_r * 2.0, baseline),
+            ],
+            arrow: false,
+        });
+        let dots = vec![
+            LaidRailroadDot {
+                x: dot_r,
+                y: baseline,
+                r: dot_r,
+            },
+            LaidRailroadDot {
+                x: total_w - dot_r,
+                y: baseline,
+                r: dot_r,
+            },
+        ];
+        let name_y = y + options.font_size;
+        let diagram_y = y + label_space;
+        for point in paths.iter_mut().flat_map(|path| path.points.iter_mut()) {
+            point.y += diagram_y;
+        }
+        for entry in &mut boxes {
+            entry.y += diagram_y;
+        }
+        for badge in &mut badges {
+            badge.y += diagram_y;
+        }
+        let dots = dots
+            .into_iter()
+            .map(|mut dot| {
+                dot.y += diagram_y;
+                dot
+            })
+            .collect();
+        let rule_height = label_space + total_h;
+        max_w = max_w.max(total_w);
+        rules.push(LaidRailroadRule {
+            name: rule.name.clone(),
+            name_at: Point::new(margin, name_y),
+            boxes,
+            paths,
+            dots,
+            badges,
+            w: total_w,
+            h: rule_height,
+        });
+        y += rule_height + rule_gap;
+    }
+    let content_h = if rules.is_empty() {
+        0.0
+    } else {
+        y - rule_gap - margin
+    };
+    Layout {
+        width: if rules.is_empty() {
+            margin * 2.0
+        } else {
+            max_w + margin * 2.0
+        },
+        height: if rules.is_empty() {
+            margin * 2.0
+        } else {
+            content_h + margin * 2.0
+        },
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        tree: None,
+        fishbone: None,
+        venn: None,
+        wardley: None,
+        cynefin: None,
+        railroad: Some(RailroadLayout {
+            x: margin,
+            y: margin,
+            w: max_w,
+            h: content_h,
+            rules,
+        }),
     }
 }
 
@@ -1250,6 +1734,7 @@ fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> La
             }),
             wardley: None,
             cynefin: None,
+            railroad: None,
         };
     }
     let mut block_widths = vec![0.0f64; n];
@@ -1449,6 +1934,7 @@ fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> La
         venn: Some(VennLayout { circles, items }),
         wardley: None,
         cynefin: None,
+        railroad: None,
     }
 }
 
@@ -1611,6 +2097,7 @@ fn layout_fishbone(fishbone: &crate::Fishbone, measure: Measure<'_>, options: Op
         venn: None,
         wardley: None,
         cynefin: None,
+        railroad: None,
     }
 }
 
@@ -1630,6 +2117,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
             venn: None,
             wardley: None,
             cynefin: None,
+            railroad: None,
         };
     }
     let gap = options.font_size;
@@ -1736,6 +2224,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
         venn: None,
         wardley: None,
         cynefin: None,
+        railroad: None,
     }
 }
 
@@ -2209,6 +2698,7 @@ fn layout_swimlane(
         venn: None,
         wardley: None,
         cynefin: None,
+        railroad: None,
     }
 }
 

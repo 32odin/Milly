@@ -13,6 +13,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   diagram family from the official mermaid.ai syntax list against Milly's
   renderers, with a recurring update routine; `vault_test/Notes/Mermaid -
   новые семейства.md` keeps examples for families that are not rendered yet.
+- **Mermaid Next Railroad:** `railroad-ebnf`, `railroad-abnf`, `railroad-peg`
+  and `railroad` IR primitives (plus `-beta` aliases) now parse into a neutral
+  railroad model with title/accessibility/comment support, W3C/ISO EBNF
+  operators, ABNF bounded repetitions and numeric terminals, PEG predicates and
+  any-character rules, and IR constructor calls. Next draws rule labels,
+  start/end dots, terminal/nonterminal/special boxes, branch trunks, skip and
+  repeat loops with arrows and repeat badges; SVG/export shares the same layout
+  and theme tokens. Gallery, official fixture, real-font tests, comparison
+  screenshot with a mermaid.ai reference link are included; Classic keeps the
+  fallback card.
 
 ### Fixed
 

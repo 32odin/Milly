@@ -39,4 +39,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   badges (confusion caps at 3 + `+N more`), labelled transitions and config
   (size/padding/descriptions/boundary amplitude) into a neutral framework with
   quadrant layout, wavy/cliff boundaries and SVG output.
+- `railroad-ebnf` / `railroad-abnf` / `railroad-peg` / `railroad` (and `-beta`
+  aliases) parse grammar rules into `RailroadExpr` trees (terminals,
+  nonterminals, special sequences, sequence/choice, optional, repetition,
+  bounded repeats, difference and predicates) with rule layout, styles and SVG
+  output.
 - New families are added here one slice at a time.

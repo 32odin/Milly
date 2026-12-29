@@ -4,8 +4,8 @@
 use std::fmt::Write as _;
 
 use crate::layout::{
-    CynefinLayout, FishboneKind, FishboneLayout, LaidGroup, Layout, PlacedNode, RoutedEdge,
-    TreeLayout, VennItemKind, VennLayout, WardleyLayout,
+    CynefinLayout, FishboneKind, FishboneLayout, LaidGroup, Layout, PlacedNode, RailroadBoxKind,
+    RailroadLayout, RoutedEdge, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
 };
 use crate::{CynefinDomain, End, Scene, Shape, WardleyLinkKind, WardleyNodeKind};
 
@@ -89,7 +89,9 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
         );
     }
     let _ = writeln!(out, "<g transform=\"translate(0 {title_h:.1})\">");
-    if let Some(cynefin) = &layout.cynefin {
+    if let Some(railroad) = &layout.railroad {
+        railroad_svg(railroad, theme, &mut out);
+    } else if let Some(cynefin) = &layout.cynefin {
         cynefin_svg(cynefin, theme, &mut out);
     } else if let Some(wardley) = &layout.wardley {
         wardley_svg(wardley, theme, &mut out);
@@ -294,6 +296,114 @@ fn cynefin_svg(cynefin: &CynefinLayout, theme: &SvgTheme, out: &mut String) {
             escape(&theme.text),
             escape(&item.label)
         );
+    }
+}
+
+const RAILROAD_TERMINAL_RADIUS: f64 = 6.0;
+const RAILROAD_NONTERMINAL_RADIUS: f64 = 4.0;
+const RAILROAD_LINE: f64 = 1.5;
+
+fn railroad_box_color(kind: RailroadBoxKind, theme: &SvgTheme) -> &str {
+    match kind {
+        RailroadBoxKind::Terminal => &theme.accent,
+        RailroadBoxKind::Nonterminal => &theme.idea,
+        RailroadBoxKind::Special => &theme.warning,
+    }
+}
+
+fn railroad_svg(railroad: &RailroadLayout, theme: &SvgTheme, out: &mut String) {
+    for rule in &railroad.rules {
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            rule.name_at.x,
+            rule.name_at.y,
+            escape(&theme.accent),
+            escape(&rule.name)
+        );
+        for path in &rule.paths {
+            if path.points.len() < 2 {
+                continue;
+            }
+            let points = path
+                .points
+                .iter()
+                .map(|point| format!("{:.1},{:.1}", point.x, point.y))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let marker = if path.arrow {
+                " marker-end=\"url(#arrow)\""
+            } else {
+                ""
+            };
+            let _ = writeln!(
+                out,
+                "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{RAILROAD_LINE}\"{marker} stroke-linejoin=\"round\" stroke-linecap=\"round\"/>",
+                escape(&theme.edge)
+            );
+        }
+        for dot in &rule.dots {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+                dot.x,
+                dot.y,
+                dot.r,
+                escape(&theme.accent)
+            );
+        }
+        for entry in &rule.boxes {
+            let color = railroad_box_color(entry.kind, theme);
+            let radius = match entry.kind {
+                RailroadBoxKind::Terminal => RAILROAD_TERMINAL_RADIUS,
+                RailroadBoxKind::Nonterminal => RAILROAD_NONTERMINAL_RADIUS,
+                RailroadBoxKind::Special => RAILROAD_TERMINAL_RADIUS,
+            };
+            let dash = if entry.kind == RailroadBoxKind::Special {
+                " stroke-dasharray=\"4 3\""
+            } else {
+                ""
+            };
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius}\" fill=\"{}\" stroke=\"none\"/>",
+                entry.x,
+                entry.y,
+                entry.w,
+                entry.h,
+                escape(&theme.surface)
+            );
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{}\" stroke-opacity=\"0.75\" stroke-width=\"1\"{dash}/>",
+                entry.x,
+                entry.y,
+                entry.w,
+                entry.h,
+                escape(color),
+                escape(color)
+            );
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                entry.x + entry.w / 2.0,
+                entry.y + entry.h / 2.0,
+                (theme.font_size - 1.0).max(8.0),
+                escape(&theme.text),
+                escape(&entry.label)
+            );
+        }
+        for badge in &rule.badges {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                badge.x,
+                badge.y,
+                (theme.font_size - 3.0).max(8.0),
+                escape(&theme.muted),
+                escape(&badge.text)
+            );
+        }
     }
 }
 

@@ -129,6 +129,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             padding,
             boundary_amplitude,
         }),
+        railroad: None,
     })
 }
 

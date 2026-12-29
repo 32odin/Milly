@@ -475,5 +475,15 @@ mod tests {
         for expected in ["Framework", "Complex", "Complicated", "Clear", "Chaotic", "One", "Shift", "<ellipse", "marker-end=\"url(#arrow)\""] {
             assert!(cynefin.contains(expected), "Next Cynefin SVG missing {expected:?}: {cynefin}");
         }
+        let railroad = mermaid_svg_with(
+            "railroad-ebnf\ntitle \"Optional Sign\"\nsign = \"+\" | \"-\" ;\nnumber = sign? digit+ ;\n",
+            &colors(),
+            16.0,
+            true,
+        )
+        .expect("next railroad svg");
+        for expected in ["Optional Sign", "sign", "number", "digit", "+", "<rect", "<polyline", "<circle", "marker-end=\"url(#arrow)\""] {
+            assert!(railroad.contains(expected), "Next Railroad SVG missing {expected:?}: {railroad}");
+        }
     }
 }

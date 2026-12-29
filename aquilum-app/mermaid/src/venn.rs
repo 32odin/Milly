@@ -58,6 +58,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         }),
         wardley: None,
         cynefin: None,
+        railroad: None,
     };
     let mut current: Option<Container> = None;
     let mut in_accessibility_block = false;

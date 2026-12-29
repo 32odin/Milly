@@ -18,6 +18,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Railroad Next end-to-end slice: `milly-mermaid` parses EBNF (W3C/ISO),
+    ABNF, PEG and IR primitive grammars (`railroad-ebnf`, `railroad-abnf`,
+    `railroad-peg`, `railroad` and `-beta` aliases) into `RailroadExpr` rules
+    with terminals/nonterminals/special sequences, sequence/choice, optional,
+    repetition, bounded repeats, difference and predicates, plus title,
+    accessibility, comments and frontmatter. Layout draws rule labels, start/end
+    dots, terminal/nonterminal/special boxes, branch trunks, skip/loop paths,
+    repeat badges and arrows; native Next and SVG/export share the layout with
+    shared style tokens. Gallery, official fixture, real-font tests, comparison
+    case with mermaid.ai link and docs updated; Classic fallback card remains.
   - [x] Cynefin Next end-to-end slice: `milly-mermaid` parses
     `cynefin`/`cynefin-beta` (fixed five domains, quoted item badges,
     confusion capped at 3 + `+N more`, labelled transitions with self-loops

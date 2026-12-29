@@ -809,6 +809,14 @@ complex --> complicated : "Паттерн"
 clear --> chaotic : "Самоуспокоенность"
 ```
 
+## Railroad
+
+```mermaid
+railroad-ebnf
+  title "Digit Definition"
+  digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры

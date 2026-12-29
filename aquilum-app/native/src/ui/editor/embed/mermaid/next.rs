@@ -7,7 +7,7 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, FishboneKind, FishboneLayout, Options, PlacedNode, Point as ModelPoint,
-    TreeLayout, VennItemKind, VennLayout, WardleyLayout,
+    RailroadBoxKind, RailroadLayout, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
 };
 use milly_mermaid::{
     CynefinDomain, EdgeStyle, End, Shape as ModelShape, WardleyLinkKind, WardleyNodeKind,
@@ -15,7 +15,7 @@ use milly_mermaid::{
 use mermaid_rs_renderer::NodeShape;
 
 use super::super::shade::Look;
-use super::super::super::markdown::{ON_FILL, SECONDARY, TEXT};
+use super::super::super::markdown::{ACCENT, ON_FILL, SECONDARY, TEXT};
 use super::super::panel::Tone as Hue;
 use super::super::tone::{Tone, ink};
 use super::super::{Drawing, Font, Spec};
@@ -458,6 +458,93 @@ fn paint_cynefin(canvas: &mut Canvas, cynefin: &CynefinLayout) {
     }
 }
 
+fn railroad_hue(kind: RailroadBoxKind) -> Hue {
+    match kind {
+        RailroadBoxKind::Terminal => Hue::Accent,
+        RailroadBoxKind::Nonterminal => Hue::Idea,
+        RailroadBoxKind::Special => Hue::Warning,
+    }
+}
+
+fn paint_railroad(canvas: &mut Canvas, railroad: &RailroadLayout) {
+    for rule in &railroad.rules {
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(rule.name_at.x, rule.name_at.y),
+                label_text(&rule.name),
+                BODY,
+                ACCENT,
+            )
+            .bold()
+            .start(0.0),
+        );
+        for path in &rule.paths {
+            if path.points.len() < 2 {
+                continue;
+            }
+            let points = canvas_points(&path.points);
+            let (pen, hue) = if path.arrow {
+                (Pen::new(Tone::Ink(Hue::Accent), style::RAILROAD_LINE), Some(Hue::Accent))
+            } else {
+                (Pen::new(Tone::Edge, style::RAILROAD_LINE), None)
+            };
+            canvas.shape(polygon(&points, false), None, Some(pen.softened()));
+            if let Some(hue) = hue {
+                let last = path.points.len() - 1;
+                arrowhead(canvas, path.points[last], path.points[last - 1], hue, false);
+            }
+        }
+        for dot in &rule.dots {
+            canvas.shape(
+                masonry::kurbo::Circle::new(
+                    masonry::kurbo::Point::new(dot.x, dot.y),
+                    dot.r,
+                ),
+                Some(Tone::Ink(Hue::Accent)),
+                None,
+            );
+        }
+        for entry in &rule.boxes {
+            let hue = railroad_hue(entry.kind);
+            let radius = match entry.kind {
+                RailroadBoxKind::Terminal => style::RAILROAD_TERMINAL_RADIUS,
+                RailroadBoxKind::Nonterminal => style::RAILROAD_NONTERMINAL_RADIUS,
+                RailroadBoxKind::Special => style::RAILROAD_TERMINAL_RADIUS,
+            };
+            let rect = masonry::kurbo::Rect::new(
+                entry.x,
+                entry.y,
+                entry.x + entry.w,
+                entry.y + entry.h,
+            );
+            let pen = if entry.kind == RailroadBoxKind::Special {
+                Pen::new(Tone::Ink(hue), style::BORDER).dashed()
+            } else {
+                Pen::border(Tone::Ink(hue))
+            };
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(rect, radius),
+                Some(Tone::Role(hue, Look::Chip)),
+                Some(pen),
+            );
+            canvas.label(
+                Label::new(rect.center(), label_text(&entry.label), BODY, ink(hue)).medium(),
+            );
+        }
+        for badge in &rule.badges {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(badge.x, badge.y),
+                    label_text(&badge.text),
+                    SMALL,
+                    SECONDARY,
+                )
+                .bold(),
+            );
+        }
+    }
+}
+
 fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
     let map_rect = masonry::kurbo::Rect::new(
         wardley.map_x,
@@ -842,6 +929,11 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     }
     if let Some(cynefin) = &laid.cynefin {
         paint_cynefin(&mut canvas, cynefin);
+        canvas.title(scene.title.as_deref(), Vec::new());
+        return canvas.finish(available, print, make);
+    }
+    if let Some(railroad) = &laid.railroad {
+        paint_railroad(&mut canvas, railroad);
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);
     }
