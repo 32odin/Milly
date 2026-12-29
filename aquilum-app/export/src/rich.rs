@@ -568,6 +568,17 @@ mod tests {
         for expected in ["deploy-docs", "jobs", "build", "ubuntu-latest", "linearGradient"] {
             assert!(structure.contains(expected), "Next YAML SVG missing {expected:?}: {structure}");
         }
+        let timeline = mermaid_svg_with_appearance(
+            "timeline\n    title History\n    section Web\n        2002 : LinkedIn\n    section Social\n        2004 : Facebook : Google\n            : Instagram",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("timeline svg");
+        for expected in ["History", "Web", "Social", "2002", "LinkedIn", "2004", "Facebook", "Google", "Instagram", "linearGradient"] {
+            assert!(timeline.contains(expected), "Next Timeline SVG missing {expected:?}: {timeline}");
+        }
     }
 
     #[test]

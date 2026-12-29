@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Timeline:** `timeline` now parses title, sections, periods
+  with multiple events/continuation lines, `<br>` breaks, LR/TD directions and
+  `disableMulticolor` config through `milly-mermaid`; the shared layout draws
+  alternating period cards on a tone-gradient axis with section chips and
+  native Next/SVG export share it with shared style tokens. Gallery, official
+  fixture, real-font and export tests, comparison case and docs included;
+  Classic keeps its legacy Timeline renderer.
 - **Mermaid Next stabilization audit:** native and export tests now walk every
   gallery, official fixture and regression-corpus block; every family parsed by
   `milly-mermaid` must render through the Next adapter and export a Next SVG

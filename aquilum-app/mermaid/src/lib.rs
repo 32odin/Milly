@@ -17,6 +17,7 @@ mod ishikawa;
 pub mod layout;
 mod railroad;
 pub mod svg;
+mod timeline;
 mod usecase;
 mod venn;
 mod wardley;
@@ -436,6 +437,20 @@ pub struct EventModel {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct TimelinePeriod {
+    pub label: String,
+    pub events: Vec<String>,
+    pub section: Option<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Timeline {
+    pub sections: Vec<String>,
+    pub periods: Vec<TimelinePeriod>,
+    pub disable_multicolor: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyModel {
     Tree(Tree),
     Fishbone(Fishbone),
@@ -445,6 +460,7 @@ pub enum FamilyModel {
     Railroad(Railroad),
     Data(DataDiagram),
     EventModeling(EventModel),
+    Timeline(Timeline),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -493,6 +509,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = event::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = timeline::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3500,6 +3519,90 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_timeline_periods_sections_direction_breaks_and_config() {
+        let model = scene(
+            "---\nconfig:\n  timeline:\n    disableMulticolor: true\n---\ntimeline TD\ntitle History\nsection Stone Age\n7600 BC : Britain's oldest house\n6000 BC : Sea levels rise<br>People arrive\n  : Second event\nsection Bronze Age\n2300 BC : Metalworking : Pottery\n",
+        );
+        assert_eq!(model.family, "timeline");
+        assert_eq!(model.direction, Direction::TopDown);
+        assert_eq!(model.title.as_deref(), Some("History"));
+        let timeline = match &model.model {
+            Some(FamilyModel::Timeline(timeline)) => timeline,
+            _ => panic!("timeline model"),
+        };
+        assert_eq!(timeline.sections, ["Stone Age", "Bronze Age"]);
+        assert!(timeline.disable_multicolor);
+        assert_eq!(timeline.periods.len(), 3);
+        assert_eq!(timeline.periods[0].label, "7600 BC");
+        assert_eq!(timeline.periods[0].events, ["Britain's oldest house"]);
+        assert_eq!(timeline.periods[0].section, Some(0));
+        assert_eq!(
+            timeline.periods[1].events,
+            ["Sea levels rise\nPeople arrive", "Second event"]
+        );
+        assert_eq!(timeline.periods[2].label, "2300 BC");
+        assert_eq!(timeline.periods[2].events, ["Metalworking", "Pottery"]);
+        assert_eq!(timeline.periods[2].section, Some(1));
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let timeline_layout = match &laid.model {
+            Some(layout::FamilyLayout::Timeline(timeline)) => timeline,
+            _ => panic!("timeline layout"),
+        };
+        assert_eq!(timeline_layout.sections.len(), 2);
+        assert_eq!(timeline_layout.cards.len(), 3);
+        assert!(timeline_layout.cards[0].tone == 0 && timeline_layout.cards[2].tone == 0);
+        assert!(timeline_layout.cards[0].axis_point.y < timeline_layout.cards[1].axis_point.y);
+        assert!(timeline_layout.cards[1].axis_point.y < timeline_layout.cards[2].axis_point.y);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Stone Age",
+            "Bronze Age",
+            "7600 BC",
+            "Britain's oldest",
+            "house",
+            "People arrive",
+            "Second event",
+            "Metalworking",
+            "Pottery",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "timeline svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let colored =
+            scene("timeline\nsection A\nOne : alpha\nsection B\nTwo : beta\nThree : gamma\n");
+        let colored_layout = layout::layout(
+            &colored,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let colored_timeline = match &colored_layout.model {
+            Some(layout::FamilyLayout::Timeline(timeline)) => timeline,
+            _ => panic!("timeline layout"),
+        };
+        let tones: Vec<usize> = colored_timeline
+            .cards
+            .iter()
+            .map(|card| card.tone)
+            .collect();
+        assert_eq!(tones, [0, 1, 1], "sections drive shared color schemes");
+        assert!(colored_timeline.cards[0].axis_point.x < colored_timeline.cards[1].axis_point.x);
+        assert!(colored_timeline.cards[0].y < colored_timeline.cards[1].y);
+        let colored_svg = svg::to_svg(&colored, &colored_layout, &svg::SvgTheme::default());
+        assert!(
+            colored_svg.contains("timeline-axis-"),
+            "tone change should use a gradient axis: {colored_svg}"
+        );
     }
 
     #[test]

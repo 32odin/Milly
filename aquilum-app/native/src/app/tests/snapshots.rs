@@ -361,9 +361,15 @@ fn mermaid_engine_compare() {
         ),
         (
             "yaml-deploy",
-            "YAML — deploy-docs",
+            "YAML - deploy-docs",
             "yaml\ndirection LR\nname: deploy-docs\non:\n  push:\n    branches:\n      - develop\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: pnpm build",
             "https://mermaid.ai/open-source/syntax/json.html",
+        ),
+        (
+            "timeline-history",
+            "Timeline — история соцсетей",
+            "timeline\n    title History of Social Media\n    section 2000s\n        2002 : LinkedIn\n        2004 : Facebook : Google\n            : Instagram\n    section 2010s\n        2010 : Pinterest\n        2012 : Snapchat",
+            "https://mermaid.ai/open-source/syntax/timeline.html",
         ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();

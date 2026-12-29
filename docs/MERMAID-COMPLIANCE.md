@@ -47,7 +47,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | Architecture | `architecture.html` | yes | groups, services and vector icons |
 | Block | `block.html` | yes | groups, block arrows and spaces |
 | Kanban | `kanban.html` | yes | `kanban.rs` |
-| Timeline | `timeline.html` | yes | `timeline.rs` |
+| Timeline | `timeline.html` | Next preview | `timeline` parser/model/layout/SVG: directions LR/TD, title, sections with hue schemes, multiple events/continuation lines, `<br>` breaks and `disableMulticolor` config; native Next and export consume the shared timeline layout; Classic keeps its own legacy Timeline renderer |
 | GitGraph | `gitgraph.html` | yes | `git/` |
 | XY Chart | `xyChart.html` | yes | `xychart.rs` |
 | ZenUML | `zenuml.html` | yes | `zenuml.rs` |
@@ -81,11 +81,12 @@ exists.
   fixtures covering all 23 supported families (C4 has Context, Container,
   Component, Dynamic and Deployment) plus the Next-preview Swimlanes, TreeView,
   Use Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event
-  Modeling, JSON and YAML families. Each block records its family, source page
-  and `%% expect:` labels; `official_mermaid_fixtures_render_expected_composition`
-  asserts real-font labels and shape paths for every fixture, and the Next
-  test covers its migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/
-  Wardley/Cynefin/Railroad/Agentflow/Event Modeling/JSON/YAML fixtures.
+  Modeling, JSON, YAML and Timeline families. Each block records its family,
+  source page and `%% expect:` labels;
+  `official_mermaid_fixtures_render_expected_composition` asserts real-font
+  labels and shape paths for every fixture, and the Next test covers its
+  migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/Cynefin/
+  Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -100,7 +101,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be
@@ -157,17 +158,19 @@ The default-engine decision is tracked here while Next is stabilized:
   official fixture and regression-corpus block. Every block parsed by
   `milly_mermaid` must render through `next::render` directly (no silent
   Classic fallback), while Classic-only families must stay unclaimed by Next.
-  Current corpus: 55 Next-migrated blocks and 20+ Classic-only/fallback blocks.
+  Current corpus: 57 Next-migrated blocks (including Timeline) and 20+
+  Classic-only/fallback blocks.
 - **Export parity guardrail:** `next_mermaid_svg_covers_every_migrated_gallery_and_official_block`
   checks that every migrated gallery/official block also exports a valid Next
   SVG from the shared model, not only the hand-picked examples.
 - **Family coverage:** Next owns Flowchart/Graph, Swimlanes, TreeView, Use
-  Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling
-  and JSON/YAML. Sequence, Class, State, ER, Mindmap, Pie, Gantt, Journey,
-  Quadrant, Radar, Sankey, Packet, Treemap, Requirement, C4, Architecture,
-  Block, Kanban, Timeline, GitGraph, XY Chart and ZenUML still render through
-  the Classic fallback inside `Engine::Next`; making Next the default requires
-  either accepting that mixed path or migrating those families one by one.
+  Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling,
+  JSON/YAML and Timeline (Wave 1). Sequence, Class, State, ER, Mindmap, Pie,
+  Gantt, Journey, Quadrant, Radar, Sankey, Packet, Treemap, Requirement, C4,
+  Architecture, Block, Kanban, GitGraph, XY Chart and ZenUML still render
+  through the Classic fallback inside `Engine::Next` (Timeline keeps its own
+  legacy Classic renderer); making Next the default requires either accepting
+  that mixed path or migrating those families one by one.
 - **Model consolidation (Wave 0b):** family-specific payloads now live in
   `Scene::model: Option<FamilyModel>` and `Layout::model: Option<FamilyLayout>`
   instead of eight parallel optional fields, so the remaining 22 families add

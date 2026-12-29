@@ -422,10 +422,15 @@ kanban
 %% expect: LinkedIn
 %% expect: 2004
 %% expect: Facebook
+%% expect: Google
+%% expect: Web
+%% expect: Instagram
 timeline
     title History
+    section Web
     2002 : LinkedIn
     2004 : Facebook : Google
+       : Instagram
 ```
 
 ## GitGraph

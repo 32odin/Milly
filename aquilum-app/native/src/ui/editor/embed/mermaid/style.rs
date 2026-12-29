@@ -80,6 +80,12 @@ pub(super) const AGENTFLOW_SHADOW_Y: f64 = size::SPACE_2;
 pub(super) const AGENTFLOW_SHADOW_BLUR: f64 = size::SPACE_8;
 pub(super) const AGENTFLOW_DOC_FOLD: f64 = size::SPACE_8;
 
+pub(super) const TIMELINE_AXIS: f64 = LINK * 2.0;
+pub(super) const TIMELINE_STEM: f64 = LINK;
+pub(super) const TIMELINE_DOT: f64 = size::SPACE_6;
+pub(super) const TIMELINE_CARD_RADIUS: f64 = size::RADIUS_2XL;
+pub(super) const TIMELINE_CHIP_RADIUS: f64 = size::RADIUS_LG;
+
 
 fn global_appearance() -> &'static RwLock<Appearance> {
     static APPEARANCE: OnceLock<RwLock<Appearance>> = OnceLock::new();

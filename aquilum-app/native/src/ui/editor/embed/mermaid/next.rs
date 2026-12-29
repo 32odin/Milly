@@ -7,8 +7,8 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    Options, PlacedNode, Point as ModelPoint, RailroadBoxKind, RailroadLayout, TreeLayout,
-    VennItemKind, VennLayout, WardleyLayout,
+    Options, PlacedNode, Point as ModelPoint, RailroadBoxKind, RailroadLayout, TimelineLayout,
+    TreeLayout, VennItemKind, VennLayout, WardleyLayout,
 };
 use milly_mermaid::{
     CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
@@ -815,6 +815,110 @@ fn paint_event_modeling(canvas: &mut Canvas, model: &EventModelLayout) {
     }
 }
 
+fn paint_timeline(canvas: &mut Canvas, timeline: &TimelineLayout) {
+    for segment in &timeline.axis {
+        let from = super::hue(segment.from_tone);
+        let to = super::hue(segment.to_tone);
+        let pen = Pen::new(Tone::Ink(from), style::TIMELINE_AXIS)
+            .edge()
+            .towards((segment.from_tone != segment.to_tone).then_some(to));
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(segment.from.x, segment.from.y),
+                masonry::kurbo::Point::new(segment.to.x, segment.to.y),
+            ),
+            None,
+            Some(pen),
+        );
+    }
+    for chip in &timeline.sections {
+        let hue = super::hue(chip.tone);
+        let rect = masonry::kurbo::Rect::new(
+            chip.x,
+            chip.y,
+            chip.x + chip.w,
+            chip.y + chip.h,
+        );
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::TIMELINE_CHIP_RADIUS)),
+            Some(Tone::Role(hue, Look::Chip)),
+            Some(Pen::border(Tone::Ink(hue))),
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(chip.text_x, chip.text_y),
+                chip.label.as_str(),
+                chip.text_size,
+                ink(hue),
+            )
+            .bold()
+            .start(0.0),
+        );
+    }
+    for card in &timeline.cards {
+        let hue = super::hue(card.tone);
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(card.axis_point.x, card.axis_point.y),
+                masonry::kurbo::Point::new(card.stem_end.x, card.stem_end.y),
+            ),
+            None,
+            Some(
+                Pen::new(Tone::Role(hue, Look::Faint), style::TIMELINE_STEM)
+                    .edge()
+                    .softened(),
+            ),
+        );
+    }
+    for card in &timeline.cards {
+        let hue = super::hue(card.tone);
+        let rect = masonry::kurbo::Rect::new(
+            card.x,
+            card.y,
+            card.x + card.w,
+            card.y + card.h,
+        );
+        let radius = style::radius(style::TIMELINE_CARD_RADIUS);
+        node_shadow(canvas, rect, radius);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, radius),
+            Some(Tone::Role(hue, Look::Plate)),
+            Some(Pen::border(Tone::Ink(hue))),
+        );
+        canvas.shape(
+            masonry::kurbo::Circle::new(
+                masonry::kurbo::Point::new(card.axis_point.x, card.axis_point.y),
+                style::TIMELINE_DOT,
+            ),
+            Some(Tone::Role(hue, Look::Ring)),
+            None,
+        );
+        for line in &card.period_lines {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(line.x, line.y),
+                    line.text.as_str(),
+                    line.size,
+                    ink(hue),
+                )
+                .bold()
+                .start(0.0),
+            );
+        }
+        for line in &card.event_lines {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(line.x, line.y),
+                    line.text.as_str(),
+                    line.size,
+                    TEXT,
+                )
+                .start(0.0),
+            );
+        }
+    }
+}
+
 fn paint_data(canvas: &mut Canvas, data: &DataLayout) {
     for link in &data.links {
         if link.points.len() < 2 {
@@ -1340,6 +1444,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Railroad(railroad) => paint_railroad(&mut canvas, railroad),
             FamilyLayout::Data(data) => paint_data(&mut canvas, data),
             FamilyLayout::EventModeling(model) => paint_event_modeling(&mut canvas, model),
+            FamilyLayout::Timeline(timeline) => paint_timeline(&mut canvas, timeline),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

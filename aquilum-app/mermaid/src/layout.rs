@@ -487,6 +487,59 @@ pub struct EventModelLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidTimelineText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidTimelineChip {
+    pub label: String,
+    pub tone: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub text_x: f64,
+    pub text_y: f64,
+    pub text_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidTimelineCard {
+    pub tone: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub period_lines: Vec<LaidTimelineText>,
+    pub event_lines: Vec<LaidTimelineText>,
+    pub axis_point: Point,
+    pub stem_end: Point,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidTimelineAxisSegment {
+    pub from: Point,
+    pub to: Point,
+    pub from_tone: usize,
+    pub to_tone: usize,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimelineLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub sections: Vec<LaidTimelineChip>,
+    pub cards: Vec<LaidTimelineCard>,
+    pub axis: Vec<LaidTimelineAxisSegment>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyLayout {
     Tree(TreeLayout),
     Fishbone(FishboneLayout),
@@ -496,6 +549,7 @@ pub enum FamilyLayout {
     Railroad(RailroadLayout),
     Data(DataLayout),
     EventModeling(EventModelLayout),
+    Timeline(TimelineLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -601,6 +655,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Tree(tree)) => {
             return layout_tree(tree, measure, options);
+        }
+        Some(FamilyModel::Timeline(timeline)) => {
+            return layout_timeline(timeline, scene, measure, options);
         }
         None => {}
     }
@@ -1664,6 +1721,371 @@ fn railroad_frag(
             let child = railroad_frag(expr, measure, options);
             railroad_sequence(vec![marker, child], options)
         }
+    }
+}
+
+fn timeline_wrap(
+    text: &str,
+    max_width: f64,
+    size: f64,
+    measure: &mut dyn FnMut(&str, f64) -> (f64, f64),
+) -> Vec<String> {
+    let mut lines = Vec::new();
+    for paragraph in text.split('\n') {
+        let paragraph = paragraph.trim();
+        if paragraph.is_empty() {
+            lines.push(String::new());
+            continue;
+        }
+        let mut current = String::new();
+        for word in paragraph.split_whitespace() {
+            let candidate = if current.is_empty() {
+                word.to_owned()
+            } else {
+                format!("{current} {word}")
+            };
+            if !current.is_empty() && measure(&candidate, size).0 > max_width {
+                lines.push(std::mem::take(&mut current));
+                current.push_str(word);
+            } else {
+                current = candidate;
+            }
+        }
+        if !current.is_empty() {
+            lines.push(current);
+        }
+    }
+    if lines.is_empty() {
+        lines.push(String::new());
+    }
+    lines
+}
+
+struct TimelineCardBuild {
+    tone: usize,
+    w: f64,
+    h: f64,
+    period: Vec<(String, f64, f64)>,
+    events: Vec<(String, f64, f64)>,
+}
+
+fn layout_timeline(
+    timeline: &crate::Timeline,
+    scene: &Scene,
+    mut measure: Measure<'_>,
+    options: Options,
+) -> Layout {
+    let font = options.font_size;
+    let label_font = font * 0.86;
+    let pad = options.node_pad_x.max(font * 0.8);
+    let label_line_h = label_font * 1.45;
+    let body_line_h = font * 1.5;
+    let event_gap = font * 0.55;
+    let between_lines = font * 0.32;
+    let max_text = font * 11.0;
+    let mut sections = Vec::new();
+    let chip_size = label_font.max(10.0);
+    let chip_pad_x = font * 0.7;
+    let chip_h = chip_size * 1.55;
+    let chip_gap = font * 0.6;
+    let mut chip_x = options.margin;
+    let chip_y = options.margin;
+    let mut chip_right = options.margin;
+    for (index, label) in timeline.sections.iter().enumerate() {
+        let label = label.replace('\n', " ");
+        let (text_w, _) = measure(&label, chip_size);
+        let w = text_w + chip_pad_x * 2.0;
+        sections.push(LaidTimelineChip {
+            label,
+            tone: if timeline.disable_multicolor {
+                0
+            } else {
+                index
+            },
+            x: chip_x,
+            y: chip_y,
+            w,
+            h: chip_h,
+            text_x: chip_x + chip_pad_x,
+            text_y: chip_y + chip_h / 2.0,
+            text_size: chip_size,
+        });
+        chip_x += w + chip_gap;
+        chip_right = chip_x - chip_gap;
+    }
+    let content_top = if sections.is_empty() {
+        options.margin
+    } else {
+        chip_y + chip_h + font * 0.9
+    };
+    let mut builds = Vec::new();
+    for (index, period) in timeline.periods.iter().enumerate() {
+        let tone = if timeline.disable_multicolor {
+            0
+        } else {
+            period.section.unwrap_or(index)
+        };
+        let period_lines = timeline_wrap(&period.label, max_text, label_font, &mut measure);
+        let event_blocks: Vec<Vec<String>> = period
+            .events
+            .iter()
+            .map(|event| timeline_wrap(event, max_text, font, &mut measure))
+            .collect();
+        let mut rel = pad;
+        let mut period_items = Vec::new();
+        for line in &period_lines {
+            period_items.push((line.clone(), label_font, rel + label_line_h / 2.0));
+            rel += label_line_h;
+        }
+        let mut event_items = Vec::new();
+        for (event_index, block) in event_blocks.iter().enumerate() {
+            rel += if event_index == 0 {
+                event_gap
+            } else {
+                between_lines
+            };
+            for line in block {
+                event_items.push((line.clone(), font, rel + body_line_h / 2.0));
+                rel += body_line_h;
+            }
+        }
+        let mut width = 0.0f64;
+        for line in &period_lines {
+            width = width.max(measure(line, label_font).0);
+        }
+        for block in &event_blocks {
+            for line in block {
+                width = width.max(measure(line, font).0);
+            }
+        }
+        builds.push(TimelineCardBuild {
+            tone,
+            w: (width + pad * 2.0).max(options.min_node_width),
+            h: rel + pad,
+            period: period_items,
+            events: event_items,
+        });
+    }
+    let vertical = matches!(scene.direction, Direction::TopDown | Direction::BottomTop);
+    let stem_gap = font * 1.8;
+    let lead = font * 2.2;
+    let gap = options.node_gap * 0.75;
+    let mut cards = Vec::new();
+    let mut axis = Vec::new();
+    let mut total_w = (chip_right + options.margin).max(options.margin * 2.0);
+    let mut total_h = content_top + options.margin;
+    if !builds.is_empty() {
+        if vertical {
+            let mut centers_y = Vec::with_capacity(builds.len());
+            let mut cursor_y = content_top;
+            for build in &builds {
+                centers_y.push(cursor_y + build.h / 2.0);
+                cursor_y += build.h + gap;
+            }
+            let max_left = builds
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| index % 2 == 1)
+                .map(|(_, build)| build.w)
+                .fold(0.0, f64::max);
+            let max_right = builds
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| index % 2 == 0)
+                .map(|(_, build)| build.w)
+                .fold(0.0, f64::max);
+            let axis_x = options.margin + max_left + if max_left > 0.0 { stem_gap } else { 0.0 };
+            total_w = total_w.max(
+                axis_x
+                    + if max_right > 0.0 {
+                        stem_gap + max_right
+                    } else {
+                        0.0
+                    }
+                    + options.margin,
+            );
+            total_h = total_h.max(cursor_y - gap + options.margin);
+            for (index, build) in builds.into_iter().enumerate() {
+                let center_y = centers_y[index];
+                let (x, stem_end) = if index % 2 == 0 {
+                    let x = axis_x + stem_gap;
+                    (x, Point::new(x, center_y))
+                } else {
+                    let x = axis_x - stem_gap - build.w;
+                    (x, Point::new(x + build.w, center_y))
+                };
+                let y = center_y - build.h / 2.0;
+                let axis_point = Point::new(axis_x, center_y);
+                let period_lines = build
+                    .period
+                    .into_iter()
+                    .map(|(text, size, rel_y)| LaidTimelineText {
+                        text,
+                        x: x + pad,
+                        y: y + rel_y,
+                        size,
+                    })
+                    .collect();
+                let event_lines = build
+                    .events
+                    .into_iter()
+                    .map(|(text, size, rel_y)| LaidTimelineText {
+                        text,
+                        x: x + pad,
+                        y: y + rel_y,
+                        size,
+                    })
+                    .collect();
+                cards.push(LaidTimelineCard {
+                    tone: build.tone,
+                    x,
+                    y,
+                    w: build.w,
+                    h: build.h,
+                    period_lines,
+                    event_lines,
+                    axis_point,
+                    stem_end,
+                });
+            }
+            let tones: Vec<usize> = cards.iter().map(|card| card.tone).collect();
+            let start_y = centers_y[0] - lead;
+            let end_y = *centers_y.last().unwrap() + lead;
+            axis.push(LaidTimelineAxisSegment {
+                from: Point::new(axis_x, start_y),
+                to: Point::new(axis_x, centers_y[0]),
+                from_tone: tones[0],
+                to_tone: tones[0],
+            });
+            for index in 0..centers_y.len().saturating_sub(1) {
+                axis.push(LaidTimelineAxisSegment {
+                    from: Point::new(axis_x, centers_y[index]),
+                    to: Point::new(axis_x, centers_y[index + 1]),
+                    from_tone: tones[index],
+                    to_tone: tones[index + 1],
+                });
+            }
+            let last = tones.len() - 1;
+            axis.push(LaidTimelineAxisSegment {
+                from: Point::new(axis_x, *centers_y.last().unwrap()),
+                to: Point::new(axis_x, end_y),
+                from_tone: tones[last],
+                to_tone: tones[last],
+            });
+        } else {
+            let mut centers_x = Vec::with_capacity(builds.len());
+            let mut cursor_x = options.margin;
+            for build in &builds {
+                centers_x.push(cursor_x + build.w / 2.0);
+                cursor_x += build.w + gap;
+            }
+            let max_above = builds
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| index % 2 == 0)
+                .map(|(_, build)| build.h)
+                .fold(0.0, f64::max);
+            let max_below = builds
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| index % 2 == 1)
+                .map(|(_, build)| build.h)
+                .fold(0.0, f64::max);
+            let axis_y = content_top + max_above + if max_above > 0.0 { stem_gap } else { 0.0 };
+            total_w = total_w.max(cursor_x - gap + options.margin);
+            total_h = total_h.max(
+                axis_y
+                    + if max_below > 0.0 {
+                        stem_gap + max_below
+                    } else {
+                        0.0
+                    }
+                    + options.margin,
+            );
+            for (index, build) in builds.into_iter().enumerate() {
+                let center_x = centers_x[index];
+                let (y, stem_end) = if index % 2 == 0 {
+                    let y = axis_y - stem_gap - build.h;
+                    (y, Point::new(center_x, y + build.h))
+                } else {
+                    let y = axis_y + stem_gap;
+                    (y, Point::new(center_x, y))
+                };
+                let x = center_x - build.w / 2.0;
+                let axis_point = Point::new(center_x, axis_y);
+                let period_lines = build
+                    .period
+                    .into_iter()
+                    .map(|(text, size, rel_y)| LaidTimelineText {
+                        text,
+                        x: x + pad,
+                        y: y + rel_y,
+                        size,
+                    })
+                    .collect();
+                let event_lines = build
+                    .events
+                    .into_iter()
+                    .map(|(text, size, rel_y)| LaidTimelineText {
+                        text,
+                        x: x + pad,
+                        y: y + rel_y,
+                        size,
+                    })
+                    .collect();
+                cards.push(LaidTimelineCard {
+                    tone: build.tone,
+                    x,
+                    y,
+                    w: build.w,
+                    h: build.h,
+                    period_lines,
+                    event_lines,
+                    axis_point,
+                    stem_end,
+                });
+            }
+            let tones: Vec<usize> = cards.iter().map(|card| card.tone).collect();
+            let start_x = centers_x[0] - lead;
+            let end_x = *centers_x.last().unwrap() + lead;
+            axis.push(LaidTimelineAxisSegment {
+                from: Point::new(start_x, axis_y),
+                to: Point::new(centers_x[0], axis_y),
+                from_tone: tones[0],
+                to_tone: tones[0],
+            });
+            for index in 0..centers_x.len().saturating_sub(1) {
+                axis.push(LaidTimelineAxisSegment {
+                    from: Point::new(centers_x[index], axis_y),
+                    to: Point::new(centers_x[index + 1], axis_y),
+                    from_tone: tones[index],
+                    to_tone: tones[index + 1],
+                });
+            }
+            let last = tones.len() - 1;
+            axis.push(LaidTimelineAxisSegment {
+                from: Point::new(*centers_x.last().unwrap(), axis_y),
+                to: Point::new(end_x, axis_y),
+                from_tone: tones[last],
+                to_tone: tones[last],
+            });
+        }
+    }
+    Layout {
+        width: total_w.max(1.0),
+        height: total_h.max(1.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Timeline(TimelineLayout {
+            x: options.margin,
+            y: options.margin,
+            w: (total_w - options.margin * 2.0).max(1.0),
+            h: (total_h - options.margin * 2.0).max(1.0),
+            sections,
+            cards,
+            axis,
+        })),
     }
 }
 

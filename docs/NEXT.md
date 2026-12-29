@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 1 Timeline Next end-to-end slice: `timeline` parses title,
+    sections, periods with multiple events and continuation lines, `<br>`
+    breaks, LR/TD directions and `disableMulticolor` config into
+    `Timeline`/`FamilyModel::Timeline`; layout renders period cards on a
+    tone-gradient axis with section chips in LR/TD; native Next and SVG/export
+    consume the shared layout with style tokens. Gallery, official fixture,
+    real-font/gallery tests, export test, comparison case, docs and changelog
+    updated; Classic keeps its legacy Timeline renderer.
   - [x] Wave 0b model consolidation: `Scene`/`Layout` family payloads moved
     from eight optional fields to `FamilyModel`/`FamilyLayout` enums; all
     parsers, layout/SVG/native dispatch and tests updated with unchanged

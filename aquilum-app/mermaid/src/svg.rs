@@ -6,8 +6,8 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    LaidGroup, Layout, PlacedNode, Point, RailroadBoxKind, RailroadLayout, RoutedEdge, TreeLayout,
-    VennItemKind, VennLayout, WardleyLayout,
+    LaidGroup, Layout, PlacedNode, Point, RailroadBoxKind, RailroadLayout, RoutedEdge,
+    TimelineLayout, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -109,6 +109,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Venn(venn) => venn_svg(venn, theme, &mut out),
             FamilyLayout::Fishbone(fishbone) => fishbone_svg(fishbone, theme, &mut out),
             FamilyLayout::Tree(tree) => tree_svg(tree, theme, &mut out),
+            FamilyLayout::Timeline(timeline) => timeline_svg(timeline, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1236,6 +1237,144 @@ fn event_modeling_svg(model: &EventModelLayout, theme: &SvgTheme, out: &mut Stri
                 (theme.font_size - 3.0).max(8.0),
                 escape(&theme.muted),
                 escape(line)
+            );
+        }
+    }
+}
+
+fn timeline_color(hue: usize, theme: &SvgTheme) -> &str {
+    let palette = [
+        &theme.accent,
+        &theme.info,
+        &theme.warning,
+        &theme.success,
+        &theme.idea,
+    ];
+    palette[hue % palette.len()]
+}
+
+fn timeline_svg(timeline: &TimelineLayout, theme: &SvgTheme, out: &mut String) {
+    let line_scale = theme.appearance.line_scale;
+    for (index, segment) in timeline.axis.iter().enumerate() {
+        let from = timeline_color(segment.from_tone, theme);
+        let to = timeline_color(segment.to_tone, theme);
+        let stroke = if theme.appearance.gradients && segment.from_tone != segment.to_tone {
+            let id = format!("timeline-axis-{index}");
+            let _ = writeln!(
+                out,
+                "<defs><linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"><stop offset=\"0\" stop-color=\"{}\"/><stop offset=\"1\" stop-color=\"{}\"/></linearGradient></defs>",
+                segment.from.x,
+                segment.from.y,
+                segment.to.x,
+                segment.to.y,
+                escape(from),
+                escape(to)
+            );
+            format!("url(#{id})")
+        } else {
+            escape(from)
+        };
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"{:.2}\" stroke-linecap=\"round\"/>",
+            segment.from.x,
+            segment.from.y,
+            segment.to.x,
+            segment.to.y,
+            2.0 * line_scale
+        );
+    }
+    for chip in &timeline.sections {
+        let color = timeline_color(chip.tone, theme);
+        let radius = (chip.h * 0.5 * theme.appearance.corner_scale).min(12.0);
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.14\" stroke=\"{}\" stroke-opacity=\"0.55\"/>",
+            chip.x,
+            chip.y,
+            chip.w,
+            chip.h,
+            escape(color),
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"600\" fill=\"{}\">{}</text>",
+            chip.text_x,
+            chip.text_y,
+            chip.text_size,
+            escape(color),
+            escape(&chip.label)
+        );
+    }
+    for card in &timeline.cards {
+        let color = timeline_color(card.tone, theme);
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.4\" stroke-width=\"{:.2}\"/>",
+            card.axis_point.x,
+            card.axis_point.y,
+            card.stem_end.x,
+            card.stem_end.y,
+            escape(color),
+            2.0 * line_scale
+        );
+        let radius = 12.0 * theme.appearance.corner_scale;
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+        }
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.55\"/>",
+            card.x,
+            card.y,
+            card.w,
+            card.h,
+            escape(&theme.surface),
+            escape(color)
+        );
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "</g>");
+        }
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.08\"/>",
+            card.x,
+            card.y,
+            card.w,
+            card.h,
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{:.2}\"/>",
+            card.axis_point.x,
+            card.axis_point.y,
+            5.5 * line_scale,
+            escape(&theme.background),
+            escape(color),
+            2.0 * line_scale
+        );
+        for line in &card.period_lines {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                line.x,
+                line.y,
+                line.size,
+                escape(color),
+                escape(&line.text)
+            );
+        }
+        for line in &card.event_lines {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                line.x,
+                line.y,
+                line.size,
+                escape(&theme.text),
+                escape(&line.text)
             );
         }
     }
