@@ -18,6 +18,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] TreeView Next end-to-end slice: `milly-mermaid` parses
+    `treeView`/`treeView-beta` from indentation or standard/heavy box-drawing
+    into `TreeItem` rows (quoted labels, trailing-`/` directories, `##`
+    descriptions, `icon(...)`/`icon(none)`, `:::`/`highlight`, flattened
+    frontmatter `showIcons`/`title`), lays rows out with parent/child
+    connector links, and exports SVG; native Next paints token-based
+    connectors, file/folder/icon badges, highlight rows and directory bold
+    accent labels. Official fixture, gallery box-drawing example, real-font
+    overlap/bounds tests and comparison case added; Classic keeps fallback
+    card, docs/compliance updated.
   - [x] Mermaid Next swimlane lane polish: `LaidGroup.lane` now selects neutral
     `SurfaceSubtle` bands with `Border` outline, header divider (`Grid`) and
     bold `TEXT` titles; flowchart/nested subgraph frames keep hue `Bound`

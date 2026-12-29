@@ -16,4 +16,8 @@ platform dependencies: native UI and export consume the same normalized scene.
 - `swimlane` / `swimlane-beta` shares the flowchart grammar but lays top-level
   subgraphs out as LR/TB lane bands; first-lane ownership and duplicate-lane
   cleanup live in the parser, nested subgraphs stay plain inside the lane.
+- `treeView` / `treeView-beta` parses indentation or box-drawing trees into
+  neutral `TreeItem` rows (quoted labels, directories, `##` descriptions,
+  `icon(...)`, `:::highlight`, `showIcons` config) with a row layout, connector
+  links and SVG output.
 - New families are added here one slice at a time.

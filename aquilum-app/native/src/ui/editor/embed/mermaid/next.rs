@@ -5,12 +5,12 @@ use std::collections::HashMap;
 
 use masonry::core::BrushIndex;
 use masonry::parley::Layout;
-use milly_mermaid::layout::{self, Options, Point as ModelPoint};
+use milly_mermaid::layout::{self, Options, Point as ModelPoint, TreeLayout};
 use milly_mermaid::{EdgeStyle, End, Shape as ModelShape};
 use mermaid_rs_renderer::NodeShape;
 
 use super::super::shade::Look;
-use super::super::super::markdown::TEXT;
+use super::super::super::markdown::{SECONDARY, TEXT};
 use super::super::panel::Tone as Hue;
 use super::super::tone::{Tone, ink};
 use super::super::{Drawing, Font, Spec};
@@ -100,6 +100,74 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
     }
 }
 
+fn paint_tree_icon(canvas: &mut Canvas, x: f64, y: f64, size: f64, icon: &str) {
+    let rect = masonry::kurbo::Rect::new(x, y, x + size, y + size);
+    if icon == "folder" {
+        let tab = masonry::kurbo::Rect::new(x, y + size * 0.12, x + size * 0.45, y + size * 0.34);
+        let body = masonry::kurbo::Rect::new(x, y + size * 0.24, x + size, y + size);
+        let fill = Some(Tone::Role(Hue::Warning, Look::Tip));
+        canvas.shape(masonry::kurbo::RoundedRect::from_rect(body, size::RADIUS_SM), fill, None);
+        canvas.shape(masonry::kurbo::RoundedRect::from_rect(tab, size::RADIUS_SM), fill, None);
+    } else if icon == "file" {
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, size::RADIUS_SM),
+            Some(Tone::Faint(Hue::Info)),
+            Some(Pen::border(Tone::Ink(Hue::Info))),
+        );
+        let line_y = y + size * 0.58;
+        canvas.shape(
+            masonry::kurbo::Line::new(masonry::kurbo::Point::new(x + 3.0, line_y), masonry::kurbo::Point::new(x + size - 3.0, line_y)),
+            None,
+            Some(Pen::border(Tone::Ink(Hue::Info))),
+        );
+    } else {
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, size::RADIUS_SM),
+            Some(Tone::Role(Hue::Idea, Look::Chip)),
+            Some(Pen::border(Tone::Ink(Hue::Idea))),
+        );
+        canvas.shape(
+            masonry::kurbo::Circle::new(masonry::kurbo::Point::new(x + size / 2.0, y + size / 2.0), size * 0.16),
+            Some(Tone::Ink(Hue::Idea)),
+            None,
+        );
+    }
+}
+
+fn paint_tree(canvas: &mut Canvas, tree: &TreeLayout) {
+    for link in &tree.links {
+        if link.points.len() < 2 {
+            continue;
+        }
+        let points: Vec<masonry::kurbo::Point> = link.points.iter().map(|point| masonry::kurbo::Point::new(point.x, point.y)).collect();
+        canvas.shape(polygon(&points, false), None, Some(Pen::border(Tone::Border).softened()));
+    }
+    for item in &tree.items {
+        let mid = item.y + item.h / 2.0;
+        if item.highlight {
+            let rect = masonry::kurbo::Rect::new(
+                item.x - size::GAP_LG,
+                item.y + style::BORDER,
+                item.x + item.w + size::GAP_LG,
+                item.y + item.h - style::BORDER,
+            );
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(rect, style::CHIP_RADIUS),
+                Some(Tone::Role(Hue::Warning, Look::Chip)),
+                Some(Pen::border(Tone::Ink(Hue::Warning))),
+            );
+        }
+        if let (Some(icon), Some(icon_x)) = (&item.icon, item.icon_x) {
+            paint_tree_icon(canvas, icon_x, item.y + (item.h - item.icon_size) / 2.0, item.icon_size, icon);
+        }
+        let label = Label::new(masonry::kurbo::Point::new(item.label_x, mid), item.label.as_str(), BODY, if item.directory { ink(Hue::Accent) } else { TEXT }).start(0.0);
+        canvas.label(if item.directory { label.bold() } else { label });
+        if let (Some(description), Some(description_x)) = (&item.description, item.description_x) {
+            canvas.label(Label::new(masonry::kurbo::Point::new(description_x, mid), description.as_str(), BODY, SECONDARY).start(0.0));
+        }
+    }
+}
+
 pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn FnMut(&Spec) -> Layout<BrushIndex>) -> Option<Drawing> {
     let scene = milly_mermaid::parse(source)?;
     let font_size = BODY.round() as u8;
@@ -119,10 +187,19 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             rank_gap: style::RANK_GAP,
             group_pad: style::GROUP_PAD,
             margin: style::DIAGRAM_MARGIN,
+            tree_indent: style::TREE_INDENT,
+            tree_row_pad_y: style::TREE_ROW_PAD_Y,
+            tree_icon_size: style::TREE_ICON_SIZE,
+            tree_icon_gap: style::TREE_ICON_GAP,
         },
     );
     drop(measure);
     let mut canvas = Canvas::new(available - super::super::panel::PAD * 2.0);
+    if let Some(tree) = &laid.tree {
+        paint_tree(&mut canvas, tree);
+        canvas.title(scene.title.as_deref(), Vec::new());
+        return canvas.finish(available, print, make);
+    }
     let lane_head = style::BODY + size::SIZE_10;
     for (index, group) in laid.groups.iter().enumerate() {
         let rect = masonry::kurbo::Rect::new(group.x, group.y, group.x + group.w, group.y + group.h);

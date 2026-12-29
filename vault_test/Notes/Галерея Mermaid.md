@@ -690,6 +690,23 @@ swimlane LR
   answer --> receive
 ```
 
+## TreeView
+
+```mermaid
+---
+title: Структура проекта
+config:
+  treeView:
+    showIcons: true
+---
+treeView
+├── src/
+│   ├── main.rs :::highlight icon(logos:rust) ## точка входа
+│   └── view.rs ## отрисовка
+├── Cargo.toml
+└── README.md ## описание проекта
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры

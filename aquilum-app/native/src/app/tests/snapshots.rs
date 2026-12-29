@@ -273,21 +273,31 @@ fn mermaid_engine_compare() {
             "flowchart-decision",
             "Flowchart TD — выбор и ветви",
             "flowchart TD\n    A[Начало] --> B{Выбор?}\n    B -->|Да| C[Первый путь]\n    B -->|Нет| D[Второй путь]\n    C --> E[Конец]\n    D --> E",
+            "https://mermaid.ai/open-source/syntax/flowchart.html",
         ),
         (
             "flowchart-subgraph",
             "Flowchart LR — subgraph",
             "flowchart LR\n    subgraph Group\n        One[\"Первый\"] --> Two[\"Второй\"]\n    end\n    Two --> Three[\"Результат\"]",
+            "https://mermaid.ai/open-source/syntax/flowchart.html",
         ),
         (
             "flowchart-shapes",
             "Flowchart — формы и рёбра",
             "flowchart LR\n    Start([Старт]) --> Check{Готово?}\n    Check -.->|Позже| Wait([Ожидание])\n    Check ==>|Сейчас| Done((Готово))\n    Wait --> Done",
+            "https://mermaid.ai/open-source/syntax/flowchart.html",
         ),
         (
             "swimlane-handoffs",
             "Swimlanes TB — дорожки и передачи",
             "swimlane TB\n  subgraph Customer\n    request[Открыть запрос]\n    receive[Получить ответ]\n  end\n  subgraph Support\n    triage[Разобрать запрос]\n    answer[Ответить]\n  end\n  subgraph Engineering\n    investigate[Найти причину]\n    fix[Подготовить исправление]\n  end\n  request --> triage\n  triage -->|Известно| answer\n  triage -->|Нужен код| investigate\n  investigate --> fix\n  fix --> answer\n  answer --> receive",
+            "https://mermaid.ai/open-source/syntax/swimlanes.html",
+        ),
+        (
+            "treeview-project",
+            "TreeView — папки, файлы и аннотации",
+            "---\ntitle: Структура проекта\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView\n├── src/\n│   ├── main.rs :::highlight icon(logos:rust) ## точка входа\n│   └── view.rs ## отрисовка\n├── Cargo.toml\n└── README.md ## описание проекта",
+            "https://mermaid.ai/open-source/syntax/treeView.html",
         ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
@@ -307,7 +317,7 @@ fn mermaid_engine_compare() {
         }
     };
     let mut cards = Vec::new();
-    for (slug, title, source) in cases {
+    for (slug, title, source, reference) in cases {
         if !only.is_empty() && !only.split(',').any(|name| name == slug) {
             continue;
         }
@@ -324,12 +334,13 @@ fn mermaid_engine_compare() {
         image::imageops::overlay(&mut pair, &next, i64::from(classic.width() + gap), 0);
         let file = format!("{slug}-classic-vs-next.png");
         pair.save(out.join(&file)).unwrap();
-        cards.push((slug.to_owned(), title.to_owned(), source.to_owned(), file));
+        cards.push((slug.to_owned(), title.to_owned(), source.to_owned(), reference.to_owned(), file));
     }
-    let mut html = String::from("<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><title>Milly — Mermaid Classic vs Next</title><style>body{margin:0;background:#0b0f17;color:#e6edf7;font:15px/1.5 system-ui,\"Segoe UI\",sans-serif}header{padding:28px 32px 8px}h1{font-size:24px;margin:0 0 6px}header p{margin:0;color:#93a3b8}.pair{padding:12px 32px 32px}.pair h2{font-size:18px;margin:20px 0 8px}.pair img{display:block;max-width:100%;height:auto;border:1px solid #243044;border-radius:12px}.pair .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;color:#cbd5e1}.pair pre{overflow-x:auto;background:#111827;border:1px solid #243044;border-radius:10px;padding:12px;color:#cbd5e1}</style></head><body><header><h1>Milly — Mermaid Classic vs Next</h1><p>Слева старый движок Classic, справа новый Next. Один и тот же исходник и тема.</p></header>");
-    for (slug, title, source, file) in &cards {
+    let mut html = String::from("<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><title>Milly — Mermaid Classic vs Next</title><style>body{margin:0;background:#0b0f17;color:#e6edf7;font:15px/1.5 system-ui,\"Segoe UI\",sans-serif}header{padding:28px 32px 8px}h1{font-size:24px;margin:0 0 6px}header p{margin:0;color:#93a3b8}.pair{padding:12px 32px 32px}.pair h2{font-size:18px;margin:20px 0 8px}.pair h2 a{color:#93c5fd;font-size:13px;font-weight:400;margin-left:10px}.pair img{display:block;max-width:100%;height:auto;border:1px solid #243044;border-radius:12px}.pair .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;color:#cbd5e1}.pair pre{overflow-x:auto;background:#111827;border:1px solid #243044;border-radius:10px;padding:12px;color:#cbd5e1}</style></head><body><header><h1>Milly — Mermaid Classic vs Next</h1><p>Слева старый движок Classic, справа новый Next. Один и тот же исходник и тема; ссылка рядом с заголовком открывает официальный пример на mermaid.ai.</p></header>");
+    for (slug, title, source, reference, file) in &cards {
         use std::fmt::Write as _;
-        let _ = write!(html, "<section class=\"pair\"><h2>{title} <code>{slug}</code></h2><div class=\"cols\"><div>Classic</div><div>Next</div></div><a href=\"{file}\"><img src=\"{file}\" alt=\"{title}\"></a><details><summary>Исходник</summary><pre>{}</pre></details></section>", source.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;"));
+        let source = source.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        let _ = write!(html, "<section class=\"pair\"><h2>{title} <code>{slug}</code> <a href=\"{reference}\" target=\"_blank\" rel=\"noreferrer\">эталон mermaid.ai</a></h2><div class=\"cols\"><div>Classic</div><div>Next</div></div><a href=\"{file}\"><img src=\"{file}\" alt=\"{title}\"></a><details><summary>Исходник</summary><pre>{source}</pre></details></section>");
     }
     html.push_str("</body></html>");
     std::fs::write(out.join("index.html"), html).unwrap();

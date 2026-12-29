@@ -58,7 +58,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | JSON & YAML Beta | `json.html` | no | `json` / `yaml` (`-beta` aliases); fallback card |
 | Railroad | `railroad.html` | no | `railroad*`; EBNF/ABNF/PEG/IR aliases; fallback card |
 | Swimlanes | `swimlanes.html` | Next preview | `swimlane`/`swimlane-beta`; Next lane layout, nested boxes, accessibility, first-lane rule; gallery and official fixture; Classic fallback card |
-| TreeView | `treeView.html` | no | `treeView` / `treeView-beta`; fallback card |
+| TreeView | `treeView.html` | Next preview | `treeView`/`treeView-beta`; indentation and box-drawing, annotations (`icon`, `:::`/`highlight`, `##` description), `showIcons`, tree layout/connectors, gallery and official fixture; Classic fallback card |
 | Use Case | `usecase.html` | no | `usecase` / `usecase-beta`; fallback card |
 | Venn | `venn.html` | no | `venn` / `venn-beta`; fallback card |
 | Wardley | `wardley.html` | no | `wardley` / `wardley-beta`; fallback card |
@@ -75,14 +75,14 @@ exists.
 - `vault_test/Notes/Mermaid — новые семейства.md` — examples for the families
   in the official list that are not rendered yet. Each currently shows the
   explicit unsupported card; move an example into the main gallery when its
-  renderer lands (Swimlanes has moved to the Next-preview gallery example).
-- `aquilum-app/native/testdata/mermaid-official.md` — 28 official-style
+  renderer lands (Swimlanes and TreeView moved to the Next-preview gallery).
+- `aquilum-app/native/testdata/mermaid-official.md` — 29 official-style
   fixtures covering all 23 supported families (C4 has Context, Container,
-  Component, Dynamic and Deployment) plus the Next-preview Swimlanes family.
-  Each block records its family, source page and `%% expect:` labels;
-  `official_mermaid_fixtures_render_expected_composition` asserts real-font
-  labels and shape paths for every fixture, and the Next test covers its
-  migrated Flowchart/Swimlanes fixtures.
+  Component, Dynamic and Deployment) plus the Next-preview Swimlanes and
+  TreeView families. Each block records its family, source page and `%% expect:`
+  labels; `official_mermaid_fixtures_render_expected_composition` asserts
+  real-font labels and shape paths for every fixture, and the Next test covers
+  its migrated Flowchart/Swimlanes/TreeView fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -97,9 +97,11 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs` selects cases, and
-  `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Screenshots stay local
-  (git-ignored) and should be regenerated after visual Next changes.
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project` selects cases,
+  and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
+  official syntax page on mermaid.ai so the source/visual reference can be
+  checked side by side. Screenshots stay local (git-ignored) and should be
+  regenerated after visual Next changes.
 
 ## Update routine
 

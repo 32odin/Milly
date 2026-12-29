@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use crate::layout::{LaidGroup, Layout, PlacedNode, RoutedEdge};
+use crate::layout::{LaidGroup, Layout, PlacedNode, RoutedEdge, TreeLayout};
 use crate::{End, Scene, Shape};
 
 #[derive(Debug, Clone)]
@@ -76,17 +76,131 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
         );
     }
     let _ = writeln!(out, "<g transform=\"translate(0 {title_h:.1})\">");
-    for group in &layout.groups {
-        group_svg(group, theme, &mut out);
-    }
-    for node in &layout.nodes {
-        node_svg(node, theme, &mut out);
-    }
-    for edge in &layout.edges {
-        edge_svg(edge, theme, &mut out);
+    if let Some(tree) = &layout.tree {
+        tree_svg(tree, theme, &mut out);
+    } else {
+        for group in &layout.groups {
+            group_svg(group, theme, &mut out);
+        }
+        for node in &layout.nodes {
+            node_svg(node, theme, &mut out);
+        }
+        for edge in &layout.edges {
+            edge_svg(edge, theme, &mut out);
+        }
     }
     let _ = writeln!(out, "</g></svg>");
     out
+}
+
+fn tree_svg(tree: &TreeLayout, theme: &SvgTheme, out: &mut String) {
+    for link in &tree.links {
+        if link.points.len() < 2 {
+            continue;
+        }
+        let points = link
+            .points
+            .iter()
+            .map(|point| format!("{:.1},{:.1}", point.x, point.y))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let _ = writeln!(
+            out,
+            "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"1\"/>",
+            escape(&theme.border)
+        );
+    }
+    for item in &tree.items {
+        let mid = item.y + item.h / 2.0;
+        if item.highlight {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                item.x - 8.0,
+                item.y + 1.0,
+                item.w + 16.0,
+                item.h - 2.0,
+                escape(&theme.surface_alt),
+                escape(&theme.accent)
+            );
+        }
+        if let (Some(icon), Some(icon_x)) = (&item.icon, item.icon_x) {
+            tree_icon_svg(
+                icon_x,
+                item.y + (item.h - item.icon_size) / 2.0,
+                item.icon_size,
+                icon,
+                theme,
+                out,
+            );
+        }
+        let label_fill = if item.directory {
+            &theme.accent
+        } else {
+            &theme.text
+        };
+        let weight = if item.directory { "700" } else { "400" };
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{mid:.1}\" dominant-baseline=\"middle\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
+            item.label_x,
+            escape(label_fill),
+            escape(&item.label)
+        );
+        if let (Some(description), Some(description_x)) = (&item.description, item.description_x) {
+            let _ = writeln!(
+                out,
+                "<text x=\"{description_x:.1}\" y=\"{mid:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                (theme.font_size - 1.0).max(8.0),
+                escape(&theme.muted),
+                escape(description)
+            );
+        }
+    }
+}
+
+fn tree_icon_svg(x: f64, y: f64, size: f64, icon: &str, theme: &SvgTheme, out: &mut String) {
+    let folder = icon == "folder";
+    let file = icon == "file";
+    if folder {
+        let _ = writeln!(
+            out,
+            "<path d=\"M {:.1} {:.1} h {:.1} l {:.1} {:.1} h {:.1} v {:.1} h -{:.1} z\" fill=\"{}\"/>",
+            x,
+            y + size * 0.2,
+            size * 0.36,
+            size * 0.14,
+            size * 0.14,
+            size * 0.50,
+            size * 0.80,
+            size,
+            escape(&theme.accent)
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"2\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+            x + 1.0,
+            y,
+            size - 2.0,
+            size,
+            escape(if file {
+                &theme.surface
+            } else {
+                &theme.surface_alt
+            }),
+            escape(if file { &theme.border } else { &theme.accent })
+        );
+        if !file {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"1.5\" fill=\"{}\"/>",
+                x + size / 2.0,
+                y + size / 2.0,
+                escape(&theme.accent)
+            );
+        }
+    }
 }
 
 fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String) {

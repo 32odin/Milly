@@ -21,6 +21,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next TreeView:** `treeView`/`treeView-beta` now parse indentation
+  and standard/heavy box-drawing trees into neutral rows with quoted labels,
+  directory bold/accent styling, `##` descriptions, `icon(...)`/`icon(none)`,
+  `:::highlight`, and frontmatter `showIcons` config. Next paints connectors,
+  file/folder/icon badges and highlight rows from theme tokens, SVG/export
+  consumes the same tree layout, and the gallery, official fixture and
+  Classic/Next comparison screenshots cover it (reference links point to
+  mermaid.ai). Classic remains default with the fallback card.
 - **Mermaid Next swimlane bands:** Next draws swimlanes as neutral
   `SurfaceSubtle` bands with a bordered header divider and readable `TEXT`
   titles instead of hue-tinted dashed group frames, while flowchart groups

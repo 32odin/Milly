@@ -512,3 +512,22 @@ swimlane LR
   investigate --> fix --> answer
   answer --> receive
 ```
+
+## TreeView
+
+```mermaid
+%% family: TreeView
+%% source: https://mermaid.ai/open-source/syntax/treeView.html
+%% expect: my project
+%% expect: src/
+%% expect: index.ts
+%% expect: entry point
+%% expect: package.json
+%% expect: README.md
+treeView
+    "my project"
+        src/
+            index.ts :::highlight icon(logos:typescript) ## entry point
+        package.json
+        README.md
+```

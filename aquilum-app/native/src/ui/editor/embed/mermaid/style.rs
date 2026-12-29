@@ -33,6 +33,10 @@ pub(super) const NODE_GAP: f64 = size::SPACE_56;
 pub(super) const RANK_GAP: f64 = size::SPACE_72;
 pub(super) const GROUP_PAD: f64 = size::SPACE_16;
 pub(super) const DIAGRAM_MARGIN: f64 = size::SPACE_24;
+pub(super) const TREE_INDENT: f64 = size::SPACE_20;
+pub(super) const TREE_ROW_PAD_Y: f64 = size::SPACE_6;
+pub(super) const TREE_ICON_SIZE: f64 = size::SIZE_16;
+pub(super) const TREE_ICON_GAP: f64 = size::SPACE_6;
 
 pub(super) const ARROW_HEAD: f64 = 8.5;
 pub(super) const ARROW_MARK: f64 = 5.5;

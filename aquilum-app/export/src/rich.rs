@@ -411,5 +411,15 @@ mod tests {
         for expected in ["Customer", "Support", "Request", "Answer", "Handoff", "marker-end=\"url(#arrow)\""] {
             assert!(swimlane.contains(expected), "Next swimlane SVG missing {expected:?}: {swimlane}");
         }
+        let tree = mermaid_svg_with(
+            "treeView\n    src/\n        main.rs :::highlight icon(logos:rust) ## entry point\n    Cargo.toml",
+            &colors(),
+            16.0,
+            true,
+        )
+        .expect("next treeview svg");
+        for expected in ["src/", "main.rs", "entry point", "Cargo.toml", "<polyline"] {
+            assert!(tree.contains(expected), "Next TreeView SVG missing {expected:?}: {tree}");
+        }
     }
 }

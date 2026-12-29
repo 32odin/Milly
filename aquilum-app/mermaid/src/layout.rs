@@ -68,12 +68,46 @@ pub struct LaidGroup {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct TreeLink {
+    pub points: Vec<Point>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlacedTreeItem {
+    pub id: String,
+    pub label: String,
+    pub description: Option<String>,
+    pub icon: Option<String>,
+    pub directory: bool,
+    pub highlight: bool,
+    pub depth: usize,
+    pub parent: Option<usize>,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub icon_x: Option<f64>,
+    pub icon_size: f64,
+    pub label_x: f64,
+    pub label_w: f64,
+    pub description_x: Option<f64>,
+    pub description_w: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TreeLayout {
+    pub items: Vec<PlacedTreeItem>,
+    pub links: Vec<TreeLink>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
     pub width: f64,
     pub height: f64,
     pub nodes: Vec<PlacedNode>,
     pub edges: Vec<RoutedEdge>,
     pub groups: Vec<LaidGroup>,
+    pub tree: Option<TreeLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -86,6 +120,10 @@ pub struct Options {
     pub rank_gap: f64,
     pub group_pad: f64,
     pub margin: f64,
+    pub tree_indent: f64,
+    pub tree_row_pad_y: f64,
+    pub tree_icon_size: f64,
+    pub tree_icon_gap: f64,
 }
 
 impl Default for Options {
@@ -99,6 +137,10 @@ impl Default for Options {
             rank_gap: 72.0,
             group_pad: 16.0,
             margin: 24.0,
+            tree_indent: 20.0,
+            tree_row_pad_y: 6.0,
+            tree_icon_size: 16.0,
+            tree_icon_gap: 6.0,
         }
     }
 }
@@ -114,6 +156,9 @@ pub fn approx_measure(text: &str, size: f64) -> (f64, f64) {
 }
 
 pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
+    if let Some(tree) = &scene.tree {
+        return layout_tree(tree, measure, options);
+    }
     if scene.nodes.is_empty() {
         return Layout {
             width: 0.0,
@@ -121,6 +166,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             nodes: Vec::new(),
             edges: Vec::new(),
             groups: Vec::new(),
+            tree: None,
         };
     }
     let index: HashMap<&str, usize> = scene
@@ -290,6 +336,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             nodes: placed,
             edges,
             groups,
+            tree: None,
         };
     }
     Layout {
@@ -298,6 +345,124 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
         nodes: placed,
         edges,
         groups,
+        tree: None,
+    }
+}
+
+fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> Layout {
+    if tree.items.is_empty() {
+        return Layout {
+            width: 0.0,
+            height: 0.0,
+            nodes: Vec::new(),
+            edges: Vec::new(),
+            groups: Vec::new(),
+            tree: Some(TreeLayout {
+                items: Vec::new(),
+                links: Vec::new(),
+            }),
+        };
+    }
+    let gap = options.font_size;
+    let mut measured = Vec::with_capacity(tree.items.len());
+    let mut row_h = options.font_size * 1.4;
+    for item in &tree.items {
+        let (label_w, label_h) = measure(&item.label, options.font_size);
+        let (description_w, description_h) = item
+            .description
+            .as_ref()
+            .map_or((0.0, 0.0), |text| measure(text, options.font_size));
+        row_h = row_h.max(label_h.max(description_h));
+        measured.push((label_w, description_w));
+    }
+    row_h = row_h.max(if tree.items.iter().any(|item| item.icon.is_some()) {
+        options.tree_icon_size
+    } else {
+        0.0
+    }) + options.tree_row_pad_y * 2.0;
+    let mut parents = Vec::with_capacity(tree.items.len());
+    let mut stack: Vec<usize> = Vec::new();
+    for (index, item) in tree.items.iter().enumerate() {
+        let depth = item.depth.min(stack.len());
+        let parent = if depth > 0 {
+            stack.get(depth - 1).copied()
+        } else {
+            None
+        };
+        stack.truncate(depth);
+        stack.push(index);
+        parents.push((depth, parent));
+    }
+    let mut items = Vec::with_capacity(tree.items.len());
+    let mut max_width = 0.0f64;
+    for (index, item) in tree.items.iter().enumerate() {
+        let (depth, parent) = parents[index];
+        let x = options.margin + depth as f64 * options.tree_indent;
+        let y = options.margin + index as f64 * row_h;
+        let (icon_x, label_x) = if item.icon.is_some() {
+            (Some(x), x + options.tree_icon_size + options.tree_icon_gap)
+        } else {
+            (None, x)
+        };
+        let (label_w, description_w) = measured[index];
+        let description_x = item.description.as_ref().map(|_| label_x + label_w + gap);
+        let end = description_x.map_or(label_x + label_w, |description_x| {
+            description_x + description_w
+        });
+        max_width = max_width.max(end);
+        items.push(PlacedTreeItem {
+            id: item.id.clone(),
+            label: item.label.clone(),
+            description: item.description.clone(),
+            icon: item.icon.clone(),
+            directory: item.directory,
+            highlight: item.classes.iter().any(|class| class == "highlight"),
+            depth,
+            parent,
+            x,
+            y,
+            w: end - x,
+            h: row_h,
+            icon_x,
+            icon_size: options.tree_icon_size,
+            label_x,
+            label_w,
+            description_x,
+            description_w,
+        });
+    }
+    let mut children: Vec<Vec<usize>> = vec![Vec::new(); items.len()];
+    for (index, item) in items.iter().enumerate() {
+        if let Some(parent) = item.parent {
+            children[parent].push(index);
+        }
+    }
+    let mut links = Vec::new();
+    for (parent, kids) in children.iter().enumerate() {
+        let Some(&last) = kids.last() else { continue };
+        let parent_y = items[parent].y + items[parent].h / 2.0;
+        let last_y = items[last].y + items[last].h / 2.0;
+        let spine_x = items[parent].x + options.tree_indent / 2.0;
+        links.push(TreeLink {
+            points: vec![Point::new(spine_x, parent_y), Point::new(spine_x, last_y)],
+        });
+        for &child in kids {
+            let child_y = items[child].y + items[child].h / 2.0;
+            links.push(TreeLink {
+                points: vec![
+                    Point::new(spine_x, child_y),
+                    Point::new(items[child].x, child_y),
+                ],
+            });
+        }
+    }
+    Layout {
+        width: max_width + options.margin,
+        height: row_h * items.len() as f64 + options.margin * 2.0,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        tree: Some(TreeLayout { items, links }),
     }
 }
 
@@ -705,6 +870,7 @@ fn layout_swimlane(
         nodes: placed,
         edges,
         groups,
+        tree: None,
     }
 }
 

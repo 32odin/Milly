@@ -84,6 +84,23 @@ pub struct Style {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TreeItem {
+    pub id: String,
+    pub label: String,
+    pub depth: usize,
+    pub description: Option<String>,
+    pub icon: Option<String>,
+    pub classes: Vec<String>,
+    pub directory: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tree {
+    pub items: Vec<TreeItem>,
+    pub show_icons: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Scene {
     pub family: String,
     pub direction: Direction,
@@ -95,11 +112,15 @@ pub struct Scene {
     pub groups: Vec<Group>,
     pub styles: Vec<Style>,
     pub class_defs: BTreeMap<String, Vec<(String, String)>>,
+    pub tree: Option<Tree>,
 }
 
 /// Parses a Mermaid source into the neutral Next scene.
 /// Returns `None` when the family is not handled by the Next layer yet.
 pub fn parse(source: &str) -> Option<Scene> {
+    if let Some(scene) = parse_tree_view(source) {
+        return Some(scene);
+    }
     let (metadata, directives, raw) = strip_frontmatter(source);
     let mut statements = Vec::new();
     for line in raw {
@@ -118,6 +139,7 @@ pub fn parse(source: &str) -> Option<Scene> {
         groups: Vec::new(),
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
+        tree: None,
     };
     let mut open_groups: Vec<String> = Vec::new();
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
@@ -217,6 +239,247 @@ pub fn parse(source: &str) -> Option<Scene> {
         normalize_swimlanes(&mut scene);
     }
     Some(scene)
+}
+
+fn parse_tree_view(source: &str) -> Option<Scene> {
+    let lines: Vec<&str> = source.lines().collect();
+    let mut metadata = BTreeMap::new();
+    let mut start = 0;
+    if lines.first().map(|line| line.trim()) == Some("---")
+        && let Some(end) = lines
+            .iter()
+            .skip(1)
+            .position(|line| line.trim() == "---")
+            .map(|at| at + 1)
+    {
+        for line in &lines[1..end] {
+            if let Some((key, value)) = line.trim().split_once(':') {
+                metadata.insert(key.trim().to_owned(), unquote(value));
+            }
+        }
+        start = end + 1;
+    }
+    let body = &lines[start..];
+    let header_index = body.iter().position(|line| {
+        let trimmed = line.trim();
+        !trimmed.is_empty() && !trimmed.starts_with("%%")
+    })?;
+    let key = body[header_index]
+        .split_whitespace()
+        .next()?
+        .to_ascii_lowercase();
+    if !matches!(key.as_str(), "treeview" | "treeview-beta") {
+        return None;
+    }
+    let show_icons = metadata
+        .get("showIcons")
+        .is_some_and(|value| value.eq_ignore_ascii_case("true"));
+    let mut directives = Vec::new();
+    let mut raw_rows: Vec<String> = Vec::new();
+    let mut in_accessibility_block = false;
+    for line in &body[header_index + 1..] {
+        let expanded = line.replace('\t', "    ");
+        let trimmed = expanded.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if in_accessibility_block {
+            if trimmed.ends_with('}') {
+                in_accessibility_block = false;
+            }
+            continue;
+        }
+        if trimmed.starts_with("%%{") {
+            directives.push(trimmed.to_owned());
+            continue;
+        }
+        if trimmed.starts_with("%%") {
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("accTitle:") {
+            metadata.insert("accTitle".to_owned(), unquote(rest));
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("accDescr:") {
+            metadata.insert("accDescr".to_owned(), unquote(rest));
+            continue;
+        }
+        if trimmed == "accDescr"
+            || trimmed.starts_with("accDescr ")
+            || trimmed.starts_with("accDescr{")
+        {
+            if trimmed.contains('{') && !trimmed.contains('}') {
+                in_accessibility_block = true;
+            }
+            continue;
+        }
+        raw_rows.push(expanded.trim_end().to_owned());
+    }
+    let boxed = raw_rows
+        .iter()
+        .any(|line| line.chars().any(|ch| matches!(ch, '├' | '└' | '┣' | '┗')));
+    let mut rows: Vec<(usize, String)> = Vec::new();
+    if boxed {
+        let prefixes: Vec<usize> = raw_rows
+            .iter()
+            .filter_map(|line| {
+                line.char_indices()
+                    .find(|(_, ch)| matches!(ch, '├' | '└' | '┣' | '┗'))
+                    .map(|(at, _)| line[..at].chars().count())
+            })
+            .collect();
+        let unit = prefixes
+            .iter()
+            .copied()
+            .filter(|&prefix| prefix > 0)
+            .fold(0usize, gcd)
+            .max(1);
+        for line in &raw_rows {
+            let Some((at, _)) = line
+                .char_indices()
+                .find(|(_, ch)| matches!(ch, '├' | '└' | '┣' | '┗'))
+            else {
+                continue;
+            };
+            let depth = line[..at].chars().count() / unit;
+            let rest = line[at..]
+                .trim_start_matches(['├', '└', '┣', '┗'])
+                .trim_start_matches(['─', '━'])
+                .trim_start();
+            rows.push((depth, rest.to_owned()));
+        }
+    } else {
+        let indents: Vec<usize> = raw_rows
+            .iter()
+            .map(|line| line.chars().take_while(|ch| *ch == ' ').count())
+            .collect();
+        let base = indents.iter().copied().min().unwrap_or(0);
+        let unit = indents
+            .iter()
+            .map(|indent| indent.saturating_sub(base))
+            .filter(|&diff| diff > 0)
+            .fold(0usize, gcd)
+            .max(1);
+        for (line, indent) in raw_rows.iter().zip(indents) {
+            let depth = (indent.saturating_sub(base) + unit / 2) / unit;
+            rows.push((depth, line.trim_start().to_owned()));
+        }
+    }
+    let mut items = Vec::new();
+    for (depth, content) in rows {
+        let (label, description, raw_icon, classes) = parse_tree_annotations(&content);
+        if label.is_empty() {
+            continue;
+        }
+        let directory = label.ends_with('/');
+        let icon = match raw_icon.as_deref() {
+            Some(name) if name.is_empty() || name.eq_ignore_ascii_case("none") => None,
+            Some(name) => Some(name.to_owned()),
+            None if show_icons => Some(if directory {
+                "folder".to_owned()
+            } else {
+                "file".to_owned()
+            }),
+            None => None,
+        };
+        let id = format!("tree_{}", items.len());
+        items.push(TreeItem {
+            id,
+            label,
+            depth,
+            description,
+            icon,
+            classes,
+            directory,
+        });
+    }
+    Some(Scene {
+        family: "treeview".to_owned(),
+        direction: Direction::TopDown,
+        title: metadata.get("title").cloned(),
+        metadata,
+        directives,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        styles: Vec::new(),
+        class_defs: BTreeMap::new(),
+        tree: Some(Tree { items, show_icons }),
+    })
+}
+
+fn gcd(mut a: usize, mut b: usize) -> usize {
+    while b != 0 {
+        let next = a % b;
+        a = b;
+        b = next;
+    }
+    a
+}
+
+fn find_outside_quotes(text: &str, needle: &str) -> Option<usize> {
+    let mut quoted = false;
+    for (at, ch) in text.char_indices() {
+        if ch == '"' {
+            quoted = !quoted;
+            continue;
+        }
+        if !quoted && text[at..].starts_with(needle) {
+            return Some(at);
+        }
+    }
+    None
+}
+
+fn parse_tree_annotations(content: &str) -> (String, Option<String>, Option<String>, Vec<String>) {
+    let content = content.trim_end();
+    let (head, description) = match find_outside_quotes(content, "##") {
+        Some(at) => (
+            content[..at].trim_end(),
+            Some(content[at + 2..].trim().to_owned()).filter(|text| !text.is_empty()),
+        ),
+        None => (content, None),
+    };
+    let mut head = head.to_owned();
+    let mut icon = None;
+    while let Some(at) = find_outside_quotes(&head, "icon(") {
+        let boundary = at == 0 || head[..at].chars().last().is_some_and(char::is_whitespace);
+        if !boundary {
+            break;
+        }
+        let Some(close) = head[at + 5..].find(')') else {
+            break;
+        };
+        let name = head[at + 5..at + 5 + close].trim().to_owned();
+        if icon.is_none() {
+            icon = Some(name);
+        }
+        head.replace_range(at..at + 5 + close + 1, " ");
+    }
+    let head = head.trim_end();
+    let mut classes = Vec::new();
+    let label_part = if let Some(at) = find_outside_quotes(head, ":::") {
+        classes = head[at + 3..]
+            .split(|ch: char| ch == ',' || ch.is_whitespace())
+            .filter(|class| !class.is_empty())
+            .map(str::to_owned)
+            .collect();
+        head[..at].trim_end()
+    } else {
+        head
+    };
+    let raw_label = label_part.trim();
+    let label = if let Some(without_slash) = raw_label.strip_suffix('/') {
+        let base = unquote(without_slash.trim_end());
+        if base.ends_with('/') {
+            base
+        } else {
+            format!("{base}/")
+        }
+    } else {
+        unquote(raw_label)
+    };
+    (label, description, icon, classes)
 }
 
 fn parse_header(line: &str) -> Option<(String, Direction)> {
@@ -1038,6 +1301,103 @@ mod tests {
         assert!(
             parse("swimlane LR\n  A --> B").is_some(),
             "bare swimlane nodes stay valid"
+        );
+    }
+
+    #[test]
+    fn parses_treeview_indentation_box_drawing_and_annotations() {
+        let indented = scene(
+            "---\ntitle: \"Project tree\"\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView\n    my-project/\n        \"folder with spaces\"/\n            App.tsx :::highlight icon(logos:react) ## main component\n            index.js icon(none)\n            empty.js icon()\n        package.json\n",
+        );
+        assert_eq!(indented.family, "treeview");
+        assert_eq!(indented.title.as_deref(), Some("Project tree"));
+        let tree = indented.tree.as_ref().expect("tree model");
+        assert!(tree.show_icons);
+        assert_eq!(tree.items.len(), 6);
+        assert_eq!(tree.items[0].label, "my-project/");
+        assert!(tree.items[0].directory);
+        assert_eq!(tree.items[0].icon.as_deref(), Some("folder"));
+        assert_eq!(tree.items[1].label, "folder with spaces/");
+        assert!(tree.items[1].directory);
+        assert_eq!(tree.items[2].label, "App.tsx");
+        assert_eq!(tree.items[2].depth, 2);
+        assert_eq!(tree.items[2].description.as_deref(), Some("main component"));
+        assert_eq!(tree.items[2].icon.as_deref(), Some("logos:react"));
+        assert!(tree.items[2].classes.contains(&"highlight".to_owned()));
+        assert_eq!(
+            tree.items[3].icon, None,
+            "icon(none) hides the default icon"
+        );
+        assert_eq!(
+            tree.items[4].icon, None,
+            "icon() also hides the default icon"
+        );
+        assert_eq!(tree.items[5].icon.as_deref(), Some("file"));
+
+        let boxes = scene(
+            "treeView-beta\n├── src/\n│   ├── index.ts\n│   └── utils.ts\n└── package.json\n",
+        );
+        let tree = boxes.tree.as_ref().unwrap();
+        assert_eq!(
+            tree.items
+                .iter()
+                .map(|item| (item.label.as_str(), item.depth))
+                .collect::<Vec<_>>(),
+            [
+                ("src/", 0),
+                ("index.ts", 1),
+                ("utils.ts", 1),
+                ("package.json", 0),
+            ]
+        );
+        let heavy = scene("treeView\n┣━━ app/\n┃   ┗━━ main.rs\n┗━━ README.md\n");
+        let tree = heavy.tree.as_ref().unwrap();
+        assert_eq!(
+            tree.items
+                .iter()
+                .map(|item| (item.label.as_str(), item.depth))
+                .collect::<Vec<_>>(),
+            [("app/", 0), ("main.rs", 1), ("README.md", 0),]
+        );
+        let plain = scene(
+            "treeView\n    src/\n        index.js :::highlight icon(logos:react) ## entry point\n",
+        );
+        let item = &plain.tree.as_ref().unwrap().items[1];
+        assert_eq!(item.label, "index.js");
+        assert_eq!(item.description.as_deref(), Some("entry point"));
+        assert_eq!(item.depth, 1);
+    }
+
+    #[test]
+    fn treeview_layout_connects_rows_and_svg_renders_annotations() {
+        let scene = scene(
+            "treeView\n    src/\n        main.rs :::highlight icon(logos:rust) ## entry point\n        view.rs ## drawing\n    Cargo.toml\n",
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let tree = laid.tree.as_ref().expect("tree layout");
+        assert_eq!(tree.items.len(), 4);
+        assert!(tree.items[0].directory);
+        assert!(tree.items[1].highlight);
+        assert!(tree.items[1].icon.is_some());
+        assert!(tree.items[1].parent == Some(0));
+        assert!(tree.items[2].parent == Some(0));
+        assert!(tree.items[2].description.is_some());
+        assert!(
+            !tree.links.is_empty(),
+            "parent/child connector lines are produced"
+        );
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        for expected in ["src/", "main.rs", "entry point", "drawing", "Cargo.toml"] {
+            assert!(svg.contains(expected), "missing {expected}: {svg}");
+        }
+        assert!(svg.contains("<polyline"), "{svg}");
+        assert!(
+            svg.contains("font-weight=\"700\""),
+            "directories are bold: {svg}"
         );
     }
 
