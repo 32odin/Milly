@@ -239,6 +239,102 @@ fn note_snapshot() {
     }
 }
 
+fn comparison_crop(png: &[u8], width: u32, height: u32) -> image::RgbaImage {
+    let shot = image::load_from_memory(png).expect("frame png");
+    let left = if width < 600 { 0 } else { 680 };
+    let top = 480;
+    let crop_w = (width * 2 - left).min(1320);
+    let crop_h = (height * 2).saturating_sub(top).max(1);
+    let mut cropped = shot.crop_imm(left, top, crop_w, crop_h).to_rgba8();
+    // Trim the empty page below the diagram card, ignoring the bottom word counter.
+    let bg = *cropped.get_pixel(0, 0);
+    let limit = cropped.height().saturating_sub(110);
+    let mut last = 0;
+    for y in 0..limit {
+        let hit = (0..cropped.width()).step_by(4).any(|x| {
+            let p = cropped.get_pixel(x, y);
+            u32::from(p[0].abs_diff(bg[0])) + u32::from(p[1].abs_diff(bg[1])) + u32::from(p[2].abs_diff(bg[2])) > 6
+        });
+        if hit {
+            last = y;
+        }
+    }
+    let trimmed_h = (last + 28).clamp(240, cropped.height());
+    image::imageops::crop_imm(&cropped, 0, 0, cropped.width(), trimmed_h).to_image()
+}
+
+#[test]
+#[ignore]
+fn mermaid_engine_compare() {
+    let out = std::path::PathBuf::from(std::env::var("AQ_OUT").expect("AQ_OUT is the comparison output folder"));
+    std::fs::create_dir_all(&out).unwrap();
+    let cases = [
+        (
+            "flowchart-decision",
+            "Flowchart TD — выбор и ветви",
+            "flowchart TD\n    A[Начало] --> B{Выбор?}\n    B -->|Да| C[Первый путь]\n    B -->|Нет| D[Второй путь]\n    C --> E[Конец]\n    D --> E",
+        ),
+        (
+            "flowchart-subgraph",
+            "Flowchart LR — subgraph",
+            "flowchart LR\n    subgraph Group\n        One[\"Первый\"] --> Two[\"Второй\"]\n    end\n    Two --> Three[\"Результат\"]",
+        ),
+        (
+            "flowchart-shapes",
+            "Flowchart — формы и рёбра",
+            "flowchart LR\n    Start([Старт]) --> Check{Готово?}\n    Check -.->|Позже| Wait([Ожидание])\n    Check ==>|Сейчас| Done((Готово))\n    Wait --> Done",
+        ),
+        (
+            "swimlane-handoffs",
+            "Swimlanes LR — дорожки и передачи",
+            "swimlane LR\n  subgraph Customer\n    request[Открыть запрос]\n  end\n  subgraph Support\n    triage[Разобрать запрос]\n    answer[Отправить ответ]\n  end\n  subgraph Engineering\n    investigate[Найти причину]\n  end\n  request --> triage\n  triage -->|Известная проблема| answer\n  triage -->|Нужны инженеры| investigate\n  investigate --> answer",
+        ),
+    ];
+    let only = std::env::var("AQ_ONLY").unwrap_or_default();
+    let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);
+    let height: u32 = std::env::var("AQ_HEIGHT").ok().and_then(|h| h.parse().ok()).unwrap_or(1200);
+    let mut h = Harness::with(None, 2.0);
+    h.root.handle_window_event(masonry::core::WindowEvent::Resize(PhysicalSize::new(width * 2, height * 2)));
+    h.app.window_resized(&mut h.root, Size::new(f64::from(width), f64::from(height)));
+    h.settle();
+    let set_engine = |h: &mut Harness, engine: &str| {
+        let mut config = h.config();
+        if config.editor.mermaid_engine != engine {
+            config.editor.mermaid_engine = engine.to_owned();
+            h.app.workspace.core.settings.update_config(config).unwrap();
+            h.app.render_note(&mut h.root);
+            h.settle();
+        }
+    };
+    let mut cards = Vec::new();
+    for (slug, title, source) in cases {
+        if !only.is_empty() && !only.split(',').any(|name| name == slug) {
+            continue;
+        }
+        let note = h.write_note(&format!("{slug}.md"), &format!("# {title}\n\n```mermaid\n{source}\n```\n"));
+        h.open(note);
+        set_engine(&mut h, "classic");
+        let classic = comparison_crop(&h.frame((width * 2) as u16, (height * 2) as u16, 2.0).png(), width, height);
+        set_engine(&mut h, "next");
+        let next = comparison_crop(&h.frame((width * 2) as u16, (height * 2) as u16, 2.0).png(), width, height);
+        let gap = 24u32;
+        let (w, hh) = (classic.width() + gap + next.width(), classic.height().max(next.height()));
+        let mut pair = image::RgbaImage::from_pixel(w, hh, image::Rgba([24, 28, 36, 255]));
+        image::imageops::overlay(&mut pair, &classic, 0, 0);
+        image::imageops::overlay(&mut pair, &next, i64::from(classic.width() + gap), 0);
+        let file = format!("{slug}-classic-vs-next.png");
+        pair.save(out.join(&file)).unwrap();
+        cards.push((slug.to_owned(), title.to_owned(), source.to_owned(), file));
+    }
+    let mut html = String::from("<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><title>Milly — Mermaid Classic vs Next</title><style>body{margin:0;background:#0b0f17;color:#e6edf7;font:15px/1.5 system-ui,\"Segoe UI\",sans-serif}header{padding:28px 32px 8px}h1{font-size:24px;margin:0 0 6px}header p{margin:0;color:#93a3b8}.pair{padding:12px 32px 32px}.pair h2{font-size:18px;margin:20px 0 8px}.pair img{display:block;max-width:100%;height:auto;border:1px solid #243044;border-radius:12px}.pair .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;color:#cbd5e1}.pair pre{overflow-x:auto;background:#111827;border:1px solid #243044;border-radius:10px;padding:12px;color:#cbd5e1}</style></head><body><header><h1>Milly — Mermaid Classic vs Next</h1><p>Слева старый движок Classic, справа новый Next. Один и тот же исходник и тема.</p></header>");
+    for (slug, title, source, file) in &cards {
+        use std::fmt::Write as _;
+        let _ = write!(html, "<section class=\"pair\"><h2>{title} <code>{slug}</code></h2><div class=\"cols\"><div>Classic</div><div>Next</div></div><a href=\"{file}\"><img src=\"{file}\" alt=\"{title}\"></a><details><summary>Исходник</summary><pre>{}</pre></details></section>", source.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;"));
+    }
+    html.push_str("</body></html>");
+    std::fs::write(out.join("index.html"), html).unwrap();
+}
+
 #[test]
 #[ignore]
 fn mermaid_snapshots() {

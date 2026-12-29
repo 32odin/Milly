@@ -376,7 +376,15 @@ fn route_edges(
             continue;
         };
         let (a, b) = (&placed[from], &placed[to]);
-        let (points, label_at) = route(a, b, vertical, rank[from].cmp(&rank[to]));
+        let order = rank[from].cmp(&rank[to]);
+        let (mut points, mut label_at) = route(a, b, vertical, order);
+        if order != std::cmp::Ordering::Equal
+            && path_hits_node(&points, a, b, placed)
+            && let Some(detour) = route_detour(a, b, vertical, order, placed)
+        {
+            label_at = Some(midpoint(&detour));
+            points = detour;
+        }
         edges.push(RoutedEdge {
             from: edge.from.clone(),
             to: edge.to.clone(),
@@ -780,6 +788,140 @@ fn route(
     (std::mem::take(&mut points), Some(label_at))
 }
 
+fn segment_hits_node(a: Point, b: Point, node: &PlacedNode) -> bool {
+    let (x0, y0, x1, y1) = (
+        node.x - 4.0,
+        node.y - 4.0,
+        node.right() + 4.0,
+        node.bottom() + 4.0,
+    );
+    if (a.y - b.y).abs() < 0.01 {
+        let (lo, hi) = (a.x.min(b.x), a.x.max(b.x));
+        a.y >= y0 && a.y <= y1 && hi > x0 && lo < x1
+    } else if (a.x - b.x).abs() < 0.01 {
+        let (lo, hi) = (a.y.min(b.y), a.y.max(b.y));
+        a.x >= x0 && a.x <= x1 && hi > y0 && lo < y1
+    } else {
+        a.x.max(b.x) > x0 && a.x.min(b.x) < x1 && a.y.max(b.y) > y0 && a.y.min(b.y) < y1
+    }
+}
+
+fn path_hits_node(points: &[Point], a: &PlacedNode, b: &PlacedNode, placed: &[PlacedNode]) -> bool {
+    points.windows(2).any(|pair| {
+        placed.iter().any(|node| {
+            node.id != a.id && node.id != b.id && segment_hits_node(pair[0], pair[1], node)
+        })
+    })
+}
+
+fn route_detour(
+    a: &PlacedNode,
+    b: &PlacedNode,
+    vertical: bool,
+    order: std::cmp::Ordering,
+    placed: &[PlacedNode],
+) -> Option<Vec<Point>> {
+    let (ac, bc) = (a.center(), b.center());
+    let gap = 18.0;
+    let stub = 12.0;
+    if vertical {
+        let down = order == std::cmp::Ordering::Less;
+        let (start, end) = if down {
+            (Point::new(ac.x, a.bottom()), Point::new(bc.x, b.y))
+        } else {
+            (Point::new(ac.x, a.y), Point::new(bc.x, b.bottom()))
+        };
+        let (lo, hi) = (start.y.min(end.y), start.y.max(end.y));
+        let (cross_lo, cross_hi) = (a.x.min(b.x) - gap, a.right().max(b.right()) + gap);
+        let obstacles: Vec<&PlacedNode> = placed
+            .iter()
+            .filter(|node| {
+                node.id != a.id
+                    && node.id != b.id
+                    && node.bottom() > lo
+                    && node.y < hi
+                    && node.right() > cross_lo
+                    && node.x < cross_hi
+            })
+            .collect();
+        if obstacles.is_empty() {
+            return None;
+        }
+        let (left, right) = obstacles.iter().fold(
+            (a.x.min(b.x), a.right().max(b.right())),
+            |(left, right), node| (left.min(node.x), right.max(node.right())),
+        );
+        let left_channel = left - gap;
+        let right_channel = right + gap;
+        let left_extra = (ac.x - left_channel).abs() + (bc.x - left_channel).abs();
+        let right_extra = (right_channel - ac.x).abs() + (right_channel - bc.x).abs();
+        let channel = if left_extra <= right_extra {
+            left_channel
+        } else {
+            right_channel
+        };
+        let sy = if down { start.y + stub } else { start.y - stub };
+        let ey = if down { end.y - stub } else { end.y + stub };
+        return Some(vec![
+            start,
+            Point::new(start.x, sy),
+            Point::new(channel, sy),
+            Point::new(channel, ey),
+            Point::new(end.x, ey),
+            end,
+        ]);
+    }
+    let right = order == std::cmp::Ordering::Less;
+    let (start, end) = if right {
+        (Point::new(a.right(), ac.y), Point::new(b.x, bc.y))
+    } else {
+        (Point::new(a.x, ac.y), Point::new(b.right(), bc.y))
+    };
+    let (lo, hi) = (start.x.min(end.x), start.x.max(end.x));
+    let (cross_lo, cross_hi) = (a.y.min(b.y) - gap, a.bottom().max(b.bottom()) + gap);
+    let obstacles: Vec<&PlacedNode> = placed
+        .iter()
+        .filter(|node| {
+            node.id != a.id
+                && node.id != b.id
+                && node.right() > lo
+                && node.x < hi
+                && node.bottom() > cross_lo
+                && node.y < cross_hi
+        })
+        .collect();
+    if obstacles.is_empty() {
+        return None;
+    }
+    let (top, bottom) = obstacles.iter().fold(
+        (a.y.min(b.y), a.bottom().max(b.bottom())),
+        |(top, bottom), node| (top.min(node.y), bottom.max(node.bottom())),
+    );
+    let above = top - gap;
+    let below = bottom + gap;
+    let above_extra = (ac.y - above).abs() + (bc.y - above).abs();
+    let below_extra = (below - ac.y).abs() + (below - bc.y).abs();
+    let channel = if above_extra <= below_extra {
+        above
+    } else {
+        below
+    };
+    let sx = if right {
+        start.x + stub
+    } else {
+        start.x - stub
+    };
+    let ex = if right { end.x - stub } else { end.x + stub };
+    Some(vec![
+        start,
+        Point::new(sx, start.y),
+        Point::new(sx, channel),
+        Point::new(ex, channel),
+        Point::new(ex, end.y),
+        end,
+    ])
+}
+
 fn midpoint(points: &[Point]) -> Point {
     if points.len() < 2 {
         return points.first().copied().unwrap_or(Point::new(0.0, 0.0));
@@ -931,6 +1073,57 @@ mod tests {
             assert!(svg.contains(expected), "missing {expected}: {svg}");
         }
         assert!(svg.contains("marker-end=\"url(#arrow)\""), "{svg}");
+    }
+
+    #[test]
+    fn skip_rank_edges_route_around_intermediate_nodes() {
+        let horizontal = flow(
+            "flowchart LR\n    Start([Start]) --> Check{Ready?}\n    Check -.->|Later| Wait([Wait])\n    Check ==>|Now| Done((Done))\n    Wait --> Done",
+        );
+        let check = horizontal
+            .nodes
+            .iter()
+            .find(|node| node.id == "Check")
+            .unwrap();
+        let done = horizontal
+            .nodes
+            .iter()
+            .find(|node| node.id == "Done")
+            .unwrap();
+        let skip = horizontal
+            .edges
+            .iter()
+            .find(|edge| edge.from == "Check" && edge.to == "Done")
+            .unwrap();
+        assert!(
+            !path_hits_node(&skip.points, check, done, &horizontal.nodes),
+            "skip edge crosses an intermediate node: {:?}",
+            skip.points
+        );
+        let wait = horizontal
+            .nodes
+            .iter()
+            .find(|node| node.id == "Wait")
+            .unwrap();
+        let label = skip.label_at.unwrap();
+        assert!(
+            label.y < wait.y || label.x < wait.x || label.x > wait.right(),
+            "edge label lands on Wait: {label:?}"
+        );
+
+        let vertical = flow("flowchart TD\n    A --> B --> C\n    A --> C");
+        let a = vertical.nodes.iter().find(|node| node.id == "A").unwrap();
+        let c = vertical.nodes.iter().find(|node| node.id == "C").unwrap();
+        let skip = vertical
+            .edges
+            .iter()
+            .find(|edge| edge.from == "A" && edge.to == "C")
+            .unwrap();
+        assert!(
+            !path_hits_node(&skip.points, a, c, &vertical.nodes),
+            "vertical skip edge crosses B: {:?}",
+            skip.points
+        );
     }
 
     #[test]

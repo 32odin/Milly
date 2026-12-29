@@ -18,6 +18,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Mermaid Next visual comparison + routing fix: ignored
+    `mermaid_engine_compare` renders the same notes with Classic and Next into
+    side-by-side PNG pairs and an HTML index (`screenshots/mermaid-compare/`),
+    trimming the card area automatically. Comparing the first screenshots
+    exposed skip-rank edges crossing intermediate nodes/labels; `milly-mermaid`
+    now detours them around the obstacles with regression tests. Generated
+    Flowchart and Swimlanes comparison screenshots are local and ignored.
   - [x] Swimlanes Next end-to-end slice: `milly-mermaid` parses
     `swimlane`/`swimlane-beta` (shared flowchart grammar, accessibility
     metadata, first-lane ownership, duplicate-lane cleanup, nested plain

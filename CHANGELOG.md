@@ -21,6 +21,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next visual comparison and routing:** the ignored
+  `mermaid_engine_compare` test renders the same notes with the Classic and Next
+  engines into side-by-side PNG pairs and an HTML index under the local
+  `screenshots/` folder. Skip-rank edges in Next Flowchart now route around
+  intermediate nodes so their labels no longer cover node labels.
 - **Mermaid Next Swimlanes:** `swimlane`/`swimlane-beta` now parse through the
   shared Next model with accessibility metadata, first-lane ownership,
   duplicate-lane cleanup and nested plain boxes, then lay out as LR/TB lane

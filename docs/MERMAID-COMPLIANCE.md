@@ -88,6 +88,18 @@ exists.
 - Unit tests live beside each renderer in
   `aquilum-app/native/src/ui/editor/embed/mermaid/**` and in
   `aquilum-app/export` for exported SVG/DOCX.
+- Visual Classic/Next comparison: the ignored
+  `mermaid_engine_compare` utility (`app/tests/snapshots.rs`) renders the same
+  notes with both engines and writes side-by-side PNGs plus an `index.html`:
+
+  ```bash
+  AQ_OUT=../screenshots/mermaid-compare \
+    cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
+  ```
+
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs` selects cases, and
+  `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Screenshots stay local
+  (git-ignored) and should be regenerated after visual Next changes.
 
 ## Update routine
 

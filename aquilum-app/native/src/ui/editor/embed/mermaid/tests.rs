@@ -818,6 +818,26 @@ fn next_engine_renders_official_flowcharts_and_swimlanes_with_real_labels() {
 }
 
 #[test]
+fn next_flowchart_skip_edges_do_not_put_labels_over_intermediate_nodes() {
+    let source = "flowchart LR\n    Start([Старт]) --> Check{Готово?}\n    Check -.->|Позже| Wait([Ожидание])\n    Check ==>|Сейчас| Done((Готово))\n    Wait --> Done";
+    let mut make = crate::ui::editor::document::real_layout();
+    let drawing = super::engine::render(super::engine::Engine::Next, source, 700.0, false, &mut make).expect("Next flowchart");
+    let mut texts = Vec::new();
+    collect_text_items(&drawing.items, &mut texts);
+    let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
+    for expected in ["Старт", "Готово?", "Позже", "Ожидание", "Сейчас", "Готово"] {
+        assert!(labels.contains(&expected), "missing {expected:?}: {labels:?}");
+    }
+    for (i, (a, ta)) in texts.iter().enumerate() {
+        assert!(a.x0 >= -1.0 && a.x1 <= 701.0, "label {ta:?} leaves card: {a:?}");
+        for (b, tb) in texts.iter().skip(i + 1) {
+            let overlap = a.intersect(*b).area();
+            assert!(overlap <= 2.0, "labels {ta:?} {a:?} and {tb:?} {b:?} overlap by {overlap}");
+        }
+    }
+}
+
+#[test]
 fn next_engine_renders_swimlane_lanes_and_handoffs_with_real_fonts() {
     let source = "---\ntitle: \"Support flow\"\n---\nswimlane LR\n  accTitle: Escalation\n  subgraph Customer\n    request[Request service]\n    receive[Receive update]\n  end\n  subgraph Support\n    triage[Triage request]\n    answer[Send answer]\n  end\n  subgraph Engineering\n    investigate[Investigate issue]\n    fix[Prepare fix]\n  end\n  request --> triage\n  triage -->|Known issue| answer\n  triage -->|Needs code change| investigate\n  investigate --> fix --> answer\n  answer --> receive\n";
     let mut make = crate::ui::editor::document::real_layout();
