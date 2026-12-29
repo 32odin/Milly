@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Cynefin, CynefinDomain, CynefinTransition, Direction, Scene};
+use crate::{Cynefin, CynefinDomain, CynefinTransition, Direction, FamilyModel, Scene};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
@@ -116,11 +116,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         groups: Vec::new(),
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: Some(Cynefin {
+        model: Some(FamilyModel::Cynefin(Cynefin {
             items,
             transitions,
             show_descriptions,
@@ -128,10 +124,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             height,
             padding,
             boundary_amplitude,
-        }),
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        })),
     })
 }
 

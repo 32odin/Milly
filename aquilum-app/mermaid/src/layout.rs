@@ -4,7 +4,8 @@
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use crate::{
-    CynefinDomain, Direction, EdgeStyle, End, Scene, Shape, WardleyLinkKind, WardleyNodeKind,
+    CynefinDomain, Direction, EdgeStyle, End, FamilyModel, Scene, Shape, WardleyLinkKind,
+    WardleyNodeKind,
 };
 
 pub type Measure<'a> = &'a mut dyn FnMut(&str, f64) -> (f64, f64);
@@ -486,20 +487,25 @@ pub struct EventModelLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum FamilyLayout {
+    Tree(TreeLayout),
+    Fishbone(FishboneLayout),
+    Venn(VennLayout),
+    Wardley(WardleyLayout),
+    Cynefin(CynefinLayout),
+    Railroad(RailroadLayout),
+    Data(DataLayout),
+    EventModeling(EventModelLayout),
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
     pub width: f64,
     pub height: f64,
     pub nodes: Vec<PlacedNode>,
     pub edges: Vec<RoutedEdge>,
     pub groups: Vec<LaidGroup>,
-    pub tree: Option<TreeLayout>,
-    pub fishbone: Option<FishboneLayout>,
-    pub venn: Option<VennLayout>,
-    pub wardley: Option<WardleyLayout>,
-    pub cynefin: Option<CynefinLayout>,
-    pub railroad: Option<RailroadLayout>,
-    pub data: Option<DataLayout>,
-    pub event_modeling: Option<EventModelLayout>,
+    pub model: Option<FamilyLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -571,29 +577,32 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             options.margin = value.max(4.0);
         }
     }
-    if let Some(model) = &scene.event_modeling {
-        return layout_event_modeling(model, measure, options);
-    }
-    if let Some(data) = &scene.data {
-        return layout_data(scene, data, measure, options);
-    }
-    if let Some(railroad) = &scene.railroad {
-        return layout_railroad(railroad, measure, options);
-    }
-    if let Some(cynefin) = &scene.cynefin {
-        return layout_cynefin(cynefin, measure, options);
-    }
-    if let Some(wardley) = &scene.wardley {
-        return layout_wardley(wardley, measure, options);
-    }
-    if let Some(venn) = &scene.venn {
-        return layout_venn(venn, measure, options);
-    }
-    if let Some(fishbone) = &scene.fishbone {
-        return layout_fishbone(fishbone, measure, options);
-    }
-    if let Some(tree) = &scene.tree {
-        return layout_tree(tree, measure, options);
+    match &scene.model {
+        Some(FamilyModel::EventModeling(model)) => {
+            return layout_event_modeling(model, measure, options);
+        }
+        Some(FamilyModel::Data(data)) => {
+            return layout_data(scene, data, measure, options);
+        }
+        Some(FamilyModel::Railroad(railroad)) => {
+            return layout_railroad(railroad, measure, options);
+        }
+        Some(FamilyModel::Cynefin(cynefin)) => {
+            return layout_cynefin(cynefin, measure, options);
+        }
+        Some(FamilyModel::Wardley(wardley)) => {
+            return layout_wardley(wardley, measure, options);
+        }
+        Some(FamilyModel::Venn(venn)) => {
+            return layout_venn(venn, measure, options);
+        }
+        Some(FamilyModel::Fishbone(fishbone)) => {
+            return layout_fishbone(fishbone, measure, options);
+        }
+        Some(FamilyModel::Tree(tree)) => {
+            return layout_tree(tree, measure, options);
+        }
+        None => {}
     }
     if scene.nodes.is_empty() {
         return Layout {
@@ -602,14 +611,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             nodes: Vec::new(),
             edges: Vec::new(),
             groups: Vec::new(),
-            tree: None,
-            fishbone: None,
-            venn: None,
-            wardley: None,
-            cynefin: None,
-            railroad: None,
-            data: None,
-            event_modeling: None,
+            model: None,
         };
     }
     let index: HashMap<&str, usize> = scene
@@ -826,14 +828,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             nodes: placed,
             edges,
             groups,
-            tree: None,
-            fishbone: None,
-            venn: None,
-            wardley: None,
-            cynefin: None,
-            railroad: None,
-            data: None,
-            event_modeling: None,
+            model: None,
         };
     }
     Layout {
@@ -842,14 +837,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         nodes: placed,
         edges,
         groups,
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        model: None,
     }
 }
 
@@ -1106,10 +1094,7 @@ fn layout_wardley(map: &crate::Wardley, measure: Measure<'_>, options: Options) 
         nodes: Vec::new(),
         edges: Vec::new(),
         groups: Vec::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: Some(WardleyLayout {
+        model: Some(FamilyLayout::Wardley(WardleyLayout {
             map_x,
             map_y,
             map_w,
@@ -1123,11 +1108,7 @@ fn layout_wardley(map: &crate::Wardley, measure: Measure<'_>, options: Options) 
             annotations,
             annotation_box,
             forces,
-        }),
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        })),
     }
 }
 
@@ -1364,11 +1345,7 @@ fn layout_cynefin(cynefin: &crate::Cynefin, measure: Measure<'_>, options: Optio
         nodes: Vec::new(),
         edges: Vec::new(),
         groups: Vec::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: Some(CynefinLayout {
+        model: Some(FamilyLayout::Cynefin(CynefinLayout {
             x,
             y,
             w,
@@ -1381,10 +1358,7 @@ fn layout_cynefin(cynefin: &crate::Cynefin, measure: Measure<'_>, options: Optio
             boundary_amplitude: amplitude,
             inner_pad: inner,
             header,
-        }),
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        })),
     }
 }
 
@@ -1850,14 +1824,7 @@ fn layout_event_modeling(
         nodes: Vec::new(),
         edges: Vec::new(),
         groups: Vec::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: Some(EventModelLayout {
+        model: Some(FamilyLayout::EventModeling(EventModelLayout {
             x: options.margin,
             y: options.margin,
             w: total_w - options.margin * 2.0,
@@ -1865,7 +1832,7 @@ fn layout_event_modeling(
             lanes,
             cards,
             edges,
-        }),
+        })),
     }
 }
 
@@ -2223,21 +2190,14 @@ fn layout_data(
         nodes: Vec::new(),
         edges: Vec::new(),
         groups: Vec::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: Some(DataLayout {
+        model: Some(FamilyLayout::Data(DataLayout {
             x: options.margin,
             y: options.margin,
             w: total_w - options.margin * 2.0,
             h: total_h - options.margin * 2.0,
             cards: laid_cards,
             links,
-        }),
-        event_modeling: None,
+        })),
     }
 }
 
@@ -2338,20 +2298,13 @@ fn layout_railroad(railroad: &crate::Railroad, measure: Measure<'_>, options: Op
         nodes: Vec::new(),
         edges: Vec::new(),
         groups: Vec::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: Some(RailroadLayout {
+        model: Some(FamilyLayout::Railroad(RailroadLayout {
             x: margin,
             y: margin,
             w: max_w,
             h: content_h,
             rules,
-        }),
-        data: None,
-        event_modeling: None,
+        })),
     }
 }
 
@@ -2451,17 +2404,10 @@ fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> La
             nodes: Vec::new(),
             edges: Vec::new(),
             groups: Vec::new(),
-            tree: None,
-            fishbone: None,
-            venn: Some(VennLayout {
+            model: Some(FamilyLayout::Venn(VennLayout {
                 circles: Vec::new(),
                 items: Vec::new(),
-            }),
-            wardley: None,
-            cynefin: None,
-            railroad: None,
-            data: None,
-            event_modeling: None,
+            })),
         };
     }
     let mut block_widths = vec![0.0f64; n];
@@ -2656,14 +2602,7 @@ fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> La
         nodes: Vec::new(),
         edges: Vec::new(),
         groups: Vec::new(),
-        tree: None,
-        fishbone: None,
-        venn: Some(VennLayout { circles, items }),
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        model: Some(FamilyLayout::Venn(VennLayout { circles, items })),
     }
 }
 
@@ -2821,14 +2760,7 @@ fn layout_fishbone(fishbone: &crate::Fishbone, measure: Measure<'_>, options: Op
         nodes: Vec::new(),
         edges: Vec::new(),
         groups: Vec::new(),
-        tree: None,
-        fishbone: Some(FishboneLayout { items, links }),
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        model: Some(FamilyLayout::Fishbone(FishboneLayout { items, links })),
     }
 }
 
@@ -2840,17 +2772,10 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
             nodes: Vec::new(),
             edges: Vec::new(),
             groups: Vec::new(),
-            tree: Some(TreeLayout {
+            model: Some(FamilyLayout::Tree(TreeLayout {
                 items: Vec::new(),
                 links: Vec::new(),
-            }),
-            fishbone: None,
-            venn: None,
-            wardley: None,
-            cynefin: None,
-            railroad: None,
-            data: None,
-            event_modeling: None,
+            })),
         };
     }
     let gap = options.font_size;
@@ -2952,14 +2877,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
         nodes: Vec::new(),
         edges: Vec::new(),
         groups: Vec::new(),
-        tree: Some(TreeLayout { items, links }),
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        model: Some(FamilyLayout::Tree(TreeLayout { items, links })),
     }
 }
 
@@ -3737,14 +3655,7 @@ fn layout_swimlane(
         nodes: placed,
         edges,
         groups,
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        model: None,
     }
 }
 

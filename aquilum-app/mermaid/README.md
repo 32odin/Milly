@@ -6,6 +6,12 @@ platform dependencies: native UI and export consume the same normalized scene.
 ## Invariants
 
 - Parsers only build the neutral model; layout and painting stay outside.
+- Family-specific payloads live in a single `Scene::model: Option<FamilyModel>`
+  enum (`Tree`, `Fishbone`, `Venn`, `Wardley`, `Cynefin`, `Railroad`, `Data`,
+  `EventModeling`, and future chart variants), mirrored by
+  `Layout::model: Option<FamilyLayout>`. Flowchart-like families use the shared
+  `nodes/edges/groups` fields with `model: None`; new families add one enum
+  variant instead of another optional field on `Scene`/`Layout`.
 - Connector geometry and appearance live in `connector.rs`: `Appearance`
   (smooth/straight, shadows, line scale, density, gradients, corner scale) and
   `connector_path` (shared straight/smooth path ops). Every existing and future

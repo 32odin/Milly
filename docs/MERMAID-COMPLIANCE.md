@@ -168,6 +168,11 @@ The default-engine decision is tracked here while Next is stabilized:
   Block, Kanban, Timeline, GitGraph, XY Chart and ZenUML still render through
   the Classic fallback inside `Engine::Next`; making Next the default requires
   either accepting that mixed path or migrating those families one by one.
+- **Model consolidation (Wave 0b):** family-specific payloads now live in
+  `Scene::model: Option<FamilyModel>` and `Layout::model: Option<FamilyLayout>`
+  instead of eight parallel optional fields, so the remaining 22 families add
+  one enum variant each; parser/layout/SVG/native dispatch matches the enum and
+  shared flowchart-like scenes stay `model: None`.
 - **Semantic audit (Wave 0a):** [`MERMAID-SEMANTICS.md`](MERMAID-SEMANTICS.md)
   tracks the meaning-first audit of all 12 Next families against mermaid.ai,
   including fixed semantic bugs with regression tests and remaining open gaps.

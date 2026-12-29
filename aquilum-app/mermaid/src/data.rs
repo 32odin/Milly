@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{DataDiagram, DataValue, Direction, Scene};
+use crate::{DataDiagram, DataValue, Direction, FamilyModel, Scene};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Notation {
@@ -216,19 +216,12 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 groups: Vec::new(),
                 styles: Vec::new(),
                 class_defs: BTreeMap::new(),
-                tree: None,
-                fishbone: None,
-                venn: None,
-                wardley: None,
-                cynefin: None,
-                railroad: None,
-                data: Some(DataDiagram {
+                model: Some(FamilyModel::Data(DataDiagram {
                     root,
                     collapsed,
                     hues,
                     collapse_depth,
-                }),
-                event_modeling: None,
+                })),
             })
         }
         Notation::Yaml => {
@@ -275,19 +268,12 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 groups: Vec::new(),
                 styles: Vec::new(),
                 class_defs: BTreeMap::new(),
-                tree: None,
-                fishbone: None,
-                venn: None,
-                wardley: None,
-                cynefin: None,
-                railroad: None,
-                data: Some(DataDiagram {
+                model: Some(FamilyModel::Data(DataDiagram {
                     root,
                     collapsed,
                     hues,
                     collapse_depth,
-                }),
-                event_modeling: None,
+                })),
             })
         }
     }

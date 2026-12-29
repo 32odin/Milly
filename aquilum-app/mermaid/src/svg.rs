@@ -5,9 +5,9 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use crate::layout::{
-    CynefinLayout, DataLayout, EventModelLayout, FishboneKind, FishboneLayout, LaidGroup, Layout,
-    PlacedNode, Point, RailroadBoxKind, RailroadLayout, RoutedEdge, TreeLayout, VennItemKind,
-    VennLayout, WardleyLayout,
+    CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
+    LaidGroup, Layout, PlacedNode, Point, RailroadBoxKind, RailroadLayout, RoutedEdge, TreeLayout,
+    VennItemKind, VennLayout, WardleyLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -99,22 +99,17 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
         );
     }
     let _ = writeln!(out, "<g transform=\"translate(0 {title_h:.1})\">");
-    if let Some(model) = &layout.event_modeling {
-        event_modeling_svg(model, theme, &mut out);
-    } else if let Some(data) = &layout.data {
-        data_svg(data, theme, &mut out);
-    } else if let Some(railroad) = &layout.railroad {
-        railroad_svg(railroad, theme, &mut out);
-    } else if let Some(cynefin) = &layout.cynefin {
-        cynefin_svg(cynefin, theme, &mut out);
-    } else if let Some(wardley) = &layout.wardley {
-        wardley_svg(wardley, theme, &mut out);
-    } else if let Some(venn) = &layout.venn {
-        venn_svg(venn, theme, &mut out);
-    } else if let Some(fishbone) = &layout.fishbone {
-        fishbone_svg(fishbone, theme, &mut out);
-    } else if let Some(tree) = &layout.tree {
-        tree_svg(tree, theme, &mut out);
+    if let Some(model) = &layout.model {
+        match model {
+            FamilyLayout::EventModeling(model) => event_modeling_svg(model, theme, &mut out),
+            FamilyLayout::Data(data) => data_svg(data, theme, &mut out),
+            FamilyLayout::Railroad(railroad) => railroad_svg(railroad, theme, &mut out),
+            FamilyLayout::Cynefin(cynefin) => cynefin_svg(cynefin, theme, &mut out),
+            FamilyLayout::Wardley(wardley) => wardley_svg(wardley, theme, &mut out),
+            FamilyLayout::Venn(venn) => venn_svg(venn, theme, &mut out),
+            FamilyLayout::Fishbone(fishbone) => fishbone_svg(fishbone, theme, &mut out),
+            FamilyLayout::Tree(tree) => tree_svg(tree, theme, &mut out),
+        }
     } else {
         let agentflow = scene.family == "agentflow";
         let mut edge_colors: HashMap<&str, &str> = HashMap::new();

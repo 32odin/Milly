@@ -6,9 +6,9 @@ use std::collections::HashMap;
 use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
-    self, CynefinLayout, DataLayout, EventModelLayout, FishboneKind, FishboneLayout, Options,
-    PlacedNode, Point as ModelPoint, RailroadBoxKind, RailroadLayout, TreeLayout, VennItemKind,
-    VennLayout, WardleyLayout,
+    self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
+    Options, PlacedNode, Point as ModelPoint, RailroadBoxKind, RailroadLayout, TreeLayout,
+    VennItemKind, VennLayout, WardleyLayout,
 };
 use milly_mermaid::{
     CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
@@ -1330,43 +1330,17 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     );
     drop(measure);
     let mut canvas = Canvas::new(available - super::super::panel::PAD * 2.0);
-    if let Some(tree) = &laid.tree {
-        paint_tree(&mut canvas, tree);
-        canvas.title(scene.title.as_deref(), Vec::new());
-        return canvas.finish(available, print, make);
-    }
-    if let Some(fishbone) = &laid.fishbone {
-        paint_fishbone(&mut canvas, fishbone);
-        canvas.title(scene.title.as_deref(), Vec::new());
-        return canvas.finish(available, print, make);
-    }
-    if let Some(venn) = &laid.venn {
-        paint_venn(&mut canvas, venn);
-        canvas.title(scene.title.as_deref(), Vec::new());
-        return canvas.finish(available, print, make);
-    }
-    if let Some(wardley) = &laid.wardley {
-        paint_wardley(&mut canvas, wardley);
-        canvas.title(scene.title.as_deref(), Vec::new());
-        return canvas.finish(available, print, make);
-    }
-    if let Some(cynefin) = &laid.cynefin {
-        paint_cynefin(&mut canvas, cynefin);
-        canvas.title(scene.title.as_deref(), Vec::new());
-        return canvas.finish(available, print, make);
-    }
-    if let Some(railroad) = &laid.railroad {
-        paint_railroad(&mut canvas, railroad);
-        canvas.title(scene.title.as_deref(), Vec::new());
-        return canvas.finish(available, print, make);
-    }
-    if let Some(data) = &laid.data {
-        paint_data(&mut canvas, data);
-        canvas.title(scene.title.as_deref(), Vec::new());
-        return canvas.finish(available, print, make);
-    }
-    if let Some(model) = &laid.event_modeling {
-        paint_event_modeling(&mut canvas, model);
+    if let Some(model) = &laid.model {
+        match model {
+            FamilyLayout::Tree(tree) => paint_tree(&mut canvas, tree),
+            FamilyLayout::Fishbone(fishbone) => paint_fishbone(&mut canvas, fishbone),
+            FamilyLayout::Venn(venn) => paint_venn(&mut canvas, venn),
+            FamilyLayout::Wardley(wardley) => paint_wardley(&mut canvas, wardley),
+            FamilyLayout::Cynefin(cynefin) => paint_cynefin(&mut canvas, cynefin),
+            FamilyLayout::Railroad(railroad) => paint_railroad(&mut canvas, railroad),
+            FamilyLayout::Data(data) => paint_data(&mut canvas, data),
+            FamilyLayout::EventModeling(model) => paint_event_modeling(&mut canvas, model),
+        }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);
     }

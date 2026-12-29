@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    Direction, Scene, Wardley, WardleyAnnotation, WardleyForce, WardleyLink, WardleyLinkKind,
-    WardleyNode, WardleyNodeKind, WardleyNote, WardleyPipelineItem, WardleyStage,
+    Direction, FamilyModel, Scene, Wardley, WardleyAnnotation, WardleyForce, WardleyLink,
+    WardleyLinkKind, WardleyNode, WardleyNodeKind, WardleyNote, WardleyPipelineItem, WardleyStage,
 };
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
@@ -187,14 +187,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         groups: Vec::new(),
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: Some(map),
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        model: Some(FamilyModel::Wardley(map)),
     })
 }
 

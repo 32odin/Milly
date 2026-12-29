@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{Direction, EventFrame, EventFrameKind, EventModel, Scene};
+use crate::{Direction, EventFrame, EventFrameKind, EventModel, FamilyModel, Scene};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
@@ -149,18 +149,11 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         groups: Vec::new(),
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: Some(EventModel {
+        model: Some(FamilyModel::EventModeling(EventModel {
             frames,
             data_blocks,
             swimlane_layout,
-        }),
+        })),
     })
 }
 

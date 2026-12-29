@@ -436,6 +436,18 @@ pub struct EventModel {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum FamilyModel {
+    Tree(Tree),
+    Fishbone(Fishbone),
+    Venn(Venn),
+    Wardley(Wardley),
+    Cynefin(Cynefin),
+    Railroad(Railroad),
+    Data(DataDiagram),
+    EventModeling(EventModel),
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Scene {
     pub family: String,
     pub direction: Direction,
@@ -447,14 +459,7 @@ pub struct Scene {
     pub groups: Vec<Group>,
     pub styles: Vec<Style>,
     pub class_defs: BTreeMap<String, Vec<(String, String)>>,
-    pub tree: Option<Tree>,
-    pub fishbone: Option<Fishbone>,
-    pub venn: Option<Venn>,
-    pub wardley: Option<Wardley>,
-    pub cynefin: Option<Cynefin>,
-    pub railroad: Option<Railroad>,
-    pub data: Option<DataDiagram>,
-    pub event_modeling: Option<EventModel>,
+    pub model: Option<FamilyModel>,
 }
 
 /// Parses a Mermaid source into the neutral Next scene.
@@ -508,14 +513,7 @@ pub fn parse(source: &str) -> Option<Scene> {
         groups: Vec::new(),
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        model: None,
     };
     let mut open_groups: Vec<String> = Vec::new();
     let mut edge_ids: BTreeSet<String> = BTreeSet::new();
@@ -792,14 +790,7 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
         groups: Vec::new(),
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
-        tree: Some(Tree { items, show_icons }),
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        model: Some(FamilyModel::Tree(Tree { items, show_icons })),
     })
 }
 
@@ -2124,7 +2115,10 @@ mod tests {
         );
         assert_eq!(indented.family, "treeview");
         assert_eq!(indented.title.as_deref(), Some("Project tree"));
-        let tree = indented.tree.as_ref().expect("tree model");
+        let tree = match &indented.model {
+            Some(FamilyModel::Tree(model)) => model,
+            _ => panic!("tree model"),
+        };
         assert!(tree.show_icons);
         assert_eq!(tree.items.len(), 6);
         assert_eq!(tree.items[0].label, "my-project/");
@@ -2150,7 +2144,10 @@ mod tests {
         let boxes = scene(
             "treeView-beta\n├── src/\n│   ├── index.ts\n│   └── utils.ts\n└── package.json\n",
         );
-        let tree = boxes.tree.as_ref().unwrap();
+        let tree = match &boxes.model {
+            Some(FamilyModel::Tree(model)) => model,
+            _ => panic!("tree model"),
+        };
         assert_eq!(
             tree.items
                 .iter()
@@ -2164,7 +2161,10 @@ mod tests {
             ]
         );
         let heavy = scene("treeView\n┣━━ app/\n┃   ┗━━ main.rs\n┗━━ README.md\n");
-        let tree = heavy.tree.as_ref().unwrap();
+        let tree = match &heavy.model {
+            Some(FamilyModel::Tree(model)) => model,
+            _ => panic!("tree model"),
+        };
         assert_eq!(
             tree.items
                 .iter()
@@ -2175,7 +2175,11 @@ mod tests {
         let plain = scene(
             "treeView\n    src/\n        index.js :::highlight icon(logos:react) ## entry point\n",
         );
-        let item = &plain.tree.as_ref().unwrap().items[1];
+        let tree = match &plain.model {
+            Some(FamilyModel::Tree(model)) => model,
+            _ => panic!("tree model"),
+        };
+        let item = &tree.items[1];
         assert_eq!(item.label, "index.js");
         assert_eq!(item.description.as_deref(), Some("entry point"));
         assert_eq!(item.depth, 1);
@@ -2186,7 +2190,10 @@ mod tests {
         let scene = scene(
             "---\nconfig:\n  treeView:\n    showIcons: true\n    defaultIconPack: material-icon-theme\n    filenameIcons:\n      Dockerfile: docker\n    extensionIcons:\n      .tsx: react-ts\n      .ts: typescript\n      .txt: none\n---\ntreeView\n    src/\n        App.tsx\n        utils.ts\n        notes.txt\n        README.md\n        Explicit.md icon(logos:rust)\n    Dockerfile\n",
         );
-        let tree = scene.tree.as_ref().expect("tree model");
+        let tree = match &scene.model {
+            Some(FamilyModel::Tree(model)) => model,
+            _ => panic!("tree model"),
+        };
         let icon = |label: &str| {
             tree.items
                 .iter()
@@ -2223,7 +2230,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let tree = laid.tree.as_ref().expect("tree layout");
+        let tree = match &laid.model {
+            Some(layout::FamilyLayout::Tree(model)) => model,
+            _ => panic!("tree layout"),
+        };
         assert_eq!(tree.items.len(), 4);
         assert!(tree.items[0].directory);
         assert!(tree.items[1].highlight);
@@ -2445,7 +2455,10 @@ mod tests {
         );
         assert_eq!(scene.family, "ishikawa");
         assert_eq!(scene.title.as_deref(), Some("Blurry photo"));
-        let fishbone = scene.fishbone.as_ref().expect("fishbone model");
+        let fishbone = match &scene.model {
+            Some(FamilyModel::Fishbone(model)) => model,
+            _ => panic!("fishbone model"),
+        };
         assert_eq!(fishbone.event, "Blurry Photo");
         assert_eq!(fishbone.branches.len(), 2);
         assert_eq!(fishbone.branches[0].label, "Process");
@@ -2475,7 +2488,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let fishbone = laid.fishbone.as_ref().expect("fishbone layout");
+        let fishbone = match &laid.model {
+            Some(layout::FamilyLayout::Fishbone(model)) => model,
+            _ => panic!("fishbone layout"),
+        };
         assert_eq!(fishbone.items.len(), 1 + 3 + 1 + 1 + 1 + 1 + 1);
         assert!(fishbone.links.len() > 3);
         assert!(
@@ -2510,7 +2526,10 @@ mod tests {
         );
         assert_eq!(scene.family, "venn");
         assert_eq!(scene.title.as_deref(), Some("Team overlap"));
-        let venn = scene.venn.as_ref().expect("venn model");
+        let venn = match &scene.model {
+            Some(FamilyModel::Venn(model)) => model,
+            _ => panic!("venn model"),
+        };
         assert_eq!(venn.sets.len(), 3);
         assert_eq!(venn.sets[0].id, "Frontend");
         assert_eq!(venn.sets[0].label, "Frontend");
@@ -2557,7 +2576,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let venn = laid.venn.as_ref().expect("venn layout");
+        let venn = match &laid.model {
+            Some(layout::FamilyLayout::Venn(model)) => model,
+            _ => panic!("venn layout"),
+        };
         assert_eq!(venn.circles.len(), 3);
         assert!(venn.circles.iter().all(|circle| circle.r > 40.0));
         for expected in ["Alpha", "React", "Beta", "API", "Gamma", "Shared", "All"] {
@@ -2594,7 +2616,10 @@ mod tests {
         let scene = scene(source);
         assert_eq!(scene.family, "wardley");
         assert_eq!(scene.title.as_deref(), Some("Tea Shop Value Chain"));
-        let map = scene.wardley.as_ref().expect("wardley model");
+        let map = match &scene.model {
+            Some(FamilyModel::Wardley(model)) => model,
+            _ => panic!("wardley model"),
+        };
         assert_eq!(map.size, Some((1100.0, 800.0)));
         assert_eq!(map.stages.len(), 4);
         assert_eq!(map.stages[0].label, "Genesis");
@@ -2672,7 +2697,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let wardley = laid.wardley.as_ref().expect("wardley layout");
+        let wardley = match &laid.model {
+            Some(layout::FamilyLayout::Wardley(model)) => model,
+            _ => panic!("wardley layout"),
+        };
         assert!(wardley.map_w > 0.0 && wardley.map_h > 0.0);
         assert_eq!(wardley.stages.len(), 4);
         assert_eq!(wardley.nodes.len(), 3);
@@ -2727,7 +2755,10 @@ mod tests {
             parsed.metadata.get("accTitle").map(String::as_str),
             Some("Incident framework")
         );
-        let cynefin = parsed.cynefin.as_ref().expect("cynefin model");
+        let cynefin = match &parsed.model {
+            Some(FamilyModel::Cynefin(model)) => model,
+            _ => panic!("cynefin model"),
+        };
         assert!(!cynefin.show_descriptions);
         assert_eq!(cynefin.width, Some(1000.0));
         assert_eq!(cynefin.height, Some(700.0));
@@ -2760,7 +2791,10 @@ mod tests {
                     && transition.to == CynefinDomain::Chaotic)
         );
         let empty = scene("cynefin\ncomplex\ncomplicated\nclear\nchaotic\n");
-        let empty = empty.cynefin.unwrap();
+        let empty = match empty.model {
+            Some(FamilyModel::Cynefin(model)) => model,
+            _ => panic!("cynefin model"),
+        };
         assert!(empty.show_descriptions);
         assert!(empty.items[&CynefinDomain::Complex].is_empty());
         assert_eq!(empty.boundary_amplitude, 8.0);
@@ -2776,7 +2810,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let cynefin = laid.cynefin.as_ref().expect("cynefin layout");
+        let cynefin = match &laid.model {
+            Some(layout::FamilyLayout::Cynefin(model)) => model,
+            _ => panic!("cynefin layout"),
+        };
         assert_eq!(cynefin.domains.len(), 5);
         let complex = cynefin
             .domains
@@ -2885,7 +2922,10 @@ mod tests {
             ebnf.metadata.get("accTitle").map(String::as_str),
             Some("JSON grammar")
         );
-        let railroad = ebnf.railroad.as_ref().expect("railroad model");
+        let railroad = match &ebnf.model {
+            Some(FamilyModel::Railroad(model)) => model,
+            _ => panic!("railroad model"),
+        };
         assert_eq!(railroad.notation, RailroadNotation::Ebnf);
         assert_eq!(railroad.rules.len(), 4);
         assert_eq!(railroad.rules[0].name, "json");
@@ -2896,7 +2936,10 @@ mod tests {
         let abnf = scene(
             "railroad-abnf\ntitle \"Email Address\"\n; comment line\naddress = local-part \"@\" domain ;\nlocal-part = 1*( ALPHA / DIGIT / \".\" / \"-\" ) ;\ndomain = label *( \".\" label ) ;\nlabel = 1*( ALPHA / DIGIT / \"-\" ) ;\n",
         );
-        let railroad = abnf.railroad.as_ref().expect("abnf model");
+        let railroad = match &abnf.model {
+            Some(FamilyModel::Railroad(model)) => model,
+            _ => panic!("abnf model"),
+        };
         assert_eq!(railroad.notation, RailroadNotation::Abnf);
         assert_eq!(railroad.rules.len(), 4);
         assert!(matches!(railroad.rules[0].expr, RailroadExpr::Sequence(_)));
@@ -2910,15 +2953,19 @@ mod tests {
         ));
         assert!(matches!(&railroad.rules[2].expr, RailroadExpr::Sequence(_)));
         let bounded = scene("railroad-abnf\nphone = [ \"+\" country-code ] 2*4DIGIT ;\n");
-        assert!(matches!(
-            &bounded.railroad.unwrap().rules[0].expr,
-            RailroadExpr::Sequence(_)
-        ));
+        let bounded = match bounded.model {
+            Some(FamilyModel::Railroad(model)) => model,
+            _ => panic!("railroad model"),
+        };
+        assert!(matches!(&bounded.rules[0].expr, RailroadExpr::Sequence(_)));
 
         let peg = scene(
             "railroad-peg\n# comment\ntitle \"Identifiers (keywords excluded)\"\nIdentifier <- !Keyword Letter Letter* ;\nKeyword <- \"if\" / \"else\" / \"while\" ;\nLetter <- \"a\" / \"b\" / \"_\" ;\n",
         );
-        let railroad = peg.railroad.as_ref().expect("peg model");
+        let railroad = match &peg.model {
+            Some(FamilyModel::Railroad(model)) => model,
+            _ => panic!("peg model"),
+        };
         assert_eq!(railroad.notation, RailroadNotation::Peg);
         assert_eq!(railroad.rules.len(), 3);
         assert!(matches!(
@@ -2932,7 +2979,10 @@ mod tests {
         let ir = scene(
             "railroad\ntitle Expression Grammar\ndigit = choice(terminal(\"0\"), terminal(\"1\")) ;\nnumber = oneOrMore(nonterminal(\"digit\")) ;\nexpr = sequence(optional(terminal(\"-\")), number) ;\n",
         );
-        let railroad = ir.railroad.as_ref().expect("ir model");
+        let railroad = match &ir.model {
+            Some(FamilyModel::Railroad(model)) => model,
+            _ => panic!("ir model"),
+        };
         assert_eq!(railroad.notation, RailroadNotation::Ir);
         assert_eq!(railroad.rules.len(), 3);
         assert!(matches!(&railroad.rules[0].expr, RailroadExpr::Choice(items) if items.len() == 2));
@@ -2961,7 +3011,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let railroad = laid.railroad.as_ref().expect("railroad layout");
+        let railroad = match &laid.model {
+            Some(layout::FamilyLayout::Railroad(model)) => model,
+            _ => panic!("railroad layout"),
+        };
         assert_eq!(railroad.rules.len(), 3);
         assert_eq!(railroad.rules[0].name, "sign");
         assert_eq!(railroad.rules[1].name, "number");
@@ -3017,7 +3070,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let railroad = laid.railroad.unwrap();
+        let railroad = match laid.model.unwrap() {
+            layout::FamilyLayout::Railroad(model) => model,
+            _ => panic!("railroad layout"),
+        };
         assert!(
             railroad.rules[0]
                 .badges
@@ -3351,7 +3407,10 @@ mod tests {
         assert_eq!(json_scene.family, "json");
         assert_eq!(json_scene.title.as_deref(), Some("Service Manifest"));
         assert_eq!(json_scene.direction, Direction::LeftRight);
-        let data = json_scene.data.as_ref().expect("json data");
+        let data = match &json_scene.model {
+            Some(FamilyModel::Data(model)) => model,
+            _ => panic!("json data"),
+        };
         assert!(data.collapsed.contains("database"));
         assert_eq!(data.hues.get("retry"), Some(&0));
         let laid = layout::layout(
@@ -3359,7 +3418,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let data_layout = laid.data.as_ref().expect("json layout");
+        let data_layout = match &laid.model {
+            Some(layout::FamilyLayout::Data(model)) => model,
+            _ => panic!("json layout"),
+        };
         assert_eq!(
             data_layout.cards.len(),
             3,
@@ -3393,7 +3455,10 @@ mod tests {
             "yaml\ndirection LR\nname: deploy-docs\non:\n  push:\n    branches:\n      - develop\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: pnpm build\n",
         );
         assert_eq!(yaml_scene.family, "yaml");
-        let data = yaml_scene.data.as_ref().expect("yaml data");
+        let data = match &yaml_scene.model {
+            Some(FamilyModel::Data(model)) => model,
+            _ => panic!("yaml data"),
+        };
         let crate::DataValue::Object(root) = &data.root else {
             panic!("yaml root object")
         };
@@ -3403,7 +3468,15 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        assert!(laid.data.as_ref().expect("yaml layout").cards.len() >= 4);
+        assert!(
+            match &laid.model {
+                Some(layout::FamilyLayout::Data(model)) => model,
+                _ => panic!("yaml layout"),
+            }
+            .cards
+            .len()
+                >= 4
+        );
         let svg = svg::to_svg(&yaml_scene, &laid, &svg::SvgTheme::default());
         for expected in [
             "deploy-docs",
@@ -3422,7 +3495,11 @@ mod tests {
         let deep = scene(
             "---\nconfig:\n  json:\n    collapseDepth: 1\n---\njson\n{\"a\":{\"b\":{\"c\":1}}}\n",
         );
-        assert_eq!(deep.data.as_ref().unwrap().collapse_depth, Some(1));
+        let deep = match &deep.model {
+            Some(FamilyModel::Data(data)) => data,
+            _ => panic!("data model"),
+        };
+        assert_eq!(deep.collapse_depth, Some(1));
     }
 
     #[test]
@@ -3430,7 +3507,10 @@ mod tests {
         let scene = scene(
             "eventmodeling\ntf 01 cmd AddItem { description: \"Smith, John\", meta: { a: 1, b: 2 }, price: 20.4 }\n",
         );
-        let flow = scene.event_modeling.as_ref().expect("event model");
+        let flow = match &scene.model {
+            Some(FamilyModel::EventModeling(model)) => model,
+            _ => panic!("event model"),
+        };
         assert_eq!(
             flow.frames[0].data,
             [
@@ -3446,7 +3526,10 @@ mod tests {
         let yaml_scene = scene(
             "yaml\njobs:\n  build:\n    steps:\n      - name: Build\n        run: |\n          echo one\n          echo two\n        env:\n          NAME: test\n",
         );
-        let data = yaml_scene.data.as_ref().expect("yaml data");
+        let data = match &yaml_scene.model {
+            Some(FamilyModel::Data(model)) => model,
+            _ => panic!("yaml data"),
+        };
         let crate::DataValue::Object(root) = &data.root else {
             panic!("yaml root")
         };
@@ -3489,7 +3572,10 @@ mod tests {
 
         let json_scene =
             scene("json\n{\"a\": 1, \"b\": 2, \"a\": 3, \"emoji\": \"\\uD83D\\uDE00\"}");
-        let data = json_scene.data.as_ref().expect("json data");
+        let data = match &json_scene.model {
+            Some(FamilyModel::Data(model)) => model,
+            _ => panic!("json data"),
+        };
         let crate::DataValue::Object(root) = &data.root else {
             panic!("json root")
         };
@@ -3513,7 +3599,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let data_layout = laid.data.as_ref().expect("data layout");
+        let data_layout = match &laid.model {
+            Some(layout::FamilyLayout::Data(model)) => model,
+            _ => panic!("data layout"),
+        };
         assert_eq!(
             data_layout.cards.len(),
             2,
@@ -3530,7 +3619,10 @@ mod tests {
         let styled = scene(
             "json\nclassDef accent fill:#fef3c7\nstyle [\"key with spaces\"] fill:#e0f2fe\nclass [\"key with spaces\"],ok accent\n{\"key with spaces\": 1, \"ok\": 2}\n",
         );
-        let data = styled.data.as_ref().expect("styled data");
+        let data = match &styled.model {
+            Some(FamilyModel::Data(model)) => model,
+            _ => panic!("styled data"),
+        };
         assert_eq!(data.hues.get("[\"key with spaces\"]"), Some(&0));
         assert_eq!(data.hues.get("ok"), Some(&0));
     }
@@ -3540,7 +3632,10 @@ mod tests {
         let model = scene(
             "eventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem { description: string }\ntf 03 evt ItemAdded\nrf 04 evt External.InventoryChanged\ntf 05 pcr InventoryProcessor\ntf 06 cmd ChangeInventory\ntf 07 evt Cart.InventoryChanged\n",
         );
-        let flow = model.event_modeling.as_ref().expect("event model");
+        let flow = match &model.model {
+            Some(FamilyModel::EventModeling(model)) => model,
+            _ => panic!("event model"),
+        };
         assert_eq!(flow.frames.len(), 7);
         assert_eq!(flow.frames[1].data, ["description: string"]);
         assert!(flow.frames[3].reset);
@@ -3551,7 +3646,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let event_layout = laid.event_modeling.as_ref().expect("event layout");
+        let event_layout = match &laid.model {
+            Some(layout::FamilyLayout::EventModeling(model)) => model,
+            _ => panic!("event layout"),
+        };
         assert_eq!(event_layout.cards.len(), 7);
         assert!(event_layout.lanes.len() >= 5);
         assert_eq!(event_layout.edges.len(), 5);
@@ -3581,7 +3679,10 @@ mod tests {
             &mut layout::approx_measure,
             layout::Options::default(),
         );
-        let event_layout = laid.event_modeling.unwrap();
+        let event_layout = match laid.model.unwrap() {
+            layout::FamilyLayout::EventModeling(model) => model,
+            _ => panic!("event layout"),
+        };
         assert_eq!(event_layout.edges.len(), 3);
         assert!(event_layout.edges.iter().all(|edge| edge.to_card == 3));
         assert!(event_layout.edges.iter().all(|edge| edge.points.len() == 4));

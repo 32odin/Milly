@@ -18,6 +18,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 0b model consolidation: `Scene`/`Layout` family payloads moved
+    from eight optional fields to `FamilyModel`/`FamilyLayout` enums; all
+    parsers, layout/SVG/native dispatch and tests updated with unchanged
+    rendering. Ready for Wave 1 chart families to add one variant per slice.
   - [x] Semantic audit Wave 0a against mermaid.ai: added
     `docs/MERMAID-SEMANTICS.md` and fixed meaning bugs found across Next
     families — long/tight/invisible Flowchart links and edge IDs, ellipse

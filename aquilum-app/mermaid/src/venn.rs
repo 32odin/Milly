@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, Scene, Style, Venn, VennSet, VennText, VennUnion};
+use crate::{Direction, FamilyModel, Scene, Style, Venn, VennSet, VennText, VennUnion};
 
 enum Container {
     Set(usize),
@@ -50,17 +50,11 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         groups: Vec::new(),
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
-        tree: None,
-        fishbone: None,
-        venn: Some(Venn {
-            sets: Vec::new(),
-            unions: Vec::new(),
-        }),
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        model: None,
+    };
+    let mut venn = Venn {
+        sets: Vec::new(),
+        unions: Vec::new(),
     };
     let mut current: Option<Container> = None;
     let mut in_accessibility_block = false;
@@ -115,7 +109,6 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             if id.is_empty() {
                 continue;
             }
-            let venn = scene.venn.as_mut().unwrap();
             let index = venn.sets.len();
             venn.sets.push(VennSet {
                 id,
@@ -131,7 +124,6 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             if members.len() < 2 {
                 continue;
             }
-            let venn = scene.venn.as_mut().unwrap();
             let known: Vec<String> = members
                 .into_iter()
                 .filter(|member| venn.sets.iter().any(|set| &set.id == member))
@@ -156,7 +148,6 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             if id.is_empty() {
                 continue;
             }
-            let venn = scene.venn.as_mut().unwrap();
             match current {
                 Some(Container::Set(index)) => {
                     if let Some(set) = venn.sets.get_mut(index) {
@@ -172,6 +163,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             }
         }
     }
+    scene.model = Some(FamilyModel::Venn(venn));
     Some(scene)
 }
 

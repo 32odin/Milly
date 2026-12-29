@@ -75,6 +75,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   screenshot with a mermaid.ai reference link are included; Classic keeps the
   fallback card.
 
+### Changed
+
+- **Mermaid Next model consolidation (Wave 0b):** `milly-mermaid` `Scene` and
+  `Layout` now store family-specific payloads in one
+  `Option<FamilyModel>` / `Option<FamilyLayout>` enum instead of eight
+  parallel optional fields; parser, layout, SVG, native Next and export
+  dispatch/tests updated with no visual change. Upcoming Wave 1 families add
+  one enum variant per slice.
+
 ### Fixed
 
 - **Mermaid Next semantic audit (Wave 0a):** added

@@ -51,14 +51,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         groups: Vec::new(),
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: None,
-        data: None,
-        event_modeling: None,
+        model: None,
     };
     let mut scopes = Vec::new();
     for statement in statements.iter().skip(1) {

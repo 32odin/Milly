@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, Railroad, RailroadExpr, RailroadNotation, RailroadRule, Scene};
+use crate::{
+    Direction, FamilyModel, Railroad, RailroadExpr, RailroadNotation, RailroadRule, Scene,
+};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
     let (mut metadata, lines) = split_frontmatter(source);
@@ -147,14 +149,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         groups: Vec::new(),
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
-        tree: None,
-        fishbone: None,
-        venn: None,
-        wardley: None,
-        cynefin: None,
-        railroad: Some(Railroad { notation, rules }),
-        data: None,
-        event_modeling: None,
+        model: Some(FamilyModel::Railroad(Railroad { notation, rules })),
     })
 }
 
