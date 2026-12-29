@@ -18,8 +18,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   61 ignored; native 1431/49, core 1008/12), clippy for new crates clean
   (fixed one `manual_clamp` warning in Bases), full `aquilum-health` green,
   `milly-cli i18n check` clean, `ui::lint` 5, visual regression 88/88 (two
-  What's new refs refreshed). Next: push tag `v0.7.2`,
-  run Release workflow and publish after live/manual verification.
+  What's new refs refreshed). Tag `v0.7.2` points at `083504fa`; Release
+  workflow run `52457208487` is green across all platforms/manifest and
+  **Milly 0.7.2 Beta** is published as latest at
+  https://github.com/32odin/Milly/releases/tag/v0.7.2 with 30 assets; local
+  SHA-256 verified 29/29, live `latest.json` and `SHA256SUMS.txt` match the
+  artifact, and live `verifies_real_release_signature` passed. Optional
+  Windows manual smoke remains for the user.
 - [x] **0.7.1 remarks follow-up (29.12.2026):**
   - [x] Open-note dot in the file tree and search results now has a larger
     core and a subtle accent halo using shared `ui::widgets::open_dot` metrics.

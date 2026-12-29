@@ -696,10 +696,18 @@ formats without changing the app binary:
       visual regression 88/88 after refreshing the What's new dark/light
       references; `git diff --check` passed. Local `cargo deny` is not installed; the Deny
       workflow runs on push (no dependency changes).
-- [ ] Push tag `v0.7.2` (annotated) and run the **Release** workflow across all
-      platforms and manifest.
-- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.2.md` and verify
-      the live updater feed and SHA-256 checksums.
+- [x] Push tag `v0.7.2` (annotated, points at `083504fa`) and run the
+      **Release** workflow (run `52457208487`, green across preflight, Windows
+      x64/arm64 NSIS + portable ZIP, macOS x64/arm64, Linux
+      AppImage/deb/rpm/Flatpak/AUR, Android APK, signing jobs and manifest).
+- [x] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.2.md` and verify
+      the live updater feed. **Milly 0.7.2 Beta** is published as latest at
+      https://github.com/32odin/Milly/releases/tag/v0.7.2 with 30 assets;
+      local `SHA256SUMS.txt` verified 29/29 files; live `latest.json` matches
+      the artifact byte-for-byte and reports `0.7.2`; live `SHA256SUMS.txt`
+      matches the artifact byte-for-byte; the ignored
+      `updater::tests::verifies_real_release_signature` test passed against the
+      live feed and downloaded installer.
 - [ ] Windows debug/manual smoke on the release commit (Mermaid gallery,
       embeds, attachments, settings, themes and existing vault compatibility).
 
