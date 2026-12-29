@@ -77,11 +77,16 @@ fn put<'a>(id: &'a str, mut at: Cell, d: Cell, cells: &mut HashMap<&'a str, Cell
     taken.insert(at, id);
 }
 
+fn words(line: &str) -> (&str, &str) {
+    let line = line.trim();
+    line.split_once(char::is_whitespace).unwrap_or((line, ""))
+}
+
 pub(super) fn scene(lines: &[&str]) -> Option<(Graph, Scene)> {
     let mut graph = Graph::new();
     let (mut parents, mut groups, mut links) = (HashMap::new(), HashMap::new(), Vec::new());
-    for line in lines.iter().map(|l| l.trim()) {
-        let (word, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+    for line in lines {
+        let (word, rest) = words(line);
         if matches!(word, "group" | "service" | "junction") {
             let (id, kind, label, parent) = item(rest);
             parents.extend(parent.map(|p| (id, p)));
@@ -246,8 +251,8 @@ fn draw_icon(canvas: &mut Canvas, kind: &str, at: Point, h: Hue) {
 pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
     if let Some((graph, scene)) = scene(lines) {
         paint(&graph, &scene, &[], canvas);
-        for line in lines.iter().map(|l| l.trim()) {
-            let (word, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+        for line in lines {
+            let (word, rest) = words(line);
             if word != "service" {
                 continue;
             }

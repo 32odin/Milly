@@ -15,7 +15,7 @@ use super::super::tone::{Paint, Tone, ink};
 use super::super::{Font, Spec};
 use crate::ui::tokens::size;
 pub(super) use pen::Pen;
-pub(super) use text::{Label, Text, chip_rect, clean, single, width, wrap};
+pub(super) use text::{Label, Text, chip_rect, clean, ellipsize, fit_lines, single, width, wrap};
 use text::{CHIP, aligned};
 
 pub(super) use super::style::{BODY, BOLD, BORDER, CAPTION, FONT, HEAD, LINE, LINK, SMALL};

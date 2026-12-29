@@ -126,24 +126,23 @@ impl FileTree {
         self.model.root()
     }
 
-    pub fn reveal(&mut self, root: &mut RenderRoot, path: &Path) {
+    fn expose(&mut self, root: &mut RenderRoot, path: &Path) -> Option<usize> {
         if self.model.filtering() && self.model.index_of(path).is_none() {
             self.filter(root, "");
         }
         self.model.expand_to(path);
         self.save_expanded();
-        let index = self.model.index_of(path);
+        self.model.index_of(path)
+    }
+
+    pub fn reveal(&mut self, root: &mut RenderRoot, path: &Path) {
+        let index = self.expose(root, path);
         self.show_row(root, index);
     }
 
     /// Reveal a note in the tree, move the row cursor to it and focus the row.
     pub fn show_in_vault(&mut self, root: &mut RenderRoot, path: &Path) {
-        if self.model.filtering() && self.model.index_of(path).is_none() {
-            self.filter(root, "");
-        }
-        self.model.expand_to(path);
-        self.save_expanded();
-        let Some(index) = self.model.index_of(path) else { return };
+        let Some(index) = self.expose(root, path) else { return };
         self.model.focus(index);
         self.show_row(root, Some(index));
         self.focus_row(root, index);

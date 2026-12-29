@@ -4,7 +4,7 @@ use super::super::super::markdown::SECONDARY;
 use super::super::panel::Tone as Hue;
 use super::super::shade::Look;
 use super::super::tone::{Tone, ink};
-use super::canvas::{Canvas, LINK, Label, Pen, SMALL, Text, width};
+use super::canvas::{Canvas, LINK, Label, Pen, SMALL, Text, fit_lines};
 use super::shape::polygon;
 use super::{hue, titled, unquote};
 use crate::ui::tokens::size;
@@ -24,48 +24,6 @@ struct Step {
     score: u8,
     actors: Vec<String>,
     section: Option<usize>,
-}
-
-fn ellipsize(text: &str, max_width: f64) -> String {
-    if width(text, SMALL) <= max_width {
-        return text.to_owned();
-    }
-    let mut out = String::new();
-    for ch in text.chars() {
-        let mut probe = out.clone();
-        probe.push(ch);
-        if width(&format!("{probe}…"), SMALL) > max_width {
-            break;
-        }
-        out.push(ch);
-    }
-    out.push('…');
-    out
-}
-
-fn fit_lines(text: &str, max_width: f64, max_lines: usize) -> Text {
-    let mut lines: Vec<String> = Vec::new();
-    let mut current = String::new();
-    for word in text.split_whitespace() {
-        let candidate = if current.is_empty() { word.to_owned() } else { format!("{current} {word}") };
-        if width(&candidate, SMALL) <= max_width || current.is_empty() {
-            current = candidate;
-        } else {
-            lines.push(ellipsize(&current, max_width));
-            current = word.to_owned();
-        }
-    }
-    if !current.is_empty() {
-        lines.push(ellipsize(&current, max_width));
-    }
-    if lines.len() > max_lines {
-        lines.truncate(max_lines);
-        if let Some(last) = lines.last_mut() {
-            *last = ellipsize(&format!("{last}…"), max_width);
-        }
-    }
-    let widest = lines.iter().map(|line| width(line, SMALL)).fold(0.0, f64::max);
-    Text { lines, width: widest }
 }
 
 fn mood(score: u8) -> Hue {
@@ -133,7 +91,7 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
     let total = width * steps.len() as f64 + GAP * (steps.len().saturating_sub(1)) as f64;
     let left = LEFT + ((chart - total) / 2.0).max(0.0);
     let xs: Vec<f64> = (0..steps.len()).map(|i| left + i as f64 * (width + GAP)).collect();
-    let labels: Vec<Text> = steps.iter().map(|step| fit_lines(&step.name, (width - 20.0).max(1.0), 2)).collect();
+    let labels: Vec<Text> = steps.iter().map(|step| fit_lines(&step.name, (width - 20.0).max(1.0), 2, SMALL)).collect();
     let max_lines = labels.iter().map(|label| label.lines.len()).max().unwrap_or(1).max(1);
     let task_h = (size::SPACE_20 + max_lines as f64 * 16.0).max(42.0);
     let band_top = 0.0;

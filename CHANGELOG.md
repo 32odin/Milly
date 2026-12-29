@@ -5,9 +5,63 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.7.2] - 2026-12-29
+
+Milly 0.7.2 Beta is a follow-up beta for the 0.7 UX line. It closes the
+remaining 0.7.1 remarks: per-vault themes, compact/mobile chrome, richer
+Properties/Bases and note embeds, attachment links, Math gating, line numbers,
+settings polish, and a broad Mermaid rendering overhaul with a real-font
+quality gate and an expanded test-vault gallery.
+
+### Added
+
+- **Show in vault:** note actions now offer a separate **Show in vault**
+  command next to **Show the file in its folder**. It opens the left sidebar
+  (including compact drawer and focus mode), clears a hiding filter, expands
+  parents, selects the current note row and focuses it for keyboard navigation.
+- **Interactive note embeds:** whole-line `![[Note]]` cards render headings,
+  bullet/task lists and internal links as readable lines; links inside the
+  embedded excerpt navigate to their targets. Non-media note embeds resolve
+  synchronously so the live editor no longer flickers between a pending media
+  probe and the card.
+- **Mermaid gallery and quality checks:** `vault_test/Notes/Галерея Mermaid.md`
+  gained regression examples (Sequence boxes/activations, long Quadrant labels,
+  labelled Block groups/arrows, Architecture icons, larger Sankey flows), and
+  automated tests require every supported family to have an example and every
+  gallery block to render cleanly with real-font label bounds inside its card.
+  `docs/COOKBOOK.md` documents the Mermaid workflow.
 
 ### Fixed
+
+- **Mermaid diagrams:** all families share one centered semibold heading with
+  equal padding and accept frontmatter or top-level titles; User journey draws
+  actor legends, section bands, task cards, axis and smiley score markers;
+  State starts center over their targets (including inside composite frames);
+  Sequence draws `box` groups, nested activation bars and attaches arrows to
+  active bars while keeping nested frame backgrounds visible; ER draws real
+  crow's-foot cardinalities and type/attribute table columns; Quadrant wraps
+  cell labels, keeps point labels inside the chart, nudges collisions and
+  stacks left axis captions vertically; Radar rounds both fill and stroke;
+  Sankey allocates flow-scaled bands without outflow inflation, handles cycles
+  and zero flows, and spreads nodes vertically; Architecture uses vector icon
+  badges instead of emoji, parses `in` outside labels and keeps non-members out
+  of group frames; Block supports labelled/nested blocks, real directional
+  block arrows, spaces and skips style/direction directives; Journey wraps and
+  ellipsizes long tasks and caps actor dots on narrow cards.
+- **Open-note indicator:** the file-tree and search-result dot is slightly
+  larger with a soft accent halo shared through `ui::widgets::open_dot`.
+- **Plugin settings rows:** switch rows place extra action buttons before the
+  switch, so a plugin's settings gear stays left of the toggle and toggling no
+  longer moves the switch.
+- **Line numbers:** moved into the page margin so they sit around the middle
+  between the pane edge and the text column instead of touching the document.
+- **Math plugin gating:** disabling Math turns off inline formulas as well as
+  fenced blocks and shows raw delimiters; plugin changes rebuild the embed
+  resolver so already-open notes update immediately.
+- **Attachment links:** bare names and relative Markdown links to files in
+  `attachments/` and `Files/` resolve to the existing file before any note is
+  created; images/videos/books use Milly handlers and other files open with the
+  OS handler.
 
 - **Floating Settings drag:** dragging the desktop Settings window now uses
   window-relative pointer coordinates (no feedback loop/lag from the grip

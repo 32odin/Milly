@@ -4,7 +4,7 @@ use super::super::super::markdown::DIAGRAM_MUTED;
 use super::super::panel::Tone as Hue;
 use super::super::shade::Look;
 use super::super::tone::{Tone, ink};
-use super::canvas::{BODY, Canvas, LINE, Label, SMALL, Text, width};
+use super::canvas::{BODY, Canvas, LINE, Label, SMALL, ellipsize, fit_lines, width};
 use super::{titled, unquote};
 use crate::ui::tokens::size;
 
@@ -14,55 +14,6 @@ const SEAM: f64 = 4.0;
 const HEAD: f64 = 40.0;
 const LEFT_AXIS: f64 = 30.0;
 const HUES: [Hue; 4] = [Hue::Idea, Hue::Accent, Hue::Info, Hue::Warning];
-
-fn ellipsize(text: &str, max_width: f64, font: f64) -> String {
-    if width(text, font) <= max_width {
-        return text.to_owned();
-    }
-    let mut out = String::new();
-    for ch in text.chars() {
-        let mut probe = out.clone();
-        probe.push(ch);
-        if width(&format!("{probe}…"), font) > max_width {
-            break;
-        }
-        out.push(ch);
-    }
-    if out.is_empty() {
-        out.push_str("…");
-    } else {
-        out.push('…');
-    }
-    out
-}
-
-fn fit_lines(text: &str, max_width: f64, max_lines: usize, font: f64) -> Text {
-    let mut lines: Vec<String> = Vec::new();
-    let mut current = String::new();
-    for word in text.split_whitespace() {
-        let candidate = if current.is_empty() { word.to_owned() } else { format!("{current} {word}") };
-        if width(&candidate, font) <= max_width || current.is_empty() {
-            current = candidate;
-        } else {
-            lines.push(ellipsize(&current, max_width, font));
-            current = word.to_owned();
-        }
-    }
-    if !current.is_empty() {
-        lines.push(ellipsize(&current, max_width, font));
-    }
-    if lines.len() > max_lines {
-        lines.truncate(max_lines);
-        if let Some(last) = lines.last_mut() {
-            *last = ellipsize(&format!("{last}…"), max_width, font);
-        }
-    }
-    if lines.is_empty() {
-        lines.push(String::new());
-    }
-    let widest = lines.iter().map(|line| width(line, font)).fold(0.0, f64::max);
-    Text { lines, width: widest }
-}
 
 fn vertical(text: &str, max_chars: usize) -> String {
     let mut chars: Vec<char> = text.chars().collect();

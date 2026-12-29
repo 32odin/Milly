@@ -230,12 +230,7 @@ fn lay<'a>(cells: &'a [Cell<'a>], columns: usize, origin: Point, width: f64, out
                 out[at].0 = Rect::new(x, y, x + w, y + high);
                 high
             }
-            Kind::Leaf(.., dims) => {
-                row.push(out.len());
-                out.push((Rect::new(x, y, x + w, y + dims.1), &cell.kind));
-                dims.1
-            }
-            Kind::Arrow(_, _, dims, _) => {
+            Kind::Leaf(.., dims) | Kind::Arrow(_, _, dims, _) => {
                 row.push(out.len());
                 out.push((Rect::new(x, y, x + w, y + dims.1), &cell.kind));
                 dims.1
