@@ -51,9 +51,14 @@ fn line_numbers_shift_the_text_and_paint_the_gutter() {
         crate::ui::tokens::size::EDITOR_LINE_NUMBER_GAP >= 16.0,
         "line numbers keep a readable gap from the text"
     );
+    let left = b.get_widget_with_tag(TAG).unwrap().inner().line_number_left();
     assert!(
-        (b.get_widget_with_tag(TAG).unwrap().inner().line_number_left() - crate::ui::tokens::size::CARET_WIDTH).abs() < 0.01,
-        "line numbers sit flush with the left gutter edge"
+        left < crate::ui::tokens::size::CARET_WIDTH - 4.0,
+        "line numbers are outset into the page margin: {left}"
+    );
+    assert!(
+        left > 0.0 - crate::ui::tokens::size::SPACE_8,
+        "line numbers stay close to the gutter: {left}"
     );
     let tm = crate::ui::theme::current();
     assert_eq!(

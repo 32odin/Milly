@@ -11,10 +11,11 @@ use crate::ui::editor::markdown;
 use crate::ui::theme;
 
 impl TextEditor {
-    /// Left edge of the line-number gutter; numbers are left-aligned here so
-    /// they sit as close to the editor edge as possible.
+    /// Left edge of the line-number gutter. Numbers are outset slightly into
+    /// the page margin so they read as a separate gutter instead of a column of
+    /// document text, sitting roughly midway between the pane edge and the text.
     pub(super) fn line_numbers_left(&self) -> f64 {
-        self.shift().x - self.gutter()
+        self.shift().x - self.gutter() - size::SPACE_6
     }
 
     pub(super) fn paint_line_numbers(&self, painter: &mut Painter<'_>, shown: RangeInclusive<usize>, palette: &[Brush]) {
