@@ -23,7 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   separates overlapping bidirectional edges. SVG/export shares the same
   layout and theme colors. Gallery, official fixture, real-font/theme tests
   and comparison screenshot with a mermaid.ai reference link are included;
-  Classic keeps the fallback card.
+  Classic keeps the fallback card. Bidirectional edges (sequence + failure)
+  now attach to distinct node boundary ports so arrowheads and failure crosses
+  never overpaint each other.
 - **Mermaid Next Railroad:** `railroad-ebnf`, `railroad-abnf`, `railroad-peg`
   and `railroad` IR primitives (plus `-beta` aliases) now parse into a neutral
   railroad model with title/accessibility/comment support, W3C/ISO EBNF

@@ -658,7 +658,13 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         edges.extend(route_group_edges(
             scene, &placed, &by_id, &groups, &rank, vertical,
         ));
-        separate_agentflow_edges(&mut edges, vertical, options.font_size * 1.4);
+        separate_agentflow_edges(
+            &mut edges,
+            &placed,
+            &by_id,
+            vertical,
+            options.font_size * 2.0,
+        );
     }
     // Keep group frames inside the canvas.
     if let Some(min_x) = groups
@@ -2411,7 +2417,13 @@ fn route_edges(
     edges
 }
 
-fn separate_agentflow_edges(edges: &mut [RoutedEdge], vertical: bool, offset: f64) {
+fn separate_agentflow_edges(
+    edges: &mut [RoutedEdge],
+    placed: &[PlacedNode],
+    by_id: &HashMap<&str, usize>,
+    vertical: bool,
+    offset: f64,
+) {
     let mut pairs: HashMap<(String, String), Vec<usize>> = HashMap::new();
     for (index, edge) in edges.iter().enumerate() {
         if edge.points.len() < 2 {
@@ -2432,48 +2444,66 @@ fn separate_agentflow_edges(edges: &mut [RoutedEdge], vertical: bool, offset: f6
         for (slot, &index) in indices.iter().enumerate() {
             let edge = &mut edges[index];
             let shift = (slot as f64 - (count - 1) as f64 / 2.0) * offset;
-            let start = *edge.points.first().unwrap();
-            let end = *edge.points.last().unwrap();
-            let points = if vertical {
-                match edge.points.len() {
-                    2 => vec![
-                        start,
-                        Point::new(start.x + shift, start.y),
-                        Point::new(end.x + shift, end.y),
-                        end,
-                    ],
-                    6 if (edge.points[2].x - edge.points[3].x).abs() < 0.01 => {
-                        let mut points = edge.points.clone();
-                        let channel = points[2].x + shift;
-                        points[2].x = channel;
-                        points[3].x = channel;
-                        points
-                    }
-                    _ => continue,
+            let mut points = edge.points.clone();
+            if vertical {
+                for point in &mut points {
+                    point.x += shift;
                 }
             } else {
-                match edge.points.len() {
-                    2 => vec![
-                        start,
-                        Point::new(start.x, start.y + shift),
-                        Point::new(end.x, end.y + shift),
-                        end,
-                    ],
-                    6 if (edge.points[2].y - edge.points[3].y).abs() < 0.01 => {
-                        let mut points = edge.points.clone();
-                        let channel = points[2].y + shift;
-                        points[2].y = channel;
-                        points[3].y = channel;
-                        points
-                    }
-                    _ => continue,
+                for point in &mut points {
+                    point.y += shift;
                 }
-            };
+            }
+            if let (Some(&from), Some(&to)) =
+                (by_id.get(edge.from.as_str()), by_id.get(edge.to.as_str()))
+            {
+                let source = &placed[from];
+                let target = &placed[to];
+                if vertical {
+                    points[0].y = edge_boundary_y(source, points[0].x, points[0].y);
+                    let last = points.len() - 1;
+                    points[last].y = edge_boundary_y(target, points[last].x, points[last].y);
+                } else {
+                    points[0].x = edge_boundary_x(source, points[0].x, points[0].y);
+                    let last = points.len() - 1;
+                    points[last].x = edge_boundary_x(target, points[last].x, points[last].y);
+                }
+            }
             edge.points = points;
             if edge.label.is_some() {
                 edge.label_at = Some(midpoint(&edge.points));
             }
         }
+    }
+}
+
+fn edge_boundary_y(node: &PlacedNode, x: f64, current_y: f64) -> f64 {
+    if node.shape != Shape::Diamond {
+        return current_y;
+    }
+    let half_w = (node.w / 2.0).max(0.001);
+    let dx = (x - node.center().x).abs().min(half_w * 0.92);
+    let inset = node.h / 2.0 * (dx / half_w);
+    let center = node.center().y;
+    if current_y >= center {
+        center + node.h / 2.0 - inset
+    } else {
+        center - node.h / 2.0 + inset
+    }
+}
+
+fn edge_boundary_x(node: &PlacedNode, current_x: f64, y: f64) -> f64 {
+    if node.shape != Shape::Diamond {
+        return current_x;
+    }
+    let half_h = (node.h / 2.0).max(0.001);
+    let dy = (y - node.center().y).abs().min(half_h * 0.92);
+    let inset = node.w / 2.0 * (dy / half_h);
+    let center = node.center().x;
+    if current_x >= center {
+        center + node.w / 2.0 - inset
+    } else {
+        center - node.w / 2.0 + inset
     }
 }
 

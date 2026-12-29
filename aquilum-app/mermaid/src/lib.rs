@@ -2666,6 +2666,39 @@ mod tests {
     }
 
     #[test]
+    fn agentflow_separates_bidirectional_edge_ports() {
+        let scene = scene(
+            "agentflow TB\ncheck[\"Tests pass?\"]@{ shape: decision }\nship[\"Ship it\"]@{ shape: action }\nfix[\"Fix the build\"]@{ shape: task }\ncheck -- no --> fix\nfix --x check\n",
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let sequence = laid
+            .edges
+            .iter()
+            .find(|edge| edge.end == End::Arrow && edge.label.as_deref() == Some("no"))
+            .expect("sequence edge");
+        let failure = laid
+            .edges
+            .iter()
+            .find(|edge| edge.end == End::Cross)
+            .expect("failure edge");
+        assert_ne!(
+            sequence.points.first(),
+            failure.points.last(),
+            "bidirectional edges must attach to different source ports"
+        );
+        assert_ne!(
+            sequence.points.last(),
+            failure.points.first(),
+            "bidirectional edges must attach to different target ports"
+        );
+        assert!(sequence.points.len() >= 2 && failure.points.len() >= 2);
+    }
+
+    #[test]
     fn agentflow_svg_takes_shape_and_edge_colors_from_theme() {
         let scene = scene(
             "agentflow TB\nflow team[\"Team\"]\n  req[\"Request\"]@{ shape: input }\n  work[\"Work\"]@{ shape: task }\n  tool[\"tool\"]@{ shape: tool }\n  ok[\"Done?\"]@{ shape: decision }\n  edit[\"Edit\"]@{ shape: action }\n  docs[\"Guide\"]@{ shape: refdoc }\n  work --> ok\n  ok --x edit\n  edit -.- docs\nend\n",
