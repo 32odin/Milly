@@ -31,4 +31,8 @@ platform dependencies: native UI and export consume the same normalized scene.
 - `venn` / `venn-beta` parses sets (labels, `:size`, nested `text` nodes) and
   unions of two or more sets into a neutral model; layout places overlapping
   circles and searches exclusive/intersection regions for labels inside them.
+- `wardley` / `wardley-beta` parses maps (anchors/components, visibility-evolution
+  coordinates, decorators, label offsets, pipelines, dependency/flow links,
+  evolution arrows, notes, annotations/forces) into a neutral map model with
+  grid/layout and SVG output.
 - New families are added here one slice at a time.

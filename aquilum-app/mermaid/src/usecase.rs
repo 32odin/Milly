@@ -59,6 +59,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         tree: None,
         fishbone: None,
         venn: None,
+        wardley: None,
     };
     let mut open_boundary: Option<usize> = None;
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();

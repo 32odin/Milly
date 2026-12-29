@@ -481,7 +481,7 @@ fn new_family_blocks() -> Vec<&'static str> {
 #[test]
 fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
     let blocks = new_family_blocks();
-    assert!(blocks.len() >= 7, "new-family note should cover all unsupported families: {}", blocks.len());
+    assert!(blocks.len() >= 6, "new-family note should cover all unsupported families: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
         let drawing = draw(body, 700.0).unwrap_or_else(|| panic!("new-family example was silently dropped: {head}"));
@@ -492,7 +492,7 @@ fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
 #[test]
 fn every_mermaid_block_in_the_gallery_draws_a_clean_diagram() {
     let blocks = gallery_blocks();
-    assert!(blocks.len() >= 35, "gallery should keep growing with regressions: {}", blocks.len());
+    assert!(blocks.len() >= 36, "gallery should keep growing with regressions: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
         let drawing = next_draw(body, 700.0).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
@@ -517,11 +517,11 @@ fn the_gallery_covers_every_supported_mermaid_family() {
         "pie ", "gantt", "quadrantchart", "journey", "radar-beta", "sankey-beta", "packet-beta",
         "architecture-beta", "kanban", "timeline", "gitgraph", "xychart-beta", "treemap-beta",
         "block-beta", "requirementdiagram", "c4context", "zenuml", "swimlane", "treeview", "usecase",
-        "ishikawa", "venn",
+        "ishikawa", "venn", "wardley",
     ] {
         assert!(lower.contains(family), "gallery lost an example for {family}");
     }
-    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs", "treeview", "use case", "ishikawa", "venn"] {
+    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs", "treeview", "use case", "ishikawa", "venn", "wardley"] {
         assert!(lower.contains(edge), "gallery lost the regression section {edge}");
     }
 }
@@ -537,7 +537,6 @@ fn unsupported_official_families_show_an_explicit_card() {
         ("json\n  {\"a\": 1}", "JSON / YAML"),
         ("yaml\n  a: 1", "JSON / YAML"),
         ("railroad-ebnf\n  digit = \"0\" | \"1\"", "Railroad"),
-        ("wardley\n  anchor Business [0.9, 0.6]", "Wardley"),
     ];
     for (source, family) in cases {
         let drawing = draw(source, 700.0).unwrap_or_else(|| panic!("{family}: fallback card did not draw"));
@@ -765,7 +764,7 @@ fn count_paths(items: &[Item]) -> usize {
 #[test]
 fn official_mermaid_fixtures_render_expected_composition() {
     let blocks = official_blocks();
-    assert!(blocks.len() >= 32, "official fixture inventory shrank: {}", blocks.len());
+    assert!(blocks.len() >= 33, "official fixture inventory shrank: {}", blocks.len());
     let mut make = crate::ui::editor::document::real_layout();
     let mut families = std::collections::BTreeSet::new();
     for (block, expects) in blocks {
@@ -776,7 +775,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
             .unwrap_or("unknown");
         families.insert(family.to_owned());
         assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
-        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn") {
+        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley") {
             super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make)
         } else {
             mermaid(block, 700.0, false, &mut make)
@@ -790,7 +789,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
         }
         assert!(count_paths(&drawing.items) >= 2, "{family}: rendered no shapes/paths");
     }
-    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes", "TreeView", "Use Case", "Ishikawa", "Venn"] {
+    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes", "TreeView", "Use Case", "Ishikawa", "Venn", "Wardley"] {
         assert!(families.contains(family), "official fixtures lost family {family}");
     }
 }
@@ -805,7 +804,8 @@ fn next_engine_renders_official_next_families_with_real_labels() {
             || family.starts_with("TreeView")
             || family.starts_with("Use Case")
             || family.starts_with("Ishikawa")
-            || family.starts_with("Venn"))
+            || family.starts_with("Venn")
+            || family.starts_with("Wardley"))
         {
             continue;
         }
@@ -882,6 +882,27 @@ fn next_engine_renders_treeview_icons_highlights_and_descriptions_with_real_font
         }
     }
     assert!(count_paths(&drawing.items) >= 8, "tree view draws connectors, icons and highlight");
+}
+
+#[test]
+fn next_engine_renders_wardley_map_grid_nodes_links_and_notes_with_real_fonts() {
+    let source = "---\ntitle: Стратегия чайной\n---\nwardley\nsize [1100, 700]\nevolution Genesis / Concept -> Custom / Emerging -> Product / Converging -> Commodity / Accepted\nanchor Business [0.92, 0.78]\ncomponent \"Чай\" [0.78, 0.62] (buy)\ncomponent \"Кипяток\" [0.62, 0.48]\npipeline \"Кипяток\" {\n  component \"Газовая плита\" [0.25]\n  component \"Электрочайник\" [0.70]\n}\ncomponent \"Электричество\" [0.35, 0.82] (market)\nBusiness -> \"Чай\"\n\"Чай\" -> \"Кипяток\"\n\"Кипяток\" -> \"Электричество\"\nevolve \"Кипяток\" 0.68\nnote \"Стандартизация ускоряет эволюцию\" [0.18, 0.30]\n";
+    let mut make = crate::ui::editor::document::real_layout();
+    let drawing = super::engine::render(super::engine::Engine::Next, source, 900.0, false, &mut make).expect("Next wardley");
+    let mut texts = Vec::new();
+    collect_text_items(&drawing.items, &mut texts);
+    let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
+    for expected in ["Стратегия чайной", "Business", "Чай", "Кипяток", "Электричество", "Газовая плита", "Электрочайник", "Стандартизация ускоряет эволюцию", "Genesis", "Commodity"] {
+        assert!(labels.contains(&expected), "wardley missing {expected:?}: {labels:?}");
+    }
+    for (i, (a, ta)) in texts.iter().enumerate() {
+        assert!(a.x0 >= -1.0 && a.x1 <= 901.0 && a.y0 >= -1.0 && a.y1 <= drawing.height + 1.0, "wardley label {ta:?} leaves card: {a:?}");
+        for (b, tb) in texts.iter().skip(i + 1) {
+            let overlap = a.intersect(*b).area();
+            assert!(overlap <= 2.0, "wardley labels {ta:?} {a:?} and {tb:?} {b:?} overlap by {overlap}");
+        }
+    }
+    assert!(count_paths(&drawing.items) >= 6, "wardley draws map, nodes, links and note");
 }
 
 #[test]

@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
-use crate::{Direction, EdgeStyle, End, Scene, Shape};
+use crate::{Direction, EdgeStyle, End, Scene, Shape, WardleyLinkKind, WardleyNodeKind};
 
 pub type Measure<'a> = &'a mut dyn FnMut(&str, f64) -> (f64, f64);
 type Bounds = (f64, f64, f64, f64);
@@ -169,6 +169,124 @@ pub struct VennLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyStage {
+    pub label: String,
+    pub dual: Option<String>,
+    pub start: f64,
+    pub end: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyNode {
+    pub name: String,
+    pub kind: WardleyNodeKind,
+    pub x: f64,
+    pub y: f64,
+    pub label_x: f64,
+    pub label_y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub decorators: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyLink {
+    pub from: String,
+    pub to: String,
+    pub kind: WardleyLinkKind,
+    pub points: Vec<Point>,
+    pub label: Option<String>,
+    pub label_at: Option<Point>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyPipelineItem {
+    pub name: String,
+    pub x: f64,
+    pub y: f64,
+    pub label_x: f64,
+    pub label_y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyPipeline {
+    pub y: f64,
+    pub x1: f64,
+    pub x2: f64,
+    pub items: Vec<LaidWardleyPipelineItem>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyEvolution {
+    pub points: [Point; 2],
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyNote {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyAnnotationMarker {
+    pub number: u32,
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyAnnotationEntry {
+    pub number: u32,
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyAnnotationBox {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub entries: Vec<LaidWardleyAnnotationEntry>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyForce {
+    pub label: String,
+    pub accelerator: bool,
+    pub x: f64,
+    pub y: f64,
+    pub label_x: f64,
+    pub label_y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WardleyLayout {
+    pub map_x: f64,
+    pub map_y: f64,
+    pub map_w: f64,
+    pub map_h: f64,
+    pub stages: Vec<LaidWardleyStage>,
+    pub nodes: Vec<LaidWardleyNode>,
+    pub links: Vec<LaidWardleyLink>,
+    pub pipelines: Vec<LaidWardleyPipeline>,
+    pub evolutions: Vec<LaidWardleyEvolution>,
+    pub notes: Vec<LaidWardleyNote>,
+    pub annotations: Vec<LaidWardleyAnnotationMarker>,
+    pub annotation_box: Option<LaidWardleyAnnotationBox>,
+    pub forces: Vec<LaidWardleyForce>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
     pub width: f64,
     pub height: f64,
@@ -178,6 +296,7 @@ pub struct Layout {
     pub tree: Option<TreeLayout>,
     pub fishbone: Option<FishboneLayout>,
     pub venn: Option<VennLayout>,
+    pub wardley: Option<WardleyLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -226,6 +345,9 @@ pub fn approx_measure(text: &str, size: f64) -> (f64, f64) {
 }
 
 pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
+    if let Some(wardley) = &scene.wardley {
+        return layout_wardley(wardley, measure, options);
+    }
     if let Some(venn) = &scene.venn {
         return layout_venn(venn, measure, options);
     }
@@ -245,6 +367,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             tree: None,
             fishbone: None,
             venn: None,
+            wardley: None,
         };
     }
     let index: HashMap<&str, usize> = scene
@@ -418,6 +541,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             tree: None,
             fishbone: None,
             venn: None,
+            wardley: None,
         };
     }
     Layout {
@@ -429,6 +553,281 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
         tree: None,
         fishbone: None,
         venn: None,
+        wardley: None,
+    }
+}
+
+fn layout_wardley(map: &crate::Wardley, measure: Measure<'_>, options: Options) -> Layout {
+    let requested = map.size.unwrap_or((1100.0, 600.0));
+    let (requested_w, requested_h) = if requested.0 > 0.0 && requested.1 > 0.0 {
+        requested
+    } else {
+        (1100.0, 600.0)
+    };
+    let scale = (540.0 / requested_w)
+        .min(430.0 / requested_h)
+        .clamp(0.1, 1.0);
+    let (map_w, map_h) = (requested_w * scale, requested_h * scale);
+    let stages: Vec<LaidWardleyStage> = if map.stages.is_empty() {
+        ["Genesis", "Custom", "Product", "Commodity"]
+            .iter()
+            .enumerate()
+            .map(|(index, label)| LaidWardleyStage {
+                label: (*label).to_owned(),
+                dual: None,
+                start: index as f64 / 4.0,
+                end: (index + 1) as f64 / 4.0,
+            })
+            .collect()
+    } else {
+        let count = map.stages.len();
+        let mut out = Vec::new();
+        let mut start = 0.0f64;
+        for (index, stage) in map.stages.iter().enumerate() {
+            let default_end = (index + 1) as f64 / count as f64;
+            let mut end = stage.boundary.unwrap_or(default_end);
+            if end <= start + 0.005 {
+                end = start + 0.01;
+            }
+            end = end.clamp(0.0, 1.0);
+            out.push(LaidWardleyStage {
+                label: stage.label.clone(),
+                dual: stage.dual.clone(),
+                start,
+                end,
+            });
+            start = end;
+        }
+        out
+    };
+    let any_dual = stages.iter().any(|stage| stage.dual.is_some());
+    let map_x = options.margin + options.font_size * 2.2;
+    let map_y = options.margin + options.font_size * if any_dual { 3.4 } else { 1.9 };
+    let width = map_x + map_w + options.margin;
+    let height = map_y + map_h + options.margin + options.font_size * 1.2;
+    let point = |visibility: f64, evolution: f64| {
+        Point::new(
+            map_x + evolution.clamp(0.0, 1.0) * map_w,
+            map_y + (1.0 - visibility.clamp(0.0, 1.0)) * map_h,
+        )
+    };
+    let label_h = options.font_size * 1.4;
+    let mut nodes = Vec::new();
+    for node in &map.nodes {
+        let point = point(node.visibility, node.evolution);
+        let (tw, _) = measure(&node.name, options.font_size);
+        let (dx, dy) = node
+            .label_offset
+            .unwrap_or((options.font_size * 0.7, -options.font_size * 0.9));
+        let label_x = (point.x + dx).clamp(map_x, (width - options.margin - tw).max(map_x));
+        let label_y = (point.y + dy).clamp(map_y + label_h / 2.0, map_y + map_h - label_h / 2.0);
+        nodes.push(LaidWardleyNode {
+            name: node.name.clone(),
+            kind: node.kind,
+            x: point.x,
+            y: point.y,
+            label_x,
+            label_y,
+            w: tw,
+            h: label_h,
+            decorators: node.decorators.clone(),
+        });
+    }
+    let mut pipelines = Vec::new();
+    for node in &map.nodes {
+        if node.pipeline.is_empty() {
+            continue;
+        }
+        let y = point(node.visibility, node.evolution).y;
+        let mut items = Vec::new();
+        let (mut min_x, mut max_x) = (f64::INFINITY, f64::NEG_INFINITY);
+        for (index, item) in node.pipeline.iter().enumerate() {
+            let item_point = point(node.visibility, item.evolution);
+            let (tw, _) = measure(&item.name, options.font_size);
+            let label_x =
+                (item_point.x - tw / 2.0).clamp(map_x, (width - options.margin - tw).max(map_x));
+            let label_y = if index % 2 == 0 {
+                (item_point.y - options.font_size * 0.9).max(map_y + label_h / 2.0)
+            } else {
+                (item_point.y + options.font_size * 0.9).min(map_y + map_h - label_h / 2.0)
+            };
+            min_x = min_x.min(item_point.x);
+            max_x = max_x.max(item_point.x);
+            items.push(LaidWardleyPipelineItem {
+                name: item.name.clone(),
+                x: item_point.x,
+                y: item_point.y,
+                label_x,
+                label_y,
+                w: tw,
+                h: label_h,
+            });
+        }
+        if min_x < max_x {
+            pipelines.push(LaidWardleyPipeline {
+                y,
+                x1: min_x,
+                x2: max_x,
+                items,
+            });
+        }
+    }
+    let by_name: HashMap<&str, Point> = nodes
+        .iter()
+        .map(|node| (node.name.as_str(), Point::new(node.x, node.y)))
+        .collect();
+    let mut links = Vec::new();
+    for link in &map.links {
+        let (Some(&from), Some(&to)) = (
+            by_name.get(link.from.as_str()),
+            by_name.get(link.to.as_str()),
+        ) else {
+            continue;
+        };
+        let points = vec![from, to];
+        let label_at = link.label.as_ref().map(|_| midpoint(&points));
+        links.push(LaidWardleyLink {
+            from: link.from.clone(),
+            to: link.to.clone(),
+            kind: link.kind,
+            points,
+            label: link.label.clone(),
+            label_at,
+        });
+    }
+    let evolutions = map
+        .nodes
+        .iter()
+        .filter_map(|node| {
+            node.evolved_to.map(|target| LaidWardleyEvolution {
+                points: [
+                    point(node.visibility, node.evolution),
+                    point(node.visibility, target),
+                ],
+            })
+        })
+        .collect();
+    let mut notes = Vec::new();
+    for note in &map.notes {
+        let (tw, th) = measure(&note.text, options.font_size);
+        let w = (tw + options.node_pad_x * 1.5).max(70.0);
+        let h = (th + options.node_pad_y).max(30.0);
+        let note_point = point(note.visibility, note.evolution);
+        let x =
+            (note_point.x - w / 2.0).clamp(map_x + 4.0, (map_x + map_w - w - 4.0).max(map_x + 4.0));
+        let y =
+            (note_point.y - h / 2.0).clamp(map_y + 4.0, (map_y + map_h - h - 4.0).max(map_y + 4.0));
+        notes.push(LaidWardleyNote {
+            text: note.text.clone(),
+            x,
+            y,
+            w,
+            h,
+        });
+    }
+    let mut forces = Vec::new();
+    for force in &map.forces {
+        let force_point = point(force.visibility, force.evolution);
+        let (tw, _) = measure(&force.label, options.font_size);
+        let label_x = (force_point.x + options.font_size * 1.2)
+            .clamp(map_x, (width - options.margin - tw).max(map_x));
+        let label_y = (force_point.y - options.font_size * 0.9)
+            .clamp(map_y + label_h / 2.0, map_y + map_h - label_h / 2.0);
+        forces.push(LaidWardleyForce {
+            label: force.label.clone(),
+            accelerator: force.accelerator,
+            x: force_point.x,
+            y: force_point.y,
+            label_x,
+            label_y,
+            w: tw,
+            h: label_h,
+        });
+    }
+    let annotations = map
+        .annotations
+        .iter()
+        .map(|annotation| {
+            let marker = point(annotation.visibility, annotation.evolution);
+            LaidWardleyAnnotationMarker {
+                number: annotation.number,
+                x: marker.x,
+                y: marker.y,
+            }
+        })
+        .collect();
+    let annotation_box = if map.annotations.is_empty() {
+        None
+    } else {
+        let row_h = options.font_size * 1.5;
+        let pad = options.font_size * 0.65;
+        let number_w = options.font_size * 1.5;
+        let rows: Vec<(u32, String, f64)> = map
+            .annotations
+            .iter()
+            .map(|annotation| {
+                (
+                    annotation.number,
+                    annotation.text.clone(),
+                    measure(&annotation.text, options.font_size).0,
+                )
+            })
+            .collect();
+        let max_text = rows.iter().map(|row| row.2).fold(0.0, f64::max);
+        let box_w = max_text + number_w + pad * 2.0 + 8.0;
+        let box_h = rows.len() as f64 * row_h + pad * 2.0;
+        let (base_x, base_y) = map.annotation_box.map_or(
+            (map_x + 8.0, map_y + map_h - box_h - 8.0),
+            |(visibility, evolution)| {
+                let anchor = point(visibility, evolution);
+                (anchor.x, anchor.y)
+            },
+        );
+        let bx = base_x.clamp(map_x + 4.0, (map_x + map_w - box_w - 4.0).max(map_x + 4.0));
+        let by = base_y.clamp(map_y + 4.0, (map_y + map_h - box_h - 4.0).max(map_y + 4.0));
+        let entries = rows
+            .into_iter()
+            .enumerate()
+            .map(|(index, (number, text, tw))| LaidWardleyAnnotationEntry {
+                number,
+                text,
+                x: bx + pad + number_w,
+                y: by + pad + row_h * (index as f64 + 0.5),
+                w: tw,
+            })
+            .collect();
+        Some(LaidWardleyAnnotationBox {
+            x: bx,
+            y: by,
+            w: box_w,
+            h: box_h,
+            entries,
+        })
+    };
+    Layout {
+        width,
+        height,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        tree: None,
+        fishbone: None,
+        venn: None,
+        wardley: Some(WardleyLayout {
+            map_x,
+            map_y,
+            map_w,
+            map_h,
+            stages,
+            nodes,
+            links,
+            pipelines,
+            evolutions,
+            notes,
+            annotations,
+            annotation_box,
+            forces,
+        }),
     }
 }
 
@@ -534,6 +933,7 @@ fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> La
                 circles: Vec::new(),
                 items: Vec::new(),
             }),
+            wardley: None,
         };
     }
     let mut block_widths = vec![0.0f64; n];
@@ -731,6 +1131,7 @@ fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> La
         tree: None,
         fishbone: None,
         venn: Some(VennLayout { circles, items }),
+        wardley: None,
     }
 }
 
@@ -891,6 +1292,7 @@ fn layout_fishbone(fishbone: &crate::Fishbone, measure: Measure<'_>, options: Op
         tree: None,
         fishbone: Some(FishboneLayout { items, links }),
         venn: None,
+        wardley: None,
     }
 }
 
@@ -908,6 +1310,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
             }),
             fishbone: None,
             venn: None,
+            wardley: None,
         };
     }
     let gap = options.font_size;
@@ -1012,6 +1415,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
         tree: Some(TreeLayout { items, links }),
         fishbone: None,
         venn: None,
+        wardley: None,
     }
 }
 
@@ -1483,6 +1887,7 @@ fn layout_swimlane(
         tree: None,
         fishbone: None,
         venn: None,
+        wardley: None,
     }
 }
 

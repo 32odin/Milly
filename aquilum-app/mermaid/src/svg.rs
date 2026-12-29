@@ -5,9 +5,9 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     FishboneKind, FishboneLayout, LaidGroup, Layout, PlacedNode, RoutedEdge, TreeLayout,
-    VennItemKind, VennLayout,
+    VennItemKind, VennLayout, WardleyLayout,
 };
-use crate::{End, Scene, Shape};
+use crate::{End, Scene, Shape, WardleyLinkKind, WardleyNodeKind};
 
 #[derive(Debug, Clone)]
 pub struct SvgTheme {
@@ -81,7 +81,9 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
         );
     }
     let _ = writeln!(out, "<g transform=\"translate(0 {title_h:.1})\">");
-    if let Some(venn) = &layout.venn {
+    if let Some(wardley) = &layout.wardley {
+        wardley_svg(wardley, theme, &mut out);
+    } else if let Some(venn) = &layout.venn {
         venn_svg(venn, theme, &mut out);
     } else if let Some(fishbone) = &layout.fishbone {
         fishbone_svg(fishbone, theme, &mut out);
@@ -100,6 +102,308 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
     }
     let _ = writeln!(out, "</g></svg>");
     out
+}
+
+fn wardley_svg(wardley: &WardleyLayout, theme: &SvgTheme, out: &mut String) {
+    let _ = writeln!(
+        out,
+        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"8\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+        wardley.map_x,
+        wardley.map_y,
+        wardley.map_w,
+        wardley.map_h,
+        escape(&theme.surface),
+        escape(&theme.border)
+    );
+    for stage in &wardley.stages {
+        let x = wardley.map_x + stage.start * wardley.map_w;
+        if stage.start > 0.0 {
+            let _ = writeln!(
+                out,
+                "<line x1=\"{x:.1}\" y1=\"{:.1}\" x2=\"{x:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"3 4\"/>",
+                wardley.map_y,
+                wardley.map_y + wardley.map_h,
+                escape(&theme.border)
+            );
+        }
+        let mid = wardley.map_x + (stage.start + stage.end) / 2.0 * wardley.map_w;
+        let _ = writeln!(
+            out,
+            "<text x=\"{mid:.1}\" y=\"{:.1}\" text-anchor=\"middle\" font-weight=\"600\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            wardley.map_y - theme.font_size * 1.6,
+            (theme.font_size - 2.0).max(8.0),
+            escape(&theme.muted),
+            escape(&stage.label)
+        );
+        if let Some(dual) = &stage.dual {
+            let _ = writeln!(
+                out,
+                "<text x=\"{mid:.1}\" y=\"{:.1}\" text-anchor=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                wardley.map_y - theme.font_size * 0.45,
+                (theme.font_size - 3.0).max(8.0),
+                escape(&theme.muted),
+                escape(dual)
+            );
+        }
+    }
+    for link in &wardley.links {
+        if link.points.len() < 2 {
+            continue;
+        }
+        let points = link
+            .points
+            .iter()
+            .map(|point| format!("{:.1},{:.1}", point.x, point.y))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let (stroke, dash, start, end) = match link.kind {
+            WardleyLinkKind::Dependency => (&theme.muted, "", "", ""),
+            WardleyLinkKind::Dashed => (&theme.muted, " stroke-dasharray=\"4 4\"", "", ""),
+            WardleyLinkKind::Flow => (&theme.accent, "", "", " marker-end=\"url(#arrow)\""),
+            WardleyLinkKind::FlowReverse => {
+                (&theme.accent, "", " marker-start=\"url(#arrow)\"", "")
+            }
+            WardleyLinkKind::FlowBoth => (
+                &theme.accent,
+                "",
+                " marker-start=\"url(#arrow)\"",
+                " marker-end=\"url(#arrow)\"",
+            ),
+        };
+        let _ = writeln!(
+            out,
+            "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"1.5\"{dash}{start}{end}/>",
+            escape(stroke)
+        );
+        if let (Some(label), Some(at)) = (&link.label, link.label_at) {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                at.x,
+                at.y - 4.0,
+                (theme.font_size - 2.0).max(8.0),
+                escape(&theme.muted),
+                escape(label)
+            );
+        }
+    }
+    for pipeline in &wardley.pipelines {
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"3 3\"/>",
+            pipeline.x1,
+            pipeline.y,
+            pipeline.x2,
+            pipeline.y,
+            escape(&theme.border)
+        );
+        for item in &pipeline.items {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"3\" fill=\"{}\"/>",
+                item.x,
+                item.y,
+                escape(&theme.accent)
+            );
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                item.label_x,
+                item.label_y,
+                (theme.font_size - 2.0).max(8.0),
+                escape(&theme.muted),
+                escape(&item.name)
+            );
+        }
+    }
+    for evolution in &wardley.evolutions {
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\" marker-end=\"url(#arrow)\"/>",
+            evolution.points[0].x,
+            evolution.points[0].y,
+            evolution.points[1].x,
+            evolution.points[1].y,
+            escape(&theme.accent)
+        );
+    }
+    for note in &wardley.notes {
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+            note.x,
+            note.y,
+            note.w,
+            note.h,
+            escape(&theme.surface_alt),
+            escape(&theme.border)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            note.x + note.w / 2.0,
+            note.y + note.h / 2.0,
+            (theme.font_size - 1.0).max(8.0),
+            escape(&theme.text),
+            escape(&note.text)
+        );
+    }
+    for force in &wardley.forces {
+        let dir = if force.accelerator { 1.0 } else { -1.0 };
+        let stroke = escape(if force.accelerator {
+            &theme.accent
+        } else {
+            &theme.muted
+        });
+        for offset in [0.0, 5.0] {
+            let x = force.x + dir * offset;
+            let _ = writeln!(
+                out,
+                "<polyline points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"2\"/>",
+                x - dir * 4.0,
+                force.y - 5.0,
+                x,
+                force.y,
+                x - dir * 4.0,
+                force.y + 5.0
+            );
+        }
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            force.label_x,
+            force.label_y,
+            (theme.font_size - 2.0).max(8.0),
+            escape(&theme.muted),
+            escape(&force.label)
+        );
+    }
+    if let Some(annotation_box) = &wardley.annotation_box {
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+            annotation_box.x,
+            annotation_box.y,
+            annotation_box.w,
+            annotation_box.h,
+            escape(&theme.surface_alt),
+            escape(&theme.border)
+        );
+        for entry in &annotation_box.entries {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-weight=\"700\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                entry.x - 4.0,
+                entry.y,
+                (theme.font_size - 2.0).max(8.0),
+                escape(&theme.accent),
+                entry.number
+            );
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                entry.x,
+                entry.y,
+                (theme.font_size - 2.0).max(8.0),
+                escape(&theme.text),
+                escape(&entry.text)
+            );
+        }
+    }
+    for marker in &wardley.annotations {
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"7\" fill=\"{}\"/>",
+            marker.x,
+            marker.y,
+            escape(&theme.accent)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-weight=\"700\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            marker.x,
+            marker.y,
+            (theme.font_size - 3.0).max(8.0),
+            escape(&theme.background),
+            marker.number
+        );
+    }
+    for node in &wardley.nodes {
+        let (fill, stroke, weight) = match node.kind {
+            WardleyNodeKind::Anchor => (&theme.accent, &theme.accent, "700"),
+            WardleyNodeKind::Component => (&theme.accent, &theme.accent, "400"),
+        };
+        let decorator = node
+            .decorators
+            .iter()
+            .find(|name| matches!(name.as_str(), "build" | "buy" | "outsource" | "market"))
+            .map(String::as_str);
+        let inertia = node.decorators.iter().any(|name| name == "inertia");
+        let size = 6.0;
+        match decorator {
+            Some("build") => {
+                let points = [
+                    (node.x, node.y - size),
+                    (node.x + size, node.y + size),
+                    (node.x - size, node.y + size),
+                ];
+                polygon(out, &points, fill, stroke);
+            }
+            Some("buy") => {
+                let points = [
+                    (node.x, node.y - size),
+                    (node.x + size, node.y),
+                    (node.x, node.y + size),
+                    (node.x - size, node.y),
+                ];
+                polygon(out, &points, fill, stroke);
+            }
+            Some("outsource") => {
+                let _ = writeln!(
+                    out,
+                    "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                    node.x - size,
+                    node.y - size,
+                    size * 2.0,
+                    size * 2.0,
+                    escape(fill),
+                    escape(stroke)
+                );
+            }
+            _ => {
+                let _ = writeln!(
+                    out,
+                    "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{size:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                    node.x,
+                    node.y,
+                    escape(fill),
+                    escape(stroke)
+                );
+            }
+        }
+        if inertia {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"2 2\"/>",
+                node.x,
+                node.y,
+                size * 1.7,
+                escape(&theme.muted)
+            );
+        }
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
+            node.label_x,
+            node.label_y,
+            escape(if node.kind == WardleyNodeKind::Anchor {
+                &theme.accent
+            } else {
+                &theme.text
+            }),
+            escape(&node.name)
+        );
+    }
 }
 
 fn venn_svg(venn: &VennLayout, theme: &SvgTheme, out: &mut String) {

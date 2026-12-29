@@ -451,5 +451,15 @@ mod tests {
         for expected in ["Frontend", "Backend", "APIs", "<circle", "fill-opacity=\"0.35\""] {
             assert!(venn.contains(expected), "Next Venn SVG missing {expected:?}: {venn}");
         }
+        let wardley = mermaid_svg_with(
+            "wardley\nanchor Customer [0.9, 0.8]\ncomponent API [0.6, 0.5] (build)\nCustomer -> API\nevolve API 0.8\nnote \"Critical\" [0.4, 0.4]",
+            &colors(),
+            16.0,
+            true,
+        )
+        .expect("next wardley svg");
+        for expected in ["Customer", "API", "Critical", "Genesis", "Commodity", "<polyline"] {
+            assert!(wardley.contains(expected), "Next Wardley SVG missing {expected:?}: {wardley}");
+        }
     }
 }

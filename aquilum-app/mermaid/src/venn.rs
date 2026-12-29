@@ -56,6 +56,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             sets: Vec::new(),
             unions: Vec::new(),
         }),
+        wardley: None,
     };
     let mut current: Option<Container> = None;
     let mut in_accessibility_block = false;

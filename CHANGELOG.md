@@ -21,6 +21,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next Wardley:** `wardley`/`wardley-beta` now parse visibility/
+  evolution maps with anchors/components, decorators, pipelines, dependency and
+  flow links, evolution arrows, notes, annotations, forces and custom stage
+  headers. Next draws the tokenized map grid, shapes, arrows and labels from
+  the shared layout; SVG/export consumes the same model. Gallery, official
+  fixture, real-font tests and comparison screenshot with a mermaid.ai
+  reference link are included; Classic keeps the fallback card.
 - **Mermaid Next Venn:** `venn`/`venn-beta` now parse sets with labels, sizes
   and nested `text` nodes, unions of two or more sets, and style statements.
   Layout draws overlapping circles (1/2/3/many sets) and places set/union

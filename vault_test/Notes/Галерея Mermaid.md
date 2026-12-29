@@ -763,6 +763,30 @@ venn
   union Frontend,Backend,Design["Продукт"]
 ```
 
+## Wardley
+
+```mermaid
+---
+title: Стратегия чайной
+---
+wardley
+size [1100, 700]
+evolution Genesis / Concept -> Custom / Emerging -> Product / Converging -> Commodity / Accepted
+anchor Business [0.92, 0.78]
+component "Чай" [0.78, 0.62] (buy)
+component "Кипяток" [0.62, 0.48]
+pipeline "Кипяток" {
+  component "Газовая плита" [0.25]
+  component "Электрочайник" [0.70]
+}
+component "Электричество" [0.35, 0.82] (market)
+Business -> "Чай"
+"Чай" -> "Кипяток"
+"Кипяток" -> "Электричество"
+evolve "Кипяток" 0.68
+note "Стандартизация ускоряет эволюцию" [0.18, 0.30]
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры

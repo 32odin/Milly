@@ -18,6 +18,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wardley Next end-to-end slice: `milly-mermaid` parses
+    `wardley`/`wardley-beta` maps (title/size, visibility-evolution coords and
+    standard [x,y] links, anchors/components with label offsets, build/buy/
+    outsource/market/inertia decorators, pipelines, dependency/dashed/flow/
+    reverse/bidirectional/labelled links, evolve arrows, notes, numbered
+    annotations/box, accelerators/deaccelerators, custom/dual/width evolution
+    stages) into a neutral `Wardley` model. Layout renders the map grid, stage
+    headers, scaled canvas, clamped labels/notes/forces, pipeline ticks,
+    annotation markers/legend and evolution arrows; native Next and SVG/export
+    share the layout with token colors. Gallery, official fixture, real-font
+    tests, comparison case with mermaid.ai link and docs updated; Classic
+    fallback card remains.
   - [x] Venn Next end-to-end slice: `milly-mermaid` parses `venn`/`venn-beta`
     sets (labels, `:size`, nested `text` nodes), unions of 2+ earlier sets with
     labels/sizes/texts and style statements. Layout places 1/2/3/many-set

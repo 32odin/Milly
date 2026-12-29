@@ -11,6 +11,7 @@ pub mod layout;
 pub mod svg;
 mod usecase;
 mod venn;
+mod wardley;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
@@ -147,6 +148,89 @@ pub struct Venn {
     pub unions: Vec<VennUnion>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WardleyNodeKind {
+    Anchor,
+    Component,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WardleyLinkKind {
+    Dependency,
+    Dashed,
+    Flow,
+    FlowReverse,
+    FlowBoth,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WardleyPipelineItem {
+    pub name: String,
+    pub evolution: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WardleyNode {
+    pub name: String,
+    pub kind: WardleyNodeKind,
+    pub visibility: f64,
+    pub evolution: f64,
+    pub label_offset: Option<(f64, f64)>,
+    pub decorators: Vec<String>,
+    pub evolved_to: Option<f64>,
+    pub pipeline: Vec<WardleyPipelineItem>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WardleyLink {
+    pub from: String,
+    pub to: String,
+    pub kind: WardleyLinkKind,
+    pub label: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WardleyNote {
+    pub text: String,
+    pub visibility: f64,
+    pub evolution: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WardleyAnnotation {
+    pub number: u32,
+    pub visibility: f64,
+    pub evolution: f64,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WardleyForce {
+    pub label: String,
+    pub visibility: f64,
+    pub evolution: f64,
+    pub accelerator: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WardleyStage {
+    pub label: String,
+    pub dual: Option<String>,
+    pub boundary: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Wardley {
+    pub size: Option<(f64, f64)>,
+    pub nodes: Vec<WardleyNode>,
+    pub links: Vec<WardleyLink>,
+    pub notes: Vec<WardleyNote>,
+    pub annotation_box: Option<(f64, f64)>,
+    pub annotations: Vec<WardleyAnnotation>,
+    pub forces: Vec<WardleyForce>,
+    pub stages: Vec<WardleyStage>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Scene {
     pub family: String,
@@ -162,6 +246,7 @@ pub struct Scene {
     pub tree: Option<Tree>,
     pub fishbone: Option<Fishbone>,
     pub venn: Option<Venn>,
+    pub wardley: Option<Wardley>,
 }
 
 /// Parses a Mermaid source into the neutral Next scene.
@@ -177,6 +262,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = venn::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = wardley::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -200,6 +288,7 @@ pub fn parse(source: &str) -> Option<Scene> {
         tree: None,
         fishbone: None,
         venn: None,
+        wardley: None,
     };
     let mut open_groups: Vec<String> = Vec::new();
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
@@ -468,6 +557,7 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
         tree: Some(Tree { items, show_icons }),
         fishbone: None,
         venn: None,
+        wardley: None,
     })
 }
 
@@ -1777,6 +1867,135 @@ mod tests {
         }
         assert!(svg.contains("<circle"), "{svg}");
         assert!(svg.contains("fill-opacity=\"0.35\""), "{svg}");
+    }
+
+    #[test]
+    fn parses_wardley_nodes_decorators_links_pipelines_evolve_and_annotations() {
+        let source = "---\ntitle: \"Tea Shop Value Chain\"\n---\nwardley-beta\ntitle Tea Shop Value Chain\nsize [1100, 800]\nevolution Genesis@0.25 -> Custom@0.5 -> Product / Converging@0.75 -> Commodity / Accepted@1.0\nanchor Business [0.95, 0.63]\ncomponent \"Cup of Tea\" [0.79, 0.61] label [-40, 12] (build) (inertia)\ncomponent Kettle [0.43, 0.35]\ncomponent Power [0.10, 0.70]\npipeline Kettle {\n  component \"File System\" [0.25]\n  component \"Cloud DB\" [0.85]\n}\nBusiness -> \"Cup of Tea\"\nBusiness +> Kettle\nKettle +< Power\nPower +<> Business\nPower +'backup'> Kettle\nPower -> Power; label\nBusiness --> Kettle\nBusiness -.-> Power\nevolve Kettle 0.62\nnote \"Standardising power\" [0.30, 0.49]\nannotations [0.10, 0.90]\nannotation 1,[0.60, 0.65] \"Critical component\"\naccelerator \"AI Adoption\" [0.55, 0.25]\ndeaccelerator \"Legacy Constraints\" [0.15, 0.75]\n";
+        let scene = scene(source);
+        assert_eq!(scene.family, "wardley");
+        assert_eq!(scene.title.as_deref(), Some("Tea Shop Value Chain"));
+        let map = scene.wardley.as_ref().expect("wardley model");
+        assert_eq!(map.size, Some((1100.0, 800.0)));
+        assert_eq!(map.stages.len(), 4);
+        assert_eq!(map.stages[0].label, "Genesis");
+        assert_eq!(map.stages[0].boundary, Some(0.25));
+        assert_eq!(map.stages[2].dual.as_deref(), Some("Converging"));
+        let business = map
+            .nodes
+            .iter()
+            .find(|node| node.name == "Business")
+            .unwrap();
+        assert_eq!(business.kind, WardleyNodeKind::Anchor);
+        assert_eq!((business.visibility, business.evolution), (0.95, 0.63));
+        let cup = map
+            .nodes
+            .iter()
+            .find(|node| node.name == "Cup of Tea")
+            .unwrap();
+        assert_eq!(cup.label_offset, Some((-40.0, 12.0)));
+        assert_eq!(cup.decorators, ["build", "inertia"]);
+        let kettle = map.nodes.iter().find(|node| node.name == "Kettle").unwrap();
+        assert_eq!(kettle.pipeline.len(), 2);
+        assert_eq!(kettle.pipeline[0].name, "File System");
+        assert_eq!(kettle.pipeline[1].evolution, 0.85);
+        assert_eq!(kettle.evolved_to, Some(0.62));
+        let power = map.nodes.iter().find(|node| node.name == "Power").unwrap();
+        assert_eq!(power.evolved_to, None);
+        assert!(map.links.iter().any(|link| link.from == "Business"
+            && link.to == "Cup of Tea"
+            && link.kind == WardleyLinkKind::Dependency));
+        assert!(map.links.iter().any(|link| link.from == "Business"
+            && link.to == "Kettle"
+            && link.kind == WardleyLinkKind::Flow));
+        assert!(
+            map.links
+                .iter()
+                .any(|link| link.kind == WardleyLinkKind::FlowReverse)
+        );
+        assert!(
+            map.links
+                .iter()
+                .any(|link| link.kind == WardleyLinkKind::FlowBoth)
+        );
+        assert!(
+            map.links
+                .iter()
+                .any(|link| link.label.as_deref() == Some("backup"))
+        );
+        assert!(
+            map.links
+                .iter()
+                .any(|link| link.label.as_deref() == Some("label"))
+        );
+        assert!(
+            map.links
+                .iter()
+                .any(|link| link.kind == WardleyLinkKind::Dashed)
+        );
+        assert_eq!(map.notes.len(), 1);
+        assert_eq!(map.notes[0].text, "Standardising power");
+        assert_eq!(map.annotation_box, Some((0.10, 0.90)));
+        assert_eq!(map.annotations[0].number, 1);
+        assert_eq!(map.annotations[0].text, "Critical component");
+        assert_eq!(map.forces.len(), 2);
+        assert!(map.forces[0].accelerator);
+        assert!(!map.forces[1].accelerator);
+    }
+
+    #[test]
+    fn wardley_layout_and_svg_render_map_grid_nodes_and_arrows() {
+        let scene = scene(
+            "wardley\ntitle Tea Shop Value Chain\nsize [1100, 600]\nanchor Business [0.95, 0.63]\ncomponent \"Cup of Tea\" [0.79, 0.61] (build)\ncomponent Kettle [0.43, 0.35] (inertia)\npipeline Kettle {\n  component SQL DB [0.50]\n  component Cloud DB [0.85]\n}\nBusiness -> \"Cup of Tea\"\n\"Cup of Tea\" +'brew'> Kettle\nevolve Kettle 0.62\nnote \"Standardising power\" [0.30, 0.49]\naccelerator \"AI Adoption\" [0.55, 0.25]\nannotation 1,[0.60, 0.65] \"Critical component\"\n",
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let wardley = laid.wardley.as_ref().expect("wardley layout");
+        assert!(wardley.map_w > 0.0 && wardley.map_h > 0.0);
+        assert_eq!(wardley.stages.len(), 4);
+        assert_eq!(wardley.nodes.len(), 3);
+        assert_eq!(wardley.links.len(), 2);
+        assert_eq!(wardley.pipelines.len(), 1);
+        assert_eq!(wardley.evolutions.len(), 1);
+        assert_eq!(wardley.notes.len(), 1);
+        assert_eq!(wardley.forces.len(), 1);
+        assert!(wardley.annotation_box.is_some());
+        let business = wardley
+            .nodes
+            .iter()
+            .find(|node| node.name == "Business")
+            .unwrap();
+        let cup = wardley
+            .nodes
+            .iter()
+            .find(|node| node.name == "Cup of Tea")
+            .unwrap();
+        assert!(
+            business.y < cup.y,
+            "higher visibility sits higher on the map"
+        );
+        assert!(business.x > cup.x, "higher evolution sits further right");
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Tea Shop Value Chain",
+            "Business",
+            "Cup of Tea",
+            "Kettle",
+            "SQL DB",
+            "Standardising power",
+            "AI Adoption",
+            "Critical component",
+            "Genesis",
+            "Commodity",
+        ] {
+            assert!(svg.contains(expected), "missing {expected}: {svg}");
+        }
+        assert!(svg.contains("<circle"), "{svg}");
+        assert!(svg.contains("<polyline"), "{svg}");
+        assert!(svg.contains("marker-end=\"url(#arrow)\""), "{svg}");
     }
 
     #[test]

@@ -317,6 +317,12 @@ fn mermaid_engine_compare() {
             "---\ntitle: Пересечение команд\n---\nvenn\n  set Frontend[\"Frontend\"]\n    text F1[\"React\"]\n  set Backend[\"Backend\"]\n    text B1[\"API\"]\n  union Frontend,Backend[\"Общее API\"]",
             "https://mermaid.ai/open-source/syntax/venn.html",
         ),
+        (
+            "wardley-tea",
+            "Wardley — цепочка ценности",
+            "---\ntitle: Стратегия чайной\n---\nwardley\nsize [1100, 700]\nanchor Business [0.92, 0.78]\ncomponent \"Чай\" [0.78, 0.62] (buy)\ncomponent \"Кипяток\" [0.62, 0.48]\ncomponent \"Электричество\" [0.35, 0.82] (market)\nBusiness -> \"Чай\"\n\"Чай\" -> \"Кипяток\"\n\"Кипяток\" -> \"Электричество\"\nevolve \"Кипяток\" 0.68\nnote \"Стандартизация ускоряет эволюцию\" [0.18, 0.30]",
+            "https://mermaid.ai/open-source/syntax/wardley.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

@@ -6,13 +6,16 @@ use std::collections::HashMap;
 use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
-    self, FishboneKind, FishboneLayout, Options, PlacedNode, Point as ModelPoint, TreeLayout, VennItemKind, VennLayout,
+    self, FishboneKind, FishboneLayout, Options, PlacedNode, Point as ModelPoint, TreeLayout, VennItemKind,
+    VennLayout, WardleyLayout,
 };
-use milly_mermaid::{EdgeStyle, End, Shape as ModelShape};
+use milly_mermaid::{
+    EdgeStyle, End, Shape as ModelShape, WardleyLinkKind, WardleyNodeKind,
+};
 use mermaid_rs_renderer::NodeShape;
 
 use super::super::shade::Look;
-use super::super::super::markdown::{SECONDARY, TEXT};
+use super::super::super::markdown::{ON_FILL, SECONDARY, TEXT};
 use super::super::panel::Tone as Hue;
 use super::super::tone::{Tone, ink};
 use super::super::{Drawing, Font, Spec};
@@ -318,6 +321,220 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
     }
 }
 
+fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
+    let map_rect = masonry::kurbo::Rect::new(
+        wardley.map_x,
+        wardley.map_y,
+        wardley.map_x + wardley.map_w,
+        wardley.map_y + wardley.map_h,
+    );
+    canvas.shape(
+        masonry::kurbo::RoundedRect::from_rect(map_rect, size::RADIUS_XL),
+        Some(Tone::SurfaceSubtle),
+        Some(Pen::border(Tone::Border)),
+    );
+    for stage in &wardley.stages {
+        let x = wardley.map_x + stage.start * wardley.map_w;
+        if stage.start > 0.0 {
+            canvas.shape(
+                masonry::kurbo::Line::new(
+                    masonry::kurbo::Point::new(x, wardley.map_y),
+                    masonry::kurbo::Point::new(x, wardley.map_y + wardley.map_h),
+                ),
+                None,
+                Some(Pen::border(Tone::Grid).dashed()),
+            );
+        }
+        let mid = wardley.map_x + (stage.start + stage.end) / 2.0 * wardley.map_w;
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(mid, wardley.map_y - style::BODY * 1.6),
+                stage.label.as_str(),
+                SMALL,
+                SECONDARY,
+            )
+            .medium(),
+        );
+        if let Some(dual) = &stage.dual {
+            canvas.label(Label::new(
+                masonry::kurbo::Point::new(mid, wardley.map_y - style::BODY * 0.45),
+                dual.as_str(),
+                SMALL,
+                SECONDARY,
+            ));
+        }
+    }
+    for link in &wardley.links {
+        if link.points.len() < 2 {
+            continue;
+        }
+        let (points, hue, dashed, start, end) = match link.kind {
+            WardleyLinkKind::Dependency => (canvas_points(&link.points), Hue::Accent, false, false, false),
+            WardleyLinkKind::Dashed => (canvas_points(&link.points), Hue::Accent, true, false, false),
+            WardleyLinkKind::Flow => (canvas_points(&link.points), Hue::Success, false, false, true),
+            WardleyLinkKind::FlowReverse => (canvas_points(&link.points), Hue::Success, false, true, false),
+            WardleyLinkKind::FlowBoth => (canvas_points(&link.points), Hue::Success, false, true, true),
+        };
+        let pen = Pen::new(Tone::Ink(hue), style::BORDER);
+        let pen = if dashed { pen.dashed() } else { pen.softened() };
+        canvas.shape(polygon(&points, false), None, Some(pen));
+        let last = link.points.len() - 1;
+        if end {
+            arrowhead(canvas, link.points[last], link.points[last - 1], hue, false);
+        }
+        if start {
+            arrowhead(canvas, link.points[0], link.points[1], hue, false);
+        }
+        if let (Some(label), Some(at)) = (&link.label, link.label_at) {
+            canvas.label(Label::new(masonry::kurbo::Point::new(at.x, at.y - 8.0), label.as_str(), SMALL, SECONDARY).medium().backed());
+        }
+    }
+    for pipeline in &wardley.pipelines {
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(pipeline.x1, pipeline.y),
+                masonry::kurbo::Point::new(pipeline.x2, pipeline.y),
+            ),
+            None,
+            Some(Pen::border(Tone::Grid).dashed()),
+        );
+        for item in &pipeline.items {
+            canvas.shape(
+                masonry::kurbo::Circle::new(masonry::kurbo::Point::new(item.x, item.y), 3.0),
+                Some(Tone::Role(Hue::Accent, Look::Tip)),
+                None,
+            );
+            canvas.label(Label::new(masonry::kurbo::Point::new(item.label_x, item.label_y), item.name.as_str(), SMALL, SECONDARY).start(0.0));
+        }
+    }
+    for evolution in &wardley.evolutions {
+        let pen = Pen::new(Tone::Ink(Hue::Danger), LINK).dashed();
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(evolution.points[0].x, evolution.points[0].y),
+                masonry::kurbo::Point::new(evolution.points[1].x, evolution.points[1].y),
+            ),
+            None,
+            Some(pen),
+        );
+        arrowhead(canvas, evolution.points[1], evolution.points[0], Hue::Danger, false);
+    }
+    for note in &wardley.notes {
+        let rect = masonry::kurbo::Rect::new(note.x, note.y, note.x + note.w, note.y + note.h);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, style::NOTE_RADIUS),
+            Some(Tone::Faint(Hue::Warning)),
+            Some(Pen::border(Tone::Ink(Hue::Warning))),
+        );
+        canvas.label(Label::new(rect.center(), note.text.as_str(), SMALL, TEXT).medium());
+    }
+    for force in &wardley.forces {
+        let hue = if force.accelerator { Hue::Success } else { Hue::Danger };
+        let dir = if force.accelerator { 1.0 } else { -1.0 };
+        let pen = Pen::new(Tone::Ink(hue), LINK).softened();
+        for offset in [0.0, 5.0] {
+            let x = force.x + dir * offset;
+            let points = vec![
+                masonry::kurbo::Point::new(x - dir * 4.0, force.y - 5.0),
+                masonry::kurbo::Point::new(x, force.y),
+                masonry::kurbo::Point::new(x - dir * 4.0, force.y + 5.0),
+            ];
+            canvas.shape(polygon(&points, false), None, Some(pen));
+        }
+        canvas.label(Label::new(masonry::kurbo::Point::new(force.label_x, force.label_y), force.label.as_str(), SMALL, SECONDARY).start(0.0));
+    }
+    if let Some(annotation_box) = &wardley.annotation_box {
+        let rect = masonry::kurbo::Rect::new(
+            annotation_box.x,
+            annotation_box.y,
+            annotation_box.x + annotation_box.w,
+            annotation_box.y + annotation_box.h,
+        );
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, size::RADIUS_SM),
+            Some(Tone::SurfaceSubtle),
+            Some(Pen::border(Tone::Border)),
+        );
+        for entry in &annotation_box.entries {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(entry.x - 4.0, entry.y),
+                    entry.number.to_string(),
+                    SMALL,
+                    ink(Hue::Accent),
+                )
+                .bold(),
+            );
+            canvas.label(Label::new(masonry::kurbo::Point::new(entry.x, entry.y), entry.text.as_str(), SMALL, TEXT).start(0.0));
+        }
+    }
+    for marker in &wardley.annotations {
+        canvas.shape(
+            masonry::kurbo::Circle::new(masonry::kurbo::Point::new(marker.x, marker.y), 7.0),
+            Some(Tone::Role(Hue::Accent, Look::Tip)),
+            None,
+        );
+        canvas.label(Label::new(
+            masonry::kurbo::Point::new(marker.x, marker.y),
+            marker.number.to_string(),
+            SMALL,
+            ON_FILL,
+        ).bold());
+    }
+    for node in &wardley.nodes {
+        let decorator = node
+            .decorators
+            .iter()
+            .find(|name| matches!(name.as_str(), "build" | "buy" | "outsource" | "market"))
+            .map(String::as_str);
+        let inertia = node.decorators.iter().any(|name| name == "inertia");
+        let size = 6.0;
+        let fill = Some(Tone::Role(Hue::Accent, Look::Tip));
+        let at = |dx: f64, dy: f64| masonry::kurbo::Point::new(node.x + dx, node.y + dy);
+        match decorator {
+            Some("build") => {
+                canvas.shape(polygon(&[at(0.0, -size), at(size, size), at(-size, size)], true), fill, None);
+            }
+            Some("buy") => {
+                canvas.shape(
+                    polygon(&[at(0.0, -size), at(size, 0.0), at(0.0, size), at(-size, 0.0)], true),
+                    fill,
+                    None,
+                );
+            }
+            Some("outsource") => canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    masonry::kurbo::Rect::new(node.x - size, node.y - size, node.x + size, node.y + size),
+                    size::RADIUS_SM,
+                ),
+                fill,
+                None,
+            ),
+            _ => canvas.shape(
+                masonry::kurbo::Circle::new(masonry::kurbo::Point::new(node.x, node.y), size),
+                fill,
+                None,
+            ),
+        }
+        if inertia {
+            canvas.shape(
+                masonry::kurbo::Circle::new(masonry::kurbo::Point::new(node.x, node.y), size * 1.7),
+                None,
+                Some(Pen::new(Tone::Ink(Hue::Warning), style::BORDER).dashed()),
+            );
+        }
+        let brush = if node.kind == WardleyNodeKind::Anchor { ink(Hue::Accent) } else { TEXT };
+        let label = Label::new(
+            masonry::kurbo::Point::new(node.label_x, node.label_y),
+            node.name.as_str(),
+            BODY,
+            brush,
+        )
+        .start(0.0);
+        canvas.label(if node.kind == WardleyNodeKind::Anchor { label.bold() } else { label });
+    }
+}
+
 fn paint_venn(canvas: &mut Canvas, venn: &VennLayout) {
     for circle in &venn.circles {
         let hue = super::hue(circle.hue);
@@ -451,6 +668,11 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     }
     if let Some(venn) = &laid.venn {
         paint_venn(&mut canvas, venn);
+        canvas.title(scene.title.as_deref(), Vec::new());
+        return canvas.finish(available, print, make);
+    }
+    if let Some(wardley) = &laid.wardley {
+        paint_wardley(&mut canvas, wardley);
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);
     }
