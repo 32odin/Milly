@@ -730,3 +730,62 @@ fn gallery_text_labels_do_not_overlap_each_other() {
         }
     }
 }
+
+const OFFICIAL: &str = include_str!("../../../../../testdata/mermaid-official.md");
+
+fn official_blocks() -> Vec<(&'static str, Vec<&'static str>)> {
+    OFFICIAL
+        .split("```mermaid")
+        .skip(1)
+        .filter_map(|rest| {
+            let end = rest.find("```")?;
+            let block = rest[..end].trim();
+            let expects = block
+                .lines()
+                .filter_map(|line| line.trim().strip_prefix("%% expect:"))
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .collect();
+            Some((block, expects))
+        })
+        .collect()
+}
+
+fn count_paths(items: &[Item]) -> usize {
+    items
+        .iter()
+        .map(|item| match item {
+            Item::Path(..) => 1,
+            Item::Masked(_, inner) => count_paths(inner),
+            _ => 0,
+        })
+        .sum()
+}
+
+#[test]
+fn official_mermaid_fixtures_render_expected_composition() {
+    let blocks = official_blocks();
+    assert!(blocks.len() >= 27, "official fixture inventory shrank: {}", blocks.len());
+    let mut make = crate::ui::editor::document::real_layout();
+    let mut families = std::collections::BTreeSet::new();
+    for (block, expects) in blocks {
+        let family = block
+            .lines()
+            .find_map(|line| line.trim().strip_prefix("%% family:"))
+            .map(str::trim)
+            .unwrap_or("unknown");
+        families.insert(family.to_owned());
+        assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
+        let drawing = mermaid(block, 700.0, false, &mut make).unwrap_or_else(|| panic!("{family}: official fixture did not render"));
+        let mut texts = Vec::new();
+        collect_text_items(&drawing.items, &mut texts);
+        let joined = texts.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join("\n");
+        for expected in expects {
+            assert!(joined.contains(expected), "{family}: missing {expected:?} in {joined:?}");
+        }
+        assert!(count_paths(&drawing.items) >= 2, "{family}: rendered no shapes/paths");
+    }
+    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML"] {
+        assert!(families.contains(family), "official fixtures lost family {family}");
+    }
+}

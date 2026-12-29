@@ -74,6 +74,11 @@ exists.
   in the official list that are not rendered yet. Each currently shows the
   explicit unsupported card; move an example into the main gallery when its
   renderer lands.
+- `aquilum-app/native/testdata/mermaid-official.md` — 27 official-style
+  fixtures covering all 23 supported families (C4 has Context, Container,
+  Component, Dynamic and Deployment). Each block records its family, source
+  page and `%% expect:` labels; `official_mermaid_fixtures_render_expected_composition`
+  asserts real-font labels and shape paths for every fixture.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -85,7 +90,8 @@ exists.
 When Mermaid publishes new syntax or a new family:
 
 1. Compare the official sidebar/pages with the matrix above.
-2. Add or update an example in the gallery or the new-families note first.
+2. Add or update an example in `testdata/mermaid-official.md` with `%% family:`
+   / `%% expect:` metadata and in the gallery or new-families note first.
 3. Add a focused failing test for the new construct or family.
 4. Implement or extend the adapter in the native renderer and, when the
    diagram is exported, in `milly-export`.

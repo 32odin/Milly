@@ -625,6 +625,42 @@ zenuml
     @return Готово
 ```
 
+## Flowchart subgraph
+
+```mermaid
+flowchart LR
+    subgraph Group
+        One["Первый"] --> Two["Второй"]
+    end
+    Two --> Three["Результат"]
+```
+
+## C4 component, dynamic and deployment
+
+```mermaid
+C4Component
+    title Диаграмма компонентов
+    Component(a, "Компонент A", "Rust", "Готовит данные")
+    Component(b, "Компонент B", "Rust", "Показывает результат")
+    Rel(a, b, "Передаёт")
+```
+
+```mermaid
+C4Dynamic
+    title Динамическая диаграмма
+    Component(a, "Компонент A", "Rust", "Готовит данные")
+    Component(b, "Компонент B", "Rust", "Показывает результат")
+    RelIndex(1, a, b, "Вызывает")
+```
+
+```mermaid
+C4Deployment
+    title Диаграмма развёртывания
+    Deployment_Node(node, "Сервер", "Linux") {
+        Container(app, "Milly", "Rust", "Редактор заметок")
+    }
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры

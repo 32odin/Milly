@@ -18,6 +18,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Official fixture audit slice: `testdata/mermaid-official.md` now holds
+    27 official-style examples across all 23 supported families (including
+    C4 Context/Container/Component/Dynamic/Deployment) with family/source and
+    `%% expect:` labels; `official_mermaid_fixtures_render_expected_composition`
+    checks real-font labels/shapes for every fixture. Gallery gained Flowchart
+    subgraph and C4 component/dynamic/deployment examples; compliance matrix
+    updated.
   - [x] Gallery expanded with C4Container, pie showData, xychart horizontal,
     gitGraph TB, nested Architecture groups/junction, State choice/fork/join
     with notes, Sequence boxes/conditions, class annotations/relations, Block

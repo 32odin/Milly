@@ -21,6 +21,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid official fixture audit:** `testdata/mermaid-official.md` adds 27
+  official-style examples for all 23 supported families (five C4 variants)
+  with expected-label metadata, and the fixture test verifies real-font labels
+  and shapes. The gallery gains Flowchart subgraph and C4 component/dynamic/
+  deployment examples; the compliance matrix records the fixture source.
 - **Nested Architecture groups:** parent group frames now wrap child group
   frames with their title padding, so nested group titles no longer overlap on
   the same line. The Mermaid gallery adds C4Container, pie showData, horizontal
