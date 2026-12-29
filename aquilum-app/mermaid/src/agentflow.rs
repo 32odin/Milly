@@ -57,6 +57,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         wardley: None,
         cynefin: None,
         railroad: None,
+        data: None,
+        event_modeling: None,
     };
     let mut scopes = Vec::new();
     for statement in statements.iter().skip(1) {

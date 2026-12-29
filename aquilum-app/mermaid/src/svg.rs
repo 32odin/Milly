@@ -5,12 +5,13 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use crate::layout::{
-    CynefinLayout, FishboneKind, FishboneLayout, LaidGroup, Layout, PlacedNode, Point,
-    RailroadBoxKind, RailroadLayout, RoutedEdge, TreeLayout, VennItemKind, VennLayout,
-    WardleyLayout,
+    CynefinLayout, DataLayout, EventModelLayout, FishboneKind, FishboneLayout, LaidGroup, Layout,
+    PlacedNode, Point, RailroadBoxKind, RailroadLayout, RoutedEdge, TreeLayout, VennItemKind,
+    VennLayout, WardleyLayout,
 };
 use crate::{
-    Appearance, CynefinDomain, End, PathOp, Scene, Shape, WardleyLinkKind, WardleyNodeKind,
+    Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
+    WardleyNodeKind,
 };
 
 #[derive(Debug, Clone)]
@@ -98,7 +99,11 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
         );
     }
     let _ = writeln!(out, "<g transform=\"translate(0 {title_h:.1})\">");
-    if let Some(railroad) = &layout.railroad {
+    if let Some(model) = &layout.event_modeling {
+        event_modeling_svg(model, theme, &mut out);
+    } else if let Some(data) = &layout.data {
+        data_svg(data, theme, &mut out);
+    } else if let Some(railroad) = &layout.railroad {
         railroad_svg(railroad, theme, &mut out);
     } else if let Some(cynefin) = &layout.cynefin {
         cynefin_svg(cynefin, theme, &mut out);
@@ -1090,6 +1095,277 @@ fn connector_svg_path(edge: &RoutedEdge, theme: &SvgTheme) -> String {
     let radius = 8.0 * theme.appearance.corner_scale;
     let ops = crate::connector_path(&edge.points, theme.appearance.smooth_connectors, radius);
     path_data(&ops)
+}
+
+fn event_kind_color(kind: EventFrameKind, theme: &SvgTheme) -> &str {
+    match kind {
+        EventFrameKind::Ui => &theme.info,
+        EventFrameKind::Processor => &theme.idea,
+        EventFrameKind::Command => &theme.accent,
+        EventFrameKind::ReadModel => &theme.success,
+        EventFrameKind::Event => &theme.warning,
+    }
+}
+
+fn event_modeling_svg(model: &EventModelLayout, theme: &SvgTheme, out: &mut String) {
+    let pad = theme.font_size * 0.8;
+    for lane in &model.lanes {
+        let radius = 12.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+            lane.x,
+            lane.y,
+            lane.w,
+            lane.h,
+            escape(&theme.surface),
+            escape(&theme.border)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            lane.x + pad,
+            lane.y + lane.h / 2.0,
+            escape(&theme.text),
+            escape(&lane.label)
+        );
+    }
+    for (index, edge) in model.edges.iter().enumerate() {
+        if edge.points.len() < 2 {
+            continue;
+        }
+        let from_color = event_kind_color(model.cards[edge.from_card].kind, theme);
+        let to_color = event_kind_color(model.cards[edge.to_card].kind, theme);
+        let radius = 8.0 * theme.appearance.corner_scale;
+        let path = path_data(&crate::connector_path(
+            &edge.points,
+            theme.appearance.smooth_connectors,
+            radius,
+        ));
+        let stroke = if theme.appearance.gradients {
+            let gradient = format!("event-edge-{index}");
+            let first = edge.points[0];
+            let last = *edge.points.last().unwrap();
+            let _ = writeln!(
+                out,
+                "<defs><linearGradient id=\"{gradient}\" gradientUnits=\"userSpaceOnUse\" x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"><stop offset=\"0\" stop-color=\"{}\"/><stop offset=\"1\" stop-color=\"{}\"/></linearGradient></defs>",
+                first.x,
+                first.y,
+                last.x,
+                last.y,
+                escape(from_color),
+                escape(to_color)
+            );
+            format!("url(#{gradient})")
+        } else {
+            escape(from_color)
+        };
+        let width = 1.5 * theme.appearance.line_scale;
+        let _ = writeln!(
+            out,
+            "<path d=\"{path}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>"
+        );
+        svg_arrowhead(
+            out,
+            *edge.points.last().unwrap(),
+            edge.points[edge.points.len() - 2],
+            to_color,
+            false,
+            theme,
+        );
+    }
+    for card in &model.cards {
+        let color = event_kind_color(card.kind, theme);
+        let radius = 8.0 * theme.appearance.corner_scale;
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+        }
+        let dash = if card.reset {
+            " stroke-dasharray=\"4 3\""
+        } else {
+            ""
+        };
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.7\" stroke-width=\"1\"{dash}/>",
+            card.x,
+            card.y,
+            card.w,
+            card.h,
+            escape(&theme.surface),
+            escape(color)
+        );
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "</g>");
+        }
+        let caption = format!("{} · {}", card.number, card.kind.short_label());
+        let caption_w = (caption.chars().count() as f64 * theme.font_size * 0.55
+            + theme.font_size * 0.9)
+            .min(card.w - card.pad * 2.0);
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{caption_w:.1}\" height=\"{:.1}\" rx=\"{:.1}\" fill=\"{}\" fill-opacity=\"0.18\"/>",
+            card.x + card.pad,
+            card.y + card.pad,
+            card.caption_h * 0.78,
+            (6.0 * theme.appearance.corner_scale).max(1.0),
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            card.x + card.pad + 5.0,
+            card.y + card.pad + card.caption_h * 0.39,
+            (theme.font_size - 3.0).max(8.0),
+            escape(color),
+            escape(&caption)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            card.x + pad,
+            card.y + card.pad + card.caption_h + card.title_h / 2.0,
+            escape(&theme.text),
+            escape(&card.name)
+        );
+        for (index, line) in card.data.iter().enumerate() {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                card.x + pad,
+                card.y
+                    + card.pad
+                    + card.caption_h
+                    + card.title_h
+                    + (index as f64 + 0.5) * theme.font_size * 1.35,
+                (theme.font_size - 3.0).max(8.0),
+                escape(&theme.muted),
+                escape(line)
+            );
+        }
+    }
+}
+
+fn data_svg(data: &DataLayout, theme: &SvgTheme, out: &mut String) {
+    let palette = [
+        &theme.accent,
+        &theme.info,
+        &theme.warning,
+        &theme.success,
+        &theme.idea,
+    ];
+    let color = |hue: usize| palette[hue % palette.len()];
+    for (index, link) in data.links.iter().enumerate() {
+        if link.points.len() < 2 {
+            continue;
+        }
+        let from_color = color(data.cards[link.from_card].hue);
+        let to_color = color(data.cards[link.to_card].hue);
+        let radius = 8.0 * theme.appearance.corner_scale;
+        let path = path_data(&crate::connector_path(
+            &link.points,
+            theme.appearance.smooth_connectors,
+            radius,
+        ));
+        let stroke = if theme.appearance.gradients {
+            let gradient = format!("data-edge-{index}");
+            let first = link.points[0];
+            let last = *link.points.last().unwrap();
+            let _ = writeln!(
+                out,
+                "<defs><linearGradient id=\"{gradient}\" gradientUnits=\"userSpaceOnUse\" x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"><stop offset=\"0\" stop-color=\"{}\"/><stop offset=\"1\" stop-color=\"{}\"/></linearGradient></defs>",
+                first.x,
+                first.y,
+                last.x,
+                last.y,
+                escape(from_color),
+                escape(to_color)
+            );
+            format!("url(#{gradient})")
+        } else {
+            escape(from_color)
+        };
+        let width = 1.5 * theme.appearance.line_scale;
+        let _ = writeln!(
+            out,
+            "<path d=\"{path}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>"
+        );
+        svg_arrowhead(
+            out,
+            *link.points.last().unwrap(),
+            link.points[link.points.len() - 2],
+            to_color,
+            false,
+            theme,
+        );
+    }
+    for card in &data.cards {
+        let card_color = color(card.hue);
+        let radius = 8.0 * theme.appearance.corner_scale;
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+        }
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.65\" stroke-width=\"1\"/>",
+            card.x,
+            card.y,
+            card.w,
+            card.h,
+            escape(&theme.surface),
+            escape(card_color)
+        );
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.18\" stroke=\"none\"/>",
+            card.x,
+            card.y,
+            card.w,
+            card.header_h,
+            escape(card_color)
+        );
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "</g>");
+        }
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            card.x + 10.0 * theme.appearance.corner_scale.max(0.5),
+            card.y + card.header_h / 2.0,
+            escape(&theme.text),
+            escape(&card.title)
+        );
+        for (index, row) in card.rows.iter().enumerate() {
+            let mid = row.y + row.h / 2.0;
+            if index > 0 {
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                    card.x + 1.0,
+                    row.y,
+                    card.x + card.w - 1.0,
+                    row.y,
+                    escape(&theme.border)
+                );
+            }
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{mid:.1}\" dominant-baseline=\"middle\" fill=\"{}\">{}</text>",
+                row.key_x,
+                escape(&theme.text),
+                escape(&row.key)
+            );
+            if !row.value.is_empty() {
+                let _ = writeln!(
+                    out,
+                    "<text x=\"{:.1}\" y=\"{mid:.1}\" dominant-baseline=\"middle\" fill=\"{}\">{}</text>",
+                    row.value_x,
+                    escape(&theme.muted),
+                    escape(&row.value)
+                );
+            }
+        }
+    }
 }
 
 fn agentflow_color<'a>(kind: &str, theme: &'a SvgTheme) -> &'a str {

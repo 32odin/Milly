@@ -53,6 +53,12 @@ platform dependencies: native UI and export consume the same normalized scene.
   collapsed containers, connectors, shape aliases, sequence/reference/failure
   edges and YAML-ish `@{…}` metadata into the shared scene model with
   group-endpoint routing and SVG output.
+- `eventmodeling` / `eventmodeling-beta` parses timeline/reset frames,
+  entity kinds, namespaces, data blocks and inferred/explicit links into lane
+  cards and gradient SVG links.
+- `json` / `yaml` (`-beta` aliases) parse structural documents into nested
+  key-value cards with linked child records, collapsed paths, class/style
+  hues and SVG output.
 - New families are added here one slice at a time and inherit the shared
   appearance presets (`smooth` connectors default, gradients on, shadows,
   thickness, density and corner scales).

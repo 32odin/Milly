@@ -830,6 +830,37 @@ agentflow TB
   end
 ```
 
+## Event Modeling
+
+```mermaid
+eventmodeling
+  tf 01 ui CartUI
+  tf 02 cmd AddItem
+  tf 03 evt ItemAdded
+```
+
+## JSON
+
+```mermaid
+json
+  {
+    "service": "checkout",
+    "version": 3,
+    "regions": ["us-east", "eu-west"]
+  }
+```
+
+## YAML
+
+```mermaid
+yaml
+  service: checkout
+  version: 3
+  regions:
+    - us-east
+    - eu-west
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры

@@ -9,6 +9,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Event Modeling:** `eventmodeling`/`eventmodeling-beta` now
+  parse compact/relaxed time and reset frames, entity kinds, namespaces,
+  inline/referenced data blocks and inferred/explicit timeline relations into
+  lane/column layouts with tokenized frame cards and smooth gradient links;
+  native Next and SVG/export share the layout. Gallery, official fixture,
+  real-font tests, comparison screenshot and docs included; Classic keeps the
+  fallback card.
+- **Mermaid Next JSON & YAML:** `json`/`json-beta` and `yaml`/`yaml-beta` now
+  parse strict JSON and indented YAML structures into nested key-value cards
+  with linked child records, collapsed/expanded paths, collapse depth and
+  class/style token hues; native Next and SVG/export draw tokenized cards/rows
+  and smooth gradient links. Gallery, official fixtures, real-font tests,
+  comparison screenshots and docs included; Classic keeps the fallback card.
+  All official Mermaid families now have a Next implementation.
 - **Mermaid appearance settings:** Settings → Mermaid now has a shared
   Appearance group with six global keys: connector lines (`Плавные` default /
   straight), shadows, connector line width (thin/normal/bold), density

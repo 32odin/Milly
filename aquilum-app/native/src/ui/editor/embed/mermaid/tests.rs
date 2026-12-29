@@ -481,18 +481,17 @@ fn new_family_blocks() -> Vec<&'static str> {
 #[test]
 fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
     let blocks = new_family_blocks();
-    assert!(blocks.len() >= 3, "new-family note should cover all unsupported families: {}", blocks.len());
-    for body in blocks {
-        let head = body.lines().next().unwrap_or_default();
-        let drawing = draw(body, 700.0).unwrap_or_else(|| panic!("new-family example was silently dropped: {head}"));
-        assert!(!text_rects(&drawing).is_empty(), "{head}: example has no visible text");
-    }
+    assert!(
+        blocks.is_empty(),
+        "all official families now live in the gallery; new-family note still has {} blocks",
+        blocks.len()
+    );
 }
 
 #[test]
 fn every_mermaid_block_in_the_gallery_draws_a_clean_diagram() {
     let blocks = gallery_blocks();
-    assert!(blocks.len() >= 39, "gallery should keep growing with regressions: {}", blocks.len());
+    assert!(blocks.len() >= 41, "gallery should keep growing with regressions: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
         let drawing = next_draw(body, 700.0).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
@@ -517,19 +516,22 @@ fn the_gallery_covers_every_supported_mermaid_family() {
         "pie ", "gantt", "quadrantchart", "journey", "radar-beta", "sankey-beta", "packet-beta",
         "architecture-beta", "kanban", "timeline", "gitgraph", "xychart-beta", "treemap-beta",
         "block-beta", "requirementdiagram", "c4context", "zenuml", "swimlane", "treeview", "usecase",
-        "ishikawa", "venn", "wardley", "cynefin", "railroad", "agentflow",
+        "ishikawa", "venn", "wardley", "cynefin", "railroad", "agentflow", "eventmodeling",
+        "json", "yaml",
     ] {
         assert!(lower.contains(family), "gallery lost an example for {family}");
     }
-    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs", "treeview", "use case", "ishikawa", "venn", "wardley", "cynefin", "railroad", "agentflow"] {
+    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs", "treeview", "use case", "ishikawa", "venn", "wardley", "cynefin", "railroad", "agentflow", "event modeling", "json", "yaml"] {
         assert!(lower.contains(edge), "gallery lost the regression section {edge}");
     }
 }
 
 #[test]
-fn unsupported_official_families_show_an_explicit_card() {
+fn classic_keeps_fallback_cards_for_next_preview_families() {
     let _theme = crate::ui::theme::test_lock();
     let cases = [
+        ("cynefin\n  complex\n  \"One\"", "Cynefin"),
+        ("agentflow TB\n  A --> B", "Agentflow"),
         ("eventmodeling\n  tf 01 ui Cart", "Event Modeling"),
         ("json\n  {\"a\": 1}", "JSON / YAML"),
         ("yaml\n  a: 1", "JSON / YAML"),
@@ -760,7 +762,7 @@ fn count_paths(items: &[Item]) -> usize {
 #[test]
 fn official_mermaid_fixtures_render_expected_composition() {
     let blocks = official_blocks();
-    assert!(blocks.len() >= 37, "official fixture inventory shrank: {}", blocks.len());
+    assert!(blocks.len() >= 40, "official fixture inventory shrank: {}", blocks.len());
     let mut make = crate::ui::editor::document::real_layout();
     let mut families = std::collections::BTreeSet::new();
     for (block, expects) in blocks {
@@ -771,7 +773,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
             .unwrap_or("unknown");
         families.insert(family.to_owned());
         assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
-        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad" | "Agentflow") {
+        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad" | "Agentflow" | "Event Modeling" | "JSON & YAML") {
             super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make)
         } else {
             mermaid(block, 700.0, false, &mut make)
@@ -785,7 +787,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
         }
         assert!(count_paths(&drawing.items) >= 2, "{family}: rendered no shapes/paths");
     }
-    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes", "TreeView", "Use Case", "Ishikawa", "Venn", "Wardley", "Cynefin", "Railroad", "Agentflow"] {
+    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes", "TreeView", "Use Case", "Ishikawa", "Venn", "Wardley", "Cynefin", "Railroad", "Agentflow", "Event Modeling", "JSON & YAML"] {
         assert!(families.contains(family), "official fixtures lost family {family}");
     }
 }
@@ -804,7 +806,9 @@ fn next_engine_renders_official_next_families_with_real_labels() {
             || family.starts_with("Wardley")
             || family.starts_with("Cynefin")
             || family.starts_with("Railroad")
-            || family.starts_with("Agentflow"))
+            || family.starts_with("Agentflow")
+            || family.starts_with("Event Modeling")
+            || family.starts_with("JSON"))
         {
             continue;
         }
@@ -1055,6 +1059,54 @@ fn next_engine_renders_agentflow_workflows_containers_and_semantic_edges_with_re
             }
         }
         assert!(count_paths(&drawing.items) >= 6, "agentflow draws containers, nodes and edges");
+    }
+}
+
+#[test]
+fn next_engine_renders_event_modeling_json_and_yaml_with_real_fonts() {
+    let cases = [
+        (
+            "eventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem { description: string }\ntf 03 evt ItemAdded { description: string }\nrf 04 evt External.InventoryChanged\ntf 05 pcr InventoryProcessor\n",
+            &["CartUI", "AddItem", "ItemAdded", "External.InventoryChanged", "InventoryProcessor", "description: string", "UI / Automation", "Command / Read Model", "Events"][..],
+        ),
+        (
+            "---\ntitle: Service Manifest\n---\njson\ndirection LR\n{\n  \"service\": \"checkout\",\n  \"version\": 3,\n  \"regions\": [\"us-east\", \"eu-west\"],\n  \"retry\": { \"attempts\": 3, \"backoff\": \"250ms\" },\n  \"database\": { \"engine\": \"postgres\", \"poolSize\": 20 }\n}\n",
+            &["Service Manifest", "service", "checkout", "version", "regions", "retry", "attempts", "database", "postgres"][..],
+        ),
+        (
+            "yaml\ndirection LR\nname: deploy-docs\non:\n  push:\n    branches:\n      - develop\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: pnpm build\n",
+            &["deploy-docs", "on", "push", "branches", "develop", "jobs", "build", "runs-on", "ubuntu-latest", "actions/checkout@v4", "pnpm build"][..],
+        ),
+    ];
+    let mut make = crate::ui::editor::document::real_layout();
+    for (source, expected) in cases {
+        let drawing = super::engine::render(super::engine::Engine::Next, source, 900.0, false, &mut make)
+            .unwrap_or_else(|| panic!("Next data/event diagram failed: {source}"));
+        let mut texts = Vec::new();
+        collect_text_items(&drawing.items, &mut texts);
+        let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
+        for label in expected {
+            assert!(labels.contains(label), "diagram missing {label:?}: {labels:?}");
+        }
+        assert!(
+            drawing.items.iter().all(|item| !matches!(item, Item::Path(_, Paint::Fixed(_), _))),
+            "data/event diagrams must paint with theme tokens"
+        );
+        for (i, (a, ta)) in texts.iter().enumerate() {
+            assert!(
+                a.x0 >= -1.0 && a.x1 <= 901.0 && a.y0 >= -1.0 && a.y1 <= drawing.height + 1.0,
+                "label {ta:?} leaves card: {a:?} (height {})",
+                drawing.height
+            );
+            for (b, tb) in texts.iter().skip(i + 1) {
+                let overlap = a.intersect(*b).area();
+                assert!(
+                    overlap <= 2.0,
+                    "labels {ta:?} {a:?} and {tb:?} {b:?} overlap by {overlap}"
+                );
+            }
+        }
+        assert!(count_paths(&drawing.items) >= 3, "data/event diagram draws cards and links");
     }
 }
 

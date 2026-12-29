@@ -546,5 +546,27 @@ mod tests {
         compact.density = 0.7;
         let compact_svg = mermaid_svg_with_appearance(source, &colors(), 16.0, true, compact).unwrap();
         assert_ne!(smooth, compact_svg, "density must affect the exported layout");
+        let event = mermaid_svg_with_appearance(
+            "eventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem\ntf 03 evt ItemAdded",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("event modeling svg");
+        for expected in ["CartUI", "AddItem", "ItemAdded", "UI / Automation", "linearGradient"] {
+            assert!(event.contains(expected), "Next Event Modeling SVG missing {expected:?}: {event}");
+        }
+        let structure = mermaid_svg_with_appearance(
+            "yaml\ndirection LR\nname: deploy-docs\njobs:\n  build:\n    runs-on: ubuntu-latest",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("yaml svg");
+        for expected in ["deploy-docs", "jobs", "build", "ubuntu-latest", "linearGradient"] {
+            assert!(structure.contains(expected), "Next YAML SVG missing {expected:?}: {structure}");
+        }
     }
 }

@@ -1,0 +1,676 @@
+//! JSON and YAML structural diagram parser (nested key-value cards).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::{DataDiagram, DataValue, Direction, Scene};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Notation {
+    Json,
+    Yaml,
+}
+
+pub(crate) fn parse(source: &str) -> Option<Scene> {
+    let lines: Vec<&str> = source.lines().collect();
+    let mut metadata = BTreeMap::new();
+    let mut start = 0;
+    let first = lines
+        .iter()
+        .position(|line| !line.trim().starts_with("%%"))
+        .unwrap_or(lines.len());
+    if lines.get(first).map(|line| line.trim()) == Some("---")
+        && let Some(end) = lines
+            .iter()
+            .skip(first + 1)
+            .position(|line| line.trim() == "---")
+            .map(|at| at + first + 1)
+    {
+        for line in &lines[first + 1..end] {
+            if let Some((key, value)) = line.trim().split_once(':') {
+                let key = key.trim();
+                let value = unquote(value.trim());
+                if !key.is_empty()
+                    && !value.is_empty()
+                    && !matches!(key, "config" | "json" | "yaml")
+                {
+                    metadata.insert(key.to_owned(), value);
+                }
+            }
+        }
+        start = end + 1;
+    }
+    let header_index = lines[start..]
+        .iter()
+        .position(|line| {
+            let trimmed = line.trim();
+            !trimmed.is_empty() && !trimmed.starts_with("%%")
+        })
+        .map(|at| at + start)?;
+    let header = lines[header_index].trim();
+    let keyword = header.split_whitespace().next()?.to_ascii_lowercase();
+    let notation = match keyword.as_str() {
+        "json" | "json-beta" => Notation::Json,
+        "yaml" | "yaml-beta" => Notation::Yaml,
+        _ => return None,
+    };
+    let body: Vec<&str> = lines[header_index + 1..].to_vec();
+    let mut direction = Direction::LeftRight;
+    let mut directives = Vec::new();
+    let mut class_defs: BTreeMap<String, usize> = BTreeMap::new();
+    let mut hues: BTreeMap<String, usize> = BTreeMap::new();
+    let mut collapsed = BTreeSet::new();
+    let mut next_hue = 0usize;
+    let apply_statement = |statement: &str,
+                           direction: &mut Direction,
+                           hues: &mut BTreeMap<String, usize>,
+                           collapsed: &mut BTreeSet<String>,
+                           class_defs: &mut BTreeMap<String, usize>,
+                           next_hue: &mut usize|
+     -> bool {
+        let statement = statement.trim();
+        if statement.is_empty() {
+            return true;
+        }
+        if let Some(rest) = statement.strip_prefix("direction ") {
+            *direction = parse_direction(rest.split_whitespace().next());
+            return true;
+        }
+        if let Some(rest) = statement.strip_prefix("classDef ") {
+            let mut parts = rest.split_whitespace();
+            if let Some(name) = parts.next() {
+                let hue = semantic_hue(name).unwrap_or(*next_hue);
+                class_defs.entry(name.to_owned()).or_insert(hue);
+                *next_hue += 1;
+            }
+            return true;
+        }
+        if let Some(rest) = statement.strip_prefix("class ") {
+            let mut parts = rest.split_whitespace();
+            let Some(names) = parts.next() else {
+                return true;
+            };
+            let Some(class) = parts.next() else {
+                return true;
+            };
+            let hue = class_defs
+                .get(class)
+                .copied()
+                .or_else(|| semantic_hue(class))
+                .unwrap_or(*next_hue);
+            for path in names.split(',') {
+                let path = path.trim();
+                if !path.is_empty() {
+                    hues.insert(path.to_owned(), hue);
+                }
+            }
+            return true;
+        }
+        if let Some(rest) = statement.strip_prefix("style ") {
+            let mut parts = rest.split_whitespace();
+            if let Some(path) = parts.next() {
+                let hue = semantic_hue(path).unwrap_or(*next_hue);
+                hues.entry(path.to_owned()).or_insert(hue);
+                *next_hue += 1;
+            }
+            return true;
+        }
+        if let Some(at) = statement.find("@{") {
+            let path = statement[..at].trim();
+            let body = statement[at + 2..].trim_end_matches('}');
+            for part in body.split([',', '\n']) {
+                if let Some((key, value)) = part.split_once(':')
+                    && key.trim() == "view"
+                {
+                    let value = unquote(value.trim());
+                    if value.eq_ignore_ascii_case("collapsed") {
+                        collapsed.insert(path.to_owned());
+                    } else if value.eq_ignore_ascii_case("expanded") {
+                        collapsed.remove(path);
+                    }
+                }
+            }
+            return true;
+        }
+        false
+    };
+    match notation {
+        Notation::Json => {
+            let json_start = body.iter().position(|line| {
+                let trimmed = strip_comment(line).trim();
+                trimmed.starts_with('{') || trimmed.starts_with('[')
+            })?;
+            for line in &body[..json_start] {
+                let trimmed = strip_comment(line).trim();
+                if trimmed.starts_with("%%{") {
+                    directives.push(trimmed.to_owned());
+                    continue;
+                }
+                apply_statement(
+                    trimmed,
+                    &mut direction,
+                    &mut hues,
+                    &mut collapsed,
+                    &mut class_defs,
+                    &mut next_hue,
+                );
+            }
+            let mut depth = 0i32;
+            let mut quote: Option<char> = None;
+            let mut escaped = false;
+            let mut json_end = body.len();
+            for (index, line) in body.iter().enumerate().skip(json_start) {
+                for ch in line.chars() {
+                    if let Some(open) = quote {
+                        if escaped {
+                            escaped = false;
+                        } else if ch == '\\' {
+                            escaped = true;
+                        } else if ch == open {
+                            quote = None;
+                        }
+                        continue;
+                    }
+                    match ch {
+                        '"' => quote = Some('"'),
+                        '{' | '[' => depth += 1,
+                        '}' | ']' => depth -= 1,
+                        _ => {}
+                    }
+                }
+                if depth <= 0 {
+                    json_end = index + 1;
+                    break;
+                }
+            }
+            for line in body.iter().skip(json_end) {
+                let trimmed = strip_comment(line).trim();
+                if trimmed.starts_with("%%{") {
+                    directives.push(trimmed.to_owned());
+                    continue;
+                }
+                apply_statement(
+                    trimmed,
+                    &mut direction,
+                    &mut hues,
+                    &mut collapsed,
+                    &mut class_defs,
+                    &mut next_hue,
+                );
+            }
+            let text = body[json_start..json_end].join("\n");
+            let root = parse_json(&text)?;
+            let collapse_depth = metadata
+                .get("collapseDepth")
+                .and_then(|value| value.parse().ok());
+            Some(Scene {
+                family: "json".to_owned(),
+                direction,
+                title: metadata.get("title").cloned(),
+                metadata,
+                directives,
+                nodes: Vec::new(),
+                edges: Vec::new(),
+                groups: Vec::new(),
+                styles: Vec::new(),
+                class_defs: BTreeMap::new(),
+                tree: None,
+                fishbone: None,
+                venn: None,
+                wardley: None,
+                cynefin: None,
+                railroad: None,
+                data: Some(DataDiagram {
+                    root,
+                    collapsed,
+                    hues,
+                    collapse_depth,
+                }),
+                event_modeling: None,
+            })
+        }
+        Notation::Yaml => {
+            let mut yaml_lines = Vec::new();
+            for line in &body {
+                let trimmed = strip_comment(line).trim();
+                if trimmed.starts_with("%%{") {
+                    directives.push(trimmed.to_owned());
+                    continue;
+                }
+                let is_statement = !line.trim_start().starts_with(' ')
+                    && apply_statement(
+                        trimmed,
+                        &mut direction,
+                        &mut hues,
+                        &mut collapsed,
+                        &mut class_defs,
+                        &mut next_hue,
+                    );
+                if is_statement {
+                    continue;
+                }
+                if trimmed.is_empty() || trimmed == "---" || trimmed == "..." {
+                    continue;
+                }
+                let expanded = line.replace('\t', "  ");
+                let indent = expanded.chars().take_while(|ch| *ch == ' ').count();
+                yaml_lines.push((
+                    indent,
+                    strip_comment(expanded.trim_start()).trim().to_owned(),
+                ));
+            }
+            let mut index = 0;
+            let base = yaml_lines.first()?.0;
+            let root = parse_yaml_block(&yaml_lines, &mut index, base)?;
+            let collapse_depth = metadata
+                .get("collapseDepth")
+                .and_then(|value| value.parse().ok());
+            Some(Scene {
+                family: "yaml".to_owned(),
+                direction,
+                title: metadata.get("title").cloned(),
+                metadata,
+                directives,
+                nodes: Vec::new(),
+                edges: Vec::new(),
+                groups: Vec::new(),
+                styles: Vec::new(),
+                class_defs: BTreeMap::new(),
+                tree: None,
+                fishbone: None,
+                venn: None,
+                wardley: None,
+                cynefin: None,
+                railroad: None,
+                data: Some(DataDiagram {
+                    root,
+                    collapsed,
+                    hues,
+                    collapse_depth,
+                }),
+                event_modeling: None,
+            })
+        }
+    }
+}
+
+fn semantic_hue(name: &str) -> Option<usize> {
+    match name.to_ascii_lowercase().as_str() {
+        "accent" | "blue" | "focus" => Some(0),
+        "info" | "teal" => Some(1),
+        "warning" | "amber" | "warn" => Some(2),
+        "success" | "green" => Some(3),
+        "idea" | "purple" => Some(4),
+        "danger" | "red" | "error" => Some(5),
+        _ => None,
+    }
+}
+
+fn parse_direction(word: Option<&str>) -> Direction {
+    match word.map(str::to_ascii_uppercase).as_deref() {
+        Some("TB") | Some("TD") => Direction::TopDown,
+        Some("BT") => Direction::BottomTop,
+        Some("RL") => Direction::RightLeft,
+        _ => Direction::LeftRight,
+    }
+}
+
+fn strip_comment(line: &str) -> &str {
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    for (at, ch) in line.char_indices() {
+        if let Some(open) = quote {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == open {
+                quote = None;
+            }
+            continue;
+        }
+        if ch == '"' || ch == '\'' {
+            quote = Some(ch);
+            continue;
+        }
+        if ch == '#' && (at == 0 || line[..at].chars().last().is_some_and(char::is_whitespace)) {
+            return &line[..at];
+        }
+        if ch == '#' && line[..at].trim().is_empty() {
+            return &line[..at];
+        }
+    }
+    line
+}
+
+fn unquote(text: &str) -> String {
+    let trimmed = text.trim();
+    if trimmed.len() >= 2
+        && ((trimmed.starts_with('"') && trimmed.ends_with('"'))
+            || (trimmed.starts_with('\'') && trimmed.ends_with('\'')))
+    {
+        trimmed[1..trimmed.len() - 1]
+            .replace("\\\"", "\"")
+            .replace("\\'", "'")
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+struct JsonParser {
+    chars: Vec<char>,
+    pos: usize,
+}
+
+impl JsonParser {
+    fn skip_ws(&mut self) {
+        while self
+            .chars
+            .get(self.pos)
+            .is_some_and(|ch| ch.is_whitespace())
+        {
+            self.pos += 1;
+        }
+    }
+
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.pos).copied()
+    }
+
+    fn next(&mut self) -> Option<char> {
+        let ch = self.peek()?;
+        self.pos += 1;
+        Some(ch)
+    }
+
+    fn parse_string(&mut self) -> Option<String> {
+        if self.next()? != '"' {
+            return None;
+        }
+        let mut out = String::new();
+        loop {
+            let ch = self.next()?;
+            match ch {
+                '"' => return Some(out),
+                '\\' => {
+                    let escaped = self.next()?;
+                    out.push(match escaped {
+                        'n' => '\n',
+                        'r' => '\r',
+                        't' => '\t',
+                        'b' => '\u{0008}',
+                        'f' => '\u{000c}',
+                        'u' => {
+                            let hex: String = (0..4).filter_map(|_| self.next()).collect();
+                            char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?
+                        }
+                        other => other,
+                    });
+                }
+                other => out.push(other),
+            }
+        }
+    }
+
+    fn parse_value(&mut self) -> Option<DataValue> {
+        self.skip_ws();
+        match self.peek()? {
+            '{' => {
+                self.pos += 1;
+                let mut entries = Vec::new();
+                self.skip_ws();
+                if self.peek() == Some('}') {
+                    self.pos += 1;
+                    return Some(DataValue::Object(entries));
+                }
+                loop {
+                    self.skip_ws();
+                    let key = self.parse_string()?;
+                    self.skip_ws();
+                    if self.next()? != ':' {
+                        return None;
+                    }
+                    let value = self.parse_value()?;
+                    entries.push((key, value));
+                    self.skip_ws();
+                    match self.next()? {
+                        ',' => continue,
+                        '}' => break,
+                        _ => return None,
+                    }
+                }
+                Some(DataValue::Object(entries))
+            }
+            '[' => {
+                self.pos += 1;
+                let mut items = Vec::new();
+                self.skip_ws();
+                if self.peek() == Some(']') {
+                    self.pos += 1;
+                    return Some(DataValue::Array(items));
+                }
+                loop {
+                    items.push(self.parse_value()?);
+                    self.skip_ws();
+                    match self.next()? {
+                        ',' => continue,
+                        ']' => break,
+                        _ => return None,
+                    }
+                }
+                Some(DataValue::Array(items))
+            }
+            '"' => Some(DataValue::Scalar(self.parse_string()?)),
+            _ => {
+                let start = self.pos;
+                while self
+                    .peek()
+                    .is_some_and(|ch| !ch.is_whitespace() && !matches!(ch, ',' | '}' | ']'))
+                {
+                    self.pos += 1;
+                }
+                if start == self.pos {
+                    return None;
+                }
+                let raw: String = self.chars[start..self.pos].iter().collect();
+                let valid =
+                    matches!(raw.as_str(), "true" | "false" | "null") || raw.parse::<f64>().is_ok();
+                valid.then_some(DataValue::Scalar(raw))
+            }
+        }
+    }
+}
+
+fn parse_json(text: &str) -> Option<DataValue> {
+    let mut parser = JsonParser {
+        chars: text.chars().collect(),
+        pos: 0,
+    };
+    let value = parser.parse_value()?;
+    parser.skip_ws();
+    (parser.pos == parser.chars.len()).then_some(value)
+}
+
+fn parse_yaml_block(
+    lines: &[(usize, String)],
+    index: &mut usize,
+    indent: usize,
+) -> Option<DataValue> {
+    let (_, first) = lines.get(*index)?;
+    if first == "-" || first.starts_with("- ") {
+        parse_yaml_sequence(lines, index, indent)
+    } else {
+        parse_yaml_mapping(lines, index, indent)
+    }
+}
+
+fn parse_yaml_sequence(
+    lines: &[(usize, String)],
+    index: &mut usize,
+    indent: usize,
+) -> Option<DataValue> {
+    let mut items = Vec::new();
+    while let Some((line_indent, content)) = lines.get(*index) {
+        if *line_indent != indent || (content != "-" && !content.starts_with("- ")) {
+            break;
+        }
+        let rest = content
+            .strip_prefix('-')
+            .unwrap_or_default()
+            .trim_start()
+            .to_owned();
+        *index += 1;
+        if rest.is_empty() {
+            if lines
+                .get(*index)
+                .is_some_and(|(next_indent, _)| *next_indent > indent)
+            {
+                let next_indent = lines[*index].0;
+                items.push(parse_yaml_block(lines, index, next_indent)?);
+            } else {
+                items.push(DataValue::Scalar(String::new()));
+            }
+            continue;
+        }
+        if let Some((key, value_text)) = split_yaml_entry(&rest) {
+            let mut entries = Vec::new();
+            let value = if value_text.is_empty() {
+                if lines
+                    .get(*index)
+                    .is_some_and(|(next_indent, _)| *next_indent > indent)
+                {
+                    let next_indent = lines[*index].0;
+                    parse_yaml_block(lines, index, next_indent)?
+                } else {
+                    DataValue::Object(Vec::new())
+                }
+            } else {
+                parse_yaml_inline(&value_text)?
+            };
+            entries.push((key, value));
+            if lines
+                .get(*index)
+                .is_some_and(|(next_indent, next)| *next_indent > indent && !next.starts_with('-'))
+            {
+                let child_indent = lines[*index].0;
+                if let DataValue::Object(more) = parse_yaml_mapping(lines, index, child_indent)? {
+                    entries.extend(more);
+                }
+            }
+            items.push(DataValue::Object(entries));
+        } else {
+            items.push(parse_yaml_inline(&rest)?);
+        }
+    }
+    Some(DataValue::Array(items))
+}
+
+fn parse_yaml_mapping(
+    lines: &[(usize, String)],
+    index: &mut usize,
+    indent: usize,
+) -> Option<DataValue> {
+    let mut entries = Vec::new();
+    while let Some((line_indent, content)) = lines.get(*index) {
+        if *line_indent != indent || content.starts_with('-') {
+            break;
+        }
+        let (key, value_text) = split_yaml_entry(content)?;
+        *index += 1;
+        let value = if value_text.is_empty() {
+            if lines
+                .get(*index)
+                .is_some_and(|(next_indent, _)| *next_indent > indent)
+            {
+                let next_indent = lines[*index].0;
+                parse_yaml_block(lines, index, next_indent)?
+            } else {
+                DataValue::Object(Vec::new())
+            }
+        } else {
+            parse_yaml_inline(&value_text)?
+        };
+        entries.push((key, value));
+    }
+    (!entries.is_empty()).then_some(DataValue::Object(entries))
+}
+
+fn split_yaml_entry(text: &str) -> Option<(String, String)> {
+    let mut quote: Option<char> = None;
+    let mut depth = 0i32;
+    for (at, ch) in text.char_indices() {
+        if let Some(open) = quote {
+            if ch == open {
+                quote = None;
+            }
+            continue;
+        }
+        match ch {
+            '"' | '\'' => quote = Some(ch),
+            '[' | '{' => depth += 1,
+            ']' | '}' => depth -= 1,
+            ':' if depth <= 0 => {
+                let key = unquote(text[..at].trim());
+                if key.is_empty() {
+                    return None;
+                }
+                return Some((key, text[at + 1..].trim().to_owned()));
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn parse_yaml_inline(text: &str) -> Option<DataValue> {
+    let text = text.trim();
+    if text.starts_with('[') && text.ends_with(']') {
+        let inner = &text[1..text.len() - 1];
+        let mut items = Vec::new();
+        for part in split_top(inner) {
+            if !part.trim().is_empty() {
+                items.push(parse_yaml_inline(part)?);
+            }
+        }
+        return Some(DataValue::Array(items));
+    }
+    if text.starts_with('{') && text.ends_with('}') {
+        let inner = &text[1..text.len() - 1];
+        let mut entries = Vec::new();
+        for part in split_top(inner) {
+            if part.trim().is_empty() {
+                continue;
+            }
+            let (key, value) = split_yaml_entry(part)?;
+            entries.push((key, parse_yaml_inline(&value)?));
+        }
+        return Some(DataValue::Object(entries));
+    }
+    Some(DataValue::Scalar(unquote(text)))
+}
+
+fn split_top(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut quote: Option<char> = None;
+    let mut depth = 0i32;
+    for (at, ch) in text.char_indices() {
+        if let Some(open) = quote {
+            if ch == open {
+                quote = None;
+            }
+            continue;
+        }
+        match ch {
+            '"' | '\'' => quote = Some(ch),
+            '[' | '{' => depth += 1,
+            ']' | '}' => depth -= 1,
+            ',' if depth <= 0 => {
+                out.push(&text[start..at]);
+                start = at + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&text[start..]);
+    out
+}

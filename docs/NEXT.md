@@ -18,6 +18,23 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Event Modeling Next end-to-end slice: `milly-mermaid` parses compact
+    and relaxed `tf`/`timeframe`, `rf`/`resetframe`, UI/processor/command/
+    read-model/event kinds, namespaces, inline and referenced `data` blocks,
+    inferred timeline relations with reset breaks and explicit multi `->>`
+    references; layout renders horizontal lane bands, frame cards and gradient
+    links; native Next and SVG/export share the layout. Gallery, official
+    fixture, real-font tests, comparison case with mermaid.ai link and docs
+    updated; Classic fallback card remains.
+  - [x] JSON & YAML Next end-to-end slice: `json`/`yaml` (and `-beta` aliases)
+    parse strict JSON and indented YAML mappings/sequences/flow values into
+    nested key-value cards with linked child records, `direction`,
+    path `@{ view: collapsed/expanded }`, `json.collapseDepth`, and
+    `classDef`/`class`/`style` token hues; native Next and SVG/export paint
+    tokenized cards/rows and smooth gradient links. Gallery, official
+    fixtures, real-font tests, comparison cases with mermaid.ai links and docs
+    updated; Classic fallback card remains. All official Mermaid families now
+    have a Next implementation.
   - [x] Mermaid appearance + shared connector layer: added six global
     Settings → Mermaid appearance keys (connectors smooth default/straight,
     shadows, connector line width, density, gradients, corners) with

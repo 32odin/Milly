@@ -398,6 +398,94 @@ pub struct RailroadLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidDataRow {
+    pub key: String,
+    pub value: String,
+    pub key_x: f64,
+    pub value_x: f64,
+    pub y: f64,
+    pub h: f64,
+    pub child: Option<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidDataCard {
+    pub title: String,
+    pub path: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub hue: usize,
+    pub header_h: f64,
+    pub rows: Vec<LaidDataRow>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidDataLink {
+    pub from_card: usize,
+    pub to_card: usize,
+    pub points: Vec<Point>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DataLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub cards: Vec<LaidDataCard>,
+    pub links: Vec<LaidDataLink>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidEventLane {
+    pub key: String,
+    pub label: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidEventCard {
+    pub frame_index: usize,
+    pub lane_index: usize,
+    pub number: String,
+    pub kind: crate::EventFrameKind,
+    pub name: String,
+    pub reset: bool,
+    pub data: Vec<String>,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub pad: f64,
+    pub caption_h: f64,
+    pub title_h: f64,
+    pub data_h: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidEventEdge {
+    pub from_card: usize,
+    pub to_card: usize,
+    pub points: Vec<Point>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EventModelLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub lanes: Vec<LaidEventLane>,
+    pub cards: Vec<LaidEventCard>,
+    pub edges: Vec<LaidEventEdge>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
     pub width: f64,
     pub height: f64,
@@ -410,6 +498,8 @@ pub struct Layout {
     pub wardley: Option<WardleyLayout>,
     pub cynefin: Option<CynefinLayout>,
     pub railroad: Option<RailroadLayout>,
+    pub data: Option<DataLayout>,
+    pub event_modeling: Option<EventModelLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -481,6 +571,12 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             options.margin = value.max(4.0);
         }
     }
+    if let Some(model) = &scene.event_modeling {
+        return layout_event_modeling(model, measure, options);
+    }
+    if let Some(data) = &scene.data {
+        return layout_data(scene, data, measure, options);
+    }
     if let Some(railroad) = &scene.railroad {
         return layout_railroad(railroad, measure, options);
     }
@@ -512,6 +608,8 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             wardley: None,
             cynefin: None,
             railroad: None,
+            data: None,
+            event_modeling: None,
         };
     }
     let index: HashMap<&str, usize> = scene
@@ -734,6 +832,8 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             wardley: None,
             cynefin: None,
             railroad: None,
+            data: None,
+            event_modeling: None,
         };
     }
     Layout {
@@ -748,6 +848,8 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         wardley: None,
         cynefin: None,
         railroad: None,
+        data: None,
+        event_modeling: None,
     }
 }
 
@@ -1024,6 +1126,8 @@ fn layout_wardley(map: &crate::Wardley, measure: Measure<'_>, options: Options) 
         }),
         cynefin: None,
         railroad: None,
+        data: None,
+        event_modeling: None,
     }
 }
 
@@ -1279,6 +1383,8 @@ fn layout_cynefin(cynefin: &crate::Cynefin, measure: Measure<'_>, options: Optio
             header,
         }),
         railroad: None,
+        data: None,
+        event_modeling: None,
     }
 }
 
@@ -1587,6 +1693,536 @@ fn railroad_frag(
     }
 }
 
+fn layout_event_modeling(
+    model: &crate::EventModel,
+    measure: Measure<'_>,
+    options: Options,
+) -> Layout {
+    let font = options.font_size;
+    let pad = font * 0.8;
+    let caption_h = font * 1.35;
+    let title_h = font * 1.5;
+    let data_row_h = font * 1.35;
+    let mut lanes: Vec<LaidEventLane> = Vec::new();
+    let mut lane_keys: Vec<String> = Vec::new();
+    let mut lane_of = Vec::with_capacity(model.frames.len());
+    for frame in &model.frames {
+        let key = format!(
+            "{}|{}",
+            frame.namespace.as_deref().unwrap_or(""),
+            frame.kind.lane_label()
+        );
+        let index = lane_keys
+            .iter()
+            .position(|existing| existing == &key)
+            .unwrap_or_else(|| {
+                lane_keys.push(key.clone());
+                let label = match &frame.namespace {
+                    Some(namespace) => format!("{namespace} · {}", frame.kind.lane_label()),
+                    None => frame.kind.lane_label().to_owned(),
+                };
+                lanes.push(LaidEventLane {
+                    key,
+                    label,
+                    x: 0.0,
+                    y: 0.0,
+                    w: 0.0,
+                    h: 0.0,
+                });
+                lanes.len() - 1
+            });
+        lane_of.push(index);
+    }
+    let mut cards: Vec<LaidEventCard> = Vec::with_capacity(model.frames.len());
+    for (frame_index, frame) in model.frames.iter().enumerate() {
+        let caption = format!("{} · {}", frame.number, frame.kind.short_label());
+        let mut width = measure(&frame.name, font * 1.05).0;
+        width = width.max(measure(&caption, font * 0.8).0);
+        for line in &frame.data {
+            width = width.max(measure(line, font * 0.9).0);
+        }
+        let width = (width + pad * 2.0).max(font * 8.5);
+        let data_h = frame.data.len() as f64 * data_row_h;
+        let height = pad + caption_h + title_h + data_h + pad * 0.7;
+        cards.push(LaidEventCard {
+            frame_index,
+            lane_index: lane_of[frame_index],
+            number: frame.number.clone(),
+            kind: frame.kind,
+            name: frame.name.clone(),
+            reset: frame.reset,
+            data: frame.data.clone(),
+            x: 0.0,
+            y: 0.0,
+            w: width,
+            h: height,
+            pad,
+            caption_h,
+            title_h,
+            data_h,
+        });
+    }
+    let lane_label_w = lanes
+        .iter()
+        .map(|lane| measure(&lane.label, font).0)
+        .fold(0.0, f64::max)
+        + pad * 2.5;
+    let column_gap = options.node_gap * 0.65;
+    let mut col_x = Vec::with_capacity(cards.len());
+    let mut col_w = Vec::with_capacity(cards.len());
+    let mut cursor_x = options.margin + lane_label_w;
+    for card in &cards {
+        col_x.push(cursor_x);
+        col_w.push(card.w);
+        cursor_x += card.w + column_gap;
+    }
+    let total_w = cursor_x - column_gap + options.margin;
+    let mut lane_h: Vec<f64> = vec![font * 4.2; lanes.len()];
+    for card in &cards {
+        lane_h[card.lane_index] = lane_h[card.lane_index].max(card.h + pad * 1.2);
+    }
+    let lane_gap = options.rank_gap * 0.3;
+    let mut cursor_y = options.margin;
+    for (index, lane) in lanes.iter_mut().enumerate() {
+        lane.x = options.margin;
+        lane.y = cursor_y;
+        lane.w = total_w - options.margin * 2.0;
+        lane.h = lane_h[index];
+        cursor_y += lane.h + lane_gap;
+    }
+    let total_h = cursor_y - lane_gap + options.margin;
+    for card in &mut cards {
+        let lane = &lanes[card.lane_index];
+        card.x = col_x[card.frame_index] + (col_w[card.frame_index] - card.w) / 2.0;
+        card.y = lane.y + (lane.h - card.h) / 2.0;
+    }
+    let mut links: Vec<(usize, usize)> = Vec::new();
+    let find_frame = |number: &str| {
+        model
+            .frames
+            .iter()
+            .position(|frame| frame.number.parse::<u64>().ok() == number.parse::<u64>().ok())
+    };
+    for (index, frame) in model.frames.iter().enumerate() {
+        if !frame.reset && index > 0 {
+            links.push((index - 1, index));
+        }
+        for reference in &frame.refs {
+            if let Some(source) = find_frame(reference)
+                && source != index
+            {
+                links.push((source, index));
+            }
+        }
+    }
+    links.sort_unstable();
+    links.dedup();
+    let mut edges = Vec::new();
+    for (source, target) in links {
+        let from = &cards[source];
+        let to = &cards[target];
+        let (start, end) = if to.x >= from.x {
+            (
+                Point::new(from.x + from.w, from.y + from.h / 2.0),
+                Point::new(to.x, to.y + to.h / 2.0),
+            )
+        } else {
+            (
+                Point::new(from.x, from.y + from.h / 2.0),
+                Point::new(to.x + to.w, to.y + to.h / 2.0),
+            )
+        };
+        let mid_x = (start.x + end.x) / 2.0;
+        edges.push(LaidEventEdge {
+            from_card: source,
+            to_card: target,
+            points: vec![
+                start,
+                Point::new(mid_x, start.y),
+                Point::new(mid_x, end.y),
+                end,
+            ],
+        });
+    }
+    Layout {
+        width: total_w,
+        height: total_h,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        tree: None,
+        fishbone: None,
+        venn: None,
+        wardley: None,
+        cynefin: None,
+        railroad: None,
+        data: None,
+        event_modeling: Some(EventModelLayout {
+            x: options.margin,
+            y: options.margin,
+            w: total_w - options.margin * 2.0,
+            h: total_h - options.margin * 2.0,
+            lanes,
+            cards,
+            edges,
+        }),
+    }
+}
+
+struct DataCardBuild {
+    title: String,
+    path: String,
+    hue: usize,
+    depth: usize,
+    w: f64,
+    h: f64,
+    header_h: f64,
+    row_h: f64,
+    pad: f64,
+    key_col: f64,
+    value_col: f64,
+    rows: Vec<(String, String, usize, Option<usize>)>,
+}
+
+impl DataCardBuild {
+    fn row_value_x(&self, x: f64) -> f64 {
+        x + self.pad + self.key_col + self.pad * 0.7
+    }
+}
+
+fn data_summary(value: &crate::DataValue) -> String {
+    match value {
+        crate::DataValue::Object(entries) => format!("{{…}} {} fields", entries.len()),
+        crate::DataValue::Array(items) => format!("[…] {} items", items.len()),
+        crate::DataValue::Scalar(text) => text.clone(),
+    }
+}
+
+fn data_child_path(parent: &str, key: &str) -> String {
+    if parent == "$" {
+        key.to_owned()
+    } else {
+        format!("{parent}.{key}")
+    }
+}
+
+fn data_index_path(parent: &str, index: usize) -> String {
+    if parent == "$" {
+        format!("$[{index}]")
+    } else {
+        format!("{parent}[{index}]")
+    }
+}
+
+fn data_node_hue(data: &crate::DataDiagram, path: &str, depth: usize) -> usize {
+    if let Some(hue) = data.hues.get(path) {
+        return *hue;
+    }
+    let mut ancestor = path;
+    while let Some(at) = ancestor.rfind(['.', '[']) {
+        ancestor = &ancestor[..at];
+        if let Some(hue) = data.hues.get(ancestor) {
+            return *hue;
+        }
+    }
+    depth
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_data_card(
+    value: &crate::DataValue,
+    path: &str,
+    title: &str,
+    depth: usize,
+    data: &crate::DataDiagram,
+    measure: &mut dyn FnMut(&str, f64) -> (f64, f64),
+    options: Options,
+    cards: &mut Vec<DataCardBuild>,
+) -> usize {
+    let font = options.font_size;
+    let pad = font * 0.85;
+    let row_h = font * 1.65;
+    let header_h = font * 1.85;
+    let hue = data_node_hue(data, path, depth);
+    let own = cards.len();
+    cards.push(DataCardBuild {
+        title: title.to_owned(),
+        path: path.to_owned(),
+        hue,
+        depth,
+        w: 0.0,
+        h: 0.0,
+        header_h,
+        row_h,
+        pad,
+        key_col: 0.0,
+        value_col: 0.0,
+        rows: Vec::new(),
+    });
+    let skip_children = |child_path: &str, child_depth: usize| {
+        data.collapsed.contains(child_path)
+            || data
+                .collapse_depth
+                .is_some_and(|limit| child_depth >= limit)
+    };
+    let mut rows = Vec::new();
+    match value {
+        crate::DataValue::Object(entries) => {
+            for (key, child_value) in entries {
+                let child_path = data_child_path(path, key);
+                let child = match child_value {
+                    crate::DataValue::Scalar(text) => {
+                        rows.push((key.clone(), text.clone(), 0, None));
+                        continue;
+                    }
+                    _ => {
+                        if skip_children(&child_path, depth + 1) {
+                            rows.push((key.clone(), data_summary(child_value), 0, None));
+                            continue;
+                        }
+                        let child_index = build_data_card(
+                            child_value,
+                            &child_path,
+                            key,
+                            depth + 1,
+                            data,
+                            measure,
+                            options,
+                            cards,
+                        );
+                        (key.clone(), data_summary(child_value), 0, Some(child_index))
+                    }
+                };
+                rows.push(child);
+            }
+        }
+        crate::DataValue::Array(items) => {
+            for (index, child_value) in items.iter().enumerate() {
+                let key = format!("[{index}]");
+                let child_path = data_index_path(path, index);
+                if let crate::DataValue::Scalar(text) = child_value {
+                    rows.push((key, text.clone(), 0, None));
+                    continue;
+                }
+                if skip_children(&child_path, depth + 1) {
+                    rows.push((key, data_summary(child_value), 0, None));
+                    continue;
+                }
+                let child_index = build_data_card(
+                    child_value,
+                    &child_path,
+                    &key,
+                    depth + 1,
+                    data,
+                    measure,
+                    options,
+                    cards,
+                );
+                rows.push((key, data_summary(child_value), 0, Some(child_index)));
+            }
+        }
+        crate::DataValue::Scalar(text) => {
+            rows.push(("$".to_owned(), text.clone(), 0, None));
+        }
+    }
+    if rows.is_empty() {
+        rows.push((
+            if matches!(value, crate::DataValue::Array(_)) {
+                "[]".to_owned()
+            } else {
+                "{}".to_owned()
+            },
+            String::new(),
+            0,
+            None,
+        ));
+    }
+    let mut key_col = measure(&cards[own].title, font * 0.92).0;
+    let mut value_col = 0.0_f64;
+    for (key, val, _, _) in &rows {
+        key_col = key_col.max(measure(key, font * 0.92).0);
+        value_col = value_col.max(measure(val, font * 0.92).0);
+    }
+    let gap = pad * 0.7;
+    let width = (pad * 2.0 + key_col + gap + value_col).max(font * 8.0);
+    let height = header_h + rows.len() as f64 * row_h + pad * 0.35;
+    let card = &mut cards[own];
+    card.w = width;
+    card.h = height;
+    card.key_col = key_col;
+    card.value_col = value_col;
+    card.rows = rows;
+    own
+}
+
+fn layout_data(
+    scene: &Scene,
+    data: &crate::DataDiagram,
+    measure: Measure<'_>,
+    options: Options,
+) -> Layout {
+    let mut cards = Vec::new();
+    build_data_card(&data.root, "$", "$", 0, data, measure, options, &mut cards);
+    let max_depth = cards.iter().map(|card| card.depth).max().unwrap_or(0);
+    let vertical = matches!(scene.direction, Direction::TopDown | Direction::BottomTop);
+    let gap = options.node_gap * 0.75;
+    let mut positions = vec![(0.0, 0.0); cards.len()];
+    let mut total_w = 0.0_f64;
+    let mut total_h = 0.0_f64;
+    if vertical {
+        let mut row_heights = vec![0.0f64; max_depth + 1];
+        for card in &cards {
+            row_heights[card.depth] = row_heights[card.depth].max(card.h);
+        }
+        let mut row_y = vec![0.0f64; max_depth + 1];
+        let mut cursor = options.margin;
+        for depth in 0..=max_depth {
+            row_y[depth] = cursor;
+            cursor += row_heights[depth] + options.rank_gap * 0.75;
+        }
+        total_h = cursor - options.rank_gap * 0.75 + options.margin;
+        let mut row_x = vec![options.margin; max_depth + 1];
+        for depth in 0..=max_depth {
+            for (index, card) in cards.iter().enumerate() {
+                if card.depth != depth {
+                    continue;
+                }
+                positions[index] = (row_x[depth], row_y[depth]);
+                row_x[depth] += card.w + gap;
+                total_w = total_w.max(row_x[depth]);
+            }
+        }
+        total_w = total_w - gap + options.margin;
+        if matches!(scene.direction, Direction::BottomTop) {
+            for (index, card) in cards.iter().enumerate() {
+                positions[index].1 = total_h - positions[index].1 - card.h;
+            }
+        }
+    } else {
+        let mut col_widths = vec![0.0f64; max_depth + 1];
+        for card in &cards {
+            col_widths[card.depth] = col_widths[card.depth].max(card.w);
+        }
+        let mut col_x = vec![0.0f64; max_depth + 1];
+        let mut cursor = options.margin;
+        for depth in 0..=max_depth {
+            col_x[depth] = cursor;
+            cursor += col_widths[depth] + options.rank_gap * 0.65;
+        }
+        total_w = cursor - options.rank_gap * 0.65 + options.margin;
+        let mut col_y = vec![options.margin; max_depth + 1];
+        for depth in 0..=max_depth {
+            for (index, card) in cards.iter().enumerate() {
+                if card.depth != depth {
+                    continue;
+                }
+                positions[index] = (col_x[depth], col_y[depth]);
+                col_y[depth] += card.h + gap;
+                total_h = total_h.max(col_y[depth]);
+            }
+        }
+        total_h = total_h - gap + options.margin;
+        if matches!(scene.direction, Direction::RightLeft) {
+            for (index, card) in cards.iter().enumerate() {
+                positions[index].0 = total_w - positions[index].0 - card.w;
+            }
+        }
+    }
+    let mut laid_cards = Vec::with_capacity(cards.len());
+    for (index, build) in cards.iter().enumerate() {
+        let (x, y) = positions[index];
+        let mut rows = Vec::with_capacity(build.rows.len());
+        for (row_index, (key, value, _, child)) in build.rows.iter().enumerate() {
+            rows.push(LaidDataRow {
+                key: key.clone(),
+                value: value.clone(),
+                key_x: x + build.pad,
+                value_x: build.row_value_x(x),
+                y: y + build.header_h + row_index as f64 * build.row_h,
+                h: build.row_h,
+                child: *child,
+            });
+        }
+        laid_cards.push(LaidDataCard {
+            title: build.title.clone(),
+            path: build.path.clone(),
+            x,
+            y,
+            w: build.w,
+            h: build.h,
+            hue: build.hue,
+            header_h: build.header_h,
+            rows,
+        });
+    }
+    let mut links = Vec::new();
+    for (index, card) in laid_cards.iter().enumerate() {
+        for (row_index, row) in card.rows.iter().enumerate() {
+            let Some(child_index) = row.child else {
+                continue;
+            };
+            let child = &laid_cards[child_index];
+            let row_mid_y = card.y + card.header_h + (row_index as f64 + 0.5) * cards[index].row_h;
+            let (points, from_card, to_card) = if vertical {
+                let start = Point::new(card.x + card.w / 2.0, row_mid_y);
+                let end = Point::new(child.x + child.w / 2.0, child.y);
+                let mid_y = (start.y + end.y) / 2.0;
+                (
+                    vec![
+                        start,
+                        Point::new(start.x, mid_y),
+                        Point::new(end.x, mid_y),
+                        end,
+                    ],
+                    index,
+                    child_index,
+                )
+            } else {
+                let start = Point::new(card.x + card.w, row_mid_y);
+                let end = Point::new(child.x, child.y + child.h / 2.0);
+                let mid_x = (start.x + end.x) / 2.0;
+                (
+                    vec![
+                        start,
+                        Point::new(mid_x, start.y),
+                        Point::new(mid_x, end.y),
+                        end,
+                    ],
+                    index,
+                    child_index,
+                )
+            };
+            links.push(LaidDataLink {
+                from_card,
+                to_card,
+                points,
+            });
+        }
+    }
+    Layout {
+        width: total_w.max(1.0),
+        height: total_h.max(1.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        tree: None,
+        fishbone: None,
+        venn: None,
+        wardley: None,
+        cynefin: None,
+        railroad: None,
+        data: Some(DataLayout {
+            x: options.margin,
+            y: options.margin,
+            w: total_w - options.margin * 2.0,
+            h: total_h - options.margin * 2.0,
+            cards: laid_cards,
+            links,
+        }),
+        event_modeling: None,
+    }
+}
+
 fn layout_railroad(railroad: &crate::Railroad, measure: Measure<'_>, options: Options) -> Layout {
     let margin = options.margin;
     let label_space = options.font_size * 1.65;
@@ -1696,6 +2332,8 @@ fn layout_railroad(railroad: &crate::Railroad, measure: Measure<'_>, options: Op
             h: content_h,
             rules,
         }),
+        data: None,
+        event_modeling: None,
     }
 }
 
@@ -1804,6 +2442,8 @@ fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> La
             wardley: None,
             cynefin: None,
             railroad: None,
+            data: None,
+            event_modeling: None,
         };
     }
     let mut block_widths = vec![0.0f64; n];
@@ -2004,6 +2644,8 @@ fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> La
         wardley: None,
         cynefin: None,
         railroad: None,
+        data: None,
+        event_modeling: None,
     }
 }
 
@@ -2167,6 +2809,8 @@ fn layout_fishbone(fishbone: &crate::Fishbone, measure: Measure<'_>, options: Op
         wardley: None,
         cynefin: None,
         railroad: None,
+        data: None,
+        event_modeling: None,
     }
 }
 
@@ -2187,6 +2831,8 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
             wardley: None,
             cynefin: None,
             railroad: None,
+            data: None,
+            event_modeling: None,
         };
     }
     let gap = options.font_size;
@@ -2294,6 +2940,8 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
         wardley: None,
         cynefin: None,
         railroad: None,
+        data: None,
+        event_modeling: None,
     }
 }
 
@@ -3077,6 +3725,8 @@ fn layout_swimlane(
         wardley: None,
         cynefin: None,
         railroad: None,
+        data: None,
+        event_modeling: None,
     }
 }
 

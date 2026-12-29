@@ -6,11 +6,13 @@ use std::collections::HashMap;
 use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
-    self, CynefinLayout, FishboneKind, FishboneLayout, Options, PlacedNode, Point as ModelPoint,
-    RailroadBoxKind, RailroadLayout, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
+    self, CynefinLayout, DataLayout, EventModelLayout, FishboneKind, FishboneLayout, Options,
+    PlacedNode, Point as ModelPoint, RailroadBoxKind, RailroadLayout, TreeLayout, VennItemKind,
+    VennLayout, WardleyLayout,
 };
 use milly_mermaid::{
-    CynefinDomain, EdgeStyle, End, Shape as ModelShape, WardleyLinkKind, WardleyNodeKind,
+    CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
+    WardleyNodeKind,
 };
 use mermaid_rs_renderer::NodeShape;
 
@@ -532,6 +534,33 @@ fn paint_node_shape(
     }
 }
 
+fn node_shadow(canvas: &mut Canvas, rect: masonry::kurbo::Rect, radius: f64) {
+    canvas.shadow(
+        masonry::kurbo::RoundedRect::from_rect(rect, radius),
+        masonry::kurbo::Vec2::new(0.0, style::AGENTFLOW_SHADOW_Y),
+        theme::current().shadow_sm,
+        style::AGENTFLOW_SHADOW_BLUR,
+    );
+}
+
+fn outline_pen(hue: Hue, dashed: bool) -> Pen {
+    if dashed {
+        Pen::new(Tone::Ink(hue), style::BORDER).dashed()
+    } else {
+        Pen::border(Tone::Ink(hue))
+    }
+}
+
+fn sheet_card(canvas: &mut Canvas, rect: masonry::kurbo::Rect, hue: Hue, dashed: bool) {
+    let radius = style::radius(style::NOTE_RADIUS);
+    node_shadow(canvas, rect, radius);
+    canvas.shape(
+        masonry::kurbo::RoundedRect::from_rect(rect, radius),
+        Some(Tone::Role(hue, Look::Sheet)),
+        Some(outline_pen(hue, dashed)),
+    );
+}
+
 fn paint_agentflow_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
     let rect = masonry::kurbo::Rect::new(
         placed.x,
@@ -540,12 +569,7 @@ fn paint_agentflow_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
         placed.y + placed.h,
     );
     let radius = style::radius(style::AGENTFLOW_NODE_RADIUS);
-    canvas.shadow(
-        masonry::kurbo::RoundedRect::from_rect(rect, radius),
-        masonry::kurbo::Vec2::new(0.0, style::AGENTFLOW_SHADOW_Y),
-        theme::current().shadow_sm,
-        style::AGENTFLOW_SHADOW_BLUR,
-    );
+    node_shadow(canvas, rect, radius);
     let border = Some(Pen::border(Tone::Ink(hue)));
     let kind = placed.metadata.get("af_kind").map(String::as_str).unwrap_or("task");
     match kind {
@@ -669,6 +693,175 @@ fn agentflow_edge(
     }
 }
 
+fn event_kind_hue(kind: EventFrameKind) -> Hue {
+    match kind {
+        EventFrameKind::Ui => Hue::Info,
+        EventFrameKind::Processor => Hue::Idea,
+        EventFrameKind::Command => Hue::Accent,
+        EventFrameKind::ReadModel => Hue::Success,
+        EventFrameKind::Event => Hue::Warning,
+    }
+}
+
+fn paint_event_modeling(canvas: &mut Canvas, model: &EventModelLayout) {
+    let pad = style::BODY * 0.8;
+    for lane in &model.lanes {
+        let rect =
+            masonry::kurbo::Rect::new(lane.x, lane.y, lane.x + lane.w, lane.y + lane.h);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::GROUP_RADIUS)),
+            Some(Tone::SurfaceSubtle),
+            Some(Pen::border(Tone::Border)),
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(lane.x + pad, lane.y + lane.h / 2.0),
+                label_text(&lane.label),
+                BODY,
+                TEXT,
+            )
+            .bold()
+            .start(0.0),
+        );
+    }
+    for edge in &model.edges {
+        if edge.points.len() < 2 {
+            continue;
+        }
+        let from_hue = event_kind_hue(model.cards[edge.from_card].kind);
+        let to_hue = event_kind_hue(model.cards[edge.to_card].kind);
+        let pen = Pen::new(Tone::Ink(from_hue), LINK)
+            .edge()
+            .towards(Some(to_hue))
+            .softened();
+        canvas.shape(connector_bezier(&edge.points), None, Some(pen));
+        let last = edge.points.len() - 1;
+        arrowhead(canvas, edge.points[last], edge.points[last - 1], to_hue, false);
+    }
+    for card in &model.cards {
+        let hue = event_kind_hue(card.kind);
+        let rect =
+            masonry::kurbo::Rect::new(card.x, card.y, card.x + card.w, card.y + card.h);
+        sheet_card(canvas, rect, hue, card.reset);
+        let caption = format!("{} · {}", card.number, card.kind.short_label());
+        let caption_w = (super::canvas::width(&caption, SMALL) + size::GAP_MD * 2.0).min(card.w - card.pad);
+        let badge = masonry::kurbo::Rect::new(
+            card.x + card.pad,
+            card.y + card.pad,
+            card.x + card.pad + caption_w,
+            card.y + card.pad + card.caption_h * 0.78,
+        );
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(badge, style::radius(style::CHIP_RADIUS)),
+            Some(Tone::Role(hue, Look::Chip)),
+            None,
+        );
+        canvas.label(
+            Label::new(badge.center(), caption, SMALL, ink(hue)).bold(),
+        );
+        let title_y = card.y + card.pad + card.caption_h + card.title_h / 2.0;
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(card.x + pad, title_y),
+                label_text(&card.name),
+                BODY,
+                ink(hue),
+            )
+            .bold()
+            .start(0.0),
+        );
+        for (index, line) in card.data.iter().enumerate() {
+            let y = card.y + card.pad + card.caption_h + card.title_h + (index as f64 + 0.5) * style::BODY * 1.35;
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(card.x + pad, y),
+                    label_text(line),
+                    SMALL,
+                    SECONDARY,
+                )
+                .start(0.0),
+            );
+        }
+    }
+}
+
+fn paint_data(canvas: &mut Canvas, data: &DataLayout) {
+    for link in &data.links {
+        if link.points.len() < 2 {
+            continue;
+        }
+        let from_hue = super::hue(data.cards[link.from_card].hue);
+        let to_hue = super::hue(data.cards[link.to_card].hue);
+        let pen = Pen::new(Tone::Ink(from_hue), LINK)
+            .edge()
+            .towards(Some(to_hue))
+            .softened();
+        canvas.shape(connector_bezier(&link.points), None, Some(pen));
+        let last = link.points.len() - 1;
+        arrowhead(canvas, link.points[last], link.points[last - 1], to_hue, false);
+    }
+    for card in &data.cards {
+        let hue = super::hue(card.hue);
+        let rect = masonry::kurbo::Rect::new(card.x, card.y, card.x + card.w, card.y + card.h);
+        sheet_card(canvas, rect, hue, false);
+        let header = masonry::kurbo::Rect::new(
+            card.x,
+            card.y,
+            card.x + card.w,
+            card.y + card.header_h,
+        );
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(header, style::radius(style::NOTE_RADIUS)),
+            Some(Tone::Role(hue, Look::Head)),
+            None,
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(card.x + style::NODE_PAD_X * 0.75, card.y + card.header_h / 2.0),
+                label_text(&card.title),
+                BODY,
+                ink(hue),
+            )
+            .bold()
+            .start(0.0),
+        );
+        for (index, row) in card.rows.iter().enumerate() {
+            let mid = row.y + row.h / 2.0;
+            if index > 0 {
+                canvas.shape(
+                    masonry::kurbo::Line::new(
+                        masonry::kurbo::Point::new(card.x + 1.0, row.y),
+                        masonry::kurbo::Point::new(card.x + card.w - 1.0, row.y),
+                    ),
+                    None,
+                    Some(Pen::border(Tone::Grid)),
+                );
+            }
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(row.key_x, mid),
+                    label_text(&row.key),
+                    BODY,
+                    ink(hue),
+                )
+                .medium()
+                .start(0.0),
+            );
+            if !row.value.is_empty() {
+                canvas.label(
+                    Label::new(
+                        masonry::kurbo::Point::new(row.value_x, mid),
+                        label_text(&row.value),
+                        BODY,
+                        TEXT,
+                    )
+                    .start(0.0),
+                );
+            }
+        }
+    }
+}
+
 fn paint_railroad(canvas: &mut Canvas, railroad: &RailroadLayout) {
     for rule in &railroad.rules {
         canvas.label(
@@ -720,11 +913,7 @@ fn paint_railroad(canvas: &mut Canvas, railroad: &RailroadLayout) {
                 entry.x + entry.w,
                 entry.y + entry.h,
             );
-            let pen = if entry.kind == RailroadBoxKind::Special {
-                Pen::new(Tone::Ink(hue), style::BORDER).dashed()
-            } else {
-                Pen::border(Tone::Ink(hue))
-            };
+            let pen = outline_pen(hue, entry.kind == RailroadBoxKind::Special);
             canvas.shape(
                 masonry::kurbo::RoundedRect::from_rect(rect, radius),
                 Some(Tone::Role(hue, Look::Chip)),
@@ -1138,6 +1327,16 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     }
     if let Some(railroad) = &laid.railroad {
         paint_railroad(&mut canvas, railroad);
+        canvas.title(scene.title.as_deref(), Vec::new());
+        return canvas.finish(available, print, make);
+    }
+    if let Some(data) = &laid.data {
+        paint_data(&mut canvas, data);
+        canvas.title(scene.title.as_deref(), Vec::new());
+        return canvas.finish(available, print, make);
+    }
+    if let Some(model) = &laid.event_modeling {
+        paint_event_modeling(&mut canvas, model);
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);
     }

@@ -130,6 +130,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             boundary_amplitude,
         }),
         railroad: None,
+        data: None,
+        event_modeling: None,
     })
 }
 

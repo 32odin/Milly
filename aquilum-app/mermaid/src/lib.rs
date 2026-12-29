@@ -11,6 +11,8 @@ pub use connector::{Appearance, PathOp, connector_path};
 mod agentflow;
 mod connector;
 mod cynefin;
+mod data;
+mod event;
 mod ishikawa;
 pub mod layout;
 mod railroad;
@@ -371,6 +373,68 @@ pub struct Railroad {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum DataValue {
+    Object(Vec<(String, DataValue)>),
+    Array(Vec<DataValue>),
+    Scalar(String),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DataDiagram {
+    pub root: DataValue,
+    pub collapsed: BTreeSet<String>,
+    pub hues: BTreeMap<String, usize>,
+    pub collapse_depth: Option<usize>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EventFrameKind {
+    Ui,
+    Processor,
+    Command,
+    ReadModel,
+    Event,
+}
+
+impl EventFrameKind {
+    pub fn short_label(self) -> &'static str {
+        match self {
+            Self::Ui => "UI",
+            Self::Processor => "PCR",
+            Self::Command => "CMD",
+            Self::ReadModel => "RMO",
+            Self::Event => "EVT",
+        }
+    }
+
+    pub fn lane_label(self) -> &'static str {
+        match self {
+            Self::Ui | Self::Processor => "UI / Automation",
+            Self::Command | Self::ReadModel => "Command / Read Model",
+            Self::Event => "Events",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EventFrame {
+    pub number: String,
+    pub kind: EventFrameKind,
+    pub name: String,
+    pub namespace: Option<String>,
+    pub reset: bool,
+    pub data: Vec<String>,
+    pub refs: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EventModel {
+    pub frames: Vec<EventFrame>,
+    pub data_blocks: BTreeMap<String, Vec<String>>,
+    pub swimlane_layout: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Scene {
     pub family: String,
     pub direction: Direction,
@@ -388,6 +452,8 @@ pub struct Scene {
     pub wardley: Option<Wardley>,
     pub cynefin: Option<Cynefin>,
     pub railroad: Option<Railroad>,
+    pub data: Option<DataDiagram>,
+    pub event_modeling: Option<EventModel>,
 }
 
 /// Parses a Mermaid source into the neutral Next scene.
@@ -417,6 +483,12 @@ pub fn parse(source: &str) -> Option<Scene> {
     if let Some(scene) = agentflow::parse(source) {
         return Some(scene);
     }
+    if let Some(scene) = data::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = event::parse(source) {
+        return Some(scene);
+    }
     let (metadata, directives, raw) = strip_frontmatter(source);
     let mut statements = Vec::new();
     for line in raw {
@@ -441,6 +513,8 @@ pub fn parse(source: &str) -> Option<Scene> {
         wardley: None,
         cynefin: None,
         railroad: None,
+        data: None,
+        event_modeling: None,
     };
     let mut open_groups: Vec<String> = Vec::new();
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
@@ -712,6 +786,8 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
         wardley: None,
         cynefin: None,
         railroad: None,
+        data: None,
+        event_modeling: None,
     })
 }
 
@@ -2776,6 +2852,140 @@ mod tests {
                 "agentflow svg missing {expected:?}: {svg}"
             );
         }
+    }
+
+    #[test]
+    fn parses_json_and_yaml_structural_diagrams_and_collapsed_paths() {
+        let json_scene = scene(
+            "---\ntitle: Service Manifest\n---\njson\ndirection LR\nclassDef accent fill:#fef3c7,stroke:#d97706\ndatabase@{ view: collapsed }\n{\n  \"service\": \"checkout\",\n  \"version\": 3,\n  \"regions\": [\"us-east\", \"eu-west\"],\n  \"retry\": {\"attempts\": 3, \"backoff\": \"250ms\"},\n  \"database\": {\"engine\": \"postgres\", \"poolSize\": 20}\n}\nclass retry accent\n",
+        );
+        assert_eq!(json_scene.family, "json");
+        assert_eq!(json_scene.title.as_deref(), Some("Service Manifest"));
+        assert_eq!(json_scene.direction, Direction::LeftRight);
+        let data = json_scene.data.as_ref().expect("json data");
+        assert!(data.collapsed.contains("database"));
+        assert_eq!(data.hues.get("retry"), Some(&0));
+        let laid = layout::layout(
+            &json_scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let data_layout = laid.data.as_ref().expect("json layout");
+        assert_eq!(
+            data_layout.cards.len(),
+            3,
+            "root + regions + retry; collapsed database stays inline"
+        );
+        assert_eq!(data_layout.links.len(), 2);
+        assert!(
+            data_layout.cards[0]
+                .rows
+                .iter()
+                .any(|row| row.key == "database" && row.value.contains("2 fields"))
+        );
+        let svg = svg::to_svg(&json_scene, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Service Manifest",
+            "service",
+            "checkout",
+            "regions",
+            "retry",
+            "database",
+            "2 fields",
+            "linearGradient",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "json svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let yaml_scene = scene(
+            "yaml\ndirection LR\nname: deploy-docs\non:\n  push:\n    branches:\n      - develop\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: pnpm build\n",
+        );
+        assert_eq!(yaml_scene.family, "yaml");
+        let data = yaml_scene.data.as_ref().expect("yaml data");
+        let crate::DataValue::Object(root) = &data.root else {
+            panic!("yaml root object")
+        };
+        assert!(root.iter().any(|(key, _)| key == "jobs"));
+        let laid = layout::layout(
+            &yaml_scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        assert!(laid.data.as_ref().expect("yaml layout").cards.len() >= 4);
+        let svg = svg::to_svg(&yaml_scene, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "deploy-docs",
+            "jobs",
+            "build",
+            "runs-on",
+            "ubuntu-latest",
+            "actions/checkout@v4",
+            "pnpm build",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "yaml svg missing {expected:?}: {svg}"
+            );
+        }
+        let deep = scene(
+            "---\nconfig:\n  json:\n    collapseDepth: 1\n---\njson\n{\"a\":{\"b\":{\"c\":1}}}\n",
+        );
+        assert_eq!(deep.data.as_ref().unwrap().collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn layout_and_svg_render_event_modeling_timeline_and_links() {
+        let model = scene(
+            "eventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem { description: string }\ntf 03 evt ItemAdded\nrf 04 evt External.InventoryChanged\ntf 05 pcr InventoryProcessor\ntf 06 cmd ChangeInventory\ntf 07 evt Cart.InventoryChanged\n",
+        );
+        let flow = model.event_modeling.as_ref().expect("event model");
+        assert_eq!(flow.frames.len(), 7);
+        assert_eq!(flow.frames[1].data, ["description: string"]);
+        assert!(flow.frames[3].reset);
+        assert_eq!(flow.frames[3].namespace.as_deref(), Some("External"));
+        assert_eq!(flow.frames[3].name, "External.InventoryChanged");
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let event_layout = laid.event_modeling.as_ref().expect("event layout");
+        assert_eq!(event_layout.cards.len(), 7);
+        assert!(event_layout.lanes.len() >= 5);
+        assert_eq!(event_layout.edges.len(), 5);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "CartUI",
+            "AddItem",
+            "ItemAdded",
+            "External.InventoryChanged",
+            "InventoryProcessor",
+            "ChangeInventory",
+            "Cart.InventoryChanged",
+            "description: string",
+            "UI / Automation",
+            "linearGradient",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "event svg missing {expected:?}: {svg}"
+            );
+        }
+        let refs = scene(
+            "eventmodeling\nrf 02 evt CartCreated\nrf 03 evt ItemAdded\nrf 04 evt ItemRemoved\ntf 01 rmo CartUI ->> 02 ->> 03 ->> 04\n",
+        );
+        let laid = layout::layout(
+            &refs,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let event_layout = laid.event_modeling.unwrap();
+        assert_eq!(event_layout.edges.len(), 3);
+        assert!(event_layout.edges.iter().all(|edge| edge.to_card == 3));
+        assert!(event_layout.edges.iter().all(|edge| edge.points.len() == 4));
     }
 
     #[test]

@@ -347,6 +347,24 @@ fn mermaid_engine_compare() {
             "agentflow TB\n  connector llm[\"LLM API\"]\n  llm@{ protocol: \"http\", endpoint: \"https://api.example.com/chat\" }\n  flow coffee_team[\"Coffee Team\"]\n    city[\"city\"]@{ shape: input, value: \"Stockholm\" }\n    flow researcher[\"Researcher\"]\n      research[\"research_location\"]@{ shape: tool, params: \"city :: String\", returns: \"Report\" }\n      write[\"write_copy\"]@{ shape: tool, connectorRef: \"llm.chat\", returns: \"CoffeeCopy\" }\n      city --> research --> write\n    end\n    researcher@{ instruction: \"Research the city and draft English coffee copy citing sources.\" }\n    flow designer[\"Designer\"]\n      render[\"generate_html\"]@{ shape: tool, connectorRef: \"llm.chat\", returns: \"String\" }\n      brand[\"Nordic Brand Guide\"]@{ shape: refdoc }\n      render -.- brand\n    end\n    researcher --> designer\n  end",
             "https://mermaid.ai/open-source/syntax/agentflow.html",
         ),
+        (
+            "event-modeling-flow",
+            "Event Modeling — поток заказа",
+            "eventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem { description: string }\ntf 03 evt ItemAdded\nrf 04 evt External.InventoryChanged",
+            "https://mermaid.ai/open-source/syntax/eventmodeling.html",
+        ),
+        (
+            "json-manifest",
+            "JSON — Service Manifest",
+            "---\ntitle: Service Manifest\n---\njson\ndirection LR\n{\n  \"service\": \"checkout\",\n  \"version\": 3,\n  \"regions\": [\"us-east\", \"eu-west\"],\n  \"retry\": { \"attempts\": 3, \"backoff\": \"250ms\" },\n  \"database\": { \"engine\": \"postgres\", \"poolSize\": 20 }\n}",
+            "https://mermaid.ai/open-source/syntax/json.html",
+        ),
+        (
+            "yaml-deploy",
+            "YAML — deploy-docs",
+            "yaml\ndirection LR\nname: deploy-docs\non:\n  push:\n    branches:\n      - develop\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: pnpm build",
+            "https://mermaid.ai/open-source/syntax/json.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

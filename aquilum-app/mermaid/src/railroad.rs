@@ -153,6 +153,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         wardley: None,
         cynefin: None,
         railroad: Some(Railroad { notation, rules }),
+        data: None,
+        event_modeling: None,
     })
 }
 

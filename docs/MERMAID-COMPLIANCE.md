@@ -53,9 +53,9 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | ZenUML | `zenuml.html` | yes | `zenuml.rs` |
 | Agentflow | `agentflow.html`, `/agentflow/` | Next preview | `agentflow`/`agentflow-beta`; nested `flow…end` containers, `global` scope, collapsed containers, connectors, domain shape aliases (task/tool/input/decision/refdoc/action), sequence/reference/failure edges, YAML-ish `@{…}` single/multi-line metadata with prototype-key stripping, title/accessibility/config spacing; gallery and official fixture; Classic fallback card |
 | Cynefin | `cynefin.html` | Next preview | `cynefin`/`cynefin-beta`; fixed Complex/Complicated/Clear/Chaotic/Confusion domains, item badges with confusion 3+overflow cap, labelled transitions (self-loops ignored), domain descriptions/practice subtitles, wavy/cliff boundaries, config size/padding/amplitude; gallery and official fixture; Classic fallback card |
-| Event Modeling | `eventmodeling.html` | no | `eventmodeling`; fallback card |
+| Event Modeling | `eventmodeling.html` | Next preview | `eventmodeling`/`eventmodeling-beta`; compact/relaxed `tf`/`timeframe`, `rf`/`resetframe`, UI/processor/command/readmodel/event kinds, namespace swimlanes, inline/data-block fields and `[[refs]]`, inferred timeline relations with reset breaks and explicit `->>` links, data blocks and accessibility/title; gallery and official fixture; Classic fallback card |
 | Ishikawa | `ishikawa.html` | Next preview | `ishikawa`/`ishikawa-beta`; event/cause indentation tree, alternating fishbone bones, nested causes, SVG/native export; gallery and official fixture; Classic fallback card |
-| JSON & YAML Beta | `json.html` | no | `json` / `yaml` (`-beta` aliases); fallback card |
+| JSON & YAML Beta | `json.html` | Next preview | `json`/`json-beta`/`yaml`/`yaml-beta`; strict JSON and indented YAML mappings/sequences/flow values, nested key-value cards with linked child records, `direction`, path `@{ view: collapsed/expanded }`, `json.collapseDepth`, `classDef`/`class`/`style` token hues, title/comments; gallery and official fixture; Classic fallback card |
 | Railroad | `railroad.html` | Next preview | `railroad-ebnf`/`railroad-abnf`/`railroad-peg`/`railroad` (+ `-beta` aliases); EBNF W3C/ISO, ABNF, PEG and IR primitives; title/accessibility/comments, sequences/choices/optional/repetition/bounded repeats/predicates/special sequences; terminal/nonterminal/special boxes, branches, loops and start/end markers; gallery and official fixture; Classic fallback card |
 | Swimlanes | `swimlanes.html` | Next preview | `swimlane`/`swimlane-beta`; Next lane layout, nested boxes, accessibility, first-lane rule; gallery and official fixture; Classic fallback card |
 | TreeView | `treeView.html` | Next preview | `treeView`/`treeView-beta`; indentation and box-drawing, annotations (`icon`, `:::`/`highlight`, `##` description), `showIcons`, tree layout/connectors, gallery and official fixture; Classic fallback card |
@@ -72,20 +72,20 @@ exists.
 - `vault_test/Notes/Галерея Mermaid.md` — visual gallery for every currently
   supported family; `every_mermaid_block_in_the_gallery_draws_a_clean_diagram`
   and `the_gallery_covers_every_supported_mermaid_family` guard it.
-- `vault_test/Notes/Mermaid — новые семейства.md` — examples for the families
-  in the official list that are not rendered yet. Each currently shows the
-  explicit unsupported card; move an example into the main gallery when its
-  renderer lands (Swimlanes, TreeView, Use Case, Ishikawa, Venn, Wardley,
-  Cynefin, Railroad and Agentflow moved to the Next-preview gallery).
-- `aquilum-app/native/testdata/mermaid-official.md` — 37 official-style
+- `vault_test/Notes/Mermaid — новые семейства.md` — historical pointer note:
+  every official family from the list now has a Next implementation and an
+  example in the main gallery (Swimlanes, TreeView, Use Case, Ishikawa, Venn,
+  Wardley, Cynefin, Railroad, Agentflow, Event Modeling, JSON and YAML moved
+  to the Next-preview gallery).
+- `aquilum-app/native/testdata/mermaid-official.md` — 40 official-style
   fixtures covering all 23 supported families (C4 has Context, Container,
   Component, Dynamic and Deployment) plus the Next-preview Swimlanes, TreeView,
-  Use Case, Ishikawa, Venn, Wardley, Cynefin, Railroad and Agentflow families.
-  Each block records its family, source page and `%% expect:` labels;
-  `official_mermaid_fixtures_render_expected_composition` asserts real-font
-  labels and shape paths for every fixture, and the Next test covers its
-  migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/Cynefin/
-  Railroad/Agentflow fixtures.
+  Use Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event
+  Modeling, JSON and YAML families. Each block records its family, source page
+  and `%% expect:` labels; `official_mermaid_fixtures_render_expected_composition`
+  asserts real-font labels and shape paths for every fixture, and the Next
+  test covers its migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/
+  Wardley/Cynefin/Railroad/Agentflow/Event Modeling/JSON/YAML fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -100,7 +100,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be

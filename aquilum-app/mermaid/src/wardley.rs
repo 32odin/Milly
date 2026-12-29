@@ -193,6 +193,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         wardley: Some(map),
         cynefin: None,
         railroad: None,
+        data: None,
+        event_modeling: None,
     })
 }
 

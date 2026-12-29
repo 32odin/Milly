@@ -706,3 +706,73 @@ flow reviewer["Review Agent"]
   changes --> analyse --> lint --> ok
 end
 ```
+
+## Event Modeling
+
+```mermaid
+%% family: Event Modeling
+%% source: https://mermaid.ai/open-source/syntax/eventmodeling.html
+%% expect: CartUI
+%% expect: AddItem
+%% expect: ItemAdded
+%% expect: description: string
+%% expect: UI / Automation
+%% expect: Command / Read Model
+%% expect: Events
+eventmodeling
+tf 01 ui CartUI
+tf 02 cmd AddItem { description: string }
+tf 03 evt ItemAdded { description: string }
+```
+
+## JSON
+
+```mermaid
+%% family: JSON & YAML
+%% source: https://mermaid.ai/open-source/syntax/json.html
+%% expect: Service Manifest
+%% expect: service
+%% expect: checkout
+%% expect: retry
+%% expect: attempts
+%% expect: database
+%% expect: postgres
+---
+title: Service Manifest
+---
+json
+direction LR
+{
+  "service": "checkout",
+  "version": 3,
+  "regions": ["us-east", "eu-west"],
+  "retry": { "attempts": 3, "backoff": "250ms" },
+  "database": { "engine": "postgres", "poolSize": 20 }
+}
+```
+
+## YAML
+
+```mermaid
+%% family: JSON & YAML
+%% source: https://mermaid.ai/open-source/syntax/json.html
+%% expect: deploy-docs
+%% expect: jobs
+%% expect: build
+%% expect: ubuntu-latest
+%% expect: actions/checkout@v4
+%% expect: pnpm build
+yaml
+direction LR
+name: deploy-docs
+on:
+  push:
+    branches:
+      - develop
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pnpm build
+```
