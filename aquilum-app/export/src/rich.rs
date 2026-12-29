@@ -285,6 +285,10 @@ fn next_mermaid_svg(source: &str, colors: &Colors, font_size: f64) -> Option<Str
         muted: hex(&colors.muted),
         accent: hex(&colors.link),
         edge: hex(&colors.muted),
+        idea: hex(&colors.highlight_purple),
+        success: hex(&colors.highlight_green),
+        warning: hex(&colors.highlight_orange),
+        danger: hex(&colors.highlight_red),
         font_family: "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, \"DejaVu Sans\", sans-serif".into(),
         font_size: font,
     };

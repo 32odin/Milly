@@ -59,8 +59,8 @@ pub(super) const CYNEFIN_TITLE: f64 = BODY * 0.9;
 pub(super) const CYNEFIN_CENTER_TITLE: f64 = BODY * 1.1;
 pub(super) const CYNEFIN_DESCRIPTION: f64 = BODY * 2.15;
 pub(super) const CYNEFIN_PRACTICE: f64 = BODY * 3.35;
-pub(super) const CYNEFIN_BOUNDARY: f64 = LINK;
-pub(super) const CYNEFIN_CLIFF: f64 = LINK;
+pub(super) const CYNEFIN_BOUNDARY: f64 = LINK_THICK;
+pub(super) const CYNEFIN_CLIFF: f64 = LINK_THICK;
 pub(super) const CYNEFIN_TRANSITION: f64 = LINK;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -19,6 +19,10 @@ pub struct SvgTheme {
     pub muted: String,
     pub accent: String,
     pub edge: String,
+    pub idea: String,
+    pub success: String,
+    pub warning: String,
+    pub danger: String,
     pub font_family: String,
     pub font_size: f64,
 }
@@ -34,6 +38,10 @@ impl Default for SvgTheme {
             muted: "#64748b".into(),
             accent: "#2563eb".into(),
             edge: "#64748b".into(),
+            idea: "#7c3aed".into(),
+            success: "#16a34a".into(),
+            warning: "#d97706".into(),
+            danger: "#dc2626".into(),
             font_family: "Inter, system-ui, sans-serif".into(),
             font_size: 14.0,
         }
@@ -112,80 +120,75 @@ const CYNEFIN_TITLE: f64 = 0.9;
 const CYNEFIN_CENTER_TITLE: f64 = 1.1;
 const CYNEFIN_DESCRIPTION: f64 = 2.15;
 const CYNEFIN_PRACTICE: f64 = 3.35;
-const CYNEFIN_BOUNDARY: f64 = 1.5;
+const CYNEFIN_BOUNDARY: f64 = 2.5;
+const CYNEFIN_TRANSITION: f64 = 1.5;
 const CYNEFIN_RADIUS: f64 = 16.0;
 const CYNEFIN_CHIP_RADIUS: f64 = 6.0;
 const CYNEFIN_BORDER: f64 = 1.0;
+const CYNEFIN_TINT: f64 = 0.16;
+const CYNEFIN_BORDER_OPACITY: f64 = 0.65;
+
+fn cynefin_domain_color(domain: CynefinDomain, theme: &SvgTheme) -> &str {
+    match domain {
+        CynefinDomain::Complex => &theme.idea,
+        CynefinDomain::Complicated => &theme.accent,
+        CynefinDomain::Clear => &theme.success,
+        CynefinDomain::Chaotic => &theme.danger,
+        CynefinDomain::Confusion => &theme.warning,
+    }
+}
 
 fn cynefin_svg(cynefin: &CynefinLayout, theme: &SvgTheme, out: &mut String) {
-    for domain in &cynefin.domains {
-        if domain.ellipse {
-            let _ = writeln!(
-                out,
-                "<ellipse cx=\"{:.1}\" cy=\"{:.1}\" rx=\"{:.1}\" ry=\"{:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"/>",
-                domain.x + domain.w / 2.0,
-                domain.y + domain.h / 2.0,
-                domain.w / 2.0,
-                domain.h / 2.0,
-                escape(&theme.surface_alt),
-                escape(&theme.accent),
-                CYNEFIN_BOUNDARY
-            );
-        } else {
-            let _ = writeln!(
-                out,
-                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"/>",
-                domain.x,
-                domain.y,
-                domain.w,
-                domain.h,
-                CYNEFIN_RADIUS,
-                escape(&theme.surface),
-                escape(&theme.border),
-                CYNEFIN_BORDER
-            );
-            let label_x = domain.x + cynefin.inner_pad;
-            let top = domain.y + cynefin.inner_pad;
-            let _ = writeln!(
-                out,
-                "<text x=\"{label_x:.1}\" y=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
-                top + theme.font_size * CYNEFIN_TITLE,
-                escape(&theme.accent),
-                escape(domain.domain.label())
-            );
-            if cynefin.show_descriptions {
-                let _ = writeln!(
-                    out,
-                    "<text x=\"{label_x:.1}\" y=\"{:.1}\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
-                    top + theme.font_size * CYNEFIN_DESCRIPTION,
-                    (theme.font_size - 2.0).max(8.0),
-                    escape(&theme.muted),
-                    escape(domain.domain.description())
-                );
-                let _ = writeln!(
-                    out,
-                    "<text x=\"{label_x:.1}\" y=\"{:.1}\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
-                    top + theme.font_size * CYNEFIN_PRACTICE,
-                    (theme.font_size - 2.0).max(8.0),
-                    escape(&theme.muted),
-                    escape(domain.domain.practice())
-                );
-            }
-        }
-    }
-    if let Some(confusion) = cynefin
-        .domains
-        .iter()
-        .find(|domain| domain.domain == CynefinDomain::Confusion)
-    {
+    for domain in cynefin.domains.iter().filter(|domain| !domain.ellipse) {
+        let color = cynefin_domain_color(domain.domain, theme);
         let _ = writeln!(
             out,
-            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" font-weight=\"700\" fill=\"{}\">{}</text>",
-            confusion.x + confusion.w / 2.0,
-            confusion.y + theme.font_size * CYNEFIN_CENTER_TITLE,
-            escape(&theme.accent),
-            escape(CynefinDomain::Confusion.label())
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{}\" fill=\"{}\"/>",
+            domain.x,
+            domain.y,
+            domain.w,
+            domain.h,
+            CYNEFIN_RADIUS,
+            escape(&theme.surface)
         );
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{}\" fill=\"{}\" fill-opacity=\"{CYNEFIN_TINT:.2}\" stroke=\"{}\" stroke-opacity=\"{CYNEFIN_BORDER_OPACITY:.2}\" stroke-width=\"{CYNEFIN_BORDER}\"/>",
+            domain.x,
+            domain.y,
+            domain.w,
+            domain.h,
+            CYNEFIN_RADIUS,
+            escape(color),
+            escape(color)
+        );
+        let label_x = domain.x + cynefin.inner_pad;
+        let top = domain.y + cynefin.inner_pad;
+        let _ = writeln!(
+            out,
+            "<text x=\"{label_x:.1}\" y=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            top + theme.font_size * CYNEFIN_TITLE,
+            escape(&theme.text),
+            escape(domain.domain.label())
+        );
+        if cynefin.show_descriptions {
+            let _ = writeln!(
+                out,
+                "<text x=\"{label_x:.1}\" y=\"{:.1}\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                top + theme.font_size * CYNEFIN_DESCRIPTION,
+                (theme.font_size - 2.0).max(8.0),
+                escape(&theme.muted),
+                escape(domain.domain.description())
+            );
+            let _ = writeln!(
+                out,
+                "<text x=\"{label_x:.1}\" y=\"{:.1}\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                top + theme.font_size * CYNEFIN_PRACTICE,
+                (theme.font_size - 2.0).max(8.0),
+                escape(&theme.muted),
+                escape(domain.domain.practice())
+            );
+        }
     }
     for boundary in &cynefin.boundaries {
         if boundary.points.len() < 2 {
@@ -198,20 +201,39 @@ fn cynefin_svg(cynefin: &CynefinLayout, theme: &SvgTheme, out: &mut String) {
             .collect::<Vec<_>>()
             .join(" ");
         let stroke = if boundary.cliff {
-            &theme.accent
+            &theme.danger
         } else {
-            &theme.border
-        };
-        let dash = if boundary.cliff {
-            " stroke-dasharray=\"4 3\""
-        } else {
-            ""
+            &theme.muted
         };
         let _ = writeln!(
             out,
-            "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\"{dash} stroke-linejoin=\"round\" stroke-linecap=\"round\"/>",
-            escape(stroke),
-            CYNEFIN_BOUNDARY
+            "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{CYNEFIN_BOUNDARY}\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>",
+            escape(stroke)
+        );
+    }
+    for confusion in cynefin.domains.iter().filter(|domain| domain.ellipse) {
+        let cx = confusion.x + confusion.w / 2.0;
+        let cy = confusion.y + confusion.h / 2.0;
+        let rx = confusion.w / 2.0;
+        let ry = confusion.h / 2.0;
+        let color = cynefin_domain_color(CynefinDomain::Confusion, theme);
+        let _ = writeln!(
+            out,
+            "<ellipse cx=\"{cx:.1}\" cy=\"{cy:.1}\" rx=\"{rx:.1}\" ry=\"{ry:.1}\" fill=\"{}\"/>",
+            escape(&theme.surface)
+        );
+        let _ = writeln!(
+            out,
+            "<ellipse cx=\"{cx:.1}\" cy=\"{cy:.1}\" rx=\"{rx:.1}\" ry=\"{ry:.1}\" fill=\"{}\" fill-opacity=\"{CYNEFIN_TINT:.2}\" stroke=\"{}\" stroke-width=\"{CYNEFIN_BOUNDARY}\"/>",
+            escape(color),
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{cx:.1}\" y=\"{:.1}\" text-anchor=\"middle\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            confusion.y + theme.font_size * CYNEFIN_CENTER_TITLE,
+            escape(&theme.text),
+            escape(CynefinDomain::Confusion.label())
         );
     }
     for transition in &cynefin.transitions {
@@ -220,38 +242,48 @@ fn cynefin_svg(cynefin: &CynefinLayout, theme: &SvgTheme, out: &mut String) {
         }
         let _ = writeln!(
             out,
-            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"{}\" marker-end=\"url(#arrow)\"/>",
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"{CYNEFIN_TRANSITION}\" marker-end=\"url(#arrow)\"/>",
             transition.points[0].x,
             transition.points[0].y,
             transition.points[1].x,
             transition.points[1].y,
-            escape(&theme.accent),
-            CYNEFIN_BOUNDARY
+            escape(&theme.accent)
         );
         if let (Some(label), Some(at)) = (&transition.label, transition.label_at) {
+            let font = (theme.font_size - 1.0).max(8.0);
+            let chip_w = (label.chars().count() as f64 * font * 0.62 + theme.font_size * 1.4)
+                .max(theme.font_size * 2.2);
+            let chip_h = theme.font_size * 1.6;
             let _ = writeln!(
                 out,
-                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{chip_w:.1}\" height=\"{chip_h:.1}\" rx=\"{CYNEFIN_CHIP_RADIUS}\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.55\" stroke-width=\"{CYNEFIN_BORDER}\"/>",
+                at.x - chip_w / 2.0,
+                at.y - chip_h / 2.0,
+                escape(&theme.surface),
+                escape(&theme.accent)
+            );
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{font:.1}\" fill=\"{}\">{}</text>",
                 at.x,
-                at.y - 5.0,
-                (theme.font_size - 1.0).max(8.0),
-                escape(&theme.muted),
+                at.y,
+                escape(&theme.text),
                 escape(label)
             );
         }
     }
     for item in &cynefin.items {
+        let color = cynefin_domain_color(item.domain, theme);
         let _ = writeln!(
             out,
-            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"/>",
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"{CYNEFIN_BORDER_OPACITY:.2}\" stroke-width=\"{CYNEFIN_BORDER}\"/>",
             item.x,
             item.y,
             item.w,
             item.h,
             CYNEFIN_CHIP_RADIUS,
-            escape(&theme.surface_alt),
-            escape(&theme.border),
-            CYNEFIN_BORDER
+            escape(&theme.surface),
+            escape(color)
         );
         let _ = writeln!(
             out,

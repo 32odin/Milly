@@ -923,6 +923,37 @@ fn next_engine_renders_cynefin_framework_domains_items_and_transitions_with_real
 }
 
 #[test]
+fn next_cynefin_uses_theme_tokens_for_boundaries_arrows_and_fills() {
+    use super::super::panel::Tone as Hue;
+    use super::super::shade::{Look, Shade};
+    use super::super::tone::Tone;
+
+    let source = "cynefin\ncomplex\n  \"One\"\ncomplicated\n  \"Two\"\nclear\n  \"Three\"\nchaotic\n  \"Four\"\ncomplex --> complicated : \"Shift\"\nclear --> chaotic : \"Cliff\"\n";
+    let mut make = crate::ui::editor::document::real_layout();
+    let drawing = super::engine::render(super::engine::Engine::Next, source, 800.0, false, &mut make).expect("Next cynefin");
+    assert!(
+        drawing.items.iter().all(|item| !matches!(item, Item::Path(_, Paint::Fixed(_), _))),
+        "Next Cynefin must not hardcode paint colors"
+    );
+    let mut wave = false;
+    let mut cliff = false;
+    let mut transition = false;
+    for item in &drawing.items {
+        if let Item::Path(_, paint, Some(_)) = item {
+            match paint {
+                Paint::Tone(Tone::Edge) => wave = true,
+                Paint::Shade(Shade { hue: Hue::Danger, look: Look::Line(None), .. }) => cliff = true,
+                Paint::Shade(Shade { hue: Hue::Accent, look: Look::Line(None), .. }) => transition = true,
+                _ => {}
+            }
+        }
+    }
+    assert!(wave, "ordered/unordered boundary should use the theme Edge token");
+    assert!(cliff, "cliff should use the theme Danger token");
+    assert!(transition, "transitions should use the uniform theme Accent token");
+}
+
+#[test]
 fn next_engine_renders_wardley_map_grid_nodes_links_and_notes_with_real_fonts() {
     let source = "---\ntitle: Стратегия чайной\n---\nwardley\nsize [1100, 700]\nevolution Genesis / Concept -> Custom / Emerging -> Product / Converging -> Commodity / Accepted\nanchor Business [0.92, 0.78]\ncomponent \"Чай\" [0.78, 0.62] (buy)\ncomponent \"Кипяток\" [0.62, 0.48]\npipeline \"Кипяток\" {\n  component \"Газовая плита\" [0.25]\n  component \"Электрочайник\" [0.70]\n}\ncomponent \"Электричество\" [0.35, 0.82] (market)\nBusiness -> \"Чай\"\n\"Чай\" -> \"Кипяток\"\n\"Кипяток\" -> \"Электричество\"\nevolve \"Кипяток\" 0.68\nnote \"Стандартизация ускоряет эволюцию\" [0.18, 0.30]\n";
     let mut make = crate::ui::editor::document::real_layout();

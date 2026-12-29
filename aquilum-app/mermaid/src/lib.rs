@@ -2165,6 +2165,14 @@ mod tests {
             .unwrap();
         assert!(complex.x < complicated.x && complex.y == complicated.y);
         assert!(chaotic.x < clear.x && clear.y > complex.y);
+        assert!(
+            complex.x + complex.w + 8.0 <= complicated.x,
+            "quadrants need a visible corridor for the boundaries"
+        );
+        assert!(
+            complex.y + complex.h + 8.0 <= chaotic.y,
+            "top and bottom quadrants need a visible corridor"
+        );
         let confusion = cynefin
             .domains
             .iter()
@@ -2199,6 +2207,36 @@ mod tests {
         assert!(svg.contains("<ellipse"), "{svg}");
         assert!(svg.contains("<polyline"), "{svg}");
         assert!(svg.contains("marker-end=\"url(#arrow)\""), "{svg}");
+    }
+
+    #[test]
+    fn cynefin_svg_takes_domain_and_boundary_colors_from_theme() {
+        let scene = scene(
+            "cynefin\ncomplex\n  \"One\"\ncomplicated\n  \"Two\"\nclear\n  \"Three\"\nchaotic\n  \"Four\"\nconfusion\n  \"Five\"\ncomplex --> complicated : \"Shift\"\nclear --> chaotic : \"Cliff\"\n",
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let theme = svg::SvgTheme {
+            idea: "#111111".into(),
+            success: "#222222".into(),
+            warning: "#333333".into(),
+            danger: "#444444".into(),
+            accent: "#555555".into(),
+            muted: "#666666".into(),
+            ..svg::SvgTheme::default()
+        };
+        let svg = svg::to_svg(&scene, &laid, &theme);
+        for expected in [
+            "#111111", "#222222", "#333333", "#444444", "#555555", "#666666",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "cynefin svg lost theme color {expected}: {svg}"
+            );
+        }
     }
 
     #[test]

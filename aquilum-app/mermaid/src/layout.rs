@@ -902,41 +902,49 @@ fn layout_cynefin(cynefin: &crate::Cynefin, measure: Measure<'_>, options: Optio
     let x = options.margin;
     let y = options.margin;
     let (cx, cy) = (x + w / 2.0, y + h / 2.0);
-    let half_w = w / 2.0;
-    let half_h = h / 2.0;
+    // Keep a clean corridor between quadrants so the wavy boundary and the
+    // cliff read as their own lines instead of sitting on top of panel borders.
+    let amplitude = cynefin.boundary_amplitude * scale;
+    let corridor = (amplitude.abs() * 2.6).max(options.font_size * 1.5);
+    let panel_w = ((w - corridor) / 2.0).max(1.0);
+    let panel_h = ((h - corridor) / 2.0).max(1.0);
+    let left_x = x;
+    let right_x = cx + corridor / 2.0;
+    let top_y = y;
+    let bottom_y = cy + corridor / 2.0;
     let rx = (w * 0.16).clamp(64.0, w * 0.23);
     let ry = (h * 0.18).clamp(54.0, h * 0.26);
     let domains = vec![
         LaidCynefinDomain {
             domain: CynefinDomain::Complex,
-            x,
-            y,
-            w: half_w,
-            h: half_h,
+            x: left_x,
+            y: top_y,
+            w: panel_w,
+            h: panel_h,
             ellipse: false,
         },
         LaidCynefinDomain {
             domain: CynefinDomain::Complicated,
-            x: cx,
-            y,
-            w: half_w,
-            h: half_h,
+            x: right_x,
+            y: top_y,
+            w: panel_w,
+            h: panel_h,
             ellipse: false,
         },
         LaidCynefinDomain {
             domain: CynefinDomain::Clear,
-            x: cx,
-            y: cy,
-            w: half_w,
-            h: half_h,
+            x: right_x,
+            y: bottom_y,
+            w: panel_w,
+            h: panel_h,
             ellipse: false,
         },
         LaidCynefinDomain {
             domain: CynefinDomain::Chaotic,
-            x,
-            y: cy,
-            w: half_w,
-            h: half_h,
+            x: left_x,
+            y: bottom_y,
+            w: panel_w,
+            h: panel_h,
             ellipse: false,
         },
         LaidCynefinDomain {
@@ -949,9 +957,9 @@ fn layout_cynefin(cynefin: &crate::Cynefin, measure: Measure<'_>, options: Optio
         },
     ];
     let item_h = options.font_size * 1.45;
-    let gap = options.font_size * 0.45;
+    let item_gap = options.font_size * 0.45;
     let pad_x = options.font_size * 0.75;
-    let step = item_h + gap;
+    let step = item_h + item_gap;
     let inner = (cynefin.padding.unwrap_or(40.0) * scale).max(options.font_size * 0.8);
     let header = if cynefin.show_descriptions {
         options.font_size * 4.2
@@ -1010,43 +1018,40 @@ fn layout_cynefin(cynefin: &crate::Cynefin, measure: Measure<'_>, options: Optio
             });
         }
     }
-    let amplitude = cynefin.boundary_amplitude * scale;
     let mut boundaries = Vec::new();
-    if amplitude.abs() > 0.01 {
-        let steps = 24;
-        let wave = (0..=steps)
-            .map(|index| {
-                let t = index as f64 / steps as f64;
-                Point::new(
-                    cx + (t * std::f64::consts::TAU * 2.0).sin() * amplitude,
-                    y + (cy - y) * t,
-                )
-            })
-            .collect();
-        boundaries.push(LaidCynefinBoundary {
-            points: wave,
-            cliff: false,
-        });
-        let cliff_steps = 14;
-        let cliff_amp = amplitude * 1.5;
-        let cliff = (0..=cliff_steps)
-            .map(|index| {
-                let t = index as f64 / cliff_steps as f64;
-                let dx = if index == 0 || index == cliff_steps {
-                    0.0
-                } else if index % 2 == 0 {
-                    -cliff_amp
-                } else {
-                    cliff_amp
-                };
-                Point::new(cx + dx, cy + (y + h - cy) * t)
-            })
-            .collect();
-        boundaries.push(LaidCynefinBoundary {
-            points: cliff,
-            cliff: true,
-        });
-    }
+    let steps = 24;
+    let wave = (0..=steps)
+        .map(|index| {
+            let t = index as f64 / steps as f64;
+            Point::new(
+                cx + (t * std::f64::consts::TAU * 2.0).sin() * amplitude,
+                top_y + (cy - top_y) * t,
+            )
+        })
+        .collect();
+    boundaries.push(LaidCynefinBoundary {
+        points: wave,
+        cliff: false,
+    });
+    let cliff_steps = 14;
+    let cliff_amp = amplitude * 1.25;
+    let cliff = (0..=cliff_steps)
+        .map(|index| {
+            let t = index as f64 / cliff_steps as f64;
+            let dx = if index == 0 || index == cliff_steps {
+                0.0
+            } else if index % 2 == 0 {
+                -cliff_amp
+            } else {
+                cliff_amp
+            };
+            Point::new(cx + dx, cy + (y + h - cy) * t)
+        })
+        .collect();
+    boundaries.push(LaidCynefinBoundary {
+        points: cliff,
+        cliff: true,
+    });
     let mut occupied: Vec<Bounds> = items
         .iter()
         .map(|item| {

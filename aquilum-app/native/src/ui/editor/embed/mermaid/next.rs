@@ -333,75 +333,66 @@ fn cynefin_hue(domain: CynefinDomain) -> Hue {
     }
 }
 
+fn cynefin_domain_rect(
+    domain: &milly_mermaid::layout::LaidCynefinDomain,
+) -> (Hue, masonry::kurbo::Rect) {
+    (
+        cynefin_hue(domain.domain),
+        masonry::kurbo::Rect::new(
+            domain.x,
+            domain.y,
+            domain.x + domain.w,
+            domain.y + domain.h,
+        ),
+    )
+}
+
 fn paint_cynefin(canvas: &mut Canvas, cynefin: &CynefinLayout) {
-    for domain in &cynefin.domains {
-        let hue = cynefin_hue(domain.domain);
-        let rect = masonry::kurbo::Rect::new(domain.x, domain.y, domain.x + domain.w, domain.y + domain.h);
-        if domain.ellipse {
-            canvas.shape(
-                masonry::kurbo::Ellipse::new(
-                    rect.center(),
-                    (domain.w / 2.0, domain.h / 2.0),
-                    0.0,
-                ),
-                Some(Tone::Panel(hue)),
-                Some(Pen::border(Tone::Ink(hue))),
-            );
+    for domain in cynefin.domains.iter().filter(|domain| !domain.ellipse) {
+        let (hue, rect) = cynefin_domain_rect(domain);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, style::GROUP_RADIUS),
+            Some(Tone::Role(hue, Look::Chip)),
+            Some(Pen::border(Tone::Ink(hue))),
+        );
+        let label_x = domain.x + cynefin.inner_pad;
+        let top = domain.y + cynefin.inner_pad;
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(label_x, top + style::CYNEFIN_TITLE),
+                domain.domain.label(),
+                BODY,
+                ink(hue),
+            )
+            .bold()
+            .start(0.0),
+        );
+        if cynefin.show_descriptions {
             canvas.label(
                 Label::new(
                     masonry::kurbo::Point::new(
-                        rect.center().x,
-                        domain.y + style::CYNEFIN_CENTER_TITLE,
+                        label_x,
+                        top + style::CYNEFIN_DESCRIPTION,
                     ),
-                    domain.domain.label(),
-                    BODY,
-                    ink(hue),
+                    domain.domain.description(),
+                    SMALL,
+                    SECONDARY,
                 )
-                .bold(),
-            );
-        } else {
-            canvas.shape(
-                masonry::kurbo::RoundedRect::from_rect(rect, style::GROUP_RADIUS),
-                Some(Tone::Role(hue, Look::Chip)),
-                Some(Pen::border(Tone::Ink(hue))),
-            );
-            let label_x = domain.x + cynefin.inner_pad;
-            let top = domain.y + cynefin.inner_pad;
-            canvas.label(
-                Label::new(
-                    masonry::kurbo::Point::new(label_x, top + style::CYNEFIN_TITLE),
-                    domain.domain.label(),
-                    BODY,
-                    ink(hue),
-                )
-                .bold()
                 .start(0.0),
             );
-            if cynefin.show_descriptions {
-                canvas.label(
-                    Label::new(
-                        masonry::kurbo::Point::new(
-                            label_x,
-                            top + style::CYNEFIN_DESCRIPTION,
-                        ),
-                        domain.domain.description(),
-                        SMALL,
-                        SECONDARY,
-                    )
-                    .start(0.0),
-                );
-                canvas.label(
-                    Label::new(
-                        masonry::kurbo::Point::new(label_x, top + style::CYNEFIN_PRACTICE),
-                        domain.domain.practice(),
-                        SMALL,
-                        SECONDARY,
-                    )
-                    .start(0.0),
-                );
-            }
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(label_x, top + style::CYNEFIN_PRACTICE),
+                    domain.domain.practice(),
+                    SMALL,
+                    SECONDARY,
+                )
+                .start(0.0),
+            );
         }
     }
+    // Boundaries sit in the corridor between quadrants and pass behind the
+    // centre ellipse, so they never slice through the Confusion domain.
     for boundary in &cynefin.boundaries {
         if boundary.points.len() < 2 {
             continue;
@@ -410,27 +401,47 @@ fn paint_cynefin(canvas: &mut Canvas, cynefin: &CynefinLayout) {
         let pen = if boundary.cliff {
             Pen::new(Tone::Ink(Hue::Danger), style::CYNEFIN_CLIFF)
         } else {
-            Pen::new(Tone::Ink(Hue::Surface), style::CYNEFIN_BOUNDARY)
+            Pen::new(Tone::Edge, style::CYNEFIN_BOUNDARY)
         }
         .softened();
         canvas.shape(polygon(&points, false), None, Some(pen));
+    }
+    for domain in cynefin.domains.iter().filter(|domain| domain.ellipse) {
+        let (hue, rect) = cynefin_domain_rect(domain);
+        canvas.shape(
+            masonry::kurbo::Ellipse::new(
+                rect.center(),
+                (domain.w / 2.0, domain.h / 2.0),
+                0.0,
+            ),
+            Some(Tone::Panel(hue)),
+            Some(Pen::border(Tone::Ink(hue))),
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(
+                    rect.center().x,
+                    domain.y + style::CYNEFIN_CENTER_TITLE,
+                ),
+                domain.domain.label(),
+                BODY,
+                ink(hue),
+            )
+            .bold(),
+        );
     }
     for transition in &cynefin.transitions {
         if transition.points.len() < 2 {
             continue;
         }
-        let from_hue = cynefin_hue(transition.from);
-        let to_hue = cynefin_hue(transition.to);
         let points = canvas_points(&transition.points);
-        let pen = Pen::new(Tone::Ink(from_hue), style::CYNEFIN_TRANSITION)
-            .towards(Some(to_hue))
-            .softened();
+        let pen = Pen::new(Tone::Ink(Hue::Accent), style::CYNEFIN_TRANSITION).softened();
         canvas.shape(polygon(&points, false), None, Some(pen));
         let last = transition.points.len() - 1;
-        arrowhead(canvas, transition.points[last], transition.points[last - 1], from_hue, false);
+        arrowhead(canvas, transition.points[last], transition.points[last - 1], Hue::Accent, false);
         if let (Some(label), Some(at)) = (&transition.label, transition.label_at) {
             let text = single(label);
-            canvas.chip(masonry::kurbo::Point::new(at.x, at.y), &text, from_hue);
+            canvas.chip(masonry::kurbo::Point::new(at.x, at.y), &text, Hue::Accent);
         }
     }
     for item in &cynefin.items {

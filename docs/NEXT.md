@@ -29,6 +29,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     SVG/export consume the same layout with shared style tokens. Gallery,
     official fixture, real-font overlap/bounds tests, comparison case with
     mermaid.ai link and docs updated; Classic fallback card remains.
+  - [x] Cynefin visual/theme polish: quadrant cards leave a corridor for the
+    wavy/cliff boundaries, boundaries pass behind the Confusion ellipse and
+    use theme Edge/Danger strokes, transitions use one theme Accent color, and
+    SVG/export domain colors come from the theme palette (verified in dark and
+    light themes).
   - [x] Mermaid Next common style/token pass: centralized Next arrow side
     ratios, thick link width, endpoint marker radius and Wardley marker/
     annotation/force sizes in `mermaid/style.rs`; generic Next nodes and Use

@@ -30,6 +30,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   collision-aware transition labels; SVG/export shares the layout. Gallery,
   official fixture, real-font tests and comparison screenshot with a
   mermaid.ai reference link are included; Classic keeps the fallback card.
+- **Mermaid Next Cynefin visual hierarchy:** quadrants now leave a clean
+  corridor for the wavy boundary and cliff, boundaries paint behind the
+  Confusion ellipse with theme Edge/Danger strokes, transitions share one
+  theme Accent color, and SVG/export domain colors come from the active
+  theme palette instead of fixed defaults.
 - **Mermaid Next common style/token pass:** arrow side ratios, thick link
   width, endpoint marker radius, Wardley marker/annotation/force sizes and
   tree tokens now live in the shared Mermaid `style` module instead of local
