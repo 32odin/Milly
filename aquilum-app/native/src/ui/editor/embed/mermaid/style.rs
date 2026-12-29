@@ -42,7 +42,18 @@ pub(super) const ARROW_HEAD: f64 = 8.5;
 pub(super) const ARROW_MARK: f64 = 5.5;
 pub(super) const ARROW_BEND: f64 = 16.0;
 pub(super) const ARROW_CORNER: f64 = size::RADIUS_XL;
+pub(super) const ARROW_SIDE: f64 = 0.45;
+pub(super) const ARROW_SIDE_HOLLOW: f64 = 0.55;
+pub(super) const LINK_THICK: f64 = LINK + size::BORDER_1;
+pub(super) const MARKER_RADIUS: f64 = size::SPACE_4;
 pub(super) const LOOP_REACH: f64 = 40.0;
+
+pub(super) const WARDLEY_MARKER: f64 = size::SPACE_6;
+pub(super) const WARDLEY_INERTIA: f64 = size::SIZE_10;
+pub(super) const WARDLEY_ANNOTATION: f64 = size::SPACE_8;
+pub(super) const WARDLEY_FORCE: f64 = size::SPACE_4;
+pub(super) const WARDLEY_FORCE_STEP: f64 = size::SPACE_6;
+pub(super) const WARDLEY_FORCE_LIFT: f64 = size::SPACE_6;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct DiagramStyle {

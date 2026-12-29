@@ -18,6 +18,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Mermaid Next common style/token pass: centralized Next arrow side
+    ratios, thick link width, endpoint marker radius and Wardley marker/
+    annotation/force sizes in `mermaid/style.rs`; generic Next nodes and Use
+    Case shapes now pass explicit `Ink` hue borders and shape `details()`
+    lines; Wardley map got horizontal visibility grid lines and an anchor ring
+    in both native and SVG output. All migrated comparison screenshots
+    regenerated.
   - [x] Wardley Next end-to-end slice: `milly-mermaid` parses
     `wardley`/`wardley-beta` maps (title/size, visibility-evolution coords and
     standard [x,y] links, anchors/components with label offsets, build/buy/

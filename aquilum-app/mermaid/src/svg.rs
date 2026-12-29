@@ -115,6 +115,16 @@ fn wardley_svg(wardley: &WardleyLayout, theme: &SvgTheme, out: &mut String) {
         escape(&theme.surface),
         escape(&theme.border)
     );
+    for step in 1..4 {
+        let y = wardley.map_y + wardley.map_h * step as f64 / 4.0;
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{y:.1}\" x2=\"{:.1}\" y2=\"{y:.1}\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"3 4\"/>",
+            wardley.map_x,
+            wardley.map_x + wardley.map_w,
+            escape(&theme.border)
+        );
+    }
     for stage in &wardley.stages {
         let x = wardley.map_x + stage.start * wardley.map_w;
         if stage.start > 0.0 {
@@ -380,6 +390,16 @@ fn wardley_svg(wardley: &WardleyLayout, theme: &SvgTheme, out: &mut String) {
                     escape(stroke)
                 );
             }
+        }
+        if node.kind == WardleyNodeKind::Anchor {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"1\"/>",
+                node.x,
+                node.y,
+                size * 1.8,
+                escape(&theme.accent)
+            );
         }
         if inertia {
             let _ = writeln!(

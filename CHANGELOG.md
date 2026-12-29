@@ -21,6 +21,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next common style/token pass:** arrow side ratios, thick link
+  width, endpoint marker radius, Wardley marker/annotation/force sizes and
+  tree tokens now live in the shared Mermaid `style` module instead of local
+  numbers. Next nodes and Use Case ellipses/rectangles use explicit `Ink` hue
+  borders like Classic and expose shape `details()` (subroutine/double-circle/
+  cylinder lines); Wardley maps gained horizontal visibility grid lines, an
+  anchor ring and matching SVG grid/ring details. Comparison screenshots
+  regenerated.
 - **Mermaid Next Wardley:** `wardley`/`wardley-beta` now parse visibility/
   evolution maps with anchors/components, decorators, pipelines, dependency and
   flow links, evolution arrows, notes, annotations, forces and custom stage

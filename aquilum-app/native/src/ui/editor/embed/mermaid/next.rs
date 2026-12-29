@@ -59,7 +59,7 @@ fn arrowhead(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, hue: Hue, h
     let length = dx.hypot(dy).max(0.001);
     let (ux, uy) = (dx / length, dy / length);
     let back = style::ARROW_HEAD;
-    let side = back * if hollow { 0.55 } else { 0.45 };
+    let side = back * if hollow { style::ARROW_SIDE_HOLLOW } else { style::ARROW_SIDE };
     let base = ModelPoint::new(tip.x - ux * back, tip.y - uy * back);
     let a = ModelPoint::new(base.x - uy * side, base.y + ux * side);
     let b = ModelPoint::new(base.x + uy * side, base.y - ux * side);
@@ -100,7 +100,7 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
     let tone = Tone::Ink(from_hue);
     let pen = match edge.style {
         EdgeStyle::Dotted => Pen::new(tone, LINK).dashed(),
-        EdgeStyle::Thick => Pen::new(tone, LINK + 1.0),
+        EdgeStyle::Thick => Pen::new(tone, style::LINK_THICK),
         EdgeStyle::Solid => Pen::new(tone, LINK),
     }
     .towards(to_hue);
@@ -109,12 +109,13 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
     match edge.end {
         End::Arrow => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], from_hue, false),
         End::Triangle => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], from_hue, true),
-        End::Circle => canvas.shape(masonry::kurbo::Circle::new(end, 4.0), Some(Tone::Editor), Some(pen)),
+        End::Circle => canvas.shape(masonry::kurbo::Circle::new(end, style::MARKER_RADIUS), Some(Tone::Editor), Some(pen)),
         End::Cross => {
+            let mark = style::MARKER_RADIUS;
             let p = |x: f64, y: f64| masonry::kurbo::Point::new(x, y);
             let line = |canvas: &mut Canvas, a: masonry::kurbo::Point, b: masonry::kurbo::Point| canvas.shape(masonry::kurbo::Line::new(a, b), None, Some(pen));
-            line(canvas, p(end.x - 4.0, end.y - 4.0), p(end.x + 4.0, end.y + 4.0));
-            line(canvas, p(end.x - 4.0, end.y + 4.0), p(end.x + 4.0, end.y - 4.0));
+            line(canvas, p(end.x - mark, end.y - mark), p(end.x + mark, end.y + mark));
+            line(canvas, p(end.x - mark, end.y + mark), p(end.x + mark, end.y - mark));
         }
         End::None => {}
     }
@@ -283,14 +284,15 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
             }
         }
         _ => {
+                let border = Some(Pen::border(Tone::Ink(hue)));
             if placed.shape == ModelShape::Ellipse {
                 canvas.shape(
                     masonry::kurbo::Ellipse::new(center, (rect.width() / 2.0, rect.height() / 2.0), 0.0),
                     Some(Tone::Panel(hue)),
-                    None,
+                    border,
                 );
             } else if let Some(outline) = (Node { rect, shape: NodeShape::Rectangle }).outline() {
-                canvas.shape(outline, Some(Tone::Panel(hue)), None);
+                canvas.shape(outline, Some(Tone::Panel(hue)), border);
             }
             let stereo_h = if stereotype.is_some() { style::BODY * 1.2 } else { 0.0 };
             if let Some(text) = stereotype {
@@ -333,6 +335,17 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
         Some(Tone::SurfaceSubtle),
         Some(Pen::border(Tone::Border)),
     );
+    for step in 1..4 {
+        let y = wardley.map_y + wardley.map_h * step as f64 / 4.0;
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(wardley.map_x, y),
+                masonry::kurbo::Point::new(wardley.map_x + wardley.map_w, y),
+            ),
+            None,
+            Some(Pen::border(Tone::Grid).dashed()),
+        );
+    }
     for stage in &wardley.stages {
         let x = wardley.map_x + stage.start * wardley.map_w;
         if stage.start > 0.0 {
@@ -432,12 +445,12 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
         let hue = if force.accelerator { Hue::Success } else { Hue::Danger };
         let dir = if force.accelerator { 1.0 } else { -1.0 };
         let pen = Pen::new(Tone::Ink(hue), LINK).softened();
-        for offset in [0.0, 5.0] {
+        for offset in [0.0, style::WARDLEY_FORCE_STEP] {
             let x = force.x + dir * offset;
             let points = vec![
-                masonry::kurbo::Point::new(x - dir * 4.0, force.y - 5.0),
+                masonry::kurbo::Point::new(x - dir * style::WARDLEY_FORCE, force.y - style::WARDLEY_FORCE_LIFT),
                 masonry::kurbo::Point::new(x, force.y),
-                masonry::kurbo::Point::new(x - dir * 4.0, force.y + 5.0),
+                masonry::kurbo::Point::new(x - dir * style::WARDLEY_FORCE, force.y + style::WARDLEY_FORCE_LIFT),
             ];
             canvas.shape(polygon(&points, false), None, Some(pen));
         }
@@ -470,7 +483,10 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
     }
     for marker in &wardley.annotations {
         canvas.shape(
-            masonry::kurbo::Circle::new(masonry::kurbo::Point::new(marker.x, marker.y), 7.0),
+            masonry::kurbo::Circle::new(
+                masonry::kurbo::Point::new(marker.x, marker.y),
+                style::WARDLEY_ANNOTATION,
+            ),
             Some(Tone::Role(Hue::Accent, Look::Tip)),
             None,
         );
@@ -488,7 +504,7 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
             .find(|name| matches!(name.as_str(), "build" | "buy" | "outsource" | "market"))
             .map(String::as_str);
         let inertia = node.decorators.iter().any(|name| name == "inertia");
-        let size = 6.0;
+        let size = style::WARDLEY_MARKER;
         let fill = Some(Tone::Role(Hue::Accent, Look::Tip));
         let at = |dx: f64, dy: f64| masonry::kurbo::Point::new(node.x + dx, node.y + dy);
         match decorator {
@@ -516,9 +532,22 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
                 None,
             ),
         }
+        if node.kind == WardleyNodeKind::Anchor {
+            canvas.shape(
+                masonry::kurbo::Circle::new(
+                    masonry::kurbo::Point::new(node.x, node.y),
+                    style::WARDLEY_INERTIA,
+                ),
+                None,
+                Some(Pen::new(Tone::Ink(Hue::Accent), style::BORDER)),
+            );
+        }
         if inertia {
             canvas.shape(
-                masonry::kurbo::Circle::new(masonry::kurbo::Point::new(node.x, node.y), size * 1.7),
+                masonry::kurbo::Circle::new(
+                    masonry::kurbo::Point::new(node.x, node.y),
+                    size * 1.7,
+                ),
                 None,
                 Some(Pen::new(Tone::Ink(Hue::Warning), style::BORDER).dashed()),
             );
@@ -758,8 +787,12 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         let shape = node_shape(placed.shape);
         let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h);
         let node = Node { rect, shape };
+        let border = Some(Pen::border(Tone::Ink(hue)));
         if let Some(outline) = node.outline() {
-            canvas.shape(outline, Some(Tone::Panel(hue)), None);
+            canvas.shape(outline, Some(Tone::Panel(hue)), border);
+        }
+        if let (Some(details), Some(pen)) = (node.details(), border) {
+            canvas.shape(details, None, Some(pen));
         }
         canvas.label(Label::new(rect.center(), label_text(&placed.label), BODY, ink(hue)).bold());
     }
