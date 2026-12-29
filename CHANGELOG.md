@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next swimlane bands:** Next draws swimlanes as neutral
+  `SurfaceSubtle` bands with a bordered header divider and readable `TEXT`
+  titles instead of hue-tinted dashed group frames, while flowchart groups
+  keep their hue bounds. The SVG export mirrors the lane header, and the
+  Classic/Next comparison case shows a full TB escalation flow with Customer,
+  Support and Engineering columns.
 - **Mermaid Next theme tokens:** Next Flowchart/Swimlane edges now use the
   same hue-ink gradient and `Tip` arrowhead tokens as Classic, edge labels use
   hue chips, group frames use bound-hue tokens, and layout spacing/minimum

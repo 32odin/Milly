@@ -18,6 +18,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Mermaid Next swimlane lane polish: `LaidGroup.lane` now selects neutral
+    `SurfaceSubtle` bands with `Border` outline, header divider (`Grid`) and
+    bold `TEXT` titles; flowchart/nested subgraph frames keep hue `Bound`
+    styling. SVG export adds the same header line; the comparison screenshot
+    uses a complete TB Customer/Support/Engineering escalation flow so lanes
+    read as swimlanes rather than colored groups.
   - [x] Mermaid Next theme-token pass: Next Flowchart/Swimlane edges and
     arrowheads now take the source/target hue gradient and `Tip` token like
     Classic (no neutral white strokes), edge labels became hue chips, group

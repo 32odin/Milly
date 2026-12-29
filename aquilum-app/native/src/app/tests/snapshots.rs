@@ -286,8 +286,8 @@ fn mermaid_engine_compare() {
         ),
         (
             "swimlane-handoffs",
-            "Swimlanes LR — дорожки и передачи",
-            "swimlane LR\n  subgraph Customer\n    request[Запрос]\n  end\n  subgraph Support\n    triage[Разбор]\n  end\n  subgraph Engineering\n    investigate[Причина]\n  end\n  request -->|Известно| triage\n  request -->|Нужен код| investigate",
+            "Swimlanes TB — дорожки и передачи",
+            "swimlane TB\n  subgraph Customer\n    request[Открыть запрос]\n    receive[Получить ответ]\n  end\n  subgraph Support\n    triage[Разобрать запрос]\n    answer[Ответить]\n  end\n  subgraph Engineering\n    investigate[Найти причину]\n    fix[Подготовить исправление]\n  end\n  request --> triage\n  triage -->|Известно| answer\n  triage -->|Нужен код| investigate\n  investigate --> fix\n  fix --> answer\n  answer --> receive",
         ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();

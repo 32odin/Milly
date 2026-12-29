@@ -123,15 +123,46 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     );
     drop(measure);
     let mut canvas = Canvas::new(available - super::super::panel::PAD * 2.0);
+    let lane_head = style::BODY + size::SIZE_10;
     for (index, group) in laid.groups.iter().enumerate() {
         let rect = masonry::kurbo::Rect::new(group.x, group.y, group.x + group.w, group.y + group.h);
-        let group_hue = super::hue(index);
-        canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, style::GROUP_RADIUS),
-            Some(Tone::Role(group_hue, Look::Bound)),
-            None,
-        );
-        canvas.label(Label::new(masonry::kurbo::Point::new(group.x + size::GAP_XL, group.y + BODY), label_text(&group.label), BODY, ink(group_hue)).bold().start(0.0));
+        if group.lane {
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(rect, style::GROUP_RADIUS),
+                Some(Tone::SurfaceSubtle),
+                Some(Pen::border(Tone::Border)),
+            );
+            canvas.shape(
+                masonry::kurbo::Line::new(
+                    masonry::kurbo::Point::new(group.x + style::BORDER, group.y + lane_head),
+                    masonry::kurbo::Point::new(group.x + group.w - style::BORDER, group.y + lane_head),
+                ),
+                None,
+                Some(Pen::border(Tone::Grid)),
+            );
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(group.x + size::GAP_XL, group.y + lane_head / 2.0),
+                    label_text(&group.label),
+                    BODY,
+                    TEXT,
+                )
+                .bold()
+                .start(0.0),
+            );
+        } else {
+            let group_hue = super::hue(index);
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(rect, style::GROUP_RADIUS),
+                Some(Tone::Role(group_hue, Look::Bound)),
+                None,
+            );
+            canvas.label(
+                Label::new(masonry::kurbo::Point::new(group.x + size::GAP_XL, group.y + BODY), label_text(&group.label), BODY, ink(group_hue))
+                    .bold()
+                    .start(0.0),
+            );
+        }
     }
     let hues: Vec<Hue> = laid.nodes.iter().map(|node| shape_hue(node.shape)).collect();
     let hue_of: HashMap<&str, Hue> = laid.nodes.iter().zip(&hues).map(|(node, &hue)| (node.id.as_str(), hue)).collect();

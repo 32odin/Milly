@@ -100,12 +100,28 @@ fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String) {
         escape(&theme.surface),
         escape(&theme.border)
     );
+    if group.lane {
+        let head = theme.font_size + 10.0;
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1\"/>",
+            group.x + 1.0,
+            group.y + head,
+            group.x + group.w - 1.0,
+            group.y + head,
+            escape(&theme.border)
+        );
+    }
     let _ = writeln!(
         out,
         "<text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-weight=\"600\" font-size=\"{:.1}\">{}</text>",
         group.x + 12.0,
         group.y + theme.font_size + 4.0,
-        escape(&theme.muted),
+        escape(if group.lane {
+            &theme.text
+        } else {
+            &theme.muted
+        }),
         theme.font_size - 2.0,
         escape(&group.label)
     );
