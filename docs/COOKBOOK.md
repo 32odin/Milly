@@ -80,7 +80,8 @@ views.register(View {
 
 1. Keep vendor Mermaid untouched; adapt in
    `native/src/ui/editor/embed/mermaid/**`. The supported-family matrix and
-   update routine live in `docs/MERMAID-COMPLIANCE.md`.
+   update routine live in `docs/MERMAID-COMPLIANCE.md`; the current
+   continuation assignment is `docs/MERMAID-NEXT.md`.
 2. Reuse `canvas::{title, card}` for the shared heading recipe and draw icons
    as theme vector paths, not emoji or placeholder glyphs.
 3. Add a focused geometry/behavior test next to the renderer and, for visual

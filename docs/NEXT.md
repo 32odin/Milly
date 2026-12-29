@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [ ] **Mermaid syntax compliance — continue here (started 29.12.2026):**
+  first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
+  explicit “not supported yet” cards for 11 official families, and
+  `vault_test/Notes/Mermaid — новые семейства.md`. The full next-computer
+  assignment (official fixtures/audit → Classic/Next engine seam → shared
+  `milly-mermaid` layer → missing families one per slice) is in
+  [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
+  `native/vendor/**` and do not split Mermaid into two plugins.
 - [x] **Milly 0.7.2 Beta prepared (29.12.2026):** versions `0.7.2` in
   `aquilum-app/{core,native,android,cli}/Cargo.toml`, `package.json`,
   `package-lock.json`, `Cargo.lock`; `CHANGELOG.md` `[0.7.2] - 2026-12-29`
