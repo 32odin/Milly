@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use masonry::core::BrushIndex;
 use masonry::parley::Layout;
-use milly_mermaid::layout::{self, Options, Point as ModelPoint, TreeLayout};
+use milly_mermaid::layout::{self, Options, PlacedNode, Point as ModelPoint, TreeLayout};
 use milly_mermaid::{EdgeStyle, End, Shape as ModelShape};
 use mermaid_rs_renderer::NodeShape;
 
@@ -14,7 +14,7 @@ use super::super::super::markdown::{SECONDARY, TEXT};
 use super::super::panel::Tone as Hue;
 use super::super::tone::{Tone, ink};
 use super::super::{Drawing, Font, Spec};
-use super::canvas::{BODY, Canvas, LINK, Label, Pen, single};
+use super::canvas::{BODY, Canvas, LINK, Label, Pen, SMALL, single};
 use super::shape::{Node, polygon};
 use super::style;
 use crate::ui::tokens::size;
@@ -31,6 +31,7 @@ fn node_shape(shape: ModelShape) -> NodeShape {
         ModelShape::Asymmetric => NodeShape::Asymmetric,
         ModelShape::Diamond => NodeShape::Diamond,
         ModelShape::Hexagon => NodeShape::Hexagon,
+        ModelShape::Ellipse => NodeShape::Circle,
         ModelShape::Parallelogram => NodeShape::Parallelogram,
         ModelShape::ParallelogramAlt => NodeShape::ParallelogramAlt,
         ModelShape::Trapezoid => NodeShape::Trapezoid,
@@ -47,21 +48,29 @@ fn shape_hue(shape: ModelShape) -> Hue {
     }
 }
 
-fn arrowhead(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, hue: Hue) {
+fn arrowhead(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, hue: Hue, hollow: bool) {
     let dx = tip.x - from.x;
     let dy = tip.y - from.y;
     let length = dx.hypot(dy).max(0.001);
     let (ux, uy) = (dx / length, dy / length);
     let back = style::ARROW_HEAD;
-    let side = back * 0.45;
+    let side = back * if hollow { 0.55 } else { 0.45 };
     let base = ModelPoint::new(tip.x - ux * back, tip.y - uy * back);
     let a = ModelPoint::new(base.x - uy * side, base.y + ux * side);
     let b = ModelPoint::new(base.x + uy * side, base.y - ux * side);
-    canvas.shape(
-        polygon(&[masonry::kurbo::Point::new(tip.x, tip.y), masonry::kurbo::Point::new(a.x, a.y), masonry::kurbo::Point::new(b.x, b.y)], true),
-        Some(Tone::Role(hue, Look::Tip)),
-        None,
+    let path = polygon(
+        &[
+            masonry::kurbo::Point::new(tip.x, tip.y),
+            masonry::kurbo::Point::new(a.x, a.y),
+            masonry::kurbo::Point::new(b.x, b.y),
+        ],
+        true,
     );
+    if hollow {
+        canvas.shape(path, Some(Tone::Editor), Some(Pen::new(Tone::Ink(hue), style::LINK)));
+    } else {
+        canvas.shape(path, Some(Tone::Role(hue, Look::Tip)), None);
+    }
 }
 
 fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue: Hue, to_hue: Option<Hue>) {
@@ -79,7 +88,8 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
     canvas.shape(polygon(&points, false), None, Some(pen.softened()));
     let end = *points.last().unwrap();
     match edge.end {
-        End::Arrow => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], from_hue),
+        End::Arrow => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], from_hue, false),
+        End::Triangle => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], from_hue, true),
         End::Circle => canvas.shape(masonry::kurbo::Circle::new(end, 4.0), Some(Tone::Editor), Some(pen)),
         End::Cross => {
             let p = |x: f64, y: f64| masonry::kurbo::Point::new(x, y);
@@ -90,7 +100,9 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
         End::None => {}
     }
     if edge.start == End::Arrow {
-        arrowhead(canvas, edge.points[0], edge.points[1], from_hue);
+        arrowhead(canvas, edge.points[0], edge.points[1], from_hue, false);
+    } else if edge.start == End::Triangle {
+        arrowhead(canvas, edge.points[0], edge.points[1], from_hue, true);
     }
     if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
         let text = single(label);
@@ -131,6 +143,169 @@ fn paint_tree_icon(canvas: &mut Canvas, x: f64, y: f64, size: f64, icon: &str) {
             Some(Tone::Ink(Hue::Idea)),
             None,
         );
+    }
+}
+
+fn usecase_hue(node: &PlacedNode) -> Hue {
+    match node.metadata.get("uc_kind").map(String::as_str) {
+        Some("actor") => Hue::Info,
+        Some("note") => Hue::Warning,
+        Some("json") => Hue::Idea,
+        _ => Hue::Accent,
+    }
+}
+
+fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
+    let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h);
+    let center = rect.center();
+    let kind = placed.metadata.get("uc_kind").map(String::as_str).unwrap_or("usecase");
+    let stereotype = placed.metadata.get("uc_stereotype");
+    let business = placed.metadata.get("uc_business").is_some_and(|value| value == "true");
+    match kind {
+        "actor" => {
+            let stereo_h = if stereotype.is_some() { style::BODY * 1.2 } else { 0.0 };
+            let label_h = style::BODY * 1.4 + stereo_h;
+            let glyph_h = (placed.h - label_h - style::NODE_PAD_Y * 0.4).max(16.0);
+            let cx = center.x;
+            let actor_type = placed.metadata.get("uc_actor").map(String::as_str).unwrap_or("normal");
+            let pen = Pen::new(Tone::Ink(hue), LINK);
+            if actor_type == "icon" {
+                let icon = glyph_h * 0.45;
+                canvas.shape(
+                    masonry::kurbo::RoundedRect::from_rect(
+                        masonry::kurbo::Rect::new(cx - icon / 2.0, placed.y + (glyph_h - icon) / 2.0, cx + icon / 2.0, placed.y + (glyph_h + icon) / 2.0),
+                        size::RADIUS_SM,
+                    ),
+                    Some(Tone::Role(hue, Look::Chip)),
+                    Some(Pen::border(Tone::Ink(hue))),
+                );
+                canvas.shape(
+                    masonry::kurbo::Circle::new(masonry::kurbo::Point::new(cx, placed.y + glyph_h / 2.0), icon * 0.14),
+                    Some(Tone::Ink(hue)),
+                    None,
+                );
+            } else {
+                let head_r = glyph_h * 0.13;
+                let head_y = placed.y + glyph_h * 0.22;
+                let fill = match actor_type {
+                    "hollow" => Some(Tone::Editor),
+                    "awesome" => Some(Tone::Role(hue, Look::Tip)),
+                    _ => Some(Tone::Ink(hue)),
+                };
+                canvas.shape(
+                    masonry::kurbo::Circle::new(masonry::kurbo::Point::new(cx, head_y), head_r),
+                    fill,
+                    (actor_type == "hollow").then_some(pen),
+                );
+                let line = |canvas: &mut Canvas, a: (f64, f64), b: (f64, f64)| {
+                    canvas.shape(
+                        masonry::kurbo::Line::new(masonry::kurbo::Point::new(a.0, a.1), masonry::kurbo::Point::new(b.0, b.1)),
+                        None,
+                        Some(pen),
+                    );
+                };
+                let body_top = placed.y + glyph_h * 0.35;
+                let body_bottom = placed.y + glyph_h * 0.68;
+                line(canvas, (cx, body_top), (cx, body_bottom));
+                let arm_y = placed.y + glyph_h * 0.47;
+                line(canvas, (cx - glyph_h * 0.25, arm_y), (cx + glyph_h * 0.25, arm_y));
+                line(canvas, (cx, body_bottom), (cx - glyph_h * 0.20, placed.y + glyph_h * 0.98));
+                line(canvas, (cx, body_bottom), (cx + glyph_h * 0.20, placed.y + glyph_h * 0.98));
+            }
+            if business {
+                canvas.shape(
+                    masonry::kurbo::Line::new(
+                        masonry::kurbo::Point::new(cx - glyph_h * 0.28, placed.y + glyph_h * 0.85),
+                        masonry::kurbo::Point::new(cx + glyph_h * 0.28, placed.y + glyph_h * 0.15),
+                    ),
+                    None,
+                    Some(Pen::new(Tone::Ink(hue), LINK)),
+                );
+            }
+            let bottom = rect.y1 - style::NODE_PAD_Y * 0.4;
+            if let Some(text) = stereotype {
+                canvas.label(
+                    Label::new(
+                        masonry::kurbo::Point::new(cx, bottom - label_h + stereo_h / 2.0),
+                        format!("<<{text}>>"),
+                        SMALL,
+                        SECONDARY,
+                    )
+                    .medium(),
+                );
+            }
+            canvas.label(Label::new(masonry::kurbo::Point::new(cx, bottom - (style::BODY * 1.4) / 2.0), label_text(&placed.label), BODY, ink(hue)).bold());
+        }
+        "note" => {
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(rect, style::NOTE_RADIUS),
+                Some(Tone::Panel(Hue::Warning)),
+                None,
+            );
+            canvas.label(Label::new(center, label_text(&placed.label), BODY, ink(Hue::Warning)).medium());
+        }
+        "json" => {
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(rect, style::NOTE_RADIUS),
+                Some(Tone::SurfaceSubtle),
+                Some(Pen::border(Tone::Border)),
+            );
+            let row_h = style::BODY * 1.5;
+            let left = rect.x0 + size::GAP_XL;
+            canvas.label(Label::new(masonry::kurbo::Point::new(left, rect.y0 + row_h / 2.0), label_text(&placed.label), BODY, ink(hue)).bold().start(0.0));
+            canvas.shape(
+                masonry::kurbo::Line::new(
+                    masonry::kurbo::Point::new(rect.x0, rect.y0 + row_h),
+                    masonry::kurbo::Point::new(rect.x1, rect.y0 + row_h),
+                ),
+                None,
+                Some(Pen::border(Tone::Border)),
+            );
+            if let Some(rows) = placed.metadata.get("uc_rows") {
+                for (index, row) in rows.lines().enumerate() {
+                    let (key, value) = row.split_once('\t').unwrap_or((row, ""));
+                    let y = rect.y0 + row_h * (index as f64 + 1.5);
+                    canvas.label(Label::new(masonry::kurbo::Point::new(left, y), key, SMALL, SECONDARY).start(0.0));
+                    canvas.label(Label::new(masonry::kurbo::Point::new(rect.x0 + rect.width() * 0.48, y), value, SMALL, TEXT).start(0.0));
+                }
+            }
+        }
+        _ => {
+            if placed.shape == ModelShape::Ellipse {
+                canvas.shape(
+                    masonry::kurbo::Ellipse::new(center, (rect.width() / 2.0, rect.height() / 2.0), 0.0),
+                    Some(Tone::Panel(hue)),
+                    None,
+                );
+            } else if let Some(outline) = (Node { rect, shape: NodeShape::Rectangle }).outline() {
+                canvas.shape(outline, Some(Tone::Panel(hue)), None);
+            }
+            let stereo_h = if stereotype.is_some() { style::BODY * 1.2 } else { 0.0 };
+            if let Some(text) = stereotype {
+                canvas.label(
+                    Label::new(
+                        masonry::kurbo::Point::new(center.x, center.y - style::BODY * 0.6),
+                        format!("<<{text}>>"),
+                        SMALL,
+                        SECONDARY,
+                    )
+                    .medium(),
+                );
+            }
+            canvas.label(
+                Label::new(masonry::kurbo::Point::new(center.x, center.y + stereo_h * 0.42), label_text(&placed.label), BODY, ink(hue)).bold(),
+            );
+            if business {
+                canvas.shape(
+                    masonry::kurbo::Line::new(
+                        masonry::kurbo::Point::new(rect.x0 + rect.width() * 0.15, rect.y0 + rect.height() * 0.85),
+                        masonry::kurbo::Point::new(rect.x0 + rect.width() * 0.85, rect.y0 + rect.height() * 0.15),
+                    ),
+                    None,
+                    Some(Pen::new(Tone::Ink(hue), LINK)),
+                );
+            }
+        }
     }
 }
 
@@ -234,14 +409,39 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
                 Some(Tone::Role(group_hue, Look::Bound)),
                 None,
             );
+            let label_y = if group.package {
+                let head_h = style::BODY + size::SIZE_10;
+                let tab_w = (super::canvas::width(&group.label, BODY) + size::GAP_LG * 2.0).min(group.w);
+                canvas.shape(
+                    masonry::kurbo::RoundedRect::from_rect(
+                        masonry::kurbo::Rect::new(group.x, group.y, group.x + tab_w, group.y + head_h),
+                        size::RADIUS_SM,
+                    ),
+                    Some(Tone::Role(group_hue, Look::Group)),
+                    Some(Pen::border(Tone::Ink(group_hue))),
+                );
+                group.y + head_h / 2.0
+            } else {
+                group.y + BODY
+            };
             canvas.label(
-                Label::new(masonry::kurbo::Point::new(group.x + size::GAP_XL, group.y + BODY), label_text(&group.label), BODY, ink(group_hue))
-                    .bold()
-                    .start(0.0),
+                Label::new(
+                    masonry::kurbo::Point::new(group.x + size::GAP_XL, label_y),
+                    label_text(&group.label),
+                    BODY,
+                    ink(group_hue),
+                )
+                .bold()
+                .start(0.0),
             );
         }
     }
-    let hues: Vec<Hue> = laid.nodes.iter().map(|node| shape_hue(node.shape)).collect();
+    let usecase = scene.family == "usecase";
+    let hues: Vec<Hue> = laid
+        .nodes
+        .iter()
+        .map(|node| if usecase { usecase_hue(node) } else { shape_hue(node.shape) })
+        .collect();
     let hue_of: HashMap<&str, Hue> = laid.nodes.iter().zip(&hues).map(|(node, &hue)| (node.id.as_str(), hue)).collect();
     for routed in &laid.edges {
         let from_hue = hue_of.get(routed.from.as_str()).copied().unwrap_or(Hue::Accent);
@@ -249,10 +449,14 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         edge(&mut canvas, routed, from_hue, to_hue);
     }
     for (index, placed) in laid.nodes.iter().enumerate() {
+        let hue = hues[index];
+        if usecase {
+            paint_usecase_node(&mut canvas, placed, hue);
+            continue;
+        }
         let shape = node_shape(placed.shape);
         let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h);
         let node = Node { rect, shape };
-        let hue = hues[index];
         if let Some(outline) = node.outline() {
             canvas.shape(outline, Some(Tone::Panel(hue)), None);
         }

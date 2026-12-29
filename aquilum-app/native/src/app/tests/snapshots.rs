@@ -299,6 +299,12 @@ fn mermaid_engine_compare() {
             "---\ntitle: Структура проекта\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView\n├── src/\n│   ├── main.rs :::highlight icon(logos:rust) ## точка входа\n│   └── view.rs ## отрисовка\n├── Cargo.toml\n└── README.md ## описание проекта",
             "https://mermaid.ai/open-source/syntax/treeView.html",
         ),
+        (
+            "usecase-ordering",
+            "Use Case — актор, граница и include",
+            "---\ntitle: Оформление заказа\n---\nusecase\ndirection LR\nactor Customer(\"Покупатель\")\nsystemBoundary ordering[\"Оформление заказа\"]@{ type: package }\n  Checkout(\"Оформить\")\n  Payment(\"Оплатить\")\nend\nnote for Checkout \"Проверка корзины\"\nCustomer --> Checkout\nCheckout ..> : include Payment",
+            "https://mermaid.ai/open-source/syntax/usecase.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

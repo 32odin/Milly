@@ -21,6 +21,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next Use Case:** `usecase`/`usecase-beta` now parse actors
+  (normal/hollow/awesome/icon, business and stereotypes), use cases
+  (ellipse/rectangle, quoted labels), system boundaries with package tabs,
+  notes, ordered JSON tables, associations with circle/cross endpoints,
+  `include`/`extend` and generalization triangles. Next paints tokenized actor
+  glyphs, boundaries, notes and tables; SVG/export shares the layout, and the
+  gallery, official fixture, real-font tests and comparison screenshots cover
+  it with a mermaid.ai reference link. Classic keeps the fallback card.
 - **Mermaid Next TreeView:** `treeView`/`treeView-beta` now parse indentation
   and standard/heavy box-drawing trees into neutral rows with quoted labels,
   directory bold/accent styling, `##` descriptions, `icon(...)`/`icon(none)`,

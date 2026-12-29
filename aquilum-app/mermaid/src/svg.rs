@@ -57,7 +57,9 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
     );
     let _ = writeln!(
         out,
-        "<defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\"/></marker></defs>",
+        "<defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\"/></marker><marker id=\"triangle\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/></marker></defs>",
+        escape(&theme.edge),
+        escape(&theme.background),
         escape(&theme.edge)
     );
     let _ = writeln!(
@@ -214,6 +216,19 @@ fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String) {
         escape(&theme.surface),
         escape(&theme.border)
     );
+    if group.package {
+        let head = theme.font_size + 10.0;
+        let tab_w =
+            (group.label.chars().count() as f64 * theme.font_size * 0.6 + 24.0).min(group.w);
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{tab_w:.1}\" height=\"{head:.1}\" rx=\"4\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+            group.x,
+            group.y,
+            escape(&theme.surface_alt),
+            escape(&theme.border)
+        );
+    }
     if group.lane {
         let head = theme.font_size + 10.0;
         let _ = writeln!(
@@ -242,6 +257,10 @@ fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String) {
 }
 
 fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
+    if let Some(kind) = node.metadata.get("uc_kind") {
+        usecase_node_svg(node, kind, theme, out);
+        return;
+    }
     let fill = if matches!(node.shape, Shape::Diamond | Shape::Hexagon) {
         &theme.surface_alt
     } else {
@@ -422,14 +441,16 @@ fn edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
     } else {
         1.5
     };
-    let marker = if edge.end == End::Arrow {
-        " marker-end=\"url(#arrow)\""
-    } else {
-        ""
+    let marker = |end: End, side: &str| match end {
+        End::Arrow => format!(" marker-{side}=\"url(#arrow)\""),
+        End::Triangle => format!(" marker-{side}=\"url(#triangle)\""),
+        _ => String::new(),
     };
+    let start = marker(edge.start, "start");
+    let end = marker(edge.end, "end");
     let _ = writeln!(
         out,
-        "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width}\"{dash}{marker} stroke-linejoin=\"round\"/>",
+        "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width}\"{dash}{start}{end} stroke-linejoin=\"round\"/>",
         escape(&theme.edge)
     );
     let end = *edge.points.last().unwrap();
@@ -470,6 +491,259 @@ fn edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
             theme.font_size - 3.0,
             escape(label)
         );
+    }
+}
+
+fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut String) {
+    let rect = (node.x, node.y, node.w, node.h);
+    let center = (node.x + node.w / 2.0, node.y + node.h / 2.0);
+    let stereotype = node.metadata.get("uc_stereotype");
+    let business = node
+        .metadata
+        .get("uc_business")
+        .is_some_and(|value| value == "true");
+    match kind {
+        "actor" => {
+            let label_h = theme.font_size * 1.4
+                + if stereotype.is_some() {
+                    theme.font_size * 1.2
+                } else {
+                    0.0
+                };
+            let glyph_h = (node.h - label_h - 4.0).max(16.0);
+            let cx = center.0;
+            let actor_type = node
+                .metadata
+                .get("uc_actor")
+                .map(String::as_str)
+                .unwrap_or("normal");
+            let head_r = glyph_h * 0.13;
+            let head_y = node.y + glyph_h * 0.22;
+            if actor_type == "icon" {
+                let icon = glyph_h * 0.45;
+                let _ = writeln!(
+                    out,
+                    "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{icon:.1}\" height=\"{icon:.1}\" rx=\"4\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                    cx - icon / 2.0,
+                    node.y + (glyph_h - icon) / 2.0,
+                    escape(&theme.surface_alt),
+                    escape(&theme.accent)
+                );
+                let _ = writeln!(
+                    out,
+                    "<circle cx=\"{cx:.1}\" cy=\"{:.1}\" r=\"2\" fill=\"{}\"/>",
+                    node.y + glyph_h / 2.0,
+                    escape(&theme.accent)
+                );
+            } else {
+                let fill = if actor_type == "hollow" {
+                    &theme.surface
+                } else {
+                    &theme.accent
+                };
+                let _ = writeln!(
+                    out,
+                    "<circle cx=\"{cx:.1}\" cy=\"{head_y:.1}\" r=\"{head_r:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.5\"/>",
+                    escape(fill),
+                    escape(&theme.accent)
+                );
+                let stroke = escape(&theme.accent);
+                let body = (node.y + glyph_h * 0.35, node.y + glyph_h * 0.68);
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{cx:.1}\" y1=\"{:.1}\" x2=\"{cx:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
+                    body.0, body.1
+                );
+                let arms = (node.y + glyph_h * 0.47, glyph_h * 0.25);
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
+                    cx - arms.1,
+                    arms.0,
+                    cx + arms.1,
+                    arms.0
+                );
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{cx:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
+                    body.1,
+                    cx - glyph_h * 0.2,
+                    node.y + glyph_h * 0.98
+                );
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{cx:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
+                    body.1,
+                    cx + glyph_h * 0.2,
+                    node.y + glyph_h * 0.98
+                );
+            }
+            if business {
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1.5\"/>",
+                    cx - glyph_h * 0.28,
+                    node.y + glyph_h * 0.85,
+                    cx + glyph_h * 0.28,
+                    node.y + glyph_h * 0.15,
+                    escape(&theme.accent)
+                );
+            }
+            let bottom = node.y + node.h - 4.0;
+            let label_h = label_h
+                - if stereotype.is_some() {
+                    theme.font_size * 1.2
+                } else {
+                    0.0
+                };
+            if let Some(text) = stereotype {
+                let _ = writeln!(
+                    out,
+                    "<text x=\"{cx:.1}\" y=\"{:.1}\" text-anchor=\"middle\" font-size=\"{:.1}\" fill=\"{}\">&lt;&lt;{}&gt;&gt;</text>",
+                    bottom - label_h - 2.0,
+                    (theme.font_size - 2.0).max(8.0),
+                    escape(&theme.muted),
+                    escape(text)
+                );
+            }
+            let _ = writeln!(
+                out,
+                "<text x=\"{cx:.1}\" y=\"{:.1}\" text-anchor=\"middle\" font-weight=\"600\" fill=\"{}\">{}</text>",
+                bottom - label_h / 2.0,
+                escape(&theme.accent),
+                escape(&node.label)
+            );
+        }
+        "note" => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                rect.0,
+                rect.1,
+                rect.2,
+                rect.3,
+                escape(&theme.surface_alt),
+                escape(&theme.border)
+            );
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" fill=\"{}\">{}</text>",
+                center.0,
+                center.1,
+                escape(&theme.text),
+                escape(&node.label)
+            );
+        }
+        "json" => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                rect.0,
+                rect.1,
+                rect.2,
+                rect.3,
+                escape(&theme.surface),
+                escape(&theme.border)
+            );
+            let row_h = theme.font_size * 1.5;
+            let _ = writeln!(
+                out,
+                "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                rect.0,
+                rect.1 + row_h,
+                rect.0 + rect.2,
+                rect.1 + row_h,
+                escape(&theme.border)
+            );
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-weight=\"600\" fill=\"{}\">{}</text>",
+                rect.0 + 12.0,
+                rect.1 + row_h / 2.0,
+                escape(&theme.accent),
+                escape(&node.label)
+            );
+            if let Some(rows) = node.metadata.get("uc_rows") {
+                for (index, row) in rows.lines().enumerate() {
+                    let (key, value) = row.split_once('\t').unwrap_or((row, ""));
+                    let y = rect.1 + row_h * (index as f64 + 1.5);
+                    let _ = writeln!(
+                        out,
+                        "<text x=\"{:.1}\" y=\"{y:.1}\" dominant-baseline=\"middle\" fill=\"{}\">{}</text>",
+                        rect.0 + 12.0,
+                        escape(&theme.muted),
+                        escape(key)
+                    );
+                    let _ = writeln!(
+                        out,
+                        "<text x=\"{:.1}\" y=\"{y:.1}\" dominant-baseline=\"middle\" fill=\"{}\">{}</text>",
+                        rect.0 + rect.2 * 0.48,
+                        escape(&theme.text),
+                        escape(value)
+                    );
+                }
+            }
+        }
+        _ => {
+            if node.shape == Shape::Ellipse {
+                let _ = writeln!(
+                    out,
+                    "<ellipse cx=\"{:.1}\" cy=\"{:.1}\" rx=\"{:.1}\" ry=\"{:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                    center.0,
+                    center.1,
+                    node.w / 2.0,
+                    node.h / 2.0,
+                    escape(&theme.surface),
+                    escape(&theme.accent)
+                );
+            } else {
+                let _ = writeln!(
+                    out,
+                    "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                    rect.0,
+                    rect.1,
+                    rect.2,
+                    rect.3,
+                    escape(&theme.surface),
+                    escape(&theme.accent)
+                );
+            }
+            let stereo_h = if stereotype.is_some() {
+                theme.font_size * 1.2
+            } else {
+                0.0
+            };
+            if let Some(text) = stereotype {
+                let _ = writeln!(
+                    out,
+                    "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" font-size=\"{:.1}\" fill=\"{}\">&lt;&lt;{}&gt;&gt;</text>",
+                    center.0,
+                    center.1 - theme.font_size * 0.55,
+                    (theme.font_size - 2.0).max(8.0),
+                    escape(&theme.muted),
+                    escape(text)
+                );
+            }
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-weight=\"600\" fill=\"{}\">{}</text>",
+                center.0,
+                center.1 + (stereo_h / 2.0),
+                escape(&theme.accent),
+                escape(&node.label)
+            );
+            if business {
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1.5\"/>",
+                    rect.0 + rect.2 * 0.15,
+                    rect.1 + rect.3 * 0.85,
+                    rect.0 + rect.2 * 0.85,
+                    rect.1 + rect.3 * 0.15,
+                    escape(&theme.accent)
+                );
+            }
+        }
     }
 }
 

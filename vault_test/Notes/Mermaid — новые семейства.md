@@ -5,7 +5,7 @@ tags: [example, mermaid, roadmap]
 
 # Mermaid — новые семейства
 
-Примеры из официального списка семейств [Mermaid](https://mermaid.ai/open-source/syntax/), которые Milly пока не рисует в движке по умолчанию. Сейчас каждый блок показывает явную карточку «пока не поддерживается» — исходник остаётся в заметке и никуда не пропадает. Когда семейство переносится в Next, пример переезжает в [[Notes/Галерея Mermaid|Галерею Mermaid]] (так уже переехали Swimlanes и TreeView — смотрите их в Настройки → Mermaid → Next (предпросмотр)).
+Примеры из официального списка семейств [Mermaid](https://mermaid.ai/open-source/syntax/), которые Milly пока не рисует в движке по умолчанию. Сейчас каждый блок показывает явную карточку «пока не поддерживается» — исходник остаётся в заметке и никуда не пропадает. Когда семейство переносится в Next, пример переезжает в [[Notes/Галерея Mermaid|Галерею Mermaid]] (так уже переехали Swimlanes, TreeView и Use Case — смотрите их в Настройки → Mermaid → Next (предпросмотр)).
 
 Список и порядок работ: [docs/MERMAID-COMPLIANCE.md](../../docs/MERMAID-COMPLIANCE.md).
 
@@ -85,17 +85,6 @@ yaml
 railroad-ebnf
   title "Digit Definition"
   digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
-```
-
-## Use Case
-
-```mermaid
-usecase direction LR
-  actor Customer("Customer")
-  systemBoundary "Order system"
-    Checkout("Place order")
-  end
-  Customer --> Checkout
 ```
 
 ## Venn

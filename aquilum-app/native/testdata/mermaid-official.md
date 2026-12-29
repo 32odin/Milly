@@ -531,3 +531,33 @@ treeView
         package.json
         README.md
 ```
+
+## Use Case
+
+```mermaid
+%% family: Use Case
+%% source: https://mermaid.ai/open-source/syntax/usecase.html
+%% expect: Customer
+%% expect: Order staff
+%% expect: Ordering System
+%% expect: Browse products
+%% expect: Checkout
+%% expect: Process payment
+%% expect: Validates the cart before payment
+%% expect: include
+%% expect: Employee
+usecase
+direction LR
+actor Customer("Customer")
+actor Staff("Order staff")@{ type: hollow, business: true } <<Employee>>
+systemBoundary ordering["Ordering System"]@{ type: package }
+  Browse("Browse products")
+  Checkout("Checkout") <<Core>>
+  Payment("Process payment")
+end
+note for Checkout "Validates the cart before payment"
+Customer --> Checkout
+Customer --> Browse
+Checkout ..> : include Payment
+Staff --> Checkout
+```

@@ -20,4 +20,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   neutral `TreeItem` rows (quoted labels, directories, `##` descriptions,
   `icon(...)`, `:::highlight`, `showIcons` config) with a row layout, connector
   links and SVG output.
+- `usecase` / `usecase-beta` parses actors (normal/hollow/awesome/icon,
+  business, stereotypes), use cases (ellipse/rectangle), system boundaries
+  (package tabs), notes, JSON tables and UML relations (associations,
+  include/extend, generalization) into the neutral scene with layout/SVG
+  output.
 - New families are added here one slice at a time.

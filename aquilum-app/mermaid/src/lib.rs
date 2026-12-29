@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub mod layout;
 pub mod svg;
+mod usecase;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
@@ -33,6 +34,7 @@ pub enum Shape {
     ParallelogramAlt,
     Trapezoid,
     TrapezoidAlt,
+    Ellipse,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,6 +48,7 @@ pub enum EdgeStyle {
 pub enum End {
     None,
     Arrow,
+    Triangle,
     Circle,
     Cross,
 }
@@ -75,6 +78,7 @@ pub struct Group {
     pub label: String,
     pub parent: Option<String>,
     pub members: Vec<String>,
+    pub metadata: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -119,6 +123,9 @@ pub struct Scene {
 /// Returns `None` when the family is not handled by the Next layer yet.
 pub fn parse(source: &str) -> Option<Scene> {
     if let Some(scene) = parse_tree_view(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = usecase::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -207,6 +214,7 @@ pub fn parse(source: &str) -> Option<Scene> {
                 label,
                 parent,
                 members: Vec::new(),
+                metadata: BTreeMap::new(),
             });
             open_groups.push(id);
         } else if statement == "end" {
@@ -1398,6 +1406,171 @@ mod tests {
         assert!(
             svg.contains("font-weight=\"700\""),
             "directories are bold: {svg}"
+        );
+    }
+
+    #[test]
+    fn parses_usecase_actors_boundaries_notes_json_and_relations() {
+        let source = "---\ntitle: \"Ordering use cases\"\n---\nusecase\ndirection LR\naccTitle: Online ordering\nactor Customer(\"Customer\")\nactor Staff(\"Order staff\")@{ type: hollow, business: true } <<Employee>>\nsystemBoundary ordering[\"Ordering System\"]@{ type: package }:::system\n  Browse(\"Browse products\")\n  Checkout(\"Checkout\") <<Core>>:::critical\n  Payment(\"Process payment\")\n  Review[Review order]\nend\njson OrderData@{\n  \"status\": \"pending\",\n  \"items\": [{ \"name\": \"Book\", \"quantity\": 1 }],\n  \"enabled\": true,\n  \"total\": 29.95\n}:::data\nnote for Checkout \"`Validates the **cart** before payment`\"\nCustomer starts@-- \"places order\" ---> Checkout\nCustomer --> Browse\nCheckout pays@..> : include Payment\nStaff --> Review\nReview --> OrderData\nApplyCoupon ..> : extend Checkout\nAdmin --|> Customer\nCustomer --o Payment\n\"Reset password\"\nPayment_service@{ type: package }\nsystemBoundary \"Payment service\"\n  Authorize(\"Authorize payment\")\n  Receipt[Create receipt]\nend\nPayment_service@{ type: package }\nclassDef critical stroke:#c33\nclass Customer,Checkout critical\nstyle Checkout stroke:#c33,stroke-width:4px\n";
+        let scene = scene(source);
+        assert_eq!(scene.family, "usecase");
+        assert_eq!(scene.direction, Direction::LeftRight);
+        assert_eq!(scene.title.as_deref(), Some("Ordering use cases"));
+        let node = |id: &str| scene.nodes.iter().find(|node| node.id == id).unwrap();
+        assert_eq!(node("Customer").label, "Customer");
+        assert_eq!(
+            node("Customer").metadata.get("uc_kind").map(String::as_str),
+            Some("actor")
+        );
+        assert_eq!(
+            node("Staff").metadata.get("uc_actor").map(String::as_str),
+            Some("hollow")
+        );
+        assert_eq!(
+            node("Staff")
+                .metadata
+                .get("uc_business")
+                .map(String::as_str),
+            Some("true")
+        );
+        assert_eq!(
+            node("Staff")
+                .metadata
+                .get("uc_stereotype")
+                .map(String::as_str),
+            Some("Employee")
+        );
+        assert_eq!(node("Checkout").shape, Shape::Ellipse);
+        assert_eq!(node("Checkout").label, "Checkout");
+        assert_eq!(
+            node("Checkout")
+                .metadata
+                .get("uc_stereotype")
+                .map(String::as_str),
+            Some("Core")
+        );
+        assert!(node("Checkout").classes.contains(&"critical".to_owned()));
+        assert_eq!(node("Review").shape, Shape::Rectangle);
+        assert_eq!(node("Review").label, "Review order");
+        assert_eq!(node("Reset_password").label, "Reset password");
+        assert_eq!(node("Reset_password").shape, Shape::Ellipse);
+        let order = node("OrderData");
+        assert_eq!(
+            order.metadata.get("uc_kind").map(String::as_str),
+            Some("json")
+        );
+        let rows = order.metadata.get("uc_rows").unwrap();
+        assert!(rows.contains("status\tpending"), "{rows}");
+        assert!(rows.contains("items[0].name\tBook"), "{rows}");
+        assert!(rows.contains("items[0].quantity\t1"), "{rows}");
+        assert!(rows.contains("enabled\ttrue"), "{rows}");
+        assert!(rows.contains("total\t29.95"), "{rows}");
+        assert!(node("OrderData").classes.contains(&"data".to_owned()));
+        let note = scene
+            .nodes
+            .iter()
+            .find(|node| node.metadata.get("uc_kind").map(String::as_str) == Some("note"))
+            .unwrap();
+        assert!(note.label.contains("Validates the **cart** before payment"));
+        assert!(scene.edges.iter().any(|edge| edge.from == note.id
+            && edge.to == "Checkout"
+            && edge.style == EdgeStyle::Dotted));
+        let edge = |from: &str, to: &str| {
+            scene
+                .edges
+                .iter()
+                .find(|edge| edge.from == from && edge.to == to)
+                .unwrap()
+        };
+        let places = edge("Customer", "Checkout");
+        assert_eq!(places.label.as_deref(), Some("places order"));
+        assert_eq!(places.end, End::Arrow);
+        let include = edge("Checkout", "Payment");
+        assert_eq!(include.style, EdgeStyle::Dotted);
+        assert_eq!(include.label.as_deref(), Some("«include»"));
+        assert_eq!(
+            edge("ApplyCoupon", "Checkout").label.as_deref(),
+            Some("«extend»")
+        );
+        assert_eq!(edge("Admin", "Customer").end, End::Triangle);
+        assert_eq!(edge("Customer", "Payment").end, End::Circle);
+        let ordering = scene
+            .groups
+            .iter()
+            .find(|group| group.id == "ordering")
+            .unwrap();
+        assert_eq!(ordering.label, "Ordering System");
+        assert_eq!(
+            ordering.metadata.get("type").map(String::as_str),
+            Some("package")
+        );
+        assert_eq!(
+            ordering.metadata.get("classes").map(String::as_str),
+            Some("system")
+        );
+        for member in ["Browse", "Checkout", "Payment", "Review"] {
+            assert!(
+                ordering.members.contains(&member.to_owned()),
+                "boundary lost {member}"
+            );
+        }
+        assert!(!ordering.members.contains(&"Customer".to_owned()));
+        let payment = scene
+            .groups
+            .iter()
+            .find(|group| group.id == "Payment_service")
+            .unwrap();
+        assert_eq!(
+            payment.metadata.get("type").map(String::as_str),
+            Some("package")
+        );
+        assert!(payment.members.contains(&"Authorize".to_owned()));
+        assert!(payment.members.contains(&"Receipt".to_owned()));
+    }
+
+    #[test]
+    fn usecase_layout_and_svg_render_actors_boundaries_and_notes() {
+        let scene = scene(
+            "usecase\nactor Customer\nsystemBoundary \"System\"\n  Checkout(\"Checkout\")\n  Report[Report]\nend\nnote for Checkout \"Collects cart\"\nCustomer --> Checkout\nCheckout --|> Report",
+        );
+        assert!(scene.groups[0].id == "System");
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        assert_eq!(laid.nodes.len(), 4);
+        assert_eq!(laid.groups.len(), 1);
+        assert_eq!(laid.edges.len(), 3);
+        let checkout = laid
+            .nodes
+            .iter()
+            .find(|node| node.id == "Checkout")
+            .unwrap();
+        assert_eq!(checkout.shape, Shape::Ellipse);
+        assert_eq!(
+            checkout.metadata.get("uc_kind").map(String::as_str),
+            Some("usecase")
+        );
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Customer",
+            "System",
+            "Checkout",
+            "Report",
+            "Collects cart",
+            "«",
+        ] {
+            if expected == "«" {
+                continue;
+            }
+            assert!(svg.contains(expected), "missing {expected}: {svg}");
+        }
+        assert!(svg.contains("<ellipse"), "{svg}");
+        assert!(svg.contains("marker-end=\"url(#triangle)\""), "{svg}");
+        assert!(
+            svg.contains("<line"),
+            "actor glyph uses vector lines: {svg}"
         );
     }
 

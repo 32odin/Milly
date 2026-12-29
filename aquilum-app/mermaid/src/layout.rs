@@ -1,7 +1,7 @@
 //! Deterministic layered layout for the neutral Mermaid scene.
 //! Pure geometry: callers supply text measurement and paint the result.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use crate::{Direction, EdgeStyle, End, Scene, Shape};
 
@@ -25,6 +25,7 @@ pub struct PlacedNode {
     pub id: String,
     pub label: String,
     pub shape: Shape,
+    pub metadata: BTreeMap<String, String>,
     pub x: f64,
     pub y: f64,
     pub w: f64,
@@ -65,6 +66,7 @@ pub struct LaidGroup {
     pub w: f64,
     pub h: f64,
     pub lane: bool,
+    pub package: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -291,6 +293,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
                 id: node.id.clone(),
                 label: node.label.clone(),
                 shape: node.shape,
+                metadata: node.metadata.clone(),
                 x,
                 y,
                 w,
@@ -507,6 +510,62 @@ fn node_sizes(scene: &Scene, measure: Measure<'_>, options: Options) -> Vec<(f64
         .iter()
         .map(|node| {
             let (tw, th) = measure(&node.label, options.font_size);
+            if let Some(kind) = node.metadata.get("uc_kind") {
+                let stereotype = node.metadata.get("uc_stereotype");
+                let stereotype_h = if stereotype.is_some() {
+                    options.font_size * 1.2
+                } else {
+                    0.0
+                };
+                match kind.as_str() {
+                    "actor" => {
+                        let label_h = options.font_size * 1.4 + stereotype_h;
+                        let glyph_h = options.font_size * 3.5;
+                        let w = (tw + options.node_pad_x * 2.0)
+                            .max((options.min_node_width * 0.75).max(64.0));
+                        return (w, glyph_h + label_h + options.node_pad_y * 0.4);
+                    }
+                    "note" => {
+                        return (
+                            (tw + options.node_pad_x * 2.0).max(120.0),
+                            (th + options.node_pad_y * 2.0).max(40.0),
+                        );
+                    }
+                    "json" => {
+                        let row_h = options.font_size * 1.5;
+                        let rows: Vec<&str> = node
+                            .metadata
+                            .get("uc_rows")
+                            .map_or("", String::as_str)
+                            .lines()
+                            .collect();
+                        let mut widest = tw;
+                        for row in &rows {
+                            let (key, value) = row.split_once('\t').unwrap_or((row, ""));
+                            let (kw, _) = measure(key, options.font_size);
+                            let (vw, _) = measure(value, options.font_size);
+                            widest = widest.max(kw + options.font_size + vw);
+                        }
+                        return (
+                            (widest + options.node_pad_x * 2.0).max(180.0),
+                            row_h * (rows.len().max(1) + 1) as f64 + options.node_pad_y * 2.0,
+                        );
+                    }
+                    _ => {
+                        let mut widest = tw;
+                        let mut text_h = th;
+                        if let Some(text) = stereotype {
+                            let (sw, sh) = measure(&format!("<<{text}>>"), options.font_size * 0.9);
+                            widest = widest.max(sw);
+                            text_h = sh + options.font_size * 1.2;
+                        }
+                        return (
+                            (widest + options.node_pad_x * 2.0).max(120.0),
+                            (text_h + options.node_pad_y * 2.0).max(44.0),
+                        );
+                    }
+                }
+            }
             let mut w = (tw + options.node_pad_x * 2.0).max(options.min_node_width);
             let mut h =
                 (th + options.node_pad_y * 2.0).max(options.font_size * 2.0 + options.node_pad_y);
@@ -634,6 +693,10 @@ fn layout_groups(
             w: box_.2 - box_.0,
             h: box_.3 - box_.1,
             lane,
+            package: group
+                .metadata
+                .get("type")
+                .is_some_and(|kind| kind == "package"),
         });
     }
     groups.sort_by_key(|group| {
@@ -845,6 +908,7 @@ fn layout_swimlane(
                 id: model.id.clone(),
                 label: model.label.clone(),
                 shape: model.shape,
+                metadata: model.metadata.clone(),
                 x: center.x - w / 2.0,
                 y: center.y - h / 2.0,
                 w,

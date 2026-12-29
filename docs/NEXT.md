@@ -18,6 +18,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Use Case Next end-to-end slice: `milly-mermaid` parses
+    `usecase`/`usecase-beta` (direction header/statement, actors with
+    normal/hollow/awesome/icon variants, business slash and stereotypes,
+    ellipse/rectangle use cases incl. quoted labels, systemBoundary with
+    package tabs and later metadata, notes, JSON tables with ordered flattening,
+    associations, circle/cross endpoints, include/extend and generalization
+    triangles, class/style statements). Layout handles actor glyph space,
+    ellipse/notes/JSON sizes and boundary frames; native Next paints tokenized
+    actors, boundaries/package tabs, notes, JSON tables and UML arrows; SVG
+    export mirrors it. Gallery, official fixture, real-font tests, comparison
+    case with mermaid.ai reference link and docs updated; Classic fallback card
+    remains.
   - [x] TreeView Next end-to-end slice: `milly-mermaid` parses
     `treeView`/`treeView-beta` from indentation or standard/heavy box-drawing
     into `TreeItem` rows (quoted labels, trailing-`/` directories, `##`

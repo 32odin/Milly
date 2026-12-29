@@ -421,5 +421,15 @@ mod tests {
         for expected in ["src/", "main.rs", "entry point", "Cargo.toml", "<polyline"] {
             assert!(tree.contains(expected), "Next TreeView SVG missing {expected:?}: {tree}");
         }
+        let usecase = mermaid_svg_with(
+            "usecase\nactor Customer\nsystemBoundary \"Order system\"\n  Checkout(\"Place order\")\nend\nCustomer --> Checkout\nCheckout ..> : include Payment",
+            &colors(),
+            16.0,
+            true,
+        )
+        .expect("next usecase svg");
+        for expected in ["Customer", "Order system", "Place order", "«include»", "<ellipse", "<line"] {
+            assert!(usecase.contains(expected), "Next UseCase SVG missing {expected:?}: {usecase}");
+        }
     }
 }

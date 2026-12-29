@@ -481,7 +481,7 @@ fn new_family_blocks() -> Vec<&'static str> {
 #[test]
 fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
     let blocks = new_family_blocks();
-    assert!(blocks.len() >= 10, "new-family note should cover all unsupported families: {}", blocks.len());
+    assert!(blocks.len() >= 9, "new-family note should cover all unsupported families: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
         let drawing = draw(body, 700.0).unwrap_or_else(|| panic!("new-family example was silently dropped: {head}"));
@@ -492,7 +492,7 @@ fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
 #[test]
 fn every_mermaid_block_in_the_gallery_draws_a_clean_diagram() {
     let blocks = gallery_blocks();
-    assert!(blocks.len() >= 32, "gallery should keep growing with regressions: {}", blocks.len());
+    assert!(blocks.len() >= 33, "gallery should keep growing with regressions: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
         let drawing = next_draw(body, 700.0).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
@@ -516,11 +516,11 @@ fn the_gallery_covers_every_supported_mermaid_family() {
         "flowchart", "sequencediagram", "classdiagram", "statediagram", "erdiagram", "mindmap",
         "pie ", "gantt", "quadrantchart", "journey", "radar-beta", "sankey-beta", "packet-beta",
         "architecture-beta", "kanban", "timeline", "gitgraph", "xychart-beta", "treemap-beta",
-        "block-beta", "requirementdiagram", "c4context", "zenuml", "swimlane", "treeview",
+        "block-beta", "requirementdiagram", "c4context", "zenuml", "swimlane", "treeview", "usecase",
     ] {
         assert!(lower.contains(family), "gallery lost an example for {family}");
     }
-    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs", "treeview"] {
+    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs", "treeview", "use case"] {
         assert!(lower.contains(edge), "gallery lost the regression section {edge}");
     }
 }
@@ -537,7 +537,6 @@ fn unsupported_official_families_show_an_explicit_card() {
         ("json\n  {\"a\": 1}", "JSON / YAML"),
         ("yaml\n  a: 1", "JSON / YAML"),
         ("railroad-ebnf\n  digit = \"0\" | \"1\"", "Railroad"),
-        ("usecase\n  Customer --> Login", "Use case"),
         ("venn\n  set A\n  set B", "Venn"),
         ("wardley\n  anchor Business [0.9, 0.6]", "Wardley"),
     ];
@@ -767,7 +766,7 @@ fn count_paths(items: &[Item]) -> usize {
 #[test]
 fn official_mermaid_fixtures_render_expected_composition() {
     let blocks = official_blocks();
-    assert!(blocks.len() >= 29, "official fixture inventory shrank: {}", blocks.len());
+    assert!(blocks.len() >= 30, "official fixture inventory shrank: {}", blocks.len());
     let mut make = crate::ui::editor::document::real_layout();
     let mut families = std::collections::BTreeSet::new();
     for (block, expects) in blocks {
@@ -778,7 +777,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
             .unwrap_or("unknown");
         families.insert(family.to_owned());
         assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
-        let drawing = if family == "Swimlanes" || family == "TreeView" {
+        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case") {
             super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make)
         } else {
             mermaid(block, 700.0, false, &mut make)
@@ -792,7 +791,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
         }
         assert!(count_paths(&drawing.items) >= 2, "{family}: rendered no shapes/paths");
     }
-    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes", "TreeView"] {
+    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes", "TreeView", "Use Case"] {
         assert!(families.contains(family), "official fixtures lost family {family}");
     }
 }
@@ -802,7 +801,11 @@ fn next_engine_renders_official_next_families_with_real_labels() {
     let mut make = crate::ui::editor::document::real_layout();
     for (block, expects) in official_blocks() {
         let family = block.lines().find_map(|line| line.trim().strip_prefix("%% family:")).map(str::trim).unwrap_or("unknown");
-        if !(family.starts_with("Flowchart") || family.starts_with("Swimlanes") || family.starts_with("TreeView")) {
+        if !(family.starts_with("Flowchart")
+            || family.starts_with("Swimlanes")
+            || family.starts_with("TreeView")
+            || family.starts_with("Use Case"))
+        {
             continue;
         }
         let drawing = super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make).unwrap_or_else(|| panic!("Next failed {family}"));
@@ -878,6 +881,42 @@ fn next_engine_renders_treeview_icons_highlights_and_descriptions_with_real_font
         }
     }
     assert!(count_paths(&drawing.items) >= 8, "tree view draws connectors, icons and highlight");
+}
+
+#[test]
+fn next_engine_renders_usecase_actors_boundaries_json_and_notes_with_real_fonts() {
+    let source = "---\ntitle: Оформление заказа\n---\nusecase\ndirection LR\nactor Customer(\"Покупатель\")\nactor Staff(\"Сотрудник\")@{ type: hollow, business: true } <<Employee>>\nsystemBoundary ordering[\"Оформление заказа\"]@{ type: package }\n  Browse(\"Каталог\")\n  Checkout(\"Оформление\") <<Core>>\n  Payment(\"Оплата\")\nend\njson OrderData@{\n  \"status\": \"pending\",\n  \"total\": 29.95\n}:::data\nnote for Checkout \"Проверка корзины\"\nCustomer --> Checkout\nCustomer --> Browse\nCheckout ..> : include Payment\nStaff --> Checkout\nReview --> OrderData\nAdmin --|> Customer\n";
+    let mut make = crate::ui::editor::document::real_layout();
+    let drawing = super::engine::render(super::engine::Engine::Next, source, 1200.0, false, &mut make).expect("Next usecase");
+    let mut texts = Vec::new();
+    collect_text_items(&drawing.items, &mut texts);
+    let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
+    for expected in [
+        "Оформление заказа",
+        "Покупатель",
+        "Сотрудник",
+        "<<Employee>>",
+        "Каталог",
+        "Оформление",
+        "<<Core>>",
+        "Оплата",
+        "status",
+        "pending",
+        "total",
+        "29.95",
+        "Проверка корзины",
+        "«include»",
+    ] {
+        assert!(labels.contains(&expected), "usecase missing {expected:?}: {labels:?}");
+    }
+    for (i, (a, ta)) in texts.iter().enumerate() {
+        assert!(a.x0 >= -1.0 && a.x1 <= 1201.0 && a.y0 >= -1.0 && a.y1 <= drawing.height + 1.0, "usecase label {ta:?} leaves card: {a:?}");
+        for (b, tb) in texts.iter().skip(i + 1) {
+            let overlap = a.intersect(*b).area();
+            assert!(overlap <= 2.0, "usecase labels {ta:?} {a:?} and {tb:?} {b:?} overlap by {overlap}");
+        }
+    }
+    assert!(count_paths(&drawing.items) >= 12, "usecase draws actors, boundary, note, JSON table and relations");
 }
 
 #[test]

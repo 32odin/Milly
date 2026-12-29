@@ -707,6 +707,28 @@ treeView
 └── README.md ## описание проекта
 ```
 
+## Use Case
+
+```mermaid
+---
+title: Оформление заказа
+---
+usecase
+direction LR
+actor Customer("Покупатель")
+actor Staff("Сотрудник")@{ type: hollow, business: true } <<Employee>>
+systemBoundary ordering["Оформление заказа"]@{ type: package }
+  Browse("Каталог")
+  Checkout("Оформление") <<Core>>
+  Payment("Оплата")
+end
+note for Checkout "Проверка корзины"
+Customer --> Checkout
+Customer --> Browse
+Checkout ..> : include Payment
+Staff --> Checkout
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры
