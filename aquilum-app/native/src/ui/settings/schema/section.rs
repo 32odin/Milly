@@ -5,6 +5,7 @@ use crate::ui::icons::{self, Icon};
 pub enum Section {
     Ui,
     Editor,
+    Mermaid,
     Reader,
     Data,
     Analysis,
@@ -25,6 +26,7 @@ impl Section {
         Section::System,
         Section::Ui,
         Section::Editor,
+        Section::Mermaid,
         Section::Data,
         Section::Analysis,
         Section::History,
@@ -38,6 +40,7 @@ impl Section {
     pub const ALL: &[Section] = &[
         Section::Ui,
         Section::Editor,
+        Section::Mermaid,
         Section::Reader,
         Section::Data,
         Section::Analysis,
@@ -75,6 +78,7 @@ impl Section {
         match self {
             Section::Ui => "ui",
             Section::Editor => "editor",
+            Section::Mermaid => "mermaid",
             Section::Reader => "reader",
             Section::Data => "data",
             Section::Analysis => "analysis",
@@ -108,6 +112,7 @@ impl Section {
         match self {
             Section::Ui => icons::MONITOR,
             Section::Editor => icons::TYPE,
+            Section::Mermaid => icons::WORKFLOW,
             Section::Reader => icons::BOOK_OPEN,
             Section::Data => icons::FOLDER,
             Section::Analysis => icons::GRAPH_ANALYSIS,

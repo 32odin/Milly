@@ -228,8 +228,15 @@ fn unsupported_card(family: &str, title: Option<&str>, available: f64, print: bo
 /// shrinking a wide chain until its labels become unreadable.
 const VERTICAL_WIDTH: f64 = 480.0;
 
+#[cfg(test)]
 pub fn mermaid(source: &str, available: f64, print: bool, make: &mut dyn FnMut(&Spec) -> Layout<BrushIndex>) -> Option<Drawing> {
     engine::render(engine::Engine::default(), source, available, print, make)
+}
+
+/// Renders with the user's selected Mermaid engine. Next falls back to
+/// Classic for families not migrated yet.
+pub fn mermaid_with_engine(source: &str, available: f64, print: bool, next: bool, make: &mut dyn FnMut(&Spec) -> Layout<BrushIndex>) -> Option<Drawing> {
+    engine::render(if next { engine::Engine::Next } else { engine::Engine::Classic }, source, available, print, make)
 }
 
 /// Align simple state start markers over their only target without moving them

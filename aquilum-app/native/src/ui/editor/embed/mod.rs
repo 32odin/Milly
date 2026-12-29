@@ -26,7 +26,7 @@ pub use drawing::{Action, Drawing};
 pub use math::{Formula, formula, math};
 pub use media::{MediaHit, MediaOverlay, MediaView};
 pub use page::page;
-pub use mermaid::mermaid;
+pub use mermaid::mermaid_with_engine;
 pub use scene::scene;
 pub use spec::{Font, Spec};
 

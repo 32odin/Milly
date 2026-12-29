@@ -110,11 +110,12 @@ pure parser/model/layout layer is built beside it as **Next**. The pure
 labels, nested groups, classes, styles and `@{...}` metadata), layered layout
 with group frames/routes/labels and SVG output. The native Next adapter paints
 Flowchart scenes on the shared Canvas, and HTML/DOCX export consumes the same
-Next SVG for Flowchart; other families still use Classic until migrated. The internal
+Next SVG for Flowchart; other families still use Classic until migrated. The
 boundary lives in `mermaid/engine.rs` (`Engine::Classic` default,
-`Engine::Next` placeholder, unified `render`); Classic renders through
-`mermaid/classic.rs` unchanged. Both engines return the same neutral scene for
-the native editor and export; the engine selector lives in one built-in
-Mermaid setting, not in two competing plugins, and is not shown until Next can
-render at least one family. The default stays Classic until Next passes the
-full gallery, official-example fixtures and visual review.
+`Engine::Next` preview with Classic fallback, unified `render`); Classic renders
+through `mermaid/classic.rs` unchanged. The editor and HTML/DOCX export/CLI use
+the same selected engine and the same Next model/scene. The engine selector
+lives in the built-in Settings → Mermaid section, not in two competing plugins,
+with Classic as the default; Next falls back to Classic for families that are
+not migrated yet. Classic stays the default until Next passes the full gallery,
+official-example fixtures and visual review.

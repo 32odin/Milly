@@ -24,7 +24,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **Mermaid Next Flowchart end-to-end:** `milly-mermaid` now lays out parsed
   Flowchart scenes (ranks, groups, edge routing, labels) and renders SVG;
   native Next paints Flowchart on the Milly Canvas, and Flowchart export uses
-  the same Next SVG. Next remains internal with Classic as the default.
+  the same Next SVG. Settings → Mermaid exposes the engine selector with
+  **Classic** as the default and **Next (preview)** for Flowchart; Next falls
+  back to Classic for unmigrated families. The editor, HTML/DOCX export and CLI
+  export honor the selected engine.
 - **Mermaid Next parser foundation:** new pure `milly-mermaid` crate parses
   flowcharts/graphs into a neutral scene (frontmatter/title, directives,
   shapes/labels, metadata, chained and ampersand edges, nested subgraphs,

@@ -453,6 +453,7 @@
     "nav": {
       "ui": "Interface",
       "editor": "Editor",
+      "mermaid": "Mermaid",
       "reading": "Reading",
       "reader": "Reader",
       "data": "Data",
@@ -472,6 +473,7 @@
     "intro": {
       "ui": "Choose the theme, scale, accent color and motion. Interface fonts are shared with notes.",
       "editor": "Tune editing: font, line height, column width and Markdown helpers.",
+      "mermaid": "Choose the Mermaid diagram engine. Classic is the default; Next preview uses the shared parser and layout for migrated diagram families.",
       "reading": "Set up reading view typography, column width and progress display.",
       "reader": "Set up book reading: font, page flow, margins and typesetting.",
       "data": "Choose where templates, new notes and attachments live inside the knowledge base.",
@@ -579,6 +581,13 @@
       "linkSuggestHint": "A list of notes as you type; the chosen one is inserted as [[Note]]",
       "minChars": "Minimum characters",
       "minCharsHint": "How many letters bring up the list"
+    },
+    "mermaid": {
+      "engineSection": "Diagram engine",
+      "engine": "Mermaid engine",
+      "engineHint": "Classic keeps the current renderer; Next (preview) uses the new Flowchart engine and falls back to Classic for other families",
+      "classic": "Classic",
+      "nextPreview": "Next (preview)"
     },
     "reading": {
       "presetSection": "Reading preset",

@@ -25,6 +25,7 @@ pub fn intro(section: Section, config: &AppConfig, ctx: &Context) -> Option<Sect
         match section {
             Section::Ui => "settings.intro.ui",
             Section::Editor => "settings.intro.editor",
+            Section::Mermaid => "settings.intro.mermaid",
             Section::Reader => "settings.intro.reader",
             Section::Data => "settings.intro.data",
             Section::Analysis => "settings.intro.analysis",

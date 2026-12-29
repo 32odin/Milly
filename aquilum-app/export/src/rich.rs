@@ -291,8 +291,8 @@ fn next_mermaid_svg(source: &str, colors: &Colors, font_size: f64) -> Option<Str
     Some(milly_mermaid::svg::to_svg(&scene, &laid, &theme))
 }
 
-pub fn mermaid_svg(source: &str, colors: &Colors, font_size: f64) -> Option<String> {
-    if let Some(svg) = next_mermaid_svg(source, colors, font_size) {
+pub fn mermaid_svg_with(source: &str, colors: &Colors, font_size: f64, next: bool) -> Option<String> {
+    if next && let Some(svg) = next_mermaid_svg(source, colors, font_size) {
         return Some(svg);
     }
     let mut options = mermaid_rs_renderer::RenderOptions::modern();
@@ -363,4 +363,42 @@ pub fn rasterize(svg: &str, max_width: f64) -> Option<(Vec<u8>, f64, f64)> {
     );
     let png = pixmap.encode_png().ok()?;
     Some((png, width, height))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn colors() -> Colors {
+        Colors {
+            bg: "ffffff".into(),
+            fg: "111111".into(),
+            heading: "111111".into(),
+            muted: "666666".into(),
+            link: "2563eb".into(),
+            border: "cccccc".into(),
+            subtle: "f5f5f5".into(),
+            surface: "ffffff".into(),
+            surface_strong: "f0f0f0".into(),
+            surface_stripe: "fafafa".into(),
+            code_bg: "f5f5f5".into(),
+            quote_border: "cccccc".into(),
+            highlight_default: "ffff00".into(),
+            highlight_red: "ffcccc".into(),
+            highlight_orange: "ffd9b3".into(),
+            highlight_yellow: "ffffb3".into(),
+            highlight_blue: "cce5ff".into(),
+            highlight_green: "ccffcc".into(),
+            highlight_purple: "e6ccff".into(),
+        }
+    }
+
+    #[test]
+    fn next_mermaid_svg_is_used_only_when_requested() {
+        let source = "flowchart LR\n    A[One] --> B[Two]";
+        let classic = mermaid_svg_with(source, &colors(), 16.0, false).expect("classic svg");
+        let next = mermaid_svg_with(source, &colors(), 16.0, true).expect("next svg");
+        assert!(!classic.contains("role=\"img\""), "default keeps the Classic exporter");
+        assert!(next.contains("role=\"img\"") && next.contains("One") && next.contains("marker-end=\"url(#arrow)\""), "{next}");
+    }
 }

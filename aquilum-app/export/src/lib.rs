@@ -26,6 +26,8 @@ const HL_CLOSE: char = '\u{E00F}';
 pub struct ExportOptions {
     /// Explicitly embed local images that live outside the note folder/vault.
     pub allow_external_images: bool,
+    /// Use the Next Mermaid SVG backend when the note's engine is Next.
+    pub mermaid_next: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -91,6 +93,7 @@ struct Docx<'a> {
     figure: usize,
     caption: &'a dyn Fn(usize, &str) -> String,
     allow_external_images: bool,
+    mermaid_next: bool,
 }
 
 pub fn html(
@@ -246,6 +249,7 @@ fn render_docx(
         figure: 0,
         caption: labels.caption,
         allow_external_images: options.allow_external_images,
+        mermaid_next: options.mermaid_next,
     };
     let document = document_xml(title, body, &mut state);
     let document_rels = document_rels(&state.media, &state.links);
@@ -382,7 +386,7 @@ fn fence_xml(fence: Fence, state: &mut Docx<'_>) -> String {
     let rendered = match fence.lang.as_str() {
         "math" => rich::math_svg(source.trim(), state.metrics.font_size, &state.colors.fg, true)
             .and_then(|svg| rich::rasterize(&svg, 600.0)),
-        "mermaid" => rich::mermaid_svg(source.trim(), state.colors, state.metrics.font_size)
+        "mermaid" => rich::mermaid_svg_with(source.trim(), state.colors, state.metrics.font_size, state.mermaid_next)
             .and_then(|svg| rich::rasterize(&svg, 600.0)),
         _ => None,
     };
@@ -1046,7 +1050,7 @@ fn render_events(
                 }
                 let svg = match lang.as_str() {
                     "math" => rich::math_svg(text.trim(), metrics.font_size, &colors.fg, true),
-                    "mermaid" => rich::mermaid_svg(text.trim(), colors, metrics.font_size),
+                    "mermaid" => rich::mermaid_svg_with(text.trim(), colors, metrics.font_size, options.mermaid_next),
                     _ => None,
                 };
                 if let Some(svg) = svg {
@@ -1465,6 +1469,23 @@ mod tests {
     }
 
     #[test]
+    fn html_uses_next_mermaid_svg_when_requested() {
+        let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
+        let body = "```mermaid\nflowchart LR\n  A[One] --> B[Two]\n```\n";
+        let render = |options| {
+            String::from_utf8(
+                html_with_style("Title", body, &colors(), &Metrics::default(), Path::new("note.md"), None, &labels, options)
+                    .unwrap(),
+            )
+            .unwrap()
+        };
+        let classic = render(ExportOptions::default());
+        let next = render(ExportOptions { mermaid_next: true, ..ExportOptions::default() });
+        assert!(!classic.contains("marker-end=\"url(#arrow)\""), "default keeps Classic: {classic}");
+        assert!(next.contains("One") && next.contains("marker-end=\"url(#arrow)\""), "Next Flowchart SVG: {next}");
+    }
+
+    #[test]
     fn docx_embeds_math_and_mermaid_as_png() {
         let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
         let body = "Inline $E = mc^2$ text.\n\n$$\na^2 + b^2 = c^2\n$$\n\n```mermaid\ngraph TD\n  A[One] --> B[Two]\n```\n";
@@ -1796,7 +1817,7 @@ mod tests {
                 &note,
                 Some(&root),
                 &labels,
-                ExportOptions { allow_external_images: true },
+                ExportOptions { allow_external_images: true, ..ExportOptions::default() },
             )
             .unwrap(),
         )
@@ -1832,7 +1853,7 @@ mod tests {
                 &note,
                 Some(&root),
                 &labels,
-                ExportOptions { allow_external_images: true },
+                ExportOptions { allow_external_images: true, ..ExportOptions::default() },
             )
             .unwrap(),
         )
@@ -1861,7 +1882,7 @@ mod tests {
             &note,
             Some(&root),
             &labels,
-            ExportOptions { allow_external_images: true },
+            ExportOptions { allow_external_images: true, ..ExportOptions::default() },
         )
         .unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
@@ -1911,7 +1932,7 @@ mod tests {
             &note,
             Some(&root),
             &labels,
-            ExportOptions { allow_external_images: true },
+            ExportOptions { allow_external_images: true, ..ExportOptions::default() },
         )
         .unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();

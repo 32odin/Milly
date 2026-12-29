@@ -16,6 +16,7 @@ mod data;
 mod dictation;
 mod intro;
 mod mcp;
+mod mermaid;
 mod plugins;
 mod section;
 mod semantic;
@@ -53,6 +54,7 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
     match section {
         Section::Ui => ui(config, ctx),
         Section::Editor => editor(config),
+        Section::Mermaid => mermaid::blocks(config),
         Section::Reader => reader(config),
         Section::Data => [templates(config, ctx), files(config), semantic::block(ctx)].into_iter().flatten().collect(),
         Section::Analysis => analysis(config),

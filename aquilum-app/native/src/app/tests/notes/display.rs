@@ -99,3 +99,23 @@ fn double_line_break_defaults_on_and_can_be_disabled() {
     let body = h.app.note_ids.as_ref().unwrap().body;
     assert!(!body.get(&h.root).unwrap().inner().double_line_break());
 }
+
+#[test]
+fn mermaid_engine_setting_rebuilds_the_note_and_selects_the_resolver() {
+    use crate::ui::editor::resolve::Resolver;
+    use crate::ui::settings::schema::{Setter, Value};
+    let mut h = Harness::new();
+    h.open(h.write_note("diagram.md", "```mermaid\nflowchart LR\n    A --> B\n```"));
+    assert!(!Resolver::mermaid_next(h.app.embeds.as_ref().unwrap()), "Classic is the default");
+
+    let effect = h.app.apply(Setter::Config(|c, _| c.editor.mermaid_engine = "next".into()), Value::Index(1));
+    h.app.finish(&mut h.root, effect);
+    h.deliver();
+    assert_eq!(h.app.workspace.core.settings.get_config().editor.mermaid_engine, "next");
+    assert!(Resolver::mermaid_next(h.app.embeds.as_ref().unwrap()), "the rebuilt note uses the Next engine");
+
+    let effect = h.app.apply(Setter::Config(|c, _| c.editor.mermaid_engine = "classic".into()), Value::Index(0));
+    h.app.finish(&mut h.root, effect);
+    h.deliver();
+    assert!(!Resolver::mermaid_next(h.app.embeds.as_ref().unwrap()), "switching back restores Classic");
+}

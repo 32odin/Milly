@@ -538,6 +538,7 @@ fn export(global: &Global, rest: &[String], output: &mut dyn Write) -> Result<()
     let path = resolve_note(&session.root, &note)?;
     let options = milly_export::ExportOptions {
         allow_external_images,
+        mermaid_next: config.editor.mermaid_engine == "next",
     };
     let written = export_note(&session.root, &path, &format, out, force, options)?;
     if global.json {

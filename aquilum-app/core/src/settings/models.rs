@@ -112,6 +112,8 @@ pub struct EditorSettings {
     pub table_coordinates: bool,
     /// Default editor mode for a new note tab: `live`, `source` or `reading`.
     pub mode: String,
+    /// Mermaid renderer engine: `classic` (default) or `next` preview.
+    pub mermaid_engine: String,
     #[serde(flatten)]
     pub font: FontSettings,
 }
@@ -141,6 +143,7 @@ impl Default for EditorSettings {
             indent_guides: true,
             table_coordinates: true,
             mode: "live".to_string(),
+            mermaid_engine: "classic".to_string(),
             font: FontSettings {
                 font_family: "iA Writer Mono".to_string(),
                 font_weight: 400,
@@ -464,6 +467,13 @@ mod tests {
     #[test]
     fn editor_defaults_to_the_comfortable_leading() {
         assert_eq!(EditorSettings::default().line_height, 1.65);
+    }
+
+    #[test]
+    fn mermaid_engine_defaults_to_classic_for_older_configs() {
+        assert_eq!(EditorSettings::default().mermaid_engine, "classic");
+        let legacy: EditorSettings = serde_json::from_str("{}").expect("legacy editor settings");
+        assert_eq!(legacy.mermaid_engine, "classic");
     }
 
     #[test]

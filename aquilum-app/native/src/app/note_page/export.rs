@@ -64,6 +64,7 @@ struct ExportReady {
     vault_root: Option<PathBuf>,
     colors: milly_export::Colors,
     metrics: milly_export::Metrics,
+    mermaid_next: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -89,12 +90,11 @@ impl StyledExport {
 
     fn render(self, ready: &ExportReady, labels: &ExportLabels) -> Result<Vec<u8>, String> {
         let labels = labels.labels();
-        let render: fn(&str, &str, &milly_export::Colors, &milly_export::Metrics, &Path, Option<&Path>, &milly_export::Labels<'_>) -> Result<Vec<u8>, String> =
-            match self {
-                Self::Html => milly_export::html_styled,
-                Self::Docx => milly_export::docx_styled,
-            };
-        render(&ready.title, &ready.body, &ready.colors, &ready.metrics, &ready.note, ready.vault_root.as_deref(), &labels)
+        let options = milly_export::ExportOptions { mermaid_next: ready.mermaid_next, ..milly_export::ExportOptions::default() };
+        match self {
+            Self::Html => milly_export::html_with_style(&ready.title, &ready.body, &ready.colors, &ready.metrics, &ready.note, ready.vault_root.as_deref(), &labels, options),
+            Self::Docx => milly_export::docx_with_style(&ready.title, &ready.body, &ready.colors, &ready.metrics, &ready.note, ready.vault_root.as_deref(), &labels, options),
+        }
     }
 
     fn picked(self, result: Result<(), String>) -> Picked {
@@ -112,7 +112,8 @@ impl App {
         let title = stem(&note);
         let vault_root = self.tree.root().map(Path::to_path_buf);
         let theme = theme::current();
-        Some(ExportReady { note, body, title, vault_root, colors: export_colors(&theme), metrics: export_metrics() })
+        let mermaid_next = self.workspace.core.settings.get_config().editor.mermaid_engine == "next";
+        Some(ExportReady { note, body, title, vault_root, colors: export_colors(&theme), metrics: export_metrics(), mermaid_next })
     }
     pub(in crate::app) fn export_pdf(&mut self, _root: &mut RenderRoot) {
         let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };

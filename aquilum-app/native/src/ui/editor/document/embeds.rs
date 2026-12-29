@@ -224,7 +224,7 @@ impl Document {
             Fetched::Books(rows) => View::Drawing(embed::books(&rows, available, &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec))),
             Fetched::Preview(lang, body) => {
                 let drawing = match lang {
-                    Lang::Mermaid => embed::mermaid(&body, available, self.print, &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec)),
+                    Lang::Mermaid => embed::mermaid_with_engine(&body, available, self.print, self.resolver.as_ref().is_some_and(|resolver| resolver.mermaid_next()), &mut |spec| text::spec_layout(fcx, lcx, styles, fonts, spec)),
                     _ => embed::math(&body, f64::from(fonts.size), available, self.print),
                 };
                 let Some(drawing) = drawing else {
