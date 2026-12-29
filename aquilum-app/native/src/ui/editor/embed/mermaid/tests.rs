@@ -634,3 +634,19 @@ fn real_font_labels_stay_inside_their_diagram_cards() {
         assert!(text_labels > 0, "{name}: no real text labels");
     }
 }
+
+#[test]
+fn every_gallery_diagram_with_real_fonts_stays_in_its_card() {
+    let mut make = crate::ui::editor::document::real_layout();
+    for source in gallery_blocks() {
+        let head = source.lines().next().unwrap_or_default();
+        let drawing = mermaid(source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
+        let limit = drawing.width.max(700.0);
+        for item in &drawing.items {
+            let Item::Text(at, layout, text) = item else { continue };
+            let (w, h) = (f64::from(layout.width()), f64::from(layout.height()));
+            assert!(at.x >= -1.0 && at.x + w <= limit + 1.0, "{head}: label {text:?} leaves card horizontally: x={}..{} width={limit}", at.x, at.x + w);
+            assert!(at.y >= -1.0 && at.y + h <= drawing.height + 1.0, "{head}: label {text:?} leaves card vertically: y={}..{} h={}", at.y, at.y + h, drawing.height);
+        }
+    }
+}
