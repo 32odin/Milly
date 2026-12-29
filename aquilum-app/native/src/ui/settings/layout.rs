@@ -161,11 +161,22 @@ fn row_widget(row: Row, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<
     };
     let mut control = control_widget(&row, bindings);
     if !row.extra.is_empty() {
-        let mut group = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center).with_fixed(control);
-        for button in &row.extra {
-            let (widget, grow) = button_widget(button, bindings);
-            let _ = grow;
-            group = group.with_fixed(widget);
+        // Keep switches at the row's trailing edge: action buttons that appear
+        // and disappear next to them must not shift the switch itself.
+        let leading = matches!(row.control, Control::Switch(_) | Control::Locked(_));
+        let mut group = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
+        if leading {
+            for button in &row.extra {
+                let (widget, _) = button_widget(button, bindings);
+                group = group.with_fixed(widget);
+            }
+            group = group.with_fixed(control);
+        } else {
+            group = group.with_fixed(control);
+            for button in &row.extra {
+                let (widget, _) = button_widget(button, bindings);
+                group = group.with_fixed(widget);
+            }
         }
         control = NewWidget::new(group)
             .with_props(PropertySet::new().with(Gap::new(Length::px(size::GAP_MD))))

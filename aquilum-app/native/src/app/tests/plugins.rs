@@ -1,4 +1,4 @@
-use masonry::kurbo::Rect;
+﻿use masonry::kurbo::Rect;
 use milly_api::DocumentApi;
 
 use super::*;
@@ -1860,14 +1860,14 @@ fn the_plugin_hub_toggle_persists_the_vault_profile_and_rebuilds_the_host() {
         .app
         .installed_plugins
         .iter()
-        .position(|plugin| plugin.id == "milly.math")
+        .position(|plugin| plugin.id == "milly.books")
         .expect("the hub lists built-ins, not only active ones");
     assert!(h.app.installed_plugins[index].enabled);
 
     h.app.apply(Setter::PluginEnabled(index), Value::Bool(false));
     assert!(!h.app.installed_plugins[index].enabled);
     let (saved, _) = crate::vault_profile::VaultProfile::load(Some(h.vault.path()));
-    assert!(saved.plugins.disabled.iter().any(|id| id == "milly.math"));
+    assert!(saved.plugins.disabled.iter().any(|id| id == "milly.books"));
     assert!(h.app.plugin_registry.manifests().all(|manifest| manifest.id != "milly.math"));
 
     h.app.apply(Setter::PluginEnabled(index), Value::Bool(true));
@@ -1875,7 +1875,7 @@ fn the_plugin_hub_toggle_persists_the_vault_profile_and_rebuilds_the_host() {
     let (saved, _) = crate::vault_profile::VaultProfile::load(Some(h.vault.path()));
     assert!(saved.plugins.disabled.is_empty(), "re-enabling removes the exclusion");
     assert!(saved.plugins.enabled.is_empty(), "re-enabling restores the default allowlist");
-    assert!(h.app.plugin_registry.manifests().any(|manifest| manifest.id == "milly.math"));
+    assert!(h.app.plugin_registry.manifests().any(|manifest| manifest.id == "milly.books"));
 }
 
 #[test]
@@ -2534,5 +2534,46 @@ fn safe_mode_keeps_a_dangerous_pack_inactive_until_the_user_confirms_permissions
             .iter()
             .any(|entry| entry.plugin == "demo.lua" && entry.event == crate::plugins::PluginJournalEvent::Activated),
         "{journal:?}"
+    );
+}
+
+#[test]
+fn a_plugin_settings_gear_sits_left_of_an_unmoving_switch() {
+    use crate::ui::settings::Binding;
+    use crate::ui::settings::schema::{Action, Setter};
+
+    let mut h = Harness::new();
+    h.app.show_settings(&mut h.root, Section::Plugins);
+    let _ = h.root.redraw();
+    let scope = h.binding("the plugin scope switch", |binding| matches!(binding, Binding::Choice(Setter::PluginScope)));
+    h.act(scope, crate::ui::settings::controls::Changed::Choice(0));
+    h.settle();
+    let _ = h.root.redraw();
+    let index = h
+        .app
+        .installed_plugins
+        .iter()
+        .position(|plugin| plugin.id == "milly.books")
+        .expect("math plugin");
+    let switch_id = h.binding("the books switch", |binding| {
+        matches!(binding, Binding::Switch(Setter::PluginEnabled(at)) if *at == index)
+    });
+    let gear_id = h.binding("the books settings button", |binding| {
+        matches!(binding, Binding::Button(Action::PluginOpen(id)) if id == "milly.books")
+    });
+    let switch = h.root.get_widget(switch_id).unwrap().ctx().bounding_box();
+    let gear = h.root.get_widget(gear_id).unwrap().ctx().bounding_box();
+    assert!(gear.x1 <= switch.x0, "the settings gear sits left of the switch: {gear:?} vs {switch:?}");
+
+    h.act(switch_id, crate::ui::settings::controls::Changed::Bool(false));
+    h.settle();
+    let _ = h.root.redraw();
+    let switch_after_id = h.binding("the books switch after disabling", |binding| {
+        matches!(binding, Binding::Switch(Setter::PluginEnabled(at)) if *at == index)
+    });
+    let switch_after = h.root.get_widget(switch_after_id).unwrap().ctx().bounding_box();
+    assert!(
+        (switch_after.x0 - switch.x0).abs() < 0.01 && (switch_after.width() - switch.width()).abs() < 0.01,
+        "disabling a plugin must not move its switch: {switch:?} -> {switch_after:?}",
     );
 }

@@ -13,6 +13,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 - [ ] **0.7.1 remarks follow-up (29.12.2026):**
   - [x] Open-note dot in the file tree and search results now has a larger
     core and a subtle accent halo using shared `ui::widgets::open_dot` metrics.
+  - [x] Settings rows with switches place extra action buttons before the
+    switch, so a plugin's gear stays left of the toggle and toggling does not
+    shift the switch.
 - [x] **Post-0.7.1 UX fixes (28.12.2026):**
   - Themes are saved per vault (`vault_profile.appearance.theme`) for built-in
     and custom choices; `config.ui.theme` stays a fallback only for vaultless
