@@ -35,6 +35,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     lines and make links inside the embedded note clickable navigation targets.
     Non-media note embeds resolve synchronously instead of waiting for the
     async media probe, removing the live-mode appear/disappear flicker.
+  - [x] Mermaid State start markers also align inside their own composite
+    frames while still refusing to jump into foreign frames or nodes; corpus
+    overlap/label checks stay green.
   - [x] Mermaid Sequence polish: `box ... end` participant groups draw labelled
     frames, nested activations widen on deeper levels, arrows attach to active
     bar edges, and nested frame backgrounds paint outer-to-inner so inner

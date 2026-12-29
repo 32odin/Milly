@@ -552,3 +552,15 @@ fn sequence_boxes_and_nested_activations_are_present() {
         "box frame adds visible chrome paths",
     );
 }
+
+#[test]
+fn state_starts_inside_composite_frames_center_over_their_target() {
+    let laid = laid("stateDiagram-v2\n    state Active {\n        [*] --> Loading\n        Loading --> Ready\n    }\n    [*] --> Active").unwrap();
+    let scene = laid.scene.as_ref().unwrap();
+    let loading = scene.nodes["Loading"].rect.center().x;
+    let inner = scene.nodes["__start_Active__"].rect.center().x;
+    assert!((inner - loading).abs() < 0.5, "inner start is off-center: {inner} vs {loading}");
+    let active = scene.nodes["Active"].rect.center().x;
+    let outer = scene.nodes["__start_root__"].rect.center().x;
+    assert!((outer - active).abs() < 0.5, "outer start is off-center: {outer} vs {active}");
+}

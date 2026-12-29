@@ -231,7 +231,8 @@ fn center_state_starts(graph: &Graph, scene: &mut Scene) {
         } else {
             Rect::from_center_size(masonry::kurbo::Point::new(old.center().x, other.rect.center().y), old.size())
         };
-        let blocked = scene.frames.iter().any(|f| f.rect.inflate(2.0, 2.0).intersect(new).area() > 0.0)
+        let inside = |f: &masonry::kurbo::Rect| f.contains(old.center()) && f.contains(other.rect.center());
+        let blocked = scene.frames.iter().any(|f| f.rect.inflate(2.0, 2.0).intersect(new).area() > 0.0 && !inside(&f.rect))
             || scene.nodes.iter().any(|(nid, n)| nid != &id && nid != &edge.from && nid != &edge.to && n.rect.intersect(new).area() > 0.0);
         if !blocked {
             moves.push((id, old.center(), new));
