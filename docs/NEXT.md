@@ -27,6 +27,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     as well as fenced blocks, showing raw delimiters; the embed resolver is
     rebuilt on plugin changes so already-open notes pick up the new renderer
     set.
+  - [x] Attachment links in `attachments/` and `Files/` resolve by bare name and
+    by relative Markdown path before any note is considered. Existing images,
+    videos and books open with Milly handlers, other files go to the OS
+    handler, and no stub note is created for a real attachment.
 - [x] **Post-0.7.1 UX fixes (28.12.2026):**
   - Themes are saved per vault (`vault_profile.appearance.theme`) for built-in
     and custom choices; `config.ui.theme` stays a fallback only for vaultless

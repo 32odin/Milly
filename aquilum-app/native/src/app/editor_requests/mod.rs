@@ -37,6 +37,9 @@ impl App {
                 jobs::deliver("заголовок ссылки", self.titles_tx.clone(), &self.workspace.wake, move || Some((editor, placeholder, aquilum_core::link_title::fetch::page_title(&url))));
             }
             Request::Open { target, wiki, new_tab } => {
+                if !wiki && self.open_relative_link(root, &target, new_tab) {
+                    return true;
+                }
                 let target = if wiki { crate::links::Target::Wiki(target) } else { crate::links::Target::Url(target) };
                 return self.open_target(root, target, new_tab);
             }

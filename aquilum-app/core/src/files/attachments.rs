@@ -1,4 +1,4 @@
-use crate::search::paths::{is_hidden_name, is_visible_entry, slash_path};
+use crate::search::paths::{is_hidden_name, is_markdown, is_visible_entry, slash_path};
 use notify::event::ModifyKind;
 use notify::{Event, EventKind};
 use std::cmp::Reverse;
@@ -34,7 +34,7 @@ fn scan(root: &Path) -> Index {
         .filter_entry(is_visible_entry)
         .filter_map(Result::ok)
     {
-        if !entry.file_type().is_file() || !is_media(entry.path()) {
+        if !entry.file_type().is_file() || is_markdown(entry.path()) {
             continue;
         }
         let Ok(relative) = entry.path().strip_prefix(root) else {
@@ -86,7 +86,7 @@ fn is_structural(kind: &EventKind) -> bool {
 }
 
 fn may_hold_attachments(path: &Path) -> bool {
-    !path.file_name().is_some_and(is_hidden_name) && (is_media(path) || path.extension().is_none() || path.is_dir())
+    !path.file_name().is_some_and(is_hidden_name) && (is_media(path) || !is_markdown(path) || path.extension().is_none() || path.is_dir())
 }
 
 fn closeness(candidate: &str, near: &str) -> usize {
@@ -198,4 +198,15 @@ mod tests {
         assert!(found.iter().all(Option::is_some), "{found:?}");
         assert!(vault.path().join(found[0].as_deref().unwrap()).is_file());
     }
+}
+
+#[test]
+fn attachment_index_also_finds_documents_by_bare_name() {
+    use std::fs;
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::create_dir(root.join("Files")).unwrap();
+    fs::write(root.join("Files").join("Договор.pdf"), b"%PDF-1.4").unwrap();
+    let resolved = resolve_attachments_impl(root, root, vec!["Договор.pdf".to_owned()]);
+    assert_eq!(resolved, vec![Some("Files/Договор.pdf".to_owned())]);
 }

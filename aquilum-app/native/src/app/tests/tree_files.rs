@@ -54,6 +54,33 @@ fn a_wiki_link_to_an_image_opens_the_in_app_viewer() {
 }
 
 #[test]
+fn bare_attachment_names_and_relative_links_open_existing_files_without_creating_notes() {
+    let mut h = Harness::new();
+    let photo = h.vault.path().join("Files").join("photo.png");
+    let pdf = h.vault.path().join("Files").join("Договор.pdf");
+    std::fs::create_dir_all(photo.parent().unwrap()).unwrap();
+    image::RgbaImage::from_pixel(16, 16, image::Rgba([30, 30, 200, 255])).save(&photo).unwrap();
+    std::fs::write(&pdf, b"%PDF-1.4").unwrap();
+    std::fs::write(h.vault.path().join("note.md"), "[[photo.png]] [pdf](Files/Договор.pdf)").unwrap();
+    h.open(h.vault.path().join("note.md"));
+
+    assert!(h.app.open_target(&mut h.root, crate::links::Target::Wiki("photo.png".into()), false));
+    assert!(matches!(h.app.popup, Some(Popup::Viewer { .. })), "a bare attachment name resolves in Files");
+    h.escape();
+    assert!(
+        h.app.attachment_at(h.vault.path(), "Договор.pdf").is_some_and(|path| path == pdf),
+        "the bare attachment name resolves to the existing document",
+    );
+    assert!(!h.vault.path().join("Договор.pdf.md").exists(), "no note is created for an existing attachment");
+    assert!(
+        h.app.open_relative_link(&mut h.root, "photo.png", false),
+        "relative Markdown links resolve attachments by name",
+    );
+    assert!(matches!(h.app.popup, Some(Popup::Viewer { .. })), "the relative attachment link opens the file");
+}
+
+
+#[test]
 fn the_delete_key_asks_about_the_files_selected_in_the_tree() {
     use crate::ui::keymap::{self, Command, Scope};
     let delete = Key::Named(NamedKey::Delete);

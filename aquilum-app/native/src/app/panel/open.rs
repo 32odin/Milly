@@ -5,7 +5,7 @@ use aquilum_core::bases::Elsewhere;
 use aquilum_core::files::document::read_text;
 use aquilum_core::files::gate;
 use aquilum_core::history::Source;
-use aquilum_core::search::paths::{is_markdown, is_plain_text};
+use aquilum_core::search::paths::is_markdown;
 use aquilum_core::search::wiki::target::split;
 use masonry::app::RenderRoot;
 
@@ -112,6 +112,54 @@ impl App {
         });
     }
 
+    pub(in crate::app) fn attachment_at(&self, base: &Path, name: &str) -> Option<PathBuf> {
+        let name = crate::paths::percent_decode(name.trim());
+        let direct = crate::vault_files::resolve(Some(base), &name).filter(|file| file.is_file() && !is_markdown(file));
+        if direct.is_some() {
+            return direct;
+        }
+        let near = self
+            .note
+            .as_ref()
+            .and_then(|note| note.path.parent())
+            .filter(|dir| dir.starts_with(base))
+            .unwrap_or(base);
+        aquilum_core::files::attachments::resolve_attachments_impl(base, near, vec![name])
+            .into_iter()
+            .next()
+            .flatten()
+            .map(|path| base.join(path))
+            .filter(|file| file.is_file() && !is_markdown(file))
+    }
+
+    fn open_attached(&mut self, root: &mut RenderRoot, file: &Path, new_tab: bool) -> bool {
+        if self.open_at(root, file.to_path_buf(), new_tab, None) {
+            return true;
+        }
+        system::open(&file.to_string_lossy());
+        false
+    }
+
+    /// Resolve a relative Markdown link against the note folder and vault
+    /// attachments before treating it as an external URL.
+    pub(in crate::app) fn open_relative_link(&mut self, root: &mut RenderRoot, target: &str, new_tab: bool) -> bool {
+        let target = target.trim();
+        if target.is_empty() || target.starts_with('#') || system::external_url(target).is_some() || crate::links::reader::is_reader(target) {
+            return false;
+        }
+        let Some(base) = self.tree.root().map(Path::to_path_buf) else { return false };
+        let decoded = crate::paths::percent_decode(target);
+        let direct = self
+            .note
+            .as_ref()
+            .and_then(|note| note.path.parent())
+            .map(|dir| crate::paths::join(dir, &decoded))
+            .filter(|file| file.is_file())
+            .or_else(|| crate::vault_files::resolve(Some(&base), &decoded).filter(|file| file.is_file()));
+        let Some(file) = direct.or_else(|| self.attachment_at(&base, &decoded)) else { return false };
+        self.open_attached(root, &file, new_tab)
+    }
+
     fn open_wiki(&mut self, root: &mut RenderRoot, raw: &str, new_tab: bool) -> bool {
         let target = split(raw);
         if target.note.is_empty()
@@ -128,13 +176,8 @@ impl App {
             Some(Elsewhere::Twins(_) | Elsewhere::Unknown(_)) => None,
         };
         if let Some((base, inner)) = &place {
-            let attachment = crate::vault_files::resolve(Some(base.as_path()), split(inner).note).filter(|file| file.is_file() && !is_markdown(file) && !is_plain_text(file));
-            if let Some(file) = attachment {
-                if self.open_attachment_preview(root, &file) {
-                    return true;
-                }
-                system::open(&file.to_string_lossy());
-                return false;
+            if let Some(file) = self.attachment_at(base, split(inner).note) {
+                return self.open_attached(root, &file, new_tab);
             }
             if split(inner).note.is_empty() && *base != home {
                 return self.switch_workspace(root, base.clone()).title;
