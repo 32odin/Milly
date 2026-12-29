@@ -29,6 +29,16 @@ impl Canvas {
         self.head = Some(Head { title: title.map(str::to_owned), legend });
     }
 
+    /// Fills in a generic source/frontmatter title when a renderer did not
+    /// produce its own, keeping any legend it registered.
+    pub fn supply_title(&mut self, title: Option<&str>) {
+        let Some(title) = title.filter(|title| !title.trim().is_empty()) else { return };
+        let head = self.head.get_or_insert_with(Head::default);
+        if head.title.as_deref().is_none_or(|current| current.trim().is_empty()) {
+            head.title = Some(title.to_owned());
+        }
+    }
+
     /// One heading recipe for every Mermaid diagram: centered semibold title
     /// above the content, consistent top/side padding and a left-aligned legend
     /// row beneath the title (above the body).

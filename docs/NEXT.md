@@ -35,6 +35,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     lines and make links inside the embedded note clickable navigation targets.
     Non-media note embeds resolve synchronously instead of waiting for the
     async media probe, removing the live-mode appear/disappear flicker.
+  - [x] Mermaid heading follow-up: all families accept YAML frontmatter
+    `title:` or top-level `title ...`, keeping renderer-specific titles and
+    legends; graph/sequence/architecture/block/sankey/git/kanban/zenuml now
+    render the shared centered heading too.
   - [x] Mermaid diagrams: shared centered semibold heading recipe with equal top
     padding for every titled diagram; User journey now draws actor legend,
     section bands, task cards, axis and smiley score markers; Quadrant wraps

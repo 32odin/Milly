@@ -509,3 +509,32 @@ fn a_simple_state_start_marker_centers_over_its_target() {
     let start = scene.nodes["__start_root__"].rect.center().x;
     assert!((start - idle).abs() < 0.01, "start marker is off-center: {start} vs {idle}");
 }
+
+#[test]
+fn every_diagram_family_can_show_a_frontmatter_or_top_level_title() {
+    let cases = [
+        ("---\ntitle: Shared\n---\nflowchart TD\n    A --> B", "Shared"),
+        ("---\ntitle: Shared\n---\nsequenceDiagram\n    A->>B: hi", "Shared"),
+        ("---\ntitle: Shared\n---\nclassDiagram\n    class A\n    A --> B", "Shared"),
+        ("stateDiagram-v2\n    title Shared\n    [*] --> Idle", "Shared"),
+        ("---\ntitle: Shared\n---\nerDiagram\n    A ||--o{ B : has", "Shared"),
+        ("---\ntitle: Shared\n---\narchitecture-beta\n    service a(server)[A]", "Shared"),
+        ("---\ntitle: Shared\n---\nblock-beta\n    columns 2\n    A[\"A\"] B[\"B\"]", "Shared"),
+        ("---\ntitle: Shared\n---\nsankey-beta\nA,B,10", "Shared"),
+        ("---\ntitle: Shared\n---\ngitGraph\n    commit", "Shared"),
+        ("---\ntitle: Shared\n---\nkanban\n    todo[Todo]\n        a[Task]", "Shared"),
+        ("---\ntitle: Shared\n---\nzenuml\n    A.call()", "Shared"),
+    ];
+    for (source, title) in cases {
+        let drawing = draw(source, 700.0).unwrap_or_else(|| panic!("not drawn: {source}"));
+        let at = drawing
+            .items
+            .iter()
+            .find_map(|item| match item {
+                Item::Text(at, _, text) if text == title => Some(*at),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("title missing for {source}"));
+        assert!((at.x - 350.0).abs() < 1.0, "title not centered for {source}: {at:?}");
+    }
+}

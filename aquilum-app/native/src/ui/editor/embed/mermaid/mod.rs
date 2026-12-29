@@ -102,10 +102,45 @@ fn lines(source: &str) -> Vec<&str> {
         .map(str::trim_end)
         .filter(|l| {
             let t = l.trim();
-            front ^= t == "---";
-            !front && !t.is_empty() && t != "---" && !t.starts_with("%%")
+            if t == "---" {
+                front = !front;
+                return false;
+            }
+            !front && !t.is_empty() && !t.starts_with("%%") && !t.starts_with("title ")
         })
         .collect()
+}
+
+/// Finds a diagram title in YAML frontmatter (`title: ...`) or as a
+/// top-level `title ...` line, for every Mermaid family.
+fn source_title(source: &str) -> Option<String> {
+    let all: Vec<&str> = source.lines().map(str::trim).collect();
+    let mut start = 0;
+    let mut title = None;
+    if all.first().copied() == Some("---")
+        && let Some(end) = all.iter().skip(1).position(|line| *line == "---").map(|at| at + 1)
+    {
+        for line in &all[1..end] {
+            if let Some(value) = line.strip_prefix("title:") {
+                let value = unquote(value);
+                if !value.is_empty() {
+                    title = Some(value.to_owned());
+                }
+            }
+        }
+        start = end + 1;
+    }
+    if title.is_none() {
+        for line in all.iter().skip(start) {
+            if let Some(value) = line.strip_prefix("title ") {
+                let value = unquote(value);
+                if !value.is_empty() {
+                    title = Some(value.to_owned());
+                }
+            }
+        }
+    }
+    title
 }
 
 #[cfg(test)]
@@ -154,6 +189,7 @@ fn own(head: &str) -> Option<fn(&[&str], &mut Canvas)> {
 const VERTICAL_WIDTH: f64 = 480.0;
 
 pub fn mermaid(source: &str, available: f64, print: bool, make: &mut dyn FnMut(&Spec) -> Layout<BrushIndex>) -> Option<Drawing> {
+    let title = source_title(source);
     let lines = lines(source);
     let head = lines.first()?.trim().to_lowercase();
     let mut canvas = Canvas::new(available - super::panel::PAD * 2.0);
@@ -169,6 +205,7 @@ pub fn mermaid(source: &str, available: f64, print: bool, make: &mut dyn FnMut(&
             _ => graph::draw(&laid.graph, laid.scene.as_ref()?, &laid.loops, &mut canvas),
         }
     }
+    canvas.supply_title(title.as_deref());
     canvas.finish(available, print, make)
 }
 
