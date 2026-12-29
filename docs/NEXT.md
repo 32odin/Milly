@@ -35,6 +35,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     lines and make links inside the embedded note clickable navigation targets.
     Non-media note embeds resolve synchronously instead of waiting for the
     async media probe, removing the live-mode appear/disappear flicker.
+  - [x] Mermaid quality follow-up: real-font layout test checks actual label
+    widths/heights stay inside cards for representative families, and the
+    ignored `mermaid_snapshots` utility now includes the test-vault gallery.
   - [x] Mermaid edge cases: Journey wraps/ellipsizes long tasks and caps actor
     dots on narrow cards; Sankey handles cycles, zero flows and empty columns
     without non-finite scale; Quadrant nudges colliding point labels; Radar

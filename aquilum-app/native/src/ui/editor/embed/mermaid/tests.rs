@@ -604,3 +604,33 @@ fn radar_curves_use_rounded_area_paths() {
     });
     assert!(curved, "radar data area should use rounded corners");
 }
+
+#[test]
+fn real_font_labels_stay_inside_their_diagram_cards() {
+    let mut make = crate::ui::editor::document::real_layout();
+    let cases = [
+        ("flowchart", "flowchart LR\n    Start[Начало работы] -->|подпись перехода| Finish[Готово]"),
+        ("sequence", "sequenceDiagram\n    participant U as Пользователь\n    participant A as Редактор\n    U->>+A: Сохранить изменения\n    A-->>-U: Готово"),
+        ("state", "stateDiagram-v2\n    [*] --> Idle\n    Idle --> Active: запуск\n    state Active {\n        [*] --> Loading\n        Loading --> Ready\n    }"),
+        ("er", "erDiagram\n    USER ||--o{ NOTE : владеет\n    USER {\n        string id PK\n        string email\n    }"),
+        ("journey", "journey\n    title Мой день\n    section Работа\n      Написать отчёт: 4: Я, Кот\n      Проверить почту: 2: Я"),
+        ("quadrant", "quadrantChart\n    title Оценка\n    x-axis Низкое усилие --> Высокое усилие\n    y-axis Низкая сложность --> Высокая сложность\n    quadrant-1 Быстрые победы\n    Точка: [0.8, 0.7]"),
+        ("radar", "radar-beta\n    title Навыки\n    axis a[\"Код\"], b[\"Дизайн\"], c[\"Тесты\"]\n    curve x[\"Команда\"]{4, 3, 5}\n    max 5"),
+        ("sankey", "sankey-beta\nЗаметки,Редактор,80\nЗаметки,Поиск,40\nРедактор,Экспорт,30"),
+        ("architecture", "architecture-beta\n    group computer[Компьютер]\n    service app(server)[Редактор] in computer\n    service cloud(cloud)[Облако]"),
+        ("block", "block-beta\n    columns 3\n    block:g[\"Группа\"]:2\n        A[\"Альфа\"]\n        B[\"Бета\"]\n    end\n    C<[\"Стрелка\"]>(right)"),
+    ];
+    for (name, source) in cases {
+        let drawing = mermaid(source, 700.0, false, &mut make).unwrap_or_else(|| panic!("{name} did not draw"));
+        let mut text_labels = 0;
+        for item in &drawing.items {
+            let Item::Text(at, layout, text) = item else { continue };
+            text_labels += 1;
+            let (w, h) = (f64::from(layout.width()), f64::from(layout.height()));
+            assert!(w > 0.0 && h > 0.0, "{name}: zero-sized label {text:?}");
+            assert!(at.x >= -1.0 && at.x + w <= 701.0, "{name}: label {text:?} leaves card horizontally: x={}..{}", at.x, at.x + w);
+            assert!(at.y >= -1.0 && at.y + h <= drawing.height + 1.0, "{name}: label {text:?} leaves card vertically: y={}..{} h={}", at.y, at.y + h, drawing.height);
+        }
+        assert!(text_labels > 0, "{name}: no real text labels");
+    }
+}

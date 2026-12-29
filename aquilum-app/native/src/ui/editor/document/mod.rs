@@ -46,6 +46,16 @@ use super::resolve::{Resolver, Unresolved};
 pub use milly_editor::document::Fold;
 pub use paragraph::Paragraph;
 
+/// Real-font layout factory for Mermaid/embed geometry tests.
+#[cfg(test)]
+pub(crate) fn real_layout() -> impl FnMut(&super::embed::Spec) -> masonry::parley::Layout<masonry::core::BrushIndex> {
+    let mut fcx = masonry::parley::FontContext::default();
+    let mut lcx = masonry::parley::LayoutContext::new();
+    let styles = masonry::core::StyleSet::new(16.0);
+    let fonts = Fonts::new(16.0, true, true);
+    move |spec| text::spec_layout(&mut fcx, &mut lcx, &styles, &fonts, spec)
+}
+
 const NO_RUN: (usize, usize, usize) = (1, 0, 0);
 
 pub struct Embed {
