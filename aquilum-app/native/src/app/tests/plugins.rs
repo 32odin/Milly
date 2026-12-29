@@ -1860,14 +1860,14 @@ fn the_plugin_hub_toggle_persists_the_vault_profile_and_rebuilds_the_host() {
         .app
         .installed_plugins
         .iter()
-        .position(|plugin| plugin.id == "milly.books")
+        .position(|plugin| plugin.id == "milly.math")
         .expect("the hub lists built-ins, not only active ones");
     assert!(h.app.installed_plugins[index].enabled);
 
     h.app.apply(Setter::PluginEnabled(index), Value::Bool(false));
     assert!(!h.app.installed_plugins[index].enabled);
     let (saved, _) = crate::vault_profile::VaultProfile::load(Some(h.vault.path()));
-    assert!(saved.plugins.disabled.iter().any(|id| id == "milly.books"));
+    assert!(saved.plugins.disabled.iter().any(|id| id == "milly.math"));
     assert!(h.app.plugin_registry.manifests().all(|manifest| manifest.id != "milly.math"));
 
     h.app.apply(Setter::PluginEnabled(index), Value::Bool(true));
@@ -1875,7 +1875,7 @@ fn the_plugin_hub_toggle_persists_the_vault_profile_and_rebuilds_the_host() {
     let (saved, _) = crate::vault_profile::VaultProfile::load(Some(h.vault.path()));
     assert!(saved.plugins.disabled.is_empty(), "re-enabling removes the exclusion");
     assert!(saved.plugins.enabled.is_empty(), "re-enabling restores the default allowlist");
-    assert!(h.app.plugin_registry.manifests().any(|manifest| manifest.id == "milly.books"));
+    assert!(h.app.plugin_registry.manifests().any(|manifest| manifest.id == "milly.math"));
 }
 
 #[test]
