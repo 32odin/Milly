@@ -1898,11 +1898,29 @@ fn data_summary(value: &crate::DataValue) -> String {
     }
 }
 
+fn data_key_is_bare(key: &str) -> bool {
+    !key.is_empty()
+        && key
+            .chars()
+            .all(|ch| ch.is_alphanumeric() || matches!(ch, '_' | '-' | '$'))
+}
+
+fn data_quoted_key(key: &str) -> String {
+    format!("[\"{}\"]", key.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
 fn data_child_path(parent: &str, key: &str) -> String {
-    if parent == "$" {
+    let segment = if data_key_is_bare(key) {
         key.to_owned()
     } else {
+        data_quoted_key(key)
+    };
+    if parent == "$" {
+        segment
+    } else if data_key_is_bare(key) {
         format!("{parent}.{key}")
+    } else {
+        format!("{parent}{segment}")
     }
 }
 

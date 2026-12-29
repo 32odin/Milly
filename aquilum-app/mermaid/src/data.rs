@@ -85,11 +85,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             return true;
         }
         if let Some(rest) = statement.strip_prefix("class ") {
-            let mut parts = rest.split_whitespace();
-            let Some(names) = parts.next() else {
-                return true;
-            };
-            let Some(class) = parts.next() else {
+            let Some((names, class)) = split_last_top_word(rest) else {
                 return true;
             };
             let hue = class_defs
@@ -97,7 +93,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 .copied()
                 .or_else(|| semantic_hue(class))
                 .unwrap_or(*next_hue);
-            for path in names.split(',') {
+            for path in split_top(names) {
                 let path = path.trim();
                 if !path.is_empty() {
                     hues.insert(path.to_owned(), hue);
@@ -106,8 +102,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             return true;
         }
         if let Some(rest) = statement.strip_prefix("style ") {
-            let mut parts = rest.split_whitespace();
-            if let Some(path) = parts.next() {
+            let (path, _) = split_first_top_word(rest);
+            if !path.is_empty() {
                 let hue = semantic_hue(path).unwrap_or(*next_hue);
                 hues.entry(path.to_owned()).or_insert(hue);
                 *next_hue += 1;
@@ -135,25 +131,32 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     };
     match notation {
         Notation::Json => {
-            let json_start = body.iter().position(|line| {
+            let mut json_start = None;
+            for (index, line) in body.iter().enumerate() {
                 let trimmed = strip_comment(line).trim();
-                trimmed.starts_with('{') || trimmed.starts_with('[')
-            })?;
-            for line in &body[..json_start] {
-                let trimmed = strip_comment(line).trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
                 if trimmed.starts_with("%%{") {
                     directives.push(trimmed.to_owned());
                     continue;
                 }
-                apply_statement(
+                if apply_statement(
                     trimmed,
                     &mut direction,
                     &mut hues,
                     &mut collapsed,
                     &mut class_defs,
                     &mut next_hue,
-                );
+                ) {
+                    continue;
+                }
+                if trimmed.starts_with('{') || trimmed.starts_with('[') {
+                    json_start = Some(index);
+                    break;
+                }
             }
+            let json_start = json_start?;
             let mut depth = 0i32;
             let mut quote: Option<char> = None;
             let mut escaped = false;
@@ -253,10 +256,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 }
                 let expanded = line.replace('\t', "  ");
                 let indent = expanded.chars().take_while(|ch| *ch == ' ').count();
-                yaml_lines.push((
-                    indent,
-                    strip_comment(expanded.trim_start()).trim().to_owned(),
-                ));
+                yaml_lines.push((indent, expanded[indent..].trim_end().to_owned()));
             }
             let mut index = 0;
             let base = yaml_lines.first()?.0;
@@ -382,6 +382,11 @@ impl JsonParser {
         Some(ch)
     }
 
+    fn parse_hex4(&mut self) -> Option<u16> {
+        let hex: String = (0..4).filter_map(|_| self.next()).collect();
+        u16::from_str_radix(&hex, 16).ok()
+    }
+
     fn parse_string(&mut self) -> Option<String> {
         if self.next()? != '"' {
             return None;
@@ -393,18 +398,33 @@ impl JsonParser {
                 '"' => return Some(out),
                 '\\' => {
                     let escaped = self.next()?;
-                    out.push(match escaped {
-                        'n' => '\n',
-                        'r' => '\r',
-                        't' => '\t',
-                        'b' => '\u{0008}',
-                        'f' => '\u{000c}',
+                    match escaped {
+                        '"' | '\\' | '/' => out.push(escaped),
+                        'n' => out.push('\n'),
+                        'r' => out.push('\r'),
+                        't' => out.push('\t'),
+                        'b' => out.push('\u{0008}'),
+                        'f' => out.push('\u{000c}'),
                         'u' => {
-                            let hex: String = (0..4).filter_map(|_| self.next()).collect();
-                            char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?
+                            let high = self.parse_hex4()?;
+                            let code = if (0xd800..=0xdbff).contains(&high) {
+                                if self.next()? != '\\' || self.next()? != 'u' {
+                                    return None;
+                                }
+                                let low = self.parse_hex4()?;
+                                if !(0xdc00..=0xdfff).contains(&low) {
+                                    return None;
+                                }
+                                0x10000
+                                    + ((u32::from(high) - 0xd800) << 10)
+                                    + (u32::from(low) - 0xdc00)
+                            } else {
+                                u32::from(high)
+                            };
+                            out.push(char::from_u32(code)?);
                         }
-                        other => other,
-                    });
+                        other => out.push(other),
+                    }
                 }
                 other => out.push(other),
             }
@@ -430,7 +450,11 @@ impl JsonParser {
                         return None;
                     }
                     let value = self.parse_value()?;
-                    entries.push((key, value));
+                    if let Some(existing) = entries.iter_mut().find(|(name, _)| *name == key) {
+                        existing.1 = value;
+                    } else {
+                        entries.push((key, value));
+                    }
                     self.skip_ws();
                     match self.next()? {
                         ',' => continue,
@@ -531,26 +555,18 @@ fn parse_yaml_sequence(
             }
             continue;
         }
-        if let Some((key, value_text)) = split_yaml_entry(&rest) {
+        if let Some(style) = block_scalar_style(&rest) {
+            items.push(parse_yaml_block_scalar(lines, index, indent, style));
+            continue;
+        }
+        let cleaned = strip_comment(&rest).trim().to_owned();
+        if let Some((key, value_text)) = split_yaml_entry(&cleaned) {
             let mut entries = Vec::new();
-            let value = if value_text.is_empty() {
-                if lines
-                    .get(*index)
-                    .is_some_and(|(next_indent, _)| *next_indent > indent)
-                {
-                    let next_indent = lines[*index].0;
-                    parse_yaml_block(lines, index, next_indent)?
-                } else {
-                    DataValue::Object(Vec::new())
-                }
-            } else {
-                parse_yaml_inline(&value_text)?
-            };
+            let value = parse_yaml_value(lines, index, indent, &value_text)?;
             entries.push((key, value));
-            if lines
-                .get(*index)
-                .is_some_and(|(next_indent, next)| *next_indent > indent && !next.starts_with('-'))
-            {
+            if lines.get(*index).is_some_and(|(next_indent, next)| {
+                *next_indent > indent && !next.trim_start().starts_with('-')
+            }) {
                 let child_indent = lines[*index].0;
                 if let DataValue::Object(more) = parse_yaml_mapping(lines, index, child_indent)? {
                     entries.extend(more);
@@ -558,7 +574,7 @@ fn parse_yaml_sequence(
             }
             items.push(DataValue::Object(entries));
         } else {
-            items.push(parse_yaml_inline(&rest)?);
+            items.push(parse_yaml_value(lines, index, indent, &cleaned)?);
         }
     }
     Some(DataValue::Array(items))
@@ -571,27 +587,98 @@ fn parse_yaml_mapping(
 ) -> Option<DataValue> {
     let mut entries = Vec::new();
     while let Some((line_indent, content)) = lines.get(*index) {
-        if *line_indent != indent || content.starts_with('-') {
+        if *line_indent != indent {
+            break;
+        }
+        let content = strip_comment(content).trim();
+        if content.is_empty() || content.starts_with('-') {
             break;
         }
         let (key, value_text) = split_yaml_entry(content)?;
         *index += 1;
-        let value = if value_text.is_empty() {
-            if lines
-                .get(*index)
-                .is_some_and(|(next_indent, _)| *next_indent > indent)
-            {
-                let next_indent = lines[*index].0;
-                parse_yaml_block(lines, index, next_indent)?
-            } else {
-                DataValue::Object(Vec::new())
-            }
-        } else {
-            parse_yaml_inline(&value_text)?
-        };
+        let value = parse_yaml_value(lines, index, indent, &value_text)?;
         entries.push((key, value));
     }
     (!entries.is_empty()).then_some(DataValue::Object(entries))
+}
+
+fn block_scalar_style(text: &str) -> Option<char> {
+    let trimmed = text.trim();
+    let style = trimmed.chars().next()?;
+    if !matches!(style, '|' | '>') {
+        return None;
+    }
+    let rest = &trimmed[style.len_utf8()..];
+    rest.chars()
+        .all(|ch| matches!(ch, '+' | '-' | '1'..='9'))
+        .then_some(style)
+}
+
+fn parse_yaml_block_scalar(
+    lines: &[(usize, String)],
+    index: &mut usize,
+    parent_indent: usize,
+    style: char,
+) -> DataValue {
+    let Some(base) = lines
+        .get(*index)
+        .filter(|(line_indent, _)| *line_indent > parent_indent)
+        .map(|(line_indent, _)| *line_indent)
+    else {
+        return DataValue::Scalar(String::new());
+    };
+    let mut parts = Vec::new();
+    while let Some((line_indent, content)) = lines.get(*index) {
+        if *line_indent < base {
+            break;
+        }
+        parts.push(format!(
+            "{}{}",
+            " ".repeat(line_indent.saturating_sub(base)),
+            content.trim_end()
+        ));
+        *index += 1;
+    }
+    let text = if style == '|' {
+        parts.join("\n")
+    } else {
+        let mut folded = String::new();
+        for (at, line) in parts.iter().enumerate() {
+            if at > 0 {
+                if line.is_empty() || parts[at - 1].is_empty() {
+                    folded.push('\n');
+                } else {
+                    folded.push(' ');
+                }
+            }
+            folded.push_str(line);
+        }
+        folded
+    };
+    DataValue::Scalar(text)
+}
+
+fn parse_yaml_value(
+    lines: &[(usize, String)],
+    index: &mut usize,
+    parent_indent: usize,
+    value_text: &str,
+) -> Option<DataValue> {
+    let text = value_text.trim();
+    if let Some(style) = block_scalar_style(text) {
+        return Some(parse_yaml_block_scalar(lines, index, parent_indent, style));
+    }
+    if text.is_empty() {
+        if lines
+            .get(*index)
+            .is_some_and(|(next_indent, _)| *next_indent > parent_indent)
+        {
+            let next_indent = lines[*index].0;
+            return parse_yaml_block(lines, index, next_indent);
+        }
+        return Some(DataValue::Object(Vec::new()));
+    }
+    parse_yaml_inline(text)
 }
 
 fn split_yaml_entry(text: &str) -> Option<(String, String)> {
@@ -646,6 +733,54 @@ fn parse_yaml_inline(text: &str) -> Option<DataValue> {
         return Some(DataValue::Object(entries));
     }
     Some(DataValue::Scalar(unquote(text)))
+}
+
+fn split_first_top_word(text: &str) -> (&str, &str) {
+    let mut quote: Option<char> = None;
+    let mut depth = 0i32;
+    for (at, ch) in text.char_indices() {
+        if let Some(open) = quote {
+            if ch == open {
+                quote = None;
+            }
+            continue;
+        }
+        match ch {
+            '"' | '\'' => quote = Some(ch),
+            '[' | '{' => depth += 1,
+            ']' | '}' => depth -= 1,
+            ch if ch.is_whitespace() && depth <= 0 => {
+                return (text[..at].trim(), text[at..].trim());
+            }
+            _ => {}
+        }
+    }
+    (text.trim(), "")
+}
+
+fn split_last_top_word(text: &str) -> Option<(&str, &str)> {
+    let mut quote: Option<char> = None;
+    let mut depth = 0i32;
+    let mut last = None;
+    for (at, ch) in text.char_indices() {
+        if let Some(open) = quote {
+            if ch == open {
+                quote = None;
+            }
+            continue;
+        }
+        match ch {
+            '"' | '\'' => quote = Some(ch),
+            '[' | '{' => depth += 1,
+            ']' | '}' => depth -= 1,
+            ch if ch.is_whitespace() && depth <= 0 => last = Some((at, ch.len_utf8())),
+            _ => {}
+        }
+    }
+    let (at, len) = last?;
+    let before = text[..at].trim();
+    let after = text[at + len..].trim();
+    (!before.is_empty() && !after.is_empty()).then_some((before, after))
 }
 
 fn split_top(text: &str) -> Vec<&str> {

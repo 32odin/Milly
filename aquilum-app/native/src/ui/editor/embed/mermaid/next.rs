@@ -127,8 +127,23 @@ fn connector_bezier(points: &[ModelPoint]) -> masonry::kurbo::BezPath {
     path
 }
 
+fn cross_marker(
+    canvas: &mut Canvas,
+    center: masonry::kurbo::Point,
+    pen: Pen,
+    fill: Option<Tone>,
+) {
+    let mark = style::MARKER_RADIUS;
+    let p = |x: f64, y: f64| masonry::kurbo::Point::new(x, y);
+    let mut line = |a: masonry::kurbo::Point, b: masonry::kurbo::Point| {
+        canvas.shape(masonry::kurbo::Line::new(a, b), fill, Some(pen));
+    };
+    line(p(center.x - mark, center.y - mark), p(center.x + mark, center.y + mark));
+    line(p(center.x - mark, center.y + mark), p(center.x + mark, center.y - mark));
+}
+
 fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue: Hue, to_hue: Option<Hue>) {
-    if edge.points.len() < 2 {
+    if edge.points.len() < 2 || edge.style == EdgeStyle::Invisible {
         return;
     }
     let points = canvas_points(&edge.points);
@@ -136,7 +151,7 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
     let pen = match edge.style {
         EdgeStyle::Dotted => Pen::new(tone, LINK).dashed(),
         EdgeStyle::Thick => Pen::new(tone, style::LINK_THICK),
-        EdgeStyle::Solid => Pen::new(tone, LINK),
+        EdgeStyle::Solid | EdgeStyle::Invisible => Pen::new(tone, LINK),
     }
     .edge()
     .towards(to_hue);
@@ -146,19 +161,26 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
         End::Arrow => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], from_hue, false),
         End::Triangle => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], from_hue, true),
         End::Circle => canvas.shape(masonry::kurbo::Circle::new(end, style::MARKER_RADIUS), Some(Tone::Editor), Some(pen)),
-        End::Cross => {
-            let mark = style::MARKER_RADIUS;
-            let p = |x: f64, y: f64| masonry::kurbo::Point::new(x, y);
-            let line = |canvas: &mut Canvas, a: masonry::kurbo::Point, b: masonry::kurbo::Point| canvas.shape(masonry::kurbo::Line::new(a, b), None, Some(pen));
-            line(canvas, p(end.x - mark, end.y - mark), p(end.x + mark, end.y + mark));
-            line(canvas, p(end.x - mark, end.y + mark), p(end.x + mark, end.y - mark));
-        }
+        End::Cross => cross_marker(canvas, end, pen, None),
         End::None => {}
     }
-    if edge.start == End::Arrow {
-        arrowhead(canvas, edge.points[0], edge.points[1], from_hue, false);
-    } else if edge.start == End::Triangle {
-        arrowhead(canvas, edge.points[0], edge.points[1], from_hue, true);
+    match edge.start {
+        End::Arrow => arrowhead(canvas, edge.points[0], edge.points[1], from_hue, false),
+        End::Triangle => arrowhead(canvas, edge.points[0], edge.points[1], from_hue, true),
+        End::Circle => {
+            canvas.shape(
+                masonry::kurbo::Circle::new(points[0], style::MARKER_RADIUS),
+                Some(Tone::Editor),
+                Some(pen),
+            );
+        }
+        End::Cross => cross_marker(
+            canvas,
+            masonry::kurbo::Point::new(edge.points[0].x, edge.points[0].y),
+            pen,
+            Some(Tone::Editor),
+        ),
+        End::None => {}
     }
     if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
         let text = single(label);
@@ -522,6 +544,14 @@ fn paint_node_shape(
     hue: Hue,
     border: Option<Pen>,
 ) {
+    if shape == ModelShape::Ellipse {
+        canvas.shape(
+            masonry::kurbo::Ellipse::new(rect.center(), (rect.width() / 2.0, rect.height() / 2.0), 0.0),
+            Some(Tone::Panel(hue)),
+            border,
+        );
+        return;
+    }
     let node = Node {
         rect,
         shape: node_shape(shape),

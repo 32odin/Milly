@@ -77,6 +77,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Mermaid Next semantic audit (Wave 0a):** added
+  `docs/MERMAID-SEMANTICS.md` and fixed meaning bugs against mermaid.ai:
+  Flowchart long links (`--->`, `---->`, `===>`, `-..->`, `-.-`), tight
+  circle/cross markers (`A---oB`, `A---xB`), invisible `~~~` links no longer
+  drawn, edge IDs no longer create bogus nodes, ellipse `(-text-)` and
+  `#quot;`/`#9829;` entity codes; shared link-start circle/cross markers in
+  native Next and SVG; Use Case multiline labels/metadata and JSON table
+  duplicate-key/surrogate semantics; TreeView filename/extension/default icon
+  config; Event Modeling quote-aware inline data; YAML block scalars, JSON
+  duplicate keys/unicode and quoted data paths for fold/style/class.
 - **Mermaid Next JSON/YAML card headers:** native Next now paints data card
   header labels (`$`, child keys) with the shared `ON_FILL` ink so text stays
   readable on the saturated `Look::Head` gradient in light and dark themes,

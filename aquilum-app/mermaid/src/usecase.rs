@@ -68,7 +68,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut open_boundary: Option<usize> = None;
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
     let mut in_accessibility_block = false;
-    let body_lines: Vec<&str> = body[header_index + 1..].to_vec();
+    let body_lines = logical_lines(&body[header_index + 1..]);
     let mut index = 0;
     while index < body_lines.len() {
         let line = body_lines[index].trim();
@@ -143,13 +143,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             continue;
         }
         if line.starts_with("json ") || line.starts_with("json\t") {
-            let mut combined = line.to_owned();
-            while index < body_lines.len() && !json_declaration_balanced(&combined) {
-                combined.push('\n');
-                combined.push_str(body_lines[index].trim());
-                index += 1;
-            }
-            parse_json_declaration(&combined, &mut scene);
+            parse_json_declaration(line, &mut scene);
             continue;
         }
         if let Some(rest) = line.strip_prefix("systemBoundary")
@@ -196,6 +190,49 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         }
     }
     Some(scene)
+}
+
+fn logical_lines(lines: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut current = String::new();
+    let mut quoted = false;
+    let mut escaped = false;
+    let mut braces = 0i32;
+    for raw in lines {
+        if !quoted && braces <= 0 && raw.trim_start().starts_with("%%") {
+            continue;
+        }
+        if !current.is_empty() {
+            current.push('\n');
+        }
+        current.push_str(raw);
+        for ch in raw.chars() {
+            if quoted {
+                if escaped {
+                    escaped = false;
+                } else if ch == '\\' {
+                    escaped = true;
+                } else if ch == '"' {
+                    quoted = false;
+                }
+                continue;
+            }
+            match ch {
+                '"' => quoted = true,
+                '{' => braces += 1,
+                '}' => braces -= 1,
+                _ => {}
+            }
+        }
+        if quoted || braces > 0 {
+            continue;
+        }
+        out.push(std::mem::take(&mut current));
+    }
+    if !current.trim().is_empty() {
+        out.push(current);
+    }
+    out
 }
 
 fn parse_direction(word: &str) -> Option<Direction> {
@@ -853,44 +890,6 @@ fn declarations(text: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-fn json_declaration_balanced(text: &str) -> bool {
-    let Some(open) = text.find("@{") else {
-        return true;
-    };
-    let rest = &text[open + 2..];
-    let mut depth = 1i32;
-    let mut quoted = false;
-    let mut escaped = false;
-    for ch in rest.chars() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if quoted && ch == '\\' {
-            escaped = true;
-            continue;
-        }
-        if ch == '"' {
-            quoted = !quoted;
-            continue;
-        }
-        if quoted {
-            continue;
-        }
-        match ch {
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return true;
-                }
-            }
-            _ => {}
-        }
-    }
-    false
-}
-
 fn parse_json_declaration(line: &str, scene: &mut Scene) {
     let Some(open) = line.find("@{") else { return };
     let prefix = line[..open].trim();
@@ -937,14 +936,55 @@ fn flatten_json(text: &str) -> Option<Vec<(String, String)>> {
         chars: text.chars().collect(),
         pos: 0,
     };
+    let root = parser.parse_value()?;
     parser.skip_ws();
-    if parser.peek() != Some('{') {
+    if parser.pos != parser.chars.len() {
         return None;
     }
+    let JsonNode::Object(entries) = root else {
+        return None;
+    };
     let mut rows = Vec::new();
-    parser.parse_object("", &mut rows)?;
-    parser.skip_ws();
-    (parser.pos == parser.chars.len()).then_some(rows)
+    if entries.is_empty() {
+        rows.push((String::new(), "{}".to_owned()));
+    }
+    for (key, value) in entries {
+        flatten_node(&key, &value, &mut rows);
+    }
+    Some(rows)
+}
+
+enum JsonNode {
+    Object(Vec<(String, JsonNode)>),
+    Array(Vec<JsonNode>),
+    Scalar(String),
+}
+
+fn flatten_node(path: &str, node: &JsonNode, rows: &mut Vec<(String, String)>) {
+    match node {
+        JsonNode::Object(entries) => {
+            if entries.is_empty() {
+                rows.push((path.to_owned(), "{}".to_owned()));
+            }
+            for (key, value) in entries {
+                let child = if path.is_empty() {
+                    key.clone()
+                } else {
+                    format!("{path}.{key}")
+                };
+                flatten_node(&child, value, rows);
+            }
+        }
+        JsonNode::Array(items) => {
+            if items.is_empty() {
+                rows.push((path.to_owned(), "[]".to_owned()));
+            }
+            for (index, item) in items.iter().enumerate() {
+                flatten_node(&format!("{path}[{index}]"), item, rows);
+            }
+        }
+        JsonNode::Scalar(value) => rows.push((path.to_owned(), value.clone())),
+    }
 }
 
 struct JsonParser {
@@ -974,6 +1014,11 @@ impl JsonParser {
         (self.next()? == expected).then_some(())
     }
 
+    fn parse_hex4(&mut self) -> Option<u16> {
+        let hex: String = (0..4).filter_map(|_| self.next()).collect();
+        u16::from_str_radix(&hex, 16).ok()
+    }
+
     fn parse_string(&mut self) -> Option<String> {
         self.skip_ws();
         if self.next()? != '"' {
@@ -994,8 +1039,21 @@ impl JsonParser {
                         'b' => out.push('\u{0008}'),
                         'f' => out.push('\u{000c}'),
                         'u' => {
-                            let hex: String = (0..4).filter_map(|_| self.next()).collect();
-                            let code = u32::from_str_radix(&hex, 16).ok()?;
+                            let high = self.parse_hex4()?;
+                            let code = if (0xd800..=0xdbff).contains(&high) {
+                                if self.next()? != '\\' || self.next()? != 'u' {
+                                    return None;
+                                }
+                                let low = self.parse_hex4()?;
+                                if !(0xdc00..=0xdfff).contains(&low) {
+                                    return None;
+                                }
+                                0x10000
+                                    + ((u32::from(high) - 0xd800) << 10)
+                                    + (u32::from(low) - 0xdc00)
+                            } else {
+                                u32::from(high)
+                            };
                             out.push(char::from_u32(code)?);
                         }
                         other => out.push(other),
@@ -1007,65 +1065,56 @@ impl JsonParser {
         Some(out)
     }
 
-    fn parse_object(&mut self, path: &str, rows: &mut Vec<(String, String)>) -> Option<()> {
-        self.expect('{')?;
-        self.skip_ws();
-        if self.peek() == Some('}') {
-            self.pos += 1;
-            rows.push((path.to_owned(), "{}".to_owned()));
-            return Some(());
-        }
-        loop {
-            self.skip_ws();
-            let key = self.parse_string()?;
-            self.expect(':')?;
-            let child = if path.is_empty() {
-                key
-            } else {
-                format!("{path}.{key}")
-            };
-            self.parse_value(&child, rows)?;
-            self.skip_ws();
-            match self.next()? {
-                ',' => continue,
-                '}' => return Some(()),
-                _ => return None,
-            }
-        }
-    }
-
-    fn parse_array(&mut self, path: &str, rows: &mut Vec<(String, String)>) -> Option<()> {
-        self.expect('[')?;
-        self.skip_ws();
-        if self.peek() == Some(']') {
-            self.pos += 1;
-            rows.push((path.to_owned(), "[]".to_owned()));
-            return Some(());
-        }
-        let mut index = 0usize;
-        loop {
-            let child = format!("{path}[{index}]");
-            self.parse_value(&child, rows)?;
-            index += 1;
-            self.skip_ws();
-            match self.next()? {
-                ',' => continue,
-                ']' => return Some(()),
-                _ => return None,
-            }
-        }
-    }
-
-    fn parse_value(&mut self, path: &str, rows: &mut Vec<(String, String)>) -> Option<()> {
+    fn parse_value(&mut self) -> Option<JsonNode> {
         self.skip_ws();
         match self.peek()? {
-            '{' => self.parse_object(path, rows),
-            '[' => self.parse_array(path, rows),
-            '"' => {
-                let value = self.parse_string()?;
-                rows.push((path.to_owned(), value));
-                Some(())
+            '{' => {
+                self.expect('{')?;
+                self.skip_ws();
+                let mut entries: Vec<(String, JsonNode)> = Vec::new();
+                if self.peek() == Some('}') {
+                    self.pos += 1;
+                    return Some(JsonNode::Object(entries));
+                }
+                loop {
+                    self.skip_ws();
+                    let key = self.parse_string()?;
+                    self.expect(':')?;
+                    let value = self.parse_value()?;
+                    if let Some(existing) = entries.iter_mut().find(|(name, _)| *name == key) {
+                        existing.1 = value;
+                    } else {
+                        entries.push((key, value));
+                    }
+                    self.skip_ws();
+                    match self.next()? {
+                        ',' => continue,
+                        '}' => break,
+                        _ => return None,
+                    }
+                }
+                Some(JsonNode::Object(entries))
             }
+            '[' => {
+                self.expect('[')?;
+                self.skip_ws();
+                let mut items = Vec::new();
+                if self.peek() == Some(']') {
+                    self.pos += 1;
+                    return Some(JsonNode::Array(items));
+                }
+                loop {
+                    items.push(self.parse_value()?);
+                    self.skip_ws();
+                    match self.next()? {
+                        ',' => continue,
+                        ']' => break,
+                        _ => return None,
+                    }
+                }
+                Some(JsonNode::Array(items))
+            }
+            '"' => Some(JsonNode::Scalar(self.parse_string()?)),
             _ => {
                 let mut literal = String::new();
                 while let Some(ch) = self.peek() {
@@ -1077,11 +1126,7 @@ impl JsonParser {
                 }
                 let valid = matches!(literal.as_str(), "true" | "false" | "null")
                     || (!literal.is_empty() && literal.parse::<f64>().is_ok());
-                if !valid {
-                    return None;
-                }
-                rows.push((path.to_owned(), literal));
-                Some(())
+                valid.then_some(JsonNode::Scalar(literal))
             }
         }
     }

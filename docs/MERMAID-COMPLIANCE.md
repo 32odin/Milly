@@ -168,6 +168,9 @@ The default-engine decision is tracked here while Next is stabilized:
   Block, Kanban, Timeline, GitGraph, XY Chart and ZenUML still render through
   the Classic fallback inside `Engine::Next`; making Next the default requires
   either accepting that mixed path or migrating those families one by one.
+- **Semantic audit (Wave 0a):** [`MERMAID-SEMANTICS.md`](MERMAID-SEMANTICS.md)
+  tracks the meaning-first audit of all 12 Next families against mermaid.ai,
+  including fixed semantic bugs with regression tests and remaining open gaps.
 - **Open checks before flipping the default:** full dark/light comparison
   review for every migrated family via `mermaid_engine_compare`, confirmation
   of the Classic-only fallback policy, then the settings default/i18n/test

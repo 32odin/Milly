@@ -1,0 +1,41 @@
+# Mermaid semantic audit
+
+Wave 0a of the Mermaid Next stabilization: a meaning-first audit of every
+family already handled by Next against the official documentation
+(`mermaid.ai/open-source/syntax/**`, v13.0.0, checked 2026-12-30). The
+reference for behaviour is the mermaid.ai documentation, not the Classic
+renderer.
+
+The audit looks for cases where a diagram renders cleanly but changes the
+meaning: wrong endpoints/order/markers, lost values, wrong grouping, dropped
+constructs, or syntax misread as a label/node. Each fixed finding has a
+regression test in `milly-mermaid` and/or `milly-export`.
+
+## Status by family
+
+| Family | Audit result | Fixed in this pass | Open semantic gaps |
+| --- | --- | --- | --- |
+| Flowchart / Graph | audited | Minimum link lengths from the official table (`--->`, `---->`, `===>`, `-..->`, `-.-`), pipe/inline labels after long links, tight circle/cross markers (`A---oB`, `A---xB`), `~~~` invisible links no longer draw, edge IDs no longer create bogus nodes (`A e1@--> B`, `e1@{ step: 1 }`), ellipse `(-text-)` / `{ shape: ellipse }`, `#quot;`/`#9829;` entity codes, circle/cross markers at link start | Extended named shape catalog beyond the core set falls back to rectangle; extra-dash min length is parsed but not enforced in ranking; subgraph direction, styles/classes/linkStyle and Markdown label formatting are not painted yet |
+| Swimlanes | audited | Inherits the Flowchart link/shape fixes; verified first-lane ownership, empty-lane retention and duplicate-lane cleanup | Same Flowchart gaps remain |
+| TreeView | audited | `filenameIcons` / `extensionIcons` / `defaultIconPack` resolve into item icons (`none` hides, explicit `icon()` overrides); verified indentation, box-drawing depth, annotations in any order and comments | Icon names are kept in the model but paint uses the generic icon badge (no icon-pack registry); layout-only config (`rowIndent`, `lineThickness`) is ignored |
+| Use Case | audited | Multiline Markdown labels and multiline `@{…}` metadata are parsed as one statement; JSON tables apply last-value-wins with first source position and decode surrogate pairs; circle/cross markers at relationship start | Markdown markers render literally in plain labels; actor `awesome`/`icon` variants use simplified glyphs; style/class paint is not applied |
+| Ishikawa | audited | None needed | None found in documented syntax |
+| Venn | audited | None needed | None found in documented syntax |
+| Wardley | audited | None needed for the audited constructs | Documented trend indicators (`Component -.- (x, y)`) are not parsed/rendered yet |
+| Cynefin | audited | None needed | None found; `seed` is visually irrelevant because layout is deterministic |
+| Railroad | audited | None needed | None found in documented EBNF/ABNF/PEG/IR syntax |
+| Agentflow | audited | None needed | Non-visual metadata keys (`labelType`, `algorithm`, diagnostics) are preserved as metadata only |
+| Event Modeling | audited | Inline/data-block fields split quote- and bracket-aware, preserving commas and nested `{…}` values; verified namespaces, swimlanes, reset breaks, explicit `->>` refs and out-of-order frame numbers | `layout: swimlane` frontmatter is parsed but the alternate swimlane-column layout is not implemented yet |
+| JSON & YAML | audited | YAML literal/folded block scalars (`|`/`>`), JSON duplicate keys last-wins/first position, surrogate pairs, quoted paths `["key with spaces"]` for fold/style/class and commit order of root fold statements before JSON | YAML tags (`!!str`, `!custom`) and complex `?` keys are not rejected with an explicit syntax error; anchors/aliases are not resolved |
+
+## Regression anchors
+
+- `aquilum-app/mermaid/src/lib.rs`: parser/model tests for all fixed semantic
+  cases above (links, edge IDs, ellipse/entities, Use Case multiline/JSON,
+  TreeView icon config, YAML/JSON scalar/duplicate/paths, Event Modeling data).
+- `aquilum-app/export/src/rich.rs`:
+  `next_mermaid_svg_keeps_flowchart_link_and_shape_semantics` checks SVG
+  ellipse, long-link label, `o--o` markers and absence of an invisible link
+  path.
+- `docs/MERMAID-COMPLIANCE.md` keeps the family matrix and syntax coverage;
+  this file tracks the meaning parity work during the Next stabilization.

@@ -1690,6 +1690,17 @@ fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
                 );
             }
         }
+        Shape::Ellipse => {
+            let _ = writeln!(
+                out,
+                "<ellipse cx=\"{:.1}\" cy=\"{:.1}\" rx=\"{:.1}\" ry=\"{:.1}\" fill=\"{}\" stroke=\"{stroke}\"/>",
+                node.x + node.w / 2.0,
+                node.y + node.h / 2.0,
+                node.w / 2.0,
+                node.h / 2.0,
+                escape(fill)
+            );
+        }
         Shape::Diamond => {
             let points = [
                 (node.x + node.w / 2.0, node.y),
@@ -1871,7 +1882,7 @@ fn edge_svg(
     to_color: &str,
     index: usize,
 ) {
-    if edge.points.len() < 2 {
+    if edge.points.len() < 2 || edge.style == crate::EdgeStyle::Invisible {
         return;
     }
     let path = connector_svg_path(edge, theme);
@@ -1920,7 +1931,35 @@ fn edge_svg(
         End::Triangle => {
             svg_arrowhead(out, edge.points[0], edge.points[1], from_color, true, theme)
         }
-        _ => {}
+        End::Circle => {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\" stroke=\"{}\"/>",
+                edge.points[0].x,
+                edge.points[0].y,
+                4.0 * theme.appearance.line_scale,
+                escape(&theme.background),
+                escape(from_color)
+            );
+        }
+        End::Cross => {
+            let mark = 4.0 * theme.appearance.line_scale;
+            let _ = writeln!(
+                out,
+                "<path d=\"M {:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} L {:.1} {:.1}\" stroke=\"{}\" stroke-width=\"{:.2}\"/>",
+                edge.points[0].x - mark,
+                edge.points[0].y - mark,
+                edge.points[0].x + mark,
+                edge.points[0].y + mark,
+                edge.points[0].x - mark,
+                edge.points[0].y + mark,
+                edge.points[0].x + mark,
+                edge.points[0].y - mark,
+                escape(from_color),
+                1.5 * theme.appearance.line_scale
+            );
+        }
+        End::None => {}
     }
     match edge.end {
         End::Arrow => svg_arrowhead(

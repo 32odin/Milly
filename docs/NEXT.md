@@ -18,6 +18,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Semantic audit Wave 0a against mermaid.ai: added
+    `docs/MERMAID-SEMANTICS.md` and fixed meaning bugs found across Next
+    families — long/tight/invisible Flowchart links and edge IDs, ellipse
+    shape/entity codes and link-start circle/cross markers, Use Case
+    multiline labels/metadata and JSON table duplicate/surrogate semantics,
+    TreeView icon config resolution, Event Modeling quoted inline data,
+    YAML block scalars, JSON duplicate keys/unicode and quoted data paths.
+    Native/export/Mermaid tests cover the fixes; remaining gaps are listed per
+    family in the audit file.
   - [x] Next stabilization audit guardrails: native and export tests now
     iterate every gallery, official fixture and regression-corpus block,
     requiring every `milly_mermaid`-parsed family to render/export through Next

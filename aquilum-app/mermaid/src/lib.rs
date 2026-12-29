@@ -53,6 +53,7 @@ pub enum EdgeStyle {
     Solid,
     Dotted,
     Thick,
+    Invisible,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -517,6 +518,7 @@ pub fn parse(source: &str) -> Option<Scene> {
         event_modeling: None,
     };
     let mut open_groups: Vec<String> = Vec::new();
+    let mut edge_ids: BTreeSet<String> = BTreeSet::new();
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
     let mut in_accessibility_block = false;
     let mut accessibility_lines: Vec<String> = Vec::new();
@@ -598,8 +600,13 @@ pub fn parse(source: &str) -> Option<Scene> {
             parse_style("style", rest, &mut scene.styles);
         } else if statement.starts_with("linkStyle ") || statement.starts_with("click ") {
             scene.directives.push(statement.to_owned());
+        } else if let Some(at) = statement.find("@{")
+            && edge_ids.contains(statement[..at].trim())
+        {
+            // Edge metadata (animation/step) does not declare a node.
+            scene.directives.push(statement.to_owned());
         } else {
-            parse_chain(statement, &mut scene, &open_groups);
+            parse_chain(statement, &mut scene, &open_groups, &mut edge_ids);
         }
     }
     for (ids, class) in class_assignments {
@@ -620,6 +627,7 @@ pub fn parse(source: &str) -> Option<Scene> {
 fn parse_tree_view(source: &str) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
+    let mut config = TreeConfig::default();
     let mut start = 0;
     if lines.first().map(|line| line.trim()) == Some("---")
         && let Some(end) = lines
@@ -633,6 +641,7 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
                 metadata.insert(key.trim().to_owned(), unquote(value));
             }
         }
+        config = parse_tree_config(&lines[1..end]);
         start = end + 1;
     }
     let body = &lines[start..];
@@ -647,9 +656,10 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
     if !matches!(key.as_str(), "treeview" | "treeview-beta") {
         return None;
     }
-    let show_icons = metadata
-        .get("showIcons")
-        .is_some_and(|value| value.eq_ignore_ascii_case("true"));
+    let show_icons = config.show_icons
+        || metadata
+            .get("showIcons")
+            .is_some_and(|value| value.eq_ignore_ascii_case("true"));
     let mut directives = Vec::new();
     let mut raw_rows: Vec<String> = Vec::new();
     let mut in_accessibility_block = false;
@@ -750,12 +760,14 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
         let directory = label.ends_with('/');
         let icon = match raw_icon.as_deref() {
             Some(name) if name.is_empty() || name.eq_ignore_ascii_case("none") => None,
-            Some(name) => Some(name.to_owned()),
-            None if show_icons => Some(if directory {
-                "folder".to_owned()
-            } else {
-                "file".to_owned()
-            }),
+            Some(name) => config.resolve_icon(name),
+            None if show_icons => {
+                if directory {
+                    Some("folder".to_owned())
+                } else {
+                    config.file_icon(&label)
+                }
+            }
             None => None,
         };
         let id = format!("tree_{}", items.len());
@@ -789,6 +801,85 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
         data: None,
         event_modeling: None,
     })
+}
+
+#[derive(Default)]
+struct TreeConfig {
+    show_icons: bool,
+    default_pack: String,
+    filename_icons: BTreeMap<String, String>,
+    extension_icons: BTreeMap<String, String>,
+}
+
+impl TreeConfig {
+    fn resolve_icon(&self, name: &str) -> Option<String> {
+        let name = name.trim();
+        if name.is_empty() || name.eq_ignore_ascii_case("none") {
+            return None;
+        }
+        if matches!(name, "file" | "folder") || name.contains(':') || self.default_pack.is_empty() {
+            return Some(name.to_owned());
+        }
+        Some(format!("{}:{name}", self.default_pack))
+    }
+
+    fn file_icon(&self, label: &str) -> Option<String> {
+        let mapped = self.filename_icons.get(label).or_else(|| {
+            self.extension_icons
+                .iter()
+                .filter(|(extension, _)| label.ends_with(extension.as_str()))
+                .max_by_key(|(extension, _)| extension.len())
+                .map(|(_, icon)| icon)
+        });
+        match mapped {
+            Some(icon) if icon.eq_ignore_ascii_case("none") => None,
+            Some(icon) => self.resolve_icon(icon),
+            None => Some("file".to_owned()),
+        }
+    }
+}
+
+fn parse_tree_config(lines: &[&str]) -> TreeConfig {
+    let mut config = TreeConfig::default();
+    let mut map_section: Option<(bool, usize)> = None;
+    for raw in lines {
+        let expanded = raw.replace('\t', "  ");
+        let indent = expanded.chars().take_while(|ch| *ch == ' ').count();
+        let trimmed = expanded.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if let Some((extensions, map_indent)) = map_section {
+            if indent > map_indent {
+                if let Some((key, value)) = trimmed.split_once(':') {
+                    let key = unquote(key.trim());
+                    let value = unquote(value.trim());
+                    if !key.is_empty() && !value.is_empty() {
+                        if extensions {
+                            config.extension_icons.insert(key, value);
+                        } else {
+                            config.filename_icons.insert(key, value);
+                        }
+                    }
+                }
+                continue;
+            }
+            map_section = None;
+        }
+        let Some((key, value)) = trimmed.split_once(':') else {
+            continue;
+        };
+        let key = key.trim();
+        let value = value.trim();
+        match key {
+            "showIcons" => config.show_icons = unquote(value).eq_ignore_ascii_case("true"),
+            "defaultIconPack" => config.default_pack = unquote(value),
+            "filenameIcons" if value.is_empty() => map_section = Some((false, indent)),
+            "extensionIcons" if value.is_empty() => map_section = Some((true, indent)),
+            _ => {}
+        }
+    }
+    config
 }
 
 fn gcd(mut a: usize, mut b: usize) -> usize {
@@ -1030,11 +1121,52 @@ fn split_statements(line: &str) -> Vec<String> {
 
 fn unquote(text: &str) -> String {
     let text = text.trim();
-    if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
+    let decoded = if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
         text[1..text.len() - 1].replace("\\\"", "\"")
     } else {
         text.to_owned()
+    };
+    decode_label_entities(&decoded)
+}
+
+fn decode_label_entities(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find('#') {
+        out.push_str(&rest[..at]);
+        let after = &rest[at + 1..];
+        let Some(end) = after.find(';') else {
+            out.push_str(&rest[at..]);
+            return out;
+        };
+        let code = &after[..end];
+        let decoded = if let Some(hex) = code.strip_prefix('x').or_else(|| code.strip_prefix('X')) {
+            u32::from_str_radix(hex, 16).ok().and_then(char::from_u32)
+        } else if code.chars().all(|ch| ch.is_ascii_digit()) && !code.is_empty() {
+            code.parse::<u32>().ok().and_then(char::from_u32)
+        } else {
+            match code {
+                "quot" => Some('"'),
+                "amp" => Some('&'),
+                "lt" => Some('<'),
+                "gt" => Some('>'),
+                "apos" => Some('\''),
+                "nbsp" => Some('\u{00a0}'),
+                "hearts" => Some('♥'),
+                _ => None,
+            }
+        };
+        if let Some(ch) = decoded {
+            out.push(ch);
+        } else {
+            out.push('#');
+            out.push_str(code);
+            out.push(';');
+        }
+        rest = &after[end + 1..];
     }
+    out.push_str(rest);
+    out
 }
 
 fn declarations(rest: &str) -> Vec<(String, String)> {
@@ -1150,6 +1282,7 @@ fn node_shape(name: &str) -> Shape {
         "trap-b" | "trapezoid" => Shape::Trapezoid,
         "trap-t" | "trapezoidalt" => Shape::TrapezoidAlt,
         "asym" | "asymmetric" => Shape::Asymmetric,
+        "ellipse" => Shape::Ellipse,
         _ => Shape::Rectangle,
     }
 }
@@ -1247,6 +1380,9 @@ fn node_suffix(suffix: &str) -> (Shape, &str) {
     if starts("((") {
         return (Shape::Circle, take(2));
     }
+    if starts("(-") && suffix.ends_with("-)") && suffix.len() >= 4 {
+        return (Shape::Ellipse, &suffix[2..suffix.len() - 2]);
+    }
     if starts("([") {
         return (Shape::Stadium, take(2));
     }
@@ -1320,24 +1456,38 @@ fn find_link(statement: &str, from: usize) -> Option<Link> {
     None
 }
 
+struct LinkCore {
+    end: usize,
+    style: EdgeStyle,
+    from_end: End,
+    to_end: End,
+    label: Option<String>,
+}
+
+fn marker_end(after: &str, style: EdgeStyle) -> Option<(End, usize)> {
+    if after.starts_with('>') {
+        return Some((End::Arrow, 1));
+    }
+    if style == EdgeStyle::Solid && after.starts_with('o') {
+        return Some((End::Circle, 1));
+    }
+    if style == EdgeStyle::Solid && after.starts_with('x') {
+        return Some((End::Cross, 1));
+    }
+    None
+}
+
 fn link_at(statement: &str, at: usize) -> Option<Link> {
     let rest = &statement[at..];
-    const SIMPLE: [(&str, EdgeStyle, End, End); 15] = [
-        ("<-->", EdgeStyle::Solid, End::Arrow, End::Arrow),
+    const SIMPLE: [(&str, EdgeStyle, End, End); 8] = [
         ("<-.->", EdgeStyle::Dotted, End::Arrow, End::Arrow),
+        ("<-->", EdgeStyle::Solid, End::Arrow, End::Arrow),
         ("<==>", EdgeStyle::Thick, End::Arrow, End::Arrow),
-        ("o--o", EdgeStyle::Solid, End::Circle, End::Circle),
-        ("x--x", EdgeStyle::Solid, End::Cross, End::Cross),
-        ("-.->", EdgeStyle::Dotted, End::None, End::Arrow),
-        ("==>", EdgeStyle::Thick, End::None, End::Arrow),
-        ("-->", EdgeStyle::Solid, End::None, End::Arrow),
-        ("---", EdgeStyle::Solid, End::None, End::None),
-        ("--o", EdgeStyle::Solid, End::None, End::Circle),
-        ("--x", EdgeStyle::Solid, End::None, End::Cross),
         ("<--", EdgeStyle::Solid, End::Arrow, End::None),
         ("<==", EdgeStyle::Thick, End::Arrow, End::None),
         ("<-.", EdgeStyle::Dotted, End::Arrow, End::None),
-        ("~~~", EdgeStyle::Dotted, End::None, End::None),
+        ("o--o", EdgeStyle::Solid, End::Circle, End::Circle),
+        ("x--x", EdgeStyle::Solid, End::Cross, End::Cross),
     ];
     for (token, style, from_end, to_end) in SIMPLE {
         if rest.starts_with(token) {
@@ -1351,52 +1501,234 @@ fn link_at(statement: &str, at: usize) -> Option<Link> {
             });
         }
     }
-    let (style, close_tokens): (EdgeStyle, &[(&str, End)]) = if rest.starts_with("--") {
-        (
-            EdgeStyle::Solid,
-            &[
-                ("-->", End::Arrow),
-                ("--o", End::Circle),
-                ("--x", End::Cross),
-                ("---", End::None),
-            ],
-        )
-    } else if rest.starts_with("==") {
-        (EdgeStyle::Thick, &[("==>", End::Arrow), ("===", End::None)])
-    } else if rest.starts_with("-.") {
-        (EdgeStyle::Dotted, &[(".->", End::Arrow), (".-", End::None)])
+    if rest.starts_with('~') {
+        let count = rest.bytes().take_while(|&byte| byte == b'~').count();
+        if count >= 3 {
+            return Some(Link {
+                start: at,
+                end: at + count,
+                style: EdgeStyle::Invisible,
+                from_end: End::None,
+                to_end: End::None,
+                label: None,
+            });
+        }
+    }
+    let core = if rest.starts_with("-.") {
+        parse_dotted_link(rest)?
+    } else if rest.starts_with('-') {
+        parse_run_link(rest, b'-', EdgeStyle::Solid)?
+    } else if rest.starts_with('=') {
+        parse_run_link(rest, b'=', EdgeStyle::Thick)?
     } else {
         return None;
     };
-    let mut best: Option<(usize, &str, End)> = None;
-    for (close, to_end) in close_tokens {
-        if let Some(offset) = rest[2..].find(close) {
-            let pos = offset + 2;
-            if best.is_none_or(|(current, ..)| pos < current) {
-                best = Some((pos, *close, *to_end));
-            }
-        }
-    }
-    let (pos, close, to_end) = best?;
     Some(Link {
         start: at,
-        end: at + pos + close.len(),
-        style,
-        from_end: End::None,
-        to_end,
-        label: Some(unquote(rest[2..pos].trim()).trim().to_owned())
-            .filter(|label| !label.is_empty()),
+        end: at + core.end,
+        style: core.style,
+        from_end: core.from_end,
+        to_end: core.to_end,
+        label: core.label,
     })
 }
 
-fn parse_chain(statement: &str, scene: &mut Scene, open_groups: &[String]) {
+fn parse_run_link(rest: &str, marker: u8, style: EdgeStyle) -> Option<LinkCore> {
+    let run = rest.bytes().take_while(|&byte| byte == marker).count();
+    if run < 2 {
+        return None;
+    }
+    let after = &rest[run..];
+    if let Some((to_end, extra)) = marker_end(after, style) {
+        return Some(LinkCore {
+            end: run + extra,
+            style,
+            from_end: End::None,
+            to_end,
+            label: None,
+        });
+    }
+    if run >= 3 {
+        return Some(LinkCore {
+            end: run,
+            style,
+            from_end: End::None,
+            to_end: End::None,
+            label: None,
+        });
+    }
+    let tail = &rest[2..];
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    let mut index = 0usize;
+    while index < tail.len() {
+        let ch = tail[index..].chars().next()?;
+        if let Some(open) = quote {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == open {
+                quote = None;
+            }
+            index += ch.len_utf8();
+            continue;
+        }
+        if matches!(ch, '"' | '\'' | '`') {
+            quote = Some(ch);
+            index += ch.len_utf8();
+            continue;
+        }
+        if ch as u32 == u32::from(marker) {
+            let close_run = tail[index..]
+                .bytes()
+                .take_while(|&byte| byte == marker)
+                .count();
+            let after_close = &tail[index + close_run..];
+            let closing = if let Some((end, extra)) = marker_end(after_close, style) {
+                if close_run >= 2 {
+                    Some((end, close_run + extra))
+                } else {
+                    None
+                }
+            } else if close_run >= 3 {
+                Some((End::None, close_run))
+            } else {
+                None
+            };
+            if let Some((to_end, consumed)) = closing {
+                let label = unquote(tail[..index].trim());
+                return Some(LinkCore {
+                    end: 2 + index + consumed,
+                    style,
+                    from_end: End::None,
+                    to_end,
+                    label: (!label.is_empty()).then_some(label),
+                });
+            }
+            index += close_run;
+            continue;
+        }
+        index += ch.len_utf8();
+    }
+    None
+}
+
+fn parse_dotted_link(rest: &str) -> Option<LinkCore> {
+    let dots = rest
+        .bytes()
+        .skip(1)
+        .take_while(|&byte| byte == b'.')
+        .count();
+    if dots == 0 {
+        return None;
+    }
+    let after_open = 1 + dots;
+    if rest.as_bytes().get(after_open) == Some(&b'-') {
+        let next = after_open + 1;
+        if rest.as_bytes().get(next) == Some(&b'>') {
+            return Some(LinkCore {
+                end: next + 1,
+                style: EdgeStyle::Dotted,
+                from_end: End::None,
+                to_end: End::Arrow,
+                label: None,
+            });
+        }
+        return Some(LinkCore {
+            end: next,
+            style: EdgeStyle::Dotted,
+            from_end: End::None,
+            to_end: End::None,
+            label: None,
+        });
+    }
+    let tail = &rest[after_open..];
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    let mut index = 0usize;
+    while index < tail.len() {
+        let ch = tail[index..].chars().next()?;
+        if let Some(open) = quote {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == open {
+                quote = None;
+            }
+            index += ch.len_utf8();
+            continue;
+        }
+        if matches!(ch, '"' | '\'' | '`') {
+            quote = Some(ch);
+            index += ch.len_utf8();
+            continue;
+        }
+        if ch == '.' {
+            let close_dots = tail[index..]
+                .bytes()
+                .take_while(|&byte| byte == b'.')
+                .count();
+            let after_dots = index + close_dots;
+            if tail.as_bytes().get(after_dots) == Some(&b'-') {
+                let (to_end, consumed) = if tail.as_bytes().get(after_dots + 1) == Some(&b'>') {
+                    (End::Arrow, close_dots + 2)
+                } else {
+                    (End::None, close_dots + 1)
+                };
+                let label = unquote(tail[..index].trim());
+                return Some(LinkCore {
+                    end: after_open + index + consumed,
+                    style: EdgeStyle::Dotted,
+                    from_end: End::None,
+                    to_end,
+                    label: (!label.is_empty()).then_some(label),
+                });
+            }
+            index += close_dots;
+            continue;
+        }
+        index += ch.len_utf8();
+    }
+    None
+}
+
+fn strip_edge_id<'a>(segment: &'a str, edge_ids: &mut BTreeSet<String>) -> &'a str {
+    let trimmed = segment.trim_end();
+    let Some(without_at) = trimmed.strip_suffix('@') else {
+        return segment;
+    };
+    let start = without_at
+        .rfind(char::is_whitespace)
+        .map(|at| at + 1)
+        .unwrap_or(0);
+    let id = &without_at[start..];
+    if start == 0
+        || id.is_empty()
+        || !id
+            .chars()
+            .all(|ch| ch.is_alphanumeric() || matches!(ch, '_' | '-'))
+    {
+        return segment;
+    }
+    edge_ids.insert(id.to_owned());
+    &without_at[..start]
+}
+
+fn parse_chain(
+    statement: &str,
+    scene: &mut Scene,
+    open_groups: &[String],
+    edge_ids: &mut BTreeSet<String>,
+) {
     let mut cursor = 0;
     let mut previous: Vec<String> = Vec::new();
     let mut pending: Option<Link> = None;
     loop {
         let link = find_link(statement, cursor);
         let end = link.as_ref().map_or(statement.len(), |link| link.start);
-        let segment = &statement[cursor..end];
+        let segment = strip_edge_id(&statement[cursor..end], edge_ids);
         let current = parse_node_group(segment, scene, open_groups);
         if let Some(link) = pending.take() {
             for from in &previous {
@@ -1546,6 +1878,104 @@ mod tests {
                 .count()
                 == 2
         );
+    }
+
+    #[test]
+    fn parses_flowchart_link_lengths_markers_invisible_and_tight_edges() {
+        let links = scene(
+            "flowchart TD\n    A ---->|long| B\n    B ---> C\n    C ----> D\n    D -..-> E\n    E -.- F\n    F ==== G\n    G === H\n    H == thick ==> I\n    I -. dotted ..-> J\n    J ~~~ K\n",
+        );
+        let edge = |from: &str, to: &str| {
+            links
+                .edges
+                .iter()
+                .find(|edge| edge.from == from && edge.to == to)
+                .unwrap_or_else(|| panic!("missing edge {from} -> {to}: {:?}", links.edges))
+        };
+        let long = edge("A", "B");
+        assert_eq!(long.label.as_deref(), Some("long"));
+        assert_eq!(
+            (long.style, long.start, long.end),
+            (EdgeStyle::Solid, End::None, End::Arrow)
+        );
+        assert_eq!(edge("B", "C").end, End::Arrow);
+        assert_eq!(edge("C", "D").end, End::Arrow);
+        assert_eq!(edge("D", "E").style, EdgeStyle::Dotted);
+        assert_eq!(edge("D", "E").end, End::Arrow);
+        assert_eq!(edge("E", "F").style, EdgeStyle::Dotted);
+        assert_eq!(edge("E", "F").end, End::None);
+        assert_eq!(edge("F", "G").style, EdgeStyle::Thick);
+        assert_eq!(edge("F", "G").end, End::None);
+        assert_eq!(edge("G", "H").style, EdgeStyle::Thick);
+        assert_eq!(edge("G", "H").end, End::None);
+        let thick = edge("H", "I");
+        assert_eq!(thick.label.as_deref(), Some("thick"));
+        assert_eq!((thick.style, thick.end), (EdgeStyle::Thick, End::Arrow));
+        let dotted = edge("I", "J");
+        assert_eq!(dotted.label.as_deref(), Some("dotted"));
+        assert_eq!((dotted.style, dotted.end), (EdgeStyle::Dotted, End::Arrow));
+        assert_eq!(edge("J", "K").style, EdgeStyle::Invisible);
+        assert!(
+            !links
+                .nodes
+                .iter()
+                .any(|node| node.id == "~" || node.id == "-")
+        );
+
+        let tight = scene("flowchart LR\n    A---oB\n    C---xD\n    E --- ops\n");
+        let tight_edge = |from: &str, to: &str| {
+            tight
+                .edges
+                .iter()
+                .find(|edge| edge.from == from && edge.to == to)
+                .unwrap_or_else(|| panic!("missing tight edge {from} -> {to}: {:?}", tight.edges))
+        };
+        assert_eq!(tight_edge("A", "B").end, End::Circle);
+        assert_eq!(tight_edge("C", "D").end, End::Cross);
+        assert_eq!(tight_edge("E", "ops").end, End::None);
+        for id in ["A", "B", "C", "D", "E", "ops"] {
+            assert!(
+                tight.nodes.iter().any(|node| node.id == id),
+                "missing node {id}: {:?}",
+                tight.nodes
+            );
+        }
+    }
+
+    #[test]
+    fn flowchart_edge_ids_do_not_create_bogus_nodes() {
+        let scene = scene(
+            "flowchart LR\n    Client e1@--> API\n    API e2@--> Client\n    e1@{ step: 1 }\n    API -->|data| Client e3@--- Cache\n",
+        );
+        let ids: Vec<&str> = scene.nodes.iter().map(|node| node.id.as_str()).collect();
+        assert_eq!(ids, ["Client", "API", "Cache"]);
+        assert_eq!(scene.edges.len(), 4);
+        assert!(
+            scene
+                .edges
+                .iter()
+                .any(|edge| edge.from == "Client" && edge.to == "API")
+        );
+        assert!(scene.edges.iter().any(|edge| edge.from == "API"
+            && edge.to == "Client"
+            && edge.label.as_deref() == Some("data")));
+        assert!(
+            scene
+                .edges
+                .iter()
+                .any(|edge| edge.from == "Client" && edge.to == "Cache")
+        );
+    }
+
+    #[test]
+    fn parses_flowchart_ellipse_shape_and_entities() {
+        let scene = scene(
+            "flowchart LR\n    A(-Oval-)\n    B@{ shape: ellipse, label: \"Other oval\" }\n    C[\"A #quot;quote#quot; #9829;\"]\n",
+        );
+        let node = |id: &str| scene.nodes.iter().find(|node| node.id == id).unwrap();
+        assert_eq!(node("A").shape, Shape::Ellipse);
+        assert_eq!(node("B").shape, Shape::Ellipse);
+        assert_eq!(node("C").label, "A \"quote\" ♥");
     }
 
     #[test]
@@ -1752,6 +2182,38 @@ mod tests {
     }
 
     #[test]
+    fn treeview_config_resolves_file_icons_and_explicit_overrides() {
+        let scene = scene(
+            "---\nconfig:\n  treeView:\n    showIcons: true\n    defaultIconPack: material-icon-theme\n    filenameIcons:\n      Dockerfile: docker\n    extensionIcons:\n      .tsx: react-ts\n      .ts: typescript\n      .txt: none\n---\ntreeView\n    src/\n        App.tsx\n        utils.ts\n        notes.txt\n        README.md\n        Explicit.md icon(logos:rust)\n    Dockerfile\n",
+        );
+        let tree = scene.tree.as_ref().expect("tree model");
+        let icon = |label: &str| {
+            tree.items
+                .iter()
+                .find(|item| item.label == label)
+                .unwrap_or_else(|| panic!("missing tree row {label}"))
+                .icon
+                .clone()
+        };
+        assert_eq!(icon("src/"), Some("folder".to_owned()));
+        assert_eq!(
+            icon("App.tsx"),
+            Some("material-icon-theme:react-ts".to_owned())
+        );
+        assert_eq!(
+            icon("utils.ts"),
+            Some("material-icon-theme:typescript".to_owned())
+        );
+        assert_eq!(icon("notes.txt"), None);
+        assert_eq!(icon("README.md"), Some("file".to_owned()));
+        assert_eq!(icon("Explicit.md"), Some("logos:rust".to_owned()));
+        assert_eq!(
+            icon("Dockerfile"),
+            Some("material-icon-theme:docker".to_owned())
+        );
+    }
+
+    #[test]
     fn treeview_layout_connects_rows_and_svg_renders_annotations() {
         let scene = scene(
             "treeView\n    src/\n        main.rs :::highlight icon(logos:rust) ## entry point\n        view.rs ## drawing\n    Cargo.toml\n",
@@ -1901,6 +2363,33 @@ mod tests {
         );
         assert!(payment.members.contains(&"Authorize".to_owned()));
         assert!(payment.members.contains(&"Receipt".to_owned()));
+    }
+
+    #[test]
+    fn usecase_multiline_labels_metadata_and_json_tables_keep_semantics() {
+        let scene = scene(
+            "usecase\nactor Reviewer(\"`*Reviewer*`\")\nFormatted(\"`**Formatted label**\nwith a physical line break`\")\nactor Hollow(\"Hollow actor\")@{\n  type: hollow\n}\njson Payload@{\n  \"2\": \"second\",\n  \"1\": \"first\",\n  \"2\": \"last\",\n  \"items\": [{ \"name\": \"Book\" }],\n  \"empty\": {}\n}\nReviewer --> Formatted\nHollow --> Formatted\n",
+        );
+        let node = |id: &str| scene.nodes.iter().find(|node| node.id == id).unwrap();
+        assert_eq!(node("Reviewer").label, "*Reviewer*");
+        let formatted = &node("Formatted").label;
+        assert!(formatted.contains("**Formatted label**"), "{formatted:?}");
+        assert!(
+            formatted.contains("with a physical line break"),
+            "{formatted:?}"
+        );
+        assert!(!scene.nodes.iter().any(|node| node.id == "with"));
+        assert_eq!(
+            node("Hollow").metadata.get("uc_actor").map(String::as_str),
+            Some("hollow")
+        );
+        let rows = node("Payload").metadata.get("uc_rows").expect("json rows");
+        let rows: Vec<&str> = rows.lines().collect();
+        assert_eq!(
+            rows,
+            vec!["2\tlast", "1\tfirst", "items[0].name\tBook", "empty\t{}"],
+            "duplicate keys keep first position and last value; nested paths stay ordered"
+        );
     }
 
     #[test]
@@ -2934,6 +3423,116 @@ mod tests {
             "---\nconfig:\n  json:\n    collapseDepth: 1\n---\njson\n{\"a\":{\"b\":{\"c\":1}}}\n",
         );
         assert_eq!(deep.data.as_ref().unwrap().collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn event_modeling_inline_data_keeps_quoted_commas_and_nested_values() {
+        let scene = scene(
+            "eventmodeling\ntf 01 cmd AddItem { description: \"Smith, John\", meta: { a: 1, b: 2 }, price: 20.4 }\n",
+        );
+        let flow = scene.event_modeling.as_ref().expect("event model");
+        assert_eq!(
+            flow.frames[0].data,
+            [
+                "description: \"Smith, John\"",
+                "meta: { a: 1, b: 2 }",
+                "price: 20.4",
+            ]
+        );
+    }
+
+    #[test]
+    fn json_yaml_keep_block_scalars_duplicate_keys_unicode_and_quoted_paths() {
+        let yaml_scene = scene(
+            "yaml\njobs:\n  build:\n    steps:\n      - name: Build\n        run: |\n          echo one\n          echo two\n        env:\n          NAME: test\n",
+        );
+        let data = yaml_scene.data.as_ref().expect("yaml data");
+        let crate::DataValue::Object(root) = &data.root else {
+            panic!("yaml root")
+        };
+        let jobs = root
+            .iter()
+            .find(|(key, _)| key == "jobs")
+            .map(|(_, value)| value)
+            .unwrap();
+        let crate::DataValue::Object(jobs) = jobs else {
+            panic!("jobs mapping")
+        };
+        let build = jobs
+            .iter()
+            .find(|(key, _)| key == "build")
+            .map(|(_, value)| value)
+            .unwrap();
+        let crate::DataValue::Object(build) = build else {
+            panic!("build mapping")
+        };
+        let steps = build
+            .iter()
+            .find(|(key, _)| key == "steps")
+            .map(|(_, value)| value)
+            .unwrap();
+        let crate::DataValue::Array(steps) = steps else {
+            panic!("steps sequence")
+        };
+        let crate::DataValue::Object(step) = &steps[0] else {
+            panic!("step mapping")
+        };
+        let run = step
+            .iter()
+            .find(|(key, _)| key == "run")
+            .map(|(_, value)| value)
+            .unwrap();
+        assert_eq!(
+            run,
+            &crate::DataValue::Scalar("echo one\necho two".to_owned())
+        );
+
+        let json_scene =
+            scene("json\n{\"a\": 1, \"b\": 2, \"a\": 3, \"emoji\": \"\\uD83D\\uDE00\"}");
+        let data = json_scene.data.as_ref().expect("json data");
+        let crate::DataValue::Object(root) = &data.root else {
+            panic!("json root")
+        };
+        assert_eq!(
+            root,
+            &vec![
+                ("a".to_owned(), crate::DataValue::Scalar("3".to_owned())),
+                ("b".to_owned(), crate::DataValue::Scalar("2".to_owned())),
+                (
+                    "emoji".to_owned(),
+                    crate::DataValue::Scalar("😀".to_owned())
+                ),
+            ]
+        );
+
+        let folded = scene(
+            "json\n[\"key with spaces\"]@{ view: collapsed }\n{\"key with spaces\": {\"inner\": 1}, \"ok\": {\"x\": 2}}\n",
+        );
+        let laid = layout::layout(
+            &folded,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let data_layout = laid.data.as_ref().expect("data layout");
+        assert_eq!(
+            data_layout.cards.len(),
+            2,
+            "collapsed quoted root key must not create a child card: {:?}",
+            data_layout.cards
+        );
+        assert!(
+            data_layout.cards[0]
+                .rows
+                .iter()
+                .any(|row| row.key == "key with spaces" && row.value.contains("1 fields"))
+        );
+
+        let styled = scene(
+            "json\nclassDef accent fill:#fef3c7\nstyle [\"key with spaces\"] fill:#e0f2fe\nclass [\"key with spaces\"],ok accent\n{\"key with spaces\": 1, \"ok\": 2}\n",
+        );
+        let data = styled.data.as_ref().expect("styled data");
+        assert_eq!(data.hues.get("[\"key with spaces\"]"), Some(&0));
+        assert_eq!(data.hues.get("ok"), Some(&0));
     }
 
     #[test]

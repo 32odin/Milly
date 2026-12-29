@@ -571,6 +571,28 @@ mod tests {
     }
 
     #[test]
+    fn next_mermaid_svg_keeps_flowchart_link_and_shape_semantics() {
+        let svg = mermaid_svg_with(
+            "flowchart LR\n    A(-Oval-) o--o B\n    B ---->|long| C\n    C ~~~ D\n",
+            &colors(),
+            16.0,
+            true,
+        )
+        .expect("Next flowchart svg");
+        assert!(svg.contains("<ellipse"), "ellipse shape should stay an ellipse: {svg}");
+        assert!(svg.contains("long"), "long link label should survive: {svg}");
+        assert!(
+            svg.matches("<circle").count() >= 2,
+            "o--o needs circle markers at both ends: {svg}"
+        );
+        assert_eq!(
+            svg.matches("stroke-linejoin=\"round\"").count(),
+            2,
+            "invisible link must not draw an edge path: {svg}"
+        );
+    }
+
+    #[test]
     fn next_mermaid_svg_covers_every_migrated_gallery_and_official_block() {
         let gallery = include_str!("../../../vault_test/Notes/Галерея Mermaid.md");
         let official = include_str!("../../native/testdata/mermaid-official.md");

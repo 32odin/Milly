@@ -190,16 +190,43 @@ fn unquote(text: &str) -> String {
 
 fn parse_data_fields(body: &str) -> Vec<String> {
     let mut fields = Vec::new();
-    for part in body.split([',', '\n']) {
+    let mut start = 0usize;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    let mut depth = 0i32;
+    let push = |part: &str, fields: &mut Vec<String>| {
         let part = part.trim();
-        if part.is_empty() {
+        if !part.is_empty() {
+            fields.push(part.to_owned());
+        }
+    };
+    for (at, ch) in body.char_indices() {
+        if let Some(open) = quote {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == open {
+                quote = None;
+            }
             continue;
         }
-        let normalised = part.split_whitespace().collect::<Vec<_>>().join(" ");
-        if !normalised.is_empty() {
-            fields.push(normalised);
+        match ch {
+            '"' | '\'' => quote = Some(ch),
+            '{' | '[' | '(' => depth += 1,
+            '}' | ']' | ')' => depth -= 1,
+            ',' if depth <= 0 => {
+                push(&body[start..at], &mut fields);
+                start = at + 1;
+            }
+            '\n' if depth <= 0 => {
+                push(&body[start..at], &mut fields);
+                start = at + 1;
+            }
+            _ => {}
         }
     }
+    push(&body[start..], &mut fields);
     fields
 }
 
