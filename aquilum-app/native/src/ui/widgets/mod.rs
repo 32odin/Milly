@@ -12,6 +12,7 @@ mod items;
 mod kbd;
 mod label;
 mod layout;
+pub mod open_dot;
 mod plugin_tile;
 mod reveal;
 mod sash;

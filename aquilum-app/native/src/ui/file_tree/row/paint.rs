@@ -1,6 +1,6 @@
 use masonry::core::{PaintCtx, render_text};
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Circle, Point, Rect, RoundedRect};
+use masonry::kurbo::{Affine, Point, Rect, RoundedRect};
 
 use crate::ui::file_tree::model::Row;
 use crate::ui::tokens::{number, size};
@@ -105,12 +105,9 @@ pub fn paint(ctx: &mut PaintCtx<'_>, painter: &mut Painter<'_>, bounds: Rect, ro
         available = (available - glyph - size::SPACE_4).max(0.0);
     }
     if row.open {
-        let dot = size::SPACE_2;
-        painter
-            .fill(Circle::new(Point::new(right - dot, bounds.center().y), dot), t.text_accent)
-            .draw();
-        right -= size::SPACE_8;
-        available = (available - size::SPACE_8).max(0.0);
+        crate::ui::widgets::open_dot::paint(painter, Point::new(right - crate::ui::widgets::open_dot::HALO_RADIUS, bounds.center().y));
+        right -= crate::ui::widgets::open_dot::RESERVE;
+        available = (available - crate::ui::widgets::open_dot::RESERVE).max(0.0);
     }
     if let Some(items) = row.items {
         let layout = texts.count.layout(ctx, &items.to_string(), available, style);
