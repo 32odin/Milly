@@ -5,7 +5,7 @@ tags: [example, mermaid, roadmap]
 
 # Mermaid — новые семейства
 
-Примеры из официального списка семейств [Mermaid](https://mermaid.ai/open-source/syntax/), которые Milly пока не рисует в движке по умолчанию. Сейчас каждый блок показывает явную карточку «пока не поддерживается» — исходник остаётся в заметке и никуда не пропадает. Когда семейство переносится в Next, пример переезжает в [[Notes/Галерея Mermaid|Галерею Mermaid]] (так уже переехали Swimlanes, TreeView, Use Case, Ishikawa, Venn и Wardley — смотрите их в Настройки → Mermaid → Next (предпросмотр)).
+Примеры из официального списка семейств [Mermaid](https://mermaid.ai/open-source/syntax/), которые Milly пока не рисует в движке по умолчанию. Сейчас каждый блок показывает явную карточку «пока не поддерживается» — исходник остаётся в заметке и никуда не пропадает. Когда семейство переносится в Next, пример переезжает в [[Notes/Галерея Mermaid|Галерею Mermaid]] (так уже переехали Swimlanes, TreeView, Use Case, Ishikawa, Venn, Wardley и Cynefin — смотрите их в Настройки → Mermaid → Next (предпросмотр)).
 
 Список и порядок работ: [docs/MERMAID-COMPLIANCE.md](../../docs/MERMAID-COMPLIANCE.md).
 
@@ -19,21 +19,6 @@ agentflow TB
     ok["Clean?"]@{ shape: decision }
     changes --> analyse --> ok
   end
-```
-
-## Cynefin
-
-```mermaid
-cynefin
-  clear
-    "Best practice"
-  complicated
-    "Good practice"
-  complex
-    "Emergent practice"
-  chaotic
-    "Novel practice"
-  clear --> complicated : "Pattern identified"
 ```
 
 ## Event Modeling

@@ -191,6 +191,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         fishbone: None,
         venn: None,
         wardley: Some(map),
+        cynefin: None,
     })
 }
 

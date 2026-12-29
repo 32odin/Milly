@@ -18,6 +18,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Cynefin Next end-to-end slice: `milly-mermaid` parses
+    `cynefin`/`cynefin-beta` (fixed five domains, quoted item badges,
+    confusion capped at 3 + `+N more`, labelled transitions with self-loops
+    ignored, frontmatter config width/height/padding/showDomainDescriptions/
+    boundaryAmplitude/title, accTitle/accDescr) into a `Cynefin` model. Layout
+    places four colored quadrants + center confusion ellipse, domain header/
+    description/practice texts, item badges, wavy ordered/unordered boundary +
+    danger cliff zigzag, and collision-aware transition labels; native Next and
+    SVG/export consume the same layout with shared style tokens. Gallery,
+    official fixture, real-font overlap/bounds tests, comparison case with
+    mermaid.ai link and docs updated; Classic fallback card remains.
   - [x] Mermaid Next common style/token pass: centralized Next arrow side
     ratios, thick link width, endpoint marker radius and Wardley marker/
     annotation/force sizes in `mermaid/style.rs`; generic Next nodes and Use

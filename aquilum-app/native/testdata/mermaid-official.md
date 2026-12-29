@@ -641,3 +641,30 @@ evolve Kettle 0.62
 evolve Power 0.89
 note "Standardising power allows Kettles to evolve faster" [0.30, 0.49]
 ```
+
+## Cynefin
+
+```mermaid
+%% family: Cynefin
+%% source: https://mermaid.ai/open-source/syntax/cynefin.html
+%% expect: Strategy Categorization
+%% expect: Complex
+%% expect: Market research
+%% expect: Competitive analysis
+%% expect: Standard pricing
+%% expect: Crisis management
+%% expect: Pattern identified
+%% expect: Complacency
+cynefin
+title Strategy Categorization
+complex
+  "Market research"
+complicated
+  "Competitive analysis"
+clear
+  "Standard pricing"
+chaotic
+  "Crisis management"
+complex --> complicated : "Pattern identified"
+clear --> chaotic : "Complacency"
+```

@@ -35,4 +35,8 @@ platform dependencies: native UI and export consume the same normalized scene.
   coordinates, decorators, label offsets, pipelines, dependency/flow links,
   evolution arrows, notes, annotations/forces) into a neutral map model with
   grid/layout and SVG output.
+- `cynefin` / `cynefin-beta` parses the five fixed domains, quoted item
+  badges (confusion caps at 3 + `+N more`), labelled transitions and config
+  (size/padding/descriptions/boundary amplitude) into a neutral framework with
+  quadrant layout, wavy/cliff boundaries and SVG output.
 - New families are added here one slice at a time.

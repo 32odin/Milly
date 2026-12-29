@@ -60,6 +60,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         fishbone: None,
         venn: None,
         wardley: None,
+        cynefin: None,
     };
     let mut open_boundary: Option<usize> = None;
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
@@ -948,42 +949,6 @@ struct JsonParser {
     pos: usize,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn flattens_json_objects_in_source_order() {
-        let rows = flatten_json(
-            r#"{"status":"pending","items":[{"name":"Book","quantity":1}],"total":29.95}"#,
-        )
-        .unwrap();
-        assert_eq!(
-            rows,
-            vec![
-                ("status".to_owned(), "pending".to_owned()),
-                ("items[0].name".to_owned(), "Book".to_owned()),
-                ("items[0].quantity".to_owned(), "1".to_owned()),
-                ("total".to_owned(), "29.95".to_owned()),
-            ]
-        );
-    }
-
-    #[test]
-    fn parses_json_table_node() {
-        let scene = parse(
-            "usecase\njson OrderData@{\n  \"status\": \"pending\",\n  \"total\": 29.95\n}:::data\n",
-        )
-        .unwrap();
-        assert_eq!(
-            scene.nodes[0].metadata.get("uc_kind").map(String::as_str),
-            Some("json"),
-            "{:?}",
-            scene.nodes
-        );
-    }
-}
-
 impl JsonParser {
     fn peek(&self) -> Option<char> {
         self.chars.get(self.pos).copied()
@@ -1116,5 +1081,41 @@ impl JsonParser {
                 Some(())
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flattens_json_objects_in_source_order() {
+        let rows = flatten_json(
+            r#"{"status":"pending","items":[{"name":"Book","quantity":1}],"total":29.95}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            rows,
+            vec![
+                ("status".to_owned(), "pending".to_owned()),
+                ("items[0].name".to_owned(), "Book".to_owned()),
+                ("items[0].quantity".to_owned(), "1".to_owned()),
+                ("total".to_owned(), "29.95".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn parses_json_table_node() {
+        let scene = parse(
+            "usecase\njson OrderData@{\n  \"status\": \"pending\",\n  \"total\": 29.95\n}:::data\n",
+        )
+        .unwrap();
+        assert_eq!(
+            scene.nodes[0].metadata.get("uc_kind").map(String::as_str),
+            Some("json"),
+            "{:?}",
+            scene.nodes
+        );
     }
 }

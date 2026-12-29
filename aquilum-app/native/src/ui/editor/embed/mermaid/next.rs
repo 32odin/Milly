@@ -6,11 +6,11 @@ use std::collections::HashMap;
 use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
-    self, FishboneKind, FishboneLayout, Options, PlacedNode, Point as ModelPoint, TreeLayout, VennItemKind,
-    VennLayout, WardleyLayout,
+    self, CynefinLayout, FishboneKind, FishboneLayout, Options, PlacedNode, Point as ModelPoint,
+    TreeLayout, VennItemKind, VennLayout, WardleyLayout,
 };
 use milly_mermaid::{
-    EdgeStyle, End, Shape as ModelShape, WardleyLinkKind, WardleyNodeKind,
+    CynefinDomain, EdgeStyle, End, Shape as ModelShape, WardleyLinkKind, WardleyNodeKind,
 };
 use mermaid_rs_renderer::NodeShape;
 
@@ -320,6 +320,130 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
                 );
             }
         }
+    }
+}
+
+fn cynefin_hue(domain: CynefinDomain) -> Hue {
+    match domain {
+        CynefinDomain::Complex => Hue::Idea,
+        CynefinDomain::Complicated => Hue::Accent,
+        CynefinDomain::Clear => Hue::Success,
+        CynefinDomain::Chaotic => Hue::Danger,
+        CynefinDomain::Confusion => Hue::Warning,
+    }
+}
+
+fn paint_cynefin(canvas: &mut Canvas, cynefin: &CynefinLayout) {
+    for domain in &cynefin.domains {
+        let hue = cynefin_hue(domain.domain);
+        let rect = masonry::kurbo::Rect::new(domain.x, domain.y, domain.x + domain.w, domain.y + domain.h);
+        if domain.ellipse {
+            canvas.shape(
+                masonry::kurbo::Ellipse::new(
+                    rect.center(),
+                    (domain.w / 2.0, domain.h / 2.0),
+                    0.0,
+                ),
+                Some(Tone::Panel(hue)),
+                Some(Pen::border(Tone::Ink(hue))),
+            );
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(
+                        rect.center().x,
+                        domain.y + style::CYNEFIN_CENTER_TITLE,
+                    ),
+                    domain.domain.label(),
+                    BODY,
+                    ink(hue),
+                )
+                .bold(),
+            );
+        } else {
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(rect, style::GROUP_RADIUS),
+                Some(Tone::Role(hue, Look::Chip)),
+                Some(Pen::border(Tone::Ink(hue))),
+            );
+            let label_x = domain.x + cynefin.inner_pad;
+            let top = domain.y + cynefin.inner_pad;
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(label_x, top + style::CYNEFIN_TITLE),
+                    domain.domain.label(),
+                    BODY,
+                    ink(hue),
+                )
+                .bold()
+                .start(0.0),
+            );
+            if cynefin.show_descriptions {
+                canvas.label(
+                    Label::new(
+                        masonry::kurbo::Point::new(
+                            label_x,
+                            top + style::CYNEFIN_DESCRIPTION,
+                        ),
+                        domain.domain.description(),
+                        SMALL,
+                        SECONDARY,
+                    )
+                    .start(0.0),
+                );
+                canvas.label(
+                    Label::new(
+                        masonry::kurbo::Point::new(label_x, top + style::CYNEFIN_PRACTICE),
+                        domain.domain.practice(),
+                        SMALL,
+                        SECONDARY,
+                    )
+                    .start(0.0),
+                );
+            }
+        }
+    }
+    for boundary in &cynefin.boundaries {
+        if boundary.points.len() < 2 {
+            continue;
+        }
+        let points = canvas_points(&boundary.points);
+        let pen = if boundary.cliff {
+            Pen::new(Tone::Ink(Hue::Danger), style::CYNEFIN_CLIFF)
+        } else {
+            Pen::new(Tone::Ink(Hue::Surface), style::CYNEFIN_BOUNDARY)
+        }
+        .softened();
+        canvas.shape(polygon(&points, false), None, Some(pen));
+    }
+    for transition in &cynefin.transitions {
+        if transition.points.len() < 2 {
+            continue;
+        }
+        let from_hue = cynefin_hue(transition.from);
+        let to_hue = cynefin_hue(transition.to);
+        let points = canvas_points(&transition.points);
+        let pen = Pen::new(Tone::Ink(from_hue), style::CYNEFIN_TRANSITION)
+            .towards(Some(to_hue))
+            .softened();
+        canvas.shape(polygon(&points, false), None, Some(pen));
+        let last = transition.points.len() - 1;
+        arrowhead(canvas, transition.points[last], transition.points[last - 1], from_hue, false);
+        if let (Some(label), Some(at)) = (&transition.label, transition.label_at) {
+            let text = single(label);
+            canvas.chip(masonry::kurbo::Point::new(at.x, at.y), &text, from_hue);
+        }
+    }
+    for item in &cynefin.items {
+        let hue = cynefin_hue(item.domain);
+        let rect = masonry::kurbo::Rect::new(item.x, item.y, item.x + item.w, item.y + item.h);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, style::CHIP_RADIUS),
+            Some(Tone::Role(hue, Look::Plate)),
+            Some(Pen::border(Tone::Ink(hue))),
+        );
+        canvas.label(
+            Label::new(rect.center(), label_text(&item.label), BODY, ink(hue)).medium(),
+        );
     }
 }
 
@@ -702,6 +826,11 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     }
     if let Some(wardley) = &laid.wardley {
         paint_wardley(&mut canvas, wardley);
+        canvas.title(scene.title.as_deref(), Vec::new());
+        return canvas.finish(available, print, make);
+    }
+    if let Some(cynefin) = &laid.cynefin {
+        paint_cynefin(&mut canvas, cynefin);
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);
     }

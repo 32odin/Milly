@@ -21,6 +21,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next Cynefin:** `cynefin`/`cynefin-beta` now parse fixed
+  Complex/Complicated/Clear/Chaotic/Confusion domains, item badges with the
+  confusion 3+overflow cap, labelled transitions (self-loops ignored),
+  configurable size/padding/descriptions/boundary amplitude and accessibility
+  metadata. Next draws the tokenized quadrant framework, description/practice
+  subtitles, wavy ordered/unordered boundary, danger cliff zigzag and
+  collision-aware transition labels; SVG/export shares the layout. Gallery,
+  official fixture, real-font tests and comparison screenshot with a
+  mermaid.ai reference link are included; Classic keeps the fallback card.
 - **Mermaid Next common style/token pass:** arrow side ratios, thick link
   width, endpoint marker radius, Wardley marker/annotation/force sizes and
   tree tokens now live in the shared Mermaid `style` module instead of local

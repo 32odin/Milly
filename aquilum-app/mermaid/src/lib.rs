@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+mod cynefin;
 mod ishikawa;
 pub mod layout;
 pub mod svg;
@@ -231,6 +232,83 @@ pub struct Wardley {
     pub stages: Vec<WardleyStage>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CynefinDomain {
+    Complex,
+    Complicated,
+    Clear,
+    Chaotic,
+    Confusion,
+}
+
+impl CynefinDomain {
+    pub const ALL: [Self; 5] = [
+        Self::Complex,
+        Self::Complicated,
+        Self::Clear,
+        Self::Chaotic,
+        Self::Confusion,
+    ];
+
+    pub fn keyword(self) -> &'static str {
+        match self {
+            Self::Complex => "complex",
+            Self::Complicated => "complicated",
+            Self::Clear => "clear",
+            Self::Chaotic => "chaotic",
+            Self::Confusion => "confusion",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Complex => "Complex",
+            Self::Complicated => "Complicated",
+            Self::Clear => "Clear",
+            Self::Chaotic => "Chaotic",
+            Self::Confusion => "Confusion",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::Complex => "Probe · Sense · Respond",
+            Self::Complicated => "Sense · Analyse · Respond",
+            Self::Clear => "Sense · Categorise · Respond",
+            Self::Chaotic => "Act · Sense · Respond",
+            Self::Confusion => "Unknown domain",
+        }
+    }
+
+    pub fn practice(self) -> &'static str {
+        match self {
+            Self::Complex => "Emergent practices",
+            Self::Complicated => "Good practices",
+            Self::Clear => "Best practices",
+            Self::Chaotic => "Novel practices",
+            Self::Confusion => "Disorder",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CynefinTransition {
+    pub from: CynefinDomain,
+    pub to: CynefinDomain,
+    pub label: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cynefin {
+    pub items: BTreeMap<CynefinDomain, Vec<String>>,
+    pub transitions: Vec<CynefinTransition>,
+    pub show_descriptions: bool,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    pub padding: Option<f64>,
+    pub boundary_amplitude: f64,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Scene {
     pub family: String,
@@ -247,6 +325,7 @@ pub struct Scene {
     pub fishbone: Option<Fishbone>,
     pub venn: Option<Venn>,
     pub wardley: Option<Wardley>,
+    pub cynefin: Option<Cynefin>,
 }
 
 /// Parses a Mermaid source into the neutral Next scene.
@@ -265,6 +344,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = wardley::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = cynefin::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -289,6 +371,7 @@ pub fn parse(source: &str) -> Option<Scene> {
         fishbone: None,
         venn: None,
         wardley: None,
+        cynefin: None,
     };
     let mut open_groups: Vec<String> = Vec::new();
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
@@ -558,6 +641,7 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
         fishbone: None,
         venn: None,
         wardley: None,
+        cynefin: None,
     })
 }
 
@@ -1758,7 +1842,7 @@ mod tests {
         );
         let fishbone = laid.fishbone.as_ref().expect("fishbone layout");
         assert_eq!(fishbone.items.len(), 1 + 3 + 1 + 1 + 1 + 1 + 1);
-        assert!(fishbone.links.len() >= 1 + 3);
+        assert!(fishbone.links.len() > 3);
         assert!(
             fishbone.items.iter().any(
                 |item| item.kind == layout::FishboneKind::Event && item.label == "Blurry Photo"
@@ -1994,6 +2078,125 @@ mod tests {
             assert!(svg.contains(expected), "missing {expected}: {svg}");
         }
         assert!(svg.contains("<circle"), "{svg}");
+        assert!(svg.contains("<polyline"), "{svg}");
+        assert!(svg.contains("marker-end=\"url(#arrow)\""), "{svg}");
+    }
+
+    #[test]
+    fn parses_cynefin_domains_items_transitions_and_config() {
+        let source = "---\ntitle: \"Incident Response\"\nconfig:\n  cynefin:\n    width: 1000\n    height: 700\n    padding: 32\n    showDomainDescriptions: false\n    boundaryAmplitude: 12\n---\ncynefin-beta\ntitle Incident Response\naccTitle: Incident framework\ncomplex\n  \"Investigate root cause\"\n  \"Run chaos experiment\"\ncomplicated\n  \"Analyze performance data\"\nclear\n  \"Restart service\"\nchaotic\n  \"Page on-call immediately\"\nconfusion\n  \"Unknown failure mode\"\ncomplex --> complicated : \"Pattern identified\"\nclear --> chaotic : \"Complacency\"\nchaotic --> complex : \"Stabilized\"\ncomplex --> complex : ignored\n";
+        let parsed = scene(source);
+        assert_eq!(parsed.family, "cynefin");
+        assert_eq!(parsed.title.as_deref(), Some("Incident Response"));
+        assert_eq!(
+            parsed.metadata.get("accTitle").map(String::as_str),
+            Some("Incident framework")
+        );
+        let cynefin = parsed.cynefin.as_ref().expect("cynefin model");
+        assert!(!cynefin.show_descriptions);
+        assert_eq!(cynefin.width, Some(1000.0));
+        assert_eq!(cynefin.height, Some(700.0));
+        assert_eq!(cynefin.padding, Some(32.0));
+        assert_eq!(cynefin.boundary_amplitude, 12.0);
+        assert_eq!(cynefin.items[&CynefinDomain::Complex].len(), 2);
+        assert_eq!(
+            cynefin.items[&CynefinDomain::Complex][0],
+            "Investigate root cause"
+        );
+        assert_eq!(cynefin.items[&CynefinDomain::Clear], ["Restart service"]);
+        assert_eq!(
+            cynefin.items[&CynefinDomain::Confusion],
+            ["Unknown failure mode"]
+        );
+        assert_eq!(cynefin.transitions.len(), 3, "self-loop is ignored");
+        assert!(
+            cynefin
+                .transitions
+                .iter()
+                .any(|transition| transition.from == CynefinDomain::Complex
+                    && transition.to == CynefinDomain::Complicated
+                    && transition.label.as_deref() == Some("Pattern identified"))
+        );
+        assert!(
+            cynefin
+                .transitions
+                .iter()
+                .any(|transition| transition.from == CynefinDomain::Clear
+                    && transition.to == CynefinDomain::Chaotic)
+        );
+        let empty = scene("cynefin\ncomplex\ncomplicated\nclear\nchaotic\n");
+        let empty = empty.cynefin.unwrap();
+        assert!(empty.show_descriptions);
+        assert!(empty.items[&CynefinDomain::Complex].is_empty());
+        assert_eq!(empty.boundary_amplitude, 8.0);
+    }
+
+    #[test]
+    fn cynefin_layout_and_svg_render_quadrants_waves_transitions_and_overflow() {
+        let scene = scene(
+            "cynefin\ntitle Framework\ncomplex\n  \"One\"\n  \"Two\"\ncomplicated\n  \"Three\"\nclear\n  \"Four\"\nchaotic\n  \"Five\"\nconfusion\n  \"A\"\n  \"B\"\n  \"C\"\n  \"D\"\ncomplex --> complicated : \"Shift\"\nclear --> chaotic : \"Cliff\"\n",
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let cynefin = laid.cynefin.as_ref().expect("cynefin layout");
+        assert_eq!(cynefin.domains.len(), 5);
+        let complex = cynefin
+            .domains
+            .iter()
+            .find(|domain| domain.domain == CynefinDomain::Complex)
+            .unwrap();
+        let complicated = cynefin
+            .domains
+            .iter()
+            .find(|domain| domain.domain == CynefinDomain::Complicated)
+            .unwrap();
+        let clear = cynefin
+            .domains
+            .iter()
+            .find(|domain| domain.domain == CynefinDomain::Clear)
+            .unwrap();
+        let chaotic = cynefin
+            .domains
+            .iter()
+            .find(|domain| domain.domain == CynefinDomain::Chaotic)
+            .unwrap();
+        assert!(complex.x < complicated.x && complex.y == complicated.y);
+        assert!(chaotic.x < clear.x && clear.y > complex.y);
+        let confusion = cynefin
+            .domains
+            .iter()
+            .find(|domain| domain.domain == CynefinDomain::Confusion)
+            .unwrap();
+        assert!(confusion.ellipse);
+        assert!(
+            cynefin
+                .items
+                .iter()
+                .any(|item| item.domain == CynefinDomain::Confusion && item.label == "+1 more")
+        );
+        assert_eq!(cynefin.boundaries.len(), 2);
+        assert!(cynefin.boundaries.iter().any(|boundary| boundary.cliff));
+        assert_eq!(cynefin.transitions.len(), 2);
+        assert!(cynefin.transitions[0].points.len() == 2);
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Complex",
+            "Complicated",
+            "Clear",
+            "Chaotic",
+            "Confusion",
+            "Probe · Sense · Respond",
+            "Emergent practices",
+            "One",
+            "+1 more",
+            "Shift",
+        ] {
+            assert!(svg.contains(expected), "missing {expected}: {svg}");
+        }
+        assert!(svg.contains("<ellipse"), "{svg}");
         assert!(svg.contains("<polyline"), "{svg}");
         assert!(svg.contains("marker-end=\"url(#arrow)\""), "{svg}");
     }

@@ -461,5 +461,15 @@ mod tests {
         for expected in ["Customer", "API", "Critical", "Genesis", "Commodity", "<polyline"] {
             assert!(wardley.contains(expected), "Next Wardley SVG missing {expected:?}: {wardley}");
         }
+        let cynefin = mermaid_svg_with(
+            "cynefin\ntitle Framework\ncomplex\n  \"One\"\ncomplicated\n  \"Two\"\nclear\n  \"Three\"\nchaotic\n  \"Four\"\ncomplex --> complicated : \"Shift\"",
+            &colors(),
+            16.0,
+            true,
+        )
+        .expect("next cynefin svg");
+        for expected in ["Framework", "Complex", "Complicated", "Clear", "Chaotic", "One", "Shift", "<ellipse", "marker-end=\"url(#arrow)\""] {
+            assert!(cynefin.contains(expected), "Next Cynefin SVG missing {expected:?}: {cynefin}");
+        }
     }
 }

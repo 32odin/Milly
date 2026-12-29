@@ -3,7 +3,9 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
-use crate::{Direction, EdgeStyle, End, Scene, Shape, WardleyLinkKind, WardleyNodeKind};
+use crate::{
+    CynefinDomain, Direction, EdgeStyle, End, Scene, Shape, WardleyLinkKind, WardleyNodeKind,
+};
 
 pub type Measure<'a> = &'a mut dyn FnMut(&str, f64) -> (f64, f64);
 type Bounds = (f64, f64, f64, f64);
@@ -287,6 +289,57 @@ pub struct WardleyLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidCynefinDomain {
+    pub domain: CynefinDomain,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub ellipse: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidCynefinItem {
+    pub domain: CynefinDomain,
+    pub label: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidCynefinBoundary {
+    pub points: Vec<Point>,
+    pub cliff: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidCynefinTransition {
+    pub from: CynefinDomain,
+    pub to: CynefinDomain,
+    pub label: Option<String>,
+    pub points: Vec<Point>,
+    pub label_at: Option<Point>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CynefinLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub domains: Vec<LaidCynefinDomain>,
+    pub items: Vec<LaidCynefinItem>,
+    pub boundaries: Vec<LaidCynefinBoundary>,
+    pub transitions: Vec<LaidCynefinTransition>,
+    pub show_descriptions: bool,
+    pub boundary_amplitude: f64,
+    pub inner_pad: f64,
+    pub header: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
     pub width: f64,
     pub height: f64,
@@ -297,6 +350,7 @@ pub struct Layout {
     pub fishbone: Option<FishboneLayout>,
     pub venn: Option<VennLayout>,
     pub wardley: Option<WardleyLayout>,
+    pub cynefin: Option<CynefinLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -345,6 +399,9 @@ pub fn approx_measure(text: &str, size: f64) -> (f64, f64) {
 }
 
 pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
+    if let Some(cynefin) = &scene.cynefin {
+        return layout_cynefin(cynefin, measure, options);
+    }
     if let Some(wardley) = &scene.wardley {
         return layout_wardley(wardley, measure, options);
     }
@@ -368,6 +425,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             fishbone: None,
             venn: None,
             wardley: None,
+            cynefin: None,
         };
     }
     let index: HashMap<&str, usize> = scene
@@ -542,6 +600,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             fishbone: None,
             venn: None,
             wardley: None,
+            cynefin: None,
         };
     }
     Layout {
@@ -554,6 +613,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
         fishbone: None,
         venn: None,
         wardley: None,
+        cynefin: None,
     }
 }
 
@@ -828,6 +888,256 @@ fn layout_wardley(map: &crate::Wardley, measure: Measure<'_>, options: Options) 
             annotation_box,
             forces,
         }),
+        cynefin: None,
+    }
+}
+
+fn layout_cynefin(cynefin: &crate::Cynefin, measure: Measure<'_>, options: Options) -> Layout {
+    let requested_w = cynefin.width.filter(|value| *value > 0.0).unwrap_or(800.0);
+    let requested_h = cynefin.height.filter(|value| *value > 0.0).unwrap_or(600.0);
+    let scale = (540.0 / requested_w)
+        .min(390.0 / requested_h)
+        .clamp(0.1, 1.0);
+    let (w, h) = (requested_w * scale, requested_h * scale);
+    let x = options.margin;
+    let y = options.margin;
+    let (cx, cy) = (x + w / 2.0, y + h / 2.0);
+    let half_w = w / 2.0;
+    let half_h = h / 2.0;
+    let rx = (w * 0.16).clamp(64.0, w * 0.23);
+    let ry = (h * 0.18).clamp(54.0, h * 0.26);
+    let domains = vec![
+        LaidCynefinDomain {
+            domain: CynefinDomain::Complex,
+            x,
+            y,
+            w: half_w,
+            h: half_h,
+            ellipse: false,
+        },
+        LaidCynefinDomain {
+            domain: CynefinDomain::Complicated,
+            x: cx,
+            y,
+            w: half_w,
+            h: half_h,
+            ellipse: false,
+        },
+        LaidCynefinDomain {
+            domain: CynefinDomain::Clear,
+            x: cx,
+            y: cy,
+            w: half_w,
+            h: half_h,
+            ellipse: false,
+        },
+        LaidCynefinDomain {
+            domain: CynefinDomain::Chaotic,
+            x,
+            y: cy,
+            w: half_w,
+            h: half_h,
+            ellipse: false,
+        },
+        LaidCynefinDomain {
+            domain: CynefinDomain::Confusion,
+            x: cx - rx,
+            y: cy - ry,
+            w: rx * 2.0,
+            h: ry * 2.0,
+            ellipse: true,
+        },
+    ];
+    let item_h = options.font_size * 1.45;
+    let gap = options.font_size * 0.45;
+    let pad_x = options.font_size * 0.75;
+    let step = item_h + gap;
+    let inner = (cynefin.padding.unwrap_or(40.0) * scale).max(options.font_size * 0.8);
+    let header = if cynefin.show_descriptions {
+        options.font_size * 4.2
+    } else {
+        options.font_size * 2.0
+    };
+    let mut items = Vec::new();
+    for domain in [
+        CynefinDomain::Complex,
+        CynefinDomain::Complicated,
+        CynefinDomain::Clear,
+        CynefinDomain::Chaotic,
+    ] {
+        let labels = cynefin.items.get(&domain).map(Vec::as_slice).unwrap_or(&[]);
+        let area = domains.iter().find(|entry| entry.domain == domain).unwrap();
+        let area_w = area.w - inner * 2.0;
+        let start_y = area.y + inner + header;
+        for (index, label) in labels.iter().enumerate() {
+            let (tw, _) = measure(label, options.font_size);
+            let badge_w = (tw + pad_x * 2.0).min(area_w.max(40.0));
+            items.push(LaidCynefinItem {
+                domain,
+                label: label.clone(),
+                x: area.x + inner,
+                y: start_y + index as f64 * step,
+                w: badge_w,
+                h: item_h,
+            });
+        }
+    }
+    let mut confusion_labels: Vec<String> = cynefin
+        .items
+        .get(&CynefinDomain::Confusion)
+        .cloned()
+        .unwrap_or_default();
+    if confusion_labels.len() > 3 {
+        let hidden = confusion_labels.len() - 3;
+        confusion_labels.truncate(3);
+        confusion_labels.push(format!("+{hidden} more"));
+    }
+    if !confusion_labels.is_empty() {
+        let max_w = (rx * 2.0 - inner).max(40.0);
+        let top = cy - ry + options.font_size * 1.9;
+        let available = (cy + ry - inner * 0.6 - top).max(step);
+        let row_step = step.min(available / confusion_labels.len() as f64);
+        for (index, label) in confusion_labels.iter().enumerate() {
+            let (tw, _) = measure(label, options.font_size);
+            let badge_w = (tw + pad_x * 2.0).min(max_w);
+            items.push(LaidCynefinItem {
+                domain: CynefinDomain::Confusion,
+                label: label.clone(),
+                x: cx - badge_w / 2.0,
+                y: top + index as f64 * row_step,
+                w: badge_w,
+                h: item_h.min(row_step.max(options.font_size * 1.15)),
+            });
+        }
+    }
+    let amplitude = cynefin.boundary_amplitude * scale;
+    let mut boundaries = Vec::new();
+    if amplitude.abs() > 0.01 {
+        let steps = 24;
+        let wave = (0..=steps)
+            .map(|index| {
+                let t = index as f64 / steps as f64;
+                Point::new(
+                    cx + (t * std::f64::consts::TAU * 2.0).sin() * amplitude,
+                    y + (cy - y) * t,
+                )
+            })
+            .collect();
+        boundaries.push(LaidCynefinBoundary {
+            points: wave,
+            cliff: false,
+        });
+        let cliff_steps = 14;
+        let cliff_amp = amplitude * 1.5;
+        let cliff = (0..=cliff_steps)
+            .map(|index| {
+                let t = index as f64 / cliff_steps as f64;
+                let dx = if index == 0 || index == cliff_steps {
+                    0.0
+                } else if index % 2 == 0 {
+                    -cliff_amp
+                } else {
+                    cliff_amp
+                };
+                Point::new(cx + dx, cy + (y + h - cy) * t)
+            })
+            .collect();
+        boundaries.push(LaidCynefinBoundary {
+            points: cliff,
+            cliff: true,
+        });
+    }
+    let mut occupied: Vec<Bounds> = items
+        .iter()
+        .map(|item| {
+            (
+                item.x - 2.0,
+                item.y - 2.0,
+                item.x + item.w + 2.0,
+                item.y + item.h + 2.0,
+            )
+        })
+        .collect();
+    let mut transitions = Vec::new();
+    for transition in &cynefin.transitions {
+        let Some(from) = domains.iter().find(|entry| entry.domain == transition.from) else {
+            continue;
+        };
+        let Some(to) = domains.iter().find(|entry| entry.domain == transition.to) else {
+            continue;
+        };
+        let (fcx, fcy) = (from.x + from.w / 2.0, from.y + from.h / 2.0);
+        let (tcx, tcy) = (to.x + to.w / 2.0, to.y + to.h / 2.0);
+        let (dx, dy) = (tcx - fcx, tcy - fcy);
+        if dx.hypot(dy) < 0.01 {
+            continue;
+        }
+        let start = Point::new(fcx, fcy);
+        let end = Point::new(tcx, tcy);
+        let points = vec![start, end];
+        let label_at = transition.label.as_ref().map(|label| {
+            let (tw, _) = measure(label, options.font_size);
+            let pad = options.font_size * 0.65;
+            let w = tw + pad * 2.0;
+            let h = options.font_size * 1.4;
+            let base = midpoint(&points);
+            let mut chosen = None;
+            'candidates: for offset in [1.5, -1.5, 2.4, 0.0] {
+                for fraction in [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74] {
+                    let candidate = Point::new(
+                        start.x + (end.x - start.x) * fraction,
+                        start.y + (end.y - start.y) * fraction + options.font_size * offset,
+                    );
+                    let rect = (
+                        candidate.x - w / 2.0 - 2.0,
+                        candidate.y - h / 2.0 - 2.0,
+                        candidate.x + w / 2.0 + 2.0,
+                        candidate.y + h / 2.0 + 2.0,
+                    );
+                    let collides = occupied.iter().any(|&(x0, y0, x1, y1)| {
+                        rect.2 > x0 && rect.0 < x1 && rect.3 > y0 && rect.1 < y1
+                    });
+                    if !collides {
+                        chosen = Some(candidate);
+                        occupied.push(rect);
+                        break 'candidates;
+                    }
+                }
+            }
+            chosen.unwrap_or_else(|| Point::new(base.x, base.y + options.font_size * 1.5))
+        });
+        transitions.push(LaidCynefinTransition {
+            from: transition.from,
+            to: transition.to,
+            label: transition.label.clone(),
+            points,
+            label_at,
+        });
+    }
+    Layout {
+        width: x + w + options.margin,
+        height: y + h + options.margin,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        tree: None,
+        fishbone: None,
+        venn: None,
+        wardley: None,
+        cynefin: Some(CynefinLayout {
+            x,
+            y,
+            w,
+            h,
+            domains,
+            items,
+            boundaries,
+            transitions,
+            show_descriptions: cynefin.show_descriptions,
+            boundary_amplitude: amplitude,
+            inner_pad: inner,
+            header,
+        }),
     }
 }
 
@@ -934,6 +1244,7 @@ fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> La
                 items: Vec::new(),
             }),
             wardley: None,
+            cynefin: None,
         };
     }
     let mut block_widths = vec![0.0f64; n];
@@ -1132,6 +1443,7 @@ fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> La
         fishbone: None,
         venn: Some(VennLayout { circles, items }),
         wardley: None,
+        cynefin: None,
     }
 }
 
@@ -1293,6 +1605,7 @@ fn layout_fishbone(fishbone: &crate::Fishbone, measure: Measure<'_>, options: Op
         fishbone: Some(FishboneLayout { items, links }),
         venn: None,
         wardley: None,
+        cynefin: None,
     }
 }
 
@@ -1311,6 +1624,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
             fishbone: None,
             venn: None,
             wardley: None,
+            cynefin: None,
         };
     }
     let gap = options.font_size;
@@ -1416,6 +1730,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
         fishbone: None,
         venn: None,
         wardley: None,
+        cynefin: None,
     }
 }
 
@@ -1888,6 +2203,7 @@ fn layout_swimlane(
         fishbone: None,
         venn: None,
         wardley: None,
+        cynefin: None,
     }
 }
 
