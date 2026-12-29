@@ -5,7 +5,7 @@ tags: [example, mermaid, roadmap]
 
 # Mermaid — новые семейства
 
-Примеры из официального списка семейств [Mermaid](https://mermaid.ai/open-source/syntax/), которые Milly пока не рисует. Сейчас каждый блок показывает явную карточку «пока не поддерживается» — исходник остаётся в заметке и никуда не пропадает. Когда семейство будет реализовано, пример переедет в [[Notes/Галерея Mermaid|Галерею Mermaid]].
+Примеры из официального списка семейств [Mermaid](https://mermaid.ai/open-source/syntax/), которые Milly пока не рисует в движке по умолчанию. Сейчас каждый блок показывает явную карточку «пока не поддерживается» — исходник остаётся в заметке и никуда не пропадает. Когда семейство переносится в Next, пример переезжает в [[Notes/Галерея Mermaid|Галерею Mermaid]] (так уже переехал Swimlanes — смотрите его в Настройки → Mermaid → Next (предпросмотр)).
 
 Список и порядок работ: [docs/MERMAID-COMPLIANCE.md](../../docs/MERMAID-COMPLIANCE.md).
 
@@ -85,19 +85,6 @@ yaml
 railroad-ebnf
   title "Digit Definition"
   digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
-```
-
-## Swimlanes
-
-```mermaid
-swimlane LR
-  subgraph Customer request[Request service]
-    receive[Receive update]
-  end
-  subgraph Support triage[Triage request]
-    answer[Send answer]
-  end
-  receive --> answer
 ```
 
 ## TreeView

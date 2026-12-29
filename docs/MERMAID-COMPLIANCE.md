@@ -21,6 +21,8 @@ the Milly style). This file is the working inventory for that goal.
 ## Family matrix
 
 Status legend: **yes** = rendered natively with a gallery example and tests;
+**Next preview** = rendered by the Next engine with a gallery example and tests,
+while Classic keeps the explicit fallback card until Next becomes the default;
 **no** = known family from the official list, currently shows an explicit
 “not supported yet” card instead of being silently dropped.
 
@@ -55,7 +57,7 @@ Status legend: **yes** = rendered natively with a gallery example and tests;
 | Ishikawa | `ishikawa.html` | no | `ishikawa` / `ishikawa-beta`; fallback card |
 | JSON & YAML Beta | `json.html` | no | `json` / `yaml` (`-beta` aliases); fallback card |
 | Railroad | `railroad.html` | no | `railroad*`; EBNF/ABNF/PEG/IR aliases; fallback card |
-| Swimlanes | `swimlanes.html` | no | `swimlane` / `swimlane-beta`; fallback card |
+| Swimlanes | `swimlanes.html` | Next preview | `swimlane`/`swimlane-beta`; Next lane layout, nested boxes, accessibility, first-lane rule; gallery and official fixture; Classic fallback card |
 | TreeView | `treeView.html` | no | `treeView` / `treeView-beta`; fallback card |
 | Use Case | `usecase.html` | no | `usecase` / `usecase-beta`; fallback card |
 | Venn | `venn.html` | no | `venn` / `venn-beta`; fallback card |
@@ -73,12 +75,14 @@ exists.
 - `vault_test/Notes/Mermaid — новые семейства.md` — examples for the families
   in the official list that are not rendered yet. Each currently shows the
   explicit unsupported card; move an example into the main gallery when its
-  renderer lands.
-- `aquilum-app/native/testdata/mermaid-official.md` — 27 official-style
+  renderer lands (Swimlanes has moved to the Next-preview gallery example).
+- `aquilum-app/native/testdata/mermaid-official.md` — 28 official-style
   fixtures covering all 23 supported families (C4 has Context, Container,
-  Component, Dynamic and Deployment). Each block records its family, source
-  page and `%% expect:` labels; `official_mermaid_fixtures_render_expected_composition`
-  asserts real-font labels and shape paths for every fixture.
+  Component, Dynamic and Deployment) plus the Next-preview Swimlanes family.
+  Each block records its family, source page and `%% expect:` labels;
+  `official_mermaid_fixtures_render_expected_composition` asserts real-font
+  labels and shape paths for every fixture, and the Next test covers its
+  migrated Flowchart/Swimlanes fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -109,13 +113,15 @@ pure parser/model/layout layer is built beside it as **Next**. The pure
 `Scene` model (frontmatter, titles, directives, nodes, shapes, edge chains and
 labels, nested groups, classes, styles and `@{...}` metadata), layered layout
 with group frames/routes/labels and SVG output. The native Next adapter paints
-Flowchart scenes on the shared Canvas, and HTML/DOCX export consumes the same
-Next SVG for Flowchart; other families still use Classic until migrated. The
-boundary lives in `mermaid/engine.rs` (`Engine::Classic` default,
-`Engine::Next` preview with Classic fallback, unified `render`); Classic renders
-through `mermaid/classic.rs` unchanged. The editor and HTML/DOCX export/CLI use
-the same selected engine and the same Next model/scene. The engine selector
-lives in the built-in Settings → Mermaid section, not in two competing plugins,
-with Classic as the default; Next falls back to Classic for families that are
-not migrated yet. Classic stays the default until Next passes the full gallery,
-official-example fixtures and visual review.
+Flowchart and Swimlanes scenes on the shared Canvas, and HTML/DOCX export
+consumes the same Next SVG for migrated families; other families still use
+Classic until migrated. The boundary lives in `mermaid/engine.rs`
+(`Engine::Classic` default, `Engine::Next` preview with Classic fallback,
+unified `render`); Classic renders through `mermaid/classic.rs` unchanged. The
+editor and HTML/DOCX export/CLI use the same selected engine and the same Next
+model/scene. The engine selector lives in the built-in Settings → Mermaid
+section, not in two competing plugins, with Classic as the default; Next falls
+back to Classic for families that are not migrated yet, and Classic shows the
+fallback card for Next-preview families such as Swimlanes. Classic stays the
+default until Next passes the full gallery, official-example fixtures and
+visual review.

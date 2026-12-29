@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next Swimlanes:** `swimlane`/`swimlane-beta` now parse through the
+  shared Next model with accessibility metadata, first-lane ownership,
+  duplicate-lane cleanup and nested plain boxes, then lay out as LR/TB lane
+  bands. Native Next and HTML/DOCX/CLI export draw lanes, labels and handoffs;
+  the gallery and official fixtures cover Swimlanes. Classic keeps its
+  fallback card and stays the default until Next becomes the default.
 - **Mermaid Next Flowchart end-to-end:** `milly-mermaid` now lays out parsed
   Flowchart scenes (ranks, groups, edge routing, labels) and renders SVG;
   native Next paints Flowchart on the Milly Canvas, and Flowchart export uses

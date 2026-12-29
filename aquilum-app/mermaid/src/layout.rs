@@ -3,9 +3,10 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use crate::{Direction, End, EdgeStyle, Scene, Shape};
+use crate::{Direction, EdgeStyle, End, Scene, Shape};
 
 pub type Measure<'a> = &'a mut dyn FnMut(&str, f64) -> (f64, f64);
+type Bounds = (f64, f64, f64, f64);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Point {
@@ -63,6 +64,7 @@ pub struct LaidGroup {
     pub y: f64,
     pub w: f64,
     pub h: f64,
+    pub lane: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -104,21 +106,210 @@ impl Default for Options {
 pub fn approx_measure(text: &str, size: f64) -> (f64, f64) {
     let lines: Vec<&str> = text.lines().collect();
     let count = lines.len().max(1);
-    let width = lines.iter().map(|line| line.chars().count() as f64 * size * 0.58).fold(0.0, f64::max);
+    let width = lines
+        .iter()
+        .map(|line| line.chars().count() as f64 * size * 0.58)
+        .fold(0.0, f64::max);
     (width.max(size), count as f64 * size * 1.4)
 }
 
 pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
     if scene.nodes.is_empty() {
-        return Layout { width: 0.0, height: 0.0, nodes: Vec::new(), edges: Vec::new(), groups: Vec::new() };
+        return Layout {
+            width: 0.0,
+            height: 0.0,
+            nodes: Vec::new(),
+            edges: Vec::new(),
+            groups: Vec::new(),
+        };
     }
-    let index: HashMap<&str, usize> = scene.nodes.iter().enumerate().map(|(i, node)| (node.id.as_str(), i)).collect();
+    let index: HashMap<&str, usize> = scene
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, node)| (node.id.as_str(), i))
+        .collect();
     let count = scene.nodes.len();
+    let rank = compute_ranks(scene, &index, count);
+    let rank_count = rank.iter().copied().max().unwrap_or(0) + 1;
+    let sizes = node_sizes(scene, measure, options);
+    let vertical = matches!(scene.direction, Direction::TopDown | Direction::BottomTop);
+    if scene.family == "swimlane" {
+        return layout_swimlane(scene, rank_count, &rank, &sizes, vertical, measure, options);
+    }
+
+    // Initial order preserves source order; barycenter passes reduce crossings.
+    let mut layers: Vec<Vec<usize>> = vec![Vec::new(); rank_count];
+    for (node, &r) in rank.iter().enumerate() {
+        layers[r].push(node);
+    }
+    let mut position = vec![0.0f64; count];
+    for layer in &layers {
+        for (slot, &node) in layer.iter().enumerate() {
+            position[node] = slot as f64;
+        }
+    }
+    for pass in 0..4 {
+        let direction: Vec<usize> = if pass % 2 == 0 {
+            (0..rank_count).collect()
+        } else {
+            (0..rank_count).rev().collect()
+        };
+        for r in direction {
+            let barycenter = |node: usize| {
+                let mut sum = 0.0;
+                let mut weight = 0.0;
+                for edge in &scene.edges {
+                    let other = if index.get(edge.from.as_str()) == Some(&node) {
+                        index.get(edge.to.as_str()).copied()
+                    } else if index.get(edge.to.as_str()) == Some(&node) {
+                        index.get(edge.from.as_str()).copied()
+                    } else {
+                        None
+                    };
+                    if let Some(other) = other
+                        && other != node
+                    {
+                        sum += position[other];
+                        weight += 1.0;
+                    }
+                }
+                if weight > 0.0 {
+                    sum / weight
+                } else {
+                    position[node]
+                }
+            };
+            layers[r].sort_by(|&a, &b| barycenter(a).total_cmp(&barycenter(b)));
+            for (slot, &node) in layers[r].iter().enumerate() {
+                position[node] = slot as f64;
+            }
+        }
+    }
+
+    let mut primary_extent = vec![0.0f64; rank_count];
+    let mut cross_extent = vec![0.0f64; rank_count];
+    for (r, layer) in layers.iter().enumerate() {
+        for &node in layer {
+            let (w, h) = sizes[node];
+            let (primary, cross) = if vertical { (h, w) } else { (w, h) };
+            primary_extent[r] = primary_extent[r].max(primary);
+            cross_extent[r] += cross;
+        }
+        cross_extent[r] += options.node_gap * layer.len().saturating_sub(1) as f64;
+    }
+    let max_cross = cross_extent.iter().copied().fold(0.0, f64::max);
+    let primary_total =
+        primary_extent.iter().sum::<f64>() + options.rank_gap * rank_count.saturating_sub(1) as f64;
+
+    let mut centers = vec![Point::new(0.0, 0.0); count];
+    let mut primary_cursor = 0.0;
+    for (r, layer) in layers.iter().enumerate() {
+        let mut cross = (max_cross - cross_extent[r]) / 2.0;
+        for &node in layer {
+            let (w, h) = sizes[node];
+            let node_cross = if vertical { w } else { h };
+            let cross_center = cross + node_cross / 2.0;
+            let primary_center = primary_cursor + primary_extent[r] / 2.0;
+            centers[node] = if vertical {
+                Point::new(cross_center, primary_center)
+            } else {
+                Point::new(primary_center, cross_center)
+            };
+            cross += node_cross + options.node_gap;
+        }
+        primary_cursor += primary_extent[r] + options.rank_gap;
+    }
+    if matches!(scene.direction, Direction::BottomTop)
+        || matches!(scene.direction, Direction::RightLeft)
+    {
+        for center in &mut centers {
+            if vertical {
+                center.y = primary_total - center.y;
+            } else {
+                center.x = primary_total - center.x;
+            }
+        }
+    }
+
+    let mut placed: Vec<PlacedNode> = scene
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, node)| {
+            let (w, h) = sizes[i];
+            let center = centers[i];
+            let x = center.x - w / 2.0 + options.margin;
+            let y = center.y - h / 2.0 + options.margin;
+            PlacedNode {
+                id: node.id.clone(),
+                label: node.label.clone(),
+                shape: node.shape,
+                x,
+                y,
+                w,
+                h,
+            }
+        })
+        .collect();
+    let width = if vertical { max_cross } else { primary_total } + options.margin * 2.0;
+    let height = if vertical { primary_total } else { max_cross } + options.margin * 2.0;
+    let by_id: HashMap<&str, usize> = placed
+        .iter()
+        .enumerate()
+        .map(|(i, node)| (node.id.as_str(), i))
+        .collect();
+
+    let (mut groups, _) = layout_groups(scene, &placed, &by_id, options, &HashMap::new());
+    let mut edges = route_edges(scene, &placed, &by_id, &rank, vertical);
+    // Keep group frames inside the canvas.
+    if let Some(min_x) = groups
+        .iter()
+        .map(|g| g.x)
+        .reduce(f64::min)
+        .filter(|&x| x < 0.0)
+    {
+        let shift = -min_x + 2.0;
+        for node in &mut placed {
+            node.x += shift;
+        }
+        for group in &mut groups {
+            group.x += shift;
+        }
+        for edge in &mut edges {
+            for point in &mut edge.points {
+                point.x += shift;
+            }
+            if let Some(point) = &mut edge.label_at {
+                point.x += shift;
+            }
+        }
+        return Layout {
+            width: width + shift,
+            height: height.max(groups.iter().map(|g| g.y + g.h + 8.0).fold(0.0, f64::max)),
+            nodes: placed,
+            edges,
+            groups,
+        };
+    }
+    Layout {
+        width,
+        height: height.max(groups.iter().map(|g| g.y + g.h + 8.0).fold(0.0, f64::max)),
+        nodes: placed,
+        edges,
+        groups,
+    }
+}
+
+fn compute_ranks(scene: &Scene, index: &HashMap<&str, usize>, count: usize) -> Vec<usize> {
     let mut rank = vec![0usize; count];
     let mut adjacency = vec![Vec::new(); count];
     let mut indegree = vec![0usize; count];
     for edge in &scene.edges {
-        let (Some(&from), Some(&to)) = (index.get(edge.from.as_str()), index.get(edge.to.as_str())) else { continue };
+        let (Some(&from), Some(&to)) = (index.get(edge.from.as_str()), index.get(edge.to.as_str()))
+        else {
+            continue;
+        };
         if from == to {
             continue;
         }
@@ -142,176 +333,48 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
     for (offset, &node) in remaining.iter().enumerate() {
         rank[node] = base + offset;
     }
-    let rank_count = rank.iter().copied().max().unwrap_or(0) + 1;
+    rank
+}
 
-    // Initial order preserves source order; barycenter passes reduce crossings.
-    let mut layers: Vec<Vec<usize>> = vec![Vec::new(); rank_count];
-    for (node, &r) in rank.iter().enumerate() {
-        layers[r].push(node);
-    }
-    let mut position = vec![0.0f64; count];
-    for layer in &layers {
-        for (slot, &node) in layer.iter().enumerate() {
-            position[node] = slot as f64;
-        }
-    }
-    for pass in 0..4 {
-        let direction: Vec<usize> = if pass % 2 == 0 { (0..rank_count).collect() } else { (0..rank_count).rev().collect() };
-        for r in direction {
-            let barycenter = |node: usize| {
-                let mut sum = 0.0;
-                let mut weight = 0.0;
-                for edge in &scene.edges {
-                    let other = if index.get(edge.from.as_str()) == Some(&node) {
-                        index.get(edge.to.as_str()).copied()
-                    } else if index.get(edge.to.as_str()) == Some(&node) {
-                        index.get(edge.from.as_str()).copied()
-                    } else {
-                        None
-                    };
-                    if let Some(other) = other
-                        && other != node
-                    {
-                        sum += position[other];
-                        weight += 1.0;
-                    }
-                }
-                if weight > 0.0 { sum / weight } else { position[node] }
-            };
-            layers[r].sort_by(|&a, &b| barycenter(a).total_cmp(&barycenter(b)));
-            for (slot, &node) in layers[r].iter().enumerate() {
-                position[node] = slot as f64;
-            }
-        }
-    }
-
-    let mut sizes = Vec::with_capacity(count);
-    for node in &scene.nodes {
-        let (tw, th) = measure(&node.label, options.font_size);
-        let mut w = (tw + options.node_pad_x * 2.0).max(options.min_node_width);
-        let mut h = (th + options.node_pad_y * 2.0).max(options.font_size * 2.0 + options.node_pad_y);
-        match node.shape {
-            Shape::Circle | Shape::DoubleCircle => {
-                let d = w.max(h).max(56.0);
-                w = d;
-                h = d;
-            }
-            Shape::Diamond => {
-                w += options.node_pad_x;
-                h += options.node_pad_y;
-            }
-            _ => {}
-        }
-        sizes.push((w, h));
-    }
-
-    let vertical = matches!(scene.direction, Direction::TopDown | Direction::BottomTop);
-    let mut primary_extent = vec![0.0f64; rank_count];
-    let mut cross_extent = vec![0.0f64; rank_count];
-    for (r, layer) in layers.iter().enumerate() {
-        for &node in layer {
-            let (w, h) = sizes[node];
-            let (primary, cross) = if vertical { (h, w) } else { (w, h) };
-            primary_extent[r] = primary_extent[r].max(primary);
-            cross_extent[r] += cross;
-        }
-        cross_extent[r] += options.node_gap * layer.len().saturating_sub(1) as f64;
-    }
-    let max_cross = cross_extent.iter().copied().fold(0.0, f64::max);
-    let primary_total = primary_extent.iter().sum::<f64>() + options.rank_gap * rank_count.saturating_sub(1) as f64;
-
-    let mut centers = vec![Point::new(0.0, 0.0); count];
-    let mut primary_cursor = 0.0;
-    for (r, layer) in layers.iter().enumerate() {
-        let mut cross = (max_cross - cross_extent[r]) / 2.0;
-        for &node in layer {
-            let (w, h) = sizes[node];
-            let node_cross = if vertical { w } else { h };
-            let cross_center = cross + node_cross / 2.0;
-            let primary_center = primary_cursor + primary_extent[r] / 2.0;
-            centers[node] = if vertical {
-                Point::new(cross_center, primary_center)
-            } else {
-                Point::new(primary_center, cross_center)
-            };
-            cross += node_cross + options.node_gap;
-        }
-        primary_cursor += primary_extent[r] + options.rank_gap;
-    }
-    if matches!(scene.direction, Direction::BottomTop) || matches!(scene.direction, Direction::RightLeft) {
-        for center in &mut centers {
-            if vertical {
-                center.y = primary_total - center.y;
-            } else {
-                center.x = primary_total - center.x;
-            }
-        }
-    }
-
-    let mut placed: Vec<PlacedNode> = scene
+fn node_sizes(scene: &Scene, measure: Measure<'_>, options: Options) -> Vec<(f64, f64)> {
+    scene
         .nodes
         .iter()
-        .enumerate()
-        .map(|(i, node)| {
-            let (w, h) = sizes[i];
-            let center = centers[i];
-            let x = center.x - w / 2.0 + options.margin;
-            let y = center.y - h / 2.0 + options.margin;
-            PlacedNode { id: node.id.clone(), label: node.label.clone(), shape: node.shape, x, y, w, h }
+        .map(|node| {
+            let (tw, th) = measure(&node.label, options.font_size);
+            let mut w = (tw + options.node_pad_x * 2.0).max(options.min_node_width);
+            let mut h =
+                (th + options.node_pad_y * 2.0).max(options.font_size * 2.0 + options.node_pad_y);
+            match node.shape {
+                Shape::Circle | Shape::DoubleCircle => {
+                    let d = w.max(h).max(56.0);
+                    w = d;
+                    h = d;
+                }
+                Shape::Diamond => {
+                    w += options.node_pad_x;
+                    h += options.node_pad_y;
+                }
+                _ => {}
+            }
+            (w, h)
         })
-        .collect();
-    let width = if vertical { max_cross } else { primary_total } + options.margin * 2.0;
-    let height = if vertical { primary_total } else { max_cross } + options.margin * 2.0;
-    let by_id: HashMap<&str, usize> = placed.iter().enumerate().map(|(i, node)| (node.id.as_str(), i)).collect();
+        .collect()
+}
 
-    // Nested group frames wrap member nodes and child frames with title padding.
-    let group_index: HashMap<&str, usize> = scene.groups.iter().enumerate().map(|(i, group)| (group.id.as_str(), i)).collect();
-    let mut groups = Vec::new();
-    let mut group_boxes: HashMap<usize, (f64, f64, f64, f64)> = HashMap::new();
-    let depth = |group: &crate::Group| {
-        let mut depth = 0;
-        let mut parent = group.parent.as_deref();
-        while let Some(id) = parent {
-            depth += 1;
-            parent = group_index.get(id).and_then(|&i| scene.groups[i].parent.as_deref());
-        }
-        depth
-    };
-    let mut order: Vec<usize> = (0..scene.groups.len()).collect();
-    order.sort_by_key(|&i| std::cmp::Reverse(depth(&scene.groups[i])));
-    for &g in &order {
-        let group = &scene.groups[g];
-        let mut bounds: Option<(f64, f64, f64, f64)> = None;
-        let mut include = |b: (f64, f64, f64, f64)| {
-            bounds = Some(bounds.map_or(b, |(x0, y0, x1, y1)| (x0.min(b.0), y0.min(b.1), x1.max(b.2), y1.max(b.3))));
-        };
-        for member in &group.members {
-            if let Some(&i) = by_id.get(member.as_str()) {
-                let n = &placed[i];
-                include((n.x, n.y, n.right(), n.bottom()));
-            }
-        }
-        for (child, &child_index) in &group_index {
-            if scene.groups[child_index].parent.as_deref() == Some(group.id.as_str())
-                && let Some(&b) = group_boxes.get(&child_index)
-            {
-                let _ = child;
-                include(b);
-            }
-        }
-        if let Some((x0, y0, x1, y1)) = bounds {
-            let pad = options.group_pad;
-            let title = options.font_size + 8.0;
-            let box_ = (x0 - pad, y0 - pad - title, x1 + pad, y1 + pad);
-            group_boxes.insert(g, box_);
-            groups.push(LaidGroup { id: group.id.clone(), label: group.label.clone(), parent: group.parent.clone(), x: box_.0, y: box_.1, w: box_.2 - box_.0, h: box_.3 - box_.1 });
-        }
-    }
-    groups.sort_by_key(|group| group_index.get(group.id.as_str()).copied().unwrap_or(usize::MAX));
-
+fn route_edges(
+    scene: &Scene,
+    placed: &[PlacedNode],
+    by_id: &HashMap<&str, usize>,
+    rank: &[usize],
+    vertical: bool,
+) -> Vec<RoutedEdge> {
     let mut edges = Vec::new();
     for edge in &scene.edges {
-        let (Some(&from), Some(&to)) = (by_id.get(edge.from.as_str()), by_id.get(edge.to.as_str())) else { continue };
+        let (Some(&from), Some(&to)) = (by_id.get(edge.from.as_str()), by_id.get(edge.to.as_str()))
+        else {
+            continue;
+        };
         let (a, b) = (&placed[from], &placed[to]);
         let (points, label_at) = route(a, b, vertical, rank[from].cmp(&rank[to]));
         edges.push(RoutedEdge {
@@ -325,29 +388,324 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             label_at: edge.label.as_ref().and(label_at),
         });
     }
-    // Keep group frames inside the canvas.
-    if let Some(min_x) = groups.iter().map(|g| g.x).reduce(f64::min).filter(|&x| x < 0.0) {
-        let shift = -min_x + 2.0;
-        for node in &mut placed {
-            node.x += shift;
-        }
-        for group in &mut groups {
-            group.x += shift;
-        }
-        for edge in &mut edges {
-            for point in &mut edge.points {
-                point.x += shift;
-            }
-            if let Some(point) = &mut edge.label_at {
-                point.x += shift;
-            }
-        }
-        return Layout { width: width + shift, height: height.max(groups.iter().map(|g| g.y + g.h + 8.0).fold(0.0, f64::max)), nodes: placed, edges, groups };
-    }
-    Layout { width, height: height.max(groups.iter().map(|g| g.y + g.h + 8.0).fold(0.0, f64::max)), nodes: placed, edges, groups }
+    edges
 }
 
-fn route(a: &PlacedNode, b: &PlacedNode, vertical: bool, order: std::cmp::Ordering) -> (Vec<Point>, Option<Point>) {
+fn layout_groups(
+    scene: &Scene,
+    placed: &[PlacedNode],
+    by_id: &HashMap<&str, usize>,
+    options: Options,
+    base: &HashMap<usize, Bounds>,
+) -> (Vec<LaidGroup>, HashMap<usize, Bounds>) {
+    let group_index: HashMap<&str, usize> = scene
+        .groups
+        .iter()
+        .enumerate()
+        .map(|(i, group)| (group.id.as_str(), i))
+        .collect();
+    let mut groups = Vec::new();
+    let mut group_boxes: HashMap<usize, Bounds> = HashMap::new();
+    let depth = |group: &crate::Group| {
+        let mut depth = 0;
+        let mut parent = group.parent.as_deref();
+        while let Some(id) = parent {
+            depth += 1;
+            parent = group_index
+                .get(id)
+                .and_then(|&i| scene.groups[i].parent.as_deref());
+        }
+        depth
+    };
+    let mut order: Vec<usize> = (0..scene.groups.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(depth(&scene.groups[i])));
+    for &g in &order {
+        let group = &scene.groups[g];
+        let (box_, lane) = if let Some(&frame) = base.get(&g) {
+            (frame, group.parent.is_none())
+        } else {
+            let mut bounds: Option<Bounds> = None;
+            let mut include = |b: Bounds| {
+                bounds = Some(bounds.map_or(b, |(x0, y0, x1, y1)| {
+                    (x0.min(b.0), y0.min(b.1), x1.max(b.2), y1.max(b.3))
+                }));
+            };
+            for member in &group.members {
+                if let Some(&i) = by_id.get(member.as_str()) {
+                    let n = &placed[i];
+                    include((n.x, n.y, n.right(), n.bottom()));
+                }
+            }
+            for (child, &child_index) in &group_index {
+                if scene.groups[child_index].parent.as_deref() == Some(group.id.as_str())
+                    && let Some(&b) = group_boxes.get(&child_index)
+                {
+                    let _ = child;
+                    include(b);
+                }
+            }
+            let Some((x0, y0, x1, y1)) = bounds else {
+                continue;
+            };
+            let pad = options.group_pad;
+            let title = options.font_size + 8.0;
+            ((x0 - pad, y0 - pad - title, x1 + pad, y1 + pad), false)
+        };
+        group_boxes.insert(g, box_);
+        groups.push(LaidGroup {
+            id: group.id.clone(),
+            label: group.label.clone(),
+            parent: group.parent.clone(),
+            x: box_.0,
+            y: box_.1,
+            w: box_.2 - box_.0,
+            h: box_.3 - box_.1,
+            lane,
+        });
+    }
+    groups.sort_by_key(|group| {
+        group_index
+            .get(group.id.as_str())
+            .copied()
+            .unwrap_or(usize::MAX)
+    });
+    (groups, group_boxes)
+}
+
+fn group_root(scene: &Scene, mut index: usize) -> usize {
+    for _ in 0..scene.groups.len() {
+        let Some(parent) = scene.groups[index].parent.as_deref() else {
+            break;
+        };
+        let Some(parent_index) = scene.groups.iter().position(|group| group.id == parent) else {
+            break;
+        };
+        if parent_index == index {
+            break;
+        }
+        index = parent_index;
+    }
+    index
+}
+
+fn layout_swimlane(
+    scene: &Scene,
+    rank_count: usize,
+    rank: &[usize],
+    sizes: &[(f64, f64)],
+    vertical: bool,
+    measure: Measure<'_>,
+    options: Options,
+) -> Layout {
+    let count = scene.nodes.len();
+    let top_lanes: Vec<usize> = scene
+        .groups
+        .iter()
+        .enumerate()
+        .filter_map(|(index, group)| group.parent.is_none().then_some(index))
+        .collect();
+    let lane_of_node: Vec<Option<usize>> = scene
+        .nodes
+        .iter()
+        .map(|node| {
+            top_lanes
+                .iter()
+                .position(|&group| scene.groups[group].members.contains(&node.id))
+        })
+        .collect();
+    let has_unassigned = lane_of_node.iter().any(Option::is_none);
+    let band_count = top_lanes.len() + usize::from(has_unassigned);
+    let mut band_nodes: Vec<Vec<usize>> = vec![Vec::new(); band_count];
+    for (node, lane) in lane_of_node.iter().enumerate() {
+        band_nodes[lane.unwrap_or(top_lanes.len())].push(node);
+    }
+    let has_nested = (0..scene.groups.len()).any(|index| {
+        let root = group_root(scene, index);
+        scene.groups[index].parent.is_some() && top_lanes.contains(&root)
+    });
+    let pad = options.group_pad;
+    let title_h = options.font_size + 10.0;
+    let extra_top = if has_nested {
+        pad + options.font_size + 8.0
+    } else {
+        0.0
+    };
+    let inset_x = pad + if has_nested { pad } else { 0.0 };
+    let lane_gap = 12.0;
+    let title_widths: Vec<f64> = top_lanes
+        .iter()
+        .map(|&group| measure(&scene.groups[group].label, options.font_size).0 + 4.0)
+        .collect();
+    let max_title = title_widths.iter().copied().fold(0.0, f64::max);
+
+    let mut rank_size = vec![0.0f64; rank_count];
+    for (node, &(w, h)) in sizes.iter().enumerate() {
+        let primary = if vertical { h } else { w };
+        rank_size[rank[node]] = rank_size[rank[node]].max(primary);
+    }
+    let mut primary_centers = vec![0.0f64; rank_count];
+    let mut cursor = 0.0;
+    for r in 0..rank_count {
+        primary_centers[r] = cursor + rank_size[r] / 2.0;
+        cursor += rank_size[r] + options.rank_gap;
+    }
+    let primary_total = if rank_count > 0 {
+        cursor - options.rank_gap
+    } else {
+        0.0
+    };
+    if matches!(scene.direction, Direction::BottomTop | Direction::RightLeft) {
+        for center in &mut primary_centers {
+            *center = primary_total - *center;
+        }
+    }
+
+    let mut stack_extents: Vec<Vec<f64>> = vec![vec![0.0; rank_count]; band_count];
+    let mut stack_max = vec![0.0f64; band_count];
+    for band in 0..band_count {
+        let mut max_extent = 0.0f64;
+        for (r, slot) in stack_extents[band].iter_mut().enumerate() {
+            let nodes: Vec<usize> = band_nodes[band]
+                .iter()
+                .copied()
+                .filter(|&node| rank[node] == r)
+                .collect();
+            let extent = nodes
+                .iter()
+                .map(|&node| {
+                    if vertical {
+                        sizes[node].0
+                    } else {
+                        sizes[node].1
+                    }
+                })
+                .sum::<f64>()
+                + options.node_gap * nodes.len().saturating_sub(1) as f64;
+            *slot = extent;
+            max_extent = max_extent.max(extent);
+        }
+        stack_max[band] = max_extent;
+    }
+    let title_of = |band: usize| if band < top_lanes.len() { title_h } else { 0.0 };
+    let mut frames = vec![(0.0f64, 0.0f64, 0.0f64, 0.0f64); band_count];
+    let (width, height);
+    if vertical {
+        let mut x = options.margin;
+        let mut max_height = 0.0f64;
+        for band in 0..band_count {
+            let content_w = stack_max[band].max(if band < title_widths.len() {
+                title_widths[band]
+            } else {
+                0.0
+            });
+            let w = content_w + inset_x * 2.0;
+            let h = title_of(band) + pad + extra_top + primary_total + pad;
+            frames[band] = (x, options.margin, w, h);
+            max_height = max_height.max(h);
+            x += w + lane_gap;
+        }
+        width = x - lane_gap + options.margin;
+        height = max_height + options.margin * 2.0;
+    } else {
+        let global_w = primary_total.max(max_title) + inset_x * 2.0;
+        let mut y = options.margin;
+        for band in 0..band_count {
+            let h = title_of(band) + pad + extra_top + stack_max[band] + pad;
+            frames[band] = (options.margin, y, global_w, h);
+            y += h + lane_gap;
+        }
+        width = options.margin * 2.0 + global_w;
+        height = y - lane_gap + options.margin;
+    }
+
+    let mut centers = vec![Point::new(0.0, 0.0); count];
+    for band in 0..band_count {
+        let (bx, by, bw, bh) = frames[band];
+        let content_x = bx + inset_x;
+        let content_y = by + title_of(band) + pad + extra_top;
+        if vertical {
+            let content_w = bw - inset_x * 2.0;
+            for (r, &extent) in stack_extents[band].iter().enumerate() {
+                let nodes: Vec<usize> = band_nodes[band]
+                    .iter()
+                    .copied()
+                    .filter(|&node| rank[node] == r)
+                    .collect();
+                if nodes.is_empty() {
+                    continue;
+                }
+                let mut x = content_x + (content_w - extent) / 2.0;
+                for node in nodes {
+                    let w = sizes[node].0;
+                    centers[node] = Point::new(x + w / 2.0, content_y + primary_centers[r]);
+                    x += w + options.node_gap;
+                }
+            }
+        } else {
+            let content_h = bh - title_of(band) - pad - extra_top - pad;
+            for (r, &extent) in stack_extents[band].iter().enumerate() {
+                let nodes: Vec<usize> = band_nodes[band]
+                    .iter()
+                    .copied()
+                    .filter(|&node| rank[node] == r)
+                    .collect();
+                if nodes.is_empty() {
+                    continue;
+                }
+                let mut y = content_y + (content_h - extent) / 2.0;
+                for node in nodes {
+                    let h = sizes[node].1;
+                    centers[node] = Point::new(content_x + primary_centers[r], y + h / 2.0);
+                    y += h + options.node_gap;
+                }
+            }
+        }
+    }
+    let placed: Vec<PlacedNode> = scene
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(node, model)| {
+            let (w, h) = sizes[node];
+            let center = centers[node];
+            PlacedNode {
+                id: model.id.clone(),
+                label: model.label.clone(),
+                shape: model.shape,
+                x: center.x - w / 2.0,
+                y: center.y - h / 2.0,
+                w,
+                h,
+            }
+        })
+        .collect();
+    let by_id: HashMap<&str, usize> = placed
+        .iter()
+        .enumerate()
+        .map(|(index, node)| (node.id.as_str(), index))
+        .collect();
+    let mut base = HashMap::new();
+    for (band, &group) in top_lanes.iter().enumerate() {
+        let (x, y, w, h) = frames[band];
+        base.insert(group, (x, y, x + w, y + h));
+    }
+    let (groups, _) = layout_groups(scene, &placed, &by_id, options, &base);
+    let edges = route_edges(scene, &placed, &by_id, rank, vertical);
+    Layout {
+        width,
+        height,
+        nodes: placed,
+        edges,
+        groups,
+    }
+}
+
+fn route(
+    a: &PlacedNode,
+    b: &PlacedNode,
+    vertical: bool,
+    order: std::cmp::Ordering,
+) -> (Vec<Point>, Option<Point>) {
     if a.id == b.id {
         let x = a.right();
         let y = a.y + a.h * 0.25;
@@ -370,7 +728,12 @@ fn route(a: &PlacedNode, b: &PlacedNode, vertical: bool, order: std::cmp::Orderi
                 (Point::new(a.x, ac.y), Point::new(b.right(), bc.y))
             };
             let bend = if left_to_right { 18.0 } else { -18.0 };
-            points = vec![start, Point::new(start.x + bend, start.y), Point::new(end.x - bend, end.y), end];
+            points = vec![
+                start,
+                Point::new(start.x + bend, start.y),
+                Point::new(end.x - bend, end.y),
+                end,
+            ];
         } else {
             let down = order == std::cmp::Ordering::Less;
             let (start, end) = if down {
@@ -393,7 +756,12 @@ fn route(a: &PlacedNode, b: &PlacedNode, vertical: bool, order: std::cmp::Orderi
             (Point::new(ac.x, a.y), Point::new(bc.x, b.bottom()))
         };
         let bend = if top_to_bottom { 18.0 } else { -18.0 };
-        points = vec![start, Point::new(start.x, start.y + bend), Point::new(end.x, end.y - bend), end];
+        points = vec![
+            start,
+            Point::new(start.x, start.y + bend),
+            Point::new(end.x, end.y - bend),
+            end,
+        ];
     } else {
         let right = order == std::cmp::Ordering::Less;
         let (start, end) = if right {
@@ -426,7 +794,11 @@ fn midpoint(points: &[Point]) -> Point {
     let mut remaining = total / 2.0;
     for (i, length) in lengths.into_iter().enumerate() {
         if remaining <= length || i + 1 == points.len() - 1 {
-            let t = if length > 0.0 { (remaining / length).clamp(0.0, 1.0) } else { 0.0 };
+            let t = if length > 0.0 {
+                (remaining / length).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
             let a = points[i];
             let b = points[i + 1];
             return Point::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
@@ -450,27 +822,115 @@ mod tests {
     fn ranks_flow_top_down_and_horizontal_directions() {
         let down = flow("flowchart TD\n    A --> B\n    B --> C\n    A --> C");
         assert_eq!(down.nodes.len(), 3);
-        assert!(down.nodes.iter().find(|n| n.id == "C").unwrap().y > down.nodes.iter().find(|n| n.id == "B").unwrap().y);
-        assert!(down.edges.iter().all(|edge| edge.points.len() >= 2 && edge.points.last().unwrap() != &edge.points[0]));
+        assert!(
+            down.nodes.iter().find(|n| n.id == "C").unwrap().y
+                > down.nodes.iter().find(|n| n.id == "B").unwrap().y
+        );
+        assert!(
+            down.edges.iter().all(
+                |edge| edge.points.len() >= 2 && edge.points.last().unwrap() != &edge.points[0]
+            )
+        );
         let right = flow("flowchart LR\n    A --> B --> C");
-        assert!(right.nodes.iter().find(|n| n.id == "C").unwrap().x > right.nodes.iter().find(|n| n.id == "B").unwrap().x);
+        assert!(
+            right.nodes.iter().find(|n| n.id == "C").unwrap().x
+                > right.nodes.iter().find(|n| n.id == "B").unwrap().x
+        );
         assert!(right.width > right.height);
     }
 
     #[test]
     fn nodes_do_not_overlap_and_groups_contain_members() {
-        let layout = flow("flowchart TD\n    subgraph outer[\"Outer\"]\n        A[\"One\"] --> B[\"Two\"]\n    end\n    A --> C[\"Three\"]");
+        let layout = flow(
+            "flowchart TD\n    subgraph outer[\"Outer\"]\n        A[\"One\"] --> B[\"Two\"]\n    end\n    A --> C[\"Three\"]",
+        );
         for (i, a) in layout.nodes.iter().enumerate() {
             for b in layout.nodes.iter().skip(i + 1) {
-                let overlap = (a.right().min(b.right()) - a.x.max(b.x)).max(0.0) * (a.bottom().min(b.bottom()) - a.y.max(b.y)).max(0.0);
+                let overlap = (a.right().min(b.right()) - a.x.max(b.x)).max(0.0)
+                    * (a.bottom().min(b.bottom()) - a.y.max(b.y)).max(0.0);
                 assert_eq!(overlap, 0.0, "nodes {} and {} overlap", a.id, b.id);
             }
         }
         let outer = layout.groups.iter().find(|g| g.id == "outer").unwrap();
+        assert!(!outer.lane, "flowchart subgraphs are plain groups");
         for id in ["A", "B"] {
             let node = layout.nodes.iter().find(|n| n.id == id).unwrap();
-            assert!(node.x >= outer.x && node.right() <= outer.x + outer.w && node.y >= outer.y && node.bottom() <= outer.y + outer.h);
+            assert!(
+                node.x >= outer.x
+                    && node.right() <= outer.x + outer.w
+                    && node.y >= outer.y
+                    && node.bottom() <= outer.y + outer.h
+            );
         }
+    }
+
+    #[test]
+    fn swimlane_lanes_align_as_bands_and_contain_nodes_and_nested_groups() {
+        let horizontal = flow(
+            "swimlane LR\n  subgraph Customer\n    request[Request] --> receive[Receive]\n  end\n  subgraph Support\n    subgraph Team\n      triage[Triage]\n    end\n    triage --> answer[Answer]\n  end\n  receive --> answer",
+        );
+        let customer = horizontal
+            .groups
+            .iter()
+            .find(|g| g.id == "Customer")
+            .unwrap();
+        let support = horizontal
+            .groups
+            .iter()
+            .find(|g| g.id == "Support")
+            .unwrap();
+        let team = horizontal.groups.iter().find(|g| g.id == "Team").unwrap();
+        assert!(customer.lane && support.lane && !team.lane);
+        assert!(
+            (customer.x - support.x).abs() < 0.01,
+            "LR lanes share the same left edge"
+        );
+        assert!(
+            customer.y + customer.h <= support.y,
+            "LR lanes stack vertically without overlapping"
+        );
+        assert!(
+            team.x >= support.x
+                && team.y >= support.y
+                && team.x + team.w <= support.x + support.w
+                && team.y + team.h <= support.y + support.h
+        );
+        for node in &horizontal.nodes {
+            let lane = if customer.y <= node.y && node.y <= customer.y + customer.h {
+                customer
+            } else {
+                support
+            };
+            assert!(
+                node.x >= lane.x
+                    && node.x + node.w <= lane.x + lane.w
+                    && node.y >= lane.y
+                    && node.y + node.h <= lane.y + lane.h,
+                "{} leaves its lane",
+                node.id
+            );
+        }
+        let vertical = flow(
+            "swimlane TB\n  subgraph Intake\n    collect[Collect] --> validate[Validate]\n  end\n  subgraph Review\n    review[Review]\n  end\n  validate --> review",
+        );
+        let intake = vertical.groups.iter().find(|g| g.id == "Intake").unwrap();
+        let review = vertical.groups.iter().find(|g| g.id == "Review").unwrap();
+        assert!(intake.x + intake.w <= review.x, "TB lanes sit side by side");
+        assert!((intake.y - review.y).abs() < 0.01);
+        let validate = vertical.nodes.iter().find(|n| n.id == "validate").unwrap();
+        let review_node = vertical.nodes.iter().find(|n| n.id == "review").unwrap();
+        assert!(validate.x < review_node.x && validate.y < review_node.y);
+    }
+
+    #[test]
+    fn swimlane_svg_renders_lane_labels_and_edges() {
+        let scene = parse("swimlane LR\n  subgraph Customer\n    request[Request]\n  end\n  subgraph Support\n    answer[Answer]\n  end\n  request -->|Handoff| answer").unwrap();
+        let laid = layout(&scene, &mut approx_measure, Options::default());
+        let svg = crate::svg::to_svg(&scene, &laid, &crate::svg::SvgTheme::default());
+        for expected in ["Customer", "Support", "Request", "Answer", "Handoff"] {
+            assert!(svg.contains(expected), "missing {expected}: {svg}");
+        }
+        assert!(svg.contains("marker-end=\"url(#arrow)\""), "{svg}");
     }
 
     #[test]
@@ -480,7 +940,10 @@ mod tests {
         let labeled = &layout.edges[0];
         assert_eq!(labeled.label.as_deref(), Some("yes"));
         assert!(labeled.label_at.is_some());
-        assert!(labeled.points[0].x <= layout.nodes.iter().find(|n| n.id == "A").unwrap().right() + 0.01);
+        assert!(
+            labeled.points[0].x
+                <= layout.nodes.iter().find(|n| n.id == "A").unwrap().right() + 0.01
+        );
         let loop_edge = &layout.edges[1];
         assert!(loop_edge.points.len() >= 4);
     }

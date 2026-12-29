@@ -4,7 +4,7 @@
 //! frontmatter, directives, comments, titles, nodes, edges, subgraphs, classes
 //! and styles into a neutral scene that native UI and export can share.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub mod layout;
 pub mod svg;
@@ -121,9 +121,54 @@ pub fn parse(source: &str) -> Option<Scene> {
     };
     let mut open_groups: Vec<String> = Vec::new();
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
+    let mut in_accessibility_block = false;
+    let mut accessibility_lines: Vec<String> = Vec::new();
     for statement in statements.iter().skip(1) {
         let statement = statement.trim();
         if statement.is_empty() {
+            continue;
+        }
+        if in_accessibility_block {
+            let closing = statement.ends_with('}');
+            let line = if closing {
+                statement.trim_end_matches('}').trim()
+            } else {
+                statement
+            };
+            if !line.is_empty() {
+                accessibility_lines.push(line.to_owned());
+            }
+            if closing {
+                in_accessibility_block = false;
+                scene
+                    .metadata
+                    .insert("accDescr".to_owned(), accessibility_lines.join("\n"));
+            }
+            continue;
+        }
+        if let Some(rest) = statement.strip_prefix("accTitle:") {
+            scene.metadata.insert("accTitle".to_owned(), unquote(rest));
+            continue;
+        }
+        if let Some(rest) = statement.strip_prefix("accDescr:") {
+            scene.metadata.insert("accDescr".to_owned(), unquote(rest));
+            continue;
+        }
+        if statement == "accDescr"
+            || statement.starts_with("accDescr ")
+            || statement.starts_with("accDescr{")
+        {
+            if let (Some(open), Some(close)) = (statement.find('{'), statement.rfind('}'))
+                && close > open
+            {
+                scene.metadata.insert(
+                    "accDescr".to_owned(),
+                    statement[open + 1..close].trim().to_owned(),
+                );
+            } else if statement.contains('{') {
+                accessibility_lines.clear();
+                in_accessibility_block = true;
+            }
             continue;
         }
         if let Some(rest) = statement.strip_prefix("title ") {
@@ -135,7 +180,12 @@ pub fn parse(source: &str) -> Option<Scene> {
             let rest = rest.trim();
             let (id, label) = parse_subgraph(rest, scene.groups.len());
             let parent = open_groups.last().cloned();
-            scene.groups.push(Group { id: id.clone(), label, parent, members: Vec::new() });
+            scene.groups.push(Group {
+                id: id.clone(),
+                label,
+                parent,
+                members: Vec::new(),
+            });
             open_groups.push(id);
         } else if statement == "end" {
             open_groups.pop();
@@ -163,22 +213,118 @@ pub fn parse(source: &str) -> Option<Scene> {
             }
         }
     }
+    if scene.family == "swimlane" {
+        normalize_swimlanes(&mut scene);
+    }
     Some(scene)
 }
 
 fn parse_header(line: &str) -> Option<(String, Direction)> {
     let words: Vec<&str> = line.split_whitespace().collect();
     let head = words.first()?.to_ascii_lowercase();
-    if !matches!(head.as_str(), "flowchart" | "flowchart-elk" | "graph") {
-        return None;
-    }
-    let direction = match words.get(1).map(|word| word.to_ascii_uppercase()).as_deref() {
+    let family = match head.as_str() {
+        "flowchart" | "flowchart-elk" | "graph" => "flowchart",
+        "swimlane" | "swimlane-beta" | "swimlanes" | "swimlanes-beta" => "swimlane",
+        _ => return None,
+    };
+    let direction = match words
+        .get(1)
+        .map(|word| word.to_ascii_uppercase())
+        .as_deref()
+    {
         Some("BT") => Direction::BottomTop,
         Some("LR") => Direction::LeftRight,
         Some("RL") => Direction::RightLeft,
         _ => Direction::TopDown,
     };
-    Some(("flowchart".to_owned(), direction))
+    Some((family.to_owned(), direction))
+}
+
+/// Swimlanes keep a node in the first lane that mentions it and drop the
+/// duplicate lane/members; nested subgraphs stay plain groups inside the lane.
+fn normalize_swimlanes(scene: &mut Scene) {
+    let groups_len = scene.groups.len();
+    if groups_len == 0 {
+        return;
+    }
+    let root_of = |groups: &[Group], mut index: usize| {
+        for _ in 0..groups.len() {
+            let Some(parent) = groups[index].parent.as_deref() else {
+                break;
+            };
+            let Some(parent_index) = groups.iter().position(|group| group.id == parent) else {
+                break;
+            };
+            if parent_index == index {
+                break;
+            }
+            index = parent_index;
+        }
+        index
+    };
+    let roots: Vec<usize> = (0..groups_len)
+        .map(|index| root_of(&scene.groups, index))
+        .collect();
+    let top_lanes: Vec<usize> = scene
+        .groups
+        .iter()
+        .enumerate()
+        .filter_map(|(index, group)| group.parent.is_none().then_some(index))
+        .collect();
+    if top_lanes.is_empty() {
+        return;
+    }
+    let mut first_lane: BTreeMap<String, Option<usize>> = BTreeMap::new();
+    for node in &scene.nodes {
+        let lane = top_lanes
+            .iter()
+            .copied()
+            .find(|&lane| scene.groups[lane].members.contains(&node.id));
+        first_lane.insert(node.id.clone(), lane);
+    }
+    let mut lost_lanes = BTreeSet::new();
+    for (index, group) in scene.groups.iter_mut().enumerate() {
+        let root = roots[index];
+        let before = group.members.len();
+        group
+            .members
+            .retain(|member| first_lane.get(member).copied().flatten() == Some(root));
+        if group.parent.is_none() && group.members.len() < before {
+            lost_lanes.insert(group.id.clone());
+        }
+    }
+    let edge_ids: BTreeSet<String> = scene
+        .edges
+        .iter()
+        .flat_map(|edge| [edge.from.clone(), edge.to.clone()])
+        .collect();
+    let mut removed: BTreeSet<String> = BTreeSet::new();
+    for group in &scene.groups {
+        let empty_nested = group.parent.is_some() && group.members.is_empty();
+        let lost_lane = group.parent.is_none()
+            && lost_lanes.contains(&group.id)
+            && group.members.is_empty()
+            && !edge_ids.contains(&group.id);
+        if empty_nested || lost_lane {
+            removed.insert(group.id.clone());
+        }
+    }
+    loop {
+        let before = removed.len();
+        for group in &scene.groups {
+            if group
+                .parent
+                .as_ref()
+                .is_some_and(|parent| removed.contains(parent))
+            {
+                removed.insert(group.id.clone());
+            }
+        }
+        if removed.len() == before {
+            break;
+        }
+    }
+    scene.groups.retain(|group| !removed.contains(&group.id));
 }
 
 fn strip_frontmatter(source: &str) -> (BTreeMap<String, String>, Vec<String>, Vec<String>) {
@@ -186,7 +332,11 @@ fn strip_frontmatter(source: &str) -> (BTreeMap<String, String>, Vec<String>, Ve
     let mut metadata = BTreeMap::new();
     let mut start = 0;
     if all.first().copied() == Some("---")
-        && let Some(end) = all.iter().skip(1).position(|line| *line == "---").map(|at| at + 1)
+        && let Some(end) = all
+            .iter()
+            .skip(1)
+            .position(|line| *line == "---")
+            .map(|at| at + 1)
     {
         for line in &all[1..end] {
             if let Some((key, value)) = line.split_once(':') {
@@ -244,7 +394,10 @@ fn unquote(text: &str) -> String {
 fn declarations(rest: &str) -> Vec<(String, String)> {
     split_top(rest, ',')
         .into_iter()
-        .filter_map(|part| part.split_once(':').map(|(key, value)| (key.trim().to_owned(), value.trim().to_owned())))
+        .filter_map(|part| {
+            part.split_once(':')
+                .map(|(key, value)| (key.trim().to_owned(), value.trim().to_owned()))
+        })
         .collect()
 }
 
@@ -274,12 +427,22 @@ fn parse_subgraph(rest: &str, index: usize) -> (String, String) {
         let end = shape.rfind([']', ')']).unwrap_or(shape.len());
         let inner = shape[1..end].trim();
         let label = unquote(inner);
-        let id = if id.is_empty() { format!("subgraph_{index}") } else { id.to_owned() };
+        let id = if id.is_empty() {
+            format!("subgraph_{index}")
+        } else {
+            id.to_owned()
+        };
         let label = if label.is_empty() { id.clone() } else { label };
         return (id, label);
     }
-    let (id, label) = rest.split_once(char::is_whitespace).map_or((rest, ""), |(id, label)| (id, label.trim()));
-    let id = if id.is_empty() { format!("subgraph_{index}") } else { id.to_owned() };
+    let (id, label) = rest
+        .split_once(char::is_whitespace)
+        .map_or((rest, ""), |(id, label)| (id, label.trim()));
+    let id = if id.is_empty() {
+        format!("subgraph_{index}")
+    } else {
+        id.to_owned()
+    };
     let label = unquote(label);
     (id.clone(), if label.is_empty() { id } else { label })
 }
@@ -314,8 +477,15 @@ fn parse_class_assignment(rest: &str, assignments: &mut Vec<(Vec<String>, String
 fn parse_style(kind: &str, rest: &str, styles: &mut Vec<Style>) {
     let rest = rest.trim();
     let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
-    let selector = if kind == "style" { rest[..end].to_owned() } else { format!("{kind} {}", &rest[..end]) };
-    styles.push(Style { selector, declarations: declarations(&rest[end..]) });
+    let selector = if kind == "style" {
+        rest[..end].to_owned()
+    } else {
+        format!("{kind} {}", &rest[..end])
+    };
+    styles.push(Style {
+        selector,
+        declarations: declarations(&rest[end..]),
+    });
 }
 
 fn node_shape(name: &str) -> Shape {
@@ -348,12 +518,18 @@ struct ParsedNode {
 }
 
 fn parse_node_token(raw: &str) -> Option<ParsedNode> {
-    let (raw, inline_classes) = raw.split_once(":::").map_or((raw, ""), |(node, classes)| (node, classes));
+    let (raw, inline_classes) = raw
+        .split_once(":::")
+        .map_or((raw, ""), |(node, classes)| (node, classes));
     let raw = raw.trim();
     if raw.is_empty() {
         return None;
     }
-    let mut classes: Vec<String> = inline_classes.split(',').map(|class| class.trim().to_owned()).filter(|class| !class.is_empty()).collect();
+    let mut classes: Vec<String> = inline_classes
+        .split(',')
+        .map(|class| class.trim().to_owned())
+        .filter(|class| !class.is_empty())
+        .collect();
     if let Some(at) = raw.find("@{") {
         let id = raw[..at].trim();
         if id.is_empty() {
@@ -364,10 +540,22 @@ fn parse_node_token(raw: &str) -> Option<ParsedNode> {
         for (key, value) in declarations(body) {
             metadata.insert(key, unquote(&value));
         }
-        let label = metadata.get("label").cloned().unwrap_or_else(|| id.to_owned());
-        let shape = metadata.get("shape").map_or(Shape::Rectangle, |shape| node_shape(shape));
+        let label = metadata
+            .get("label")
+            .cloned()
+            .unwrap_or_else(|| id.to_owned());
+        let shape = metadata
+            .get("shape")
+            .map_or(Shape::Rectangle, |shape| node_shape(shape));
         classes.sort();
-        return Some(ParsedNode { id: id.to_owned(), label, shape, metadata, explicit: true, classes });
+        return Some(ParsedNode {
+            id: id.to_owned(),
+            label,
+            shape,
+            metadata,
+            explicit: true,
+            classes,
+        });
     }
     let cut = raw.find(['[', '(', '{', '>', '<']).unwrap_or(raw.len());
     let id = raw[..cut].trim();
@@ -377,18 +565,35 @@ fn parse_node_token(raw: &str) -> Option<ParsedNode> {
     let suffix = raw[cut..].trim();
     if suffix.is_empty() {
         classes.sort();
-        return Some(ParsedNode { id: id.to_owned(), label: id.to_owned(), shape: Shape::Rectangle, metadata: BTreeMap::new(), explicit: false, classes });
+        return Some(ParsedNode {
+            id: id.to_owned(),
+            label: id.to_owned(),
+            shape: Shape::Rectangle,
+            metadata: BTreeMap::new(),
+            explicit: false,
+            classes,
+        });
     }
     let (shape, inner) = node_suffix(suffix);
     classes.sort();
-    Some(ParsedNode { id: id.to_owned(), label: unquote(inner.trim()), shape, metadata: BTreeMap::new(), explicit: true, classes })
+    Some(ParsedNode {
+        id: id.to_owned(),
+        label: unquote(inner.trim()),
+        shape,
+        metadata: BTreeMap::new(),
+        explicit: true,
+        classes,
+    })
 }
 
 fn node_suffix(suffix: &str) -> (Shape, &str) {
     let starts = |prefix: &str| suffix.starts_with(prefix);
     let take = |open: usize| {
         let end = suffix.rfind([')', ']', '}']).unwrap_or(suffix.len());
-        suffix[open..end].trim().trim_end_matches([')', ']', '}', '/', '\\']).trim()
+        suffix[open..end]
+            .trim()
+            .trim_end_matches([')', ']', '}', '/', '\\'])
+            .trim()
     };
     if starts("(((") {
         return (Shape::DoubleCircle, take(3));
@@ -409,11 +614,19 @@ fn node_suffix(suffix: &str) -> (Shape, &str) {
         return (Shape::Hexagon, take(2));
     }
     if starts("[/") {
-        let shape = if suffix.ends_with("\\]") { Shape::Trapezoid } else { Shape::Parallelogram };
+        let shape = if suffix.ends_with("\\]") {
+            Shape::Trapezoid
+        } else {
+            Shape::Parallelogram
+        };
         return (shape, take(2));
     }
     if starts("[\\") {
-        let shape = if suffix.ends_with("/]") { Shape::TrapezoidAlt } else { Shape::ParallelogramAlt };
+        let shape = if suffix.ends_with("/]") {
+            Shape::TrapezoidAlt
+        } else {
+            Shape::ParallelogramAlt
+        };
         return (shape, take(2));
     }
     if starts("[") {
@@ -450,7 +663,10 @@ fn find_link(statement: &str, from: usize) -> Option<Link> {
             ']' | ')' | '}' if !quoted => depth -= 1,
             _ => {}
         }
-        if depth == 0 && !quoted && let Some(link) = link_at(statement, i) {
+        if depth == 0
+            && !quoted
+            && let Some(link) = link_at(statement, i)
+        {
             return Some(link);
         }
         i += ch.len_utf8();
@@ -479,11 +695,26 @@ fn link_at(statement: &str, at: usize) -> Option<Link> {
     ];
     for (token, style, from_end, to_end) in SIMPLE {
         if rest.starts_with(token) {
-            return Some(Link { start: at, end: at + token.len(), style, from_end, to_end, label: None });
+            return Some(Link {
+                start: at,
+                end: at + token.len(),
+                style,
+                from_end,
+                to_end,
+                label: None,
+            });
         }
     }
     let (style, close_tokens): (EdgeStyle, &[(&str, End)]) = if rest.starts_with("--") {
-        (EdgeStyle::Solid, &[("-->", End::Arrow), ("--o", End::Circle), ("--x", End::Cross), ("---", End::None)])
+        (
+            EdgeStyle::Solid,
+            &[
+                ("-->", End::Arrow),
+                ("--o", End::Circle),
+                ("--x", End::Cross),
+                ("---", End::None),
+            ],
+        )
     } else if rest.starts_with("==") {
         (EdgeStyle::Thick, &[("==>", End::Arrow), ("===", End::None)])
     } else if rest.starts_with("-.") {
@@ -507,7 +738,8 @@ fn link_at(statement: &str, at: usize) -> Option<Link> {
         style,
         from_end: End::None,
         to_end,
-        label: Some(unquote(rest[2..pos].trim()).trim().to_owned()).filter(|label| !label.is_empty()),
+        label: Some(unquote(rest[2..pos].trim()).trim().to_owned())
+            .filter(|label| !label.is_empty()),
     })
 }
 
@@ -562,7 +794,9 @@ fn parse_node_group(segment: &str, scene: &mut Scene, open_groups: &[String]) ->
         if part.is_empty() {
             continue;
         }
-        let Some(node) = parse_node_token(part) else { continue };
+        let Some(node) = parse_node_token(part) else {
+            continue;
+        };
         let id = node.id.clone();
         upsert_node(scene, node, open_groups);
         if !ids.contains(&id) {
@@ -596,7 +830,11 @@ fn upsert_node(scene: &mut Scene, parsed: ParsedNode, open_groups: &[String]) {
             metadata: parsed.metadata,
         }),
     }
-    for group in scene.groups.iter_mut().filter(|group| open_groups.contains(&group.id)) {
+    for group in scene
+        .groups
+        .iter_mut()
+        .filter(|group| open_groups.contains(&group.id))
+    {
         if !group.members.contains(&id) {
             group.members.push(id.clone());
         }
@@ -613,9 +851,14 @@ mod tests {
 
     #[test]
     fn parses_frontmatter_title_comments_directives_and_direction() {
-        let scene = scene("---\ntitle: \"Release map\"\nconfig: compact\n---\n%% comment\n%%{init: {\"theme\":\"base\"}}%%\nflowchart LR\n    A --> B\n");
+        let scene = scene(
+            "---\ntitle: \"Release map\"\nconfig: compact\n---\n%% comment\n%%{init: {\"theme\":\"base\"}}%%\nflowchart LR\n    A --> B\n",
+        );
         assert_eq!(scene.title.as_deref(), Some("Release map"));
-        assert_eq!(scene.metadata.get("config").map(String::as_str), Some("compact"));
+        assert_eq!(
+            scene.metadata.get("config").map(String::as_str),
+            Some("compact")
+        );
         assert_eq!(scene.directives, ["%%{init: {\"theme\":\"base\"}}%%"]);
         assert_eq!(scene.direction, Direction::LeftRight);
         assert_eq!(scene.nodes.len(), 2);
@@ -624,25 +867,53 @@ mod tests {
 
     #[test]
     fn parses_shapes_labels_chains_and_ampersands() {
-        let scene = scene("flowchart TD\n    A[Start] --> B{Is it?}\n    B -->|Yes| C(OK)\n    B -.-> D([Later])\n    C & D ==> E((Done))\n");
+        let scene = scene(
+            "flowchart TD\n    A[Start] --> B{Is it?}\n    B -->|Yes| C(OK)\n    B -.-> D([Later])\n    C & D ==> E((Done))\n",
+        );
         let node = |id: &str| scene.nodes.iter().find(|node| node.id == id).unwrap();
-        assert_eq!((node("A").label.as_str(), node("A").shape), ("Start", Shape::Rectangle));
-        assert_eq!((node("B").label.as_str(), node("B").shape), ("Is it?", Shape::Diamond));
+        assert_eq!(
+            (node("A").label.as_str(), node("A").shape),
+            ("Start", Shape::Rectangle)
+        );
+        assert_eq!(
+            (node("B").label.as_str(), node("B").shape),
+            ("Is it?", Shape::Diamond)
+        );
         assert_eq!(node("C").shape, Shape::RoundRect);
         assert_eq!(node("D").shape, Shape::Stadium);
         assert_eq!(node("E").shape, Shape::Circle);
         assert_eq!(scene.edges.len(), 5);
-        assert!(scene.edges.iter().any(|edge| edge.from == "B" && edge.to == "C" && edge.label.as_deref() == Some("Yes")));
-        assert!(scene.edges.iter().any(|edge| edge.from == "B" && edge.to == "D" && edge.style == EdgeStyle::Dotted));
-        assert!(scene.edges.iter().filter(|edge| edge.to == "E" && edge.style == EdgeStyle::Thick).count() == 2);
+        assert!(scene.edges.iter().any(|edge| edge.from == "B"
+            && edge.to == "C"
+            && edge.label.as_deref() == Some("Yes")));
+        assert!(
+            scene
+                .edges
+                .iter()
+                .any(|edge| edge.from == "B" && edge.to == "D" && edge.style == EdgeStyle::Dotted)
+        );
+        assert!(
+            scene
+                .edges
+                .iter()
+                .filter(|edge| edge.to == "E" && edge.style == EdgeStyle::Thick)
+                .count()
+                == 2
+        );
     }
 
     #[test]
     fn parses_inline_and_pipe_edge_labels_plus_metadata() {
-        let scene = scene("graph RL\n    A -- text --> B\n    B -. dotted .-> C\n    C @{ shape: cyl, label: \"Store\" }\n");
+        let scene = scene(
+            "graph RL\n    A -- text --> B\n    B -. dotted .-> C\n    C @{ shape: cyl, label: \"Store\" }\n",
+        );
         assert_eq!(scene.direction, Direction::RightLeft);
-        assert!(scene.edges.iter().any(|edge| edge.from == "A" && edge.to == "B" && edge.label.as_deref() == Some("text")));
-        assert!(scene.edges.iter().any(|edge| edge.from == "B" && edge.to == "C" && edge.label.as_deref() == Some("dotted")));
+        assert!(scene.edges.iter().any(|edge| edge.from == "A"
+            && edge.to == "B"
+            && edge.label.as_deref() == Some("text")));
+        assert!(scene.edges.iter().any(|edge| edge.from == "B"
+            && edge.to == "C"
+            && edge.label.as_deref() == Some("dotted")));
         let store = scene.nodes.iter().find(|node| node.id == "C").unwrap();
         assert_eq!(store.label, "Store");
         assert_eq!(store.shape, Shape::Cylinder);
@@ -651,7 +922,9 @@ mod tests {
 
     #[test]
     fn parses_nested_subgraphs_classes_and_styles() {
-        let scene = scene("flowchart LR\n    subgraph outer[\"Outer\"]\n        subgraph inner[\"Inner\"]\n            A:::ready --> B\n        end\n        C\n    end\n    classDef ready fill:#eef,stroke:#333\n    class A,B ready\n    style C fill:#fff\n");
+        let scene = scene(
+            "flowchart LR\n    subgraph outer[\"Outer\"]\n        subgraph inner[\"Inner\"]\n            A:::ready --> B\n        end\n        C\n    end\n    classDef ready fill:#eef,stroke:#333\n    class A,B ready\n    style C fill:#fff\n",
+        );
         assert_eq!(scene.groups.len(), 2);
         assert_eq!(scene.groups[0].id, "outer");
         assert_eq!(scene.groups[0].label, "Outer");
@@ -659,19 +932,47 @@ mod tests {
         assert_eq!(scene.groups[1].parent.as_deref(), Some("outer"));
         assert_eq!(scene.groups[1].members, ["A", "B"]);
         assert_eq!(scene.class_defs.get("ready").unwrap().len(), 2);
-        assert!(scene.nodes.iter().find(|node| node.id == "A").unwrap().classes.contains(&"ready".to_owned()));
-        assert!(scene.nodes.iter().find(|node| node.id == "B").unwrap().classes.contains(&"ready".to_owned()));
+        assert!(
+            scene
+                .nodes
+                .iter()
+                .find(|node| node.id == "A")
+                .unwrap()
+                .classes
+                .contains(&"ready".to_owned())
+        );
+        assert!(
+            scene
+                .nodes
+                .iter()
+                .find(|node| node.id == "B")
+                .unwrap()
+                .classes
+                .contains(&"ready".to_owned())
+        );
         assert_eq!(scene.styles.len(), 1);
         assert_eq!(scene.styles[0].selector, "C");
-        assert_eq!(scene.styles[0].declarations[0], ("fill".to_owned(), "#fff".to_owned()));
+        assert_eq!(
+            scene.styles[0].declarations[0],
+            ("fill".to_owned(), "#fff".to_owned())
+        );
     }
 
     #[test]
     fn official_flowchart_fixtures_parse_into_the_normalized_model() {
         let fixtures = include_str!("../../native/testdata/mermaid-official.md");
         let mut parsed = 0;
-        for block in fixtures.split("```mermaid").skip(1).filter_map(|rest| rest.find("```").map(|end| &rest[..end])) {
-            let Some(family) = block.lines().find_map(|line| line.trim().strip_prefix("%% family:")) else { continue };
+        for block in fixtures
+            .split("```mermaid")
+            .skip(1)
+            .filter_map(|rest| rest.find("```").map(|end| &rest[..end]))
+        {
+            let Some(family) = block
+                .lines()
+                .find_map(|line| line.trim().strip_prefix("%% family:"))
+            else {
+                continue;
+            };
             if !family.trim().starts_with("Flowchart") {
                 continue;
             }
@@ -683,6 +984,64 @@ mod tests {
     }
 
     #[test]
+    fn parses_swimlane_lanes_accessibility_and_first_lane_rule() {
+        let scene = scene(
+            "---\ntitle: \"Support flow\"\n---\nswimlane LR\n  accTitle: Escalation\n  accDescr {\n    A request is triaged and may be escalated.\n  }\n  subgraph Customer\n    request[Request service]\n    receive[Receive update]\n  end\n  subgraph Support\n    triage[Triage request]\n    request\n    answer[Send answer]\n  end\n  subgraph Empty\n  end\n  request --> triage\n  triage -->|Known issue| answer\n  classDef attention stroke:#d6a500\n  class triage attention\n",
+        );
+        assert_eq!(scene.family, "swimlane");
+        assert_eq!(scene.direction, Direction::LeftRight);
+        assert_eq!(scene.title.as_deref(), Some("Support flow"));
+        assert_eq!(
+            scene.metadata.get("accTitle").map(String::as_str),
+            Some("Escalation")
+        );
+        assert!(scene.metadata.contains_key("accDescr"));
+        assert_eq!(
+            scene.nodes.len(),
+            4,
+            "accessibility lines must not become fake nodes"
+        );
+        let lane = |id: &str| scene.groups.iter().find(|group| group.id == id).unwrap();
+        assert!(lane("Customer").members.contains(&"request".to_owned()));
+        assert!(
+            !lane("Support").members.contains(&"request".to_owned()),
+            "first lane keeps the shared node"
+        );
+        assert!(lane("Support").members.contains(&"triage".to_owned()));
+        assert_eq!(
+            scene
+                .groups
+                .iter()
+                .filter(|group| group.id == "Empty")
+                .count(),
+            1,
+            "a user-empty lane stays"
+        );
+        assert_eq!(scene.edges.len(), 2);
+        assert_eq!(scene.class_defs.get("attention").unwrap().len(), 1);
+        assert!(
+            scene
+                .nodes
+                .iter()
+                .find(|node| node.id == "triage")
+                .unwrap()
+                .classes
+                .contains(&"attention".to_owned())
+        );
+        let beta = parse("swimlane-beta TB\n  subgraph A\n    shared[X]\n  end\n  subgraph B\n    shared\n  end\n").unwrap();
+        assert_eq!(beta.family, "swimlane");
+        assert_eq!(
+            beta.groups.len(),
+            1,
+            "a duplicate lane emptied by the first-lane rule is removed"
+        );
+        assert!(
+            parse("swimlane LR\n  A --> B").is_some(),
+            "bare swimlane nodes stay valid"
+        );
+    }
+
+    #[test]
     fn unsupported_families_are_a_clean_parse_miss() {
         assert!(parse("sequenceDiagram\n    A->>B: hi").is_none());
         assert!(parse("not mermaid").is_none());
@@ -691,7 +1050,11 @@ mod tests {
     #[test]
     fn layout_and_svg_render_the_normalized_flowchart_scene() {
         let scene = parse("---\ntitle: \"Release & map\"\n---\nflowchart LR\n    A[\"One & only\"] -->|next| B{Check}\n    B -.-> C([Done])\n").unwrap();
-        let laid = layout::layout(&scene, &mut layout::approx_measure, layout::Options::default());
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
         assert_eq!(laid.nodes.len(), 3);
         assert_eq!(laid.edges.len(), 2);
         let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());

@@ -661,6 +661,35 @@ C4Deployment
     }
 ```
 
+## Swimlane handoffs
+
+```mermaid
+---
+title: Эскалация поддержки
+---
+swimlane LR
+  accTitle: Эскалация поддержки
+  accDescr {
+    Запрос проходит поддержку и при необходимости инженеров.
+  }
+  subgraph Customer
+    request[Открыть запрос]
+    receive[Получить ответ]
+  end
+  subgraph Support
+    triage[Разобрать запрос]
+    answer[Отправить ответ]
+  end
+  subgraph Engineering
+    investigate[Найти причину]
+  end
+  request --> triage
+  triage -->|Известная проблема| answer
+  triage -->|Нужны инженеры| investigate
+  investigate --> answer
+  answer --> receive
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры

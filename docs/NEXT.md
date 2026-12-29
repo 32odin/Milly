@@ -12,12 +12,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 - [ ] **Mermaid syntax compliance — continue here (started 29.12.2026):**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
-  explicit "not supported yet" cards for 11 official families, and
+  explicit "not supported yet" cards for official families not rendered yet, and
   `vault_test/Notes/Mermaid — новые семейства.md`. The full next-computer
   assignment (official fixtures/audit → Classic/Next engine seam → shared
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Swimlanes Next end-to-end slice: `milly-mermaid` parses
+    `swimlane`/`swimlane-beta` (shared flowchart grammar, accessibility
+    metadata, first-lane ownership, duplicate-lane cleanup, nested plain
+    boxes) and lays top-level lanes out as LR/TB bands; native Next renders
+    lane frames/labels/edges, SVG/export consumes the same model, gallery and
+    official fixture cover handoffs. Classic stays the default and keeps its
+    fallback card for Swimlanes; docs/compliance updated.
   - [x] Mermaid engine setting slice: Settings → Mermaid now offers **Classic**
     (default) and **Next (preview)**; the editor resolver and HTML/DOCX/CLI
     export honor the selected engine. Next falls back to Classic for families

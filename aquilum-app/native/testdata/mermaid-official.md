@@ -479,3 +479,36 @@ zenuml
         B.call()
     }
 ```
+
+## Swimlanes
+
+```mermaid
+%% family: Swimlanes
+%% source: https://mermaid.ai/open-source/syntax/swimlanes.html
+%% expect: Customer
+%% expect: Support
+%% expect: Engineering
+%% expect: Request service
+%% expect: Send answer
+%% expect: Prepare fix
+%% expect: Known issue
+%% expect: Needs code change
+swimlane LR
+  subgraph Customer
+    request[Request service]
+    receive[Receive update]
+  end
+  subgraph Support
+    triage[Triage request]
+    answer[Send answer]
+  end
+  subgraph Engineering
+    investigate[Investigate issue]
+    fix[Prepare fix]
+  end
+  request --> triage
+  triage -->|Known issue| answer
+  triage -->|Needs code change| investigate
+  investigate --> fix --> answer
+  answer --> receive
+```

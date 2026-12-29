@@ -32,6 +32,10 @@ fn draw(source: &str, available: f64) -> Option<Drawing> {
     mermaid(source, available, false, &mut |_| Layout::default())
 }
 
+fn next_draw(source: &str, available: f64) -> Option<Drawing> {
+    super::engine::render(super::engine::Engine::Next, source, available, false, &mut |_| Layout::default())
+}
+
 fn chain() -> String {
     blocks().into_iter().find(|b| b.starts_with("flowchart LR")).expect("в заметке есть широкая цепочка")
 }
@@ -477,7 +481,7 @@ fn new_family_blocks() -> Vec<&'static str> {
 #[test]
 fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
     let blocks = new_family_blocks();
-    assert!(blocks.len() >= 12, "new-family note should cover all unsupported families: {}", blocks.len());
+    assert!(blocks.len() >= 11, "new-family note should cover all unsupported families: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
         let drawing = draw(body, 700.0).unwrap_or_else(|| panic!("new-family example was silently dropped: {head}"));
@@ -488,10 +492,10 @@ fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
 #[test]
 fn every_mermaid_block_in_the_gallery_draws_a_clean_diagram() {
     let blocks = gallery_blocks();
-    assert!(blocks.len() >= 30, "gallery should keep growing with regressions: {}", blocks.len());
+    assert!(blocks.len() >= 31, "gallery should keep growing with regressions: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
-        let drawing = draw(body, 700.0).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
+        let drawing = next_draw(body, 700.0).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
         assert!(drawing.height > PAD * 2.0, "{head}: empty drawing");
         let texts = text_rects(&drawing);
         assert!(!texts.is_empty(), "{head}: diagram has no labels");
@@ -512,11 +516,11 @@ fn the_gallery_covers_every_supported_mermaid_family() {
         "flowchart", "sequencediagram", "classdiagram", "statediagram", "erdiagram", "mindmap",
         "pie ", "gantt", "quadrantchart", "journey", "radar-beta", "sankey-beta", "packet-beta",
         "architecture-beta", "kanban", "timeline", "gitgraph", "xychart-beta", "treemap-beta",
-        "block-beta", "requirementdiagram", "c4context", "zenuml",
+        "block-beta", "requirementdiagram", "c4context", "zenuml", "swimlane",
     ] {
         assert!(lower.contains(family), "gallery lost an example for {family}");
     }
-    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows"] {
+    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs"] {
         assert!(lower.contains(edge), "gallery lost the regression section {edge}");
     }
 }
@@ -533,7 +537,6 @@ fn unsupported_official_families_show_an_explicit_card() {
         ("json\n  {\"a\": 1}", "JSON / YAML"),
         ("yaml\n  a: 1", "JSON / YAML"),
         ("railroad-ebnf\n  digit = \"0\" | \"1\"", "Railroad"),
-        ("swimlane LR\n  A --> B", "Swimlanes"),
         ("treeView\n  root/\n    file.md", "TreeView"),
         ("usecase\n  Customer --> Login", "Use case"),
         ("venn\n  set A\n  set B", "Venn"),
@@ -693,7 +696,7 @@ fn every_gallery_diagram_with_real_fonts_stays_in_its_card() {
     let mut make = crate::ui::editor::document::real_layout();
     for source in gallery_blocks() {
         let head = source.lines().next().unwrap_or_default();
-        let drawing = mermaid(source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
+        let drawing = super::engine::render(super::engine::Engine::Next, source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
         let limit = drawing.width.max(700.0);
         for item in &drawing.items {
             let Item::Text(at, layout, text) = item else { continue };
@@ -719,7 +722,7 @@ fn gallery_text_labels_do_not_overlap_each_other() {
     let mut make = crate::ui::editor::document::real_layout();
     for source in gallery_blocks() {
         let head = source.lines().next().unwrap_or_default();
-        let drawing = mermaid(source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
+        let drawing = super::engine::render(super::engine::Engine::Next, source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
         let mut texts = Vec::new();
         collect_text_items(&drawing.items, &mut texts);
         for (i, (a, ta)) in texts.iter().enumerate() {
@@ -765,7 +768,7 @@ fn count_paths(items: &[Item]) -> usize {
 #[test]
 fn official_mermaid_fixtures_render_expected_composition() {
     let blocks = official_blocks();
-    assert!(blocks.len() >= 27, "official fixture inventory shrank: {}", blocks.len());
+    assert!(blocks.len() >= 28, "official fixture inventory shrank: {}", blocks.len());
     let mut make = crate::ui::editor::document::real_layout();
     let mut families = std::collections::BTreeSet::new();
     for (block, expects) in blocks {
@@ -776,7 +779,12 @@ fn official_mermaid_fixtures_render_expected_composition() {
             .unwrap_or("unknown");
         families.insert(family.to_owned());
         assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
-        let drawing = mermaid(block, 700.0, false, &mut make).unwrap_or_else(|| panic!("{family}: official fixture did not render"));
+        let drawing = if family == "Swimlanes" {
+            super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make)
+        } else {
+            mermaid(block, 700.0, false, &mut make)
+        }
+        .unwrap_or_else(|| panic!("{family}: official fixture did not render"));
         let mut texts = Vec::new();
         collect_text_items(&drawing.items, &mut texts);
         let joined = texts.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join("\n");
@@ -785,20 +793,20 @@ fn official_mermaid_fixtures_render_expected_composition() {
         }
         assert!(count_paths(&drawing.items) >= 2, "{family}: rendered no shapes/paths");
     }
-    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML"] {
+    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes"] {
         assert!(families.contains(family), "official fixtures lost family {family}");
     }
 }
 
 #[test]
-fn next_engine_renders_official_flowcharts_with_real_labels() {
+fn next_engine_renders_official_flowcharts_and_swimlanes_with_real_labels() {
     let mut make = crate::ui::editor::document::real_layout();
     for (block, expects) in official_blocks() {
         let family = block.lines().find_map(|line| line.trim().strip_prefix("%% family:")).map(str::trim).unwrap_or("unknown");
-        if !family.starts_with("Flowchart") {
+        if !(family.starts_with("Flowchart") || family.starts_with("Swimlanes")) {
             continue;
         }
-        let drawing = super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make).unwrap_or_else(|| panic!("Next failed flowchart {family}"));
+        let drawing = super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make).unwrap_or_else(|| panic!("Next failed {family}"));
         let mut texts = Vec::new();
         collect_text_items(&drawing.items, &mut texts);
         let joined = texts.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join("\n");
@@ -807,4 +815,25 @@ fn next_engine_renders_official_flowcharts_with_real_labels() {
         }
         assert!(drawing.height > 0.0);
     }
+}
+
+#[test]
+fn next_engine_renders_swimlane_lanes_and_handoffs_with_real_fonts() {
+    let source = "---\ntitle: \"Support flow\"\n---\nswimlane LR\n  accTitle: Escalation\n  subgraph Customer\n    request[Request service]\n    receive[Receive update]\n  end\n  subgraph Support\n    triage[Triage request]\n    answer[Send answer]\n  end\n  subgraph Engineering\n    investigate[Investigate issue]\n    fix[Prepare fix]\n  end\n  request --> triage\n  triage -->|Known issue| answer\n  triage -->|Needs code change| investigate\n  investigate --> fix --> answer\n  answer --> receive\n";
+    let mut make = crate::ui::editor::document::real_layout();
+    let drawing = super::engine::render(super::engine::Engine::Next, source, 900.0, false, &mut make).expect("Next swimlane");
+    let mut texts = Vec::new();
+    collect_text_items(&drawing.items, &mut texts);
+    let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
+    for expected in ["Support flow", "Customer", "Support", "Engineering", "Request service", "Triage request", "Prepare fix", "Known issue", "Needs code change"] {
+        assert!(labels.contains(&expected), "swimlane missing {expected:?}: {labels:?}");
+    }
+    for (i, (a, ta)) in texts.iter().enumerate() {
+        assert!(a.x0 >= -1.0 && a.x1 <= 901.0 && a.y0 >= -1.0 && a.y1 <= drawing.height + 1.0, "label {ta:?} leaves card: {a:?}");
+        for (b, tb) in texts.iter().skip(i + 1) {
+            let overlap = a.intersect(*b).area();
+            assert!(overlap <= 2.0, "labels {ta:?} {a:?} and {tb:?} {b:?} overlap by {overlap}");
+        }
+    }
+    assert!(count_paths(&drawing.items) >= 6, "swimlane draws lanes, nodes and edges");
 }

@@ -400,5 +400,16 @@ mod tests {
         let next = mermaid_svg_with(source, &colors(), 16.0, true).expect("next svg");
         assert!(!classic.contains("role=\"img\""), "default keeps the Classic exporter");
         assert!(next.contains("role=\"img\"") && next.contains("One") && next.contains("marker-end=\"url(#arrow)\""), "{next}");
+
+        let swimlane = mermaid_svg_with(
+            "swimlane LR\n  subgraph Customer\n    request[Request]\n  end\n  subgraph Support\n    answer[Answer]\n  end\n  request -->|Handoff| answer",
+            &colors(),
+            16.0,
+            true,
+        )
+        .expect("next swimlane svg");
+        for expected in ["Customer", "Support", "Request", "Answer", "Handoff", "marker-end=\"url(#arrow)\""] {
+            assert!(swimlane.contains(expected), "Next swimlane SVG missing {expected:?}: {swimlane}");
+        }
     }
 }
