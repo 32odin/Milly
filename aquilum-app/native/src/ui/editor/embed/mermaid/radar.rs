@@ -1,6 +1,6 @@
 use std::f64::consts::{FRAC_PI_2, TAU};
 
-use masonry::kurbo::{Circle, Line, Point, Vec2};
+use masonry::kurbo::{BezPath, Circle, Line, Point, Vec2};
 
 use super::super::super::markdown::DIAGRAM_MUTED;
 use super::super::shade::Look;
@@ -12,6 +12,33 @@ use crate::ui::tokens::size;
 
 const RADIUS: f64 = 140.0;
 const DOT: f64 = 3.0;
+const CORNER: f64 = 7.0;
+
+fn rounded_path(points: &[Point], radius: f64) -> BezPath {
+    let mut path = BezPath::new();
+    let n = points.len();
+    if n < 3 {
+        return polygon(points, true);
+    }
+    for i in 0..n {
+        let prev = points[(i + n - 1) % n];
+        let here = points[i];
+        let next = points[(i + 1) % n];
+        let to_prev = prev - here;
+        let to_next = next - here;
+        let r = radius.min(to_prev.hypot() * 0.4).min(to_next.hypot() * 0.4);
+        let enter = here + to_prev.normalize() * r;
+        let exit = here + to_next.normalize() * r;
+        if i == 0 {
+            path.move_to(enter);
+        } else {
+            path.line_to(enter);
+        }
+        path.quad_to(here, exit);
+    }
+    path.close_path();
+    path
+}
 
 fn named(item: &str) -> (&str, &str) {
     let item = item.trim();
@@ -72,7 +99,8 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
     }
     for (k, row) in values.iter().enumerate() {
         let points: Vec<Point> = row.iter().enumerate().map(|(i, &v)| at(i, v)).collect();
-        canvas.shape(polygon(&points, true), Some(Tone::Fade(hue(k))), Some(Pen::new(Tone::Solid(hue(k)), LINK * 4.0 / 3.0).softened()));
+        let area = rounded_path(&points, CORNER);
+        canvas.shape(area, Some(Tone::Fade(hue(k))), Some(Pen::new(Tone::Solid(hue(k)), LINK * 4.0 / 3.0).softened()));
         points.iter().for_each(|&p| canvas.shape(Circle::new(p, DOT), Some(Tone::Role(hue(k), Look::Ring)), None));
     }
     let legend = curves.iter().enumerate().map(|(k, (name, _))| (hue(k), (*name).to_owned())).collect();

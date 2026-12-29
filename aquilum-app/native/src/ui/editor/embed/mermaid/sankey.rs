@@ -44,7 +44,14 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
     let size: Vec<f64> = (0..n).map(|v| flow(v, |l| l.0).max(flow(v, |l| l.1))).collect();
     let mut columns: Vec<Vec<usize>> = vec![Vec::new(); last + 1];
     (0..n).for_each(|v| columns[col[v]].push(v));
-    let scale = columns.iter().map(|c| (TALL - GAP * c.len().saturating_sub(1) as f64) / c.iter().map(|&v| size[v]).sum::<f64>()).fold(f64::MAX, f64::min);
+    let scale = columns
+        .iter()
+        .filter_map(|c| {
+            let sum: f64 = c.iter().map(|&v| size[v]).sum();
+            (sum > 0.0).then(|| (TALL - GAP * c.len().saturating_sub(1) as f64).max(1.0) / sum)
+        })
+        .fold(f64::MAX, f64::min);
+    let scale = if scale.is_finite() && scale > 0.0 { scale } else { TALL };
     let mut top = vec![0.0; n];
     let stack = |columns: &[Vec<usize>], top: &mut Vec<f64>| {
         for c in columns {

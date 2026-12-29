@@ -575,3 +575,32 @@ fn er_attributes_render_as_type_and_attribute_columns() {
     }
     assert!(!texts.iter().any(|text| text.contains("string id")), "raw ER attribute line leaked: {texts:?}");
 }
+
+#[test]
+fn journey_truncates_long_tasks_and_caps_actor_dots_on_narrow_cards() {
+    let source = "journey\n section Very long section title\n Очень длинное название задачи которое не помещается в узкую карточку: 4: A, B, C, D, E, F\n Short: 2: A";
+    let drawing = draw(source, 420.0).unwrap();
+    let texts: Vec<String> = text_rects(&drawing).into_iter().map(|(_, text)| text).collect();
+    assert!(texts.iter().any(|text| text.contains('…')), "long journey task is ellipsized: {texts:?}");
+    assert!(texts.iter().any(|text| text == "Short"));
+}
+
+#[test]
+fn sankey_handles_cycles_zero_values_and_long_labels() {
+    let source = "sankey-beta\nОчень длинное имя источника,Длинное имя приёмника,50\nДлинное имя приёмника,Очень длинное имя источника,20\nПустой,Приёмник,0\nЕщё один,Приёмник,10";
+    let drawing = draw(source, 700.0).unwrap();
+    let texts: Vec<String> = text_rects(&drawing).into_iter().map(|(_, text)| text).collect();
+    assert!(texts.iter().any(|text| text.contains("Очень длинное имя источника")));
+    assert!(drawing.height > 100.0);
+}
+
+#[test]
+fn radar_curves_use_rounded_area_paths() {
+    let source = "radar-beta\n axis a[\"A\"], b[\"B\"], c[\"C\"], d[\"D\"]\n curve x[\"X\"]{2, 5, 3, 4}\n max 5";
+    let drawing = draw(source, 600.0).unwrap();
+    let curved = drawing.items.iter().any(|item| match item {
+        Item::Path(path, _, _) => path.elements().iter().any(|el| matches!(el, masonry::kurbo::PathEl::QuadTo(..))),
+        _ => false,
+    });
+    assert!(curved, "radar data area should use rounded corners");
+}

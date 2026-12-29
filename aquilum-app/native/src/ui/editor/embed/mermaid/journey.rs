@@ -4,7 +4,7 @@ use super::super::super::markdown::SECONDARY;
 use super::super::panel::Tone as Hue;
 use super::super::shade::Look;
 use super::super::tone::{Tone, ink};
-use super::canvas::{BODY, Canvas, LINK, Label, Pen, SMALL, Text, wrap};
+use super::canvas::{Canvas, LINK, Label, Pen, SMALL, Text, width};
 use super::shape::polygon;
 use super::{hue, titled, unquote};
 use crate::ui::tokens::size;
@@ -20,10 +20,52 @@ const FACE_TOP: f64 = 38.0;
 const DOT: f64 = 3.4;
 
 struct Step {
-    name: Text,
+    name: String,
     score: u8,
     actors: Vec<String>,
     section: Option<usize>,
+}
+
+fn ellipsize(text: &str, max_width: f64) -> String {
+    if width(text, SMALL) <= max_width {
+        return text.to_owned();
+    }
+    let mut out = String::new();
+    for ch in text.chars() {
+        let mut probe = out.clone();
+        probe.push(ch);
+        if width(&format!("{probe}…"), SMALL) > max_width {
+            break;
+        }
+        out.push(ch);
+    }
+    out.push('…');
+    out
+}
+
+fn fit_lines(text: &str, max_width: f64, max_lines: usize) -> Text {
+    let mut lines: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for word in text.split_whitespace() {
+        let candidate = if current.is_empty() { word.to_owned() } else { format!("{current} {word}") };
+        if width(&candidate, SMALL) <= max_width || current.is_empty() {
+            current = candidate;
+        } else {
+            lines.push(ellipsize(&current, max_width));
+            current = word.to_owned();
+        }
+    }
+    if !current.is_empty() {
+        lines.push(ellipsize(&current, max_width));
+    }
+    if lines.len() > max_lines {
+        lines.truncate(max_lines);
+        if let Some(last) = lines.last_mut() {
+            *last = ellipsize(&format!("{last}…"), max_width);
+        }
+    }
+    let widest = lines.iter().map(|line| width(line, SMALL)).fold(0.0, f64::max);
+    Text { lines, width: widest }
 }
 
 fn mood(score: u8) -> Hue {
@@ -66,7 +108,7 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
                 .map(|list| list.split(',').map(str::trim).filter(|name| !name.is_empty()).map(str::to_owned).collect())
                 .unwrap_or_default();
             steps.push(Step {
-                name: wrap(unquote(name), 140.0),
+                name: unquote(name).to_owned(),
                 score,
                 actors,
                 section: sections.len().checked_sub(1),
@@ -91,7 +133,8 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
     let total = width * steps.len() as f64 + GAP * (steps.len().saturating_sub(1)) as f64;
     let left = LEFT + ((chart - total) / 2.0).max(0.0);
     let xs: Vec<f64> = (0..steps.len()).map(|i| left + i as f64 * (width + GAP)).collect();
-    let max_lines = steps.iter().map(|step| step.name.lines.len()).max().unwrap_or(1).max(1);
+    let labels: Vec<Text> = steps.iter().map(|step| fit_lines(&step.name, (width - 20.0).max(1.0), 2)).collect();
+    let max_lines = labels.iter().map(|label| label.lines.len()).max().unwrap_or(1).max(1);
     let task_h = (size::SPACE_20 + max_lines as f64 * 16.0).max(42.0);
     let band_top = 0.0;
     let band_h = TASK_TOP + task_h + BAND_PAD;
@@ -117,19 +160,10 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
         let card = Rect::new(x, TASK_TOP, x + width, TASK_TOP + task_h);
         let hue0 = step.actors.first().map_or_else(|| hue(i), |actor| actor_hue(actor));
         canvas.shape(RoundedRect::from_rect(card, size::RADIUS_MD), Some(Tone::Panel(hue0)), None);
-        let pad = 10.0;
-        let max = (width - pad * 2.0).max(1.0);
-        let lines = if step.name.width > max {
-            let mut trimmed = step.name.lines.clone();
-            trimmed.truncate(max_lines);
-            let widest = trimmed.iter().map(|line| super::canvas::width(line, BODY)).fold(0.0, f64::max);
-            Text { lines: trimmed, width: widest }
-        } else {
-            step.name.clone()
-        };
-        canvas.label(Label::block(Point::new(center, TASK_TOP + task_h / 2.0), &lines, SMALL, ink(hue0)).medium());
-        for (j, actor) in step.actors.iter().enumerate() {
-            let at = Point::new(x + 9.0 + j as f64 * 9.0, TASK_TOP + 9.0);
+        canvas.label(Label::block(Point::new(center, TASK_TOP + task_h / 2.0), &labels[i], SMALL, ink(hue0)).medium());
+        let max_dots = ((width - 18.0) / 8.0).floor().max(1.0) as usize;
+        for (j, actor) in step.actors.iter().take(max_dots).enumerate() {
+            let at = Point::new(x + 9.0 + j as f64 * 8.0, TASK_TOP + 9.0);
             canvas.shape(Circle::new(at, DOT), Some(Tone::Solid(actor_hue(actor))), None);
         }
         face(canvas, Point::new(center, face_y), step.score);

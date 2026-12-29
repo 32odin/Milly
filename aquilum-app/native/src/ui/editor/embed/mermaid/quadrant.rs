@@ -113,6 +113,7 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
         let block = Label::block(Point::new(cell.x0 + size::GAP_XL, cell.y0 + size::GAP_XL + LINE / 2.0), &label, BODY, ink(HUES[k])).bold().start(label.width);
         canvas.label(block);
     }
+    let mut taken_labels: Vec<Rect> = Vec::new();
     for (name, x, y) in &points {
         let fold = |v: f64| {
             let (start, local) = if v < 0.5 { (0.0, v * 2.0) } else { (half, v * 2.0 - 1.0) };
@@ -129,16 +130,32 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
         let right = at.x + DOT + size::GAP_MD;
         let room_right = (SIZE - size::GAP_LG - right).max(0.0);
         let natural = width(name, SMALL);
-        let (shown, label_x, align) = if natural <= room_right {
-            ((*name).to_owned(), right, 0.0)
+        let (shown, label_x, align, w) = if natural <= room_right {
+            ((*name).to_owned(), right, 0.0, natural)
         } else {
             let left_x = at.x - DOT - size::GAP_MD;
             let room_left = (left_x - size::GAP_LG).max(0.0);
             let label = ellipsize(name, room_left, SMALL);
             let w = width(&label, SMALL);
-            (label, left_x, w)
+            (label, left_x, w, w)
         };
-        let y = at.y.clamp(LINE, SIZE - LINE);
+        let base_y = at.y.clamp(LINE, SIZE - LINE);
+        let left = if align > 0.0 { label_x - w } else { label_x };
+        let mut y = base_y;
+        let candidates = [0.0, LINE, -LINE, LINE * 2.0, -LINE * 2.0, LINE * 3.0, -LINE * 3.0];
+        for offset in candidates {
+            let probe = base_y + offset;
+            if probe - LINE / 2.0 < 0.0 || probe + LINE / 2.0 > SIZE {
+                continue;
+            }
+            let rect = Rect::new(left, probe - LINE / 2.0, left + w, probe + LINE / 2.0);
+            if taken_labels.iter().any(|other| other.intersect(rect).area() > 0.0) {
+                continue;
+            }
+            y = probe;
+            break;
+        }
+        taken_labels.push(Rect::new(left, y - LINE / 2.0, left + w, y + LINE / 2.0));
         canvas.label(Label::new(Point::new(label_x, y), shown, SMALL, DIAGRAM_MUTED).medium().start(align));
     }
     for (k, text) in xs.iter().enumerate() {

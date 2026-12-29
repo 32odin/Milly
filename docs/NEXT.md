@@ -35,6 +35,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     lines and make links inside the embedded note clickable navigation targets.
     Non-media note embeds resolve synchronously instead of waiting for the
     async media probe, removing the live-mode appear/disappear flicker.
+  - [x] Mermaid edge cases: Journey wraps/ellipsizes long tasks and caps actor
+    dots on narrow cards; Sankey handles cycles, zero flows and empty columns
+    without non-finite scale; Quadrant nudges colliding point labels; Radar
+    fills and strokes the same rounded polygon.
   - [x] Mermaid ER/Block/Architecture follow-up: ER entity tables split rows
     into type and attribute columns; Block draws real left/right/up/down block
     arrow polygons; Architecture icon badges attach to the node edge without
