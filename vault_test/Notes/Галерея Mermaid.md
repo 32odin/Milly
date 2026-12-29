@@ -359,6 +359,88 @@ zenuml
     }
 ```
 
+## Sequence activations and frames
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as Пользователь
+    participant A as Редактор
+    participant D as Диск
+    U->>+A: Сохранить
+    alt Успех
+        A->>+D: Записать
+        D-->>-A: OK
+        A-->>-U: Сохранено
+    else Ошибка
+        A-->>-U: Ошибка
+    end
+    Note over A,D: Проверка записи
+```
+
+## Quadrant long labels
+
+```mermaid
+quadrantChart
+    title Длинные подписи
+    x-axis Низкое усилие --> Очень высокое усилие
+    y-axis Низкая сложность --> Очень высокая сложность
+    quadrant-1 Быстрые победы для команды
+    quadrant-2 Крупные стратегические проекты
+    quadrant-3 Отложить до лучших времён
+    quadrant-4 Простые улучшения
+    Точка справа сверху: [0.96, 0.96]
+    Точка слева снизу: [0.03, 0.04]
+```
+
+## Block groups, arrows and spaces
+
+```mermaid
+block-beta
+    columns 5
+    block:front["Интерфейс"]:2
+        editor["Редактор"]
+        space:1
+    end
+    block:core["Ядро"]:2
+        parser["Парсер"]
+        index["Индекс"]
+    end
+    storage[("Хранилище")]
+    editor --> parser
+    parser --> index
+    index --> storage
+    style editor fill:#eef
+```
+
+## Architecture icons
+
+```mermaid
+architecture-beta
+    group computer[Компьютер]
+    service editor(server)[Редактор] in computer
+    service data(database)[База] in computer
+    service disk(disk)[Файлы] in computer
+    service cloud(cloud)[Облако]
+    service net(internet)[Сеть]
+    editor:R --> L:data
+    data:R --> L:cloud
+    cloud:R --> L:net
+```
+
+## Sankey flows
+
+```mermaid
+sankey-beta
+Заметки,Редактор,80
+Заметки,Поиск,40
+Редактор,Экспорт PDF,30
+Редактор,Сохранение,50
+Поиск,Индекс,25
+Поиск,Граф,15
+Сохранение,Диск,50
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры

@@ -1,9 +1,11 @@
 use std::collections::{BTreeSet, HashMap, VecDeque};
 
-use masonry::kurbo::Rect;
+use masonry::kurbo::{BezPath, Circle, Line, Point, Rect, RoundedRect};
 use mermaid_rs_renderer::{Graph, NodeShape, Subgraph};
 
-use super::canvas::{Canvas, LINE};
+use super::super::panel::Tone as Hue;
+use super::super::tone::Tone;
+use super::canvas::{Canvas, LINE, Pen};
 use super::graph::{draw as paint, edge};
 use super::layout::measure;
 use super::scene::{Frame, Placed, Scene, Wire};
@@ -16,19 +18,29 @@ const PAD: f64 = 16.0;
 
 type Cell = (i32, i32);
 
-fn icon(name: &str) -> (&'static str, NodeShape) {
-    match name {
-        "database" => ("🗄️ ", NodeShape::Cylinder),
-        "disk" => ("💾 ", NodeShape::Cylinder),
-        "cloud" => ("☁️ ", NodeShape::Rectangle),
-        "internet" => ("🌐 ", NodeShape::Rectangle),
-        "server" => ("🖥️ ", NodeShape::Rectangle),
-        _ => ("", NodeShape::Rectangle),
+fn shape(kind: &str) -> NodeShape {
+    match kind {
+        "database" | "disk" => NodeShape::Cylinder,
+        _ => NodeShape::Rectangle,
     }
 }
 
+/// Splits the trailing ` in parent` clause outside labels and shape brackets.
 fn item(rest: &str) -> (&str, &str, &str, Option<&str>) {
-    let (head, parent) = rest.split_once(" in ").map_or((rest, None), |(h, p)| (h, Some(p.trim())));
+    let mut depth = 0i32;
+    let mut cut = None;
+    for (i, ch) in rest.char_indices() {
+        match ch {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 && rest[i..].starts_with(" in ") {
+            cut = Some(i);
+            break;
+        }
+    }
+    let (head, parent) = cut.map_or((rest, None), |at| (&rest[..at], Some(rest[at + 4..].trim())));
     let head = head.trim();
     let id = &head[..head.find(['(', '[']).unwrap_or(head.len())];
     let between = |a: char, b: char| head.find(a).zip(head.rfind(b)).filter(|(x, y)| y > x).map(|(x, y)| &head[x + 1..y]);
@@ -72,15 +84,14 @@ pub(super) fn scene(lines: &[&str]) -> Option<(Graph, Scene)> {
         let (word, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
         if matches!(word, "group" | "service" | "junction") {
             let (id, kind, label, parent) = item(rest);
-            let (mark, shape) = icon(kind);
             parents.extend(parent.map(|p| (id, p)));
             match word {
                 "group" => {
                     groups.insert(id, graph.subgraphs.len());
-                    graph.subgraphs.push(Subgraph { id: None, label: format!("{mark}{label}"), nodes: Vec::new(), direction: None, icon: None });
+                    graph.subgraphs.push(Subgraph { id: None, label: label.to_owned(), nodes: Vec::new(), direction: None, icon: None });
                 }
                 "junction" => graph.ensure_node(id, Some(String::new()), Some(NodeShape::Circle)),
-                _ => graph.ensure_node(id, Some(format!("{mark}{label}")), Some(shape)),
+                _ => graph.ensure_node(id, Some(label.to_owned()), Some(shape(kind))),
             }
         } else if let Some((left, right)) = line.split_once("--") {
             let ((from, a), (to, b)) = (end(left), end(right));
@@ -132,7 +143,6 @@ pub(super) fn scene(lines: &[&str]) -> Option<(Graph, Scene)> {
         let ((x, w), (y, h), (cw, ch)) = (cols[&cells[id].0], rows[&cells[id].1], sizes[id].1);
         Rect::from_center_size((x + w / 2.0, y + h / 2.0), (cw, ch))
     };
-    let mut scene = Scene::default();
     for &id in &ids {
         let at = parents.get(id).copied();
         let mut group = at;
@@ -142,7 +152,6 @@ pub(super) fn scene(lines: &[&str]) -> Option<(Graph, Scene)> {
             }
             group = parents.get(g).copied();
         }
-        scene.nodes.insert(id.to_owned(), Placed { rect: rect(id), shape: graph.nodes[id].shape, label: sizes[id].0.clone(), hidden: false });
     }
     let live: Vec<usize> = (0..graph.subgraphs.len()).filter(|&k| !graph.subgraphs[k].nodes.is_empty()).collect();
     let mut order = live.clone();
@@ -154,18 +163,102 @@ pub(super) fn scene(lines: &[&str]) -> Option<(Graph, Scene)> {
         let content = members.iter().map(|n| rect(n)).chain(boxes.iter().filter(|(o, _)| inside(**o)).map(|(_, r)| *r)).reduce(|a, b| a.union(b)).unwrap_or_default();
         boxes.insert(k, Rect::new(content.x0 - PAD, content.y0 - PAD - LINE, content.x1 + PAD, content.y1 + PAD));
     }
+    // A node that is not declared `in` a group must never visually fall inside
+    // that group's frame just because it occupies a cell between its members.
+    let mut placed: HashMap<&str, Rect> = HashMap::new();
+    for &id in &ids {
+        let mut r = rect(id);
+        let size = r.size();
+        for &k in &live {
+            if graph.subgraphs[k].nodes.iter().any(|n| n == id) {
+                continue;
+            }
+            let frame = boxes[&k];
+            if r.center().x > frame.x0 && r.center().x < frame.x1 && r.center().y > frame.y0 && r.center().y < frame.y1 {
+                r = Rect::from_center_size(Point::new(r.center().x, frame.y1 + PAD + size.height / 2.0), size);
+            }
+        }
+        placed.insert(id, r);
+    }
+    let mut scene = Scene::default();
+    for &id in &ids {
+        scene.nodes.insert(id.to_owned(), Placed { rect: placed[id], shape: graph.nodes[id].shape, label: sizes[id].0.clone(), hidden: false });
+    }
     for &k in &live {
         scene.frames.push(Frame { rect: boxes[&k], title: measure(NodeShape::Rectangle, &graph.subgraphs[k].label).0 });
     }
     for &(from, to, sides, arrows) in &links {
-        let node = |id: &str| Node { rect: rect(id), shape: graph.nodes[id].shape };
+        let node = |id: &str| Node { rect: placed[id], shape: graph.nodes[id].shape };
         scene.wires.push(Wire::between(edge(from, to, None, arrows), None, node(from), node(to), sides));
     }
     Some((graph, scene))
 }
 
+fn draw_icon(canvas: &mut Canvas, kind: &str, at: Point, h: Hue) {
+    let pen = Pen::new(Tone::Ink(h), 1.4).softened();
+    let badge = Rect::from_center_size(at, (20.0, 20.0));
+    canvas.shape(RoundedRect::from_rect(badge, 6.0), Some(Tone::Panel(h)), Some(Pen::border(Tone::Ink(h))));
+    match kind {
+        "database" => {
+            let r = Rect::from_center_size(at, (13.0, 13.0));
+            canvas.shape(RoundedRect::from_rect(r, 4.0), None, Some(pen));
+            canvas.shape(Line::new((r.x0 + 2.0, at.y - 1.5), (r.x1 - 2.0, at.y - 1.5)), None, Some(pen));
+            canvas.shape(Line::new((r.x0 + 2.0, at.y + 2.0), (r.x1 - 2.0, at.y + 2.0)), None, Some(pen));
+        }
+        "disk" => {
+            let r = Rect::from_center_size((at.x, at.y + 1.0), (14.0, 10.0));
+            canvas.shape(RoundedRect::from_rect(r, 5.0), None, Some(pen));
+            canvas.shape(Circle::new((at.x, at.y + 1.0), 1.4), Some(Tone::Ink(h)), None);
+        }
+        "cloud" => {
+            let mut cloud = BezPath::new();
+            cloud.move_to((at.x - 6.0, at.y + 3.5));
+            cloud.curve_to((at.x - 8.0, at.y - 1.5), (at.x - 3.0, at.y - 4.0), (at.x - 1.0, at.y - 2.5));
+            cloud.curve_to((at.x + 1.0, at.y - 6.0), (at.x + 6.0, at.y - 4.0), (at.x + 5.0, at.y - 0.5));
+            cloud.curve_to((at.x + 8.5, at.y - 0.5), (at.x + 7.5, at.y + 3.5), (at.x + 4.5, at.y + 3.5));
+            cloud.line_to((at.x - 6.0, at.y + 3.5));
+            canvas.shape(cloud, None, Some(pen));
+        }
+        "internet" => {
+            canvas.shape(Circle::new(at, 7.0), None, Some(pen));
+            canvas.shape(Line::new((at.x - 7.0, at.y), (at.x + 7.0, at.y)), None, Some(pen));
+            let mut meridian = BezPath::new();
+            meridian.move_to((at.x, at.y - 7.0));
+            meridian.curve_to((at.x - 4.5, at.y - 2.0), (at.x - 4.5, at.y + 2.0), (at.x, at.y + 7.0));
+            meridian.curve_to((at.x + 4.5, at.y + 2.0), (at.x + 4.5, at.y - 2.0), (at.x, at.y - 7.0));
+            canvas.shape(meridian, None, Some(pen));
+        }
+        "server" => {
+            let r = Rect::from_center_size(at, (14.0, 14.0));
+            canvas.shape(RoundedRect::from_rect(r, 3.0), None, Some(pen));
+            for y in [-2.5, 2.5] {
+                canvas.shape(Circle::new((at.x - 4.0, at.y + y), 1.0), Some(Tone::Ink(h)), None);
+                canvas.shape(Line::new((at.x - 1.0, at.y + y), (at.x + 5.0, at.y + y)), None, Some(pen));
+            }
+        }
+        _ => {
+            let r = Rect::from_center_size(at, (12.0, 12.0));
+            canvas.shape(RoundedRect::from_rect(r, 3.0), None, Some(pen));
+        }
+    }
+}
+
 pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
     if let Some((graph, scene)) = scene(lines) {
         paint(&graph, &scene, &[], canvas);
+        for line in lines.iter().map(|l| l.trim()) {
+            let (word, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+            if word != "service" {
+                continue;
+            }
+            let (id, kind, _, _) = item(rest);
+            if let Some(node) = scene.nodes.get(id) {
+                let h = match kind {
+                    "database" | "disk" => Hue::Idea,
+                    _ => Hue::Accent,
+                };
+                draw_icon(canvas, kind, Point::new(node.rect.x0, node.rect.center().y), h);
+            }
+        }
     }
 }

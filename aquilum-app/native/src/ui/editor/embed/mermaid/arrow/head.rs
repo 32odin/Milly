@@ -9,16 +9,6 @@ use super::super::style::{ARROW_HEAD as HEAD, ARROW_MARK as MARK};
 
 const DIAMOND: f64 = HEAD * std::f64::consts::SQRT_2;
 
-pub(super) fn cardinality(mark: Option<Mark>) -> Option<&'static str> {
-    match mark? {
-        Mark::CrowsFootOne => Some("1"),
-        Mark::CrowsFootZeroOne => Some("0..1"),
-        Mark::CrowsFootMany => Some("1..N"),
-        Mark::CrowsFootZeroMany => Some("0..N"),
-        _ => None,
-    }
-}
-
 pub(super) fn pen(style: EdgeStyle, tone: Tone) -> Pen {
     let pen = Pen::new(tone, if style == EdgeStyle::Thick { LINK + 1.0 } else { LINK });
     if style == EdgeStyle::Dotted { pen.dashed() } else { pen }
@@ -36,7 +26,6 @@ pub(super) enum End {
 impl End {
     fn of(arrow: bool, kind: Option<EdgeArrowhead>, mark: Option<Mark>) -> End {
         match (mark, arrow, kind) {
-            (Some(mark), ..) if cardinality(Some(mark)).is_some() => End::None,
             (Some(mark), ..) => End::Mark(mark),
             (None, true, Some(EdgeArrowhead::OpenTriangle)) => End::Hollow,
             (None, true, Some(EdgeArrowhead::ClassDependency)) => End::Open,
@@ -46,12 +35,10 @@ impl End {
     }
 
     pub fn pair(edge: &Edge) -> [End; 2] {
-        let start = End::of(edge.arrow_start, edge.arrow_start_kind, edge.start_decoration);
-        let end = match End::of(edge.arrow_end, edge.arrow_end_kind, edge.end_decoration) {
-            End::None if cardinality(edge.end_decoration).is_some() => End::Arrow,
-            end => end,
-        };
-        [start, end]
+        [
+            End::of(edge.arrow_start, edge.arrow_start_kind, edge.start_decoration),
+            End::of(edge.arrow_end, edge.arrow_end_kind, edge.end_decoration),
+        ]
     }
 
     pub fn inset(self) -> f64 {
@@ -60,6 +47,7 @@ impl End {
             End::Hollow => HEAD * 1.3,
             End::Mark(Mark::Circle) => MARK * 1.2,
             End::Mark(Mark::Diamond | Mark::DiamondFilled) => DIAMOND,
+            End::Mark(Mark::CrowsFootOne | Mark::CrowsFootZeroOne | Mark::CrowsFootMany | Mark::CrowsFootZeroMany) => MARK * 2.2,
             _ => 0.0,
         }
     }
@@ -90,7 +78,37 @@ impl End {
                     canvas.shape(diamond, None, Some(pen));
                 }
             }
-            End::Mark(_) => {}
+            End::Mark(mark @ (Mark::CrowsFootOne | Mark::CrowsFootZeroOne | Mark::CrowsFootMany | Mark::CrowsFootZeroMany)) => {
+                let soft = Pen { rounded: true, ..pen };
+                let bar = MARK * 0.78;
+                let tick = |canvas: &mut Canvas, along: f64| canvas.shape(Line::new(at(along, -bar), at(along, bar)), None, Some(soft));
+                let circle = |canvas: &mut Canvas, along: f64| canvas.shape(Circle::new(at(along, 0.0), MARK * 0.55), Some(Tone::Editor), Some(soft));
+                let fan = |canvas: &mut Canvas, base: f64| {
+                    let root = at(base, 0.0);
+                    for foot in [at(0.4, bar), at(0.4, 0.0), at(0.4, -bar)] {
+                        canvas.shape(Line::new(root, foot), None, Some(soft));
+                    }
+                };
+                match mark {
+                    Mark::CrowsFootOne => {
+                        tick(canvas, 1.8);
+                        tick(canvas, 6.0);
+                    }
+                    Mark::CrowsFootZeroOne => {
+                        tick(canvas, 1.8);
+                        circle(canvas, 7.2);
+                    }
+                    Mark::CrowsFootMany => {
+                        fan(canvas, 5.8);
+                        tick(canvas, 7.4);
+                    }
+                    Mark::CrowsFootZeroMany => {
+                        fan(canvas, 5.4);
+                        circle(canvas, 8.6);
+                    }
+                    _ => {}
+                }
+            }
         }
     }
 }

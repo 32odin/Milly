@@ -27,3 +27,28 @@ fn the_bend_grows_with_the_distance() {
     };
     assert!(reach(300.0) > reach(100.0) * 2.0, "чем дальше узлы, тем длиннее прямой выход из стороны");
 }
+
+#[test]
+fn er_crow_foot_decorations_draw_symbols_instead_of_plain_arrows() {
+    use mermaid_rs_renderer::{Edge, EdgeDecoration, EdgeStyle};
+    use super::head::End;
+    let edge = Edge {
+        from: "A".into(),
+        to: "B".into(),
+        label: None,
+        start_label: None,
+        end_label: None,
+        directed: false,
+        arrow_start: false,
+        arrow_end: false,
+        arrow_start_kind: None,
+        arrow_end_kind: None,
+        start_decoration: Some(EdgeDecoration::CrowsFootOne),
+        end_decoration: Some(EdgeDecoration::CrowsFootMany),
+        style: EdgeStyle::Solid,
+    };
+    let [start, end] = End::pair(&edge);
+    assert!(matches!(start, End::Mark(EdgeDecoration::CrowsFootOne)));
+    assert!(matches!(end, End::Mark(EdgeDecoration::CrowsFootMany)));
+    assert!(start.inset() > 8.0 && end.inset() > 8.0, "crow's-foot symbols reserve room before the node");
+}

@@ -8,9 +8,9 @@ use super::{hue, number, split, unquote};
 use crate::ui::tokens::size;
 
 const WIDE: f64 = 640.0;
-const TALL: f64 = 360.0;
+const TALL: f64 = 420.0;
 const NODE: f64 = 12.0;
-const GAP: f64 = 14.0;
+const GAP: f64 = 28.0;
 const PASSES: usize = 8;
 
 pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
@@ -75,10 +75,13 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
     let (mut out, mut into) = (top.clone(), top.clone());
     let mut order: Vec<usize> = (0..links.len()).collect();
     order.sort_by(|&i, &j| top[links[i].1].total_cmp(&top[links[j].1]).then(top[links[i].0].total_cmp(&top[links[j].0])));
-    let (outflow, inflow): (Vec<f64>, Vec<f64>) = (0..n).map(|v| (flow(v, |l| l.0), flow(v, |l| l.1))).unzip();
     for i in order {
         let (a, b, w) = links[i];
-        let (from, into_b) = (w * scale * size[a] / outflow[a], w * scale * size[b] / inflow[b]);
+        // A band's thickness is its own flow at the shared diagram scale. The
+        // larger opposite-side flow only gives the node extra slack; it must
+        // not stretch the band past the node's height.
+        let thickness = w * scale;
+        let (from, into_b) = (thickness, thickness);
         let (x0, x1) = (x(a) + NODE, x(b));
         let (ya, yb) = (out[a], into[b]);
         let mid = (x0 + x1) / 2.0;

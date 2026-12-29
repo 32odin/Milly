@@ -7,13 +7,13 @@ use super::super::super::super::markdown::DIAGRAM_MUTED;
 use super::super::canvas::{Label, width};
 use super::super::scene::Wire;
 use super::super::shape::Node;
-use super::{Arrow, head};
+use super::Arrow;
 use crate::ui::tokens::size;
 
 const NOTE: f64 = 12.0;
 
 fn notes(edge: &Edge) -> [Option<String>; 2] {
-    [(&edge.start_label, edge.start_decoration), (&edge.end_label, edge.end_decoration)].map(|(text, mark)| text.clone().or_else(|| head::cardinality(mark).map(str::to_owned)))
+    [&edge.start_label, &edge.end_label].map(|text| text.as_ref().filter(|value| !value.trim().is_empty()).cloned())
 }
 
 pub(in super::super) fn marked(edge: &Edge) -> [bool; 2] {

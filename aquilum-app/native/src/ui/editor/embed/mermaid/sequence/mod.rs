@@ -53,6 +53,30 @@ pub(super) fn draw(graph: &Graph, canvas: &mut Canvas) {
         canvas.shape(Line::new((c.x, plan.head), (c.x, plan.bottom)), None, Some(Pen::new(Tone::Role(hue(k), Look::Life), LINK * 4.0 / 3.0).dashed()));
     }
     frames(graph, &plan, false, canvas);
+    let mut active: std::collections::HashMap<usize, Vec<f64>> = std::collections::HashMap::new();
+    let mut bars: Vec<(usize, f64, f64)> = Vec::new();
+    for activation in &graph.sequence_activations {
+        let k = column(&activation.participant);
+        let y = plan.messages.get(activation.index).map_or(plan.bottom, |(y, _)| *y);
+        match activation.kind {
+            mermaid_rs_renderer::SequenceActivationKind::Activate => active.entry(k).or_default().push(y),
+            mermaid_rs_renderer::SequenceActivationKind::Deactivate => {
+                if let Some(top) = active.get_mut(&k).and_then(Vec::pop) {
+                    bars.push((k, top, y.max(top + 18.0)));
+                }
+            }
+        }
+    }
+    for (k, tops) in active {
+        for top in tops {
+            bars.push((k, top, plan.bottom));
+        }
+    }
+    for (k, top, bottom) in bars {
+        let x = plan.columns[k].x;
+        let r = RoundedRect::from_rect(Rect::new(x - 5.0, top, x + 5.0, bottom), size::RADIUS_SM);
+        canvas.shape(r, Some(Tone::Panel(hue(k))), Some(Pen::border(Tone::Ink(hue(k)))));
+    }
     for (i, (e, (y, label))) in graph.edges.iter().zip(&plan.messages).enumerate() {
         let (a, b) = (x(&e.from), x(&e.to));
         let numbered = graph.sequence_autonumber.map(|first| first + i);

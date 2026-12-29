@@ -72,7 +72,7 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
     }
     for (k, row) in values.iter().enumerate() {
         let points: Vec<Point> = row.iter().enumerate().map(|(i, &v)| at(i, v)).collect();
-        canvas.shape(polygon(&points, true), Some(Tone::Fade(hue(k))), Some(Pen::new(Tone::Solid(hue(k)), LINK * 4.0 / 3.0)));
+        canvas.shape(polygon(&points, true), Some(Tone::Fade(hue(k))), Some(Pen::new(Tone::Solid(hue(k)), LINK * 4.0 / 3.0).softened()));
         points.iter().for_each(|&p| canvas.shape(Circle::new(p, DOT), Some(Tone::Role(hue(k), Look::Ring)), None));
     }
     let legend = curves.iter().enumerate().map(|(k, (name, _))| (hue(k), (*name).to_owned())).collect();

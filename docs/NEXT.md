@@ -35,6 +35,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     lines and make links inside the embedded note clickable navigation targets.
     Non-media note embeds resolve synchronously instead of waiting for the
     async media probe, removing the live-mode appear/disappear flicker.
+  - [x] Mermaid diagrams: shared centered semibold heading recipe with equal top
+    padding for every titled diagram; User journey now draws actor legend,
+    section bands, task cards, axis and smiley score markers; Quadrant wraps
+    cell labels, keeps point labels inside the chart and stacks left axis
+    captions vertically; Radar strokes use round joins; Sankey band height is
+    flow-scaled without outflow inflation and nodes have wider vertical gaps;
+    ER crow's-foot cardinalities draw real symbols and entity attributes use
+    type + name columns; Sequence draws activation bars; Architecture uses
+    vector icon badges, parses `in` outside labels and keeps non-members out of
+    group frames; Block diagrams parse labelled/nested blocks, block arrows,
+    spaces and skip style/direction directives. Gallery expanded with
+    regression examples and automated coverage/clean-render tests; `COOKBOOK`
+    documents the Mermaid workflow.
 - [x] **Post-0.7.1 UX fixes (28.12.2026):**
   - Themes are saved per vault (`vault_profile.appearance.theme`) for built-in
     and custom choices; `config.ui.theme` stays a fallback only for vaultless

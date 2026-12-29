@@ -30,9 +30,13 @@ fn kind(line: &str) -> bool {
 
 fn split(line: &str) -> (String, Option<String>) {
     let line = clean(line);
+    let simple = line.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ' ');
+    let words: Vec<&str> = line.split_whitespace().collect();
     match (line.find(':'), line.find(char::is_whitespace)) {
         (Some(i), _) => (line[..i].trim_end().to_owned(), Some(format!(": {}", line[i + 1..].trim()))),
-        (None, Some(i)) if line.split_whitespace().count() == 2 && line.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ' ') => (line[..i].to_owned(), Some(line[i..].trim().to_owned())),
+        // ER attributes such as `string id PK` become an attribute-name column
+        // (`id PK`) with its type shown beside it instead of one raw line.
+        (None, _) if simple && words.len() >= 2 => (words[1..].join(" "), Some(format!(": {}", words[0]))),
         _ => (line, None),
     }
 }

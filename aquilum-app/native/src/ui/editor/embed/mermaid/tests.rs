@@ -1,6 +1,6 @@
-use std::rc::Rc;
+﻿use std::rc::Rc;
 
-use masonry::kurbo::Shape;
+use masonry::kurbo::{Rect, Shape};
 use masonry::parley::Layout;
 
 use super::super::drawing::Item;
@@ -351,4 +351,152 @@ fn a_wide_diagram_scrolls_on_screen_but_fits_the_page_when_printed() {
     assert!(screen.max_scroll() > 0.0, "на широком экране диаграмма не ужимается мельче MIN_SCALE и прокручивается");
     let paper = mermaid(&source, 300.0, true, &mut |_| Layout::default()).expect("цепочка нарисована");
     assert_eq!(paper.max_scroll(), 0.0, "в печати диаграмма шире страницы и обрезается справа");
+}
+
+fn text_rects(drawing: &Drawing) -> Vec<(Rect, String)> {
+    drawing
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Text(at, layout, text) => Some((Rect::from_origin_size(*at, (f64::from(layout.width()), f64::from(layout.height()))), text.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn titles_share_the_same_centering_top_margin_and_typography() {
+    let sources = [
+        ("quadrantChart\n title Shared\n x-axis Low --> High\n y-axis Low --> High\n quadrant-1 A\n P: [0.5, 0.5]", "Shared"),
+        ("journey\n title Shared\n section Work\n Make tea: 5: Cat, Me", "Shared"),
+        ("radar-beta\n title Shared\n axis a[\"A\"], b[\"B\"], c[\"C\"]\n curve x[\"X\"]{1,2,3}\n max 5", "Shared"),
+        ("packet-beta\n title Shared\n 0-7: \"A\"", "Shared"),
+        ("timeline\n title Shared\n 2026 : Start", "Shared"),
+        ("pie title Shared\n \"A\" : 1\n \"B\" : 2", "Shared"),
+        ("gantt\n title Shared\n dateFormat YYYY-MM-DD\n section S\n Task :a1, 2026-01-01, 2d", "Shared"),
+        ("xychart-beta\n title Shared\n x-axis [a, b]\n y-axis 0 --> 10\n bar [1, 2]", "Shared"),
+    ];
+    let mut tops = Vec::new();
+    for (source, title) in sources {
+        let drawing = draw(source, 700.0).unwrap_or_else(|| panic!("not drawn: {source}"));
+        let at = drawing
+            .items
+            .iter()
+            .find_map(|item| match item {
+                Item::Text(at, _, text) if text == title => Some(*at),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("missing title for {source}"));
+        assert!((at.x - 350.0).abs() < 1.0, "{source}: title is not centered: {at:?}");
+        tops.push((source, at.y));
+    }
+    let first = tops[0].1;
+    for (source, y) in tops {
+        assert!((y - first).abs() < 0.1, "{source}: title top margin drifted: {y} vs {first}");
+    }
+}
+
+#[test]
+fn quadrant_labels_stay_inside_the_chart_even_when_long() {
+    let source = "quadrantChart\n title Bounds\n x-axis Очень длинная подпись слева --> Очень длинная подпись справа\n y-axis Низкая сложность --> Очень высокая сложность\n quadrant-1 Очень длинное название квадранта один\n quadrant-2 Длинное название два\n quadrant-3 Название три\n quadrant-4 Название четыре\n Очень длинная точка: [0.98, 0.98]\n Точка у левого края: [0.02, 0.5]";
+    let drawing = draw(source, 700.0).unwrap();
+    for (rect, text) in text_rects(&drawing) {
+        assert!(rect.x0 >= -0.5 && rect.x1 <= 700.5, "quadrant text {text:?} overflows horizontally: {rect:?}");
+        assert!(rect.y0 >= -0.5 && rect.y1 <= drawing.height + 0.5, "quadrant text {text:?} overflows vertically: {rect:?}");
+    }
+}
+
+#[test]
+fn journey_shows_actor_legend_sections_task_cards_and_axis() {
+    let source = "journey\n title My working day\n section Go to work\n Make tea: 5: Cat, Me\n Go upstairs: 3: Me\n Do work: 1: Cat\n section Go home\n Go downstairs: 5: Me\n Sit down: 5: Cat, Me";
+    let drawing = draw(source, 900.0).unwrap();
+    let texts = text_rects(&drawing);
+    for expected in ["My working day", "Cat", "Me", "Go to work", "Go home", "Make tea", "Sit down"] {
+        assert!(texts.iter().any(|(_, text)| text == expected), "journey is missing {expected:?}: {texts:?}");
+    }
+    assert!(drawing.items.iter().filter(|item| matches!(item, Item::Path(..))).count() > 25, "journey draws cards, bands, faces and the axis");
+}
+
+#[test]
+fn architecture_icons_are_vector_and_cloud_stays_outside_computer_group() {
+    let lines = [
+        "group computer[Компьютер]",
+        "service app(server)[Редактор] in computer",
+        "service data(database)[Данные] in computer",
+        "service cloud(cloud)[Облако]",
+    ];
+    let (graph, scene) = super::architecture::scene(&lines).expect("architecture scene");
+    for (_, node) in &graph.nodes {
+        assert!(node.label.chars().all(|c| !matches!(c, '🗄' | '💾' | '☁' | '🌐' | '🖥')), "old emoji icon leaked into label: {}", node.label);
+    }
+    let frame = scene.frames[0].rect;
+    let cloud = scene.nodes["cloud"].rect;
+    let p = cloud.center();
+    assert!(!(p.x > frame.x0 && p.x < frame.x1 && p.y > frame.y0 && p.y < frame.y1), "cloud visually falls inside computer group: {cloud:?} in {frame:?}");
+    assert!(draw(&format!("architecture-beta\n{}", lines.join("\n")), 700.0).is_some());
+}
+
+#[test]
+fn block_diagrams_support_labelled_groups_arrows_spaces_and_skip_styles() {
+    let source = "block-beta\n    columns 4\n    block:group[\"Group label\"]:2\n        A[\"Alpha\"]\n        space:1\n    end\n    B<[\"Arrow\"]>(right)\n    A --> B\n    style A fill:#f9f\n    direction LR";
+    let drawing = draw(source, 700.0).unwrap();
+    let texts: Vec<String> = text_rects(&drawing).into_iter().map(|(_, text)| text).collect();
+    for expected in ["Group label", "Alpha", "Arrow"] {
+        assert!(texts.iter().any(|text| text == expected), "missing {expected:?}: {texts:?}");
+    }
+    assert!(!texts.iter().any(|text| text.contains("fill:") || text == "style" || text == "direction" || text == "columns"), "directives leaked into blocks: {texts:?}");
+}
+
+#[test]
+fn sequence_activation_bars_are_drawn_for_activate_and_deactivate_messages() {
+    let plain = draw("sequenceDiagram\n    A->>B: request\n    B-->>A: response", 700.0).unwrap();
+    let activated = draw("sequenceDiagram\n    A->>+B: request\n    B-->>-A: response", 700.0).unwrap();
+    let paths = |d: &Drawing| d.items.iter().filter(|item| matches!(item, Item::Path(..))).count();
+    assert!(paths(&activated) >= paths(&plain) + 2, "activation bars should add paths: {} vs {}", paths(&activated), paths(&plain));
+}
+
+const GALLERY: &str = include_str!("../../../../../../../vault_test/Notes/Галерея Mermaid.md");
+
+fn gallery_blocks() -> Vec<&'static str> {
+    GALLERY
+        .split("```mermaid")
+        .skip(1)
+        .filter_map(|rest| rest.find("```").map(|end| rest[..end].trim()))
+        .collect()
+}
+
+#[test]
+fn every_mermaid_block_in_the_gallery_draws_a_clean_diagram() {
+    let blocks = gallery_blocks();
+    assert!(blocks.len() >= 30, "gallery should keep growing with regressions: {}", blocks.len());
+    for body in blocks {
+        let head = body.lines().next().unwrap_or_default();
+        let drawing = draw(body, 700.0).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
+        assert!(drawing.height > PAD * 2.0, "{head}: empty drawing");
+        let texts = text_rects(&drawing);
+        assert!(!texts.is_empty(), "{head}: diagram has no labels");
+        assert!(
+            texts.iter().all(|(_, text)| !text.contains("[[") && !text.contains("]]")),
+            "{head}: raw wiki syntax leaked into a diagram label",
+        );
+        for (rect, text) in &texts {
+            assert!(rect.x0 >= -1.0 && rect.x1 <= 701.0, "{head}: label {text:?} leaves the card: {rect:?}");
+        }
+    }
+}
+
+#[test]
+fn the_gallery_covers_every_supported_mermaid_family() {
+    let lower = GALLERY.to_lowercase();
+    for family in [
+        "flowchart", "sequencediagram", "classdiagram", "statediagram", "erdiagram", "mindmap",
+        "pie ", "gantt", "quadrantchart", "journey", "radar-beta", "sankey-beta", "packet-beta",
+        "architecture-beta", "kanban", "timeline", "gitgraph", "xychart-beta", "treemap-beta",
+        "block-beta", "requirementdiagram", "c4context", "zenuml",
+    ] {
+        assert!(lower.contains(family), "gallery lost an example for {family}");
+    }
+    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows"] {
+        assert!(lower.contains(edge), "gallery lost the regression section {edge}");
+    }
 }

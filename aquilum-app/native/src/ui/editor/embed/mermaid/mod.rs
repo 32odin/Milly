@@ -1,4 +1,4 @@
-mod architecture;
+﻿mod architecture;
 mod arrow;
 mod block;
 mod c4;

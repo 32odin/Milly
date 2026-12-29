@@ -1,4 +1,4 @@
-use masonry::kurbo::{BezPath, PathEl, Shape, Stroke};
+use masonry::kurbo::{BezPath, Cap, Join, PathEl, Shape, Stroke};
 
 use super::super::super::panel::Tone as Hue;
 use super::super::super::shade::{Look, Shade, narrow, small};
@@ -12,11 +12,12 @@ pub struct Pen {
     pub width: f64,
     pub dashed: bool,
     pub to: Option<Hue>,
+    pub rounded: bool,
 }
 
 impl Pen {
     pub fn new(tone: Tone, width: f64) -> Self {
-        Pen { tone, width, dashed: false, to: None }
+        Pen { tone, width, dashed: false, to: None, rounded: false }
     }
 
     pub fn border(tone: Tone) -> Self {
@@ -35,9 +36,19 @@ impl Pen {
         Pen { tone: self.to.map_or(self.tone, Tone::Ink), to: None, ..self }
     }
 
+    /// Round joins and caps at polyline corners.
+    pub fn softened(self) -> Self {
+        Pen { rounded: true, ..self }
+    }
+
     pub(super) fn stroke(self) -> Stroke {
-        let stroke = Stroke::new(self.width);
-        if self.dashed { stroke.with_dashes(0.0, DASH) } else { stroke }
+        let mut stroke = Stroke::new(self.width);
+        if self.dashed {
+            stroke = stroke.with_dashes(0.0, DASH);
+        } else if self.rounded {
+            stroke = stroke.with_join(Join::Round).with_caps(Cap::Round);
+        }
+        stroke
     }
 
     pub(super) fn paint(self, fill: Option<Paint>) -> Paint {

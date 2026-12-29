@@ -10,30 +10,34 @@ const DOT: f64 = 8.0;
 const KEY: f64 = 12.0;
 const KEY_LINE: f64 = 15.0;
 const TITLE_LINE: f64 = 17.0;
+const HEAD_PAD: f64 = size::GAP_2XL;
+const TITLE_GAP: f64 = size::GAP_MD;
+const LEGEND_GAP: f64 = size::GAP_MD;
 
 #[derive(Default)]
 pub(super) struct Head {
     title: Option<String>,
     legend: Vec<(Hue, String)>,
-    card: bool,
 }
 
 impl Canvas {
     pub fn card(&mut self, title: Option<&str>, legend: Vec<(Hue, String)>) {
-        self.head = Some(Head { title: title.map(str::to_owned), legend, card: true });
+        self.head = Some(Head { title: title.map(str::to_owned), legend });
     }
 
     pub fn title(&mut self, title: Option<&str>, legend: Vec<(Hue, String)>) {
-        self.head = Some(Head { title: title.map(str::to_owned), legend, card: false });
+        self.head = Some(Head { title: title.map(str::to_owned), legend });
     }
 
+    /// One heading recipe for every Mermaid diagram: centered semibold title
+    /// above the content, consistent top/side padding and a left-aligned legend
+    /// row beneath the title (above the body).
     pub(super) fn heading(&mut self) {
         let Some(body) = self.bounds else { return };
         let head = self.head.take().unwrap_or_default();
-        let pad = if head.card { size::GAP_3XL } else { size::GAP_2XL };
-        let mut y = body.y0;
+        let mut top = body.y0;
         if !head.legend.is_empty() {
-            y -= size::GAP_2XL + KEY_LINE / 2.0;
+            let y = top - LEGEND_GAP - KEY_LINE / 2.0;
             let mut x = body.x0;
             for (hue, name) in head.legend {
                 self.shape(Circle::new((x + DOT / 2.0, y), DOT / 2.0), Some(Tone::Solid(hue)), None);
@@ -42,18 +46,13 @@ impl Canvas {
                 self.label(Label::new(Point::new(x, y), name, KEY, SECONDARY).medium().start(w));
                 x += w + size::GAP_2XL;
             }
-            y -= KEY_LINE / 2.0;
+            top = y - KEY_LINE / 2.0;
         }
-        let inner = self.bounds.unwrap_or(body);
-        if !head.card {
-            y = inner.y0 - pad;
-        }
-        let left = if head.card { inner.x0 } else { inner.x0 - pad };
         if let Some(title) = head.title.filter(|t| !t.trim().is_empty()) {
-            let w = width(&title, FONT);
-            self.label(Label::new(Point::new(left, y - size::GAP_2XL - TITLE_LINE / 2.0), title, FONT, TEXT).bold().start(w));
+            let center_x = body.center().x;
+            let y = top - TITLE_GAP - TITLE_LINE / 2.0;
+            self.label(Label::new(Point::new(center_x, y), title, FONT, TEXT).bold());
         }
-        let plate = if head.card { self.bounds.unwrap_or(inner) } else { inner };
-        self.grow(plate.inflate(pad, pad));
+        self.grow(body.inflate(HEAD_PAD, HEAD_PAD));
     }
 }

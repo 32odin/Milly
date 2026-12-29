@@ -4,7 +4,7 @@ use super::super::super::markdown::DIAGRAM_MUTED;
 use super::super::panel::Tone as Hue;
 use super::super::shade::Look;
 use super::super::tone::{Tone, ink};
-use super::canvas::{BODY, Canvas, LINE, Label, SMALL, width};
+use super::canvas::{BODY, Canvas, LINE, Label, SMALL, Text, width};
 use super::{titled, unquote};
 use crate::ui::tokens::size;
 
@@ -12,7 +12,66 @@ const SIZE: f64 = 360.0;
 const DOT: f64 = 4.0;
 const SEAM: f64 = 4.0;
 const HEAD: f64 = 40.0;
+const LEFT_AXIS: f64 = 30.0;
 const HUES: [Hue; 4] = [Hue::Idea, Hue::Accent, Hue::Info, Hue::Warning];
+
+fn ellipsize(text: &str, max_width: f64, font: f64) -> String {
+    if width(text, font) <= max_width {
+        return text.to_owned();
+    }
+    let mut out = String::new();
+    for ch in text.chars() {
+        let mut probe = out.clone();
+        probe.push(ch);
+        if width(&format!("{probe}…"), font) > max_width {
+            break;
+        }
+        out.push(ch);
+    }
+    if out.is_empty() {
+        out.push_str("…");
+    } else {
+        out.push('…');
+    }
+    out
+}
+
+fn fit_lines(text: &str, max_width: f64, max_lines: usize, font: f64) -> Text {
+    let mut lines: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for word in text.split_whitespace() {
+        let candidate = if current.is_empty() { word.to_owned() } else { format!("{current} {word}") };
+        if width(&candidate, font) <= max_width || current.is_empty() {
+            current = candidate;
+        } else {
+            lines.push(ellipsize(&current, max_width, font));
+            current = word.to_owned();
+        }
+    }
+    if !current.is_empty() {
+        lines.push(ellipsize(&current, max_width, font));
+    }
+    if lines.len() > max_lines {
+        lines.truncate(max_lines);
+        if let Some(last) = lines.last_mut() {
+            *last = ellipsize(&format!("{last}…"), max_width, font);
+        }
+    }
+    if lines.is_empty() {
+        lines.push(String::new());
+    }
+    let widest = lines.iter().map(|line| width(line, font)).fold(0.0, f64::max);
+    Text { lines, width: widest }
+}
+
+fn vertical(text: &str, max_chars: usize) -> String {
+    let mut chars: Vec<char> = text.chars().collect();
+    if chars.len() > max_chars {
+        chars.truncate(max_chars.saturating_sub(1));
+        chars.push('…');
+    }
+    chars.into_iter().map(String::from).collect::<Vec<_>>().join("\n")
+}
 
 fn axis(rest: &str) -> [String; 2] {
     let (low, high) = rest.split_once("-->").unwrap_or((rest, ""));
@@ -49,8 +108,10 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
     for (k, &(x, y)) in cells.iter().enumerate() {
         let cell = Rect::new(x, y, x + half, y + half).inflate(-SEAM, -SEAM);
         canvas.shape(RoundedRect::from_rect(cell, size::RADIUS_3XL), Some(Tone::Role(HUES[k], Look::Cell)), None);
-        let w = width(names[k], BODY);
-        canvas.label(Label::new(Point::new(cell.x0 + size::GAP_XL, cell.y0 + size::GAP_XL + LINE / 2.0), names[k], BODY, ink(HUES[k])).bold().start(w));
+        let max = (cell.width() - size::GAP_XL * 2.0).max(1.0);
+        let label = fit_lines(names[k], max, 2, BODY);
+        let block = Label::block(Point::new(cell.x0 + size::GAP_XL, cell.y0 + size::GAP_XL + LINE / 2.0), &label, BODY, ink(HUES[k])).bold().start(label.width);
+        canvas.label(block);
     }
     for (name, x, y) in &points {
         let fold = |v: f64| {
@@ -65,13 +126,30 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
             (false, true) => 3,
         };
         canvas.shape(Circle::new(at, DOT), Some(Tone::Role(HUES[cell], Look::Ring)), None);
-        canvas.label(Label::new(Point::new(at.x + DOT + size::GAP_MD, at.y), *name, SMALL, DIAGRAM_MUTED).medium().start(0.0));
+        let right = at.x + DOT + size::GAP_MD;
+        let room_right = (SIZE - size::GAP_LG - right).max(0.0);
+        let natural = width(name, SMALL);
+        let (shown, label_x, align) = if natural <= room_right {
+            ((*name).to_owned(), right, 0.0)
+        } else {
+            let left_x = at.x - DOT - size::GAP_MD;
+            let room_left = (left_x - size::GAP_LG).max(0.0);
+            let label = ellipsize(name, room_left, SMALL);
+            let w = width(&label, SMALL);
+            (label, left_x, w)
+        };
+        let y = at.y.clamp(LINE, SIZE - LINE);
+        canvas.label(Label::new(Point::new(label_x, y), shown, SMALL, DIAGRAM_MUTED).medium().start(align));
     }
     for (k, text) in xs.iter().enumerate() {
-        canvas.label(Label::new(Point::new(half * (k as f64 + 0.5), SIZE + LINE), text.as_str(), SMALL, DIAGRAM_MUTED).medium());
+        let max = half - size::GAP_LG * 2.0;
+        let shown = ellipsize(text, max, SMALL);
+        canvas.label(Label::new(Point::new(half * (k as f64 + 0.5), SIZE + LINE), shown, SMALL, DIAGRAM_MUTED).medium());
     }
+    let vertical_len = ((half - LINE) / LINE).floor().max(1.0) as usize;
     for (k, text) in ys.iter().enumerate() {
-        canvas.label(Label::new(Point::new(-size::GAP_LG, SIZE - half * (k as f64 + 0.5)), text.as_str(), SMALL, DIAGRAM_MUTED).medium().beside(-1.0));
+        let shown = vertical(text, vertical_len);
+        canvas.label(Label::new(Point::new(-LEFT_AXIS / 2.0, SIZE - half * (k as f64 + 0.5)), shown, SMALL, DIAGRAM_MUTED).medium());
     }
     canvas.title(title, Vec::new());
 }
