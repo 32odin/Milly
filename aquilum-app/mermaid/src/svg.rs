@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     FishboneKind, FishboneLayout, LaidGroup, Layout, PlacedNode, RoutedEdge, TreeLayout,
+    VennItemKind, VennLayout,
 };
 use crate::{End, Scene, Shape};
 
@@ -80,7 +81,9 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
         );
     }
     let _ = writeln!(out, "<g transform=\"translate(0 {title_h:.1})\">");
-    if let Some(fishbone) = &layout.fishbone {
+    if let Some(venn) = &layout.venn {
+        venn_svg(venn, theme, &mut out);
+    } else if let Some(fishbone) = &layout.fishbone {
         fishbone_svg(fishbone, theme, &mut out);
     } else if let Some(tree) = &layout.tree {
         tree_svg(tree, theme, &mut out);
@@ -97,6 +100,34 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
     }
     let _ = writeln!(out, "</g></svg>");
     out
+}
+
+fn venn_svg(venn: &VennLayout, theme: &SvgTheme, out: &mut String) {
+    for circle in &venn.circles {
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\" fill-opacity=\"0.35\" stroke=\"{}\" stroke-width=\"1.5\"/>",
+            circle.x,
+            circle.y,
+            circle.r,
+            escape(&theme.surface_alt),
+            escape(&theme.accent)
+        );
+    }
+    for item in &venn.items {
+        let (fill, weight) = match item.kind {
+            VennItemKind::SetLabel | VennItemKind::UnionLabel => (&theme.accent, "700"),
+            VennItemKind::SetText | VennItemKind::UnionText => (&theme.text, "400"),
+        };
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
+            item.x,
+            item.y,
+            escape(fill),
+            escape(&item.label)
+        );
+    }
 }
 
 fn fishbone_svg(fishbone: &FishboneLayout, theme: &SvgTheme, out: &mut String) {

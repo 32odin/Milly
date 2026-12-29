@@ -10,6 +10,7 @@ mod ishikawa;
 pub mod layout;
 pub mod svg;
 mod usecase;
+mod venn;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
@@ -118,6 +119,35 @@ pub struct Fishbone {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VennText {
+    pub id: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct VennSet {
+    pub id: String,
+    pub label: String,
+    pub size: Option<f64>,
+    pub texts: Vec<VennText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct VennUnion {
+    pub id: String,
+    pub members: Vec<String>,
+    pub label: String,
+    pub size: Option<f64>,
+    pub texts: Vec<VennText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Venn {
+    pub sets: Vec<VennSet>,
+    pub unions: Vec<VennUnion>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Scene {
     pub family: String,
     pub direction: Direction,
@@ -131,6 +161,7 @@ pub struct Scene {
     pub class_defs: BTreeMap<String, Vec<(String, String)>>,
     pub tree: Option<Tree>,
     pub fishbone: Option<Fishbone>,
+    pub venn: Option<Venn>,
 }
 
 /// Parses a Mermaid source into the neutral Next scene.
@@ -143,6 +174,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = ishikawa::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = venn::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -165,6 +199,7 @@ pub fn parse(source: &str) -> Option<Scene> {
         class_defs: BTreeMap::new(),
         tree: None,
         fishbone: None,
+        venn: None,
     };
     let mut open_groups: Vec<String> = Vec::new();
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
@@ -432,6 +467,7 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
         class_defs: BTreeMap::new(),
         tree: Some(Tree { items, show_icons }),
         fishbone: None,
+        venn: None,
     })
 }
 
@@ -1656,6 +1692,91 @@ mod tests {
         }
         assert!(svg.contains("<polyline"), "{svg}");
         assert!(svg.contains("font-weight=\"700\""), "{svg}");
+    }
+
+    #[test]
+    fn parses_venn_sets_unions_sizes_texts_and_styles() {
+        let scene = scene(
+            "---\ntitle: \"Team overlap\"\n---\nvenn-beta\n  set Frontend[\"Frontend\"]:20\n    text F1[\"React\"]\n    text F2[\"Design Systems\"]\n  set \"Backend API\"[\"Backend\"]:12\n    text B1[\"API\"]\n  set Viable\n  union Frontend,Backend API[\"APIs\"]:3\n    text AB1[\"OpenAPI\"]\n  union Frontend,Backend API,Viable[\"Innovation\"]\n  style Frontend fill:#ff6b6b\n  style Frontend,Backend API color:#333\n",
+        );
+        assert_eq!(scene.family, "venn");
+        assert_eq!(scene.title.as_deref(), Some("Team overlap"));
+        let venn = scene.venn.as_ref().expect("venn model");
+        assert_eq!(venn.sets.len(), 3);
+        assert_eq!(venn.sets[0].id, "Frontend");
+        assert_eq!(venn.sets[0].label, "Frontend");
+        assert_eq!(venn.sets[0].size, Some(20.0));
+        assert_eq!(
+            venn.sets[0]
+                .texts
+                .iter()
+                .map(|text| text.label.as_str())
+                .collect::<Vec<_>>(),
+            ["React", "Design Systems"]
+        );
+        assert_eq!(venn.sets[1].id, "Backend API");
+        assert_eq!(venn.sets[1].label, "Backend");
+        assert_eq!(venn.sets[1].size, Some(12.0));
+        assert_eq!(venn.sets[2].id, "Viable");
+        assert_eq!(venn.sets[2].label, "Viable");
+        assert_eq!(venn.unions.len(), 2);
+        assert_eq!(venn.unions[0].members, ["Frontend", "Backend API"]);
+        assert_eq!(venn.unions[0].label, "APIs");
+        assert_eq!(venn.unions[0].size, Some(3.0));
+        assert_eq!(venn.unions[0].texts[0].label, "OpenAPI");
+        assert_eq!(
+            venn.unions[1].members,
+            ["Frontend", "Backend API", "Viable"]
+        );
+        assert_eq!(venn.unions[1].label, "Innovation");
+        assert_eq!(scene.styles.len(), 2);
+        assert_eq!(scene.styles[0].selector, "Frontend");
+        assert_eq!(
+            scene.styles[0].declarations[0],
+            ("fill".to_owned(), "#ff6b6b".to_owned())
+        );
+        assert_eq!(scene.styles[1].selector, "Frontend,Backend");
+    }
+
+    #[test]
+    fn venn_layout_and_svg_place_labels_inside_circle_regions() {
+        let scene = scene(
+            "venn\n  title \"Team overlap\"\n  set A[\"Alpha\"]:20\n    text A1[\"React\"]\n  set B[\"Beta\"]:12\n    text B1[\"API\"]\n  set C[\"Gamma\"]\n  union A,B[\"Shared\"]\n  union A,B,C[\"All\"]\n",
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let venn = laid.venn.as_ref().expect("venn layout");
+        assert_eq!(venn.circles.len(), 3);
+        assert!(venn.circles.iter().all(|circle| circle.r > 40.0));
+        for expected in ["Alpha", "React", "Beta", "API", "Gamma", "Shared", "All"] {
+            assert!(
+                venn.items.iter().any(|item| item.label == expected),
+                "missing {expected}"
+            );
+        }
+        let shared = venn
+            .items
+            .iter()
+            .find(|item| item.label == "Shared")
+            .unwrap();
+        for circle in &venn.circles[..2] {
+            let distance = (shared.x - circle.x).hypot(shared.y - circle.y);
+            assert!(distance <= circle.r, "shared label leaves a member circle");
+        }
+        let all = venn.items.iter().find(|item| item.label == "All").unwrap();
+        for circle in &venn.circles {
+            let distance = (all.x - circle.x).hypot(all.y - circle.y);
+            assert!(distance <= circle.r, "triple label leaves a member circle");
+        }
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        for expected in ["Alpha", "React", "Beta", "API", "Gamma", "Shared", "All"] {
+            assert!(svg.contains(expected), "missing {expected}: {svg}");
+        }
+        assert!(svg.contains("<circle"), "{svg}");
+        assert!(svg.contains("fill-opacity=\"0.35\""), "{svg}");
     }
 
     #[test]

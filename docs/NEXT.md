@@ -18,6 +18,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Venn Next end-to-end slice: `milly-mermaid` parses `venn`/`venn-beta`
+    sets (labels, `:size`, nested `text` nodes), unions of 2+ earlier sets with
+    labels/sizes/texts and style statements. Layout places 1/2/3/many-set
+    overlapping circles with size scaling and searches grid regions for set
+    exclusive and union intersection label anchors (with nesting fallback);
+    native Next draws translucent hue circles and token labels, SVG/export
+    mirrors them. Gallery, official fixture, real-font overlap/bounds tests,
+    comparison case with mermaid.ai link and docs updated; Classic fallback
+    card remains.
   - [x] Ishikawa Next end-to-end slice: `milly-mermaid` parses
     `ishikawa`/`ishikawa-beta` into `Fishbone` (first line event, indented
     categories/causes/subcauses, comments/frontmatter/title), lays out a

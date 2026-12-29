@@ -311,6 +311,12 @@ fn mermaid_engine_compare() {
             "---\ntitle: Причины размытого фото\n---\nishikawa\n    Размытое фото\n    Процесс\n        Фокус\n        Выдержка\n    Пользователь\n        Дрожь\n    Техника\n        Объектив",
             "https://mermaid.ai/open-source/syntax/ishikawa.html",
         ),
+        (
+            "venn-teams",
+            "Venn — пересечение команд",
+            "---\ntitle: Пересечение команд\n---\nvenn\n  set Frontend[\"Frontend\"]\n    text F1[\"React\"]\n  set Backend[\"Backend\"]\n    text B1[\"API\"]\n  union Frontend,Backend[\"Общее API\"]",
+            "https://mermaid.ai/open-source/syntax/venn.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

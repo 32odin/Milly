@@ -119,6 +119,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         class_defs: BTreeMap::new(),
         tree: None,
         fishbone: Some(Fishbone { event, branches }),
+        venn: None,
     })
 }
 

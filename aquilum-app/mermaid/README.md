@@ -28,4 +28,7 @@ platform dependencies: native UI and export consume the same normalized scene.
 - `ishikawa` / `ishikawa-beta` parses the event and indented cause tree into
   `Fishbone`, lays out a fishbone spine with alternating category bones and
   nested cause rows, and renders SVG output.
+- `venn` / `venn-beta` parses sets (labels, `:size`, nested `text` nodes) and
+  unions of two or more sets into a neutral model; layout places overlapping
+  circles and searches exclusive/intersection regions for labels inside them.
 - New families are added here one slice at a time.

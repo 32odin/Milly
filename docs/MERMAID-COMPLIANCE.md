@@ -60,7 +60,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | Swimlanes | `swimlanes.html` | Next preview | `swimlane`/`swimlane-beta`; Next lane layout, nested boxes, accessibility, first-lane rule; gallery and official fixture; Classic fallback card |
 | TreeView | `treeView.html` | Next preview | `treeView`/`treeView-beta`; indentation and box-drawing, annotations (`icon`, `:::`/`highlight`, `##` description), `showIcons`, tree layout/connectors, gallery and official fixture; Classic fallback card |
 | Use Case | `usecase.html` | Next preview | `usecase`/`usecase-beta`; actors/variants/business/stereotypes, use cases, system boundaries/package tabs, notes, JSON tables, associations/include/extend/generalization; gallery and official fixture; Classic fallback card |
-| Venn | `venn.html` | no | `venn` / `venn-beta`; fallback card |
+| Venn | `venn.html` | Next preview | `venn`/`venn-beta`; sets/labels/sizes, nested `text` nodes, 2–3+ set overlaps, union region label placement, style parsing; gallery and official fixture; Classic fallback card |
 | Wardley | `wardley.html` | no | `wardley` / `wardley-beta`; fallback card |
 
 Cross-family features such as Embedded Diagrams and Grid Layout are tracked
@@ -75,15 +75,16 @@ exists.
 - `vault_test/Notes/Mermaid — новые семейства.md` — examples for the families
   in the official list that are not rendered yet. Each currently shows the
   explicit unsupported card; move an example into the main gallery when its
-  renderer lands (Swimlanes, TreeView, Use Case and Ishikawa moved to the
+  renderer lands (Swimlanes, TreeView, Use Case, Ishikawa and Venn moved to the
   Next-preview gallery).
-- `aquilum-app/native/testdata/mermaid-official.md` — 31 official-style
+- `aquilum-app/native/testdata/mermaid-official.md` — 32 official-style
   fixtures covering all 23 supported families (C4 has Context, Container,
   Component, Dynamic and Deployment) plus the Next-preview Swimlanes, TreeView,
-  Use Case and Ishikawa families. Each block records its family, source page
-  and `%% expect:` labels; `official_mermaid_fixtures_render_expected_composition`
-  asserts real-font labels and shape paths for every fixture, and the Next test
-  covers its migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa fixtures.
+  Use Case, Ishikawa and Venn families. Each block records its family, source
+  page and `%% expect:` labels;
+  `official_mermaid_fixtures_render_expected_composition` asserts real-font
+  labels and shape paths for every fixture, and the Next test covers its
+  migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -98,7 +99,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be

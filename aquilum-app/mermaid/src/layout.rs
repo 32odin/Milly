@@ -133,6 +133,41 @@ pub struct FishboneLayout {
     pub links: Vec<FishboneLink>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VennItemKind {
+    SetLabel,
+    UnionLabel,
+    SetText,
+    UnionText,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct VennCircle {
+    pub id: String,
+    pub label: String,
+    pub x: f64,
+    pub y: f64,
+    pub r: f64,
+    pub hue: usize,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct VennItem {
+    pub label: String,
+    pub kind: VennItemKind,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct VennLayout {
+    pub circles: Vec<VennCircle>,
+    pub items: Vec<VennItem>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
     pub width: f64,
@@ -142,6 +177,7 @@ pub struct Layout {
     pub groups: Vec<LaidGroup>,
     pub tree: Option<TreeLayout>,
     pub fishbone: Option<FishboneLayout>,
+    pub venn: Option<VennLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -190,6 +226,9 @@ pub fn approx_measure(text: &str, size: f64) -> (f64, f64) {
 }
 
 pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
+    if let Some(venn) = &scene.venn {
+        return layout_venn(venn, measure, options);
+    }
     if let Some(fishbone) = &scene.fishbone {
         return layout_fishbone(fishbone, measure, options);
     }
@@ -205,6 +244,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             groups: Vec::new(),
             tree: None,
             fishbone: None,
+            venn: None,
         };
     }
     let index: HashMap<&str, usize> = scene
@@ -377,6 +417,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             groups,
             tree: None,
             fishbone: None,
+            venn: None,
         };
     }
     Layout {
@@ -387,6 +428,309 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
         groups,
         tree: None,
         fishbone: None,
+        venn: None,
+    }
+}
+
+fn venn_region_point(
+    circles: &[VennCircle],
+    members: &[usize],
+    exclude: &[usize],
+    block: (f64, f64),
+    occupied: &[Bounds],
+) -> Option<Point> {
+    let mut bounds: Option<(f64, f64, f64, f64)> = None;
+    for &index in members {
+        let circle = &circles[index];
+        let next = (
+            circle.x - circle.r,
+            circle.y - circle.r,
+            circle.x + circle.r,
+            circle.y + circle.r,
+        );
+        bounds = Some(bounds.map_or(next, |(x0, y0, x1, y1)| {
+            (
+                x0.min(next.0),
+                y0.min(next.1),
+                x1.max(next.2),
+                y1.max(next.3),
+            )
+        }));
+    }
+    let (x0, y0, x1, y1) = bounds?;
+    let step = 4.0;
+    let mut best: Option<(f64, Point)> = None;
+    let mut x = x0;
+    while x <= x1 {
+        let mut y = y0;
+        while y <= y1 {
+            let point = Point::new(x, y);
+            let mut min_clear = f64::INFINITY;
+            let mut inside = true;
+            for &index in members {
+                let circle = &circles[index];
+                let clear = circle.r - (point.x - circle.x).hypot(point.y - circle.y);
+                if clear < 1.0 {
+                    inside = false;
+                    break;
+                }
+                min_clear = min_clear.min(clear);
+            }
+            if inside {
+                let mut in_excluded = false;
+                let mut exclusion_clear = f64::INFINITY;
+                for &index in exclude {
+                    let circle = &circles[index];
+                    let gap = (point.x - circle.x).hypot(point.y - circle.y) - circle.r;
+                    if gap <= 1.0 {
+                        in_excluded = true;
+                        break;
+                    }
+                    exclusion_clear = exclusion_clear.min(gap);
+                }
+                let base = if in_excluded {
+                    min_clear * 0.05
+                } else {
+                    10_000.0 + min_clear + exclusion_clear.min(50.0)
+                };
+                let (block_w, block_h) = block;
+                let pad = 4.0;
+                let box_ = (
+                    point.x - block_w / 2.0 - pad,
+                    point.y - block_h / 2.0 - pad,
+                    point.x + block_w / 2.0 + pad,
+                    point.y + block_h / 2.0 + pad,
+                );
+                let mut overlap = 0.0;
+                for &(x0, y0, x1, y1) in occupied {
+                    let width = (x1.min(box_.2) - x0.max(box_.0)).max(0.0);
+                    let height = (y1.min(box_.3) - y0.max(box_.1)).max(0.0);
+                    overlap += width * height;
+                }
+                let score = base - overlap * 1000.0;
+                if best.as_ref().is_none_or(|(current, _)| score > *current) {
+                    best = Some((score, point));
+                }
+            }
+            y += step;
+        }
+        x += step;
+    }
+    best.map(|(_, point)| point)
+}
+
+fn layout_venn(venn: &crate::Venn, measure: Measure<'_>, options: Options) -> Layout {
+    let n = venn.sets.len();
+    if n == 0 {
+        return Layout {
+            width: 0.0,
+            height: 0.0,
+            nodes: Vec::new(),
+            edges: Vec::new(),
+            groups: Vec::new(),
+            tree: None,
+            fishbone: None,
+            venn: Some(VennLayout {
+                circles: Vec::new(),
+                items: Vec::new(),
+            }),
+        };
+    }
+    let mut block_widths = vec![0.0f64; n];
+    let mut extra_width = 0.0f64;
+    for (index, set) in venn.sets.iter().enumerate() {
+        let (label_w, _) = measure(&set.label, options.font_size);
+        let mut widest = label_w;
+        for text in &set.texts {
+            widest = widest.max(measure(&text.label, options.font_size).0);
+        }
+        block_widths[index] = widest;
+    }
+    for union in &venn.unions {
+        extra_width = extra_width.max(measure(&union.label, options.font_size).0);
+        for text in &union.texts {
+            extra_width = extra_width.max(measure(&text.label, options.font_size).0);
+        }
+    }
+    let sizes: Vec<Option<f64>> = venn.sets.iter().map(|set| set.size).collect();
+    let reference = sizes
+        .iter()
+        .flatten()
+        .copied()
+        .filter(|value| *value > 0.0)
+        .fold(0.0, f64::max);
+    let extra_radius = extra_width * 0.55 + 20.0;
+    let mut radii = Vec::with_capacity(n);
+    for width in &block_widths {
+        let base = (width * 0.65 + 26.0).max(82.0).max(extra_radius).min(150.0);
+        radii.push(base);
+    }
+    for (index, size) in sizes.iter().enumerate() {
+        if let Some(size) = size.filter(|value| *value > 0.0)
+            && reference > 0.0
+        {
+            let factor = (size / reference).sqrt().clamp(0.78, 1.25);
+            radii[index] *= factor;
+        }
+    }
+    let average = radii.iter().sum::<f64>() / n as f64;
+    let mut centers = vec![(0.0f64, 0.0f64); n];
+    match n {
+        1 => {}
+        2 => {
+            let distance = radii[0].min(radii[1]) * 0.95;
+            centers[0] = (-distance / 2.0, 0.0);
+            centers[1] = (distance / 2.0, 0.0);
+        }
+        3 => {
+            centers[0] = (0.0, -0.55 * average);
+            centers[1] = (-0.48 * average, 0.30 * average);
+            centers[2] = (0.48 * average, 0.30 * average);
+        }
+        _ => {
+            let ring = average * 0.55;
+            for (index, center) in centers.iter_mut().enumerate() {
+                let angle =
+                    -std::f64::consts::FRAC_PI_2 + index as f64 * std::f64::consts::TAU / n as f64;
+                *center = (ring * angle.cos(), ring * angle.sin());
+            }
+        }
+    }
+    let min_x = centers
+        .iter()
+        .zip(&radii)
+        .map(|((x, _), radius)| x - radius)
+        .fold(f64::INFINITY, f64::min);
+    let min_y = centers
+        .iter()
+        .zip(&radii)
+        .map(|((_, y), radius)| y - radius)
+        .fold(f64::INFINITY, f64::min);
+    let max_x = centers
+        .iter()
+        .zip(&radii)
+        .map(|((x, _), radius)| x + radius)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let max_y = centers
+        .iter()
+        .zip(&radii)
+        .map(|((_, y), radius)| y + radius)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let offset_x = options.margin - min_x;
+    let offset_y = options.margin - min_y;
+    let width = max_x - min_x + options.margin * 2.0;
+    let height = max_y - min_y + options.margin * 2.0;
+    let circles: Vec<VennCircle> = venn
+        .sets
+        .iter()
+        .enumerate()
+        .map(|(index, set)| VennCircle {
+            id: set.id.clone(),
+            label: set.label.clone(),
+            x: centers[index].0 + offset_x,
+            y: centers[index].1 + offset_y,
+            r: radii[index],
+            hue: index,
+        })
+        .collect();
+    let row_h = options.font_size * 1.5;
+    let mut items: Vec<VennItem> = Vec::new();
+    let mut occupied: Vec<Bounds> = Vec::new();
+    for (index, set) in venn.sets.iter().enumerate() {
+        let exclude: Vec<usize> = (0..n).filter(|&other| other != index).collect();
+        let mut rows = vec![(set.label.clone(), VennItemKind::SetLabel)];
+        rows.extend(
+            set.texts
+                .iter()
+                .map(|text| (text.label.clone(), VennItemKind::SetText)),
+        );
+        let widths: Vec<f64> = rows
+            .iter()
+            .map(|(label, _)| measure(label, options.font_size).0)
+            .collect();
+        let block_w = widths.iter().copied().fold(0.0, f64::max);
+        let total_h = rows.len() as f64 * row_h;
+        let anchor = venn_region_point(&circles, &[index], &exclude, (block_w, total_h), &occupied)
+            .unwrap_or_else(|| Point::new(circles[index].x, circles[index].y));
+        let top = anchor.y - total_h / 2.0;
+        occupied.push((
+            anchor.x - block_w / 2.0,
+            top,
+            anchor.x + block_w / 2.0,
+            top + total_h,
+        ));
+        for (row, ((label, kind), width)) in rows.into_iter().zip(widths).enumerate() {
+            items.push(VennItem {
+                label,
+                kind,
+                hue: index,
+                x: anchor.x,
+                y: top + row_h * (row as f64 + 0.5),
+                w: width,
+                h: row_h,
+            });
+        }
+    }
+    for union in &venn.unions {
+        let members: Vec<usize> = union
+            .members
+            .iter()
+            .filter_map(|id| venn.sets.iter().position(|set| &set.id == id))
+            .collect();
+        if members.len() < 2 {
+            continue;
+        }
+        let exclude: Vec<usize> = (0..n).filter(|index| !members.contains(index)).collect();
+        let hue = members[0];
+        let mut rows = vec![(union.label.clone(), VennItemKind::UnionLabel)];
+        rows.extend(
+            union
+                .texts
+                .iter()
+                .map(|text| (text.label.clone(), VennItemKind::UnionText)),
+        );
+        let widths: Vec<f64> = rows
+            .iter()
+            .map(|(label, _)| measure(label, options.font_size).0)
+            .collect();
+        let block_w = widths.iter().copied().fold(0.0, f64::max);
+        let total_h = rows.len() as f64 * row_h;
+        let anchor = venn_region_point(&circles, &members, &exclude, (block_w, total_h), &occupied)
+            .unwrap_or_else(|| {
+                let x = members.iter().map(|&index| circles[index].x).sum::<f64>()
+                    / members.len() as f64;
+                let y = members.iter().map(|&index| circles[index].y).sum::<f64>()
+                    / members.len() as f64;
+                Point::new(x, y)
+            });
+        let top = anchor.y - total_h / 2.0;
+        occupied.push((
+            anchor.x - block_w / 2.0,
+            top,
+            anchor.x + block_w / 2.0,
+            top + total_h,
+        ));
+        for (row, ((label, kind), width)) in rows.into_iter().zip(widths).enumerate() {
+            items.push(VennItem {
+                label,
+                kind,
+                hue,
+                x: anchor.x,
+                y: top + row_h * (row as f64 + 0.5),
+                w: width,
+                h: row_h,
+            });
+        }
+    }
+    Layout {
+        width,
+        height,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        tree: None,
+        fishbone: None,
+        venn: Some(VennLayout { circles, items }),
     }
 }
 
@@ -546,6 +890,7 @@ fn layout_fishbone(fishbone: &crate::Fishbone, measure: Measure<'_>, options: Op
         groups: Vec::new(),
         tree: None,
         fishbone: Some(FishboneLayout { items, links }),
+        venn: None,
     }
 }
 
@@ -562,6 +907,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
                 links: Vec::new(),
             }),
             fishbone: None,
+            venn: None,
         };
     }
     let gap = options.font_size;
@@ -665,6 +1011,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
         groups: Vec::new(),
         tree: Some(TreeLayout { items, links }),
         fishbone: None,
+        venn: None,
     }
 }
 
@@ -1135,6 +1482,7 @@ fn layout_swimlane(
         groups,
         tree: None,
         fishbone: None,
+        venn: None,
     }
 }
 

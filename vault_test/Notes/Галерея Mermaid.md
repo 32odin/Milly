@@ -746,6 +746,23 @@ ishikawa
         Грязный объектив
 ```
 
+## Venn
+
+```mermaid
+---
+title: Пересечение команд
+---
+venn
+  set Frontend["Frontend"]:20
+    text F1["React"]
+  set Backend["Backend"]:12
+    text B1["API"]
+  set Design["Дизайн"]
+    text D1["Макеты"]
+  union Frontend,Backend["Общее API"]
+  union Frontend,Backend,Design["Продукт"]
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры

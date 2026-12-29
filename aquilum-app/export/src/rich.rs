@@ -441,5 +441,15 @@ mod tests {
         for expected in ["Blurry Photo", "Process", "Out of focus", "Equipment", "Dirty lens", "<polyline"] {
             assert!(ishikawa.contains(expected), "Next Ishikawa SVG missing {expected:?}: {ishikawa}");
         }
+        let venn = mermaid_svg_with(
+            "venn\n  set Frontend\n  set Backend\n  union Frontend,Backend[\"APIs\"]",
+            &colors(),
+            16.0,
+            true,
+        )
+        .expect("next venn svg");
+        for expected in ["Frontend", "Backend", "APIs", "<circle", "fill-opacity=\"0.35\""] {
+            assert!(venn.contains(expected), "Next Venn SVG missing {expected:?}: {venn}");
+        }
     }
 }

@@ -58,6 +58,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         class_defs: BTreeMap::new(),
         tree: None,
         fishbone: None,
+        venn: None,
     };
     let mut open_boundary: Option<usize> = None;
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();

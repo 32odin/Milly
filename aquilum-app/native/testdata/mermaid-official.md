@@ -589,3 +589,24 @@ ishikawa
     Environment
         Too dark
 ```
+
+## Venn
+
+```mermaid
+%% family: Venn
+%% source: https://mermaid.ai/open-source/syntax/venn.html
+%% expect: Team overlap
+%% expect: Frontend
+%% expect: Backend
+%% expect: APIs
+%% expect: React
+%% expect: OpenAPI
+venn
+  title "Team overlap"
+  set Frontend["Frontend"]:20
+    text F1["React"]
+  set Backend["Backend"]:12
+    text B1["API"]
+  union Frontend,Backend["APIs"]:3
+    text AB1["OpenAPI"]
+```

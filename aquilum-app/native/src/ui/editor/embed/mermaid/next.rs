@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
-    self, FishboneKind, FishboneLayout, Options, PlacedNode, Point as ModelPoint, TreeLayout,
+    self, FishboneKind, FishboneLayout, Options, PlacedNode, Point as ModelPoint, TreeLayout, VennItemKind, VennLayout,
 };
 use milly_mermaid::{EdgeStyle, End, Shape as ModelShape};
 use mermaid_rs_renderer::NodeShape;
@@ -318,6 +318,28 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
     }
 }
 
+fn paint_venn(canvas: &mut Canvas, venn: &VennLayout) {
+    for circle in &venn.circles {
+        let hue = super::hue(circle.hue);
+        canvas.shape(
+            masonry::kurbo::Circle::new(masonry::kurbo::Point::new(circle.x, circle.y), circle.r),
+            Some(Tone::Faint(hue)),
+            Some(Pen::new(Tone::Ink(hue), LINK)),
+        );
+    }
+    for item in &venn.items {
+        let hue = super::hue(item.hue);
+        let label = Label::new(masonry::kurbo::Point::new(item.x, item.y), label_text(&item.label), BODY, match item.kind {
+            VennItemKind::SetLabel | VennItemKind::UnionLabel => ink(hue),
+            VennItemKind::SetText | VennItemKind::UnionText => TEXT,
+        });
+        canvas.label(match item.kind {
+            VennItemKind::SetLabel | VennItemKind::UnionLabel => label.bold(),
+            VennItemKind::SetText | VennItemKind::UnionText => label,
+        });
+    }
+}
+
 fn paint_fishbone(canvas: &mut Canvas, fishbone: &FishboneLayout) {
     for link in &fishbone.links {
         if link.points.len() < 2 {
@@ -424,6 +446,11 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     }
     if let Some(fishbone) = &laid.fishbone {
         paint_fishbone(&mut canvas, fishbone);
+        canvas.title(scene.title.as_deref(), Vec::new());
+        return canvas.finish(available, print, make);
+    }
+    if let Some(venn) = &laid.venn {
+        paint_venn(&mut canvas, venn);
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);
     }
