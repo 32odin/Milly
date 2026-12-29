@@ -147,3 +147,28 @@ neutral surface bands with a header divider, and shares the Mermaid spacing
 tokens for node paddings, gaps and minimum widths; no hardcoded diagram colors.
 Classic stays the default until Next passes the full gallery, official-example
 fixtures and visual review.
+
+## Next stabilization audit
+
+The default-engine decision is tracked here while Next is stabilized:
+
+- **Direct coverage guardrail:** `next_engine_directly_handles_every_migrated_gallery_official_and_corpus_block`
+  runs `milly-mermaid` parse and the native Next adapter over every gallery,
+  official fixture and regression-corpus block. Every block parsed by
+  `milly_mermaid` must render through `next::render` directly (no silent
+  Classic fallback), while Classic-only families must stay unclaimed by Next.
+  Current corpus: 55 Next-migrated blocks and 20+ Classic-only/fallback blocks.
+- **Export parity guardrail:** `next_mermaid_svg_covers_every_migrated_gallery_and_official_block`
+  checks that every migrated gallery/official block also exports a valid Next
+  SVG from the shared model, not only the hand-picked examples.
+- **Family coverage:** Next owns Flowchart/Graph, Swimlanes, TreeView, Use
+  Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling
+  and JSON/YAML. Sequence, Class, State, ER, Mindmap, Pie, Gantt, Journey,
+  Quadrant, Radar, Sankey, Packet, Treemap, Requirement, C4, Architecture,
+  Block, Kanban, Timeline, GitGraph, XY Chart and ZenUML still render through
+  the Classic fallback inside `Engine::Next`; making Next the default requires
+  either accepting that mixed path or migrating those families one by one.
+- **Open checks before flipping the default:** full dark/light comparison
+  review for every migrated family via `mermaid_engine_compare`, confirmation
+  of the Classic-only fallback policy, then the settings default/i18n/test
+  switch.

@@ -793,6 +793,45 @@ fn official_mermaid_fixtures_render_expected_composition() {
 }
 
 #[test]
+fn next_engine_directly_handles_every_migrated_gallery_official_and_corpus_block() {
+    let _theme = crate::ui::theme::test_lock();
+    let cases = include_str!("../../../../../testdata/mermaid-cases.md");
+    let figma = include_str!("../../../../../testdata/mermaid-figma.md");
+    let mut make = crate::ui::editor::document::real_layout();
+    let mut migrated = 0usize;
+    let mut classic_only = 0usize;
+    let sources = gallery_blocks()
+        .into_iter()
+        .chain(official_blocks().into_iter().map(|(block, _)| block))
+        .chain(cases.split("```mermaid").skip(1).filter_map(|body| body.find("```").map(|end| body[..end].trim())))
+        .chain(figma.split("```mermaid").skip(1).filter_map(|body| body.find("```").map(|end| body[..end].trim())));
+    for source in sources {
+        let head = source.lines().next().unwrap_or_default();
+        let scene = milly_mermaid::parse(source);
+        let drawing = super::next::render(source, 700.0, false, &mut make);
+        match scene {
+            Some(scene) => {
+                migrated += 1;
+                assert!(
+                    drawing.is_some(),
+                    "Next parsed {:?} ({head}) but the native adapter returned None and would silently fall back to Classic",
+                    scene.family
+                );
+            }
+            None => {
+                classic_only += 1;
+                assert!(
+                    drawing.is_none(),
+                    "Next claimed a Classic-only/unsupported block ({head})"
+                );
+            }
+        }
+    }
+    assert!(migrated >= 50, "expected broad Next-migrated corpus coverage, got {migrated}");
+    assert!(classic_only >= 20, "expected Classic-only families to stay on fallback, got {classic_only}");
+}
+
+#[test]
 fn next_engine_renders_official_next_families_with_real_labels() {
     let mut make = crate::ui::editor::document::real_layout();
     for (block, expects) in official_blocks() {

@@ -18,6 +18,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Next stabilization audit guardrails: native and export tests now
+    iterate every gallery, official fixture and regression-corpus block,
+    requiring every `milly_mermaid`-parsed family to render/export through Next
+    directly (no silent Classic fallback) while Classic-only families stay
+    unclaimed. `docs/MERMAID-COMPLIANCE.md` records the coverage counts and
+    remaining checks before the default-engine switch.
   - [x] Event Modeling Next end-to-end slice: `milly-mermaid` parses compact
     and relaxed `tf`/`timeframe`, `rf`/`resetframe`, UI/processor/command/
     read-model/event kinds, namespaces, inline and referenced `data` blocks,

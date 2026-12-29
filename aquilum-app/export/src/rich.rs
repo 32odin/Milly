@@ -569,4 +569,33 @@ mod tests {
             assert!(structure.contains(expected), "Next YAML SVG missing {expected:?}: {structure}");
         }
     }
+
+    #[test]
+    fn next_mermaid_svg_covers_every_migrated_gallery_and_official_block() {
+        let gallery = include_str!("../../../vault_test/Notes/Галерея Mermaid.md");
+        let official = include_str!("../../native/testdata/mermaid-official.md");
+        let mut migrated = 0usize;
+        for body in [gallery, official]
+            .into_iter()
+            .flat_map(|text| text.split("```mermaid").skip(1))
+            .filter_map(|rest| rest.find("```").map(|end| rest[..end].trim()))
+        {
+            if milly_mermaid::parse(body).is_none() {
+                continue;
+            }
+            migrated += 1;
+            let head = body.lines().next().unwrap_or_default();
+            let svg = mermaid_svg_with_appearance(
+                body,
+                &colors(),
+                16.0,
+                true,
+                milly_mermaid::Appearance::default(),
+            )
+            .unwrap_or_else(|| panic!("Next export failed for migrated block: {head}"));
+            assert!(svg.contains("role=\"img\""), "{head}: exported SVG is missing its image role");
+            assert!(svg.len() > 100, "{head}: exported SVG is unexpectedly tiny");
+        }
+        assert!(migrated >= 25, "expected broad migrated export coverage, got {migrated}");
+    }
 }

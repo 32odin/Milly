@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next stabilization audit:** native and export tests now walk every
+  gallery, official fixture and regression-corpus block; every family parsed by
+  `milly-mermaid` must render through the Next adapter and export a Next SVG
+  directly (catching silent Classic fallbacks), while Classic-only families
+  must stay on the fallback path. Docs track the remaining default-engine
+  checks.
 - **Mermaid Next Event Modeling:** `eventmodeling`/`eventmodeling-beta` now
   parse compact/relaxed time and reset frames, entity kinds, namespaces,
   inline/referenced data blocks and inferred/explicit timeline relations into
