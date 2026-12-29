@@ -2765,7 +2765,7 @@ mod tests {
             "#555555",
             "#666666",
             "#777777",
-            "marker-end=\"url(#arrow)\"",
+            "linearGradient",
             "stroke-dasharray=\"5 4\"",
         ] {
             assert!(

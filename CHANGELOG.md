@@ -28,8 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   never overpaint each other. Cycle-aware ranking keeps branches on the same
   rank, sibling containers no longer overlap, top-level free nodes stay outside
   container frames, group-to-group edges pick horizontal/vertical routing, and
-  Agentflow edge strokes use the neutral theme Edge token with Danger reserved
-  for the failure cross and semantic chips.
+  Agentflow edge strokes use tokenized hue gradients between connected
+  nodes/groups with semantic chips and Danger reserved for the failure cross.
 - **Mermaid Next Railroad:** `railroad-ebnf`, `railroad-abnf`, `railroad-peg`
   and `railroad` IR primitives (plus `-beta` aliases) now parse into a neutral
   railroad model with title/accessibility/comment support, W3C/ISO EBNF

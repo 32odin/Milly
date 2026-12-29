@@ -87,11 +87,6 @@ fn arrowhead(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, hue: Hue, h
     }
 }
 
-fn edge_arrowhead(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, tone: Tone) {
-    let path = arrow_path(tip, from, false);
-    canvas.shape(path, Some(tone), None);
-}
-
 fn canvas_points(points: &[ModelPoint]) -> Vec<masonry::kurbo::Point> {
     points.iter().map(|point| masonry::kurbo::Point::new(point.x, point.y)).collect()
 }
@@ -563,19 +558,26 @@ fn paint_agentflow_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
     );
 }
 
-fn agentflow_edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge) {
+fn agentflow_edge(
+    canvas: &mut Canvas,
+    edge: &milly_mermaid::layout::RoutedEdge,
+    from_hue: Hue,
+    to_hue: Option<Hue>,
+) {
     if edge.points.len() < 2 {
         return;
     }
     let points = canvas_points(&edge.points);
-    let (chip_hue, width, dashed) = if edge.end == End::Cross {
-        (Hue::Danger, style::AGENTFLOW_FAILURE, false)
+    let (width, dashed) = if edge.end == End::Cross {
+        (style::AGENTFLOW_FAILURE, false)
     } else if edge.style == EdgeStyle::Dotted {
-        (Hue::Surface, style::AGENTFLOW_REFERENCE, true)
+        (style::AGENTFLOW_REFERENCE, true)
     } else {
-        (Hue::Accent, style::AGENTFLOW_EDGE, false)
+        (style::AGENTFLOW_EDGE, false)
     };
-    let mut pen = Pen::new(Tone::Edge, width).softened();
+    let mut pen = Pen::new(Tone::Ink(from_hue), width)
+        .towards(to_hue)
+        .softened();
     if dashed {
         pen = pen.dashed();
     }
@@ -583,22 +585,24 @@ fn agentflow_edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge)
     let last = edge.points.len() - 1;
     let end = points[last];
     match edge.end {
-        End::Arrow => edge_arrowhead(
+        End::Arrow => arrowhead(
             canvas,
             edge.points[last],
             edge.points[last - 1],
-            Tone::Edge,
+            from_hue,
+            false,
         ),
-        End::Triangle => edge_arrowhead(
+        End::Triangle => arrowhead(
             canvas,
             edge.points[last],
             edge.points[last - 1],
-            Tone::Edge,
+            from_hue,
+            true,
         ),
         End::Circle => canvas.shape(
             masonry::kurbo::Circle::new(end, style::MARKER_RADIUS),
             Some(Tone::Editor),
-            Some(Pen::new(Tone::Edge, style::AGENTFLOW_EDGE)),
+            Some(pen),
         ),
         End::Cross => {
             let mark = style::MARKER_RADIUS;
@@ -633,7 +637,7 @@ fn agentflow_edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge)
     }
     if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
         let text = single(label);
-        canvas.chip(masonry::kurbo::Point::new(at.x, at.y), &text, chip_hue);
+        canvas.chip(masonry::kurbo::Point::new(at.x, at.y), &text, from_hue);
     }
 }
 
@@ -1197,15 +1201,18 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             }
         })
         .collect();
-    let hue_of: HashMap<&str, Hue> = laid.nodes.iter().zip(&hues).map(|(node, &hue)| (node.id.as_str(), hue)).collect();
+    let mut hue_of: HashMap<&str, Hue> = laid.nodes.iter().zip(&hues).map(|(node, &hue)| (node.id.as_str(), hue)).collect();
     if agentflow {
-        for routed in &laid.edges {
-            agentflow_edge(&mut canvas, routed);
+        for (index, group) in laid.groups.iter().enumerate() {
+            hue_of.entry(group.id.as_str()).or_insert_with(|| super::hue(index));
         }
-    } else {
-        for routed in &laid.edges {
-            let from_hue = hue_of.get(routed.from.as_str()).copied().unwrap_or(Hue::Accent);
-            let to_hue = hue_of.get(routed.to.as_str()).copied();
+    }
+    for routed in &laid.edges {
+        let from_hue = hue_of.get(routed.from.as_str()).copied().unwrap_or(Hue::Accent);
+        let to_hue = hue_of.get(routed.to.as_str()).copied();
+        if agentflow {
+            agentflow_edge(&mut canvas, routed, from_hue, to_hue);
+        } else {
             edge(&mut canvas, routed, from_hue, to_hue);
         }
     }

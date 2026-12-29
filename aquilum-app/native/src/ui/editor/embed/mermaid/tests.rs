@@ -1005,6 +1005,7 @@ fn next_engine_renders_railroad_grammars_with_real_fonts() {
 
 #[test]
 fn next_engine_renders_agentflow_workflows_containers_and_semantic_edges_with_real_fonts() {
+    use super::super::shade::{Look, Shade};
     let cases = [
         (
             "agentflow TB\nflow reviewer[\"Review Agent\"]\n  changes[\"Gather changes\"]@{ shape: input }\n  analyse[\"Analyse diff\"]@{ shape: task }\n  lint[\"run_linter\"]@{ shape: tool }\n  ok[\"Clean?\"]@{ shape: decision }\n  changes --> analyse --> lint --> ok\nend\ncheck[\"Tests pass?\"]@{ shape: decision }\nship[\"Ship it\"]@{ shape: action }\nfix[\"Fix the build\"]@{ shape: task }\nlogs[\"Build logs\"]@{ shape: refdoc }\ncheck -- yes --> ship\ncheck -- no --> fix\nfix --x check\nfix -.- logs\n",
@@ -1032,6 +1033,13 @@ fn next_engine_renders_agentflow_workflows_containers_and_semantic_edges_with_re
         assert!(
             drawing.items.iter().all(|item| !matches!(item, Item::Path(_, Paint::Fixed(_), _))),
             "agentflow must paint with theme tokens"
+        );
+        assert!(
+            drawing.items.iter().any(|item| matches!(
+                item,
+                Item::Path(_, Paint::Shade(Shade { look: Look::Line(Some(_)), .. }), _)
+            )),
+            "agentflow edges should use tokenized hue gradients"
         );
         for (i, (a, ta)) in texts.iter().enumerate() {
             assert!(

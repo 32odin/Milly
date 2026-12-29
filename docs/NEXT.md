@@ -28,8 +28,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     group-endpoint edge routing, cycle-aware ranking, sibling-container
     separation and free-node placement outside containers; bidirectional edges
     attach at distinct node boundary ports (no overpainted arrowheads/crosses)
-    and strokes use the neutral theme Edge token with Danger reserved for the
-    failure cross; official failure and Coffee Team comparison cases;
+    and strokes use tokenized hue gradients between connected nodes/groups,
+    with semantic chips and Danger reserved for the failure cross; official
+    failure and Coffee Team comparison cases;
     native Next paints tokenized semantic hues, document/connector/collapsed
     shapes, shadows, line styles and chips, and SVG/export shares domain shape
     and edge colors from the theme palette. Gallery, official fixture,

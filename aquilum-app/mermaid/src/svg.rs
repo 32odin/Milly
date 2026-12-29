@@ -1,6 +1,7 @@
 //! Minimal SVG renderer for the neutral Next layout.
 //! Export adapters supply colors; the editor uses the same layout/scene.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use crate::layout::{
@@ -70,9 +71,8 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
     );
     let _ = writeln!(
         out,
-        "<defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\"/></marker><marker id=\"arrow-accent\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\"/></marker><marker id=\"triangle\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/></marker></defs>",
+        "<defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\"/></marker><marker id=\"triangle\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/></marker></defs>",
         escape(&theme.edge),
-        escape(&theme.accent),
         escape(&theme.background),
         escape(&theme.edge)
     );
@@ -106,6 +106,29 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
         tree_svg(tree, theme, &mut out);
     } else {
         let agentflow = scene.family == "agentflow";
+        let mut edge_colors: HashMap<&str, &str> = HashMap::new();
+        if agentflow {
+            for node in &layout.nodes {
+                let kind = node
+                    .metadata
+                    .get("af_kind")
+                    .map(String::as_str)
+                    .unwrap_or("task");
+                edge_colors.insert(node.id.as_str(), agentflow_color(kind, theme));
+            }
+            let palette = [
+                &theme.accent,
+                &theme.info,
+                &theme.warning,
+                &theme.success,
+                &theme.idea,
+            ];
+            for (index, group) in layout.groups.iter().enumerate() {
+                edge_colors
+                    .entry(group.id.as_str())
+                    .or_insert(palette[index % palette.len()]);
+            }
+        }
         for group in &layout.groups {
             group_svg(group, theme, &mut out, agentflow);
         }
@@ -116,9 +139,14 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
                 node_svg(node, theme, &mut out);
             }
         }
-        for edge in &layout.edges {
+        for (index, edge) in layout.edges.iter().enumerate() {
             if agentflow {
-                agentflow_edge_svg(edge, theme, &mut out);
+                let from = edge_colors
+                    .get(edge.from.as_str())
+                    .copied()
+                    .unwrap_or(&theme.accent);
+                let to = edge_colors.get(edge.to.as_str()).copied().unwrap_or(from);
+                agentflow_edge_svg(edge, theme, &mut out, from, to, index);
             } else {
                 edge_svg(edge, theme, &mut out);
             }
@@ -955,7 +983,10 @@ const AGENTFLOW_NODE_RADIUS: f64 = 12.0;
 const AGENTFLOW_CONTAINER_RADIUS: f64 = 16.0;
 const AGENTFLOW_DOC_FOLD: f64 = 8.0;
 const AGENTFLOW_EDGE: f64 = 1.5;
+const AGENTFLOW_REFERENCE: f64 = 1.5;
 const AGENTFLOW_FAILURE: f64 = 1.5;
+const AGENTFLOW_ARROW_HEAD: f64 = 8.5;
+const AGENTFLOW_ARROW_SIDE: f64 = 0.45;
 
 fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String, agentflow: bool) {
     let radius = if agentflow {
@@ -1179,7 +1210,14 @@ fn agentflow_node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     );
 }
 
-fn agentflow_edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
+fn agentflow_edge_svg(
+    edge: &RoutedEdge,
+    theme: &SvgTheme,
+    out: &mut String,
+    from_color: &str,
+    to_color: &str,
+    index: usize,
+) {
     if edge.points.len() < 2 {
         return;
     }
@@ -1191,16 +1229,10 @@ fn agentflow_edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
         .join(" ");
     let failure = edge.end == End::Cross;
     let reference = edge.style == crate::EdgeStyle::Dotted;
-    let chip_color = if failure {
-        &theme.danger
-    } else if reference {
-        &theme.edge
-    } else {
-        &theme.accent
-    };
-    let color = &theme.edge;
     let width = if failure {
         AGENTFLOW_FAILURE
+    } else if reference {
+        AGENTFLOW_REFERENCE
     } else {
         AGENTFLOW_EDGE
     };
@@ -1209,18 +1241,72 @@ fn agentflow_edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
     } else {
         ""
     };
-    let marker = if edge.end == End::Arrow {
-        " marker-end=\"url(#arrow)\""
-    } else {
-        ""
-    };
+    let gradient = format!("af-edge-{index}");
+    let first = edge.points[0];
+    let last = *edge.points.last().unwrap();
     let _ = writeln!(
         out,
-        "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width}\"{dash}{marker} stroke-linejoin=\"round\"/>",
-        escape(color)
+        "<defs><linearGradient id=\"{gradient}\" gradientUnits=\"userSpaceOnUse\" x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"><stop offset=\"0\" stop-color=\"{}\"/><stop offset=\"1\" stop-color=\"{}\"/></linearGradient></defs>",
+        first.x,
+        first.y,
+        last.x,
+        last.y,
+        escape(from_color),
+        escape(to_color)
     );
-    let end = *edge.points.last().unwrap();
+    let _ = writeln!(
+        out,
+        "<polyline points=\"{points}\" fill=\"none\" stroke=\"url(#{gradient})\" stroke-width=\"{width}\"{dash} stroke-linejoin=\"round\"/>"
+    );
+    let end = last;
     match edge.end {
+        End::Arrow => {
+            let prev = edge.points[edge.points.len() - 2];
+            let (dx, dy) = (end.x - prev.x, end.y - prev.y);
+            let length = dx.hypot(dy).max(0.001);
+            let (ux, uy) = (dx / length, dy / length);
+            let back = AGENTFLOW_ARROW_HEAD;
+            let side = back * AGENTFLOW_ARROW_SIDE;
+            let base_x = end.x - ux * back;
+            let base_y = end.y - uy * back;
+            let a = (base_x - uy * side, base_y + ux * side);
+            let b = (base_x + uy * side, base_y - ux * side);
+            let _ = writeln!(
+                out,
+                "<polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{}\"/>",
+                end.x,
+                end.y,
+                a.0,
+                a.1,
+                b.0,
+                b.1,
+                escape(from_color)
+            );
+        }
+        End::Triangle => {
+            let prev = edge.points[edge.points.len() - 2];
+            let (dx, dy) = (end.x - prev.x, end.y - prev.y);
+            let length = dx.hypot(dy).max(0.001);
+            let (ux, uy) = (dx / length, dy / length);
+            let back = AGENTFLOW_ARROW_HEAD;
+            let side = back * 0.55;
+            let base_x = end.x - ux * back;
+            let base_y = end.y - uy * back;
+            let a = (base_x - uy * side, base_y + ux * side);
+            let b = (base_x + uy * side, base_y - ux * side);
+            let _ = writeln!(
+                out,
+                "<polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                end.x,
+                end.y,
+                a.0,
+                a.1,
+                b.0,
+                b.1,
+                escape(&theme.background),
+                escape(from_color)
+            );
+        }
         End::Circle => {
             let _ = writeln!(
                 out,
@@ -1228,7 +1314,7 @@ fn agentflow_edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
                 end.x,
                 end.y,
                 escape(&theme.background),
-                escape(color)
+                escape(from_color)
             );
         }
         End::Cross => {
@@ -1252,7 +1338,7 @@ fn agentflow_edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
                 escape(&theme.danger)
             );
         }
-        _ => {}
+        End::None => {}
     }
     if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
         let font = (theme.font_size - 1.0).max(8.0);
@@ -1265,7 +1351,7 @@ fn agentflow_edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
             at.x - chip_w / 2.0,
             at.y - chip_h / 2.0,
             escape(&theme.surface),
-            escape(chip_color)
+            escape(from_color)
         );
         let _ = writeln!(
             out,

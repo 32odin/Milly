@@ -493,7 +493,7 @@ mod tests {
             true,
         )
         .expect("next agentflow svg");
-        for expected in ["Review Agent", "Gather changes", "Analyse diff", "run_linter", "Clean?", "Tests pass?", "Fix the build", "Build logs", "no", "marker-end=\"url(#arrow)\"", "stroke-dasharray=\"5 4\""] {
+        for expected in ["Review Agent", "Gather changes", "Analyse diff", "run_linter", "Clean?", "Tests pass?", "Fix the build", "Build logs", "no", "linearGradient", "stroke-dasharray=\"5 4\""] {
             assert!(agentflow.contains(expected), "Next Agentflow SVG missing {expected:?}: {agentflow}");
         }
     }
