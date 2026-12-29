@@ -10,5 +10,6 @@ platform dependencies: native UI and export consume the same normalized scene.
   `@{...}` node metadata are accepted before diagram statements.
 - Unknown syntax is reported as a parse miss or stored as an explicit statement,
   never silently turned into a fake node.
-- `flowchart` / `graph` is the first family; new families are added here one
-  slice at a time and wired into `native` through the Classic/Next engine seam.
+- `flowchart` / `graph` is the first family with parser, neutral `Scene`,
+  layered `layout` and `svg` output; native and export adapters consume the
+  same model. New families are added here one slice at a time.

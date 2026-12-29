@@ -789,3 +789,22 @@ fn official_mermaid_fixtures_render_expected_composition() {
         assert!(families.contains(family), "official fixtures lost family {family}");
     }
 }
+
+#[test]
+fn next_engine_renders_official_flowcharts_with_real_labels() {
+    let mut make = crate::ui::editor::document::real_layout();
+    for (block, expects) in official_blocks() {
+        let family = block.lines().find_map(|line| line.trim().strip_prefix("%% family:")).map(str::trim).unwrap_or("unknown");
+        if !family.starts_with("Flowchart") {
+            continue;
+        }
+        let drawing = super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make).unwrap_or_else(|| panic!("Next failed flowchart {family}"));
+        let mut texts = Vec::new();
+        collect_text_items(&drawing.items, &mut texts);
+        let joined = texts.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join("\n");
+        for expected in expects {
+            assert!(joined.contains(expected), "Next {family}: missing {expected:?} in {joined:?}");
+        }
+        assert!(drawing.height > 0.0);
+    }
+}

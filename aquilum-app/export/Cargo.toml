@@ -10,6 +10,7 @@ workspace = ".."
 
 [dependencies]
 milly-content = { path = "../content" }
+milly-mermaid = { path = "../mermaid" }
 base64.workspace = true
 pulldown-cmark.workspace = true
 zip.workspace = true

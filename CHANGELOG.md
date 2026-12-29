@@ -21,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next Flowchart end-to-end:** `milly-mermaid` now lays out parsed
+  Flowchart scenes (ranks, groups, edge routing, labels) and renders SVG;
+  native Next paints Flowchart on the Milly Canvas, and Flowchart export uses
+  the same Next SVG. Next remains internal with Classic as the default.
 - **Mermaid Next parser foundation:** new pure `milly-mermaid` crate parses
   flowcharts/graphs into a neutral scene (frontmatter/title, directives,
   shapes/labels, metadata, chained and ampersand edges, nested subgraphs,

@@ -270,7 +270,31 @@ fn hex(value: &str) -> String {
     }
 }
 
+fn next_mermaid_svg(source: &str, colors: &Colors, font_size: f64) -> Option<String> {
+    let scene = milly_mermaid::parse(source)?;
+    let font = (font_size * 0.875).clamp(12.0, 22.0);
+    let mut options = milly_mermaid::layout::Options { font_size: font, group_pad: 14.0, ..milly_mermaid::layout::Options::default() };
+    options.margin = 8.0;
+    let laid = milly_mermaid::layout::layout(&scene, &mut milly_mermaid::layout::approx_measure, options);
+    let theme = milly_mermaid::svg::SvgTheme {
+        background: hex(&colors.surface),
+        surface: hex(&colors.surface_strong),
+        surface_alt: hex(&colors.subtle),
+        border: hex(&colors.border),
+        text: hex(&colors.fg),
+        muted: hex(&colors.muted),
+        accent: hex(&colors.link),
+        edge: hex(&colors.muted),
+        font_family: "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, \"DejaVu Sans\", sans-serif".into(),
+        font_size: font,
+    };
+    Some(milly_mermaid::svg::to_svg(&scene, &laid, &theme))
+}
+
 pub fn mermaid_svg(source: &str, colors: &Colors, font_size: f64) -> Option<String> {
+    if let Some(svg) = next_mermaid_svg(source, colors, font_size) {
+        return Some(svg);
+    }
     let mut options = mermaid_rs_renderer::RenderOptions::modern();
     let theme = &mut options.theme;
     theme.font_family =

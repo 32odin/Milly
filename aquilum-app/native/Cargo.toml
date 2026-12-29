@@ -55,6 +55,7 @@ milly-theme = { path = "../theme" }
 milly-motion = { path = "../motion" }
 milly-replay = { path = "../replay" }
 milly-i18n = { path = "../i18n" }
+milly-mermaid = { path = "../mermaid" }
 milly-plugin-system = { path = "../plugin-system" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }

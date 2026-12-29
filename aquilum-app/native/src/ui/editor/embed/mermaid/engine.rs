@@ -36,6 +36,8 @@ mod tests {
         let classic = render(Engine::Classic, source, 600.0, false, &mut make).expect("classic render");
         assert_eq!(public.height, classic.height);
         assert_eq!(public.hits.len(), classic.hits.len());
-        assert!(render(Engine::Next, source, 600.0, false, &mut make).is_none(), "Next stays internal until its first family lands");
+        let next = render(Engine::Next, source, 600.0, false, &mut make).expect("Next now renders flowchart");
+        assert!(next.height > 0.0);
+        assert!(render(Engine::Next, "sequenceDiagram\n    A->>B: hi", 600.0, false, &mut make).is_none(), "unmigrated families stay on Classic until Next supports them");
     }
 }

@@ -6,6 +6,9 @@
 
 use std::collections::BTreeMap;
 
+pub mod layout;
+pub mod svg;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
     TopDown,
@@ -683,5 +686,20 @@ mod tests {
     fn unsupported_families_are_a_clean_parse_miss() {
         assert!(parse("sequenceDiagram\n    A->>B: hi").is_none());
         assert!(parse("not mermaid").is_none());
+    }
+
+    #[test]
+    fn layout_and_svg_render_the_normalized_flowchart_scene() {
+        let scene = parse("---\ntitle: \"Release & map\"\n---\nflowchart LR\n    A[\"One & only\"] -->|next| B{Check}\n    B -.-> C([Done])\n").unwrap();
+        let laid = layout::layout(&scene, &mut layout::approx_measure, layout::Options::default());
+        assert_eq!(laid.nodes.len(), 3);
+        assert_eq!(laid.edges.len(), 2);
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        assert!(svg.starts_with("<svg"), "{svg}");
+        assert!(svg.contains("Release &amp; map"), "{svg}");
+        assert!(svg.contains("One &amp; only"), "{svg}");
+        assert!(svg.contains("marker-end=\"url(#arrow)\""), "{svg}");
+        assert!(svg.contains("stroke-dasharray=\"5 4\""), "{svg}");
+        assert!(svg.contains("<polygon"), "{svg}");
     }
 }

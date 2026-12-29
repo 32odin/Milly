@@ -18,6 +18,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Next Flowchart path completed end-to-end: `milly-mermaid` has layered
+    layout (groups, ranks, routing, labels) and SVG output; native Next adapter
+    paints Flowchart scenes with the shared Canvas; HTML/DOCX export uses the
+    same Next SVG for Flowchart while other families keep Classic. Next stays
+    internal (default Classic, no user switch yet).
   - [x] Pure `milly-mermaid` crate started with the first family: flowchart /
     graph parser builds the neutral `Scene` (frontmatter/title, comments and
     `%%{...}%%` directives, directions, node shapes/labels, `@{...}` metadata,
