@@ -102,6 +102,37 @@ pub struct TreeLayout {
     pub links: Vec<TreeLink>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FishboneKind {
+    Event,
+    Category,
+    Cause,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FishboneItem {
+    pub label: String,
+    pub kind: FishboneKind,
+    pub level: usize,
+    pub branch: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FishboneLink {
+    pub points: Vec<Point>,
+    pub branch: Option<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FishboneLayout {
+    pub items: Vec<FishboneItem>,
+    pub links: Vec<FishboneLink>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
     pub width: f64,
@@ -110,6 +141,7 @@ pub struct Layout {
     pub edges: Vec<RoutedEdge>,
     pub groups: Vec<LaidGroup>,
     pub tree: Option<TreeLayout>,
+    pub fishbone: Option<FishboneLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -158,6 +190,9 @@ pub fn approx_measure(text: &str, size: f64) -> (f64, f64) {
 }
 
 pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
+    if let Some(fishbone) = &scene.fishbone {
+        return layout_fishbone(fishbone, measure, options);
+    }
     if let Some(tree) = &scene.tree {
         return layout_tree(tree, measure, options);
     }
@@ -169,6 +204,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             edges: Vec::new(),
             groups: Vec::new(),
             tree: None,
+            fishbone: None,
         };
     }
     let index: HashMap<&str, usize> = scene
@@ -340,6 +376,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
             edges,
             groups,
             tree: None,
+            fishbone: None,
         };
     }
     Layout {
@@ -349,6 +386,166 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
         edges,
         groups,
         tree: None,
+        fishbone: None,
+    }
+}
+
+fn flatten_causes(node: &crate::FishboneNode, level: usize, out: &mut Vec<(usize, String)>) {
+    for child in &node.children {
+        out.push((level, child.label.clone()));
+        flatten_causes(child, level + 1, out);
+    }
+}
+
+fn layout_fishbone(fishbone: &crate::Fishbone, measure: Measure<'_>, options: Options) -> Layout {
+    let gap = options.font_size * 0.75;
+    let bone_dx = options.font_size * 3.0;
+    let row_h = options.font_size * 1.55;
+    let category_h = options.font_size * 1.5;
+    let min_bone = options.font_size * 4.0;
+    let indent_step = options.font_size * 1.2;
+    let (event_w, event_h) = measure(&fishbone.event, options.font_size);
+    let head_w = (event_w + options.node_pad_x * 2.0).max(112.0);
+    let head_h = (event_h + options.node_pad_y * 2.0).max(44.0);
+    struct BranchSpec {
+        label: String,
+        rows: Vec<(usize, String, f64, f64)>,
+        label_w: f64,
+        col_w: f64,
+        bone_h: f64,
+        block_h: f64,
+        side_up: bool,
+    }
+    let mut specs = Vec::new();
+    for (index, branch) in fishbone.branches.iter().enumerate() {
+        let (label_w, _) = measure(&branch.label, options.font_size);
+        let mut rows = Vec::new();
+        flatten_causes(branch, 0, &mut rows);
+        let mut measured_rows = Vec::new();
+        let mut max_row_w = 0.0f64;
+        for (level, label) in rows {
+            let (tw, _) = measure(&label, options.font_size);
+            let indent = level as f64 * indent_step;
+            max_row_w = max_row_w.max(tw + indent);
+            measured_rows.push((level, label, tw, indent));
+        }
+        let block_h = measured_rows.len() as f64 * row_h;
+        let col_w = (label_w + gap * 2.0)
+            .max(label_w / 2.0 + bone_dx + gap)
+            .max(max_row_w + bone_dx + gap * 3.0);
+        let bone_h = (block_h + gap * 2.0).max(min_bone);
+        specs.push(BranchSpec {
+            label: branch.label.clone(),
+            rows: measured_rows,
+            label_w,
+            col_w,
+            bone_h,
+            block_h,
+            side_up: index % 2 == 0,
+        });
+    }
+    let top_h = specs
+        .iter()
+        .filter(|spec| spec.side_up)
+        .map(|spec| spec.bone_h + category_h + gap * 0.5)
+        .fold(0.0, f64::max);
+    let bottom_h = specs
+        .iter()
+        .filter(|spec| !spec.side_up)
+        .map(|spec| spec.bone_h + category_h + gap * 0.5)
+        .fold(0.0, f64::max);
+    let spine_y = options.margin + top_h.max(head_h / 2.0 + gap) + gap;
+    let head_x = options.margin + specs.iter().map(|spec| spec.col_w).sum::<f64>() + gap * 1.5;
+    let width = head_x + head_w + options.margin;
+    let height = spine_y + bottom_h.max(head_h / 2.0 + gap) + options.margin;
+    let mut links = vec![FishboneLink {
+        points: vec![
+            Point::new(options.margin, spine_y),
+            Point::new(head_x, spine_y),
+        ],
+        branch: None,
+    }];
+    let mut items = vec![FishboneItem {
+        label: fishbone.event.clone(),
+        kind: FishboneKind::Event,
+        level: 0,
+        branch: 0,
+        x: head_x,
+        y: spine_y - head_h / 2.0,
+        w: head_w,
+        h: head_h,
+    }];
+    let mut cursor = options.margin;
+    for (index, spec) in specs.iter().enumerate() {
+        let anchor_x = cursor + spec.col_w - gap;
+        let tip_x = anchor_x - bone_dx;
+        let sign = if spec.side_up { -1.0 } else { 1.0 };
+        let tip_y = spine_y + sign * spec.bone_h;
+        links.push(FishboneLink {
+            points: vec![Point::new(anchor_x, spine_y), Point::new(tip_x, tip_y)],
+            branch: Some(index),
+        });
+        items.push(FishboneItem {
+            label: spec.label.clone(),
+            kind: FishboneKind::Category,
+            level: 1,
+            branch: index,
+            x: tip_x - spec.label_w / 2.0,
+            y: if spec.side_up {
+                tip_y - category_h / 2.0 - gap * 0.4
+            } else {
+                tip_y + category_h / 2.0 + gap * 0.4
+            },
+            w: spec.label_w,
+            h: category_h,
+        });
+        let area_top = if spec.side_up {
+            tip_y + gap * 0.5
+        } else {
+            tip_y - gap * 0.5 - spec.block_h
+        };
+        for (row_index, (level, label, text_w, indent)) in spec.rows.iter().enumerate() {
+            let y = area_top + row_index as f64 * row_h + row_h / 2.0;
+            let t = ((y - spine_y) / (tip_y - spine_y)).abs().clamp(0.0, 1.0);
+            let bone_x = anchor_x + (tip_x - anchor_x) * t;
+            let row_right = bone_x - gap;
+            let row_left = row_right - (*indent + *text_w);
+            items.push(FishboneItem {
+                label: label.clone(),
+                kind: FishboneKind::Cause,
+                level: level + 2,
+                branch: index,
+                x: row_left + *indent,
+                y,
+                w: *text_w,
+                h: row_h,
+            });
+            if *level == 0 {
+                links.push(FishboneLink {
+                    points: vec![Point::new(bone_x, y), Point::new(row_right, y)],
+                    branch: Some(index),
+                });
+            } else {
+                let dash_left = row_left + *indent - gap * 0.7;
+                links.push(FishboneLink {
+                    points: vec![
+                        Point::new(dash_left, y),
+                        Point::new(dash_left + gap * 0.45, y),
+                    ],
+                    branch: Some(index),
+                });
+            }
+        }
+        cursor += spec.col_w;
+    }
+    Layout {
+        width,
+        height,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        tree: None,
+        fishbone: Some(FishboneLayout { items, links }),
     }
 }
 
@@ -364,6 +561,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
                 items: Vec::new(),
                 links: Vec::new(),
             }),
+            fishbone: None,
         };
     }
     let gap = options.font_size;
@@ -466,6 +664,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
         edges: Vec::new(),
         groups: Vec::new(),
         tree: Some(TreeLayout { items, links }),
+        fishbone: None,
     }
 }
 
@@ -935,6 +1134,7 @@ fn layout_swimlane(
         edges,
         groups,
         tree: None,
+        fishbone: None,
     }
 }
 

@@ -25,4 +25,7 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `ishikawa` / `ishikawa-beta` parses the event and indented cause tree into
+  `Fishbone`, lays out a fishbone spine with alternating category bones and
+  nested cause rows, and renders SVG output.
 - New families are added here one slice at a time.

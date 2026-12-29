@@ -5,7 +5,7 @@ tags: [example, mermaid, roadmap]
 
 # Mermaid — новые семейства
 
-Примеры из официального списка семейств [Mermaid](https://mermaid.ai/open-source/syntax/), которые Milly пока не рисует в движке по умолчанию. Сейчас каждый блок показывает явную карточку «пока не поддерживается» — исходник остаётся в заметке и никуда не пропадает. Когда семейство переносится в Next, пример переезжает в [[Notes/Галерея Mermaid|Галерею Mermaid]] (так уже переехали Swimlanes, TreeView и Use Case — смотрите их в Настройки → Mermaid → Next (предпросмотр)).
+Примеры из официального списка семейств [Mermaid](https://mermaid.ai/open-source/syntax/), которые Milly пока не рисует в движке по умолчанию. Сейчас каждый блок показывает явную карточку «пока не поддерживается» — исходник остаётся в заметке и никуда не пропадает. Когда семейство переносится в Next, пример переезжает в [[Notes/Галерея Mermaid|Галерею Mermaid]] (так уже переехали Swimlanes, TreeView, Use Case и Ishikawa — смотрите их в Настройки → Mermaid → Next (предпросмотр)).
 
 Список и порядок работ: [docs/MERMAID-COMPLIANCE.md](../../docs/MERMAID-COMPLIANCE.md).
 
@@ -43,20 +43,6 @@ eventmodeling
   tf 01 ui CartUI
   tf 02 cmd AddItem
   tf 03 evt ItemAdded
-```
-
-## Ishikawa
-
-```mermaid
-ishikawa
-  Blurry Photo
-  Process
-    Out of focus
-    Shutter speed too slow
-  User
-    Shaky hands
-  Equipment
-    Dirty lens
 ```
 
 ## JSON и YAML (beta)

@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Ishikawa Next end-to-end slice: `milly-mermaid` parses
+    `ishikawa`/`ishikawa-beta` into `Fishbone` (first line event, indented
+    categories/causes/subcauses, comments/frontmatter/title), lays out a
+    horizontal spine with alternating top/bottom category bones, tick-connected
+    cause rows, subcause dashes and event head; native Next and SVG/export
+    paint the shared layout with tokenized bones/event/labels. Gallery,
+    official fixture, real-font overlap/bounds tests, comparison case with
+    mermaid.ai link and docs updated; Classic fallback card remains.
   - [x] Use Case Next end-to-end slice: `milly-mermaid` parses
     `usecase`/`usecase-beta` (direction header/statement, actors with
     normal/hollow/awesome/icon variants, business slash and stereotypes,

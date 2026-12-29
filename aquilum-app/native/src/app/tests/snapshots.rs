@@ -305,6 +305,12 @@ fn mermaid_engine_compare() {
             "---\ntitle: Оформление заказа\n---\nusecase\ndirection LR\nactor Customer(\"Покупатель\")\nsystemBoundary ordering[\"Оформление заказа\"]@{ type: package }\n  Checkout(\"Оформить\")\n  Payment(\"Оплатить\")\nend\nnote for Checkout \"Проверка корзины\"\nCustomer --> Checkout\nCheckout ..> : include Payment",
             "https://mermaid.ai/open-source/syntax/usecase.html",
         ),
+        (
+            "ishikawa-photo",
+            "Ishikawa — причины размытого фото",
+            "---\ntitle: Причины размытого фото\n---\nishikawa\n    Размытое фото\n    Процесс\n        Фокус\n        Выдержка\n    Пользователь\n        Дрожь\n    Техника\n        Объектив",
+            "https://mermaid.ai/open-source/syntax/ishikawa.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

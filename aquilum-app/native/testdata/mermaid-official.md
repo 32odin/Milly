@@ -561,3 +561,31 @@ Customer --> Browse
 Checkout ..> : include Payment
 Staff --> Checkout
 ```
+
+## Ishikawa
+
+```mermaid
+%% family: Ishikawa
+%% source: https://mermaid.ai/open-source/syntax/ishikawa.html
+%% expect: Blurry Photo
+%% expect: Process
+%% expect: Out of focus
+%% expect: Equipment
+%% expect: LENS
+%% expect: Dirty lens
+%% expect: Environment
+%% expect: Too dark
+ishikawa
+    Blurry Photo
+    Process
+        Out of focus
+        Shutter speed too slow
+    Equipment
+        LENS
+            Dirty lens
+            Damaged lens
+        SENSOR
+            Damaged sensor
+    Environment
+        Too dark
+```

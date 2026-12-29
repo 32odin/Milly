@@ -3,7 +3,9 @@
 
 use std::fmt::Write as _;
 
-use crate::layout::{LaidGroup, Layout, PlacedNode, RoutedEdge, TreeLayout};
+use crate::layout::{
+    FishboneKind, FishboneLayout, LaidGroup, Layout, PlacedNode, RoutedEdge, TreeLayout,
+};
 use crate::{End, Scene, Shape};
 
 #[derive(Debug, Clone)]
@@ -78,7 +80,9 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
         );
     }
     let _ = writeln!(out, "<g transform=\"translate(0 {title_h:.1})\">");
-    if let Some(tree) = &layout.tree {
+    if let Some(fishbone) = &layout.fishbone {
+        fishbone_svg(fishbone, theme, &mut out);
+    } else if let Some(tree) = &layout.tree {
         tree_svg(tree, theme, &mut out);
     } else {
         for group in &layout.groups {
@@ -93,6 +97,78 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
     }
     let _ = writeln!(out, "</g></svg>");
     out
+}
+
+fn fishbone_svg(fishbone: &FishboneLayout, theme: &SvgTheme, out: &mut String) {
+    for link in &fishbone.links {
+        if link.points.len() < 2 {
+            continue;
+        }
+        let points = link
+            .points
+            .iter()
+            .map(|point| format!("{:.1},{:.1}", point.x, point.y))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let stroke = if link.branch.is_some() {
+            &theme.accent
+        } else {
+            &theme.border
+        };
+        let _ = writeln!(
+            out,
+            "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"1.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>",
+            escape(stroke)
+        );
+    }
+    for item in &fishbone.items {
+        match item.kind {
+            FishboneKind::Event => {
+                let _ = writeln!(
+                    out,
+                    "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                    item.x,
+                    item.y,
+                    item.w,
+                    item.h,
+                    escape(&theme.surface_alt),
+                    escape(&theme.accent)
+                );
+                let _ = writeln!(
+                    out,
+                    "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                    item.x + item.w / 2.0,
+                    item.y + item.h / 2.0,
+                    escape(&theme.accent),
+                    escape(&item.label)
+                );
+            }
+            FishboneKind::Category => {
+                let _ = writeln!(
+                    out,
+                    "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                    item.x,
+                    item.y,
+                    escape(&theme.accent),
+                    escape(&item.label)
+                );
+            }
+            FishboneKind::Cause => {
+                let _ = writeln!(
+                    out,
+                    "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" fill=\"{}\">{}</text>",
+                    item.x,
+                    item.y,
+                    escape(if item.level > 2 {
+                        &theme.muted
+                    } else {
+                        &theme.text
+                    }),
+                    escape(&item.label)
+                );
+            }
+        }
+    }
 }
 
 fn tree_svg(tree: &TreeLayout, theme: &SvgTheme, out: &mut String) {

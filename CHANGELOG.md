@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next Ishikawa:** `ishikawa`/`ishikawa-beta` now parse the event and
+  indented category/cause tree into a fishbone model. Next lays out a spine
+  with alternating top/bottom bones, nested cause rows and an event head, and
+  both native render and SVG/export use the shared layout with token colors.
+  Gallery, official fixture, real-font tests and a comparison screenshot with a
+  mermaid.ai reference link are included; Classic keeps the fallback card.
 - **Mermaid Next Use Case:** `usecase`/`usecase-beta` now parse actors
   (normal/hollow/awesome/icon, business and stereotypes), use cases
   (ellipse/rectangle, quoted labels), system boundaries with package tabs,

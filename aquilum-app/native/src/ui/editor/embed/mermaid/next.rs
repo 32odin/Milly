@@ -5,7 +5,9 @@ use std::collections::HashMap;
 
 use masonry::core::BrushIndex;
 use masonry::parley::Layout;
-use milly_mermaid::layout::{self, Options, PlacedNode, Point as ModelPoint, TreeLayout};
+use milly_mermaid::layout::{
+    self, FishboneKind, FishboneLayout, Options, PlacedNode, Point as ModelPoint, TreeLayout,
+};
 use milly_mermaid::{EdgeStyle, End, Shape as ModelShape};
 use mermaid_rs_renderer::NodeShape;
 
@@ -73,11 +75,25 @@ fn arrowhead(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, hue: Hue, h
     }
 }
 
+fn canvas_points(points: &[ModelPoint]) -> Vec<masonry::kurbo::Point> {
+    points.iter().map(|point| masonry::kurbo::Point::new(point.x, point.y)).collect()
+}
+
+fn warning_box(canvas: &mut Canvas, rect: masonry::kurbo::Rect, label: &str, bold: bool) {
+    canvas.shape(
+        masonry::kurbo::RoundedRect::from_rect(rect, style::NOTE_RADIUS),
+        Some(Tone::Panel(Hue::Warning)),
+        None,
+    );
+    let label = Label::new(rect.center(), label_text(label), BODY, ink(Hue::Warning));
+    canvas.label(if bold { label.bold() } else { label.medium() });
+}
+
 fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue: Hue, to_hue: Option<Hue>) {
     if edge.points.len() < 2 {
         return;
     }
-    let points: Vec<masonry::kurbo::Point> = edge.points.iter().map(|p| masonry::kurbo::Point::new(p.x, p.y)).collect();
+    let points = canvas_points(&edge.points);
     let tone = Tone::Ink(from_hue);
     let pen = match edge.style {
         EdgeStyle::Dotted => Pen::new(tone, LINK).dashed(),
@@ -236,14 +252,7 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
             }
             canvas.label(Label::new(masonry::kurbo::Point::new(cx, bottom - (style::BODY * 1.4) / 2.0), label_text(&placed.label), BODY, ink(hue)).bold());
         }
-        "note" => {
-            canvas.shape(
-                masonry::kurbo::RoundedRect::from_rect(rect, style::NOTE_RADIUS),
-                Some(Tone::Panel(Hue::Warning)),
-                None,
-            );
-            canvas.label(Label::new(center, label_text(&placed.label), BODY, ink(Hue::Warning)).medium());
-        }
+        "note" => warning_box(canvas, rect, &placed.label, false),
         "json" => {
             canvas.shape(
                 masonry::kurbo::RoundedRect::from_rect(rect, style::NOTE_RADIUS),
@@ -309,12 +318,50 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
     }
 }
 
+fn paint_fishbone(canvas: &mut Canvas, fishbone: &FishboneLayout) {
+    for link in &fishbone.links {
+        if link.points.len() < 2 {
+            continue;
+        }
+        let points = canvas_points(&link.points);
+        let pen = match link.branch {
+            Some(branch) => Pen::new(Tone::Ink(super::hue(branch)), LINK),
+            None => Pen::new(Tone::Border, LINK),
+        };
+        canvas.shape(polygon(&points, false), None, Some(pen.softened()));
+    }
+    for item in &fishbone.items {
+        match item.kind {
+            FishboneKind::Event => {
+                let rect = masonry::kurbo::Rect::new(item.x, item.y, item.x + item.w, item.y + item.h);
+                warning_box(canvas, rect, &item.label, true);
+            }
+            FishboneKind::Category => {
+                canvas.label(
+                    Label::new(
+                        masonry::kurbo::Point::new(item.x, item.y),
+                        label_text(&item.label),
+                        BODY,
+                        ink(super::hue(item.branch)),
+                    )
+                    .bold()
+                    .start(0.0),
+                );
+            }
+            FishboneKind::Cause => {
+                let brush = if item.level > 2 { SECONDARY } else { TEXT };
+                canvas.label(Label::new(masonry::kurbo::Point::new(item.x, item.y), label_text(&item.label), BODY, brush).start(0.0));
+            }
+        }
+    }
+}
+
 fn paint_tree(canvas: &mut Canvas, tree: &TreeLayout) {
     for link in &tree.links {
         if link.points.len() < 2 {
             continue;
         }
-        let points: Vec<masonry::kurbo::Point> = link.points.iter().map(|point| masonry::kurbo::Point::new(point.x, point.y)).collect();
+        let points = canvas_points(&link.points);
         canvas.shape(polygon(&points, false), None, Some(Pen::border(Tone::Border).softened()));
     }
     for item in &tree.items {
@@ -372,6 +419,11 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     let mut canvas = Canvas::new(available - super::super::panel::PAD * 2.0);
     if let Some(tree) = &laid.tree {
         paint_tree(&mut canvas, tree);
+        canvas.title(scene.title.as_deref(), Vec::new());
+        return canvas.finish(available, print, make);
+    }
+    if let Some(fishbone) = &laid.fishbone {
+        paint_fishbone(&mut canvas, fishbone);
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);
     }

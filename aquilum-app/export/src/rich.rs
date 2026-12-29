@@ -431,5 +431,15 @@ mod tests {
         for expected in ["Customer", "Order system", "Place order", "«include»", "<ellipse", "<line"] {
             assert!(usecase.contains(expected), "Next UseCase SVG missing {expected:?}: {usecase}");
         }
+        let ishikawa = mermaid_svg_with(
+            "ishikawa\n    Blurry Photo\n    Process\n        Out of focus\n    Equipment\n        Dirty lens",
+            &colors(),
+            16.0,
+            true,
+        )
+        .expect("next ishikawa svg");
+        for expected in ["Blurry Photo", "Process", "Out of focus", "Equipment", "Dirty lens", "<polyline"] {
+            assert!(ishikawa.contains(expected), "Next Ishikawa SVG missing {expected:?}: {ishikawa}");
+        }
     }
 }

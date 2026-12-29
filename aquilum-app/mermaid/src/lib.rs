@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+mod ishikawa;
 pub mod layout;
 pub mod svg;
 mod usecase;
@@ -105,6 +106,18 @@ pub struct Tree {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FishboneNode {
+    pub label: String,
+    pub children: Vec<FishboneNode>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fishbone {
+    pub event: String,
+    pub branches: Vec<FishboneNode>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Scene {
     pub family: String,
     pub direction: Direction,
@@ -117,6 +130,7 @@ pub struct Scene {
     pub styles: Vec<Style>,
     pub class_defs: BTreeMap<String, Vec<(String, String)>>,
     pub tree: Option<Tree>,
+    pub fishbone: Option<Fishbone>,
 }
 
 /// Parses a Mermaid source into the neutral Next scene.
@@ -126,6 +140,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = usecase::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = ishikawa::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -147,6 +164,7 @@ pub fn parse(source: &str) -> Option<Scene> {
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
         tree: None,
+        fishbone: None,
     };
     let mut open_groups: Vec<String> = Vec::new();
     let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
@@ -413,6 +431,7 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
         tree: Some(Tree { items, show_icons }),
+        fishbone: None,
     })
 }
 
@@ -1572,6 +1591,71 @@ mod tests {
             svg.contains("<line"),
             "actor glyph uses vector lines: {svg}"
         );
+    }
+
+    #[test]
+    fn parses_ishikawa_event_categories_and_nested_causes() {
+        let scene = scene(
+            "---\ntitle: \"Blurry photo\"\n---\nishikawa-beta\n    Blurry Photo\n    Process\n        Out of focus\n        Shutter speed too slow\n    Equipment\n        LENS\n            Dirty lens\n        SENSOR\n            Damaged sensor\n%% a comment\n",
+        );
+        assert_eq!(scene.family, "ishikawa");
+        assert_eq!(scene.title.as_deref(), Some("Blurry photo"));
+        let fishbone = scene.fishbone.as_ref().expect("fishbone model");
+        assert_eq!(fishbone.event, "Blurry Photo");
+        assert_eq!(fishbone.branches.len(), 2);
+        assert_eq!(fishbone.branches[0].label, "Process");
+        assert_eq!(fishbone.branches[0].children.len(), 2);
+        assert_eq!(fishbone.branches[0].children[0].label, "Out of focus");
+        assert_eq!(fishbone.branches[1].label, "Equipment");
+        assert_eq!(fishbone.branches[1].children.len(), 2);
+        assert_eq!(fishbone.branches[1].children[0].label, "LENS");
+        assert_eq!(
+            fishbone.branches[1].children[0].children[0].label,
+            "Dirty lens"
+        );
+        assert_eq!(
+            fishbone.branches[1].children[1].children[0].label,
+            "Damaged sensor"
+        );
+        assert!(scene.nodes.is_empty() && scene.edges.is_empty());
+    }
+
+    #[test]
+    fn ishikawa_layout_and_svg_render_fishbone_spine_bones_and_labels() {
+        let scene = scene(
+            "ishikawa\n    Blurry Photo\n    Process\n        Out of focus\n        Slow shutter\n    Equipment\n        LENS\n            Dirty lens\n    Environment\n        Too dark\n",
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let fishbone = laid.fishbone.as_ref().expect("fishbone layout");
+        assert_eq!(fishbone.items.len(), 1 + 3 + 1 + 1 + 1 + 1 + 1);
+        assert!(fishbone.links.len() >= 1 + 3);
+        assert!(
+            fishbone.items.iter().any(
+                |item| item.kind == layout::FishboneKind::Event && item.label == "Blurry Photo"
+            )
+        );
+        assert!(
+            fishbone.items.iter().any(
+                |item| item.kind == layout::FishboneKind::Category && item.label == "Equipment"
+            )
+        );
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Blurry Photo",
+            "Process",
+            "Slow shutter",
+            "LENS",
+            "Dirty lens",
+            "Too dark",
+        ] {
+            assert!(svg.contains(expected), "missing {expected}: {svg}");
+        }
+        assert!(svg.contains("<polyline"), "{svg}");
+        assert!(svg.contains("font-weight=\"700\""), "{svg}");
     }
 
     #[test]
