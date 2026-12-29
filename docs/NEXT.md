@@ -18,6 +18,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Pure `milly-mermaid` crate started with the first family: flowchart /
+    graph parser builds the neutral `Scene` (frontmatter/title, comments and
+    `%%{...}%%` directives, directions, node shapes/labels, `@{...}` metadata,
+    chained/ampersand edges with labels/styles/ends, nested subgraphs, classes
+    and styles). Official Flowchart fixtures parse; Next layout/native adapter
+    is the next slice.
   - [x] Classic/Next engine seam: `mermaid/engine.rs` defines the internal
     `Engine` (`Classic` default, `Next` placeholder) and unified `render`;
     the existing renderer moved unchanged into `mermaid/classic.rs`; no user

@@ -1,0 +1,13 @@
+[package]
+name = "milly-mermaid"
+version = "0.1.0"
+description = "Pure Mermaid syntax and normalized model layer for Milly"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+workspace = ".."
+
+[dependencies]
+
+[lints]
+workspace = true

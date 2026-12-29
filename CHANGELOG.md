@@ -21,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next parser foundation:** new pure `milly-mermaid` crate parses
+  flowcharts/graphs into a neutral scene (frontmatter/title, directives,
+  shapes/labels, metadata, chained and ampersand edges, nested subgraphs,
+  classes/styles) without Masonry or theme dependencies.
 - **Mermaid engine seam:** the current renderer is preserved as the Classic
   backend behind an internal `Engine` (`Classic` default, `Next` placeholder)
   and unified `render`; no user-facing switch is added until Next renders a

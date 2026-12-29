@@ -1,0 +1,687 @@
+//! Pure Mermaid syntax/model layer for Milly's Next engine.
+//!
+//! No Masonry, theme or platform types live here. The parser normalizes
+//! frontmatter, directives, comments, titles, nodes, edges, subgraphs, classes
+//! and styles into a neutral scene that native UI and export can share.
+
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Direction {
+    TopDown,
+    BottomTop,
+    LeftRight,
+    RightLeft,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    Rectangle,
+    RoundRect,
+    Stadium,
+    Subroutine,
+    Cylinder,
+    Circle,
+    DoubleCircle,
+    Asymmetric,
+    Diamond,
+    Hexagon,
+    Parallelogram,
+    ParallelogramAlt,
+    Trapezoid,
+    TrapezoidAlt,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EdgeStyle {
+    Solid,
+    Dotted,
+    Thick,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum End {
+    None,
+    Arrow,
+    Circle,
+    Cross,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Node {
+    pub id: String,
+    pub label: String,
+    pub shape: Shape,
+    pub classes: Vec<String>,
+    pub metadata: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Edge {
+    pub from: String,
+    pub to: String,
+    pub label: Option<String>,
+    pub style: EdgeStyle,
+    pub start: End,
+    pub end: End,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Group {
+    pub id: String,
+    pub label: String,
+    pub parent: Option<String>,
+    pub members: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Style {
+    pub selector: String,
+    pub declarations: Vec<(String, String)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Scene {
+    pub family: String,
+    pub direction: Direction,
+    pub title: Option<String>,
+    pub metadata: BTreeMap<String, String>,
+    pub directives: Vec<String>,
+    pub nodes: Vec<Node>,
+    pub edges: Vec<Edge>,
+    pub groups: Vec<Group>,
+    pub styles: Vec<Style>,
+    pub class_defs: BTreeMap<String, Vec<(String, String)>>,
+}
+
+/// Parses a Mermaid source into the neutral Next scene.
+/// Returns `None` when the family is not handled by the Next layer yet.
+pub fn parse(source: &str) -> Option<Scene> {
+    let (metadata, directives, raw) = strip_frontmatter(source);
+    let mut statements = Vec::new();
+    for line in raw {
+        statements.extend(split_statements(&line));
+    }
+    let header = statements.first()?.clone();
+    let (family, direction) = parse_header(&header)?;
+    let mut scene = Scene {
+        family,
+        direction,
+        title: metadata.get("title").cloned(),
+        metadata,
+        directives,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        styles: Vec::new(),
+        class_defs: BTreeMap::new(),
+    };
+    let mut open_groups: Vec<String> = Vec::new();
+    let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
+    for statement in statements.iter().skip(1) {
+        let statement = statement.trim();
+        if statement.is_empty() {
+            continue;
+        }
+        if let Some(rest) = statement.strip_prefix("title ") {
+            let title = unquote(rest);
+            if !title.is_empty() {
+                scene.title = Some(title.to_owned());
+            }
+        } else if let Some(rest) = statement.strip_prefix("subgraph") {
+            let rest = rest.trim();
+            let (id, label) = parse_subgraph(rest, scene.groups.len());
+            let parent = open_groups.last().cloned();
+            scene.groups.push(Group { id: id.clone(), label, parent, members: Vec::new() });
+            open_groups.push(id);
+        } else if statement == "end" {
+            open_groups.pop();
+        } else if statement.starts_with("direction ") {
+            // Local subgraph direction is recorded through directives for now.
+            scene.directives.push(statement.to_owned());
+        } else if let Some(rest) = statement.strip_prefix("classDef ") {
+            parse_class_def(rest, &mut scene.class_defs);
+        } else if let Some(rest) = statement.strip_prefix("class ") {
+            parse_class_assignment(rest, &mut class_assignments);
+        } else if let Some(rest) = statement.strip_prefix("style ") {
+            parse_style("style", rest, &mut scene.styles);
+        } else if statement.starts_with("linkStyle ") || statement.starts_with("click ") {
+            scene.directives.push(statement.to_owned());
+        } else {
+            parse_chain(statement, &mut scene, &open_groups);
+        }
+    }
+    for (ids, class) in class_assignments {
+        for id in ids {
+            if let Some(node) = scene.nodes.iter_mut().find(|node| node.id == id)
+                && !node.classes.contains(&class)
+            {
+                node.classes.push(class.clone());
+            }
+        }
+    }
+    Some(scene)
+}
+
+fn parse_header(line: &str) -> Option<(String, Direction)> {
+    let words: Vec<&str> = line.split_whitespace().collect();
+    let head = words.first()?.to_ascii_lowercase();
+    if !matches!(head.as_str(), "flowchart" | "flowchart-elk" | "graph") {
+        return None;
+    }
+    let direction = match words.get(1).map(|word| word.to_ascii_uppercase()).as_deref() {
+        Some("BT") => Direction::BottomTop,
+        Some("LR") => Direction::LeftRight,
+        Some("RL") => Direction::RightLeft,
+        _ => Direction::TopDown,
+    };
+    Some(("flowchart".to_owned(), direction))
+}
+
+fn strip_frontmatter(source: &str) -> (BTreeMap<String, String>, Vec<String>, Vec<String>) {
+    let all: Vec<&str> = source.lines().map(str::trim).collect();
+    let mut metadata = BTreeMap::new();
+    let mut start = 0;
+    if all.first().copied() == Some("---")
+        && let Some(end) = all.iter().skip(1).position(|line| *line == "---").map(|at| at + 1)
+    {
+        for line in &all[1..end] {
+            if let Some((key, value)) = line.split_once(':') {
+                metadata.insert(key.trim().to_owned(), unquote(value));
+            }
+        }
+        start = end + 1;
+    }
+    let mut directives = Vec::new();
+    let mut raw = Vec::new();
+    for line in all.iter().skip(start) {
+        let line = *line;
+        if line.is_empty() || line.starts_with("%%") && !line.starts_with("%%{") {
+            continue;
+        }
+        if line.starts_with("%%{") {
+            directives.push(line.to_owned());
+            continue;
+        }
+        raw.push(line.to_owned());
+    }
+    (metadata, directives, raw)
+}
+
+fn split_statements(line: &str) -> Vec<String> {
+    let (mut out, mut depth, mut quoted, mut start) = (Vec::new(), 0i32, false, 0);
+    for (i, ch) in line.char_indices() {
+        match ch {
+            '"' => quoted = !quoted,
+            '[' | '(' | '{' if !quoted => depth += 1,
+            ']' | ')' | '}' if !quoted => depth -= 1,
+            ';' if depth == 0 && !quoted => {
+                out.push(line[start..i].trim().to_owned());
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    let tail = line[start..].trim();
+    if !tail.is_empty() {
+        out.push(tail.to_owned());
+    }
+    out
+}
+
+fn unquote(text: &str) -> String {
+    let text = text.trim();
+    if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
+        text[1..text.len() - 1].replace("\\\"", "\"")
+    } else {
+        text.to_owned()
+    }
+}
+
+fn declarations(rest: &str) -> Vec<(String, String)> {
+    split_top(rest, ',')
+        .into_iter()
+        .filter_map(|part| part.split_once(':').map(|(key, value)| (key.trim().to_owned(), value.trim().to_owned())))
+        .collect()
+}
+
+fn split_top(text: &str, separator: char) -> Vec<&str> {
+    let (mut out, mut depth, mut quoted, mut start) = (Vec::new(), 0i32, false, 0);
+    for (i, ch) in text.char_indices() {
+        match ch {
+            '"' => quoted = !quoted,
+            '[' | '(' | '{' if !quoted => depth += 1,
+            ']' | ')' | '}' if !quoted => depth -= 1,
+            c if c == separator && depth == 0 && !quoted => {
+                out.push(text[start..i].trim());
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(text[start..].trim());
+    out
+}
+
+fn parse_subgraph(rest: &str, index: usize) -> (String, String) {
+    let rest = rest.trim();
+    if let Some(open) = rest.find(['[', '(']) {
+        let id = rest[..open].trim();
+        let shape = &rest[open..];
+        let end = shape.rfind([']', ')']).unwrap_or(shape.len());
+        let inner = shape[1..end].trim();
+        let label = unquote(inner);
+        let id = if id.is_empty() { format!("subgraph_{index}") } else { id.to_owned() };
+        let label = if label.is_empty() { id.clone() } else { label };
+        return (id, label);
+    }
+    let (id, label) = rest.split_once(char::is_whitespace).map_or((rest, ""), |(id, label)| (id, label.trim()));
+    let id = if id.is_empty() { format!("subgraph_{index}") } else { id.to_owned() };
+    let label = unquote(label);
+    (id.clone(), if label.is_empty() { id } else { label })
+}
+
+fn parse_class_def(rest: &str, defs: &mut BTreeMap<String, Vec<(String, String)>>) {
+    let rest = rest.trim();
+    let name_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+    let name = &rest[..name_end];
+    if name.is_empty() {
+        return;
+    }
+    defs.insert(name.to_owned(), declarations(&rest[name_end..]));
+}
+
+fn parse_class_assignment(rest: &str, assignments: &mut Vec<(Vec<String>, String)>) {
+    let rest = rest.trim();
+    let words: Vec<&str> = rest.split_whitespace().collect();
+    if words.len() < 2 {
+        return;
+    }
+    let ids = words[..words.len() - 1]
+        .join(" ")
+        .split(',')
+        .map(|id| id.trim().to_owned())
+        .filter(|id| !id.is_empty())
+        .collect::<Vec<_>>();
+    if !ids.is_empty() {
+        assignments.push((ids, words[words.len() - 1].to_owned()));
+    }
+}
+
+fn parse_style(kind: &str, rest: &str, styles: &mut Vec<Style>) {
+    let rest = rest.trim();
+    let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+    let selector = if kind == "style" { rest[..end].to_owned() } else { format!("{kind} {}", &rest[..end]) };
+    styles.push(Style { selector, declarations: declarations(&rest[end..]) });
+}
+
+fn node_shape(name: &str) -> Shape {
+    match name.trim().to_ascii_lowercase().as_str() {
+        "rect" | "rectangle" | "proc" | "process" => Shape::Rectangle,
+        "round" | "rounded" => Shape::RoundRect,
+        "stadium" | "pill" => Shape::Stadium,
+        "subproc" | "subroutine" | "fr-rect" => Shape::Subroutine,
+        "cyl" | "cylinder" | "db" => Shape::Cylinder,
+        "circle" | "circ" => Shape::Circle,
+        "dbl-circ" | "doublecircle" => Shape::DoubleCircle,
+        "diam" | "diamond" | "decision" => Shape::Diamond,
+        "hex" | "hexagon" | "prepare" => Shape::Hexagon,
+        "lean-r" | "parallelogram" => Shape::Parallelogram,
+        "lean-l" | "parallelogramalt" => Shape::ParallelogramAlt,
+        "trap-b" | "trapezoid" => Shape::Trapezoid,
+        "trap-t" | "trapezoidalt" => Shape::TrapezoidAlt,
+        "asym" | "asymmetric" => Shape::Asymmetric,
+        _ => Shape::Rectangle,
+    }
+}
+
+struct ParsedNode {
+    id: String,
+    label: String,
+    shape: Shape,
+    metadata: BTreeMap<String, String>,
+    explicit: bool,
+    classes: Vec<String>,
+}
+
+fn parse_node_token(raw: &str) -> Option<ParsedNode> {
+    let (raw, inline_classes) = raw.split_once(":::").map_or((raw, ""), |(node, classes)| (node, classes));
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    let mut classes: Vec<String> = inline_classes.split(',').map(|class| class.trim().to_owned()).filter(|class| !class.is_empty()).collect();
+    if let Some(at) = raw.find("@{") {
+        let id = raw[..at].trim();
+        if id.is_empty() {
+            return None;
+        }
+        let body = raw[at + 2..].trim_end_matches('}');
+        let mut metadata = BTreeMap::new();
+        for (key, value) in declarations(body) {
+            metadata.insert(key, unquote(&value));
+        }
+        let label = metadata.get("label").cloned().unwrap_or_else(|| id.to_owned());
+        let shape = metadata.get("shape").map_or(Shape::Rectangle, |shape| node_shape(shape));
+        classes.sort();
+        return Some(ParsedNode { id: id.to_owned(), label, shape, metadata, explicit: true, classes });
+    }
+    let cut = raw.find(['[', '(', '{', '>', '<']).unwrap_or(raw.len());
+    let id = raw[..cut].trim();
+    if id.is_empty() {
+        return None;
+    }
+    let suffix = raw[cut..].trim();
+    if suffix.is_empty() {
+        classes.sort();
+        return Some(ParsedNode { id: id.to_owned(), label: id.to_owned(), shape: Shape::Rectangle, metadata: BTreeMap::new(), explicit: false, classes });
+    }
+    let (shape, inner) = node_suffix(suffix);
+    classes.sort();
+    Some(ParsedNode { id: id.to_owned(), label: unquote(inner.trim()), shape, metadata: BTreeMap::new(), explicit: true, classes })
+}
+
+fn node_suffix(suffix: &str) -> (Shape, &str) {
+    let starts = |prefix: &str| suffix.starts_with(prefix);
+    let take = |open: usize| {
+        let end = suffix.rfind([')', ']', '}']).unwrap_or(suffix.len());
+        suffix[open..end].trim().trim_end_matches([')', ']', '}', '/', '\\']).trim()
+    };
+    if starts("(((") {
+        return (Shape::DoubleCircle, take(3));
+    }
+    if starts("((") {
+        return (Shape::Circle, take(2));
+    }
+    if starts("([") {
+        return (Shape::Stadium, take(2));
+    }
+    if starts("[(") {
+        return (Shape::Cylinder, take(2));
+    }
+    if starts("[[") {
+        return (Shape::Subroutine, take(2));
+    }
+    if starts("{{") {
+        return (Shape::Hexagon, take(2));
+    }
+    if starts("[/") {
+        let shape = if suffix.ends_with("\\]") { Shape::Trapezoid } else { Shape::Parallelogram };
+        return (shape, take(2));
+    }
+    if starts("[\\") {
+        let shape = if suffix.ends_with("/]") { Shape::TrapezoidAlt } else { Shape::ParallelogramAlt };
+        return (shape, take(2));
+    }
+    if starts("[") {
+        return (Shape::Rectangle, take(1));
+    }
+    if starts("(") {
+        return (Shape::RoundRect, take(1));
+    }
+    if starts("{") {
+        return (Shape::Diamond, take(1));
+    }
+    if starts(">") {
+        return (Shape::Asymmetric, take(1));
+    }
+    (Shape::Rectangle, suffix)
+}
+
+struct Link {
+    start: usize,
+    end: usize,
+    style: EdgeStyle,
+    from_end: End,
+    to_end: End,
+    label: Option<String>,
+}
+
+fn find_link(statement: &str, from: usize) -> Option<Link> {
+    let (mut depth, mut quoted, mut i) = (0i32, false, from);
+    while i < statement.len() {
+        let ch = statement[i..].chars().next()?;
+        match ch {
+            '"' => quoted = !quoted,
+            '[' | '(' | '{' if !quoted => depth += 1,
+            ']' | ')' | '}' if !quoted => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 && !quoted && let Some(link) = link_at(statement, i) {
+            return Some(link);
+        }
+        i += ch.len_utf8();
+    }
+    None
+}
+
+fn link_at(statement: &str, at: usize) -> Option<Link> {
+    let rest = &statement[at..];
+    const SIMPLE: [(&str, EdgeStyle, End, End); 15] = [
+        ("<-->", EdgeStyle::Solid, End::Arrow, End::Arrow),
+        ("<-.->", EdgeStyle::Dotted, End::Arrow, End::Arrow),
+        ("<==>", EdgeStyle::Thick, End::Arrow, End::Arrow),
+        ("o--o", EdgeStyle::Solid, End::Circle, End::Circle),
+        ("x--x", EdgeStyle::Solid, End::Cross, End::Cross),
+        ("-.->", EdgeStyle::Dotted, End::None, End::Arrow),
+        ("==>", EdgeStyle::Thick, End::None, End::Arrow),
+        ("-->", EdgeStyle::Solid, End::None, End::Arrow),
+        ("---", EdgeStyle::Solid, End::None, End::None),
+        ("--o", EdgeStyle::Solid, End::None, End::Circle),
+        ("--x", EdgeStyle::Solid, End::None, End::Cross),
+        ("<--", EdgeStyle::Solid, End::Arrow, End::None),
+        ("<==", EdgeStyle::Thick, End::Arrow, End::None),
+        ("<-.", EdgeStyle::Dotted, End::Arrow, End::None),
+        ("~~~", EdgeStyle::Dotted, End::None, End::None),
+    ];
+    for (token, style, from_end, to_end) in SIMPLE {
+        if rest.starts_with(token) {
+            return Some(Link { start: at, end: at + token.len(), style, from_end, to_end, label: None });
+        }
+    }
+    let (style, close_tokens): (EdgeStyle, &[(&str, End)]) = if rest.starts_with("--") {
+        (EdgeStyle::Solid, &[("-->", End::Arrow), ("--o", End::Circle), ("--x", End::Cross), ("---", End::None)])
+    } else if rest.starts_with("==") {
+        (EdgeStyle::Thick, &[("==>", End::Arrow), ("===", End::None)])
+    } else if rest.starts_with("-.") {
+        (EdgeStyle::Dotted, &[(".->", End::Arrow), (".-", End::None)])
+    } else {
+        return None;
+    };
+    let mut best: Option<(usize, &str, End)> = None;
+    for (close, to_end) in close_tokens {
+        if let Some(offset) = rest[2..].find(close) {
+            let pos = offset + 2;
+            if best.is_none_or(|(current, ..)| pos < current) {
+                best = Some((pos, *close, *to_end));
+            }
+        }
+    }
+    let (pos, close, to_end) = best?;
+    Some(Link {
+        start: at,
+        end: at + pos + close.len(),
+        style,
+        from_end: End::None,
+        to_end,
+        label: Some(unquote(rest[2..pos].trim()).trim().to_owned()).filter(|label| !label.is_empty()),
+    })
+}
+
+fn parse_chain(statement: &str, scene: &mut Scene, open_groups: &[String]) {
+    let mut cursor = 0;
+    let mut previous: Vec<String> = Vec::new();
+    let mut pending: Option<Link> = None;
+    loop {
+        let link = find_link(statement, cursor);
+        let end = link.as_ref().map_or(statement.len(), |link| link.start);
+        let segment = &statement[cursor..end];
+        let current = parse_node_group(segment, scene, open_groups);
+        if let Some(link) = pending.take() {
+            for from in &previous {
+                for to in &current {
+                    scene.edges.push(Edge {
+                        from: from.clone(),
+                        to: to.clone(),
+                        label: link.label.clone(),
+                        style: link.style,
+                        start: link.from_end,
+                        end: link.to_end,
+                    });
+                }
+            }
+        }
+        previous = current;
+        let Some(mut link) = link else { break };
+        cursor = link.end;
+        if link.label.is_none() {
+            let rest = statement[cursor..].trim_start();
+            if rest.starts_with('|')
+                && let Some(close) = rest[1..].find('|')
+            {
+                let raw = &rest[1..1 + close];
+                let label = unquote(raw);
+                if !label.is_empty() {
+                    link.label = Some(label);
+                }
+                let consumed = statement[cursor..].len() - rest.len() + close + 2;
+                cursor += consumed;
+            }
+        }
+        pending = Some(link);
+    }
+}
+
+fn parse_node_group(segment: &str, scene: &mut Scene, open_groups: &[String]) -> Vec<String> {
+    let mut ids = Vec::new();
+    for part in split_top(segment, '&') {
+        let part = part.trim();
+        if part.is_empty() {
+            continue;
+        }
+        let Some(node) = parse_node_token(part) else { continue };
+        let id = node.id.clone();
+        upsert_node(scene, node, open_groups);
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+fn upsert_node(scene: &mut Scene, parsed: ParsedNode, open_groups: &[String]) {
+    let id = parsed.id.clone();
+    let existing = scene.nodes.iter_mut().find(|node| node.id == id);
+    match existing {
+        Some(node) => {
+            if parsed.explicit {
+                node.label = parsed.label;
+                node.shape = parsed.shape;
+            }
+            node.metadata.extend(parsed.metadata);
+            for class in parsed.classes {
+                if !node.classes.contains(&class) {
+                    node.classes.push(class);
+                }
+            }
+        }
+        None => scene.nodes.push(Node {
+            id: id.clone(),
+            label: parsed.label,
+            shape: parsed.shape,
+            classes: parsed.classes,
+            metadata: parsed.metadata,
+        }),
+    }
+    for group in scene.groups.iter_mut().filter(|group| open_groups.contains(&group.id)) {
+        if !group.members.contains(&id) {
+            group.members.push(id.clone());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scene(source: &str) -> Scene {
+        parse(source).expect("flowchart scene")
+    }
+
+    #[test]
+    fn parses_frontmatter_title_comments_directives_and_direction() {
+        let scene = scene("---\ntitle: \"Release map\"\nconfig: compact\n---\n%% comment\n%%{init: {\"theme\":\"base\"}}%%\nflowchart LR\n    A --> B\n");
+        assert_eq!(scene.title.as_deref(), Some("Release map"));
+        assert_eq!(scene.metadata.get("config").map(String::as_str), Some("compact"));
+        assert_eq!(scene.directives, ["%%{init: {\"theme\":\"base\"}}%%"]);
+        assert_eq!(scene.direction, Direction::LeftRight);
+        assert_eq!(scene.nodes.len(), 2);
+        assert_eq!(scene.edges.len(), 1);
+    }
+
+    #[test]
+    fn parses_shapes_labels_chains_and_ampersands() {
+        let scene = scene("flowchart TD\n    A[Start] --> B{Is it?}\n    B -->|Yes| C(OK)\n    B -.-> D([Later])\n    C & D ==> E((Done))\n");
+        let node = |id: &str| scene.nodes.iter().find(|node| node.id == id).unwrap();
+        assert_eq!((node("A").label.as_str(), node("A").shape), ("Start", Shape::Rectangle));
+        assert_eq!((node("B").label.as_str(), node("B").shape), ("Is it?", Shape::Diamond));
+        assert_eq!(node("C").shape, Shape::RoundRect);
+        assert_eq!(node("D").shape, Shape::Stadium);
+        assert_eq!(node("E").shape, Shape::Circle);
+        assert_eq!(scene.edges.len(), 5);
+        assert!(scene.edges.iter().any(|edge| edge.from == "B" && edge.to == "C" && edge.label.as_deref() == Some("Yes")));
+        assert!(scene.edges.iter().any(|edge| edge.from == "B" && edge.to == "D" && edge.style == EdgeStyle::Dotted));
+        assert!(scene.edges.iter().filter(|edge| edge.to == "E" && edge.style == EdgeStyle::Thick).count() == 2);
+    }
+
+    #[test]
+    fn parses_inline_and_pipe_edge_labels_plus_metadata() {
+        let scene = scene("graph RL\n    A -- text --> B\n    B -. dotted .-> C\n    C @{ shape: cyl, label: \"Store\" }\n");
+        assert_eq!(scene.direction, Direction::RightLeft);
+        assert!(scene.edges.iter().any(|edge| edge.from == "A" && edge.to == "B" && edge.label.as_deref() == Some("text")));
+        assert!(scene.edges.iter().any(|edge| edge.from == "B" && edge.to == "C" && edge.label.as_deref() == Some("dotted")));
+        let store = scene.nodes.iter().find(|node| node.id == "C").unwrap();
+        assert_eq!(store.label, "Store");
+        assert_eq!(store.shape, Shape::Cylinder);
+        assert_eq!(store.metadata.get("shape").map(String::as_str), Some("cyl"));
+    }
+
+    #[test]
+    fn parses_nested_subgraphs_classes_and_styles() {
+        let scene = scene("flowchart LR\n    subgraph outer[\"Outer\"]\n        subgraph inner[\"Inner\"]\n            A:::ready --> B\n        end\n        C\n    end\n    classDef ready fill:#eef,stroke:#333\n    class A,B ready\n    style C fill:#fff\n");
+        assert_eq!(scene.groups.len(), 2);
+        assert_eq!(scene.groups[0].id, "outer");
+        assert_eq!(scene.groups[0].label, "Outer");
+        assert_eq!(scene.groups[0].members, ["A", "B", "C"]);
+        assert_eq!(scene.groups[1].parent.as_deref(), Some("outer"));
+        assert_eq!(scene.groups[1].members, ["A", "B"]);
+        assert_eq!(scene.class_defs.get("ready").unwrap().len(), 2);
+        assert!(scene.nodes.iter().find(|node| node.id == "A").unwrap().classes.contains(&"ready".to_owned()));
+        assert!(scene.nodes.iter().find(|node| node.id == "B").unwrap().classes.contains(&"ready".to_owned()));
+        assert_eq!(scene.styles.len(), 1);
+        assert_eq!(scene.styles[0].selector, "C");
+        assert_eq!(scene.styles[0].declarations[0], ("fill".to_owned(), "#fff".to_owned()));
+    }
+
+    #[test]
+    fn official_flowchart_fixtures_parse_into_the_normalized_model() {
+        let fixtures = include_str!("../../native/testdata/mermaid-official.md");
+        let mut parsed = 0;
+        for block in fixtures.split("```mermaid").skip(1).filter_map(|rest| rest.find("```").map(|end| &rest[..end])) {
+            let Some(family) = block.lines().find_map(|line| line.trim().strip_prefix("%% family:")) else { continue };
+            if !family.trim().starts_with("Flowchart") {
+                continue;
+            }
+            let scene = parse(block).expect("official flowchart parses");
+            assert!(!scene.nodes.is_empty() && !scene.edges.is_empty());
+            parsed += 1;
+        }
+        assert_eq!(parsed, 2);
+    }
+
+    #[test]
+    fn unsupported_families_are_a_clean_parse_miss() {
+        assert!(parse("sequenceDiagram\n    A->>B: hi").is_none());
+        assert!(parse("not mermaid").is_none());
+    }
+}

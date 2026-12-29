@@ -104,7 +104,11 @@ When Mermaid publishes new syntax or a new family:
 ## Direction: Classic and Next engines
 
 The current renderer stays available as the **Classic** engine while a new
-pure parser/model/layout layer is built beside it as **Next**. The internal
+pure parser/model/layout layer is built beside it as **Next**. The pure
+`milly-mermaid` crate now contains the first flowchart/graph parser and neutral
+`Scene` model (frontmatter, titles, directives, nodes, shapes, edge chains and
+labels, nested groups, classes, styles and `@{...}` metadata); layout, native
+adapter and SVG export follow in the next slices. The internal
 boundary lives in `mermaid/engine.rs` (`Engine::Classic` default,
 `Engine::Next` placeholder, unified `render`); Classic renders through
 `mermaid/classic.rs` unchanged. Both engines return the same neutral scene for
