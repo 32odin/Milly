@@ -1075,6 +1075,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   hash check and `AtomicWriteFile::commit`; all Milly writers serialize and
   cooperative/mandatory OS locks protect the critical section. `files::` 87
   tests pass; residual Unix uncooperative-writer caveat is documented.
+- [x] **Command scene-hit arguments (30.12.2026):** API v18 (ADR-0075). Scene
+  hits `command:<id>|<arg>` run the command with `Host::command_argument()`;
+  Lua sees `ctx.args.value`. The argument is cleared after each run and the
+  existing permission/owner path is unchanged. Tests: `milly-api` 27,
+  `milly-kernel` `command_context_receives_the_scene_hit_argument`,
+  `aquilum-native` `a_scene_command_hit_passes_its_argument_to_the_plugin`.
+  Unblocks the `symbols.insert` emoji/custom-favorite update in
+  `milly-extras`.
 - [ ] **Next product milestone:** choose the next larger feature/version scope
   (for example Chinese localization §9.2 when a translator is available, or
   prepare the next release with macOS packages once test hardware or a healthy

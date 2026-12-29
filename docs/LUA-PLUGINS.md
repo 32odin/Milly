@@ -78,8 +78,9 @@ tabs (`milly.tab`, `TabSpec`/`TabNeeds`, `CommandResult::tab`) and a host
 omnibox query (ADR-0067); API version 16 scopes `ctx.secrets` and
 `Host::secrets()` to the pack's own secret settings (ADR-0069); API version 17
 adds versioned `VaultApi` reads/writes (`read_versioned`, hash-checked
-`write`, explicit `write_force`, ADR-0070); manifests with older
-`api_version` values keep loading.
+`write`, explicit `write_force`, ADR-0070); API version 18 adds command arguments from scene hits
+`command:<id>|<arg>` exposed as `ctx.args.value` (ADR-0075); manifests with
+older `api_version` values keep loading.
 
 ## `main.lua`
 
@@ -385,9 +386,13 @@ The callback receives a read-only table:
 ctx.note_path   -- absolute path of the active note, or nil
 ctx.document    -- nil, or { path, title, format, pages, position }
 ctx.settings    -- table of this pack's registered settings
-ctx.args        -- reserved for future argument support
+ctx.args.value  -- string from a `command:<id>|<arg>` hit, or nil
 ctx.command     -- opaque stable id
 ```
+
+A scene hit `command:<id>|<arg>` runs the command with `ctx.args.value` set to
+`<arg>` (plain UTF-8, e.g. `command:symbols.insert|😀`); a hit without `|`
+leaves `ctx.args.value` as `nil`.
 
 ## Command result
 

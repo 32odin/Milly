@@ -76,6 +76,7 @@ pub struct KernelHost {
     documents: DocumentQueue,
     views: ViewRegistry,
     measure: std::sync::Arc<dyn TextMeasure>,
+    command_argument: Option<String>,
     vault: Option<KernelVault>,
 }
 
@@ -105,6 +106,7 @@ impl KernelHost {
             documents: DocumentQueue::new(),
             views: ViewRegistry::new(),
             measure: std::sync::Arc::new(Approximate),
+            command_argument: None,
             vault,
         }
     }
@@ -343,8 +345,21 @@ impl KernelHost {
     /// The owning plugin's manifest permissions apply for the duration and are
     /// withdrawn afterwards.
     pub fn run(&mut self, id: &str) -> Option<Result<CommandResult, Error>> {
+        self.run_with_argument(id, None)
+    }
+
+    /// Run a command with the argument carried by a `command:<id>|<arg>` scene
+    /// hit (ADR-0075). The argument is visible through [`Host::command_argument`]
+    /// while availability checks and the command callback run.
+    pub fn run_with_argument(
+        &mut self,
+        id: &str,
+        argument: Option<&str>,
+    ) -> Option<Result<CommandResult, Error>> {
         let mut entry = self.commands.take(id)?;
+        self.command_argument = argument.map(str::to_owned);
         if !self.check_entry(&mut entry) {
+            self.command_argument = None;
             self.commands.put(entry.spec.id.clone(), entry);
             return Some(Err(Error::Activation(
                 "command is not available in this context".into(),
@@ -356,6 +371,7 @@ impl KernelHost {
             (entry.run)(self)
         }));
         let denied = self.editor.take_denied();
+        self.command_argument = None;
         self.set_current_owner(None);
         self.apply_permissions(Permissions::default());
         self.commands.put(entry.spec.id.clone(), entry);
@@ -498,6 +514,10 @@ impl Host for KernelHost {
 
     fn tabs(&mut self) -> Option<&mut dyn milly_api::TabRegistrar> {
         Some(&mut self.renderers)
+    }
+
+    fn command_argument(&self) -> Option<&str> {
+        self.command_argument.as_deref()
     }
 
     fn measure_text(&self, text: &str, size: f32, max_width: Option<f64>) -> TextMetrics {

@@ -70,9 +70,10 @@ omnibox query changes, so the field keeps focus.
   first so `Enter` opens the most relevant actionable hit.
 - Supported tab hit ids: `open:<relative-path>` (opens in a new tab, keeping
   the plugin tab), `task:<path>|<line>` (undoable task toggle),
-  `command:<registered-command-id>` (runs the existing command through its
-  permission/availability path) and `refresh` (redraw the scene). Put the
-  `hits` table inside the returned `scene`, not beside it.
+  `command:<registered-command-id>[|<argument>]` (runs the existing command
+  through its permission/availability path; since API v18 the optional
+  argument reaches Lua as `ctx.args.value`, ADR-0075) and `refresh` (redraw the
+  scene). Put the `hits` table inside the returned `scene`, not beside it.
 - Plugin tabs are vault-level: `ctx.document_path`/`ctx.links` are empty. Use
   `command:daily.open` (or another existing command) for today's note instead
   of creating a daily note in Lua.
@@ -96,7 +97,9 @@ omnibox query changes, so the field keeps focus.
   `Scene::hits` add clickable regions: a click emits a structured
   `PluginViewAction::Hit(id)`, a drag emits `PluginViewAction::Drag { id, dx,
   dy }` in scene-space units, and the host handles them (for file-backed views,
-  `url:` opens a link, `open:` opens a vault note/file, and canvas hits edit the
+  `url:` opens a link, `open:` opens a vault note/file,
+  `command:<id>|<arg>` runs a plugin command with an argument (API v18,
+  ADR-0075), and canvas hits edit the
   board: `canvas:<node>|select` selects, `canvas:<node>|open:<file>` and
   `canvas:<node>|url:<url>` click to open or drag the whole card, and
   `canvas:action:*` runs toolbar actions; later hit regions win over earlier

@@ -590,6 +590,7 @@ fn context(
 ) -> Result<Table, Error> {
     let context = lua.create_table().map_err(script)?;
     context.set("command", key).map_err(script)?;
+    let argument = host.command_argument().map(str::to_owned);
     let note = host.editor().and_then(|editor| editor.note_path());
     context.set("note_path", note).map_err(script)?;
     let mut setting_values = Vec::new();
@@ -645,6 +646,10 @@ fn context(
         context.set("document", table).map_err(script)?;
     }
     let args = lua.create_table().map_err(script)?;
+    if let Some(argument) = argument {
+        let value = lua.create_string(&argument).map_err(script)?;
+        args.set("value", Value::String(value)).map_err(script)?;
+    }
     context.set("args", args).map_err(script)?;
     Ok(context)
 }
@@ -1936,6 +1941,52 @@ mod tests {
                     text: "!".into()
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn command_context_receives_the_scene_hit_argument() {
+        let directory = pack_with_manifest(
+            r#"
+            milly.command("demo.insert", "Demo: insert", function(ctx)
+              local value = ctx.args.value
+              if not value then
+                return { message = "none" }
+              end
+              return { insert = value, message = value }
+            end)
+            "#,
+            "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.1.0\"\napi_version = 18\nentry = \"main.lua\"\n[permissions]\nvault_write = true\n",
+        );
+        let plugin = LuaPlugin::load(directory.path()).unwrap();
+        let manifest = plugin.manifest().clone();
+        let mut registry = crate::PluginRegistry::new();
+        registry.register(manifest, Box::new(plugin)).unwrap();
+        let mut host = KernelHost::default();
+        registry.activate(&mut host);
+        host.editor_queue().set_note(Some("/vault/a.md".into()));
+
+        assert_eq!(
+            host.run("demo.insert").unwrap().unwrap().message.as_deref(),
+            Some("none")
+        );
+        assert!(host.editor_queue().take().is_empty());
+        assert_eq!(
+            host.run_with_argument("demo.insert", Some("😀"))
+                .unwrap()
+                .unwrap()
+                .message
+                .as_deref(),
+            Some("😀")
+        );
+        assert_eq!(
+            host.editor_queue().take(),
+            [crate::TextEdit::Insert("😀".into())]
+        );
+        assert_eq!(
+            host.run("demo.insert").unwrap().unwrap().message.as_deref(),
+            Some("none"),
+            "the hit argument must not leak into the next command"
         );
     }
 

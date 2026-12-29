@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 17.
+//! Milly plugin contracts, API version 18.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 17;
+pub const API_VERSION: u32 = 18;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -217,6 +217,13 @@ pub trait Host {
 
     /// Dictation (microphone) services; manifests must declare `microphone`.
     fn speech(&mut self) -> Option<&mut dyn SpeechApi> {
+        None
+    }
+
+    /// Argument attached to the running command by a plugin scene hit
+    /// (`command:<id>|<argument>`, API v18, ADR-0075). Returns `None` when the
+    /// command was invoked from a ribbon button, menu or palette.
+    fn command_argument(&self) -> Option<&str> {
         None
     }
 

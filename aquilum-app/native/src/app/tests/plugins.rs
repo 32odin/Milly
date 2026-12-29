@@ -130,6 +130,53 @@ fn a_lua_pack_from_the_vault_registers_its_commands() {
 }
 
 #[test]
+fn a_scene_command_hit_passes_its_argument_to_the_plugin() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.1.0\"\napi_version = 18\nentry = \"main.lua\"\n[permissions]\nvault_write = true\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.command("demo.insert", "Demo: insert", function(ctx)
+          local value = ctx.args.value
+          if not value then
+            return { message = "none" }
+          end
+          return { insert = value, message = value }
+        end, { menus = {} })
+        "#,
+    )
+    .unwrap();
+
+    h.app.install_plugins();
+    h.open(h.write_note("args.md", "body"));
+
+    h.app.open_plugin_hit(&mut h.root, "command:demo.insert|😀", None);
+    h.settle();
+    assert!(
+        h.body_text().starts_with("😀"),
+        "hit argument was not inserted: {:?}",
+        h.body_text()
+    );
+    assert_eq!(
+        h.app
+            .plugin_host
+            .run("demo.insert")
+            .unwrap()
+            .unwrap()
+            .message
+            .as_deref(),
+        Some("none"),
+        "argument must reset for commands invoked without a hit"
+    );
+}
+
+#[test]
 fn a_saved_lua_pack_reloads_live_and_keeps_settings() {
     let mut h = Harness::new();
     let folder = h.vault.path().join(".milly/plugins/demo");

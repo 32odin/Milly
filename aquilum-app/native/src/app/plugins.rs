@@ -382,7 +382,7 @@ impl App {
         id: &str,
         target: Option<&Path>,
     ) -> Outcome {
-        self.run_plugin_command_at_with(root, id, target, false)
+        self.run_plugin_command_at_with(root, id, target, false, None)
     }
 
     pub(in crate::app) fn run_plugin_command_feedback(
@@ -390,7 +390,16 @@ impl App {
         root: &mut RenderRoot,
         id: &str,
     ) -> Outcome {
-        self.run_plugin_command_at_with(root, id, None, true)
+        self.run_plugin_command_at_with(root, id, None, true, None)
+    }
+
+    pub(in crate::app) fn run_plugin_command_feedback_args(
+        &mut self,
+        root: &mut RenderRoot,
+        id: &str,
+        argument: Option<&str>,
+    ) -> Outcome {
+        self.run_plugin_command_at_with(root, id, None, true, argument)
     }
 
     fn run_plugin_command_at_with(
@@ -399,6 +408,7 @@ impl App {
         id: &str,
         target: Option<&Path>,
         feedback: bool,
+        argument: Option<&str>,
     ) -> Outcome {
         let id = id.to_owned();
         let path = match target {
@@ -416,7 +426,7 @@ impl App {
             self.workspace.core.settings.get_config().dictation.source,
         );
         self.sync_plugin_document();
-        let Some(result) = self.plugin_host.run(&id) else {
+        let Some(result) = self.plugin_host.run_with_argument(&id, argument) else {
             return Outcome::default();
         };
         self.apply_editor_actions(root);
@@ -864,7 +874,10 @@ impl App {
             return Outcome::default();
         }
         if let Some(command) = hit.strip_prefix("command:") {
-            return self.run_plugin_command_feedback(root, command);
+            let (id, argument) = command
+                .split_once('|')
+                .map_or((command, None), |(id, argument)| (id, Some(argument)));
+            return self.run_plugin_command_feedback_args(root, id, argument);
         }
         if let Some(rest) = hit.strip_prefix("task:") {
             let Some((path, line)) = rest.rsplit_once('|') else {
