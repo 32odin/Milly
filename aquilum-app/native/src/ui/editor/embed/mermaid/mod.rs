@@ -172,6 +172,57 @@ pub fn mermaid(source: &str, available: f64, print: bool, make: &mut dyn FnMut(&
     canvas.finish(available, print, make)
 }
 
+/// Align simple state start markers over their only target without moving them
+/// into composite frames or other nodes; complex layouts keep their solved spot.
+fn center_state_starts(graph: &Graph, scene: &mut Scene) {
+    use masonry::kurbo::Rect;
+    use mermaid_rs_renderer::Direction;
+    let vertical = matches!(graph.direction, Direction::TopDown | Direction::BottomTop);
+    let starts: Vec<String> = scene.nodes.keys().filter(|id| id.starts_with("__start_")).cloned().collect();
+    let mut moves = Vec::new();
+    for id in starts {
+        let Some(node) = scene.nodes.get(&id) else { continue };
+        let edges: Vec<_> = graph.edges.iter().filter(|e| e.from == id || e.to == id).collect();
+        if edges.len() != 1 {
+            continue;
+        }
+        let edge = edges[0];
+        let Some(other) = scene.nodes.get(if edge.from == id { &edge.to } else { &edge.from }) else { continue };
+        let old = node.rect;
+        let new = if vertical {
+            Rect::from_center_size(masonry::kurbo::Point::new(other.rect.center().x, old.center().y), old.size())
+        } else {
+            Rect::from_center_size(masonry::kurbo::Point::new(old.center().x, other.rect.center().y), old.size())
+        };
+        let blocked = scene.frames.iter().any(|f| f.rect.inflate(2.0, 2.0).intersect(new).area() > 0.0)
+            || scene.nodes.iter().any(|(nid, n)| nid != &id && nid != &edge.from && nid != &edge.to && n.rect.intersect(new).area() > 0.0);
+        if !blocked {
+            moves.push((id, old.center(), new));
+        }
+    }
+    for (id, old, new) in moves {
+        if let Some(node) = scene.nodes.get_mut(&id) {
+            node.rect = new;
+        }
+        let delta = new.center() - old;
+        for wire in &mut scene.wires {
+            if wire.edge.from != id && wire.edge.to != id {
+                continue;
+            }
+            let near = |p: &masonry::kurbo::Point| (p.x - old.x).abs() + (p.y - old.y).abs();
+            let first = wire.points.first().map_or(f64::MAX, near);
+            let last = wire.points.last().map_or(f64::MAX, near);
+            let index = if first <= last { 0 } else { wire.points.len().saturating_sub(1) };
+            if let Some(point) = wire.points.get_mut(index) {
+                if first.min(last) < 40.0 {
+                    point.x += delta.x;
+                    point.y += delta.y;
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 fn laid(source: &str) -> Option<Rc<Laid>> {
     laid_with(source, false)
@@ -255,9 +306,12 @@ fn compute(source: &str) -> Option<Laid> {
         return None;
     }
     let loops: Vec<Edge> = graph.edges.extract_if(.., |e| e.from == e.to).collect();
-    let scene = match graph.kind {
+    let mut scene = match graph.kind {
         DiagramKind::Mindmap => layout::tree(&graph),
         _ => layout::lay(&graph, &loops, if graph.kind == DiagramKind::Er { 1.5 } else { 1.0 }),
     };
+    if graph.kind == DiagramKind::State {
+        center_state_starts(&graph, &mut scene);
+    }
     Some(Laid { graph, scene: Some(scene), loops })
 }

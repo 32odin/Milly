@@ -335,9 +335,12 @@ widgets.
   a multi-select image picker imports every chosen file through the existing
   attachment flow and inserts all image blocks in one edit (Android falls back
   to its single-file picker). A whole-line `![[note]]` embed renders as a framed page card
-  with a clickable accent title and a short plain-text excerpt (frontmatter
-  excluded, cached and invalidated when the referenced note changes); a target
-  that is not a note or does not resolve stays visible as its source text.
+  with a clickable accent title and a short rendered excerpt: headings, bullets,
+  tasks and internal links stay readable and links inside the excerpt navigate
+  to their targets (frontmatter excluded, cached and invalidated when the
+  referenced note changes). Non-media note embeds resolve synchronously so the
+  live editor does not flash between a pending media probe and the card; a
+  target that is not a note or does not resolve stays visible as its source.
   Auto-pairing
   off disables bracket/quote pairing while `==` highlight pairs still work.
 - **Focus-mode navigators:** focus mode can use the free left/right page

@@ -500,3 +500,12 @@ fn the_gallery_covers_every_supported_mermaid_family() {
         assert!(lower.contains(edge), "gallery lost the regression section {edge}");
     }
 }
+
+#[test]
+fn a_simple_state_start_marker_centers_over_its_target() {
+    let laid = laid("stateDiagram-v2\n    [*] --> Idle\n    Idle --> Done").unwrap();
+    let scene = laid.scene.as_ref().unwrap();
+    let idle = scene.nodes["Idle"].rect.center().x;
+    let start = scene.nodes["__start_root__"].rect.center().x;
+    assert!((start - idle).abs() < 0.01, "start marker is off-center: {start} vs {idle}");
+}
