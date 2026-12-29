@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - **Mermaid compliance inventory:** `docs/MERMAID-COMPLIANCE.md` tracks every
   diagram family from the official mermaid.ai syntax list against Milly's
-  renderers, with a recurring update routine; `vault_test/Notes/Mermaid —
+  renderers, with a recurring update routine; `vault_test/Notes/Mermaid -
   новые семейства.md` keeps examples for families that are not rendered yet.
 
 ### Fixed
@@ -19,8 +19,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **Unsupported Mermaid families:** known official families without a native
   renderer (`agentflow`, `cynefin`, `eventmodeling`, `ishikawa`, `json`/`yaml`,
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
-  an explicit localized “not supported yet” card instead of disappearing into
+  an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Nested Architecture groups:** parent group frames now wrap child group
+  frames with their title padding, so nested group titles no longer overlap on
+  the same line. The Mermaid gallery adds C4Container, pie showData, horizontal
+  xychart, gitGraph TB, nested Architecture, State choice/fork/join notes,
+  Sequence boxes/conditions, class annotations, Block vertical arrows and
+  requirement/ZenUML branches, with a real-font gallery label-overlap test.
 
 ## [0.7.2] - 2026-12-29
 

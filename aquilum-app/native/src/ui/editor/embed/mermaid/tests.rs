@@ -703,3 +703,30 @@ fn every_gallery_diagram_with_real_fonts_stays_in_its_card() {
         }
     }
 }
+
+fn collect_text_items(items: &[Item], out: &mut Vec<(Rect, String)>) {
+    for item in items {
+        match item {
+            Item::Text(at, layout, text) => out.push((Rect::from_origin_size(*at, (f64::from(layout.width()), f64::from(layout.height()))), text.clone())),
+            Item::Masked(_, inner) => collect_text_items(inner, out),
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn gallery_text_labels_do_not_overlap_each_other() {
+    let mut make = crate::ui::editor::document::real_layout();
+    for source in gallery_blocks() {
+        let head = source.lines().next().unwrap_or_default();
+        let drawing = mermaid(source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
+        let mut texts = Vec::new();
+        collect_text_items(&drawing.items, &mut texts);
+        for (i, (a, ta)) in texts.iter().enumerate() {
+            for (b, tb) in texts.iter().skip(i + 1) {
+                let overlap = a.intersect(*b).area();
+                assert!(overlap <= 2.0, "{head}: labels {ta:?} {a:?} and {tb:?} {b:?} overlap by {overlap}");
+            }
+        }
+    }
+}

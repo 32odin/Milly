@@ -441,6 +441,190 @@ sankey-beta
 Сохранение,Диск,50
 ```
 
+## State choice, fork, join and notes
+
+```mermaid
+stateDiagram-v2
+    [*] --> Check
+    state Check <<choice>>
+    Check --> Fast: быстро
+    Check --> Slow: медленно
+    state split <<fork>>
+    Slow --> split
+    split --> Left
+    split --> Right
+    state merge <<join>>
+    Left --> merge
+    Right --> merge
+    merge --> Done
+    Fast --> Done
+    Done --> [*]
+    note right of Fast: без очереди
+    note left of Slow: с проверкой
+```
+
+## Sequence boxes and conditions
+
+```mermaid
+sequenceDiagram
+    autonumber
+    box Aqua Клиент
+        participant U as Пользователь
+    end
+    box Purple Сервис
+        participant A as Редактор
+        participant D as Диск
+    end
+    U->>+A: Сохранить заметку
+    loop Пока есть изменения
+        A->>+D: Записать блок
+        D-->>-A: Подтверждение
+    end
+    alt Успех
+        A-->>-U: Сохранено
+    else Ошибка записи
+        A-->>-U: Показать ошибку
+    end
+```
+
+## Class annotations and relations
+
+```mermaid
+classDiagram
+    class Repository~T~ {
+        <<interface>>
+        +find(id) T
+        +save(item T) void
+    }
+    class NoteRepo {
+        +String path
+        +find(id) Note
+    }
+    class TagRepo
+    class Service
+    Repository <|.. NoteRepo
+    Repository <|.. TagRepo
+    Service o-- NoteRepo : хранит
+    Service *-- TagRepo : владеет
+    Service --> Logger
+```
+
+## C4 container
+
+```mermaid
+C4Container
+    title Milly в контейнерах
+    Person(user, "Пользователь", "Пишет заметки")
+    System_Boundary(app, "Milly") {
+        Container(editor, "Редактор", "Rust", "Отрисовка и ввод")
+        ContainerDb(index, "Индекс", "SQLite", "Поиск по базе")
+    }
+    System_Ext(cloud, "Dropbox", "Синхронизация")
+    Rel(user, editor, "Использует")
+    Rel(editor, index, "Индексирует")
+    Rel(editor, cloud, "Синхронизирует", "HTTPS")
+```
+
+## Pie show data
+
+```mermaid
+pie showData
+    title Заметки по папкам
+    "Работа" : 45
+    "Дом" : 30
+    "Учёба" : 15
+    "Прочее" : 10
+```
+
+## Xychart horizontal
+
+```mermaid
+xychart-beta horizontal
+    title "Заметки по месяцам"
+    x-axis [янв, фев, мар, апр]
+    y-axis "Количество" 0 --> 80
+    bar [20, 35, 50, 70]
+    line [15, 30, 45, 65]
+```
+
+## Git graph top-bottom
+
+```mermaid
+gitGraph TB:
+    commit
+    branch feature
+    commit
+    checkout main
+    merge feature
+    commit
+```
+
+## Architecture nested groups and junction
+
+```mermaid
+architecture-beta
+    group cloud[Облако]
+    group app[Приложение] in cloud
+    service editor(server)[Редактор] in app
+    service store(database)[Хранилище]
+    junction hub in app
+    editor:B -- T:hub
+    hub:B -- T:store
+```
+
+## Block vertical arrows
+
+```mermaid
+block-beta
+    columns 3
+    A["Старт"]
+    B<["Вниз"]>(down)
+    C<["Влево"]>(left)
+    A --> B
+    B --> C
+```
+
+## Requirement and ZenUML branches
+
+```mermaid
+requirementDiagram
+    requirement sync {
+        id: 1
+        text: Заметки синхронизируются
+        risk: high
+        verifymethod: test
+    }
+    functionalRequirement offline {
+        id: 2
+        text: Работа без сети
+        risk: medium
+        verifymethod: inspection
+    }
+    element app {
+        type: приложение
+    }
+    app - satisfies -> sync
+    app - satisfies -> offline
+```
+
+```mermaid
+zenuml
+    title Проверка сохранения
+    @Actor Пользователь
+    @Starter(Пользователь)
+    loop Каждый блок {
+        Редактор.write(block) {
+            return ok
+        }
+    }
+    if(ok) {
+        Индекс.update()
+    } else {
+        return ошибка
+    }
+    @return Готово
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры

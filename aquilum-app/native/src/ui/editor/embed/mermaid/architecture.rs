@@ -159,13 +159,29 @@ pub(super) fn scene(lines: &[&str]) -> Option<(Graph, Scene)> {
         }
     }
     let live: Vec<usize> = (0..graph.subgraphs.len()).filter(|&k| !graph.subgraphs[k].nodes.is_empty()).collect();
+    let group_parent: HashMap<usize, usize> = groups
+        .iter()
+        .filter_map(|(child, &k)| parents.get(*child).and_then(|parent| groups.get(*parent).map(|&p| (k, p))))
+        .collect();
+    let depth = |mut k: usize| {
+        let mut depth = 0;
+        while let Some(&p) = group_parent.get(&k) {
+            depth += 1;
+            k = p;
+        }
+        depth
+    };
     let mut order = live.clone();
-    order.sort_by_key(|&k| graph.subgraphs[k].nodes.len());
+    order.sort_by_key(|&k| std::cmp::Reverse(depth(k)));
     let mut boxes: HashMap<usize, Rect> = HashMap::new();
     for &k in &order {
         let members = &graph.subgraphs[k].nodes;
-        let inside = |o: usize| graph.subgraphs[o].nodes.len() < members.len() && graph.subgraphs[o].nodes.iter().all(|n| members.contains(n));
-        let content = members.iter().map(|n| rect(n)).chain(boxes.iter().filter(|(o, _)| inside(**o)).map(|(_, r)| *r)).reduce(|a, b| a.union(b)).unwrap_or_default();
+        let content = members
+            .iter()
+            .map(|n| rect(n))
+            .chain(boxes.iter().filter(|(o, _)| group_parent.get(o) == Some(&k)).map(|(_, r)| *r))
+            .reduce(|a, b| a.union(b))
+            .unwrap_or_default();
         boxes.insert(k, Rect::new(content.x0 - PAD, content.y0 - PAD - LINE, content.x1 + PAD, content.y1 + PAD));
     }
     // A node that is not declared `in` a group must never visually fall inside
