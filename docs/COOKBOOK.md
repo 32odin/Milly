@@ -79,11 +79,15 @@ views.register(View {
 ## Add or fix a Mermaid diagram renderer
 
 1. Keep vendor Mermaid untouched; adapt in
-   `native/src/ui/editor/embed/mermaid/**`.
+   `native/src/ui/editor/embed/mermaid/**`. The supported-family matrix and
+   update routine live in `docs/MERMAID-COMPLIANCE.md`.
 2. Reuse `canvas::{title, card}` for the shared heading recipe and draw icons
    as theme vector paths, not emoji or placeholder glyphs.
 3. Add a focused geometry/behavior test next to the renderer and, for visual
    cases, a regression example in `vault_test/Notes/Галерея Mermaid.md`.
+   Families that are not rendered yet keep an example in
+   `vault_test/Notes/Mermaid — новые семейства.md` and show the explicit
+   unsupported card.
 4. Keep the automated gallery checks green: every supported family must have an
    example and every block in the gallery must draw cleanly inside the card.
 

@@ -5,6 +5,23 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+
+- **Mermaid compliance inventory:** `docs/MERMAID-COMPLIANCE.md` tracks every
+  diagram family from the official mermaid.ai syntax list against Milly's
+  renderers, with a recurring update routine; `vault_test/Notes/Mermaid —
+  новые семейства.md` keeps examples for families that are not rendered yet.
+
+### Fixed
+
+- **Unsupported Mermaid families:** known official families without a native
+  renderer (`agentflow`, `cynefin`, `eventmodeling`, `ishikawa`, `json`/`yaml`,
+  `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
+  an explicit localized “not supported yet” card instead of disappearing into
+  plain source. Unknown or incomplete syntax still stays an ordinary code block.
+
 ## [0.7.2] - 2026-12-29
 
 Milly 0.7.2 Beta is a follow-up beta for the 0.7 UX line. It closes the

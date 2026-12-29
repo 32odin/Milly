@@ -889,6 +889,17 @@ and the pre-existing Linux Application-checks clipboard/caret failures remain.
 
 ## Now
 
+- Mermaid syntax compliance kickoff (29.12.2026): added
+  `docs/MERMAID-COMPLIANCE.md` with the official v13 family matrix and update
+  routine; known unsupported families (`agentflow`, `cynefin`,
+  `eventmodeling`, `ishikawa`, `json`/`yaml`, `railroad*`, `swimlane`,
+  `treeView`, `usecase`, `venn`, `wardley`) now show a localized explicit
+  “not supported yet” card instead of disappearing; added
+  `vault_test/Notes/Mermaid — новые семейства.md` with examples for those
+  families and linked it from the test-vault README and start note. Tests:
+  `ui::editor::embed::mermaid::tests::unsupported_official_families_show_an_explicit_card`.
+  Next slices: wrap the current renderer as the Classic engine, then build the
+  Next parser/model/layout and grow official fixtures/gallery examples.
 - Milly 0.7.0 Beta published (27.12.2026):
   https://github.com/32odin/Milly/releases/tag/v0.7.0 (tag `v0.7.0`
   annotated at `530951c2`, 30 assets, latest). Full workspace tests

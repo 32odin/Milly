@@ -38,12 +38,13 @@ use std::rc::Rc;
 use std::sync::Once;
 
 use masonry::core::BrushIndex;
-use masonry::parley::Layout;
+use masonry::kurbo::Point;
+use masonry::parley::{Alignment, Layout};
 use mermaid_rs_renderer::{DiagramKind, Edge, Graph, parse_mermaid};
 
 use super::panel::Tone as Hue;
 use super::{Drawing, Spec};
-use canvas::Canvas;
+use canvas::{Canvas, Label, wrap};
 use scene::Scene;
 
 const KEEP: usize = 16;
@@ -184,6 +185,42 @@ fn own(head: &str) -> Option<fn(&[&str], &mut Canvas)> {
     })
 }
 
+/// Known Mermaid families that are on the official syntax list but do not have
+/// a Milly renderer yet. Keeping their names here gives the editor an explicit
+/// notice instead of silently dropping the block into plain source.
+fn unsupported_family(head: &str) -> Option<&'static str> {
+    let key = head.split(|c: char| c.is_whitespace() || c == ':').next()?.to_ascii_lowercase();
+    Some(match key.as_str() {
+        "agentflow" | "agentflow-beta" => "Agentflow",
+        "cynefin" | "cynefin-beta" => "Cynefin",
+        "eventmodeling" | "eventmodeling-beta" => "Event Modeling",
+        "ishikawa" | "ishikawa-beta" => "Ishikawa",
+        "json" | "json-beta" | "yaml" | "yaml-beta" => "JSON / YAML",
+        "railroad" | "railroad-beta" | "railroad-ebnf" | "railroad-ebnf-beta" | "railroad-abnf" | "railroad-abnf-beta" | "railroad-peg" | "railroad-peg-beta" => "Railroad",
+        "swimlane" | "swimlane-beta" | "swimlanes" | "swimlanes-beta" => "Swimlanes",
+        "treeview" | "treeview-beta" => "TreeView",
+        "usecase" | "usecase-beta" => "Use case",
+        "venn" | "venn-beta" => "Venn",
+        "wardley" | "wardley-beta" => "Wardley",
+        _ => return None,
+    })
+}
+
+fn unsupported_card(family: &str, title: Option<&str>, available: f64, print: bool, make: &mut dyn FnMut(&Spec) -> Layout<BrushIndex>) -> Option<Drawing> {
+    let room = (available - super::panel::PAD * 2.0).max(1.0);
+    let mut canvas = Canvas::new(room);
+    let header = crate::i18n::t_with("diagram.unsupportedTitle", &[("family", family)]);
+    canvas.card(Some(&header), Vec::new());
+    let hint = crate::i18n::t("diagram.unsupportedHint");
+    let block = wrap(&hint, (room * 0.75).max(140.0));
+    canvas.label(Label {
+        align: Alignment::Start,
+        ..Label::block(Point::ORIGIN, &block, style::BODY, crate::ui::editor::markdown::SECONDARY)
+    });
+    canvas.supply_title(title);
+    canvas.finish(available, print, make)
+}
+
 /// Narrow screens stack horizontal graph layouts vertically instead of
 /// shrinking a wide chain until its labels become unreadable.
 const VERTICAL_WIDTH: f64 = 480.0;
@@ -192,6 +229,9 @@ pub fn mermaid(source: &str, available: f64, print: bool, make: &mut dyn FnMut(&
     let title = source_title(source);
     let lines = lines(source);
     let head = lines.first()?.trim().to_lowercase();
+    if let Some(family) = unsupported_family(&head) {
+        return unsupported_card(family, title.as_deref(), available, print, make);
+    }
     let mut canvas = Canvas::new(available - super::panel::PAD * 2.0);
     if let Some(draw) = own(&head) {
         draw(&lines[1..], &mut canvas);

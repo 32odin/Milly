@@ -1582,6 +1582,8 @@
     "whatCanDo": "What can you do here"
   },
   "diagram": {
+    "unsupportedTitle": "Mermaid: {{family}} is not supported yet",
+    "unsupportedHint": "This diagram type is not available in Milly yet. The source stays in the note; edit it as text or check the supported list in the documentation.",
     "alt": "if",
     "else": "else",
     "opt": "optional",

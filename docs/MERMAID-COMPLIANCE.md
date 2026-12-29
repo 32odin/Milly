@@ -1,0 +1,105 @@
+# Mermaid syntax compliance
+
+Milly aims to accept and render the documented Mermaid syntax faithfully while
+keeping its own visual presentation (theme, typography, spacing and layout in
+the Milly style). This file is the working inventory for that goal.
+
+## Target and sources
+
+- Target documentation: **mermaid.ai/open-source v13.0.0** (checked
+  2026-12-29), including the newer diagram families listed in the official
+  sidebar.
+- Official syntax pages: `https://mermaid.ai/open-source/syntax/` and the
+  Agentflow overview at `https://mermaid.ai/open-source/agentflow/`.
+- Syntax source of truth for each family is the corresponding page; when a
+  page changes, update its examples here and in the gallery before changing the
+  renderer.
+- Vendor code is not patched (see `AGENTS.md`). Syntax adapters live in
+  `aquilum-app/native/src/ui/editor/embed/mermaid/**`; export must consume the
+  same normalized model as the editor.
+
+## Family matrix
+
+Status legend: **yes** = rendered natively with a gallery example and tests;
+**no** = known family from the official list, currently shows an explicit
+“not supported yet” card instead of being silently dropped.
+
+| Family | Official syntax | Milly status | Notes / tests |
+| --- | --- | --- | --- |
+| Flowchart / Graph | `flowchart.html` | yes | `flowchart.rs` normalizer + layout; gallery and corpus tests |
+| Sequence | `sequenceDiagram.html` | yes | `sequence/`; activation bars, frames, notes |
+| Class | `classDiagram.html` | yes | vendored parser + `class.rs` |
+| State | `stateDiagram.html` | yes | `stateDiagram-v2`; start markers, composite states |
+| Entity Relationship | `entityRelationshipDiagram.html` | yes | `erDiagram`; attribute columns |
+| Mindmap | `mindmap.html` | yes | tree layout |
+| Pie Chart | `pie.html` | yes | `pie.rs` |
+| Gantt | `gantt.html` | yes | `gantt.rs`; statuses and milestones |
+| User Journey | `userJourney.html` | yes | `journey.rs` |
+| Quadrant Chart | `quadrantChart.html` | yes | `quadrant.rs` |
+| Radar | `radar.html` | yes | `radar.rs` |
+| Sankey | `sankey.html` | yes | `sankey.rs`; cycles and zero flows |
+| Packet | `packet.html` | yes | `packet.rs` |
+| Treemap | `treemap.html` | yes | `treemap.rs` |
+| Requirement | `requirementDiagram.html` | yes | `requirement.rs` |
+| C4 | `c4.html` | yes | `C4Context`/`C4Container`/`C4Component`/`C4Dynamic`/`C4Deployment` |
+| Architecture | `architecture.html` | yes | groups, services and vector icons |
+| Block | `block.html` | yes | groups, block arrows and spaces |
+| Kanban | `kanban.html` | yes | `kanban.rs` |
+| Timeline | `timeline.html` | yes | `timeline.rs` |
+| GitGraph | `gitgraph.html` | yes | `git/` |
+| XY Chart | `xyChart.html` | yes | `xychart.rs` |
+| ZenUML | `zenuml.html` | yes | `zenuml.rs` |
+| Agentflow | `agentflow.html`, `/agentflow/` | no | `agentflow` / `agentflow-beta`; fallback card |
+| Cynefin | `cynefin.html` | no | `cynefin`; fallback card |
+| Event Modeling | `eventmodeling.html` | no | `eventmodeling`; fallback card |
+| Ishikawa | `ishikawa.html` | no | `ishikawa` / `ishikawa-beta`; fallback card |
+| JSON & YAML Beta | `json.html` | no | `json` / `yaml` (`-beta` aliases); fallback card |
+| Railroad | `railroad.html` | no | `railroad*`; EBNF/ABNF/PEG/IR aliases; fallback card |
+| Swimlanes | `swimlanes.html` | no | `swimlane` / `swimlane-beta`; fallback card |
+| TreeView | `treeView.html` | no | `treeView` / `treeView-beta`; fallback card |
+| Use Case | `usecase.html` | no | `usecase` / `usecase-beta`; fallback card |
+| Venn | `venn.html` | no | `venn` / `venn-beta`; fallback card |
+| Wardley | `wardley.html` | no | `wardley` / `wardley-beta`; fallback card |
+
+Cross-family features such as Embedded Diagrams and Grid Layout are tracked
+separately from individual diagram families once the shared parser/model layer
+exists.
+
+## Examples and tests
+
+- `vault_test/Notes/Галерея Mermaid.md` — visual gallery for every currently
+  supported family; `every_mermaid_block_in_the_gallery_draws_a_clean_diagram`
+  and `the_gallery_covers_every_supported_mermaid_family` guard it.
+- `vault_test/Notes/Mermaid — новые семейства.md` — examples for the families
+  in the official list that are not rendered yet. Each currently shows the
+  explicit unsupported card; move an example into the main gallery when its
+  renderer lands.
+- `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
+  regression corpus for parsing/layout edge cases.
+- Unit tests live beside each renderer in
+  `aquilum-app/native/src/ui/editor/embed/mermaid/**` and in
+  `aquilum-app/export` for exported SVG/DOCX.
+
+## Update routine
+
+When Mermaid publishes new syntax or a new family:
+
+1. Compare the official sidebar/pages with the matrix above.
+2. Add or update an example in the gallery or the new-families note first.
+3. Add a focused failing test for the new construct or family.
+4. Implement or extend the adapter in the native renderer and, when the
+   diagram is exported, in `milly-export`.
+5. Run `cargo test -p aquilum-native --lib ui::editor::embed::mermaid`, the
+   real-font/gallery checks, `cargo test -p milly-export`, `milly-cli i18n
+   check`, and visual regression for changed reference screens.
+6. Record the new target documentation version and date at the top of this
+   file.
+
+## Direction: Classic and Next engines
+
+The current renderer stays available as the **Classic** engine while a new
+pure parser/model/layout layer is built beside it as **Next**. Both engines
+return the same neutral scene for the native editor and export; the engine
+selector lives in one built-in Mermaid setting, not in two competing plugins.
+The default stays Classic until Next passes the full gallery, official-example
+fixtures and visual review.

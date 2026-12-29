@@ -456,6 +456,7 @@ fn sequence_activation_bars_are_drawn_for_activate_and_deactivate_messages() {
 }
 
 const GALLERY: &str = include_str!("../../../../../../../vault_test/Notes/Галерея Mermaid.md");
+const NEW_FAMILIES: &str = include_str!("../../../../../../../vault_test/Notes/Mermaid — новые семейства.md");
 
 fn gallery_blocks() -> Vec<&'static str> {
     GALLERY
@@ -463,6 +464,25 @@ fn gallery_blocks() -> Vec<&'static str> {
         .skip(1)
         .filter_map(|rest| rest.find("```").map(|end| rest[..end].trim()))
         .collect()
+}
+
+fn new_family_blocks() -> Vec<&'static str> {
+    NEW_FAMILIES
+        .split("```mermaid")
+        .skip(1)
+        .filter_map(|rest| rest.find("```").map(|end| rest[..end].trim()))
+        .collect()
+}
+
+#[test]
+fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
+    let blocks = new_family_blocks();
+    assert!(blocks.len() >= 12, "new-family note should cover all unsupported families: {}", blocks.len());
+    for body in blocks {
+        let head = body.lines().next().unwrap_or_default();
+        let drawing = draw(body, 700.0).unwrap_or_else(|| panic!("new-family example was silently dropped: {head}"));
+        assert!(!text_rects(&drawing).is_empty(), "{head}: example has no visible text");
+    }
 }
 
 #[test]
@@ -499,6 +519,39 @@ fn the_gallery_covers_every_supported_mermaid_family() {
     for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows"] {
         assert!(lower.contains(edge), "gallery lost the regression section {edge}");
     }
+}
+
+#[test]
+fn unsupported_official_families_show_an_explicit_card() {
+    let _theme = crate::ui::theme::test_lock();
+    let cases = [
+        ("agentflow TB\n  A --> B", "Agentflow"),
+        ("agentflow-beta LR\n  A --> B", "Agentflow"),
+        ("cynefin\n  clear --> complicated", "Cynefin"),
+        ("eventmodeling\n  tf 01 ui Cart", "Event Modeling"),
+        ("ishikawa\n  Problem\n    Cause", "Ishikawa"),
+        ("json\n  {\"a\": 1}", "JSON / YAML"),
+        ("yaml\n  a: 1", "JSON / YAML"),
+        ("railroad-ebnf\n  digit = \"0\" | \"1\"", "Railroad"),
+        ("swimlane LR\n  A --> B", "Swimlanes"),
+        ("treeView\n  root/\n    file.md", "TreeView"),
+        ("usecase\n  Customer --> Login", "Use case"),
+        ("venn\n  set A\n  set B", "Venn"),
+        ("wardley\n  anchor Business [0.9, 0.6]", "Wardley"),
+    ];
+    for (source, family) in cases {
+        let drawing = draw(source, 700.0).unwrap_or_else(|| panic!("{family}: fallback card did not draw"));
+        let texts = text_rects(&drawing);
+        assert!(
+            texts.iter().any(|(_, text)| text.contains(family)),
+            "{family}: fallback card does not name the family: {texts:?}",
+        );
+        assert!(
+            !texts.iter().any(|(_, text)| text.contains("{{") || text.contains("}}")),
+            "{family}: fallback card contains raw template placeholders: {texts:?}",
+        );
+    }
+    assert!(draw("this is not valid mermaid syntax", 700.0).is_none(), "unknown text must stay a plain code block");
 }
 
 #[test]

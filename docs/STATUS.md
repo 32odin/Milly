@@ -6,6 +6,20 @@
 
 ## Where we are
 
+- **Mermaid syntax compliance kickoff (29.12.2026):** added
+  `docs/MERMAID-COMPLIANCE.md` with the official mermaid.ai v13 family matrix
+  and update routine; known unsupported families (`agentflow`, `cynefin`,
+  `eventmodeling`, `ishikawa`, `json`/`yaml`, `railroad*`, `swimlane`,
+  `treeView`, `usecase`, `venn`, `wardley`) now render an explicit localized
+  “not supported yet” card instead of disappearing; added
+  `vault_test/Notes/Mermaid — новые семейства.md` with examples and linked it
+  from the test-vault README and start note. Tests:
+  `ui::editor::embed::mermaid` 53 (including
+  `unsupported_official_families_show_an_explicit_card` and
+  `every_new_family_example_is_recognized_by_the_notice_or_renderer`),
+  `ui::lint` 5, `aquilum-health` duplicates 1, `milly-cli i18n check` clean.
+  Next: wrap the current renderer as the Classic engine, then build the Next
+  parser/model/layout and grow official fixtures/gallery examples.
 - **Milly 0.7.2 Beta prepared (29.12.2026):** closes the 0.7.1 remarks and the
   Mermaid deep pass (shared titles for all families, Journey rewrite, Sequence
   boxes/nested activations, State centering, ER tables/crow's feet, Quadrant
