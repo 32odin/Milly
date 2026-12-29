@@ -44,4 +44,8 @@ platform dependencies: native UI and export consume the same normalized scene.
   nonterminals, special sequences, sequence/choice, optional, repetition,
   bounded repeats, difference and predicates) with rule layout, styles and SVG
   output.
+- `agentflow` / `agentflow-beta` parses flow containers, `global` scopes,
+  collapsed containers, connectors, shape aliases, sequence/reference/failure
+  edges and YAML-ish `@{…}` metadata into the shared scene model with
+  group-endpoint routing and SVG output.
 - New families are added here one slice at a time.

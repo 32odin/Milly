@@ -817,6 +817,19 @@ railroad-ebnf
   digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
 ```
 
+## Agentflow
+
+```mermaid
+agentflow TB
+  flow reviewer["Review Agent"]
+    changes["Gather changes"]@{ shape: input }
+    analyse["Analyse diff"]@{ shape: task }
+    lint["run_linter"]@{ shape: tool }
+    ok["Clean?"]@{ shape: decision }
+    changes --> analyse --> lint --> ok
+  end
+```
+
 ## Связанные заметки
 
 - [[Notes/Диаграммы и математика]] — математика, график xychart и другие примеры

@@ -481,7 +481,7 @@ fn new_family_blocks() -> Vec<&'static str> {
 #[test]
 fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
     let blocks = new_family_blocks();
-    assert!(blocks.len() >= 4, "new-family note should cover all unsupported families: {}", blocks.len());
+    assert!(blocks.len() >= 3, "new-family note should cover all unsupported families: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
         let drawing = draw(body, 700.0).unwrap_or_else(|| panic!("new-family example was silently dropped: {head}"));
@@ -492,7 +492,7 @@ fn every_new_family_example_is_recognized_by_the_notice_or_renderer() {
 #[test]
 fn every_mermaid_block_in_the_gallery_draws_a_clean_diagram() {
     let blocks = gallery_blocks();
-    assert!(blocks.len() >= 38, "gallery should keep growing with regressions: {}", blocks.len());
+    assert!(blocks.len() >= 39, "gallery should keep growing with regressions: {}", blocks.len());
     for body in blocks {
         let head = body.lines().next().unwrap_or_default();
         let drawing = next_draw(body, 700.0).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
@@ -517,11 +517,11 @@ fn the_gallery_covers_every_supported_mermaid_family() {
         "pie ", "gantt", "quadrantchart", "journey", "radar-beta", "sankey-beta", "packet-beta",
         "architecture-beta", "kanban", "timeline", "gitgraph", "xychart-beta", "treemap-beta",
         "block-beta", "requirementdiagram", "c4context", "zenuml", "swimlane", "treeview", "usecase",
-        "ishikawa", "venn", "wardley", "cynefin", "railroad",
+        "ishikawa", "venn", "wardley", "cynefin", "railroad", "agentflow",
     ] {
         assert!(lower.contains(family), "gallery lost an example for {family}");
     }
-    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs", "treeview", "use case", "ishikawa", "venn", "wardley", "cynefin", "railroad"] {
+    for edge in ["activation", "quadrant long labels", "block groups", "architecture icons", "sankey flows", "swimlane handoffs", "treeview", "use case", "ishikawa", "venn", "wardley", "cynefin", "railroad", "agentflow"] {
         assert!(lower.contains(edge), "gallery lost the regression section {edge}");
     }
 }
@@ -530,8 +530,6 @@ fn the_gallery_covers_every_supported_mermaid_family() {
 fn unsupported_official_families_show_an_explicit_card() {
     let _theme = crate::ui::theme::test_lock();
     let cases = [
-        ("agentflow TB\n  A --> B", "Agentflow"),
-        ("agentflow-beta LR\n  A --> B", "Agentflow"),
         ("eventmodeling\n  tf 01 ui Cart", "Event Modeling"),
         ("json\n  {\"a\": 1}", "JSON / YAML"),
         ("yaml\n  a: 1", "JSON / YAML"),
@@ -762,7 +760,7 @@ fn count_paths(items: &[Item]) -> usize {
 #[test]
 fn official_mermaid_fixtures_render_expected_composition() {
     let blocks = official_blocks();
-    assert!(blocks.len() >= 36, "official fixture inventory shrank: {}", blocks.len());
+    assert!(blocks.len() >= 37, "official fixture inventory shrank: {}", blocks.len());
     let mut make = crate::ui::editor::document::real_layout();
     let mut families = std::collections::BTreeSet::new();
     for (block, expects) in blocks {
@@ -773,7 +771,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
             .unwrap_or("unknown");
         families.insert(family.to_owned());
         assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
-        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad") {
+        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad" | "Agentflow") {
             super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make)
         } else {
             mermaid(block, 700.0, false, &mut make)
@@ -787,7 +785,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
         }
         assert!(count_paths(&drawing.items) >= 2, "{family}: rendered no shapes/paths");
     }
-    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes", "TreeView", "Use Case", "Ishikawa", "Venn", "Wardley", "Cynefin", "Railroad"] {
+    for family in ["Flowchart", "Sequence", "Class", "State", "Entity Relationship", "Mindmap", "Pie", "Gantt", "User Journey", "Quadrant", "Radar", "Sankey", "Packet", "Treemap", "Requirement", "C4 Context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment", "Architecture", "Block", "Kanban", "Timeline", "GitGraph", "XY Chart", "ZenUML", "Swimlanes", "TreeView", "Use Case", "Ishikawa", "Venn", "Wardley", "Cynefin", "Railroad", "Agentflow"] {
         assert!(families.contains(family), "official fixtures lost family {family}");
     }
 }
@@ -805,7 +803,8 @@ fn next_engine_renders_official_next_families_with_real_labels() {
             || family.starts_with("Venn")
             || family.starts_with("Wardley")
             || family.starts_with("Cynefin")
-            || family.starts_with("Railroad"))
+            || family.starts_with("Railroad")
+            || family.starts_with("Agentflow"))
         {
             continue;
         }
@@ -1001,6 +1000,53 @@ fn next_engine_renders_railroad_grammars_with_real_fonts() {
             }
         }
         assert!(count_paths(&drawing.items) >= 4, "railroad draws boxes, paths and rule dots");
+    }
+}
+
+#[test]
+fn next_engine_renders_agentflow_workflows_containers_and_semantic_edges_with_real_fonts() {
+    let cases = [
+        (
+            "agentflow TB\nflow reviewer[\"Review Agent\"]\n  changes[\"Gather changes\"]@{ shape: input }\n  analyse[\"Analyse diff\"]@{ shape: task }\n  lint[\"run_linter\"]@{ shape: tool }\n  ok[\"Clean?\"]@{ shape: decision }\n  changes --> analyse --> lint --> ok\nend\ncheck[\"Tests pass?\"]@{ shape: decision }\nship[\"Ship it\"]@{ shape: action }\nfix[\"Fix the build\"]@{ shape: task }\nlogs[\"Build logs\"]@{ shape: refdoc }\ncheck -- yes --> ship\ncheck -- no --> fix\nfix --x check\nfix -.- logs\n",
+            &["Review Agent", "Gather changes", "Analyse diff", "run_linter", "Clean?", "Tests pass?", "Ship it", "Fix the build", "Build logs", "yes", "no"][..],
+        ),
+        (
+            "agentflow LR\nconnector github[\"GitHub API\"]\ngithub@{ protocol: \"http\", endpoint: \"https://api.github.com\" }\nglobal\ncorpus[\"Shared corpus\"]@{ shape: refdoc }\nend\nflow intake[\"Intake\"]\n  receive[\"Receive request\"]@{ shape: input }\nend\nflow processing[\"Processing\"]\n  validate[\"Validate\"]@{ shape: task }\n  enrich[\"Enrich\"]@{ shape: task }\n  validate --> enrich\nend\nprocessing@{ view: \"collapsed\" }\nflow output[\"Output\"]\n  publish[\"Publish\"]@{ shape: action }\nend\nreceive --> validate\nenrich --> publish\n",
+            &["GitHub API", "Shared corpus", "Intake", "Receive request", "Processing", "Output", "Publish"][..],
+        ),
+        (
+            "agentflow TB\nflow team[\"Content Team\"]\n  flow researcher[\"Researcher\"]\n    gather[\"Gather sources\"]@{ shape: task }\n  end\n  flow writer[\"Writer\"]\n    compose[\"Compose draft\"]@{ shape: task }\n  end\n  researcher --> writer\nend\n",
+            &["Content Team", "Researcher", "Writer", "Gather sources", "Compose draft"][..],
+        ),
+    ];
+    let mut make = crate::ui::editor::document::real_layout();
+    for (source, expected) in cases {
+        let drawing = super::engine::render(super::engine::Engine::Next, source, 800.0, false, &mut make)
+            .unwrap_or_else(|| panic!("Next agentflow failed: {source}"));
+        let mut texts = Vec::new();
+        collect_text_items(&drawing.items, &mut texts);
+        let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
+        for label in expected {
+            assert!(labels.contains(label), "agentflow missing {label:?}: {labels:?}");
+        }
+        assert!(
+            drawing.items.iter().all(|item| !matches!(item, Item::Path(_, Paint::Fixed(_), _))),
+            "agentflow must paint with theme tokens"
+        );
+        for (i, (a, ta)) in texts.iter().enumerate() {
+            assert!(
+                a.x0 >= -1.0 && a.x1 <= 801.0 && a.y0 >= -1.0 && a.y1 <= drawing.height + 1.0,
+                "agentflow label {ta:?} leaves card: {a:?}"
+            );
+            for (b, tb) in texts.iter().skip(i + 1) {
+                let overlap = a.intersect(*b).area();
+                assert!(
+                    overlap <= 2.0,
+                    "agentflow labels {ta:?} {a:?} and {tb:?} {b:?} overlap by {overlap}"
+                );
+            }
+        }
+        assert!(count_paths(&drawing.items) >= 6, "agentflow draws containers, nodes and edges");
     }
 }
 

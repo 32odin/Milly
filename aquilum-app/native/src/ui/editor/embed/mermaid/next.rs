@@ -22,6 +22,7 @@ use super::super::{Drawing, Font, Spec};
 use super::canvas::{BODY, Canvas, LINK, Label, Pen, SMALL, single};
 use super::shape::{Node, polygon};
 use super::style;
+use crate::ui::theme;
 use crate::ui::tokens::size;
 
 fn node_shape(shape: ModelShape) -> NodeShape {
@@ -463,6 +464,165 @@ fn railroad_hue(kind: RailroadBoxKind) -> Hue {
         RailroadBoxKind::Terminal => Hue::Accent,
         RailroadBoxKind::Nonterminal => Hue::Idea,
         RailroadBoxKind::Special => Hue::Warning,
+    }
+}
+
+fn agentflow_hue(node: &PlacedNode) -> Hue {
+    match node.metadata.get("af_kind").map(String::as_str) {
+        Some("input") => Hue::Info,
+        Some("tool") => Hue::Idea,
+        Some("decision") => Hue::Warning,
+        Some("refdoc") => Hue::Success,
+        Some("action") => Hue::Danger,
+        Some("connector") => Hue::Surface,
+        Some("collapsed") => Hue::Accent,
+        _ => Hue::Accent,
+    }
+}
+
+fn paint_node_shape(
+    canvas: &mut Canvas,
+    rect: masonry::kurbo::Rect,
+    shape: ModelShape,
+    hue: Hue,
+    border: Option<Pen>,
+) {
+    let node = Node {
+        rect,
+        shape: node_shape(shape),
+    };
+    if let Some(outline) = node.outline() {
+        canvas.shape(outline, Some(Tone::Panel(hue)), border);
+    }
+    if let (Some(details), Some(pen)) = (node.details(), border) {
+        canvas.shape(details, None, Some(pen));
+    }
+}
+
+fn paint_agentflow_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
+    let rect = masonry::kurbo::Rect::new(
+        placed.x,
+        placed.y,
+        placed.x + placed.w,
+        placed.y + placed.h,
+    );
+    let radius = style::AGENTFLOW_NODE_RADIUS;
+    canvas.shadow(
+        masonry::kurbo::RoundedRect::from_rect(rect, radius),
+        masonry::kurbo::Vec2::new(0.0, style::AGENTFLOW_SHADOW_Y),
+        theme::current().shadow_sm,
+        style::AGENTFLOW_SHADOW_BLUR,
+    );
+    let border = Some(Pen::border(Tone::Ink(hue)));
+    let kind = placed.metadata.get("af_kind").map(String::as_str).unwrap_or("task");
+    match kind {
+        "collapsed" => {
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(rect, radius),
+                Some(Tone::Role(hue, Look::Group)),
+                border,
+            );
+        }
+        "refdoc" => {
+            let fold = style::AGENTFLOW_DOC_FOLD
+                .min(rect.width() * 0.22)
+                .min(rect.height() * 0.28);
+            let p = |x: f64, y: f64| masonry::kurbo::Point::new(x, y);
+            let points = [
+                p(rect.x0, rect.y0),
+                p(rect.x1, rect.y0),
+                p(rect.x1, rect.y1 - fold),
+                p(rect.x1 - fold, rect.y1),
+                p(rect.x0, rect.y1),
+            ];
+            canvas.shape(polygon(&points, true), Some(Tone::Panel(hue)), border);
+            let detail = [
+                p(rect.x1 - fold, rect.y1),
+                p(rect.x1 - fold, rect.y1 - fold),
+                p(rect.x1, rect.y1 - fold),
+            ];
+            canvas.shape(polygon(&detail, false), None, border);
+        }
+        _ => paint_node_shape(canvas, rect, placed.shape, hue, border),
+    }
+    canvas.label(
+        Label::new(rect.center(), label_text(&placed.label), BODY, ink(hue)).bold(),
+    );
+}
+
+fn agentflow_edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge) {
+    if edge.points.len() < 2 {
+        return;
+    }
+    let points = canvas_points(&edge.points);
+    let (hue, width, dashed) = if edge.end == End::Cross {
+        (Hue::Danger, style::AGENTFLOW_FAILURE, false)
+    } else if edge.style == EdgeStyle::Dotted {
+        (Hue::Surface, style::AGENTFLOW_REFERENCE, true)
+    } else {
+        (Hue::Accent, style::AGENTFLOW_EDGE, false)
+    };
+    let mut pen = Pen::new(Tone::Ink(hue), width).softened();
+    if dashed {
+        pen = pen.dashed();
+    }
+    canvas.shape(polygon(&points, false), None, Some(pen));
+    let last = edge.points.len() - 1;
+    let end = points[last];
+    match edge.end {
+        End::Arrow => arrowhead(
+            canvas,
+            edge.points[last],
+            edge.points[last - 1],
+            Hue::Accent,
+            false,
+        ),
+        End::Triangle => arrowhead(
+            canvas,
+            edge.points[last],
+            edge.points[last - 1],
+            Hue::Accent,
+            true,
+        ),
+        End::Circle => canvas.shape(
+            masonry::kurbo::Circle::new(end, style::MARKER_RADIUS),
+            Some(Tone::Editor),
+            Some(Pen::new(Tone::Ink(hue), style::AGENTFLOW_EDGE)),
+        ),
+        End::Cross => {
+            let mark = style::MARKER_RADIUS;
+            let prev = edge.points[last - 1];
+            let (dx, dy) = (end.x - prev.x, end.y - prev.y);
+            let length = dx.hypot(dy).max(0.001);
+            let gap = mark + style::BORDER * 2.0;
+            let center = masonry::kurbo::Point::new(
+                end.x - dx / length * gap,
+                end.y - dy / length * gap,
+            );
+            let p = |x: f64, y: f64| masonry::kurbo::Point::new(x, y);
+            let cross_pen = Pen::new(Tone::Ink(Hue::Danger), style::AGENTFLOW_EDGE).softened();
+            canvas.shape(
+                masonry::kurbo::Line::new(
+                    p(center.x - mark, center.y - mark),
+                    p(center.x + mark, center.y + mark),
+                ),
+                None,
+                Some(cross_pen),
+            );
+            canvas.shape(
+                masonry::kurbo::Line::new(
+                    p(center.x - mark, center.y + mark),
+                    p(center.x + mark, center.y - mark),
+                ),
+                None,
+                Some(cross_pen),
+            );
+        }
+        End::None => {}
+    }
+    if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
+        let text = single(label);
+        canvas.chip(masonry::kurbo::Point::new(at.x, at.y), &text, hue);
     }
 }
 
@@ -938,11 +1098,25 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         return canvas.finish(available, print, make);
     }
     let lane_head = style::BODY + size::SIZE_10;
+    let agentflow = scene.family == "agentflow";
     for (index, group) in laid.groups.iter().enumerate() {
         let rect = masonry::kurbo::Rect::new(group.x, group.y, group.x + group.w, group.y + group.h);
+        let group_radius = if agentflow {
+            style::AGENTFLOW_CONTAINER_RADIUS
+        } else {
+            style::GROUP_RADIUS
+        };
+        if agentflow {
+            canvas.shadow(
+                masonry::kurbo::RoundedRect::from_rect(rect, group_radius),
+                masonry::kurbo::Vec2::new(0.0, style::AGENTFLOW_SHADOW_Y),
+                theme::current().shadow_sm,
+                style::AGENTFLOW_SHADOW_BLUR,
+            );
+        }
         if group.lane {
             canvas.shape(
-                masonry::kurbo::RoundedRect::from_rect(rect, style::GROUP_RADIUS),
+                masonry::kurbo::RoundedRect::from_rect(rect, group_radius),
                 Some(Tone::SurfaceSubtle),
                 Some(Pen::border(Tone::Border)),
             );
@@ -967,7 +1141,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         } else {
             let group_hue = super::hue(index);
             canvas.shape(
-                masonry::kurbo::RoundedRect::from_rect(rect, style::GROUP_RADIUS),
+                masonry::kurbo::RoundedRect::from_rect(rect, group_radius),
                 Some(Tone::Role(group_hue, Look::Bound)),
                 None,
             );
@@ -1002,13 +1176,27 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     let hues: Vec<Hue> = laid
         .nodes
         .iter()
-        .map(|node| if usecase { usecase_hue(node) } else { shape_hue(node.shape) })
+        .map(|node| {
+            if usecase {
+                usecase_hue(node)
+            } else if agentflow {
+                agentflow_hue(node)
+            } else {
+                shape_hue(node.shape)
+            }
+        })
         .collect();
     let hue_of: HashMap<&str, Hue> = laid.nodes.iter().zip(&hues).map(|(node, &hue)| (node.id.as_str(), hue)).collect();
-    for routed in &laid.edges {
-        let from_hue = hue_of.get(routed.from.as_str()).copied().unwrap_or(Hue::Accent);
-        let to_hue = hue_of.get(routed.to.as_str()).copied();
-        edge(&mut canvas, routed, from_hue, to_hue);
+    if agentflow {
+        for routed in &laid.edges {
+            agentflow_edge(&mut canvas, routed);
+        }
+    } else {
+        for routed in &laid.edges {
+            let from_hue = hue_of.get(routed.from.as_str()).copied().unwrap_or(Hue::Accent);
+            let to_hue = hue_of.get(routed.to.as_str()).copied();
+            edge(&mut canvas, routed, from_hue, to_hue);
+        }
     }
     for (index, placed) in laid.nodes.iter().enumerate() {
         let hue = hues[index];
@@ -1016,16 +1204,13 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             paint_usecase_node(&mut canvas, placed, hue);
             continue;
         }
-        let shape = node_shape(placed.shape);
+        if agentflow {
+            paint_agentflow_node(&mut canvas, placed, hue);
+            continue;
+        }
         let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h);
-        let node = Node { rect, shape };
         let border = Some(Pen::border(Tone::Ink(hue)));
-        if let Some(outline) = node.outline() {
-            canvas.shape(outline, Some(Tone::Panel(hue)), border);
-        }
-        if let (Some(details), Some(pen)) = (node.details(), border) {
-            canvas.shape(details, None, Some(pen));
-        }
+        paint_node_shape(&mut canvas, rect, placed.shape, hue, border);
         canvas.label(Label::new(rect.center(), label_text(&placed.label), BODY, ink(hue)).bold());
     }
     canvas.title(scene.title.as_deref(), Vec::new());

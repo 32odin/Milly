@@ -13,6 +13,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   diagram family from the official mermaid.ai syntax list against Milly's
   renderers, with a recurring update routine; `vault_test/Notes/Mermaid -
   новые семейства.md` keeps examples for families that are not rendered yet.
+- **Mermaid Next Agentflow:** `agentflow`/`agentflow-beta` now parse nested
+  `flow … end` containers, `global` scopes, collapsed containers with edge
+  rewriting, connectors, task/tool/input/decision/refdoc/action shape aliases,
+  sequence/reference/failure edges and single/multi-line `@{…}` metadata with
+  prototype-key stripping. Next paints tokenized semantic node/edge colours,
+  document/connector/collapsed shapes, theme shadows, dashed reference lines,
+  red failure crosses and label chips; layout routes edges to containers and
+  separates overlapping bidirectional edges. SVG/export shares the same
+  layout and theme colors. Gallery, official fixture, real-font/theme tests
+  and comparison screenshot with a mermaid.ai reference link are included;
+  Classic keeps the fallback card.
 - **Mermaid Next Railroad:** `railroad-ebnf`, `railroad-abnf`, `railroad-peg`
   and `railroad` IR primitives (plus `-beta` aliases) now parse into a neutral
   railroad model with title/accessibility/comment support, W3C/ISO EBNF

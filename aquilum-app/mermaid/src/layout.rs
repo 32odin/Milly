@@ -457,7 +457,30 @@ pub fn approx_measure(text: &str, size: f64) -> (f64, f64) {
     (width.max(size), count as f64 * size * 1.4)
 }
 
-pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
+pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layout {
+    if scene.family == "agentflow" {
+        if let Some(value) = scene
+            .metadata
+            .get("nodeSpacing")
+            .and_then(|value| value.parse::<f64>().ok())
+        {
+            options.node_gap = value.max(8.0);
+        }
+        if let Some(value) = scene
+            .metadata
+            .get("rankSpacing")
+            .and_then(|value| value.parse::<f64>().ok())
+        {
+            options.rank_gap = value.max(8.0);
+        }
+        if let Some(value) = scene
+            .metadata
+            .get("diagramPadding")
+            .and_then(|value| value.parse::<f64>().ok())
+        {
+            options.margin = value.max(4.0);
+        }
+    }
     if let Some(railroad) = &scene.railroad {
         return layout_railroad(railroad, measure, options);
     }
@@ -631,6 +654,12 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, options: Options) -> Layout {
 
     let (mut groups, _) = layout_groups(scene, &placed, &by_id, options, &HashMap::new());
     let mut edges = route_edges(scene, &placed, &by_id, &rank, vertical);
+    if scene.family == "agentflow" {
+        edges.extend(route_group_edges(
+            scene, &placed, &by_id, &groups, &rank, vertical,
+        ));
+        separate_agentflow_edges(&mut edges, vertical, options.font_size * 1.4);
+    }
     // Keep group frames inside the canvas.
     if let Some(min_x) = groups
         .iter()
@@ -2368,6 +2397,135 @@ fn route_edges(
             label_at = Some(midpoint(&detour));
             points = detour;
         }
+        edges.push(RoutedEdge {
+            from: edge.from.clone(),
+            to: edge.to.clone(),
+            label: edge.label.clone(),
+            style: edge.style,
+            start: edge.start,
+            end: edge.end,
+            points,
+            label_at: edge.label.as_ref().and(label_at),
+        });
+    }
+    edges
+}
+
+fn separate_agentflow_edges(edges: &mut [RoutedEdge], vertical: bool, offset: f64) {
+    let mut pairs: HashMap<(String, String), Vec<usize>> = HashMap::new();
+    for (index, edge) in edges.iter().enumerate() {
+        if edge.points.len() < 2 {
+            continue;
+        }
+        let key = if edge.from <= edge.to {
+            (edge.from.clone(), edge.to.clone())
+        } else {
+            (edge.to.clone(), edge.from.clone())
+        };
+        pairs.entry(key).or_default().push(index);
+    }
+    for indices in pairs.values() {
+        if indices.len() < 2 {
+            continue;
+        }
+        let count = indices.len();
+        for (slot, &index) in indices.iter().enumerate() {
+            let edge = &mut edges[index];
+            let shift = (slot as f64 - (count - 1) as f64 / 2.0) * offset;
+            let start = *edge.points.first().unwrap();
+            let end = *edge.points.last().unwrap();
+            let points = if vertical {
+                match edge.points.len() {
+                    2 => vec![
+                        start,
+                        Point::new(start.x + shift, start.y),
+                        Point::new(end.x + shift, end.y),
+                        end,
+                    ],
+                    6 if (edge.points[2].x - edge.points[3].x).abs() < 0.01 => {
+                        let mut points = edge.points.clone();
+                        let channel = points[2].x + shift;
+                        points[2].x = channel;
+                        points[3].x = channel;
+                        points
+                    }
+                    _ => continue,
+                }
+            } else {
+                match edge.points.len() {
+                    2 => vec![
+                        start,
+                        Point::new(start.x, start.y + shift),
+                        Point::new(end.x, end.y + shift),
+                        end,
+                    ],
+                    6 if (edge.points[2].y - edge.points[3].y).abs() < 0.01 => {
+                        let mut points = edge.points.clone();
+                        let channel = points[2].y + shift;
+                        points[2].y = channel;
+                        points[3].y = channel;
+                        points
+                    }
+                    _ => continue,
+                }
+            };
+            edge.points = points;
+            if edge.label.is_some() {
+                edge.label_at = Some(midpoint(&edge.points));
+            }
+        }
+    }
+}
+
+fn route_group_edges(
+    scene: &Scene,
+    placed: &[PlacedNode],
+    by_id: &HashMap<&str, usize>,
+    groups: &[LaidGroup],
+    rank: &[usize],
+    vertical: bool,
+) -> Vec<RoutedEdge> {
+    let mut edges = Vec::new();
+    for edge in &scene.edges {
+        if by_id.contains_key(edge.from.as_str()) && by_id.contains_key(edge.to.as_str()) {
+            continue;
+        }
+        let endpoint = |id: &str| -> Option<PlacedNode> {
+            if let Some(&index) = by_id.get(id) {
+                return Some(placed[index].clone());
+            }
+            groups
+                .iter()
+                .find(|group| group.id == id)
+                .map(|group| PlacedNode {
+                    id: group.id.clone(),
+                    label: group.label.clone(),
+                    shape: Shape::Rectangle,
+                    metadata: BTreeMap::new(),
+                    x: group.x,
+                    y: group.y,
+                    w: group.w,
+                    h: group.h,
+                })
+        };
+        let (Some(a), Some(b)) = (endpoint(&edge.from), endpoint(&edge.to)) else {
+            continue;
+        };
+        if a.id == b.id {
+            continue;
+        }
+        let order = match (by_id.get(edge.from.as_str()), by_id.get(edge.to.as_str())) {
+            (Some(&from), Some(&to)) => rank[from].cmp(&rank[to]),
+            _ => {
+                let (ac, bc) = (a.center(), b.center());
+                if vertical {
+                    ac.y.total_cmp(&bc.y)
+                } else {
+                    ac.x.total_cmp(&bc.x)
+                }
+            }
+        };
+        let (points, label_at) = route(&a, &b, vertical, order);
         edges.push(RoutedEdge {
             from: edge.from.clone(),
             to: edge.to.clone(),

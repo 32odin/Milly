@@ -286,6 +286,7 @@ fn next_mermaid_svg(source: &str, colors: &Colors, font_size: f64) -> Option<Str
         accent: hex(&colors.link),
         edge: hex(&colors.muted),
         idea: hex(&colors.highlight_purple),
+        info: hex(&colors.highlight_blue),
         success: hex(&colors.highlight_green),
         warning: hex(&colors.highlight_orange),
         danger: hex(&colors.highlight_red),
@@ -484,6 +485,16 @@ mod tests {
         .expect("next railroad svg");
         for expected in ["Optional Sign", "sign", "number", "digit", "+", "<rect", "<polyline", "<circle", "marker-end=\"url(#arrow)\""] {
             assert!(railroad.contains(expected), "Next Railroad SVG missing {expected:?}: {railroad}");
+        }
+        let agentflow = mermaid_svg_with(
+            "agentflow TB\nflow reviewer[\"Review Agent\"]\n  changes[\"Gather changes\"]@{ shape: input }\n  analyse[\"Analyse diff\"]@{ shape: task }\n  lint[\"run_linter\"]@{ shape: tool }\n  ok[\"Clean?\"]@{ shape: decision }\n  changes --> analyse --> lint --> ok\nend\ncheck[\"Tests pass?\"]@{ shape: decision }\nfix[\"Fix the build\"]@{ shape: task }\nlogs[\"Build logs\"]@{ shape: refdoc }\ncheck -- no --> fix\nfix --x check\nfix -.- logs\n",
+            &colors(),
+            16.0,
+            true,
+        )
+        .expect("next agentflow svg");
+        for expected in ["Review Agent", "Gather changes", "Analyse diff", "run_linter", "Clean?", "Tests pass?", "Fix the build", "Build logs", "no", "marker-end=\"url(#arrow-accent)\"", "stroke-dasharray=\"5 4\""] {
+            assert!(agentflow.contains(expected), "Next Agentflow SVG missing {expected:?}: {agentflow}");
         }
     }
 }

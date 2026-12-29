@@ -686,3 +686,23 @@ sign = "+" | "-" ;
 number = sign? digit+ ;
 digit = "0" | "1" ;
 ```
+
+## Agentflow
+
+```mermaid
+%% family: Agentflow
+%% source: https://mermaid.ai/open-source/syntax/agentflow.html
+%% expect: Review Agent
+%% expect: Gather changes
+%% expect: Analyse diff
+%% expect: run_linter
+%% expect: Clean?
+agentflow TB
+flow reviewer["Review Agent"]
+  changes["Gather changes"]@{ shape: input }
+  analyse["Analyse diff"]@{ shape: task }
+  lint["run_linter"]@{ shape: tool }
+  ok["Clean?"]@{ shape: decision }
+  changes --> analyse --> lint --> ok
+end
+```

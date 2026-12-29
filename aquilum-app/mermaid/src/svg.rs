@@ -20,6 +20,7 @@ pub struct SvgTheme {
     pub accent: String,
     pub edge: String,
     pub idea: String,
+    pub info: String,
     pub success: String,
     pub warning: String,
     pub danger: String,
@@ -39,6 +40,7 @@ impl Default for SvgTheme {
             accent: "#2563eb".into(),
             edge: "#64748b".into(),
             idea: "#7c3aed".into(),
+            info: "#0891b2".into(),
             success: "#16a34a".into(),
             warning: "#d97706".into(),
             danger: "#dc2626".into(),
@@ -68,8 +70,9 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
     );
     let _ = writeln!(
         out,
-        "<defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\"/></marker><marker id=\"triangle\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/></marker></defs>",
+        "<defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\"/></marker><marker id=\"arrow-accent\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\"/></marker><marker id=\"triangle\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/></marker></defs>",
         escape(&theme.edge),
+        escape(&theme.accent),
         escape(&theme.background),
         escape(&theme.edge)
     );
@@ -102,14 +105,23 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
     } else if let Some(tree) = &layout.tree {
         tree_svg(tree, theme, &mut out);
     } else {
+        let agentflow = scene.family == "agentflow";
         for group in &layout.groups {
-            group_svg(group, theme, &mut out);
+            group_svg(group, theme, &mut out, agentflow);
         }
         for node in &layout.nodes {
-            node_svg(node, theme, &mut out);
+            if agentflow {
+                agentflow_node_svg(node, theme, &mut out);
+            } else {
+                node_svg(node, theme, &mut out);
+            }
         }
         for edge in &layout.edges {
-            edge_svg(edge, theme, &mut out);
+            if agentflow {
+                agentflow_edge_svg(edge, theme, &mut out);
+            } else {
+                edge_svg(edge, theme, &mut out);
+            }
         }
     }
     let _ = writeln!(out, "</g></svg>");
@@ -939,10 +951,21 @@ fn tree_icon_svg(x: f64, y: f64, size: f64, icon: &str, theme: &SvgTheme, out: &
     }
 }
 
-fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String) {
+const AGENTFLOW_NODE_RADIUS: f64 = 12.0;
+const AGENTFLOW_CONTAINER_RADIUS: f64 = 16.0;
+const AGENTFLOW_DOC_FOLD: f64 = 8.0;
+const AGENTFLOW_EDGE: f64 = 1.5;
+const AGENTFLOW_FAILURE: f64 = 2.5;
+
+fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String, agentflow: bool) {
+    let radius = if agentflow {
+        AGENTFLOW_CONTAINER_RADIUS
+    } else {
+        12.0
+    };
     let _ = writeln!(
         out,
-        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"12\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
         group.x,
         group.y,
         group.w,
@@ -988,6 +1011,270 @@ fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String) {
         theme.font_size - 2.0,
         escape(&group.label)
     );
+}
+
+fn agentflow_color<'a>(kind: &str, theme: &'a SvgTheme) -> &'a str {
+    match kind {
+        "input" => &theme.info,
+        "tool" => &theme.idea,
+        "decision" => &theme.warning,
+        "refdoc" => &theme.success,
+        "action" => &theme.danger,
+        "connector" => &theme.edge,
+        "collapsed" => &theme.accent,
+        _ => &theme.accent,
+    }
+}
+
+fn agentflow_polygon(out: &mut String, points: &[(f64, f64)], color: &str) {
+    let points = points
+        .iter()
+        .map(|(x, y)| format!("{x:.1},{y:.1}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let _ = writeln!(
+        out,
+        "<polygon points=\"{points}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{}\" stroke-opacity=\"0.75\" stroke-width=\"1\"/>",
+        escape(color),
+        escape(color)
+    );
+}
+
+fn agentflow_node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
+    let kind = node
+        .metadata
+        .get("af_kind")
+        .map(String::as_str)
+        .unwrap_or("task");
+    let color = agentflow_color(kind, theme);
+    let stroke = escape(color);
+    match kind {
+        "collapsed" => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{AGENTFLOW_NODE_RADIUS}\" fill=\"{}\" fill-opacity=\"0.12\" stroke=\"{stroke}\" stroke-width=\"1\"/>",
+                node.x, node.y, node.w, node.h, stroke
+            );
+        }
+        "refdoc" => {
+            let fold = AGENTFLOW_DOC_FOLD.min(node.w * 0.22).min(node.h * 0.28);
+            let points = [
+                (node.x, node.y),
+                (node.x + node.w, node.y),
+                (node.x + node.w, node.y + node.h - fold),
+                (node.x + node.w - fold, node.y + node.h),
+                (node.x, node.y + node.h),
+            ];
+            agentflow_polygon(out, &points, color);
+            let _ = writeln!(
+                out,
+                "<polyline points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"1\" stroke-linejoin=\"round\"/>",
+                node.x + node.w - fold,
+                node.y + node.h,
+                node.x + node.w - fold,
+                node.y + node.h - fold,
+                node.x + node.w,
+                node.y + node.h - fold
+            );
+        }
+        _ => match node.shape {
+            Shape::Diamond => {
+                let points = [
+                    (node.x + node.w / 2.0, node.y),
+                    (node.x + node.w, node.y + node.h / 2.0),
+                    (node.x + node.w / 2.0, node.y + node.h),
+                    (node.x, node.y + node.h / 2.0),
+                ];
+                agentflow_polygon(out, &points, color);
+            }
+            Shape::Hexagon => {
+                let inset = (node.h * 0.25).min(node.w * 0.2);
+                let points = [
+                    (node.x + inset, node.y),
+                    (node.x + node.w - inset, node.y),
+                    (node.x + node.w, node.y + node.h / 2.0),
+                    (node.x + node.w - inset, node.y + node.h),
+                    (node.x + inset, node.y + node.h),
+                    (node.x, node.y + node.h / 2.0),
+                ];
+                agentflow_polygon(out, &points, color);
+            }
+            Shape::Parallelogram | Shape::ParallelogramAlt => {
+                let skew = (node.h * 0.25).min(node.w * 0.2);
+                let points = if node.shape == Shape::Parallelogram {
+                    vec![
+                        (node.x + skew, node.y),
+                        (node.x + node.w, node.y),
+                        (node.x + node.w - skew, node.y + node.h),
+                        (node.x, node.y + node.h),
+                    ]
+                } else {
+                    vec![
+                        (node.x, node.y),
+                        (node.x + node.w - skew, node.y),
+                        (node.x + node.w, node.y + node.h),
+                        (node.x + skew, node.y + node.h),
+                    ]
+                };
+                agentflow_polygon(out, &points, color);
+            }
+            Shape::Cylinder => {
+                let lip = (node.h * 0.16).clamp(5.0, 12.0);
+                let _ = writeln!(
+                    out,
+                    "<path d=\"M {:.1} {:.1} A {:.1} {:.1} 0 0 1 {:.1} {:.1} L {:.1} {:.1} A {:.1} {:.1} 0 0 1 {:.1} {:.1} Z\" fill=\"{stroke}\" fill-opacity=\"0.16\" stroke=\"{stroke}\" stroke-opacity=\"0.75\" stroke-width=\"1\"/>",
+                    node.x,
+                    node.y + lip,
+                    node.w / 2.0,
+                    lip,
+                    node.x + node.w,
+                    node.y + lip,
+                    node.x + node.w,
+                    node.y + node.h - lip,
+                    node.w / 2.0,
+                    lip,
+                    node.x,
+                    node.y + node.h - lip
+                );
+            }
+            _ => {
+                let radius = if matches!(
+                    node.shape,
+                    Shape::RoundRect | Shape::Subroutine | Shape::Rectangle
+                ) {
+                    AGENTFLOW_NODE_RADIUS
+                } else {
+                    4.0
+                };
+                let _ = writeln!(
+                    out,
+                    "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius}\" fill=\"{stroke}\" fill-opacity=\"0.16\" stroke=\"{stroke}\" stroke-opacity=\"0.75\" stroke-width=\"1\"/>",
+                    node.x, node.y, node.w, node.h
+                );
+                if node.shape == Shape::Subroutine {
+                    let inset = 8.0;
+                    let _ = writeln!(
+                        out,
+                        "<path d=\"M {:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"1\"/>",
+                        node.x + inset,
+                        node.y,
+                        node.x + inset,
+                        node.y + node.h,
+                        node.x + node.w - inset,
+                        node.y,
+                        node.x + node.w - inset,
+                        node.y + node.h
+                    );
+                }
+            }
+        },
+    }
+    let _ = writeln!(
+        out,
+        "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-weight=\"600\" fill=\"{}\">{}</text>",
+        node.x + node.w / 2.0,
+        node.y + node.h / 2.0,
+        escape(&theme.text),
+        escape(&node.label.replace('\n', " "))
+    );
+}
+
+fn agentflow_edge_svg(edge: &RoutedEdge, theme: &SvgTheme, out: &mut String) {
+    if edge.points.len() < 2 {
+        return;
+    }
+    let points = edge
+        .points
+        .iter()
+        .map(|point| format!("{:.1},{:.1}", point.x, point.y))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let failure = edge.end == End::Cross;
+    let reference = edge.style == crate::EdgeStyle::Dotted;
+    let color = if failure {
+        &theme.danger
+    } else if reference {
+        &theme.edge
+    } else {
+        &theme.accent
+    };
+    let width = if failure {
+        AGENTFLOW_FAILURE
+    } else {
+        AGENTFLOW_EDGE
+    };
+    let dash = if reference {
+        " stroke-dasharray=\"5 4\""
+    } else {
+        ""
+    };
+    let marker = if edge.end == End::Arrow {
+        " marker-end=\"url(#arrow-accent)\""
+    } else {
+        ""
+    };
+    let _ = writeln!(
+        out,
+        "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width}\"{dash}{marker} stroke-linejoin=\"round\"/>",
+        escape(color)
+    );
+    let end = *edge.points.last().unwrap();
+    match edge.end {
+        End::Circle => {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\" fill=\"{}\" stroke=\"{}\"/>",
+                end.x,
+                end.y,
+                escape(&theme.background),
+                escape(color)
+            );
+        }
+        End::Cross => {
+            let prev = edge.points[edge.points.len() - 2];
+            let (dx, dy) = (end.x - prev.x, end.y - prev.y);
+            let length = dx.hypot(dy).max(0.001);
+            let gap = 6.0;
+            let cx = end.x - dx / length * gap;
+            let cy = end.y - dy / length * gap;
+            let _ = writeln!(
+                out,
+                "<path d=\"M {:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} L {:.1} {:.1}\" stroke=\"{}\" stroke-width=\"{AGENTFLOW_EDGE}\"/>",
+                cx - 4.0,
+                cy - 4.0,
+                cx + 4.0,
+                cy + 4.0,
+                cx - 4.0,
+                cy + 4.0,
+                cx + 4.0,
+                cy - 4.0,
+                escape(&theme.danger)
+            );
+        }
+        _ => {}
+    }
+    if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
+        let font = (theme.font_size - 1.0).max(8.0);
+        let chip_w = (label.chars().count() as f64 * font * 0.62 + theme.font_size * 1.4)
+            .max(theme.font_size * 2.2);
+        let chip_h = theme.font_size * 1.6;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{chip_w:.1}\" height=\"{chip_h:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.55\" stroke-width=\"1\"/>",
+            at.x - chip_w / 2.0,
+            at.y - chip_h / 2.0,
+            escape(&theme.surface),
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{font:.1}\" fill=\"{}\">{}</text>",
+            at.x,
+            at.y,
+            escape(&theme.text),
+            escape(label)
+        );
+    }
 }
 
 fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {

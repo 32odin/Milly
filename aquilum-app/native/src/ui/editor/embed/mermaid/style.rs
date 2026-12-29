@@ -67,6 +67,15 @@ pub(super) const RAILROAD_TERMINAL_RADIUS: f64 = size::RADIUS_LG;
 pub(super) const RAILROAD_NONTERMINAL_RADIUS: f64 = size::RADIUS_MD;
 pub(super) const RAILROAD_LINE: f64 = LINK;
 
+pub(super) const AGENTFLOW_NODE_RADIUS: f64 = size::RADIUS_2XL;
+pub(super) const AGENTFLOW_CONTAINER_RADIUS: f64 = size::RADIUS_3XL;
+pub(super) const AGENTFLOW_EDGE: f64 = LINK;
+pub(super) const AGENTFLOW_REFERENCE: f64 = LINK;
+pub(super) const AGENTFLOW_FAILURE: f64 = LINK_THICK;
+pub(super) const AGENTFLOW_SHADOW_Y: f64 = size::SPACE_2;
+pub(super) const AGENTFLOW_SHADOW_BLUR: f64 = size::SPACE_8;
+pub(super) const AGENTFLOW_DOC_FOLD: f64 = size::SPACE_8;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct DiagramStyle {
     /// Scale of the diagram relative to the default editor font size.

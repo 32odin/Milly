@@ -18,6 +18,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Agentflow Next end-to-end slice: `milly-mermaid` parses `agentflow`
+    / `agentflow-beta` into the neutral flowchart-compatible model with nested
+    `flow … end` containers, `global` scope, collapsed containers (rewriting
+    crossing edges), connectors, domain shape aliases (task/tool/input/
+    decision/refdoc/action + canonical shapes), sequence/reference/failure
+    edges with labels, title/accessibility/direction/config spacing and
+    single/multi-line `@{…}` metadata (prototype keys stripped). Layout adds
+    group-endpoint edge routing and separates overlapping bidirectional edges;
+    native Next paints tokenized semantic hues, document/connector/collapsed
+    shapes, shadows, line styles and chips, and SVG/export shares domain shape
+    and edge colors from the theme palette. Gallery, official fixture,
+    real-font/theme tests, comparison case with mermaid.ai link and docs
+    updated; Classic fallback card remains.
   - [x] Railroad Next end-to-end slice: `milly-mermaid` parses EBNF (W3C/ISO),
     ABNF, PEG and IR primitive grammars (`railroad-ebnf`, `railroad-abnf`,
     `railroad-peg`, `railroad` and `-beta` aliases) into `RailroadExpr` rules

@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+mod agentflow;
 mod cynefin;
 mod ishikawa;
 pub mod layout;
@@ -408,6 +409,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = railroad::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = agentflow::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -2452,6 +2456,258 @@ mod tests {
                 .iter()
                 .any(|badge| badge.text == "2–4×")
         );
+    }
+
+    #[test]
+    fn parses_agentflow_containers_shapes_edges_and_multiline_metadata() {
+        let basic = scene(
+            "agentflow TB\nflow reviewer[\"Review Agent\"]\nchanges[\"Gather changes\"]@{ shape: input }\nanalyse[\"Analyse diff\"]@{ shape: task }\nlint[\"run_linter\"]@{ shape: tool }\nok[\"Clean?\"]@{ shape: decision }\nchanges --> analyse --> lint --> ok\nend\n",
+        );
+        assert_eq!(basic.family, "agentflow");
+        assert_eq!(basic.direction, Direction::TopDown);
+        assert_eq!(basic.groups.len(), 1);
+        assert_eq!(basic.groups[0].id, "reviewer");
+        assert_eq!(basic.groups[0].label, "Review Agent");
+        assert_eq!(basic.edges.len(), 3);
+        assert!(
+            basic
+                .edges
+                .iter()
+                .all(|edge| edge.end == End::Arrow && edge.style == EdgeStyle::Solid)
+        );
+        let node = |id: &str| basic.nodes.iter().find(|node| node.id == id).unwrap();
+        assert_eq!(node("changes").shape, Shape::Parallelogram);
+        assert_eq!(
+            node("changes").metadata.get("af_kind").map(String::as_str),
+            Some("input")
+        );
+        assert_eq!(node("analyse").shape, Shape::RoundRect);
+        assert_eq!(node("lint").shape, Shape::Subroutine);
+        assert_eq!(node("ok").shape, Shape::Diamond);
+        assert!(basic.groups[0].members.contains(&"changes".to_owned()));
+
+        let edges = scene(
+            "agentflow TB\ncheck[\"Tests pass?\"]@{ shape: decision }\nship[\"Ship it\"]@{ shape: action }\nfix[\"Fix the build\"]@{ shape: task }\nlogs[\"Build logs\"]@{ shape: refdoc }\ncheck -- yes --> ship\ncheck -- no --> fix\nfix --x check\nfix -.- logs\n",
+        );
+        assert_eq!(edges.edges.len(), 4);
+        let ship = edges.nodes.iter().find(|node| node.id == "ship").unwrap();
+        assert_eq!(ship.shape, Shape::Hexagon);
+        let logs = edges.nodes.iter().find(|node| node.id == "logs").unwrap();
+        assert_eq!(
+            logs.metadata.get("af_kind").map(String::as_str),
+            Some("refdoc")
+        );
+        let failure = edges
+            .edges
+            .iter()
+            .find(|edge| edge.end == End::Cross)
+            .unwrap();
+        assert_eq!(
+            (failure.from.as_str(), failure.to.as_str()),
+            ("fix", "check")
+        );
+        let reference = edges
+            .edges
+            .iter()
+            .find(|edge| edge.style == EdgeStyle::Dotted)
+            .unwrap();
+        assert_eq!(
+            (reference.from.as_str(), reference.to.as_str()),
+            ("fix", "logs")
+        );
+        assert_eq!(reference.end, End::None);
+        assert!(
+            edges
+                .edges
+                .iter()
+                .any(|edge| edge.label.as_deref() == Some("yes"))
+        );
+        assert!(
+            edges
+                .edges
+                .iter()
+                .any(|edge| edge.label.as_deref() == Some("no"))
+        );
+
+        let metadata = scene(
+            "agentflow LR\nconnector github[\"GitHub API\"]\ngithub@{ protocol: \"http\", endpoint: \"https://api.github.com\" }\nfetch@{\n  shape: tool\n  params: \"city :: String\"\n  returns: \"Report\"\n  retry: 2\n  __proto__: nope\n}\ntitle[\"Issue title\"]@{ shape: input }\ntitle --> fetch\n",
+        );
+        let github = metadata
+            .nodes
+            .iter()
+            .find(|node| node.id == "github")
+            .unwrap();
+        assert_eq!(github.shape, Shape::Cylinder);
+        assert_eq!(
+            github.metadata.get("af_kind").map(String::as_str),
+            Some("connector")
+        );
+        assert_eq!(
+            github.metadata.get("protocol").map(String::as_str),
+            Some("http")
+        );
+        let fetch = metadata
+            .nodes
+            .iter()
+            .find(|node| node.id == "fetch")
+            .unwrap();
+        assert_eq!(fetch.shape, Shape::Subroutine);
+        assert_eq!(
+            fetch.metadata.get("params").map(String::as_str),
+            Some("city :: String")
+        );
+        assert_eq!(
+            fetch.metadata.get("returns").map(String::as_str),
+            Some("Report")
+        );
+        assert_eq!(fetch.metadata.get("retry").map(String::as_str), Some("2"));
+        assert!(!fetch.metadata.contains_key("__proto__"));
+        assert_eq!(metadata.edges.len(), 1);
+
+        let scoped = scene(
+            "agentflow TB\nglobal\ncorpus[\"Shared corpus\"]@{ shape: refdoc }\nend\nflow summariser[\"Summariser\"]\nsummarise[\"Summarise\"]@{ shape: task }\nsummarise -.- corpus\nend\nflow indexer[\"Indexer\"]\nindex[\"Build index\"]@{ shape: task }\nindex -.- corpus\nend\n",
+        );
+        assert_eq!(scoped.groups.len(), 2);
+        assert!(
+            scoped
+                .groups
+                .iter()
+                .all(|group| !group.members.contains(&"corpus".to_owned()))
+        );
+        assert_eq!(scoped.edges.len(), 2);
+        assert!(scoped.edges.iter().all(|edge| edge.to == "corpus"));
+
+        let nested = scene(
+            "agentflow TB\nflow team[\"Content Team\"]\nflow researcher[\"Researcher\"]\ngather[\"Gather sources\"]@{ shape: task }\nend\nflow writer[\"Writer\"]\ncompose[\"Compose draft\"]@{ shape: task }\nend\nresearcher --> writer\nend\n",
+        );
+        assert_eq!(nested.groups.len(), 3);
+        let researcher = nested
+            .groups
+            .iter()
+            .find(|group| group.id == "researcher")
+            .unwrap();
+        assert_eq!(researcher.parent.as_deref(), Some("team"));
+        assert_eq!(nested.edges.len(), 1);
+        assert_eq!(
+            (nested.edges[0].from.as_str(), nested.edges[0].to.as_str()),
+            ("researcher", "writer")
+        );
+    }
+
+    #[test]
+    fn agentflow_collapsed_container_rewrites_crossing_edges_and_layout_routes_group_edges() {
+        let parsed = scene(
+            "agentflow TB\nflow intake[\"Intake\"]\nreceive[\"Receive request\"]@{ shape: input }\nend\nflow processing[\"Processing\"]\nvalidate[\"Validate\"]@{ shape: task }\nenrich[\"Enrich\"]@{ shape: task }\nvalidate --> enrich\nend\nprocessing@{ view: \"collapsed\" }\nflow output[\"Output\"]\npublish[\"Publish\"]@{ shape: action }\nend\nreceive --> validate\nenrich --> publish\n",
+        );
+        let processing = parsed
+            .nodes
+            .iter()
+            .find(|node| node.id == "processing")
+            .expect("collapsed node");
+        assert_eq!(
+            processing.metadata.get("af_kind").map(String::as_str),
+            Some("collapsed")
+        );
+        assert_eq!(
+            processing.metadata.get("af_count").map(String::as_str),
+            Some("2")
+        );
+        assert!(
+            !parsed
+                .nodes
+                .iter()
+                .any(|node| matches!(node.id.as_str(), "validate" | "enrich"))
+        );
+        assert!(!parsed.groups.iter().any(|group| group.id == "processing"));
+        assert_eq!(parsed.edges.len(), 2);
+        assert!(
+            parsed
+                .edges
+                .iter()
+                .any(|edge| edge.from == "receive" && edge.to == "processing")
+        );
+        assert!(
+            parsed
+                .edges
+                .iter()
+                .any(|edge| edge.from == "processing" && edge.to == "publish")
+        );
+
+        let nested = scene(
+            "---\nconfig:\n  agentflow:\n    nodeSpacing: 70\n    rankSpacing: 70\n---\nagentflow TB\nflow team[\"Content Team\"]\nflow researcher[\"Researcher\"]\ngather[\"Gather sources\"]@{ shape: task }\nend\nflow writer[\"Writer\"]\ncompose[\"Compose draft\"]@{ shape: task }\nend\nresearcher --> writer\nend\n",
+        );
+        assert_eq!(
+            nested.metadata.get("nodeSpacing").map(String::as_str),
+            Some("70")
+        );
+        let laid = layout::layout(
+            &nested,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        assert_eq!(laid.groups.len(), 3);
+        assert_eq!(laid.edges.len(), 1);
+        assert!(laid.edges[0].points.len() >= 2);
+        assert!(laid.edges[0].label_at.is_some() || laid.edges[0].label.is_none());
+        let svg = svg::to_svg(&nested, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Content Team",
+            "Researcher",
+            "Writer",
+            "Gather sources",
+            "Compose draft",
+            "polyline",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "agentflow svg missing {expected:?}: {svg}"
+            );
+        }
+    }
+
+    #[test]
+    fn agentflow_svg_takes_shape_and_edge_colors_from_theme() {
+        let scene = scene(
+            "agentflow TB\nflow team[\"Team\"]\n  req[\"Request\"]@{ shape: input }\n  work[\"Work\"]@{ shape: task }\n  tool[\"tool\"]@{ shape: tool }\n  ok[\"Done?\"]@{ shape: decision }\n  edit[\"Edit\"]@{ shape: action }\n  docs[\"Guide\"]@{ shape: refdoc }\n  work --> ok\n  ok --x edit\n  edit -.- docs\nend\n",
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let theme = svg::SvgTheme {
+            accent: "#111111".into(),
+            info: "#222222".into(),
+            idea: "#333333".into(),
+            warning: "#444444".into(),
+            success: "#555555".into(),
+            danger: "#666666".into(),
+            edge: "#777777".into(),
+            ..svg::SvgTheme::default()
+        };
+        let svg = svg::to_svg(&scene, &laid, &theme);
+        for expected in [
+            "Team",
+            "Request",
+            "Work",
+            "Done?",
+            "Edit",
+            "Guide",
+            "#111111",
+            "#222222",
+            "#333333",
+            "#444444",
+            "#555555",
+            "#666666",
+            "#777777",
+            "arrow-accent",
+            "stroke-dasharray=\"5 4\"",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "agentflow svg missing {expected:?}: {svg}"
+            );
+        }
     }
 
     #[test]
