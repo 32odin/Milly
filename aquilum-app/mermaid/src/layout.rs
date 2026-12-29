@@ -94,9 +94,9 @@ impl Default for Options {
             font_size: 14.0,
             node_pad_x: 16.0,
             node_pad_y: 10.0,
-            min_node_width: 104.0,
-            node_gap: 28.0,
-            rank_gap: 56.0,
+            min_node_width: 112.0,
+            node_gap: 56.0,
+            rank_gap: 72.0,
             group_pad: 16.0,
             margin: 24.0,
         }

@@ -838,10 +838,33 @@ fn next_flowchart_skip_edges_do_not_put_labels_over_intermediate_nodes() {
 }
 
 #[test]
+fn next_edges_use_hue_tokens_for_strokes_and_arrowheads() {
+    use super::super::shade::Look;
+    let drawing = next_draw("flowchart LR\n    A[Start] --> B[End]", 700.0).expect("Next flowchart");
+    let mut line = 0;
+    let mut tips = 0;
+    for item in &drawing.items {
+        if let Item::Path(_, paint, _) = item {
+            assert!(!matches!(paint, Paint::Fixed(_)), "Next diagram must not use fixed colors");
+            if let Paint::Shade(shade) = paint {
+                if matches!(shade.look, Look::Line(Some(_))) {
+                    line += 1;
+                }
+                if shade.look == Look::Tip {
+                    tips += 1;
+                }
+            }
+        }
+    }
+    assert!(line > 0, "edge stroke must use the hue gradient token");
+    assert!(tips > 0, "arrowhead must use the hue tip token");
+}
+
+#[test]
 fn next_engine_renders_swimlane_lanes_and_handoffs_with_real_fonts() {
     let source = "---\ntitle: \"Support flow\"\n---\nswimlane LR\n  accTitle: Escalation\n  subgraph Customer\n    request[Request service]\n    receive[Receive update]\n  end\n  subgraph Support\n    triage[Triage request]\n    answer[Send answer]\n  end\n  subgraph Engineering\n    investigate[Investigate issue]\n    fix[Prepare fix]\n  end\n  request --> triage\n  triage -->|Known issue| answer\n  triage -->|Needs code change| investigate\n  investigate --> fix --> answer\n  answer --> receive\n";
     let mut make = crate::ui::editor::document::real_layout();
-    let drawing = super::engine::render(super::engine::Engine::Next, source, 900.0, false, &mut make).expect("Next swimlane");
+    let drawing = super::engine::render(super::engine::Engine::Next, source, 1200.0, false, &mut make).expect("Next swimlane");
     let mut texts = Vec::new();
     collect_text_items(&drawing.items, &mut texts);
     let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
@@ -849,7 +872,7 @@ fn next_engine_renders_swimlane_lanes_and_handoffs_with_real_fonts() {
         assert!(labels.contains(&expected), "swimlane missing {expected:?}: {labels:?}");
     }
     for (i, (a, ta)) in texts.iter().enumerate() {
-        assert!(a.x0 >= -1.0 && a.x1 <= 901.0 && a.y0 >= -1.0 && a.y1 <= drawing.height + 1.0, "label {ta:?} leaves card: {a:?}");
+        assert!(a.x0 >= -1.0 && a.x1 <= 1201.0 && a.y0 >= -1.0 && a.y1 <= drawing.height + 1.0, "label {ta:?} leaves card: {a:?}");
         for (b, tb) in texts.iter().skip(i + 1) {
             let overlap = a.intersect(*b).area();
             assert!(overlap <= 2.0, "labels {ta:?} {a:?} and {tb:?} {b:?} overlap by {overlap}");

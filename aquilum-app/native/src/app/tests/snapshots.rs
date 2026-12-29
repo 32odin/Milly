@@ -245,7 +245,7 @@ fn comparison_crop(png: &[u8], width: u32, height: u32) -> image::RgbaImage {
     let top = 480;
     let crop_w = (width * 2 - left).min(1320);
     let crop_h = (height * 2).saturating_sub(top).max(1);
-    let mut cropped = shot.crop_imm(left, top, crop_w, crop_h).to_rgba8();
+    let cropped = shot.crop_imm(left, top, crop_w, crop_h).to_rgba8();
     // Trim the empty page below the diagram card, ignoring the bottom word counter.
     let bg = *cropped.get_pixel(0, 0);
     let limit = cropped.height().saturating_sub(110);
@@ -287,7 +287,7 @@ fn mermaid_engine_compare() {
         (
             "swimlane-handoffs",
             "Swimlanes LR — дорожки и передачи",
-            "swimlane LR\n  subgraph Customer\n    request[Открыть запрос]\n  end\n  subgraph Support\n    triage[Разобрать запрос]\n    answer[Отправить ответ]\n  end\n  subgraph Engineering\n    investigate[Найти причину]\n  end\n  request --> triage\n  triage -->|Известная проблема| answer\n  triage -->|Нужны инженеры| investigate\n  investigate --> answer",
+            "swimlane LR\n  subgraph Customer\n    request[Запрос]\n  end\n  subgraph Support\n    triage[Разбор]\n  end\n  subgraph Engineering\n    investigate[Причина]\n  end\n  request -->|Известно| triage\n  request -->|Нужен код| investigate",
         ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();

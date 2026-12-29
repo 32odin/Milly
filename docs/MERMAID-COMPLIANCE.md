@@ -134,6 +134,9 @@ editor and HTML/DOCX export/CLI use the same selected engine and the same Next
 model/scene. The engine selector lives in the built-in Settings → Mermaid
 section, not in two competing plugins, with Classic as the default; Next falls
 back to Classic for families that are not migrated yet, and Classic shows the
-fallback card for Next-preview families such as Swimlanes. Classic stays the
-default until Next passes the full gallery, official-example fixtures and
-visual review.
+fallback card for Next-preview families such as Swimlanes. Next paints edges
+and arrowheads from the same hue-ink/tip tokens as Classic, uses hue chips for
+edge labels and bound-hue group frames, and shares the Mermaid spacing tokens
+for node paddings, gaps and minimum widths; no hardcoded diagram colors. Classic
+stays the default until Next passes the full gallery, official-example fixtures
+and visual review.

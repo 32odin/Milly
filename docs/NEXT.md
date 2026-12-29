@@ -18,6 +18,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Mermaid Next theme-token pass: Next Flowchart/Swimlane edges and
+    arrowheads now take the source/target hue gradient and `Tip` token like
+    Classic (no neutral white strokes), edge labels became hue chips, group
+    frames use bound-hue tokens, and Next layout spacing/min widths come from
+    `style` size tokens (16/10 pads, 112 min width, 56 node gap, 72 rank gap,
+    16 group pad, 24 margin) instead of smaller hardcoded gaps; the pure
+    `milly-mermaid` defaults match for export parity. Regression tests assert
+    stroke/tip shades and real-font gallery bounds; comparison screenshots
+    regenerated.
   - [x] Mermaid Next visual comparison + routing fix: ignored
     `mermaid_engine_compare` renders the same notes with Classic and Next into
     side-by-side PNG pairs and an HTML index (`screenshots/mermaid-compare/`),

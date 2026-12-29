@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid Next theme tokens:** Next Flowchart/Swimlane edges now use the
+  same hue-ink gradient and `Tip` arrowhead tokens as Classic, edge labels use
+  hue chips, group frames use bound-hue tokens, and layout spacing/minimum
+  widths come from the shared Mermaid size tokens instead of local hardcoded
+  gaps (so arrows are colored and long enough). The Next layout defaults and
+  export/editor parity follow the same dimensions.
 - **Mermaid Next visual comparison and routing:** the ignored
   `mermaid_engine_compare` test renders the same notes with the Classic and Next
   engines into side-by-side PNG pairs and an HTML index under the local

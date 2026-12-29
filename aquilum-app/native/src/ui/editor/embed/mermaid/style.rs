@@ -26,11 +26,13 @@ pub(super) const GROUP_RADIUS: f64 = size::RADIUS_3XL;
 pub(super) const NOTE_RADIUS: f64 = size::RADIUS_XL;
 pub(super) const CHIP_RADIUS: f64 = size::RADIUS_LG;
 
-pub(super) const NODE_PAD_X: f64 = 16.0;
-pub(super) const NODE_PAD_Y: f64 = 10.0;
-pub(super) const MIN_NODE_WIDTH: f64 = 112.0;
-pub(super) const NODE_GAP: f64 = 56.0;
-pub(super) const RANK_GAP: f64 = 72.0;
+pub(super) const NODE_PAD_X: f64 = size::SPACE_16;
+pub(super) const NODE_PAD_Y: f64 = size::SIZE_10;
+pub(super) const MIN_NODE_WIDTH: f64 = size::SPACE_112;
+pub(super) const NODE_GAP: f64 = size::SPACE_56;
+pub(super) const RANK_GAP: f64 = size::SPACE_72;
+pub(super) const GROUP_PAD: f64 = size::SPACE_16;
+pub(super) const DIAGRAM_MARGIN: f64 = size::SPACE_24;
 
 pub(super) const ARROW_HEAD: f64 = 8.5;
 pub(super) const ARROW_MARK: f64 = 5.5;
