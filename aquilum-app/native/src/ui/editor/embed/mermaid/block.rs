@@ -10,15 +10,25 @@ use super::canvas::{BODY, CAPTION, Canvas, FONT, Label, Pen, Text, single};
 use super::graph::edge;
 use super::scene::Wire;
 use super::layout::{NODE_GAP, RANK_GAP, measure};
-use super::shape::{Node, opening};
+use super::shape::{Node, opening, polygon};
 use super::{arrow, hue, unquote};
 use crate::ui::tokens::size;
 
 const PAD: f64 = 12.0;
 const MIN: f64 = 96.0;
+const ARROW_HEAD: f64 = 24.0;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ArrowDir {
+    Left,
+    Right,
+    Up,
+    Down,
+}
 
 enum Kind<'a> {
     Leaf(&'a str, Text, NodeShape, (f64, f64)),
+    Arrow(&'a str, Text, (f64, f64), ArrowDir),
     Space,
     Group(&'a str, Option<Text>, usize, Vec<Cell<'a>>),
 }
@@ -91,6 +101,18 @@ fn id_of(body: &str) -> &str {
     body[..cut].trim()
 }
 
+fn arrow_dir(rest: &str) -> Option<ArrowDir> {
+    let lower = rest.to_lowercase();
+    [
+        ("(right)", ArrowDir::Right),
+        ("(left)", ArrowDir::Left),
+        ("(up)", ArrowDir::Up),
+        ("(down)", ArrowDir::Down),
+    ]
+    .into_iter()
+    .find_map(|(token, dir)| lower.ends_with(token).then_some(dir))
+}
+
 fn leaf(token: &str) -> Cell<'_> {
     let (body, span) = split_span(token);
     if body == "space" {
@@ -100,6 +122,16 @@ fn leaf(token: &str) -> Cell<'_> {
     let rest = &body[id.len()..];
     let label = if rest.is_empty() { id } else { &rest };
     let shown = if rest.is_empty() { id.to_owned() } else { label_of(label) };
+    if rest.starts_with('<')
+        && let Some(dir) = arrow_dir(rest)
+    {
+        let (text, (w, h)) = measure(NodeShape::Rectangle, &shown);
+        let dims = match dir {
+            ArrowDir::Left | ArrowDir::Right => (w + ARROW_HEAD, h + size::GAP_MD),
+            ArrowDir::Up | ArrowDir::Down => (w + size::GAP_LG, h + ARROW_HEAD),
+        };
+        return Cell { kind: Kind::Arrow(id, text, dims, dir), span };
+    }
     let shape = if rest.starts_with('<') { NodeShape::Asymmetric } else { opening(rest) };
     let (text, dims) = measure(shape, &shown);
     Cell { kind: Kind::Leaf(id, text, shape, dims), span }
@@ -167,6 +199,7 @@ fn fitted(shape: NodeShape, cell: Rect, dims: (f64, f64)) -> Rect {
 fn natural(cells: &[Cell]) -> f64 {
     cells.iter().map(|c| match &c.kind {
         Kind::Leaf(.., dims) if c.span == 1 => dims.0,
+        Kind::Arrow(.., dims, _) if c.span == 1 => dims.0,
         Kind::Group(_, _, _, kids) => natural(kids),
         _ => 0.0,
     }).fold(MIN, f64::max)
@@ -202,6 +235,11 @@ fn lay<'a>(cells: &'a [Cell<'a>], columns: usize, origin: Point, width: f64, out
                 out.push((Rect::new(x, y, x + w, y + dims.1), &cell.kind));
                 dims.1
             }
+            Kind::Arrow(_, _, dims, _) => {
+                row.push(out.len());
+                out.push((Rect::new(x, y, x + w, y + dims.1), &cell.kind));
+                dims.1
+            }
             Kind::Space => 0.0,
         };
         (tall, c) = (tall.max(high), c + span);
@@ -220,10 +258,19 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
     let mut out = Vec::new();
     lay(&cells, columns, Point::ZERO, count as f64 * natural(&cells) + NODE_GAP * (count - 1) as f64, &mut out);
     let mut nodes: HashMap<&str, Node> = HashMap::new();
-    let hues: HashMap<&str, Hue> = out.iter().filter_map(|(_, kind)| if let Kind::Leaf(id, ..) = kind { Some(*id) } else { None }).enumerate().map(|(i, id)| (id, hue(i))).collect();
+    let hues: HashMap<&str, Hue> = out
+        .iter()
+        .filter_map(|(_, kind)| match kind {
+            Kind::Leaf(id, ..) | Kind::Arrow(id, ..) => Some(*id),
+            _ => None,
+        })
+        .enumerate()
+        .map(|(i, id)| (id, hue(i)))
+        .collect();
     for (r, kind) in &out {
         match kind {
             Kind::Leaf(id, _, shape, dims) => _ = nodes.insert(id, Node { rect: fitted(*shape, *r, *dims), shape: *shape }),
+            Kind::Arrow(id, ..) => _ = nodes.insert(id, Node { rect: *r, shape: NodeShape::Rectangle }),
             Kind::Group(id, title, ..) => {
                 canvas.shape(RoundedRect::from_rect(*r, size::RADIUS_XL), None, Some(Pen::border(Tone::Border)));
                 if let Some(title) = title {
@@ -243,16 +290,40 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
         arrow::edges(&[wire], &nodes, true, |_| (hues.get(from).map_or(Tone::Edge, |&h| Tone::Ink(h)), hues.get(to).copied()), canvas);
     }
     for (r, kind) in &out {
-        if let Kind::Leaf(id, text, shape, dims) = kind {
-            let node = Node { rect: fitted(*shape, *r, *dims), shape: *shape };
-            let h = hues.get(id).copied();
-            if let (Some(outline), Some(h)) = (node.outline(), h) {
-                canvas.shape(outline, Some(Tone::Panel(h)), None);
+        match kind {
+            Kind::Leaf(id, text, shape, dims) => {
+                let node = Node { rect: fitted(*shape, *r, *dims), shape: *shape };
+                let h = hues.get(id).copied();
+                if let (Some(outline), Some(h)) = (node.outline(), h) {
+                    canvas.shape(outline, Some(Tone::Panel(h)), None);
+                }
+                canvas.label(match h {
+                    Some(h) => Label::block(r.center(), text, BODY, ink(h)).bold(),
+                    None => Label::block(r.center(), text, FONT, TEXT),
+                });
             }
-            canvas.label(match h {
-                Some(h) => Label::block(r.center(), text, BODY, ink(h)).bold(),
-                None => Label::block(r.center(), text, FONT, TEXT),
-            });
+            Kind::Arrow(id, text, dims, dir) => {
+                let h = hues.get(id).copied().unwrap_or(Hue::Accent);
+                let rect = fitted(NodeShape::Rectangle, *r, *dims);
+                let (x0, y0, x1, y1) = (rect.x0, rect.y0, rect.x1, rect.y1);
+                let (cx, cy) = (rect.center().x, rect.center().y);
+                let head = ARROW_HEAD.min(rect.width().min(rect.height()) * 0.45);
+                let points = match dir {
+                    ArrowDir::Right => vec![Point::new(x0, y0), Point::new(x1 - head, y0), Point::new(x1, cy), Point::new(x1 - head, y1), Point::new(x0, y1)],
+                    ArrowDir::Left => vec![Point::new(x1, y0), Point::new(x0 + head, y0), Point::new(x0, cy), Point::new(x0 + head, y1), Point::new(x1, y1)],
+                    ArrowDir::Up => vec![Point::new(x0, y1), Point::new(x0, y0 + head), Point::new(cx, y0), Point::new(x1, y0 + head), Point::new(x1, y1)],
+                    ArrowDir::Down => vec![Point::new(x0, y0), Point::new(x1, y0), Point::new(x1, y1 - head), Point::new(cx, y1), Point::new(x0, y1 - head)],
+                };
+                canvas.shape(polygon(&points, true), Some(Tone::Panel(h)), None);
+                let shift = match dir {
+                    ArrowDir::Right => Point::new(-head / 2.0, 0.0),
+                    ArrowDir::Left => Point::new(head / 2.0, 0.0),
+                    ArrowDir::Up => Point::new(0.0, head / 2.0),
+                    ArrowDir::Down => Point::new(0.0, -head / 2.0),
+                };
+                canvas.label(Label::block(Point::new(cx, cy) + shift.to_vec2(), text, BODY, ink(h)).bold());
+            }
+            _ => {}
         }
     }
 }

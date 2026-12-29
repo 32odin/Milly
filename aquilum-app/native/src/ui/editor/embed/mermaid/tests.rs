@@ -564,3 +564,14 @@ fn state_starts_inside_composite_frames_center_over_their_target() {
     let outer = scene.nodes["__start_root__"].rect.center().x;
     assert!((outer - active).abs() < 0.5, "outer start is off-center: {outer} vs {active}");
 }
+
+#[test]
+fn er_attributes_render_as_type_and_attribute_columns() {
+    let source = "erDiagram\n    USER ||--o{ NOTE : owns\n    USER {\n        string id PK\n        string email\n    }";
+    let drawing = draw(source, 700.0).unwrap();
+    let texts: Vec<String> = text_rects(&drawing).into_iter().map(|(_, text)| text).collect();
+    for expected in ["USER", "NOTE", "string", "id PK", "email"] {
+        assert!(texts.iter().any(|text| text == expected), "ER column {expected:?} missing: {texts:?}");
+    }
+    assert!(!texts.iter().any(|text| text.contains("string id")), "raw ER attribute line leaked: {texts:?}");
+}

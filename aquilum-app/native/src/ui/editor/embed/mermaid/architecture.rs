@@ -257,7 +257,7 @@ pub(super) fn draw(lines: &[&str], canvas: &mut Canvas) {
                     "database" | "disk" => Hue::Idea,
                     _ => Hue::Accent,
                 };
-                draw_icon(canvas, kind, Point::new(node.rect.x0, node.rect.center().y), h);
+                draw_icon(canvas, kind, Point::new(node.rect.x0 - 6.0, node.rect.center().y), h);
             }
         }
     }

@@ -72,7 +72,7 @@ pub(super) fn draw(graph: &Graph, scene: &Scene, loops: &[Edge], canvas: &mut Ca
                 let h = h.copied().unwrap_or(Hue::Accent);
                 canvas.shape(Circle::new(center, DOT), Some(Tone::Role(h, Look::Dot)), None);
             }
-            (_, Some(&h)) if boxed(n) => class::draw(n, h, canvas),
+            (_, Some(&h)) if boxed(n) => class::draw(n, h, canvas, graph.kind == DiagramKind::Er),
             (_, Some(&h)) => plain(n, tinted(h), ink(h), canvas),
             (_, None) if n.shape == NodeShape::ForkJoin => plain(n, (Some(Tone::Edge), None), TEXT, canvas),
             (_, None) => plain(n, (None, None), TEXT, canvas),

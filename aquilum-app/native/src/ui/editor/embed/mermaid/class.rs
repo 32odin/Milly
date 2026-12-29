@@ -61,7 +61,7 @@ pub(super) fn size(label: &Text) -> (f64, f64) {
     (wide, tall)
 }
 
-pub(super) fn draw(n: &Placed, h: Hue, canvas: &mut Canvas) {
+pub(super) fn draw(n: &Placed, h: Hue, canvas: &mut Canvas, er: bool) {
     let r = n.rect;
     let (head, body) = parts(&n.label.lines);
     let radius = style::NODE_RADIUS;
@@ -86,11 +86,20 @@ pub(super) fn draw(n: &Placed, h: Hue, canvas: &mut Canvas) {
         for line in group {
             let at = Point::new(inner.x0 + size::GAP_XL, y + (ROW - GAP) / 2.0);
             let (name, kind) = split(line);
-            let w = mono(&name);
-            canvas.label(Label::new(at, name, SMALL, TEXT).mono().start(w));
-            if let Some(kind) = kind {
-                let wk = mono(&kind);
-                canvas.label(Label::new(at + (w + size::GAP_LG, 0.0), kind, SMALL, tint(h)).mono().start(wk));
+            if er {
+                let (ty, attr) = kind.as_deref().and_then(|kind| kind.strip_prefix(": ")).map_or(("", name.as_str()), |ty| (ty, name.as_str()));
+                if !ty.is_empty() {
+                    canvas.label(Label::new(at, ty, SMALL, tint(h)).mono().start(mono(ty)));
+                }
+                let attr_at = at + (mono(ty) + size::GAP_LG, 0.0);
+                canvas.label(Label::new(attr_at, attr, SMALL, TEXT).mono().start(mono(attr)));
+            } else {
+                let w = mono(&name);
+                canvas.label(Label::new(at, name, SMALL, TEXT).mono().start(w));
+                if let Some(kind) = kind {
+                    let wk = mono(&kind);
+                    canvas.label(Label::new(at + (w + size::GAP_LG, 0.0), kind, SMALL, tint(h)).mono().start(wk));
+                }
             }
             y += ROW;
         }

@@ -35,6 +35,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     lines and make links inside the embedded note clickable navigation targets.
     Non-media note embeds resolve synchronously instead of waiting for the
     async media probe, removing the live-mode appear/disappear flicker.
+  - [x] Mermaid ER/Block/Architecture follow-up: ER entity tables split rows
+    into type and attribute columns; Block draws real left/right/up/down block
+    arrow polygons; Architecture icon badges attach to the node edge without
+    touching long labels.
   - [x] Mermaid State start markers also align inside their own composite
     frames while still refusing to jump into foreign frames or nodes; corpus
     overlap/label checks stay green.
