@@ -39,7 +39,8 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     padding for every titled diagram; User journey now draws actor legend,
     section bands, task cards, axis and smiley score markers; Quadrant wraps
     cell labels, keeps point labels inside the chart and stacks left axis
-    captions vertically; Radar strokes use round joins; Sankey band height is
+    captions vertically; simple State start markers center over their target
+    when no composite frame or node is in the way; Radar strokes use round joins; Sankey band height is
     flow-scaled without outflow inflation and nodes have wider vertical gaps;
     ER crow's-foot cardinalities draw real symbols and entity attributes use
     type + name columns; Sequence draws activation bars; Architecture uses
