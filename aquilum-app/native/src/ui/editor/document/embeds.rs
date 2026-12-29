@@ -134,31 +134,43 @@ impl Document {
                 if let Some((_, width)) = self.resized.filter(|(at, _)| *at == start) {
                     line.params.resize(width);
                 }
-                let (fetched, stamp) = resolver.media(&line.src, line.wiki);
-                if matches!(fetched, Fetch::Missing(_)) {
-                    if line.wiki && let Some(page) = resolver.page(&line.src) {
-                        (Fetched::Page { target: line.src, page }, resolver.page_stamp())
-                    } else {
-                        self.embeds.remove(first);
-                        return None;
-                    }
+                // A note embed resolves synchronously: do not wait for the
+                // async media probe, which would hide the card until the
+                // worker settles and flicker whenever caches are reset.
+                let page_now = (line.wiki && crate::images::kind(&line.src).is_none())
+                    .then(|| resolver.page(&line.src).map(|page| (page, resolver.page_stamp())))
+                    .flatten();
+                if let Some((page, stamp)) = page_now {
+                    (Fetched::Page { target: line.src.clone(), page }, stamp)
                 } else {
-                    let caption = line.caption.as_ref().map(|text| {
-                        let label = text.clone();
-                        let probe = MediaView::new(&fetched, line.clone(), None, available, self.uncropped == Some(start));
-                        let width = if probe.frame.width() > 1.0 {
-                            probe.frame.width()
-                        } else {
-                            (available - 2.0 * crate::ui::tokens::size::SPACE_4).max(1.0)
-                        };
-                        let mut spec = Spec::plain(&label, Font::Editor, markdown::MUTED);
-                        spec.wrap = Some(width.max(1.0));
-                        spec.align = Alignment::Center;
-                        spec.italic = true;
-                        spec.size = Some((fonts.size * 0.86).round().max(10.0));
-                        text::spec_layout(fcx, lcx, styles, fonts, &spec)
-                    });
-                    (Fetched::Media(line, fetched, caption), stamp)
+                    let (media_fetched, media_stamp) = resolver.media(&line.src, line.wiki);
+                    if matches!(media_fetched, Fetch::Missing(_)) {
+                        let page = line.wiki.then(|| resolver.page(&line.src)).flatten();
+                        match page {
+                            Some(page) => (Fetched::Page { target: line.src, page }, resolver.page_stamp()),
+                            None => {
+                                self.embeds.remove(first);
+                                return None;
+                            }
+                        }
+                    } else {
+                        let caption = line.caption.as_ref().map(|text| {
+                            let label = text.clone();
+                            let probe = MediaView::new(&media_fetched, line.clone(), None, available, self.uncropped == Some(start));
+                            let width = if probe.frame.width() > 1.0 {
+                                probe.frame.width()
+                            } else {
+                                (available - 2.0 * crate::ui::tokens::size::SPACE_4).max(1.0)
+                            };
+                            let mut spec = Spec::plain(&label, Font::Editor, markdown::MUTED);
+                            spec.wrap = Some(width.max(1.0));
+                            spec.align = Alignment::Center;
+                            spec.italic = true;
+                            spec.size = Some((fonts.size * 0.86).round().max(10.0));
+                            text::spec_layout(fcx, lcx, styles, fonts, &spec)
+                        });
+                        (Fetched::Media(line, media_fetched, caption), media_stamp)
+                    }
                 }
             }
             (Block::Callout { .. }, Some(resolver)) => {

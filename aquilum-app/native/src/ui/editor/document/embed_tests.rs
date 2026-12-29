@@ -44,14 +44,25 @@ impl Resolver for Pages {
         (Fetch::Pending, 0)
     }
     fn media(&self, source: &str, _: bool) -> (Fetch<Media>, u64) {
-        (Fetch::Missing(source.to_owned()), 0)
+        if matches!(source, "Заметка" | "Список") {
+            (Fetch::Pending, 0)
+        } else {
+            (Fetch::Missing(source.to_owned()), 0)
+        }
     }
     fn book(&self, _: &str) -> (Fetch<Book>, u64) {
         (Fetch::Pending, 0)
     }
     fn request(&self, _: Request) {}
     fn page(&self, target: &str) -> Option<super::super::resolve::Page> {
-        (target == "Заметка").then(|| super::super::resolve::Page { title: "Заметка".into(), excerpt: "первая строка".into() })
+        match target {
+            "Заметка" => Some(super::super::resolve::Page { title: "Заметка".into(), excerpt: "первая строка".into() }),
+            "Список" => Some(super::super::resolve::Page {
+                title: "Список".into(),
+                excerpt: "# Навигация\n- [[Цель|цель]]\n- [План](План.md)\n- [ ] задача".into(),
+            }),
+            _ => None,
+        }
     }
     fn page_stamp(&self) -> u64 {
         7
@@ -73,6 +84,24 @@ fn a_wiki_page_embed_renders_a_clickable_page_card() {
         "page card title is not clickable"
     );
     assert!(doc.paragraph(2).embed.is_none(), "a missing page stays as source text");
+}
+
+#[test]
+fn a_page_embed_renders_lists_and_makes_inner_links_clickable() {
+    use super::super::embed::Action;
+    let mut doc = markdown("![[Список]]");
+    doc.resolver = Some(Arc::new(Pages));
+    let doc = laid(doc);
+    let Some(super::super::embed::View::Drawing(drawing)) = doc.paragraph(0).embed.map(|embed| &embed.view) else {
+        panic!("page embed is not a drawing");
+    };
+    assert!(drawing.height > 40.0, "the rendered list adds height below the title: {}", drawing.height);
+    for target in ["Список", "Цель", "План.md"] {
+        assert!(
+            drawing.hits.iter().any(|(_, action, _)| matches!(action, Action::Link { target: found } if found == target)),
+            "embedded note link {target} is clickable",
+        );
+    }
 }
 
 #[test]

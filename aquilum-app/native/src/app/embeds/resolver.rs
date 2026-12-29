@@ -265,11 +265,11 @@ impl Embeds {
             .lines()
             .map(str::trim)
             .filter(|line| !line.is_empty())
-            .take(6)
+            .take(10)
             .collect();
         let mut excerpt = lines.join("\n");
-        if excerpt.chars().count() > 600 {
-            excerpt = excerpt.chars().take(599).collect::<String>();
+        if excerpt.chars().count() > 800 {
+            excerpt = excerpt.chars().take(799).collect::<String>();
             excerpt.push('…');
         }
         Some(Page { title, excerpt })
