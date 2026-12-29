@@ -10,7 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [ ] **0.7.1 remarks follow-up (29.12.2026):**
+- [x] **Milly 0.7.2 Beta prepared (29.12.2026):** versions `0.7.2` in
+  `aquilum-app/{core,native,android,cli}/Cargo.toml`, `package.json`,
+  `package-lock.json`, `Cargo.lock`; `CHANGELOG.md` `[0.7.2] - 2026-12-29`
+  and `docs/RELEASE-NOTES-0.7.2.md`. Release gates passed: `cargo test
+  --workspace --locked -- --test-threads=8` (3241 passed, 0 failed,
+  61 ignored; native 1431/49, core 1008/12), clippy for new crates clean
+  (fixed one `manual_clamp` warning in Bases), full `aquilum-health` green,
+  `milly-cli i18n check` clean, `ui::lint` 5. Next: push tag `v0.7.2`,
+  run Release workflow and publish after live/manual verification.
+- [x] **0.7.1 remarks follow-up (29.12.2026):**
   - [x] Open-note dot in the file tree and search results now has a larger
     core and a subtle accent halo using shared `ui::widgets::open_dot` metrics.
   - [x] Settings rows with switches place extra action buttons before the

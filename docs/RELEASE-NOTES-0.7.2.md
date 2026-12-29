@@ -43,6 +43,19 @@ no WebView. The desktop interface is native Rust on Masonry, winit and
   prose, smooth header-wide Settings dragging, and shortened `README.ru.md`
   with fresh screenshots.
 
+## Under the hood
+
+- Release-candidate gates passed on 2026-12-29: `cargo test --workspace
+  --locked -- --test-threads=8` (3241 passed, 0 failed, 61 ignored;
+  `aquilum-native` 1431 passed / 49 ignored, `aquilum-core` 1008 passed / 12
+  ignored), clippy for new crates with `-D warnings`, `aquilum-health` suites,
+  `milly-cli i18n check` (2 languages, clean), `ui::lint` 5, and
+  `git diff --check`. `cargo deny` is not installed locally; the Deny workflow
+  runs on push (dependency set unchanged).
+- Mermaid self-checks now include real-font label bounds for representative
+  families and every gallery block, plus geometry/overlap checks over the
+  existing corpus. `docs/COOKBOOK.md` documents the renderer workflow.
+
 ## Install
 
 Download the artifact matching your platform from the GitHub Release:

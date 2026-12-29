@@ -6,6 +6,18 @@
 
 ## Where we are
 
+- **Milly 0.7.2 Beta prepared (29.12.2026):** closes the 0.7.1 remarks and the
+  Mermaid deep pass (shared titles for all families, Journey rewrite, Sequence
+  boxes/nested activations, State centering, ER tables/crow's feet, Quadrant
+  bounds/collision nudging, Radar rounded geometry, Sankey flow scaling and
+  edge cases, Architecture vector icons/groups, Block groups/arrows, real-font
+  gallery bounds checks). Also per-vault themes, compact chrome, Properties/
+  Bases, embeds/attachments/Math/settings fixes. Versions `0.7.2`, changelog
+  `[0.7.2] - 2026-12-29`, `docs/RELEASE-NOTES-0.7.2.md`. Gates passed:
+  `cargo test --workspace --locked -- --test-threads=8` 3241 passed / 0 failed
+  / 61 ignored (native 1431/49, core 1008/12), clippy new crates clean, full
+  `aquilum-health` green, `milly-cli i18n check` clean, `ui::lint` 5. Next:
+  tag `v0.7.2`, Release workflow and publication after live/manual checks.
 - **Post-0.7.1 UX fixes (28.12.2026):** per-vault themes for built-in/custom
   choices (shared `ui.theme` only as vaultless fallback; starter-theme export
   removed; two vault windows independent); compact/mobile scroll hides

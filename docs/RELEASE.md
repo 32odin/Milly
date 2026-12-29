@@ -680,6 +680,28 @@ formats without changing the app binary:
 - [ ] Windows debug manual smoke on the release commit (interface, editor,
       sync, export and existing vault compatibility).
 
+## Next release: 0.7.2 Beta (prepared)
+
+- [x] Bump versions to `0.7.2` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+      `aquilum-app/package.json`, `aquilum-app/package-lock.json` and
+      `aquilum-app/Cargo.lock` with `scripts/set-version.ps1`.
+- [x] Add `CHANGELOG.md` `[0.7.2] - 2026-12-29` and curated GitHub notes in
+      `docs/RELEASE-NOTES-0.7.2.md`.
+- [x] Run release-candidate gates on the prepared code (2026-12-29): full
+      `cargo test --workspace --locked -- --test-threads=8` passed (3241 passed,
+      0 failed, 61 ignored; `aquilum-native` 1431 passed / 49 ignored,
+      `aquilum-core` 1008 passed / 12 ignored); clippy `--locked --no-deps --
+      -D warnings` for new crates passed after fixing one Bases `manual_clamp`;
+      full `aquilum-health` passed; `milly-cli i18n check` clean; `ui::lint` 5;
+      `git diff --check` passed. Local `cargo deny` is not installed; the Deny
+      workflow runs on push (no dependency changes).
+- [ ] Push tag `v0.7.2` (annotated) and run the **Release** workflow across all
+      platforms and manifest.
+- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.2.md` and verify
+      the live updater feed and SHA-256 checksums.
+- [ ] Windows debug/manual smoke on the release commit (Mermaid gallery,
+      embeds, attachments, settings, themes and existing vault compatibility).
+
 ## Next release: 0.7.1 Beta (prepared)
 
 - [x] Bump versions to `0.7.1` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,

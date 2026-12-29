@@ -15,7 +15,7 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
     let size = request.font_size().max(12.0);
     let title_size = size + 2.0;
     let pad = 12.0;
-    let width = request.width().max(1.0).min(720.0);
+    let width = request.width().clamp(1.0, 720.0);
     let content_width = (width - pad * 2.0).max(0.0);
     let row_gap = 8.0;
     let line_height = f64::from(size) * 1.55;
