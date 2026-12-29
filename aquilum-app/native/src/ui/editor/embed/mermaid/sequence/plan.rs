@@ -21,6 +21,7 @@ pub(super) struct Column {
 
 pub(super) struct Plan {
     pub columns: Vec<Column>,
+    pub top: f64,
     pub head: f64,
     pub messages: Vec<(f64, Text)>,
     pub notes: Vec<(Rect, String)>,
@@ -96,13 +97,14 @@ struct Open {
 pub(super) fn plan(graph: &Graph) -> Plan {
     let labels: Vec<Text> = graph.edges.iter().map(|e| wrap(e.label.as_deref().unwrap_or_default())).collect();
     let columns = columns(graph, &labels);
+    let top = if graph.sequence_boxes.is_empty() { 0.0 } else { 24.0 };
     let head = columns.iter().map(|c| lines(&c.name)).fold(LINE, f64::max) + size::GAP_LG * 2.0;
     let x = |id: &String| graph.sequence_participants.iter().position(|p| p == id).map_or(0.0, |k| columns[k].x);
     let mut messages: Vec<(f64, Text)> = Vec::with_capacity(labels.len());
     let mut notes = Vec::with_capacity(graph.sequence_notes.len());
     let mut frames = Vec::new();
     let mut open: Vec<Open> = Vec::new();
-    let mut y = head + STEP;
+    let mut y = top + head + STEP;
     for event in &graph.sequence_events {
         let span = match *event {
             SequenceEvent::FrameStart(k) => {
@@ -166,5 +168,5 @@ pub(super) fn plan(graph: &Graph) -> Plan {
             }
         }
     }
-    Plan { columns, head, messages, notes, frames, bottom: y - STEP }
+    Plan { columns, top, head, messages, notes, frames, bottom: y - STEP }
 }

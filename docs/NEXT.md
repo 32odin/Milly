@@ -35,6 +35,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     lines and make links inside the embedded note clickable navigation targets.
     Non-media note embeds resolve synchronously instead of waiting for the
     async media probe, removing the live-mode appear/disappear flicker.
+  - [x] Mermaid Sequence polish: `box ... end` participant groups draw labelled
+    frames, nested activations widen on deeper levels, arrows attach to active
+    bar edges, and nested frame backgrounds paint outer-to-inner so inner
+    frames stay visible.
   - [x] Mermaid heading follow-up: all families accept YAML frontmatter
     `title:` or top-level `title ...`, keeping renderer-specific titles and
     legends; graph/sequence/architecture/block/sankey/git/kanban/zenuml now

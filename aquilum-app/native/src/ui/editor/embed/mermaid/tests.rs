@@ -538,3 +538,17 @@ fn every_diagram_family_can_show_a_frontmatter_or_top_level_title() {
         assert!((at.x - 350.0).abs() < 1.0, "title not centered for {source}: {at:?}");
     }
 }
+
+#[test]
+fn sequence_boxes_and_nested_activations_are_present() {
+    let source = "sequenceDiagram\n    box Aqua Team\n        participant A\n        participant B\n    end\n    A->>+B: first\n    A->>+B: second\n    B-->>-A: reply\n    B-->>-A: done";
+    let drawing = draw(source, 800.0).unwrap();
+    let texts: Vec<String> = text_rects(&drawing).into_iter().map(|(_, text)| text).collect();
+    assert!(texts.iter().any(|text| text == "Team"), "sequence box label missing: {texts:?}");
+    assert!(texts.iter().any(|text| text == "A") && texts.iter().any(|text| text == "B"));
+    let plain = draw("sequenceDiagram\n    A->>+B: first\n    A->>+B: second\n    B-->>-A: reply\n    B-->>-A: done", 800.0).unwrap();
+    assert!(
+        drawing.items.iter().filter(|item| matches!(item, Item::Path(..))).count() > plain.items.iter().filter(|item| matches!(item, Item::Path(..))).count() + 1,
+        "box frame adds visible chrome paths",
+    );
+}
