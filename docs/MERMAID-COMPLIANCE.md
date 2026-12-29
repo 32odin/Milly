@@ -104,8 +104,11 @@ When Mermaid publishes new syntax or a new family:
 ## Direction: Classic and Next engines
 
 The current renderer stays available as the **Classic** engine while a new
-pure parser/model/layout layer is built beside it as **Next**. Both engines
-return the same neutral scene for the native editor and export; the engine
-selector lives in one built-in Mermaid setting, not in two competing plugins.
-The default stays Classic until Next passes the full gallery, official-example
-fixtures and visual review.
+pure parser/model/layout layer is built beside it as **Next**. The internal
+boundary lives in `mermaid/engine.rs` (`Engine::Classic` default,
+`Engine::Next` placeholder, unified `render`); Classic renders through
+`mermaid/classic.rs` unchanged. Both engines return the same neutral scene for
+the native editor and export; the engine selector lives in one built-in
+Mermaid setting, not in two competing plugins, and is not shown until Next can
+render at least one family. The default stays Classic until Next passes the
+full gallery, official-example fixtures and visual review.

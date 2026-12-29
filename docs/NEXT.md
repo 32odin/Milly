@@ -18,6 +18,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Classic/Next engine seam: `mermaid/engine.rs` defines the internal
+    `Engine` (`Classic` default, `Next` placeholder) and unified `render`;
+    the existing renderer moved unchanged into `mermaid/classic.rs`; no user
+    setting is exposed until Next draws a real family.
   - [x] Official fixture audit slice: `testdata/mermaid-official.md` now holds
     27 official-style examples across all 23 supported families (including
     C4 Context/Container/Component/Dynamic/Deployment) with family/source and

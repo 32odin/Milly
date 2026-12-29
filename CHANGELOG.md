@@ -21,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   `railroad*`, `swimlane`, `treeView`, `usecase`, `venn`, `wardley`) now show
   an explicit localized "not supported yet" card instead of disappearing into
   plain source. Unknown or incomplete syntax still stays an ordinary code block.
+- **Mermaid engine seam:** the current renderer is preserved as the Classic
+  backend behind an internal `Engine` (`Classic` default, `Next` placeholder)
+  and unified `render`; no user-facing switch is added until Next renders a
+  real family.
 - **Mermaid official fixture audit:** `testdata/mermaid-official.md` adds 27
   official-style examples for all 23 supported families (five C4 variants)
   with expected-label metadata, and the fixture test verifies real-font labels
